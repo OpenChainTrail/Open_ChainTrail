@@ -14,6 +14,7 @@ import { CHAIN_NAMES } from "../lib/assets";
 import { rerunRoute, shortDigest } from "../lib/cases";
 import { formatInt, formatUtc } from "../lib/format";
 import { toTrace } from "../lib/model";
+import { parseCamera } from "../lib/camera";
 import { addRecent } from "../lib/recent";
 import { href } from "../lib/route";
 
@@ -29,6 +30,8 @@ function asViewState(v: unknown): ViewState | null {
     expanded: s.expanded.filter((x): x is string => typeof x === "string"),
     // Only when it says one: a state kept before the views existed opens on the graph, as it did.
     ...(parseBoardView(s.view) ? { view: parseBoardView(s.view)! } : {}),
+    // Where the graph was looked at; a state kept before it was (or a damaged one) opens as usual.
+    ...(parseCamera(s.camera) ? { camera: parseCamera(s.camera)! } : {}),
   };
 }
 
