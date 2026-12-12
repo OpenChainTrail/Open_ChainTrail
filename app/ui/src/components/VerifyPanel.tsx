@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { Verification } from "../api/types";
 import { SEVERITY_NAMES, VERIFICATION_GUIDE, keysAskedFor, tallies, verdict, whenAndWhere } from "../lib/verification";
-import { href } from "../lib/route";
 import { Term } from "./Term";
+import { KeySetup } from "./KeySetup";
 
 /** Findings shown before "Show all". */
 const SHOW = 12;
@@ -35,10 +35,11 @@ export function VerifyPanel({ v }: { v: Verification }) {
             ))}
           </ul>
           {keys.map((k) => (
-            <p key={k} className="small">
-              <a href={href({ page: "settings" })}>Add your free {k} key in Settings</a> to check what the list above says
-              needs it.
-            </p>
+            // The key set up in place (ADR-0042); then Verify facts again.
+            <details key={k} className="key-setup-offer">
+              <summary>Add your free {k} key now, to check what the list above says needs it</summary>
+              <KeySetup which={k === "Infura" ? "infura" : "alchemy"} title={`Set up the ${k} key`} forCheck />
+            </details>
           ))}
         </div>
       )}
