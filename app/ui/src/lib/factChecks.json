@@ -53,7 +53,7 @@
     },
     {
       "backward": 0,
-      "candidates": 41,
+      "candidates": 81,
       "chain": "arbitrum",
       "forward": 1,
       "sampled": false,
@@ -62,13 +62,13 @@
       "wrong_fact_bound_pct": null
     },
     {
-      "backward": 1,
-      "candidates": 24,
+      "backward": 2,
+      "candidates": 45,
       "chain": "optimism",
       "forward": 2,
       "sampled": false,
       "set": "optimism-scenarios",
-      "traces": 3,
+      "traces": 4,
       "wrong_fact_bound_pct": null
     },
     {

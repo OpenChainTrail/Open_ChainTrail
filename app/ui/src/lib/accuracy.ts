@@ -221,7 +221,7 @@ const SCENARIOS: Record<string, string> = {
   ethereum: "bridges, swaps, exchange deposits",
   tron: "busy wallets, exchange labels",
   arbitrum: "withdrawals to Ethereum",
-  optimism: "deposits from Ethereum and withdrawals",
+  optimism: "deposits from Ethereum, withdrawals, ether its history leaves out",
   base: "deposits from Ethereum and withdrawals",
 };
 
