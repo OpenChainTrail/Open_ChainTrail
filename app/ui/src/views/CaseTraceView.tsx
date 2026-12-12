@@ -9,10 +9,12 @@ import { Breadcrumbs, ErrorBox, Loading, useLoad } from "../components/bits";
 import { SavedTraceContext } from "../components/CaseMemory";
 import { CaseProvider, NoteEditor, caseChanged } from "../components/CaseNotes";
 import { TraceBoard, type ViewState, savedViewState } from "../components/TraceBoard";
+import { parseBoardView } from "../lib/boardView";
 import { CHAIN_NAMES } from "../lib/assets";
 import { rerunRoute, shortDigest } from "../lib/cases";
 import { formatInt, formatUtc } from "../lib/format";
 import { toTrace } from "../lib/model";
+import { parseCamera } from "../lib/camera";
 import { addRecent } from "../lib/recent";
 import { href } from "../lib/route";
 
@@ -26,8 +28,10 @@ function asViewState(v: unknown): ViewState | null {
     hideBp: s.hideBp,
     simplify: s.simplify,
     expanded: s.expanded.filter((x): x is string => typeof x === "string"),
-    // Only when it is the table: a state kept before the views existed stays as it was.
-    ...(s.view === "route" ? { view: "route" as const } : {}),
+    // Only when it says one: a state kept before the views existed opens on the graph, as it did.
+    ...(parseBoardView(s.view) ? { view: parseBoardView(s.view)! } : {}),
+    // Where the graph was looked at; a state kept before it was (or a damaged one) opens as usual.
+    ...(parseCamera(s.camera) ? { camera: parseCamera(s.camera)! } : {}),
   };
 }
 
@@ -154,7 +158,7 @@ function SavedTrace({ saved, workspace, lead }: { saved: Saved; workspace: CaseW
                 { label: `Saved trace ${entry.id}` },
               ]}
             />
-            <strong>{entry.title}</strong>
+            <h1 className="saved-trace-title">{entry.title}</h1>
           </div>
           {rerun && (
             <a className="btn primary" href={href(rerun)} title="A new trace with today's data and the same settings">

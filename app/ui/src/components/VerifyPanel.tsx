@@ -1,8 +1,6 @@
-import { isEvm } from "../lib/assets";
 import { useState } from "react";
 import type { Verification } from "../api/types";
-import { SEVERITY_NAMES, VERIFICATION_GUIDE, tallies, verdict, whenAndWhere } from "../lib/verification";
-import { href } from "../lib/route";
+import { SEVERITY_NAMES, VERIFICATION_GUIDE, keysAskedFor, tallies, verdict, whenAndWhere } from "../lib/verification";
 import { Term } from "./Term";
 import { KeySetup } from "./KeySetup";
 
@@ -15,8 +13,7 @@ export function VerifyPanel({ v }: { v: Verification }) {
   const [all, setAll] = useState(false);
   const d = verdict(v);
   const shown = all ? v.findings : v.findings.slice(0, SHOW);
-  const noKey = isEvm(v.chain) && v.gaps.some((g) => g.includes("Alchemy key"));
-  const noInfura = isEvm(v.chain) && v.gaps.some((g) => g.includes("Infura key"));
+  const keys = keysAskedFor(v);
   return (
     <section className={`verify-panel verify-${d.kind}`} aria-label="Verification of the facts" role="status">
       <h3>{d.title}</h3>
@@ -37,18 +34,13 @@ export function VerifyPanel({ v }: { v: Verification }) {
               <li key={g}>{g}</li>
             ))}
           </ul>
-          {noKey && (
-            <p className="small">
-              <a href={href({ page: "settings" })}>Add a free Alchemy key in Settings</a> to check Ethereum facts of any age.
-            </p>
-          )}
-          {noInfura && (
-            // The second source's key, set up in place (ADR-0042); then Verify facts again.
-            <details className="key-setup-offer">
-              <summary>Add the free Infura key now, then verify again</summary>
-              <KeySetup which="infura" title="Set up the Infura key" />
+          {keys.map((k) => (
+            // The key set up in place (ADR-0042); then Verify facts again.
+            <details key={k} className="key-setup-offer">
+              <summary>Add your free {k} key now, to check what the list above says needs it</summary>
+              <KeySetup which={k === "Infura" ? "infura" : "alchemy"} title={`Set up the ${k} key`} />
             </details>
-          )}
+          ))}
         </div>
       )}
       {v.findings.length > 0 && (
