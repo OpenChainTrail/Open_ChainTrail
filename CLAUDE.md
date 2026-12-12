@@ -89,7 +89,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   case files (ADR-0013) in `<app data>/cases`, with findings and bookmarks in `cases/memory.rs`, the
   activity log in `cases/activity.rs` and search across cases in `cases/search.rs` (ADR-0036; UI
   `components/CaseMemory.tsx`, `lib/memory.ts`, `components/Search.tsx`, `lib/search.ts`); `evidence.rs` keeps what each trace read and `verify.rs`
-  runs "Verify facts" (ADR-0016); `settings.rs` keeps the Alchemy and Infura keys and the optional TronGrid
+  runs "Verify facts" (ADR-0016); `settings.rs` keeps the Alchemy and Infura keys (asked for in place where a page needs them, ADR-0042: UI
+  `components/KeySetup.tsx`, `lib/keys.ts`; a pasted endpoint address gives its key, `key_from_paste` in `verify.rs`) and the optional TronGrid
   and Tronscan keys (ADR-0020; sent in a header by the shared HTTP client, `ct_providers::HostKeys`)
   (`<app data>/settings.json`, never sent to the UI, logs or exports)
 - `app/ui` – React + TS + Cytoscape UI; `src/api/types.ts` mirrors `views.rs` (change both together);
@@ -100,7 +101,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   the graph's selection) and cross-chain links (`lib/cross.ts`: status from a lead's bridge records, drawn
   by `lib/model.ts` and `lib/graph.ts`, details in `components/CrossDetails.tsx`) are ADR-0036 stage 4c;
   the board's Story tab (`lib/story.ts`, `components/StoryView.tsx`, ADR-0041: the trace in plain words, first
-  at the Standard level; `lib/boardView.ts` remembers the tab chosen);
+  at the Standard level, which shows only Story and River (`levelViews`); `lib/boardView.ts` remembers the tab chosen; the River tab, `lib/river.ts` + `components/RiverView.tsx`, the trace as bands by share; the Timeline tab,
+  `lib/timeline.ts` + `components/TimelineView.tsx`, the chosen route on a time axis; at Advanced either can sit
+  under the graph, `Layout.under` in `lib/layout.ts`);
   PDF reports (ADR-0014): `lib/report.ts` says what is in them, `lib/pdf.ts` lays them out (pdf-lib, fonts
   bundled by `lib/fonts.ts`), `lib/pdfExport.ts` saves them; a case report (ADR-0036 stage 5) starts from
   `components/CaseReport.tsx`: the check before it (`lib/caseChecks.ts`; `lib/caseReportData.ts` reads the
@@ -112,7 +115,10 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   and go on when their page is left, listed on every page by `components/TaskStrip.tsx` (a new kind of
   long work goes through it too, never around it); the board's bars `components/Splitter.tsx` with the
   remembered layout `lib/layout.ts`; the shortcut sheet `components/Shortcuts.tsx` lists `lib/shortcuts.ts`
-  (a new key handler needs its line there; no bare character key outside the control that owns it)
+  (a new key handler needs its line there; no bare character key outside the control that owns it);
+  the Accuracy page `views/AccuracyView.tsx` with `lib/accuracy.ts` (plain wording per measured row; its
+  numbers only from the generated `lib/errorRates.json` and `lib/factChecks.json`, ADR-0040; a new
+  error-rate row needs its wording there), `components/Tested.tsx` in the Why box, `accuracyBlocks` in reports
 - `app/src-tauri` – Tauri 2 shell (own Cargo workspace; MPL deps allowed here only, ADR-0009)
 
 ## Commands
@@ -126,11 +132,11 @@ cargo run -p ct-cli -- btc address <addr>
 cargo run -p ct-cli -- btc trace <txid> [--vout N | --to ADDR] [--backward] [--verify]
 cargo run -p ct-cli -- btc verify <recording.json> [--tip H]   # check a --record file against the chain
 CT_ALCHEMY_KEY=… CT_INFURA_KEY=… cargo test -p ct-verify -- --ignored --nocapture --test-threads=1 <bitcoin_|ethereum_|tron_>   # accuracy gate for one chain: golden recordings + short-trace and scenario sets checked live (Ethereum needs the keys, and checks the rollups' scenario sets too; `CT_SHORT_PART=k/n` checks every n-th short trace from the k-th: the gate runs Bitcoin in parts, one after another, never two clients of blockstream.info at once)
-cargo test -p ct-verify --test short_traces   # the short-trace set offline: every recording replays to its live report (CI)
+cargo test -p ct-verify --test short_traces   # the short-trace set offline: every recording replays to its live report (CI); CT_WRITE_FACT_CHECKS=1 rewrites app/ui/src/lib/factChecks.json after the set changes
 cargo test -p ct-verify --test reference_btc --test reference_account   # stored reports and generated graphs equal the blind references; every mutation caught (CI; larger runs: CT_REFERENCE_CASES=N for Bitcoin, CT_REF_CASES=N for accounts)
 cargo run -p ct-verify --example short_traces -- refresh <set> "<commit>: <why>"   # after an engine fix changes reports: replay offline, store the new reports, recordings kept, listed in the manifest (ADR-0035 A.13)
 cargo run -p ct-verify --example change_eval [read]   # Bitcoin change detection on stored transactions with known change, offline (ADR-0038); `read` refetches the fresh-address corpus tests/change_signals/ live from mempool.space, slowly
-cargo test -p ct-verify --test error_rates    # measured error rates offline: recomputes TRACING.md's section from tests/error_rates/ (CT_WRITE_ERROR_RATES=1 writes it); fails if a row's errors rise or its decided cases fall against baseline.json without an accepted ADR naming the row (ADR-0035 B)
+cargo test -p ct-verify --test error_rates    # measured error rates offline: recomputes TRACING.md's section and app/ui/src/lib/errorRates.json from tests/error_rates/ (CT_WRITE_ERROR_RATES=1 writes both); fails if a row's errors rise or its decided cases fall against baseline.json without an accepted ADR naming the row (ADR-0035 B)
 cargo run -p ct-verify --example error_rates -- <wasabi|wasabi-sources|court|bitfinex|all>   # rebuild that corpus live (no keys; both Esplora hosts must agree; court needs pdftotext, takes an hour or more, resumes after a stop)
 CT_ALCHEMY_KEY=… CT_INFURA_KEY=… cargo run -p ct-verify --example error_rates -- <bitfinex-accounts|court-accounts>   # the Ethereum/Tron rows (ADR-0035 B.7): read through the app's reader, checked by "Verify facts"; court-accounts needs pdftotext; not while the gate's Ethereum job runs (shared Infura credits)
 cargo run -p ct-verify --example short_traces -- <bitcoin|ethereum|tron> <count>   # sample/extend the short-trace set live (ADR-0035; resumable; Ethereum: CT_ALCHEMY_KEY + CT_INFURA_KEY; Tron keys optional; a wrong fact stops it)
@@ -154,7 +160,7 @@ CT_UPDATE_RULES=1 cargo test -p ct-trace rules   # regenerate app/ui/src/lib/rul
 cargo run -p ct-cli -- serve --port 7979 --token devtoken   # API + built UI for browser testing
 CT_RECORD_FIXTURES=1 CT_ALCHEMY_KEY=… cargo test -p ct-providers alchemy   # record the reader's fixtures (filed without keys)
 (cd app/ui && npm ci && npm run licences && npm test && npm run build)
-(cd app/ui && npm run e2e)            # graph, case-file, report (PDF, HTML, Excel), glossary and layout browser checks on recorded traces (after build)
+(cd app/ui && npm run e2e)            # graph, case-file, report (PDF, HTML, Excel), glossary, layout and accuracy browser checks on recorded traces (after build)
 #   CT_E2E_PDF_DIR=<folder> keeps the reports the checks make; read the PDFs with pdftotext / pdftoppm, the .xlsx with
 #   soffice --headless --convert-to pdf or python3 -c "import openpyxl; …"
 (cd app/ui && npm run dev)            # http://localhost:5173/#token=devtoken (proxies /api to 7979)
