@@ -243,8 +243,9 @@ Dates are not committed; quality is.
   - [ ] Arrivals of those deposits: Scroll, Linea, Starknet, Ronin and the ZKsync chains as account
         chains; Arbitrum
         retryable tickets followed to their redemption
-- [ ] Report export: PDF + CSV/XLSX with path, amounts, evidence, confidence (PDF and CSV done, ADR-0014;
-      XLSX open)
+- [x] Report export: PDF + CSV/XLSX with path, amounts, evidence, confidence (PDF and CSV, ADR-0014; Excel
+      workbook of a trace or a case: the report, then leads, transfers, small branches and labels as tables,
+      amounts as exact text, ADR-0037)
 - [x] Case reproducibility (pinned block heights and label version): every trace records the chain tip when it
       finished and the label data used (SHA3-256 of each pack file and of all of them), in saved traces and
       every export; a saved trace runs again *as of* its recorded tip ("Run again as of block N", CLI
@@ -364,9 +365,11 @@ Dates are not committed; quality is.
       (and the backward queries added for it on Arbitrum One and OP Mainnet: to record), a SunSwap swap
       and a deposit address on Tron; the verifier leaves a contract's first nonce (1, EIP-161) unconfirmed
       in a native history, which kept 8 Safe candidates out
-- [ ] Tron: read TRX paid for TRC-10 tokens (`ParticipateAssetIssueContract`) as a transfer to the
-      issuer, and state the Bancor exchanges' TRX legs (`ExchangeTransactionContract`) as a gap, in
-      the reader and the verifier (found reviewing the pre-VM result fix, 2026-12-10)
+- [x] Tron: read TRX paid for TRC-10 tokens (`ParticipateAssetIssueContract`) as a transfer to the
+      issuer, and state the Bancor exchanges' TRX legs (all four exchange contracts) as a gap, in
+      the reader and the verifier (found reviewing the pre-VM result fix, 2026-12-10; ADR-0039): the
+      trace stops at an address that used an exchange, saying so; real fixtures (a SEED sale,
+      Bancor exchange 1); cache migration 17
 - [ ] More golden cases from court documents (about 30, all chains)
 - [ ] Exchange wallet lists refreshed from proof-of-reserves
 - [x] Heuristic error rates measured and published for Ethereum and Tron (ADR-0035 B.7): busy wallets from
@@ -388,7 +391,10 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       (`workspace.json`, never read by the engine, not exported); "Pick up where you left off" on the case page
       with incomplete traces listed; recently opened addresses, transactions and traces on the start page
       (this window only); save status in the top bar for every case write
-- [ ] Stage 1 follow-up: keep the graph's zoom and pan in the screen state (today it re-fits on opening)
+- [x] Stage 1 follow-up: the graph's zoom and pan are kept in the screen state (`lib/camera.ts`: the zoom and
+      the graph's point at the canvas's middle, so another window size shows the same place): Back, Forward,
+      reload, a saved trace reopened and "Pick up where you left off" open the graph where it was left; a link
+      to a lead opens on that lead; a damaged state opens as before
 - [x] Stage 2: findings in the case: title, observation (the investigator's summary) with the records it rests
       on (addresses, transactions, saved traces, leads), assessment labelled as the investigator's, their own
       confidence, limitations, open questions; bookmarks; an append-only activity log (`activity.jsonl`: traces,

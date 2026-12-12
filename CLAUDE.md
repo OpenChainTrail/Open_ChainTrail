@@ -52,7 +52,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `alchemy/reads.rs` transactions, address facts, balances; contract and method names from Sourcify,
   `sourcify.rs`, ADR-0024; `alchemy/weth.rs` WETH wraps from ether
   moves + receipts, ADR-0021; `bridges.rs` bridge deposit events from receipts (OP Stack, Arbitrum, Polygon PoS, ADR-0025; Scroll, Linea, StarkGate, Ronin, retryable ether, deposit fees, ADR-0028; ZKsync in `bridges/zksync.rs`, the chain by id, its request's contract confirmed by the Bridgehub in `alchemy/zk_chains.rs`, ADR-0030; Hop's L1 bridges and its CCTP bridge for USDC in `bridges/hop.rs`, records without a depositor, ADR-0031; Synapse in `bridges/synapse.rs`, kept only under a source-checked implementation read from the proxy's slot in `alchemy/synapse.rs`, ADR-0032; Wormhole's token bridge in `bridges/wormhole.rs`, finished in `alchemy/wormhole.rs` (both proxies' implementations, decimals, wrapped tokens, the core's message fee), ADR-0033); `withdrawals.rs` rollup withdrawals to Ethereum from rollup receipts and `alchemy/finalizations.rs` their finalization on Ethereum (portal/outbox flag bisected, one-block log), ADR-0027; Arbitrum, OP Mainnet and Base from the same reader with the same key, per `network.rs` (host, WETH9, internal listed), native pages checked against the balance, ADR-0026; bridge arrivals on the rollups from the deposit's derived transaction, `alchemy/arrivals.rs`, read after Ethereum traces by `ct_trace::account::read_arrivals` and checked by `ct_verify::account::verify_arrivals`; copies of rows from blocks the network replaced settled from the chain where they contradict, `alchemy/replaced.rs`, ADR-0029; shared EVM parsing in `evm.rs`; ADR-0023; no `eth_getLogs`: the free plan
-  allows 10 blocks); without a key Ethereum fails with `KeyRequired`
+  allows 10 blocks); without a key Ethereum fails with `KeyRequired`; Tron from TronGrid (`trongrid.rs`: TRX paid at
+  TRC-10 token sales as transfers to the issuer, TRX through Bancor exchanges stated in `HistoryPage::unaddressed`
+  from the node and stopped at by the trace, ADR-0039)
 - `crates/ct-store` – SQLite cache wrapping any provider (`CachedBitcoin`, `CachedAccount`)
 - `crates/ct-heuristics` – pure heuristics (CoinJoin, change, shape, services, clusters)
 - `crates/ct-trace` – trace engine + `testing` module (in-memory provider, tx builders); `account/unlisted.rs`
@@ -105,8 +107,10 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   bundled by `lib/fonts.ts`), `lib/pdfExport.ts` saves them; a case report (ADR-0036 stage 5) starts from
   `components/CaseReport.tsx`: the check before it (`lib/caseChecks.ts`; `lib/caseReportData.ts` reads the
   saved traces and each one's latest facts check from the activity log), the parts to print, and PDF or
-  HTML (`lib/html.ts`, `lib/htmlExport.ts`: the same blocks, one file that loads and runs nothing; a new
-  block kind needs both writers); ADR-0036 stage 6: traces and facts checks start through `lib/tasks.ts`
+  HTML (`lib/html.ts`, `lib/htmlExport.ts`: the same blocks, one file that loads and runs nothing) or Excel
+  (`lib/workbook.ts` the sheets, `lib/xlsx.ts` our own writer, `lib/xlsxExport.ts`; the report sheet, then leads,
+  transfers, small branches and labels as tables, amounts as exact text, ADR-0037; a new block kind needs all
+  three writers); ADR-0036 stage 6: traces and facts checks start through `lib/tasks.ts`
   and go on when their page is left, listed on every page by `components/TaskStrip.tsx` (a new kind of
   long work goes through it too, never around it); the board's bars `components/Splitter.tsx` with the
   remembered layout `lib/layout.ts`; the shortcut sheet `components/Shortcuts.tsx` lists `lib/shortcuts.ts`
@@ -152,8 +156,9 @@ CT_UPDATE_RULES=1 cargo test -p ct-trace rules   # regenerate app/ui/src/lib/rul
 cargo run -p ct-cli -- serve --port 7979 --token devtoken   # API + built UI for browser testing
 CT_RECORD_FIXTURES=1 CT_ALCHEMY_KEY=… cargo test -p ct-providers alchemy   # record the reader's fixtures (filed without keys)
 (cd app/ui && npm ci && npm run licences && npm test && npm run build)
-(cd app/ui && npm run e2e)            # graph, case-file, report (PDF, HTML), glossary and layout browser checks on recorded traces (after build)
-#   CT_E2E_PDF_DIR=<folder> keeps the reports the checks make; read the PDFs with pdftotext / pdftoppm
+(cd app/ui && npm run e2e)            # graph, case-file, report (PDF, HTML, Excel), glossary and layout browser checks on recorded traces (after build)
+#   CT_E2E_PDF_DIR=<folder> keeps the reports the checks make; read the PDFs with pdftotext / pdftoppm, the .xlsx with
+#   soffice --headless --convert-to pdf or python3 -c "import openpyxl; …"
 (cd app/ui && npm run dev)            # http://localhost:5173/#token=devtoken (proxies /api to 7979)
 http://localhost:5173/?mock=1         # UI on recorded fixtures, no network (&delay=5000: traces and checks take that long, to try the running-work strip)
 cargo clippy --manifest-path app/src-tauri/Cargo.toml -- -D warnings
