@@ -3430,6 +3430,7 @@ li.story-outcome-rest {
   border-radius: var(--radius-s);
   background: var(--surface);
   color: var(--ink);
+}
 
 /* ---- accuracy (ADR-0040) ----------------------------------------------------------------- */
 .acc-head {

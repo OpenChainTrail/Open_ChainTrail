@@ -55,6 +55,8 @@ try {
   await page.getByRole("link", { name: "Accuracy", exact: true }).click();
   await page.waitForSelector(".acc-row");
   check((await page.locator("h1").count()) === 1, "the page has one h1");
+  // The page's own styles apply (a lost brace once nested them all under another rule).
+  check((await page.$eval(".acc-bar", (e) => getComputedStyle(e).display)) === "flex", "the page's styles apply");
   check((await page.locator(".acc-kinds .basis").count()) === 3, "it shows the three marks: fact, inferred, label");
   const cards = await page.$$eval(".acc-row", (els) => els.map((e) => ({ id: e.id, text: e.textContent ?? "" })));
   check(cards.length === rates.rows.length, `a card for every measured row (${cards.length} of ${rates.rows.length})`);
