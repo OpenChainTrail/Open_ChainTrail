@@ -93,9 +93,21 @@ try {
   const selectedLead = () => page.$eval('.lead[aria-selected="true"]', (l) => l.textContent);
   const moved = await selectedLead();
   check(moved !== null && moved !== (await page.$$eval(".lead", (ls) => ls[1].textContent)), "another lead is selected in the saved trace");
-  // The graph glides to the new lead, and where it settles is saved too: wait for that write.
-  await page.waitForFunction(() => /^Saved \d/.test(document.querySelector(".save-status")?.textContent ?? ""), null, { timeout: 5000 }).catch(() => {});
-  check(/^Saved \d/.test((await page.textContent(".save-status")) ?? ""), "the top bar says the work is saved");
+  // The graph glides to the new lead, and where it settles is saved too: two writes, the lead's and the camera's.
+  // "Saved" after the first can turn back to "Saving…" for the second, so wait until it has held for a second.
+  const settled = await page
+    .waitForFunction(
+      () => {
+        const saved = /^Saved \d/.test(document.querySelector(".save-status")?.textContent ?? "");
+        if (!saved) window.__savedSince = null;
+        else window.__savedSince ??= Date.now();
+        return saved && Date.now() - window.__savedSince >= 1000;
+      },
+      null,
+      { timeout: 10000, polling: 50 },
+    )
+    .then(() => true, () => false);
+  check(settled, "the top bar says the work is saved");
   // The graph zoomed and moved: the case keeps that too, as the graph's middle point and zoom.
   const camera = () =>
     page.evaluate(() => {
