@@ -16,6 +16,7 @@ import type {
 } from "../api/types";
 import { ChainSwitch } from "../components/account";
 import { Amount, ErrorBox } from "../components/bits";
+import { isKeyRequired, onKeysChanged } from "../lib/keys";
 import { TraceBoard, type ViewState, savedViewState } from "../components/TraceBoard";
 import { CHAIN_NAMES, isEvm, knownDecimals, NATIVE, sameAsset } from "../lib/assets";
 import { partialNotes } from "../lib/export";
@@ -227,6 +228,17 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
     [],
   );
 
+  // A trace that stopped for a missing key runs again once the key is saved in place (ADR-0042).
+  const formRef = useRef(form);
+  formRef.current = form;
+  const stoppedForKey = isKeyRequired(error);
+  useEffect(() => {
+    if (!stoppedForKey) return;
+    return onKeysChanged((which) => {
+      if (which === "alchemy") void run(formRef.current, true);
+    });
+  }, [stoppedForKey, run]);
+
   // Start immediately when opened from a "Trace…" link.
   useEffect(() => {
     const f = fromParams(params);
@@ -303,6 +315,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
       <button type="button" className="skip-link" onClick={() => document.querySelector<HTMLElement>(".side-scroll")?.focus()}>
         Skip to results
       </button>
+      <h1 className="sr-only">Trace</h1>
       <p className="sr-only" role="status" aria-live="polite">
         {announce}
       </p>

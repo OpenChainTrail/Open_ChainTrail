@@ -14,7 +14,7 @@ error and never cached.
 | Chain | Primary | Fallback | Key needed | Notes |
 |---|---|---|---|---|
 | Bitcoin | mempool.space (Esplora API) | blockstream.info (Esplora API) | No | Address stats, address txs (25/page), tx detail with prevouts, **outspends** (needed for forward tracing), historical BTC price in USD/CAD |
-| Ethereum | **eth-mainnet.g.alchemy.com** (the user's free key; ADR-0023) | — (no fallback: without a key Ethereum stops and says so) | **Yes**: a free Alchemy key, saved in Settings | Native, internal and ERC-20 transfers, transactions (node receipts), address details, token balances. "Verify facts" checks it against Infura, with a second free key (below) |
+| Ethereum | **eth-mainnet.g.alchemy.com** (the user's free key; ADR-0023) | — (no fallback: without a key Ethereum stops and says so) | **Yes**: a free Alchemy key, saved in Settings or in place where a page asks for it (ADR-0042) | Native, internal and ERC-20 transfers, transactions (node receipts), address details, token balances. "Verify facts" checks it against Infura, with a second free key (below) |
 | Arbitrum One, OP Mainnet, Base | **arb-, opt-, base-mainnet.g.alchemy.com** (the same key; ADR-0026) | — | **Yes**: the Alchemy key, with these networks enabled in the user's Alchemy app | As Ethereum, but **no internal transfers on Arbitrum One and OP Mainnet** (Transfers API: "not supported for this network"; traces are a paid feature): native histories are checked against `eth_getBalance` and unlisted ether is reported. Base lists them |
 | Tron | api.trongrid.io | apilist.tronscanapi.com (account, tx, tip only) | No (optional free TronGrid and Tronscan keys in Settings; ADR-0020) | TRX transfers with internal transfers and fees, TRC-20 transfers, transaction info with event logs |
 
@@ -276,10 +276,22 @@ Observed:
 - **Counts:** TronGrid has no counters (its account summary counts one page of 200: a lower
   bound); Tronscan counts transactions and TRC-20 transfers.
 - **Not in the history:** TRC-10 assets (ignored), staking (freeze/unfreeze), voting
-  rewards and other balance changes that are not transfers between addresses; also TRX paid
-  to buy TRC-10 tokens (`ParticipateAssetIssueContract`, common in 2018) and TRX legs of the
-  Bancor exchanges (`ExchangeTransactionContract`), which neither the reader nor the verifier
-  reads yet (ROADMAP).
+  rewards and other balance changes that are not transfers between addresses.
+- **TRC-10 sales and Bancor exchanges (ADR-0039, checked 2026-12-11 against java-tron's
+  actuators and real transactions):** TRX paid for a TRC-10 token at its sale
+  (`ParticipateAssetIssueContract`, common in 2018) is a TRX transfer from the buyer to
+  `to_address`, which the chain requires to be the token's issuer (Tronscan's row `amount` is
+  the tokens bought; the TRX is `contractData.amount`). TRX moved through a Bancor exchange
+  (`Exchange{Create,Inject,Withdraw,Transaction}Contract`) goes to or from the exchange's pool,
+  not an account: the history states it (`unaddressed`), read from the node's
+  `/wallet/gettransactionbyid` (token ids in hex, TRX `5f`), `/wallet/gettransactioninfobyid`
+  (`exchange_received_amount`, `exchange_inject_another_amount`,
+  `exchange_withdraw_another_amount`) and `/wallet/getexchangebyid` (the pair). TronGrid's
+  `/v1` account list is not used for these: it writes their token ids as the hex of their hex
+  (`"3566"` for `"_"`) and rebuilds `raw_data_hex` from that. Tronscan's lists give a creation's
+  token ids in hex and a sale's as text; its transaction view gives text ids, a sale's
+  `exchange_received_amount` and the pair (`exchange_info`), but not an injection's or a
+  withdrawal's other amount.
 
 **TronGrid's terms** (supplied by the owner, 2026-12-07):
 

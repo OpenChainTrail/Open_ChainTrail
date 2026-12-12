@@ -10,6 +10,7 @@ import { type Reason, type Rule, type WhyRecord, rulesVersionNote, sectionText }
 import { StatusContext } from "./Advanced";
 import { Id } from "./bits";
 import { Term } from "./Term";
+import { Tested } from "./Tested";
 
 /** A rule's heading: its name and where its method is written down; in Advanced view its id
  * (and the narrower id the engine wrote on the claim, when there is one). */
@@ -76,7 +77,7 @@ export function Why({
       <summary>Why am I seeing this?</summary>
       {reasons.map(({ rule, signals, note, heuristic }) => (
         <section key={rule.id} className="why-rule" aria-label={rule.name}>
-          <RuleHeading rule={rule} heuristic={heuristic} />
+          <RuleHeading rule={rule} heuristic={heuristic} as="h3" />
           <p>{rule.detects}</p>
           {signals && signals.length > 0 && (
             <>
@@ -90,6 +91,7 @@ export function Why({
           )}
           {note && <p className="muted">{note}</p>}
           <RuleMethod rule={rule} />
+          <Tested rule={rule} />
         </section>
       ))}
       {(records.length > 0 || route > 1) && (
