@@ -159,8 +159,8 @@ export function AccuracyView({ row }: { row?: string }) {
           <p>
             {total} recorded traces were checked fact by fact by a separate checker with its own request and reading code,
             which reads the chain from other sources than the tracer. For Bitcoin it rebuilds each transaction from its raw data and
-            checks the block's proof and two independent block explorers. For Ethereum and Tron it asks a second data
-            provider. A trace with any wrong or unconfirmed fact was not let into the set.
+            checks the block's proof and two independent block explorers. For Ethereum, its rollups and Tron it asks a
+            second data provider. A trace with any wrong or unconfirmed fact was not let into the set.
           </p>
           <ul className="acc-sets">
             {FACT_CHECKS.map((s) => (

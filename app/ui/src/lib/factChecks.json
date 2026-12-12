@@ -40,6 +40,56 @@
       "set": "bitcoin-scenarios",
       "traces": 11,
       "wrong_fact_bound_pct": null
+    },
+    {
+      "backward": 3,
+      "candidates": 156,
+      "chain": "ethereum",
+      "forward": 20,
+      "sampled": false,
+      "set": "ethereum-scenarios",
+      "traces": 23,
+      "wrong_fact_bound_pct": null
+    },
+    {
+      "backward": 0,
+      "candidates": 41,
+      "chain": "arbitrum",
+      "forward": 1,
+      "sampled": false,
+      "set": "arbitrum-scenarios",
+      "traces": 1,
+      "wrong_fact_bound_pct": null
+    },
+    {
+      "backward": 1,
+      "candidates": 24,
+      "chain": "optimism",
+      "forward": 2,
+      "sampled": false,
+      "set": "optimism-scenarios",
+      "traces": 3,
+      "wrong_fact_bound_pct": null
+    },
+    {
+      "backward": 1,
+      "candidates": 8,
+      "chain": "base",
+      "forward": 1,
+      "sampled": false,
+      "set": "base-scenarios",
+      "traces": 2,
+      "wrong_fact_bound_pct": null
+    },
+    {
+      "backward": 2,
+      "candidates": 122,
+      "chain": "tron",
+      "forward": 0,
+      "sampled": false,
+      "set": "tron-scenarios",
+      "traces": 2,
+      "wrong_fact_bound_pct": null
     }
   ]
 }

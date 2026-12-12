@@ -206,14 +206,31 @@ function joinAnd(parts: string[]): string {
   return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
 }
 
-export const CHAIN_LABEL: Record<string, string> = { bitcoin: "Bitcoin", ethereum: "Ethereum", tron: "Tron" };
+export const CHAIN_LABEL: Record<string, string> = {
+  bitcoin: "Bitcoin",
+  ethereum: "Ethereum",
+  tron: "Tron",
+  arbitrum: "Arbitrum",
+  optimism: "OP Mainnet",
+  base: "Base",
+};
+
+/** What a chain's chosen (scenario) traces cover, in plain words. */
+const SCENARIOS: Record<string, string> = {
+  bitcoin: "mixes, Lightning channels, mining payouts",
+  ethereum: "bridges, swaps, exchange deposits",
+  tron: "busy wallets, exchange labels",
+  arbitrum: "withdrawals to Ethereum",
+  optimism: "deposits from Ethereum and withdrawals",
+  base: "deposits from Ethereum and withdrawals",
+};
 
 /** One line per set of checked traces. */
 export function factCheckLine(s: FactCheckSet): string {
   const chain = CHAIN_LABEL[s.chain] ?? s.chain;
   return s.sampled
     ? `${chain}: ${s.traces} traces from transactions picked at random from the chain (${s.forward} forward, ${s.backward} backward).`
-    : `${chain}: ${s.traces} traces chosen to cover special cases (mixes, Lightning channels, mining payouts).`;
+    : `${chain}: ${s.traces} ${s.traces === 1 ? "trace" : "traces"} chosen to cover special cases${SCENARIOS[s.chain] ? ` (${SCENARIOS[s.chain]})` : ""}.`;
 }
 
 /** What the facts checks show, once a release passed them: at 95% confidence, a bound per chain. */
