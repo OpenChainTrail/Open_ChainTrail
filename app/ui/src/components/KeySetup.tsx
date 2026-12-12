@@ -51,17 +51,28 @@ const UNLOCKS: Record<NeededKey, string> = {
     "Verify facts checks Ethereum, Arbitrum, OP Mainnet and Base facts against Infura, a second independent source, which needs a free key of your own.",
 };
 
+/** What Verify facts wants the key for, in one line. */
+const FOR_CHECK: Record<NeededKey, string> = {
+  alchemy:
+    "Some facts in this check can be listed or counted only through Alchemy, which needs a free key of your own; without it they stay not verified.",
+  infura: UNLOCKS.infura,
+};
+
 /** The guided setup of one free key, shown in place (ADR-0042): why it is needed, the three
  * steps, a paste field. Once the provider accepts the key, every page that stopped for it is
  * told (`keysChanged`) and carries on by itself. */
 export function KeySetup({
   which,
   title,
+  forCheck = false,
   onSaved,
 }: {
   which: NeededKey;
   /** The heading; by default "One free key, about a minute". */
   title?: string;
+  /** Set up from "Verify facts": a check is not run again by itself (ADR-0042 point 5), so the
+   * text says what the check wants the key for and to press Verify facts again. */
+  forCheck?: boolean;
   onSaved?: (s: SettingsView) => void;
 }) {
   const id = useId();
@@ -96,7 +107,7 @@ export function KeySetup({
         <h3 id={`${id}-h`}>{name} key saved</h3>
         <p className="small">
           {check}{" "}
-          {which === "alchemy" ? "Carrying on with what you asked for." : "Press Verify facts again to check with it."}
+          {forCheck || which === "infura" ? "Press Verify facts again to check with it." : "Carrying on with what you asked for."}
         </p>
       </section>
     );
@@ -104,7 +115,7 @@ export function KeySetup({
   return (
     <section className="key-setup" aria-labelledby={`${id}-h`}>
       <h3 id={`${id}-h`}>{title ?? `One free ${name} key, about a minute`}</h3>
-      <p className="small">{UNLOCKS[which]}</p>
+      <p className="small">{forCheck ? FOR_CHECK[which] : UNLOCKS[which]}</p>
       <KeySteps which={which} />
       <form onSubmit={save} className="key-setup-form">
         <label className="field">

@@ -495,7 +495,7 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       Tron ready, Ethereum and the rollups need one free key) and sets the key up in place; a page that stops
       for a missing key shows its setup instead of an error and carries on by itself once the key is saved
       (the trace runs again, a page loads again); a pasted endpoint address gives its key; Verify facts
-      offers the Infura key in place; the steps are written once for Settings and every setup in place;
+      offers in place each key a gap asks for (Infura, then Alchemy), then asks to press it again; the steps are written once for Settings and every setup in place;
       demo mode `&nokey=1` and browser checks (`e2e/keys.e2e.mjs`)
 - [ ] Later (ADR-0042): recorded real Ethereum examples that run without a key, marked as recordings
 

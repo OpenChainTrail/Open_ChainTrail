@@ -38,7 +38,7 @@ export function VerifyPanel({ v }: { v: Verification }) {
             // The key set up in place (ADR-0042); then Verify facts again.
             <details key={k} className="key-setup-offer">
               <summary>Add your free {k} key now, to check what the list above says needs it</summary>
-              <KeySetup which={k === "Infura" ? "infura" : "alchemy"} title={`Set up the ${k} key`} />
+              <KeySetup which={k === "Infura" ? "infura" : "alchemy"} title={`Set up the ${k} key`} forCheck />
             </details>
           ))}
         </div>

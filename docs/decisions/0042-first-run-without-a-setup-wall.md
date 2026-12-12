@@ -33,9 +33,9 @@ say which chains work without setup.
    faster with its optional key), Ethereum and the rollups "Needs one free key" with "Set it up now"
    opening the same setup in place, "Ready" once saved. The documented Ethereum example says it
    needs the key and that the trace asks for it when it starts.
-5. **Verify facts offers the Infura key in place.** When a check lists the missing Infura key as a
-   gap, the panel offers the same setup; after saving, the user presses Verify facts again (a
-   check is not rerun by itself: it is long and spends the key's credits).
+5. **Verify facts offers in place each key a gap asks for** (Infura, then Alchemy: `keysAskedFor`).
+   Its setup says what the check wants the key for, and after saving asks the user to press Verify
+   facts again (a check is not rerun by itself: it is long and spends the key's credits).
 6. **The steps are written once** (`KeySteps`), shown in Settings and in every setup in place.
 7. **Privacy unchanged** (ADR-0016, ADR-0020, ADR-0023): the key goes through the same service
    command as in Settings, is never sent back to the UI, logged or exported, and is sent only to
