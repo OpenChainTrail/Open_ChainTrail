@@ -20,7 +20,7 @@ import tronHamas from "../../fixtures/tron_trace_hamas.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { type Trace, fromAccount, fromBtc } from "./model";
 import { routeTable } from "./routeTable";
-import { QUICK_STEP, basisText, endHeading, outcomeGroup, storyAnswer, storyRoute } from "./story";
+import { QUICK_STEP, basisText, heldText, endHeading, outcomeGroup, storyAnswer, storyRoute } from "./story";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
@@ -89,6 +89,15 @@ describe("story: the short answer", () => {
     const tiny = { ...labelled, leads: labelled.leads.map((l, i) => (i === 0 ? { ...l, equiv: 1n } : l)) };
     expect(storyAnswer(tiny).named).toBeNull();
     expect(storyAnswer(t).named).toBeNull();
+  });
+
+  it("says what \"still held\" counts, and that the issuer can freeze USDT", () => {
+    const sdny = account(tronSdny);
+    const usdt = heldText(sdny, "<0.01%");
+    expect(usdt).toMatch(/^<0\.01% is still held where it arrived\. This counts only the traced funds/);
+    expect(usdt).toContain("can hold more than this now");
+    expect(usdt).toContain("Tether can freeze USDT still at an address");
+    expect(heldText(btc(btcForward), "1%")).not.toContain("freeze");
   });
 
   it("does not say an end's kind twice", () => {

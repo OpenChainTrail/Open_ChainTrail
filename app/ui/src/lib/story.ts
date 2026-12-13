@@ -8,6 +8,7 @@
 // named as a label; an inference says it is one, with its confidence.
 
 import type { Confidence } from "../api/types";
+import { knownToken } from "./assets";
 import { formatShare, formatUnitsShort, formatUtcDate, shortId } from "./format";
 import { CONFIDENCE_NAMES, CRIME_CATEGORIES, categoryName, describeClaim, leadKindExplanation, leadKindName, stopReasonText } from "./meaning";
 import { type MAsset, type MLead, type Trace, RULE_NAMES } from "./model";
@@ -158,6 +159,20 @@ function groupText(g: OutcomeGroup, share: string, forward: boolean): string {
   }
 }
 
+/** "Still held", with what it counts: only the traced share sits there by the trace's count,
+ * while the address may hold more, from other funds (review rerun: a victim saw the scammer's
+ * address hold 119k USDT and the trace say "<0.01% still held"). For a token its issuer can
+ * freeze, that it can. */
+export function heldText(t: Trace, share: string): string {
+  const parts = [
+    `${share} is still held where it arrived.`,
+    "This counts only the traced funds as the trace's rule shares them out: an address on the route can hold more than this now, from other funds.",
+  ];
+  const token = t.chain !== "bitcoin" ? knownToken(t.chain, t.seedAsset.contract) : undefined;
+  if (token?.issuer) parts.push(`${token.issuer} can freeze ${token.symbol} still at an address: report it quickly, with the address.`);
+  return parts.join(" ");
+}
+
 /** Why the trace stopped, in words: the limit with its value where the trace has one. */
 function stopWhy(t: Trace, l: MLead): string {
   if (l.kind.kind !== "unexplored") return "";
@@ -220,7 +235,7 @@ export function storyAnswer(t: Trace): StoryAnswer {
     const equiv = leads.reduce((s, i) => s + t.leads[i]!.equiv, 0n);
     const names = [...new Set(leads.map((i) => t.leads[i]!.title))].slice(0, 5);
     const share = formatShare(equiv, total);
-    const text = group === "open" ? openText(t, leads, share) : groupText(group, share, forward);
+    const text = group === "open" ? openText(t, leads, share) : group === "held" ? heldText(t, share) : groupText(group, share, forward);
     return { group, leads, equiv, names, text, label: groupLabel(group, forward) };
   });
   outcomes.sort((a, b) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0));
