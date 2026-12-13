@@ -20,7 +20,7 @@ import tronHamas from "../../fixtures/tron_trace_hamas.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { type Trace, fromAccount, fromBtc } from "./model";
 import { routeTable } from "./routeTable";
-import { QUICK_STEP, basisText, outcomeGroup, storyAnswer, storyRoute } from "./story";
+import { QUICK_STEP, basisText, endHeading, outcomeGroup, storyAnswer, storyRoute } from "./story";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
@@ -72,7 +72,13 @@ describe("story: the short answer", () => {
   it("says when funds were not followed to their end", () => {
     const a = storyAnswer(btc(btcForward));
     expect(a.outcomes.map((o) => o.group)).toEqual(["open"]);
-    expect(a.headline).toMatch(/not followed to its end/);
+    // Where the trail stopped and why, not only that it did.
+    expect(a.headline).toMatch(/^[\d.,<>]+% was not followed further: the trace reached its hop limit of 4 hops at 4 places \(the largest part, [\d.]+%, at address bc1qpx7v…h77gls\)\. A higher limit, or a new trace from there, can follow it further\.$/);
+  });
+
+  it("does not say an end's kind twice", () => {
+    expect(endHeading({ kind: "Not followed", title: "Not followed: hop limit reached" })).toBe("Not followed: hop limit reached");
+    expect(endHeading({ kind: "Endpoint", title: "Binance" })).toBe("Endpoint: Binance");
   });
 });
 

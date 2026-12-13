@@ -9,7 +9,7 @@
 
 import type { Confidence } from "../api/types";
 import { formatShare, formatUnitsShort, formatUtcDate, shortId } from "./format";
-import { CONFIDENCE_NAMES, CRIME_CATEGORIES, describeClaim, leadKindExplanation, leadKindName } from "./meaning";
+import { CONFIDENCE_NAMES, CRIME_CATEGORIES, describeClaim, leadKindExplanation, leadKindName, stopReasonText } from "./meaning";
 import { type MAsset, type MLead, type Trace, RULE_NAMES } from "./model";
 import { type RouteEnd, type RouteRow, LONG_GAP, days, routeTable } from "./routeTable";
 
@@ -148,12 +148,58 @@ function groupText(g: OutcomeGroup, share: string, forward: boolean): string {
     case "held":
       return `${share} is still held where it arrived.`;
     case "open":
-      return forward
-        ? `${share} was not followed to its end: the trace stopped at its limits.`
-        : `${share} was not traced further back: the trace stopped at its limits.`;
+      return forward ? `${share} was not followed further.` : `${share} was not traced further back.`;
     case "origin":
       return forward ? `${share} was destroyed (burned).` : `${share} was newly created (mined or issued).`;
   }
+}
+
+/** Why the trace stopped, in words: the limit with its value where the trace has one. */
+function stopWhy(t: Trace, l: MLead): string {
+  if (l.kind.kind !== "unexplored") return "";
+  switch (l.kind.stop.reason) {
+    case "hop_limit":
+      return `its hop limit of ${t.config.maxHops} hop${t.config.maxHops === 1 ? "" : "s"}`;
+    case "budget":
+      return "its budget of transactions to read";
+    default:
+      return stopReasonText(l.kind.stop);
+  }
+}
+
+/** The "not followed" outcome: how much, where the trail stopped and why, and what would
+ * follow it further. Says nothing about where the funds went after. */
+function openText(t: Trace, leads: number[], share: string): string {
+  const forward = t.direction === "forward";
+  const ls = leads.map((i) => t.leads[i]!);
+  const whys = [...new Set(ls.map((l) => stopWhy(t, l)).filter((w) => w !== ""))];
+  const places = new Set(ls.map((l) => l.address ?? l.txid ?? "")).size;
+  const largest = ls[0]!;
+  const where = largest.address
+    ? `address ${shortId(largest.address, 8, 6)}`
+    : largest.txid
+      ? `transaction ${shortId(largest.txid, 8, 6)}`
+      : "an unnamed place";
+  const at =
+    places === 1
+      ? `at ${where}`
+      : `at ${places} places (the largest part, ${formatShare(largest.equiv, t.seedAmount)}, at ${where})`;
+  const reason = whys.length > 0 ? `the trace reached ${whys.join(" and ")}` : "the trace stopped";
+  const limits = ls.some((l) => l.kind.kind === "unexplored" && (l.kind.stop.reason === "hop_limit" || l.kind.stop.reason === "budget"));
+  const next = limits
+    ? forward
+      ? " A higher limit, or a new trace from there, can follow it further."
+      : " A higher limit, or a new trace from there, can trace it further back."
+    : "";
+  return forward
+    ? `${share} was not followed further: ${reason} ${at}.${next}`
+    : `${share} was not traced further back: ${reason} ${at}.${next}`;
+}
+
+/** A lead end's heading: its kind, then its title, without saying the kind twice (a "Not
+ * followed" lead's title already starts "Not followed: …"). */
+export function endHeading(end: { kind: string; title: string }): string {
+  return end.title.toLowerCase().startsWith(end.kind.toLowerCase()) ? end.title : `${end.kind}: ${end.title}`;
 }
 
 /** Where the traced funds ended up, largest share first. */
@@ -169,7 +215,9 @@ export function storyAnswer(t: Trace): StoryAnswer {
     leads.sort((a, b) => (t.leads[b]!.equiv > t.leads[a]!.equiv ? 1 : t.leads[b]!.equiv < t.leads[a]!.equiv ? -1 : a - b));
     const equiv = leads.reduce((s, i) => s + t.leads[i]!.equiv, 0n);
     const names = [...new Set(leads.map((i) => t.leads[i]!.title))].slice(0, 5);
-    return { group, leads, equiv, names, text: groupText(group, formatShare(equiv, total), forward), label: groupLabel(group, forward) };
+    const share = formatShare(equiv, total);
+    const text = group === "open" ? openText(t, leads, share) : groupText(group, share, forward);
+    return { group, leads, equiv, names, text, label: groupLabel(group, forward) };
   });
   outcomes.sort((a, b) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0));
   const inLeads = outcomes.reduce((s, o) => s + o.equiv, 0n);

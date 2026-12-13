@@ -135,6 +135,26 @@ describe("swaps", () => {
   });
 });
 
+describe("Bitcoin lower bound (ADR-0046)", () => {
+  it("reads a Bitcoin lead's certain part; a report without it has none", () => {
+    const view = structuredClone(btcForward) as unknown as TraceView;
+    const old = fromBtc(view);
+    expect(old.leads.every((l) => l.certain === null && isAllocated(old, l))).toBe(true);
+    const l0 = view.report.leads[0]!;
+    l0.certain = l0.amount - 84_302;
+    const t = fromBtc(view);
+    expect(t.leads[0]!.certain).toBe(BigInt(l0.amount - 84_302));
+    expect(isAllocated(t, t.leads[0]!)).toBe(true);
+    expect(certainPart(t.leads[0]!)).toBe(BigInt(l0.amount - 84_302));
+    // All of it certain: an on-chain fact, not an allocation, though it was mixed.
+    l0.certain = l0.amount;
+    const all = fromBtc(view);
+    expect(all.leads[0]!.mixed_in).not.toBeNull();
+    expect(isAllocated(all, all.leads[0]!)).toBe(false);
+    expect(certainPart(all.leads[0]!)).toBeNull();
+  });
+});
+
 describe("rules and origins", () => {
   it("marks every amount of a Poison trace as an upper bound", () => {
     const t = fromAccount(ethPoison as unknown as AccountTraceView);

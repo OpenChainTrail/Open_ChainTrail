@@ -172,11 +172,26 @@ fn render_lead(out: &mut String, n: usize, l: &Lead, seed_amount: u64) -> Result
     }
     // A label says who; after mixing, how much is an allocation (inferences say so in their
     // evidence already).
-    if let (Some(m), false) = (&l.mixed_in, matches!(l.claim, Claim::Inference { .. })) {
-        writeln!(
-            out,
-            "      amount  pro-rata share: the traced funds were mixed with other funds in {m} (an allocation, not an on-chain fact)"
-        )?;
+    // The lower bound (TRACING.md §5): how much is traced funds whatever the rule.
+    let all_certain = l.amount > 0 && l.certain >= l.amount;
+    if let Some(m) = &l.mixed_in {
+        if all_certain {
+            writeln!(
+                out,
+                "      amount  on-chain fact whatever the rule: the other funds mixed in ({m}) could not have replaced any of it"
+            )?;
+        } else if l.certain > 0 {
+            writeln!(
+                out,
+                "      amount  pro-rata share (funds mixed in {m}); at least {} of it is traced funds whatever the rule",
+                btc(l.certain)
+            )?;
+        } else if !matches!(l.claim, Claim::Inference { .. }) {
+            writeln!(
+                out,
+                "      amount  pro-rata share: the traced funds were mixed with other funds in {m} (an allocation, not an on-chain fact)"
+            )?;
+        }
     }
     Ok(())
 }

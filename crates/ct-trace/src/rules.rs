@@ -510,8 +510,9 @@ fn build() -> Vec<Rule> {
                  counts as wholly traced (an upper bound)."
                     .into(),
                 "Bitcoin traces use pro-rata; Ethereum, its rollups and Tron can use any of the five.".into(),
-                "On Ethereum, its rollups and Tron, whatever the rule, the part the other funds could not have \
-                 covered is traced funds: it is shown as \"at least\"."
+                "Whatever the rule, the part the other funds could not have covered is traced funds: it is \
+                 shown as \"at least\", and when it is the whole amount the amount is a fact again. On Bitcoin \
+                 none is passed on past a Lightning channel close or a CoinJoin change matched by amount."
                     .into(),
             ],
             limits: "Which coins or units went where after mixing: the chain cannot tell. Another rule can give \

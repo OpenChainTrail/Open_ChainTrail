@@ -33,6 +33,8 @@ mutations! {
     remainder_largest => "remainder on the largest part",
     /// Shares of T, not of min(T, W) (§5).
     uncapped => "uncapped share",
+    /// §5 lower bound: other funds one sat fewer (W − min(S, W) − 1).
+    bound_other_off => "lower bound with other funds off by one",
     /// The hop limit one later (`>` for `>=`).
     hop_off => "hop limit off by one",
     /// `<=` for `<` at the minimum.

@@ -275,7 +275,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     id: "lower-bound",
     term: "At least (whatever the rule)",
     group: "trace",
-    short: "On account chains: the part of an allocated amount that is traced funds under every allocation rule, because the other funds the address held could not have covered more of the payment.",
+    short: "The part of an allocated amount that is traced funds under every allocation rule, because the other funds the address held, or the other inputs of a Bitcoin transaction, could not have covered more of the payment.",
     long: [
       "When that part is the whole amount, the amount is a fact again. This is the usual case after dust from look-alike addresses.",
     ],

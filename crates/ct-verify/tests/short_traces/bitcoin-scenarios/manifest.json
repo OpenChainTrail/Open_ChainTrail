@@ -12,7 +12,7 @@
       "direction": "forward",
       "block": 574045,
       "as_of": 578365,
-      "sha256": "7a0d1aaf1dfa45474cb2c845adeb028266ead40115c185f09d4716bf4d3cb066",
+      "sha256": "de4825b85b83c7ca929296112d255e42e859a4cc0715014764996656a52a8d94",
       "check_secs": 14.3
     },
     {
@@ -30,7 +30,7 @@
       "direction": "forward",
       "block": 593826,
       "as_of": 598146,
-      "sha256": "a9ebf5ad3ed02dce4d1c248ac4b1000f0d507aadf800a9a54735150d5e866ef8",
+      "sha256": "787e3977090340b2d35e70fef0ef3163e11a44dd8f0fc77121fc61c46365d044",
       "check_secs": 26.4
     },
     {
@@ -39,7 +39,7 @@
       "direction": "forward",
       "block": 641401,
       "as_of": 645721,
-      "sha256": "cbf93632e1cde5b0103d1a4eabe761ef9bfe3a12ee68f413a2e31e808fcd3b6f",
+      "sha256": "0522fd30294fbb95f589b0b72b276be7ba053c585bd6054697e63a2a88049d4f",
       "check_secs": 13.6
     },
     {
@@ -84,7 +84,7 @@
       "direction": "backward",
       "block": 600662,
       "as_of": 604982,
-      "sha256": "22db72f3d30b5ff486152c911df748a33094ffb62781496cf6b1792523025146",
+      "sha256": "8e82aed913b2f26a60a591dd1c9c66bebdb48e8ddd39f1f890271d67c020ff17",
       "check_secs": 4.3
     },
     {
@@ -221,6 +221,30 @@
       "commit": "17aa9ea1c347",
       "date": "2026-12-10",
       "why": "23298f6: a change edge now records what picked the output (the signals that voted, or the CoinJoin amount match; ADR-0036 stage 4a); nothing else in the report changed"
+    },
+    {
+      "id": "001-whirlpool-tx0-forward",
+      "commit": "5a7fbaadbce2",
+      "date": "2026-12-13",
+      "why": "5a7fbaa: Bitcoin leads state a rule-independent lower bound (certain, ADR-0046)"
+    },
+    {
+      "id": "003-wasabi1-forward",
+      "commit": "5a7fbaadbce2",
+      "date": "2026-12-13",
+      "why": "5a7fbaa: Bitcoin leads state a rule-independent lower bound (certain, ADR-0046)"
+    },
+    {
+      "id": "004-chip-split-forward",
+      "commit": "5a7fbaadbce2",
+      "date": "2026-12-13",
+      "why": "5a7fbaa: Bitcoin leads state a rule-independent lower bound (certain, ADR-0046)"
+    },
+    {
+      "id": "009-coinbase-backward",
+      "commit": "5a7fbaadbce2",
+      "date": "2026-12-13",
+      "why": "5a7fbaa: Bitcoin leads state a rule-independent lower bound (certain, ADR-0046)"
     }
   ]
 }
