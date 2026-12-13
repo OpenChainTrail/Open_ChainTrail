@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{Result, ServiceError};
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Settings {
     /// Alchemy's key: where Ethereum is read from (ADR-0023).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -23,6 +23,19 @@ pub struct Settings {
     /// Tronscan's key (optional): sent to apilist.tronscanapi.com in a header (ADR-0020).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tronscan_key: Option<String>,
+}
+
+/// Says which keys are set, never the keys themselves, so a `{:?}` cannot print one.
+impl std::fmt::Debug for Settings {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let set = |k: &Option<String>| if k.is_some() { "<set>" } else { "<none>" };
+        f.debug_struct("Settings")
+            .field("alchemy_key", &set(&self.alchemy_key))
+            .field("infura_key", &set(&self.infura_key))
+            .field("trongrid_key", &set(&self.trongrid_key))
+            .field("tronscan_key", &set(&self.tronscan_key))
+            .finish()
+    }
 }
 
 pub struct SettingsStore {
@@ -100,6 +113,21 @@ fn write_private(path: &Path, contents: &[u8]) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn debug_never_prints_a_key() {
+        let s = Settings {
+            alchemy_key: Some("secret-alchemy-key".into()),
+            infura_key: Some("secret-infura-key".into()),
+            ..Default::default()
+        };
+        let printed = format!("{s:?}");
+        assert!(!printed.contains("secret"), "{printed}");
+        assert!(
+            printed.contains("<set>") && printed.contains("<none>"),
+            "{printed}"
+        );
+    }
 
     #[test]
     fn the_key_is_kept_owner_only_and_removable() {
