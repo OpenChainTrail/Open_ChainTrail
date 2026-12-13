@@ -623,6 +623,16 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       transactions 74 s → 72 s, 30 transactions 28 s → 25 s; the busy-wallet count (50 pages of TronGrid's
       list) is the floor
 - [ ] Later: count a busy Tron address's activity with fewer requests (a second counting source)
+- [x] Review rerun 2026-12-13, medium suggestions 7, 8 and 10: graph nodes carry an icon by label kind
+      (`lib/glyphs.ts`, also in the legend), dimmed names at 4.5:1 (tested), the first fit may zoom to 1.6
+      and must fill half the canvas (`graph.e2e`), the hide-small slider starts at 0.1% with "Show all";
+      one Export menu above the trace; one-trace reports give twelve leads in full plus exchanges and noted
+      ones, the rest in the Excel/JSON exports, long paths by their ends, 60 transfer rows; the tab lists
+      in the docs generated and checked (`tools/check_architecture.py`); TRACING.md opens with a link to
+      TRACING_SUMMARY.md; short ids on one line; top bar one row at 1024–1440 px; no stale lookup error;
+      the User-Agent in PRIVACY.md
+- [ ] Later: one scroll region in the results column (the review's #8): the details/list split is the
+      ADR-0036 stage 6 design and stays until the owner decides
 
 ## Later
 - Watchlists and alerts when traced funds move

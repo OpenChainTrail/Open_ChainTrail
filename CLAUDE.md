@@ -132,6 +132,10 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `fixtures/` are real responses for mock mode and tests, except `synthetic-*.json` (Ethereum/Tron, made
   by `crates/ct-service/examples/synthetic_ui_fixtures.rs` until real recordings replace them);
   `lib/model.ts` turns Bitcoin and account traces into one model for graph, leads, details and exports;
+  graph nodes carry an icon by label kind (`lib/glyphs.ts`, drawn by `lib/graph.ts` and the legend; display
+  only, it states what the label states); every saved file of a trace is in the Export menu above it
+  (`components/TraceBoard.tsx`); the docs' tab lists per level are written from `lib/boardView.ts` by
+  `tools/check_architecture.py --write` (CI checks them);
   the board's Route tab (`lib/routeTable.ts`, `components/RouteView.tsx`: a lead's route as a table, sharing
   the graph's selection) and cross-chain links (`lib/cross.ts`: status from a lead's bridge records, drawn
   by `lib/model.ts` and `lib/graph.ts`, details in `components/CrossDetails.tsx`) are ADR-0036 stage 4c;

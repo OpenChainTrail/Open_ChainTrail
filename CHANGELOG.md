@@ -22,6 +22,12 @@ GitHub also say what the accuracy gate checked on that commit.
 - A 3D tab with two scenes, Skyline and Orbits (ADR-0043).
 - The route table or the timeline can sit under the graph (Advanced).
 - Slimmer graph arrows; the graph keeps its zoom and pan.
+- The graph is easier to read: exchanges, services, mixers and other kinds carry a small icon (from
+  their label, so still a label), dimmed names read at 4.5:1 or more, the first view fills the canvas,
+  and small transfers are hidden only from 0.1% of the amount down, with "Show all" beside the count
+  (Silk Road's backward trace draws 34 addresses at first, was 9).
+- One Export menu above the trace holds every saved file (PDF, Excel, JSON, CSV, PNG); the advice
+  names it.
 - The short answer leads with a labelled address where the trace stopped (a seizure address a court
   names), as a label, before the limit that stopped it; "still held" says it counts only the traced
   share, and that Tether or Circle can freeze USDT or USDC still at an address.
@@ -33,6 +39,9 @@ GitHub also say what the accuracy gate checked on that commit.
 - Fixed: "What to give them" at the end of a backward Bitcoin trace named the transaction that funded
   the service's wallet; it now gives the service's payout toward the traced funds, and going forward
   each transfer into the address (found by the second independent review).
+- A one-trace report is about a third as long: the twelve largest leads, and any that reached an
+  exchange or carry a note, are given in full; the others are in the Leads table, with their full
+  details in the Excel workbook and the JSON export; very long paths print their two ends.
 
 **Other**
 - Excel workbooks of a trace or a case (ADR-0037).
@@ -51,6 +60,10 @@ GitHub also say what the accuracy gate checked on that commit.
   key setup scrolls into view when opened.
 - For contributors: tests that the Bitcoin verifier refuses a bad Merkle proof; a test keeps the UI's types and command names in step with Rust (ADR-0049), and
   the UI's React hooks are linted in CI.
+- Shortened ids no longer break across lines; the top bar keeps one row from 1024 px wide; a lookup
+  that fails late no longer shows its error on the next one; PRIVACY.md says the requests name the app.
+- For contributors: the Standard and Advanced tab lists in ARCHITECTURE.md and CLAUDE.md are written
+  from `lib/boardView.ts` and checked in CI (`tools/check_architecture.py`).
 - Verify facts says how many facts it has checked and what it checks now (a busy address's activity
   count can take minutes), and waits out a Tron source's stated suspension once instead of retrying into it.
 
