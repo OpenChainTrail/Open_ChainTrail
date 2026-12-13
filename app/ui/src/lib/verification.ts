@@ -1,7 +1,7 @@
 // What a verification of a trace's facts says (ADR-0015/0016), in the words the screen and
 // the PDF report both use: never a pass while anything is wrong, unverified or not checked.
 
-import type { Severity, Tally, Verification } from "../api/types";
+import type { CheckStep, Severity, Tally, TraceProgress, Verification } from "../api/types";
 import { isEvm } from "./assets";
 import { formatInt, formatUtc } from "./format";
 
@@ -91,3 +91,29 @@ export function whenAndWhere(v: Verification): string {
 /** What each word means, for the reader. */
 export const VERIFICATION_GUIDE =
   "Proved: the chain's own data shows it (Bitcoin: the transaction hashes to its id, a Merkle proof places it in a block whose proof of work is valid, and both sources name that block). Confirmed: independent sources say the same and none disagrees. Wrong: the sources contradict the data the trace used. Not verified: no source could check it, or they disagree. Changed since: true when the trace ran, different now (for example, spent since).";
+
+/** What "Verify facts" is doing now, in words: the count of facts and the kind being checked
+ * (one busy address's activity count can take minutes, so the page says so while it waits). */
+export function checkingText(step: CheckStep | null | undefined): string | null {
+  switch (step) {
+    case "transactions":
+      return "checking transactions";
+    case "spends":
+      return "checking where coins were spent";
+    case "addresses":
+      return "checking an address: counting a busy address's activity can take a few minutes";
+    case "balances":
+      return "checking balances";
+    case "histories":
+      return "checking whole address histories";
+    default:
+      return null;
+  }
+}
+
+/** "12 of 40 checked", then what is being checked now. */
+export function verifyProgressText(p: TraceProgress): string {
+  const count = `${formatInt(p.txs_examined)} of ${formatInt(p.txs_examined + p.pending)} checked`;
+  const now = checkingText(p.checking);
+  return now ? `${count}; ${now}` : count;
+}

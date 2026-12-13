@@ -614,6 +614,15 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       start page's label count from the loaded index; amber text at 4.5:1 or more (`--amber-text`); no
       `aria-controls` naming an absent element (checked in `story.e2e.mjs`); 3D names kept off the legend
       and tools; the River draws the largest ten ends and groups the others as "N other endings"
+- [x] Tron Verify facts progress and speed (review 2026-12-13, investigator m1: 5 min 18 s with no sign of
+      progress): the running check says how many facts are checked and what kind it checks now (`CheckStep`:
+      transactions, addresses, histories…; a busy address's activity count is said to take minutes), in the
+      task strip and on the trace page; a refusal that states its suspension (TronGrid, Tronscan: "suspended
+      for 30 s") is waited out once and holds the host, instead of six tries into it; each transaction asked
+      of every source at once (other hosts). Measured with keys: a busy wallet's check 149 s → 96–128 s, 84
+      transactions 74 s → 72 s, 30 transactions 28 s → 25 s; the busy-wallet count (50 pages of TronGrid's
+      list) is the floor
+- [ ] Later: count a busy Tron address's activity with fewer requests (a second counting source)
 
 ## Later
 - Watchlists and alerts when traced funds move

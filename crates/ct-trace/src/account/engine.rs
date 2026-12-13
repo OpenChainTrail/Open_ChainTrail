@@ -624,6 +624,7 @@ impl<'a> AccountTracer<'a> {
                     .filter(|k| self.keys[*k].pending > 0)
                     .count(),
                 leads: self.leads.len(),
+                checking: None,
             });
             self.keys.get_mut(&key).expect("known").pending = 0;
             if self.replays >= replay_budget {

@@ -22,6 +22,7 @@ use super::facts::{
     Activity, DepositFact, FactSource, HistoryFacts, Move, Span, TxFacts, UnaddressedFact,
 };
 use crate::report::{Finding, Progress, Severity, Tally, Verification};
+use ct_trace::CheckStep;
 
 /// What the trace's data says about one transaction.
 #[derive(Default)]
@@ -813,13 +814,8 @@ pub async fn verify_account_recording_stoppable(
                 .take(TX_CHECKS_AT_ONCE)
                 .map(|(h, c)| {
                     let block = block_of(c);
-                    async move {
-                        let mut r = Vec::with_capacity(sources.len());
-                        for s in sources {
-                            r.push(s.tx(h, block).await);
-                        }
-                        r
-                    }
+                    // Each source is another host: asked at once (each host keeps its own pace).
+                    futures_util::future::join_all(sources.iter().map(move |s| s.tx(h, block)))
                 });
             answers = futures_util::future::join_all(batch).await;
             answers.reverse();
@@ -959,7 +955,11 @@ pub async fn verify_account_recording_stoppable(
             }
         }
         done += 1;
-        progress(Progress { done, total });
+        progress(Progress {
+            done,
+            total,
+            step: CheckStep::Transactions,
+        });
     }
 
     let mut counted_any = false;
@@ -969,6 +969,12 @@ pub async fn verify_account_recording_stoppable(
             stopped = true;
             break;
         }
+        // Said as it starts: a busy address's activity count can take minutes.
+        progress(Progress {
+            done,
+            total,
+            step: CheckStep::Addresses,
+        });
         let mut agree = 0;
         let mut contra = Vec::new();
         let mut unavailable = Vec::new();
@@ -1025,7 +1031,11 @@ pub async fn verify_account_recording_stoppable(
             out.addresses.agreed += 1;
         }
         done += 1;
-        progress(Progress { done, total });
+        progress(Progress {
+            done,
+            total,
+            step: CheckStep::Addresses,
+        });
     }
     if counts_needed && !counted_any && !stopped {
         out.gaps.push(no_source_gap(
@@ -1043,7 +1053,11 @@ pub async fn verify_account_recording_stoppable(
             break;
         }
         done += 1;
-        progress(Progress { done, total });
+        progress(Progress {
+            done,
+            total,
+            step: CheckStep::Balances,
+        });
         let Some((address, block)) = key
             .rsplit_once('|')
             .and_then(|(a, b)| Some((a, b.parse::<u64>().ok()?)))
@@ -1133,6 +1147,11 @@ pub async fn verify_account_recording_stoppable(
             stopped = true;
             break;
         }
+        progress(Progress {
+            done,
+            total,
+            step: CheckStep::Histories,
+        });
         let r = check_history(h, &others, tip, &times).await;
         if r.listed {
             listed_any = true;
@@ -1160,7 +1179,11 @@ pub async fn verify_account_recording_stoppable(
             ));
         }
         done += 1;
-        progress(Progress { done, total });
+        progress(Progress {
+            done,
+            total,
+            step: CheckStep::Histories,
+        });
     }
     if !histories.is_empty() && !listed_any && !stopped {
         out.gaps.push(no_source_gap(

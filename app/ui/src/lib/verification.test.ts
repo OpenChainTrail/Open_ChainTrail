@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Verification } from "../api/types";
-import { keysAskedFor, tallies, verdict } from "./verification";
+import { checkingText, keysAskedFor, tallies, verdict, verifyProgressText } from "./verification";
 
 const zero = { checked: 0, proved: 0, agreed: 0, mismatched: 0, unverified: 0 };
 const base: Verification = {
@@ -58,5 +58,22 @@ describe("the keys a verification's gaps ask for", () => {
   it("offers nothing no gap asks for, and nothing off the EVM chains", () => {
     expect(keysAskedFor({ ...eth, gaps: ["whole histories not checked (no other source could list them)"] })).toEqual([]);
     expect(keysAskedFor({ ...base, gaps: ["needs an Alchemy key"] })).toEqual([]);
+  });
+});
+
+describe("the progress of a facts check", () => {
+  it("counts facts and says what it checks now", () => {
+    expect(verifyProgressText({ txs_examined: 12, pending: 28, leads: 0 })).toBe("12 of 40 checked");
+    expect(verifyProgressText({ txs_examined: 1, pending: 1, leads: 0, checking: "addresses" })).toBe(
+      "1 of 2 checked; checking an address: counting a busy address's activity can take a few minutes",
+    );
+    expect(verifyProgressText({ txs_examined: 1_200, pending: 3, leads: 0, checking: "histories" })).toBe(
+      "1,200 of 1,203 checked; checking whole address histories",
+    );
+  });
+  it("has words for every kind of fact", () => {
+    for (const s of ["transactions", "spends", "addresses", "balances", "histories"] as const)
+      expect(checkingText(s)).toMatch(/^checking /);
+    expect(checkingText(null)).toBeNull();
   });
 });
