@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
-"""Regenerate `thorchain.toml`: THORChain's vault addresses and routers, as its nodes state them.
+"""Regenerate `thorchain.toml` and `mayachain.toml`: the vault addresses and routers of THORChain and
+of Maya Protocol (the same software, its own network), as their nodes state them.
 
-    python3 -B tools/import_thorchain.py data/labels [--node URL] [--save DIR | --from DIR] [--date YYYY-MM-DD]
+    python3 -B tools/import_thorchain.py data/labels [--network thorchain|maya] [--node URL]
+                                         [--save DIR | --from DIR] [--date YYYY-MM-DD]
+
+Without `--network` both are read, each from its own node; `--node`, `--save` and `--from` go with one
+network.
 
 THORChain swaps coins across chains: the sender pays into a vault address the network's nodes
 hold together (on Bitcoin and Tron a plain address, on Ethereum and Base through a router
@@ -11,7 +16,8 @@ without a key:
     <node>/thorchain/inbound_addresses   the address and router to pay into now, per chain
     <node>/thorchain/vaults/asgard       every vault that still holds funds, with its address per chain
 
-Only Bitcoin, Ethereum, Tron and Base addresses are taken (the chains the app reads). The vaults
+(a Maya node the same under /mayachain). Only addresses on the chains the app reads are taken: Bitcoin,
+Ethereum, Tron and Base of THORChain; Bitcoin, Ethereum and Arbitrum of Maya. The vaults
 change every few days ("churn"): a vault's addresses stop being used once its funds have moved to
 the next one. So the pack keeps history as the exchange packs do (ADR-0044 point 2): an address
 the nodes list no more stays, with the last date it was listed, at medium confidence, because
@@ -30,20 +36,31 @@ import import_exchanges as ex
 import import_official as official
 
 TOOL = "tools/import_thorchain.py"
-NODE = "https://gateway.liquify.com/chain/thorchain_api"
-FILES = {"inbound.json": "/thorchain/inbound_addresses", "vaults.json": "/thorchain/vaults/asgard"}
-PACK = "thorchain"
-CHAINS = {"BTC": "bitcoin", "ETH": "ethereum", "TRON": "tron", "BASE": "base"}
+FILES = {"inbound.json": "/inbound_addresses", "vaults.json": "/vaults/asgard"}
+NETWORKS = {
+    "thorchain": {
+        "pack": "thorchain", "name": "THORChain", "docs": "https://docs.thorchain.org/",
+        "node": "https://gateway.liquify.com/chain/thorchain_api", "prefix": "/thorchain",
+        "chains": {"BTC": "bitcoin", "ETH": "ethereum", "TRON": "tron", "BASE": "base"},
+    },
+    "maya": {
+        "pack": "mayachain", "name": "Maya Protocol", "docs": "https://docs.mayaprotocol.com/",
+        "node": "https://mayanode.mayachain.info", "prefix": "/mayachain",
+        "chains": {"BTC": "bitcoin", "ETH": "ethereum", "ARB": "arbitrum"},
+    },
+}
+THORCHAIN = NETWORKS["thorchain"]
 VAULT = "vault address (funds of the network's pools, held by its nodes together)"
 ROUTER = "router contract (payments on this chain go into the vault through it)"
 
 
-def parse(files):
+def parse(files, net=THORCHAIN):
     """The vault addresses and routers on our chains. A response of another shape stops the run."""
+    name, CHAINS = net["pack"], net["chains"]
     inbound = json.loads(files["inbound.json"])
     vaults = json.loads(files["vaults.json"])
     if not isinstance(inbound, list) or not isinstance(vaults, list) or not vaults:
-        raise ValueError("thorchain: not the lists expected (format changed?)")
+        raise ValueError(f"{name}: not the lists expected (format changed?)")
     parsed = ex.Parsed()
     for row in inbound:
         chain = CHAINS.get(row["chain"])
@@ -54,7 +71,7 @@ def parse(files):
             parsed.add(chain, row["router"], ROUTER)
     for vault in vaults:
         if vault.get("type") != "AsgardVault":
-            raise ValueError(f"thorchain: a vault of type {vault.get('type')!r} (format changed?)")
+            raise ValueError(f"{name}: a vault of type {vault.get('type')!r} (format changed?)")
         for row in vault["addresses"]:
             chain = CHAINS.get(row["chain"])
             if chain is not None:
@@ -64,26 +81,32 @@ def parse(files):
             if chain is not None and row.get("router"):
                 parsed.add(chain, row["router"], ROUTER)
     if parsed.invalid:
-        raise ValueError(f"thorchain: addresses that fail their checksum: {parsed.invalid[:3]}")
+        raise ValueError(f"{name}: addresses that fail their checksum: {parsed.invalid[:3]}")
     if not any(r.role == VAULT and r.chain == "bitcoin" for r in parsed.rows):
-        raise ValueError("thorchain: no Bitcoin vault address (format changed?)")
+        raise ValueError(f"{name}: no Bitcoin vault address (format changed?)")
     return parsed
 
 
-def write_pack(state, as_of, node, out_dir):
+def chain_names(net):
+    names = [c.capitalize() for c in ex.CHAINS if c in net["chains"].values()]
+    return ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def write_pack(state, as_of, node, out_dir, net=THORCHAIN):
     q = ex.toml_str
+    PACK, name = net["pack"], net["name"]
     lines = [
-        f"# Generated by {TOOL} from THORChain's nodes; do not edit.",
+        f"# Generated by {TOOL} from {name}'s nodes; do not edit.",
         "[pack]",
         f"id = {q(PACK)}",
-        f"title = {q('THORChain: vault addresses and routers its nodes state')}",
-        f"source = {q('https://docs.thorchain.org/')}",
-        f"publisher = {q('THORChain (the state of its nodes)')}",
+        f"title = {q(name + ': vault addresses and routers its nodes state')}",
+        f"source = {q(net['docs'])}",
+        f"publisher = {q(name + ' (the state of its nodes)')}",
         f"licence = {q('Stated by the network so that anyone can pay into it; only the addresses and what the network calls them are taken (facts)')}",
         f"as_of = {q(as_of)}",
         "description = " + q(
-            f"Read from {node}/thorchain/inbound_addresses and /thorchain/vaults/asgard: the addresses "
-            "THORChain's nodes hold together and its routers, on Bitcoin, Ethereum, Tron and Base. Funds "
+            f"Read from {node}{net['prefix']}/inbound_addresses and {net['prefix']}/vaults/asgard: the addresses "
+            f"{name}'s nodes hold together and its routers, on {chain_names(net)}. Funds "
             "paid in are swapped and paid out on another chain. The vaults change every few days; an "
             "address no longer listed is kept with the date it was last listed (medium confidence)."),
         'category = "bridge"',
@@ -96,7 +119,7 @@ def write_pack(state, as_of, node, out_dir):
         groups.setdefault(key, {}).setdefault(chain, []).append(address)
     for key in sorted(groups):
         ended, listed_to, listed_from, role = key
-        lines += ["", "[[group]]", f"entity = {q('THORChain')}"]
+        lines += ["", "[[group]]", f"entity = {q(name)}"]
         if ended:
             lines.append('confidence = "medium"')
         lines.append(f"role = {q(role)}")
@@ -114,45 +137,66 @@ def write_pack(state, as_of, node, out_dir):
         f.write("\n".join(lines) + "\n")
 
 
-def run(out_dir, date, node=NODE, src_dir=None, save_dir=None):
+def listed(out_dir, net):
+    """(addresses listed now per chain, number listed before) of a network's pack, or None without one."""
+    state, _as_of = ex.read_state(os.path.join(out_dir, net["pack"] + ".toml"))
+    if not state:
+        return None
+    now = [k for k, st in state.items() if not st["listed_to"]]
+    return {c: sum(1 for k in now if k[0] == c) for c in ex.CHAINS if c in net["chains"].values()}, len(state) - len(now)
+
+
+def write_sources(out_dir, date):
+    body = [
+        "## THORChain and Maya Protocol (vault addresses and routers)",
+        "",
+        f"`thorchain.toml` and `mayachain.toml`, written by `{TOOL}` from the answers of a node of each",
+        f"network ({THORCHAIN['node']} and {NETWORKS['maya']['node']}, no key): the address and router to pay",
+        "into now, and every vault that still holds funds. Basis: the network's own statement. Only the chains",
+        "the app reads are taken.",
+        "",
+    ]
+    for net in NETWORKS.values():
+        got = listed(out_dir, net)
+        if got:
+            per, before = got
+            body.append(f"- {net['name']}, last run {date}: {sum(per.values())} listed ("
+                        + ", ".join(f"{n} {c.capitalize()}" for c, n in per.items()) + f"), {before} listed before.")
+    body += [
+        "",
+        "The vaults change every few days. An address no longer listed is kept with the date it was last",
+        "listed, at medium confidence; vaults that came and went between two runs of the tool are not in",
+        "the pack, so the tool is worth running often (the label update channel, ADR-0044 point 6).",
+    ]
+    official.replace_section(os.path.join(out_dir, "SOURCES.md"), TOOL, "\n".join(body))
+
+
+def run(out_dir, date, node=None, src_dir=None, save_dir=None, net=THORCHAIN):
+    node = (node or net["node"]).rstrip("/")
     files = {}
     for name, path in FILES.items():
         if src_dir:
             with open(os.path.join(src_dir, name), "rb") as f:
                 files[name] = f.read()
         else:
-            files[name] = ex.http_get(node + path)
+            files[name] = ex.http_get(node + net["prefix"] + path)
             if save_dir:
+                os.makedirs(save_dir, exist_ok=True)
                 with open(os.path.join(save_dir, name), "wb") as f:
                     f.write(files[name])
-    parsed = parse(files)
-    state, previous = ex.read_state(os.path.join(out_dir, PACK + ".toml"))
+    parsed = parse(files, net)
+    path = os.path.join(out_dir, net["pack"] + ".toml")
+    state, previous = ex.read_state(path)
     new_state, ended = ex.merge(state, previous, parsed, date)
-    write_pack(new_state, date, node, out_dir)
-    listed = [k for k, s in new_state.items() if not s["listed_to"]]
-    per = {c: sum(1 for k in listed if k[0] == c) for c in ("bitcoin", "ethereum", "tron", "base")}
-    body = "\n".join([
-        "## THORChain (vault addresses and routers)",
-        "",
-        f"`{PACK}.toml`, written by `{TOOL}` from a THORChain node's own answers ({node}, no key): the",
-        "address and router to pay into now, and every vault that still holds funds. Basis: the network's",
-        "own statement. Only Bitcoin, Ethereum, Tron and Base are taken.",
-        "",
-        f"As of {date}: {len(listed)} listed ({per['bitcoin']} Bitcoin, {per['ethereum']} Ethereum, "
-        f"{per['tron']} Tron, {per['base']} Base), {len(new_state) - len(listed)} listed before.",
-        "",
-        "The vaults change every few days. An address no longer listed is kept with the date it was last",
-        "listed, at medium confidence; vaults that came and went between two runs of the tool are not in",
-        "the pack, so the tool is worth running often (the label update channel, ADR-0044 point 6).",
-    ])
-    official.replace_section(os.path.join(out_dir, "SOURCES.md"), TOOL, body)
-    return (f"{PACK}: {len(listed)} listed {per}, {len(new_state) - len(listed)} ended "
-            f"({ended} newly)")
+    write_pack(new_state, date, node, out_dir, net)
+    write_sources(out_dir, date)
+    per, before = listed(out_dir, net)
+    return f"{net['pack']}: {sum(per.values())} listed {per}, {before} ended ({ended} newly)"
 
 
 def main():
     argv = sys.argv[1:]
-    opts = {"--node": NODE, "--from": None, "--save": None, "--date": None}
+    opts = {"--network": None, "--node": None, "--from": None, "--save": None, "--date": None}
     args = []
     i = 0
     while i < len(argv):
@@ -162,10 +206,13 @@ def main():
         else:
             args.append(argv[i])
             i += 1
-    if len(args) != 1:
+    one = opts["--network"]
+    if len(args) != 1 or one not in (None, *NETWORKS) or (not one and (opts["--node"] or opts["--from"] or opts["--save"])):
         sys.exit(__doc__)
     date = opts["--date"] or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
-    print(run(args[0], date, opts["--node"].rstrip("/"), opts["--from"], opts["--save"]))
+    for key, net in NETWORKS.items():
+        if one in (None, key):
+            print(run(args[0], date, opts["--node"], opts["--from"], opts["--save"], net))
 
 
 if __name__ == "__main__":

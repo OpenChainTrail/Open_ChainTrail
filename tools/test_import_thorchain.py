@@ -41,6 +41,33 @@ class Thorchain(unittest.TestCase):
         # Nine vaults hold funds, one of them the address to pay into now: nine Bitcoin addresses.
         self.assertEqual(sum(1 for c, _a, r in rows if c == "bitcoin" and r == it.VAULT), 9)
 
+    def test_maya_protocol_from_its_own_node(self):
+        maya = it.NETWORKS["maya"]
+        f = {}
+        for name in it.FILES:
+            with open(os.path.join(HERE, "fixtures", "mayachain", name), "rb") as fh:
+                f[name] = fh.read()
+        rows = {(r.chain, r.address, r.role) for r in it.parse(f, maya).rows}
+        self.assertIn(("bitcoin", "bc1qje69q7dy0ttka3ss8r47uq094m2lh4fdlsjrtj", it.VAULT), rows)
+        self.assertIn(("arbitrum", "0x700e97ef07219440487840dc472e7120a7ff11f4", it.ROUTER), rows)
+        self.assertIn(("ethereum", "0xe3985e6b61b814f7cdb188766562ba71b446b46d", it.ROUTER), rows)
+        # Its Dash, Zcash, Cardano and THORChain addresses are on chains the app does not read.
+        self.assertEqual({c for c, _a, _r in rows}, {"bitcoin", "ethereum", "arbitrum"})
+        out = tempfile.mkdtemp()
+        try:
+            it.run(out, "2026-12-13", src_dir=FIXTURES)
+            it.run(out, "2026-12-13", src_dir=os.path.join(HERE, "fixtures", "mayachain"), net=maya)
+            with open(os.path.join(out, "mayachain.toml"), "rb") as fh:
+                p = tomllib.load(fh)
+            self.assertEqual((p["pack"]["id"], p["pack"]["category"]), ("mayachain", "bridge"))
+            self.assertEqual({g["entity"] for g in p["group"]}, {"Maya Protocol"})
+            with open(os.path.join(out, "SOURCES.md"), encoding="utf-8") as fh:
+                text = fh.read()
+            self.assertIn("- THORChain, last run 2026-12-13: 38 listed", text)
+            self.assertIn("- Maya Protocol, last run 2026-12-13:", text)
+        finally:
+            shutil.rmtree(out)
+
     def test_another_shape_stops_the_run(self):
         f = files()
         with self.assertRaises(ValueError):
