@@ -94,7 +94,8 @@ Dates are not committed; quality is.
 - [x] More exchange addresses from court filings (second sweep, 24 filings): Coinbase's payout contract confirmed on
       14 withdrawals of three complaints and its submitting address and four 2022 sending wallets added; deposit
       addresses a filing states for Kraken (Tron), Binance, MEXC, HTX and OKX (16 new addresses in
-      `court-exchange-wallets.toml`)
+      `court-exchange-wallets.toml`); then Kraken's Tron payout wallet of late 2024, matched by amounts and dates
+      from a filing that prints no hash
 - [x] The Colonial Pipeline seizure address and trail and the Bitfinex seizure wallet (`court-redacted-addresses.toml`,
       5 Bitcoin addresses): the court documents redact or omit the addresses, so they are matched from the ledger;
       built in by the owner's decision of 2026-12-13 with a caution that says so
