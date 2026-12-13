@@ -39,7 +39,11 @@ struct Registration<'a> {
 impl Drop for Registration<'_> {
     fn drop(&mut self) {
         if let Some(id) = &self.id {
-            let mut r = self.runs.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let mut r = self
+                .runs
+                .0
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             if r.get(id).is_some_and(|x| Arc::ptr_eq(&x.stop, &self.stop)) {
                 r.remove(id);
             }
@@ -65,6 +69,9 @@ struct TraceProgress {
     txs_examined: u32,
     pending: usize,
     leads: usize,
+    /// "Verify facts" only: the kind of fact checked now.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    checking: Option<ct_trace::CheckStep>,
 }
 
 type Res<T> = Result<T, ServiceError>;
@@ -114,7 +121,10 @@ async fn btc_trace(
     // A Stop that arrived before this command is honoured.
     let stop = match &id {
         Some(id) => {
-            let mut r = runs.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let mut r = runs
+                .0
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             match r.get_mut(id) {
                 Some(run) if run.early => {
                     run.early = false;
@@ -157,6 +167,7 @@ async fn btc_trace(
                             txs_examined: p.txs_examined,
                             pending: p.pending,
                             leads: p.leads,
+                            checking: p.checking,
                         },
                     );
                 }
@@ -177,7 +188,10 @@ async fn account_trace(
     // A Stop that arrived before this command is honoured.
     let stop = match &id {
         Some(id) => {
-            let mut r = runs.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let mut r = runs
+                .0
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             match r.get_mut(id) {
                 Some(run) if run.early => {
                     run.early = false;
@@ -220,6 +234,7 @@ async fn account_trace(
                             txs_examined: p.txs_examined,
                             pending: p.pending,
                             leads: p.leads,
+                            checking: p.checking,
                         },
                     );
                 }
@@ -241,7 +256,10 @@ async fn verify_trace(
 ) -> Res<ct_service::views::VerificationView> {
     let stop = match &id {
         Some(id) => {
-            let mut r = runs.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            let mut r = runs
+                .0
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             match r.get_mut(id) {
                 Some(run) if run.early => {
                     run.early = false;
@@ -270,12 +288,17 @@ async fn verify_trace(
     };
     let mut last = std::time::Instant::now() - std::time::Duration::from_secs(1);
     let progress_id = id.clone();
+    let mut last_step = None;
     service
         .verify_trace(
             req,
             &mut |p: ct_trace::Progress| {
-                if last.elapsed() >= std::time::Duration::from_millis(100) {
+                // A new kind of fact is always sent: the page says what it waits on.
+                if last.elapsed() >= std::time::Duration::from_millis(100)
+                    || p.checking != last_step
+                {
                     last = std::time::Instant::now();
+                    last_step = p.checking;
                     let _ = app.emit(
                         "trace_progress",
                         TraceProgress {
@@ -283,6 +306,7 @@ async fn verify_trace(
                             txs_examined: p.txs_examined,
                             pending: p.pending,
                             leads: p.leads,
+                            checking: p.checking,
                         },
                     );
                 }
@@ -351,7 +375,10 @@ async fn data_forget(app: tauri::AppHandle, req: Empty) -> Res<ct_service::views
 /// Stop a running trace: it ends early with what it found.
 #[tauri::command]
 fn trace_stop(runs: State<'_, TraceRuns>, req: TraceIdRequest) {
-    let mut r = runs.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut r = runs
+        .0
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     r.retain(|_, run| !run.early || run.since.elapsed() < EARLY_STOP_KEEP);
     match r.get(&req.id) {
         Some(run) => run.stop.store(true, Ordering::Relaxed),
@@ -611,7 +638,8 @@ fn start_log() -> Option<std::path::PathBuf> {
     std::fs::create_dir_all(&dir).ok()?;
     let path = dir.join("chaintrail.log");
     // Kept small: moved aside at its size limit, one older file kept.
-    let file = ct_service::logfile::RotatingLog::open(&path, ct_service::logfile::MAX_LOG_BYTES).ok()?;
+    let file =
+        ct_service::logfile::RotatingLog::open(&path, ct_service::logfile::MAX_LOG_BYTES).ok()?;
     tracing_subscriber::fmt()
         .with_max_level(tracing_subscriber::filter::LevelFilter::WARN)
         .with_writer(std::sync::Mutex::new(file))

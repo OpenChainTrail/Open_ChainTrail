@@ -1702,6 +1702,7 @@ impl<'a> Tracer<'a> {
                     txs_examined: self.stats.txs_examined,
                     pending: pending.len(),
                     leads: self.leads.len(),
+                    checking: None,
                 });
                 let coin_key = format!("{}:{}", coin.txid, coin.vout);
                 if coin.amount < min_amount && !followed.contains(&coin_key) {
@@ -2497,6 +2498,7 @@ impl<'a> Tracer<'a> {
                     txs_examined: self.stats.txs_examined,
                     pending: pending.len(),
                     leads: self.leads.len(),
+                    checking: None,
                 });
                 let amount = src.amount();
                 if amount < min_amount {

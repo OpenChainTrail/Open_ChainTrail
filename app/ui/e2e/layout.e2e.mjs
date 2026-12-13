@@ -260,6 +260,8 @@ try {
   await nav("Labels").click();
   await page.waitForSelector(".page-inner");
   check(/^Check of the facts Facts of forward from /.test(await page.locator(".task-what").textContent()), "a check of a trace's facts is listed too, by what it checks");
+  await page.waitForFunction(() => /checked; checking /.test(document.querySelector(".task-state")?.textContent ?? ""), null, { timeout: 5000 }).catch(() => {});
+  check(/running · \d+ of \d+ checked; checking (transactions|an address)/.test(await page.locator(".task-state").textContent()), "with how many facts are checked and what kind it checks now");
   await strip.locator(".task-what a").click();
   await page.waitForSelector(".summary-amount", { timeout: 10000 });
   await page.waitForSelector(".verify-panel", { timeout: 15000 });

@@ -211,7 +211,13 @@ function mockRun<K extends TraceCommand>(name: K, req: Req<K>, onProgress: (p: T
   const timer = setInterval(() => {
     const spent = Date.now() - started;
     if (spent >= ms) end();
-    else onProgress({ txs_examined: Math.floor(spent / 100), pending: Math.max(1, Math.floor((ms - spent) / 100)), leads: Math.floor(spent / 500) });
+    else
+      onProgress({
+        txs_examined: Math.floor(spent / 100),
+        pending: Math.max(1, Math.floor((ms - spent) / 100)),
+        leads: Math.floor(spent / 500),
+        ...(name === "verify_trace" ? { checking: spent < ms / 2 ? "transactions" : "addresses" } : {}),
+      });
   }, 100);
   const result = waited.then(() => {
     clearInterval(timer);

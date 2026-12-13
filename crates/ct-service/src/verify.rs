@@ -58,6 +58,7 @@ impl AppService {
                 txs_examined: p.done as u32,
                 pending: p.total.saturating_sub(p.done),
                 leads: 0,
+                checking: Some(p.step),
             })
         };
         let verified_at = now_secs();

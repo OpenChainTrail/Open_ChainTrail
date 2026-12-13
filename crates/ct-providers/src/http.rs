@@ -465,6 +465,21 @@ impl HttpClient {
                     }
                     // The host only: a URL can hold a key (Infura puts it in the path).
                     tracing::debug!(%status, host, attempt, "retrying");
+                    // TronGrid and Tronscan say how long they refuse ("… suspended for 30 s"):
+                    // wait that long once, and hold every request to the host until then,
+                    // instead of trying again and again into the suspension.
+                    let stated = if limited {
+                        suspended_for(&resp.text().await.unwrap_or_default())
+                    } else {
+                        None
+                    };
+                    if let Some(d) = stated {
+                        let until = Instant::now() + d;
+                        self.pace(&host, |p, _| p.next = p.next.max(until)).await;
+                        sleep(d).await;
+                        attempt += 1;
+                        continue;
+                    }
                     retry_after
                 }
                 Err(e) => {
@@ -589,6 +604,23 @@ fn parse_retry_after(resp: &reqwest::Response) -> Option<Duration> {
     Some(Duration::from_secs(secs.min(15)))
 }
 
+/// The longest a stated suspension is waited for; past it the request fails (with a second
+/// source to fall back on, waiting minutes on this one helps no one).
+const MAX_SUSPENSION: Duration = Duration::from_secs(60);
+
+/// How long a refusal says the host suspends this client: TronGrid's and Tronscan's 429
+/// bodies read "… and the query server is suspended for 30 s" (measured 2026-12-13), and
+/// the count goes down on each refused try. A second more, so the wait outlasts it.
+fn suspended_for(body: &str) -> Option<Duration> {
+    let rest = &body[body.find("suspended for ")? + "suspended for ".len()..];
+    let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+    let secs: u64 = digits.parse().ok()?;
+    rest[digits.len()..]
+        .trim_start()
+        .starts_with('s')
+        .then(|| Duration::from_secs(secs.saturating_add(1)).min(MAX_SUSPENSION))
+}
+
 fn status_error(source_name: &str, url: &str, status: StatusCode, body: String) -> ProviderError {
     let body: String = body.chars().take(300).collect();
     match status {
@@ -651,6 +683,66 @@ mod tests {
             ..HttpConfig::default()
         });
         assert!(client.is_ok());
+    }
+
+    #[test]
+    fn a_stated_suspension_is_read() {
+        let trongrid = r#"{"Error":"The user exceeds the frequency limit(500), and the query server is suspended for 30 s"}"#;
+        assert_eq!(suspended_for(trongrid), Some(Duration::from_secs(31)));
+        let tronscan = "frequency limit(5), and the query server is suspended for 17 s";
+        assert_eq!(suspended_for(tronscan), Some(Duration::from_secs(18)));
+        assert_eq!(suspended_for("suspended for 3600 s"), Some(MAX_SUSPENSION));
+        assert_eq!(suspended_for("Too Many Requests"), None);
+        assert_eq!(suspended_for("suspended for a while"), None);
+        assert_eq!(suspended_for("suspended for 30 minutes"), None);
+    }
+
+    /// A 429 that states its suspension is waited out once, not tried again and again: two
+    /// connections, the second after the stated time.
+    #[tokio::test]
+    async fn a_stated_suspension_is_waited_out_once() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = l.local_addr().unwrap();
+        let h = tokio::spawn(async move {
+            let mut at = Vec::new();
+            for (status, body) in [
+                (
+                    "429 Too Many Requests",
+                    "the query server is suspended for 0 s",
+                ),
+                ("200 OK", "fine"),
+            ] {
+                let (mut s, _) = l.accept().await.unwrap();
+                at.push(Instant::now());
+                let mut buf = vec![0u8; 8192];
+                let _ = s.read(&mut buf).await.unwrap();
+                let resp = format!(
+                    "HTTP/1.1 {status}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                s.write_all(resp.as_bytes()).await.unwrap();
+            }
+            at
+        });
+        let http = HttpClient::new(HttpConfig {
+            min_interval: Duration::ZERO,
+            initial_backoff: Duration::from_millis(10),
+            ..HttpConfig::default()
+        })
+        .unwrap();
+        let body = http
+            .get_text("t", &format!("http://{addr}/x"))
+            .await
+            .unwrap();
+        assert_eq!(body, "fine");
+        let at = h.await.unwrap();
+        // "0 s" is waited as one second (the count is whole seconds), not the 10 ms backoff.
+        assert!(
+            at[1] - at[0] >= Duration::from_millis(990),
+            "{:?}",
+            at[1] - at[0]
+        );
     }
 
     /// A one-request HTTP server on localhost that answers with the request it got.

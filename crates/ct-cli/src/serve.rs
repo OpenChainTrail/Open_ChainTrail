@@ -347,6 +347,7 @@ async fn api(
                             "txs_examined": p.txs_examined,
                             "pending": p.pending,
                             "leads": p.leads,
+                            "checking": p.checking,
                         }),
                         None => Value::Null,
                     },

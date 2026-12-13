@@ -39,6 +39,8 @@ GitHub also say what the accuracy gate checked on that commit.
   groups the others.
 - For contributors: a test keeps the UI's types and command names in step with Rust (ADR-0049), and
   the UI's React hooks are linted in CI.
+- Verify facts says how many facts it has checked and what it checks now (a busy address's activity
+  count can take minutes), and waits out a Tron source's stated suspension once instead of retrying into it.
 
 ## 0.4.0 (2026-12-12)
 

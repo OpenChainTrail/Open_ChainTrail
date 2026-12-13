@@ -246,6 +246,11 @@ Observed:
   17 s`). Without a key, short bursts passed at 3 a second (TronGrid, some refusals at 5)
   and 8 a second (Tronscan), but long keyless traces were refused often (below 2 a second
   is what held). With a key the client waits 400 ms (TronGrid) and 250 ms (Tronscan).
+  A refusal that states its suspension is waited out once, for the time it states and a second
+  more, with every request to that host held until then (`suspended_for` in `http.rs`; tried
+  six times with growing waits before, which cost about 48 s for a 30 s suspension; measured
+  2026-12-13: TronGrid's transfer list refused the 7th request of a busy-wallet count with a key,
+  so a count of 10,000 transfers still meets one or two suspensions).
   Measured end to end: verifying the SDNY golden case (1,170 transactions, 13 addresses, 7
   histories; all agreed) took 2,019 s without keys and 1,292 s with both (36% less).
 - **Ordering:** both lists sort by block timestamp only; transactions of one block come in

@@ -591,7 +591,12 @@ export interface TraceProgress {
   txs_examined: number;
   pending: number;
   leads: number;
+  /** "Verify facts" only: the kind of fact being checked now (`ct_trace::CheckStep`). */
+  checking?: CheckStep | null;
 }
+
+/** The kind of fact "Verify facts" is checking. */
+export type CheckStep = "transactions" | "spends" | "addresses" | "balances" | "histories";
 
 // ---- commands -------------------------------------------------------------------------
 
