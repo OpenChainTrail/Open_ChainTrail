@@ -126,6 +126,13 @@ pub struct Lead {
     pub mixed_in: Option<String>,
     /// Traced amount reaching this lead, in base units.
     pub amount: u64,
+    /// How much of `amount` is traced funds whatever the allocation: the lower bound
+    /// (`docs/TRACING.md` §5). Equal to `amount` when the funds were never mixed; below it
+    /// after mixing by at most the other funds that could have reached here (a little after
+    /// dust). Backward: `amount` when unmixed, else 0. Missing in reports from before it
+    /// existed: 0 (read as no bound).
+    #[serde(default)]
+    pub certain: u64,
     /// Block time (Unix seconds) when funds first reached it.
     pub first_time: Option<u64>,
     /// Fewest hops from the seed.

@@ -119,6 +119,8 @@ struct Coin {
     route: Route,
     mixed: Option<String>,
     peel: bool,
+    /// §5 "The lower bound on Bitcoin": the coin's `certain` part, at most its amount.
+    certain: u64,
 }
 
 impl Coin {
@@ -172,6 +174,8 @@ struct Part {
     vout: Option<u32>,
     mixed: Option<String>,
     amount: u64,
+    /// §5 "The lower bound on Bitcoin": this part's `certain`.
+    certain: u64,
     time: Option<u64>,
     path: Vec<String>,
     claim: Claim,
@@ -188,6 +192,9 @@ struct At {
     mixed: Option<String>,
     time: Option<u64>,
     path: Vec<String>,
+    /// Forward, the coin's (amount, certain): a part of *a* sats gets *a* − (amount −
+    /// certain), at least 0. Backward none: all of an unmixed part, none of a mixed one.
+    sure: Option<(u64, u64)>,
 }
 
 fn inference(heuristic: &str, confidence: Confidence) -> Claim {
@@ -233,6 +240,9 @@ struct St<'a> {
     /// Pro-rata state per transaction (§5): T, what each part received, the loss.
     t_in: HashMap<String, u64>,
     got: HashMap<String, Vec<u64>>,
+    /// §5 lower bound per transaction: S, and what each part's coins got as bound.
+    s_in: HashMap<String, u64>,
+    bound_got: HashMap<String, Vec<u64>>,
     loss: HashMap<String, i128>,
     /// A forward CoinJoin's matched change per input: T and what the change received.
     cj_in: HashMap<(String, usize), (u64, u64)>,
@@ -294,6 +304,8 @@ pub fn trace(
         routes: HashMap::new(),
         t_in: HashMap::new(),
         got: HashMap::new(),
+        s_in: HashMap::new(),
+        bound_got: HashMap::new(),
         loss: HashMap::new(),
         cj_in: HashMap::new(),
         verdicts: HashMap::new(),
@@ -614,6 +626,7 @@ impl St<'_> {
             }
             let l = &mut self.leads[i];
             l.amount += p.amount;
+            l.certain = (l.certain + p.certain).min(l.amount);
             if hops < l.hops {
                 l.hops = hops;
                 l.path = p.path;
@@ -640,6 +653,7 @@ impl St<'_> {
             vout: p.vout,
             mixed_in: p.mixed,
             amount: p.amount,
+            certain: p.certain.min(p.amount),
             first_time: p.time,
             hops,
             confidence: p.claim.confidence(),
@@ -667,10 +681,20 @@ impl St<'_> {
             vout: at.vout,
             mixed: at.mixed.clone(),
             amount,
+            certain: Self::part_certain(at, amount),
             time: at.time,
             path: at.path.clone(),
             claim,
         });
+    }
+
+    /// §5 "The lower bound on Bitcoin": a part of `amount` at `at`.
+    fn part_certain(at: &At, amount: u64) -> u64 {
+        match at.sure {
+            Some((a, c)) => amount.saturating_sub(a.saturating_sub(c.min(a))),
+            None if at.mixed.is_none() => amount,
+            None => 0,
+        }
     }
 
     fn busy_lead(&mut self, at: &At, amount: u64, level: Confidence) {
@@ -811,6 +835,32 @@ impl St<'_> {
             self.hit("fees change with the loss");
         }
         incs
+    }
+
+    /// §5 "The lower bound on Bitcoin": `sure` more sure funds enter; each part's bound is
+    /// its value less the other funds (W − min(S, W)), at least 0, at most what the part has
+    /// received; returns what each part's coin gets now (the bound less what it got before).
+    /// Call after `share` for the same coin.
+    fn bound(&mut self, txid: &str, weights: &[u64], total_in: u64, sure: u64) -> Vec<u64> {
+        let w = total_in.max(1);
+        let s_in = {
+            let e = self.s_in.entry(txid.to_string()).or_default();
+            *e += sure;
+            *e
+        };
+        let other = w - s_in.min(w);
+        let got = self.got[txid].clone();
+        let bg = self
+            .bound_got
+            .entry(txid.to_string())
+            .or_insert_with(|| vec![0; weights.len()]);
+        let mut out = Vec::with_capacity(weights.len());
+        for ((b, &v), g) in bg.iter_mut().zip(weights).zip(got) {
+            let now = v.saturating_sub(other).min(g);
+            out.push(now.saturating_sub(*b));
+            *b = (*b).max(now);
+        }
+        out
     }
 
     fn fees(&self) -> u64 {
@@ -1020,6 +1070,8 @@ impl St<'_> {
                         route: route.clone(),
                         mixed: self.start_mixed.clone(),
                         peel: false,
+                        // A continuation (mixed from the start) carries no bound.
+                        certain: if self.start_mixed.is_none() { p } else { 0 },
                     });
                 }
                 self.run_forward();
@@ -1093,6 +1145,18 @@ impl St<'_> {
                     self.hit("fact made an allocation by mixing");
                     l.claim = inference("allocation.pro_rata", Confidence::Medium);
                 }
+            }
+            // §5 "The lower bound on Bitcoin": all of it certain makes funds at rest and branches
+            // not followed facts again, before the pass for unconfirmed transactions.
+            l.certain = l.certain.min(l.amount);
+            if l.amount > 0
+                && l.certain == l.amount
+                && matches!(l.kind, LeadKind::AtRest | LeadKind::Unexplored { .. })
+                && matches!(&l.claim, Claim::Inference { heuristic, .. } if heuristic == "allocation.pro_rata")
+            {
+                self.hit("allocation all certain: a fact again");
+                l.claim = Claim::Fact;
+                l.confidence = Confidence::Certain;
             }
             // Funds at rest in an unconfirmed coin: the coin's own transaction, which §2 puts on
             // its path, last.
@@ -1245,6 +1309,7 @@ impl St<'_> {
         if let Some(e) = self.fq.iter_mut().find(|e| e.key() == key) {
             *self.cov.entry("part joins a queued coin").or_default() += 1;
             e.amount += c.amount;
+            e.certain = (e.certain + c.certain).min(e.amount);
             if e.mixed.is_none() && c.mixed.is_some() {
                 e.mixed = c.mixed;
             }
@@ -1312,6 +1377,7 @@ impl St<'_> {
             mixed: c.mixed.clone(),
             time: tx.block.as_ref().map(|b| b.time),
             path: c.route.path.clone(),
+            sure: Some((c.amount, c.certain.min(c.amount))),
         }
     }
 
@@ -1599,6 +1665,7 @@ impl St<'_> {
                 route: c.route.then(&s, c.route.counted + 1),
                 mixed,
                 peel: false,
+                certain: 0,
             });
         }
         if rest > 0 {
@@ -1626,6 +1693,7 @@ impl St<'_> {
                 vout: None,
                 mixed: c.mixed.clone(),
                 amount: rest,
+                certain: if rest < c.amount { 0 } else { Self::part_certain(at, rest) },
                 time: tx.block.as_ref().map(|b| b.time),
                 path,
                 claim: inference("coinjoin", cj.level),
@@ -1891,6 +1959,7 @@ impl St<'_> {
             vout: None,
             mixed: c.mixed.clone(),
             amount: c.amount,
+            certain: Self::part_certain(at, c.amount),
             time: tx.block.as_ref().map(|b| b.time),
             path,
             claim: inference("service.tx_shape", sh.level()),
@@ -2103,10 +2172,16 @@ impl St<'_> {
         let parts: Vec<&ct_core::TxOutput> = rules::spendable(tx);
         let weights: Vec<u64> = parts.iter().map(|o| o.value).collect();
         let incs = self.share(&s, &weights, tx.total_in(), c.amount);
+        let mut bounds = self.bound(&s, &weights, tx.total_in(), c.certain.min(c.amount));
+        if close {
+            // No lower bound past a channel close (§5).
+            bounds.iter_mut().for_each(|b| *b = 0);
+        }
         let hop = c.route.hops() + 1;
         let from = (at.address.clone(), c.key());
         let mut premix = 0u64;
-        for (o, inc) in parts.iter().zip(incs) {
+        let mut premix_bound = 0u64;
+        for ((o, inc), bnd) in parts.iter().zip(incs).zip(bounds) {
             if inc == 0 {
                 continue;
             }
@@ -2114,6 +2189,7 @@ impl St<'_> {
                 && o.value == t.premix
             {
                 premix += inc;
+                premix_bound += bnd;
                 continue;
             }
             let pos = tx.outputs.iter().position(|x| x.index == o.index).unwrap();
@@ -2147,6 +2223,7 @@ impl St<'_> {
                 route: c.route.then(&s, counted),
                 mixed: mixed.clone(),
                 peel: on_chain,
+                certain: bnd.min(inc),
             });
         }
         if let Some(t) = high_tx0
@@ -2180,6 +2257,7 @@ impl St<'_> {
                 vout: None,
                 mixed,
                 amount: premix,
+                certain: premix_bound.min(premix),
                 time: tx.block.as_ref().map(|b| b.time),
                 path,
                 claim: inference("coinjoin.whirlpool_tx0", Confidence::High),
@@ -2290,6 +2368,7 @@ impl St<'_> {
             mixed: b.mixed.clone(),
             time,
             path: b.route.path.clone(),
+            sure: None,
         }
     }
 
@@ -2448,6 +2527,7 @@ impl St<'_> {
             mixed,
             time,
             path: b.route.then(&prev, 0).path,
+            sure: None,
         }
     }
 
@@ -2547,6 +2627,7 @@ impl St<'_> {
                 vout: None,
                 mixed: b.mixed.clone(),
                 amount: rest,
+                certain: if b.mixed.is_none() { rest } else { 0 },
                 time,
                 path: b.route.path.clone(),
                 claim: inference("coinjoin", cj.level),
@@ -2686,6 +2767,11 @@ impl St<'_> {
             vout: None,
             mixed: b.mixed.clone(),
             amount: b.outs.iter().map(|o| o.amount).sum(),
+            certain: if b.mixed.is_none() {
+                b.outs.iter().map(|o| o.amount).sum()
+            } else {
+                0
+            },
             time: tx.block.as_ref().map(|t| t.time),
             path: b.route.path.clone(),
             claim,
