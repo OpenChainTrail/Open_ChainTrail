@@ -111,5 +111,14 @@ class Notes(unittest.TestCase):
             shutil.rmtree(out)
 
 
+    def test_fbi_list_lines_are_a_role_of_their_own(self):
+        note = "# A theft\n\nDate:: June 24th, 2022\n\n- 0x52908400098527886e0f7030069857d2e4169ee7 - FBI List\n" \
+               "- 0x8617e340b3d01fa5f11f306f4090fd50e238070d - FBI List, later Binance\n"
+        with open(os.path.join(self.clone, it.FOLDER, "other.md"), "w") as f:
+            f.write(note)
+        self.assertEqual(it.read_fbi_lists(self.clone),
+                         [("2022-06-24", "evm", "0x52908400098527886e0f7030069857d2e4169ee7", "fbi list")])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -82,6 +82,36 @@ def read_notes(clone):
     return out
 
 
+# The notes on one theft also carry addresses marked "FBI List": the author's copy of a list the
+# FBI published for that theft (the FBI's own page is not read here). Taken as a role of their
+# own, worded as second-hand; an address a built-in pack already labels is left to that pack.
+FBI_ROLE = "fbi list"
+LONG_DATE = re.compile(r"^Date::\s*(January|February|March|April|May|June|July|August|September|October|"
+                       r"November|December) (\d{1,2})(?:st|nd|rd|th)?,? (\d{4})\s*$", re.M)
+MONTHS = ("january february march april may june july august september october november december").split()
+
+
+def read_fbi_lists(clone):
+    """[(date, "evm", address, FBI_ROLE)] for lines whose part is exactly "FBI List"."""
+    out, seen = [], set()
+    for path in sorted(glob.glob(os.path.join(clone, FOLDER, "*.md"))):
+        with open(path, encoding="utf-8", errors="replace") as f:
+            text = f.read()
+        dates = DATE.findall(text) + [f"{y}-{MONTHS.index(m.lower()) + 1:02d}-{int(d):02d}"
+                                      for m, d, y in LONG_DATE.findall(text)]
+        if len(dates) != 1:
+            continue
+        for line in text.splitlines():
+            m = LINE.match(line)
+            if not m or m.group(2).strip().lower() != FBI_ROLE or not m.group(1).startswith("0x"):
+                continue
+            address = la.ethereum(m.group(1))
+            if address is not None and address not in seen:
+                seen.add(address)
+                out.append((dates[0], "evm", address, FBI_ROLE))
+    return out
+
+
 # ---- service deposit addresses -----------------------------------------------------------------
 # The notes also mark addresses as a service's deposit address ("Binance Deposit", "eXch Deposit
 # Addresses"): the address at that service to which the funds were sent. That is the author's
@@ -222,7 +252,12 @@ def write(rows, commit, date, out_dir):
         lines += ["", "[[group]]", f"entity = {q('Theft of ' + day + ' (per public research notes)')}",
                   f"role = {q(role)}",
                   f"source = {q(REPO + '/tree/' + commit + '/' + FOLDER)}",
-                  f"note = {q('Marked as ' + chr(34) + role + chr(34) + ' in the notes on the theft dated ' + day + '; an attribution by one researcher. Checked only: the address is well formed, and an Ethereum address has sent a transaction there.')}"]
+                  "note = " + q(
+                      ('On the list the FBI published for the theft dated ' + day + ', as copied in the notes; the '
+                       'FBI page itself was not read. ' if role == FBI_ROLE else
+                       'Marked as ' + chr(34) + role + chr(34) + ' in the notes on the theft dated ' + day +
+                       '; an attribution by one researcher. ') +
+                      'Checked only: the address is well formed, and an Ethereum address has sent a transaction there.')]
         for chain in ("bitcoin", "ethereum", "tron"):
             if chains.get(chain):
                 lines.append(f"{chain} = [")
@@ -241,19 +276,25 @@ def main():
     commit = subprocess.check_output(git + ["--format=%H"], text=True).strip()
     date = subprocess.check_output(git + ["--format=%cs"], text=True).strip()
     notes = read_notes(clone)
+    have = built_in(os.path.join(os.path.dirname(os.path.abspath(out_dir)), "labels"))
+    taken = {(c, a) for _d, c, a, _r in notes}
+    fbi = [r for r in read_fbi_lists(clone) if (r[1], r[2]) not in taken]
+    fbi_labelled = sum(1 for r in fbi if r[2] in have)
+    notes += [r for r in fbi if r[2] not in have]
     evm = sorted({a for _d, c, a, _r in notes if c == "evm"})
     sent = has_sent(url, evm)
     rows = [(d, "ethereum" if c == "evm" else c, a, r) for d, c, a, r in notes if c != "evm" or a in sent]
     write(rows, commit, date, out_dir)
     n = {c: sum(1 for r in rows if r[1] == c) for c in ("bitcoin", "ethereum", "tron")}
     print(f"{PACK_ID}: {len(rows)} addresses {n} of {len({r[0] for r in rows})} thefts; "
-          f"{len(evm) - len(sent)} EVM addresses left out: no transaction sent on Ethereum")
+          f"{len(evm) - len(sent)} EVM addresses left out: no transaction sent on Ethereum; "
+          f"{sum(1 for r in rows if r[3] == FBI_ROLE)} are from a copied FBI list "
+          f"({fbi_labelled} more left to the built-in pack that labels them)")
     deposits = read_deposits(clone)
     evm = sorted({a for _e, _c, chain, a in deposits if chain == "evm"})
     used = is_used(url, evm)
     # An address a built-in pack already labels stays with that label (the same service, or
     # another reading of the address, such as a sanctions listing).
-    have = built_in(os.path.join(os.path.dirname(os.path.abspath(out_dir)), "labels"))
     labelled = sum(1 for _e, _c, _chain, a in deposits if a in have)
     kept = [(e, c, "ethereum" if chain == "evm" else chain, a) for e, c, chain, a in deposits
             if (chain != "evm" or a in used) and a not in have]
