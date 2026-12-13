@@ -57,8 +57,8 @@ reason is given), **needs permission** (not pursued, ADR-0043 point 5), **reject
 | US forfeiture complaints naming an exchange in clear | candidates for review: `data/label-candidates/court-exchange-wallets.toml` (81 addresses, each transaction re-read on the ledger); the reader that finds new ones is next (ADR-0043 point 4) | Coinbase 25, Kraken 35, Gemini 14, Strike 3, Nexo 2, Crypto.com 1, Robinhood 1; Gate 1 not taken (its chain is not settled) | `storage.courtlistener.com/recap/...`, `www.justice.gov/.../media/<id>/dl` | deposit addresses stated; sending wallets derived from the named withdrawal |
 | CourtListener search feed | next | est. 500 to 1,500 a year | `www.courtlistener.com/feed/search/?q=...&type=r` | keyless feed works; the search page and API do not |
 | DOJ press-release API | next | 303 in 43 documents read, 171 of them one 2020 complaint | `www.justice.gov/api/v1/press_releases.json` | about one useful document a week |
-| Lazarus "280 accounts" complaint, D.D.C. 20-cv-2396 | next | 171 | `www.justice.gov/opa/press-release/file/1310421/dl` | defendant property |
-| Prince Group complaint, E.D.N.Y. 1:25-cv-05745 | next | 33 Bitcoin | `www.justice.gov/usao-edny/media/1416266/dl` | defendant property |
+| Lazarus "280 accounts" complaint, D.D.C. 20-cv-2396 | candidates for review: `data/label-candidates/court-defendant-property.toml` | 171 | `www.justice.gov/opa/press-release/file/1310421/dl` | defendant property |
+| Prince Group complaint, E.D.N.Y. 1:25-cv-05745 | candidates for review: same file (the 25 of Attachment A; 8 more appear in the text with other roles) | 25 Bitcoin | `www.justice.gov/usao-edny/media/1416266/dl` | defendant property |
 | SEC complaints (fake platforms) | held | 15 in 6 read | sec.gov | archive needs a contact in the User-Agent, which we do not send |
 | Scanned or shortened addresses | rejected | 0 | n/a | never guessed; OCR only with a person's check |
 | Bankruptcy adversary filings | low value | 43 in 3 read | CourtListener | owners unknown |
