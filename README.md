@@ -84,7 +84,7 @@ swaps or the rollups; each release's notes list what is left out. What is known 
 what is not measured, is in [TRACING.md](docs/TRACING.md#measured-error-rates): counts on
 wallets whose owners a cited source identifies, not accuracy percentages.
 
-**In your browser, on your own computer.** Needs Rust 1.88 or later and Node.js 22.
+**In your browser, on your own computer.** Needs Rust 1.89 or later and Node.js 22.
 Build once, then run from the repository folder:
 
 ```sh

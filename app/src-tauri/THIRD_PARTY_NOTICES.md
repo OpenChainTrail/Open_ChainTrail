@@ -120,7 +120,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 - selectors 0.38.0: https://crates.io/crates/selectors/0.38.0 (https://github.com/servo/stylo)
 - selectors 0.41.0: https://crates.io/crates/selectors/0.41.0 (https://github.com/servo/stylo)
 
-## Components (531)
+## Components (530)
 
 | Component | Version | Licence | Source | Licence texts |
 |---|---|---|---|---|
@@ -266,7 +266,6 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: gtk3-macros | 0.18.2 | MIT | https://crates.io/crates/gtk3-macros/0.18.2 | [410f62c80f1b](#t-410f62c80f1b), [21a2121221d2](#t-21a2121221d2) |
 | Rust crate: h2 | 0.4.21 | MIT | https://crates.io/crates/h2/0.4.21 | [f5352eaa5597](#t-f5352eaa5597) |
 | Rust crate: hashbrown | 0.12.3 | MIT OR Apache-2.0 | https://crates.io/crates/hashbrown/0.12.3 | [954f335b8baf](#t-954f335b8baf), [ae9791f02f2b](#t-ae9791f02f2b) |
-| Rust crate: hashbrown | 0.16.1 | MIT OR Apache-2.0 | https://crates.io/crates/hashbrown/0.16.1 | [954f335b8baf](#t-954f335b8baf), [ae9791f02f2b](#t-ae9791f02f2b) |
 | Rust crate: hashbrown | 0.17.2 | MIT OR Apache-2.0 | https://crates.io/crates/hashbrown/0.17.2 | [954f335b8baf](#t-954f335b8baf), [ae9791f02f2b](#t-ae9791f02f2b) |
 | Rust crate: hashlink | 0.12.2 | MIT OR Apache-2.0 | https://crates.io/crates/hashlink/0.12.2 | [7e1b38c60796](#t-7e1b38c60796), [e915669a595b](#t-e915669a595b) |
 | Rust crate: heck | 0.4.1 | MIT OR Apache-2.0 | https://crates.io/crates/heck/0.4.1 | [954f335b8baf](#t-954f335b8baf), [033a9383ff21](#t-033a9383ff21) |
@@ -331,7 +330,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: libdbus-sys | 0.2.7 | Apache-2.0/MIT | https://crates.io/crates/libdbus-sys/0.2.7 | [8d2ca3a111ce](#t-8d2ca3a111ce), [de3911c2d98c](#t-de3911c2d98c) |
 | Rust crate: libloading | 0.7.4 | ISC | https://crates.io/crates/libloading/0.7.4 | [bbf1ea3140c4](#t-bbf1ea3140c4) |
 | Rust crate: libredox | 0.1.25 | MIT | https://crates.io/crates/libredox/0.1.25 | [7dbbefcddfaa](#t-7dbbefcddfaa) |
-| Rust crate: libsqlite3-sys | 0.38.2 | MIT | https://crates.io/crates/libsqlite3-sys/0.38.2 | [6061b8ea5b16](#t-6061b8ea5b16) |
+| Rust crate: libsqlite3-sys | 0.41.0 | MIT | https://crates.io/crates/libsqlite3-sys/0.41.0 | [6061b8ea5b16](#t-6061b8ea5b16) |
 | Rust crate: link-section | 0.19.4 | Apache-2.0 OR MIT | https://crates.io/crates/link-section/0.19.4 | [6dc0e068dcf3](#t-6dc0e068dcf3), [bccaa8b6c09f](#t-bccaa8b6c09f) |
 | Rust crate: litemap | 0.8.3 | Unicode-3.0 | https://crates.io/crates/litemap/0.8.3 | [cde87abe221f](#t-cde87abe221f) |
 | Rust crate: lock_api | 0.4.14 | MIT OR Apache-2.0 | https://crates.io/crates/lock_api/0.4.14 | [954f335b8baf](#t-954f335b8baf), [8d1f81ea4e87](#t-8d1f81ea4e87) |
@@ -390,7 +389,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: phf_macros | 0.14.0 | MIT | https://crates.io/crates/phf_macros/0.14.0 | [ec5d7c323662](#t-ec5d7c323662) |
 | Rust crate: phf_shared | 0.13.1 | MIT | https://crates.io/crates/phf_shared/0.13.1 | [ec5d7c323662](#t-ec5d7c323662) |
 | Rust crate: phf_shared | 0.14.0 | MIT | https://crates.io/crates/phf_shared/0.14.0 | [ec5d7c323662](#t-ec5d7c323662) |
-| Rust crate: pin-project-lite | 0.2.18 | Apache-2.0 OR MIT | https://crates.io/crates/pin-project-lite/0.2.18 | [4bf96504d6e8](#t-4bf96504d6e8), [30fefc3a7d6a](#t-30fefc3a7d6a) |
+| Rust crate: pin-project-lite | 0.2.19 | Apache-2.0 OR MIT | https://crates.io/crates/pin-project-lite/0.2.19 | [4bf96504d6e8](#t-4bf96504d6e8), [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | Rust crate: pkg-config | 0.3.34 | MIT OR Apache-2.0 | https://crates.io/crates/pkg-config/0.3.34 | [954f335b8baf](#t-954f335b8baf), [84e1bbfebd74](#t-84e1bbfebd74) |
 | Rust crate: plist | 1.10.4 | MIT | https://crates.io/crates/plist/1.10.4 | [5b0ae40d1a35](#t-5b0ae40d1a35) |
 | Rust crate: png | 0.18.1 | MIT OR Apache-2.0 | https://crates.io/crates/png/0.18.1 | [954f335b8baf](#t-954f335b8baf), [80cdd90699e4](#t-80cdd90699e4) |
@@ -427,8 +426,8 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: reqwest | 0.13.5 | MIT OR Apache-2.0 | https://crates.io/crates/reqwest/0.13.5 | [5c3866f31ed2](#t-5c3866f31ed2), [bde59a7e336f](#t-bde59a7e336f) |
 | Rust crate: rfd | 0.17.2 | MIT | https://crates.io/crates/rfd/0.17.2 | [1a6dd9555214](#t-1a6dd9555214) |
 | Rust crate: ring | 0.17.14 | Apache-2.0 AND ISC | https://crates.io/crates/ring/0.17.14 | [edb9c6dbff46](#t-edb9c6dbff46), [473867fcf89f](#t-473867fcf89f), [07414b6c33f3](#t-07414b6c33f3) |
-| Rust crate: rsqlite-vfs | 0.1.1 | MIT | https://crates.io/crates/rsqlite-vfs/0.1.1 | none in the package: used under MIT, copyright its authors; standard text [30fefc3a7d6a](#t-30fefc3a7d6a) |
-| Rust crate: rusqlite | 0.40.2 | MIT | https://crates.io/crates/rusqlite/0.40.2 | [6061b8ea5b16](#t-6061b8ea5b16) |
+| Rust crate: rsqlite-vfs | 0.2.0 | MIT | https://crates.io/crates/rsqlite-vfs/0.2.0 | none in the package: used under MIT, copyright its authors; standard text [30fefc3a7d6a](#t-30fefc3a7d6a) |
+| Rust crate: rusqlite | 0.44.0 | MIT | https://crates.io/crates/rusqlite/0.44.0 | [6061b8ea5b16](#t-6061b8ea5b16) |
 | Rust crate: rustc-hash | 2.1.3 | Apache-2.0 OR MIT | https://crates.io/crates/rustc-hash/2.1.3 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | Rust crate: rustc_version | 0.4.1 | MIT OR Apache-2.0 | https://crates.io/crates/rustc_version/0.4.1 | [954f335b8baf](#t-954f335b8baf), [8d1f81ea4e87](#t-8d1f81ea4e87) |
 | Rust crate: rustls | 0.23.46 | Apache-2.0 OR ISC OR MIT | https://crates.io/crates/rustls/0.23.46 | [954f335b8baf](#t-954f335b8baf), [af6da3f3f6b4](#t-af6da3f3f6b4), [a3320aa8d192](#t-a3320aa8d192) |
@@ -450,12 +449,12 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: selectors | 0.38.0 | MPL-2.0 | https://crates.io/crates/selectors/0.38.0 | none in the package: used under MPL-2.0, copyright The Servo Project Developers; standard text [c76f740d1521](#t-c76f740d1521) |
 | Rust crate: selectors | 0.41.0 | MPL-2.0 | https://crates.io/crates/selectors/0.41.0 | none in the package: used under MPL-2.0, copyright The Servo Project Developers; standard text [c76f740d1521](#t-c76f740d1521) |
 | Rust crate: semver | 1.0.28 | MIT OR Apache-2.0 | https://crates.io/crates/semver/1.0.28 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
-| Rust crate: serde | 1.0.229 | MIT OR Apache-2.0 | https://crates.io/crates/serde/1.0.229 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
+| Rust crate: serde | 1.0.230 | MIT OR Apache-2.0 | https://crates.io/crates/serde/1.0.230 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | Rust crate: serde-untagged | 0.1.9 | MIT OR Apache-2.0 | https://crates.io/crates/serde-untagged/0.1.9 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
-| Rust crate: serde_core | 1.0.229 | MIT OR Apache-2.0 | https://crates.io/crates/serde_core/1.0.229 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
-| Rust crate: serde_derive | 1.0.229 | MIT OR Apache-2.0 | https://crates.io/crates/serde_derive/1.0.229 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
+| Rust crate: serde_core | 1.0.230 | MIT OR Apache-2.0 | https://crates.io/crates/serde_core/1.0.230 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
+| Rust crate: serde_derive | 1.0.230 | MIT OR Apache-2.0 | https://crates.io/crates/serde_derive/1.0.230 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | Rust crate: serde_derive_internals | 0.29.1 | MIT OR Apache-2.0 | https://crates.io/crates/serde_derive_internals/0.29.1 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
-| Rust crate: serde_json | 1.0.154 | MIT OR Apache-2.0 | https://crates.io/crates/serde_json/1.0.154 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
+| Rust crate: serde_json | 1.0.157 | MIT OR Apache-2.0 | https://crates.io/crates/serde_json/1.0.157 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | Rust crate: serde_repr | 0.1.21 | MIT OR Apache-2.0 | https://crates.io/crates/serde_repr/0.1.21 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | Rust crate: serde_spanned | 0.6.9 | MIT OR Apache-2.0 | https://crates.io/crates/serde_spanned/0.6.9 | [6dc0e068dcf3](#t-6dc0e068dcf3), [4498464c2864](#t-4498464c2864) |
 | Rust crate: serde_spanned | 1.1.3 | MIT OR Apache-2.0 | https://crates.io/crates/serde_spanned/1.1.3 | [9b689eac99cd](#t-9b689eac99cd), [4498464c2864](#t-4498464c2864) |
@@ -466,7 +465,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: servo_arc | 0.4.3 | MIT OR Apache-2.0 | https://crates.io/crates/servo_arc/0.4.3 | [954f335b8baf](#t-954f335b8baf), [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | Rust crate: servo_arc | 0.5.0 | MIT OR Apache-2.0 | https://crates.io/crates/servo_arc/0.5.0 | [954f335b8baf](#t-954f335b8baf), [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | Rust crate: sha2 | 0.10.9 | MIT OR Apache-2.0 | https://crates.io/crates/sha2/0.10.9 | [e8541ea93f02](#t-e8541ea93f02), [4031faf6212e](#t-4031faf6212e) |
-| Rust crate: sha2 | 0.11.2 | MIT OR Apache-2.0 | https://crates.io/crates/sha2/0.11.2 | [e8541ea93f02](#t-e8541ea93f02), [535a6aa345e8](#t-535a6aa345e8) |
+| Rust crate: sha2 | 0.11.3 | MIT OR Apache-2.0 | https://crates.io/crates/sha2/0.11.3 | [e8541ea93f02](#t-e8541ea93f02), [535a6aa345e8](#t-535a6aa345e8) |
 | Rust crate: sha3 | 0.12.0 | MIT OR Apache-2.0 | https://crates.io/crates/sha3/0.12.0 | [e8541ea93f02](#t-e8541ea93f02), [a1d3615ce599](#t-a1d3615ce599) |
 | Rust crate: sharded-slab | 0.1.7 | MIT | https://crates.io/crates/sharded-slab/0.1.7 | [23c3dce12b90](#t-23c3dce12b90) |
 | Rust crate: shlex | 2.0.1 | MIT OR Apache-2.0 | https://crates.io/crates/shlex/2.0.1 | [a759ce38c686](#t-a759ce38c686), [cc5ba5589dfb](#t-cc5ba5589dfb) |
@@ -481,7 +480,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: soup3 | 0.5.0 | MIT | https://crates.io/crates/soup3/0.5.0 | [4603441e4a5a](#t-4603441e4a5a) |
 | Rust crate: soup3-sys | 0.5.0 | MIT | https://crates.io/crates/soup3-sys/0.5.0 | [4603441e4a5a](#t-4603441e4a5a) |
 | Rust crate: sponge-cursor | 0.1.0 | MIT OR Apache-2.0 | https://crates.io/crates/sponge-cursor/0.1.0 | [e8541ea93f02](#t-e8541ea93f02), [fab426eeec7a](#t-fab426eeec7a) |
-| Rust crate: sqlite-wasm-rs | 0.5.5 | MIT | https://crates.io/crates/sqlite-wasm-rs/0.5.5 | [4a219f6afd09](#t-4a219f6afd09) |
+| Rust crate: sqlite-wasm-rs | 0.7.0 | MIT | https://crates.io/crates/sqlite-wasm-rs/0.7.0 | [4a219f6afd09](#t-4a219f6afd09) |
 | Rust crate: stable_deref_trait | 1.2.1 | MIT OR Apache-2.0 | https://crates.io/crates/stable_deref_trait/1.2.1 | [954f335b8baf](#t-954f335b8baf), [5e05b024f653](#t-5e05b024f653) |
 | Rust crate: static_vcruntime | 3.0.0 | MIT OR Apache-2.0 OR Zlib | https://crates.io/crates/static_vcruntime/3.0.0 | [c0fb98161c4f](#t-c0fb98161c4f), [0e3cbff251c1](#t-0e3cbff251c1), [fdbaaf920cb3](#t-fdbaaf920cb3), [0eec7daefad9](#t-0eec7daefad9) |
 | Rust crate: string_cache | 0.11.0 | MIT OR Apache-2.0 | https://crates.io/crates/string_cache/0.11.0 | [954f335b8baf](#t-954f335b8baf), [3bfacc197ff2](#t-3bfacc197ff2) |
@@ -1179,7 +1178,7 @@ limitations under the License.
 <a id="t-30fefc3a7d6a"></a>
 ### LICENSE-MIT (30fefc3a7d6a)
 
-Used by: adler2 2.0.1, anyhow 1.0.105, async-trait 0.1.92, atomic-waker 1.1.2, camino 1.2.6, cargo-platform 0.1.9, cargo_metadata 0.19.2, displaydoc 0.2.7, dtoa 1.0.11, dyn-clone 1.0.20, erased-serde 0.4.11, fastrand 2.5.0, itoa 1.0.19, lazy_static 1.5.1, num_enum 0.7.6, num_enum_derive 0.7.6, once_cell 1.21.4, pin-project-lite 0.2.18, portable-atomic 1.15.0, portable-atomic-util 0.2.8, proc-macro-crate 1.3.1, proc-macro-crate 2.0.2, proc-macro-crate 3.5.0, proc-macro2 1.0.107, quote 1.0.47, ref-cast 1.0.27, ref-cast-impl 1.0.27, rustc-hash 2.1.3, rustversion 1.0.23, semver 1.0.28, serde 1.0.229, serde-untagged 0.1.9, serde_core 1.0.229, serde_derive 1.0.229, serde_derive_internals 0.29.1, serde_json 1.0.154, serde_repr 0.1.21, servo_arc 0.4.3, servo_arc 0.5.0, simd_cesu8 1.2.0, syn 1.0.109, syn 2.0.119, syn 3.0.10, system-deps 6.2.2, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typeid 1.0.3, unicode-ident 1.0.27, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wasm-streams 0.5.0, wit-bindgen 0.57.1, x11 2.21.0, x11-dl 2.21.0, zmij 1.0.23, block2 0.6.2 (standard text), dlopen2 0.8.2 (standard text), dlopen2_derive 0.4.3 (standard text), objc2 0.6.5 (standard text), objc2-encode 4.1.0 (standard text), objc2-foundation 0.3.2 (standard text), rsqlite-vfs 0.1.1 (standard text), webview2-com 0.39.1 (standard text), webview2-com-macros 0.8.1 (standard text), webview2-com-sys 0.39.1 (standard text), @pdf-lib/fontkit 1.1.1 (standard text)
+Used by: adler2 2.0.1, anyhow 1.0.105, async-trait 0.1.92, atomic-waker 1.1.2, camino 1.2.6, cargo-platform 0.1.9, cargo_metadata 0.19.2, displaydoc 0.2.7, dtoa 1.0.11, dyn-clone 1.0.20, erased-serde 0.4.11, fastrand 2.5.0, itoa 1.0.19, lazy_static 1.5.1, num_enum 0.7.6, num_enum_derive 0.7.6, once_cell 1.21.4, pin-project-lite 0.2.19, portable-atomic 1.15.0, portable-atomic-util 0.2.8, proc-macro-crate 1.3.1, proc-macro-crate 2.0.2, proc-macro-crate 3.5.0, proc-macro2 1.0.107, quote 1.0.47, ref-cast 1.0.27, ref-cast-impl 1.0.27, rustc-hash 2.1.3, rustversion 1.0.23, semver 1.0.28, serde 1.0.230, serde-untagged 0.1.9, serde_core 1.0.230, serde_derive 1.0.230, serde_derive_internals 0.29.1, serde_json 1.0.157, serde_repr 0.1.21, servo_arc 0.4.3, servo_arc 0.5.0, simd_cesu8 1.2.0, syn 1.0.109, syn 2.0.119, syn 3.0.10, system-deps 6.2.2, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typeid 1.0.3, unicode-ident 1.0.27, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wasm-streams 0.5.0, wit-bindgen 0.57.1, x11 2.21.0, x11-dl 2.21.0, zmij 1.0.23, block2 0.6.2 (standard text), dlopen2 0.8.2 (standard text), dlopen2_derive 0.4.3 (standard text), objc2 0.6.5 (standard text), objc2-encode 4.1.0 (standard text), objc2-foundation 0.3.2 (standard text), rsqlite-vfs 0.2.0 (standard text), webview2-com 0.39.1 (standard text), webview2-com-macros 0.8.1 (standard text), webview2-com-sys 0.39.1 (standard text), @pdf-lib/fontkit 1.1.1 (standard text)
 
 ```text
 Permission is hereby granted, free of charge, to any
@@ -1351,7 +1350,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <a id="t-85ad950cce87"></a>
 ### LICENSE-APACHE (85ad950cce87)
 
-Used by: anyhow 1.0.105, async-trait 0.1.92, dtoa 1.0.11, dyn-clone 1.0.20, erased-serde 0.4.11, itoa 1.0.19, libc 0.2.191, num_enum 0.7.6, num_enum_derive 0.7.6, proc-macro2 1.0.107, quote 1.0.47, ref-cast 1.0.27, ref-cast-impl 1.0.27, rustc-hash 2.1.3, rustversion 1.0.23, semver 1.0.28, serde 1.0.229, serde-untagged 0.1.9, serde_core 1.0.229, serde_derive 1.0.229, serde_derive_internals 0.29.1, serde_json 1.0.154, serde_repr 0.1.21, syn 2.0.119, syn 3.0.10, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typeid 1.0.3, unicode-ident 1.0.27, wasm-streams 0.5.0
+Used by: anyhow 1.0.105, async-trait 0.1.92, dtoa 1.0.11, dyn-clone 1.0.20, erased-serde 0.4.11, itoa 1.0.19, libc 0.2.191, num_enum 0.7.6, num_enum_derive 0.7.6, proc-macro2 1.0.107, quote 1.0.47, ref-cast 1.0.27, ref-cast-impl 1.0.27, rustc-hash 2.1.3, rustversion 1.0.23, semver 1.0.28, serde 1.0.230, serde-untagged 0.1.9, serde_core 1.0.230, serde_derive 1.0.230, serde_derive_internals 0.29.1, serde_json 1.0.157, serde_repr 0.1.21, syn 2.0.119, syn 3.0.10, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typeid 1.0.3, unicode-ident 1.0.27, wasm-streams 0.5.0
 
 ```text
 Apache License
@@ -1535,7 +1534,7 @@ END OF TERMS AND CONDITIONS
 <a id="t-954f335b8baf"></a>
 ### LICENSE-APACHE (954f335b8baf)
 
-Used by: async-compression 0.4.54, atomic-waker 1.1.2, autocfg 1.5.1, base64 0.21.7, base64 0.23.1, bitflags 1.3.2, bitflags 2.13.2, bs58 0.5.1, bumpalo 3.20.4, camino 1.2.6, cc 1.11.3, cfg-if 1.0.5, cmake 0.1.58, compression-codecs 0.4.49, compression-core 0.4.34, core-foundation 0.10.1, core-foundation 0.9.4, core-foundation-sys 0.8.7, core-graphics 0.25.0, core-graphics-types 0.2.0, core_detect 1.0.0, crossbeam-channel 0.5.17, crossbeam-utils 0.8.23, displaydoc 0.2.7, equivalent 1.0.3, fastrand 2.5.0, find-msvc-tools 0.1.15, flate2 1.1.11, fnv 1.0.7, form_urlencoded 1.2.3, glob 0.3.4, hashbrown 0.12.3, hashbrown 0.16.1, hashbrown 0.17.2, heck 0.4.1, heck 0.5.0, html5ever 0.39.0, html5ever 0.40.1, httparse 1.10.1, hyper-rustls 0.27.10, idna 1.1.0, idna_adapter 1.2.2, indexmap 1.9.3, indexmap 2.14.2, jni 0.21.1, jobserver 0.1.35, js-sys 0.3.107, keyboard-types 0.8.3, lazy_static 1.5.1, libappindicator 0.9.0, lock_api 0.4.14, log 0.4.35, markup5ever 0.39.0, markup5ever 0.40.0, mime 0.3.18, muda 0.20.0, num-traits 0.2.19, once_cell 1.21.4, openssl-probe 0.2.2, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, pkg-config 0.3.34, png 0.18.1, regex 1.13.2, regex-automata 0.4.19, regex-syntax 0.8.12, rustc_version 0.4.1, rustls 0.23.46, rustls-native-certs 0.8.5, scopeguard 1.2.0, security-framework 3.7.0, security-framework-sys 2.17.0, serde_with 3.25.0, serde_with_macros 3.25.0, servo_arc 0.4.3, servo_arc 0.5.0, simd_cesu8 1.2.0, smallvec 1.16.6, socket2 0.6.5, stable_deref_trait 1.2.1, string_cache 0.11.0, string_cache 0.9.0, string_cache_codegen 0.11.2, string_cache_codegen 0.6.1, syn 1.0.109, system-configuration 0.7.0, system-configuration-sys 0.6.0, system-deps 6.2.2, tao-macros 0.1.4, tendril 0.5.1, thread_local 1.1.10, toml_datetime 0.6.3, tray-icon 0.25.1, unicode-segmentation 1.13.3, url 2.5.9, uuid 1.29.3, vcpkg 0.2.15, version_check 0.9.5, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wasm-bindgen 0.2.130, wasm-bindgen-futures 0.4.80, wasm-bindgen-macro 0.2.130, wasm-bindgen-macro-support 0.2.130, wasm-bindgen-shared 0.2.130, web-sys 0.3.107, web_atoms 0.2.6, web_atoms 0.3.0, window-vibrancy 0.8.1, wit-bindgen 0.57.1, wry 0.57.4
+Used by: async-compression 0.4.54, atomic-waker 1.1.2, autocfg 1.5.1, base64 0.21.7, base64 0.23.1, bitflags 1.3.2, bitflags 2.13.2, bs58 0.5.1, bumpalo 3.20.4, camino 1.2.6, cc 1.11.3, cfg-if 1.0.5, cmake 0.1.58, compression-codecs 0.4.49, compression-core 0.4.34, core-foundation 0.10.1, core-foundation 0.9.4, core-foundation-sys 0.8.7, core-graphics 0.25.0, core-graphics-types 0.2.0, core_detect 1.0.0, crossbeam-channel 0.5.17, crossbeam-utils 0.8.23, displaydoc 0.2.7, equivalent 1.0.3, fastrand 2.5.0, find-msvc-tools 0.1.15, flate2 1.1.11, fnv 1.0.7, form_urlencoded 1.2.3, glob 0.3.4, hashbrown 0.12.3, hashbrown 0.17.2, heck 0.4.1, heck 0.5.0, html5ever 0.39.0, html5ever 0.40.1, httparse 1.10.1, hyper-rustls 0.27.10, idna 1.1.0, idna_adapter 1.2.2, indexmap 1.9.3, indexmap 2.14.2, jni 0.21.1, jobserver 0.1.35, js-sys 0.3.107, keyboard-types 0.8.3, lazy_static 1.5.1, libappindicator 0.9.0, lock_api 0.4.14, log 0.4.35, markup5ever 0.39.0, markup5ever 0.40.0, mime 0.3.18, muda 0.20.0, num-traits 0.2.19, once_cell 1.21.4, openssl-probe 0.2.2, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, pkg-config 0.3.34, png 0.18.1, regex 1.13.2, regex-automata 0.4.19, regex-syntax 0.8.12, rustc_version 0.4.1, rustls 0.23.46, rustls-native-certs 0.8.5, scopeguard 1.2.0, security-framework 3.7.0, security-framework-sys 2.17.0, serde_with 3.25.0, serde_with_macros 3.25.0, servo_arc 0.4.3, servo_arc 0.5.0, simd_cesu8 1.2.0, smallvec 1.16.6, socket2 0.6.5, stable_deref_trait 1.2.1, string_cache 0.11.0, string_cache 0.9.0, string_cache_codegen 0.11.2, string_cache_codegen 0.6.1, syn 1.0.109, system-configuration 0.7.0, system-configuration-sys 0.6.0, system-deps 6.2.2, tao-macros 0.1.4, tendril 0.5.1, thread_local 1.1.10, toml_datetime 0.6.3, tray-icon 0.25.1, unicode-segmentation 1.13.3, url 2.5.9, uuid 1.29.3, vcpkg 0.2.15, version_check 0.9.5, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wasm-bindgen 0.2.130, wasm-bindgen-futures 0.4.80, wasm-bindgen-macro 0.2.130, wasm-bindgen-macro-support 0.2.130, wasm-bindgen-shared 0.2.130, web-sys 0.3.107, web_atoms 0.2.6, web_atoms 0.3.0, window-vibrancy 0.8.1, wit-bindgen 0.57.1, wry 0.57.4
 
 ```text
 Apache License
@@ -2806,7 +2805,7 @@ DEALINGS IN THE SOFTWARE.
 <a id="t-e8541ea93f02"></a>
 ### LICENSE-APACHE (e8541ea93f02)
 
-Used by: block-buffer 0.10.4, block-buffer 0.12.1, chacha20 0.10.2, const-oid 0.10.3, cpufeatures 0.2.17, cpufeatures 0.3.1, crypto-common 0.1.7, crypto-common 0.2.2, digest 0.10.7, digest 0.11.3, hybrid-array 0.4.15, keccak 0.2.2, sha2 0.10.9, sha2 0.11.2, sha3 0.12.0, sponge-cursor 0.1.0
+Used by: block-buffer 0.10.4, block-buffer 0.12.1, chacha20 0.10.2, const-oid 0.10.3, cpufeatures 0.2.17, cpufeatures 0.3.1, crypto-common 0.1.7, crypto-common 0.2.2, digest 0.10.7, digest 0.11.3, hybrid-array 0.4.15, keccak 0.2.2, sha2 0.10.9, sha2 0.11.3, sha3 0.12.0, sponge-cursor 0.1.0
 
 ```text
 Apache License
@@ -8041,7 +8040,7 @@ SOFTWARE.
 <a id="t-4bf96504d6e8"></a>
 ### LICENSE-APACHE (4bf96504d6e8)
 
-Used by: fdeflate 0.3.7, field-offset 0.3.6, miniz_oxide 0.8.9, miniz_oxide 0.9.1, num-conv 0.2.2, pin-project-lite 0.2.18, portable-atomic 1.15.0, portable-atomic-util 0.2.8, raw-window-handle 0.6.2, simdutf8 0.1.5, sync_wrapper 1.0.2, tauri 2.12.7, tauri-build 2.7.6, tauri-codegen 2.7.6, tauri-macros 2.7.6, tauri-plugin-dialog 2.8.4, tauri-plugin-fs 2.7.1, tauri-runtime 2.12.4, tauri-runtime-wry 2.12.5, tauri-utils 2.10.4, time 0.3.55, time-core 0.1.9, time-macros 0.2.32, @tauri-apps/api 2.12.5
+Used by: fdeflate 0.3.7, field-offset 0.3.6, miniz_oxide 0.8.9, miniz_oxide 0.9.1, num-conv 0.2.2, pin-project-lite 0.2.19, portable-atomic 1.15.0, portable-atomic-util 0.2.8, raw-window-handle 0.6.2, simdutf8 0.1.5, sync_wrapper 1.0.2, tauri 2.12.7, tauri-build 2.7.6, tauri-codegen 2.7.6, tauri-macros 2.7.6, tauri-plugin-dialog 2.8.4, tauri-plugin-fs 2.7.1, tauri-runtime 2.12.4, tauri-runtime-wry 2.12.5, tauri-utils 2.10.4, time 0.3.55, time-core 0.1.9, time-macros 0.2.32, @tauri-apps/api 2.12.5
 
 ```text
 Apache License
@@ -9086,7 +9085,7 @@ DEALINGS IN THE SOFTWARE.
 <a id="t-ae9791f02f2b"></a>
 ### LICENSE-MIT (ae9791f02f2b)
 
-Used by: hashbrown 0.12.3, hashbrown 0.16.1, hashbrown 0.17.2
+Used by: hashbrown 0.12.3, hashbrown 0.17.2
 
 ```text
 Copyright (c) 2016 Amanieu d'Antras
@@ -10950,7 +10949,7 @@ SOFTWARE.
 <a id="t-6061b8ea5b16"></a>
 ### LICENSE (6061b8ea5b16)
 
-Used by: libsqlite3-sys 0.38.2, rusqlite 0.40.2
+Used by: libsqlite3-sys 0.41.0, rusqlite 0.44.0
 
 ```text
 Copyright (c) 2014 The rusqlite developers
@@ -14487,7 +14486,7 @@ DEALINGS IN THE SOFTWARE.
 <a id="t-535a6aa345e8"></a>
 ### LICENSE-MIT (535a6aa345e8)
 
-Used by: sha2 0.11.2
+Used by: sha2 0.11.3
 
 ```text
 Copyright (c) 2016-2026 The RustCrypto Project Developers
@@ -15016,7 +15015,7 @@ DEALINGS IN THE SOFTWARE.
 <a id="t-4a219f6afd09"></a>
 ### LICENSE (4a219f6afd09)
 
-Used by: sqlite-wasm-rs 0.5.5
+Used by: sqlite-wasm-rs 0.7.0
 
 ```text
 MIT License

@@ -74,7 +74,8 @@ enum Command {
         /// Folder with the built UI (default: app/ui/dist if it exists).
         #[arg(long)]
         ui: Option<std::path::PathBuf>,
-        /// Use this access token instead of a random one (for development).
+        /// Use this access token instead of a random one (for development; at least
+        /// 8 characters). `CT_SERVE_TOKEN` gives it without showing it in the process list.
         #[arg(long)]
         token: Option<String>,
     },
@@ -268,7 +269,11 @@ async fn main() -> Result<()> {
                 let d = std::path::PathBuf::from("app/ui/dist");
                 d.join("index.html").exists().then_some(d)
             });
-            let token = match token {
+            let token = match token.or_else(|| std::env::var("CT_SERVE_TOKEN").ok()) {
+                Some(t) if t.chars().count() < serve::MIN_TOKEN_CHARS => anyhow::bail!(
+                    "the access token must have at least {} characters",
+                    serve::MIN_TOKEN_CHARS
+                ),
                 Some(t) => t,
                 None => serve::new_token()?,
             };
