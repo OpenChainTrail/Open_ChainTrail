@@ -33,6 +33,10 @@ Dates are not committed; quality is.
       cases). First lead: exchange accounts 27 of 37 not stopped (19 spent with no service shape, 5 in sweeps
       of 20–49 addresses, 2 in batch payouts to 20–49, 1 sweep followed by the dormancy rule); the stops among
       the other documented transfers rest on the service-spend clause alone
+- [x] Deposit-forwarding stop (ADR-0045): an exchange deposit address recognised from its first history page
+      (forward, not as of a block, Medium; named by a label every sweep paid); pages kept in recordings and checked
+      by "Verify facts"; court exchange accounts 27 → 7 of 37 (tuned on them); held out on other complaints'
+      deposit addresses and OKX's reserve list (recall low there: slow sweeps, repeat senders)
 - [x] Change detection: fresh-address and fiat-round-amount signals considered, neither adopted (ADR-0038):
       `ct-verify --example change_eval` measures the rules on stored transactions with known change (rarely
       wrong, no usable guess for about half); fresh address, read once for them, added 32 guesses of which the

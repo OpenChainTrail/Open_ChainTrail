@@ -58,7 +58,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   TRC-10 token sales as transfers to the issuer, TRX through Bancor exchanges stated in `HistoryPage::unaddressed`
   from the node and stopped at by the trace, ADR-0039)
 - `crates/ct-store` – SQLite cache wrapping any provider (`CachedBitcoin`, `CachedAccount`)
-- `crates/ct-heuristics` – pure heuristics (CoinJoin, change, shape, services, clusters)
+- `crates/ct-heuristics` – pure heuristics (CoinJoin, change, shape, services, clusters; `btc/deposit.rs` the Bitcoin
+  deposit-forwarding rule on one history page, ADR-0045: pages kept in `Recording::histories`, checked by the verifier)
 - `crates/ct-trace` – trace engine + `testing` module (in-memory provider, tx builders); `account/unlisted.rs`
   places ether Arbitrum/OP Mainnet histories do not list by the balance at blocks (ADR-0026 point 9; balances
   recorded in `AccountRecording::balances`, checked by the verifier on Infura); `rules.rs` is the list of rules
@@ -164,7 +165,7 @@ cargo test -p ct-verify --test reference_btc --test reference_account   # stored
 cargo run -p ct-verify --example short_traces -- refresh <set> "<commit>: <why>"   # after an engine fix changes reports: replay offline, store the new reports, recordings kept, listed in the manifest (ADR-0035 A.13)
 cargo run -p ct-verify --example change_eval [read]   # Bitcoin change detection on stored transactions with known change, offline (ADR-0038); `read` refetches the fresh-address corpus tests/change_signals/ live from mempool.space, slowly
 cargo test -p ct-verify --test error_rates    # measured error rates offline: recomputes TRACING.md's section and app/ui/src/lib/errorRates.json from tests/error_rates/ (CT_WRITE_ERROR_RATES=1 writes both); fails if a row's errors rise or its decided cases fall against baseline.json without an accepted ADR naming the row (ADR-0035 B)
-cargo run -p ct-verify --example error_rates -- <wasabi|wasabi-sources|court|bitfinex|all>   # rebuild that corpus live (no keys; both Esplora hosts must agree; court needs pdftotext, takes an hour or more, resumes after a stop)
+cargo run -p ct-verify --example error_rates -- <wasabi|wasabi-sources|court|bitfinex|all>   # rebuild that corpus live (no keys; both Esplora hosts must agree; court needs pdftotext, takes an hour or more, resumes after a stop; `court-histories` then adds the history pages the court traces read, ADR-0045)
 CT_ALCHEMY_KEY=… CT_INFURA_KEY=… cargo run -p ct-verify --example error_rates -- <bitfinex-accounts|court-accounts>   # the Ethereum/Tron rows (ADR-0035 B.7): read through the app's reader, checked by "Verify facts"; court-accounts needs pdftotext; not while the gate's Ethereum job runs (shared Infura credits)
 cargo run -p ct-verify --example short_traces -- <bitcoin|ethereum|tron> <count>   # sample/extend the short-trace set live (ADR-0035; resumable; Ethereum: CT_ALCHEMY_KEY + CT_INFURA_KEY; Tron keys optional; a wrong fact stops it)
 cargo run -p ct-verify --example short_traces -- <ethereum|arbitrum|optimism|base|tron>-scenarios 0   # the account scenario sets (ADR-0035 A.14: labels and address checks on; queries and paths in examples/short_traces/scenarios.rs; resumable; keys as above, the rollups too)

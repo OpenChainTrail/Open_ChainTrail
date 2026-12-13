@@ -12,10 +12,12 @@ use ct_core::{
     Address, AddressSummary, Chain, Claim, Confidence, EntityCategory, Label, OutputSpend, UtxoTx,
 };
 use ct_heuristics::btc::coinjoin::{change_pairs, is_standard_denomination};
+use ct_heuristics::btc::deposit::{DEPOSIT_MIN_TXS, page_used};
 use ct_heuristics::btc::dormancy::SAMPLE_INPUTS;
 use ct_heuristics::btc::lightning::channel_close;
 use ct_heuristics::btc::{
-    Dormancy, TxShape, classify, detect_change, dormancy, is_peel_step, service_from_summary,
+    DepositForwarding, Dormancy, TxShape, classify, deposit_forwarding, detect_change, dormancy,
+    is_peel_step, service_from_summary,
 };
 use ct_providers::{BitcoinProvider, ProviderError};
 use serde::{Deserialize, Serialize};
@@ -81,6 +83,7 @@ pub async fn trace_bitcoin(
         txs: HashMap::new(),
         spends: HashMap::new(),
         summaries: HashMap::new(),
+        deposits: HashMap::new(),
         failed_checks: HashMap::new(),
         budget_branches: 0,
         pure: HashSet::new(),
@@ -456,6 +459,9 @@ struct Tracer<'a> {
     txs: HashMap<String, UtxoTx>,
     spends: HashMap<String, Vec<OutputSpend>>,
     summaries: HashMap<Address, Option<AddressSummary>>,
+    /// The deposit-forwarding rule's answer per address whose history page was read, with
+    /// that page's spends (to name the service they paid).
+    deposits: HashMap<Address, Option<(DepositForwarding, Vec<UtxoTx>)>>,
     /// Address checks that failed in this trace, so the same address fails the same way.
     failed_checks: HashMap<Address, StopReason>,
     /// Branches cut by the transaction budget so far.
@@ -847,7 +853,10 @@ impl<'a> Tracer<'a> {
             .get(address)?
             .as_ref()
             .and_then(service_from_summary)
-            .filter(|h| h.confidence >= self.config.stop_confidence)?;
+            .filter(|h| h.confidence >= self.config.stop_confidence);
+        let Some(hint) = hint else {
+            return self.deposit_endpoint(address);
+        };
         Some((
             "Likely service (busy wallet)".into(),
             hint.category,
@@ -857,6 +866,94 @@ impl<'a> Tracer<'a> {
                 evidence: hint.evidence,
             },
         ))
+    }
+
+    /// Whether the deposit-forwarding rule is tried at `address` (§3.3a): forward, not as of
+    /// a block (the page is read today, so later activity would decide), at a stop level the
+    /// rule reaches, and only when the address's activity shows enough transactions.
+    fn deposit_rule_applies(&self, address: &Address) -> bool {
+        self.config.direction == Direction::Forward
+            && self.config.as_of_height.is_none()
+            && self.config.stop_confidence <= Confidence::Medium
+            && self
+                .summaries
+                .get(address)
+                .and_then(|s| s.as_ref())
+                .is_some_and(|s| s.tx_count >= DEPOSIT_MIN_TXS)
+    }
+
+    /// The deposit-forwarding endpoint from a history page already read.
+    fn deposit_endpoint(&self, address: &Address) -> Option<(String, EntityCategory, Claim)> {
+        let (d, spends) = self.deposits.get(address)?.as_ref()?;
+        let mut evidence = vec![
+            d.describe(),
+            format!(
+                "read from the address's newest {} confirmed transactions to date (from {}), \
+                 not only up to this transfer",
+                d.page,
+                ct_core::time::format_utc(d.oldest_time)[..10].to_string()
+            ),
+            "the other reading: one owner forwarding each payment on its own within days, \
+             together with other addresses of theirs, as a launderer can"
+                .into(),
+        ];
+        let (title, category, confidence) = match self.sweep_destination(spends) {
+            Some(l) => {
+                evidence.push(format!(
+                    "every spend on the page paid {}, which a label names",
+                    l.address
+                ));
+                evidence.push(label_evidence(&l));
+                (
+                    format!("Likely {}: deposit address", label_title(&l)),
+                    l.category,
+                    l.claim.confidence().min(Confidence::Medium),
+                )
+            }
+            None => (
+                "Likely service: deposit address".into(),
+                EntityCategory::UnknownService,
+                Confidence::Medium,
+            ),
+        };
+        Some((
+            title,
+            category,
+            Claim::Inference {
+                heuristic: "service.deposit_address".into(),
+                confidence,
+                evidence,
+            },
+        ))
+    }
+
+    /// A labelled service (one the trace stops at) that every one of `spends` paid; of
+    /// several, the most confident, then the first address as text.
+    fn sweep_destination(&self, spends: &[UtxoTx]) -> Option<Label> {
+        let mut common: Option<HashSet<&Address>> = None;
+        for t in spends {
+            let here: HashSet<&Address> = t
+                .outputs
+                .iter()
+                .filter_map(|o| o.address.as_ref())
+                .collect();
+            common = Some(match common {
+                None => here,
+                Some(c) => c.intersection(&here).copied().collect(),
+            });
+        }
+        let mut found: Vec<Label> = common?
+            .into_iter()
+            .filter_map(|a| self.labels.lookup(a))
+            .filter(|l| self.stops_at(l) && !sanctioned_individual(l))
+            .collect();
+        found.sort_by(|a, b| {
+            b.claim
+                .confidence()
+                .cmp(&a.claim.confidence())
+                .then(a.address.as_str().cmp(b.address.as_str()))
+        });
+        found.into_iter().next()
     }
 
     /// `Err`: the address could not be checked (or the trace was stopped); the branch is then
@@ -909,7 +1006,43 @@ impl<'a> Tracer<'a> {
             .and_then(service_from_summary)
             .filter(|h| h.confidence >= self.config.stop_confidence)
         else {
-            return Ok(None);
+            if !self.deposit_rule_applies(address) {
+                return Ok(None);
+            }
+            if !self.deposits.contains_key(address) {
+                // One page of history; it counts against the address checks' budget. Past
+                // it the rule is not tried at this address in this trace (counted once).
+                if self.stats.addresses_checked >= self.check_budget() {
+                    self.stats.address_checks_skipped += 1;
+                    self.deposits.insert(address.clone(), None);
+                    return Ok(None);
+                }
+                self.stats.addresses_checked += 1;
+                match self.provider.address_txs(address, None).await {
+                    Ok(page) => {
+                        let found = deposit_forwarding(address, &page).map(|d| {
+                            let spends = page_used(&page)
+                                .into_iter()
+                                .filter(|t| {
+                                    t.inputs.iter().any(|i| i.address.as_ref() == Some(address))
+                                })
+                                .cloned()
+                                .collect();
+                            (d, spends)
+                        });
+                        self.deposits.insert(address.clone(), found);
+                    }
+                    Err(e) => {
+                        let stop = stop_reason(&e, "address history could not be read");
+                        if !matches!(stop, StopReason::Stopped) {
+                            self.stats.address_checks_failed += 1;
+                        }
+                        self.failed_checks.insert(address.clone(), stop.clone());
+                        return Err(stop);
+                    }
+                }
+            }
+            return Ok(self.deposit_endpoint(address));
         };
         Ok(Some((
             "Likely service (busy wallet)".into(),

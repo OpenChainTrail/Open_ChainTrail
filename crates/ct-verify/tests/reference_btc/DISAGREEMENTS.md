@@ -78,6 +78,29 @@ recordings compared (`bitcoin` 150, `bitcoin-scenarios` 11), no difference; synt
 3,200 graphs: 2,936 compared, 264 refused by both, none differ; every mutation is still
 caught. Nothing is OPEN.
 
+Deposit forwarding (§3.3a, ADR-0045, 2026-12-13). **Not blind:** the same session wrote the
+rule into the engine and TRACING.md and then this part of the reference, from the TRACING.md
+paragraph "Deposit forwarding" as written, without copying engine code; an author reading
+their own text can repeat their own misreading, so this part checks the engine against the
+text, not the text against an independent reader. A second reader should redo `rules::deposit`
+and `St::deposit_check` from the paragraph alone. What changed: the data gains each address's
+first history page (`Data::history`; the in-memory one derives it as
+`generator::history_page`: confirmed transactions paying or spending the address, newest block
+first, 25; recordings of the synthetic graphs carry it for every address whose activity shows
+6 transactions or more); `check` tries the rule where the busy-address rule did not stop
+(forward, stop level Medium or lower, not as of a block, at least 6 transactions; the read
+counted against the address-check budget); a failed read is a failed check ("address history
+could not be read: …") and its lead a data error. Labels are not part of the reference, so the
+named title (a label every spend paid) is not compared. A 13th boundary mode builds a deposit
+address with one boundary deciding per variant (a sweep at exactly 14 days, exactly 3 receipts,
+a full page whose oldest block holds a spend with change back, exactly 80% of the spends
+co-spent) and a history the replay lacks; four mutations turn those around. Re-run: 161 of
+161 recordings compared, no difference (every one is as of a block or backward, where the rule
+does not apply); synthetic, default 3,200 graphs: 2,955 compared, 245 refused by both, none
+differ; the rule tried 135 times, held 77, its read failed 19 times and was skipped by the
+budget once; each of the 51 mutations is caught by a difference (the four new ones in 20, 19,
+19 and 19 synthetic cases). Nothing is OPEN.
+
 ## D1. A 2-of-2 witness script whose key is not 33 bytes is a channel close to the engine
 
 - **Status:** RESOLVED (adjudicated in round 1: DOC GAP). The reference now follows §3.3 as

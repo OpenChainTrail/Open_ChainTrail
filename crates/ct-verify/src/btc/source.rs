@@ -49,6 +49,15 @@ pub trait ProofSource: Send + Sync {
     async fn tx_block(&self, txid: &str) -> Result<Option<(u64, String)>>;
     async fn outspends(&self, txid: &str) -> Result<Vec<Spend>>;
     async fn address_counts(&self, address: &str) -> Result<Counts>;
+    /// One page of an address's confirmed transactions, newest first, as `(txid, height)`;
+    /// the next page starts after `after`. An empty page: no more.
+    async fn address_page(&self, address: &str, after: Option<&str>) -> Result<Vec<(String, u64)>> {
+        let _ = (address, after);
+        Err(ProviderError::Unsupported(format!(
+            "{}: address histories",
+            self.name()
+        )))
+    }
 }
 
 /// An Esplora API (mempool.space, blockstream.info, or a self-hosted one).
@@ -157,6 +166,12 @@ struct Stats {
 }
 
 #[derive(Deserialize)]
+struct PageTx {
+    txid: String,
+    status: Status,
+}
+
+#[derive(Deserialize)]
 struct AddressInfo {
     chain_stats: Stats,
 }
@@ -237,5 +252,24 @@ impl ProofSource for EsploraProofs {
             funded_txo_count: a.chain_stats.funded_txo_count,
             spent_txo_count: a.chain_stats.spent_txo_count,
         })
+    }
+
+    async fn address_page(&self, address: &str, after: Option<&str>) -> Result<Vec<(String, u64)>> {
+        if !address.bytes().all(|b| b.is_ascii_alphanumeric()) {
+            return Err(ProviderError::InvalidInput(format!(
+                "not an address: {address}"
+            )));
+        }
+        let path = match after {
+            Some(t) => format!("/address/{address}/txs/chain/{}", check_hash(t)?),
+            None => format!("/address/{address}/txs/chain"),
+        };
+        let v: Vec<PageTx> = self.json(&path).await?;
+        v.into_iter()
+            .map(|t| match (t.status.confirmed, t.status.block_height) {
+                (true, Some(h)) => Ok((t.txid, h)),
+                _ => Err(self.bad(format!("{path}: an unconfirmed transaction in /txs/chain"))),
+            })
+            .collect()
     }
 }

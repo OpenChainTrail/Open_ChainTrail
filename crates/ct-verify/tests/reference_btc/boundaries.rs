@@ -12,7 +12,7 @@
 use super::*;
 
 /// How many modes [`case`] has.
-pub const MODES: usize = 12;
+pub const MODES: usize = 13;
 
 pub fn case(mode: usize, turn: usize, w: &mut World) -> Case {
     match mode {
@@ -27,7 +27,8 @@ pub fn case(mode: usize, turn: usize, w: &mut World) -> Case {
         8 => batch_or_mining(w),
         9 => start(w, turn),
         10 => samourai(w),
-        _ => repeats(w, turn),
+        11 => repeats(w, turn),
+        _ => deposit(w, turn),
     }
 }
 
@@ -73,10 +74,14 @@ fn fixed(w: &mut World, name: &str, seed: Seed, config: TraceConfig) -> Case {
         case.summaries.insert(a, counts);
     }
     case.failing = std::mem::take(&mut w.fail);
-    if !w.missing.is_empty() {
+    let no_history = std::mem::take(&mut w.no_history);
+    if !w.missing.is_empty() || !no_history.is_empty() {
         let mut rec = recording(&case.txs, &case.summaries, &case.failing);
         for m in &w.missing {
             rec.txs.remove(m);
+        }
+        for a in &no_history {
+            rec.histories.remove(a.as_str());
         }
         case.replay = Some(rec);
     }
@@ -1561,4 +1566,92 @@ pub fn d3_case(u1_confirmed: bool) -> Case {
         "d3-at-rest-behind-two-unconfirmed".into()
     };
     case
+}
+
+/// §3.3a deposit forwarding: a forward trace whose seed pays an address D whose history is a
+/// deposit address's (receipts from different senders, each swept with coins of two other
+/// addresses to one wallet), with one boundary deciding per variant: a sweep at exactly 14
+/// days, exactly 3 receipts, a full page whose oldest block holds a spend with change back,
+/// exactly 80% of the spends co-spent; and a history that cannot be read.
+fn deposit(w: &mut World, turn: usize) -> Case {
+    w.used.push("deposit");
+    let variant = turn % 5;
+    let d = w.addr();
+    let e = w.addr();
+    let t0 = 1_700_000_000u64;
+    let mut h = 100u64;
+    let mut txs_at_d = 0u64;
+    // The receipts before the seed; delays in seconds of the sweep of each.
+    let (before, delays, lone): (usize, Vec<u64>, usize) = match variant {
+        0 => (4, vec![DAY, DAY, 14 * DAY, 20 * DAY, DAY], 0),
+        1 | 4 => (2, vec![DAY, 2 * DAY, DAY], 0),
+        2 => (11, vec![DAY; 12], 0),
+        _ => (4, vec![DAY, 2 * DAY, DAY, 3 * DAY, DAY], 1),
+    };
+    let mut time = t0;
+    if variant == 2 {
+        // The oldest block of the page: a spend of an earlier receipt with change back.
+        let s0 = w.addr();
+        let c = coin_at(w, &s0, 60_000, h, true);
+        let (r0, rc) = w.make(&[c], vec![out(&d, 50_000)], Some(h + 1), |_| {});
+        set_time(w, &r0, time);
+        let a = w.addr();
+        let o = coin_at(w, &a, 30_000, h + 1, true);
+        let (x, _) = w.make(
+            &[rc[0].clone(), o],
+            vec![out(&e, 40_000), out(&d, 39_000)],
+            Some(h + 2),
+            |_| {},
+        );
+        set_time(w, &x, time + DAY);
+        txs_at_d += 2;
+        h += 3;
+        time += 2 * DAY;
+    }
+    // Receipts, then the seed (the last receipt), each at a block of its own.
+    let mut deposits: Vec<(Coin, u64)> = Vec::new();
+    for _ in 0..before {
+        let s = w.addr();
+        let v = 80_000 + w.rng.below(10_000);
+        let c = coin_at(w, &s, v, h, true);
+        let v = c.value - 1_000;
+        let (r, rc) = w.make(&[c], vec![out(&d, v)], Some(h + 1), |_| {});
+        set_time(w, &r, time);
+        deposits.push((rc[0].clone(), time));
+        txs_at_d += 1;
+        h += 2;
+        time += DAY / 2;
+    }
+    let cb = w.source(104_000, h, Src::Coinbase);
+    let (seed, sc) = w.make(&[cb], vec![out(&d, 100_000)], Some(h + 1), |_| {});
+    set_time(w, &seed, time);
+    deposits.push((sc[0].clone(), time));
+    txs_at_d += 1;
+    h += 2;
+    // Each deposit swept on its own, with coins of two other addresses (one, for `lone`).
+    let mut sweeps: Vec<(String, u64)> = Vec::new();
+    for (i, (coin, at)) in deposits.iter().enumerate() {
+        let mut ins = vec![coin.clone()];
+        let others = if i < lone { 1 } else { 2 };
+        for _ in 0..others {
+            let a = w.addr();
+            ins.push(coin_at(w, &a, 20_000, h, true));
+        }
+        let total: u64 = ins.iter().map(|c| c.value).sum();
+        let (sw, _) = w.make(&ins, vec![out(&e, total - 2_000)], Some(h + 1), |_| {});
+        sweeps.push((sw, at + delays[i]));
+        txs_at_d += 1;
+        h += 2;
+    }
+    // Block times rise with the heights: the sweeps come after every receipt.
+    for (sw, at) in &sweeps {
+        set_time(w, sw, *at);
+    }
+    w.busy.push((d.clone(), (txs_at_d, sweeps.len() as u64)));
+    if variant == 4 {
+        w.no_history.push(d.clone());
+    }
+    let mut cfg = config(Direction::Forward);
+    cfg.check_addresses = true;
+    fixed(w, "deposit", Seed::Tx { txid: seed }, cfg)
 }

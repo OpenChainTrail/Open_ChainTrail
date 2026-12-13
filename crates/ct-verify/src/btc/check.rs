@@ -603,7 +603,7 @@ pub async fn verify_recording_stoppable(
         at_height: HashMap::new(),
         findings: Vec::new(),
     };
-    let total = rec.txs.len() + rec.outspends.len() + rec.summaries.len();
+    let total = rec.txs.len() + rec.outspends.len() + rec.summaries.len() + rec.histories.len();
     // The highest block the recording read: the trace's tip was at least this.
     let floor = rec
         .txs
@@ -755,6 +755,36 @@ pub async fn verify_recording_stoppable(
         progress(Progress { done, total });
     }
 
+    // History pages (the deposit-forwarding rule, TRACING.md §3.3a): each transaction on a
+    // page proved like any other, and the page complete: every source lists the same
+    // transactions of the address between the page's oldest and newest blocks.
+    for (address, page) in &rec.histories {
+        if stopped || stop.load(Ordering::Relaxed) {
+            stopped = true;
+            break;
+        }
+        for t in page.iter().filter(|t| !rec.txs.contains_key(&t.txid)) {
+            let touches = t
+                .inputs
+                .iter()
+                .map(|i| &i.address)
+                .chain(t.outputs.iter().map(|o| &o.address))
+                .any(|a| a.as_ref().is_some_and(|a| a.as_str() == address));
+            let o = if !touches {
+                Outcome::Wrong(format!(
+                    "on {address}'s history page but does not involve it"
+                ))
+            } else {
+                v.check_tx(t, trace_tip).await
+            };
+            record(&mut out.transactions, &mut v, t.txid.clone(), o);
+        }
+        let outcome = page_complete(sources, address, page, trace_tip).await;
+        record(&mut out.histories, &mut v, address.clone(), outcome);
+        done += 1;
+        progress(Progress { done, total });
+    }
+
     out.findings = v.findings;
     out.findings.sort_by_key(|f| f.severity);
     if stopped {
@@ -765,9 +795,215 @@ pub async fn verify_recording_stoppable(
     out
 }
 
+/// Pages of a source's history read at most to reach a recorded page's oldest block (the
+/// address may have grown since the trace).
+pub const MAX_HISTORY_PAGES: usize = 40;
+
+/// Whether every source lists exactly the recorded page's transactions between its oldest
+/// and newest blocks (at its oldest block, at least those: a page can end inside a block),
+/// and, when the trace's tip is known, none newer up to it (the page was the newest).
+async fn page_complete(
+    sources: &[&dyn ProofSource],
+    address: &str,
+    page: &[ct_core::UtxoTx],
+    trace_tip: Option<u64>,
+) -> Outcome {
+    let recorded: Vec<(&str, u64)> = page
+        .iter()
+        .filter_map(|t| t.block.as_ref().map(|b| (t.txid.as_str(), b.height)))
+        .collect();
+    let (Some(lo), Some(hi)) = (
+        recorded.iter().map(|r| r.1).min(),
+        recorded.iter().map(|r| r.1).max(),
+    ) else {
+        return Outcome::Agreed; // no confirmed transaction: nothing the rule could use
+    };
+    let inner = |v: &[(&str, u64)]| -> std::collections::BTreeSet<String> {
+        v.iter()
+            .filter(|(_, h)| *h > lo && *h <= hi)
+            .map(|(t, _)| t.to_string())
+            .collect()
+    };
+    let want = inner(&recorded);
+    let want_lo: std::collections::BTreeSet<&str> = recorded
+        .iter()
+        .filter(|(_, h)| *h == lo)
+        .map(|(t, _)| *t)
+        .collect();
+    for s in sources {
+        let mut listed: Vec<(String, u64)> = Vec::new();
+        let mut after: Option<String> = None;
+        let mut reached = false;
+        for _ in 0..MAX_HISTORY_PAGES {
+            match s.address_page(address, after.as_deref()).await {
+                Ok(p) if p.is_empty() => {
+                    reached = true;
+                    break;
+                }
+                Ok(p) => {
+                    after = p.last().map(|x| x.0.clone());
+                    let below = p.last().is_some_and(|x| x.1 < lo);
+                    listed.extend(p);
+                    if below {
+                        reached = true;
+                        break;
+                    }
+                }
+                Err(e) => return Outcome::Unchecked(format!("history page: {e}")),
+            }
+        }
+        if !reached {
+            return Outcome::Unchecked(format!(
+                "{}: the page's oldest block is more than {MAX_HISTORY_PAGES} pages back now",
+                s.name()
+            ));
+        }
+        let listed: Vec<(&str, u64)> = listed.iter().map(|(t, h)| (t.as_str(), *h)).collect();
+        let have = inner(&listed);
+        let have_lo: std::collections::BTreeSet<&str> = listed
+            .iter()
+            .filter(|(_, h)| *h == lo)
+            .map(|(t, _)| *t)
+            .collect();
+        let newer: Vec<&str> = listed
+            .iter()
+            .filter(|(_, h)| *h > hi && trace_tip.is_some_and(|tip| *h <= tip))
+            .map(|(t, _)| *t)
+            .collect();
+        if !newer.is_empty() {
+            // The page may have been read before a block the trace saw later: not the newest
+            // then, but not proved wrong either.
+            return Outcome::Unchecked(format!(
+                "{} lists transactions newer than the page by the trace's tip (the page may \
+                 have been read before their block): {newer:?}",
+                s.name()
+            ));
+        }
+        if have != want || !want_lo.is_subset(&have_lo) {
+            let missing: Vec<&String> = have.difference(&want).collect();
+            let extra: Vec<&String> = want.difference(&have).collect();
+            return Outcome::Wrong(format!(
+                "{} lists other transactions in blocks {lo}–{hi}: not on the page {missing:?}, \
+                 not in its history {extra:?}",
+                s.name()
+            ));
+        }
+    }
+    Outcome::Agreed
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A source that knows one address's history (newest first) and nothing else.
+    struct History(Vec<(String, u64)>);
+
+    #[async_trait::async_trait]
+    impl ProofSource for History {
+        fn name(&self) -> &str {
+            "history"
+        }
+        async fn tip_height(&self) -> ct_providers::Result<u64> {
+            unimplemented!()
+        }
+        async fn raw_tx(&self, _: &str) -> ct_providers::Result<Vec<u8>> {
+            unimplemented!()
+        }
+        async fn merkle_proof(
+            &self,
+            _: &str,
+        ) -> ct_providers::Result<super::super::source::MerkleProof> {
+            unimplemented!()
+        }
+        async fn block_hash_at(&self, _: u64) -> ct_providers::Result<String> {
+            unimplemented!()
+        }
+        async fn block_header(&self, _: &str) -> ct_providers::Result<Vec<u8>> {
+            unimplemented!()
+        }
+        async fn tx_block(&self, _: &str) -> ct_providers::Result<Option<(u64, String)>> {
+            unimplemented!()
+        }
+        async fn outspends(&self, _: &str) -> ct_providers::Result<Vec<Spend>> {
+            unimplemented!()
+        }
+        async fn address_counts(
+            &self,
+            _: &str,
+        ) -> ct_providers::Result<super::super::source::Counts> {
+            unimplemented!()
+        }
+        async fn address_page(
+            &self,
+            _: &str,
+            after: Option<&str>,
+        ) -> ct_providers::Result<Vec<(String, u64)>> {
+            let from = after.map_or(0, |a| self.0.iter().position(|x| x.0 == a).unwrap() + 1);
+            Ok(self.0.iter().skip(from).take(2).cloned().collect())
+        }
+    }
+
+    fn page_tx(txid: &str, height: u64) -> UtxoTx {
+        UtxoTx {
+            chain: ct_core::Chain::Bitcoin,
+            txid: txid.into(),
+            block: Some(BlockRef {
+                height,
+                hash: String::new(),
+                time: 0,
+            }),
+            version: 1,
+            locktime: 0,
+            inputs: Vec::new(),
+            outputs: Vec::new(),
+            fee: 0,
+            vsize: 0,
+        }
+    }
+
+    #[tokio::test]
+    async fn a_history_page_is_checked_complete() {
+        let src = History(
+            [
+                ("n", 30),
+                ("a", 20),
+                ("b", 20),
+                ("c", 15),
+                ("d", 10),
+                ("e", 10),
+                ("f", 5),
+            ]
+            .iter()
+            .map(|(t, h)| (t.to_string(), *h))
+            .collect(),
+        );
+        let s: [&dyn ProofSource; 1] = [&src];
+        let page = |v: &[(&str, u64)]| v.iter().map(|(t, h)| page_tx(t, *h)).collect::<Vec<_>>();
+        // The page cut inside its oldest block (10): only "d" of it is enough.
+        let full = page(&[("a", 20), ("b", 20), ("c", 15), ("d", 10)]);
+        assert!(matches!(
+            page_complete(&s, "A", &full, Some(25)).await,
+            Outcome::Agreed
+        ));
+        // A transaction left out between its blocks.
+        let gap = page(&[("a", 20), ("b", 20), ("d", 10)]);
+        assert!(matches!(
+            page_complete(&s, "A", &gap, Some(25)).await,
+            Outcome::Wrong(_)
+        ));
+        // A newer transaction by the trace's tip: not known to be the newest page.
+        assert!(matches!(
+            page_complete(&s, "A", &full, Some(30)).await,
+            Outcome::Unchecked(_)
+        ));
+        // One the source does not list.
+        let extra = page(&[("a", 20), ("x", 20), ("b", 20), ("c", 15), ("d", 10)]);
+        assert!(matches!(
+            page_complete(&s, "A", &extra, None).await,
+            Outcome::Wrong(_)
+        ));
+    }
 
     fn h(s: &str) -> Vec<u8> {
         hex::decode(s).unwrap()

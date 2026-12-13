@@ -26,8 +26,10 @@ use sha2::{Digest, Sha256};
 
 /// The corpus may not grow past this (every file in `tests/error_rates/` together). Raised from
 /// 8 MiB to 10 MiB for the Ethereum rows (ADR-0035 B.7): each court-account case keeps its whole
-/// trace recording (about 1.2 MB for the 20 cases).
-pub const MAX_BYTES: u64 = 10 * 1024 * 1024;
+/// trace recording (about 1.2 MB for the 20 cases); raised to 24 MiB for the deposit-forwarding
+/// rule (ADR-0045): the court rows keep the first history page of every address their traces
+/// checked (283 pages, about 14.6 MB).
+pub const MAX_BYTES: u64 = 24 * 1024 * 1024;
 
 pub const WASABI: &str = "wasabi.json.gz";
 pub const COURT: &str = "court.json.gz";
@@ -374,6 +376,13 @@ pub struct CourtCase {
     /// which receipt is traced.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub survey: Vec<SurveyedReceipt>,
+    /// First pages of address histories the trace read (the deposit-forwarding rule,
+    /// TRACING.md §3.3a): each address's newest confirmed transactions, by key (in the pool),
+    /// as both hosts gave them on `histories_read`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub histories: BTreeMap<String, Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub histories_read: Option<String>,
 }
 
 /// A receipt of a case's address and what spent its coins there.
@@ -414,6 +423,18 @@ impl CourtCase {
                 })
                 .collect(),
             summaries: self.summaries.clone(),
+            histories: self
+                .histories
+                .iter()
+                .map(|(a, page)| {
+                    (
+                        a.clone(),
+                        page.iter()
+                            .map(|t| expand(self.own_txs.get(t).unwrap_or(&pool.txs[t])))
+                            .collect(),
+                    )
+                })
+                .collect(),
             tip_height: None,
         }
     }
@@ -528,6 +549,7 @@ pub fn at_address(
             let by = match heuristic.as_str() {
                 "service.busy_address" => "busy",
                 "service.tx_shape" => "shape",
+                "service.deposit_address" => "deposit",
                 _ => "other",
             };
             return AtAddress::Service {

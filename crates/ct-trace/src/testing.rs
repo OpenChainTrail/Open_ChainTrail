@@ -137,6 +137,8 @@ pub struct MemoryBitcoin {
     summaries: HashMap<Address, AddressSummary>,
     /// Addresses whose check fails (data source error).
     failing: Vec<Address>,
+    /// Addresses whose history read fails.
+    failing_histories: Vec<Address>,
     /// Calls per method, for budget assertions.
     pub calls: Mutex<HashMap<&'static str, u32>>,
 }
@@ -152,6 +154,12 @@ impl MemoryBitcoin {
     /// Checking this address fails, as when the data source is down.
     pub fn with_failing_summary(mut self, address: &Address) -> Self {
         self.failing.push(address.clone());
+        self
+    }
+
+    /// Reading this address's history fails, as when the data source is down.
+    pub fn with_failing_history(mut self, address: &Address) -> Self {
+        self.failing_histories.push(address.clone());
         self
     }
 
@@ -220,12 +228,28 @@ impl BitcoinProvider for MemoryBitcoin {
             }))
     }
 
+    /// The address's confirmed transactions, newest block first, then by id; 25 a page.
     async fn address_txs(
         &self,
-        _address: &Address,
-        _after_txid: Option<&str>,
+        address: &Address,
+        after_txid: Option<&str>,
     ) -> Result<Vec<UtxoTx>, ProviderError> {
-        Err(ProviderError::Unsupported("memory".into()))
+        self.count("address_txs");
+        if self.failing_histories.contains(address) {
+            return Err(ProviderError::Unavailable {
+                source_name: "memory".into(),
+                detail: "HTTP 503".into(),
+            });
+        }
+        let all = memory_history(self.txs.values(), address);
+        let from = match after_txid {
+            Some(t) => all
+                .iter()
+                .position(|x| x.txid == t)
+                .map_or(all.len(), |i| i + 1),
+            None => 0,
+        };
+        Ok(all.into_iter().skip(from).take(MEMORY_PAGE).collect())
     }
 
     async fn tx(&self, txid: &str) -> Result<UtxoTx, ProviderError> {
@@ -273,6 +297,29 @@ impl BitcoinProvider for MemoryBitcoin {
     }
 }
 
+/// Transactions per page of an address's history in [`MemoryBitcoin`] (as Esplora's).
+pub const MEMORY_PAGE: usize = 25;
+
+/// An address's confirmed transactions among `txs`, newest block first, then by id: the
+/// order [`MemoryBitcoin`] pages them in.
+pub fn memory_history<'a>(txs: impl Iterator<Item = &'a UtxoTx>, address: &Address) -> Vec<UtxoTx> {
+    let mut all: Vec<UtxoTx> = txs
+        .filter(|t| t.block.is_some())
+        .filter(|t| {
+            t.inputs.iter().any(|i| i.address.as_ref() == Some(address))
+                || t.outputs
+                    .iter()
+                    .any(|o| o.address.as_ref() == Some(address))
+        })
+        .cloned()
+        .collect();
+    all.sort_by(|a, b| {
+        let h = |t: &UtxoTx| t.block.as_ref().map(|b| b.height);
+        h(b).cmp(&h(a)).then(a.txid.cmp(&b.txid))
+    });
+    all
+}
+
 /// Everything a trace fetched, so it can be replayed offline (golden tests, bug reports).
 #[derive(Debug, Default, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Recording {
@@ -280,6 +327,10 @@ pub struct Recording {
     pub outspends: std::collections::BTreeMap<String, Vec<OutputSpend>>,
     /// Keyed by address string.
     pub summaries: std::collections::BTreeMap<String, AddressSummary>,
+    /// First pages of address histories (newest confirmed transactions), keyed by address
+    /// string: what the deposit-forwarding rule read (TRACING.md §3.3a).
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub histories: std::collections::BTreeMap<String, Vec<UtxoTx>>,
     /// The chain tip when the trace finished (recordings made before this was kept have
     /// none): an output unspent in the recording may have been spent after it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -330,7 +381,15 @@ impl BitcoinProvider for Recorder<'_> {
         address: &Address,
         after_txid: Option<&str>,
     ) -> Result<Vec<UtxoTx>, ProviderError> {
-        self.inner.address_txs(address, after_txid).await
+        let page = self.inner.address_txs(address, after_txid).await?;
+        if after_txid.is_none() {
+            self.recording
+                .lock()
+                .unwrap()
+                .histories
+                .insert(address.as_str().to_string(), page.clone());
+        }
+        Ok(page)
     }
 
     async fn tx(&self, txid: &str) -> Result<UtxoTx, ProviderError> {
@@ -408,13 +467,12 @@ impl BitcoinProvider for Replay {
     async fn address_txs(
         &self,
         address: &Address,
-        _after_txid: Option<&str>,
+        after_txid: Option<&str>,
     ) -> Result<Vec<UtxoTx>, ProviderError> {
-        self.misses
-            .lock()
-            .unwrap()
-            .push(format!("address transactions {address}"));
-        Err(ProviderError::Unsupported("replay".into()))
+        match self.recording.histories.get(address.as_str()) {
+            Some(page) if after_txid.is_none() => Ok(page.clone()),
+            _ => Err(self.missing(format!("address transactions {address}"))),
+        }
     }
 
     async fn tx(&self, txid: &str) -> Result<UtxoTx, ProviderError> {
