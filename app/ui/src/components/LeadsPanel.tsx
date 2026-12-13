@@ -120,7 +120,7 @@ function LeadRow({
             {allocationTag(trace)}
           </span>
         )}
-        {trace.chain !== "bitcoin" && certainPart(lead) !== null && (
+        {certainPart(lead) !== null && (
           <span
             className="small muted"
             title="Whatever the allocation rule, at least this much of the amount is traced funds: the other funds the address held could not have covered more of it."
@@ -128,7 +128,7 @@ function LeadRow({
             at least {formatUnits(certainPart(lead)!, lead.asset.decimals)} {lead.asset.symbol} certain
           </span>
         )}
-        {trace.chain !== "bitcoin" && lead.mixed_in && isCertain(lead) && (
+        {lead.mixed_in && isCertain(lead) && (
           <span
             className="small muted"
             title={`Other funds reached the address (mixing point: transaction ${lead.mixed_in}), but too little to replace any of the traced funds (e.g. dust from a look-alike address): the amount is an on-chain fact under every rule.`}

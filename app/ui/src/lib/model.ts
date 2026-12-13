@@ -178,8 +178,8 @@ export interface MLead {
   asset: MAsset;
   amount: bigint;
   equiv: bigint;
-  /** Account chains: part of `amount` that is traced funds whatever the allocation rule (the
-   * rule-independent lower bound, TRACING.md §5); null when not known (Bitcoin, older
+  /** Part of `amount` that is traced funds whatever the allocation rule (the rule-independent
+   * lower bound, TRACING.md §5; on Bitcoin since ADR-0046); null when not known (older
    * reports). */
   certain?: bigint | null;
   first_time: number | null;
@@ -281,6 +281,7 @@ export function fromBtc(view: TraceView): Trace {
     asset: BTC,
     amount: big(l.amount),
     equiv: big(l.amount),
+    certain: l.certain === undefined ? null : big(l.certain),
     first_time: l.first_time,
     hops: l.hops,
     confidence: l.confidence,
@@ -937,13 +938,13 @@ export function allocationTag(t: Trace): string {
 }
 
 /** Whether a lead's amount is an allocation under the rule rather than an on-chain fact. An
- * account amount that is all traced funds whatever the rule (`certain`, e.g. mixed only with
- * dust) is a fact. */
+ * amount that is all traced funds whatever the rule (`certain`, e.g. mixed only with dust; on
+ * Bitcoin since ADR-0046) is a fact. */
 export function isAllocated(
   t: Trace,
   l: { mixed_in: string | null; asset: MAsset; amount?: bigint; certain?: bigint | null },
 ): boolean {
-  if (t.chain !== "bitcoin" && isCertain(l)) return false;
+  if (isCertain(l)) return false;
   if (t.rule === "poison" && t.chain !== "bitcoin") return true;
   return l.mixed_in !== null || assetKey(l.asset) !== assetKey(t.seedAsset);
 }

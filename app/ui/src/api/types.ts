@@ -283,6 +283,10 @@ export interface Lead {
    * from there on amounts are a pro-rata share (an allocation, not an on-chain fact). */
   mixed_in?: string | null;
   amount: number;
+  /** Sats of `amount` that are traced funds whatever the allocation rule (the lower bound,
+   * TRACING.md §5): `amount` when never mixed; after a channel close or an inferred CoinJoin
+   * change 0. Missing (0) in reports from before it existed. */
+  certain?: number;
   first_time: number | null;
   hops: number;
   confidence: Confidence;

@@ -335,7 +335,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
     leads.forEach((l, i) => {
       out.push({ kind: "heading", level: 3, text: `${i + 1}. ${l.title}` });
       const c = describeClaim(l.claim);
-      const part = account ? certainPart(l) : null;
+      const part = certainPart(l);
       out.push({
         kind: "fields",
         rows: [

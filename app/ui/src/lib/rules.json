@@ -211,7 +211,7 @@
       "thresholds": [
         "Pro-rata (the default): each payment carries a proportional share. FIFO: first in, first out. LIFO: last in, first out. LIBR: the lowest intermediate balance rule. Poison: every payment counts as wholly traced (an upper bound).",
         "Bitcoin traces use pro-rata; Ethereum, its rollups and Tron can use any of the five.",
-        "On Ethereum, its rollups and Tron, whatever the rule, the part the other funds could not have covered is traced funds: it is shown as \"at least\"."
+        "Whatever the rule, the part the other funds could not have covered is traced funds: it is shown as \"at least\", and when it is the whole amount the amount is a fact again. On Bitcoin none is passed on past a Lightning channel close or a CoinJoin change matched by amount."
       ]
     },
     {
