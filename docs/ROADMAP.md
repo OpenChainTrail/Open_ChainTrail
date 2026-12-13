@@ -336,6 +336,8 @@ Dates are not committed; quality is.
 - [x] Re-read TronGrid's and Tronscan's API terms: the owner supplied both on 2026-12-07 (Tronscan's site
       blocks the build environment); recorded in DATA_SOURCES.md and ADR-0020; Settings gives Tronscan's real
       key steps (Developer → API → Create API Key), its excluded places, and TronGrid's allowlist/JWT hint
+      (2026-12-13: the Tronscan text supplied was the TRON Foundation's 2018 terms; Tronscan's own 2022 terms
+      need written consent for third-party apps, recorded in DATA_SOURCES.md as a known open risk)
 - [x] Etherscan's API terms read (supplied by the owner 2026-12-07; DATA_SOURCES.md): "Powered by
       Etherscan.io APIs" with a link on every Ethereum screen, PDF record, JSON/CSV provenance and PNG header
 - [x] Etherscan terms, owner's decisions (ADR-0022): Settings and the README say a free key is personal and

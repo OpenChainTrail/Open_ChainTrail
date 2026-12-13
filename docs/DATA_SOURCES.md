@@ -293,6 +293,27 @@ Observed:
   `exchange_received_amount` and the pair (`exchange_info`), but not an injection's or a
   withdrawal's other amount.
 
+**Terms of the other services** (read 2026-12-13 for docs/LEGAL_REVIEW.md; each user's own key
+makes the user the provider's customer, so the app ships no key):
+
+- **Alchemy** (Terms v3.0, legal.alchemy.com, updated 2025-06-27): use for your own purposes
+  (2.1), no use "for benchmarking or competitive analysis with respect to competitive or related
+  products" (2.2(ix)), no spreading use over accounts to get around limits (2.2(x)), no scraping
+  (2.2(xi)); no attribution required; sanctions clause 14.9. So the project states the results of
+  its checks as facts checked against the chain, never as a comparison or score of providers, and
+  publishes no such comparison.
+- **Infura** (MetaMask terms, June 2026): credentials "for your use only" (3.3); no scraping
+  except as a plan permits, no avoiding fees or limits, no use of its marks (7.3); excessive
+  requests may lead to suspension (5.3).
+- **Blockstream Esplora** (blockstream.info): keyless access is "rate-limited for prototyping and
+  light use"; general terms with export and embargo clauses (8.8). **mempool.space**: rate limits,
+  and "if you repeatedly exceed the limits, you may be banned"; its terms of service (2024-07-10)
+  restrict nothing else for the API. The app and the gate pace themselves and never run two
+  clients of one host at once.
+- **Sourcify**: no terms, data licence or rate limit found (its code is MIT); credited in the
+  README. **PublicNode**: automated use explicitly allowed; returned chain data may be used in
+  one's own applications.
+
 **TronGrid's terms** (supplied by the owner, 2026-12-07):
 
 - The API is meant for this use: the ban on automated scraping covers the website's
@@ -314,18 +335,29 @@ Observed:
   off, or the app's requests are refused: the app identifies itself as
   `chaintrail/<version>`, uses several endpoints and reads any address.
 
-**Tronscan's terms** (supplied by the owner, 2026-12-07; last revised 2018-09-21; general
-site terms that say nothing about API keys):
+**Tronscan's terms** (Terms of Service, "Last updated: January 4, 2022", linked from
+tronscan.org: https://static.tronscan.org/pdf/TRONSCAN_Terms_of_Service.pdf; read
+2026-12-13). Until then this section described a 2018-09-21 text that was the TRON
+Foundation's developer terms (developers.tron.network/page/terms-of-use), not Tronscan's.
 
-- No ban on API or automated use, no rate rules, no attribution requirement.
-- Section 2.d excludes citizens and residents of mainland China, Taiwan, Hong Kong, the
-  United States and Singapore, sanctioned parties, and anyone under 18. Settings tells users
-  to check that they may use it, with or without a key.
-- Section 3.b: its name and logo are trademarks. Naming it as a source in plain text is
-  fine; the app does not use the logo.
-- Section 7: no accuracy warranty. It is used as a cross-check, never trusted alone.
-- It may suspend or change the service without notice.
-- Governed by California law.
+- **Section 6 (Acceptable Use): "You must not ... Develop any third-party applications that
+  interact with our Services without our prior written consent."** ChainTrail has no such
+  consent. This is a known open risk; the owner chose on 2026-12-13 to keep Tronscan as it is
+  for now (no free independent replacement was found: PublicNode's Tron node keeps about 14
+  days of blocks).
+- Section 6 also bans "any robot, spider, crawler, scraper or other automated means or
+  interface not provided by us": the API is provided by Tronscan, so this most likely does
+  not catch API calls.
+- Section 1(d) excludes citizens, residents and organizations of mainland China, Taiwan, Hong
+  Kong, the United States and Singapore; 1(c) sanctioned parties. Settings tells users to
+  check that they may use it, with or without a key.
+- Section 8: duplication of its material needs written permission; excerpts need credit to
+  TRONSCAN.io. Its address tags are not used for this reason (LABEL_SOURCES.md).
+- Section 9: its name and logo are trademarks. It is named in plain text as a source; the
+  logo is never used.
+- Section 14: no warranty. It is used as a cross-check, never trusted alone.
+- Section 10: it may suspend or end access.
+- Section 17: Singapore law; Section 12: operated from Singapore.
 
 ### Verification sources (ADR-0015, checked 2026-11-30)
 

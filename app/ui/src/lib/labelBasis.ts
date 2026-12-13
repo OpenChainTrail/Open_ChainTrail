@@ -35,8 +35,9 @@ export function labelStatement(label: Stated): string {
         return `${label.entity} listed this address as its own${role} ${from}until ${label.listed_to}, and lists it no more. The label holds for transfers in that time; later ones may belong to someone else.`;
       }
       const since = label.listed_from ? `, listed since ${label.listed_from}` : "";
-      const seen = label.as_of ? `, last read on ${label.as_of}` : "";
-      return `${label.entity} lists this address as its own${role}${since}${seen}. It is the entity's own statement, not checked on the ledger.`;
+      if (label.as_of)
+        return `${label.entity} lists this address as its own${role}${since}, in its list as read on ${label.as_of}. It is the entity's own statement, not checked on the ledger; an older list may be out of date.`;
+      return `${label.entity} lists this address as its own${role}${since}. It is the entity's own statement, not checked on the ledger.`;
     }
     case "official_act":
       return `An official list names this address as ${label.entity}${role}. It is the authority's statement, not proof of who holds the keys.`;
@@ -49,4 +50,41 @@ export function labelStatement(label: Stated): string {
     default:
       return `A third-party label names this address as ${label.entity}${role}: a lead, not proof.`;
   }
+}
+
+/** Categories that say an address took part in a crime: their source and date are shown
+ * beside the tag, never only in a tooltip. */
+const CRIME: ReadonlySet<string> = new Set(["scam", "ransomware", "hack", "darknet", "terrorist_financing", "forfeiture"]);
+
+export function isCrimeCategory(category: string): boolean {
+  return CRIME.has(category);
+}
+
+/** Who a label comes from, short: the source's host name, or the pack's name. */
+export function labelSourceShort(label: Pick<LabelView, "source" | "pack">): string {
+  try {
+    const u = new URL(label.source);
+    if (u.protocol === "http:" || u.protocol === "https:") return u.hostname.replace(/^www\./, "");
+  } catch {
+    // not a URL: fall back to the pack
+  }
+  return label.pack;
+}
+
+/** "per ransomwhe.re, 2022-02-15": shown beside a crime label's tag. */
+export function labelPer(label: Pick<LabelView, "source" | "pack" | "as_of">): string {
+  return `per ${labelSourceShort(label)}${label.as_of ? `, ${label.as_of}` : ""}`;
+}
+
+/** Where to report a wrong label: a prefilled issue on the project's tracker (docs/LABEL_CORRECTIONS.md). */
+export const REPORT_LABEL_BASE = "https://github.com/red8875deer/Chain_Trail/issues/new";
+
+export function reportLabelHref(label: Pick<LabelView, "pack" | "entity">, address: string): string {
+  const q = new URLSearchParams({
+    template: "wrong-label.yml",
+    title: `Wrong label: ${label.entity} (${label.pack})`,
+    address,
+    pack: label.pack,
+  });
+  return `${REPORT_LABEL_BASE}?${q.toString()}`;
 }

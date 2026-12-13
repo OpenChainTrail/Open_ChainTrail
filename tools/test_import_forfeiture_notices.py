@@ -83,6 +83,25 @@ class ForfeitureNotices(unittest.TestCase):
         finally:
             shutil.rmtree(out)
 
+    def test_outcomes_take_out_or_note(self):
+        groups = {}
+        fn.merge(groups, notices(), USED_ON_ETHEREUM)
+        first, second = sorted(groups)[:2]
+        path = os.path.join(tempfile.mkdtemp(), "outcomes.toml")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(f'[[outcome]]\nentity = "{first}"\noutcome = "returned"\ndate = "2027-01-15"\n'
+                    f'[[outcome]]\nentity = "{second}"\noutcome = "forfeited"\ndate = "2027-02-01"\n')
+        removed = fn.apply_outcomes(groups, fn.read_outcomes(path))
+        self.assertEqual([e for e, _ in removed], [first])
+        self.assertNotIn(first, groups)
+        self.assertIn("Forfeited by order of 2027-02-01", groups[second]["note"])
+        fn.apply_outcomes(groups, fn.read_outcomes(path))
+        self.assertEqual(groups[second]["note"].count("Forfeited by order"), 1)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write('[[outcome]]\nentity = "x"\noutcome = "maybe"\ndate = "2027-01-01"\n')
+        with self.assertRaises(ValueError):
+            fn.read_outcomes(path)
+
 
 if __name__ == "__main__":
     unittest.main()

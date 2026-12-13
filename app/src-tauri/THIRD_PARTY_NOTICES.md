@@ -2,6 +2,111 @@
 
 ChainTrail is licensed under the Apache License 2.0 (see LICENSE). It includes the third-party software below, each under its own licence. Every component is used unmodified; its source is available at the address given.
 
+## Address label data
+
+The app includes the address label packs of data/labels. Each label names its source; a label is that source's attribution, not proof. The data is used under the licences below; packs were filtered to the supported chains and converted to ChainTrail's format. Details per source: data/labels/SOURCES.md.
+
+- Contains public sector information licensed under the Open Government Licence v3.0 (UK sanctions list, https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+- Consolidated list of persons, groups and entities subject to EU financial sanctions: © European Union, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+- Ransomwhere dataset by Jack Cable (https://zenodo.org/records/6512123) and the ransomware payments dataset of Paquet-Clouston, Haslhofer and Dupont (https://zenodo.org/record/1238041): CC BY 4.0, via GraphSense TagPacks.
+- GraphSense TagPacks (https://github.com/graphsense/graphsense-tagpacks): MIT licence, copyright the GraphSense team and contributors.
+- Packs whose licence below is MIT or Apache-2.0 (for example l2beat-escrows, mining-pools, defihacklabs-attackers and the protocols' own contract lists): copyright their authors, used under that licence, whose standard text is among the licence texts at the end of this file.
+- US government works (OFAC, court and forfeiture records, FBI notices) are in the public domain.
+
+| Pack | Source | Licence |
+|---|---|---|
+| 0x-protocol | https://github.com/0xProject/protocol/blob/2c8e51e36ccbafa39f7c9003f4087710665acb02/packages/contract-addresses/addresses.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from 0xProject/0x-settler (MIT), 0xProject/protocol (Apache-2.0) |
+| 1inch | https://github.com/1inch/limit-order-protocol/blob/50bd1300315606a3d32e9021898374c9d0dc2335/README.md | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from 1inch/1inch-docs (no licence file), 1inch/limit-order-protocol (MIT) |
+| arbitrum-bridge | https://github.com/OffchainLabs/arbitrum-docs/blob/e5c21c2c40833a7aa964daf01362a6f52c70b93d/content/partials/_reference-arbitrum-contract-addresses-partial.mdx | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from OffchainLabs/arbitrum-docs (no licence file) |
+| axelar-bridge | https://github.com/axelarnetwork/axelar-contract-deployments/blob/aabb4cec92b6a6af9acc2908191f99dfd6930c97/axelar-chains-config/info/mainnet.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from axelarnetwork/axelar-contract-deployments (MIT) |
+| balancer | https://github.com/balancer/docs-v3/blob/8e5da8c5b3b119a94916f3a6bfef824125334186/docs/concepts/governance/voting.md | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from balancer/docs-v3 (MIT (package.json)) |
+| base-bridge | https://github.com/base/contract-deployments/blob/e6797dfd6ac03b35d0ddd7eb369ab94bbc5fcd31/config/mainnet.env | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from base/contract-deployments (MIT) |
+| bttc-bridge | https://github.com/bttcprotocol/bttc-docs/blob/2acf905929f55a267898198035923d9194138704/docs/smartcontract/genesis-contracts.md | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from bttcprotocol/bttc-docs (no licence file) |
+| chainflip | https://github.com/chainflip-io/chainflip-backend/blob/6b699d1018012327fdeb01a89c05c259dd185158/state-chain/node/src/chain_spec/berghain.rs | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from chainflip-io/chainflip-backend (Apache-2.0) |
+| chainlink-ccip | https://github.com/smartcontractkit/documentation/blob/df69deccf4947f539c11749b83c39b7bb7f6285d/src/config/data/ccip/v1_2_0/mainnet/chains.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from smartcontractkit/documentation (MIT) |
+| court-case-captions | https://www.courtlistener.com/ | US court records (public record); the caption and the address only |
+| court-defendant-property | https://www.justice.gov/ | US government work (public domain); court filings (public record) |
+| court-exchange-wallets | https://www.courtlistener.com/ | US court filings (public record); addresses and what the document says about them only |
+| cow-protocol | https://github.com/cowprotocol/docs/blob/7d3d3ba29515eb8778bd5b8e060202373c704798/docs/cow-protocol/reference/contracts/core/README.mdx | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from cowprotocol/docs (LGPL-3.0; the source of docs.cow.fi) |
+| curve | https://github.com/CurveDocs/curve-docs/blob/dbe555e1baba1cc78645c24d860c16e87d0dab58/docs/deployments/deployment-data.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from CurveDocs/curve-docs (no licence file) |
+| debridge | https://docs.debridge.com/ | Stated by the service so that anyone can pay into it; only the addresses and what the service calls them are taken (facts) |
+| defihacklabs-attackers | https://github.com/SunWeb3Sec/DeFiHackLabs/tree/b1425ac3f288e39240d32ea577fe7bb1e1c48f55/src/test | Apache-2.0 |
+| eu-sanctions | https://webgate.ec.europa.eu/fsd/fsf | © European Union; reuse allowed with the source named (CC BY 4.0). Only addresses, names and reference numbers are taken |
+| ex-binance | https://www.binance.com/en/proof-of-reserves | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
+| ex-bitstamp | https://www.bitstamp.net/api/v2/wallet_transparency/ | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
+| ex-bybit | https://www.bybit.com/app/user/proof-of-reserve | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
+| ex-htx | https://github.com/huobiapi/Tool-Node.js-VerifyAddress/blob/main/snapshot/huobi_por.csv | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
+| ex-okx | https://www.okx.com/proof-of-reserves/download | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
+| ex-swissborg | https://github.com/SwissBorg/pub/blob/main/swissborg-wallets.csv | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
+| fbi-notices | https://www.ic3.gov/PSA | US government work (public domain) |
+| forfeiture-notices | https://www.forfeiture.gov/ | US government work (public domain); the address and the notice number only |
+| gs-africrypt | https://github.com/graphsense/graphsense-tagpacks/blob/master/packs/africrypt-hack.yaml | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-alqaeda-forfeiture | https://www.justice.gov/opa/press-release/file/1304296/download | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-binance-2019 | https://www.coindesk.com/hackers-steal-40-7-million-in-bitcoin-from-crypto-exchange-binance | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-binance-hack-2019 | https://www.coindesk.com/hackers-steal-40-7-million-in-bitcoin-from-crypto-exchange-binance | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-binance-reserves | https://www.binance.com/en/blog/community/our-commitment-to-transparency-2895840147147652626 | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-bitfinex-reserves | https://github.com/bitfinexcom/pub/blob/main/wallets.txt | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-bybit-reserves | https://blog.bybit.com/en-US/post/statement-from-ben-on-bybit-s-wallets-bltfb7a70c50462875b/ | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-checksig-reserves | https://www.checksig.com/por/ | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-cryptocom-reserves | https://twitter.com/kris/status/1591036632664518657 | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-defi-1inch | https://docs.1inch.io | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-defi-aave | https://github.com/graphsense/graphsense-tagpacks/blob/master/packs/defi_updated/defi-protocols_aave.yaml | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-defi-compound | https://github.com/compound-finance/compound-config/blob/master/networks/mainnet.json | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-defi-curve | https://curve.readthedocs.io/ref-addresses.html | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-defi-instadapp | https://github.com/Instadapp/dsa-connectors/blob/main/docs/connectors.json | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-defi-protocols | https://arxiv.org/abs/2111.11933 | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-defi-sushiswap | https://dev.sushi.com/docs/Developers/Deployment%20Addresses | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-defi-synthetix | https://docs.synthetix.io/addresses/#mainnet-contracts | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-defi-uniswap-pools | https://info.uniswap.org/#/pools/ | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-defi-uniswap | https://docs.uniswap.org/concepts/governance/overview | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-deribit-reserves | https://insights.deribit.com/exchange-updates/deribit-wallet-holdings/ | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-electrum-phishing | https://github.com/graphsense/graphsense-tagpacks/blob/master/packs/electrum_phishing.yaml | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-huobi-reserves | https://www.huobi.com/support/en-us/detail/24922606430831 | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-interpol-services | https://www.interpol.int | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-kucoin-reserves | https://www.kucoin.com/blog/transparency-and-trust-a-detailed-list-of-kucoin-s-wallets | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-lazarus-fbi | https://www.fbi.gov/news/press-releases/fbi-identifies-cryptocurrency-funds-stolen-by-dprk | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-mixers-fc2021 | https://fc21.ifca.ai/papers/103.pdf | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-okx-reserves | https://twitter.com/okx/status/1590812545346330624 | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-plustoken | https://boxmining.com/plus-token-ponzi/ | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-ponzi-schemes | https://arxiv.org/abs/1803.00646 | MIT (GraphSense TagPacks); the original dataset (arXiv 1803.00646) states no data licence |
+| gs-ransomware-2019 | https://zenodo.org/record/1238041#.XLQwopMzZR4 | CC BY 4.0: Paquet-Clouston, Haslhofer and Dupont, Ransomware Payments in the Bitcoin Ecosystem, https://zenodo.org/record/1238041 (via GraphSense TagPacks; filtered to supported chains and converted) |
+| gs-ransomwhere | https://ransomwhe.re/ | CC BY 4.0: Ransomwhere dataset by Jack Cable, https://zenodo.org/records/6512123 (via GraphSense TagPacks; filtered to supported chains and converted) |
+| gs-ronin-exploit | https://roninblockchain.substack.com/p/community-alert-ronin-validators | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-tornado-cash | https://home.treasury.gov/policy-issues/financial-sanctions/recent-actions/20220808 | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-twitter-hack-2020 | https://github.com/graphsense/graphsense-tagpacks/blob/master/packs/twitter_hack_scam.yaml | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-wasabi-fees | https://github.com/nopara73/WasabiVsSamourai/blob/master/WasabiVsSamourai/CoinJoinIndexer.cs#L24 | MIT (GraphSense TagPacks); facts attributed to the original source |
+| hop-bridge | https://github.com/hop-protocol/hop/blob/3ae90badbed5708d72cec46d0efeb004a4d0c587/packages/sdk/src/addresses/mainnet.ts | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from hop-protocol/hop (MIT) |
+| justlend | https://docs.justlend.org/developers/contracts.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken |
+| l2beat-escrows | https://github.com/l2beat/l2beat/tree/882089cd21ff9bc915712572293af67a716cacbf/packages/config/src/projects | MIT |
+| ledger-clear-signing | https://github.com/LedgerHQ/clear-signing-erc7730-registry/tree/39ec54235d61581ada2ce7db92a2b50703e729a4/registry | CC0-1.0 |
+| linea-bridge | https://github.com/Consensys/doc.linea/blob/7f836863d6baa318e7e19ad3a4c1a18322d432e5/docs/network/build/contracts.mdx | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from Consensys/doc.linea (Apache-2.0) |
+| mayachain | https://docs.mayaprotocol.com/ | Stated by the network so that anyone can pay into it; only the addresses and what the network calls them are taken (facts) |
+| mayan | https://github.com/mayan-finance/swap-sdk/blob/175c518afd3d03a5e0d34ca50acdcdebd2d3471d/src/addresses.ts | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from mayan-finance/swap-sdk (MIT) |
+| meson | https://docs.meson.fi/ | Stated by the service so that anyone can pay into it; only the addresses and what the service calls them are taken (facts) |
+| mining-pools | https://github.com/bitcoin-data/mining-pools/tree/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools | MIT |
+| ofac-sdn | https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML | Public domain (work of the U.S. federal government) |
+| op-stack-bridges | https://github.com/ethereum-optimism/superchain-registry/blob/7b9bf4b634e75224a494abbd30170bc72fed743a/superchain/extra/addresses/addresses.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from ethereum-optimism/superchain-registry (MIT) |
+| op-stack-l2-bridges | https://github.com/ethereum-optimism/specs/blob/f0a68ec30601c59974f3edde2fbb1953f759364f/specs/protocol/predeploys.md | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from ethereum-optimism/specs (CC0-1.0) |
+| polygon-bridge | https://github.com/maticnetwork/static/blob/b08db112c71034758977c12eb6931c6d3a59a4a1/network/mainnet/v1/index.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from maticnetwork/static (MIT (package.json)) |
+| relay | https://docs.relay.link/ | Stated by the service so that anyone can pay into it; only the addresses and what the service calls them are taken (facts) |
+| rhino | https://docs.rhino.fi/ | Stated by the service so that anyone can pay into it; only the addresses and what the service calls them are taken (facts) |
+| ronin-bridge | https://github.com/axieinfinity/ronin-bridge-contracts/blob/b037428593c5d79808e7e34a808704a64d8b18a9/deployments/ethereum/MainchainGatewayV3Proxy.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from axieinfinity/ronin-bridge-contracts (MIT (package.json)) |
+| scroll-bridge | https://github.com/scroll-tech/scroll-documentation/blob/762fb923680aaea700ced619a88483a7005c4f9b/src/content/docs/en/developers/scroll-contracts.mdx | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from scroll-tech/scroll-documentation (MIT) |
+| starknet-bridge | https://github.com/starknet-io/starknet-addresses/blob/51b31a7854442e020508f2fc625078f65eb279d8/README.md | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from starknet-io/starknet-addresses (no licence file) |
+| sunswap | https://github.com/sun-protocol/smart-exchange-router/blob/75afa0d390f5d82c76be7a40a3692fdeea84676f/scripts/config.js | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from sun-protocol/smart-exchange-router (ISC (package.json)) |
+| synapse-bridge | https://github.com/synapsecns/synapse-contracts/blob/60f1c25cf2f115911e11255f515e1450fe96100c/deployments/mainnet/SynapseBridge.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from synapsecns/synapse-contracts (ISC (package.json)) |
+| tayvano-service-deposits | https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265 | CC0-1.0 |
+| tayvano-thefts | https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts | CC0-1.0 |
+| tether-usdt-issuer | https://etherscan.io/address/0xdac17f958d2ee523a2206206994597c13d831ec7#readContract | Ledger data (public): owner() of the USDT token contracts |
+| thorchain | https://docs.thorchain.org/ | Stated by the network so that anyone can pay into it; only the addresses and what the network calls them are taken (facts) |
+| tornado-cash-pools | https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from tornadocash/tornado-cli (ISC (package.json)) |
+| uk-sanctions | https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml | Open Government Licence v3.0 (contains public sector information licensed under it) |
+| uniswap | https://github.com/Uniswap/docs/blob/54f3200b76e2e01646c41c9b484600d1fd355c6b/content/protocols/v2/deployments.mdx | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from Uniswap/docs (MIT) |
+| velora | https://github.com/VeloraDEX/docs/blob/1bed0fde553fe226795e761d4264930b7d3f98a0/resources/contracts.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from VeloraDEX/docs (MIT) |
+| wbtc-custody | https://etherscan.io/address/0xe5a5f138005e19a3e6d0fe68b039397eeef2322b#readContract | Read from the Ethereum ledger (public facts) |
+| wormhole | https://github.com/wormhole-foundation/wormhole-sdk-ts/blob/2a8ea439ef7c928aa0d0d139ec008c1a11909b2a/core/base/src/constants/contracts/core.ts | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from wormhole-foundation/wormhole-sdk-ts (Apache-2.0) |
+| zksync-bridge | https://github.com/matter-labs/zksync-docs/blob/feab31ca1cfc4a69f87e9402f25dc6c1f151dc16/content/20.zksync-protocol/20.contracts/10.l1-contracts/30.zk-chain-addresses.md | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from matter-labs/zksync-docs (MIT or Apache-2.0) |
+
 ## Mozilla Public License 2.0 components
 
 These components are used unmodified under the Mozilla Public License 2.0. Their Source Code Form is available from the addresses below (and the repositories they name). The MPL-2.0 text is included with each of them in the licence texts at the end of this file and at https://mozilla.org/MPL/2.0/.

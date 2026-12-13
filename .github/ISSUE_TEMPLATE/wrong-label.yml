@@ -1,0 +1,43 @@
+name: Wrong label
+description: Report an address label that is wrong, out of date or should not be shown.
+title: "Wrong label: "
+labels: ["wrong-label"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Labels are reviewed as described in docs/LABEL_CORRECTIONS.md. Please do not post
+        personal information (names, account numbers, contact details) here: this page is public.
+  - type: input
+    id: address
+    attributes:
+      label: Address
+      description: The labelled address (Bitcoin, Ethereum, Tron, Arbitrum One, OP Mainnet or Base).
+    validations:
+      required: true
+  - type: input
+    id: pack
+    attributes:
+      label: Label pack
+      description: The pack the label comes from, as shown under the label (for example gs-ransomwhere).
+    validations:
+      required: true
+  - type: dropdown
+    id: problem
+    attributes:
+      label: What is wrong
+      options:
+        - The address belongs to someone else
+        - The category is wrong (for example, not a scam)
+        - It was true once but is out of date
+        - The source has withdrawn or corrected it (delisting, case dismissed, funds returned)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Links to public sources that show the label is wrong (an official delisting, a court order, the entity's own published list, a correction by the original source).
+    validations:
+      required: true

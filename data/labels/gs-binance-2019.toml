@@ -10,6 +10,7 @@ via = "GraphSense TagPacks (MIT licence), https://github.com/graphsense/graphsen
 description = "Addresses related to Binance these are only the sender addresses so they belong to binance"
 category = "exchange"
 confidence = "medium"
+basis = "third_party"
 
 [[group]]
 entity = "Binance"

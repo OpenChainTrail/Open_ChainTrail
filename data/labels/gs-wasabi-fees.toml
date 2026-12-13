@@ -10,6 +10,7 @@ via = "GraphSense TagPacks (MIT licence), https://github.com/graphsense/graphsen
 description = "Addresses used by Wasabi for collecing CoinJoin coordination fees"
 category = "mixer"
 confidence = "medium"
+basis = "research"
 
 [[group]]
 entity = "Wasabi Wallet CoinJoin coordinator (fee address)"

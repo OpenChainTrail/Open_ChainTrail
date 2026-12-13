@@ -10,6 +10,8 @@ via = "GraphSense TagPacks (MIT licence), https://github.com/graphsense/graphsen
 description = "Addresses related to Electrum wallet phishing attack"
 category = "scam"
 confidence = "medium"
+basis = "third_party"
+caution = "Security researchers attribute this address to the Electrum phishing attack; not verified."
 
 [[group]]
 entity = "Electrum phishing"

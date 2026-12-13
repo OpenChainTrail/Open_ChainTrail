@@ -89,71 +89,94 @@ DEFI_REVIEW = {
 
 # Reviewed packs. Optional keys: entity (fixed entity name; the GraphSense label becomes
 # the note), category / confidence (overrides), label_category (per-label override),
-# title, description_note (appended to the pack description), skip_labels ((regex, reason):
+# title, description_note (appended to the pack description), basis (who stands behind the
+# labels, ADR-0044), caution (what a label does not establish, shown beside it; required for
+# every crime category), licence (the original data's licence where it is not GraphSense's
+# MIT),
+# skip_labels ((regex, reason):
 # tags whose GraphSense label matches are skipped) and drop ({address: reason}). Skips and
 # drops come from a review against the chain (2026-11-28: Ethereum JSON-RPC eth_getCode,
 # nonce, balance and token transfers) and are listed in SOURCES.md.
 PACKS = [
     # Exchanges' own published reserve wallet lists.
-    dict(file="exchange-wallets-bitfinexcom.yaml", id="gs-bitfinex-reserves", entity="Bitfinex",
+    dict(file="exchange-wallets-bitfinexcom.yaml", id="gs-bitfinex-reserves", basis="entity_published", entity="Bitfinex",
          skip_labels=(r"Ethereum Classic|\(Polygon\)",
                       "Bitfinex lists these as Ethereum Classic or Polygon wallets (the ETC ones were "
                       "never used on Ethereum; the Polygon one is also listed as the ETH hot wallet)")),
-    dict(file="exchange-wallets-okx.yaml", id="gs-okx-reserves", entity="OKX"),
-    dict(file="exchange-wallets-huobi.yaml", id="gs-huobi-reserves", entity="Huobi (HTX)"),
-    dict(file="exchange-wallets-binance.yaml", id="gs-binance-reserves", entity="Binance"),
+    dict(file="exchange-wallets-okx.yaml", id="gs-okx-reserves", basis="entity_published", entity="OKX"),
+    dict(file="exchange-wallets-huobi.yaml", id="gs-huobi-reserves", basis="entity_published", entity="Huobi (HTX)"),
+    dict(file="exchange-wallets-binance.yaml", id="gs-binance-reserves", basis="entity_published", entity="Binance"),
     # Listed as USDT/USDC reserves without naming the network, and never used on Ethereum
     # (no transactions, no token transfers other than an unsolicited airdrop, no balance;
     # checked 2026-11-28 with Ethereum JSON-RPC and Blockscout): so on another EVM chain.
-    dict(file="exchange-wallets-kucoin.yaml", id="gs-kucoin-reserves", entity="KuCoin",
+    dict(file="exchange-wallets-kucoin.yaml", id="gs-kucoin-reserves", basis="entity_published", entity="KuCoin",
          drop={a: "listed for USDT/USDC without the network; never used on Ethereum (checked 2026-11-28)"
                for a in ("0x2a8c8b09bd77c13980495a959b26c1305166a57f",
                          "0xf3f094484ec6901ffc9681bcb808b96bafd0b8a8",
                          "0xa3f45e619ce3aae2fa5f8244439a66b203b78bcc",
                          "0xebb8ea128bbdff9a1780a4902a9380022371d466")}),
-    dict(file="exchange-wallets-bybit.yaml", id="gs-bybit-reserves", entity="Bybit"),
-    dict(file="exchange-wallets-deribit.yaml", id="gs-deribit-reserves", entity="Deribit"),
-    dict(file="exchange-wallets-cryptocom.yaml", id="gs-cryptocom-reserves", entity="Crypto.com"),
-    dict(file="service-wallets-checksig.yaml", id="gs-checksig-reserves", entity="Checksig"),
+    dict(file="exchange-wallets-bybit.yaml", id="gs-bybit-reserves", basis="entity_published", entity="Bybit"),
+    dict(file="exchange-wallets-deribit.yaml", id="gs-deribit-reserves", basis="entity_published", entity="Deribit"),
+    dict(file="exchange-wallets-cryptocom.yaml", id="gs-cryptocom-reserves", basis="entity_published", entity="Crypto.com"),
+    dict(file="service-wallets-checksig.yaml", id="gs-checksig-reserves", basis="entity_published", entity="Checksig"),
     # Binance addresses identified from the 2019 hack (news report): medium.
-    dict(file="binance.yaml", id="gs-binance-2019", entity="Binance", confidence="medium"),
+    dict(file="binance.yaml", id="gs-binance-2019", entity="Binance", confidence="medium",
+         basis="third_party"),
     # Mixers and swap services.
-    dict(file="mixing_fc2021.yaml", id="gs-mixers-fc2021"),
+    dict(file="mixing_fc2021.yaml", id="gs-mixers-fc2021", basis="research"),
     dict(file="wasabi_collector.yaml", id="gs-wasabi-fees",
-         entity="Wasabi Wallet CoinJoin coordinator (fee address)", category="mixer"),
-    dict(file="blender_io.yaml", id="gs-blender-io", entity="Blender.io"),
-    dict(file="sinbad_io.yaml", id="gs-sinbad-io", entity="Sinbad.io"),
-    dict(file="tornado_cash.yaml", id="gs-tornado-cash", entity="Tornado Cash",
+         entity="Wasabi Wallet CoinJoin coordinator (fee address)", category="mixer", basis="research"),
+    dict(file="tornado_cash.yaml", id="gs-tornado-cash", entity="Tornado Cash", basis="official_act",
          description_note="OFAC designated Tornado Cash on 2022-08-08 (redesignated 2022-11-08) "
          "and removed it from the SDN list on 2025-03-21; the addresses are labelled as Tornado "
          "Cash contracts (mixer), not as sanctioned. See also the tornado-cash-pools pack."),
     # SideShift is an instant swap service, not a mixer.
-    dict(file="interpol-real_services.yaml", id="gs-interpol-services",
+    dict(file="interpol-real_services.yaml", id="gs-interpol-services", basis="official_act",
          label_category={"sideshift.ai": "swap_service"}),
-    # Darknet markets.
-    dict(file="hydra.yaml", id="gs-hydra-market", entity="Hydra Market"),
     # Ransomware.
-    dict(file="ransomwhere.yaml", id="gs-ransomwhere"),
-    dict(file="ransomware.yaml", id="gs-ransomware-2019"),
+    dict(file="ransomwhere.yaml", id="gs-ransomwhere", basis="third_party", confidence="low",
+         licence="CC BY 4.0: Ransomwhere dataset by Jack Cable, https://zenodo.org/records/6512123 "
+         "(via GraphSense TagPacks; filtered to supported chains and converted)",
+         caution="Reported to Ransomwhere, a crowdsourced list of ransomware payment addresses; "
+         "not verified, and not a finding about who controls the address."),
+    dict(file="ransomware.yaml", id="gs-ransomware-2019", basis="research",
+         licence="CC BY 4.0: Paquet-Clouston, Haslhofer and Dupont, Ransomware Payments in the "
+         "Bitcoin Ecosystem, https://zenodo.org/record/1238041 (via GraphSense TagPacks; filtered "
+         "to supported chains and converted)",
+         caution="A 2019 research dataset attributes this address to ransomware payments; not a "
+         "finding about who controls the address."),
     # Hacks and thefts.
-    dict(file="binance_hack.yaml", id="gs-binance-hack-2019", entity="Binance hack (2019) attacker"),
-    dict(file="lazarus.yaml", id="gs-lazarus-ofac", entity="Lazarus Group (DPRK)", category="hack"),
-    dict(file="lazarus2.yaml", id="gs-lazarus-fbi", entity="Lazarus Group (DPRK)", category="hack"),
-    dict(file="ronin_bridge.yaml", id="gs-ronin-exploit", category="hack"),
-    dict(file="africrypt-hack.yaml", id="gs-africrypt"),
+    dict(file="binance_hack.yaml", id="gs-binance-hack-2019", entity="Binance hack (2019) attacker",
+         basis="third_party", confidence="medium",
+         caution="A news report attributes this address to the 2019 Binance hack; not a court finding."),
+    dict(file="lazarus2.yaml", id="gs-lazarus-fbi", entity="Lazarus Group (DPRK)", category="hack",
+         basis="official_act",
+         caution="The FBI attributes this address to the Lazarus Group in a press release (2023); "
+         "an attribution by the FBI, not a court finding."),
+    dict(file="ronin_bridge.yaml", id="gs-ronin-exploit", category="hack", basis="entity_published",
+         caution="Ronin's own community alert names this address in the 2022 bridge exploit; it says "
+         "what the bridge operator reported, not who controls the address."),
+    dict(file="africrypt-hack.yaml", id="gs-africrypt", basis="third_party", confidence="low",
+         caution="A news report attributes this address to the Africrypt case; not verified."),
     # Scams.
-    dict(file="twitter_hack_scam.yaml", id="gs-twitter-hack-2020", entity="Twitter hack scam (2020)"),
-    dict(file="electrum_phishing.yaml", id="gs-electrum-phishing"),
-    dict(file="ponzi_scheme.yaml", id="gs-ponzi-schemes"),
-    dict(file="plustoken.yaml", id="gs-plustoken", entity="PlusToken"),
+    dict(file="twitter_hack_scam.yaml", id="gs-twitter-hack-2020", entity="Twitter hack scam (2020)",
+         basis="third_party",
+         caution="Press and analyst reports name this address in the 2020 Twitter hack scam; not a court finding."),
+    dict(file="electrum_phishing.yaml", id="gs-electrum-phishing", basis="third_party",
+         caution="Security researchers attribute this address to the Electrum phishing attack; not verified."),
+    dict(file="ponzi_scheme.yaml", id="gs-ponzi-schemes", basis="research", confidence="low",
+         licence="MIT (GraphSense TagPacks); the original dataset (arXiv 1803.00646) states no data licence",
+         caution="A 2018 research dataset attributes this address to a Ponzi scheme; not verified."),
+    dict(file="plustoken.yaml", id="gs-plustoken", entity="PlusToken", basis="third_party",
+         caution="One blog post attributes this address to PlusToken; not verified."),
     # Terrorist financing (DOJ forfeiture complaint).
     dict(file="aft-alqaeda-forfeit_vc.yaml", id="gs-alqaeda-forfeiture",
-         entity="Al-Qaeda campaign (DOJ forfeiture)"),
-    # Mining pools (published research dataset).
-    dict(file="miners.yaml", id="gs-mining-pools"),
-    dict(file="miners_additional.yaml", id="gs-mining-pools-2020"),
+         entity="Al-Qaeda campaign (DOJ forfeiture)",
+         basis="official_act", confidence="medium",
+         caution="A 2020 US civil forfeiture complaint names this address; an allegation, not a "
+         "judgment, and it is not a sanctions list."),
     # DeFi protocol contracts (published research dataset and official documentation).
-    dict(file="defi-protocols-csh.yaml", id="gs-defi-protocols",
+    dict(file="defi-protocols-csh.yaml", id="gs-defi-protocols", basis="research",
          skip_labels=(r"^dydx_.*42$|^instadapp_polygon[-_]",
                       "dYdX contracts with suffix 42 are Kovan testnet deployments and InstaDapp's "
                       "\"polygon\" contracts are Polygon deployments: no code on Ethereum, or a "
@@ -164,7 +187,7 @@ PACKS = [
                "labelled as a Compound interest rate model, but no code or activity on Ethereum"}),
 ] + [
     dict(file=os.path.join("defi_updated", f), id="gs-" + f[:-5].replace("_", "-").replace("defi-protocols-", "defi-"),
-         **DEFI_REVIEW.get(f, {}))
+         basis="research", **DEFI_REVIEW.get(f, {}))
     for f in [
         "defi-protocols_uniswap.yaml",
         "defi-protocols_uniswap_pools.yaml",
@@ -179,6 +202,12 @@ PACKS = [
 ]
 
 EXCLUDED = {
+    "blender_io.yaml": "a copy of OFAC's list: every address is in our own import of it, which follows delistings",
+    "sinbad_io.yaml": "a copy of OFAC's list: every address is in our own import of it, which follows delistings",
+    "hydra.yaml": "a copy of OFAC's list: every address is in our own import of it, which follows delistings",
+    "lazarus.yaml": "a copy of OFAC's list: every address is in our own import of it, which follows delistings",
+    "miners.yaml": "the original dataset (MatteoRomiti/Deep_Dive_BTC_Mining_Pools) has no licence; mining-pools.toml (MIT) is used instead",
+    "miners_additional.yaml": "the original dataset (MatteoRomiti/Deep_Dive_BTC_Mining_Pools) has no licence; mining-pools.toml (MIT) is used instead",
     "etherscan-label-word-cloud.yaml": "derived from Etherscan labels; Etherscan's terms forbid reuse",
     "etherscan-wordcloud-*.yaml": "derived from Etherscan labels; Etherscan's terms forbid reuse",
     "defi-fraud-masterthesis.yaml": "mostly derived from Etherscan labels",
@@ -283,7 +312,7 @@ def convert(gs_dir, spec):
         f"title = {toml_str(spec.get('title') or d.get('title') or spec['id'])}",
         f"source = {toml_str(source)}",
         f"publisher = {toml_str(d.get('creator') or 'GraphSense')}",
-        f"licence = {toml_str('MIT (GraphSense TagPacks); facts attributed to the original source')}",
+        f"licence = {toml_str(spec.get('licence') or 'MIT (GraphSense TagPacks); facts attributed to the original source')}",
     ]
     if d.get("lastmod"):
         lines.append(f"as_of = {toml_str(d['lastmod'])}")
@@ -294,6 +323,10 @@ def convert(gs_dir, spec):
     if description:
         lines.append(f"description = {toml_str(description)}")
     lines += [f"category = {toml_str(pack_cat)}", f"confidence = {toml_str(pack_cf)}"]
+    if spec.get("basis"):
+        lines.append(f"basis = {toml_str(spec['basis'])}")
+    if spec.get("caution"):
+        lines.append(f"caution = {toml_str(spec['caution'])}")
     for (entity, cat, conf, src, note), addrs in sorted(
         groups.items(), key=lambda kv: (str(kv[0][0]).lower(), str(kv[0][3]))
     ):
@@ -353,12 +386,12 @@ def main():
         f"Repository: {GRAPHSENSE_REPO} (MIT), commit {commit}.",
         "Each label keeps a link to its original source.",
         "",
-        "| Pack | Labels | Original source | GraphSense confidence |",
-        "|---|---:|---|---|",
+        "| Pack | Labels | Original source | GraphSense confidence | Data licence |",
+        "|---|---:|---|---|---|",
     ]
     for spec, count, skipped, d in rows:
         md.append(
-            f"| `{spec['id']}` | {count} | {d.get('source') or 'per label'} | {d.get('confidence') or 'per label'} |"
+            f"| `{spec['id']}` | {count} | {d.get('source') or 'per label'} | {d.get('confidence') or 'per label'} | {spec.get('licence') or 'MIT (GraphSense)'} |"
         )
     skips = [(spec, sk["skipped_labels"]) for spec, _, sk, _ in rows if sk["skipped_labels"]]
     dropped = [(spec, a, why) for spec, *_ in rows for a, why in spec.get("drop", {}).items()]

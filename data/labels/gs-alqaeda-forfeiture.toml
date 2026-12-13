@@ -7,7 +7,9 @@ publisher = "GraphSense Core team"
 licence = "MIT (GraphSense TagPacks); facts attributed to the original source"
 via = "GraphSense TagPacks (MIT licence), https://github.com/graphsense/graphsense-tagpacks"
 category = "terrorist_financing"
-confidence = "high"
+confidence = "medium"
+basis = "official_act"
+caution = "A 2020 US civil forfeiture complaint names this address; an allegation, not a judgment, and it is not a sanctions list."
 
 [[group]]
 entity = "Al-Qaeda campaign (DOJ forfeiture)"
