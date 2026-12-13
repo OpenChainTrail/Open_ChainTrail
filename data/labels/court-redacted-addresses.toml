@@ -1,0 +1,43 @@
+# Built in since 2026-12-13 by the owner's decision ("Build in with a warning", ADR-0044 addendum): the two
+# documents below do not print a full address (one redacts the first twelve characters, the other names a
+# wallet by six), so the full addresses are the ledger's, matched to the documents as each note says. The
+# caution says so beside every label. The app's golden cases replay both trails (crates/ct-trace/tests/golden).
+[pack]
+id = "court-redacted-addresses"
+title = "Addresses of two published seizures, matched to documents that redact them"
+source = "https://www.justice.gov/"
+publisher = "US Department of Justice documents, matched to the ledger by this project"
+licence = "US government work (public domain); the match to the ledger is this project's"
+as_of = "2026-12-13"
+description = "Addresses in two seizures the US Department of Justice published (Colonial Pipeline ransom, 2021; Bitfinex hack, seized 2022). The documents do not print the addresses in full; each note says how the address was matched."
+category = "ransomware"
+confidence = "medium"
+caution = "The court document does not print this address in full. The match to the ledger is this project's reading (the printed part of the address, the amounts and the dates), not the document's own statement; and the document is an affidavit, not a judgment."
+basis = "official_act"
+
+[[group]]
+entity = "Colonial Pipeline ransom (2021): the FBI's \"Subject Address\""
+role = "address the ransom was traced to and seized at"
+source = "https://www.justice.gov/opa/press-release/file/1402056/download"
+note = "Affidavit in support of a seizure warrant, N.D. Cal. 3:21-mj-70945-LB (filed 2021-06-07), paragraph 33: 69.60422177 BTC, including 63.7 BTC of the ransom, \"was transferred to address XXXXXXXXXXXX950klpjcawuy4uj39ym43hs6cfsegq (the 'Subject Address')\"; the FBI held its private key. The affidavit redacts the first 12 characters; this address ends with the 30 it prints and received that amount."
+bitcoin = ["bc1qq2euq8pw950klpjcawuy4uj39ym43hs6cfsegq"]
+
+[[group]]
+entity = "Colonial Pipeline ransom (2021): addresses on the affidavit's trail"
+role = "address the affidavit traces the ransom through"
+source = "https://www.justice.gov/opa/press-release/file/1402056/download"
+note = "Same affidavit, paragraphs 31 to 32: 11.24962019 BTC and 63.74998561 BTC \"sent to\" two addresses, then 63.7 BTC to a third. First 12 characters redacted; each address here ends with the characters the affidavit prints and received the amount it states (to within fees). The affidavit does not say who held these addresses."
+bitcoin = [
+    "bc1qu57hnxf0c65fsdd5kewcsfeag6sljgfhz99zwt",
+    "bc1qxu83k5qkj8kcqdqqenwzn7khcw4llfykeqwg45",
+    "3EYkxQSUv2KcuRTnHQA8tNuG7S2pKcdNxB",
+]
+
+[[group]]
+entity = "Bitfinex hack (2016): address that received the coins seized in 2022"
+category = "hack"
+confidence = "low"
+role = "address that received about 94,643 BTC on 2022-02-01"
+source = "https://www.justice.gov/archives/opa/press-release/file/1470211/dl?inline="
+note = "Statement of facts, D.D.C. 1:22-mj-00022-RMM (filed 2022-02-07), paragraphs 4 to 6: law enforcement \"used the private keys ... to seize Wallet 1CGA4's remaining balance of approximately 94,636 BTC\" between 2022-01-31 and 2022-02-01. The document prints no address and no transaction. This address received about 94,643 BTC on 2022-02-01 from coins that left Bitfinex in the 2016 theft: a match by origin, date and amount only."
+bitcoin = ["bc1qazcm763858nkj2dj986etajv6wquslv8uxwczt"]

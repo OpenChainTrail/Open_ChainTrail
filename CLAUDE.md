@@ -95,7 +95,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   regenerates `thorchain.toml` and `mayachain.toml` (vault addresses and routers from a node of each network, earlier vaults kept
   with their dates); `tools/import_bridge_apis.py` regenerates `relay.toml`, `meson.toml`, `rhino.toml` and `debridge.toml` (addresses the services state through
   their own interfaces or documentation; the place for the next such service); `tools/import_justlend.py` regenerates `justlend.toml` (Tron lending markets from the protocol's own directory); `tools/import_uk_sanctions.py`
-  regenerates `uk-sanctions.toml` (addresses in the free text of UK designations); `tools/import_eu_sanctions.py`
+  regenerates `uk-sanctions.toml` (addresses in the free text of UK designations); `tools/import_ofac_dates.py` gives each
+  address of `ofac-sdn.toml` its `listed_from`, the day OFAC's yearly change file first prints it (run after `labels update-ofac`); `tools/import_eu_sanctions.py`
   the same for the EU's consolidated list (`eu-sanctions.toml`); `tools/import_forfeiture_notices.py` adds to
   `forfeiture-notices.toml` the addresses in forfeiture.gov's running notices (never removes; no names kept)
 - `data/label-candidates` – packs prepared for review, not built in (README there; a test keeps them valid and
@@ -178,6 +179,8 @@ CT_RECORD_FIXTURES=1 CT_ALCHEMY_KEY=… CT_INFURA_KEY=… cargo test -p ct-verif
 # record an account golden case: … trace … --no-labels --record crates/ct-trace/tests/golden/account/<case>.json
 cargo run -p ct-cli -- labels lookup <addr> | labels packs | labels add ... | labels update-ofac
 # regenerate built-in OFAC snapshot: labels update-ofac --file SDN.XML --out data/labels/ofac-sdn.toml
+#   then date each address from OFAC's yearly change files (download commands in the tool's first lines; needs pdftotext):
+#   python3 -B tools/import_ofac_dates.py <folder of sdnnewYY.pdf> data/labels && python3 -B tools/test_import_ofac_dates.py
 # regenerate GraphSense packs: python3 -B tools/import_graphsense.py <graphsense-tagpacks checkout> data/labels
 # regenerate exchange packs (live, one request per source, a pause between; a failed source keeps its pack):
 #   python3 -B tools/import_exchanges.py data/labels [--only binance,okx] [--save DIR | --from DIR] [--allow-shrink]
