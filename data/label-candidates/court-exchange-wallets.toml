@@ -232,3 +232,11 @@ role = "deposit address of a Binance customer account (read from the ledger)"
 source = "https://www.justice.gov/usao-ma/media/1390101/dl"
 note = "D. Mass. 1:25-cv-10413 (complaint filed 2025-02-19), paragraphs 37 to 41: 1.2401626 BTC sent to this address by transaction c903bb557e868f2a484e7a49b3ce40978ab7eb9ea326ce165f98ade70e01c3bb; \"Binance records reflect that the transfers\" into it are \"attributable to\" one Binance account. On the ledger that transaction pays this address that amount (block 834514). The account number and the name on the account are not stored. An allegation, not a finding."
 bitcoin = ["1FUWzwzKq7G7Q2FTNvxNQYmJFxAmcHKb1S"]
+
+[[group]]
+entity = "OKX"
+confidence = "low"
+role = "deposit address of an OKX customer account (named in a case caption)"
+source = "https://www.courtlistener.com/docket/69131054/"
+note = "E.D. Mich. forfeiture case whose caption reads \"Cryptocurrency funds from OKX Account Identification\" (a number, not stored) \"with the affiliated deposit address\" and this address. The caption gives no chain: on Ethereum the address received USDT three times in February 2023, each time with a little ether for the fee, and sent the same sums on, the pattern of an exchange deposit address. The complaint itself was not opened. An allegation, not a finding."
+ethereum = ["0x2729a03f2374c48f9f51eed65c3bd1f5cda106e1"]
