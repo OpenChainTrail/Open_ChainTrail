@@ -136,6 +136,8 @@ describe("backward summary", () => {
     expect(s).not.toBeNull();
     const through = s.through.map((c) => c.address);
     expect(through).toContain("TWzSiPtNaievW4n7ibFNkVK2ZSPkKBqchq");
+    // The pass-through that paid the seed: everything came through it.
+    expect(s.through[0]!.address).toBe("TGkNWvrCCU8TY1eDQNaLPSxkiHz4pLaUui");
     const tw = s.through.find((c) => c.address === "TWzSiPtNaievW4n7ibFNkVK2ZSPkKBqchq")!;
     // 9M of the 12.5M came through it.
     expect(tw.equiv * 100n).toBeGreaterThanOrEqual(t.seedAmount * 70n);

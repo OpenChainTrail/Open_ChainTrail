@@ -134,11 +134,16 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   the graph's selection) and cross-chain links (`lib/cross.ts`: status from a lead's bridge records, drawn
   by `lib/model.ts` and `lib/graph.ts`, details in `components/CrossDetails.tsx`) are ADR-0036 stage 4c;
   the board's Story tab (`lib/story.ts`, `components/StoryView.tsx`, ADR-0041: the trace in plain words, first
-  at the Standard level, which shows only Story and River (`levelViews`); `lib/boardView.ts` remembers the tab chosen; the River tab, `lib/river.ts` + `components/RiverView.tsx`, the trace as bands by share; the Timeline tab,
+  at the Standard level, which shows Story, River, 3D, Graph and Route (`levelViews`, ADR-0048); `lib/boardView.ts` remembers the tab chosen; the River tab, `lib/river.ts` + `components/RiverView.tsx`, the trace as bands by share; the Timeline tab,
   `lib/timeline.ts` + `components/TimelineView.tsx`, the chosen route on a time axis; at Advanced either can sit
   under the graph, `Layout.under` in `lib/layout.ts`; the 3D tab at both levels, ADR-0043: `lib/scene3d.ts` the
   Skyline and Orbits layouts as pure functions, `components/Scene3D.tsx` draws them with three.js, loaded when the
   tab opens; display only, a position states nothing the 2D views do not);
+  "What you can do now" at every end of a trace (ADR-0048): `lib/nextSteps.ts` the words by kind of end, the busy-wallet
+  sentence, "Look one step past the sweep" (a two-hop trace marked `look=sweep`, its result a lead) and the backward
+  summary (main sources, pass-throughs), laid out by `components/NextSteps.tsx` in the Story and the lead details (a new
+  kind of end needs its words there); the trace form folds to one line after a run (`lib/formFold.ts`,
+  `components/FoldedForm.tsx`);
   PDF reports (ADR-0014): `lib/report.ts` says what is in them, `lib/pdf.ts` lays them out (pdf-lib, fonts
   bundled by `lib/fonts.ts`), `lib/pdfExport.ts` saves them; a case report (ADR-0036 stage 5) starts from
   `components/CaseReport.tsx`: the check before it (`lib/caseChecks.ts`; `lib/caseReportData.ts` reads the

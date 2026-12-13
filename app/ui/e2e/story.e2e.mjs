@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const PORT = 4186;
+const PORT = 5286;
 const BASE = `http://127.0.0.1:${PORT}`;
 const TXID = "fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264";
 const trace = (hops = 6) => `#/trace?txid=${TXID}&vout=1&dir=forward&hops=${hops}&run=1`;
@@ -94,18 +94,21 @@ try {
   const pane = await page.locator(".river-layer").boundingBox();
   check(box && pane && box.width <= pane.width + 1, "the river fits the width of its pane");
 
-  // ---- The Standard level: the story, the river and the 3D view (ADR-0041 point 10, ADR-0043) -----
-  check((await page.getByRole("tab").count()) === 3, "the Standard level shows three tabs: Story, River and 3D");
+  // ---- The Standard level: story, river, 3D, graph and route (ADR-0041 point 10, ADR-0043, ADR-0048) -----
+  check((await page.getByRole("tab").count()) === 5, "the Standard level shows five tabs: Story, River, 3D, Graph and Route");
+  check((await page.getByRole("tab", { name: "Timeline", exact: true }).count()) === 0, "the timeline stays an Advanced view");
   await tab("Story").click();
-  check((await page.locator(".story-end .btn", { hasText: "Route table" }).count()) === 0, "the story offers no Route table at the Standard level");
+  check((await page.locator(".story-end .btn", { hasText: "Route table" }).count()) === 1, "the story offers the Route table at the Standard level");
+  check((await page.locator(".story-end .next-steps").count()) === 1, "the story's end says what can be done now");
   await page.keyboard.press("ArrowRight");
   check((await tab("River").getAttribute("aria-selected")) === "true", "ArrowRight moves from Story to River");
   await page.keyboard.press("Home");
   check((await tab("Story").getAttribute("aria-selected")) === "true", "Home moves back to the story");
   await page.keyboard.press("End");
-  check((await tab("3D").getAttribute("aria-selected")) === "true", "End moves to the last tab");
+  check((await tab("Route").getAttribute("aria-selected")) === "true", "End moves to the last tab");
   await page.keyboard.press("ArrowLeft");
-  check((await tab("River").getAttribute("aria-selected")) === "true", "ArrowLeft moves back to the river");
+  check((await tab("Graph").getAttribute("aria-selected")) === "true", "ArrowLeft moves back to the graph");
+  await tab("River").click();
   await page.goto(`${BASE}/?mock=1${trace(5)}`);
   await page.reload();
   await tab("River").waitFor();

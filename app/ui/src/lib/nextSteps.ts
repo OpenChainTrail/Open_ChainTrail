@@ -83,10 +83,12 @@ export function endingKind(l: MLead): EndingKind {
 }
 
 /** The sentence for a busy collection wallet, or null. */
-export function busyWalletNote(l: MLead): string | null {
+export function busyWalletNote(l: MLead, forward = true): string | null {
   const h = heuristic(l);
   if (l.kind.kind !== "endpoint" || !h || !BUSY.has(h)) return null;
-  return "The address paid looks like a busy collection wallet: it receives from very many people, so which customer these funds belong to is only in the service's own records.";
+  return forward
+    ? "The address paid looks like a busy collection wallet: it receives from very many people, so which customer these funds belong to is only in the service's own records."
+    : "The address the funds came from looks like a busy service wallet: it pays very many people, so whose account sent them is only in the service's own records.";
 }
 
 /** Whether a lead offers "Look one step past the sweep". */
@@ -228,7 +230,7 @@ export function nextSteps(t: Trace, l: MLead): NextSteps {
       );
       break;
   }
-  return { kind, steps, busyNote: busyWalletNote(l), give: kind === "origin" || kind === "limit" ? [] : details(t, l), lookPast: offersLookPast(t, l) };
+  return { kind, steps, busyNote: busyWalletNote(l, forward), give: kind === "origin" || kind === "limit" ? [] : details(t, l), lookPast: offersLookPast(t, l) };
 }
 
 /** What "Look one step past the sweep" found: a labelled exchange or not. A lead, never a fact. */
@@ -300,8 +302,8 @@ export function backwardSummary(t: Trace): BackwardSummary | null {
   const sources = sorted(bySource)
     .slice(0, 3)
     .map(([address, equiv]) => ({ address, equiv, share: formatShare(equiv, t.seedAmount), name: nameOf(t, address) }));
-  // An address both received and sent traced funds: it passed them on. What it carried is the
-  // larger of the two sides (one side can be cut by the limits), never more than the seed.
+  // What an address carried is the larger of what came in and what went out (one side can be
+  // cut by the limits), never more than the seed.
   const ins = new Map<string, bigint>();
   const outs = new Map<string, bigint>();
   for (const f of t.flows) {
@@ -313,8 +315,9 @@ export function backwardSummary(t: Trace): BackwardSummary | null {
   const carried = new Map<string, bigint>();
   for (const [a, i] of ins) {
     if (a === seedTo || leadAt.has(a)) continue;
-    const o = outs.get(a);
-    if (o === undefined) continue;
+    // Backward, an address the trace read funds into (not the seed's, not an end) passed them
+    // on towards the seed, even where that step is the seed transfer itself (not a flow).
+    const o = outs.get(a) ?? 0n;
     const c = i > o ? i : o;
     carried.set(a, c > t.seedAmount ? t.seedAmount : c);
   }
