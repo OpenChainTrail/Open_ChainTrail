@@ -144,6 +144,9 @@ was checked to be a contract on its chain (`--check-chain`).
 | `hop-bridge` | 11 | 0 | 0 | bridge | 2025-10-29 | https://github.com/hop-protocol/hop/blob/3ae90badbed5708d72cec46d0efeb004a4d0c587/packages/sdk/src/addresses/mainnet.ts | hop-protocol/hop (MIT) |
 | `synapse-bridge` | 8 | 0 | 0 | bridge | 2025-06-18 | https://github.com/synapsecns/synapse-contracts/blob/60f1c25cf2f115911e11255f515e1450fe96100c/deployments/mainnet/SynapseBridge.json | synapsecns/synapse-contracts (ISC (package.json)) |
 | `ronin-bridge` | 1 | 0 | 0 | bridge | 2024-03-05 | https://github.com/axieinfinity/ronin-bridge-contracts/blob/b037428593c5d79808e7e34a808704a64d8b18a9/deployments/ethereum/MainchainGatewayV3Proxy.json | axieinfinity/ronin-bridge-contracts (MIT (package.json)) |
+| `chainflip` | 2 | 1 | 1 | bridge | 2026-12-11 | https://github.com/chainflip-io/chainflip-backend/blob/6b699d1018012327fdeb01a89c05c259dd185158/state-chain/node/src/chain_spec/berghain.rs | chainflip-io/chainflip-backend (Apache-2.0) |
+| `axelar-bridge` | 3 | 9 | 0 | bridge | 2026-12-07 | https://github.com/axelarnetwork/axelar-contract-deployments/blob/aabb4cec92b6a6af9acc2908191f99dfd6930c97/axelar-chains-config/info/mainnet.json | axelarnetwork/axelar-contract-deployments (MIT) |
+| `chainlink-ccip` | 1 | 3 | 0 | bridge | 2026-12-11 | https://github.com/smartcontractkit/documentation/blob/df69deccf4947f539c11749b83c39b7bb7f6285d/src/config/data/ccip/v1_2_0/mainnet/chains.json | smartcontractkit/documentation (MIT) |
 | `tornado-cash-pools` | 20 | 0 | 0 | mixer | 2022-07-02 | https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js | tornadocash/tornado-cli (ISC (package.json)) |
 | `tether-usdt-issuer` | 1 | 0 | 1 | token_issuer | 2026-11-28 | https://etherscan.io/address/0xdac17f958d2ee523a2206206994597c13d831ec7#readContract | Ledger data (public): owner() of the USDT token contracts |
 

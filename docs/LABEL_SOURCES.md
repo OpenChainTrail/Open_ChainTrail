@@ -78,9 +78,10 @@ reason is given), **needs permission** (not pursued, ADR-0043 point 5), **reject
 | Trust Wallet assets | MIT | next (names only) | 346 Tron tokens, 12 validators | |
 | OSS Directory, L2BEAT | Apache-2.0, MIT | next | to count | project contracts, rollup contracts |
 | WBTC custody addresses | the custodian's API | next | 2,118 Bitcoin | custody of a wrapped token, not an exchange |
-| Chainflip | Apache-2.0 | next | 7 contracts; deposit channels by RPC | cross-chain swap service |
+| Chainflip | Apache-2.0 | built in (`chainflip`): vaults and gateway | 4 contracts (Ethereum, Arbitrum, Tron) | deposit channels by RPC are next: a channel address is a per-swap deposit address |
 | JustLend, SUN (their own MIT/Apache repositories) | MIT, Apache-2.0 | next | about 190 Tron | protocol contracts |
-| Axelar, Chainlink CCIP, Mayan, Rango | MIT, Apache-2.0 | next | tens per chain | bridge and router contracts |
+| Axelar, Chainlink CCIP | MIT | built in (`axelar-bridge`, `chainlink-ccip`) | 12 and 4 contracts | gateway, deposit service, token service; routers |
+| Mayan, Rango | MIT, Apache-2.0 | next | tens per chain | bridge and router contracts |
 | ransomwhe.re | data licence unclear | imported via GraphSense | 7,457 | direct refresh only after its terms are read |
 | 0xB10C and ultrasoundmoney OFAC lists | MIT | not needed | n/a | derived from OFAC, which we read directly |
 
