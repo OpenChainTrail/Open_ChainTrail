@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Tests of tools/import_thefts.py: which lines of a note are taken. The note below has the
+layout of the repository's files, with addresses from this project's own test vectors.
+Run: python3 -B tools/test_import_thefts.py"""
+
+import os
+import shutil
+import sys
+import tempfile
+import tomllib
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import import_thefts as it  # noqa: E402
+
+NOTE = """# Theft from Somebody
+
+Date:: 2025-02-18
+
+## Onchain
+
+- 0x5aaeb6053f3e94c9b9a09f33669435e7ef1beaed - Victim
+- 0xfb6916095ca1df60bb79ce92ce3ea74c37c5d359 - Direct Theft
+- 0xdbf03b407c01e7cd3cbea99509d93f8dddc8c6fb - Direct Theft / Tornado Cash
+- 0xd1220a0cf47c7b9be7a2e6ba89f429762e7b9adb - Dust 2025-04-24
+- 0x000000000000000000000000000000000000dead - Theft 2
+- 0x00000000219ab540356cbb839cbe05303d7705fa - Theft BSC
+- 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa - Theft
+- 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNb - Theft
+- 0xdac17f958d2ee523a2206206994597c13d831ec7 - Exch depo
+"""
+
+
+class Notes(unittest.TestCase):
+    def setUp(self):
+        self.clone = tempfile.mkdtemp()
+        os.makedirs(os.path.join(self.clone, it.FOLDER))
+        with open(os.path.join(self.clone, it.FOLDER, "somebody.md"), "w") as f:
+            f.write(NOTE)
+
+    def tearDown(self):
+        shutil.rmtree(self.clone)
+
+    def test_only_theft_roles_are_taken(self):
+        for text, want in [("Direct Theft", "direct theft"), ("Theft 2", "theft"), ("theft", "theft"),
+                           ("Primary Theft", "primary theft"), ("Victim", None), ("Theft/Laundry", None),
+                           ("Victim / Theft", None), ("Exch depo", None), ("Laundry", None),
+                           ("Direct Theft / Tornado Cash", None)]:
+            self.assertEqual(it.role_of(text), want, text)
+
+    def test_victims_services_other_chains_and_bad_checksums_are_left_out(self):
+        rows = it.read_notes(self.clone)
+        self.assertEqual({(c, a, r) for _d, c, a, r in rows}, {
+            ("evm", "0xfb6916095ca1df60bb79ce92ce3ea74c37c5d359", "direct theft"),
+            ("evm", "0x000000000000000000000000000000000000dead", "theft"),
+            ("bitcoin", "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", "theft"),
+        })
+        self.assertTrue(all(d == "2025-02-18" for d, _c, _a, _r in rows))
+
+    def test_a_note_without_one_date_is_skipped(self):
+        with open(os.path.join(self.clone, it.FOLDER, "undated.md"), "w") as f:
+            f.write(NOTE.replace("Date:: 2025-02-18", ""))
+        self.assertEqual(len(it.read_notes(self.clone)), 3)
+
+    def test_pack_names_the_date_never_the_victim(self):
+        out = tempfile.mkdtemp()
+        try:
+            rows = [(d, "ethereum" if c == "evm" else c, a, r) for d, c, a, r in it.read_notes(self.clone)]
+            it.write(rows, "c" * 40, "2026-11-04", out)
+            with open(os.path.join(out, "tayvano-thefts.toml"), encoding="utf-8") as f:
+                text = f.read()
+            self.assertNotIn("Somebody", text)
+            self.assertNotIn("somebody.md", text)
+            d = tomllib.loads(text)
+            self.assertEqual((d["pack"]["confidence"], d["pack"]["basis"]), ("low", "research"))
+            self.assertTrue(all(g["entity"].startswith("Theft of 2025-02-18") for g in d["group"]))
+        finally:
+            shutil.rmtree(out)
+
+
+if __name__ == "__main__":
+    unittest.main()

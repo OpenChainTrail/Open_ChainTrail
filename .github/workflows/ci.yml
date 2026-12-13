@@ -55,6 +55,7 @@ jobs:
       - run: python3 -B tools/test_import_exchanges.py
       - run: python3 -B tools/test_import_registry.py
       - run: python3 -B tools/test_import_incidents.py
+      - run: python3 -B tools/test_import_thefts.py
 
   desktop:
     name: desktop app (UI tests, licences, Linux build)
