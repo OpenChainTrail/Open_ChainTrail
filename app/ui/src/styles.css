@@ -12,6 +12,8 @@
   /* Amber and address grey meet 3:1 against the page (focus rings, paths, nodes). */
   --amber: #b5700f;
   --amber-wash: #f7e7cc;
+  /* Amber for text: at least 4.5:1 on every light surface and on the amber wash (WCAG AA). */
+  --amber-text: #8f5a0b;
   --danger: #b4372f;
   --ok: #1f7a5c;
 
@@ -52,6 +54,7 @@
     --trail: #6fb0d2;
     --amber: #f0a73c;
     --amber-wash: #3a2c16;
+    --amber-text: #f0a73c;
     --danger: #ee7a70;
     --ok: #5cc39d;
     --n-seed: #dce5ec;
@@ -647,7 +650,7 @@ table.ledger tr.clickable:hover td {
 /* A label is a tag: notched end. */
 .basis.caution {
   background: var(--amber-wash);
-  color: var(--amber);
+  color: var(--amber-text);
   cursor: help;
 }
 
@@ -3174,7 +3177,7 @@ li.story-outcome-rest {
 
 .story-unknown h3::before {
   content: "? ";
-  color: var(--amber);
+  color: var(--amber-text);
 }
 
 .story-knowledge ul {
@@ -3685,10 +3688,10 @@ li.story-outcome-rest {
   color: var(--ok);
 }
 .readiness-needs .readiness-state {
-  color: var(--amber);
+  color: var(--amber-text);
 }
 .example-note {
-  color: var(--amber);
+  color: var(--amber-text);
 }
 
 /* The 3D view (ADR-0043): the scene fills its tab; names, legend and tools lie over it. */

@@ -34,6 +34,11 @@ GitHub also say what the accuracy gate checked on that commit.
 - Tron: TRX paid at TRC-10 token sales traced; Bancor exchange movements stated (ADR-0039).
 - Security: dependencies past their published advisories, an advisory check in CI, release actions
   pinned to commit hashes.
+- The start page gives the number of labelled addresses the app actually loaded; amber text is darker,
+  for contrast; in 3D, names no longer hide under the legend; the River shows the ten largest ends and
+  groups the others.
+- For contributors: a test keeps the UI's types and command names in step with Rust (ADR-0049), and
+  the UI's React hooks are linted in CI.
 
 ## 0.4.0 (2026-12-12)
 

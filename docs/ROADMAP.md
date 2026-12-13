@@ -607,6 +607,13 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       backward traces, the trace form folded to one line after a run, Graph and Route at the Standard level,
       the allocation rule and method ids at Advanced, a start-page search, drawn Alchemy key steps with cost
       and privacy
+- [x] Small credibility and code fixes (review 2026-12-13, suggestion 12 and engineering F3/F7/suggestion 11;
+      ADR-0049): `types.ts` and the three command tables checked against the Rust sources by
+      `crates/ct-service/tests/ui_contract.rs`; the UI's hooks linted in CI (`npm run lint`, oxlint's
+      react-hooks rules, every kept exception with its reason); README describes the gate per release; the
+      start page's label count from the loaded index; amber text at 4.5:1 or more (`--amber-text`); no
+      `aria-controls` naming an absent element (checked in `story.e2e.mjs`); 3D names kept off the legend
+      and tools; the River draws the largest ten ends and groups the others as "N other endings"
 
 ## Later
 - Watchlists and alerts when traced funds move

@@ -237,6 +237,7 @@ export function useLoad<T>(load: () => Promise<T>, deps: unknown[]) {
       (data) => n === seq.current && setState({ data, error: null, loading: false }),
       (error) => n === seq.current && setState({ data: null, error, loading: false }),
     );
+    // The caller's `deps` say when `load` asks for something new; `load` itself is a new function each render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, retry]);
   return state;

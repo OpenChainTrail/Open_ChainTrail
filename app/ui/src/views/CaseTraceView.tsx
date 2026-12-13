@@ -129,6 +129,7 @@ function SavedTrace({ saved, workspace, lead }: { saved: Saved; workspace: CaseW
       chain: null,
       label: `${saved.entry.title} (case: ${saved.case_title})`,
     });
+    // Once, when the saved trace opens (the view is keyed by it).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [entry, setEntry] = useState(saved.entry);
