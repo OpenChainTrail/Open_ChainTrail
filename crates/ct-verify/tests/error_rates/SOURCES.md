@@ -232,7 +232,8 @@ the addresses concern laundering for the same North Korean actors in 2018–2019
 typical deposits or typical wallets. The defendants' clusters were partly found by
 common-input ownership (§3.1), which the service rules do not use. With labels on (the app's
 default), 20 of the 37 account addresses (none of the 44 decided own ones) are in the built-in
-sanction packs (`ofac-sdn` and `gs-lazarus-ofac`, each listing all 20), and the engine treats
+sanction packs (`ofac-sdn` lists all 20; GraphSense's copy, `gs-lazarus-ofac`, also did until it
+was dropped on 2026-12-13 as a duplicate of OFAC's list), and the engine treats
 them as a listed person's: followed through without the activity check; a transaction where
 such addresses are at least half of the input addresses is followed as that wallet's own; one
 where they are fewer than half stops by its shape as before, a sweep from 20 addresses instead

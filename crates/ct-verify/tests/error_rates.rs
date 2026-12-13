@@ -635,8 +635,9 @@ fn without_rules_00606(
     )
 }
 
-/// The built-in packs that come from OFAC's sanctions lists.
-const SANCTION_PACKS: [&str; 2] = ["ofac-sdn", "gs-lazarus-ofac"];
+/// The built-in packs that come from OFAC's sanctions lists (GraphSense's copy of OFAC's Lazarus
+/// addresses is no longer imported: every one is in `ofac-sdn`, docs/LEGAL_REVIEW.md).
+const SANCTION_PACKS: [&str; 1] = ["ofac-sdn"];
 
 struct CourtOutcome<'a> {
     property: &'a Property,

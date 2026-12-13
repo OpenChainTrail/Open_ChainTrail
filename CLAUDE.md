@@ -210,7 +210,7 @@ CT_RECORD_FIXTURES=1 CT_ALCHEMY_KEY=… cargo test -p ct-providers alchemy   # r
 http://localhost:5173/?mock=1         # UI on recorded fixtures, no network (&delay=5000: traces and checks take that long, to try the running-work strip)
 cargo clippy --manifest-path app/src-tauri/Cargo.toml -- -D warnings
 (cd app/src-tauri && npx @tauri-apps/cli@2 build --bundles deb)   # Linux installer
-# after any desktop/UI dependency change (CI checks it is current):
+# after any desktop/UI dependency change, or any change to data/labels packs (their licences are listed there; CI checks it is current):
 cargo fetch --manifest-path app/src-tauri/Cargo.toml && cargo metadata --format-version 1 --manifest-path app/src-tauri/Cargo.toml | python3 tools/third_party_notices.py --npm app/ui > app/src-tauri/THIRD_PARTY_NOTICES.md
 ```
 Linux GUI testing: `xvfb-run` + `import -window root` screenshots; Playwright is pre-installed.

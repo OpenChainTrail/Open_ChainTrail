@@ -34,9 +34,9 @@ export function labelStatement(label: Stated): string {
         const from = label.listed_from ? `from ${label.listed_from} ` : "";
         return `${label.entity} listed this address as its own${role} ${from}until ${label.listed_to}, and lists it no more. The label holds for transfers in that time; later ones may belong to someone else.`;
       }
-      const since = label.listed_from ? ` (listed since ${label.listed_from})` : "";
+      const since = label.listed_from ? `, listed since ${label.listed_from}` : "";
       if (label.as_of)
-        return `${label.entity} listed this address as its own${role}${since} in its list as read on ${label.as_of}. It is the entity's own statement, not checked on the ledger; an older list may be out of date.`;
+        return `${label.entity} lists this address as its own${role}${since}, in its list as read on ${label.as_of}. It is the entity's own statement, not checked on the ledger; an older list may be out of date.`;
       return `${label.entity} lists this address as its own${role}${since}. It is the entity's own statement, not checked on the ledger.`;
     }
     case "official_act":

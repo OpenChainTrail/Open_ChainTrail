@@ -24,6 +24,7 @@ Research on `main` at 1ce0ec1. This is a risk review, not legal advice. Points m
 - **Fix, if taken up later:** email Tronscan to ask for written consent, and keep the reply. Until consent arrives, either make Tronscan opt-in (off by default, with its terms linked and the excluded countries named) or replace it as Tron's second source. Correct the docs either way.
 
 ### 2. Crime labels shown as fact without a caution (defamation / false light) (lawyer)
+- **Status (2026-12-13): fixed.** Every crime label now has a basis and a caution (a test enforces it); the endpoint wording names the source; source and date show beside crime tags; the weakest sets are low confidence and marked not verified.
 - None of the 41 `gs-*` packs (imported from GraphSense) has a `basis` or a `caution`. That includes:
   - `gs-ransomwhere`: 7,457 crowdsourced addresses
   - `gs-ransomware-2019`: 7,178 addresses
@@ -42,6 +43,7 @@ Research on `main` at 1ce0ec1. This is a risk review, not legal advice. Points m
   - Move `gs-ransomwhere`, `gs-plustoken` and `gs-ponzi-schemes` to candidates until someone reviews them, or keep them at low confidence with "Crowdsourced report; not verified".
 
 ### 3. Wrong licence on some label data, and no data attribution in the app
+- **Status (2026-12-13): fixed.** CC BY credits are in the packs, the notices (generated from the packs) and the Labels page; the Romiti mining-pool sets are no longer imported.
 - Every gs-* pack says "MIT (GraphSense)", but two of the upstream datasets are CC BY 4.0:
   - Ransomwhere (Zenodo 6512123)
   - Paquet-Clouston et al., ransomware payments 2019 (Zenodo 1238041)
@@ -55,6 +57,7 @@ Research on `main` at 1ce0ec1. This is a risk review, not legal advice. Points m
   - Correct `docs/LABEL_SOURCES.md` line 97, which says Ransomwhere's licence is "unclear".
 
 ### 4. No way to dispute a wrong label, and labels go stale
+- **Status (2026-12-13): fixed.** Wrong-label issue form, `docs/LABEL_CORRECTIONS.md`, a report link under each label, `tools/forfeiture_outcomes.toml`; GraphSense's OFAC copies dropped; old exchange lists read as of their date.
 - There is no issue template, contact or correction policy. Labels are compiled into the app, so a fix reaches users only with the next release.
 - `forfeiture-notices.toml` never removes an entry, even after an owner wins the property back.
 - The GraphSense copies of official lists (`gs-lazarus-ofac`, `gs-blender-io`, `gs-sinbad-io`, `gs-hydra-market`) won't follow a delisting. The direct OFAC pack does: Tornado Cash is correctly gone.
@@ -67,6 +70,7 @@ Research on `main` at 1ce0ec1. This is a risk review, not legal advice. Points m
   - Let the forfeiture importer mark a notice as withdrawn or decided.
 
 ### 5. No disclaimer, no privacy note (lawyer for the wording)
+- **Status (2026-12-13): fixed.** Disclaimer in the README and on the start page, `PRIVACY.md`; the name-bearing link and "one user" wording removed.
 - Neither the README nor the app has a no-warranty notice, a "not legal or financial advice, labels are attributions not findings" notice, or a statement of what is sent where. Apache-2.0's own warranty disclaimer covers the code, but users of the app never see it.
 - A trace sends the addresses being investigated to Alchemy, Infura, TronGrid, Tronscan, the Esplora servers and Sourcify. Users should know that, because investigators may care.
 - Personal data:
@@ -79,11 +83,13 @@ Research on `main` at 1ce0ec1. This is a risk review, not legal advice. Points m
   - Remove the name-bearing link, and soften "belongs to one user".
 
 ### 6. Alchemy's terms: two broad clauses (unclear)
+- **Status (2026-12-13): done.** Provider terms recorded in `DATA_SOURCES.md`; results are stated as facts checked against the chain, never as a provider comparison.
 - Alchemy terms v3.0 (legal.alchemy.com, 27 Jun 2025), §2.2(ix): no use "for benchmarking or competitive analysis with respect to competitive or related products". The gate checks Alchemy against Infura. That reads as fact-checking, not benchmarking, but the docs (for example ADR-0029) describe where Alchemy was wrong.
 - **Fix:** frame results as facts checked against the chain. Publish no provider-vs-provider scorecard. Optionally, an email to Alchemy can settle it.
 - The README should say that users accept each provider's terms when they use their own key.
 
 ### 7. Heavy keyless Bitcoin use in the gate (yes, with conditions)
+- **Status (2026-12-13): ready, needs the key.** The gate uses Blockstream's keyed endpoint when the repository secrets `CT_BLOCKSTREAM_CLIENT_ID` and `CT_BLOCKSTREAM_CLIENT_SECRET` are set (free key from Blockstream's Explorer API page); without them it stays keyless as before.
 - Blockstream calls keyless blockstream.info "rate-limited for prototyping and light use". mempool.space may ban clients that repeatedly go over its limits. The ~6-hour gate and the corpus builds are more than light use.
 - **Fix:** keep the current pacing (parts one after another), and consider a free Blockstream key for the gate's own runs.
 

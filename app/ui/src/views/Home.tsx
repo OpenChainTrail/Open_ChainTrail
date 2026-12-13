@@ -311,7 +311,7 @@ export function Home() {
           <div className="path-card">
             <h2>Check who owns it</h2>
             <p className="muted small">
-              About 32,000 labelled addresses, each linked to its source. Add your own as you learn more.
+              About 25,000 labelled addresses, each linked to its source. Add your own as you learn more.
             </p>
             <a className="btn" href={href({ page: "labels" })}>
               Open labels
