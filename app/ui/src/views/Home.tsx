@@ -125,7 +125,7 @@ const ACCOUNT_EXAMPLES: { title: string; text: string; params: AccountTraceParam
   },
   {
     title: "al-Qassam Brigades donations, April 2025 (Tron USDT)",
-    text: "Follow 43,700 USDT from Target Property 36 to two Binance deposit addresses, past dust from look-alike addresses (seizure affidavit, ¶ 76).",
+    text: "Follow 43,700 USDT from Target Property 36 to the two addresses the affidavit calls Binance deposit addresses, past dust from look-alike addresses (seizure affidavit, ¶ 76). The app names them only where a label does.",
     params: {
       chain: "tron",
       hash: "06c0bbde913f3e24d5ccdf4698c5ed04d6c2949c62badf0eae45523e7c820e23",
@@ -153,11 +153,26 @@ const ACCOUNT_EXAMPLES: { title: string; text: string; params: AccountTraceParam
   },
 ];
 
-const EXAMPLES: { title: string; text: string; route: Route; needsKey?: boolean }[] = [
-  ...BTC_EXAMPLES.map((e) => ({ title: e.title, text: e.text, route: { page: "trace", params: e.params } as Route })),
+/** The documented cases the demo (`?mock=1`) has a recording of; any other seed would open
+ * an unrelated recording there, so the demo leaves those cards out and says so. */
+const DEMO_RECORDED = new Set([
+  "fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264",
+  "0x8de5a8ae18cc347467ee9729cfdc6d705a39dac10abb05d6c050f01cd3098e1b",
+  "06c0bbde913f3e24d5ccdf4698c5ed04d6c2949c62badf0eae45523e7c820e23",
+  "80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6",
+]);
+
+const EXAMPLES: { title: string; text: string; route: Route; needsKey?: boolean; demo: boolean }[] = [
+  ...BTC_EXAMPLES.map((e) => ({
+    title: e.title,
+    text: e.text,
+    route: { page: "trace", params: e.params } as Route,
+    demo: DEMO_RECORDED.has(e.params.txid),
+  })),
   ...ACCOUNT_EXAMPLES.map((e) => ({
     title: e.title,
     text: e.text,
+    demo: DEMO_RECORDED.has(e.params.hash),
     route: { page: "atrace", chain: e.params.chain, params: e.params } as Route,
     needsKey: isEvm(e.params.chain),
   })),
@@ -372,7 +387,7 @@ export function Home({ onLookup }: { onLookup?: (query: string) => void }) {
         <section style={{ display: "grid", gap: 10 }}>
           <h2>Try a documented case</h2>
           <div className="examples">
-            {EXAMPLES.map((e) => (
+            {EXAMPLES.filter((e) => !isMock || e.demo).map((e) => (
               <a key={e.title} className="example" href={href(e.route)} style={{ color: "inherit", textDecoration: "none" }}>
                 <span style={{ display: "grid", gap: 2 }}>
                   <strong>{e.title}</strong>
@@ -385,6 +400,12 @@ export function Home({ onLookup }: { onLookup?: (query: string) => void }) {
               </a>
             ))}
           </div>
+          {isMock && EXAMPLES.some((e) => !e.demo) && (
+            <p className="muted small">
+              Not in this demo, which has no recording of them: {EXAMPLES.filter((e) => !e.demo).map((e) => e.title).join("; ")}.
+              They run in ChainTrail itself.
+            </p>
+          )}
         </section>
 
         {demos.length > 0 && (
