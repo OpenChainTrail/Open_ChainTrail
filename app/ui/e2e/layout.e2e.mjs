@@ -186,7 +186,7 @@ try {
   const opener = page.getByRole("button", { name: "Shortcuts", exact: true });
   await opener.click();
   await sheet.waitFor();
-  check((await sheet.locator("section h3").allTextContents()).join("|").startsWith("Anywhere|Search box|Trace graph|Trace board|Bars between panels|Case notes"), "the top bar opens the list of shortcuts, by where they act");
+  check((await sheet.locator("section h3").allTextContents()).join("|").startsWith("Anywhere|Search box|Trace graph|Trace board|3D view|Bars between panels|Case notes"), "the top bar opens the list of shortcuts, by where they act");
   check(await sheet.evaluate((e) => e.contains(document.activeElement)), "the focus goes into it");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
