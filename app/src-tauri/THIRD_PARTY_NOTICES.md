@@ -29,6 +29,7 @@ The app includes the address label packs of data/labels. Each label names its so
 | court-exchange-wallets | https://www.courtlistener.com/ | US court filings (public record); addresses and what the document says about them only |
 | cow-protocol | https://github.com/cowprotocol/docs/blob/7d3d3ba29515eb8778bd5b8e060202373c704798/docs/cow-protocol/reference/contracts/core/README.mdx | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from cowprotocol/docs (LGPL-3.0; the source of docs.cow.fi) |
 | curve | https://github.com/CurveDocs/curve-docs/blob/dbe555e1baba1cc78645c24d860c16e87d0dab58/docs/deployments/deployment-data.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from CurveDocs/curve-docs (no licence file) |
+| debridge | https://docs.debridge.com/ | Stated by the service so that anyone can pay into it; only the addresses and what the service calls them are taken (facts) |
 | defihacklabs-attackers | https://github.com/SunWeb3Sec/DeFiHackLabs/tree/b1425ac3f288e39240d32ea577fe7bb1e1c48f55/src/test | Apache-2.0 |
 | eu-sanctions | https://webgate.ec.europa.eu/fsd/fsf | © European Union; reuse allowed with the source named (CC BY 4.0). Only addresses, names and reference numbers are taken |
 | ex-binance | https://www.binance.com/en/proof-of-reserves | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
