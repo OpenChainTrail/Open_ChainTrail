@@ -19,6 +19,8 @@ next session can continue without re-deriving context.
 - `docs/decisions/0035-short-traces-and-error-rates.md` – the short-trace set (sampled seeds, admission, the
   reference implementation) and the measured error rates; their rules are fixed: change them only with a new
   version of the set
+- `docs/LEGAL_REVIEW.md` – legal-risk review (API terms, label licences and wording, disclaimers): open items and
+  their status; update it when a fix lands
 - `docs/decisions/0036-investigation-workspace.md` + `docs/UX_AUDIT.md` – UX work (ROADMAP Phase 6): what is
   taken from the owner's UX specification, in which stages, and what is not adopted
 

@@ -56,11 +56,11 @@ Alchemy keys.
   settings page may adjust its rate limit and quota; its User-Agent, request-API and
   contract-address allowlists and JWT must stay off, or the app's requests are refused
   (Settings says so).
-- **Tronscan's terms** (supplied by the owner, 2026-12-07; last revised 2018-09-21; general
-  site terms, nothing on API keys): no ban on API or automated use, no rate rules, no
-  attribution; section 2.d excludes citizens and residents of mainland China, Taiwan, Hong
-  Kong, the United States and Singapore, sanctioned parties and anyone under 18 (Settings asks
-  users to check, with or without a key); section 3.b makes its name and logo trademarks (it
-  is named in plain text, its logo never used); section 7 gives no accuracy warranty (it is a
-  cross-check, never trusted alone); the service may be suspended or changed without notice;
-  California law.
+- **Tronscan's terms** (corrected 2026-12-13): the text recorded here first, "last revised
+  2018-09-21", was the TRON Foundation's developer terms, not Tronscan's. Tronscan's own Terms
+  of Service (last updated 2022-01-04,
+  https://static.tronscan.org/pdf/TRONSCAN_Terms_of_Service.pdf) say in section 6 that users
+  must not "develop any third-party applications that interact with our Services without our
+  prior written consent". ChainTrail has no such consent; the owner chose on 2026-12-13 to
+  keep Tronscan as it is for now, as a known open risk. Section 1(d) excludes the same places
+  listed above (Settings asks users to check); Singapore law. Details in DATA_SOURCES.md.

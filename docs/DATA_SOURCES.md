@@ -314,18 +314,29 @@ Observed:
   off, or the app's requests are refused: the app identifies itself as
   `chaintrail/<version>`, uses several endpoints and reads any address.
 
-**Tronscan's terms** (supplied by the owner, 2026-12-07; last revised 2018-09-21; general
-site terms that say nothing about API keys):
+**Tronscan's terms** (Terms of Service, "Last updated: January 4, 2022", linked from
+tronscan.org: https://static.tronscan.org/pdf/TRONSCAN_Terms_of_Service.pdf; read
+2026-12-13). Until then this section described a 2018-09-21 text that was the TRON
+Foundation's developer terms (developers.tron.network/page/terms-of-use), not Tronscan's.
 
-- No ban on API or automated use, no rate rules, no attribution requirement.
-- Section 2.d excludes citizens and residents of mainland China, Taiwan, Hong Kong, the
-  United States and Singapore, sanctioned parties, and anyone under 18. Settings tells users
-  to check that they may use it, with or without a key.
-- Section 3.b: its name and logo are trademarks. Naming it as a source in plain text is
-  fine; the app does not use the logo.
-- Section 7: no accuracy warranty. It is used as a cross-check, never trusted alone.
-- It may suspend or change the service without notice.
-- Governed by California law.
+- **Section 6 (Acceptable Use): "You must not ... Develop any third-party applications that
+  interact with our Services without our prior written consent."** ChainTrail has no such
+  consent. This is a known open risk; the owner chose on 2026-12-13 to keep Tronscan as it is
+  for now (no free independent replacement was found: PublicNode's Tron node keeps about 14
+  days of blocks).
+- Section 6 also bans "any robot, spider, crawler, scraper or other automated means or
+  interface not provided by us": the API is provided by Tronscan, so this most likely does
+  not catch API calls.
+- Section 1(d) excludes citizens, residents and organizations of mainland China, Taiwan, Hong
+  Kong, the United States and Singapore; 1(c) sanctioned parties. Settings tells users to
+  check that they may use it, with or without a key.
+- Section 8: duplication of its material needs written permission; excerpts need credit to
+  TRONSCAN.io. Its address tags are not used for this reason (LABEL_SOURCES.md).
+- Section 9: its name and logo are trademarks. It is named in plain text as a source; the
+  logo is never used.
+- Section 14: no warranty. It is used as a cross-check, never trusted alone.
+- Section 10: it may suspend or end access.
+- Section 17: Singapore law; Section 12: operated from Singapore.
 
 ### Verification sources (ADR-0015, checked 2026-11-30)
 
