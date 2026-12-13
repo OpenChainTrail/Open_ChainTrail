@@ -13,9 +13,17 @@ basis = "official_act"
 [[group]]
 entity = "BANK MARKAZI JOMHOURI ISLAMI IRAN"
 note = "SDN uid 4632; Entity; programs: IRAN, IFSR, IRGC, SDGT"
+listed_from = "2026-04-24"
 tron = [
     "TNiq9AXBp9EjUqhDhrwrfvAA8U3GUQZH81",
     "TTiDLWE6fZK8okMJv6ijg42yrH6W2pjSr9",
+]
+
+[[group]]
+entity = "BANK MARKAZI JOMHOURI ISLAMI IRAN"
+note = "SDN uid 4632; Entity; programs: IRAN, IFSR, IRGC, SDGT"
+listed_from = "2026-07-14"
+tron = [
     "TAhwhFv3JpK39Nc2m8W5LPCcoTisutiRfp",
     "TJdgB1k6ot3f2nLuZug6D8eD3HavTmzmSK",
     "TXGHxdYbGy574z5hBu4LNzq9NzjZQ9bhUf",
@@ -25,6 +33,7 @@ tron = [
 [[group]]
 entity = "ISIL KHORASAN"
 note = "SDN uid 18647; Entity; programs: FTO, SDGT"
+listed_from = "2026-07-01"
 tron = [
     "TUoixKFaWVsHxGWgnYyMzpkrT22YqU7VvH",
     "TBtRqkiFzyuwe8nSAGQghxygAfwAF5eERq",
@@ -162,6 +171,7 @@ tron = [
 [[group]]
 entity = "CHEIL CREDIT BANK"
 note = "SDN uid 22985; Entity; programs: DPRK4"
+listed_from = "2025-11-04"
 tron = [
     "TA3941uFAvmVibSkQ6fMJXxmaSNovX86mz",
     "TA39q3p75XRSWYAEaSF7dANtyksoa3sLge",
@@ -221,7 +231,10 @@ tron = [
 [[group]]
 entity = "Behzad MESRI"
 note = "SDN uid 24003; Individual; programs: CYBER2, HRIT-IR"
-bitcoin = ["12aNKp2iDKuhEde2YfPdd4DFGenRUTKupL"]
+listed_from = "2026-08-24"
+bitcoin = [
+    "12aNKp2iDKuhEde2YfPdd4DFGenRUTKupL",
+]
 ethereum = [
     "0x252a8bd2319d8a555b872990601221b3a2053bce",
     "0x1cab8177ace78b1b6b1c393371f4f2dcae40cbeb",
@@ -244,6 +257,7 @@ tron = [
 [[group]]
 entity = "Xiaobing YAN"
 note = "SDN uid 25308; Individual; programs: SDNTK"
+listed_from = "2019-08-21"
 bitcoin = [
     "12QtD5BFwRsdNsAZY76UVE1xyCGNTojH9h",
     "1Kuf2Rd8mDyAViwBozGTNYnvWL8uYFrkVo",
@@ -256,16 +270,23 @@ bitcoin = [
 [[group]]
 entity = "Ali KHORASHADIZADEH"
 note = "SDN uid 26137; Individual; programs: CYBER2"
-bitcoin = ["149w62rY42aZBox8fGcmqNsXUzSStKeq8C"]
+listed_from = "2018-11-28"
+bitcoin = [
+    "149w62rY42aZBox8fGcmqNsXUzSStKeq8C",
+]
 
 [[group]]
 entity = "Mohammad GHORBANIYAN"
 note = "SDN uid 26138; Individual; programs: CYBER2"
-bitcoin = ["1AjZPMsnmpdK2Rv9KQNfMurTXinscVro9V"]
+listed_from = "2018-11-28"
+bitcoin = [
+    "1AjZPMsnmpdK2Rv9KQNfMurTXinscVro9V",
+]
 
 [[group]]
 entity = "Fujing ZHENG"
 note = "SDN uid 26236; Individual; programs: SDNTK"
+listed_from = "2019-08-21"
 bitcoin = [
     "17ezuJoT3XBbdcwFZbkTnrXbup11F4uhiy",
     "1DH2xDH7TngrDU6LXciprKCBKNcPA1xX8A",
@@ -274,6 +295,7 @@ bitcoin = [
 [[group]]
 entity = "Guanghua ZHENG"
 note = "SDN uid 26323; Individual; programs: SDNTK"
+listed_from = "2019-08-21"
 bitcoin = [
     "33Kja69SQVc8kozpoP7Qw6HFtGxHkiWzTz",
     "3MkUNScqf21EcfWq6T4x2MFgBeSTqhB5t6",
@@ -283,11 +305,26 @@ bitcoin = [
 [[group]]
 entity = "LAZARUS GROUP"
 note = "SDN uid 27307; Entity; programs: DPRK3"
+listed_from = "2022-04-14"
 ethereum = [
     "0x098b716b8aaf21512996dc57eb0615e2383e2f96",
+]
+
+[[group]]
+entity = "LAZARUS GROUP"
+note = "SDN uid 27307; Entity; programs: DPRK3"
+listed_from = "2022-04-22"
+ethereum = [
     "0xa0e1c89ef1a489c9c7de96311ed5ce5d32c20e4b",
     "0x3cffd56b47b7b41c56258d9c7731abadc360e073",
     "0x53b6936513e738f44fb50d2b9476730c0ab3bfc1",
+]
+
+[[group]]
+entity = "LAZARUS GROUP"
+note = "SDN uid 27307; Entity; programs: DPRK3"
+listed_from = "2022-05-06"
+ethereum = [
     "0x35fb6f6db4fb05e6a4ce86f2c93691425626d4b1",
     "0xf7b31119c2682c88d88d455dbb9d5932c65cf1be",
     "0x3e37627deaa754090fbfbb8bd226c1ce66d255e9",
@@ -297,6 +334,7 @@ ethereum = [
 [[group]]
 entity = "Yinyin TIAN"
 note = "SDN uid 28263; Individual; programs: CYBER2, DPRK3"
+listed_from = "2020-03-02"
 bitcoin = [
     "134r8iHv69xdT6p5qVKTsHrcUEuBVZAYak",
     "15YK647qtoZQDzNrvY6HJL6QwXduLHfT28",
@@ -311,6 +349,7 @@ bitcoin = [
 [[group]]
 entity = "Jiadong LI"
 note = "SDN uid 28264; Individual; programs: CYBER2, DPRK3"
+listed_from = "2020-03-02"
 bitcoin = [
     "1EfMVkxQQuZfBdocpJu6RUsCJvenQWbQyE",
     "17UVSMegvrzfobKC82dHXpZLtLcqzW9stF",
@@ -329,36 +368,51 @@ bitcoin = [
 [[group]]
 entity = "Danil POTEKHIN"
 note = "SDN uid 29584; Individual; programs: CYBER2"
+listed_from = "2020-09-16"
 bitcoin = [
     "1Q9UAQbcDezmyouFrzt94t4dSMxgsUfW1X",
     "1Kys8fqDen8NGFUJ6AFcXfFW5qquuTH4eh",
 ]
-ethereum = ["0x7f367cc41522ce07553e823bf3be79a889debe1b"]
+ethereum = [
+    "0x7f367cc41522ce07553e823bf3be79a889debe1b",
+]
 
 [[group]]
 entity = "Dmitrii KARASAVIDI"
 note = "SDN uid 29585; Individual; programs: CYBER2"
+listed_from = "2020-09-16"
 bitcoin = [
     "1Q6saNmqKkyFB9mFR68Ck8F7Dp7dTopF2W",
     "1DDA93oZPn7wte2eR1ABwcFoxUFxkKMwCf",
 ]
-ethereum = ["0xd882cfc20f52f2599d84b8e8d58c7fb62cfe344b"]
+ethereum = [
+    "0xd882cfc20f52f2599d84b8e8d58c7fb62cfe344b",
+]
 
 [[group]]
 entity = "Artem Mikhaylovich LIFSHITS"
 note = "SDN uid 29702; Individual; programs: ELECTION-EO13848, CYBER2"
+listed_from = "2020-09-10"
 bitcoin = [
     "12udabs2TkX7NXCSj6KpqXfakjE52ZPLhz",
     "1DT3tenf14cxz9WFNxmYrXFbB6TFiVWA9U",
 ]
 ethereum = [
     "0x901bb9583b24d97e995513c6778dc6888ab6870e",
+]
+
+[[group]]
+entity = "Artem Mikhaylovich LIFSHITS"
+note = "SDN uid 29702; Individual; programs: ELECTION-EO13848, CYBER2"
+listed_from = "2021-11-08"
+ethereum = [
     "0xa7e5d5a720f06526557c513402f2e6b5fa20b008",
 ]
 
 [[group]]
 entity = "Anton Nikolaeyvich ANDREYEV"
 note = "SDN uid 29703; Individual; programs: CYBER2, ELECTION-EO13848"
+listed_from = "2020-09-10"
 bitcoin = [
     "1Fz29BQp82pE3vXXcsZoMNQ3KSHfMzfMe3",
     "1AeSq93WDNdLoEJ92sex7T8xQZoYYm8BtS",
@@ -373,11 +427,14 @@ bitcoin = [
     "1FRyL9gmFGbzfYDAB4iY9836DJe3KSnjP9",
     "1DbShx4r8i2XesthoDBf5EkYWz5dsKEusV",
 ]
-ethereum = ["0x8576acc5c05d6ce88f4e49bf65bdf0c62f91353c"]
+ethereum = [
+    "0x8576acc5c05d6ce88f4e49bf65bdf0c62f91353c",
+]
 
 [[group]]
 entity = "SECONDEYE SOLUTION"
 note = "SDN uid 30518; Entity; programs: CYBER2, ELECTION-EO13848"
+listed_from = "2021-04-15"
 bitcoin = [
     "1NE2NiGhhbkFPSEyNWwj7hKGhGDedBtSrQ",
     "19D8PHBjZH29uS1uPZ4m3sVyqqfF8UFG9o",
@@ -401,6 +458,7 @@ ethereum = [
 [[group]]
 entity = "Mujtaba Ali RAZA"
 note = "SDN uid 30520; Individual; programs: CYBER2, ELECTION-EO13848"
+listed_from = "2021-04-15"
 bitcoin = [
     "1KSAbh5trMCTZwhiNsuUQvfTtSSTT8zqRk",
     "1BiUFjzH6wsT73U3tfy4aXHCQsYQHzjk5h",
@@ -409,19 +467,30 @@ bitcoin = [
 [[group]]
 entity = "SOUTHFRONT"
 note = "SDN uid 31212; Entity; programs: CYBER2, ELECTION-EO13848, NPWMD"
+listed_from = "2021-04-15"
 bitcoin = [
     "3Gbs4rjcVUtQd8p3CiFUCxPLZwRqurezRZ",
+]
+ethereum = [
+    "0x9f4cda013e354b8fc285bf4b9a60460cee7f7ea9",
+]
+
+[[group]]
+entity = "SOUTHFRONT"
+note = "SDN uid 31212; Entity; programs: CYBER2, ELECTION-EO13848, NPWMD"
+listed_from = "2021-11-08"
+bitcoin = [
     "bc1qv7k70u2zynvem59u88ctdlaw7hc735d8xep9rq",
     "bc1qw4cxpe6sxa5dg6sdwxjph959cw6yztrzl4r54s",
 ]
 ethereum = [
-    "0x9f4cda013e354b8fc285bf4b9a60460cee7f7ea9",
     "0x3cbded43efdaf0fc77b9c55f6fc9988fcc9b757d",
 ]
 
 [[group]]
 entity = "Sa'id Ahmad Muhammad AL-JAMAL"
 note = "SDN uid 32171; Individual; programs: IFSR, SDGT"
+listed_from = "2024-12-19"
 tron = [
     "TLNRT524dzL5FF1nJHDhYEMFpeWjLjRbz1",
     "THh5woR8qfmDsNknQ3agPYzQSiRtMnKsTh",
@@ -433,11 +502,15 @@ tron = [
 [[group]]
 entity = "HEBEI ATUN TRADING CO., LTD."
 note = "SDN uid 32313; Entity; programs: ILLICIT-DRUGS-EO14059"
-bitcoin = ["1JPfVv5cWRLx1js9NWxg46dG2CGbeRz4th"]
+listed_from = "2023-02-28"
+bitcoin = [
+    "1JPfVv5cWRLx1js9NWxg46dG2CGbeRz4th",
+]
 
 [[group]]
 entity = "SUEX OTC, S.R.O."
 note = "SDN uid 33151; Entity; programs: CYBER2"
+listed_from = "2021-09-21"
 bitcoin = [
     "1KUUJPkyDhamZXgpsyXqNGc3x1QPXtdhgz",
     "1CF46Rfbp97absrs7zb7dFfZS6qBXUm9EP",
@@ -465,6 +538,7 @@ ethereum = [
 [[group]]
 entity = "CHATEX"
 note = "SDN uid 33854; Entity; programs: CYBER2"
+listed_from = "2021-11-08"
 bitcoin = [
     "3LtcaPbCj87CwJHnRX3vh7c2y9RZQqeSy8",
     "3E7YbpXuhh3CWFks1jmvWoV8y5DvsfzE6n",
@@ -501,6 +575,7 @@ ethereum = [
 [[group]]
 entity = "Yevgeniy Igorevich POLYANIN"
 note = "SDN uid 33858; Individual; programs: CYBER2"
+listed_from = "2021-11-08"
 bitcoin = [
     "158treVZBGMBThoaympxccPdZPtqUfYrT9",
     "389Sft4nJFkPGhbagk9FN4jXncA9piYTuU",
@@ -509,11 +584,14 @@ bitcoin = [
     "3DNsaQnaUz7wkQny1ZDSmtz6QfbEShxoDD",
     "3AjyprBY5yhijiCjUC5NUJutGbwhd3AQdE",
 ]
-ethereum = ["0xfec8a60023265364d066a1212fde3930f6ae8da7"]
+ethereum = [
+    "0xfec8a60023265364d066a1212fde3930f6ae8da7",
+]
 
 [[group]]
 entity = "Yaroslav VASINSKYI"
 note = "SDN uid 33859; Individual; programs: CYBER2"
+listed_from = "2021-11-08"
 bitcoin = [
     "35QpLWYkvD3ALhjbge5bK2kd7HfHYcDMu3",
     "3NQ1aa9ceirMJ1JvRq3eXefvXj1L639fzX",
@@ -524,12 +602,20 @@ bitcoin = [
 [[group]]
 entity = "GARANTEX EUROPE OU"
 note = "SDN uid 36025; Entity; programs: CYBER4, RUSSIA-EO14024"
+listed_from = "2022-04-05"
 bitcoin = [
     "3Lpoy53K625zVeE47ZasiG5jGkAxJ27kh1",
     "3E6ZCKRrsdPc35chA9Eftp1h3DLW18NFNV",
 ]
 ethereum = [
     "0x7ff9cfad3877f21d41da833e2f775db0569ee3d9",
+]
+
+[[group]]
+entity = "GARANTEX EUROPE OU"
+note = "SDN uid 36025; Entity; programs: CYBER4, RUSSIA-EO14024"
+listed_from = "2025-08-14"
+ethereum = [
     "0x8dce2aac0de82bdcaf6b4373b79f94331b8e4995",
     "0xf4377eda661e04b6dda78969796ed31658d602d4",
     "0xb338962b92cd818d6aef0a32a9ecd01212a71f33",
@@ -546,6 +632,7 @@ tron = [
 [[group]]
 entity = "HYDRA MARKET"
 note = "SDN uid 36216; Entity; programs: CYBER2"
+listed_from = "2022-04-05"
 bitcoin = [
     "3K4rjdh8A5yi6LWvft2rbmyZvqEbPSSSX4",
     "17mhyeBX617ABZ1ffThhUTJkHUcMvCkfd5",
@@ -669,6 +756,7 @@ bitcoin = [
 [[group]]
 entity = "BLENDER.IO"
 note = "SDN uid 37070; Entity; programs: CYBER2"
+listed_from = "2022-05-06"
 bitcoin = [
     "3K35dyL85fR9ht7UgzPfd1gLRRXQtNTqE3",
     "3Q5dGfLKkWqWSwYtbMUyc8xGjN5LrRviK4",
@@ -720,6 +808,7 @@ bitcoin = [
 [[group]]
 entity = "Ahmad KHATIBI AGHADA"
 note = "SDN uid 38419; Individual; programs: CYBER2, IFSR, IRGC"
+listed_from = "2022-09-14"
 bitcoin = [
     "1H939dom7i4WDLCKyGbXUp3fs9CSTNRzgL",
     "bc1q3y5v2khlyvemcz042wl98dzflywr8ghglqws6s",
@@ -729,6 +818,7 @@ bitcoin = [
 [[group]]
 entity = "Amir Hossein NIKAEEN RAVARI"
 note = "SDN uid 38420; Individual; programs: CYBER2, IFSR, IRGC"
+listed_from = "2022-09-14"
 bitcoin = [
     "1H939dom7i4WDLCKyGbXUp3fs9CSTNRzgL",
     "bc1qsxf77cvwcd6jv6j8d8j3uhh4g0xqw4meswmwuc",
@@ -739,6 +829,7 @@ bitcoin = [
 [[group]]
 entity = "TASK FORCE RUSICH"
 note = "SDN uid 38665; Entity; programs: RUSSIA-EO14024"
+listed_from = "2022-09-15"
 bitcoin = [
     "bc1ql7dlyh8xz6tpqk92vztrhqh88dmjvcwrmsemrm",
     "bc1q2lpgjntr348pfvxhfy33ehmdzy3gmx8w4052z6",
@@ -747,11 +838,14 @@ ethereum = [
     "0xc2a3829f459b3edd87791c74cd45402ba0a20be3",
     "0x3ad9db589d201a710ed237c829c7860ba86510fc",
 ]
-tron = ["TX5GV4DyfxNB3rPkzZJhmqZ1efVmL4rEqG"]
+tron = [
+    "TX5GV4DyfxNB3rPkzZJhmqZ1efVmL4rEqG",
+]
 
 [[group]]
 entity = "Alex Adrianus Martinus PEIJNENBURG"
 note = "SDN uid 39585; Individual; programs: ILLICIT-DRUGS-EO14059"
+listed_from = "2022-11-09"
 bitcoin = [
     "1DbvK8P6imBuLcwh2Vruis4xsUb8YAwJQF",
     "1G6DuwDKNHiUWqks2Lgu44cesu7ffFbLK7",
@@ -785,6 +879,7 @@ ethereum = [
 [[group]]
 entity = "Matthew Simon GRIMM"
 note = "SDN uid 39593; Individual; programs: ILLICIT-DRUGS-EO14059"
+listed_from = "2022-11-09"
 bitcoin = [
     "1LpYKb3SXZPve9hsH2QEJZFX279wJVGowi",
     "15uqdxqNXQwVf5H7yZPz4TmEGeSccCwdor",
@@ -831,17 +926,26 @@ ethereum = [
 [[group]]
 entity = "Jonatan ZIMENKOV"
 note = "SDN uid 40488; Individual; programs: RUSSIA-EO14024"
-bitcoin = ["bc1qfg4gfg0y6t6xjnpmlhuwx5k0wlw6nmfzxn2psc"]
-ethereum = ["0x39d908dac893cbcb53cc86e0ecc369aa4def1a29"]
+listed_from = "2023-02-01"
+bitcoin = [
+    "bc1qfg4gfg0y6t6xjnpmlhuwx5k0wlw6nmfzxn2psc",
+]
+ethereum = [
+    "0x39d908dac893cbcb53cc86e0ecc369aa4def1a29",
+]
 
 [[group]]
 entity = "Hongfei WANG"
 note = "SDN uid 41297; Individual; programs: ILLICIT-DRUGS-EO14059"
-bitcoin = ["3PKiHs4GY4rFg8dpppNVPXGPqMX6K2cBML"]
+listed_from = "2023-04-14"
+bitcoin = [
+    "3PKiHs4GY4rFg8dpppNVPXGPqMX6K2cBML",
+]
 
 [[group]]
 entity = "Huihui WU"
 note = "SDN uid 42496; Individual; programs: DPRK3"
+listed_from = "2023-04-24"
 bitcoin = [
     "1986rYHckYbJpGQJy6ornuMyD2N5MTqwDt",
     "125W5ek3DT6Zqy5S2iPt4FHQdNMCbZA3FU",
@@ -865,8 +969,19 @@ bitcoin = [
 [[group]]
 entity = "Hyon Sop SIM"
 note = "SDN uid 42498; Individual; programs: NPWMD"
+listed_from = "2023-04-24"
 ethereum = [
     "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c",
+]
+arbitrum = [
+    "0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c",
+]
+
+[[group]]
+entity = "Hyon Sop SIM"
+note = "SDN uid 42498; Individual; programs: NPWMD"
+listed_from = "2026-03-12"
+ethereum = [
     "0xd04e33461fea8302c5e1e13895b60cee8aefda7f",
     "0x76ea76ca4eb727f18956ab93445a94c5280412b9",
     "0xfb3eff152ea55d1bfa04dbdd509a80fd7b72cdeb",
@@ -881,16 +996,19 @@ tron = [
     "TK17wfSPp32RWrnzZPrGpv7TxdNFvvvE2s",
     "TYeQD2VddTZ9NkFkAnT9DD8cUGetGUQZB2",
 ]
-arbitrum = ["0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"]
 
 [[group]]
 entity = "John Desmond HANAFIN"
 note = "SDN uid 43085; Individual; programs: RUSSIA-EO14024"
-ethereum = ["0x38735f03b30fbc022ddd06abed01f0ca823c6a94"]
+listed_from = "2023-05-19"
+ethereum = [
+    "0x38735f03b30fbc022ddd06abed01f0ca823c6a94",
+]
 
 [[group]]
 entity = "Sang Man KIM"
 note = "SDN uid 43377; Individual; programs: DPRK4"
+listed_from = "2023-05-23"
 bitcoin = [
     "1D6gG9iKEhPitTcWRJiniuj1jYM2hNeAfJ",
     "1FCNgfZWpYMeYhy9t18AAkTBu8AsdoAc1Z",
@@ -903,6 +1021,7 @@ ethereum = [
 [[group]]
 entity = "Yunhe WANG"
 note = "SDN uid 43421; Individual; programs: CYBER2"
+listed_from = "2024-05-28"
 bitcoin = [
     "bc1q4namcagg5wljs0u20z6h2sqgsq4q5lts8rt2rr",
     "bc1qdpazd6smrkq5hmw6lupq98za2fqtgmq3azv3av",
@@ -951,17 +1070,25 @@ bitcoin = [
     "bc1qrskwdw9unhlkt87ltcqq2d5pn9s6w2f35gz3z6",
     "1NaRX1GZgtZ7E8iXo8YUdTtnb8rAK5QFJa",
 ]
-ethereum = ["0xe1d865c3d669dcc8c57c8d023140cb204e672ee4"]
-tron = ["TBHTJqAy4DhHhmT3dNceJYNRz4SdLofLre"]
+ethereum = [
+    "0xe1d865c3d669dcc8c57c8d023140cb204e672ee4",
+]
+tron = [
+    "TBHTJqAy4DhHhmT3dNceJYNRz4SdLofLre",
+]
 
 [[group]]
 entity = "Mario Alberto JIMENEZ CASTRO"
 note = "SDN uid 44029; Individual; programs: ILLICIT-DRUGS-EO14059"
-ethereum = ["0x9c2bc757b66f24d60f016b6237f8cdd414a879fa"]
+listed_from = "2023-09-26"
+ethereum = [
+    "0x9c2bc757b66f24d60f016b6237f8cdd414a879fa",
+]
 
 [[group]]
 entity = "SINBAD"
 note = "SDN uid 44437; Entity; programs: CYBER2, DPRK3"
+listed_from = "2023-11-29"
 bitcoin = [
     "bc1qq7p0es3dv5hcynjjf40f2xjjr6qp5py47d2f6n847vduuq9gvnyq7y9ecd",
     "1JHdQHkBZiim1cb4hyUh2PbzEbbg6z2TrF",
@@ -970,11 +1097,15 @@ bitcoin = [
 [[group]]
 entity = "Ali SHAFIU"
 note = "SDN uid 44445; Individual; programs: SDGT"
-tron = ["TVacWx7F5wgMgn49L5frDf9KLgdYy8nPHL"]
+listed_from = "2023-07-31"
+tron = [
+    "TVacWx7F5wgMgn49L5frDf9KLgdYy8nPHL",
+]
 
 [[group]]
 entity = "Roman SEMENOV"
 note = "SDN uid 44718; Individual; programs: DPRK3"
+listed_from = "2023-08-23"
 ethereum = [
     "0xdcbeffbecce100cce9e4b153c4e15cb885643193",
     "0x5f48c2a71b2cc96e3f0ccae4e39318ff0dc375b2",
@@ -989,6 +1120,7 @@ ethereum = [
 [[group]]
 entity = "Ekaterina Valeryevna ZHDANOVA"
 note = "SDN uid 45188; Individual; programs: RUSSIA-EO14024"
+listed_from = "2023-11-03"
 bitcoin = [
     "1Ljk8RNNabkZ9bfDYQBn98XfFozJhTjqcZ",
     "3685sEusmTwZBiKJ4cgV73EAhpVD1nbgbe",
@@ -998,6 +1130,7 @@ bitcoin = [
 [[group]]
 entity = "Ilya Andreevich GAMBASHIDZE"
 note = "SDN uid 45213; Individual; programs: RUSSIA-EO14024"
+listed_from = "2024-03-20"
 tron = [
     "TEFph7dZoUN5233cGEzF6XFwRpjPF8fQDS",
     "TMGLqRQ4twjW8wJhVH1mQR7nUThpGHUsN3",
@@ -1006,57 +1139,95 @@ tron = [
 [[group]]
 entity = "Xingbiao SHEN"
 note = "SDN uid 45312; Individual; programs: ILLICIT-DRUGS-EO14059"
-bitcoin = ["3B7S6zrgxQVQUHTU8wstM23tB9afE7ojuX"]
-ethereum = ["0x530a64c0ce595026a4a556b703644228179e2d57"]
-tron = ["TEAqwfMhXLaomXhZ8KeMhx3njGmQEDnsUR"]
+listed_from = "2023-10-03"
+bitcoin = [
+    "3B7S6zrgxQVQUHTU8wstM23tB9afE7ojuX",
+]
+ethereum = [
+    "0x530a64c0ce595026a4a556b703644228179e2d57",
+]
+tron = [
+    "TEAqwfMhXLaomXhZ8KeMhx3njGmQEDnsUR",
+]
 
 [[group]]
 entity = "VALERIAN LABS, INC."
 note = "SDN uid 45314; Entity; programs: ILLICIT-DRUGS-EO14059"
-bitcoin = ["bc1qardcxz845jw83vgfvcmewhuxa0ag9gchjwmcfd"]
-ethereum = ["0x983a81ca6fb1e441266d2fbcb7d8e530ac2e05a2"]
+listed_from = "2023-10-03"
+bitcoin = [
+    "bc1qardcxz845jw83vgfvcmewhuxa0ag9gchjwmcfd",
+]
+ethereum = [
+    "0x983a81ca6fb1e441266d2fbcb7d8e530ac2e05a2",
+]
 
 [[group]]
 entity = "Jiantong WANG"
 note = "SDN uid 45349; Individual; programs: ILLICIT-DRUGS-EO14059"
-bitcoin = ["3NNcbBcMZokPB2JC2dxYuZrpgcetvyGeJn"]
-tron = ["TMStbg5fgb4uTV7fK1gEYF9hKAzP3siPsG"]
+listed_from = "2023-10-03"
+bitcoin = [
+    "3NNcbBcMZokPB2JC2dxYuZrpgcetvyGeJn",
+]
+tron = [
+    "TMStbg5fgb4uTV7fK1gEYF9hKAzP3siPsG",
+]
 
 [[group]]
 entity = "Fengbing XIA"
 note = "SDN uid 45350; Individual; programs: ILLICIT-DRUGS-EO14059"
+listed_from = "2023-10-03"
 bitcoin = [
     "38TftW1heYPqvKbiAhT4ttNBqkUPpooXad",
     "bc1qkfqh5p2qsakseg5gnwen6zh5xf3elmku2xaup29mw3l0wnncy3es880dss",
 ]
-tron = ["TTKnV2S1295UrPr7N67Tp9ykNL7xX2Z4Uj"]
+tron = [
+    "TTKnV2S1295UrPr7N67Tp9ykNL7xX2Z4Uj",
+]
 
 [[group]]
 entity = "Wei ZHANG"
 note = "SDN uid 45391; Individual; programs: ILLICIT-DRUGS-EO14059"
-bitcoin = ["3NU9zkD8CCVGVmYnNNSN7PbU9sSFQBm5UV"]
-ethereum = ["0x961c5be54a2ffc17cf4cb021d863c42dacd47fc1"]
-tron = ["TRBACioxdrdsYEZHvJWiUDZcMdBPpEe5Ub"]
+listed_from = "2023-10-03"
+bitcoin = [
+    "3NU9zkD8CCVGVmYnNNSN7PbU9sSFQBm5UV",
+]
+ethereum = [
+    "0x961c5be54a2ffc17cf4cb021d863c42dacd47fc1",
+]
+tron = [
+    "TRBACioxdrdsYEZHvJWiUDZcMdBPpEe5Ub",
+]
 
 [[group]]
 entity = "Mingming WANG"
 note = "SDN uid 45404; Individual; programs: ILLICIT-DRUGS-EO14059; TUCsTq7TofTCJRRoHk6RvhMoS2mJLm5Yzq listed under XBT but is a tron address"
+listed_from = "2023-10-03"
 bitcoin = [
     "1MLPqwaFFUBZePTjpR3nxRoK19Cv9mPCc7",
     "3HePkztPU6UsdENxnyQHFrdZA6eVKeMtvz",
 ]
-ethereum = ["0xfac583c0cf07ea434052c49115a4682172ab6b4f"]
-tron = ["TUCsTq7TofTCJRRoHk6RvhMoS2mJLm5Yzq"]
+ethereum = [
+    "0xfac583c0cf07ea434052c49115a4682172ab6b4f",
+]
+tron = [
+    "TUCsTq7TofTCJRRoHk6RvhMoS2mJLm5Yzq",
+]
 
 [[group]]
 entity = "BUY CASH MONEY AND MONEY TRANSFER COMPANY"
 note = "SDN uid 45678; Entity; programs: SDGT"
-bitcoin = ["19D1iGzDr7FyAdiy3ZZdxMd6ttHj1kj6WW"]
+listed_from = "2023-10-18"
+bitcoin = [
+    "19D1iGzDr7FyAdiy3ZZdxMd6ttHj1kj6WW",
+]
 
 [[group]]
 entity = "GAZA NOW"
 note = "SDN uid 47635; Entity; programs: SDGT"
-bitcoin = ["3Q8H2ZWMtc4R1M3mkmhnTjCoYKTeCFigDP"]
+listed_from = "2024-03-27"
+bitcoin = [
+    "3Q8H2ZWMtc4R1M3mkmhnTjCoYKTeCFigDP",
+]
 ethereum = [
     "0xe950dc316b836e4eefb8308bf32bf7c72a1358ff",
     "0x21b8d56bda776bbe68655a16895afd96f5534fed",
@@ -1072,6 +1243,7 @@ tron = [
 [[group]]
 entity = "ANSARALLAH"
 note = "SDN uid 47664; Entity; programs: SDGT, FTO"
+listed_from = "2025-04-02"
 tron = [
     "TC4VsFHJdZ66BdwobZxkudVZBVmQZgCP65",
     "TQ5mpZPbQMSq2s1vSM3RJgiB1AsTsiTpFZ",
@@ -1086,11 +1258,15 @@ tron = [
 [[group]]
 entity = "Artur Ravilevich SUNGATOV"
 note = "SDN uid 47680; Individual; programs: CYBER2"
-bitcoin = ["18gaXypKj9M23S2zT9qZfL9iPbLFM372Q5"]
+listed_from = "2024-02-20"
+bitcoin = [
+    "18gaXypKj9M23S2zT9qZfL9iPbLFM372Q5",
+]
 
 [[group]]
 entity = "Ivan Gennadievich KONDRATIEV"
 note = "SDN uid 47682; Individual; programs: CYBER2"
+listed_from = "2024-02-20"
 bitcoin = [
     "bc1q5jqgm7nvrhaw2rh2vk0dk8e4gg5g373g0vz07r",
     "32pTjxTNi7snk8sodrgfmdKao3DEn1nVJM",
@@ -1101,55 +1277,90 @@ bitcoin = [
     "bc1qn6segn8km4nfdp9vueu6msfjsaxaqgun9h60n9",
     "bc1qx9upga7f09tsetqf78wa3qrmcjar58mkwz6ng6",
 ]
-ethereum = ["0xf3701f445b6bdafedbca97d1e477357839e4120d"]
+ethereum = [
+    "0xf3701f445b6bdafedbca97d1e477357839e4120d",
+]
 
 [[group]]
 entity = "Tawfiq Muhammad Sa'id AL-LAW"
 note = "SDN uid 48302; Individual; programs: SDGT"
-tron = ["TWBAPzpPiZarfVsY2BLXeaLhNHurn4wkWG"]
+listed_from = "2024-03-26"
+tron = [
+    "TWBAPzpPiZarfVsY2BLXeaLhNHurn4wkWG",
+]
 
 [[group]]
 entity = "OKO DESIGN BUREAU"
 note = "SDN uid 48432; Entity; programs: RUSSIA-EO14024"
-bitcoin = ["13fhnkmpBBWXUQucJd6efWvXdEj78DKavk"]
-ethereum = ["0x19f8f2b0915daa12a3f5c9cf01df9e24d53794f7"]
-tron = ["TFdTr9C3BqQrzKBXqSxJfAZFTh8UwBAfSg"]
+listed_from = "2024-05-01"
+bitcoin = [
+    "13fhnkmpBBWXUQucJd6efWvXdEj78DKavk",
+]
+ethereum = [
+    "0x19f8f2b0915daa12a3f5c9cf01df9e24d53794f7",
+]
+tron = [
+    "TFdTr9C3BqQrzKBXqSxJfAZFTh8UwBAfSg",
+]
 
 [[group]]
 entity = "Dmitry Yuryevich KHOROSHEV"
 note = "SDN uid 48603; Individual; programs: CYBER2"
-bitcoin = ["bc1qvhnfknw852ephxyc5hm4q520zmvf9maphetc9z"]
+listed_from = "2024-05-07"
+bitcoin = [
+    "bc1qvhnfknw852ephxyc5hm4q520zmvf9maphetc9z",
+]
 
 [[group]]
 entity = "OBSHCHESTVO S OGRANICHENNOI OTVETSTVENNOSTYU KONSTRUKTORSKOE BYURO VOSTOK"
 note = "SDN uid 50110; Entity; programs: RUSSIA-EO14024"
-tron = ["TLM3zA3EWycoDX4ZX4gKze7sgfbdkntTum"]
+listed_from = "2024-08-23"
+tron = [
+    "TLM3zA3EWycoDX4ZX4gKze7sgfbdkntTum",
+]
 
 [[group]]
 entity = "CRYPTEX"
 note = "SDN uid 50641; Entity; programs: CYBER2, RUSSIA-EO14024"
-bitcoin = ["13JtX4h7G5ZuNK5mFudKGq9DHLvvMFuNuz"]
-ethereum = ["0x0931ca4d13bb4ba75d9b7132ab690265d749a5e7"]
-tron = ["TTUDyVhhpCC1xJoPmWzdjLAzeoPwbSABdr"]
+listed_from = "2024-09-26"
+bitcoin = [
+    "13JtX4h7G5ZuNK5mFudKGq9DHLvvMFuNuz",
+]
+ethereum = [
+    "0x0931ca4d13bb4ba75d9b7132ab690265d749a5e7",
+]
+tron = [
+    "TTUDyVhhpCC1xJoPmWzdjLAzeoPwbSABdr",
+]
 
 [[group]]
 entity = "Xiaojun HUANG"
 note = "SDN uid 50867; Individual; programs: ILLICIT-DRUGS-EO14059"
-bitcoin = ["3NEcQKZ8RwL2eDNhmMPpZ4td9vPsQh9JwM"]
+listed_from = "2025-09-03"
+bitcoin = [
+    "3NEcQKZ8RwL2eDNhmMPpZ4td9vPsQh9JwM",
+]
 
 [[group]]
 entity = "Khadzhi Murat Dalgatovich MAGOMEDOV"
 note = "SDN uid 52071; Individual; programs: RUSSIA-EO14024"
-ethereum = ["0x1999ef52700c34de7ec2b68a28aafb37db0c5ade"]
+listed_from = "2024-12-04"
+ethereum = [
+    "0x1999ef52700c34de7ec2b68a28aafb37db0c5ade",
+]
 
 [[group]]
 entity = "Elena CHIRKINYAN"
 note = "SDN uid 52074; Individual; programs: RUSSIA-EO14024"
-tron = ["TDdbRFoBTEmE3qiR69Y6rKRSG1hoF65QaE"]
+listed_from = "2024-12-04"
+tron = [
+    "TDdbRFoBTEmE3qiR69Y6rKRSG1hoF65QaE",
+]
 
 [[group]]
 entity = "ZSERVERS"
 note = "SDN uid 52830; Entity; programs: CYBER3"
+listed_from = "2025-02-11"
 bitcoin = [
     "1M5N4sJ1NHb4fviLVZA5MZLKhLZqU4CPZz",
     "1Gekw8ACSs37oXcc5XQHvoux3iKoVFtpF4",
@@ -1159,11 +1370,15 @@ bitcoin = [
 [[group]]
 entity = "Alexander Igorevich MISHIN"
 note = "SDN uid 52832; Individual; programs: CYBER3"
-bitcoin = ["3FfRvC3kSo2SxiQe5e7SSuNdegwgq8iusL"]
+listed_from = "2025-02-11"
+bitcoin = [
+    "3FfRvC3kSo2SxiQe5e7SSuNdegwgq8iusL",
+]
 
 [[group]]
 entity = "Behrouz PARSARAD"
 note = "SDN uid 53033; Individual; programs: ILLICIT-DRUGS-EO14059"
+listed_from = "2025-03-04"
 bitcoin = [
     "bc1q3q2lz3cmt4u2f49ugxz5q34xrs0m2z4w2gmkp5",
     "bc1qj2ffj6pepc80sfqpx2k2pd3q278q72dpqv2ens",
@@ -1214,22 +1429,34 @@ bitcoin = [
 [[group]]
 entity = "FUNNULL TECHNOLOGY INC"
 note = "SDN uid 53953; Entity; programs: CYBER3"
-ethereum = ["0xd5ed34b52ac4ab84d8fa8a231a3218bbf01ed510"]
-tron = ["TNmRfnSUXZoWWzxcDDbf95eGQYXt1mJDt8"]
+listed_from = "2025-05-29"
+ethereum = [
+    "0xd5ed34b52ac4ab84d8fa8a231a3218bbf01ed510",
+]
+tron = [
+    "TNmRfnSUXZoWWzxcDDbf95eGQYXt1mJDt8",
+]
 
 [[group]]
 entity = "Aleksandr Aleksandrovich VOLOSOVIK"
 note = "SDN uid 53994; Individual; programs: CAATSA - RUSSIA, CYBER4"
-bitcoin = ["18dLDAWi8LmrHbEq3QzDJb9SLxCf4uimXB"]
+listed_from = "2025-11-19"
+bitcoin = [
+    "18dLDAWi8LmrHbEq3QzDJb9SLxCf4uimXB",
+]
 
 [[group]]
 entity = "AEZA GROUP LLC"
 note = "SDN uid 54566; Entity; programs: CYBER4, CAATSA - RUSSIA"
-tron = ["TU4tDFRvcKhAZ1jdihojmBWZqvJhQCnJ4F"]
+listed_from = "2025-07-01"
+tron = [
+    "TU4tDFRvcKhAZ1jdihojmBWZqvJhQCnJ4F",
+]
 
 [[group]]
 entity = "GRINEX"
 note = "SDN uid 55045; Entity; programs: CYBER4"
+listed_from = "2025-08-14"
 tron = [
     "TL1k1U6SHohxBqb68kCodxHc9y2LXoDSep",
     "TNZxGWCwvsHr6JxQxzoeDXV597Yf7Zb7nV",
@@ -1243,28 +1470,45 @@ tron = [
 [[group]]
 entity = "OLD VECTOR LLC"
 note = "SDN uid 55046; Entity; programs: CYBER4"
-ethereum = ["0x12de548f79a50d2bd05481c8515c1ef5183666a9"]
-tron = ["TCFD8N3vM5b4Gr5f1kkajQsodRVNyyAq1d"]
+listed_from = "2025-08-14"
+ethereum = [
+    "0x12de548f79a50d2bd05481c8515c1ef5183666a9",
+]
+tron = [
+    "TCFD8N3vM5b4Gr5f1kkajQsodRVNyyAq1d",
+]
 
 [[group]]
 entity = "Vitaliy Sergeyevich ANDREYEV"
 note = "SDN uid 55065; Individual; programs: DPRK2"
-bitcoin = ["1HmqvgSXUVES1jn4TQPzk9dxo1NE8wim2T"]
+listed_from = "2025-08-27"
+bitcoin = [
+    "1HmqvgSXUVES1jn4TQPzk9dxo1NE8wim2T",
+]
 
 [[group]]
 entity = "Sadiq Abbas Habib SAYYED"
 note = "SDN uid 55447; Individual; programs: ILLICIT-DRUGS-EO14059"
-tron = ["TDFtJtyLPgN3oWUoHh23oJox3T5V5nR11K"]
+listed_from = "2025-09-24"
+tron = [
+    "TDFtJtyLPgN3oWUoHh23oJox3T5V5nR11K",
+]
 
 [[group]]
 entity = "Alireza DERAKHSHAN"
 note = "SDN uid 55484; Individual; programs: IFSR, SDGT"
-ethereum = ["0xdb2720ebad55399117ddb4c4a4afd9a4ccada8fe"]
-tron = ["TSxAAo67VTDgKT537EVXxdogkJtk9c6ojz"]
+listed_from = "2025-09-16"
+ethereum = [
+    "0xdb2720ebad55399117ddb4c4a4afd9a4ccada8fe",
+]
+tron = [
+    "TSxAAo67VTDgKT537EVXxdogkJtk9c6ojz",
+]
 
 [[group]]
 entity = "Arash Estaki ALIVAND"
 note = "SDN uid 55502; Individual; programs: IFSR, SDGT"
+listed_from = "2025-09-16"
 ethereum = [
     "0xe3d35f68383732649669aa990832e017340dbca5",
     "0x532b77b33a040587e9fd1800088225f99b8b0e8a",
@@ -1278,11 +1522,19 @@ tron = [
 [[group]]
 entity = "Zhi CHEN"
 note = "SDN uid 55505; Individual; programs: TCO"
+listed_from = "2025-10-14"
 bitcoin = [
     "bc1qeth6n6ryxexvkx34wnx3nuynun4474h3j0gkhw",
     "bc1q2we5eqjj8je6lz9xwjattpc3pn4jejc5h0s70f",
     "bc1qnujzvts45qka3cr2eqqw8ur3q6g6s0ze2wlk5m",
     "bc1qw4fxztd5u3sl7vrcqwk2a8v5zh5dllvckx3tlt",
+]
+
+[[group]]
+entity = "Zhi CHEN"
+note = "SDN uid 55505; Individual; programs: TCO"
+listed_from = "2025-10-30"
+bitcoin = [
     "3EynPFpoGTPxU9m5bPaEDEUxUanzh7vgQP",
     "3FoD1f6Tfnq3s8MYHgJqFPWv9cUrtUdBSv",
     "3MKXKqPXf6VxTLkVSXuDKzaTiZZaz5AmiK",
@@ -1313,6 +1565,7 @@ bitcoin = [
 [[group]]
 entity = "Ryan James WEDDING"
 note = "SDN uid 56357; Individual; programs: ILLICIT-DRUGS-EO14059"
+listed_from = "2025-11-19"
 tron = [
     "TAoLw5yD5XUoHWeBZRSZ1ExK9HMv2CiPvP",
     "TVNyvx2astt2AB1Us67ENjfMZeEXZeiuu6",
@@ -1322,6 +1575,7 @@ tron = [
 [[group]]
 entity = "Rolan SOKOLOVSKI"
 note = "SDN uid 56360; Individual; programs: ILLICIT-DRUGS-EO14059"
+listed_from = "2025-11-19"
 bitcoin = [
     "37fKFZQGMqdBkjSUub1jCDWGgSHwv9VxfZ",
     "1JPqJ8sxLBvdHBqMqSFBmUkoh2vAuCUNvs",
@@ -1339,6 +1593,7 @@ tron = [
 [[group]]
 entity = "ZEDCEX EXCHANGE LTD"
 note = "SDN uid 56865; Entity; programs: IRAN-EO13902, SDGT, IFSR"
+listed_from = "2026-01-30"
 tron = [
     "TCA9vmjsYw9MtPKEwRBtGhKFRfr4CLxJAv",
     "TGsNFrgWfbGN2gX25Wcf8oTejtxtQkvmEx",
@@ -1352,6 +1607,7 @@ tron = [
 [[group]]
 entity = "Song Guk YUN"
 note = "SDN uid 57034; Individual; programs: DPRK4"
+listed_from = "2026-03-12"
 ethereum = [
     "0xb637f84b66876ebf609c2a4208905f9ddac9d075",
     "0x95584c303fcd48af5c6b9873015f2ad0ca84eae3",
@@ -1360,11 +1616,15 @@ ethereum = [
 [[group]]
 entity = "Minh Quang HOANG"
 note = "SDN uid 57035; Individual; programs: DPRK4"
-bitcoin = ["bc1qyy5pt5cx3zth8xlj92lq5y87dh8xv3nwgs4ncq"]
+listed_from = "2026-03-12"
+bitcoin = [
+    "bc1qyy5pt5cx3zth8xlj92lq5y87dh8xv3nwgs4ncq",
+]
 
 [[group]]
 entity = "AMNOKGANG TECHNOLOGY DEVELOPMENT COMPANY"
 note = "SDN uid 57056; Entity; programs: DPRK4"
+listed_from = "2026-03-12"
 ethereum = [
     "0xcb74874f1e06fcf80a306e06e5379a44b488ba2d",
     "0x0330070fd38ec3bb94f58fa55d40368271e9e54a",
@@ -1380,6 +1640,7 @@ tron = [
 [[group]]
 entity = "Keyvan Fayyaz Gareh BLAGH"
 note = "SDN uid 57061; Individual; programs: CYBER4"
+listed_from = "2026-08-24"
 bitcoin = [
     "bc1qr2pwmvkpq5tc5um2g9uh34yyu6wepwx89rts70",
     "bc1q4ktvxxhhvf8qhs9qkdsm9arcxfmmeex6rl7n50",
@@ -1400,13 +1661,21 @@ tron = [
 [[group]]
 entity = "Mojtaba GHAL'EH-KUHI"
 note = "SDN uid 57064; Individual; programs: CYBER4"
-bitcoin = ["1GXeCkFQq7SYo6B7wdLAPkkri6NFTFB7No"]
-ethereum = ["0x1b8579cf6ab12ea6b74ac5fa41f3829a3cb61e6e"]
+listed_from = "2026-08-24"
+bitcoin = [
+    "1GXeCkFQq7SYo6B7wdLAPkkri6NFTFB7No",
+]
+ethereum = [
+    "0x1b8579cf6ab12ea6b74ac5fa41f3829a3cb61e6e",
+]
 
 [[group]]
 entity = "Arman KAHZADIAN"
 note = "SDN uid 57065; Individual; programs: CYBER4"
-bitcoin = ["1JGPiQGK78xTxAVoxA1MjK3Z15M84Rj6BL"]
+listed_from = "2026-08-24"
+bitcoin = [
+    "1JGPiQGK78xTxAVoxA1MjK3Z15M84Rj6BL",
+]
 ethereum = [
     "0xeb507efa9ee692a4c774ad1de9f3cb26fc459da3",
     "0xef85a6fafa5942a964dc618e94e230881d29ce2a",
@@ -1415,6 +1684,7 @@ ethereum = [
 [[group]]
 entity = "Armando de Jesus OJEDA AVILES"
 note = "SDN uid 57107; Individual; programs: ILLICIT-DRUGS-EO14059, SDGT"
+listed_from = "2026-05-20"
 ethereum = [
     "0x038989cbb1710c72b9920dc4fa529158f463e72c",
     "0x14779cec0b117d5194c750c55ea1f42086631964",
@@ -1426,11 +1696,15 @@ ethereum = [
 [[group]]
 entity = "Rodrigo ALARCON PALOMARES"
 note = "SDN uid 57118; Individual; programs: ILLICIT-DRUGS-EO14059"
-ethereum = ["0xac4cc4b68ea24bbfaac8fd127b67ed445accce22"]
+listed_from = "2026-05-20"
+ethereum = [
+    "0xac4cc4b68ea24bbfaac8fd127b67ed445accce22",
+]
 
 [[group]]
 entity = "Miloud ABDERRAHMANE"
 note = "SDN uid 57961; Individual; programs: SDGT"
+listed_from = "2026-06-22"
 tron = [
     "TBXMiRqUp1XH1zLazWu8cWitMAScv4HsYq",
     "TDFj8tYzfLDkwEMo4MJ2DfrbpMztuCCnan",
@@ -1439,16 +1713,22 @@ tron = [
 [[group]]
 entity = "FIRST VPN SERVICE"
 note = "SDN uid 57975; Entity; programs: CYBER4"
+listed_from = "2026-07-13"
 bitcoin = [
     "bc1qdnr88f4d2yqunnc4mjsguezm6g3mlwe44z5dw8",
     "bc1qr4ankqmvmrhce3ydvzse86dfx5s3zhehfr9tg9",
 ]
-ethereum = ["0x2711d73d559f62f4f855ee21f38378f528e07985"]
-tron = ["TUuaxBAWfA5nmsqNfycxYrzEvz4a5GJMGY"]
+ethereum = [
+    "0x2711d73d559f62f4f855ee21f38378f528e07985",
+]
+tron = [
+    "TUuaxBAWfA5nmsqNfycxYrzEvz4a5GJMGY",
+]
 
 [[group]]
 entity = "Dmytro RASHEVSKYI"
 note = "SDN uid 57978; Individual; programs: CYBER4"
+listed_from = "2026-07-13"
 bitcoin = [
     "1MTndG4K51RRMvkzyvguaHnQpiMLnxFGzM",
     "1DfyWkiXVVqWfcSduj23qTDis9kb2qvRDa",
@@ -1465,11 +1745,15 @@ tron = [
 [[group]]
 entity = "Anibal Alexander CANELON AGUIRRE"
 note = "SDN uid 58161; Individual; programs: SDGT, TCO"
-tron = ["TJjRAn9kLiyh8h6gjBjaYjkfDkskgZfyW9"]
+listed_from = "2026-09-30"
+tron = [
+    "TJjRAn9kLiyh8h6gjBjaYjkfDkskgZfyW9",
+]
 
 [[group]]
 entity = "Zaid Issam Ahmed AL-JEBOURI"
 note = "SDN uid 58199; Individual; programs: SDGT"
+listed_from = "2026-07-23"
 tron = [
     "TPyE2oSoaysrXfLzwf9wetBVr9JudLwjtD",
     "TVgUsVzA7mpFExP4zS7HHbtKti6UuBDuwZ",
@@ -1483,53 +1767,84 @@ tron = [
 [[group]]
 entity = "Carlos Javier MARTINEZ ARMENTA"
 note = "SDN uid 58254; Individual; programs: SDGT, TCO"
-tron = ["TCifMAMwst3oEJx8GaNfqZw75dkFUa8vjG"]
+listed_from = "2026-09-30"
+tron = [
+    "TCifMAMwst3oEJx8GaNfqZw75dkFUa8vjG",
+]
 
 [[group]]
 entity = "Alejandro MEJIA CASTILLO"
 note = "SDN uid 58255; Individual; programs: SDGT, TCO"
-tron = ["TWJmTGhquvdp1jhBmgeGxBBwefteGZUQYW"]
+listed_from = "2026-09-30"
+tron = [
+    "TWJmTGhquvdp1jhBmgeGxBBwefteGZUQYW",
+]
 
 [[group]]
 entity = "Jose Dario GALEANO BAZURTO"
 note = "SDN uid 58256; Individual; programs: SDGT, TCO"
-tron = ["THwbVuBBb26abe5TrAsYUpYz9mhWnBppdz"]
+listed_from = "2026-09-30"
+tron = [
+    "THwbVuBBb26abe5TrAsYUpYz9mhWnBppdz",
+]
 
 [[group]]
 entity = "Eric Gabriel CARDENAS ARZOLA"
 note = "SDN uid 58257; Individual; programs: SDGT, TCO"
-tron = ["TCUmMCHQEbFFdGvfdg2LeS64QfzUKP2AgW"]
+listed_from = "2026-09-30"
+tron = [
+    "TCUmMCHQEbFFdGvfdg2LeS64QfzUKP2AgW",
+]
 
 [[group]]
 entity = "CRYPTO HOME DMCC"
 note = "SDN uid 58258; Entity; programs: SDGT"
-bitcoin = ["1G1V1b9s9uPsFCNL15ibZk44xsVygKsP2u"]
-ethereum = ["0xbb69e01921b17cd22080968bcc96ba6115da6062"]
-tron = ["TTVJuXWCusAURrpNShiypauagEH1N4CrxV"]
+listed_from = "2026-08-07"
+bitcoin = [
+    "1G1V1b9s9uPsFCNL15ibZk44xsVygKsP2u",
+]
+ethereum = [
+    "0xbb69e01921b17cd22080968bcc96ba6115da6062",
+]
+tron = [
+    "TTVJuXWCusAURrpNShiypauagEH1N4CrxV",
+]
 
 [[group]]
 entity = "Oscar Leonardo MARTINEZ PIRONA"
 note = "SDN uid 58260; Individual; programs: SDGT, TCO"
-tron = ["TDxZ1XTZCmqkJJW2eJT362z6omRchJyGBX"]
+listed_from = "2026-09-30"
+tron = [
+    "TDxZ1XTZCmqkJJW2eJT362z6omRchJyGBX",
+]
 
 [[group]]
 entity = "Anthony Wuiliam HERNANDEZ GUERRERO"
 note = "SDN uid 58262; Individual; programs: SDGT, TCO"
-tron = ["TBEmt7kPSwAv6NJTYKNdBVW524bUfPwJpJ"]
+listed_from = "2026-09-30"
+tron = [
+    "TBEmt7kPSwAv6NJTYKNdBVW524bUfPwJpJ",
+]
 
 [[group]]
 entity = "Siavash KAYVANPOUR"
 note = "SDN uid 58284; Individual; programs: SDGT, IRGC"
+listed_from = "2026-08-07"
 bitcoin = [
     "15Zt2mKuQ5Qy6DEXfDcbtsEVneoGQQXrS4",
     "1BUXxhcwzFukm9CUxnhag85sSXDkMRbXse",
 ]
-ethereum = ["0x8d79c73daae8630c88de372ba8f57592fa987607"]
-tron = ["TPgxjjB6AJeMSQFngbUM6dMMxPHa9GEtYa"]
+ethereum = [
+    "0x8d79c73daae8630c88de372ba8f57592fa987607",
+]
+tron = [
+    "TPgxjjB6AJeMSQFngbUM6dMMxPHa9GEtYa",
+]
 
 [[group]]
 entity = "SHPS SHELBIT"
 note = "SDN uid 58287; Entity; programs: SDGT"
+listed_from = "2026-08-07"
 bitcoin = [
     "bc1qjzk63wwatq2f638psymq3qapn00aqgksyx56l3t8eg7zuuccwasq498khf",
     "bc1qz654h5qcqzalv6ltpxsk4ksdcc3e20wkedqntgnarv3a0t2e2p7scr48pl",
@@ -1538,11 +1853,14 @@ ethereum = [
     "0xe05f529f5284d75624eba386cb716928c3b54a2a",
     "0x6b69e2a7545c166417a80c61a77562052bffa9c5",
 ]
-tron = ["TXN3hVukebhyYR31YPCYd7aJAvmUeXu1ab"]
+tron = [
+    "TXN3hVukebhyYR31YPCYd7aJAvmUeXu1ab",
+]
 
 [[group]]
 entity = "XINBI GUARANTEE"
 note = "SDN uid 58361; Entity; programs: TCO"
+listed_from = "2026-09-09"
 tron = [
     "TW5tokvhEfrb77z98Rc8HqbkzQJ6sxYtGX",
     "TBKpozurdWLrbKkxtDqkveeq1dSB8Axj3V",
@@ -1601,16 +1919,23 @@ tron = [
 [[group]]
 entity = "Almpertos TSORIS"
 note = "SDN uid 58409; Individual; programs: IRAN-EO13902"
-tron = ["TJCBpxZ3yC7C7oegSRZMFxBcscmUVeSA36"]
+listed_from = "2026-08-24"
+tron = [
+    "TJCBpxZ3yC7C7oegSRZMFxBcscmUVeSA36",
+]
 
 [[group]]
 entity = "Alexandre VARELA VILLAR"
 note = "SDN uid 58806; Individual; programs: ILLICIT-DRUGS-EO14059"
-tron = ["TVwLtgUXyDhmcSoQ9x2z9QSua41f8mDFvU"]
+listed_from = "2026-11-19"
+tron = [
+    "TVwLtgUXyDhmcSoQ9x2z9QSua41f8mDFvU",
+]
 
 [[group]]
 entity = "Ilya Aleksandrovich BOYKOV"
 note = "SDN uid 58886; Individual; programs: DPRK2"
+listed_from = "2026-10-28"
 ethereum = [
     "0x12ea80238c7d805d003ce793594e92d84a6f4e8d",
     "0x761edd5e4546229a0bd35ae99b4d3d01cf4a3510",
@@ -1623,12 +1948,18 @@ tron = [
 [[group]]
 entity = "Ki Hyok KIM"
 note = "SDN uid 58887; Individual; programs: DPRK2"
-ethereum = ["0xe4c9a7f68b1eba4508f54f07f7378847318dd1a3"]
+listed_from = "2026-10-28"
+ethereum = [
+    "0xe4c9a7f68b1eba4508f54f07f7378847318dd1a3",
+]
 
 [[group]]
 entity = "Vitold Viktorovich OBERTAS"
 note = "SDN uid 58889; Individual; programs: DPRK2"
-ethereum = ["0x761edd5e4546229a0bd35ae99b4d3d01cf4a3510"]
+listed_from = "2026-10-28"
+ethereum = [
+    "0x761edd5e4546229a0bd35ae99b4d3d01cf4a3510",
+]
 tron = [
     "TCV4qdpTxoMyqkn7sSPeRrXmhH5JFxMvmT",
     "TQCBdU4K92oxLAkzwexZpqVZJhmPbtLYMm",
@@ -1638,21 +1969,31 @@ tron = [
 [[group]]
 entity = "DIVERSE TRADE INC"
 note = "SDN uid 59091; Entity; programs: IRAN-EO13902"
-tron = ["TJHZswisiMgjioAVpmpMSWXCeQGCPjcTMK"]
+listed_from = "2026-11-06"
+tron = [
+    "TJHZswisiMgjioAVpmpMSWXCeQGCPjcTMK",
+]
 
 [[group]]
 entity = "CCC INC"
 note = "SDN uid 59093; Entity; programs: IRAN-EO13902"
-tron = ["TCreRMzGspdHNEkqkasejS6xTzqXNkYJJZ"]
+listed_from = "2026-11-06"
+tron = [
+    "TCreRMzGspdHNEkqkasejS6xTzqXNkYJJZ",
+]
 
 [[group]]
 entity = "2397639 ONTARIO LTD"
 note = "SDN uid 59095; Entity; programs: IRAN-EO13902"
-tron = ["TW5NEaaoPHXC1rt5PaYgG474gQ49oiZ2F5"]
+listed_from = "2026-11-06"
+tron = [
+    "TW5NEaaoPHXC1rt5PaYgG474gQ49oiZ2F5",
+]
 
 [[group]]
 entity = "1380079 BC LTD"
 note = "SDN uid 59096; Entity; programs: IRAN-EO13902"
+listed_from = "2026-11-06"
 tron = [
     "TLyRLCNwBhaXkYak1bTFUYTj72crbgN5Vy",
     "THauYJJEaFGLpEknoKnYmXmT5TCeQGKjDE",

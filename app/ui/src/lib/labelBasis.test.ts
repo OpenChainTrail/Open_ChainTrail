@@ -37,4 +37,10 @@ describe("label basis wording", () => {
     expect(labelCaution({} as never)).toBeNull();
     expect(labelTooltip({ ...base, source: "s" })).not.toContain("Caution");
   });
+
+  it("says since when an official list has named the address", () => {
+    const listed = labelStatement({ ...base, basis: "official_act", role: null, listed_from: "2022-04-14", listed_to: null });
+    expect(listed).toContain(", listed since 2022-04-14. It is the authority's statement");
+    expect(labelStatement({ ...base, basis: "official_act", role: null, listed_from: null, listed_to: null })).not.toContain("listed since");
+  });
 });

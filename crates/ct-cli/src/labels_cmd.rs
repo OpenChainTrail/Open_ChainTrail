@@ -59,6 +59,12 @@ pub fn lookup(index: &LabelIndex, input: &str, json: bool) -> Result<String> {
         if let Some(n) = &r.note {
             writeln!(out, "    note   {n}")?;
         }
+        match (&r.listed_from, &r.listed_to) {
+            (Some(from), Some(to)) => writeln!(out, "    listed {from} to {to}")?,
+            (Some(from), None) => writeln!(out, "    listed since {from}")?,
+            (None, Some(to)) => writeln!(out, "    listed until {to}")?,
+            (None, None) => {}
+        }
         writeln!(out, "    source {}", r.source)?;
     }
     Ok(out)

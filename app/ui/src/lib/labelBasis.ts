@@ -39,7 +39,7 @@ export function labelStatement(label: Stated): string {
       return `${label.entity} lists this address as its own${role}${since}${seen}. It is the entity's own statement, not checked on the ledger.`;
     }
     case "official_act":
-      return `An official list names this address as ${label.entity}${role}. It is the authority's statement, not proof of who holds the keys.`;
+      return `An official list names this address as ${label.entity}${role}${label.listed_from ? `, listed since ${label.listed_from}` : ""}. It is the authority's statement, not proof of who holds the keys.`;
     case "ledger":
       return `Read from the ledger: ${label.entity}${role}.`;
     case "research":
