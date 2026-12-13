@@ -270,6 +270,30 @@ impl Store {
         tokio::task::spawn_blocking(move || f(&store)).await?
     }
 
+    /// Forget every cached lookup ("Forget my data" in Settings): every row of every table is
+    /// deleted and the file compacted, so no address or transaction looked up is left in it.
+    /// The schema stays. Returns how many rows were deleted.
+    pub fn clear(&self) -> Result<u64, StoreError> {
+        let conn = self.conn();
+        let tables: Vec<String> = conn
+            .prepare(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+            )?
+            .query_map([], |row| row.get(0))?
+            .collect::<Result<_, _>>()?;
+        let mut deleted = 0u64;
+        for table in tables {
+            deleted += conn.execute(
+                &format!("DELETE FROM \"{}\"", table.replace('"', "\"\"")),
+                [],
+            )? as u64;
+        }
+        // Compact, so deleted rows do not linger in free pages or the write-ahead log.
+        conn.execute_batch("VACUUM;")?;
+        let _ = conn.pragma_update(None, "wal_checkpoint", "TRUNCATE");
+        Ok(deleted)
+    }
+
     fn conn(&self) -> MutexGuard<'_, Connection> {
         // A panic while holding the lock cannot leave SQLite inconsistent (an open
         // transaction is rolled back when dropped), so a poisoned lock is still usable.
@@ -715,6 +739,29 @@ fn absolute(p: std::ffi::OsString) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn clear_forgets_every_row_and_keeps_the_schema() {
+        let store = Store::open_in_memory().unwrap();
+        let tx = UtxoTx {
+            chain: ct_core::Chain::Bitcoin,
+            txid: "ab".into(),
+            block: None,
+            version: 2,
+            locktime: 0,
+            inputs: vec![],
+            outputs: vec![],
+            fee: 0,
+            vsize: 0,
+        };
+        store.put_tx("ab", &tx, Finality::Final).unwrap();
+        assert!(store.get_tx("ab").unwrap().is_some());
+        assert!(store.clear().unwrap() >= 1);
+        assert!(store.get_tx("ab").unwrap().is_none());
+        // Still usable afterwards.
+        store.put_tx("ab", &tx, Finality::Final).unwrap();
+        assert!(store.get_tx("ab").unwrap().is_some());
+    }
 
     fn user_version(store: &Store) -> i64 {
         store

@@ -27,7 +27,10 @@ pub use alchemy::{ALCHEMY_HOST, ALCHEMY_URL, Alchemy, KEY_REQUIRED};
 pub use bitcoin::{BitcoinProvider, FallbackBitcoin};
 pub use error::{ProviderError, Result};
 pub use esplora::Esplora;
-pub use http::{HostKeys, HttpClient, HttpConfig, Transport};
+pub use http::{
+    HostKeys, HttpClient, HttpConfig, Transport, configured_proxy, parse_proxy, proxy_for_display,
+    set_proxy,
+};
 pub use network::Network;
 pub use sourcify::{SIGNATURES_HOST, SOURCIFY_HOST, Sourcify};
 pub use trongrid::TronGrid;

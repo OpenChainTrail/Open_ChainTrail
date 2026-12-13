@@ -42,6 +42,72 @@ pub struct HttpConfig {
     /// The accuracy gate sets it, so that a host that has stopped answering is asked again
     /// after a rest, not with every remaining lookup's tries (ADR-0035 A.9).
     pub unreachable_rest: Option<Duration>,
+    /// The proxy every request goes through (`http://`, `https://`, `socks5://` or
+    /// `socks5h://`, the last for Tor), from Settings; `None` connects directly (the system's
+    /// proxy variables still apply). Defaults to the one set with [`set_proxy`].
+    pub proxy: Option<String>,
+}
+
+static PROXY: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
+
+/// Sets the proxy the clients made from now on use (Settings, read when the app starts).
+pub fn set_proxy(proxy: Option<String>) {
+    *PROXY
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = proxy;
+}
+
+/// The proxy set with [`set_proxy`], if any.
+pub fn configured_proxy() -> Option<String> {
+    PROXY
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone()
+}
+
+/// Checks a proxy address typed in Settings and returns it in the form the client uses:
+/// `scheme://[user:password@]host:port` with scheme http, https, socks5 or socks5h, and a port.
+pub fn parse_proxy(text: &str) -> std::result::Result<String, String> {
+    let text = text.trim();
+    let url = reqwest::Url::parse(text).map_err(|_| {
+        "not a proxy address: write it like socks5h://127.0.0.1:9150 or http://proxy.example:8080"
+            .to_string()
+    })?;
+    if !matches!(url.scheme(), "http" | "https" | "socks5" | "socks5h") {
+        return Err(format!(
+            "a proxy address starts with http://, https://, socks5:// or socks5h://, not {}://",
+            url.scheme()
+        ));
+    }
+    let Some(host) = url.host_str().filter(|h| !h.is_empty()) else {
+        return Err("the proxy address has no host".into());
+    };
+    let Some(port) = url.port() else {
+        return Err(format!("the proxy address needs a port, like {host}:9150"));
+    };
+    if url.path() != "/" && !url.path().is_empty() || url.query().is_some() {
+        return Err("a proxy address has no path or query: only scheme, host and port".into());
+    }
+    let auth = match (url.username(), url.password()) {
+        ("", None) => String::new(),
+        (u, None) => format!("{u}@"),
+        (u, Some(p)) => format!("{u}:{p}@"),
+    };
+    Ok(format!("{}://{auth}{host}:{port}", url.scheme()))
+}
+
+/// The proxy address with any password replaced, for showing in Settings.
+pub fn proxy_for_display(proxy: &str) -> String {
+    match reqwest::Url::parse(proxy) {
+        Ok(url) if url.password().is_some() => format!(
+            "{}://{}:(password hidden)@{}:{}",
+            url.scheme(),
+            url.username(),
+            url.host_str().unwrap_or_default(),
+            url.port().map(|p| p.to_string()).unwrap_or_default()
+        ),
+        _ => proxy.to_string(),
+    }
 }
 
 /// API keys sent to some hosts in a request header, changeable while the app runs (a key
@@ -99,6 +165,7 @@ impl Default for HttpConfig {
             keys: HostKeys::default(),
             keyed_intervals: HashMap::new(),
             unreachable_rest: None,
+            proxy: configured_proxy(),
         }
     }
 }
@@ -232,14 +299,20 @@ impl HostPace {
 
 impl HttpClient {
     pub fn new(config: HttpConfig) -> Result<Self> {
-        let inner = reqwest::Client::builder()
+        let mut builder = reqwest::Client::builder()
             .user_agent(&config.user_agent)
-            .timeout(config.timeout)
-            .build()
-            .map_err(|e| ProviderError::Unavailable {
+            .timeout(config.timeout);
+        if let Some(proxy) = &config.proxy {
+            let proxy = reqwest::Proxy::all(proxy).map_err(|_| ProviderError::Unavailable {
                 source_name: "http client".into(),
-                detail: e.to_string(),
+                detail: "the proxy address in Settings cannot be used".into(),
             })?;
+            builder = builder.proxy(proxy);
+        }
+        let inner = builder.build().map_err(|e| ProviderError::Unavailable {
+            source_name: "http client".into(),
+            detail: e.to_string(),
+        })?;
         Ok(HttpClient {
             inner,
             config: Arc::new(config),
@@ -550,6 +623,35 @@ fn form_encode(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn proxy_addresses_are_checked() {
+        assert_eq!(
+            parse_proxy(" socks5h://127.0.0.1:9150 ").unwrap(),
+            "socks5h://127.0.0.1:9150"
+        );
+        assert_eq!(
+            parse_proxy("http://u:p@proxy.example:8080/").unwrap(),
+            "http://u:p@proxy.example:8080"
+        );
+        assert!(parse_proxy("127.0.0.1:9150").is_err());
+        assert!(parse_proxy("ftp://proxy.example:21").is_err());
+        assert!(
+            parse_proxy("socks5h://127.0.0.1")
+                .unwrap_err()
+                .contains("port")
+        );
+        assert!(parse_proxy("http://proxy.example:8080/path").is_err());
+        assert_eq!(
+            proxy_for_display("http://u:secret@proxy.example:8080"),
+            "http://u:(password hidden)@proxy.example:8080"
+        );
+        let client = HttpClient::new(HttpConfig {
+            proxy: Some("socks5h://127.0.0.1:9150".into()),
+            ..HttpConfig::default()
+        });
+        assert!(client.is_ok());
+    }
 
     /// A one-request HTTP server on localhost that answers with the request it got.
     async fn echo_once(status: &'static str) -> (String, tokio::task::JoinHandle<()>) {
