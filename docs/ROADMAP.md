@@ -555,6 +555,13 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       offers in place each key a gap asks for (Infura, then Alchemy), then asks to press it again; the steps are written once for Settings and every setup in place;
       demo mode `&nokey=1` and browser checks (`e2e/keys.e2e.mjs`)
 - [ ] Later (ADR-0042): recorded real Ethereum examples that run without a key, marked as recordings
+- [x] Dependency and release hygiene (independent review 2026-12-13, M1/M2): serde_json and the bundled
+      SQLite past their advisories (rusqlite 0.44, Rust 1.89), yanked crates replaced; a CI job runs
+      `cargo audit` on both lockfiles and `npm audit`; Dependabot for Cargo, npm and Actions; every action
+      pinned to a commit hash, CI's token read-only, no build cache in the release build; a redacting
+      `Debug` for the settings, request logs name the host only, `serve --token` needs 8 characters (or
+      `CT_SERVE_TOKEN`), a panic no longer poisons the server's trace list
+- [ ] Code signing (SignPath Foundation for Windows, free for open source; the owner applies)
 
 ## Later
 - Watchlists and alerts when traced funds move

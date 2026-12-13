@@ -390,7 +390,8 @@ impl HttpClient {
                         }
                         return Err(status_error(source_name, url, status, body));
                     }
-                    tracing::debug!(%status, url, attempt, "retrying");
+                    // The host only: a URL can hold a key (Infura puts it in the path).
+                    tracing::debug!(%status, host, attempt, "retrying");
                     retry_after
                 }
                 Err(e) => {
@@ -404,7 +405,7 @@ impl HttpClient {
                             detail: with_causes(&e),
                         });
                     }
-                    tracing::debug!(error = %e, url, attempt, "retrying after network error");
+                    tracing::debug!(error = %e, host, attempt, "retrying after network error");
                     None
                 }
             };

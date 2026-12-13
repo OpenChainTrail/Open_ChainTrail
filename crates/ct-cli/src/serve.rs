@@ -26,6 +26,8 @@ use serde_json::Value;
 use tower_http::services::{ServeDir, ServeFile};
 
 pub const TOKEN_HEADER: &str = "x-chaintrail-token";
+/// The shortest access token `--token` accepts (the random default has 32 hex characters).
+pub const MIN_TOKEN_CHARS: usize = 8;
 /// Names a running trace so the page can ask for its progress or stop it.
 pub const TRACE_ID_HEADER: &str = "x-chaintrail-trace-id";
 
@@ -67,7 +69,10 @@ struct Registration<'a> {
 impl Drop for Registration<'_> {
     fn drop(&mut self) {
         if let Some(id) = &self.id {
-            let mut t = self.traces.lock().unwrap();
+            let mut t = self
+                .traces
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             if t.get(id).is_some_and(|r| Arc::ptr_eq(r, &self.run)) {
                 t.remove(id);
             }
@@ -287,7 +292,10 @@ async fn api(
                 // A Stop that arrived before this request is honoured.
                 let run = match &id {
                     Some(id) => {
-                        let mut t = state.traces.lock().unwrap();
+                        let mut t = state
+                            .traces
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner);
                         match t.get(id) {
                             Some(r) if r.early.swap(false, Ordering::Relaxed) => r.clone(),
                             _ => {
@@ -307,7 +315,12 @@ async fn api(
                 let progress_run = run.clone();
                 s.btc_trace_stoppable(
                     r,
-                    &mut move |p| *progress_run.progress.lock().unwrap() = Some(p),
+                    &mut move |p| {
+                        *progress_run
+                            .progress
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(p)
+                    },
                     &run.stop,
                 )
                 .await
@@ -318,22 +331,36 @@ async fn api(
         // Progress of a running trace (null when it is not running).
         "trace_progress" => match parse::<TraceIdRequest>(&body) {
             Ok(r) => {
-                let run = state.traces.lock().unwrap().get(&r.id).cloned();
-                Ok(match run.and_then(|run| *run.progress.lock().unwrap()) {
-                    Some(p) => serde_json::json!({
-                        "txs_examined": p.txs_examined,
-                        "pending": p.pending,
-                        "leads": p.leads,
-                    }),
-                    None => Value::Null,
-                })
+                let run = state
+                    .traces
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .get(&r.id)
+                    .cloned();
+                Ok(
+                    match run.and_then(|run| {
+                        *run.progress
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    }) {
+                        Some(p) => serde_json::json!({
+                            "txs_examined": p.txs_examined,
+                            "pending": p.pending,
+                            "leads": p.leads,
+                        }),
+                        None => Value::Null,
+                    },
+                )
             }
             Err(e) => Err(e),
         },
         // Stop a running trace: it ends early with what it found.
         "trace_stop" => match parse::<TraceIdRequest>(&body) {
             Ok(r) => {
-                let mut t = state.traces.lock().unwrap();
+                let mut t = state
+                    .traces
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
                 // Early stops that no trace picked up are forgotten after a while.
                 t.retain(|_, run| {
                     !run.early.load(Ordering::Relaxed) || run.since.elapsed() < EARLY_STOP_KEEP
@@ -367,7 +394,10 @@ async fn api(
                     .map(str::to_owned);
                 let run = match &id {
                     Some(id) => {
-                        let mut t = state.traces.lock().unwrap();
+                        let mut t = state
+                            .traces
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner);
                         match t.get(id) {
                             Some(r) if r.early.swap(false, Ordering::Relaxed) => r.clone(),
                             _ => {
@@ -387,7 +417,12 @@ async fn api(
                 let progress_run = run.clone();
                 s.account_trace_stoppable(
                     r,
-                    &mut move |p| *progress_run.progress.lock().unwrap() = Some(p),
+                    &mut move |p| {
+                        *progress_run
+                            .progress
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(p)
+                    },
                     &run.stop,
                 )
                 .await
@@ -405,7 +440,10 @@ async fn api(
                     .map(str::to_owned);
                 let run = match &id {
                     Some(id) => {
-                        let mut t = state.traces.lock().unwrap();
+                        let mut t = state
+                            .traces
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner);
                         match t.get(id) {
                             Some(r) if r.early.swap(false, Ordering::Relaxed) => r.clone(),
                             _ => {
@@ -425,7 +463,12 @@ async fn api(
                 let progress_run = run.clone();
                 s.verify_trace(
                     r,
-                    &mut move |p| *progress_run.progress.lock().unwrap() = Some(p),
+                    &mut move |p| {
+                        *progress_run
+                            .progress
+                            .lock()
+                            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(p)
+                    },
                     &run.stop,
                 )
                 .await
