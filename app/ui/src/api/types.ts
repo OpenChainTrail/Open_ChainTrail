@@ -136,6 +136,37 @@ export interface AddLabelRequest {
   source?: string | null;
 }
 
+/** "My own exchange withdrawal" (ADR-0050): with `save`, the wallets found become the user's labels. */
+export interface WithdrawalSeedRequest {
+  chain: Chain;
+  hash: string;
+  /** The user's own address the withdrawal arrived at. */
+  to: string;
+  exchange: string;
+  save?: boolean;
+}
+
+export interface WithdrawalSeedView {
+  chain: Chain;
+  hash: string;
+  /** Day of the transaction (UTC), when confirmed. */
+  day: string | null;
+  exchange: string;
+  to: string;
+  wallets: SeedWalletView[];
+  /** How many labels this call wrote (0 without `save`). */
+  saved: number;
+}
+
+export interface SeedWalletView {
+  address: string;
+  /** `new`: no label yet; `known`: already labelled as this exchange; `conflict`: a label names someone else. */
+  status: "new" | "known" | "conflict";
+  labels: LabelView[];
+  /** The note the new label carries. */
+  note: string;
+}
+
 export interface OfacUpdateView {
   as_of: string | null;
   addresses: number;
@@ -610,6 +641,7 @@ export interface Commands {
   label_lookup: [{ address: string }, LabelView[]];
   label_packs: [Record<string, never>, PackView[]];
   label_add: [AddLabelRequest, LabelView[]];
+  label_from_withdrawal: [WithdrawalSeedRequest, WithdrawalSeedView];
   update_ofac: [Record<string, never>, OfacUpdateView];
   account_tx: [AccountTxRequest, AccountTxView];
   account_trace: [AccountTraceRequest, AccountTraceView];

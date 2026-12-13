@@ -116,7 +116,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   case files (ADR-0013) in `<app data>/cases`, with findings and bookmarks in `cases/memory.rs`, the
   activity log in `cases/activity.rs` and search across cases in `cases/search.rs` (ADR-0036; UI
   `components/CaseMemory.tsx`, `lib/memory.ts`, `components/Search.tsx`, `lib/search.ts`); `evidence.rs` keeps what each trace read and `verify.rs`
-  runs "Verify facts" (ADR-0016); `settings.rs` keeps the Alchemy and Infura keys (asked for in place where a page needs them, ADR-0042: UI
+  runs "Verify facts" (ADR-0016); `withdrawal.rs` the rules of "Label an exchange from your own withdrawal" (ADR-0050: who paid the user's address in a transaction; UI `components/WithdrawalSeed.tsx`, `lib/withdrawalSeed.ts`; the label goes to the user's own pack, never over a source's label); `settings.rs` keeps the Alchemy and Infura keys (asked for in place where a page needs them, ADR-0042: UI
   `components/KeySetup.tsx`, `lib/keys.ts`; a pasted endpoint address gives its key, `key_from_paste` in `verify.rs`) and the optional TronGrid
   and Tronscan keys (ADR-0020; sent in a header by the shared HTTP client, `ct_providers::HostKeys`)
   (`<app data>/settings.json`, never sent to the UI, logs or exports); `privacy.rs` the proxy setting (applied to the
@@ -193,6 +193,7 @@ cargo run -p ct-cli -- eth|tron|arb|op|base verify <recording.json>   # cross-ch
 CT_RECORD_FIXTURES=1 CT_ALCHEMY_KEY=… CT_INFURA_KEY=… cargo test -p ct-verify --test <infura_verify|alchemy_verify|rollup_verify> -- --test-threads=1   # record Ethereum verifier fixtures (filed without keys)
 # record an account golden case: … trace … --no-labels --record crates/ct-trace/tests/golden/account/<case>.json
 cargo run -p ct-cli -- labels lookup <addr> | labels packs | labels add ... | labels update-ofac
+cargo run -p ct-cli -- labels from-withdrawal <chain> <hash> --to ADDR --exchange NAME [--save]   # ADR-0050: who paid the user's own withdrawal, saved as their label of that exchange (Ethereum: the Alchemy key saved in Settings)
 # regenerate built-in OFAC snapshot: labels update-ofac --file SDN.XML --out data/labels/ofac-sdn.toml
 #   then date each address from OFAC's yearly change files (download commands in the tool's first lines; needs pdftotext):
 #   python3 -B tools/import_ofac_dates.py <folder of sdnnewYY.pdf> data/labels && python3 -B tools/test_import_ofac_dates.py

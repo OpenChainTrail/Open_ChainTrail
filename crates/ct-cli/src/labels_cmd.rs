@@ -136,6 +136,65 @@ pub fn add(args: AddArgs) -> Result<String> {
     ))
 }
 
+/// "My own exchange withdrawal" (ADR-0050): show, and with `save` write, the labels.
+pub async fn from_withdrawal(
+    service: &ct_service::AppService,
+    chain: &str,
+    hash: String,
+    to: String,
+    exchange: String,
+    save: bool,
+    json: bool,
+) -> Result<String> {
+    let view = service
+        .label_from_withdrawal(ct_service::views::WithdrawalSeedRequest {
+            chain: parse_enum(chain, "chain")?,
+            hash,
+            to,
+            exchange,
+            save,
+        })
+        .await?;
+    if json {
+        return Ok(serde_json::to_string_pretty(&view)?);
+    }
+    let mut out = String::new();
+    writeln!(
+        out,
+        "{} withdrawal {}{}: paid {} from",
+        view.exchange,
+        view.hash,
+        view.day
+            .as_deref()
+            .map(|d| format!(" of {d}"))
+            .unwrap_or_default(),
+        view.to
+    )?;
+    for w in &view.wallets {
+        let state = match w.status.as_str() {
+            "new" if save => "labelled now (your label)".to_string(),
+            "new" => "no label yet".to_string(),
+            "known" => format!("already labelled {}", view.exchange),
+            _ => format!(
+                "NOT labelled: already labelled {} (pack {})",
+                w.labels.first().map(|l| l.entity.as_str()).unwrap_or("?"),
+                w.labels.first().map(|l| l.pack.as_str()).unwrap_or("?")
+            ),
+        };
+        writeln!(out, "  {}  {state}", w.address)?;
+    }
+    if save {
+        writeln!(out, "{} label(s) written to your own labels.", view.saved)?;
+    } else {
+        writeln!(
+            out,
+            "Nothing written. Add --save to label the addresses without a label as {}.",
+            view.exchange
+        )?;
+    }
+    Ok(out)
+}
+
 fn parse_enum<T: serde::de::DeserializeOwned>(s: &str, what: &str) -> Result<T> {
     serde_json::from_value(serde_json::Value::String(
         s.to_lowercase().replace([' ', '-'], "_"),

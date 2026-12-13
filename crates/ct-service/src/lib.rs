@@ -13,6 +13,7 @@ mod privacy;
 pub mod settings;
 mod verify;
 pub mod views;
+pub mod withdrawal;
 
 use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
@@ -887,6 +888,86 @@ impl AppService {
         self.reload_labels()?;
         self.label_lookup(LabelLookupRequest {
             address: address.to_string(),
+        })
+    }
+
+    /// "My own exchange withdrawal" (ADR-0050): read the transaction, find the wallet that paid
+    /// the user's address and, with `save`, label it as the exchange in the user's own pack.
+    pub async fn label_from_withdrawal(
+        &self,
+        req: WithdrawalSeedRequest,
+    ) -> Result<WithdrawalSeedView> {
+        let exchange = req.exchange.trim().to_string();
+        if exchange.is_empty() {
+            return Err(ServiceError::invalid("name the exchange you withdrew from"));
+        }
+        let to = Address::parse(req.chain, &req.to)?;
+        let (hash, time, payers) = if req.chain == Chain::Bitcoin {
+            let txid = normalize_txid(&req.hash)?;
+            let tx = self.provider.tx(&txid).await?;
+            let payers = withdrawal::bitcoin_payers(&tx, &to)?;
+            (txid, tx.block.as_ref().map(|b| b.time), payers)
+        } else {
+            let hash = normalize_tx_hash(req.chain, &req.hash)?;
+            let tx = self.account_provider(req.chain)?.tx(&hash).await?;
+            let payers = withdrawal::account_payers(&tx, &to)?;
+            (hash, tx.block.as_ref().map(|b| b.time), payers)
+        };
+        let day = time.map(|t| date(t).chars().take(10).collect::<String>());
+        let labels = self.labels();
+        let mut wallets: Vec<SeedWalletView> = payers
+            .iter()
+            .map(|a| {
+                let have: Vec<LabelView> = labels.all(a).into_iter().map(label_view).collect();
+                let status = withdrawal::status(have.iter().map(|l| l.entity.as_str()), &exchange);
+                SeedWalletView {
+                    address: a.to_string(),
+                    status: status.to_string(),
+                    labels: have,
+                    note: withdrawal::seed_note(
+                        &exchange,
+                        &hash,
+                        &to,
+                        day.as_deref(),
+                        req.chain == Chain::Bitcoin,
+                    ),
+                }
+            })
+            .collect();
+        let mut saved = 0;
+        if req.save {
+            let dir = labels::user_labels_dir()
+                .ok_or_else(|| ServiceError::internal("no user data folder found"))?;
+            for (w, a) in wallets.iter_mut().zip(&payers) {
+                if w.status == "new" {
+                    labels::add_user_label(
+                        &dir,
+                        a,
+                        &exchange,
+                        ct_core::EntityCategory::Exchange,
+                        ct_core::Confidence::Medium,
+                        Some(w.note.clone()),
+                        Some(hash.clone()),
+                    )?;
+                    saved += 1;
+                }
+            }
+            if saved > 0 {
+                self.reload_labels()?;
+                let labels = self.labels();
+                for (w, a) in wallets.iter_mut().zip(&payers) {
+                    w.labels = labels.all(a).into_iter().map(label_view).collect();
+                }
+            }
+        }
+        Ok(WithdrawalSeedView {
+            chain: req.chain,
+            hash,
+            day,
+            exchange,
+            to: to.to_string(),
+            wallets,
+            saved,
         })
     }
 

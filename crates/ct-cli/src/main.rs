@@ -108,6 +108,23 @@ enum LabelsCommand {
         #[arg(long)]
         source: Option<String>,
     },
+    /// Label an exchange's wallet from a withdrawal you made yourself: reads the transaction
+    /// and shows the wallet that paid your address; with --save it becomes one of your labels.
+    FromWithdrawal {
+        /// bitcoin, ethereum, tron, arbitrum, optimism or base.
+        chain: String,
+        /// The withdrawal's transaction hash.
+        hash: String,
+        /// Your own address the withdrawal arrived at.
+        #[arg(long)]
+        to: String,
+        /// The exchange you withdrew from, e.g. "Kraken".
+        #[arg(long)]
+        exchange: String,
+        /// Write the labels (without it, only show what would be labelled).
+        #[arg(long)]
+        save: bool,
+    },
     /// Download the latest OFAC sanctions list (or read --file) and update the labels.
     UpdateOfac {
         /// Use a local SDN.XML instead of downloading.
@@ -303,6 +320,22 @@ async fn main() -> Result<()> {
                 note,
                 source,
             })?,
+            LabelsCommand::FromWithdrawal {
+                chain,
+                hash,
+                to,
+                exchange,
+                save,
+            } => {
+                let service = ct_service::AppService::new(ct_service::ServiceConfig {
+                    cache: cli.cache.clone(),
+                    no_cache: cli.no_cache,
+                    extra_labels: cli.labels.clone(),
+                    ..Default::default()
+                })?;
+                labels_cmd::from_withdrawal(&service, &chain, hash, to, exchange, save, cli.json)
+                    .await?
+            }
             LabelsCommand::UpdateOfac { file, out } => {
                 labels_cmd::update_ofac(file.as_deref(), out.as_deref()).await?
             }
