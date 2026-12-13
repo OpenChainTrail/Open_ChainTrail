@@ -1,0 +1,206 @@
+import { type FormEvent, useState } from "react";
+import { call } from "../api/client";
+import type { ForgetView, SettingsView } from "../api/types";
+import { clearRecent } from "../lib/recent";
+import { AREA_NAMES, type PrivacyArea, privacyAnchor, rowsFor } from "../lib/privacy";
+import { ErrorBox } from "./bits";
+
+const AREAS: PrivacyArea[] = ["bitcoin", "ethereum", "rollups", "tron", "labels"];
+
+/** Who sees your lookups: every host ChainTrail asks, per chain and action (`lib/privacy.ts`). */
+export function WhoSees() {
+  return (
+    <section className="panel" style={{ display: "grid", gap: 12 }} aria-labelledby="who-sees">
+      <h2 id="who-sees">Who sees your lookups</h2>
+      <p className="small" style={{ maxWidth: "75ch" }}>
+        ChainTrail has no server of its own and sends no usage data anywhere. To read a chain it asks the public
+        services below, and each one sees the addresses and transactions it is asked about and your internet address
+        (or your proxy's, below). A service asked with your own free API key can also tie those requests to your
+        account and shows them in its dashboard. Nothing else is sent: not your cases, notes, findings or labels.
+      </p>
+      {AREAS.map((area) => (
+        <div key={area} id={privacyAnchor(area)} style={{ display: "grid", gap: 4 }}>
+          <h3>{AREA_NAMES[area]}</h3>
+          <table className="ledger">
+            <thead>
+              <tr>
+                <th scope="col">When</th>
+                <th scope="col">Host</th>
+                <th scope="col">Asked for</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rowsFor(area).flatMap((row) =>
+                row.hosts.map((h, i) => (
+                  <tr key={`${row.action}-${h.host}`}>
+                    <td>{i === 0 ? row.action : ""}</td>
+                    <td className="mono">{h.host}</td>
+                    <td>
+                      {h.what}
+                      {h.key === "required" && " (with your API key)"}
+                      {h.key === "optional" && " (with your API key, if you saved one)"}
+                    </td>
+                  </tr>
+                )),
+              )}
+            </tbody>
+          </table>
+        </div>
+      ))}
+      <p className="muted small" style={{ maxWidth: "75ch" }}>
+        Links you open yourself (explorers, documentation) go to those sites in your browser. Case files, the cache and
+        the log stay in your ChainTrail data folder on this computer; full-disk encryption (FileVault, BitLocker, LUKS)
+        protects them if the computer is lost. The same list is in PRIVACY.md.
+      </p>
+    </section>
+  );
+}
+
+/** The proxy every request goes through: saved now, used from the next start. */
+export function ProxySection({ settings, onSaved }: { settings: SettingsView | null; onSaved: (s: SettingsView) => void }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const send = async (value: string) => {
+    setError(null);
+    setBusy(true);
+    try {
+      onSaved(await call("settings_set_proxy", { proxy: value }));
+      setText("");
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    void send(text.trim());
+  };
+  const saved = settings?.proxy ?? null;
+  const inUse = settings?.proxy_in_use ?? null;
+  return (
+    <section className="panel" style={{ display: "grid", gap: 12 }} aria-labelledby="proxy">
+      <h2 id="proxy">Proxy</h2>
+      <p className="small" style={{ maxWidth: "75ch" }}>
+        Send every request through a proxy, so the services above see the proxy's internet address instead of yours.
+        HTTP, HTTPS, SOCKS5 and SOCKS5h proxies work; for Tor, use <span className="mono">socks5h://127.0.0.1:9050</span>{" "}
+        (socks5h lets the proxy look up host names too). A proxy hides your address, not what you look up.
+      </p>
+      {settings && (
+        <p className="small" role="status">
+          {inUse ? (
+            <>
+              This run sends its requests through <strong className="mono">{inUse}</strong>.
+            </>
+          ) : (
+            <>This run connects directly.</>
+          )}{" "}
+          {saved !== inUse &&
+            (saved ? (
+              <>
+                <strong className="mono">{saved}</strong> is saved and applies when ChainTrail starts again.
+              </>
+            ) : (
+              <>The proxy was removed: direct connections apply when ChainTrail starts again.</>
+            ))}
+        </p>
+      )}
+      <form onSubmit={save} style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "end" }}>
+        <label className="field" style={{ flex: "1 1 22rem" }}>
+          <span>{saved ? "Replace the proxy" : "Proxy address"}</span>
+          <input
+            className="mono"
+            autoComplete="off"
+            spellCheck={false}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="socks5h://127.0.0.1:9050"
+          />
+        </label>
+        <button className="btn primary" type="submit" disabled={busy || text.trim().length === 0}>
+          Save
+        </button>
+        {saved && (
+          <button className="btn" type="button" onClick={() => void send("")} disabled={busy}>
+            Remove proxy
+          </button>
+        )}
+      </form>
+      <ErrorBox error={error} />
+      <p className="muted small" style={{ maxWidth: "75ch" }}>
+        Kept in the settings file with the keys; a password in it is never shown again.
+      </p>
+    </section>
+  );
+}
+
+/** Forget my data: the cache, the log and the recent list; case files are kept. */
+export function ForgetSection() {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<ForgetView | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const forget = async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      const v = await call("data_forget", {});
+      clearRecent();
+      setDone(v);
+      setAsking(false);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section className="panel" style={{ display: "grid", gap: 12 }} aria-labelledby="forget">
+      <h2 id="forget">Forget my data</h2>
+      <p className="small" style={{ maxWidth: "75ch" }}>
+        Deletes what ChainTrail keeps on its own: the cache of everything read from the chains, the log file, and the
+        list of recent lookups. Your API keys, the proxy and your case files are kept.
+      </p>
+      {!asking && (
+        <div>
+          <button className="btn" type="button" onClick={() => (setDone(null), setAsking(true))}>
+            Forget my data…
+          </button>
+        </div>
+      )}
+      {asking && (
+        <div role="group" aria-label="Confirm forgetting" style={{ display: "grid", gap: 8 }}>
+          <p className="small">
+            <strong>Delete the cache, the log and the recent list now?</strong> This cannot be undone; later lookups read
+            the chains again.
+          </p>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button className="btn primary" type="button" onClick={() => void forget()} disabled={busy}>
+              {busy ? "Forgetting…" : "Delete them"}
+            </button>
+            <button className="btn" type="button" onClick={() => setAsking(false)} disabled={busy}>
+              Keep them
+            </button>
+          </div>
+        </div>
+      )}
+      <ErrorBox error={error} />
+      {done && (
+        <p className="small" role="status">
+          Forgotten:{" "}
+          {done.cache_rows === null ? "this run keeps no cache" : `${done.cache_rows} cached records`},{" "}
+          {done.log_cleared ? "the log file" : "no log file in this run"} and the recent list.{" "}
+          {done.cases_kept === 1 ? "1 case file is" : `${done.cases_kept} case files are`} kept
+          {done.cases_folder ? (
+            <>
+              {" "}
+              in <span className="mono">{done.cases_folder}</span>
+            </>
+          ) : null}
+          : delete a case from its page, or that folder yourself.
+        </p>
+      )}
+    </section>
+  );
+}

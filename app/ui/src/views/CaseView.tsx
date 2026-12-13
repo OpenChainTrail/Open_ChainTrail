@@ -1,6 +1,7 @@
 // One case: its notes, findings and bookmarks, the traces saved into it, the notes on
 // addresses and transactions, and what was done in it (ADR-0036).
 
+import { IMPORTED_BADGE, isImported } from "../lib/imported";
 import { useEffect, useState } from "react";
 import { asServiceError, call, isDesktop } from "../api/client";
 import type { ActivityKind, Annotation, CaseFile, CaseFinding, CaseTraceEntry, CaseWorkspace, Chain } from "../api/types";
@@ -390,6 +391,11 @@ function SavedTraceItem({ file, entry: t, onError }: { file: CaseFile; entry: Ca
         {formatInt(t.leads)} lead{t.leads === 1 ? "" : "s"}, {formatInt(t.endpoints)} endpoint{t.endpoints === 1 ? "" : "s"}.
         {t.partial && <strong> Partial results (stopped, or data errors).</strong>}
       </p>
+      {isImported(t) && (
+        <p className="small imported-trace" role="note">
+          <strong>{IMPORTED_BADGE}.</strong> Open it and press Verify facts to check it from here.
+        </p>
+      )}
       <p className="small muted">
         Traced {formatUtc(t.generated_at)}
         {t.tip_height !== null ? `; chain tip block ${formatInt(t.tip_height)}` : ""}

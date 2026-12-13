@@ -332,6 +332,22 @@ async fn settings_set_tronscan_key(
     service.settings_set_tronscan_key(req).await
 }
 
+/// Save or remove the proxy (applies when the app starts again).
+#[tauri::command]
+fn settings_set_proxy(
+    service: State<'_, AppService>,
+    req: ct_service::views::SetProxyRequest,
+) -> Res<ct_service::views::SettingsView> {
+    service.settings_set_proxy(req)
+}
+
+/// Forget my data: the lookup cache and the log file are emptied; cases are kept.
+#[tauri::command]
+async fn data_forget(app: tauri::AppHandle, req: Empty) -> Res<ct_service::views::ForgetView> {
+    let _ = req;
+    blocking(app, |s| s.data_forget()).await
+}
+
 /// Stop a running trace: it ends early with what it found.
 #[tauri::command]
 fn trace_stop(runs: State<'_, TraceRuns>, req: TraceIdRequest) {
@@ -594,11 +610,8 @@ fn start_log() -> Option<std::path::PathBuf> {
     let dir = ct_store::app_data_dir()?;
     std::fs::create_dir_all(&dir).ok()?;
     let path = dir.join("chaintrail.log");
-    let file = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(&path)
-        .ok()?;
+    // Kept small: moved aside at its size limit, one older file kept.
+    let file = ct_service::logfile::RotatingLog::open(&path, ct_service::logfile::MAX_LOG_BYTES).ok()?;
     tracing_subscriber::fmt()
         .with_max_level(tracing_subscriber::filter::LevelFilter::WARN)
         .with_writer(std::sync::Mutex::new(file))
@@ -610,7 +623,10 @@ fn start_log() -> Option<std::path::PathBuf> {
 
 fn main() {
     let log = start_log();
-    let service = match AppService::new(ServiceConfig::default()) {
+    let service = match AppService::new(ServiceConfig {
+        log_file: log.clone(),
+        ..ServiceConfig::default()
+    }) {
         Ok(s) => s,
         Err(e) => {
             // Rare: a damaged cache or label file is worked around inside the service.
@@ -645,6 +661,8 @@ fn main() {
             settings_set_alchemy_key,
             settings_set_trongrid_key,
             settings_set_tronscan_key,
+            settings_set_proxy,
+            data_forget,
             label_lookup,
             label_packs,
             label_add,

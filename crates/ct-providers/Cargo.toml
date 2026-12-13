@@ -11,7 +11,7 @@ async-trait = "0.1.92"
 ct-core = { version = "0.4.0", path = "../ct-core" }
 hex = "0.4.3"
 futures-util = { version = "0.3.34", default-features = false, features = ["std"] }
-reqwest = { version = "0.13.5", features = ["json", "gzip"] }
+reqwest = { version = "0.13.5", features = ["json", "gzip", "socks"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 sha3 = "0.12.0"

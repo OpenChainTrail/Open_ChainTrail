@@ -27,7 +27,36 @@ pub use alchemy::{ALCHEMY_HOST, ALCHEMY_URL, Alchemy, KEY_REQUIRED};
 pub use bitcoin::{BitcoinProvider, FallbackBitcoin};
 pub use error::{ProviderError, Result};
 pub use esplora::Esplora;
-pub use http::{HostKeys, HttpClient, HttpConfig, Transport};
+/// `text` with every address-like or hash-like word (25 or more letters and digits in a row,
+/// `0x` prefixes included) replaced by `…`, for log lines: the log must not become a record of
+/// which addresses and transactions were looked up (independent review 2026-12-13, m3).
+pub fn redact_ids(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut word = String::new();
+    let flush = |word: &mut String, out: &mut String| {
+        if word.chars().count() >= 25 {
+            out.push('…');
+        } else {
+            out.push_str(word);
+        }
+        word.clear();
+    };
+    for c in text.chars() {
+        if c.is_ascii_alphanumeric() {
+            word.push(c);
+        } else {
+            flush(&mut word, &mut out);
+            out.push(c);
+        }
+    }
+    flush(&mut word, &mut out);
+    out
+}
+
+pub use http::{
+    HostKeys, HttpClient, HttpConfig, Transport, configured_proxy, parse_proxy, proxy_for_display,
+    set_proxy,
+};
 pub use network::Network;
 pub use sourcify::{SIGNATURES_HOST, SOURCIFY_HOST, Sourcify};
 pub use trongrid::TronGrid;
@@ -204,5 +233,14 @@ mod tests {
         assert!(is_tron_key("0b2c4d6e-1a3b-4c5d-8e9f-0a1b2c3d4e5f"));
         assert!(!is_tron_key("short"));
         assert!(!is_tron_key("0b2c4d6e 1a3b 4c5d 8e9f 0a1b2c3d4e5f"));
+    }
+
+    #[test]
+    fn ids_are_left_out_of_log_lines() {
+        let tx = "4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b";
+        let line =
+            format!("tx {tx} not found (status 404) at bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq");
+        assert_eq!(redact_ids(&line), "tx … not found (status 404) at …");
+        assert_eq!(redact_ids("short words stay"), "short words stay");
     }
 }

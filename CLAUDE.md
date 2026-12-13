@@ -119,7 +119,13 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   runs "Verify facts" (ADR-0016); `settings.rs` keeps the Alchemy and Infura keys (asked for in place where a page needs them, ADR-0042: UI
   `components/KeySetup.tsx`, `lib/keys.ts`; a pasted endpoint address gives its key, `key_from_paste` in `verify.rs`) and the optional TronGrid
   and Tronscan keys (ADR-0020; sent in a header by the shared HTTP client, `ct_providers::HostKeys`)
-  (`<app data>/settings.json`, never sent to the UI, logs or exports)
+  (`<app data>/settings.json`, never sent to the UI, logs or exports); `privacy.rs` the proxy setting (applied to the
+  shared HTTP client at start, `ct_providers::set_proxy`) and "Forget my data" (`ct_store::Store::clear`, the log);
+  `logfile.rs` the log file kept small (one older copy); log warnings never carry addresses or hashes
+  (`ct_providers::redact_ids`); an imported case's traces carry `imported` until Verify facts passes here
+- Privacy in the UI: `lib/privacy.ts` is the one list of hosts per chain and action (Settings' "Who sees your
+  lookups", `components/Privacy.tsx`, linked from the start page; a new host in the code needs its line there,
+  in PRIVACY.md and in the README: `privacy.test.ts` checks all three); `lib/imported.ts` the imported-trace mark
 - `app/ui` – React + TS + Cytoscape UI; `src/api/types.ts` mirrors `views.rs` (change both together);
   `fixtures/` are real responses for mock mode and tests, except `synthetic-*.json` (Ethereum/Tron, made
   by `crates/ct-service/examples/synthetic_ui_fixtures.rs` until real recordings replace them);

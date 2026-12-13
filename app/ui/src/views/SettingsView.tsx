@@ -1,8 +1,9 @@
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { call } from "../api/client";
 import type { SettingsView as Settings } from "../api/types";
 import { ErrorBox, Loading, useLoad } from "../components/bits";
 import { KeySteps } from "../components/KeySetup";
+import { ForgetSection, ProxySection, WhoSees } from "../components/Privacy";
 
 type KeyCommand =
   | "settings_set_alchemy_key"
@@ -12,11 +13,16 @@ type KeyCommand =
 
 /** Settings kept on this computer: the Alchemy key every Ethereum trace and lookup reads with,
  * the Infura key "Verify facts" checks Ethereum and rollup facts with (ADR-0023, ADR-0026), and the optional TronGrid
- * and Tronscan keys that make Tron faster (ADR-0020). A key is never shown again once saved. */
-export function SettingsView() {
+ * and Tronscan keys that make Tron faster (ADR-0020). A key is never shown again once saved.
+ * Then who sees your lookups, the proxy and Forget my data (privacy, independent review 9);
+ * `section` scrolls to one part (`#/settings/privacy-bitcoin`). */
+export function SettingsView({ section }: { section?: string } = {}) {
   const loaded = useLoad(() => call("settings_get", {}), []);
   const [settings, setSettings] = useState<Settings | null>(null);
   const current = settings ?? loaded.data;
+  useEffect(() => {
+    if (section) document.getElementById(section)?.scrollIntoView({ block: "start" });
+  }, [section]);
 
   return (
     <div className="page">
@@ -195,6 +201,10 @@ export function SettingsView() {
             </>
           }
         />
+
+        <WhoSees />
+        <ProxySection settings={current ?? null} onSaved={setSettings} />
+        <ForgetSection />
       </div>
     </div>
   );

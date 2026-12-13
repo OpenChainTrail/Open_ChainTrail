@@ -581,6 +581,15 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [x] Documentation for people (independent review 2026-12-13, F2, F4, F11): ARCHITECTURE.md rewritten as the
       map of the code (every crate, ct-verify and the gate, current data sources; CI checks every crate is in
       it), a two-page TRACING_SUMMARY.md, CONTRIBUTING.md, CHANGELOG.md, a pull-request template
+- [x] Privacy controls (independent review 2026-12-13, suggestion 9; security m1–m4): Settings lists who sees
+      your lookups, per chain and action, from one list (`lib/privacy.ts`; each chain on the start page links
+      to its part; PRIVACY.md and the README print the same hosts, a test checks them against the code); a
+      proxy (HTTP, HTTPS, SOCKS5, SOCKS5h) for every request, checked, saved, applied from the next start;
+      Forget my data (cache, log and recent list; case files kept, with where they are); no addresses or
+      hashes in log warnings, the log kept under 2 MiB with one older copy; traces from an imported case
+      file marked until Verify facts passes on this computer
+- [ ] Later (security p4): open links from the desktop window only in the system browser, never a new
+      app window
 
 ## Later
 - Watchlists and alerts when traced funds move

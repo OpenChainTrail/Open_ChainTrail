@@ -15,20 +15,56 @@ account, no analytics, no telemetry, no crash reports, no update checks.
 
 ## What the data services see
 
-To read the chain, the app asks public services directly from your computer. Like any website,
-each one sees your IP address and what it is asked:
+To read the chain, the app asks public services directly from your computer (or through your
+proxy, below). Like any website, each one sees your internet address and what it is asked. A
+service asked with your own free API key can also tie those requests to your account, and
+shows them in its dashboard. This is the same list as Settings → *Who sees your lookups* in the
+app (kept in `app/ui/src/lib/privacy.ts`; a test checks that this file names every host in it):
 
-| Service | Asked for | Sees |
-|---|---|---|
-| mempool.space, blockstream.info | Bitcoin transactions, addresses, proofs | the Bitcoin transactions and addresses you trace or open |
-| Alchemy (your key) | Ethereum, Arbitrum One, OP Mainnet and Base reads | the addresses and transactions you trace or open, linked to your Alchemy account |
-| Infura (your key), publicnode.com | "Verify facts" on Ethereum and the rollups | the transactions and addresses of the trace being checked, linked to your Infura account |
-| TronGrid, Tronscan (keys optional) | Tron reads and "Verify facts" | the Tron addresses and transactions you trace or open |
-| Sourcify | contract names and method names | the contract addresses and method selectors met, not the wallets you trace |
-| US Treasury (OFAC) | the sanctions list, only when you press "Update the OFAC list now" | that you downloaded the list |
+| Chain | When | Host | Asked for |
+|---|---|---|---|
+| Bitcoin | lookups and traces | mempool.space, then blockstream.info if it does not answer | transactions, addresses and their histories |
+| Bitcoin | Verify facts | mempool.space and blockstream.info (both must agree) | raw transactions, Merkle proofs, block headers |
+| Ethereum | lookups and traces | eth-mainnet.g.alchemy.com (your key) | transactions, addresses, balances, histories |
+| Ethereum | Verify facts | mainnet.infura.io (your key); ethereum-rpc.publicnode.com when no Infura key is saved; eth-mainnet.g.alchemy.com for traces saved before Ethereum was read from Alchemy | every fact the trace read |
+| Arbitrum, OP Mainnet, Base | lookups and traces | arb-mainnet.g.alchemy.com, opt-mainnet.g.alchemy.com, base-mainnet.g.alchemy.com (your key) | as for Ethereum |
+| Arbitrum, OP Mainnet, Base | Verify facts | arbitrum-mainnet.infura.io, optimism-mainnet.infura.io, base-mainnet.infura.io (your key) | every fact the trace read |
+| Ethereum and rollups | lookups, traces, Verify facts | sourcify.dev, api.4byte.sourcify.dev | names of the contracts met and of the methods called: contract addresses and method selectors, not the wallets you trace |
+| Tron | lookups, traces, Verify facts | api.trongrid.io, apilist.tronscanapi.com (keys optional) | transactions, addresses, histories, block heights |
+| Labels | only when you press "Update the OFAC list now" | sanctionslistservice.ofac.treas.gov | the US sanctions list |
 
-Each service's own privacy policy and terms apply to what it receives. For sensitive work, use
-a VPN or Tor, or run your own node (planned).
+Nothing else is sent: not your cases, notes, findings or labels. Links you open yourself
+(explorers, documentation) go to those sites in your browser. Each service's own privacy policy
+and terms apply to what it receives. The app identifies itself to these services as
+`chaintrail/<version>` (TronGrid's key settings ask that apps identify themselves).
+
+## A proxy
+
+Settings → *Proxy* sends every request through an HTTP, HTTPS, SOCKS5 or SOCKS5h proxy (for
+Tor, `socks5h://127.0.0.1:9050`; socks5h lets the proxy look up host names too). It is saved in
+`settings.json`, a password in it is never shown again, and it applies when ChainTrail starts
+again. A proxy hides your internet address, not what you look up. Running your own node is
+planned.
+
+## Forget my data
+
+Settings → *Forget my data* deletes the cache of chain data, empties the log file (and its one
+older copy), and clears the list of recent lookups. Your keys, the proxy and your case files are
+kept: delete a case from its page, or delete its file from the `cases` folder the app names.
+The log file holds no addresses or transaction hashes in its warnings, and is kept under 2 MiB
+with one older copy.
+
+## Case files you receive
+
+A trace in a case file imported from elsewhere is marked *Imported from another case file: not
+checked on this computer* until Verify facts passes for it on your computer: until then, what
+it shows is what the file said.
+
+## Protecting what is on your computer
+
+Case files, the cache and the log are ordinary files in the app's data folder. Full-disk
+encryption (FileVault on macOS, BitLocker on Windows, LUKS on Linux) protects them if the
+computer is lost or stolen.
 
 ## Personal data in the label packs
 

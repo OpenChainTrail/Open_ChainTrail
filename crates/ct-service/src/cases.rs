@@ -149,6 +149,10 @@ pub struct CaseTraceEntry {
     pub continued_from: Option<String>,
     /// The request that made it (as in the trace file), to run it again from the list.
     pub request: Value,
+    /// Came in with an imported case file and has not passed "Verify facts" on this computer
+    /// since: what it shows is what the file said (independent review 2026-12-13, m4).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub imported: bool,
 }
 
 /// What a note is about.
@@ -507,6 +511,7 @@ fn summarize(id: String, kind: TraceKind, request: &Value, view: &Value) -> Resu
         app_version: data.map(|d| d.app_version.clone()),
         continued_from,
         request: request.clone(),
+        imported: false,
     };
     use ct_trace::{LeadKind, StopReason};
     let lead = |k: &LeadKind| {
@@ -1032,6 +1037,27 @@ impl CaseStore {
         })
     }
 
+    /// A saved trace's facts passed "Verify facts" on this computer: an imported one is no
+    /// longer marked as only the file's word. Nothing changes for any other trace.
+    pub(crate) fn mark_checked(&self, id: &str, trace: &str) -> Result<()> {
+        let trace = check_trace_id(trace)?.to_string();
+        if !self
+            .get(id)?
+            .traces
+            .iter()
+            .any(|t| t.id == trace && t.imported)
+        {
+            return Ok(());
+        }
+        self.change(id, |c, _| {
+            if let Some(e) = c.traces.iter_mut().find(|t| t.id == trace) {
+                e.imported = false;
+            }
+            Ok(())
+        })
+        .map(|_| ())
+    }
+
     pub fn update_trace(&self, req: CaseUpdateTraceRequest) -> Result<CaseFile> {
         let trace = check_trace_id(&req.trace)?.to_string();
         let title = req
@@ -1295,6 +1321,8 @@ impl CaseStore {
             e.title = check_title("trace", &entry.title)?;
             e.note = check_text("trace note", &entry.note, MAX_TRACE_NOTE, true)?;
             e.saved_at = entry.saved_at;
+            // Shown as the file's, not this computer's, until its facts are checked here.
+            e.imported = true;
             let file = SavedTrace {
                 format: TRACE_FORMAT.into(),
                 version: FORMAT_VERSION,

@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import privacyMd from "../../../../PRIVACY.md?raw";
+import readme from "../../../../README.md?raw";
+import { AREA_NAMES, PRIVACY_ROWS, allHosts, privacyAnchor, rowsFor } from "./privacy";
+
+// The Rust code that sends requests: every host it names must be in the list.
+const sources = import.meta.glob(
+  [
+    "../../../../crates/ct-providers/src/**/*.rs",
+    "../../../../crates/ct-service/src/**/*.rs",
+    "../../../../crates/ct-labels/src/**/*.rs",
+    "../../../../crates/ct-verify/src/**/*.rs",
+  ],
+  { query: "?raw", import: "default", eager: true },
+) as Record<string, string>;
+
+/** Hosts the app never asks: test addresses, and the accuracy gate's own CI-only source. */
+const NOT_THE_APP = new Set(["x", "u", "example.org", "login.blockstream.com", "enterprise.blockstream.info"]);
+
+function codeHosts(): string[] {
+  const found = new Set<string>();
+  for (const text of Object.values(sources)) {
+    for (const m of text.matchAll(/"https?:\/\/([a-z0-9][a-z0-9.-]*[a-z0-9])/g)) found.add(m[1]!);
+    for (const m of text.matchAll(/(?:alchemy|infura)_host: "([a-z0-9.-]+)"/g)) found.add(m[1]!);
+  }
+  return [...found].filter((h) => !NOT_THE_APP.has(h) && !h.endsWith(".example") && !h.endsWith(".example.org"));
+}
+
+describe("who sees your lookups", () => {
+  it("finds the Rust sources", () => {
+    expect(Object.keys(sources).length).toBeGreaterThan(20);
+  });
+
+  it("lists every host the code sends requests to", () => {
+    const listed = new Set(allHosts());
+    const missing = codeHosts().filter((h) => !listed.has(h));
+    expect(missing).toEqual([]);
+  });
+
+  it("is the list PRIVACY.md and the README print", () => {
+    for (const host of allHosts()) {
+      expect(privacyMd, `PRIVACY.md names ${host}`).toContain(host);
+      expect(readme, `README names ${host}`).toContain(host);
+    }
+  });
+
+  it("covers each area with at least one host and an anchor", () => {
+    for (const area of Object.keys(AREA_NAMES) as (keyof typeof AREA_NAMES)[]) {
+      expect(rowsFor(area).length).toBeGreaterThan(0);
+      expect(privacyAnchor(area)).toMatch(/^privacy-[a-z]+$/);
+    }
+    expect(PRIVACY_ROWS.every((r) => r.hosts.length > 0)).toBe(true);
+  });
+});

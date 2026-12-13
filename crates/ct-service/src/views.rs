@@ -285,6 +285,30 @@ pub struct SettingsView {
     /// After a change: what Tronscan said when the key was tried.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tronscan_check: Option<String>,
+    /// The proxy saved in Settings, its password hidden (applies when the app starts).
+    #[serde(default)]
+    pub proxy: Option<String>,
+    /// The proxy this run uses, its password hidden (`None`: direct connections).
+    #[serde(default)]
+    pub proxy_in_use: Option<String>,
+}
+
+/// Save (or, empty, remove) the proxy every request goes through.
+#[derive(Debug, Clone, Deserialize)]
+pub struct SetProxyRequest {
+    pub proxy: String,
+}
+
+/// What "Forget my data" removed.
+#[derive(Debug, Clone, Serialize)]
+pub struct ForgetView {
+    /// Cached rows deleted (`None`: this run has no cache).
+    pub cache_rows: Option<u64>,
+    /// Whether the log file was emptied (`false`: this run writes no log file).
+    pub log_cleared: bool,
+    /// Case files are kept: how many there are, and the folder they are in.
+    pub cases_kept: usize,
+    pub cases_folder: Option<String>,
 }
 
 /// Save (or, empty, remove) the Infura key.

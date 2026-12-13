@@ -2,6 +2,7 @@
 // as a live trace, with what it was made with (time, chain height, label data) and a way to
 // run it again with current data. The saved result never changes.
 
+import { IMPORTED_BADGE, clearsImported, isImported } from "../lib/imported";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { call } from "../api/client";
 import type { AccountTraceView, CaseTraceView as Saved, CaseWorkspace, TraceData, TraceView } from "../api/types";
@@ -182,6 +183,19 @@ function SavedTrace({ saved, workspace, lead }: { saved: Saved; workspace: CaseW
               {kept}
             </span>
           )}
+          {isImported(entry) && (
+            <p className="continuation imported-trace" role="note">
+              <strong>{IMPORTED_BADGE}.</strong> What it shows is what the file said. Verify facts checks it against the
+              chains from here; once every fact passes, this note goes.{" "}
+              <button
+                type="button"
+                className="btn"
+                onClick={() => document.querySelector<HTMLButtonElement>("[data-verify-facts]")?.click()}
+              >
+                Verify facts
+              </button>
+            </p>
+          )}
           <p className="continuation saved-record" role="note">
             <strong>Saved trace, not updated.</strong> {recordText(saved.view)}. Saved into the case {formatUtc(entry.saved_at)}.
             Funds may have moved and labels may have changed since: run it again to see today's picture (the saved one stays
@@ -196,6 +210,9 @@ function SavedTrace({ saved, workspace, lead }: { saved: Saved; workspace: CaseW
           canvasEmpty={null}
           canvasRunning={null}
           verifyTarget={{ case: saved.case_id, trace: entry.id }}
+          onVerified={(v) => {
+            if (clearsImported(v)) setEntry((e) => ({ ...e, imported: undefined }));
+          }}
           onViewState={remember}
           focusLead={focusLead}
           report={{

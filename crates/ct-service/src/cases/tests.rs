@@ -367,6 +367,17 @@ async fn export_and_import() {
     let t = other.trace(&imported.id, "t2").unwrap();
     assert_eq!(t.view, view);
     assert_eq!(t.request, request);
+    // Marked as the file's until its facts pass a check on this computer; the case's own
+    // traces never are.
+    assert!(imported.traces[0].imported);
+    assert!(!s.get(&c.id).unwrap().traces[0].imported);
+    assert!(
+        !serde_json::to_string(&s.get(&c.id).unwrap())
+            .unwrap()
+            .contains("imported")
+    );
+    other.mark_checked(&imported.id, "t2").unwrap();
+    assert!(!other.get(&imported.id).unwrap().traces[0].imported);
     // Importing twice gives two cases (never replaces one).
     let again = s.import(bundle.clone()).unwrap();
     assert_ne!(again.id, c.id);

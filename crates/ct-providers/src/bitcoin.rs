@@ -115,7 +115,7 @@ macro_rules! try_each {
             match $call.await {
                 Ok(v) => return Ok(v),
                 Err(e) if e.should_fall_back() => {
-                    tracing::warn!(provider = $p.name(), error = %e, "falling back");
+                    tracing::warn!(provider = $p.name(), error = %$crate::redact_ids(&e.to_string()), "falling back");
                     $self.failed(i);
                     last_err = Some(e);
                 }

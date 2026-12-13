@@ -542,6 +542,21 @@ export interface SettingsView {
   tronscan_key_set: boolean;
   tronscan_key_end: string | null;
   tronscan_check?: string;
+  /** The proxy saved in Settings, its password hidden (applies when ChainTrail starts). */
+  proxy?: string | null;
+  /** The proxy this run uses, its password hidden (null: direct connections). */
+  proxy_in_use?: string | null;
+}
+
+/** What "Forget my data" removed. */
+export interface ForgetView {
+  /** Cached rows deleted (null: this run has no cache). */
+  cache_rows: number | null;
+  /** Whether the log file was emptied (false: this run writes no log file). */
+  log_cleared: boolean;
+  /** Case files are kept: how many there are, and the folder they are in. */
+  cases_kept: number;
+  cases_folder: string | null;
 }
 
 export interface LabelData {
@@ -617,6 +632,8 @@ export interface Commands {
   settings_set_infura_key: [{ key: string }, SettingsView];
   settings_set_trongrid_key: [{ key: string }, SettingsView];
   settings_set_tronscan_key: [{ key: string }, SettingsView];
+  settings_set_proxy: [{ proxy: string }, SettingsView];
+  data_forget: [Record<string, never>, ForgetView];
 }
 
 // ---- case files (crates/ct-service/src/cases.rs, ADR-0013) ----------------------------
@@ -808,6 +825,8 @@ export interface CaseTraceEntry {
   continued_from: string | null;
   /** The request that made it, to run it again. */
   request: TraceRequest | AccountTraceRequest;
+  /** Came in with an imported case file and has not passed Verify facts on this computer since. */
+  imported?: boolean;
 }
 
 export type AnnotationTarget = "address" | "transaction";

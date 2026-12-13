@@ -404,6 +404,30 @@ try {
   check(crumbs === "CasesColonial Pipeline ransomSaved trace t1", "a saved trace shows where it sits: cases, case, trace");
   await page.locator('nav[aria-label="Breadcrumb"]').getByRole("link", { name: "Colonial Pipeline ransom" }).click();
   await page.waitForSelector(".case-trace", { timeout: 5000 });
+  check((await page.locator(".imported-trace").count()) === 0, "a trace made here carries no imported mark");
+
+  // A case file brought in from elsewhere: its traces say so until Verify facts passes here.
+  const ownCase = page.url();
+  const exported = await saved("Export case file");
+  const bundlePath = join(tmpdir(), `chaintrail-e2e-${process.pid}.json`);
+  await writeFile(bundlePath, exported.bytes);
+  await page.getByRole("link", { name: "Cases", exact: true }).first().click();
+  await page.locator('input[type="file"]').setInputFiles(bundlePath);
+  await page.waitForSelector(".case-trace .imported-trace", { timeout: 10000 });
+  check(
+    ((await page.locator(".case-trace .imported-trace").first().textContent()) ?? "").includes("Imported from another case file: not checked on this computer"),
+    "an imported case marks its traces as not checked on this computer",
+  );
+  await page.locator(".case-trace").first().getByRole("link", { name: "Open as saved" }).click();
+  await page.waitForSelector(".saved-record", { timeout: 10000 });
+  const mark = page.locator("p.imported-trace");
+  check((await mark.count()) === 1, "the imported trace's page carries the mark");
+  await mark.getByRole("button", { name: "Verify facts" }).click();
+  await page.waitForSelector(".verify-panel", { timeout: 10000 });
+  check((await mark.count()) === 1, "a check that does not pass (demo mode) leaves the mark");
+  await rm(bundlePath, { force: true });
+  await page.goto(ownCase);
+  await page.waitForSelector(".case-trace", { timeout: 10000 });
 
   // Run again: the live trace page with the saved settings (6 hops), started at once.
   await page.getByRole("link", { name: "Run again with current data" }).click();
