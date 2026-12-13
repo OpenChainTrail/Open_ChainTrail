@@ -283,14 +283,15 @@ try {
     }
     const heading = await page.$eval(".details h2", (h) => h.textContent);
     if (!rawLead || rawLead.title !== heading) fail("Advanced view does not show the selected lead's raw fields");
-    // Standard: no Advanced details, the story instead of the graph; the leads, the accounting and
-    // the graph (kept behind) stay as they were.
+    // Standard: no Advanced details, the graph still shown (ADR-0048); the leads, the accounting
+    // and the graph stay as they were.
     await page.click(".level-switch");
     await page.waitForTimeout(150);
     if (await page.$(ADVANCED)) fail("Standard view shows Advanced details");
-    if ((await page.getByRole("tab", { name: "Graph", exact: true }).count()) !== 0) fail("the Standard level shows the Graph tab");
-    if ((await page.getByRole("tab", { name: "Story", exact: true }).getAttribute("aria-selected")) !== "true")
-      fail("the Standard level does not show the story in place of the graph");
+    // ADR-0048: Graph and Route are Standard views too; the timeline is not.
+    if ((await page.getByRole("tab", { name: "Timeline", exact: true }).count()) !== 0) fail("the Standard level shows the Timeline tab");
+    if ((await page.getByRole("tab", { name: "Graph", exact: true }).getAttribute("aria-selected")) !== "true")
+      fail("the Standard level does not keep the graph chosen");
     const standardShown = await shown();
     if (standardShown.leads !== advancedShown.leads || standardShown.accounting !== advancedShown.accounting || standardShown.graph !== advancedShown.graph)
       fail("Standard view changed the leads, the accounting or the graph");
