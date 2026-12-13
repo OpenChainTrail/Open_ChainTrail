@@ -1365,9 +1365,9 @@ mod tests {
             .await
             .unwrap_err();
         assert_eq!(err.kind, ErrorKind::InvalidInput);
-        // About 25,000 addresses since the unlicensed mining-pool sets left (docs/LEGAL_REVIEW.md).
+        // About 60,000 addresses: the mining-pool set of 2019 is back from its authors' CC BY release.
         let n = s.status().labelled_addresses;
-        assert!(n > 20_000, "{n}");
+        assert!(n > 50_000, "{n}");
     }
 
     #[tokio::test]

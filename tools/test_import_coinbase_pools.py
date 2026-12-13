@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Tests of tools/import_coinbase_pools.py's attribution on made-up blocks (offline)."""
+
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import import_coinbase_pools as cp  # noqa: E402
+
+A = "1BM1sAcrfV6d4zPKytzziu4McLQDsFC2Qc"
+B = "37jKPSmbEGwgfacCr2nayn1wTaqMAbA94Z"
+C = "39C7fxSzEACPjM78Z7xdPxhf7mKxJwvfMJ"
+D = "1K6KoYC69NnafWJ7YgtrpwJxBLiijWqwa6"
+E = "1AfCc4F9c4VTYSE31PUe2kUEKs6ZxiDjxm"
+TAGS = [("/Spider/", "spider.json"), ("Mined by AntPool", "antpool.json"), ("/solo/", "solo.json"),
+        ("/AntPool/", "antpool.json"), ("Pool", "other.json")]
+
+
+def block(text, *addresses):
+    return ["00" * 32, text.encode("latin-1").hex(), list(addresses)]
+
+
+class Attribute(unittest.TestCase):
+    def test_rules(self):
+        have = {
+            1: block("x/Spider/y", A),             # one payee: kept
+            2: block("Mined by AntPool", B, C),    # two payees, three blocks: kept
+            3: block("Mined by AntPool", B, C),
+            4: block("Mined by AntPool", B, C),
+            5: block("/solo/", D, E),              # two payees, once: left out
+            6: block("/Spider/ /solo/", A),        # two pools' tags: left out
+            7: block("/Spider/", D, E, A),         # three payees: left out
+            8: block("nothing", "1Ca1KNQQo8akbrwTjjXuk8aikvC2pwodU2"),
+        }
+        groups, stats, shared = cp.attribute(have, TAGS)
+        got = {f: sorted(a for a, _h in rows) for f, rows in groups.items()}
+        self.assertEqual(got, {"spider.json": [A], "antpool.json": sorted([B, C])})
+        self.assertEqual(stats["tagged"], 7)
+        self.assertEqual(stats["two pools"], 1)
+        self.assertEqual(stats["several addresses"], 1)
+        self.assertEqual(stats["two-payee address in too few blocks"], 2)
+        self.assertEqual(shared, set())
+
+    def test_shorter_tag_inside_longer_one(self):
+        # "Pool" (another pool) is inside "Mined by AntPool": the block is AntPool's.
+        groups, stats, _ = cp.attribute({1: block("Mined by AntPool", A)}, TAGS)
+        self.assertEqual(list(groups), ["antpool.json"])
+        self.assertEqual(stats["two pools"], 0)
+
+    def test_address_of_two_pools_left_out(self):
+        have = {1: block("/Spider/", A), 2: block("/solo/", A)}
+        groups, _stats, shared = cp.attribute(have, TAGS)
+        self.assertEqual(groups, {})
+        self.assertEqual(shared, {A})
+
+
+if __name__ == "__main__":
+    unittest.main()
