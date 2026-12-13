@@ -161,7 +161,8 @@ p {
 }
 
 /* A shortened id ("d853db0b3a…4861c7aa") is one word: it never breaks across lines. */
-.mono.nowrap {
+.mono.nowrap,
+.nowrap > .mono {
   white-space: nowrap;
   overflow-wrap: normal;
 }

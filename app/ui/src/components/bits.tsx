@@ -171,15 +171,14 @@ export function Id({
 }) {
   const text = short ? shortId(value) : value;
   const link = safeHref(href);
-  const cls = short ? "mono nowrap" : "mono";
   return (
-    <span>
+    <span className={short ? "nowrap" : undefined}>
       {link ? (
-        <a className={cls} href={link} title={value}>
+        <a className="mono" href={link} title={value}>
           {text}
         </a>
       ) : (
-        <span className={cls} title={value}>
+        <span className="mono" title={value}>
           {text}
         </span>
       )}

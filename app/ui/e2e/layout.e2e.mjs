@@ -382,7 +382,7 @@ try {
       return Math.max(...tops) - Math.min(...tops);
     });
     const broken = await a11y
-      .locator(".mono.nowrap")
+      .locator(".mono.nowrap, .nowrap > .mono")
       .evaluateAll((els) => els.filter((e) => e.getClientRects().length > 1).length);
     const overlap = await a11y.evaluate(
       () => document.querySelector(".topbar form.search").getBoundingClientRect().right - document.querySelector(".topbar .nav").getBoundingClientRect().left,
