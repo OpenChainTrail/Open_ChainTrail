@@ -64,11 +64,15 @@ try {
   await links.nth(1).click();
   await page.waitForSelector("#privacy-tron");
   check(page.url().endsWith("#/settings/privacy-tron"), "the Tron link opens its part of Settings");
-  const tron = (await page.textContent("#privacy-tron")) ?? "";
-  check(tron.includes("api.trongrid.io") && tron.includes("apilist.tronscanapi.com"), "the Tron part names TronGrid and Tronscan");
-  const who = (await page.textContent('section[aria-labelledby="who-sees"]')) ?? "";
+  const tron = await page.innerText("#privacy-tron");
+  // Host names as words of the text, compared whole (never as substrings of a longer name).
+  const hostsIn = (text) => new Set(text.match(/[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi) ?? []);
+  const tronHosts = hostsIn(tron);
+  check(tronHosts.has("api.trongrid.io") && tronHosts.has("apilist.tronscanapi.com"), "the Tron part names TronGrid and Tronscan");
+  const who = await page.innerText('section[aria-labelledby="who-sees"]');
+  const whoHosts = hostsIn(who);
   check(
-    ["mempool.space", "blockstream.info", "eth-mainnet.g.alchemy.com", "mainnet.infura.io", "api.4byte.sourcify.dev", "sanctionslistservice.ofac.treas.gov"].every((h) => who.includes(h)),
+    ["mempool.space", "blockstream.info", "eth-mainnet.g.alchemy.com", "mainnet.infura.io", "api.4byte.sourcify.dev", "sanctionslistservice.ofac.treas.gov"].every((h) => whoHosts.has(h)),
     "Who sees your lookups names the hosts of every chain",
   );
   check(who.includes("dashboard") && who.includes("sends no usage data"), "it says a key ties lookups to the account, and that nothing is collected");
