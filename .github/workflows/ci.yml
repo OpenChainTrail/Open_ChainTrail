@@ -76,7 +76,7 @@ jobs:
         with:
           toolchain: stable
       - run: cargo metadata --format-version 1 | python3 tools/check_licences.py
-      - name: Every crate is described in docs/ARCHITECTURE.md
+      - name: Docs say what the code does (crates in ARCHITECTURE.md, the board's tabs per level)
         run: python3 tools/check_architecture.py
 
   label-tools:

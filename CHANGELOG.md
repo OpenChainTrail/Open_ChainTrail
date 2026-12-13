@@ -18,7 +18,7 @@ GitHub also say what the accuracy gate checked on that commit.
 
 **Trace board**
 - A Story tab that says what happened in plain words, a River of the trace by share, and a Timeline of
-  the chosen route (ADR-0041). The Standard level shows Story and River first.
+  the chosen route (ADR-0041). The Story tab opens first at the Standard level (its tabs: ARCHITECTURE.md).
 - A 3D tab with two scenes, Skyline and Orbits (ADR-0043).
 - The route table or the timeline can sit under the graph (Advanced).
 - Slimmer graph arrows; the graph keeps its zoom and pan.

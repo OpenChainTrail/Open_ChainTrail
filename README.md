@@ -13,7 +13,8 @@ of leads instead of a wall of wallet IDs.
 > and Base and ether deposits into Arbitrum One followed to their arrival, and ether
 > withdrawals from the rollups followed to Ethereum; *Verify facts* checks a trace's facts
 > against independent sources; case files with notes, findings, bookmarks, an activity log and
-> search across cases; reports as PDF, CSV, JSON and PNG, and case reports as PDF or HTML. Not
+> search across cases; reports as PDF, Excel, CSV, JSON and PNG (the Export menu above a trace), and
+> case reports as PDF, HTML or Excel. Not
 > yet ready to rely on for real investigations: the gate checks facts, not the inferences
 > drawn from them, so verify every lead. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
