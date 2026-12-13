@@ -1,70 +1,127 @@
 # Architecture
 
+This is the map of the code for people. It says what each part does, where data comes from, and how
+accuracy is checked. The decision records in [decisions/](decisions) say why; [TRACING.md](TRACING.md)
+holds the exact tracing rules ([TRACING_SUMMARY.md](TRACING_SUMMARY.md) is the short version).
+
 ## Constraints that shape everything
 
-1. **Standalone desktop app.** One person on one machine. No server to run.
+1. **Standalone desktop app.** One person on one computer. No server to run.
 2. **Zero running cost.** Only free data sources. No paid APIs, no cloud database.
-3. **Open source.** Every dependency must have a licence compatible with Apache-2.0.
-4. **Accuracy over coverage.** A wrong link is worse than a missing one.
+3. **Open source.** Every dependency must have a licence compatible with Apache-2.0 (ADR-0007).
+4. **Accuracy over coverage.** A wrong link is worse than a missing one. An inference is never shown
+   as a fact.
 
-These rule out the approach the commercial vendors use (index every chain into a data
-warehouse, then cluster the whole chain). Instead ChainTrail **fetches on demand** and
-**analyses locally**, caching everything it fetches. See
-[ADR-0004](decisions/0004-on-demand-analysis.md).
+These rule out what commercial tools do (index every chain into a warehouse, then cluster all of it).
+ChainTrail **fetches on demand** and **analyses locally**, caching what it fetches
+([ADR-0004](decisions/0004-on-demand-analysis.md)).
 
 ## Overview
 
 ```
- ┌──────────── Desktop app (Tauri 2) ────────────┐   ┌── Browser (chaintrail serve) ──┐
- │ React + TypeScript UI (app/ui)                 │   │ same UI, same commands          │
- │  search · address · transaction · trace graph  │   │ POST /api/<command> on          │
- │  leads panel · labels                          │   │ 127.0.0.1 with a per-run token  │
- └──────────────────────▲─────────────────────────┘   └──────────────▲──────────────────┘
-                        │ invoke(<command>, { req })                  │
-                        └──────────────────┬──────────────────────────┘
-┌──────────────────────────────────────────▼─────────────────────────────────────────────┐
-│ ct-service   AppService: one method per UI command, request/response views            │
-│ ct-trace     trace engine + graph builder                                              │
-│ ct-heuristics  CoinJoin, change, shapes, dormancy, services, clusters                  │
-│ ct-labels    label packs + OFAC importer      ct-store  SQLite cache                   │
-│ ct-providers chain data adapters (Esplora, …) ct-core   domain model                    │
-└─────────────────────────────────────────▲──────────────────────────────────────────────┘
-                                          │ HTTPS (free public APIs) or your own node
-                             mempool.space · blockstream.info · OFAC list
-```
+ ┌────────── Desktop app (Tauri 2, app/src-tauri) ──────────┐  ┌──── Browser (chaintrail serve) ────┐
+ │ React + TypeScript UI (app/ui)                           │  │ the same UI and commands, over      │
+ │ home · address · transaction · trace board · cases ·    │  │ POST /api/<command> on 127.0.0.1    │
+ │ labels · accuracy · settings                             │  │ with a random per-run token         │
+ └────────────────────────▲─────────────────────────────────┘  └──────────────────▲──────────────────┘
+                          │ invoke(<command>, { req })                            │
+                          └──────────────────────┬───────────────────────────────┘
+┌────────────────────────────────────────────────▼──────────────────────────────────────────────────┐
+│ ct-service     AppService: one method per UI command; case files, settings, Verify facts           │
+│ ct-trace       the trace engines (Bitcoin, account chains), reports, graphs, rules for "Why?"      │
+│ ct-heuristics  pure heuristics: CoinJoin, change, service shapes, deposit addresses, clusters      │
+│ ct-labels      label packs, index, OFAC importer          ct-store   SQLite cache of chain data    │
+│ ct-providers   adapters for each data source              ct-core    domain types, no I/O          │
+└───────────────────────────────────────────────▲───────────────────────────────────────────────────┘
+                                                │ HTTPS, free plans only
+   Bitcoin: mempool.space, blockstream.info · Ethereum, Arbitrum, OP Mainnet, Base: Alchemy (user's key)
+   Tron: TronGrid, Tronscan · contract names: Sourcify · price history: mempool.space
 
-`ct-cli` uses the same crates on the command line. See ADR-0010 for the two front doors.
+ ct-verify (not in the app's path): checks facts against second sources, Infura (user's key) and
+ publicnode for the account chains, both Esplora hosts for Bitcoin; also the accuracy gate's tests.
+ ct-cli: the same crates on the command line (`chaintrail`), including `serve`.
+```
 
 ## Crates
 
-| Crate | Status | Responsibility |
-|---|---|---|
-| `ct-core` | done (Bitcoin, account chains) | Domain types. No I/O. Everything else depends on it. Account chains: `Transfer` with its `ChainPosition`, `FeePayment`, `AccountSummary`, `AccountTx`, `HistoryPage`. |
-| `ct-providers` | Bitcoin, Ethereum (Alchemy, the user's key), Tron (TronGrid, Tronscan) | One adapter per data source, behind per-chain traits (`BitcoinProvider`, `AccountProvider`: `account`, `history`, `tx`, `recent`, `token_balances`). Converts API JSON into `ct-core` types. TronGrid takes TRC-20 block heights from Tronscan's transfer list. |
-| `ct-cli` | `check`, `btc`/`eth`/`tron` `address`, `tx`, `trace`, `labels`, `serve` | Command-line front end. |
-| `ct-store` | done (Bitcoin, Ethereum, Tron) | SQLite cache. Data deep enough below the tip when fetched cannot be reorganised away and is reused forever (Bitcoin 6, Ethereum 64, Tron 20 blocks); data nearer the tip expires like other volatile data. |
-| `ct-heuristics` | Bitcoin done; account: busy wallets, deposit addresses | Pure functions over `ct-core` types. Each heuristic returns a scored inference with evidence. |
-| `ct-trace` | Bitcoin done; account engine (`account/`) done | Bitcoin engine (`btc.rs`) and account engine (`account/`: allocation rules, timeline replay, swaps, bridge deposits and rollup withdrawals (`bridge.rs`, ADR-0025, ADR-0027, ADR-0028 fees, ADR-0030 chain by id, ADR-0031 records without a depositor; arrivals and finalizations `arrival.rs`), report, graph, in-memory provider and record/replay). `rules.rs` lists the rule behind every verdict (what it detects, its thresholds from the constants, its TRACING.md section, what it does not establish) for the UI's "Why am I seeing this?" (ADR-0036 stage 4). |
-| `ct-labels` | done: pack format, OFAC importer, built-in packs from `data/labels` | The tracing engine (see [TRACING.md](TRACING.md)). |
-| `ct-service` | done | `AppService`: every UI command; request/response views (`views.rs`); case files (`cases.rs`, ADR-0013); each trace's record of what it was made with (`TraceData`). |
-| `app/src-tauri` | done | Tauri 2 desktop shell; one command per `AppService` method; own Cargo workspace. |
-| `app/ui` | done | React + TypeScript + Cytoscape UI; `src/api/types.ts` mirrors `views.rs`; `?mock=1` uses `fixtures/`. Draws a readable display graph built from the report graph (`lib/graph.ts`, ADR-0011). Bitcoin and Ethereum/Tron traces go through one model (`lib/model.ts`: BigInt amounts with their asset and seed equivalent; swaps as their own node) into the same board (`components/TraceBoard.tsx`) and every export: JSON, CSV, PNG and the PDF report of a trace or a whole case (`lib/report.ts`, `lib/pdf.ts`, ADR-0014). Ethereum/Tron fixtures are synthetic for now (`fixtures/synthetic-*.json`). The glossary (`lib/glossary.ts`, `views/GlossaryView.tsx`, words in pages through `components/Term.tsx`) and Advanced view (`lib/level.ts`, `components/Advanced.tsx`) are display only (ADR-0036 stage 4). The board's Route tab (`lib/routeTable.ts`, `components/RouteView.tsx`) lists the selected lead's route as a table from the same model and shares its selection with the graph; cross-chain links (`lib/cross.ts`, `components/CrossDetails.tsx`) are points and lines the model adds from a lead's bridge records, outside the accounting (ADR-0036 stage 4c). A case report starts from a panel (`components/CaseReport.tsx`): a check of the case (`lib/caseChecks.ts`, on what `lib/caseReportData.ts` reads: the saved traces and each one's latest recorded facts check from the activity log), the parts to print, then PDF or HTML (`lib/html.ts`, `lib/htmlExport.ts`: the same blocks as the PDF in one file that loads and runs nothing) (ADR-0036 stage 5) or Excel. Excel workbooks of a trace or a case (`lib/workbook.ts`, `lib/xlsx.ts`, `lib/xlsxExport.ts`, ADR-0037): the same report blocks on the first sheet, then the leads (the CSV's table, `leadsTable`), transfers, small branches and labels as tables, amounts as exact text; written without a dependency. Traces and facts checks are started through `lib/tasks.ts`, which lets them outlive their page: `components/TaskStrip.tsx` lists every one on every page with a Stop, and a page joins the one running for its request or takes the outcome kept for it. The board's layout (`lib/layout.ts`, `components/Splitter.tsx`) and the shortcut sheet (`lib/shortcuts.ts`, `components/Shortcuts.tsx`) are preferences and help, display only (ADR-0036 stage 6). |
+Each crate has one job. Dependencies point downwards in the diagram: `ct-core` depends on nothing of
+ours, `ct-service` on most of the rest.
+
+**`ct-core`** holds the domain types and nothing that does I/O. Bitcoin: `UtxoTx`, inputs, outputs,
+outspends. Account chains: `Transfer` with its `ChainPosition`, `FeePayment`, `AccountSummary`,
+`AccountTx`, `HistoryPage`. Amounts, assets, and `claim` (fact, inference, attribution; ADR-0005).
+
+**`ct-providers`** has one adapter per data source behind per-chain traits (`BitcoinProvider`,
+`AccountProvider`). It turns API JSON into `ct-core` types and tests every parser against saved real
+responses in `tests/fixtures`. Bitcoin reads two Esplora hosts. Ethereum and the rollups read Alchemy
+with the user's free key (`alchemy.rs`, `alchemy/`), including bridge deposits decoded from receipts
+(`bridges.rs`, `bridges/`) and rollup withdrawals (`withdrawals.rs`). Tron reads TronGrid, with
+Tronscan for some facts (`trongrid.rs`). `http.rs` is the one shared client: per-host pacing, backoff
+on 429 and 5xx, keys only in headers, keys redacted from every error.
+
+**`ct-store`** wraps any provider with a SQLite cache (`CachedBitcoin`, `CachedAccount`). Data deep
+enough below the chain tip that it cannot be reorganised away is kept for good (Bitcoin 6 blocks,
+Ethereum 64, Tron 20); data nearer the tip expires.
+
+**`ct-heuristics`** is pure functions over `ct-core` types: CoinJoin detection, change detection,
+transaction shapes (sweeps, batch payouts), busy wallets, deposit addresses, clusters. Each returns a
+scored inference with its evidence. Thresholds are named constants next to their tests, and must match
+TRACING.md.
+
+**`ct-trace`** runs traces. `btc.rs` is the Bitcoin engine, `account/` the Ethereum, rollup and Tron
+engine (allocation rules, replaying an address's history in order, swaps, bridges, rollup arrivals and
+withdrawals). It produces a report and a graph, and keeps the invariant that leads, fees and
+below-threshold amounts add up to the seed amount. `rules.rs` describes the rule behind every verdict
+(generated into the UI's `lib/rules.json` for "Why am I seeing this?"). `testing` has an in-memory
+provider and transaction builders; `tests/golden` holds recorded public cases.
+
+**`ct-labels`** reads label packs (TOML, embedded from `data/labels` at build time), builds the lookup
+index, and imports OFAC's list. Every label carries its source and basis; a pack or group can carry a
+caution saying what the label does not establish (ADR-0044). Tools in `tools/` regenerate the packs
+from their sources; `data/label-candidates` holds packs waiting for a person to read them.
+
+**`ct-service`** is `AppService`, one method per UI command. `views.rs` is the contract with the UI.
+It also keeps case files (`cases.rs`, `cases/`), what each trace read (`evidence.rs`), "Verify facts"
+(`verify.rs`) and the settings with the users' keys (`settings.rs`, never sent to the UI or logs).
+
+**`ct-verify`** is the independent fact checker (ADR-0015) and the home of the accuracy tests. It
+re-reads every fact a trace used with its own request and parsing code, never the app's cache: Bitcoin
+by raw transaction hash, Merkle proof, header proof of work and both Esplora hosts agreeing (`btc/`);
+Ethereum, the rollups and Tron against a second operator (`account/`). Its tests hold:
+- the **golden cases** checked live (`golden_live.rs`, `golden_account_live.rs`);
+- the **short-trace set** (`tests/short_traces/`): traces from sampled seeds, replayed offline in CI and
+  checked live by the gate (ADR-0035 A);
+- the **blind reference implementations** (`tests/reference_btc*`, `tests/reference_account*`), written
+  from TRACING.md alone and compared with the engine, each with a `DISAGREEMENTS.md`;
+- the **measured error rates** (`tests/error_rates/`), recomputed offline into TRACING.md and the app's
+  Accuracy page (ADR-0035 B).
+
+**`ct-cli`** is the `chaintrail` binary: `btc`, `eth`, `tron`, `arb`, `op`, `base` lookups, traces and
+`verify`; `labels`; and `serve`, which runs the API and the built UI for a browser (ADR-0010).
+
+**`app/src-tauri`** is the Tauri 2 desktop shell: one command per `AppService` method, native save
+dialogs, nothing else exposed to the page. It is its own Cargo workspace (MPL dependencies are allowed
+there only, ADR-0009).
+
+**`app/ui`** is the React, TypeScript and Cytoscape interface. `src/api/types.ts` mirrors `views.rs`.
+`lib/model.ts` turns Bitcoin and account traces into one model that every view and export uses. The
+trace board shows it as Story, River, Graph, Route, Timeline and 3D (Standard shows Story, River and 3D;
+Advanced adds the rest). Reports come out as PDF, HTML or Excel from the same blocks (`lib/report.ts`
+and its writers). `?mock=1` runs the UI on recorded fixtures with no network.
 
 ## Data model
 
 Two transaction models, one graph.
 
-- **UTXO (Bitcoin):** `UtxoTx` with inputs (spending earlier outputs) and outputs.
-  Forward tracing follows *outspends* (which tx spent each output).
-- **Account (Ethereum, Tron):** `Transfer` records (native, internal, token) between
-  addresses. An address's history of one asset is replayed in chain order with the traced
-  inflows marked; each outgoing transfer (and fee) is split into a traced and an untraced
-  part under the trace's allocation rule (pro-rata, FIFO, LIFO, LIBR, poison), and the
-  traced parts are followed (ADR-0012). Swaps continue in the asset received; every amount
-  carries its asset and a seed equivalent so the accounting holds across assets. Reports
-  write amounts as decimal strings (wei do not fit a JavaScript number).
+- **UTXO (Bitcoin):** `UtxoTx` with inputs (spending earlier outputs) and outputs. Forward tracing
+  follows *outspends* (which transaction spent each output).
+- **Account (Ethereum, rollups, Tron):** `Transfer` records (native, internal, token) between addresses.
+  An address's history of one asset is replayed in chain order with the traced inflows marked; each
+  outgoing transfer is split into a traced and an untraced part under the trace's allocation rule
+  (pro-rata, FIFO, LIFO, LIBR, poison; ADR-0012). Swaps continue in the asset received; every amount
+  carries its asset and a seed equivalent so the accounting holds across assets.
 
-Both become **flows** in the trace graph:
+Both become flows in the trace graph:
 
 ```
 Flow { from: Node, to: Node, asset, amount, tx, time, claim }
@@ -73,54 +130,49 @@ Node = Address | Cluster (inferred same owner) | Entity (labelled service)
 
 ### Claims: facts, inferences, attributions
 
-Every piece of information carries a `Claim` describing how we know it
-([ADR-0005](decisions/0005-claims-model.md)):
+Every piece of information says how it is known ([ADR-0005](decisions/0005-claims-model.md)):
 
 | Kind | Example | Confidence |
 |---|---|---|
-| **Fact** | "tx abc sent 0.5 BTC to bc1q…" | always certain |
-| **Inference** | "bc1q… is change, so same owner as the sender" | scored, with evidence |
+| **Fact** | "transaction abc sent 0.5 BTC to bc1q…" | certain |
+| **Inference** | "bc1q… is change, so the same owner as the sender" | scored, with evidence |
 | **Attribution** | "1Kr6… belongs to Exchange X" | scored, with a source |
 
-The UI draws each kind differently, and nothing is ever upgraded from inference to fact.
-
-## Case files
-
-An investigation is a case: a folder of JSON files in the app's data folder, kept by
-`ct-service` (`cases.rs`), never in the disposable cache ([ADR-0013](decisions/0013-case-files.md)).
-`case.json` (version 2) holds the title, notes, a summary of each saved trace, the notes on
-addresses and transactions, the investigator's findings and bookmarks (`cases/memory.rs`); `traces/t<n>.json` holds each saved trace as the engine returned it. Every
-trace records what it was made with (`TraceData`: app version, data source, chain tip when it
-finished, and the SHA3-256 of every label pack file), so a saved trace or an export says
-exactly which chain data and label data it reflects. A saved trace is never re-run in place:
-running it again makes a new trace. `workspace.json` remembers the saved trace left open and what
-was on screen, so the case page can offer to resume it ([ADR-0036](decisions/0036-investigation-workspace.md));
-it is UI state, never read by the engine and not part of an export. `activity.jsonl` is the
-case's append-only log of what was done in it, with the version each change replaced, so notes
-and findings can be put back (`cases/activity.rs`); it stays on this computer, not exported.
+The UI draws each kind differently, and nothing is upgraded from inference to fact.
 
 ## Amounts
 
-Stored as raw base units (`u128`) plus decimals: satoshis, wei, sun, token units.
-`u128` holds every real balance on supported chains; values that overflow come from spam
-tokens and are flagged rather than parsed.
+Raw base units (`u128`) plus decimals: satoshis, wei, sun, token units. Never floating point. Values
+too large for `u128` come from spam tokens and are flagged, not parsed. The UI keeps them as decimal
+strings and formats them with BigInt helpers (`lib/format.ts`).
+
+## Case files
+
+An investigation is a case: a folder of JSON files in the app's data folder, kept by `ct-service`,
+never in the disposable cache ([ADR-0013](decisions/0013-case-files.md)). `case.json` holds the title,
+notes, a summary of each saved trace, findings and bookmarks; `traces/t<n>.json` each saved trace as the
+engine returned it, with what it was made with (app version, data source, chain tip, and a hash of every
+label pack). A saved trace is never re-run in place. `workspace.json` remembers what was on screen, and
+`activity.jsonl` is the case's append-only log (ADR-0036).
 
 ## Networking
 
-- One shared HTTP client: per-host rate limits, exponential backoff on 429/5xx,
-  respects system proxy and CA settings.
-- Every chain has a primary and fallback provider with the same API shape where possible
-  (mempool.space ↔ blockstream.info are both Esplora).
-- Users can point any adapter at their own node (Esplora/electrs, Ethereum RPC, Tron node)
-  for privacy and speed.
+- One shared HTTP client with per-host pacing, backoff on 429 and 5xx, and the system's proxy and CA
+  settings.
+- Bitcoin has a fallback: mempool.space and blockstream.info speak the same Esplora API. Ethereum and
+  the rollups have none: without an Alchemy key they stop and say so. Tron reads TronGrid, with
+  Tronscan for account counts, heights and some transactions.
+- Connecting to your own node is not supported yet (see the ROADMAP's "Later").
+- Which host sees which lookup is listed in [DATA_SOURCES.md](DATA_SOURCES.md).
 
-## Testing strategy
+## How accuracy is checked
 
-- **Unit tests** on pure logic (address validation, amount maths, heuristics).
-- **Fixture tests:** real API responses saved under `crates/*/tests/fixtures`, so parsing is
-  tested offline and deterministically.
-- **Live tests** marked `#[ignore]`; run with `cargo test -- --ignored` when online.
-- **Golden cases** (Phase 2+): publicly documented traces (court filings, published
-  post-mortems). The engine must reproduce their documented flows.
-- CI (GitHub Actions, free for public repos): `cargo fmt --check`, `clippy -D warnings`,
-  tests.
+- **Unit and fixture tests** on pure logic and on saved real API responses, offline.
+- **Golden cases**: publicly documented traces (court filings, post-mortems) the engine must reproduce.
+- **Blind references**: a second implementation of TRACING.md, compared with the engine on generated
+  and recorded cases, with mutations that must be caught.
+- **Short-trace set and measured error rates** (ADR-0035): what a release's accuracy statement rests on.
+- **The live gate** (`.github/workflows/accuracy-gate.yml`, ADR-0015 and ADR-0034): every recorded fact
+  re-read live from second sources. No release without it.
+- **CI** on every push: fmt, clippy with warnings as errors, all offline tests on three systems, the UI's
+  tests and browser checks, licence and advisory checks.

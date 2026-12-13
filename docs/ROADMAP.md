@@ -562,6 +562,9 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       `Debug` for the settings, request logs name the host only, `serve --token` needs 8 characters (or
       `CT_SERVE_TOKEN`), a panic no longer poisons the server's trace list
 - [ ] Code signing (SignPath Foundation for Windows, free for open source; the owner applies)
+- [x] Documentation for people (independent review 2026-12-13, F2, F4, F11): ARCHITECTURE.md rewritten as the
+      map of the code (every crate, ct-verify and the gate, current data sources; CI checks every crate is in
+      it), a two-page TRACING_SUMMARY.md, CONTRIBUTING.md, CHANGELOG.md, a pull-request template
 
 ## Later
 - Watchlists and alerts when traced funds move
