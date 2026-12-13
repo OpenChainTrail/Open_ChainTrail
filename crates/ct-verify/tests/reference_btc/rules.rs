@@ -126,6 +126,15 @@ mutations! {
     /// §2 "Two passes at the end": an unconfirmed coin's own transaction, the first not
     /// confirmed, named again by the pass (twice, not once).
     own_twice => "unconfirmed coin's own transaction named twice",
+    /// §3.3a deposit forwarding: a delay of exactly 14 days not counted as swept within them
+    /// (`<` for "at most").
+    deposit_days_lt => "deposit sweep at exactly 14 days not counted",
+    /// §3.3a deposit forwarding: at least 4 receipts (4 for 3).
+    deposit_receipts_four => "deposit needing 4 receipts",
+    /// §3.3a deposit forwarding: a page of 25 keeps its oldest block.
+    deposit_full_keep => "deposit page keeping its oldest block",
+    /// §3.3a deposit forwarding: more than 80% of spends co-spent (`>` for `>=`).
+    deposit_co_gt => "deposit co-spent above 80%",
 }
 
 /// §3.3 "Exact rules": the outputs that are not OP_RETURN, in output order.
@@ -810,4 +819,110 @@ pub fn regather_applies(tx: &UtxoTx) -> bool {
             .filter(|o| o.value > 0 && o.value % 1_000_000 == 0)
             .count()
             == 1
+}
+
+/// §3.3a deposit forwarding: the counts the rule decides on, from one history page.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Deposit {
+    pub receipts: usize,
+    pub spends: usize,
+}
+
+/// §3.3a "Deposit forwarding": `None` when the rule does not hold on `page`.
+pub fn deposit(a: &Address, page: &[UtxoTx], m: &Muts) -> Option<Deposit> {
+    // "leaving out unconfirmed transactions and repeats of a transaction, and, when the page
+    // holds 25 or more transactions, those of its oldest block"
+    let mut seen = HashSet::new();
+    let mut txs: Vec<&UtxoTx> = page
+        .iter()
+        .filter(|t| t.block.is_some())
+        .filter(|t| seen.insert(t.txid.clone()))
+        .collect();
+    if page.len() >= 25 && !m.deposit_full_keep {
+        let oldest = txs
+            .iter()
+            .filter_map(|t| t.block.as_ref())
+            .map(|b| b.height)
+            .min();
+        txs.retain(|t| t.block.as_ref().map(|b| b.height) != oldest);
+    }
+    let mine = |x: &Option<Address>| x.as_ref() == Some(a);
+    let mut receipts: HashMap<&str, u64> = HashMap::new();
+    let mut senders: HashSet<Vec<Option<String>>> = HashSet::new();
+    let (mut spends, mut co_spent) = (0usize, 0usize);
+    let mut coins: Vec<(&str, u64)> = Vec::new();
+    for t in &txs {
+        let time = t.block.as_ref().unwrap().time;
+        let from_a: Vec<_> = t.inputs.iter().filter(|i| mine(&i.address)).collect();
+        let pays_a = t.outputs.iter().any(|o| mine(&o.address));
+        if !from_a.is_empty() {
+            // "no spend pays the address"
+            if pays_a {
+                return None;
+            }
+            // "no spend has more than 3 coins"
+            if from_a.len() > 3 {
+                return None;
+            }
+            spends += 1;
+            let others: HashSet<&Address> = t
+                .inputs
+                .iter()
+                .filter_map(|i| i.address.as_ref())
+                .filter(|x| *x != a)
+                .collect();
+            if others.len() >= 2 {
+                co_spent += 1;
+            }
+            for i in from_a {
+                if let Some(p) = &i.prev_txid {
+                    coins.push((p.as_str(), time));
+                }
+            }
+        } else if pays_a {
+            receipts.insert(t.txid.as_str(), time);
+            // "the set of its inputs' addresses (an input without an address counts as one
+            // "none" entry)"
+            let mut set: Vec<Option<String>> = t
+                .inputs
+                .iter()
+                .map(|i| i.address.as_ref().map(|x| x.as_str().to_string()))
+                .collect();
+            set.sort();
+            set.dedup();
+            senders.insert(set);
+        }
+    }
+    let delays: Vec<u64> = coins
+        .iter()
+        .filter_map(|(p, t)| receipts.get(p).map(|r| t.saturating_sub(*r)))
+        .collect();
+    let limit = 14 * 86_400;
+    let soon = delays
+        .iter()
+        .filter(|&&d| {
+            if m.deposit_days_lt {
+                d < limit
+            } else {
+                d <= limit
+            }
+        })
+        .count();
+    let min_receipts = if m.deposit_receipts_four { 4 } else { 3 };
+    let co = if m.deposit_co_gt {
+        co_spent * 100 > 80 * spends
+    } else {
+        co_spent * 100 >= 80 * spends
+    };
+    let holds = receipts.len() >= min_receipts
+        && senders.len() >= 3
+        && spends >= 1
+        && spends * 4 >= receipts.len() * 3
+        && co
+        && !delays.is_empty()
+        && soon * 100 >= 80 * delays.len();
+    holds.then_some(Deposit {
+        receipts: receipts.len(),
+        spends,
+    })
 }

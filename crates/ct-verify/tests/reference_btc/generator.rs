@@ -21,6 +21,24 @@ use ct_trace::{Direction, Seed, TraceConfig};
 #[path = "boundaries.rs"]
 pub mod boundaries;
 
+/// The first page of an address's history as the in-memory provider serves it: its
+/// confirmed transactions (paying or spending it), newest block first, 25 of them.
+pub fn history_page(txs: &BTreeMap<String, UtxoTx>, a: &Address) -> Vec<UtxoTx> {
+    let mut v: Vec<&UtxoTx> = txs
+        .values()
+        .filter(|t| t.block.is_some())
+        .filter(|t| {
+            t.inputs.iter().any(|i| i.address.as_ref() == Some(a))
+                || t.outputs.iter().any(|o| o.address.as_ref() == Some(a))
+        })
+        .collect();
+    v.sort_by(|x, y| {
+        let h = |t: &UtxoTx| t.block.as_ref().map(|b| b.height);
+        h(y).cmp(&h(x)).then(x.txid.cmp(&y.txid))
+    });
+    v.into_iter().take(25).cloned().collect()
+}
+
 /// Spends as the in-memory provider derives them: the transaction whose input spends each
 /// output, if any (the generator never spends an output twice).
 pub fn derive_spends(txs: &BTreeMap<String, UtxoTx>, tx: &UtxoTx) -> Vec<OutputSpend> {
@@ -193,6 +211,8 @@ pub struct World {
     /// Activity set by a scenario (busy addresses, failing checks).
     busy: Vec<(Address, (u64, u64))>,
     fail: Vec<Address>,
+    /// Addresses whose history page is left out of the data (its read fails).
+    no_history: Vec<Address>,
 }
 
 impl World {
@@ -207,6 +227,7 @@ impl World {
             used: Vec::new(),
             busy: Vec::new(),
             fail: Vec::new(),
+            no_history: Vec::new(),
         }
     }
 
@@ -1336,6 +1357,10 @@ pub fn recording(
                 continue;
             }
             let (tx_count, spent) = summaries.get(a).copied().unwrap_or((2, 1));
+            if tx_count >= 6 && !rec.histories.contains_key(a.as_str()) {
+                rec.histories
+                    .insert(a.as_str().to_string(), history_page(txs, a));
+            }
             rec.summaries.insert(
                 a.as_str().to_string(),
                 ct_core::AddressSummary {

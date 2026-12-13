@@ -3,6 +3,7 @@
 pub mod change;
 pub mod cluster;
 pub mod coinjoin;
+pub mod deposit;
 pub mod dormancy;
 pub mod lightning;
 pub mod service;
@@ -13,6 +14,7 @@ pub use change::{
 };
 pub use cluster::{Clusters, MergeEvidence};
 pub use coinjoin::{CoinJoinInfo, CoinJoinKind, detect_coinjoin};
+pub use deposit::{DepositForwarding, deposit_forwarding};
 pub use dormancy::{Dormancy, dormancy};
 pub use service::{ServiceHint, service_from_summary};
 pub use shape::{TxShape, classify, is_peel_step};

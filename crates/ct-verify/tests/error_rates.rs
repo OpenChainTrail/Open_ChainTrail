@@ -563,12 +563,14 @@ const TUNED_ON_00606: &str = "rules were added to the engine from 1:20-cv-00606 
      subjects' own 79-address transfer to Address B), the listed-holder rule (labels, off \
      here) and peel-chain steps outside the hop limit and the budget (§3.4); the golden cases \
      `lazarus-2018-peel-chain` and `lazarus-2018-regather` (§7) hold transactions paying \
-     DP57–61, 68 and 69";
+     DP57–61, 68 and 69; and the deposit-forwarding rule (§3.3a, ADR-0045, 2026-12-13), whose \
+     thresholds were chosen on the history pages of this row's addresses";
 
-/// The account row's counts when the rules below were turned off one at a time (measured
-/// 2026-12-10): the statement holds only for that corpus, so the test fails when the row's
-/// counts change and the rules must be turned off again.
-const MEASURED_WITHOUT_RULES: (usize, usize) = (27, 37);
+/// The account row's counts when the rules below were turned off one at a time (the rules of
+/// commit e302ee1 measured 2026-12-10, the deposit-forwarding rule 2026-12-13): the statement
+/// holds only for that corpus, so the test fails when the row's counts change and the rules
+/// must be turned off again.
+const MEASURED_WITHOUT_RULES: (usize, usize) = (7, 37);
 
 /// What turning off each rule added from 1:20-cv-00606 did to the account row: measured (the
 /// rule turned off in a copy of the engine, the corpus replayed) where the corpus can show it,
@@ -593,6 +595,10 @@ fn without_rules_00606(
     let case_stops = decided.iter().filter(|o| stopped(o)).count();
     let case_clause = decided.iter().filter(|o| by_spend_clause(o)).count();
     let transfer_stops = transfers.iter().filter(|o| stopped(o)).count();
+    let deposit = decided
+        .iter()
+        .filter(|o| matches!(o.decided, AtAddress::Service { by: "deposit", .. }))
+        .count();
     let transfer_clause = transfers.iter().filter(|o| by_spend_clause(o)).count();
     let cases = match case_clause {
         0 => format!(
@@ -631,7 +637,11 @@ fn without_rules_00606(
          replayed decide as here (10 stops, 23 errors); 4 (DP57, 58, 72, 104), errors here, \
          and the 7 other documented transfers paid to DP68's address cannot be replayed (the \
          engine then reads more than the corpus holds); DP59's other transfer decides as here. \
-         The clause only adds sweeps, so removing it cannot add a stop, and {cases}.{others}"
+         The clause only adds sweeps, so removing it cannot add a stop, and {cases}.{others} \
+         Those three were measured before the deposit-forwarding rule was added. Without the \
+         deposit-forwarding rule (measured 2026-12-13, the corpus replayed) the row counts 27 \
+         errors of 37, as before it was added: it decides {deposit} of the row's stops, and \
+         the errors it removes are those of the addresses its thresholds were chosen on."
     )
 }
 
@@ -768,11 +778,17 @@ async fn court_outcomes<'a>(c: &'a CourtCorpus, failures: &mut Vec<String>) -> C
             continue;
         }
         let held = |t: &String| case.own_txs.contains_key(t) || c.pool.txs.contains_key(t);
+        let pages_held = case.histories.values().flatten().all(held)
+            && case.histories.is_empty() == case.histories_read.is_none();
         let spends_held =
             |t: &String| case.own_outspends.contains_key(t) || c.pool.outspends.contains_key(t);
         if !case.txs.iter().all(held)
+            || !pages_held
             || !case.outspends.iter().all(spends_held)
-            || !case.own_txs.keys().all(|t| case.txs.contains(t))
+            || !case
+                .own_txs
+                .keys()
+                .all(|t| case.txs.contains(t) || case.histories.values().flatten().any(|h| h == t))
             || !case
                 .own_outspends
                 .keys()
@@ -793,6 +809,13 @@ async fn court_outcomes<'a>(c: &'a CourtCorpus, failures: &mut Vec<String>) -> C
                 .cloned(),
         );
         used_txs.extend(case.survey.iter().flat_map(|r| r.spending.iter()).cloned());
+        used_txs.extend(
+            case.histories
+                .values()
+                .flatten()
+                .filter(|t| !case.own_txs.contains_key(*t))
+                .cloned(),
+        );
         used_spends.extend(
             case.outspends
                 .iter()
@@ -1020,6 +1043,7 @@ fn what_happened(o: &CourtOutcome) -> String {
             match *by {
                 "busy" => "busy wallet",
                 "shape" => "by the shape of S",
+                "deposit" => "deposit address: its payments swept with other deposits",
                 _ => "another rule",
             },
             match &o.spend_shape {
@@ -1584,6 +1608,7 @@ fn court_row(
                 let how = match *by {
                     "busy" => "by activity (busy wallet)",
                     "shape" => "by the spending transaction's shape",
+                    "deposit" => "by the address's history (deposit address)",
                     _ => "by another rule",
                 };
                 *stops.entry(format!("{how}, {confidence}")).or_default() += 1;

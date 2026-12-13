@@ -30,6 +30,11 @@ use ct_heuristics::btc::coinjoin::{
     WABISABI_MIN_IO, WABISABI_MIN_STD_SHARE, WHIRLPOOL_MAX_INPUTS, WHIRLPOOL_MIN_INPUTS,
     WHIRLPOOL_POOLS,
 };
+use ct_heuristics::btc::deposit::{
+    DEPOSIT_CO_SPENT_PERCENT, DEPOSIT_MAX_COINS_PER_SPEND, DEPOSIT_MIN_RECEIPTS,
+    DEPOSIT_MIN_SENDER_SETS, DEPOSIT_MIN_TXS, DEPOSIT_OTHER_INPUTS, DEPOSIT_SPENDS_PER_RECEIPTS,
+    DEPOSIT_SWEPT_PERCENT, DEPOSIT_SWEPT_WITHIN_DAYS,
+};
 use ct_heuristics::btc::dormancy::{DORMANT_AFTER_DAYS, SAMPLE_INPUTS};
 use ct_heuristics::btc::service::{
     SERVICE_HIGH_SPENDS, SERVICE_HIGH_TXS, SERVICE_MEDIUM_SPENDS, SERVICE_MEDIUM_TXS,
@@ -332,6 +337,39 @@ fn build() -> Vec<Rule> {
             limits: "That it is a custodial service, or which one: being busy is a sign, not proof. The counts \
                      cover the address's whole history to date, not only up to the traced transfer, so an address \
                      that became busy later is over-reported."
+                .into(),
+        },
+        Rule {
+            id: "service.deposit_address",
+            name: "Deposit address",
+            chains: BITCOIN,
+            section: "3.3a",
+            detects: "An address that receives payments from different senders and sends each one on soon, in a \
+                      spend of its own together with other addresses' coins: how an exchange sweeps the deposit \
+                      addresses it gives its customers. The trace stops there."
+                .into(),
+            thresholds: vec![
+                format!(
+                    "Read from the address's newest page of confirmed history (one request), only for an address \
+                     with at least {DEPOSIT_MIN_TXS} transactions that is not already a busy wallet, forward and \
+                     not as of a block."
+                ),
+                format!(
+                    "At least {DEPOSIT_MIN_RECEIPTS} payments in, from at least {DEPOSIT_MIN_SENDER_SETS} \
+                     different sets of senders; at least {} spends for every {} payments; no spend sends change \
+                     back to it or takes more than {DEPOSIT_MAX_COINS_PER_SPEND} of its coins.",
+                    DEPOSIT_SPENDS_PER_RECEIPTS.0, DEPOSIT_SPENDS_PER_RECEIPTS.1
+                ),
+                format!(
+                    "At least {DEPOSIT_CO_SPENT_PERCENT}% of the spends also spend {DEPOSIT_OTHER_INPUTS} or more \
+                     other addresses, and at least {DEPOSIT_SWEPT_PERCENT}% of the payments are swept within \
+                     {DEPOSIT_SWEPT_WITHIN_DAYS} days. Medium."
+                ),
+            ],
+            limits: "Which exchange it is, unless every sweep paid a labelled address; and that it is an exchange at \
+                     all: someone forwarding each payment on its own within days, with other addresses of theirs, \
+                     looks the same. The page is the address's newest history to date, not only up to the traced \
+                     transfer."
                 .into(),
         },
         Rule {
