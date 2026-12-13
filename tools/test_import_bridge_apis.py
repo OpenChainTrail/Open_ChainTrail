@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests of tools/import_bridge_apis.py on the services' real answers of 2026-12-13
 (tools/fixtures/bridge_apis; Relay's cut to eight chains and without its token lists, rhino.fi's with one
-token a chain).
+token a chain, deBridge's page cut to its tables).
 Run: python3 -B tools/test_import_bridge_apis.py"""
 
 import json
@@ -19,8 +19,8 @@ import import_bridge_apis as ib  # noqa: E402
 FIXTURES = os.path.join(HERE, "fixtures", "bridge_apis")
 
 
-def data(key):
-    with open(os.path.join(FIXTURES, key + ".json"), "rb") as f:
+def data(key, ext="json"):
+    with open(os.path.join(FIXTURES, key + "." + ext), "rb") as f:
         return f.read()
 
 
@@ -60,6 +60,21 @@ class BridgeApis(unittest.TestCase):
             ("optimism", "0x0bca65bf4b4c8803d2f0b49353ed57caaf3d66dc"),
             ("base", "0x2f59e9086ec8130e21bd052065a9e6b2497bb102"),
         })  # its Bitcoin entry states no address
+
+    def test_debridge_documents_five_order_contracts_a_chain(self):
+        page = data("debridge", "html")
+        rows = {(r.chain, r.address): r.role for r in ib.parse_debridge(page).rows}
+        self.assertEqual(len(rows), 25)
+        self.assertTrue(rows[("tron", "TX2Ut1reF59i2WPzsYVoMfA25EkUkavnd5")].startswith("DlnSource contract"))
+        self.assertIn("used to place orders on DLN", rows[("base", "0xef4fb24ad0916217251f553c0596f8edc630eb66")])
+        self.assertTrue(rows[("ethereum", "0x663dc15d3c1ac63ff12e45ab68fea3f0a883c251")].startswith("DeBridgeRouter"))
+        # The page's other chains (BNB Chain, Polygon and more) and its Solana table are not ours.
+        self.assertEqual({c for c, _a in rows}, {"ethereum", "tron", "arbitrum", "optimism", "base"})
+        # A column more, or a chain's row gone: not the table the tool knows.
+        with self.assertRaises(ValueError):
+            ib.parse_debridge(page.replace(b"DlnExternalCallAdapter", b"DlnAdapter"))
+        with self.assertRaises(ValueError):
+            ib.parse_debridge(page.replace(b"TRON", b"Tron (soon)"))
 
     def test_another_shape_stops_the_run(self):
         with self.assertRaises(ValueError):

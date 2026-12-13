@@ -91,8 +91,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   regenerates `l2beat-escrows.toml` (rollups' and app chains' bridge escrows as L2BEAT lists them, a third party's); `tools/import_pools.py`
   regenerates `mining-pools.toml` (Bitcoin pools' payout addresses from bitcoin-data/mining-pools); `tools/import_thorchain.py`
   regenerates `thorchain.toml` and `mayachain.toml` (vault addresses and routers from a node of each network, earlier vaults kept
-  with their dates); `tools/import_bridge_apis.py` regenerates `relay.toml`, `meson.toml` and `rhino.toml` (addresses the services state through
-  their own interfaces; the place for the next such service); `tools/import_justlend.py` regenerates `justlend.toml` (Tron lending markets from the protocol's own directory); `tools/import_uk_sanctions.py`
+  with their dates); `tools/import_bridge_apis.py` regenerates `relay.toml`, `meson.toml`, `rhino.toml` and `debridge.toml` (addresses the services state through
+  their own interfaces or documentation; the place for the next such service); `tools/import_justlend.py` regenerates `justlend.toml` (Tron lending markets from the protocol's own directory); `tools/import_uk_sanctions.py`
   regenerates `uk-sanctions.toml` (addresses in the free text of UK designations); `tools/import_eu_sanctions.py`
   the same for the EU's consolidated list (`eu-sanctions.toml`); `tools/import_forfeiture_notices.py` adds to
   `forfeiture-notices.toml` the addresses in forfeiture.gov's running notices (never removes; no names kept)
@@ -185,7 +185,7 @@ cargo run -p ct-cli -- labels lookup <addr> | labels packs | labels add ... | la
 # regenerate the bridge-escrow pack from L2BEAT's project files (clone command in the tool's first lines):
 #   python3 -B tools/import_l2beat.py <clone of l2beat/l2beat> data/labels --check-chain [--eth-rpc URL] [--rpc CHAIN=URL]
 # regenerate the THORChain and Maya packs (live, two requests each; run often, vaults change every few days): python3 -B tools/import_thorchain.py data/labels [--network thorchain|maya] [--node URL]
-# regenerate the Relay, Meson and rhino.fi packs (live, one request each): python3 -B tools/import_bridge_apis.py data/labels [--only relay,meson,rhino]
+# regenerate the Relay, Meson, rhino.fi and deBridge packs (live, one request each): python3 -B tools/import_bridge_apis.py data/labels [--only relay,meson,rhino,debridge]
 # regenerate the UK sanctions pack: curl -L -o UK.xml https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml && python3 -B tools/import_uk_sanctions.py UK.xml data/labels
 # regenerate the EU sanctions pack: curl -L -o eu.xml "https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw" && python3 -B tools/import_eu_sanctions.py eu.xml data/labels
 # add this week's official forfeiture notices (live, eight PDFs with a pause; needs pdftotext): python3 -B tools/import_forfeiture_notices.py data/labels --eth-rpc URL [--save DIR | --from DIR]
