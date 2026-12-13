@@ -1,0 +1,603 @@
+{
+ "ARBITRUM": {
+  "name": "Arbitrum One",
+  "type": "EVM",
+  "networkId": "42161",
+  "contractAddress": "0x10417734001162Ea139e8b044DFe28DbB8B28ad0",
+  "confirmationBlocks": 35,
+  "avgBlockTime": 0.3,
+  "nativeTokenName": "ETH",
+  "nativeTokenDecimals": 18,
+  "nativeTokenSafeguard": 0.001,
+  "blockExplorer": "https://arbiscan.io",
+  "site": "https://arbitrum.io",
+  "status": "enabled",
+  "tokens": {
+   "ETH": {
+    "token": "ETH",
+    "address": "0x0000000000000000000000000000000000000000",
+    "decimals": 18
+   }
+  },
+  "gasBoostEnabled": false,
+  "enabledDepositAddress": true,
+  "sameChainSwapsAddress": "0x27c0686f9d0c3c3a6f8660e23299083e259f9d69"
+ },
+ "ARC": {
+  "name": "Arc",
+  "type": "EVM",
+  "networkId": "5042",
+  "contractAddress": "0x5e023c31e1d3dcd08a1b3e8c96f6ef8aa8fcacd1",
+  "multicallContractAddress": "0x73699b0c5542472B927dd779F2A1085ac9Bd2704",
+  "confirmationBlocks": 15,
+  "avgBlockTime": 1,
+  "nativeTokenName": "USDC_ARC",
+  "nativeTokenDecimals": 18,
+  "nativeTokenSafeguard": 0.5,
+  "blockExplorer": "https://explorer.arc.io",
+  "site": "https://arc.network",
+  "status": "enabled",
+  "tokens": {
+   "ETH": {
+    "token": "ETH",
+    "address": "0x128cc466b61f542da60c70e3aa11c10e19b84edb",
+    "decimals": 18
+   }
+  },
+  "gasBoostEnabled": false,
+  "enabledDepositAddress": true
+ },
+ "AVALANCHE": {
+  "name": "Avalanche",
+  "type": "EVM",
+  "networkId": "43114",
+  "contractAddress": "0x5e023c31e1d3dcd08a1b3e8c96f6ef8aa8fcacd1",
+  "multicallContractAddress": "0x73699b0c5542472b927dd779f2a1085ac9bd2704",
+  "confirmationBlocks": 3,
+  "avgBlockTime": 2,
+  "nativeTokenName": "AVAX",
+  "nativeTokenDecimals": 18,
+  "nativeTokenSafeguard": 0.02,
+  "blockExplorer": "https://subnets.avax.network/c-chain",
+  "site": "https://www.avax.network",
+  "status": "enabled",
+  "tokens": {
+   "ENA": {
+    "token": "ENA",
+    "address": "0x58538e6a46e07434d7e7375bc268d3cb839c0133",
+    "decimals": 18,
+    "allowedRouteChains": [
+     "AVALANCHE",
+     "ETHEREUM"
+    ]
+   }
+  },
+  "gasBoostEnabled": true,
+  "enabledDepositAddress": true
+ },
+ "BASE": {
+  "name": "Base",
+  "type": "EVM",
+  "networkId": "8453",
+  "contractAddress": "0x2f59e9086ec8130e21bd052065a9e6b2497bb102",
+  "multicallContractAddress": "0xedf6d2a16e8081f777eb623eeb4411466556af3d",
+  "confirmationBlocks": 15,
+  "avgBlockTime": 2,
+  "nativeTokenName": "ETH",
+  "nativeTokenDecimals": 18,
+  "nativeTokenSafeguard": 0.001,
+  "blockExplorer": "https://basescan.org",
+  "site": "https://base.org",
+  "status": "enabled",
+  "tokens": {
+   "ETH": {
+    "token": "ETH",
+    "address": "0x0000000000000000000000000000000000000000",
+    "decimals": 18
+   }
+  },
+  "gasBoostEnabled": false,
+  "enabledDepositAddress": true,
+  "sameChainSwapsAddress": "0x42e592793ee834ef0b76c234241568eb9f5b8702"
+ },
+ "BINANCE": {
+  "name": "BNB Smart Chain",
+  "type": "EVM",
+  "networkId": "56",
+  "contractAddress": "0xb80a582fa430645a043bb4f6135321ee01005fef",
+  "confirmationBlocks": 28,
+  "avgBlockTime": 3,
+  "nativeTokenName": "BNB",
+  "nativeTokenDecimals": 18,
+  "nativeTokenSafeguard": 0.0008,
+  "blockExplorer": "https://bscscan.com",
+  "site": "https://www.bnbchain.org/en/smartChain",
+  "status": "enabled",
+  "tokens": {
+   "BNB": {
+    "token": "BNB",
+    "address": "0x0000000000000000000000000000000000000000",
+    "decimals": 18
+   }
+  },
+  "gasBoostEnabled": true,
+  "enabledDepositAddress": true,
+  "sameChainSwapsAddress": "0x242794484d89f46e679a5f88c1544125ef2507a9"
+ },
+ "BITCOIN": {
+  "name": "Bitcoin",
+  "type": "FLASH",
+  "networkId": "BITCOIN",
+  "contractAddress": "",
+  "confirmationBlocks": 1,
+  "avgBlockTime": 600,
+  "nativeTokenName": "BTC",
+  "nativeTokenDecimals": 8,
+  "nativeTokenSafeguard": 0,
+  "blockExplorer": "https://mempool.space",
+  "site": "https://bitcoin.org",
+  "status": "enabled",
+  "tokens": {},
+  "gasBoostEnabled": false,
+  "enabledDepositAddress": true
+ },
+ "CELO": {
+  "name": "Celo",
+  "type": "EVM",
+  "networkId": "42220",
+  "contractAddress": "0x5e023c31e1d3dcd08a1b3e8c96f6ef8aa8fcacd1",
+  "multicallContractAddress": "0xf192298bed3a411317bb87dc42e71b87dca47a3a",
+  "confirmationBlocks": 45,
+  "avgBlockTime": 1,
+  "nativeTokenName": "CELO",
+  "nativeTokenDecimals": 18,
+  "nativeTokenSafeguard": 0.01,
+  "blockExplorer": "https://celoscan.io",
+  "site": "https://celo.org/",
+  "status": "enabled",
+  "tokens": {
+   "USDC": {
+    "token": "USDC",
+    "address": "0xceba9300f2b948710d2653dd7b07f33a8b32118c",
+    "decimals": 6
+   }
+  },
+  "gasBoostEnabled": true,
+  "enabledDepositAddress": true
+ },
+ "ETHEREUM": {
+  "name": "Ethereum",
+  "type": "EVM",
+  "networkId": "1",
+  "contractAddress": "0xbca3039a18c0d2f2f84ba8a028c67290bc045afa",
+  "multicallContractAddress": "0x0dbBD1bB03Ed63AE2beA0Ce892567884dffb70a5",
+  "confirmationBlocks": 5,
+  "avgBlockTime": 12,
+  "nativeTokenName": "ETH",
+  "nativeTokenDecimals": 18,
+  "nativeTokenSafeguard": 0.008,
+  "blockExplorer": "https://etherscan.io",
+  "site": "https://ethereum.org",
+  "status": "enabled",
+  "tokens": {
+   "ENA": {
+    "token": "ENA",
+    "address": "0x57e114b691db790c35207b2e685d4a43181e6061",
+    "decimals": 18
+   }
+  },
+  "gasBoostEnabled": false,
+  "enabledDepositAddress": true,
+  "sameChainSwapsAddress": "0xf9e67ff0688f4f321b9fb1649f561f6c245327d8"
+ },
+ "GNOSIS": {
+  "name": "Gnosis",
+  "type": "EVM",
+  "networkId": "100",
+  "contractAddress": "0x5e023c31e1d3dcd08a1b3e8c96f6ef8aa8fcacd1",
+  "multicallContractAddress": "0xf192298bed3a411317bb87dc42e71b87dca47a3a",
+  "confirmationBlocks": 6,
+  "avgBlockTime": 5,
+  "nativeTokenName": "XDAI",
+  "nativeTokenDecimals": 18,
+  "nativeTokenSafeguard": 0.1,
+  "blockExplorer": "https://gnosisscan.io",
+  "site": "https://www.gnosischain.com/",
+  "status": "enabled",
+  "tokens": {
+   "EURE": {
+    "token": "EURE",
+    "address": "0x420ca0f9b9b604ce0fd9c18ef134c705e5fa3430",
+    "decimals": 18,
+    "maxWithdrawLimit": 0
+   }
+  },
+  "gasBoostEnabled": true,
+  "enabledDepositAddress": true
+ },
+ "HYPEREVM": {
+  "name": "HyperEVM",
+  "type": "EVM",
+  "networkId": "999",
+  "contractAddress": "0x5e023c31e1d3dcd08a1b3e8c96f6ef8aa8fcacd1",
+  "multicallContractAddress": "0x73699b0c5542472b927dd779f2a1085ac9bd2704",
+  "confirmationBlocks": 2,
+  "avgBlockTime": 1,
+  "nativeTokenName": "HYPE",
+  "nativeTokenDecimals": 18,
+  "nativeTokenSafeguard": 0.0001,
+  "blockExplorer": "https://hyperevmscan.io",
+  "site": "https://hyperliquid.xyz",
+  "status": "enabled",
+  "tokens": {
+   "USDC": {
+    "token": "USDC",
+    "address": "0xb88339cb7199b77e23db6e890353e22632ba630f",
+    "decimals": 6
+   }
+  },
+  "gasBoostEnabled": false,
+  "enabledDepositAddress": false
+ },
+ "INK": {
+  "name": "Ink",
+  "type": "EVM",
+  "networkId": "57073",
+  "contractAddress": "0x5e023c31e1d3dcd08a1b3e8c96f6ef8aa8fcacd1",
+  "multicallContractAddress": "0x73699b0c5542472b927dd779f2a1085ac9bd2704",
+  "confirmationBlocks": 15,
+  "avgBlockTime": 2,
+  "nativeTokenName": "ETH",
+  "nativeTokenDecimals": 18,
+  "nativeTokenSafeguard": 0.001,
+  "blockExplorer": "https://explorer.inkonchain.com",
+  "site": "https://inkonchain.com",
+  "status": "enabled",
+  "tokens": {
+   "ETH": {
+    "token": "ETH",
+    "address": "0x0000000000000000000000000000000000000000",
+    "decimals": 18
+   }
+  },
+  "gasBoostEnabled": true,
+  "enabledDepositAddress": false
+ },
+ "KAIA": {
+  "name": "Kaia",
+  "type": "EVM",
+  "networkId": "8217",
+  "contractAddress": "0x92650ddc467ed628868bdba23cf81eafaab60175",
+  "multicallContractAddress": "0x31dc5cb51f147fd303971e7b5876e0cf8f6b9458",
+  "confirmationBlocks": 15,
+  "avgBlockTime": 1,
+  "nativeTokenName": "KAIA",
+  "nativeTokenDecimals": 18,
+  "nativeTokenSafeguard": 0.001,
+  "blockExplorer": "https://kaiascan.io",
+  "site": "https://www.kaia.io/",
+  "status": "enabled",
+  "tokens": {
+   "USDT": {
+    "token": "USDT",
+    "address": "0xd077a400968890eacc75cdc901f0356c943e4fdb",
+    "decimals": 6
+   }
+  },
+  "gasBoostEnabled": true,
+  "enabledDepositAddress": true
+ },
+ "MANTLE": {
+  "name": "Mantle",
+  "type": "EVM",
+  "networkId": "5000",
+  "contractAddress": "0x5e023c31e1d3dcd08a1b3e8c96f6ef8aa8fcacd1",
+  "multicallContractAddress": "0x73699b0c5542472b927dd779f2a1085ac9bd2704",
+  "confirmationBlocks": 28,
+  "avgBlockTime": 1,
+  "nativeTokenName": "MNT",
+  "nativeTokenDecimals": 18,
+  "nativeTokenSafeguard": 0.5,
+  "blockExplorer": "https://explorer.mantle.xyz",
+  "site": "https://www.mantle.xyz",
+  "status": "enabled",
+  "tokens": {
+   "ETH": {
+    "token": "ETH",
+    "address": "0xdeaddeaddeaddeaddeaddeaddeaddeaddead1111",
+    "decimals": 18
+   }
+  },
+  "gasBoostEnabled": true,
+  "enabledDepositAddress": true
+ },
+ "MATIC_POS": {
+  "name": "Polygon",
+  "type": "EVM",
+  "networkId": "137",
+  "contractAddress": "0xBA4EEE20F434bC3908A0B18DA496348657133A7E",
+  "confirmationBlocks": 15,
+  "avgBlockTime": 2,
+  "nativeTokenName": "POL",
+  "nativeTokenDecimals": 18,
+  "nativeTokenSafeguard": 0.03,
+  "blockExplorer": "https://polygonscan.com",
+  "site": "https://polygon.technology/polygon-pos",
+  "status": "enabled",
+  "tokens": {
+   "ETH": {
+    "token": "ETH",
+    "address": "0x7ceb23fd6bc0add59e62ac25578270cff1b9f619",
+    "decimals": 18
+   }
+  },
+  "gasBoostEnabled": true,
+  "enabledDepositAddress": true,
+  "sameChainSwapsAddress": "0xa9bc50895443452c617f873e8a7405d6dc875308"
+ },
+ "OPTIMISM": {
+  "name": "Optimism",
+  "type": "EVM",
+  "networkId": "10",
+  "contractAddress": "0x0bca65bf4b4c8803d2f0b49353ed57caaf3d66dc",
+  "multicallContractAddress": "0xca11bde05977b3631167028862be2a173976ca11",
+  "confirmationBlocks": 15,
+  "avgBlockTime": 2,
+  "nativeTokenName": "ETH",
+  "nativeTokenDecimals": 18,
+  "nativeTokenSafeguard": 0.001,
+  "blockExplorer": "https://optimistic.etherscan.io",
+  "site": "https://optimism.io",
+  "status": "enabled",
+  "tokens": {
+   "ETH": {
+    "token": "ETH",
+    "address": "0x0000000000000000000000000000000000000000",
+    "decimals": 18
+   }
+  },
+  "gasBoostEnabled": false,
+  "enabledDepositAddress": true,
+  "sameChainSwapsAddress": "0xe66af6066c285c8963f4a85af29a731b0897975a"
+ },
+ "PLASMA": {
+  "name": "Plasma",
+  "type": "EVM",
+  "networkId": "9745",
+  "contractAddress": "0x5e023c31e1d3dcd08a1b3e8c96f6ef8aa8fcacd1",
+  "multicallContractAddress": "0xf192298bed3a411317bb87dc42e71b87dca47a3a",
+  "confirmationBlocks": 28,
+  "avgBlockTime": 1,
+  "nativeTokenName": "XPL",
+  "nativeTokenDecimals": 18,
+  "nativeTokenSafeguard": 0.001,
+  "blockExplorer": "https://plasmascan.to",
+  "site": "https://plasma.to",
+  "status": "enabled",
+  "tokens": {
+   "USDC": {
+    "token": "USDC",
+    "address": "0x2d661c89d812261039af9764eceaaee884f5f67f",
+    "decimals": 6
+   }
+  },
+  "gasBoostEnabled": true,
+  "enabledDepositAddress": true
+ },
+ "PRIVILY": {
+  "name": "Privily",
+  "type": "KARNOT",
+  "networkId": "0x50524956494c59",
+  "contractAddress": "0x1f1b4dbcfd4e71f55be7b35dc7382ed483a1c586ec0b827410923ba44de5da5",
+  "confirmationBlocks": 15,
+  "avgBlockTime": 14400,
+  "nativeTokenName": "STRK",
+  "nativeTokenDecimals": 18,
+  "nativeTokenSafeguard": 0,
+  "blockExplorer": "",
+  "site": "https://privily.fi",
+  "status": "disabled",
+  "tokens": {
+   "ETH": {
+    "token": "ETH",
+    "address": "0x79905484170bd9e69abb74d3ea3740c9c642894d56aa4c61b738ca6245917fc",
+    "decimals": 18
+   }
+  },
+  "gasBoostEnabled": false,
+  "enabledDepositAddress": false,
+  "executionChain": "STARKNET"
+ },
+ "ROBINHOOD": {
+  "name": "Robinhood Chain",
+  "type": "EVM",
+  "networkId": "4663",
+  "contractAddress": "0x5e023c31e1d3dcd08a1b3e8c96f6ef8aa8fcacd1",
+  "multicallContractAddress": "0xf192298bed3a411317bb87dc42e71b87dca47a3a",
+  "confirmationBlocks": 20,
+  "avgBlockTime": 0.1,
+  "nativeTokenName": "ETH",
+  "nativeTokenDecimals": 18,
+  "nativeTokenSafeguard": 0.0001,
+  "blockExplorer": "https://robinhoodchain.blockscout.com",
+  "site": "https://robinhood.com/chain",
+  "status": "enabled",
+  "tokens": {
+   "USDG": {
+    "token": "USDG",
+    "address": "0x5fc5360d0400a0fd4f2af552add042d716f1d168",
+    "decimals": 6
+   }
+  },
+  "gasBoostEnabled": false,
+  "enabledDepositAddress": true
+ },
+ "SOLANA": {
+  "name": "Solana",
+  "type": "SOL",
+  "networkId": "900",
+  "contractAddress": "FCW1uBM3pZ7fQWvEL9sxTe4fNiH41bu9DWX4ErTZ6aMq",
+  "confirmationBlocks": 15,
+  "avgBlockTime": 1,
+  "nativeTokenName": "SOL",
+  "nativeTokenDecimals": 9,
+  "nativeTokenSafeguard": 0.001,
+  "blockExplorer": "https://solscan.io",
+  "site": "https://solana.com",
+  "status": "enabled",
+  "tokens": {
+   "EURC": {
+    "token": "EURC",
+    "address": "HzwqbKZw8HxMN6bF2yFZNrht3c2iXXzpKcFu7uBEDKtr",
+    "decimals": 6
+   }
+  },
+  "gasBoostEnabled": true,
+  "enabledDepositAddress": true
+ },
+ "STABLE": {
+  "name": "Stable",
+  "type": "EVM",
+  "networkId": "988",
+  "contractAddress": "0x5e023c31e1d3dcd08a1b3e8c96f6ef8aa8fcacd1",
+  "multicallContractAddress": "0x99862f3d1311686d4ab04371fc5490056d6708d3",
+  "confirmationBlocks": 15,
+  "avgBlockTime": 1,
+  "nativeTokenName": "GUSDT",
+  "nativeTokenDecimals": 18,
+  "nativeTokenSafeguard": 0.0001,
+  "blockExplorer": "https://stablescan.xyz",
+  "site": "https://stable.xyz",
+  "status": "enabled",
+  "tokens": {
+   "USDT": {
+    "token": "USDT",
+    "address": "0x779ded0c9e1022225f8e0630b35a9b54be713736",
+    "decimals": 6
+   }
+  },
+  "gasBoostEnabled": true,
+  "enabledDepositAddress": false
+ },
+ "STARKNET": {
+  "name": "Starknet",
+  "type": "STK",
+  "networkId": "SN_MAIN",
+  "contractAddress": "0x0259fec57cd26d27385cd8948d3693bbf26bed68ad54d7bdd1fdb901774ff0e8",
+  "multicallContractAddress": "0x01fff0e47ba856a8fccbd25678bedea01a178a31153b14f161837386ca38b389",
+  "confirmationBlocks": 1,
+  "avgBlockTime": 30,
+  "nativeTokenName": "STRK",
+  "nativeTokenDecimals": 18,
+  "nativeTokenSafeguard": 0.0006,
+  "blockExplorer": "https://voyager.online",
+  "site": "https://starknet.com",
+  "status": "enabled",
+  "tokens": {
+   "ETH": {
+    "token": "ETH",
+    "address": "0x049d36570d4e46f48e99674bd3fcc84644ddd6b96f7c741b1562b82f9e004dc7",
+    "decimals": 18
+   }
+  },
+  "gasBoostEnabled": false,
+  "enabledDepositAddress": false
+ },
+ "STELLAR": {
+  "name": "Stellar",
+  "type": "STELLAR",
+  "networkId": "STELLAR",
+  "contractAddress": "GBKLV7CN24FVACNKNXW2XBG6AI5DZVY7EUTJA5VFBV2RYTIRXEVVAWXL",
+  "confirmationBlocks": 1,
+  "avgBlockTime": 5,
+  "nativeTokenName": "XLM",
+  "nativeTokenDecimals": 7,
+  "nativeTokenSafeguard": 0,
+  "blockExplorer": "https://stellar.expert/explorer/public",
+  "site": "https://stellar.org",
+  "status": "enabled",
+  "tokens": {
+   "USDC": {
+    "token": "USDC",
+    "address": "USDC-GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+    "decimals": 7
+   }
+  },
+  "gasBoostEnabled": false,
+  "enabledDepositAddress": true
+ },
+ "TEMPO": {
+  "name": "Tempo",
+  "type": "EVM",
+  "networkId": "4217",
+  "contractAddress": "0x5e023c31e1d3dcd08a1b3e8c96f6ef8aa8fcacd1",
+  "multicallContractAddress": "0xf192298bed3a411317bb87dc42e71b87dca47a3a",
+  "confirmationBlocks": 15,
+  "avgBlockTime": 1,
+  "nativeTokenName": "pathUSD",
+  "nativeTokenDecimals": 18,
+  "nativeTokenSafeguard": 0.001,
+  "blockExplorer": "https://explore.tempo.xyz",
+  "site": "https://tempo.xyz/",
+  "status": "enabled",
+  "tokens": {
+   "OUSD": {
+    "token": "OUSD",
+    "address": "0x20c0000000000000000000006a37da5c996874be",
+    "decimals": 6,
+    "maxDepositLimit": 0,
+    "maxWithdrawLimit": 0
+   }
+  },
+  "gasBoostEnabled": false,
+  "enabledDepositAddress": true
+ },
+ "TON": {
+  "name": "Ton",
+  "type": "TON",
+  "networkId": "TON",
+  "contractAddress": "EQAj3SoOk4MPzjn816Crw1b4RxW79fB_Z549tyCd9HIQV6b7",
+  "confirmationBlocks": 3,
+  "avgBlockTime": 10,
+  "nativeTokenName": "TON",
+  "nativeTokenDecimals": 9,
+  "nativeTokenSafeguard": 0.05,
+  "blockExplorer": "https://tonviewer.com",
+  "site": "https://ton.org",
+  "status": "enabled",
+  "tokens": {
+   "USDT": {
+    "token": "USDT",
+    "address": "EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs",
+    "decimals": 6
+   }
+  },
+  "gasBoostEnabled": true,
+  "enabledDepositAddress": false
+ },
+ "TRON": {
+  "name": "Tron",
+  "type": "TRON",
+  "networkId": "728126428",
+  "contractAddress": "TT3kgJohTQJNKDUWwTxtRDMHNNWNvNG3i4",
+  "confirmationBlocks": 15,
+  "avgBlockTime": 3,
+  "nativeTokenName": "TRX",
+  "nativeTokenDecimals": 6,
+  "nativeTokenSafeguard": 0.0001,
+  "blockExplorer": "https://tronscan.org",
+  "site": "https://tron.network",
+  "status": "enabled",
+  "tokens": {
+   "USDT": {
+    "token": "USDT",
+    "address": "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t",
+    "decimals": 6,
+    "maxDepositLimit": 5000,
+    "maxWithdrawLimit": 5000
+   }
+  },
+  "gasBoostEnabled": false,
+  "enabledDepositAddress": true
+ }
+}

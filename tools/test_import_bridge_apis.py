@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests of tools/import_bridge_apis.py on the services' real answers of 2026-12-13
-(tools/fixtures/bridge_apis; Relay's cut to eight chains and without its token lists).
+(tools/fixtures/bridge_apis; Relay's cut to eight chains and without its token lists, rhino.fi's with one
+token a chain).
 Run: python3 -B tools/test_import_bridge_apis.py"""
 
 import json
@@ -50,11 +51,23 @@ class BridgeApis(unittest.TestCase):
             ("base", "0x25ab3efd52e6470681ce037cd546dc60726948d3"),
         })
 
+    def test_rhino_states_its_bridge_contract_a_chain(self):
+        rows = {(r.chain, r.address) for r in ib.parse_rhino(data("rhino")).rows}
+        self.assertEqual(rows, {
+            ("tron", "TT3kgJohTQJNKDUWwTxtRDMHNNWNvNG3i4"),
+            ("ethereum", "0xbca3039a18c0d2f2f84ba8a028c67290bc045afa"),
+            ("arbitrum", "0x10417734001162ea139e8b044dfe28dbb8b28ad0"),
+            ("optimism", "0x0bca65bf4b4c8803d2f0b49353ed57caaf3d66dc"),
+            ("base", "0x2f59e9086ec8130e21bd052065a9e6b2497bb102"),
+        })  # its Bitcoin entry states no address
+
     def test_another_shape_stops_the_run(self):
         with self.assertRaises(ValueError):
             ib.parse_relay(b'{"chains": []}')
         with self.assertRaises(ValueError):
             ib.parse_meson(b'{"result": [{"id": "tron", "address": "TKWqpzNucNNBMpfaE47F8CLhA8vzfNndH4"}]}')
+        with self.assertRaises(ValueError):
+            ib.parse_rhino(b'{"TRON": {"contractAddress": "TT3kgJohTQJNKDUWwTxtRDMHNNWNvNG3i4"}}')
 
     def test_an_address_no_longer_listed_keeps_its_last_date(self):
         out, src = tempfile.mkdtemp(), tempfile.mkdtemp()

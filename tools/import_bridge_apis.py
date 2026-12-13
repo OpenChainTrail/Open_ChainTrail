@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Regenerate `relay.toml` and `meson.toml`: the addresses two cross-chain services state through
-their own public interfaces.
+"""Regenerate `relay.toml`, `meson.toml` and `rhino.toml`: the addresses three cross-chain services
+state through their own public interfaces.
 
-    python3 -B tools/import_bridge_apis.py data/labels [--only relay,meson] [--save DIR | --from DIR] [--date YYYY-MM-DD]
+    python3 -B tools/import_bridge_apis.py data/labels [--only relay,meson,rhino] [--save DIR | --from DIR] [--date YYYY-MM-DD]
 
 - Relay (https://api.relay.link/chains, its documented "chains" request, no key): for each chain its
   solver addresses (the wallets that fill its orders: they receive what a user sends and pay out on
@@ -11,6 +11,8 @@ their own public interfaces.
   are not taken.
 - Meson (https://relayer.meson.fi/api/v1/list, the request its own app and documentation use, no
   key): the address swaps are paid into on each chain.
+- rhino.fi (https://api.rhino.fi/bridge/configs, its documented bridge configuration, no key): its
+  bridge contract on each chain.
 
 Only Bitcoin, Ethereum, Tron, Arbitrum, OP Mainnet and Base are taken. The services change these
 addresses over time, so the packs keep history as the exchange packs do (ADR-0044 point 2): an
@@ -34,6 +36,8 @@ MESON = "swap address (swaps on this chain are paid into it)"
 RELAY_CHAINS = {"bitcoin": "bitcoin", "ethereum": "ethereum", "tron": "tron", "arbitrum": "arbitrum",
                 "optimism": "optimism", "base": "base"}
 RELAY_CONTRACTS = ("relayReceiver", "erc20Router", "approvalProxy")
+RHINO = "bridge contract (deposits are paid into it)"
+RHINO_CHAINS = {"ETHEREUM": "ethereum", "TRON": "tron", "ARBITRUM": "arbitrum", "OPTIMISM": "optimism", "BASE": "base"}
 MESON_CHAINS = {"bitcoin": "bitcoin", "eth": "ethereum", "tron": "tron", "arb": "arbitrum", "opt": "optimism",
                 "base": "base"}
 
@@ -76,6 +80,20 @@ def parse_meson(data):
     return parsed
 
 
+def parse_rhino(data):
+    chains = json.loads(data)
+    if not isinstance(chains, dict) or "ETHEREUM" not in chains:
+        raise ValueError("rhino: no configuration of Ethereum (format changed?)")
+    parsed = ex.Parsed()
+    for name, chain in RHINO_CHAINS.items():
+        address = (chains.get(name) or {}).get("contractAddress")
+        if address:
+            parsed.add(chain, address, RHINO)
+    if not any(r.chain == "ethereum" for r in parsed.rows):
+        raise ValueError("rhino: no contract on Ethereum (format changed?)")
+    return parsed
+
+
 SOURCES = {
     "relay": {
         "name": "Relay", "url": "https://api.relay.link/chains", "docs": "https://docs.relay.link/",
@@ -84,6 +102,10 @@ SOURCES = {
     "meson": {
         "name": "Meson", "url": "https://relayer.meson.fi/api/v1/list", "docs": "https://docs.meson.fi/",
         "parse": parse_meson, "what": "the address swaps are paid into on each chain",
+    },
+    "rhino": {
+        "name": "rhino.fi", "url": "https://api.rhino.fi/bridge/configs", "docs": "https://docs.rhino.fi/",
+        "parse": parse_rhino, "what": "its bridge contract on each chain",
     },
 }
 
@@ -140,9 +162,9 @@ def counts(out_dir, key):
 
 def write_sources(out_dir):
     body = [
-        "## Cross-chain services' own interfaces (Relay, Meson)",
+        "## Cross-chain services' own interfaces (Relay, Meson, rhino.fi)",
         "",
-        f"`relay.toml` and `meson.toml`, written by `{TOOL}`, each from one request to the service's own public",
+        f"`relay.toml`, `meson.toml` and `rhino.toml`, written by `{TOOL}`, each from one request to the service's own public",
         "interface (no key). Basis: the service's own statement. Only the chains the app reads are taken; an",
         "address no longer listed is kept with the date it was last listed, at medium confidence.",
         "",
