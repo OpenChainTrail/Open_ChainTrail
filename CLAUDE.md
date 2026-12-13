@@ -139,7 +139,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   under the graph, `Layout.under` in `lib/layout.ts`; the 3D tab at both levels, ADR-0043: `lib/scene3d.ts` the
   Skyline and Orbits layouts as pure functions, `components/Scene3D.tsx` draws them with three.js, loaded when the
   tab opens; display only, a position states nothing the 2D views do not);
-  PDF reports (ADR-0014): `lib/report.ts` says what is in them, `lib/pdf.ts` lays them out (pdf-lib, fonts
+  PDF reports (ADR-0014): `lib/report.ts` says what is in them (opening with `lib/reportParts.ts`, ADR-0047: the
+  answer and its bars, the main route as a picture, the records request and the transfer table), `lib/pdf.ts` lays them out (pdf-lib, fonts
   bundled by `lib/fonts.ts`), `lib/pdfExport.ts` saves them; a case report (ADR-0036 stage 5) starts from
   `components/CaseReport.tsx`: the check before it (`lib/caseChecks.ts`; `lib/caseReportData.ts` reads the
   saved traces and each one's latest facts check from the activity log), the parts to print, and PDF or
