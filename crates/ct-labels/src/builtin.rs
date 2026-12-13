@@ -18,6 +18,50 @@ mod tests {
         assert!(BUILTIN.iter().any(|(n, _)| *n == "ofac-sdn.toml"));
     }
 
+    /// The exchanges' own lists (ADR-0043): worded as the exchange's statement, with the date
+    /// it was listed, and best among the labels of an address older packs also carry.
+    #[test]
+    fn exchange_packs_state_their_basis_and_listing_dates() {
+        let index = crate::LabelIndex::with_builtin().unwrap();
+        for id in [
+            "ex-binance",
+            "ex-okx",
+            "ex-bybit",
+            "ex-htx",
+            "ex-swissborg",
+            "ex-bitstamp",
+        ] {
+            assert!(
+                index.packs().iter().any(|p| p.meta.id == id),
+                "{id} is built in"
+            );
+        }
+        // Binance's first Bitcoin reserve address, in its file since 2022.
+        let address = ct_core::Address::parse(
+            ct_core::Chain::Bitcoin,
+            "1PJiGp2yDLvUgqeBsuZVCBADArNsk6XEiw",
+        )
+        .unwrap();
+        let all = index.all(&address);
+        let own = all
+            .iter()
+            .find(|r| r.pack_id == "ex-binance")
+            .expect("listed by Binance");
+        assert_eq!(own.entity, "Binance");
+        assert_eq!(own.basis, Some(crate::Basis::EntityPublished));
+        assert_eq!(own.confidence, ct_core::Confidence::High);
+        assert!(own.listed_from.is_some() && own.listed_to.is_none());
+        assert!(own.role.as_deref().unwrap().starts_with("reserve wallet"));
+        let note = own.to_label().note.unwrap();
+        assert!(note.contains("listed since "), "{note}");
+        assert_eq!(
+            all[0].pack_id, "ex-binance",
+            "the exchange's own list comes first"
+        );
+        // Every label of the address names the same exchange: no pack contradicts the list.
+        assert!(all.iter().all(|r| r.entity == "Binance"));
+    }
+
     #[test]
     fn ofac_snapshot_covers_ethereum_and_tron() {
         let (_, text) = BUILTIN.iter().find(|(n, _)| *n == "ofac-sdn.toml").unwrap();

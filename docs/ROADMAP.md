@@ -53,7 +53,15 @@ Dates are not committed; quality is.
 - [ ] Bridge deposit addresses (needed with Ethereum support, Phase 4): bridge **contracts** are labelled
       (canonical L2 bridges, Wormhole, BTTC, Hop, Synapse, Ronin; Phase 4); Celer, Across, Stargate and
       Allbridge lack a permissively licensed official list (`tools/import_official.py` REJECTED)
-- [ ] Fresh exchange proof-of-reserves lists directly from the exchanges (current lists date from 2022)
+- [x] Fresh exchange lists directly from the exchanges (ADR-0043): `tools/import_exchanges.py` reads the reserve
+      lists of Binance, OKX, Bybit, HTX, SwissBorg and Bitstamp from their own addresses (about 11,900 addresses,
+      2026-12-12; history kept: an address no longer listed stays with its last date at medium confidence)
+- [x] A label states who stands behind it and for which time (`basis`, `role`, `listed_from`, `listed_to` in
+      packs, the index, the label views and the UI wording, ADR-0043)
+- [ ] Labels, next stages (ADR-0043 point 6; sources in `docs/LABEL_SOURCES.md`): official acts beyond OFAC and
+      an OFAC refresh, the court-record reader, incident packs from open datasets; a label update channel
+      (scheduled regeneration, signed set, fetched by the app); large sets as a separate download with a measured
+      deposit-address rule; an entity register; time-aware endpoint decisions for ended listings
 - [ ] Large packs as optional downloads (BitMEX 336k addresses, sextortion IOCs after licence review)
 
 ## Phase 3: Desktop app

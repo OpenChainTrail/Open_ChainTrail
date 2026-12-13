@@ -8,6 +8,7 @@ as_of = "2026-11-23"
 description = "Addresses OFAC lists as belonging to sanctioned persons or entities. Dealing with them may be prohibited."
 category = "sanctioned"
 confidence = "high"
+basis = "official_act"
 
 [[group]]
 entity = "BANK MARKAZI JOMHOURI ISLAMI IRAN"

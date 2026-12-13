@@ -1109,6 +1109,10 @@ fn label_view(r: &LabelRecord) -> LabelView {
         source: r.source.clone(),
         as_of: r.as_of.clone(),
         note: r.note.clone(),
+        basis: r.basis,
+        role: r.role.clone(),
+        listed_from: r.listed_from.clone(),
+        listed_to: r.listed_to.clone(),
     }
 }
 

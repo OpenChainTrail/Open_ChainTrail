@@ -47,6 +47,13 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo metadata --format-version 1 | python3 tools/check_licences.py
 
+  label-tools:
+    name: label importers (ADR-0043)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -B tools/test_import_exchanges.py
+
   desktop:
     name: desktop app (UI tests, licences, Linux build)
     runs-on: ubuntu-latest

@@ -13,6 +13,7 @@ import {
   categoryStyle,
   describeClaim,
 } from "../lib/meaning";
+import { basisTag, labelStatement } from "../lib/labelBasis";
 import { Term } from "./Term";
 import { KeySetup } from "./KeySetup";
 import { isKeyRequired, onKeysChanged } from "../lib/keys";
@@ -110,8 +111,8 @@ export function CategoryTag({ category }: { category: EntityCategory }) {
 /** A third-party label next to an address: marked as a label (a lead, not proof). */
 export function LabelInline({ label }: { label: LabelView }) {
   return (
-    <span className="lead-meta" title={`Third-party label from ${label.source}: a lead, not proof`}>
-      <span className="basis attribution">Label</span>
+    <span className="lead-meta" title={`${labelStatement(label)} Source: ${label.source}`}>
+      <span className="basis attribution">{basisTag(label)}</span>
       <strong style={{ color: "var(--ink)" }}>{label.entity}</strong>
       <CategoryTag category={label.category} />
       <Meter confidence={label.confidence} />

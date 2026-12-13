@@ -99,7 +99,16 @@ export interface LabelView {
   source: string;
   as_of: string | null;
   note: string | null;
+  /** Who stands behind the label (ADR-0043); null where the pack does not say. */
+  basis: LabelBasis | null;
+  /** What the source calls the address, e.g. "reserve wallet". */
+  role: string | null;
+  /** First and last date the source listed the address; with `listed_to` it lists it no more. */
+  listed_from: string | null;
+  listed_to: string | null;
 }
+
+export type LabelBasis = "entity_published" | "official_act" | "ledger" | "research" | "third_party" | "user";
 
 export interface PackView {
   id: string;
