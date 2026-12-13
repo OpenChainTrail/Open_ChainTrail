@@ -384,7 +384,13 @@ try {
     const broken = await a11y
       .locator(".mono.nowrap")
       .evaluateAll((els) => els.filter((e) => e.getClientRects().length > 1).length);
-    check(bar < 20 && broken === 0, `${width} px: the top bar is one row (${bar} px apart), no short id broken (${broken})`);
+    const overlap = await a11y.evaluate(
+      () => document.querySelector(".topbar form.search").getBoundingClientRect().right - document.querySelector(".topbar .nav").getBoundingClientRect().left,
+    );
+    check(
+      bar < 20 && broken === 0 && overlap < 0,
+      `${width} px: the top bar is one row (${bar} px apart), the search ends before the links (${Math.round(overlap)} px), no short id broken (${broken})`,
+    );
   }
 
   check(errors.length === 0, `no console errors${errors.length ? `: ${errors.slice(0, 2).join(" | ")}` : ""}`);

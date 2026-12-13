@@ -234,6 +234,8 @@ p {
 
 .search {
   flex: 1;
+  /* Without this the input's own width keeps the form wider than its box at 1024 px. */
+  min-width: 0;
   display: flex;
   max-width: 760px;
 }
