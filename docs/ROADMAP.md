@@ -66,6 +66,8 @@ Dates are not committed; quality is.
       routers (Ethereum and the rollups); 20 contracts, each checked for code on its chain
 - [x] WBTC custody from the ledger (`tools/import_wbtc.py`): the 40 bitcoin deposit addresses the custodian has
       set for its merchants on the WBTC Factory contract, and the custodian's Ethereum address
+- [x] Bridge escrows of rollups and app chains as L2BEAT lists them (`tools/import_l2beat.py`, MIT): 71 contracts
+      of 42 projects, each checked for code; a third party's statement at medium confidence
 - [ ] Labels, next stages (ADR-0043 point 6; sources in `docs/LABEL_SOURCES.md`): official acts beyond OFAC and
       an OFAC refresh, the court-record reader, incident packs from open datasets; a label update channel
       (scheduled regeneration, signed set, fetched by the app); large sets as a separate download with a measured

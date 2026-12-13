@@ -87,7 +87,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `tools/test_import_exchanges.py` on `tools/fixtures/exchanges`); `docs/LABEL_SOURCES.md` is the register of
   every label source looked at (add a found source there, with its status); `tools/import_registry.py`
   regenerates `ledger-clear-signing.toml` (contracts with the name and owner their registry entry states); `tools/import_wbtc.py`
-  regenerates `wbtc-custody.toml` (read from the ledger, never from wbtc.network: its terms forbid it)
+  regenerates `wbtc-custody.toml` (read from the ledger, never from wbtc.network: its terms forbid it); `tools/import_l2beat.py`
+  regenerates `l2beat-escrows.toml` (rollups' and app chains' bridge escrows as L2BEAT lists them, a third party's)
 - `data/label-candidates` – packs prepared for review, not built in (README there; a test keeps them valid and
   free of conflicts with built-in labels); a pack moves to `data/labels` only after a person has read it;
   `tools/import_incidents.py` writes the DeFiHackLabs candidates (attackers kept only as the sender of the
@@ -168,6 +169,8 @@ cargo run -p ct-cli -- labels lookup <addr> | labels packs | labels add ... | la
 #   python3 -B tools/test_import_exchanges.py && python3 -B tools/test_import_registry.py
 # regenerate the WBTC custody pack (bitcoin deposit addresses the custodian set on the WBTC Factory contract, by calls):
 #   python3 -B tools/import_wbtc.py data/labels [--eth-rpc URL] && python3 -B tools/test_import_wbtc.py
+# regenerate the bridge-escrow pack from L2BEAT's project files (clone command in the tool's first lines):
+#   python3 -B tools/import_l2beat.py <clone of l2beat/l2beat> data/labels --check-chain [--eth-rpc URL] [--rpc CHAIN=URL]
 # regenerate the clear-signing registry pack (contracts named by their projects, category set per project in the tool):
 #   python3 -B tools/import_registry.py <clone of LedgerHQ/clear-signing-erc7730-registry> data/labels --check-chain [--rpc CHAIN=URL]
 # regenerate official packs: python3 -B tools/import_official.py <dir of source clones> data/labels --check-chain
