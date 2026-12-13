@@ -8,7 +8,7 @@
 
 import fontkit from "@pdf-lib/fontkit";
 import { type PDFFont, type PDFPage, PDFDocument, rgb } from "pdf-lib";
-import type { Block, ReportDoc } from "./report";
+import type { Block, ReportDoc, RouteStep } from "./report";
 
 /** The font files, as bytes: regular, bold and monospace, each in Latin and Latin Extended. */
 export interface FontFiles {
@@ -46,6 +46,9 @@ const RULE = rgb(0.78, 0.78, 0.8);
 const HEAD_BG = rgb(0.92, 0.92, 0.94);
 const NOTE_BG = rgb(0.97, 0.95, 0.88);
 const NOTE_BAR = rgb(0.6, 0.47, 0.12);
+const BAR = rgb(0.2, 0.36, 0.62);
+const BAR_TRACK = rgb(0.9, 0.91, 0.94);
+const BOX_BG = rgb(0.97, 0.97, 0.98);
 
 /** Symbols the typefaces lack, written in ASCII (the meaning stays exact). */
 const SUBSTITUTES: Record<string, string> = {
@@ -286,9 +289,120 @@ class Layout {
         this.note(b.title, b.text);
         this.y -= 6;
         return;
+      case "bars":
+        this.bars(b.rows);
+        this.y -= 4;
+        return;
+      case "route":
+        this.route(b.title, b.steps, b.more);
+        this.y -= 6;
+        return;
       case "pagebreak":
         if (!this.atTop()) this.newPage();
         return;
+    }
+  }
+
+  /** One bar per outcome: its words, a bar as long as its share, the share, and its names. */
+  private bars(rows: { label: string; share: string; permille: number; detail: string }[]) {
+    const labelW = 150;
+    const barW = 230;
+    const gap = 8;
+    const lh = lineHeight(STYLES.bold);
+    for (const r of rows) {
+      const labels = this.type.wrap(r.label, STYLES.bold.face, STYLES.bold.size, labelW);
+      const details = r.detail ? this.type.wrap(r.detail, STYLES.small.face, STYLES.small.size, WIDTH - labelW - gap) : [];
+      this.ensure(lh * labels.length + lineHeight(STYLES.small) * details.length + 4);
+      this.y -= lh;
+      const base = this.y + lh * 0.24;
+      labels.forEach((l, k) => this.drawLine(l, MARGIN.left, base - k * lh, STYLES.bold));
+      const bx = MARGIN.left + labelW + gap;
+      this.page.drawRectangle({ x: bx, y: base - 1.5, width: barW, height: 9, color: BAR_TRACK });
+      const w = Math.max(r.permille > 0 ? 1.5 : 0, (barW * Math.min(1000, r.permille)) / 1000);
+      if (w > 0) this.page.drawRectangle({ x: bx, y: base - 1.5, width: w, height: 9, color: BAR });
+      const share = this.type.wrap(r.share, STYLES.bold.face, STYLES.bold.size, WIDTH)[0];
+      if (share) this.drawLine(share, bx + barW + gap, base, STYLES.bold);
+      this.y -= lh * (labels.length - 1);
+      for (const d of details) {
+        this.y -= lineHeight(STYLES.small);
+        this.drawLine(d, bx, this.y + lineHeight(STYLES.small) * 0.24, STYLES.small);
+      }
+      this.y -= 4;
+    }
+  }
+
+  /** A route, top to bottom: a box per point, an arrow per transfer with its amount, what it
+   * is, when and its transaction; dashed where the step is not wholly an on-chain fact. */
+  private route(title: string, steps: RouteStep[], more: number) {
+    const boxW = 300;
+    const pad = 5;
+    const arrowX = MARGIN.left + 22;
+    const textX = arrowX + 14;
+    const nameStyle = STYLES.cellHead;
+    const addrStyle = STYLES.cellMono;
+    this.ensure(lineHeight(STYLES.h3) * 2 + 40);
+    this.paragraph(title, STYLES.h3);
+    this.y -= 4;
+    steps.forEach((step, i) => {
+      const names = this.type.wrap(step.point.name, nameStyle.face, nameStyle.size, boxW - pad * 2);
+      const addrs = step.point.address ? this.type.wrap(step.point.address, addrStyle.face, addrStyle.size, boxW - pad * 2) : [];
+      const h = names.length * lineHeight(nameStyle) + addrs.length * lineHeight(addrStyle) + pad * 2;
+      this.ensure(h);
+      const top = this.y;
+      this.page.drawRectangle({ x: MARGIN.left, y: top - h, width: boxW, height: h, color: BOX_BG, borderColor: MUTED, borderWidth: 0.7 });
+      let y = top - pad;
+      for (const l of names) {
+        y -= lineHeight(nameStyle);
+        this.drawLine(l, MARGIN.left + pad, y + lineHeight(nameStyle) * 0.26, nameStyle);
+      }
+      for (const l of addrs) {
+        y -= lineHeight(addrStyle);
+        this.drawLine(l, MARGIN.left + pad, y + lineHeight(addrStyle) * 0.26, { ...addrStyle, color: MUTED });
+      }
+      this.y = top - h;
+      if (i === steps.length - 1) return;
+      const link = step.link;
+      if (!link) {
+        // A gap: the next row starts from another point.
+        const gapLines = this.type.wrap("(the route goes on from another point)", STYLES.small.face, STYLES.small.size, WIDTH - (textX - MARGIN.left));
+        const gh = Math.max(18, gapLines.length * lineHeight(STYLES.small) + 6);
+        this.ensure(gh + 30);
+        this.page.drawLine({ start: { x: arrowX, y: this.y }, end: { x: arrowX, y: this.y - gh }, thickness: 0.8, color: MUTED, dashArray: [1, 3] });
+        gapLines.forEach((l, k) => this.drawLine(l, textX, this.y - 4 - (k + 1) * lineHeight(STYLES.small) + 2, STYLES.small));
+        this.y -= gh;
+        return;
+      }
+      const width = WIDTH - (textX - MARGIN.left);
+      const first = this.type.wrap(`${link.amount} · ${link.what} (${link.basis})`, STYLES.cell.face, STYLES.cell.size, width);
+      const second = this.type.wrap(`${link.when} · transaction ${link.txid}`, STYLES.cellMono.face, STYLES.cellMono.size, width);
+      const th = first.length * lineHeight(STYLES.cell) + second.length * lineHeight(STYLES.cellMono);
+      const ah = Math.max(30, th + 10);
+      this.ensure(ah + 30);
+      const from = this.y;
+      const tip = from - ah;
+      const color = link.inferred ? MUTED : INK;
+      this.page.drawLine({
+        start: { x: arrowX, y: from },
+        end: { x: arrowX, y: tip + 5 },
+        thickness: link.inferred ? 1 : 1.3,
+        color,
+        ...(link.inferred ? { dashArray: [4, 3] } : {}),
+      });
+      this.page.drawSvgPath("M -3.5 -6 L 0 0 L 3.5 -6 Z", { x: arrowX, y: tip, color, borderWidth: 0 });
+      let ty = from - (ah - th) / 2;
+      for (const l of first) {
+        ty -= lineHeight(STYLES.cell);
+        this.drawLine(l, textX, ty + lineHeight(STYLES.cell) * 0.26, STYLES.cell);
+      }
+      for (const l of second) {
+        ty -= lineHeight(STYLES.cellMono);
+        this.drawLine(l, textX, ty + lineHeight(STYLES.cellMono) * 0.26, { ...STYLES.cellMono, color: MUTED });
+      }
+      this.y = tip;
+    });
+    if (more > 0) {
+      this.y -= 3;
+      this.paragraph(`${more} more transfer${more === 1 ? "" : "s"} on this route: see the transfer table.`, STYLES.small);
     }
   }
 

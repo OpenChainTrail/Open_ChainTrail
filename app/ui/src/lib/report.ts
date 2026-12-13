@@ -16,6 +16,7 @@ import { FACT_CHECKS, NOT_A_PROMISE, factCheckLine, itemsForRules, rateText } fr
 import { bridgeExitText, cap } from "./bridge";
 import type { Annotation, CaseFile, CaseTraceView, Verification } from "../api/types";
 import { CHAIN_NAMES } from "./assets";
+import { ANSWER_GUIDE, answerBlocks, requestBlocks, routeBlocks, transferBlocks } from "./reportParts";
 import { type CaseCheck, type CaseVerifications, CHECKED, LEVEL_NAMES, type VerificationRecord, byLevel, checkLine, verificationText } from "./caseChecks";
 import { amountBasis, exactAmount, partialNotes, settingsText } from "./export";
 import { formatInt, formatShare, formatUnits, formatUtc } from "./format";
@@ -41,7 +42,26 @@ export type Block =
     }
   /** The investigator's own words: boxed, and labelled as theirs. */
   | { kind: "note"; title: string; text: string }
+  /** Share bars: one per outcome, its width in thousandths of the traced amount. */
+  | { kind: "bars"; rows: { label: string; share: string; permille: number; detail: string }[] }
+  /** A route as boxes and arrows, top to bottom (ADR-0046); `more` rows are not drawn. */
+  | { kind: "route"; title: string; steps: RouteStep[]; more: number }
   | { kind: "pagebreak" };
+
+/** A point of a route and the transfer from it to the next point; a step without a link
+ * that is not the last is a gap (the route goes on from another point). */
+export interface RouteStep {
+  point: { name: string; address: string | null };
+  link: {
+    amount: string;
+    what: string;
+    when: string;
+    txid: string;
+    /** Drawn dashed: an inferred step, a swap or cross-chain link, or an allocated amount. */
+    inferred: boolean;
+    basis: string;
+  } | null;
+}
 
 export interface ReportDoc {
   /** The document title (also the PDF's title). */
@@ -54,7 +74,19 @@ export interface ReportDoc {
 }
 
 /** A part of a case report that the investigator can leave out. */
-export type ReportSection = "limits" | "notes" | "findings" | "leads" | "lead_details" | "labels" | "item_notes" | "method" | "accuracy" | "packs";
+export type ReportSection =
+  | "limits"
+  | "notes"
+  | "findings"
+  | "request"
+  | "leads"
+  | "transfers"
+  | "lead_details"
+  | "labels"
+  | "item_notes"
+  | "method"
+  | "accuracy"
+  | "packs";
 
 /** The parts, in the order the report has them, with what each holds. */
 export const REPORT_SECTIONS: { id: ReportSection; name: string; what: string }[] = [
@@ -65,7 +97,13 @@ export const REPORT_SECTIONS: { id: ReportSection; name: string; what: string }[
   },
   { id: "notes", name: "Case notes", what: "Your notes on the case" },
   { id: "findings", name: "Findings", what: "Your findings, each with the records it rests on" },
+  {
+    id: "request",
+    name: "For a records request",
+    what: "For each exchange or service a trace reached: its address and each transfer into it (transaction, time, amount), and how the service is known",
+  },
   { id: "leads", name: "Leads of each trace", what: "The table of every lead: amount, share, confidence and basis" },
+  { id: "transfers", name: "Transfers", what: "Every transfer each trace followed, by hop (the first 150 of a long trace)" },
   {
     id: "lead_details",
     name: "Lead details and paths",
@@ -83,14 +121,14 @@ export const REPORT_SECTIONS: { id: ReportSection; name: string; what: string }[
     name: "How accurate the method is",
     what: "How the facts are checked, and how the rules this report used did where they were tested (counts from ChainTrail's own measurements)",
   },
-  { id: "packs", name: "Label packs used", what: "Every label pack a trace was made with, by file and digest (runs to pages)" },
+  { id: "packs", name: "Label pack digests", what: "One line per trace naming every label pack it was made with and the start of each pack's digest" },
 ];
 
 export const ALL_SECTIONS: ReadonlySet<ReportSection> = new Set(REPORT_SECTIONS.map((s) => s.id));
 
 /** What no choice leaves out. */
 export const ALWAYS_IN_REPORT =
-  "Always in the report: the case's details, how to read the report, which parts were left out, the list of saved traces, and for each trace its warnings, what was traced, the record of what it was made with, the verification of its facts and the accounting.";
+  "Always in the report: each trace's answer and main route, the case's details, how to read the report, which parts were left out, the list of saved traces, and for each trace its warnings, what was traced, the record of what it was made with, the verification of its facts and the accounting.";
 
 /** The label on every note in the investigator's own words. */
 export const INVESTIGATOR_NOTE = "Investigator's note: the investigator's own words, not from the blockchain or a label source";
@@ -143,6 +181,10 @@ export interface TraceContext {
   logDamaged?: number;
   /** The parts to print (a case report's choice); absent: all of them. */
   sections?: ReadonlySet<ReportSection>;
+  /** Printed after the answer and the route: a one-trace report's reading guide. */
+  guide?: Block[];
+  /** The answer is already at the start of the report (a case report's summary). */
+  answered?: boolean;
 }
 
 /** One trace: what was traced, what it was made with, the accounting, every lead and its
@@ -159,6 +201,12 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
     text: ctx.heading ?? `${t.direction === "forward" ? "Forward" : "Backward"} trace${account ? ` on ${CHAIN_NAMES[t.chain]}` : ""} from ${t.seed}`,
   });
   for (const n of partialNotes(t)) out.push({ kind: "text", text: n, style: "warn" });
+
+  // The answer first, then the route that carries most of it (ADR-0046).
+  if (!ctx.answered) out.push(...answerBlocks(t));
+  out.push(...routeBlocks(t));
+  out.push(...(ctx.guide ?? []));
+  if (has("request")) out.push(...requestBlocks(t));
 
   // What was traced.
   out.push({ kind: "heading", level: 2, text: "What was traced" });
@@ -217,7 +265,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
           : []),
         {
           label: "Label data",
-          value: `${formatInt(d.labels.packs.length)} packs, ${formatInt(d.labels.labelled_addresses)} labelled addresses${d.labels.packs.length > 0 && has("packs") ? ` (each pack is listed at the end${ctx.inCase ? " of this trace" : ""})` : ""}`,
+          value: `${formatInt(d.labels.packs.length)} packs, ${formatInt(d.labels.labelled_addresses)} labelled addresses${d.labels.packs.length > 0 && has("packs") ? ` (each is named at the end${ctx.inCase ? " of this trace" : ""})` : ""}`,
         },
         { label: "Label data SHA3-256", value: d.labels.digest, mono: true },
       ],
@@ -329,6 +377,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
         ]),
       });
   }
+  if (has("transfers")) out.push(...transferBlocks(t));
   if (has("lead_details") && leads.length > 0) {
     out.push({ kind: "heading", level: 2, text: "Lead details and paths" });
     const notes = has("item_notes") ? (ctx.annotations ?? []) : [];
@@ -410,31 +459,14 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
     out.push(...traceNotes);
   }
 
-  // Every label pack, last: the record above has their combined digest, and the findings
-  // come first (a full pack list runs to pages).
+  // The label packs, last, as one line: the record above has their combined digest, and
+  // only the labels that matched (above) bear on the trace.
   if (has("packs") && d && d.labels.packs.length > 0) {
-    out.push({ kind: "heading", level: 2, text: "Label packs used" });
+    out.push({ kind: "heading", level: 2, text: "Label pack digests" });
     out.push({
       kind: "text",
       style: "small",
-      text: "Each pack's SHA3-256 is of its file (check it with: openssl dgst -sha3-256 <file>; built-in packs are in data/labels of the ChainTrail source). The label data digest in the record is over every pack's id and digest.",
-    });
-    out.push({
-      kind: "table",
-      columns: [
-        { title: "Pack", width: 0.3 },
-        { title: "Labels", width: 0.09, right: true },
-        { title: "As of", width: 0.12 },
-        { title: "File", width: 0.17 },
-        { title: "SHA3-256", width: 0.32, mono: true },
-      ],
-      rows: d.labels.packs.map((p) => [
-        `${p.title} (${p.id}; ${p.origin})`,
-        formatInt(p.labels),
-        p.as_of ?? "",
-        p.file ?? "",
-        p.digest,
-      ]),
+      text: `Made with ${formatInt(d.labels.packs.length)} label packs (pack id, first 12 characters of its file's SHA3-256): ${d.labels.packs.map((p) => `${p.id} ${p.digest.slice(0, 12)}`).join("; ")}. The full digests are in the case file and the trace's export; the label data digest in the record is over every pack's id and digest.`,
     });
   }
   return out;
@@ -460,8 +492,7 @@ export function traceReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
     blocks: [
       { kind: "title", text: `ChainTrail trace report` },
       { kind: "text", style: "small", text: `Made ${formatUtc(generatedAt.getTime() / 1000)}.` },
-      ...READING_GUIDE.map((text): Block => ({ kind: "text", text, style: "small" })),
-      ...traceBlocks(t, ctx),
+      ...traceBlocks(t, { ...ctx, guide: READING_GUIDE.map((text): Block => ({ kind: "text", text, style: "small" })) }),
       ...withBreak(accuracyBlocks([{ id: "1", view }])),
     ],
   };
@@ -669,8 +700,28 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
   const title = `Case report: ${file.title}`;
   const has = (part: ReportSection) => !options.sections || options.sections.has(part);
   const left = REPORT_SECTIONS.filter((x) => !has(x.id));
-  const blocks: Block[] = [
-    { kind: "title", text: title },
+  const blocks: Block[] = [{ kind: "title", text: title }];
+  // What was left out is said first: a reader must not take a shorter report for the whole.
+  if (left.length > 0)
+    blocks.push({
+      kind: "text",
+      style: "bold",
+      text: `Left out of this report by the investigator's choice: ${left.map((x) => x.name).join("; ")}. ${ALWAYS_IN_REPORT}`,
+    });
+  // The answer of every saved trace first, before the case's details (ADR-0046).
+  const answers: Block[] = [];
+  for (const e of file.traces) {
+    const saved = traces.find((x) => x.entry.id === e.id);
+    if (!saved) continue;
+    answers.push(...answerBlocks(toTrace(saved.view), { level: 3, text: `Trace ${e.id}: ${e.title}` }, false));
+  }
+  if (answers.length > 0)
+    blocks.push({ kind: "heading", level: 2, text: file.traces.length === 1 ? "The answer" : "The answers, trace by trace" }, ...answers, {
+      kind: "text",
+      style: "small",
+      text: ANSWER_GUIDE,
+    });
+  blocks.push(
     {
       kind: "fields",
       rows: [
@@ -689,14 +740,7 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
       style: "small",
       text: "Every trace is shown as it was found when it was saved, with what it was made with (data source, chain tip, label data). Funds may have moved and labels may have changed since.",
     },
-  ];
-  // What was left out is said first: a reader must not take a shorter report for the whole.
-  if (left.length > 0)
-    blocks.push({
-      kind: "text",
-      style: "bold",
-      text: `Left out of this report by the investigator's choice: ${left.map((x) => x.name).join("; ")}. ${ALWAYS_IN_REPORT}`,
-    });
+  );
   if (has("limits") && options.checks) blocks.push(...limitBlocks(options.checks));
   if (has("notes") && file.notes.trim())
     blocks.push({ kind: "heading", level: 2, text: "Case notes" }, { kind: "note", title: `${INVESTIGATOR_NOTE}. On the case`, text: file.notes });
@@ -740,6 +784,7 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
         traceNote: e.note,
         annotations: file.annotations,
         inCase: true,
+        answered: true,
         sections: options.sections,
         recorded: options.verifications?.byTrace.has(e.id) ? (options.verifications.byTrace.get(e.id) ?? null) : "unknown",
         logDamaged: options.verifications?.damaged,

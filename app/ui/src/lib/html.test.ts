@@ -24,6 +24,10 @@ function texts(blocks: Block[]): string[] {
         return [...b.columns.map((c) => c.title), ...b.rows.flat()];
       case "note":
         return [b.title, b.text];
+      case "bars":
+        return b.rows.flatMap((r) => [r.label, r.share, r.detail]);
+      case "route":
+        return [b.title, ...b.steps.flatMap((s) => [s.point.name, s.point.address ?? "", ...(s.link ? [s.link.amount, s.link.what, s.link.when, s.link.txid] : [])])];
       case "pagebreak":
         return [];
     }
@@ -50,6 +54,9 @@ function tags(html: string): string[] {
 /** The only tags the report is written with, attributes included. */
 const TAG =
   /^<(!doctype html|html lang="en"|meta (charset|http-equiv|name)="[^"<>]*"( content="[^"<>]*")?|col style="width:[0-9.]+%"|hr class="page"|\/?(html|head|title|style|body|main|footer|h[1-4]|dl|dt|ul|li|table|colgroup|thead|tbody|tr|aside)|p( class="(small|bold|warn|note-title)")?|dd( class="mono")?|ul class="mono"|th scope="col"( class="right")?|td( class="(mono|right|mono right)")?|\/(p|dd|th|td))>$/;
+
+/** The pictures' tags: SVG shapes and text, the figure around them and the bars' table. */
+const PICTURE_TAG = /^<\/?(svg|rect|text|line|path|figure|figcaption|table|td|col)( [a-zA-Z0-9-]+="[^"<>]*")*\/?>$/;
 
 describe("the HTML report", () => {
   const reports: [string, ReportDoc][] = [
@@ -151,7 +158,9 @@ describe("the HTML report", () => {
     expect(HTML_POLICY).not.toMatch(/script-src|https?:|\*/);
     // No script, no link out, no image, no font or other file: only the tags above, and
     // styles that fetch nothing.
-    for (const report of reports) for (const t of tags(renderHtml(report[1]))) expect(t).toMatch(TAG);
+    for (const report of reports) for (const t of tags(renderHtml(report[1]))) expect(t).toMatch(TAG.test(t) ? TAG : PICTURE_TAG);
+    // The pictures (share bars, routes) are inline SVG: shapes and text, no link, no event.
+    for (const report of reports) for (const t of tags(renderHtml(report[1]))) expect(t).not.toMatch(/ (on[a-z]+|href|xlink:href|src)=/i);
     const style = /<style>([\s\S]*?)<\/style>/.exec(html)![1]!;
     expect(style).not.toMatch(/url\(|@import|expression\(|https?:/i);
   });

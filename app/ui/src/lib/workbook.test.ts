@@ -32,6 +32,11 @@ function texts(blocks: Block[]): string[] {
         return [...b.columns.map((c) => c.title), ...b.rows.flat()];
       case "note":
         return [b.title, b.text];
+      case "bars":
+        return b.rows.flatMap((r) => [r.label, r.share, r.detail]);
+      case "route":
+        // A route is a table on the sheet: its title, then a row per transfer.
+        return [b.title, ...b.steps.flatMap((s) => (s.link ? [s.link.amount] : []))];
       case "pagebreak":
         return [];
     }
@@ -218,7 +223,8 @@ describe("a case's workbook", () => {
     const noNotes = without("notes");
     expect([...noNotes.values()].flatMap(cellTexts).some((s) => s.includes("Secret case note"))).toBe(false);
     expect([...without("leads").keys()]).toEqual(["Report", "Transfers", "Labels"]);
-    expect([...without("lead_details").keys()]).toEqual(["Report", "Leads", "Small branches", "Labels"]);
+    expect([...without("transfers").keys()]).toEqual(["Report", "Leads", "Small branches", "Labels"]);
+    expect([...without("lead_details").keys()]).toEqual(["Report", "Leads", "Small branches", "Transfers", "Labels"]);
     expect([...without("labels").keys()]).toEqual(["Report", "Leads", "Small branches", "Transfers"]);
   });
 

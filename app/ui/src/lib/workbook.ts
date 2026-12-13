@@ -13,8 +13,9 @@ import { type CaseReportData, caseReportDoc } from "./caseReportData";
 import { type Provenance, leadsTable, provenance } from "./export";
 import { formatUtc, plainUnits } from "./format";
 import type { AnyTrace } from "./graph";
-import { CONFIDENCE_NAMES, categoryName, describeClaim, roleText } from "./meaning";
-import { type MRole, type Trace, toTrace } from "./model";
+import { CONFIDENCE_NAMES, categoryName, describeClaim } from "./meaning";
+import { type Trace, toTrace } from "./model";
+import { flowRoleText } from "./reportParts";
 import { type Block, type ReportDoc, type ReportSection, type TraceContext, traceReport } from "./report";
 import type { Cell, CellStyle, Sheet } from "./xlsx";
 
@@ -71,6 +72,31 @@ export function reportSheet(doc: ReportDoc): Sheet {
         line(b.title, "label");
         line(b.text, "note");
         break;
+      case "bars":
+        for (const r of b.rows) rows.push([{ v: r.label, style: "bold" }, { v: r.share, style: "bold" }, { v: r.detail, style: "small", span: SPAN - 2 }]);
+        break;
+      case "route": {
+        // The route as a table: a picture does not fit a sheet's cells (ADR-0046).
+        line(b.title, "bold");
+        rows.push(["Step", "From", "To", "Traced amount", "What", "Time and transaction"].map((v): Cell => ({ v, style: "header" })));
+        let step = 0;
+        b.steps.forEach((s, i) => {
+          const next = b.steps[i + 1];
+          if (!s.link || !next) return;
+          step += 1;
+          const at = (p: typeof s.point) => (p.address ? `${p.name}\n${p.address}` : p.name);
+          rows.push([
+            { v: String(step), style: "wrap" },
+            { v: at(s.point), style: "wrap" },
+            { v: at(next.point), style: "wrap" },
+            { v: s.link.amount, style: "wrap" },
+            { v: `${s.link.what} (${s.link.basis})${s.link.inferred ? "; not wholly an on-chain fact" : ""}`, style: "wrap" },
+            { v: `${s.link.when}\n${s.link.txid}`, style: "mono" },
+          ]);
+        });
+        if (b.more > 0) line(`${b.more} more transfer${b.more === 1 ? "" : "s"} on this route: see the Transfers sheet.`, "small");
+        break;
+      }
       case "pagebreak":
         if (rows.length > 0) breaks.push(rows.length);
         break;
@@ -128,19 +154,6 @@ function dataSheet(name: string, t: Table): Sheet {
 /** Columns written as numbers. */
 const NUMERIC = new Set(["hops", "hop", "share_of_traced", "output"]);
 
-function flowRole(role: MRole): string {
-  switch (role.role) {
-    case "seed":
-      return "Start of the trace";
-    case "swap":
-      return "Swap";
-    case "bridge":
-      return `Cross-chain link (${role.status.replace(/_/g, " ")})`;
-    default:
-      return roleText(role);
-  }
-}
-
 /** Every transfer the trace followed, in the order the trace has them. */
 export function transfersTable(view: AnyTrace): Table {
   const t = toTrace(view);
@@ -176,7 +189,7 @@ export function transfersTable(view: AnyTrace): Table {
           f.certain !== null && f.certain !== undefined ? plainUnits(f.certain, f.asset.decimals) : "",
         ]
       : [f.from_coin ?? "", f.to_coin ?? "", plainUnits(f.amount, 8)]),
-    flowRole(f.role),
+    flowRoleText(f.role),
     f.peel ? "yes" : "",
     f.mixed_in ?? "",
     f.note ?? "",
@@ -235,7 +248,7 @@ function dataSheets(traces: TraceData[], has: (s: ReportSection) => boolean): Sh
     sheets.push(dataSheet("Leads", joinTables(each((v, m) => leadsTable(v, m)), NUMERIC)));
     sheets.push(dataSheet("Small branches", joinTables(each(smallBranchesTable), NUMERIC)));
   }
-  if (has("lead_details")) sheets.push(dataSheet("Transfers", joinTables(each(transfersTable), NUMERIC)));
+  if (has("transfers")) sheets.push(dataSheet("Transfers", joinTables(each(transfersTable), NUMERIC)));
   if (has("labels")) sheets.push(dataSheet("Labels", joinTables(each(labelsTable), NUMERIC)));
   return sheets;
 }
