@@ -3,7 +3,7 @@
 // Ethereum and Tron links carry the chain:
 // #/ethereum/tx/<hash>  #/tron/address/<addr>  #/trace?chain=ethereum&hash=…&to=…&token=…&rule=fifo
 // Case files: #/cases  #/case/<id>  #/case/<id>/trace/<trace id>
-// Settings: #/settings
+// Settings: #/settings, #/settings/<section> (scrolled to that part)
 // Glossary: #/glossary  #/glossary/<term>
 // Accuracy: #/accuracy  #/accuracy/<measured row id>
 
@@ -78,7 +78,7 @@ export type Route =
   | { page: "aaddress"; chain: AccountChain; address: string }
   | { page: "atrace"; chain: AccountChain; params: AccountTraceParams | null }
   | { page: "labels"; address?: string }
-  | { page: "settings" }
+  | { page: "settings"; section?: string }
   /** The glossary; `term`: the entry to show (its id). */
   | { page: "glossary"; term?: string }
   /** How accurate the app is (ADR-0040); `row`: the measured row to show (its id). */
@@ -154,7 +154,7 @@ export function parseRoute(hash: string): Route {
     case "labels":
       return { page: "labels", address: q.get("address") ?? undefined };
     case "settings":
-      return { page: "settings" };
+      return parts[1] ? { page: "settings", section: parts[1] } : { page: "settings" };
     case "glossary":
       return parts[1] ? { page: "glossary", term: parts[1] } : { page: "glossary" };
     case "accuracy":
@@ -216,7 +216,7 @@ export function href(route: Route): string {
     case "labels":
       return route.address ? `#/labels?address=${encodeURIComponent(route.address)}` : "#/labels";
     case "settings":
-      return "#/settings";
+      return route.section ? `#/settings/${encodeURIComponent(route.section)}` : "#/settings";
     case "glossary":
       return route.term ? `#/glossary/${encodeURIComponent(route.term)}` : "#/glossary";
     case "accuracy":

@@ -111,6 +111,8 @@ export function TraceBoard(props: {
   report?: TraceContext;
   /** A saved trace: verify the facts kept with it in its case (a live trace uses its own). */
   verifyTarget?: VerifyRequest | null;
+  /** Called with each check this page finishes. */
+  onVerified?: (v: Verification) => void;
   /** Told what is on screen whenever it changes (a saved trace keeps it as the case's workspace). */
   onViewState?: (s: ViewState) => void;
   /** A lead to select on opening, whatever was on screen before (a link to it). */
@@ -178,6 +180,7 @@ function Board({
   header,
   report,
   verifyTarget,
+  onVerified,
   onViewState,
   focusLead,
 }: {
@@ -189,6 +192,8 @@ function Board({
   header?: ReactNode;
   report?: TraceContext;
   verifyTarget?: VerifyRequest | null;
+  /** Called with each check this page finishes. */
+  onVerified?: (v: Verification) => void;
   onViewState?: (s: ViewState) => void;
   focusLead?: number | null;
 }) {
@@ -259,6 +264,7 @@ function Board({
         if (!mine()) return;
         setVerification(v);
         setVerifying(null);
+        onVerified?.(v);
       },
       (e: unknown) => {
         if (!mine()) return;
@@ -976,6 +982,7 @@ function Board({
               type="button"
               className="btn primary"
               onClick={verify}
+              data-verify-facts
               disabled={!target || !!verifying}
               title={
                 target

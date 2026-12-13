@@ -179,13 +179,27 @@ Each data provider's terms apply to your own use of it with your own key (see
 
 ## Privacy note
 
-See [PRIVACY.md](PRIVACY.md) for the whole statement. In short: the project collects nothing.
-Public APIs can see which addresses you look up. Ethereum and rollup lookups go to Alchemy,
-and *Verify facts* to Infura, under your own key, so those providers can link them to your
-account. The contracts you open or a trace meets, and the method of a transaction you open, are
-also looked up on Sourcify, which sees those contract addresses and selectors, not the wallets
-you trace.
-For sensitive work, run your own node (support planned) or use a VPN.
+See [PRIVACY.md](PRIVACY.md) for the whole statement. In short: the project collects nothing, no
+telemetry. Public services see which addresses you look up, and your internet address unless you
+set a proxy (Settings → *Proxy*: HTTP, HTTPS, SOCKS5 or SOCKS5h, for example Tor). Who is asked,
+as Settings → *Who sees your lookups* lists it:
+
+- Bitcoin: mempool.space, and blockstream.info (as a fallback, and as the second source for
+  *Verify facts*).
+- Ethereum: eth-mainnet.g.alchemy.com with your key; *Verify facts* mainnet.infura.io with your key
+  (ethereum-rpc.publicnode.com without one).
+- Arbitrum, OP Mainnet, Base: arb-mainnet.g.alchemy.com, opt-mainnet.g.alchemy.com,
+  base-mainnet.g.alchemy.com; *Verify facts* arbitrum-mainnet.infura.io, optimism-mainnet.infura.io,
+  base-mainnet.infura.io (your keys).
+- Contract and method names on these chains: sourcify.dev and api.4byte.sourcify.dev (they see
+  contract addresses and selectors, not the wallets you trace).
+- Tron: api.trongrid.io and apilist.tronscanapi.com (keys optional).
+- The OFAC list, only when you update it: sanctionslistservice.ofac.treas.gov.
+
+A provider you use with your own free API key can tie the lookups to your account and shows them
+in its dashboard. Settings → *Forget my data* deletes the cache, the log and the recent list
+(case files are kept). Full-disk encryption protects case files on a lost computer. Running your
+own node is planned.
 
 ## License and credits
 

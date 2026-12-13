@@ -133,6 +133,11 @@ function append(s: Store, id: string, entries: Omit<Entry, "at">[]): void {
   save(s);
 }
 
+/** How many case files mock mode keeps ("Forget my data" keeps them all). */
+export function mockCaseCount(): number {
+  return Object.keys(load().cases).length;
+}
+
 /** As the service does after "Verify facts" on a saved trace (verify.rs): the outcome goes into
  * the case's activity. Nothing when the case or the trace is not there. */
 export function mockLogVerification(caseId: string, trace: string, v: { findings: { severity: string }[]; gaps: string[]; verified_at: number }): void {
@@ -141,6 +146,10 @@ export function mockLogVerification(caseId: string, trace: string, v: { findings
   const wrong = v.findings.filter((f) => f.severity === "mismatch").length;
   const unverified = v.findings.filter((f) => f.severity === "unverified").length;
   const passed = wrong === 0 && unverified === 0 && v.gaps.length === 0;
+  if (passed) {
+    const e = s.cases[caseId].traces.find((t) => t.id === trace);
+    if (e) delete e.imported;
+  }
   const text =
     wrong > 0
       ? `Facts of saved trace ${trace} checked: ${wrong} wrong (do not rely on it)`
@@ -465,7 +474,8 @@ export function mockCaseCall(name: keyof Commands, req: unknown): unknown {
       for (const e of b.case!.traces) {
         const saved = b.traces?.find((t) => t.id === e.id);
         if (!saved) fail("invalid_input", `This case file lacks its trace ${e.id}.`);
-        out.traces.push({ ...e });
+        // Marked until Verify facts passes on this computer (cases.rs `import`).
+        out.traces.push({ ...e, imported: true });
         s.traces[`${c.id}/${e.id}`] = { kind: saved!.kind, saved_at: saved!.saved_at, request: saved!.request, view: saved!.view, view_state: saved!.view_state };
       }
       const num = (ids: string[], from: number | undefined) => Math.max(from ?? 1, ...ids.map((x) => Number(x.slice(1)) + 1));
