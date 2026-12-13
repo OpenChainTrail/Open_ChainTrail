@@ -58,6 +58,9 @@ Dates are not committed; quality is.
       2026-12-12; history kept: an address no longer listed stays with its last date at medium confidence)
 - [x] A label states who stands behind it and for which time (`basis`, `role`, `listed_from`, `listed_to` in
       packs, the index, the label views and the UI wording, ADR-0043)
+- [x] Contracts named by their own projects: `tools/import_registry.py` reads Ledger's clear-signing registry
+      (CC0; 592 contracts of 46 projects on Ethereum and the rollups, every address checked for code; medium
+      confidence, worded as a third party's)
 - [ ] Labels, next stages (ADR-0043 point 6; sources in `docs/LABEL_SOURCES.md`): official acts beyond OFAC and
       an OFAC refresh, the court-record reader, incident packs from open datasets; a label update channel
       (scheduled regeneration, signed set, fetched by the app); large sets as a separate download with a measured

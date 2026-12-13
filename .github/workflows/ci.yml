@@ -53,6 +53,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 -B tools/test_import_exchanges.py
+      - run: python3 -B tools/test_import_registry.py
 
   desktop:
     name: desktop app (UI tests, licences, Linux build)

@@ -68,8 +68,8 @@ reason is given), **needs permission** (not pursued, ADR-0043 point 5), **reject
 | GraphSense TagPacks | MIT, pack by pack | imported (see SOURCES.md) | most of today's labels | each pack reviewed |
 | tayvano/lazarus-bluenoroff-research | CC0-1.0 | next (incident packs) | 14,434 EVM, 4,756 Bitcoin, 1,006 Tron | roles mixed (thief, path, victim, service): per-file parsing, victims left out |
 | SunWeb3Sec/DeFiHackLabs | Apache-2.0 | next | 656 attacker addresses (all EVM chains) | each cites the attack transaction |
-| LedgerHQ/clear-signing-erc7730-registry | CC0-1.0 | next | 778 Ethereum, 96 Arbitrum, 64 OP, 168 Base | contracts with their owner, by the projects themselves |
-| bitcoin-data/mining-pools, mempool/mining-pools | MIT | next | 201 and 220 payout addresses | current pools |
+| LedgerHQ/clear-signing-erc7730-registry | CC0-1.0 | imported `ledger-clear-signing` | 592 contracts of 46 projects (401 Ethereum, 191 on the rollups) | contracts with the name and owner the entry states; category set per project in `tools/import_registry.py`; 447 not taken (no owner stated, tokens, NFT projects, projects not yet placed) |
+| bitcoin-data/mining-pools, mempool/mining-pools | MIT | low priority | 201 and 220 payout addresses | read 2026-12-13: 164 of the 201 are already labelled (GraphSense packs), 37 would be new; some pools carry another name there |
 | Lido node-operator registry | ledger | next | 121 Ethereum | set by DAO vote |
 | Tron witness list | ledger | next, low confidence | 449 Tron | names are self-declared |
 | MetaMask/contract-metadata, ethereum-lists/tokens | ISC, MIT | next (names only) | 638 and 2,104 tokens | token names, no owners |

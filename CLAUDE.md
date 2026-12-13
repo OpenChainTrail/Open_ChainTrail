@@ -85,7 +85,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
 - `tools/import_exchanges.py` – regenerates the `ex-*.toml` packs from the exchanges' own reserve lists
   (ADR-0043: `basis = "entity_published"`, history kept with `listed_from`/`listed_to`; tested by
   `tools/test_import_exchanges.py` on `tools/fixtures/exchanges`); `docs/LABEL_SOURCES.md` is the register of
-  every label source looked at (add a found source there, with its status)
+  every label source looked at (add a found source there, with its status); `tools/import_registry.py`
+  regenerates `ledger-clear-signing.toml` (contracts with the name and owner their registry entry states)
 - `tools/import_official.py` – regenerates Ethereum/rollup/Tron packs from official protocol sources
   (DEX, bridge, mixer contracts, the rollups' own bridge contracts; USDT issuer from the ledger); `tools/label_addresses.py` is
   their shared address checks (EIP-55, Base58Check)
@@ -158,7 +159,9 @@ cargo run -p ct-cli -- labels lookup <addr> | labels packs | labels add ... | la
 # regenerate GraphSense packs: python3 -B tools/import_graphsense.py <graphsense-tagpacks checkout> data/labels
 # regenerate exchange packs (live, one request per source, a pause between; a failed source keeps its pack):
 #   python3 -B tools/import_exchanges.py data/labels [--only binance,okx] [--save DIR | --from DIR] [--allow-shrink]
-#   python3 -B tools/test_import_exchanges.py
+#   python3 -B tools/test_import_exchanges.py && python3 -B tools/test_import_registry.py
+# regenerate the clear-signing registry pack (contracts named by their projects, category set per project in the tool):
+#   python3 -B tools/import_registry.py <clone of LedgerHQ/clear-signing-erc7730-registry> data/labels --check-chain [--rpc CHAIN=URL]
 # regenerate official packs: python3 -B tools/import_official.py <dir of source clones> data/labels --check-chain
 #   (prints the clone commands for missing sources; --check-chain needs network; add
 #   --eth-rpc URL and --rpc CHAIN=URL where publicnode is not reachable, and --only ID,ID to check just new packs)
