@@ -59,6 +59,7 @@ reason is given), **needs permission** (not pursued, ADR-0043 point 5), **reject
 | DOJ press-release API | next | 303 in 43 documents read, 171 of them one 2020 complaint | `www.justice.gov/api/v1/press_releases.json` | about one useful document a week |
 | Lazarus "280 accounts" complaint, D.D.C. 20-cv-2396 | candidates for review: `data/label-candidates/court-defendant-property.toml` | 171 | `www.justice.gov/opa/press-release/file/1310421/dl` | defendant property |
 | Prince Group complaint, E.D.N.Y. 1:25-cv-05745 | candidates for review: same file (the 25 of Attachment A; 8 more appear in the text with other roles) | 25 Bitcoin | `www.justice.gov/usao-edny/media/1416266/dl` | defendant property |
+| Seizure warrant D.D.C. 25-sz-34 (Tether and Binance, 2025) | candidates for review: 14 Tron addresses in `court-defendant-property.toml`, 2 Binance deposit addresses on Tron in `court-exchange-wallets.toml` | 16 Tron | `www.justice.gov/usao-dc/media/1459826/dl` | property to be seized; the Binance accounts are given with their address; account numbers not stored. Four more documents of the same release hold no further addresses in text |
 | SEC complaints (fake platforms) | held | 15 in 6 read | sec.gov | archive needs a contact in the User-Agent, which we do not send |
 | Scanned or shortened addresses | rejected | 0 | n/a | never guessed; OCR only with a person's check |
 | Bankruptcy adversary filings | low value | 43 in 3 read | CourtListener | owners unknown |

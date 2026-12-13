@@ -169,3 +169,14 @@ note = "N.D. Ill. 1:26-cv-03630 (filed 2026-04-01), paragraphs 21 to 25: 59.99 B
 bitcoin = [
     "bc1qprdf80adfz7aekh5nejjfrp3jksc8r929svpxk",
 ]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://www.justice.gov/usao-dc/media/1459826/dl"
+note = "Seizure warrant D.D.C. 25-sz-34 (2025), Attachment A-2: Binance is ordered to hand over three accounts, each given by its user number with an address beside it; the affidavit follows USDT into these accounts on Tron in April 2025. The third account's address is an EVM address with no use on Ethereum and is not taken. The account numbers are not stored. A warrant rests on probable cause, not a finding."
+tron = [
+    "TKmyTRdBaKXviN5MCJHD7nvfmoSTQ6zzmS",
+    "TYZwCibn8uH1jr9c7i9Vc46mPoGpS9cvsz",
+]

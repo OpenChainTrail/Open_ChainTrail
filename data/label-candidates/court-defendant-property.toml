@@ -4,12 +4,12 @@
 # A complaint is an allegation. No person is named. See README.md in this folder.
 [pack]
 id = "court-defendant-property"
-title = "Addresses listed as defendant property in US forfeiture complaints (candidates)"
+title = "Addresses listed as defendant property in US forfeiture complaints and seizure warrants (candidates)"
 source = "https://www.justice.gov/"
-publisher = "US Department of Justice (complaints in rem)"
+publisher = "US Department of Justice (complaints in rem, seizure warrants)"
 licence = "US government work (public domain); court filings (public record)"
 as_of = "2026-12-13"
-description = "Addresses a forfeiture complaint lists in its attachment as the property to be forfeited. The complaint alleges the funds are proceeds of, or were involved in, a crime; it is not a judgment, and it does not say who holds the keys."
+description = "Addresses a forfeiture complaint or a seizure warrant lists in its attachment as the property to be forfeited or seized. The document alleges the funds are proceeds of, or were involved in, a crime; it is not a judgment, and it does not say who holds the keys."
 category = "hack"
 confidence = "low"
 basis = "official_act"
@@ -228,4 +228,27 @@ bitcoin = [
     "3BA3PEF4BMoy9y3kdMRUdMhL8Gp24vikhF",
     "389JrNcn8trYgYi2EtHi4X7bTCqtVbep86",
     "339khCuymVi4FKbW9hCHkH3CQwdopXiTvA",
+]
+
+[[group]]
+entity = "Property to be seized, seizure warrant D.D.C. 25-sz-34"
+category = "terrorist_financing"
+role = "property to be seized (Attachment A-1 of a seizure warrant)"
+source = "https://www.justice.gov/usao-dc/media/1459826/dl"
+note = "Seizure warrant of 2025 with its affidavit: fourteen Tron addresses whose USDT Tether is ordered to burn and reissue to the government (\"Target Property 23\" to \"36\"). The affidavit alleges the USDT was collected for, or moved for, Hamas. A warrant rests on probable cause; it is not a judgment, and it does not say who holds the keys."
+tron = [
+    "TA315GUGunjKDhv1ZL1YTvy7asPzJhAtL1",
+    "TS4toQBwagdM2oD1Q9eNqWoL8s7fMg5U2b",
+    "TWsomy6GFJqhswDjJcufPgTpMKGhwcVhdw",
+    "TVWRL9AY81gDdChuYiCfiNm5U39DNTyQwG",
+    "TYjWo3X1eFm8ufpb1jPQf8xv5bfriszGgq",
+    "TM1ywQ3ApL8ai2VTR6515fmzNdgFdKfa6J",
+    "TAbC5hoom3mktAGf3KZBNdxhEEujdUtpWG",
+    "TFBnvjWAjXkRAigJSPR5YqzowMNT85y1YZ",
+    "TDeBgBrQjgySyP9zPje3CRBCT2MQd13hy3",
+    "TWE3K4dctpkdQgXG5VRHU4ND1ssh3HCCFg",
+    "TCeCc94bcYiooTuGsHojDCUNbdneK2qgn3",
+    "TL5Npc5AA2CuWcWzjzemGV1zBo3dadUgdF",
+    "TAZEkqkjuHkYznF3Q8g9PKbpRuUNtUbgCB",
+    "TL192dbA29m2pyaug7m7gHCurzGbzFnLEx",
 ]
