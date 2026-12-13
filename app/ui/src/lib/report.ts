@@ -132,6 +132,25 @@ export const ALWAYS_IN_REPORT =
   "Always in the report: each trace's answer and main route, the case's details, how to read the report, which parts were left out, the list of saved traces, and for each trace its warnings, what was traced, the record of what it was made with, the verification of its facts and the accounting.";
 
 /** The label on every note in the investigator's own words. */
+/** Leads given in full (details and path) in a report; the others are in its Leads table and,
+ * in full, in the Excel and JSON exports. */
+export const DETAIL_LEADS = 12;
+/** Steps of a lead's path printed in full; a longer path keeps its first and last steps. */
+export const PATH_STEPS = 16;
+
+/** A lead's path, numbered; a long one keeps its ends and says where the middle is. */
+export function pathText(path: string[]): string {
+  if (path.length === 0) return "(the start itself)";
+  const line = (x: string, k: number) => `${k + 1}. ${x}`;
+  if (path.length <= PATH_STEPS) return path.map(line).join("\n");
+  const half = PATH_STEPS / 2;
+  return [
+    ...path.slice(0, half).map(line),
+    `… ${formatInt(path.length - PATH_STEPS)} more steps: every one is in the Transfers table and the Excel workbook`,
+    ...path.slice(-half).map((x, k) => line(x, path.length - half + k)),
+  ].join("\n");
+}
+
 export const INVESTIGATOR_NOTE = "Investigator's note: the investigator's own words, not from the blockchain or a label source";
 
 /** Shown at the start of every report. */
@@ -382,7 +401,21 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   if (has("lead_details") && leads.length > 0) {
     out.push({ kind: "heading", level: 2, text: "Lead details and paths" });
     const notes = has("item_notes") ? (ctx.annotations ?? []) : [];
+    // A report for one trace stays readable (review rerun 2026-12-13: 24 pages, most of them
+    // paths of small leads): the largest leads in full, and any lead a note is on or that
+    // reached an exchange; the rest are in the Leads table above, and in full in the Excel
+    // workbook and the JSON export.
+    const noted = (l: (typeof leads)[number]) => notes.some((a) => a.chain === t.chain && a.target === "address" && a.item === l.address);
+    const inFull = (l: (typeof leads)[number], i: number) => i < DETAIL_LEADS || noted(l) || l.category === "exchange";
+    const left = leads.filter((l, i) => !inFull(l, i)).length;
+    if (left > 0)
+      out.push({
+        kind: "text",
+        style: "small",
+        text: `The ${formatInt(leads.length - left)} largest leads, and any that reached an exchange or carry a note, are given in full below. The other ${formatInt(left)} are in the Leads table above; their full details and paths are in the Excel workbook and the JSON export of this trace.`,
+      });
     leads.forEach((l, i) => {
+      if (!inFull(l, i)) return;
       out.push({ kind: "heading", level: 3, text: `${i + 1}. ${l.title}` });
       const c = describeClaim(l.claim);
       const part = certainPart(l);
@@ -411,7 +444,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
           }),
           {
             label: "Path",
-            value: l.path.length > 0 ? l.path.map((x, k) => `${k + 1}. ${x}`).join("\n") : "(the start itself)",
+            value: pathText(l.path),
             mono: true,
           },
         ],

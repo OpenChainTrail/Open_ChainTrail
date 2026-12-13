@@ -16,7 +16,7 @@ export const ROUTE_STEPS = 10;
 /** Routes pictured: the largest lead's, and the largest service's when that is another. */
 export const ROUTES = 2;
 /** Transfers printed in the body; every one is in the workbook's Transfers sheet. */
-export const TRANSFER_ROWS = 150;
+export const TRANSFER_ROWS = 60;
 /** Services listed for a records request. */
 export const REQUEST_LEADS = 12;
 
