@@ -29,6 +29,8 @@ GitHub also say what the accuracy gate checked on that commit.
 - Tron: TRX paid at TRC-10 token sales traced; Bancor exchange movements stated (ADR-0039).
 - Security: dependencies past their published advisories, an advisory check in CI, release actions
   pinned to commit hashes.
+- Verify facts says how many facts it has checked and what it checks now (a busy address's activity
+  count can take minutes), and waits out a Tron source's stated suspension once instead of retrying into it.
 
 ## 0.4.0 (2026-12-12)
 

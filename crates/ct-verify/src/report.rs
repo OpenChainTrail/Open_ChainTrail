@@ -78,4 +78,6 @@ impl Verification {
 pub struct Progress {
     pub done: usize,
     pub total: usize,
+    /// The kind of fact checked now (sent as each starts, and after each).
+    pub step: ct_trace::CheckStep,
 }

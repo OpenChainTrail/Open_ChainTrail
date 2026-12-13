@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { formatElapsed, formatInt } from "../lib/format";
+import { verifyProgressText } from "../lib/verification";
 import { KIND_NAMES, type TaskView, runningCount, stateText, tasks } from "../lib/tasks";
 
 export function useTasks(): TaskView[] {
@@ -34,7 +35,7 @@ export function TaskCount() {
 function progressText(t: TaskView): string {
   const p = t.progress;
   if (!p) return "starting";
-  if (t.kind === "verify") return `${formatInt(p.txs_examined)} of ${formatInt(p.txs_examined + p.pending)} checked`;
+  if (t.kind === "verify") return verifyProgressText(p);
   return `${formatInt(p.txs_examined)} read, ${formatInt(p.leads)} lead${p.leads === 1 ? "" : "s"} so far`;
 }
 

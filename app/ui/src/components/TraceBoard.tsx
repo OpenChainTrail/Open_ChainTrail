@@ -38,7 +38,7 @@ import { type BoardView, levelViews, loadBoardView, openingView, parseBoardView,
 import { loadLevel, useAdvanced } from "../lib/level";
 import { routeLines } from "../lib/routeTable";
 import { type Task, tasks } from "../lib/tasks";
-import { verdict } from "../lib/verification";
+import { verdict, verifyProgressText } from "../lib/verification";
 import { DataRecord } from "./Advanced";
 import { ErrorBox } from "./bits";
 import { CaseContext } from "./CaseNotes";
@@ -1068,9 +1068,7 @@ function Board({
             <div className="verify-progress small" role="status">
               <span>
                 Checking every fact this trace read against independent sources
-                {verifying.progress
-                  ? `: ${formatInt(verifying.progress.txs_examined)} of ${formatInt(verifying.progress.txs_examined + verifying.progress.pending)}`
-                  : "…"}{" "}
+                {verifying.progress ? `: ${verifyProgressText(verifying.progress)}` : "…"}{" "}
                 (Tron and Ethereum take one to three seconds a transaction)
               </span>
               <button type="button" className="btn small" onClick={verifying.stop}>

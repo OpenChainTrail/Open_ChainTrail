@@ -22,6 +22,7 @@ use super::raw::{self, RawTx};
 use super::script::{self, Kind};
 use super::source::{ProofSource, Spend};
 use crate::report::{Finding, Progress, Severity, Tally, Verification};
+use ct_trace::CheckStep;
 
 /// A spend in a block this close to the trace's tip may have happened while the trace ran
 /// (it records the tip when it finishes): neither confirmed nor contradicted.
@@ -667,7 +668,11 @@ pub async fn verify_recording_stoppable(
         };
         record(&mut out.transactions, &mut v, txid.clone(), o);
         done += 1;
-        progress(Progress { done, total });
+        progress(Progress {
+            done,
+            total,
+            step: CheckStep::Transactions,
+        });
     }
 
     for (txid, claimed) in &rec.outspends {
@@ -709,7 +714,11 @@ pub async fn verify_recording_stoppable(
             record(&mut out.spends, &mut v, subject, outcome);
         }
         done += 1;
-        progress(Progress { done, total });
+        progress(Progress {
+            done,
+            total,
+            step: CheckStep::Spends,
+        });
     }
 
     for (address, s) in &rec.summaries {
@@ -752,7 +761,11 @@ pub async fn verify_recording_stoppable(
         };
         record(&mut out.addresses, &mut v, address.clone(), outcome);
         done += 1;
-        progress(Progress { done, total });
+        progress(Progress {
+            done,
+            total,
+            step: CheckStep::Addresses,
+        });
     }
 
     // History pages (the deposit-forwarding rule, TRACING.md §3.3a): each transaction on a
@@ -782,7 +795,11 @@ pub async fn verify_recording_stoppable(
         let outcome = page_complete(sources, address, page, trace_tip).await;
         record(&mut out.histories, &mut v, address.clone(), outcome);
         done += 1;
-        progress(Progress { done, total });
+        progress(Progress {
+            done,
+            total,
+            step: CheckStep::Histories,
+        });
     }
 
     out.findings = v.findings;

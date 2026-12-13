@@ -306,4 +306,18 @@ pub struct Progress {
     pub txs_examined: u32,
     pub pending: usize,
     pub leads: usize,
+    /// "Verify facts" only: the kind of fact being checked now (`None` in a trace).
+    pub checking: Option<CheckStep>,
+}
+
+/// The kind of fact "Verify facts" is checking, so a page can say what it waits on: one
+/// busy address's activity count can take minutes (ADR-0024: the count is paged through).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CheckStep {
+    Transactions,
+    Spends,
+    Addresses,
+    Balances,
+    Histories,
 }

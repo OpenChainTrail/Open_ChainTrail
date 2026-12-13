@@ -596,6 +596,15 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       a lead all certain is a fact again; CLI, UI, reports and CSV say "at least X whatever the rule"; the
       reference has the rule too; the Story says where an unfinished trail stopped and why
 - [ ] Later (ADR-0046): the bound on backward Bitcoin traces and on Bitcoin flows and graph edges
+- [x] Tron Verify facts progress and speed (review 2026-12-13, investigator m1: 5 min 18 s with no sign of
+      progress): the running check says how many facts are checked and what kind it checks now (`CheckStep`:
+      transactions, addresses, histories…; a busy address's activity count is said to take minutes), in the
+      task strip and on the trace page; a refusal that states its suspension (TronGrid, Tronscan: "suspended
+      for 30 s") is waited out once and holds the host, instead of six tries into it; each transaction asked
+      of every source at once (other hosts). Measured with keys: a busy wallet's check 149 s → 96–128 s, 84
+      transactions 74 s → 72 s, 30 transactions 28 s → 25 s; the busy-wallet count (50 pages of TronGrid's
+      list) is the floor
+- [ ] Later: count a busy Tron address's activity with fewer requests (a second counting source)
 
 ## Later
 - Watchlists and alerts when traced funds move
