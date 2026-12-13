@@ -87,6 +87,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `tools/test_import_exchanges.py` on `tools/fixtures/exchanges`); `docs/LABEL_SOURCES.md` is the register of
   every label source looked at (add a found source there, with its status); `tools/import_registry.py`
   regenerates `ledger-clear-signing.toml` (contracts with the name and owner their registry entry states)
+- `data/label-candidates` – packs prepared for review, not built in (README there; a test keeps them valid and
+  free of conflicts with built-in labels); a pack moves to `data/labels` only after a person has read it
 - `tools/import_official.py` – regenerates Ethereum/rollup/Tron packs from official protocol sources
   (DEX, bridge, mixer contracts, the rollups' own bridge contracts; USDT issuer from the ledger); `tools/label_addresses.py` is
   their shared address checks (EIP-55, Base58Check)

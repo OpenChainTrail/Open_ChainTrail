@@ -52,7 +52,7 @@ reason is given), **needs permission** (not pursued, ADR-0043 point 5), **reject
 
 | Source | Status | Addresses | Read from | Notes |
 |---|---|---:|---|---|
-| US forfeiture complaints naming an exchange in clear | next (court reader, ADR-0043 point 4) | seeds found: Coinbase 16 Bitcoin, Kraken 35, Gemini 14, Robinhood 1, Strike 3, Crypto.com, Nexo 2, Gate 1 | `storage.courtlistener.com/recap/...`, `www.justice.gov/.../media/<id>/dl` | deposit addresses stated; sending wallets derived from the named withdrawal |
+| US forfeiture complaints naming an exchange in clear | candidates for review: `data/label-candidates/court-exchange-wallets.toml` (81 addresses, each transaction re-read on the ledger); the reader that finds new ones is next (ADR-0043 point 4) | Coinbase 25, Kraken 35, Gemini 14, Strike 3, Nexo 2, Crypto.com 1, Robinhood 1; Gate 1 not taken (its chain is not settled) | `storage.courtlistener.com/recap/...`, `www.justice.gov/.../media/<id>/dl` | deposit addresses stated; sending wallets derived from the named withdrawal |
 | CourtListener search feed | next | est. 500 to 1,500 a year | `www.courtlistener.com/feed/search/?q=...&type=r` | keyless feed works; the search page and API do not |
 | DOJ press-release API | next | 303 in 43 documents read, 171 of them one 2020 complaint | `www.justice.gov/api/v1/press_releases.json` | about one useful document a week |
 | Lazarus "280 accounts" complaint, D.D.C. 20-cv-2396 | next | 171 | `www.justice.gov/opa/press-release/file/1310421/dl` | defendant property |

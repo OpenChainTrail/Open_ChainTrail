@@ -1,0 +1,171 @@
+# Candidates for review: NOT built into the app (only data/labels/*.toml is).
+# Exchange wallets identified through US court records (ADR-0043 point 4). Written by hand from the
+# documents named in each group; the transactions were re-read with the app's own reader on 2026-12-13
+# (all but three of Robinhood's five payments, read once during the research).
+# No victim's address and no person's name is stored. See README.md in this folder.
+[pack]
+id = "court-exchange-wallets"
+title = "Exchange wallets named in, or derived from, US forfeiture complaints (candidates)"
+source = "https://www.courtlistener.com/"
+publisher = "US Department of Justice complaints, read with the ledger"
+licence = "US court filings (public record); addresses and what the document says about them only"
+as_of = "2026-12-13"
+description = "Deposit addresses a complaint says are held at an exchange, and wallets that sent a withdrawal a complaint names. A complaint is an allegation; a sending wallet is an inference from the ledger."
+category = "exchange"
+confidence = "medium"
+basis = "official_act"
+
+[[group]]
+entity = "Coinbase"
+confidence = "medium"
+role = "deposit address of a Coinbase customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.nmd.513025/gov.uscourts.nmd.513025.1.0.pdf"
+note = "United States v. cryptocurrency, D.N.M. 1:25-cv-00134 (complaint filed 2025-02-07), paragraphs 11 to 12: \"nine different deposit addresses held at Coinbase\"; a Coinbase representative told the agent all nine belong to one user. An allegation, not a finding."
+bitcoin = [
+    "3PjAAy6dx78A6oLuRHjDv72c1ZrNKMqhrj",
+    "3JrvBjXrachwbHM8zs33TQHQQ8n3Pp9Tm9",
+    "3JLacy2QS7EUL91jG4grtZfnwEvPkkeUTy",
+    "3KyRNuqEX7YKkVzMiqcLXBRxMsRH85kDLh",
+    "3GMtZsgmFE9xNPpVqoEJ9wcU6nNSXyDhGN",
+    "3Qhf6QpJ532ekX6h1va8euxmSDSzXMMXPN",
+    "3PpqSkPSrmyRrmz1NEwPbtHsLeiDrqN1GW",
+    "34h67hqnsxKH6LiLUgka26qiw26XwX22uh",
+    "3731CFeSHdCRRMkCErfNXaHyYAXa4cniys",
+]
+
+[[group]]
+entity = "Coinbase"
+confidence = "medium"
+role = "sending wallet of a Coinbase withdrawal (inferred from the ledger)"
+source = "https://www.justice.gov/usao-ma/media/1390101/dl"
+note = "D. Mass. 1:25-cv-10413 (filed 2025-02-19), paragraph 35: the transfer \"from Victim-1's account at Coinbase.com\", 1.33272285 BTC on 2024-03-13, transaction 48388dd0482ae39ef56d8cd39374f7aa1a33fc347ce4ddbc66564379a6a628ea. On the ledger that transaction pays the named address that amount (output 29) from 28 inputs at these 16 addresses, block 834514. That all inputs of a payment belong to its sender is an inference."
+bitcoin = [
+    "12JD56Xk5ew788q8Utz1GJ9bKjmKgWYd3M",
+    "1E4RchYvVzZuDCXZWKHquyHyJnohyCpd43",
+    "1EE3LhYLe1YLrEZATB2sJKfcq1R97KzPvG",
+    "1UDjdMZCJpHr6KG5iAUSoRCX4L2RYrSBq",
+    "3Aq1xjpJs1nZdN1776Ka8sVJYnA52ibmLG",
+    "3HT1MVQzBbphZzESS5e36E68XqycDu8xEr",
+    "3KhZwBDLMwyuonXorSbTqvCUofsBwJHTK5",
+    "3Nh28N8opLNWU62Hgc3QSjcsvSF3bUpULv",
+    "bc1qcvrxrarptp4kataqpnccfkp3fs72tjlch2lu0l",
+    "bc1qg3jslmkgpc6lj29h98vck0qmpdd68jhzu7rdn7",
+    "bc1qjtp3675cqerw2qs49r9ekfw45m4xc80p87zuwv",
+    "bc1qk3fumygv36qldt4fkxfd0cv6cwse2lq5hg77fy",
+    "bc1qk4gpjpj7rg7zpegdd6ap8t4why484d6vkz3aha",
+    "bc1qlnwduec8wnyajs8df3vmt0kv7ff9zqddjtufzc",
+    "bc1qufct4nfp5d7263exxfl4gel69r2nfyfhzd4tvc",
+    "bc1qutgsen3e4mq5ve7e4fx2vl30ktqrj3u79ne6tf",
+]
+
+[[group]]
+entity = "Kraken"
+confidence = "medium"
+role = "sending wallet of a Kraken withdrawal (inferred from the ledger)"
+source = "https://www.justice.gov/usao-dc/media/1412676/dl"
+note = "D.D.C. 1:25-cv-02967 (filed 2025-09-02), paragraph 43: per Kraken's records the victim made five BTC transactions from their Kraken account to bc1px0jrexmzlefw8slm3mxldz9sxchxxr58d02nc5udeu645e27awaq7ang6k, which received six payments in all (the sixth from a Crypto.com account). The five, blocks 851490 to 858534: 6e8bf3694440b23e…, 4b048a0ab9a1a945…, 216a0312690f312b…, b87a17ed3779a108…, 4fed8ca6c780eb65…. Their inputs are these addresses. The complaint's hash table is an image; which five are Kraken's rests on that table and on the sixth matching the Crypto.com amount. Inference."
+bitcoin = [
+    "31qiu61grE2ZBNjn5Sm4Z5eUoZ5QMMuQ4p",
+    "32AXxbrV7REKy8uRr9HLNaw4D8TxBMsEN4",
+    "32ahG3149xV224uLXEBacHXut2ZAiMxn19",
+    "33GymCAMXWCLikBgCtfQPGkCrMjtNfwGdG",
+    "33dX9fXCgkQ9ypYiPbmWGbN4CEmF6ELzyH",
+    "33oiM5K6FZGx283BZd3KdGduQjHRnULdv2",
+    "34o5EMq9ZBTC8GYtW6DUTZUqy789EoHQJo",
+    "35SEhfPk7ThJtQSDEqgPJUEDoNjwjj6x76",
+    "36D31awEabHvCj2o4w8eVcZ5rPa6D2RWL4",
+    "36VngmRUKEnoDQnhFMyESHpcJFa5wKZAPW",
+    "36XBUBmiuANd9NimAQHsoz1ZU1WQ2S9hu9",
+    "377AMFr7TWubnXRmMxE3ffgcZTyg5NzLcC",
+    "37kEqtUtByjPiPDeZyHWRkSMGsci2L4b4m",
+    "39BSb3whMy5p3jR9B2fqjChsSv3mrGuViv",
+    "39Ngx1ZF5DANmUrCpWZjASLN2mkM6nRQmH",
+    "39uddf6W5BJWyBD62ppWjH9w5CPFzsWkCY",
+    "39z6BWwx2rZBDZwwRG1PF9GgdA3BabGgJZ",
+    "3AGGS8CJDTyM9Abegx52acHur5P1jEv4nB",
+    "3CVQuRpFMnDV71ABpXNg9yhUpgsWL1L8y6",
+    "3D3ovfeRRT2QiCjktTtT4XiNb1zXLFaHuf",
+    "3D4LFYcYj9LnhgTsywY5CbKvH2Hz5DeD58",
+    "3DCJ6H6XhmzF7JGxc5WReJ7tpU5S284rdX",
+    "3EvgUWwCMTPAQxyUakvmowRjT143uyNaYM",
+    "3FJNjtwUTMuGmnhtPxmMEUv7NMXiEypyes",
+    "3FL8i4ZFNbCJ2ncWabsQHqHrirfttLrnjB",
+    "3HcEUguUZ4vyyMAPWDPUDjLqz882jXwMfV",
+    "3HrAeCXmwqxtBLSDp7oJg23pv5TgEz6EJm",
+    "3JwtdrLy8d5yWPJdoj3WE61irGPGzFzxqw",
+    "3K8SgvsRfjdkfp3ponvn3aDdhdxdqGdc6M",
+    "3PFSud6euVyyyB2BsqyLEkyqPUtv5t9btX",
+    "bc1q0kysh7qq9chkvcse9f74ugflhjap49hjq8p5z7gzrydqemfehdxspldmwu",
+    "bc1q29xjhas5q7u895aymtpufs0yty0kmazkyywn4j0qa4gxfwvt8vfq903um6",
+    "bc1q7rle0u7ve7mmkracktavdmwpkjg8swgf24jqn0eyg54p0hr9rjtqrhuwvw",
+    "bc1qcwdv43r2j4ctn64yl8lz9glswqfp3gmsf33cc4ymfw3smjrtt7jqsdac05",
+    "bc1qk6e7e9kufyslplvwa5p0fd4t7yvayt3d9e0ajaqn3yfzhgy8nd4qlvcjzd",
+]
+
+[[group]]
+entity = "Crypto.com"
+confidence = "low"
+role = "sending wallet of a Crypto.com withdrawal (inferred, matched by amount)"
+source = "https://www.justice.gov/usao-dc/media/1412676/dl"
+note = "D.D.C. 1:25-cv-02967, paragraph 43: per Crypto.com's records one further transaction of about $10,103.60 to the same address. The only payment there not among Kraken's five is e7696bbef8572b9169346348f353bcde4cbdd68e4e81adc89329c52138b5c496 (2024-09-17, 0.174535 BTC, one input). Matched by amount and date, not by a printed hash."
+bitcoin = [
+    "bc1q7cyrfmck2ffu2ud3rn5l5a8yv6f0chkp0zpemf",
+]
+
+[[group]]
+entity = "Strike"
+confidence = "medium"
+role = "sending address of a Strike withdrawal"
+source = "https://www.justice.gov/usao-dc/media/1412676/dl"
+note = "D.D.C. 1:25-cv-02967, paragraph 51: per Strike's records, three BTC transactions \"from their Strike account\"; the table prints these as the counterparty (sending) addresses, 2024-09-05, 09-12 and 09-19."
+bitcoin = [
+    "bc1qdrv8tacv0feev4pd5aja7z3hqf3qa5a2vazctl",
+    "bc1qy6a3rrw9enmj6ywngdtwm26kun8ss4eavd9kv5",
+    "bc1qwgpy4eh9dj3dlczcwvq6j53kdhhmg0n9qkfnhz",
+]
+
+[[group]]
+entity = "Nexo"
+confidence = "medium"
+role = "deposit address of a Nexo customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.vaed.598169/gov.uscourts.vaed.598169.1.0.pdf"
+note = "E.D. Va. 1:26-cv-01679 (filed 2026-06-14), paragraphs 30 and 36: \"an address hosted by Nexo\"; per Nexo's response to legal process it belongs to one customer. Activity of January 2022."
+bitcoin = [
+    "3PXnvqFD7VehoeG1qa4xuQ89bL49kWVA3g",
+]
+ethereum = [
+    "0x9b46ca799a1a005168e33a16a03376166209cd86",
+]
+
+[[group]]
+entity = "Gemini"
+confidence = "low"
+role = "sending wallet of a Gemini withdrawal (inferred, matched by amount)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.iasd.92096/gov.uscourts.iasd.92096.1.0.pdf"
+note = "S.D. Iowa 4:25-cv-00348 (filed 2025-09-16), paragraph 86: per Gemini's records 8.7564 BTC went to 1EEjsgARMhao5d2ixxiXsgntg1bQnKF4aK in six transfers between 2024-01-06 and 2024-07-19; no hashes printed. Six of the seven payments that address received in the window add up to 8.75567 BTC (the complaint says 8.7564); these are their inputs. Matched by the sum only."
+bitcoin = [
+    "17SFMbL2YkKiQjAmsM2h5BLiRH48cJTFW8",
+    "1BU9FByzh6caBpJuG2eUGz5PDHWfbsNRHd",
+    "1FotjypmXiWLdS8ee3r544EcntGRyKivvQ",
+    "bc1q2ap9k4uxs6r76ztn0xyrx974pyc4tvthapy69c",
+    "bc1q3846r5zdywpn05a0ceas9vy5n3c2fwnfmauds9",
+    "bc1q3qq425rs0urtjv730vxgrxya3yq2tl3s8n2e34",
+    "bc1qe2nue2tcwc3ut9709244nps05s8edphjgysxmz",
+    "bc1qfv0rugdpq4cy6av5c9u20sq6vkndnw9fsjf5ye",
+    "bc1qj4q8rnccnehnvwax3dvm7qfuwx3r99ge8w9hw8",
+    "bc1qjl747pnhm0xu9d9ywz5ryy36vcscw3agv0ql47",
+    "bc1qnvmkx9f5yd40xmrjdkvxht83rl9ncpecvq09p9",
+    "bc1quq29mutxkgxmjfdr7ayj3zd9ad0ld5mrhh89l2",
+    "bc1qvt6zm85shqht6hrxuxyz2dnfqeahcknltngw5t",
+    "bc1qzsqzf3gk42zh4m32kuuqg6clpq8xhz8dcnh0pq",
+]
+
+[[group]]
+entity = "Robinhood"
+confidence = "low"
+role = "sending wallet of Robinhood withdrawals (inferred, matched by amount)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.ilnd.498067/gov.uscourts.ilnd.498067.1.0.pdf"
+note = "N.D. Ill. 1:26-cv-03630 (filed 2026-04-01), paragraphs 21 to 25: 59.99 BTC \"transferred from Victim A's Robinhood account\" between 2024-10-29 and 2024-10-31; the receiving address is not printed. The address that sent the onward payments the complaint names received five payments totalling 59.999 BTC in that window, all from this address (two of them, 13.999 and 20 BTC, re-read on 2026-12-13). Matched by amount and dates."
+bitcoin = [
+    "bc1qprdf80adfz7aekh5nejjfrp3jksc8r929svpxk",
+]
