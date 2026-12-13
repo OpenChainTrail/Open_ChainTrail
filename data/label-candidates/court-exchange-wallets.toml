@@ -216,3 +216,11 @@ role = "sending wallet of a Coinbase withdrawal (matched by amount and date)"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.pawd.326700/gov.uscourts.pawd.326700.1.0.pdf"
 note = "W.D. Pa. 2:26-cv-00087 (complaint filed 2026-01-15), paragraph 16: \"a completed transaction from\" a victim's \"Coinbase account to virtual currency address 0xfa0a…33a9 for 242,209.53 USDC\" on or about 2025-05-10; no hash is printed. On Ethereum that address received 242,209.413589 USDC on 2025-05-10 01:38:59 UTC from this address (transaction 0x60b23beb484818bbfa920db5e2846cf4746dd60e7b4b5c98092aae8fcb340781), the only USDC transfer to it near that amount. Matched by amount and date, not by a printed hash."
 ethereum = ["0xa9d1e08c7793af67e9d92fe308d5697fb81d3e43"]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account (read from the ledger)"
+source = "https://www.justice.gov/usao-ma/media/1463046/dl"
+note = "D. Mass. 1:26-cv-14423 (complaint filed 2026-09-28), paragraph 20: six transfers \"to Binance Account 1\", each with its amount and transaction hash, 2023-06-05 to 2023-06-10. On the ledger each of the six transactions pays this address the amount the complaint states (blocks 793022 to 793656). The account number and the name on the account are not stored. An allegation, not a finding."
+bitcoin = ["1GxfNHSZYu6PvRmURHy98FsQYT6EU4BxxG"]
