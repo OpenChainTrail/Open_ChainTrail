@@ -41,7 +41,7 @@ Dates are not committed; quality is.
 
 ## Phase 2: Labels
 - [x] Label pack format (TOML) with source, publisher, licence, date and confidence; packs validated in tests
-- [x] OFAC SDN importer (`labels update-ofac`), built-in snapshot of 1,027 addresses
+- [x] OFAC SDN importer (`labels update-ofac`), built-in snapshot of 1,028 addresses (2026-12-10)
 - [x] Exchange-published wallet lists: Bitfinex, OKX, Huobi, Binance, KuCoin, Bybit, Deribit, Crypto.com, Checksig (via GraphSense)
 - [x] Mixers (ChipMixer, Blender, Sinbad, Wasabi fees, Tornado Cash), darknet markets, ransomware, hacks, scams, mining pools, DeFi contracts
 - [x] GraphSense TagPacks import, reviewed pack by pack (`tools/import_graphsense.py`, `data/labels/SOURCES.md`)

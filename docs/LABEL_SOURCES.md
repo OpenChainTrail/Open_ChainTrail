@@ -36,7 +36,7 @@ reason is given), **needs permission** (not pursued, ADR-0043 point 5), **reject
 
 | Source | Status | Addresses | Read from | Notes |
 |---|---|---:|---|---|
-| OFAC SDN list | imported `ofac-sdn` (2026-11-23) | 1,027 | `sanctionslistservice.ofac.treas.gov/.../SDN.XML` | today's file has 1,082 entries: refresh is next |
+| OFAC SDN list | imported `ofac-sdn` (2026-12-10) | 1,028 | `sanctionslistservice.ofac.treas.gov/.../SDN.XML` | 1,082 entries on all chains; the rest are chains the app does not read. Refreshed by `labels update-ofac` |
 | Israel NBCTF seizure orders | blocked (browser check on the API) | est. 1,200 to 2,000 | `nbctf.mod.gov.il` | official; a second route is needed |
 | UK Sanctions List (FCDO) | next | few (seen) | `sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml` | sole UK list since 2026-01-28 |
 | EU consolidated financial sanctions | next | few (reported) | `webgate.ec.europa.eu/fsd/fsf/...` | 25 MB, generated on request |

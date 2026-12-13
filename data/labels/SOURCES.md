@@ -175,12 +175,13 @@ was checked to be a contract on its chain (`--check-chain`).
 
 - `ofac-sdn`: generated with `chaintrail labels update-ofac` from the official OFAC SDN list
   (public domain). Refresh with the same command. The built-in snapshot is the list published
-  on 2026-11-23 (checked on 2026-11-28 against a fresh download: identical). Ethereum: the
+  on 2026-12-10 (downloaded 2026-12-12; one address more than the list of 2026-11-23, an
+  `ARB` entry, labelled on Arbitrum). Ethereum: the
   `ETH` entries and the `USDT`/`USDC` entries with an `0x` address (128 labels); Tron: the
   `TRX` entries and the `USDT` entries with a `T…` address (353 labels, one of them listed by
   OFAC under `XBT` and kept on Tron with a note). `USDT` entries with a Bitcoin address (Omni
   layer) are Bitcoin labels. Addresses listed under other EVM chains (`ETC`, `BSC`, `ARB`) are
-  not put on Ethereum: the same key may control them there, but OFAC did not list them for
+  not put on Ethereum (an `ARB` entry is a label on Arbitrum only): the same key may control them there, but OFAC did not list them for
   Ethereum.
 - Tornado Cash is no longer on the list (removed on 2025-03-21); its contracts are labelled as
   a mixer by `gs-tornado-cash` and `tornado-cash-pools`, with that history in the description.
