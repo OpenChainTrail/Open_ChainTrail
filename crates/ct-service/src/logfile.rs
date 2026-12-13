@@ -25,7 +25,7 @@ impl RotatingLog {
         if std::fs::metadata(path).is_ok_and(|m| m.len() >= max) {
             std::fs::rename(path, older(path))?;
         }
-        let file = OpenOptions::new().create(true).append(true).open(path)?;
+        let file = open_private(path)?;
         let len = file.metadata()?.len();
         Ok(RotatingLog {
             path: path.to_path_buf(),
@@ -38,13 +38,22 @@ impl RotatingLog {
     fn rotate(&mut self) -> io::Result<()> {
         self.file.flush()?;
         std::fs::rename(&self.path, older(&self.path))?;
-        self.file = OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&self.path)?;
+        self.file = open_private(&self.path)?;
         self.len = 0;
         Ok(())
     }
+}
+
+/// Open `path` for appending, created readable by its owner only (0600 on Unix).
+fn open_private(path: &Path) -> io::Result<File> {
+    let mut o = OpenOptions::new();
+    o.create(true).append(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        o.mode(0o600);
+    }
+    o.open(path)
 }
 
 impl Write for RotatingLog {
@@ -106,6 +115,15 @@ mod tests {
         let _log = RotatingLog::open(&path, 100).unwrap();
         assert_eq!(std::fs::metadata(&path).unwrap().len(), 0);
         assert_eq!(std::fs::metadata(older(&path)).unwrap().len(), 150);
+        // Other users of the computer cannot read it.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(
+                std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+                0o600
+            );
+        }
 
         forget(&path).unwrap();
         assert_eq!(std::fs::metadata(&path).unwrap().len(), 0);
