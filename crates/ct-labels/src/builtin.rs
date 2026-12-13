@@ -75,6 +75,7 @@ mod tests {
                 "court-case-captions",
                 "court-defendant-property",
                 "court-exchange-wallets",
+                "court-redacted-addresses",
                 "defihacklabs-attackers",
                 "fbi-notices",
                 "tayvano-service-deposits",

@@ -91,8 +91,9 @@ Dates are not committed; quality is.
       14 withdrawals of three complaints and its submitting address and four 2022 sending wallets added; deposit
       addresses a filing states for Kraken (Tron), Binance, MEXC, HTX and OKX (16 new addresses in
       `court-exchange-wallets.toml`)
-- [ ] Owner's decision: `data/label-candidates/court-redacted-addresses.toml` (the Colonial Pipeline seizure address
-      and trail, the Bitfinex wallet: the court documents redact or omit the addresses)
+- [x] The Colonial Pipeline seizure address and trail and the Bitfinex seizure wallet (`court-redacted-addresses.toml`,
+      5 Bitcoin addresses): the court documents redact or omit the addresses, so they are matched from the ledger;
+      built in by the owner's decision of 2026-12-13 with a caution that says so
 - [x] JustLend's contracts on Tron from its own contract directory (`tools/import_justlend.py`, pack `justlend`:
       30 contracts: the lending markets, staked TRX, energy rental, governance)
 - [x] Mining pools' payout addresses not yet labelled (`tools/import_pools.py`, bitcoin-data/mining-pools, MIT): 37

@@ -1,8 +1,7 @@
-# For review (ADR-0044 point 4: "Shortened or scanned addresses are not guessed"). The two documents below
-# do not print a full address: one redacts the first twelve characters, the other names a wallet by six.
-# The full addresses here are the ledger's, matched to the documents as each note says, and the app's own
-# golden cases replay both trails (crates/ct-trace/tests/golden). Whether a match of this kind may be a
-# built-in label is the owner's decision; until then the pack stays here, not in data/labels.
+# Built in since 2026-12-13 by the owner's decision ("Build in with a warning", ADR-0044 addendum): the two
+# documents below do not print a full address (one redacts the first twelve characters, the other names a
+# wallet by six), so the full addresses are the ledger's, matched to the documents as each note says. The
+# caution says so beside every label. The app's golden cases replay both trails (crates/ct-trace/tests/golden).
 [pack]
 id = "court-redacted-addresses"
 title = "Addresses of two published seizures, matched to documents that redact them"

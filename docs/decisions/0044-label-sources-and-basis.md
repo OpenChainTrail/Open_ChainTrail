@@ -130,6 +130,15 @@ are not pursued. They stay in the register as "needs permission" and are not ask
 4. An entity register (one entity under its several names), services and protocols from official
    deployment records, and seeds from the user's own exchange withdrawals.
 
+**Addendum, 2026-12-13 (addresses a document redacts: the owner's decision, "Build in with a warning").**
+Point 4 says a shortened address is not guessed. Two published seizures are the exception the owner allowed:
+the Colonial Pipeline affidavit redacts the first twelve characters of its addresses and prints the other
+thirty, and the Bitfinex statement of facts prints no address. `court-redacted-addresses.toml` holds the five
+Bitcoin addresses the ledger matches to them (printed characters, amounts, dates), with a caution on every
+label that the match is this project's reading and not the document's statement. The rule stays for
+everything else: an address is completed from the ledger only where a note says exactly how, the owner has
+decided it, and the caution states it.
+
 ## Consequences
 - Current exchange coverage grows by about 11,900 addresses (from 191 of 2022), read from the
   exchanges themselves, and each run keeps the history of what was listed when.
