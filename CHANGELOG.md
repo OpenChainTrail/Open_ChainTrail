@@ -25,6 +25,9 @@ GitHub also say what the accuracy gate checked on that commit.
 - Reports open with the answer in one sentence and its share bars, then a picture of the main route;
   what to ask which service for, and every transfer, are in the body; the label pack list is one line
   (ADR-0047).
+- Fixed: "What to give them" at the end of a backward Bitcoin trace named the transaction that funded
+  the service's wallet; it now gives the service's payout toward the traced funds, and going forward
+  each transfer into the address (found by the second independent review).
 
 **Other**
 - Excel workbooks of a trace or a case (ADR-0037).

@@ -12,6 +12,8 @@ import tronForward from "../../fixtures/synthetic-tron_trace_forward.json";
 import tronHamas from "../../fixtures/tron_trace_hamas.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { type MLead, type Trace, fromAccount, fromBtc } from "./model";
+import { formatUtc } from "./format";
+import { serviceTransfers } from "./routeTable";
 import { backwardSummary, busyWalletNote, endingKind, lookPastResult, nextSteps, offersLookPast } from "./nextSteps";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
@@ -45,6 +47,35 @@ describe("what you can do now", () => {
       // Never "proves", "is the thief", "confirmed".
       expect(all).not.toMatch(/\bproves?\b|confirmed|is the thief/i);
       if (n.kind !== "origin" && n.kind !== "limit") expect(n.give.some((d) => d.label === "Amount")).toBe(true);
+    }
+  });
+
+  it("Bitcoin backward: the service is given its payout, never the coin's own transaction (review rerun M1)", () => {
+    const t = btc(btcBackward);
+    const l = t.leads[0]!;
+    const n = nextSteps(t, l);
+    const tx = n.give.find((d) => d.label.startsWith("Transaction"));
+    expect(tx?.label).toBe("Transaction out of this address");
+    // The withdrawal from the exchange address toward the seed, as the route shows it.
+    const out = serviceTransfers(t, 0);
+    expect(out.length).toBeGreaterThan(0);
+    for (const r of out) expect(r.from.address).toBe(l.address);
+    expect(tx?.value).toBe(out.map((r) => r.txid).join(", "));
+    // The lead's own id names the coin: the transfer that funded the exchange wallet.
+    expect(tx?.value).not.toContain(l.txid!);
+    expect(n.give.find((d) => d.label === "Time")?.value).toBe(formatUtc(out[0]!.time!));
+  });
+
+  it("forward: the service is given each transfer into its address, never one leaving it", () => {
+    for (const t of [btc(btcForward), btc(btcLarge), account(ethExchange), account(tronHamas)]) {
+      t.leads.forEach((l, i) => {
+        const tx = nextSteps(t, l).give.find((d) => d.label.startsWith("Transaction"));
+        if (!tx || !l.address) return;
+        const rows = serviceTransfers(t, i);
+        if (rows.length === 0) return;
+        expect(tx.label).toMatch(/into this address/);
+        for (const r of rows) expect(r.to.address === l.address || !rows.some((x) => x.to.address === l.address)).toBe(true);
+      });
     }
   });
 
