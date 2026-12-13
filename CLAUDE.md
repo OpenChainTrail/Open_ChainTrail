@@ -92,7 +92,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   regenerates `mining-pools.toml` (Bitcoin pools' payout addresses from bitcoin-data/mining-pools); `tools/import_thorchain.py`
   regenerates `thorchain.toml` and `mayachain.toml` (vault addresses and routers from a node of each network, earlier vaults kept
   with their dates); `tools/import_bridge_apis.py` regenerates `relay.toml`, `meson.toml` and `rhino.toml` (addresses the services state through
-  their own interfaces; the place for the next such service); `tools/import_uk_sanctions.py`
+  their own interfaces; the place for the next such service); `tools/import_justlend.py` regenerates `justlend.toml` (Tron lending markets from the protocol's own directory); `tools/import_uk_sanctions.py`
   regenerates `uk-sanctions.toml` (addresses in the free text of UK designations); `tools/import_eu_sanctions.py`
   the same for the EU's consolidated list (`eu-sanctions.toml`); `tools/import_forfeiture_notices.py` adds to
   `forfeiture-notices.toml` the addresses in forfeiture.gov's running notices (never removes; no names kept)
@@ -189,6 +189,7 @@ cargo run -p ct-cli -- labels lookup <addr> | labels packs | labels add ... | la
 # regenerate the UK sanctions pack: curl -L -o UK.xml https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml && python3 -B tools/import_uk_sanctions.py UK.xml data/labels
 # regenerate the EU sanctions pack: curl -L -o eu.xml "https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw" && python3 -B tools/import_eu_sanctions.py eu.xml data/labels
 # add this week's official forfeiture notices (live, eight PDFs with a pause; needs pdftotext): python3 -B tools/import_forfeiture_notices.py data/labels --eth-rpc URL [--save DIR | --from DIR]
+# regenerate the JustLend pack (live, one request; or give a saved contracts.json): python3 -B tools/import_justlend.py data/labels [contracts.json]
 # regenerate the mining-pool pack (payout addresses no other pack labels): python3 -B tools/import_pools.py <clone of bitcoin-data/mining-pools> data/labels
 # regenerate the clear-signing registry pack (contracts named by their projects, category set per project in the tool):
 #   python3 -B tools/import_registry.py <clone of LedgerHQ/clear-signing-erc7730-registry> data/labels --check-chain [--rpc CHAIN=URL]

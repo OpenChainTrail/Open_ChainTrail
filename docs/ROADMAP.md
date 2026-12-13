@@ -81,6 +81,8 @@ Dates are not committed; quality is.
       the THORChain tool), Relay's solver addresses, depositories and routers, Meson's swap addresses and
       rhino.fi's bridge contracts (`tools/import_bridge_apis.py`, packs `relay`, `meson` and `rhino`; Bitcoin and
       Tron addresses included)
+- [x] JustLend's contracts on Tron from its own contract directory (`tools/import_justlend.py`, pack `justlend`:
+      30 contracts: the lending markets, staked TRX, energy rental, governance)
 - [x] Mining pools' payout addresses not yet labelled (`tools/import_pools.py`, bitcoin-data/mining-pools, MIT): 37
 - [x] Court records, FBI notices and research notes built in after the owner's review (2026-12-13, ADR-0044
       point 4 addendum): exchange wallets from forfeiture complaints (93), property named in complaints, a
