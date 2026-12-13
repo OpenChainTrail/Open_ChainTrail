@@ -16,49 +16,43 @@ low. Labels are never "certain".
 Repository: https://github.com/graphsense/graphsense-tagpacks (MIT), commit 507756d 2026-11-18.
 Each label keeps a link to its original source.
 
-| Pack | Labels | Original source | GraphSense confidence |
-|---|---:|---|---|
-| `gs-bitfinex-reserves` | 10 | https://github.com/bitfinexcom/pub/blob/main/wallets.txt | service_data |
-| `gs-okx-reserves` | 36 | https://twitter.com/okx/status/1590812545346330624 | service_data |
-| `gs-huobi-reserves` | 37 | https://www.huobi.com/support/en-us/detail/24922606430831 | service_data |
-| `gs-binance-reserves` | 45 | https://www.binance.com/en/blog/community/our-commitment-to-transparency-2895840147147652626 | service_data |
-| `gs-kucoin-reserves` | 26 | https://www.kucoin.com/blog/transparency-and-trust-a-detailed-list-of-kucoin-s-wallets | service_data |
-| `gs-bybit-reserves` | 8 | https://blog.bybit.com/en-US/post/statement-from-ben-on-bybit-s-wallets-bltfb7a70c50462875b/ | service_data |
-| `gs-deribit-reserves` | 16 | https://insights.deribit.com/exchange-updates/deribit-wallet-holdings/ | service_data |
-| `gs-cryptocom-reserves` | 10 | https://twitter.com/kris/status/1591036632664518657 | service_data |
-| `gs-checksig-reserves` | 247 | https://www.checksig.com/por/ | service_data |
-| `gs-binance-2019` | 2 | https://www.coindesk.com/hackers-steal-40-7-million-in-bitcoin-from-crypto-exchange-binance | service_data |
-| `gs-mixers-fc2021` | 66 | https://fc21.ifca.ai/papers/103.pdf | forensic |
-| `gs-wasabi-fees` | 2 | https://github.com/nopara73/WasabiVsSamourai/blob/master/WasabiVsSamourai/CoinJoinIndexer.cs#L24 | forensic |
-| `gs-blender-io` | 45 | https://home.treasury.gov/policy-issues/financial-sanctions/recent-actions/20220506 | authority_data |
-| `gs-sinbad-io` | 2 | https://ofac.treasury.gov/recent-actions/20231129 | authority_data |
-| `gs-tornado-cash` | 38 | https://home.treasury.gov/policy-issues/financial-sanctions/recent-actions/20220808 | authority_data |
-| `gs-interpol-services` | 10 | https://www.interpol.int | authority_data |
-| `gs-hydra-market` | 117 | https://home.treasury.gov/policy-issues/financial-sanctions/recent-actions/20220405 | authority_data |
-| `gs-ransomwhere` | 7457 | https://ransomwhe.re/ | forensic |
-| `gs-ransomware-2019` | 7178 | https://zenodo.org/record/1238041#.XLQwopMzZR4 | forensic |
-| `gs-binance-hack-2019` | 44 | https://www.coindesk.com/hackers-steal-40-7-million-in-bitcoin-from-crypto-exchange-binance | service_data |
-| `gs-lazarus-ofac` | 21 | https://www.treasury.gov/resource-center/sanctions/OFAC-Enforcement/Pages/20200302.aspx | authority_data |
-| `gs-lazarus-fbi` | 6 | https://www.fbi.gov/news/press-releases/fbi-identifies-cryptocurrency-funds-stolen-by-dprk | authority_data |
-| `gs-ronin-exploit` | 6 | https://roninblockchain.substack.com/p/community-alert-ronin-validators | service_data |
-| `gs-africrypt` | 1 | per label | authority_data |
-| `gs-twitter-hack-2020` | 3 | per label | forensic |
-| `gs-electrum-phishing` | 3 | per label | forensic |
-| `gs-ponzi-schemes` | 52 | https://arxiv.org/abs/1803.00646 | forensic |
-| `gs-plustoken` | 10 | https://boxmining.com/plus-token-ponzi/ | untrusted_transaction |
-| `gs-alqaeda-forfeiture` | 155 | https://www.justice.gov/opa/press-release/file/1304296/download | authority_data |
-| `gs-mining-pools` | 37439 | https://github.com/MatteoRomiti/Deep_Dive_BTC_Mining_Pools/blob/master/dataset/miners.json | forensic |
-| `gs-mining-pools-2020` | 234 | https://github.com/MatteoRomiti/Deep_Dive_BTC_Mining_Pools/ | per label |
-| `gs-defi-protocols` | 1377 | https://arxiv.org/abs/2111.11933 | forensic |
-| `gs-defi-uniswap` | 16 | https://docs.uniswap.org/concepts/governance/overview | forensic |
-| `gs-defi-uniswap-pools` | 46 | https://info.uniswap.org/#/pools/ | forensic |
-| `gs-defi-aave` | 31 | per label | forensic |
-| `gs-defi-synthetix` | 40 | https://docs.synthetix.io/addresses/#mainnet-contracts | forensic |
-| `gs-defi-instadapp` | 16 | https://github.com/Instadapp/dsa-connectors/blob/main/docs/connectors.json | forensic |
-| `gs-defi-compound` | 13 | https://github.com/compound-finance/compound-config/blob/master/networks/mainnet.json | forensic |
-| `gs-defi-sushiswap` | 8 | https://dev.sushi.com/docs/Developers/Deployment%20Addresses | forensic |
-| `gs-defi-curve` | 4 | https://curve.readthedocs.io/ref-addresses.html | forensic |
-| `gs-defi-1inch` | 4 | https://docs.1inch.io | forensic |
+| Pack | Labels | Original source | GraphSense confidence | Data licence |
+|---|---:|---|---|---|
+| `gs-bitfinex-reserves` | 10 | https://github.com/bitfinexcom/pub/blob/main/wallets.txt | service_data | MIT (GraphSense) |
+| `gs-okx-reserves` | 36 | https://twitter.com/okx/status/1590812545346330624 | service_data | MIT (GraphSense) |
+| `gs-huobi-reserves` | 37 | https://www.huobi.com/support/en-us/detail/24922606430831 | service_data | MIT (GraphSense) |
+| `gs-binance-reserves` | 45 | https://www.binance.com/en/blog/community/our-commitment-to-transparency-2895840147147652626 | service_data | MIT (GraphSense) |
+| `gs-kucoin-reserves` | 26 | https://www.kucoin.com/blog/transparency-and-trust-a-detailed-list-of-kucoin-s-wallets | service_data | MIT (GraphSense) |
+| `gs-bybit-reserves` | 8 | https://blog.bybit.com/en-US/post/statement-from-ben-on-bybit-s-wallets-bltfb7a70c50462875b/ | service_data | MIT (GraphSense) |
+| `gs-deribit-reserves` | 16 | https://insights.deribit.com/exchange-updates/deribit-wallet-holdings/ | service_data | MIT (GraphSense) |
+| `gs-cryptocom-reserves` | 10 | https://twitter.com/kris/status/1591036632664518657 | service_data | MIT (GraphSense) |
+| `gs-checksig-reserves` | 247 | https://www.checksig.com/por/ | service_data | MIT (GraphSense) |
+| `gs-binance-2019` | 2 | https://www.coindesk.com/hackers-steal-40-7-million-in-bitcoin-from-crypto-exchange-binance | service_data | MIT (GraphSense) |
+| `gs-mixers-fc2021` | 66 | https://fc21.ifca.ai/papers/103.pdf | forensic | MIT (GraphSense) |
+| `gs-wasabi-fees` | 2 | https://github.com/nopara73/WasabiVsSamourai/blob/master/WasabiVsSamourai/CoinJoinIndexer.cs#L24 | forensic | MIT (GraphSense) |
+| `gs-tornado-cash` | 38 | https://home.treasury.gov/policy-issues/financial-sanctions/recent-actions/20220808 | authority_data | MIT (GraphSense) |
+| `gs-interpol-services` | 10 | https://www.interpol.int | authority_data | MIT (GraphSense) |
+| `gs-ransomwhere` | 7457 | https://ransomwhe.re/ | forensic | CC BY 4.0: Ransomwhere dataset by Jack Cable, https://zenodo.org/records/6512123 (via GraphSense TagPacks; filtered to supported chains and converted) |
+| `gs-ransomware-2019` | 7178 | https://zenodo.org/record/1238041#.XLQwopMzZR4 | forensic | CC BY 4.0: Paquet-Clouston, Haslhofer and Dupont, Ransomware Payments in the Bitcoin Ecosystem, https://zenodo.org/record/1238041 (via GraphSense TagPacks; filtered to supported chains and converted) |
+| `gs-binance-hack-2019` | 44 | https://www.coindesk.com/hackers-steal-40-7-million-in-bitcoin-from-crypto-exchange-binance | service_data | MIT (GraphSense) |
+| `gs-lazarus-fbi` | 6 | https://www.fbi.gov/news/press-releases/fbi-identifies-cryptocurrency-funds-stolen-by-dprk | authority_data | MIT (GraphSense) |
+| `gs-ronin-exploit` | 6 | https://roninblockchain.substack.com/p/community-alert-ronin-validators | service_data | MIT (GraphSense) |
+| `gs-africrypt` | 1 | per label | authority_data | MIT (GraphSense) |
+| `gs-twitter-hack-2020` | 3 | per label | forensic | MIT (GraphSense) |
+| `gs-electrum-phishing` | 3 | per label | forensic | MIT (GraphSense) |
+| `gs-ponzi-schemes` | 52 | https://arxiv.org/abs/1803.00646 | forensic | MIT (GraphSense TagPacks); the original dataset (arXiv 1803.00646) states no data licence |
+| `gs-plustoken` | 10 | https://boxmining.com/plus-token-ponzi/ | untrusted_transaction | MIT (GraphSense) |
+| `gs-alqaeda-forfeiture` | 155 | https://www.justice.gov/opa/press-release/file/1304296/download | authority_data | MIT (GraphSense) |
+| `gs-defi-protocols` | 1377 | https://arxiv.org/abs/2111.11933 | forensic | MIT (GraphSense) |
+| `gs-defi-uniswap` | 16 | https://docs.uniswap.org/concepts/governance/overview | forensic | MIT (GraphSense) |
+| `gs-defi-uniswap-pools` | 46 | https://info.uniswap.org/#/pools/ | forensic | MIT (GraphSense) |
+| `gs-defi-aave` | 31 | per label | forensic | MIT (GraphSense) |
+| `gs-defi-synthetix` | 40 | https://docs.synthetix.io/addresses/#mainnet-contracts | forensic | MIT (GraphSense) |
+| `gs-defi-instadapp` | 16 | https://github.com/Instadapp/dsa-connectors/blob/main/docs/connectors.json | forensic | MIT (GraphSense) |
+| `gs-defi-compound` | 13 | https://github.com/compound-finance/compound-config/blob/master/networks/mainnet.json | forensic | MIT (GraphSense) |
+| `gs-defi-sushiswap` | 8 | https://dev.sushi.com/docs/Developers/Deployment%20Addresses | forensic | MIT (GraphSense) |
+| `gs-defi-curve` | 4 | https://curve.readthedocs.io/ref-addresses.html | forensic | MIT (GraphSense) |
+| `gs-defi-1inch` | 4 | https://docs.1inch.io | forensic | MIT (GraphSense) |
 
 ### Corrections
 
@@ -84,6 +78,7 @@ Found by checking the labelled addresses on Ethereum (2026-11-28).
 | `BITB_etf.yaml` | news report about a third party |
 | `aidecisions_ofac.yaml` | superseded by our own import of the official OFAC list |
 | `bitzillions_ltc.yaml` | Litecoin; chain not supported |
+| `blender_io.yaml` | a copy of OFAC's list: every address is in our own import of it, which follows delistings |
 | `chaininfo.yaml` | third-party rich list, not the entity's own data |
 | `coinjoin_bounty.yaml` | untrusted single forum post |
 | `defi-fraud-masterthesis.yaml` | mostly derived from Etherscan labels |
@@ -97,13 +92,18 @@ Found by checking the labelled addresses on Ethereum (2026-11-28).
 | `exchange-wallets-swissborg.yaml` | taken from a third-party analytics site |
 | `forsage.yaml` | web crawl; low quality |
 | `hacks.yaml` | forum and gist sources (web crawl); quality not yet reviewed |
+| `hydra.yaml` | a copy of OFAC's list: every address is in our own import of it, which follows delistings |
+| `lazarus.yaml` | a copy of OFAC's list: every address is in our own import of it, which follows delistings |
 | `lockbit_tattoos.yaml` | web crawl of social media; low quality |
+| `miners.yaml` | the original dataset (MatteoRomiti/Deep_Dive_BTC_Mining_Pools) has no licence; mining-pools.toml (MIT) is used instead |
+| `miners_additional.yaml` | the original dataset (MatteoRomiti/Deep_Dive_BTC_Mining_Pools) has no licence; mining-pools.toml (MIT) is used instead |
 | `ofac.yaml` | superseded by our own import of the official OFAC list |
 | `protonmail.yaml` | single donation address; out of scope |
 | `richest_addresses.yaml` | third-party rich list (bitinfocharts), not the entity's own data |
 | `samourai.yaml` | 36k CoinJoin participant addresses; CoinJoin transactions are detected by heuristics instead |
 | `satoshidice_bch.yaml` | Bitcoin Cash; chain not supported |
 | `sextortion_*.yaml` | 70k addresses; licence of the original IOC lists not yet reviewed |
+| `sinbad_io.yaml` | a copy of OFAC's list: every address is in our own import of it, which follows delistings |
 | `suidlanders.yaml` | organisation donation addresses; out of scope |
 | `usdt_blacklist.yaml` | a freeze by the issuer says nothing about the owner (no matching category; would stop traces); planned as a flag from Tether contract events |
 | `walletexplorer.yaml` | third-party explorer attributions; terms not yet reviewed |

@@ -95,7 +95,7 @@ reason is given), **needs permission** (not pursued, ADR-0044 point 5), **reject
 | Axelar, Chainlink CCIP | MIT | built in (`axelar-bridge`, `chainlink-ccip`) | 12 and 4 contracts | gateway, deposit service, token service; routers |
 | Mayan | MIT | built in (`mayan`) | 4 (one forwarder on four chains) | the contract a Mayan swap to another chain starts at |
 | Rango | Apache-2.0 | next | tens per chain | router contracts |
-| ransomwhe.re | data licence unclear | imported via GraphSense | 7,457 | direct refresh only after its terms are read |
+| ransomwhe.re | CC BY 4.0 (Zenodo 6512123, Jack Cable) | imported via GraphSense, credited, low confidence with a caution (crowdsourced) | 7,457 | a direct refresh is possible under CC BY with the credit kept |
 | 0xB10C and ultrasoundmoney OFAC lists | MIT | not needed | n/a | derived from OFAC, which we read directly |
 
 ## 5. Needs permission (not pursued)

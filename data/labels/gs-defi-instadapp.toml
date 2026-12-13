@@ -10,6 +10,7 @@ via = "GraphSense TagPacks (MIT licence), https://github.com/graphsense/graphsen
 description = "InstaDapp addresses"
 category = "defi"
 confidence = "medium"
+basis = "research"
 
 [[group]]
 entity = "instadapp_B-COMPOUND-A"

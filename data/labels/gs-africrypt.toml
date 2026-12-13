@@ -9,7 +9,9 @@ as_of = "2021-12-23"
 via = "GraphSense TagPacks (MIT licence), https://github.com/graphsense/graphsense-tagpacks"
 description = "Addresses related to Africrypt hack"
 category = "hack"
-confidence = "high"
+confidence = "low"
+basis = "third_party"
+caution = "A news report attributes this address to the Africrypt case; not verified."
 
 [[group]]
 entity = "Africrypt"

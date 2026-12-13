@@ -9,6 +9,7 @@ as_of = "2022-11-17"
 via = "GraphSense TagPacks (MIT licence), https://github.com/graphsense/graphsense-tagpacks"
 category = "exchange"
 confidence = "high"
+basis = "entity_published"
 
 [[group]]
 entity = "Bybit"

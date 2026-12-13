@@ -10,6 +10,8 @@ via = "GraphSense TagPacks (MIT licence), https://github.com/graphsense/graphsen
 description = "Addresses used for scam related to Twitter Hack"
 category = "scam"
 confidence = "medium"
+basis = "third_party"
+caution = "Press and analyst reports name this address in the 2020 Twitter hack scam; not a court finding."
 
 [[group]]
 entity = "Twitter hack scam (2020)"

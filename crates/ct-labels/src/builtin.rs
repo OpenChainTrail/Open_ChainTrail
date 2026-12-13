@@ -83,6 +83,23 @@ mod tests {
             ]
             .contains(&pack.pack.id.as_str());
             for label in pack.labels().unwrap() {
+                // A label that says an address took part in a crime names who says so and what
+                // the label does not establish (docs/LEGAL_REVIEW.md, finding 2).
+                use ct_core::EntityCategory as C;
+                if matches!(
+                    label.category,
+                    C::Scam | C::Ransomware | C::Hack | C::Darknet | C::TerroristFinancing
+                ) {
+                    assert!(
+                        pack.pack.basis.is_some(),
+                        "{name}: crime label without basis"
+                    );
+                    assert!(
+                        label.caution.is_some(),
+                        "{name}: crime label {} without caution",
+                        label.entity
+                    );
+                }
                 if label.category == ct_core::EntityCategory::Forfeiture {
                     forfeiture += 1;
                     assert!(

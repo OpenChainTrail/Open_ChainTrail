@@ -143,8 +143,8 @@ function groupText(g: OutcomeGroup, share: string, forward: boolean): string {
         : `${share} came out of a mixer, which cannot be traced back reliably.`;
     case "flagged":
       return forward
-        ? `${share} reached addresses on sanctions lists or linked to crime.`
-        : `${share} came from addresses on sanctions lists or linked to crime.`;
+        ? `${share} reached addresses on sanctions lists or that a named source links to crime.`
+        : `${share} came from addresses on sanctions lists or that a named source links to crime.`;
     case "held":
       return `${share} is still held where it arrived.`;
     case "open":

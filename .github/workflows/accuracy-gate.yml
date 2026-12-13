@@ -163,13 +163,24 @@ jobs:
         env:
           TESTS: ${{ matrix.tests }}
           CT_SHORT_PART: ${{ matrix.short }}
+          # Optional: Blockstream's free Explorer API key (docs/LEGAL_REVIEW.md, finding 7). Without
+          # it blockstream.info is asked keyless, which it calls "light use".
+          CT_BLOCKSTREAM_CLIENT_ID: ${{ secrets.CT_BLOCKSTREAM_CLIENT_ID }}
+          CT_BLOCKSTREAM_CLIENT_SECRET: ${{ secrets.CT_BLOCKSTREAM_CLIENT_SECRET }}
         shell: bash
         run: |
           set -o pipefail
-          # No keys: mempool.space and blockstream.info are asked without one.
+          # mempool.space keyless; blockstream.info keyed when the two secrets are set.
           # One test at a time: they share the hosts' rate limits.
+          scrub() {
+            local s=cat
+            for k in CT_BLOCKSTREAM_CLIENT_ID CT_BLOCKSTREAM_CLIENT_SECRET; do
+              [ -n "${!k}" ] && s="$s | sed -e 's/${!k}/[key]/g'"
+            done
+            eval "$s"
+          }
           # shellcheck disable=SC2086 # TESTS holds a filter and its --skip
-          cargo test -p ct-verify -- --ignored --nocapture --test-threads=1 $TESTS 2>&1 | tee gate.log
+          cargo test -p ct-verify -- --ignored --nocapture --test-threads=1 $TESTS 2>&1 | scrub | tee gate.log
       - name: What was checked
         if: always()
         shell: bash

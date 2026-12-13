@@ -10,6 +10,8 @@ via = "GraphSense TagPacks (MIT licence), https://github.com/graphsense/graphsen
 description = "Addresses related to Lazarus Group members"
 category = "hack"
 confidence = "high"
+basis = "official_act"
+caution = "The FBI attributes this address to the Lazarus Group in a press release (2023); an attribution by the FBI, not a court finding."
 
 [[group]]
 entity = "Lazarus Group (DPRK)"

@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { basisTag, labelCaution, labelStatement, labelTooltip } from "./labelBasis";
+import { basisTag, isCrimeCategory, labelCaution, labelPer, labelStatement, labelTooltip, reportLabelHref } from "./labelBasis";
+import { leadKindExplanation } from "./meaning";
 
 const base = { entity: "OKX", basis: "entity_published" as const, role: "reserve wallet", listed_from: "2026-10-31", listed_to: null, as_of: "2026-12-12" };
 
 describe("label basis wording", () => {
   it("says the entity lists the address itself, with the dates", () => {
     expect(labelStatement(base)).toBe(
-      "OKX lists this address as its own (reserve wallet), listed since 2026-10-31, last read on 2026-12-12. It is the entity's own statement, not checked on the ledger.",
+      "OKX lists this address as its own (reserve wallet), listed since 2026-10-31, in its list as read on 2026-12-12. It is the entity's own statement, not checked on the ledger; an older list may be out of date.",
     );
     expect(basisTag(base)).toBe("Own list");
   });
@@ -42,5 +43,29 @@ describe("label basis wording", () => {
     const listed = labelStatement({ ...base, basis: "official_act", role: null, listed_from: "2022-04-14", listed_to: null });
     expect(listed).toContain(", listed since 2022-04-14. It is the authority's statement");
     expect(labelStatement({ ...base, basis: "official_act", role: null, listed_from: null, listed_to: null })).not.toContain("listed since");
+  });
+});
+
+describe("crime labels and corrections", () => {
+  it("names the source and date beside a crime label", () => {
+    expect(isCrimeCategory("ransomware")).toBe(true);
+    expect(isCrimeCategory("exchange")).toBe(false);
+    expect(labelPer({ source: "https://www.ransomwhe.re/", pack: "gs-ransomwhere", as_of: "2022-02-15" })).toBe("per ransomwhe.re, 2022-02-15");
+    expect(labelPer({ source: "OFAC SDN 12345", pack: "ofac-sdn", as_of: null })).toBe("per ofac-sdn");
+  });
+
+  it("links a prefilled wrong-label report", () => {
+    const url = new URL(reportLabelHref({ pack: "gs-ransomwhere", entity: "Locky" }, "1Abc"));
+    expect(url.searchParams.get("template")).toBe("wrong-label.yml");
+    expect(url.searchParams.get("address")).toBe("1Abc");
+    expect(url.searchParams.get("pack")).toBe("gs-ransomwhere");
+  });
+
+  it("never states a crime as fact, and keeps sanctions for sanctions", () => {
+    const crime = leadKindExplanation({ kind: "endpoint" }, "ransomware");
+    expect(crime).toContain("attributes to ransomware");
+    expect(crime).not.toContain("linked to criminal activity");
+    expect(leadKindExplanation({ kind: "endpoint" }, "terrorist_financing")).not.toContain("an address on a sanctions list");
+    expect(leadKindExplanation({ kind: "endpoint" }, "sanctioned")).toContain("on a sanctions list");
   });
 });

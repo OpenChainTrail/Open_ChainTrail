@@ -9,7 +9,9 @@ as_of = "2021-11-12"
 via = "GraphSense TagPacks (MIT licence), https://github.com/graphsense/graphsense-tagpacks"
 description = "Addresses related to Binance hack"
 category = "hack"
-confidence = "high"
+confidence = "medium"
+basis = "third_party"
+caution = "A news report attributes this address to the 2019 Binance hack; not a court finding."
 
 [[group]]
 entity = "Binance hack (2019) attacker"

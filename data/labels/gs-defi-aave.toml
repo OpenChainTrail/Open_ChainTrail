@@ -10,6 +10,7 @@ via = "GraphSense TagPacks (MIT licence), https://github.com/graphsense/graphsen
 description = "Aave (AMM, ARC, and RWA) addresses"
 category = "defi"
 confidence = "medium"
+basis = "research"
 
 [[group]]
 entity = "aave_amm_LendingPool"
