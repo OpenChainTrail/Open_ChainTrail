@@ -41,7 +41,7 @@ async fn bitcoin_scenarios_have_no_wrong_facts() {
 async fn check_bitcoin(set: &str) {
     let http = gate::bitcoin_http();
     let a = EsploraProofs::mempool_space(http.clone());
-    let b = EsploraProofs::blockstream(http.clone());
+    let b = EsploraProofs::blockstream_from_env(http.clone());
     let sources: [&dyn ProofSource; 2] = [&a, &b];
     check_set(set, &http, async |t: &Trace| match t {
         Trace::Bitcoin { recording, .. } => {

@@ -114,7 +114,7 @@ export function LabelsView({ address: initial }: { address?: string }) {
               <p className="mono small" style={{ marginBottom: 4 }}>
                 {looked.address}
               </p>
-              <LabelList labels={looked.labels} />
+              <LabelList labels={looked.labels} address={looked.address} />
               {looked.labels.length > 0 && <Why reasons={reasons(ruleById("label"))} />}
             </div>
           )}
@@ -213,6 +213,14 @@ export function LabelsView({ address: initial }: { address?: string }) {
               </span>
             )}
           </div>
+          <p className="small muted" style={{ maxWidth: "80ch" }}>
+            Label data comes from the sources listed below, each under its own licence (shown with the pack). It
+            includes GraphSense TagPacks (MIT); the Ransomwhere dataset by Jack Cable and the ransomware payments
+            dataset of Paquet-Clouston, Haslhofer and Dupont (both CC BY 4.0); public sector information licensed
+            under the Open Government Licence v3.0 (the UK sanctions list); the EU consolidated sanctions list (©
+            European Union, CC BY 4.0); and US government works. A label is the named source's attribution, not
+            proof. If one is wrong, open the address and use “Report this label as wrong”.
+          </p>
           {packs.loading && <Loading what="Loading packs…" />}
           <ErrorBox error={packs.error} />
           <div className="pack-list">

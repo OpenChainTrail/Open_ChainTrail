@@ -21,7 +21,7 @@ entity = "Coinbase"
 confidence = "medium"
 role = "deposit address of a Coinbase customer account"
 source = "https://storage.courtlistener.com/recap/gov.uscourts.nmd.513025/gov.uscourts.nmd.513025.1.0.pdf"
-note = "United States v. cryptocurrency, D.N.M. 1:25-cv-00134 (complaint filed 2025-02-07), paragraphs 11 to 12: \"nine different deposit addresses held at Coinbase\"; a Coinbase representative told the agent all nine belong to one user. An allegation, not a finding."
+note = "United States v. cryptocurrency, D.N.M. 1:25-cv-00134 (complaint filed 2025-02-07), paragraphs 11 to 12: \"nine different deposit addresses held at Coinbase\"; the complaint says Coinbase attributed all nine to one customer account. An allegation, not a finding."
 bitcoin = [
     "3PjAAy6dx78A6oLuRHjDv72c1ZrNKMqhrj",
     "3JrvBjXrachwbHM8zs33TQHQQ8n3Pp9Tm9",
@@ -187,7 +187,7 @@ entity = "Binance"
 confidence = "medium"
 role = "deposit address of a Binance customer account"
 source = "https://www.justice.gov/usao-sdga/media/1441581/dl"
-note = "S.D. Ga. 4:26-cv-00103 (complaint filed 2026-04-15), paragraphs 56 to 57: \"Binance account records indicated that BTC address 1JNX6cTg... and ETH address 0xa442bf... were registered under\" one user number. The account number and the person named are not stored. An allegation, not a finding; the Ethereum address has sent transactions on Ethereum."
+note = "S.D. Ga. 4:26-cv-00103 (complaint filed 2026-04-15), paragraphs 56 to 57: \"Binance account records indicated that BTC address 1JNX6cTg... and ETH address 0xa442bf... were registered under\" one account. The account number and the person named are not stored. An allegation, not a finding; the Ethereum address has sent transactions on Ethereum."
 bitcoin = ["1JNX6cTgSgGCdnzuvQfcbUox2KyPK9BMEa"]
 ethereum = ["0xa442bfdd153987485ee9ec8825cea4fabfa72ea4"]
 

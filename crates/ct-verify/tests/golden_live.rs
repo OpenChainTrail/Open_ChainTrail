@@ -21,7 +21,7 @@ async fn bitcoin_golden_recordings_match_the_chain() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../ct-trace/tests/golden");
     let http = gate::bitcoin_http();
     let a = EsploraProofs::mempool_space(http.clone());
-    let b = EsploraProofs::blockstream(http.clone());
+    let b = EsploraProofs::blockstream_from_env(http.clone());
     let sources: [&dyn ProofSource; 2] = [&a, &b];
     let mut failures = Vec::new();
     let mut again = Vec::new();

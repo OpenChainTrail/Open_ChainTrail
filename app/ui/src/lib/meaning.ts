@@ -119,6 +119,14 @@ export function leadKindName(kind: LeadKind, chain: Chain = "bitcoin"): string {
   }
 }
 
+/** How a crime category reads inside a sentence ("attributes to …"). */
+const CRIME_WORDS: Record<"scam" | "ransomware" | "hack" | "darknet", string> = {
+  scam: "a scam",
+  ransomware: "ransomware",
+  hack: "a hack or theft",
+  darknet: "a darknet market",
+};
+
 export function leadKindExplanation(
   kind: LeadKind,
   category?: EntityCategory | null,
@@ -152,14 +160,20 @@ export function leadKindExplanation(
         return back
           ? "The funds came out of a mixer or CoinJoin, where many people's coins are combined. Tracing further back would be unreliable, so the trace stops here. There is usually no operator to ask for records."
           : "The funds entered a mixer or CoinJoin, where many people's coins are combined. Following them further would be unreliable, so the trace stops here. There is usually no operator to ask for records.";
-      if (category === "sanctioned" || category === "terrorist_financing")
+      if (category === "sanctioned")
         return back
           ? "The funds came from an address on a sanctions list. The trace stops here."
           : "The funds reached an address on a sanctions list. The trace stops here.";
-      if (category === "scam" || category === "ransomware" || category === "hack" || category === "darknet")
+      if (category === "terrorist_financing")
         return back
-          ? "The funds came from an address linked to criminal activity. The trace stops here."
-          : "The funds reached an address linked to criminal activity. The trace stops here.";
+          ? "The funds came from an address that a label connects with terrorist financing. The label names its source (an official act or a court filing, not necessarily a sanctions list); read its caution. The trace stops here."
+          : "The funds reached an address that a label connects with terrorist financing. The label names its source (an official act or a court filing, not necessarily a sanctions list); read its caution. The trace stops here.";
+      if (category === "scam" || category === "ransomware" || category === "hack" || category === "darknet") {
+        const what = CRIME_WORDS[category];
+        return back
+          ? `The funds came from an address that a label attributes to ${what}. The label names its source and how much to trust it; it is an attribution, not proof of who controls the address. The trace stops here.`
+          : `The funds reached an address that a label attributes to ${what}. The label names its source and how much to trust it; it is an attribution, not proof of who controls the address. The trace stops here.`;
+      }
       return back
         ? "The trace stopped here because the funds came from a known or detected service. A service such as an exchange keeps account records and can be asked who sent this withdrawal."
         : "The trace stopped here because the funds reached a known or detected service. A service such as an exchange keeps account records and can be asked who controls this deposit.";

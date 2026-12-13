@@ -334,7 +334,7 @@ entity = "Defendant property, United States v. 584,741 USDT (D. Mass., filed 202
 category = "terrorist_financing"
 role = "defendant property (named in the case caption)"
 source = "https://www.courtlistener.com/docket/71318896/"
-note = "The caption names the address. The Justice Department's release of 2025-09-11 (justice.gov/usao-ma/pr/united-states-seeks-civil-forfeiture-cryptocurrency-associated-iranian-national-mohammad) says the USDT was seized from an unhosted wallet alleged to be controlled by a person charged with material support to Iran's Revolutionary Guard Corps. The complaint itself was not opened. An allegation, not a judgment."
+note = "The caption names the address. The Justice Department's press release of 2025-09-11 (US Attorney's Office, District of Massachusetts) says the USDT was seized from an unhosted wallet alleged to be controlled by a person charged with material support to Iran's Revolutionary Guard Corps. The complaint itself was not opened. An allegation, not a judgment."
 tron = ["TTyRaPB6TQT9MEpwwRux4naX31Rov8e648"]
 
 [[group]]

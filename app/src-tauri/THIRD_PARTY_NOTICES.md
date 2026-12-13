@@ -2,6 +2,111 @@
 
 ChainTrail is licensed under the Apache License 2.0 (see LICENSE). It includes the third-party software below, each under its own licence. Every component is used unmodified; its source is available at the address given.
 
+## Address label data
+
+The app includes the address label packs of data/labels. Each label names its source; a label is that source's attribution, not proof. The data is used under the licences below; packs were filtered to the supported chains and converted to ChainTrail's format. Details per source: data/labels/SOURCES.md.
+
+- Contains public sector information licensed under the Open Government Licence v3.0 (UK sanctions list, https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).
+- Consolidated list of persons, groups and entities subject to EU financial sanctions: © European Union, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+- Ransomwhere dataset by Jack Cable (https://zenodo.org/records/6512123) and the ransomware payments dataset of Paquet-Clouston, Haslhofer and Dupont (https://zenodo.org/record/1238041): CC BY 4.0, via GraphSense TagPacks.
+- GraphSense TagPacks (https://github.com/graphsense/graphsense-tagpacks): MIT licence, copyright the GraphSense team and contributors.
+- Packs whose licence below is MIT or Apache-2.0 (for example l2beat-escrows, mining-pools, defihacklabs-attackers and the protocols' own contract lists): copyright their authors, used under that licence, whose standard text is among the licence texts at the end of this file.
+- US government works (OFAC, court and forfeiture records, FBI notices) are in the public domain.
+
+| Pack | Source | Licence |
+|---|---|---|
+| 0x-protocol | https://github.com/0xProject/protocol/blob/2c8e51e36ccbafa39f7c9003f4087710665acb02/packages/contract-addresses/addresses.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from 0xProject/0x-settler (MIT), 0xProject/protocol (Apache-2.0) |
+| 1inch | https://github.com/1inch/limit-order-protocol/blob/50bd1300315606a3d32e9021898374c9d0dc2335/README.md | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from 1inch/1inch-docs (no licence file), 1inch/limit-order-protocol (MIT) |
+| arbitrum-bridge | https://github.com/OffchainLabs/arbitrum-docs/blob/e5c21c2c40833a7aa964daf01362a6f52c70b93d/content/partials/_reference-arbitrum-contract-addresses-partial.mdx | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from OffchainLabs/arbitrum-docs (no licence file) |
+| axelar-bridge | https://github.com/axelarnetwork/axelar-contract-deployments/blob/aabb4cec92b6a6af9acc2908191f99dfd6930c97/axelar-chains-config/info/mainnet.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from axelarnetwork/axelar-contract-deployments (MIT) |
+| balancer | https://github.com/balancer/docs-v3/blob/8e5da8c5b3b119a94916f3a6bfef824125334186/docs/concepts/governance/voting.md | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from balancer/docs-v3 (MIT (package.json)) |
+| base-bridge | https://github.com/base/contract-deployments/blob/e6797dfd6ac03b35d0ddd7eb369ab94bbc5fcd31/config/mainnet.env | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from base/contract-deployments (MIT) |
+| bttc-bridge | https://github.com/bttcprotocol/bttc-docs/blob/2acf905929f55a267898198035923d9194138704/docs/smartcontract/genesis-contracts.md | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from bttcprotocol/bttc-docs (no licence file) |
+| chainflip | https://github.com/chainflip-io/chainflip-backend/blob/6b699d1018012327fdeb01a89c05c259dd185158/state-chain/node/src/chain_spec/berghain.rs | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from chainflip-io/chainflip-backend (Apache-2.0) |
+| chainlink-ccip | https://github.com/smartcontractkit/documentation/blob/df69deccf4947f539c11749b83c39b7bb7f6285d/src/config/data/ccip/v1_2_0/mainnet/chains.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from smartcontractkit/documentation (MIT) |
+| court-case-captions | https://www.courtlistener.com/ | US court records (public record); the caption and the address only |
+| court-defendant-property | https://www.justice.gov/ | US government work (public domain); court filings (public record) |
+| court-exchange-wallets | https://www.courtlistener.com/ | US court filings (public record); addresses and what the document says about them only |
+| cow-protocol | https://github.com/cowprotocol/docs/blob/7d3d3ba29515eb8778bd5b8e060202373c704798/docs/cow-protocol/reference/contracts/core/README.mdx | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from cowprotocol/docs (LGPL-3.0; the source of docs.cow.fi) |
+| curve | https://github.com/CurveDocs/curve-docs/blob/dbe555e1baba1cc78645c24d860c16e87d0dab58/docs/deployments/deployment-data.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from CurveDocs/curve-docs (no licence file) |
+| debridge | https://docs.debridge.com/ | Stated by the service so that anyone can pay into it; only the addresses and what the service calls them are taken (facts) |
+| defihacklabs-attackers | https://github.com/SunWeb3Sec/DeFiHackLabs/tree/b1425ac3f288e39240d32ea577fe7bb1e1c48f55/src/test | Apache-2.0 |
+| eu-sanctions | https://webgate.ec.europa.eu/fsd/fsf | © European Union; reuse allowed with the source named (CC BY 4.0). Only addresses, names and reference numbers are taken |
+| ex-binance | https://www.binance.com/en/proof-of-reserves | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
+| ex-bitstamp | https://www.bitstamp.net/api/v2/wallet_transparency/ | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
+| ex-bybit | https://www.bybit.com/app/user/proof-of-reserve | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
+| ex-htx | https://github.com/huobiapi/Tool-Node.js-VerifyAddress/blob/main/snapshot/huobi_por.csv | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
+| ex-okx | https://www.okx.com/proof-of-reserves/download | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
+| ex-swissborg | https://github.com/SwissBorg/pub/blob/main/swissborg-wallets.csv | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
+| fbi-notices | https://www.ic3.gov/PSA | US government work (public domain) |
+| forfeiture-notices | https://www.forfeiture.gov/ | US government work (public domain); the address and the notice number only |
+| gs-africrypt | https://github.com/graphsense/graphsense-tagpacks/blob/master/packs/africrypt-hack.yaml | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-alqaeda-forfeiture | https://www.justice.gov/opa/press-release/file/1304296/download | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-binance-2019 | https://www.coindesk.com/hackers-steal-40-7-million-in-bitcoin-from-crypto-exchange-binance | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-binance-hack-2019 | https://www.coindesk.com/hackers-steal-40-7-million-in-bitcoin-from-crypto-exchange-binance | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-binance-reserves | https://www.binance.com/en/blog/community/our-commitment-to-transparency-2895840147147652626 | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-bitfinex-reserves | https://github.com/bitfinexcom/pub/blob/main/wallets.txt | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-bybit-reserves | https://blog.bybit.com/en-US/post/statement-from-ben-on-bybit-s-wallets-bltfb7a70c50462875b/ | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-checksig-reserves | https://www.checksig.com/por/ | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-cryptocom-reserves | https://twitter.com/kris/status/1591036632664518657 | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-defi-1inch | https://docs.1inch.io | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-defi-aave | https://github.com/graphsense/graphsense-tagpacks/blob/master/packs/defi_updated/defi-protocols_aave.yaml | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-defi-compound | https://github.com/compound-finance/compound-config/blob/master/networks/mainnet.json | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-defi-curve | https://curve.readthedocs.io/ref-addresses.html | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-defi-instadapp | https://github.com/Instadapp/dsa-connectors/blob/main/docs/connectors.json | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-defi-protocols | https://arxiv.org/abs/2111.11933 | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-defi-sushiswap | https://dev.sushi.com/docs/Developers/Deployment%20Addresses | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-defi-synthetix | https://docs.synthetix.io/addresses/#mainnet-contracts | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-defi-uniswap-pools | https://info.uniswap.org/#/pools/ | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-defi-uniswap | https://docs.uniswap.org/concepts/governance/overview | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-deribit-reserves | https://insights.deribit.com/exchange-updates/deribit-wallet-holdings/ | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-electrum-phishing | https://github.com/graphsense/graphsense-tagpacks/blob/master/packs/electrum_phishing.yaml | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-huobi-reserves | https://www.huobi.com/support/en-us/detail/24922606430831 | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-interpol-services | https://www.interpol.int | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-kucoin-reserves | https://www.kucoin.com/blog/transparency-and-trust-a-detailed-list-of-kucoin-s-wallets | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-lazarus-fbi | https://www.fbi.gov/news/press-releases/fbi-identifies-cryptocurrency-funds-stolen-by-dprk | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-mixers-fc2021 | https://fc21.ifca.ai/papers/103.pdf | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-okx-reserves | https://twitter.com/okx/status/1590812545346330624 | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-plustoken | https://boxmining.com/plus-token-ponzi/ | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-ponzi-schemes | https://arxiv.org/abs/1803.00646 | MIT (GraphSense TagPacks); the original dataset (arXiv 1803.00646) states no data licence |
+| gs-ransomware-2019 | https://zenodo.org/record/1238041#.XLQwopMzZR4 | CC BY 4.0: Paquet-Clouston, Haslhofer and Dupont, Ransomware Payments in the Bitcoin Ecosystem, https://zenodo.org/record/1238041 (via GraphSense TagPacks; filtered to supported chains and converted) |
+| gs-ransomwhere | https://ransomwhe.re/ | CC BY 4.0: Ransomwhere dataset by Jack Cable, https://zenodo.org/records/6512123 (via GraphSense TagPacks; filtered to supported chains and converted) |
+| gs-ronin-exploit | https://roninblockchain.substack.com/p/community-alert-ronin-validators | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-tornado-cash | https://home.treasury.gov/policy-issues/financial-sanctions/recent-actions/20220808 | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-twitter-hack-2020 | https://github.com/graphsense/graphsense-tagpacks/blob/master/packs/twitter_hack_scam.yaml | MIT (GraphSense TagPacks); facts attributed to the original source |
+| gs-wasabi-fees | https://github.com/nopara73/WasabiVsSamourai/blob/master/WasabiVsSamourai/CoinJoinIndexer.cs#L24 | MIT (GraphSense TagPacks); facts attributed to the original source |
+| hop-bridge | https://github.com/hop-protocol/hop/blob/3ae90badbed5708d72cec46d0efeb004a4d0c587/packages/sdk/src/addresses/mainnet.ts | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from hop-protocol/hop (MIT) |
+| justlend | https://docs.justlend.org/developers/contracts.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken |
+| l2beat-escrows | https://github.com/l2beat/l2beat/tree/882089cd21ff9bc915712572293af67a716cacbf/packages/config/src/projects | MIT |
+| ledger-clear-signing | https://github.com/LedgerHQ/clear-signing-erc7730-registry/tree/39ec54235d61581ada2ce7db92a2b50703e729a4/registry | CC0-1.0 |
+| linea-bridge | https://github.com/Consensys/doc.linea/blob/7f836863d6baa318e7e19ad3a4c1a18322d432e5/docs/network/build/contracts.mdx | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from Consensys/doc.linea (Apache-2.0) |
+| mayachain | https://docs.mayaprotocol.com/ | Stated by the network so that anyone can pay into it; only the addresses and what the network calls them are taken (facts) |
+| mayan | https://github.com/mayan-finance/swap-sdk/blob/175c518afd3d03a5e0d34ca50acdcdebd2d3471d/src/addresses.ts | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from mayan-finance/swap-sdk (MIT) |
+| meson | https://docs.meson.fi/ | Stated by the service so that anyone can pay into it; only the addresses and what the service calls them are taken (facts) |
+| mining-pools | https://github.com/bitcoin-data/mining-pools/tree/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools | MIT |
+| ofac-sdn | https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML | Public domain (work of the U.S. federal government) |
+| op-stack-bridges | https://github.com/ethereum-optimism/superchain-registry/blob/7b9bf4b634e75224a494abbd30170bc72fed743a/superchain/extra/addresses/addresses.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from ethereum-optimism/superchain-registry (MIT) |
+| op-stack-l2-bridges | https://github.com/ethereum-optimism/specs/blob/f0a68ec30601c59974f3edde2fbb1953f759364f/specs/protocol/predeploys.md | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from ethereum-optimism/specs (CC0-1.0) |
+| polygon-bridge | https://github.com/maticnetwork/static/blob/b08db112c71034758977c12eb6931c6d3a59a4a1/network/mainnet/v1/index.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from maticnetwork/static (MIT (package.json)) |
+| relay | https://docs.relay.link/ | Stated by the service so that anyone can pay into it; only the addresses and what the service calls them are taken (facts) |
+| rhino | https://docs.rhino.fi/ | Stated by the service so that anyone can pay into it; only the addresses and what the service calls them are taken (facts) |
+| ronin-bridge | https://github.com/axieinfinity/ronin-bridge-contracts/blob/b037428593c5d79808e7e34a808704a64d8b18a9/deployments/ethereum/MainchainGatewayV3Proxy.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from axieinfinity/ronin-bridge-contracts (MIT (package.json)) |
+| scroll-bridge | https://github.com/scroll-tech/scroll-documentation/blob/762fb923680aaea700ced619a88483a7005c4f9b/src/content/docs/en/developers/scroll-contracts.mdx | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from scroll-tech/scroll-documentation (MIT) |
+| starknet-bridge | https://github.com/starknet-io/starknet-addresses/blob/51b31a7854442e020508f2fc625078f65eb279d8/README.md | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from starknet-io/starknet-addresses (no licence file) |
+| sunswap | https://github.com/sun-protocol/smart-exchange-router/blob/75afa0d390f5d82c76be7a40a3692fdeea84676f/scripts/config.js | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from sun-protocol/smart-exchange-router (ISC (package.json)) |
+| synapse-bridge | https://github.com/synapsecns/synapse-contracts/blob/60f1c25cf2f115911e11255f515e1450fe96100c/deployments/mainnet/SynapseBridge.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from synapsecns/synapse-contracts (ISC (package.json)) |
+| tayvano-service-deposits | https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265 | CC0-1.0 |
+| tayvano-thefts | https://github.com/tayvano/lazarus-bluenoroff-research/tree/9cf63715ebb9db0e0945dde4ff944e66efe56265/hacks-and-thefts | CC0-1.0 |
+| tether-usdt-issuer | https://etherscan.io/address/0xdac17f958d2ee523a2206206994597c13d831ec7#readContract | Ledger data (public): owner() of the USDT token contracts |
+| thorchain | https://docs.thorchain.org/ | Stated by the network so that anyone can pay into it; only the addresses and what the network calls them are taken (facts) |
+| tornado-cash-pools | https://github.com/tornadocash/tornado-cli/blob/378ddf8b8b92a4924037d7b64a94dbfd5a7dd6e8/config.js | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from tornadocash/tornado-cli (ISC (package.json)) |
+| uk-sanctions | https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml | Open Government Licence v3.0 (contains public sector information licensed under it) |
+| uniswap | https://github.com/Uniswap/docs/blob/54f3200b76e2e01646c41c9b484600d1fd355c6b/content/protocols/v2/deployments.mdx | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from Uniswap/docs (MIT) |
+| velora | https://github.com/VeloraDEX/docs/blob/1bed0fde553fe226795e761d4264930b7d3f98a0/resources/contracts.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from VeloraDEX/docs (MIT) |
+| wbtc-custody | https://etherscan.io/address/0xe5a5f138005e19a3e6d0fe68b039397eeef2322b#readContract | Read from the Ethereum ledger (public facts) |
+| wormhole | https://github.com/wormhole-foundation/wormhole-sdk-ts/blob/2a8ea439ef7c928aa0d0d139ec008c1a11909b2a/core/base/src/constants/contracts/core.ts | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from wormhole-foundation/wormhole-sdk-ts (Apache-2.0) |
+| zksync-bridge | https://github.com/matter-labs/zksync-docs/blob/feab31ca1cfc4a69f87e9402f25dc6c1f151dc16/content/20.zksync-protocol/20.contracts/10.l1-contracts/30.zk-chain-addresses.md | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from matter-labs/zksync-docs (MIT or Apache-2.0) |
+
 ## Mozilla Public License 2.0 components
 
 These components are used unmodified under the Mozilla Public License 2.0. Their Source Code Form is available from the addresses below (and the repositories they name). The MPL-2.0 text is included with each of them in the licence texts at the end of this file and at https://mozilla.org/MPL/2.0/.
@@ -14,7 +119,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 - selectors 0.38.0: https://crates.io/crates/selectors/0.38.0 (https://github.com/servo/stylo)
 - selectors 0.41.0: https://crates.io/crates/selectors/0.41.0 (https://github.com/servo/stylo)
 
-## Components (531)
+## Components (530)
 
 | Component | Version | Licence | Source | Licence texts |
 |---|---|---|---|---|
@@ -160,7 +265,6 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: gtk3-macros | 0.18.2 | MIT | https://crates.io/crates/gtk3-macros/0.18.2 | [410f62c80f1b](#t-410f62c80f1b), [21a2121221d2](#t-21a2121221d2) |
 | Rust crate: h2 | 0.4.21 | MIT | https://crates.io/crates/h2/0.4.21 | [f5352eaa5597](#t-f5352eaa5597) |
 | Rust crate: hashbrown | 0.12.3 | MIT OR Apache-2.0 | https://crates.io/crates/hashbrown/0.12.3 | [954f335b8baf](#t-954f335b8baf), [ae9791f02f2b](#t-ae9791f02f2b) |
-| Rust crate: hashbrown | 0.16.1 | MIT OR Apache-2.0 | https://crates.io/crates/hashbrown/0.16.1 | [954f335b8baf](#t-954f335b8baf), [ae9791f02f2b](#t-ae9791f02f2b) |
 | Rust crate: hashbrown | 0.17.2 | MIT OR Apache-2.0 | https://crates.io/crates/hashbrown/0.17.2 | [954f335b8baf](#t-954f335b8baf), [ae9791f02f2b](#t-ae9791f02f2b) |
 | Rust crate: hashlink | 0.12.2 | MIT OR Apache-2.0 | https://crates.io/crates/hashlink/0.12.2 | [7e1b38c60796](#t-7e1b38c60796), [e915669a595b](#t-e915669a595b) |
 | Rust crate: heck | 0.4.1 | MIT OR Apache-2.0 | https://crates.io/crates/heck/0.4.1 | [954f335b8baf](#t-954f335b8baf), [033a9383ff21](#t-033a9383ff21) |
@@ -225,7 +329,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: libdbus-sys | 0.2.7 | Apache-2.0/MIT | https://crates.io/crates/libdbus-sys/0.2.7 | [8d2ca3a111ce](#t-8d2ca3a111ce), [de3911c2d98c](#t-de3911c2d98c) |
 | Rust crate: libloading | 0.7.4 | ISC | https://crates.io/crates/libloading/0.7.4 | [bbf1ea3140c4](#t-bbf1ea3140c4) |
 | Rust crate: libredox | 0.1.25 | MIT | https://crates.io/crates/libredox/0.1.25 | [7dbbefcddfaa](#t-7dbbefcddfaa) |
-| Rust crate: libsqlite3-sys | 0.38.2 | MIT | https://crates.io/crates/libsqlite3-sys/0.38.2 | [6061b8ea5b16](#t-6061b8ea5b16) |
+| Rust crate: libsqlite3-sys | 0.41.0 | MIT | https://crates.io/crates/libsqlite3-sys/0.41.0 | [6061b8ea5b16](#t-6061b8ea5b16) |
 | Rust crate: link-section | 0.19.4 | Apache-2.0 OR MIT | https://crates.io/crates/link-section/0.19.4 | [6dc0e068dcf3](#t-6dc0e068dcf3), [bccaa8b6c09f](#t-bccaa8b6c09f) |
 | Rust crate: litemap | 0.8.3 | Unicode-3.0 | https://crates.io/crates/litemap/0.8.3 | [cde87abe221f](#t-cde87abe221f) |
 | Rust crate: lock_api | 0.4.14 | MIT OR Apache-2.0 | https://crates.io/crates/lock_api/0.4.14 | [954f335b8baf](#t-954f335b8baf), [8d1f81ea4e87](#t-8d1f81ea4e87) |
@@ -284,7 +388,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: phf_macros | 0.14.0 | MIT | https://crates.io/crates/phf_macros/0.14.0 | [ec5d7c323662](#t-ec5d7c323662) |
 | Rust crate: phf_shared | 0.13.1 | MIT | https://crates.io/crates/phf_shared/0.13.1 | [ec5d7c323662](#t-ec5d7c323662) |
 | Rust crate: phf_shared | 0.14.0 | MIT | https://crates.io/crates/phf_shared/0.14.0 | [ec5d7c323662](#t-ec5d7c323662) |
-| Rust crate: pin-project-lite | 0.2.18 | Apache-2.0 OR MIT | https://crates.io/crates/pin-project-lite/0.2.18 | [4bf96504d6e8](#t-4bf96504d6e8), [30fefc3a7d6a](#t-30fefc3a7d6a) |
+| Rust crate: pin-project-lite | 0.2.19 | Apache-2.0 OR MIT | https://crates.io/crates/pin-project-lite/0.2.19 | [4bf96504d6e8](#t-4bf96504d6e8), [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | Rust crate: pkg-config | 0.3.34 | MIT OR Apache-2.0 | https://crates.io/crates/pkg-config/0.3.34 | [954f335b8baf](#t-954f335b8baf), [84e1bbfebd74](#t-84e1bbfebd74) |
 | Rust crate: plist | 1.10.4 | MIT | https://crates.io/crates/plist/1.10.4 | [5b0ae40d1a35](#t-5b0ae40d1a35) |
 | Rust crate: png | 0.18.1 | MIT OR Apache-2.0 | https://crates.io/crates/png/0.18.1 | [954f335b8baf](#t-954f335b8baf), [80cdd90699e4](#t-80cdd90699e4) |
@@ -321,8 +425,8 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: reqwest | 0.13.5 | MIT OR Apache-2.0 | https://crates.io/crates/reqwest/0.13.5 | [5c3866f31ed2](#t-5c3866f31ed2), [bde59a7e336f](#t-bde59a7e336f) |
 | Rust crate: rfd | 0.17.2 | MIT | https://crates.io/crates/rfd/0.17.2 | [1a6dd9555214](#t-1a6dd9555214) |
 | Rust crate: ring | 0.17.14 | Apache-2.0 AND ISC | https://crates.io/crates/ring/0.17.14 | [edb9c6dbff46](#t-edb9c6dbff46), [473867fcf89f](#t-473867fcf89f), [07414b6c33f3](#t-07414b6c33f3) |
-| Rust crate: rsqlite-vfs | 0.1.1 | MIT | https://crates.io/crates/rsqlite-vfs/0.1.1 | none in the package: used under MIT, copyright its authors; standard text [30fefc3a7d6a](#t-30fefc3a7d6a) |
-| Rust crate: rusqlite | 0.40.2 | MIT | https://crates.io/crates/rusqlite/0.40.2 | [6061b8ea5b16](#t-6061b8ea5b16) |
+| Rust crate: rsqlite-vfs | 0.2.0 | MIT | https://crates.io/crates/rsqlite-vfs/0.2.0 | none in the package: used under MIT, copyright its authors; standard text [30fefc3a7d6a](#t-30fefc3a7d6a) |
+| Rust crate: rusqlite | 0.44.0 | MIT | https://crates.io/crates/rusqlite/0.44.0 | [6061b8ea5b16](#t-6061b8ea5b16) |
 | Rust crate: rustc-hash | 2.1.3 | Apache-2.0 OR MIT | https://crates.io/crates/rustc-hash/2.1.3 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | Rust crate: rustc_version | 0.4.1 | MIT OR Apache-2.0 | https://crates.io/crates/rustc_version/0.4.1 | [954f335b8baf](#t-954f335b8baf), [8d1f81ea4e87](#t-8d1f81ea4e87) |
 | Rust crate: rustls | 0.23.46 | Apache-2.0 OR ISC OR MIT | https://crates.io/crates/rustls/0.23.46 | [954f335b8baf](#t-954f335b8baf), [af6da3f3f6b4](#t-af6da3f3f6b4), [a3320aa8d192](#t-a3320aa8d192) |
@@ -344,12 +448,12 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: selectors | 0.38.0 | MPL-2.0 | https://crates.io/crates/selectors/0.38.0 | none in the package: used under MPL-2.0, copyright The Servo Project Developers; standard text [c76f740d1521](#t-c76f740d1521) |
 | Rust crate: selectors | 0.41.0 | MPL-2.0 | https://crates.io/crates/selectors/0.41.0 | none in the package: used under MPL-2.0, copyright The Servo Project Developers; standard text [c76f740d1521](#t-c76f740d1521) |
 | Rust crate: semver | 1.0.28 | MIT OR Apache-2.0 | https://crates.io/crates/semver/1.0.28 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
-| Rust crate: serde | 1.0.229 | MIT OR Apache-2.0 | https://crates.io/crates/serde/1.0.229 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
+| Rust crate: serde | 1.0.230 | MIT OR Apache-2.0 | https://crates.io/crates/serde/1.0.230 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | Rust crate: serde-untagged | 0.1.9 | MIT OR Apache-2.0 | https://crates.io/crates/serde-untagged/0.1.9 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
-| Rust crate: serde_core | 1.0.229 | MIT OR Apache-2.0 | https://crates.io/crates/serde_core/1.0.229 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
-| Rust crate: serde_derive | 1.0.229 | MIT OR Apache-2.0 | https://crates.io/crates/serde_derive/1.0.229 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
+| Rust crate: serde_core | 1.0.230 | MIT OR Apache-2.0 | https://crates.io/crates/serde_core/1.0.230 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
+| Rust crate: serde_derive | 1.0.230 | MIT OR Apache-2.0 | https://crates.io/crates/serde_derive/1.0.230 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | Rust crate: serde_derive_internals | 0.29.1 | MIT OR Apache-2.0 | https://crates.io/crates/serde_derive_internals/0.29.1 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
-| Rust crate: serde_json | 1.0.154 | MIT OR Apache-2.0 | https://crates.io/crates/serde_json/1.0.154 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
+| Rust crate: serde_json | 1.0.157 | MIT OR Apache-2.0 | https://crates.io/crates/serde_json/1.0.157 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | Rust crate: serde_repr | 0.1.21 | MIT OR Apache-2.0 | https://crates.io/crates/serde_repr/0.1.21 | [85ad950cce87](#t-85ad950cce87), [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | Rust crate: serde_spanned | 0.6.9 | MIT OR Apache-2.0 | https://crates.io/crates/serde_spanned/0.6.9 | [6dc0e068dcf3](#t-6dc0e068dcf3), [4498464c2864](#t-4498464c2864) |
 | Rust crate: serde_spanned | 1.1.3 | MIT OR Apache-2.0 | https://crates.io/crates/serde_spanned/1.1.3 | [9b689eac99cd](#t-9b689eac99cd), [4498464c2864](#t-4498464c2864) |
@@ -360,7 +464,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: servo_arc | 0.4.3 | MIT OR Apache-2.0 | https://crates.io/crates/servo_arc/0.4.3 | [954f335b8baf](#t-954f335b8baf), [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | Rust crate: servo_arc | 0.5.0 | MIT OR Apache-2.0 | https://crates.io/crates/servo_arc/0.5.0 | [954f335b8baf](#t-954f335b8baf), [30fefc3a7d6a](#t-30fefc3a7d6a) |
 | Rust crate: sha2 | 0.10.9 | MIT OR Apache-2.0 | https://crates.io/crates/sha2/0.10.9 | [e8541ea93f02](#t-e8541ea93f02), [4031faf6212e](#t-4031faf6212e) |
-| Rust crate: sha2 | 0.11.2 | MIT OR Apache-2.0 | https://crates.io/crates/sha2/0.11.2 | [e8541ea93f02](#t-e8541ea93f02), [535a6aa345e8](#t-535a6aa345e8) |
+| Rust crate: sha2 | 0.11.3 | MIT OR Apache-2.0 | https://crates.io/crates/sha2/0.11.3 | [e8541ea93f02](#t-e8541ea93f02), [535a6aa345e8](#t-535a6aa345e8) |
 | Rust crate: sha3 | 0.12.0 | MIT OR Apache-2.0 | https://crates.io/crates/sha3/0.12.0 | [e8541ea93f02](#t-e8541ea93f02), [a1d3615ce599](#t-a1d3615ce599) |
 | Rust crate: sharded-slab | 0.1.7 | MIT | https://crates.io/crates/sharded-slab/0.1.7 | [23c3dce12b90](#t-23c3dce12b90) |
 | Rust crate: shlex | 2.0.1 | MIT OR Apache-2.0 | https://crates.io/crates/shlex/2.0.1 | [a759ce38c686](#t-a759ce38c686), [cc5ba5589dfb](#t-cc5ba5589dfb) |
@@ -375,7 +479,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | Rust crate: soup3 | 0.5.0 | MIT | https://crates.io/crates/soup3/0.5.0 | [4603441e4a5a](#t-4603441e4a5a) |
 | Rust crate: soup3-sys | 0.5.0 | MIT | https://crates.io/crates/soup3-sys/0.5.0 | [4603441e4a5a](#t-4603441e4a5a) |
 | Rust crate: sponge-cursor | 0.1.0 | MIT OR Apache-2.0 | https://crates.io/crates/sponge-cursor/0.1.0 | [e8541ea93f02](#t-e8541ea93f02), [fab426eeec7a](#t-fab426eeec7a) |
-| Rust crate: sqlite-wasm-rs | 0.5.5 | MIT | https://crates.io/crates/sqlite-wasm-rs/0.5.5 | [4a219f6afd09](#t-4a219f6afd09) |
+| Rust crate: sqlite-wasm-rs | 0.7.0 | MIT | https://crates.io/crates/sqlite-wasm-rs/0.7.0 | [4a219f6afd09](#t-4a219f6afd09) |
 | Rust crate: stable_deref_trait | 1.2.1 | MIT OR Apache-2.0 | https://crates.io/crates/stable_deref_trait/1.2.1 | [954f335b8baf](#t-954f335b8baf), [5e05b024f653](#t-5e05b024f653) |
 | Rust crate: static_vcruntime | 3.0.0 | MIT OR Apache-2.0 OR Zlib | https://crates.io/crates/static_vcruntime/3.0.0 | [c0fb98161c4f](#t-c0fb98161c4f), [0e3cbff251c1](#t-0e3cbff251c1), [fdbaaf920cb3](#t-fdbaaf920cb3), [0eec7daefad9](#t-0eec7daefad9) |
 | Rust crate: string_cache | 0.11.0 | MIT OR Apache-2.0 | https://crates.io/crates/string_cache/0.11.0 | [954f335b8baf](#t-954f335b8baf), [3bfacc197ff2](#t-3bfacc197ff2) |
@@ -1073,7 +1177,7 @@ limitations under the License.
 <a id="t-30fefc3a7d6a"></a>
 ### LICENSE-MIT (30fefc3a7d6a)
 
-Used by: adler2 2.0.1, anyhow 1.0.105, async-trait 0.1.92, atomic-waker 1.1.2, camino 1.2.6, cargo-platform 0.1.9, cargo_metadata 0.19.2, displaydoc 0.2.7, dtoa 1.0.11, dyn-clone 1.0.20, erased-serde 0.4.11, fastrand 2.5.0, itoa 1.0.19, lazy_static 1.5.1, num_enum 0.7.6, num_enum_derive 0.7.6, once_cell 1.21.4, pin-project-lite 0.2.18, portable-atomic 1.15.0, portable-atomic-util 0.2.8, proc-macro-crate 1.3.1, proc-macro-crate 2.0.2, proc-macro-crate 3.5.0, proc-macro2 1.0.107, quote 1.0.47, ref-cast 1.0.27, ref-cast-impl 1.0.27, rustc-hash 2.1.3, rustversion 1.0.23, semver 1.0.28, serde 1.0.229, serde-untagged 0.1.9, serde_core 1.0.229, serde_derive 1.0.229, serde_derive_internals 0.29.1, serde_json 1.0.154, serde_repr 0.1.21, servo_arc 0.4.3, servo_arc 0.5.0, simd_cesu8 1.2.0, syn 1.0.109, syn 2.0.119, syn 3.0.10, system-deps 6.2.2, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typeid 1.0.3, unicode-ident 1.0.27, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wasm-streams 0.5.0, wit-bindgen 0.57.1, x11 2.21.0, x11-dl 2.21.0, zmij 1.0.23, block2 0.6.2 (standard text), dlopen2 0.8.2 (standard text), dlopen2_derive 0.4.3 (standard text), objc2 0.6.5 (standard text), objc2-encode 4.1.0 (standard text), objc2-foundation 0.3.2 (standard text), rsqlite-vfs 0.1.1 (standard text), webview2-com 0.39.1 (standard text), webview2-com-macros 0.8.1 (standard text), webview2-com-sys 0.39.1 (standard text), @pdf-lib/fontkit 1.1.1 (standard text)
+Used by: adler2 2.0.1, anyhow 1.0.105, async-trait 0.1.92, atomic-waker 1.1.2, camino 1.2.6, cargo-platform 0.1.9, cargo_metadata 0.19.2, displaydoc 0.2.7, dtoa 1.0.11, dyn-clone 1.0.20, erased-serde 0.4.11, fastrand 2.5.0, itoa 1.0.19, lazy_static 1.5.1, num_enum 0.7.6, num_enum_derive 0.7.6, once_cell 1.21.4, pin-project-lite 0.2.19, portable-atomic 1.15.0, portable-atomic-util 0.2.8, proc-macro-crate 1.3.1, proc-macro-crate 2.0.2, proc-macro-crate 3.5.0, proc-macro2 1.0.107, quote 1.0.47, ref-cast 1.0.27, ref-cast-impl 1.0.27, rustc-hash 2.1.3, rustversion 1.0.23, semver 1.0.28, serde 1.0.230, serde-untagged 0.1.9, serde_core 1.0.230, serde_derive 1.0.230, serde_derive_internals 0.29.1, serde_json 1.0.157, serde_repr 0.1.21, servo_arc 0.4.3, servo_arc 0.5.0, simd_cesu8 1.2.0, syn 1.0.109, syn 2.0.119, syn 3.0.10, system-deps 6.2.2, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typeid 1.0.3, unicode-ident 1.0.27, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wasm-streams 0.5.0, wit-bindgen 0.57.1, x11 2.21.0, x11-dl 2.21.0, zmij 1.0.23, block2 0.6.2 (standard text), dlopen2 0.8.2 (standard text), dlopen2_derive 0.4.3 (standard text), objc2 0.6.5 (standard text), objc2-encode 4.1.0 (standard text), objc2-foundation 0.3.2 (standard text), rsqlite-vfs 0.2.0 (standard text), webview2-com 0.39.1 (standard text), webview2-com-macros 0.8.1 (standard text), webview2-com-sys 0.39.1 (standard text), @pdf-lib/fontkit 1.1.1 (standard text)
 
 ```text
 Permission is hereby granted, free of charge, to any
@@ -1245,7 +1349,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 <a id="t-85ad950cce87"></a>
 ### LICENSE-APACHE (85ad950cce87)
 
-Used by: anyhow 1.0.105, async-trait 0.1.92, dtoa 1.0.11, dyn-clone 1.0.20, erased-serde 0.4.11, itoa 1.0.19, libc 0.2.191, num_enum 0.7.6, num_enum_derive 0.7.6, proc-macro2 1.0.107, quote 1.0.47, ref-cast 1.0.27, ref-cast-impl 1.0.27, rustc-hash 2.1.3, rustversion 1.0.23, semver 1.0.28, serde 1.0.229, serde-untagged 0.1.9, serde_core 1.0.229, serde_derive 1.0.229, serde_derive_internals 0.29.1, serde_json 1.0.154, serde_repr 0.1.21, syn 2.0.119, syn 3.0.10, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typeid 1.0.3, unicode-ident 1.0.27, wasm-streams 0.5.0
+Used by: anyhow 1.0.105, async-trait 0.1.92, dtoa 1.0.11, dyn-clone 1.0.20, erased-serde 0.4.11, itoa 1.0.19, libc 0.2.191, num_enum 0.7.6, num_enum_derive 0.7.6, proc-macro2 1.0.107, quote 1.0.47, ref-cast 1.0.27, ref-cast-impl 1.0.27, rustc-hash 2.1.3, rustversion 1.0.23, semver 1.0.28, serde 1.0.230, serde-untagged 0.1.9, serde_core 1.0.230, serde_derive 1.0.230, serde_derive_internals 0.29.1, serde_json 1.0.157, serde_repr 0.1.21, syn 2.0.119, syn 3.0.10, thiserror 1.0.69, thiserror 2.0.21, thiserror-impl 1.0.69, thiserror-impl 2.0.21, typeid 1.0.3, unicode-ident 1.0.27, wasm-streams 0.5.0
 
 ```text
 Apache License
@@ -1429,7 +1533,7 @@ END OF TERMS AND CONDITIONS
 <a id="t-954f335b8baf"></a>
 ### LICENSE-APACHE (954f335b8baf)
 
-Used by: async-compression 0.4.54, atomic-waker 1.1.2, autocfg 1.5.1, base64 0.21.7, base64 0.23.1, bitflags 1.3.2, bitflags 2.13.2, bs58 0.5.1, bumpalo 3.20.4, camino 1.2.6, cc 1.11.3, cfg-if 1.0.5, cmake 0.1.58, compression-codecs 0.4.49, compression-core 0.4.34, core-foundation 0.10.1, core-foundation 0.9.4, core-foundation-sys 0.8.7, core-graphics 0.25.0, core-graphics-types 0.2.0, core_detect 1.0.0, crossbeam-channel 0.5.17, crossbeam-utils 0.8.23, displaydoc 0.2.7, equivalent 1.0.3, fastrand 2.5.0, find-msvc-tools 0.1.15, flate2 1.1.11, fnv 1.0.7, form_urlencoded 1.2.3, glob 0.3.4, hashbrown 0.12.3, hashbrown 0.16.1, hashbrown 0.17.2, heck 0.4.1, heck 0.5.0, html5ever 0.39.0, html5ever 0.40.1, httparse 1.10.1, hyper-rustls 0.27.10, idna 1.1.0, idna_adapter 1.2.2, indexmap 1.9.3, indexmap 2.14.2, jni 0.21.1, jobserver 0.1.35, js-sys 0.3.107, keyboard-types 0.8.3, lazy_static 1.5.1, libappindicator 0.9.0, lock_api 0.4.14, log 0.4.35, markup5ever 0.39.0, markup5ever 0.40.0, mime 0.3.18, muda 0.20.0, num-traits 0.2.19, once_cell 1.21.4, openssl-probe 0.2.2, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, pkg-config 0.3.34, png 0.18.1, regex 1.13.2, regex-automata 0.4.19, regex-syntax 0.8.12, rustc_version 0.4.1, rustls 0.23.46, rustls-native-certs 0.8.5, scopeguard 1.2.0, security-framework 3.7.0, security-framework-sys 2.17.0, serde_with 3.25.0, serde_with_macros 3.25.0, servo_arc 0.4.3, servo_arc 0.5.0, simd_cesu8 1.2.0, smallvec 1.16.6, socket2 0.6.5, stable_deref_trait 1.2.1, string_cache 0.11.0, string_cache 0.9.0, string_cache_codegen 0.11.2, string_cache_codegen 0.6.1, syn 1.0.109, system-configuration 0.7.0, system-configuration-sys 0.6.0, system-deps 6.2.2, tao-macros 0.1.4, tendril 0.5.1, thread_local 1.1.10, toml_datetime 0.6.3, tray-icon 0.25.1, unicode-segmentation 1.13.3, url 2.5.9, uuid 1.29.3, vcpkg 0.2.15, version_check 0.9.5, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wasm-bindgen 0.2.130, wasm-bindgen-futures 0.4.80, wasm-bindgen-macro 0.2.130, wasm-bindgen-macro-support 0.2.130, wasm-bindgen-shared 0.2.130, web-sys 0.3.107, web_atoms 0.2.6, web_atoms 0.3.0, window-vibrancy 0.8.1, wit-bindgen 0.57.1, wry 0.57.4
+Used by: async-compression 0.4.54, atomic-waker 1.1.2, autocfg 1.5.1, base64 0.21.7, base64 0.23.1, bitflags 1.3.2, bitflags 2.13.2, bs58 0.5.1, bumpalo 3.20.4, camino 1.2.6, cc 1.11.3, cfg-if 1.0.5, cmake 0.1.58, compression-codecs 0.4.49, compression-core 0.4.34, core-foundation 0.10.1, core-foundation 0.9.4, core-foundation-sys 0.8.7, core-graphics 0.25.0, core-graphics-types 0.2.0, core_detect 1.0.0, crossbeam-channel 0.5.17, crossbeam-utils 0.8.23, displaydoc 0.2.7, equivalent 1.0.3, fastrand 2.5.0, find-msvc-tools 0.1.15, flate2 1.1.11, fnv 1.0.7, form_urlencoded 1.2.3, glob 0.3.4, hashbrown 0.12.3, hashbrown 0.17.2, heck 0.4.1, heck 0.5.0, html5ever 0.39.0, html5ever 0.40.1, httparse 1.10.1, hyper-rustls 0.27.10, idna 1.1.0, idna_adapter 1.2.2, indexmap 1.9.3, indexmap 2.14.2, jni 0.21.1, jobserver 0.1.35, js-sys 0.3.107, keyboard-types 0.8.3, lazy_static 1.5.1, libappindicator 0.9.0, lock_api 0.4.14, log 0.4.35, markup5ever 0.39.0, markup5ever 0.40.0, mime 0.3.18, muda 0.20.0, num-traits 0.2.19, once_cell 1.21.4, openssl-probe 0.2.2, parking_lot 0.12.5, parking_lot_core 0.9.12, percent-encoding 2.3.2, pkg-config 0.3.34, png 0.18.1, regex 1.13.2, regex-automata 0.4.19, regex-syntax 0.8.12, rustc_version 0.4.1, rustls 0.23.46, rustls-native-certs 0.8.5, scopeguard 1.2.0, security-framework 3.7.0, security-framework-sys 2.17.0, serde_with 3.25.0, serde_with_macros 3.25.0, servo_arc 0.4.3, servo_arc 0.5.0, simd_cesu8 1.2.0, smallvec 1.16.6, socket2 0.6.5, stable_deref_trait 1.2.1, string_cache 0.11.0, string_cache 0.9.0, string_cache_codegen 0.11.2, string_cache_codegen 0.6.1, syn 1.0.109, system-configuration 0.7.0, system-configuration-sys 0.6.0, system-deps 6.2.2, tao-macros 0.1.4, tendril 0.5.1, thread_local 1.1.10, toml_datetime 0.6.3, tray-icon 0.25.1, unicode-segmentation 1.13.3, url 2.5.9, uuid 1.29.3, vcpkg 0.2.15, version_check 0.9.5, wasi 0.11.1+wasi-snapshot-preview1, wasip2 1.0.4+wasi-0.2.12, wasm-bindgen 0.2.130, wasm-bindgen-futures 0.4.80, wasm-bindgen-macro 0.2.130, wasm-bindgen-macro-support 0.2.130, wasm-bindgen-shared 0.2.130, web-sys 0.3.107, web_atoms 0.2.6, web_atoms 0.3.0, window-vibrancy 0.8.1, wit-bindgen 0.57.1, wry 0.57.4
 
 ```text
 Apache License
@@ -2700,7 +2804,7 @@ DEALINGS IN THE SOFTWARE.
 <a id="t-e8541ea93f02"></a>
 ### LICENSE-APACHE (e8541ea93f02)
 
-Used by: block-buffer 0.10.4, block-buffer 0.12.1, chacha20 0.10.2, const-oid 0.10.3, cpufeatures 0.2.17, cpufeatures 0.3.1, crypto-common 0.1.7, crypto-common 0.2.2, digest 0.10.7, digest 0.11.3, hybrid-array 0.4.15, keccak 0.2.2, sha2 0.10.9, sha2 0.11.2, sha3 0.12.0, sponge-cursor 0.1.0
+Used by: block-buffer 0.10.4, block-buffer 0.12.1, chacha20 0.10.2, const-oid 0.10.3, cpufeatures 0.2.17, cpufeatures 0.3.1, crypto-common 0.1.7, crypto-common 0.2.2, digest 0.10.7, digest 0.11.3, hybrid-array 0.4.15, keccak 0.2.2, sha2 0.10.9, sha2 0.11.3, sha3 0.12.0, sponge-cursor 0.1.0
 
 ```text
 Apache License
@@ -7935,7 +8039,7 @@ SOFTWARE.
 <a id="t-4bf96504d6e8"></a>
 ### LICENSE-APACHE (4bf96504d6e8)
 
-Used by: fdeflate 0.3.7, field-offset 0.3.6, miniz_oxide 0.8.9, miniz_oxide 0.9.1, num-conv 0.2.2, pin-project-lite 0.2.18, portable-atomic 1.15.0, portable-atomic-util 0.2.8, raw-window-handle 0.6.2, simdutf8 0.1.5, sync_wrapper 1.0.2, tauri 2.12.7, tauri-build 2.7.6, tauri-codegen 2.7.6, tauri-macros 2.7.6, tauri-plugin-dialog 2.8.4, tauri-plugin-fs 2.7.1, tauri-runtime 2.12.4, tauri-runtime-wry 2.12.5, tauri-utils 2.10.4, time 0.3.55, time-core 0.1.9, time-macros 0.2.32, @tauri-apps/api 2.12.5
+Used by: fdeflate 0.3.7, field-offset 0.3.6, miniz_oxide 0.8.9, miniz_oxide 0.9.1, num-conv 0.2.2, pin-project-lite 0.2.19, portable-atomic 1.15.0, portable-atomic-util 0.2.8, raw-window-handle 0.6.2, simdutf8 0.1.5, sync_wrapper 1.0.2, tauri 2.12.7, tauri-build 2.7.6, tauri-codegen 2.7.6, tauri-macros 2.7.6, tauri-plugin-dialog 2.8.4, tauri-plugin-fs 2.7.1, tauri-runtime 2.12.4, tauri-runtime-wry 2.12.5, tauri-utils 2.10.4, time 0.3.55, time-core 0.1.9, time-macros 0.2.32, @tauri-apps/api 2.12.5
 
 ```text
 Apache License
@@ -8980,7 +9084,7 @@ DEALINGS IN THE SOFTWARE.
 <a id="t-ae9791f02f2b"></a>
 ### LICENSE-MIT (ae9791f02f2b)
 
-Used by: hashbrown 0.12.3, hashbrown 0.16.1, hashbrown 0.17.2
+Used by: hashbrown 0.12.3, hashbrown 0.17.2
 
 ```text
 Copyright (c) 2016 Amanieu d'Antras
@@ -10844,7 +10948,7 @@ SOFTWARE.
 <a id="t-6061b8ea5b16"></a>
 ### LICENSE (6061b8ea5b16)
 
-Used by: libsqlite3-sys 0.38.2, rusqlite 0.40.2
+Used by: libsqlite3-sys 0.41.0, rusqlite 0.44.0
 
 ```text
 Copyright (c) 2014 The rusqlite developers
@@ -14381,7 +14485,7 @@ DEALINGS IN THE SOFTWARE.
 <a id="t-535a6aa345e8"></a>
 ### LICENSE-MIT (535a6aa345e8)
 
-Used by: sha2 0.11.2
+Used by: sha2 0.11.3
 
 ```text
 Copyright (c) 2016-2026 The RustCrypto Project Developers
@@ -14910,7 +15014,7 @@ DEALINGS IN THE SOFTWARE.
 <a id="t-4a219f6afd09"></a>
 ### LICENSE (4a219f6afd09)
 
-Used by: sqlite-wasm-rs 0.5.5
+Used by: sqlite-wasm-rs 0.7.0
 
 ```text
 MIT License

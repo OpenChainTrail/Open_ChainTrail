@@ -4,11 +4,11 @@ import { SourceLine } from "../components/Advanced";
 import { Btc, CategoryTag, ErrorBox, Id, Loading, Meter, useLoad } from "../components/bits";
 import { Why } from "../components/Why";
 import { formatInt, formatUtc, shortId } from "../lib/format";
-import { basisTag, labelCaution, labelStatement } from "../lib/labelBasis";
+import { basisTag, labelCaution, labelStatement, reportLabelHref } from "../lib/labelBasis";
 import { externalHref, href } from "../lib/route";
 import { reasons, ruleById } from "../lib/rules";
 
-export function LabelList({ labels }: { labels: LabelView[] }) {
+export function LabelList({ labels, address }: { labels: LabelView[]; address?: string }) {
   if (labels.length === 0) {
     return <p className="muted">No labels for this address. That means unknown, not innocent.</p>;
   }
@@ -39,6 +39,13 @@ export function LabelList({ labels }: { labels: LabelView[] }) {
             )}
           </p>
           {l.note && <p className="small">{l.note}</p>}
+          {address && l.basis !== "user" && (
+            <p className="small muted">
+              <a href={reportLabelHref(l, address)} target="_blank" rel="noreferrer noopener">
+                Report this label as wrong
+              </a>
+            </p>
+          )}
         </li>
       ))}
     </ul>
@@ -67,7 +74,7 @@ export function AddressView({ address }: { address: string }) {
                   Add a label
                 </a>
               </div>
-              <LabelList labels={data.labels} />
+              <LabelList labels={data.labels} address={address} />
               {data.labels.length > 0 && <Why reasons={reasons(ruleById("label"))} />}
             </section>
             <section className="panel">

@@ -92,6 +92,22 @@ impl EsploraProofs {
         )
     }
 
+    /// Blockstream's keyed endpoint when `CT_BLOCKSTREAM_CLIENT_ID` and
+    /// `CT_BLOCKSTREAM_CLIENT_SECRET` are set (the accuracy gate: long runs are more than the
+    /// keyless host's "light use"), else [`Self::blockstream`].
+    pub fn blockstream_from_env(http: HttpClient) -> Self {
+        match ct_providers::blockstream::blockstream_key_from_env() {
+            Some((id, secret)) => Self::new(
+                "blockstream.info (keyed)",
+                ct_providers::blockstream::BLOCKSTREAM_ENTERPRISE_BASE,
+                Arc::new(ct_providers::blockstream::BlockstreamKeyed::new(
+                    http, id, secret,
+                )),
+            ),
+            None => Self::blockstream(http),
+        }
+    }
+
     async fn text(&self, path: &str) -> Result<String> {
         let url = format!("{}{path}", self.base);
         Ok(self

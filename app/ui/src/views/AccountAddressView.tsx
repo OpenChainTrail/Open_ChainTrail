@@ -139,7 +139,7 @@ export function AccountAddressView({ chain, address }: { chain: AccountChain; ad
                   Add a label
                 </a>
               </div>
-              <LabelList labels={data.labels} />
+              <LabelList labels={data.labels} address={shown} />
               {data.labels.length > 0 && <Why reasons={reasons(ruleById("label"))} />}
             </section>
             <section className="panel">

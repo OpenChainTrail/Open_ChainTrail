@@ -3,7 +3,7 @@ import { basisTag, labelTooltip } from "../lib/labelBasis";
 import { call } from "../api/client";
 import type { LabelView } from "../api/types";
 import { SourceLine } from "../components/Advanced";
-import { Btc, CategoryTag, CautionTag, ErrorBox, Id, Loading, Meter, useLoad } from "../components/bits";
+import { Btc, CategoryTag, CautionTag, ErrorBox, Id, LabelPer, Loading, Meter, useLoad } from "../components/bits";
 import { Term } from "../components/Term";
 import { Why } from "../components/Why";
 import { formatInt, formatUtc, shortId } from "../lib/format";
@@ -27,6 +27,7 @@ function Who({ address, label, script }: { address: string | null; label: LabelV
           <CategoryTag category={label.category} />
           <Meter confidence={label.confidence} />
           <CautionTag label={label} />
+          <LabelPer label={label} />
         </span>
       )}
     </div>

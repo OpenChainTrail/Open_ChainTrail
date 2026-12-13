@@ -39,7 +39,7 @@ struct Registration<'a> {
 impl Drop for Registration<'_> {
     fn drop(&mut self) {
         if let Some(id) = &self.id {
-            let mut r = self.runs.0.lock().unwrap();
+            let mut r = self.runs.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             if r.get(id).is_some_and(|x| Arc::ptr_eq(&x.stop, &self.stop)) {
                 r.remove(id);
             }
@@ -114,7 +114,7 @@ async fn btc_trace(
     // A Stop that arrived before this command is honoured.
     let stop = match &id {
         Some(id) => {
-            let mut r = runs.0.lock().unwrap();
+            let mut r = runs.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             match r.get_mut(id) {
                 Some(run) if run.early => {
                     run.early = false;
@@ -177,7 +177,7 @@ async fn account_trace(
     // A Stop that arrived before this command is honoured.
     let stop = match &id {
         Some(id) => {
-            let mut r = runs.0.lock().unwrap();
+            let mut r = runs.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             match r.get_mut(id) {
                 Some(run) if run.early => {
                     run.early = false;
@@ -241,7 +241,7 @@ async fn verify_trace(
 ) -> Res<ct_service::views::VerificationView> {
     let stop = match &id {
         Some(id) => {
-            let mut r = runs.0.lock().unwrap();
+            let mut r = runs.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             match r.get_mut(id) {
                 Some(run) if run.early => {
                     run.early = false;
@@ -335,7 +335,7 @@ async fn settings_set_tronscan_key(
 /// Stop a running trace: it ends early with what it found.
 #[tauri::command]
 fn trace_stop(runs: State<'_, TraceRuns>, req: TraceIdRequest) {
-    let mut r = runs.0.lock().unwrap();
+    let mut r = runs.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     r.retain(|_, run| !run.early || run.since.elapsed() < EARLY_STOP_KEEP);
     match r.get(&req.id) {
         Some(run) => run.stop.store(true, Ordering::Relaxed),

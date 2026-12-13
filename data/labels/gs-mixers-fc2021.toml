@@ -9,6 +9,7 @@ via = "GraphSense TagPacks (MIT licence), https://github.com/graphsense/graphsen
 description = "Mixing addresses mentioned in FC 2021 research paper."
 category = "mixer"
 confidence = "medium"
+basis = "research"
 
 [[group]]
 entity = "Bitcoin Mixer"

@@ -10,6 +10,7 @@ via = "GraphSense TagPacks (MIT licence), https://github.com/graphsense/graphsen
 description = "UniSwap Governance-related addresses"
 category = "dex"
 confidence = "medium"
+basis = "research"
 
 [[group]]
 entity = "uniswap_FeeTo"

@@ -1340,7 +1340,9 @@ mod tests {
             .await
             .unwrap_err();
         assert_eq!(err.kind, ErrorKind::InvalidInput);
-        assert!(s.status().labelled_addresses > 40_000);
+        // About 25,000 addresses since the unlicensed mining-pool sets left (docs/LEGAL_REVIEW.md).
+        let n = s.status().labelled_addresses;
+        assert!(n > 20_000, "{n}");
     }
 
     #[tokio::test]

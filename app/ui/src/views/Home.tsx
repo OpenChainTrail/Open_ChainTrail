@@ -311,7 +311,7 @@ export function Home() {
           <div className="path-card">
             <h2>Check who owns it</h2>
             <p className="muted small">
-              About 48,000 labelled addresses, each linked to its source. Add your own as you learn more.
+              About 25,000 labelled addresses, each linked to its source. Add your own as you learn more.
             </p>
             <a className="btn" href={href({ page: "labels" })}>
               Open labels
@@ -363,8 +363,12 @@ export function Home() {
         )}
 
         <p className="muted small">
-          Free and open source. Uses public blockchain data; the services you query can see which addresses you
-          look up.
+          Free and open source, provided as is, without warranty of any kind (Apache License 2.0). It reads public
+          blockchain data through the services named in Settings, which can see the addresses and transactions you
+          look up; the project itself collects nothing. A label is an attribution by the source it names, not proof
+          of who controls an address or that anyone did wrong; names of exchanges and other services are used only
+          to identify them. Nothing here is legal, financial or investigative advice: verify every lead before you
+          act on it.
         </p>
       </div>
     </div>

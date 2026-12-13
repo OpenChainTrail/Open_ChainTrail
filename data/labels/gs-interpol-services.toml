@@ -10,6 +10,7 @@ via = "GraphSense TagPacks (MIT licence), https://github.com/graphsense/graphsen
 description = "Services positively identified by INTERPOL CNTL"
 category = "swap_service"
 confidence = "high"
+basis = "official_act"
 
 [[group]]
 entity = "bitcoinbon.at"

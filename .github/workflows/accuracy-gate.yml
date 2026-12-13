@@ -56,9 +56,11 @@ jobs:
     name: every live check is run by a job
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Each ignored test belongs to a chain's job
         shell: bash
         run: |
@@ -80,9 +82,11 @@ jobs:
       matrix:
         chain: [ethereum, tron]
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Build the checks
         run: cargo test -p ct-verify --no-run
       - name: Check the ${{ matrix.chain }} golden recordings and short traces live
@@ -124,7 +128,7 @@ jobs:
             grep -E '^(==|   |test |test result)' gate.log || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: accuracy-gate-${{ matrix.chain }}-${{ github.sha }}
@@ -154,22 +158,35 @@ jobs:
           - { part: "short traces 4 of 5", id: short-4, tests: bitcoin_short_traces, short: 4/5 }
           - { part: "short traces 5 of 5", id: short-5, tests: bitcoin_short_traces, short: 5/5 }
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Build the checks
         run: cargo test -p ct-verify --no-run
       - name: Check the bitcoin ${{ matrix.part }} live
         env:
           TESTS: ${{ matrix.tests }}
           CT_SHORT_PART: ${{ matrix.short }}
+          # Optional: Blockstream's free Explorer API key (docs/LEGAL_REVIEW.md, finding 7). Without
+          # it blockstream.info is asked keyless, which it calls "light use".
+          CT_BLOCKSTREAM_CLIENT_ID: ${{ secrets.CT_BLOCKSTREAM_CLIENT_ID }}
+          CT_BLOCKSTREAM_CLIENT_SECRET: ${{ secrets.CT_BLOCKSTREAM_CLIENT_SECRET }}
         shell: bash
         run: |
           set -o pipefail
-          # No keys: mempool.space and blockstream.info are asked without one.
+          # mempool.space keyless; blockstream.info keyed when the two secrets are set.
           # One test at a time: they share the hosts' rate limits.
+          scrub() {
+            local s=cat
+            for k in CT_BLOCKSTREAM_CLIENT_ID CT_BLOCKSTREAM_CLIENT_SECRET; do
+              [ -n "${!k}" ] && s="$s | sed -e 's/${!k}/[key]/g'"
+            done
+            eval "$s"
+          }
           # shellcheck disable=SC2086 # TESTS holds a filter and its --skip
-          cargo test -p ct-verify -- --ignored --nocapture --test-threads=1 $TESTS 2>&1 | tee gate.log
+          cargo test -p ct-verify -- --ignored --nocapture --test-threads=1 $TESTS 2>&1 | scrub | tee gate.log
       - name: What was checked
         if: always()
         shell: bash
@@ -184,7 +201,7 @@ jobs:
             grep -E '^(==|   |test |test result)' gate.log || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: accuracy-gate-bitcoin-${{ matrix.id }}-${{ github.sha }}
