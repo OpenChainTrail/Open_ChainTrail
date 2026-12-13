@@ -388,6 +388,15 @@ function Board({
 
   const partial = partialNotes(trace);
   const exportRef = useRef<HTMLDetailsElement>(null);
+  // The Export menu closes on a click anywhere else, as a menu does.
+  useEffect(() => {
+    const close = (e: PointerEvent) => {
+      const menu = exportRef.current;
+      if (menu?.open && !menu.contains(e.target as Node)) menu.removeAttribute("open");
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, []);
   const exporting = (p: Promise<string> | null) => {
     if (!p) {
       setSaved("There is no graph to save at the current setting.");
@@ -661,7 +670,16 @@ function Board({
             </button>
           )}
         </div>
-          <details className="export-menu" ref={exportRef}>
+          <details
+            className="export-menu"
+            ref={exportRef}
+            onKeyDown={(e) => {
+              if (e.key !== "Escape" || !exportRef.current?.open) return;
+              e.stopPropagation();
+              exportRef.current.removeAttribute("open");
+              exportRef.current.querySelector("summary")?.focus();
+            }}
+          >
             <summary className="btn" title="Save this trace as a report to read, file or send: PDF, Excel, JSON, the leads as CSV, or the graph as a picture">
               Export <span aria-hidden="true">▾</span>
             </summary>
@@ -752,6 +770,11 @@ function Board({
               {display.unlinked > 0 && `; ${formatInt(display.unlinked)} not linked to the start`}.
               {display.groups.size > 0 && " Groups and runs of addresses open on click."} Every lead is listed with the results.
             </p>
+            {display.hidden > 0 && (
+              <button type="button" className="btn small" onClick={() => setSliderBp(0)} title="Draw every address, with no flow hidden (a large graph takes a moment)">
+                Show all
+              </button>
+            )}
             <button type="button" className="note-close" aria-label="Close this note" onClick={() => setNoteClosed(true)}>
               ×
             </button>

@@ -1255,6 +1255,10 @@ table.ledger a:hover,
   margin: 0;
 }
 
+.view-note .btn {
+  flex: none;
+}
+
 .view-note p {
   margin: 0;
   padding-top: 2px;

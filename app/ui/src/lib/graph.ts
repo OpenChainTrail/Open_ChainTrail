@@ -21,6 +21,7 @@ import type { ElementDefinition, StylesheetJsonBlock } from "cytoscape";
 import type { AccountTraceView, TraceView } from "../api/types";
 import { CROSS_SHORT, type CrossStatus } from "./cross";
 import { formatUnitsShort, shareBasisPoints, shortId } from "./format";
+import { glyphUri } from "./glyphs";
 import { NODE_STYLES, type NodeStyleKey, nodeStyleKey } from "./meaning";
 import { type MAsset, type MEdge, type MNode, type Trace, assetKey, groupByAsset, nodeAmountText, toTrace } from "./model";
 
@@ -55,11 +56,16 @@ export const NODE_SHAPES: Record<NodeStyleKey, string> = {
   address: "ellipse",
 };
 
+/** Labels of dimmed points and lines: ink at this opacity over the paper is 5:1 or more. */
+export const DIM_TEXT_OPACITY = 0.72;
+
 /** Graphs with more original nodes than this start with small flows hidden. */
 export const LARGE_GRAPH_NODES = 40;
 /** Default "hide flows under" steps for large graphs (basis points of the traced amount):
- * the smallest one that brings the drawn graph down to READABLE_NODES is used. */
-export const DEFAULT_MIN_BP_STEPS = [100, 200, 300, 500, 750, 1000];
+ * the smallest one that brings the drawn graph down to READABLE_NODES is used. The small
+ * steps first (review rerun 2026-12-13: a fan-in of 355 addresses drew 9 of them at 1%,
+ * while 0.1% draws 34 and still fits). */
+export const DEFAULT_MIN_BP_STEPS = [0, 10, 25, 50, 100, 200, 300, 500, 750, 1000];
 /** About as many nodes as fit on one screen at a readable zoom. */
 export const READABLE_NODES = 40;
 /** Leaf siblings of one kind under one parent before they are grouped. */
@@ -698,10 +704,20 @@ export function defaultMinShareBp(view: AnyTrace): number {
 export function graphStyle(p: Palette, still = false): StylesheetJsonBlock[] {
   // `still`: the system asks for reduced motion, so nothing fades (ADR-0036 stage 6).
   const fade = still ? 0 : 150;
-  const nodeColor = (k: NodeStyleKey) => ({
-    selector: `node.${k}`,
-    style: { "background-color": p.nodes[k], shape: NODE_SHAPES[k] as never },
-  });
+  const nodeColor = (k: NodeStyleKey) => {
+    // The kind's picture inside the point, in the paper's colour (display only, lib/glyphs.ts).
+    const glyph = glyphUri(k, p.surface);
+    return {
+      selector: `node.${k}`,
+      style: {
+        "background-color": p.nodes[k],
+        shape: NODE_SHAPES[k] as never,
+        ...(glyph
+          ? { "background-image": glyph, "background-width": "58%", "background-height": "58%", "background-fit": "none", "background-clip": "none" }
+          : {}),
+      } as never,
+    };
+  };
   return [
     {
       selector: "node",
@@ -871,9 +887,10 @@ export function graphStyle(p: Palette, still = false): StylesheetJsonBlock[] {
       selector: "edge.minor.fan-out.hover, edge.minor.fan-out.path, edge.minor.fan-out:selected",
       style: { label: "", "target-label": "data(label)", "target-text-offset": "data(stubOffset)" as never, "target-text-rotation": "none" },
     },
-    // Dimmed: shapes and lines fade, labels stay readable (at least 3:1 against the paper).
-    { selector: "node.dim", style: { "background-opacity": 0.28, "border-opacity": 0.28, "text-opacity": 0.62 } },
-    { selector: "edge.dim", style: { opacity: 1, "line-opacity": 0.22, "text-opacity": 0.62 } },
+    // Dimmed: shapes and lines fade, labels stay readable (at least 4.5:1 against the paper
+    // in both themes, checked in graph.test.ts).
+    { selector: "node.dim", style: { "background-opacity": 0.28, "border-opacity": 0.28, "background-image-opacity": 0.4, "text-opacity": DIM_TEXT_OPACITY } },
+    { selector: "edge.dim", style: { opacity: 1, "line-opacity": 0.22, "text-opacity": DIM_TEXT_OPACITY } },
     {
       selector: "edge.path",
       style: {
