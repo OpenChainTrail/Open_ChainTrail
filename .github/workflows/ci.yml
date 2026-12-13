@@ -76,6 +76,8 @@ jobs:
         with:
           toolchain: stable
       - run: cargo metadata --format-version 1 | python3 tools/check_licences.py
+      - name: Every crate is described in docs/ARCHITECTURE.md
+        run: python3 tools/check_architecture.py
 
   label-tools:
     name: label importers (ADR-0044)

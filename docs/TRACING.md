@@ -1,6 +1,7 @@
 # Tracing methodology
 
-What the engine does, how it decides, and how it reports uncertainty.
+What the engine does, how it decides, and how it reports uncertainty. For a two-page plain summary,
+read [TRACING_SUMMARY.md](TRACING_SUMMARY.md) first.
 This document is the reference; code comments link back to the section that justifies them.
 The app's "Why am I seeing this?" shows the same rules from `ct_trace::rules`, which names the
 section of this document for each and prints the thresholds from the code's constants: a rule

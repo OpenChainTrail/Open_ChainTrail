@@ -1,0 +1,68 @@
+# Changelog
+
+What changed for people who use ChainTrail, newest first. The [ROADMAP](docs/ROADMAP.md) has the full
+list, and the decision records in [docs/decisions](docs/decisions) say why. Each release's notes on
+GitHub also say what the accuracy gate checked on that commit.
+
+## Unreleased (on main)
+
+**Labels**
+- Exchanges' own published reserve lists, read directly, with the date each was read; every label
+  states its basis, and some carry a caution saying what the label does not establish (ADR-0044).
+- New label sets: US court-record exchange wallets and defendant property, the UK and EU sanctions
+  lists, US forfeiture notices, THORChain and Maya vaults, WBTC custody addresses, bridge escrows as
+  L2BEAT lists them, Ledger's clear-signing registry, mining-pool payout addresses, Relay, Meson,
+  rhino.fi, deBridge, JustLend, Chainflip, Axelar and Chainlink CCIP contracts.
+
+**Trace board**
+- A Story tab that says what happened in plain words, a River of the trace by share, and a Timeline of
+  the chosen route (ADR-0041). The Standard level shows Story and River first.
+- A 3D tab with two scenes, Skyline and Orbits (ADR-0043).
+- The route table or the timeline can sit under the graph (Advanced).
+- Slimmer graph arrows; the graph keeps its zoom and pan.
+
+**Other**
+- Excel workbooks of a trace or a case (ADR-0037).
+- An Accuracy page with the measured error rates and fact checks in plain words (ADR-0040).
+- First run without a setup wall: Bitcoin and Tron work at once, and an Ethereum key is asked for in
+  place when it is needed (ADR-0042).
+- Tron: TRX paid at TRC-10 token sales traced; Bancor exchange movements stated (ADR-0039).
+- Security: dependencies past their published advisories, an advisory check in CI, release actions
+  pinned to commit hashes.
+
+## 0.4.0 (2026-12-12)
+
+The first release that passed the full accuracy gate with the short-trace set and measured error rates.
+
+- **Accuracy:** a short-trace set of sampled real traces, checked live before release; blind reference
+  implementations of the tracing rules; measured error rates published in TRACING.md (ADR-0035).
+- **Ethereum** read from Alchemy with your free key, and checked against Infura (ADR-0023). Etherscan
+  removed.
+- **Arbitrum One, OP Mainnet and Base** as chains of their own, with bridge deposits followed to their
+  arrival and withdrawals to their finalization on Ethereum (ADR-0025 to ADR-0027).
+- **Bridges:** deposits read from the bridges' own records: the rollups' canonical bridges, Scroll,
+  Linea, StarkGate, Ronin, ZKsync chains, Hop, Synapse and Wormhole (ADR-0028 to ADR-0033).
+- **Contract names** from Sourcify and Safe wallets by code hash (ADR-0024).
+- **Verify facts** in the app: every fact of a trace re-read from a second source (ADR-0016).
+- **Investigation workspace** (ADR-0036): resume where you left off, findings and bookmarks, an
+  activity log, search across cases, "Why am I seeing this?" under every verdict, a glossary, a
+  Standard and an Advanced view, a route table, case reports in PDF or HTML with a check before them,
+  resizable panels, a running-work strip and a shortcut sheet.
+- Optional TronGrid and Tronscan keys for faster Tron (ADR-0020); WETH wraps read as moves (ADR-0021).
+- Installers for Windows, macOS (Apple Silicon and Intel) and Linux, with checksums and build
+  provenance (ADR-0034).
+
+## 0.3.0 (2026-11-30)
+
+- Case files: save and reopen investigations with notes; every trace records which chain and label
+  data it used (ADR-0013).
+- PDF reports of a trace or a whole case (ADR-0014).
+- Re-run a trace as the chain stood at a block.
+- Fixes from audits: cache safety across reorganisations, Tron block order, Safe wallets.
+
+## 0.2.0 and earlier (November 2026)
+
+- 0.2.0: Ethereum and Tron lookups and traces, with a local cache, golden court cases and token
+  balances; amounts mixed only with dust stay facts.
+- 0.1.0: Bitcoin tracing with change, CoinJoin and service detection, peel chains, the dormancy rule,
+  address labels with named endpoints, golden cases from public court records, and the desktop app.
