@@ -35,7 +35,7 @@ of leads instead of a wall of wallet IDs.
 | Bitcoin                        | BTC                                   | available (0.3)                                |
 | Ethereum                       | ETH, USDT, USDC (and any ERC-20)      | available (0.3); your free Alchemy key since 0.4 |
 | Tron                           | TRX, USDT (and any TRC-20)            | available (0.3)                                |
-| Arbitrum One, OP Mainnet, Base | ETH, USDC (and other ERC-20)          | new in 0.4, same Alchemy key; not yet covered by the accuracy gate |
+| Arbitrum One, OP Mainnet, Base | ETH, USDC (and other ERC-20)          | new in 0.4, same Alchemy key; in the accuracy gate on `main` since 0.4 (chosen scenarios), not in 0.4's |
 
 Why these: Bitcoin, Ethereum and Tron carry most of the value in fraud, scam and ransomware
 cases, and each has a free data source (Ethereum and the rollups a free plan with your own
@@ -75,14 +75,23 @@ Releases are made only when the accuracy checks pass
 ([ADR-0015](docs/decisions/0015-accuracy-standard.md)); the release workflow refuses a commit on
 which CI and the live [Accuracy gate](../../actions/workflows/accuracy-gate.yml) have not both
 passed ([ADR-0034](docs/decisions/0034-release-pipeline.md)); 0.4 is the first release made this
-way (0.3 came before the gate). The gate checks the facts read by the golden cases and by a
-set of short traces (150 on Bitcoin, 40 on Ethereum and 40 on Tron, sampled from the chain,
-plus 11 chosen Bitcoin scenarios; ADR-0035), live, against the chain and second sources; a
-fact it cannot check is listed as a stated gap. It checks facts, not inferences, and neither
-the short traces nor the golden cases cover label rules (both run without labels), bridges,
-swaps or the rollups; each release's notes list what is left out. What is known about the inferences' errors, and
-what is not measured, is in [TRACING.md](docs/TRACING.md#measured-error-rates): counts on
-wallets whose owners a cited source identifies, not accuracy percentages.
+way (0.3 came before the gate). The gate checks facts, never inferences: it reads the
+facts a trace used (transactions, transfers, balances, bridge records, history pages) live
+from the chain and from a second source, and a fact it cannot check is listed as a stated gap.
+
+- **In 0.4** it checked the golden cases and the short traces sampled from the chain (150 on
+  Bitcoin, 40 on Ethereum, 40 on Tron) plus 11 chosen Bitcoin scenarios (ADR-0035). All of
+  these run without labels, so 0.4's gate covered no label rule, no bridge, no swap and none of
+  the rollups.
+- **On `main` since 0.4** the gate also checks chosen account scenarios, run with labels on
+  (ADR-0035 A.14): 23 on Ethereum (swaps, a WETH wrap, deposits into 11 bridges, exchange and
+  busy-wallet ends), 4 on OP Mainnet, 2 on Base, 1 on Arbitrum One and 2 on Tron. It checks the
+  facts those traces read, not whether a label is right: a label is a source's statement,
+  shown with that source.
+
+Each release's notes say what its gate covered and what it left out. What is known about the
+inferences' errors, and what is not measured, is in
+[TRACING.md](docs/TRACING.md#measured-error-rates): counts on wallets whose owners a cited source identifies, not accuracy percentages.
 
 **In your browser, on your own computer.** Needs Rust 1.89 or later and Node.js 22.
 Build once, then run from the repository folder:
