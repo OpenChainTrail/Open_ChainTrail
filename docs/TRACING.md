@@ -424,8 +424,8 @@ BTC without trailing zeros (0.001, 0.01, 0.05, 0.5).
   fact made an inference by mixing `allocation.pro_rata` (§6). (With labels, a label's own
   claim, or `label.same_wallet` for a service named from a label.) The level is a rule (the
   table, §6); the evidence texts are explanations.
-- *Amount:* what the part brings. A forward CoinJoin's lead gets the coin's amount less its
-  matched change; a service's lead the whole coin (forward) or branch (backward); a Tx0's the
+- *Amount:* what the part brings, with its `certain` part (§5, "The lower bound on Bitcoin").
+  A forward CoinJoin's lead gets the coin's amount less its matched change; a service's lead the whole coin (forward) or branch (backward); a Tx0's the
   premix outputs' parts; a backward CoinJoin's the traced outputs that are not matched
   change; a lead at an input, the input's share.
 - *Time* (`first_time`): forward, the block time of the coin's transaction for a lead at a
@@ -2246,6 +2246,34 @@ High Tx0's premix outputs are owed their parts as above, and the parts are added
 lead. A continuation's share is spread over several seed outputs rounded down, with what that
 leaves added to the first (§2, exact rules).
 
+**The lower bound on Bitcoin** (`certain`, forward; ADR-0046). However the traced funds are
+allocated, the other funds in a transaction (its inputs that are not sure traced funds) can make
+up at most their own value of any one output, so at least *the output's value less the other
+funds* of it is traced funds whatever the rule. A coin carries its `certain` part: a seed coin
+all of its traced amount (none for a continuation, which carries no bound from the earlier
+trace); every part it passes on gets its bound as below; merged parts of one coin add their
+`certain` parts (at most the coin's amount). Exactly, per transaction, beside *T* the trace
+keeps *S*, the `certain` parts of the coins that entered it so far (each coin's at most its
+amount). With *W* and the parts as above, *O* = *W* − min(*S*, *W*). A part of value *w* is
+bounded by min(*w* − *O* (at least 0), what the part has received so far); when more traced
+funds enter, its coin gets the bound now less what the part's coins got as bound before (never
+less than 0). Since every part's pro-rata share is at least its bound, the bound never exceeds
+the amount. Other amounts take a part of a coin: a part of *a* sats of a coin with amount *A* and
+`certain` *C* gets *a* − (*A* − *C*), at least 0. That is the rest that enters a forward
+CoinJoin when no change of the coin is matched, a service's or endpoint's lead at the coin, funds
+at rest, and branches not followed. Two places pass no bound (`certain` 0), because what follows
+rests on more than the chain: a forward CoinJoin's matched change and, when a change is matched,
+the rest that enters the mix (matching the change is an inference); and every output of a
+Lightning channel close (§6; its balances can include payments made off-chain). A High Tx0's premix lead gets the sum of its premix outputs'
+bounds. A lead's `certain` is the sum of its parts', at most its amount. Backward there is no
+bound yet: a lead's `certain` is its amount when it is not mixed, else 0. At the end, a lead of
+funds at rest or a branch not followed whose claim is the allocation inference
+(`allocation.pro_rata`) and whose `certain` equals its amount (above 0) is a fact (Certain),
+before the pass for unconfirmed transactions; other leads keep their claim and show
+"at least `certain` whatever the rule". This is the usual case after **dust**: a 1,693-sat
+input spent with a 74.99998307 BTC ransom leaves every output at least its value less 1,693
+sats of ransom, whatever the rule.
+
 The rule used is recorded with every trace. Under Poison, once other funds have been
 counted as traced (they arrived while traced funds were held, or were held when traced
 funds arrived), every later amount from that address is an upper bound, never a fact.
@@ -2363,7 +2391,10 @@ backward: every output with value was traced; fees are not other funds). A trace
 only part of an output starts as an allocation. After mixing, amounts are pro-rata shares: the
 lead records the transaction where the funds were first mixed (`mixed_in`), shows "pro-rata
 share", and a lead that would be a fact (funds at rest, not followed) becomes an inference
-about the amount (Medium) whose evidence names that transaction. Identifications (labels,
+about the amount (Medium) whose evidence names that transaction. Forward, each lead also states
+its `certain` part, the amount that is traced funds whatever the allocation (§5, "The lower
+bound on Bitcoin"): shown as "at least …", a fact; when it is the whole amount, funds at rest
+and branches not followed are facts again. Identifications (labels,
 service and CoinJoin detection) keep their own confidence; the amount basis is shown next to
 them.
 

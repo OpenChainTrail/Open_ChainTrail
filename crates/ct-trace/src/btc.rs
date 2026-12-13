@@ -98,6 +98,8 @@ pub async fn trace_bitcoin(
         stats: TraceStats::default(),
         via: None,
         mixed_in: None,
+        sure: None,
+        sure_next: None,
         whole_tx_seed: matches!(seed, Seed::Tx { .. }),
         small: Vec::new(),
         start_addresses: HashSet::new(),
@@ -269,6 +271,8 @@ pub async fn trace_bitcoin(
                     time: block_time(&seed_tx),
                     path: vec![seed_tx.txid.clone()],
                     mixed_at: carried_mixing.clone(),
+                    // A continuation carries no bound from the earlier trace.
+                    certain: if carried_mixing.is_none() { *traced } else { 0 },
                 })
                 .collect();
             t.forward(coins, min_amount, progress).await;
@@ -305,6 +309,21 @@ pub async fn trace_bitcoin(
     }
 
     let mut leads = std::mem::take(&mut t.leads);
+    for l in &mut leads {
+        l.certain = l.certain.min(l.amount);
+        // Mixed only with funds too small to have replaced any of it (dust): the whole amount
+        // is traced funds whatever the allocation, an on-chain fact after all (§5, §6). Only
+        // funds at rest and branches not followed, whose claim is about the amount alone;
+        // identifications keep their own claim.
+        if l.amount > 0
+            && l.certain == l.amount
+            && matches!(l.kind, LeadKind::AtRest | LeadKind::Unexplored { .. })
+            && matches!(&l.claim, Claim::Inference { heuristic, .. } if heuristic == "allocation.pro_rata")
+        {
+            l.claim = Claim::Fact;
+            l.confidence = Confidence::Certain;
+        }
+    }
     // A route through a transaction that is not confirmed yet can still disappear (replaced
     // or dropped): such leads are at most Medium and say so.
     let unconfirmed: HashSet<&str> = t
@@ -409,6 +428,9 @@ struct Coin {
     path: Vec<String>,
     /// First transaction where the traced funds reaching this coin were mixed with others.
     mixed_at: Option<String>,
+    /// Part of `amount` that is traced funds whatever the allocation (TRACING.md §5, "The
+    /// lower bound on Bitcoin"): `amount` while never mixed, at most `amount`.
+    certain: u64,
 }
 
 /// Traced funds received by one output, whose origin is followed backward.
@@ -488,6 +510,12 @@ struct Tracer<'a> {
     via: Option<Address>,
     /// Mixing on the way to the coin being processed; stamped on leads as `mixed_in`.
     mixed_in: Option<String>,
+    /// Forward: the coin being processed, as (amount, certain part). A lead made from part
+    /// of it gets that part less the coin's uncertain part as its `certain` (at least 0).
+    sure: Option<(u64, u64)>,
+    /// The `certain` part of the next lead, when it is not a part of the coin (a Whirlpool
+    /// Tx0's premix outputs: the transaction's own bounds).
+    sure_next: Option<u64>,
     /// The trace starts from a whole transaction: its outputs are where the funds went, so
     /// they are checked like any other (an output to an exchange is an endpoint at hop 0).
     whole_tx_seed: bool,
@@ -514,6 +542,10 @@ struct Splits {
     passed: HashMap<(String, usize), u64>,
     /// Amount lost to rounding (and fees) so far, by split key.
     lost: HashMap<String, u64>,
+    /// Sure funds (the `certain` parts of the traced coins) that entered, by split key.
+    sure_entered: HashMap<String, u128>,
+    /// Lower bound passed on so far, by split key and part.
+    sure_passed: HashMap<(String, usize), u64>,
 }
 
 impl Splits {
@@ -548,6 +580,30 @@ impl Splits {
         let lost = (entered - kept.min(entered)) as u64;
         let old = self.lost.insert(key.to_string(), lost).unwrap_or(0);
         (incs, old, lost)
+    }
+
+    /// `sure` more sure funds enter split `key` (call after [`Splits::add`] for the same
+    /// coin): the increase of each part's lower bound. Whatever the allocation, the other
+    /// funds in the transaction (its inputs less the sure funds) can make up at most that
+    /// much of a part, so at least the part's value less them is traced funds; never more
+    /// than the part's pro-rata share passed on so far (TRACING.md §5).
+    fn add_sure(&mut self, key: &str, sure: u64, values: &[u64], whole: u128) -> Vec<u64> {
+        let whole = whole.max(1);
+        let entered = self.sure_entered.entry(key.to_string()).or_default();
+        *entered += sure as u128;
+        let other = whole - (*entered).min(whole);
+        values
+            .iter()
+            .enumerate()
+            .map(|(k, &v)| {
+                let share = self.passed.get(&(key.to_string(), k)).copied().unwrap_or(0);
+                let bound = ((v as u128).saturating_sub(other) as u64).min(share);
+                let before = self.sure_passed.entry((key.to_string(), k)).or_default();
+                let inc = bound.saturating_sub(*before);
+                *before = (*before).max(bound);
+                inc
+            })
+            .collect()
     }
 }
 
@@ -1480,8 +1536,19 @@ impl<'a> Tracer<'a> {
         };
         let key = format!("{tag}|{place}|{title}|{coin}");
         let mixed_in = self.mixed_in.clone();
+        // The part of this amount that is traced funds whatever the allocation (§5): a part
+        // of the coin being followed holds at least that part less the coin's uncertain part;
+        // backward there is no bound (all of an unmixed amount, none of a mixed one).
+        let certain = match (self.sure_next.take(), self.sure) {
+            (Some(c), _) => c,
+            (None, Some((a, c))) => amount.saturating_sub(a.saturating_sub(c)),
+            (None, None) if mixed_in.is_none() => amount,
+            (None, None) => 0,
+        }
+        .min(amount);
         if let Some(&i) = self.lead_index.get(&key) {
             let lead = &mut self.leads[i];
+            lead.certain = (lead.certain + certain).min(lead.amount + amount);
             if lead.mixed_in.is_none() && mixed_in.is_some() {
                 lead.mixed_in = mixed_in.clone();
                 lead.claim = allocation_claim(lead.claim.clone(), mixed_in.as_deref());
@@ -1516,6 +1583,7 @@ impl<'a> Tracer<'a> {
             vout,
             mixed_in,
             amount,
+            certain,
             first_time: time,
             hops,
             // Paths are on-chain facts under the allocation rule, so the lead's confidence
@@ -1600,6 +1668,7 @@ impl<'a> Tracer<'a> {
             match pending.get_mut(&key) {
                 Some(e) => {
                     e.amount += c.amount;
+                    e.certain = (e.certain + c.certain).min(e.amount);
                     if e.mixed_at.is_none() {
                         e.mixed_at = c.mixed_at.clone();
                     }
@@ -1628,6 +1697,7 @@ impl<'a> Tracer<'a> {
             while let Some(coin) = pending.pop() {
                 self.via = coin.address.clone();
                 self.mixed_in = coin.mixed_at.clone();
+                self.sure = Some((coin.amount, coin.certain.min(coin.amount)));
                 progress(Progress {
                     txs_examined: self.stats.txs_examined,
                     pending: pending.len(),
@@ -1975,8 +2045,15 @@ impl<'a> Tracer<'a> {
                                 time,
                                 path: path.clone(),
                                 mixed_at: after,
+                                // Identifying the change is an inference: no lower bound
+                                // (TRACING.md §5).
+                                certain: 0,
                             },
                         );
+                    }
+                    if mixed < coin.amount {
+                        // The rest is what the inferred change leaves: no lower bound either.
+                        self.sure_next = Some(0);
                     }
                     if mixed > 0 {
                         // Each coin entering the CoinJoin gets its own edge to the transaction.
@@ -2162,6 +2239,17 @@ impl<'a> Tracer<'a> {
                 let weights: Vec<u64> = spendable.iter().map(|o| o.value).collect();
                 let (shares, lost_before, lost_now) =
                     self.split.add(&stx.txid, coin.amount, &weights, total_in);
+                // The lower bound (TRACING.md §5): none past a channel close, whose balances
+                // can include payments made off-chain.
+                let mut sures = self.split.add_sure(
+                    &stx.txid,
+                    coin.certain.min(coin.amount),
+                    &weights,
+                    total_in,
+                );
+                if channel.is_some() {
+                    sures.iter_mut().for_each(|s| *s = 0);
+                }
                 // A Whirlpool Tx0: the premix outputs go on into mixes (one mixer lead for
                 // all of them); the change and the coordinator fee are followed as usual.
                 // A weaker (Medium) Tx0 reading is followed instead: if the premix outputs
@@ -2173,12 +2261,14 @@ impl<'a> Tracer<'a> {
                     _ => None,
                 };
                 let mut premix = 0u64;
-                for (o, share) in spendable.into_iter().zip(shares) {
+                let mut premix_sure = 0u64;
+                for ((o, share), sure) in spendable.into_iter().zip(shares).zip(sures) {
                     if share == 0 {
                         continue;
                     }
                     if tx0.as_ref().is_some_and(|i| o.value == i.premix_value) {
                         premix += share;
+                        premix_sure += sure;
                         continue;
                     }
                     let role = match &change {
@@ -2219,12 +2309,14 @@ impl<'a> Tracer<'a> {
                             time,
                             path: path.clone(),
                             mixed_at: mixed_at.clone(),
+                            certain: sure.min(share),
                         },
                     );
                 }
                 if let Some(info) = tx0
                     && premix > 0
                 {
+                    self.sure_next = Some(premix_sure.min(premix));
                     self.flows.push(Flow {
                         txid: stx.txid.clone(),
                         hop,
@@ -2277,6 +2369,7 @@ impl<'a> Tracer<'a> {
                 } else {
                     self.via = c.address.clone();
                     self.mixed_in = c.mixed_at.clone();
+                    self.sure = Some((c.amount, c.certain.min(c.amount)));
                     self.unexplored(
                         StopReason::HopLimit,
                         c.address.clone(),

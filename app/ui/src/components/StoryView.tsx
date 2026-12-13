@@ -8,7 +8,7 @@ import { formatShare, formatUnits, formatUtcDate } from "../lib/format";
 import { nodeForLead } from "../lib/graph";
 import { type Trace, txHref } from "../lib/model";
 import { href } from "../lib/route";
-import { type StepBasis, type StoryStep, basisText, storyAnswer, storyRoute } from "../lib/story";
+import { type StepBasis, type StoryStep, basisText, endHeading, storyAnswer, storyRoute } from "../lib/story";
 import { Amount, Basis, Id, Meter } from "./bits";
 import { nextTrace } from "./DetailsPanel";
 
@@ -146,7 +146,7 @@ export function StoryView({
                 <div className="story-step-body">
                   <p className="story-text">
                     <strong>
-                      {story.end.kind}: {story.end.title}
+                      {endHeading(story.end)}
                     </strong>
                   </p>
                   <p className="story-end-amount">

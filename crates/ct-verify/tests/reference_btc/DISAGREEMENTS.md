@@ -365,3 +365,10 @@ and each is reached at least once; "agrees" means no compared case differs on it
     fixes, so it is not compared. Agrees (it differed only as D3, now resolved).
 26. **"Trace stopped by you"** (§2): the in-memory and replay providers used here cannot cancel
     a trace, so a stop by the user is not compared; nothing is read into it.
+27. **The lower bound** (`certain`, §5 "The lower bound on Bitcoin", ADR-0046): written by the
+    same session that wrote the engine's, from the TRACING.md text written first; so for this
+    rule the reference is not blind (ADR-0035 A.8 asks for a reference written from the text
+    alone; here the text and both codes share one author). The mutation "other funds off by
+    one" is caught. A lead all certain made a fact again is not reached by the generated
+    graphs (their transactions pay a fee, so a mixed lead's bound stays below its share) nor by
+    a stored trace; the engine's unit tests cover it. Agrees on every recording and generated case.

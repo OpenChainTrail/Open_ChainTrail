@@ -589,6 +589,12 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       file marked until Verify facts passes on this computer
 - [ ] Later (security p4): open links from the desktop window only in the system browser, never a new
       app window
+- [x] Bitcoin lower bound (review 2026-12-13, investigator M1; ADR-0046): forward leads state `certain`, the part
+      that is traced funds whatever the allocation rule, so one dust input no longer leaves only "pro-rata,
+      Medium" (Colonial's Subject Address: at least 63.69 BTC whatever the rule, asserted by the golden case);
+      a lead all certain is a fact again; CLI, UI, reports and CSV say "at least X whatever the rule"; the
+      reference has the rule too; the Story says where an unfinished trail stopped and why
+- [ ] Later (ADR-0046): the bound on backward Bitcoin traces and on Bitcoin flows and graph edges
 
 ## Later
 - Watchlists and alerts when traced funds move

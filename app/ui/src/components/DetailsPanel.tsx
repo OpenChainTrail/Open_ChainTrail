@@ -988,13 +988,13 @@ function NodeDetails({
             </p>
           )}
           <ClaimExplained claim={lead.claim} />
-          {account && certainPart(lead) !== null && (
+          {certainPart(lead) !== null && (
             <p className="small">
               <Term id="lower-bound">Whatever the rule</Term>, at least <Amount units={certainPart(lead)!} asset={lead.asset} /> of
               it is traced funds: the other funds the addresses on the way held could not have covered more of it.
             </p>
           )}
-          {account && lead.mixed_in && isCertain(lead) && (
+          {lead.mixed_in && isCertain(lead) && (
             <p className="small muted">
               Other funds reached an address on the way (mixing point: transaction {shortId(lead.mixed_in)}), but too little to
               replace any of these funds (for example dust from a look-alike address): the amount is an on-chain fact under

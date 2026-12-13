@@ -54,6 +54,9 @@ struct Expect {
     why: String,
     /// The part of the address the document prints (documents often redact the start).
     document_suffix: Option<String>,
+    /// Forward: the leads at this address must state at least this many sats as certain,
+    /// whatever the allocation rule (TRACING.md §5, "The lower bound on Bitcoin").
+    min_certain_sats: Option<u64>,
 }
 
 #[tokio::test]
@@ -136,6 +139,20 @@ async fn golden_cases() {
                 })
                 .map(|f| f.amount)
                 .sum();
+            if let Some(min) = e.min_certain_sats {
+                let certain: u64 = report
+                    .leads
+                    .iter()
+                    .filter(|l| l.address.as_ref() == Some(&target))
+                    .map(|l| l.certain)
+                    .sum();
+                if certain < min {
+                    failures.push(format!(
+                        "{}: expected ≥ {min} sats certain at {} ({}), found {certain}",
+                        case.case.id, e.address, e.why
+                    ));
+                }
+            }
             if into < e.min_sats {
                 failures.push(format!(
                     "{}: expected ≥ {} sats at {} ({}), found {} (document: {}; status: {})",
