@@ -44,7 +44,7 @@ reason is given), **needs permission** (not pursued, ADR-0043 point 5), **reject
 | EU consolidated financial sanctions | next | few (reported) | `webgate.ec.europa.eu/fsd/fsf/...` | 25 MB, generated on request |
 | Japan MOF/METI asset-freeze list | next | few (reported) | `www.mof.go.jp/...` | XLSX |
 | Canada SEMA list | next | to count | `www.international.gc.ca/.../sema-lmes.xml` | Open Government Licence |
-| FBI / IC3 public notices | next | about 51 Ethereum in one notice (reported) | `www.ic3.gov/PSA/...` | stolen-funds addresses; role "named by the FBI as holding stolen funds" |
+| FBI / IC3 public notices | candidates for review: `data/label-candidates/fbi-notices.toml`; 28 notices on virtual assets (2022 to 2026) read on 2026-12-13, one prints addresses | 51 Ethereum | `www.ic3.gov/PSA/...` | stolen-funds addresses; role "named by the FBI as holding stolen funds" |
 | OFAC consolidated (non-SDN), UN, Australia DFAT, Switzerland SECO | nothing to import | 0 | n/a | no addresses on the lists |
 | South Korea MOFA sanctions | held | est. 8 to 20 | mofa.go.kr | URL and reuse terms not established |
 | Tether and Circle freezes (ledger events) | held: needs a decision | Tron 8,615 rows (seen), USDC est. 370 | contract events | ADR-0008: a freeze says nothing about the owner, so not a label. Planned as a separate "frozen by the issuer on <date>" fact, never an owner label |
@@ -118,6 +118,8 @@ For the owner: opening these would let the next sources be read. None is needed 
 | `www.forfeiture.gov`, `api.govinfo.gov` | official forfeiture notices, court orders |
 | `web.archive.org` | earlier versions of the exchanges' files, for listing dates before today |
 | `upbit.com`, `cdn.whitebit.com`, `assets.staticimg.com` | exchange notices and reserve files |
+| `sanctionslist.fcdo.gov.uk`, `www.international.gc.ca`, `webgate.ec.europa.eu`, `www.mof.go.jp` | the UK, Canada, EU and Japan sanctions lists |
+| `www.fbi.gov` | FBI press releases that print addresses (the ic3.gov notices are read) |
 | `support.deribit.com`, `insights.deribit.com` | Deribit's wallet list (retired 2026-09-01) |
 | `bitwiseinvestments.com` | the BITB and ETHW address lists |
 | `u24.gov.ua`, `keys-api.lido.fi` | donation addresses published by a state; Lido operators |
