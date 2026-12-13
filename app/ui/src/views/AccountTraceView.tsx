@@ -17,6 +17,7 @@ import type {
 import { ChainSwitch } from "../components/account";
 import { Amount, ErrorBox } from "../components/bits";
 import { isKeyRequired, onKeysChanged } from "../lib/keys";
+import { FoldedForm } from "../components/FoldedForm";
 import { TraceBoard, type ViewState, savedViewState } from "../components/TraceBoard";
 import { CHAIN_NAMES, isEvm, knownDecimals, NATIVE, sameAsset } from "../lib/assets";
 import { partialNotes } from "../lib/export";
@@ -25,10 +26,12 @@ import {
   formatElapsed,
   formatInt,
   formatUnits,
+  formatUnitsShort,
   isAccountTxHash,
   shortId,
   shortSeed,
 } from "../lib/format";
+import { useAdvanced } from "../lib/level";
 import { DEFAULT_LIMITS, type FormState, customLimits, fromParams, toAccountRequest } from "../lib/accountForm";
 import { RULE_HELP, RULE_NAMES, toTrace, traceTokens } from "../lib/model";
 import {
@@ -65,6 +68,12 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
   const [now, setNow] = useState(0);
   const [restore, setRestore] = useState<ViewState | null>(null);
   const [announce, setAnnounce] = useState("");
+  /** The form is open again after a run (it folds to one line once a trace is shown). */
+  const [editing, setEditing] = useState(false);
+  // The allocation rule is an investigator's choice: Standard shows it only when a link set
+  // another rule than the default (Advanced always).
+  const advanced = useAdvanced();
+  const showRule = advanced || form.rule !== "pro_rata";
   /** The transaction in the hash field, to pick a transfer from (and know its decimals). */
   const [tx, setTx] = useState<AccountTxView | null>(null);
   const runId = useRef(0);
@@ -136,6 +145,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         mixed: f.mixed,
         from: f.from,
         asOf: f.asOf,
+      look: f.look,
         run: true,
       };
       const current = parseRoute(window.location.hash);
@@ -153,6 +163,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
       if (listed) addRecent(listed);
       const id = ++runId.current;
       setRunning(true);
+    setEditing(false);
       setError(null);
       setView(null);
       setProgress(null);
@@ -276,7 +287,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         ...f,
         ...(reset ? { ...DEFAULT_LIMITS, linkLimits: false } : {}),
         [k]: v,
-        ...(seedChanged ? { share: undefined, mixed: undefined, from: undefined, asOf: undefined } : {}),
+        ...(seedChanged ? { share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined } : {}),
         ...(limit ? { linkLimits: false } : {}),
       };
     });
@@ -319,6 +330,15 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
       <p className="sr-only" role="status" aria-live="polite">
         {announce}
       </p>
+      {trace && !running && !editing && !formError ? (
+        <FoldedForm
+          facts={{ chain: CHAIN_NAMES[chain], direction: form.direction, id: form.hash.trim(), to: form.to.trim() || null, amount: `${formatUnitsShort(trace.seedAmount, trace.seedAsset.decimals)} ${trace.seedAsset.symbol}` }}
+          onEdit={() => {
+            setEditing(true);
+            requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".trace-form input")?.focus());
+          }}
+        />
+      ) : (
       <form className="trace-form" onSubmit={submit} aria-label="Trace settings">
         <ChainSwitch chain={chain} />
         <label className="field">
@@ -342,7 +362,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
                 const t = picks.find((x) => pickKey(x.to, x.asset.contract) === e.target.value);
                 if (!t) return;
                 setFormError("");
-                setForm((f) => ({ ...f, to: t.to, token: t.asset.contract ?? "", share: undefined, mixed: undefined, from: undefined, asOf: undefined }));
+                setForm((f) => ({ ...f, to: t.to, token: t.asset.contract ?? "", share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined }));
               }}
             >
               <option value="" disabled>
@@ -390,6 +410,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
             </button>
           </div>
         </div>
+        {showRule && (
         <label className="field">
           <span>Allocation</span>
           <select value={form.rule} onChange={(e) => set("rule", e.target.value as AllocationRule)} aria-describedby="rule-help">
@@ -401,13 +422,16 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
             ))}
           </select>
         </label>
+        )}
         <button type="submit" className="btn primary" disabled={running}>
           {running ? "Tracing…" : "Trace"}
         </button>
+        {showRule && (
         <p id="rule-help" className={form.rule === "poison" ? "upper-bound rule-help" : "rule-help"}>
           <strong>{RULE_NAMES[form.rule]}:</strong> {RULE_HELP[form.rule]} The rule only matters where traced funds meet other
           funds in one address; amounts moved by an address that held only traced funds are on-chain facts under every rule.
         </p>
+        )}
         {custom.length > 0 && (
           <p className="custom-limits small" role="note">
             Not the default limits: {custom.join(", ")}.{" "}
@@ -502,6 +526,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
           </p>
         )}
       </form>
+      )}
 
       <TraceBoard
         trace={trace}

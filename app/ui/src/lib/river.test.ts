@@ -93,9 +93,10 @@ describe("board views", () => {
   });
 
   it("shows only the story, the river and the 3D view at the Standard level, keeping an Advanced choice for later", () => {
-    expect(levelViews("standard")).toEqual(["story", "river", "space"]);
+    expect(levelViews("standard")).toEqual(["story", "river", "space", "graph", "route"]);
     expect(levelViews("advanced")).toEqual(["story", "river", "space", "graph", "route", "timeline"]);
-    expect(shownView("standard", "graph")).toBe("story");
+    expect(shownView("standard", "graph")).toBe("graph");
+    expect(shownView("standard", "timeline")).toBe("story");
     expect(shownView("standard", "river")).toBe("river");
     expect(shownView("advanced", "graph")).toBe("graph");
   });

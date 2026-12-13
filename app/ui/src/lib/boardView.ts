@@ -2,9 +2,11 @@
 // ("space", ADR-0043), the graph, the route table or the timeline.
 // The last one chosen is kept in this window's local storage for the next trace; before any
 // choice, the Standard level opens on the story and the Advanced level on the graph. A trace's
-// own kept screen state (`ViewState.view`) wins over both. The Standard level shows only the
-// story, the money river and the 3D view (the owner's choices, ADR-0041 point 10 and ADR-0043): a view chosen at Advanced
-// is kept, and shown again when Advanced is switched back on; meanwhile the story is shown.
+// own kept screen state (`ViewState.view`) wins over both. The Standard level shows the story,
+// the money river, the 3D view, the graph and the route table (the owner's choices, ADR-0041
+// point 10, ADR-0043 and ADR-0048, which adds the graph and the route); the timeline is
+// Advanced only: chosen at Advanced it is kept, and shown again when Advanced is switched back
+// on; meanwhile the story is shown.
 
 import type { Level } from "./level";
 
@@ -38,7 +40,7 @@ export function openingView(level: Level, chosen: BoardView | null): BoardView {
 }
 
 /** The views a level shows, in the order of their tabs. */
-export const STANDARD_VIEWS: readonly BoardView[] = ["story", "river", "space"];
+export const STANDARD_VIEWS: readonly BoardView[] = ["story", "river", "space", "graph", "route"];
 export const ADVANCED_VIEWS: readonly BoardView[] = ["story", "river", "space", "graph", "route", "timeline"];
 
 export function levelViews(level: Level): readonly BoardView[] {

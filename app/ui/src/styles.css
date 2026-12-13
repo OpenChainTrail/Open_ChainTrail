@@ -3934,3 +3934,40 @@ li.story-outcome-rest {
     display: none;
   }
 }
+
+/* The trace form folded to one line after a run. */
+.trace-form-folded {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.fold-line {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-m);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fold-line:hover,
+.fold-line:focus-visible {
+  border-color: var(--rule);
+  background: var(--surface);
+}
+.fold-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fold-edit {
+  color: var(--accent, var(--link));
+  text-decoration: underline;
+  flex: none;
+}
