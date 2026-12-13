@@ -13,6 +13,8 @@ GitHub also say what the accuracy gate checked on that commit.
   lists, US forfeiture notices, THORChain and Maya vaults, WBTC custody addresses, bridge escrows as
   L2BEAT lists them, Ledger's clear-signing registry, mining-pool payout addresses, Relay, Meson,
   rhino.fi, deBridge, JustLend, Chainflip, Axelar and Chainlink CCIP contracts.
+- Fixed: the Ronin exploit labels were worded as the exploiter's own list; they are a third party's
+  statement (Ronin's alert), and a test keeps every crime label off that basis.
 
 **Trace board**
 - A Story tab that says what happened in plain words, a River of the trace by share, and a Timeline of
@@ -20,6 +22,9 @@ GitHub also say what the accuracy gate checked on that commit.
 - A 3D tab with two scenes, Skyline and Orbits (ADR-0043).
 - The route table or the timeline can sit under the graph (Advanced).
 - Slimmer graph arrows; the graph keeps its zoom and pan.
+- The short answer leads with a labelled address where the trace stopped (a seizure address a court
+  names), as a label, before the limit that stopped it; "still held" says it counts only the traced
+  share, and that Tether or Circle can freeze USDT or USDC still at an address.
 
 **Reports**
 - Reports open with the answer in one sentence and its share bars, then a picture of the main route;
@@ -37,7 +42,11 @@ GitHub also say what the accuracy gate checked on that commit.
 - The start page gives the number of labelled addresses the app actually loaded; amber text is darker,
   for contrast; in 3D, names no longer hide under the legend; the River shows the ten largest ends and
   groups the others.
-- For contributors: a test keeps the UI's types and command names in step with Rust (ADR-0049), and
+- Privacy: the data folder is readable by your account only (Linux, macOS), the log too; "Report
+  this label as wrong" says what it tells GitHub, and github.com is in Who sees your lookups.
+- The demo lists only the documented cases it has recordings of, and gives today's label count; the
+  key setup scrolls into view when opened.
+- For contributors: tests that the Bitcoin verifier refuses a bad Merkle proof; a test keeps the UI's types and command names in step with Rust (ADR-0049), and
   the UI's React hooks are linted in CI.
 - Verify facts says how many facts it has checked and what it checks now (a busy address's activity
   count can take minutes), and waits out a Tron source's stated suspension once instead of retrying into it.
