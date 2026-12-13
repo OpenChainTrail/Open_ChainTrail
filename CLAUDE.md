@@ -88,7 +88,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   every label source looked at (add a found source there, with its status); `tools/import_registry.py`
   regenerates `ledger-clear-signing.toml` (contracts with the name and owner their registry entry states)
 - `data/label-candidates` – packs prepared for review, not built in (README there; a test keeps them valid and
-  free of conflicts with built-in labels); a pack moves to `data/labels` only after a person has read it
+  free of conflicts with built-in labels); a pack moves to `data/labels` only after a person has read it;
+  `tools/import_incidents.py` writes the DeFiHackLabs candidates (attackers kept only as the sender of the
+  attack transaction named, read from a node)
 - `tools/import_official.py` – regenerates Ethereum/rollup/Tron packs from official protocol sources
   (DEX, bridge, mixer contracts, the rollups' own bridge contracts; USDT issuer from the ledger); `tools/label_addresses.py` is
   their shared address checks (EIP-55, Base58Check)

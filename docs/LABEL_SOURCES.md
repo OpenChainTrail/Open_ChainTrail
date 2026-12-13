@@ -67,7 +67,7 @@ reason is given), **needs permission** (not pursued, ADR-0043 point 5), **reject
 |---|---|---|---:|---|
 | GraphSense TagPacks | MIT, pack by pack | imported (see SOURCES.md) | most of today's labels | each pack reviewed |
 | tayvano/lazarus-bluenoroff-research | CC0-1.0 | next (incident packs) | 14,434 EVM, 4,756 Bitcoin, 1,006 Tron | roles mixed (thief, path, victim, service): per-file parsing, victims left out |
-| SunWeb3Sec/DeFiHackLabs | Apache-2.0 | next | 656 attacker addresses (all EVM chains) | each cites the attack transaction |
+| SunWeb3Sec/DeFiHackLabs | Apache-2.0 | candidates for review: `data/label-candidates/defihacklabs-attackers.toml` (`tools/import_incidents.py`) | 113 on our chains (94 Ethereum, 14 Arbitrum, 3 OP, 12 Base, some on two) of 598 named on all EVM chains | kept only where the ledger shows the address sent the attack transaction named; whether the sender was a thief needs a person (front-runners, returned funds) |
 | LedgerHQ/clear-signing-erc7730-registry | CC0-1.0 | imported `ledger-clear-signing` | 592 contracts of 46 projects (401 Ethereum, 191 on the rollups) | contracts with the name and owner the entry states; category set per project in `tools/import_registry.py`; 447 not taken (no owner stated, tokens, NFT projects, projects not yet placed) |
 | bitcoin-data/mining-pools, mempool/mining-pools | MIT | low priority | 201 and 220 payout addresses | read 2026-12-13: 164 of the 201 are already labelled (GraphSense packs), 37 would be new; some pools carry another name there |
 | Lido node-operator registry | ledger | next | 121 Ethereum | set by DAO vote |
