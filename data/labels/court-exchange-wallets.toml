@@ -349,3 +349,11 @@ role = "deposit address of an OKX customer account (named in a case caption)"
 source = "https://www.courtlistener.com/docket/69131054/"
 note = "E.D. Mich. forfeiture case whose caption reads \"Cryptocurrency funds from OKX Account Identification\" (a number, not stored) \"with the affiliated deposit address\" and this address. The caption gives no chain: on Ethereum the address received USDT three times in February 2023, each time with a little ether for the fee, and sent the same sums on, the pattern of an exchange deposit address. The complaint itself was not opened. An allegation, not a finding."
 ethereum = ["0x2729a03f2374c48f9f51eed65c3bd1f5cda106e1"]
+
+[[group]]
+entity = "Kraken"
+confidence = "medium"
+role = "wallet that paid out Kraken withdrawals on Tron in late 2024 (matched by amounts and dates)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.txed.240115/gov.uscourts.txed.240115.1.1.pdf"
+note = "E.D. Tex. 6:25-cv-00336 (affidavit filed 2025-08-27), paragraph 33: \"four (4) transactions that were sent from Kraken account\" (a number, not stored) to an unhosted address the affidavit prints, \"totaling approximately 1,978,000 USDT\", 2024-10-29 to 2024-11-04; no hash is printed. On Tron that address received USDT four times in those days in sums of that size, 491,000, 498,000, 496,000 and 493,000 (1,978,000 together), each from this address (first transaction 4b671f50b20fe8303d0a01a0db0ef35a48491d255724e5876dc7f90dbd97a4de); the second address of the same paragraph was paid from it too, 2024-11-05 to 2024-11-13. In those weeks this address made about 100 USDT payments to some 90 receivers in two and a half hours, the pattern of an exchange's payout wallet; by 2026 it is nearly unused, so the label holds for 2024 and may not hold later. Matched by amounts and dates, not by a printed hash. An allegation, not a finding; that the exchange's wallet sent a customer's withdrawal is how exchanges pay out."
+tron = ["TTd9qHyjqiUkfTxe3gotbuTMpjU8LEbpkN"]
