@@ -1696,7 +1696,11 @@ impl St<'_> {
                 vout: None,
                 mixed: c.mixed.clone(),
                 amount: rest,
-                certain: if rest < c.amount { 0 } else { Self::part_certain(at, rest) },
+                certain: if rest < c.amount {
+                    0
+                } else {
+                    Self::part_certain(at, rest)
+                },
                 time: tx.block.as_ref().map(|b| b.time),
                 path,
                 claim: inference("coinjoin", cj.level),

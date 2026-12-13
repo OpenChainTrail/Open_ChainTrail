@@ -596,11 +596,7 @@ impl Splits {
             .iter()
             .enumerate()
             .map(|(k, &v)| {
-                let share = self
-                    .passed
-                    .get(&(key.to_string(), k))
-                    .copied()
-                    .unwrap_or(0);
+                let share = self.passed.get(&(key.to_string(), k)).copied().unwrap_or(0);
                 let bound = ((v as u128).saturating_sub(other) as u64).min(share);
                 let before = self.sure_passed.entry((key.to_string(), k)).or_default();
                 let inc = bound.saturating_sub(*before);

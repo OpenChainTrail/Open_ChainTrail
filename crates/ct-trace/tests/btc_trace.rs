@@ -882,6 +882,8 @@ async fn a_lightning_channel_close_makes_amounts_allocations() {
     for l in &r.leads {
         assert_eq!(l.mixed_in.as_deref(), Some(txid(2).as_str()), "{l:?}");
         assert!(l.confidence <= Confidence::Medium);
+        // No lower bound past a channel close (TRACING.md §5).
+        assert_eq!(l.certain, 0, "{l:?}");
     }
     assert!(
         r.flows
@@ -2997,4 +2999,130 @@ async fn a_failed_history_read_is_a_data_error() {
         k => panic!("{k:?}"),
     }
     assert_eq!(r.stats.address_checks_failed, 1);
+}
+
+fn seed_out1() -> Seed {
+    Seed::Output {
+        txid: txid(1),
+        vout: 0,
+    }
+}
+
+#[tokio::test]
+async fn dust_mixed_in_can_leave_the_amount_all_certain() {
+    // 1 BTC traced and 1,693 sats of other funds pay one output (fee 1,000): whatever the
+    // rule, at least the output less the other funds is traced (TRACING.md §5).
+    let t2 = tx(
+        &txid(2),
+        101,
+        &[
+            (&txid(1), 0, &addr(2), BTC),
+            (&txid(901), 0, &addr(8), 1_693),
+        ],
+        &[(&addr(3), BTC + 693)],
+    );
+    let p = MemoryBitcoin::new([victim_payment(), t2]);
+    let r = run(&p, seed_out1(), forward()).await;
+    let l = r
+        .leads
+        .iter()
+        .find(|l| l.address.as_ref() == Some(&addr(3)))
+        .unwrap();
+    assert_eq!(
+        l.amount,
+        (BTC as u128 * (BTC + 693) as u128 / (BTC + 1_693) as u128) as u64
+    );
+    assert_eq!(l.certain, BTC - 1_000);
+    // Rounded down, the pro-rata share is the bound too: all certain, a fact again.
+    assert_eq!(l.amount, l.certain);
+    assert_eq!(l.claim, Claim::Fact);
+}
+
+#[tokio::test]
+async fn other_funds_leave_an_allocation_with_a_lower_bound() {
+    // 1 BTC traced and 0.01 BTC of other funds, fee 1,000: the pro-rata share is above the
+    // bound, so the lead stays an allocation stating its certain part.
+    let t2 = tx(
+        &txid(2),
+        101,
+        &[
+            (&txid(1), 0, &addr(2), BTC),
+            (&txid(901), 0, &addr(8), 1_000_000),
+        ],
+        &[(&addr(3), BTC + 999_000)],
+    );
+    let p = MemoryBitcoin::new([victim_payment(), t2]);
+    let r = run(&p, seed_out1(), forward()).await;
+    let l = r
+        .leads
+        .iter()
+        .find(|l| l.address.as_ref() == Some(&addr(3)))
+        .unwrap();
+    assert_eq!((l.amount, l.certain), (99_999_009, 99_999_000));
+    assert!(
+        matches!(&l.claim, Claim::Inference { heuristic, .. } if heuristic == "allocation.pro_rata")
+    );
+    for l in &r.leads {
+        assert!(l.certain <= l.amount, "{l:?}");
+    }
+}
+
+#[tokio::test]
+async fn a_lead_all_certain_after_mixing_is_a_fact() {
+    // Other funds join without a fee: the output holds all of the traced coin, and the
+    // lead's amount is all certain, so it is a fact again (TRACING.md §5).
+    let t2 = tx(
+        &txid(2),
+        101,
+        &[
+            (&txid(1), 0, &addr(2), BTC),
+            (&txid(901), 0, &addr(8), 5_000),
+        ],
+        &[(&addr(3), BTC + 5_000)],
+    );
+    let p = MemoryBitcoin::new([victim_payment(), t2]);
+    let r = run(&p, seed_out1(), forward()).await;
+    let l = r
+        .leads
+        .iter()
+        .find(|l| l.address.as_ref() == Some(&addr(3)))
+        .unwrap();
+    assert_eq!((l.amount, l.certain), (BTC, BTC));
+    assert_eq!(l.mixed_in.as_deref(), Some(txid(2).as_str()));
+    assert_eq!(l.claim, Claim::Fact);
+    assert_eq!(l.confidence, Confidence::Certain);
+}
+
+#[tokio::test]
+async fn unmixed_leads_are_all_certain_and_bounds_pass_on() {
+    // An unmixed split: every lead all certain. Then a mix two hops on keeps the bound.
+    let t2 = tx(
+        &txid(2),
+        101,
+        &[(&txid(1), 0, &addr(2), BTC)],
+        &[(&addr(3), 60_000_000), (&addr(4), 40_000_000 - 1_000)],
+    );
+    let t3 = tx(
+        &txid(3),
+        102,
+        &[
+            (&txid(2), 0, &addr(3), 60_000_000),
+            (&txid(902), 0, &addr(8), 10_000_000),
+        ],
+        &[(&addr(5), 35_000_000), (&addr(6), 35_000_000 - 2_000)],
+    );
+    let p = MemoryBitcoin::new([victim_payment(), t2, t3]);
+    let r = run(&p, seed_out1(), forward()).await;
+    let at = |a| {
+        r.leads
+            .iter()
+            .find(|l| l.address.as_ref() == Some(&addr(a)))
+            .unwrap()
+    };
+    assert_eq!(at(4).certain, at(4).amount);
+    assert_eq!(at(4).claim, Claim::Fact);
+    // Other funds 10,000,000: each 35 M output holds at least 25 M traced.
+    assert_eq!(at(5).certain, 25_000_000);
+    assert_eq!(at(6).certain, 25_000_000 - 2_000);
+    assert!(at(5).amount > at(5).certain);
 }
