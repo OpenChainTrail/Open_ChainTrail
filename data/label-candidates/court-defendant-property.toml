@@ -327,3 +327,27 @@ tron = [
     "TPDQC3qpjhAykg87exSVy7LxTcXUvndaxW",
     "TVrxXvMehX5rkFYYZ2gj3E1RLVMNst8TQH",
 ]
+
+[[group]]
+entity = "Defendant property, United States v. 584,741 USDT (D. Mass., filed 2025)"
+category = "terrorist_financing"
+role = "defendant property (named in the case caption)"
+source = "https://www.courtlistener.com/docket/71318896/"
+note = "The caption names the address. The Justice Department's release of 2025-09-11 (justice.gov/usao-ma/pr/united-states-seeks-civil-forfeiture-cryptocurrency-associated-iranian-national-mohammad) says the USDT was seized from an unhosted wallet alleged to be controlled by a person charged with material support to Iran's Revolutionary Guard Corps. The complaint itself was not opened. An allegation, not a judgment."
+tron = ["TTyRaPB6TQT9MEpwwRux4naX31Rov8e648"]
+
+[[group]]
+entity = "Defendant property, United States v. 200,000.039646 USDT (D. Mass., filed 2026)"
+category = "scam"
+role = "defendant property (named in the case caption)"
+source = "https://www.courtlistener.com/docket/72130367/"
+note = "The caption names the address. The Justice Department's release of 2026-01-12 (justice.gov/usao-ma/pr/united-states-attorneys-office-files-civil-forfeiture-action-recover-proceeds-1) calls the USDT proceeds of an online investment fraud. The caption gives no chain: on Ethereum the address received USDT in February 2025. The complaint itself was not opened. An allegation, not a judgment."
+ethereum = ["0x14358cf97cd504da3d2c293fa68d1a69400180e1"]
+
+[[group]]
+entity = "Defendant property, United States v. Approximately 47,461.73111 USDT (D. Mass., filed 2026)"
+category = "scam"
+role = "defendant property (named in the case caption)"
+source = "https://www.courtlistener.com/docket/73695194/"
+note = "The caption names the address. The Justice Department's release of 2026-07-31 (justice.gov/usao-ma/pr/united-states-attorneys-office-files-civil-forfeiture-action-recover-crypto-involved) calls the USDT proceeds of an online fraud that sent victims to cryptocurrency ATMs. The caption gives no chain: on Ethereum the address received USDT from July 2025. The complaint itself was not opened. An allegation, not a judgment."
+ethereum = ["0x1ea3eb07180e408d2742821aa7d94f6c06064fcd"]

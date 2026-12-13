@@ -224,3 +224,11 @@ role = "deposit address of a Binance customer account (read from the ledger)"
 source = "https://www.justice.gov/usao-ma/media/1463046/dl"
 note = "D. Mass. 1:26-cv-14423 (complaint filed 2026-09-28), paragraph 20: six transfers \"to Binance Account 1\", each with its amount and transaction hash, 2023-06-05 to 2023-06-10. On the ledger each of the six transactions pays this address the amount the complaint states (blocks 793022 to 793656). The account number and the name on the account are not stored. An allegation, not a finding."
 bitcoin = ["1GxfNHSZYu6PvRmURHy98FsQYT6EU4BxxG"]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account (read from the ledger)"
+source = "https://www.justice.gov/usao-ma/media/1390101/dl"
+note = "D. Mass. 1:25-cv-10413 (complaint filed 2025-02-19), paragraphs 37 to 41: 1.2401626 BTC sent to this address by transaction c903bb557e868f2a484e7a49b3ce40978ab7eb9ea326ce165f98ade70e01c3bb; \"Binance records reflect that the transfers\" into it are \"attributable to\" one Binance account. On the ledger that transaction pays this address that amount (block 834514). The account number and the name on the account are not stored. An allegation, not a finding."
+bitcoin = ["1FUWzwzKq7G7Q2FTNvxNQYmJFxAmcHKb1S"]
