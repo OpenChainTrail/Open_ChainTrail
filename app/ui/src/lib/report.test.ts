@@ -120,13 +120,14 @@ describe("a trace report", () => {
     expect(s).toContain("block 926,101 when the trace finished");
     expect(s).toContain("block 926,000: transactions in later blocks were ignored");
     expect(s).toContain("a".repeat(64));
-    expect(s).toContain("b".repeat(64));
-    expect(s).toContain("ofac-sdn.toml");
-    // The findings come before the full pack list (it runs to pages with the built-in packs):
+    // Each pack in one line, by id and the start of its digest; the record keeps the combined one.
+    expect(s).toContain(`ofac-sdn ${"b".repeat(12)}`);
+    expect(s).not.toContain("b".repeat(64));
+    // The packs come last, in one line:
     // the record keeps the combined digest, every pack follows the leads and notes.
     const headings = traceBlocks({ ...btc, data: record }).flatMap((b) => (b.kind === "heading" ? [b.text] : []));
-    expect(headings.indexOf("Label packs used")).toBe(headings.length - 1);
-    expect(headings.indexOf("Accounting")).toBeLessThan(headings.indexOf("Label packs used"));
+    expect(headings.indexOf("Label pack digests")).toBe(headings.length - 1);
+    expect(headings.indexOf("Accounting")).toBeLessThan(headings.indexOf("Label pack digests"));
     expect(s.indexOf("a".repeat(64))).toBeLessThan(s.indexOf("Accounting"));
     // A trace from before the record says it has none, instead of inventing one.
     expect(text(traceBlocks(btc))).toContain("did not yet record");
@@ -397,7 +398,9 @@ describe("a case report's parts (ADR-0036 stage 5)", () => {
     limits: /^Limits of this report$/,
     notes: /^Case notes$/,
     findings: /^Findings$|^Finding f1/,
+    request: /^For a records request$/,
     leads: /^Leads \(/,
+    transfers: /^Transfers \(/,
     lead_details: /^Lead details and paths$|^\d+\. /,
     labels: /^Labels seen on the way$/,
     item_notes: /^Notes$|^Notes on addresses and transactions$/,
@@ -407,7 +410,7 @@ describe("a case report's parts (ADR-0036 stage 5)", () => {
         .map((p) => p.ask.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
         .join("|")})$`,
     ),
-    packs: /^Label packs used$/,
+    packs: /^Label pack digests$/,
   };
 
   it("has every part when none is left out, and says nothing was", () => {
@@ -453,8 +456,8 @@ describe("a case report's parts (ADR-0036 stage 5)", () => {
     expect(s).not.toContain("Seen before in another case.");
     for (const part of REPORT_SECTIONS) expect(h.some((x) => OWN[part.id].test(x)), part.id).toBe(false);
     // The record no longer points at a pack list that is not printed.
-    expect(s).not.toContain("each pack is listed at the end");
-    expect(text(full.blocks)).toContain("each pack is listed at the end of this trace");
+    expect(s).not.toContain("each is named at the end");
+    expect(text(full.blocks)).toContain("each is named at the end of this trace");
   });
 
   it("says under each saved trace how the check of its facts came out, from the case's activity log", () => {

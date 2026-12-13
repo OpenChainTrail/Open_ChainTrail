@@ -21,6 +21,11 @@ GitHub also say what the accuracy gate checked on that commit.
 - The route table or the timeline can sit under the graph (Advanced).
 - Slimmer graph arrows; the graph keeps its zoom and pan.
 
+**Reports**
+- Reports open with the answer in one sentence and its share bars, then a picture of the main route;
+  what to ask which service for, and every transfer, are in the body; the label pack list is one line
+  (ADR-0047).
+
 **Other**
 - Excel workbooks of a trace or a case (ADR-0037).
 - An Accuracy page with the measured error rates and fact checks in plain words (ADR-0040).

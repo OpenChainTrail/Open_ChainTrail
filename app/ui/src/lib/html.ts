@@ -6,7 +6,7 @@
 // it is). Every piece of text is escaped before it is written: notes are the investigator's
 // words and labels come from third parties, and neither may ever become markup.
 
-import type { Block, ReportDoc, TextStyle } from "./report";
+import type { Block, ReportDoc, RouteStep, TextStyle } from "./report";
 
 /** Text as HTML text: nothing in it can start a tag, an entity or an attribute. */
 export function escapeHtml(s: string): string {
@@ -44,6 +44,13 @@ th.right, td.right { text-align: right; }
 aside { margin: 0 0 12px; padding: 9px 12px; background: #f7f2e0; border-left: 4px solid #99781f; }
 aside p.note-title { font-size: 12.5px; font-weight: 700; color: #55555c; margin-bottom: 4px; }
 aside p:last-child { margin-bottom: 0; }
+table.bars td { border-bottom: 0; padding: 3px 7px; vertical-align: middle; }
+table.bars td.label { font-weight: 700; }
+table.bars td.share { font-weight: 700; text-align: right; }
+table.bars td.detail { color: #55555c; font-size: 12.5px; }
+figure.route { margin: 0 0 14px; }
+figure.route figcaption { font-weight: 700; margin-bottom: 6px; }
+figure.route svg { width: 100%; max-width: 760px; height: auto; display: block; }
 hr.page { border: 0; border-top: 2px solid #c7c7cc; margin: 34px 0 0; }
 @media (max-width: 640px) {
   main, footer { padding-left: 16px; padding-right: 16px; }
@@ -95,9 +102,97 @@ function block(b: Block): string {
     }
     case "note":
       return `<aside>\n<p class="note-title">${escapeHtml(b.title)}</p>\n<p>${escapeHtml(b.text)}</p>\n</aside>`;
+    case "bars":
+      return barsHtml(b.rows);
+    case "route":
+      return routeSvg(b.title, b.steps, b.more);
     case "pagebreak":
       return `<hr class="page">`;
   }
+}
+
+/** Share bars as a table, each bar a small SVG (no script, nothing loaded). */
+function barsHtml(rows: { label: string; share: string; permille: number; detail: string }[]): string {
+  const row = (r: (typeof rows)[number]) => {
+    const w = Math.max(r.permille > 0 ? 2 : 0, (Math.min(1000, r.permille) * 240) / 1000);
+    const bar = `<svg viewBox="0 0 240 12" width="240" height="12" role="img" aria-label="${escapeHtml(r.share)}"><rect width="240" height="12" fill="#e5e7ef"/><rect width="${w.toFixed(1)}" height="12" fill="#335c9e"/></svg>`;
+    return `<tr><td class="label">${escapeHtml(r.label)}</td><td>${bar}</td><td class="share">${escapeHtml(r.share)}</td><td class="detail">${escapeHtml(r.detail)}</td></tr>`;
+  };
+  return `<table class="bars">\n<colgroup><col style="width:24%"><col style="width:260px"><col style="width:10%"><col></colgroup>\n<tbody>\n${rows.map(row).join("\n")}\n</tbody>\n</table>`;
+}
+
+/** Text cut into lines of at most `n` characters, at spaces where it can. */
+function lines(text: string, n: number): string[] {
+  const out: string[] = [];
+  let line = "";
+  for (const word of text.split(" ")) {
+    let w = word;
+    while (w.length > n) {
+      if (line) {
+        out.push(line);
+        line = "";
+      }
+      out.push(w.slice(0, n));
+      w = w.slice(n);
+    }
+    if (!line) line = w;
+    else if (line.length + 1 + w.length <= n) line += ` ${w}`;
+    else {
+      out.push(line);
+      line = w;
+    }
+  }
+  if (line) out.push(line);
+  return out;
+}
+
+const ROUTE_STYLE =
+  ".box{fill:#f7f7f9;stroke:#55555c;stroke-width:0.8}.name{font:700 12px system-ui,sans-serif;fill:#17171c}.addr{font:11px ui-monospace,Menlo,Consolas,monospace;fill:#55555c}.what{font:12px system-ui,sans-serif;fill:#17171c}.arrow{stroke:#17171c;stroke-width:1.5}.arrow.inferred{stroke:#55555c;stroke-width:1.2;stroke-dasharray:5 4}.head{fill:#17171c}.head.inferred{fill:#55555c}.gap{stroke:#55555c;stroke-dasharray:1 4}";
+
+/** A route as an SVG of boxes and arrows, top to bottom; dashed where a step is not wholly an
+ * on-chain fact. Every piece of text is escaped. */
+function routeSvg(title: string, steps: RouteStep[], more: number): string {
+  const W = 760;
+  const boxW = 470;
+  const ax = 30;
+  const tx = ax + 18;
+  const lh = 15;
+  const parts: string[] = [];
+  let y = 2;
+  const text = (x: number, yy: number, s: string, cls: string) => `<text x="${x}" y="${yy}" class="${cls}">${escapeHtml(s)}</text>`;
+  steps.forEach((step, i) => {
+    const names = lines(step.point.name, 58);
+    const addrs = step.point.address ? lines(step.point.address, 64) : [];
+    const h = (names.length + addrs.length) * lh + 12;
+    parts.push(`<rect x="1" y="${y}" width="${boxW}" height="${h}" rx="3" class="box"/>`);
+    let ty = y + 6;
+    for (const n of names) parts.push(text(9, (ty += lh) - 3, n, "name"));
+    for (const a of addrs) parts.push(text(9, (ty += lh) - 3, a, "addr"));
+    y += h;
+    if (i === steps.length - 1) return;
+    const link = step.link;
+    if (!link) {
+      parts.push(`<line x1="${ax}" y1="${y}" x2="${ax}" y2="${y + 22}" class="gap"/>`, text(tx, y + 15, "(the route goes on from another point)", "addr"));
+      y += 22;
+      return;
+    }
+    const first = lines(`${link.amount} · ${link.what} (${link.basis})`, 96);
+    const second = lines(`${link.when} · ${link.tx}`, 96);
+    const ah = Math.max(34, (first.length + second.length) * lh + 10);
+    const cls = link.inferred ? "arrow inferred" : "arrow";
+    parts.push(
+      `<line x1="${ax}" y1="${y}" x2="${ax}" y2="${y + ah - 6}" class="${cls}"/>`,
+      `<path d="M ${ax - 4} ${y + ah - 7} L ${ax} ${y + ah} L ${ax + 4} ${y + ah - 7} Z" class="${link.inferred ? "head inferred" : "head"}"/>`,
+    );
+    let ly = y + (ah - (first.length + second.length) * lh) / 2;
+    for (const l of first) parts.push(text(tx, (ly += lh) - 3, l, "what"));
+    for (const l of second) parts.push(text(tx, (ly += lh) - 3, l, "addr"));
+    y += ah;
+  });
+  const H = y + 2;
+  const svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${escapeHtml(title)}"><style>${ROUTE_STYLE}</style>${parts.join("")}</svg>`;
+  const tail = more > 0 ? `\n<p class="small">${more} more transfer${more === 1 ? "" : "s"} on this route: see the transfer table.</p>` : "";
+  return `<figure class="route">\n<figcaption>${escapeHtml(title)}</figcaption>\n${svg}${tail}\n</figure>`;
 }
 
 /** The report as a complete HTML document. */
