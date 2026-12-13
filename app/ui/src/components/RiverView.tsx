@@ -8,7 +8,7 @@ import { formatShare, formatUnits } from "../lib/format";
 import { leadPath } from "../lib/graph";
 import { NODE_STYLES, leadKindName } from "../lib/meaning";
 import { type Trace, isAllocated } from "../lib/model";
-import { type RiverNode, bandPath, riverLayout } from "../lib/river";
+import { RIVER_MAX_ENDS, type RiverNode, bandPath, riverLayout } from "../lib/river";
 
 /** Room for the names beside the points: left of the first column, right of the last. */
 const LEFT_ROOM = 190;
@@ -55,7 +55,7 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
 
   const describe = (n: RiverNode) => {
     const share = formatShare(n.value, total);
-    if (n.style === "other") return `Smaller flows: ${n.members.length} points, ${share} of the traced amount together`;
+    if (n.style === "other") return `${n.name === "Smaller flows" ? `Smaller flows: ${n.members.length} points` : n.name}, ${share} of the traced amount together`;
     const l = n.lead !== null ? trace.leads[n.lead] : undefined;
     const kind = l ? `, ${leadKindName(l.kind).toLowerCase()}` : "";
     return `${n.name}${kind}: ${share} of the traced amount (${amount(n.value)})`;
@@ -169,8 +169,8 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
         <ul className="river-notes muted small">
           {merged > 0 && (
             <li>
-              {merged} smaller {merged === 1 ? "point is" : "points are"} drawn together as "Smaller flows"; the Graph and Route
-              views show each one.
+              {merged} smaller {merged === 1 ? "point is" : "points are"} drawn together (as "Smaller flows", or as the other
+              endings beyond the largest {RIVER_MAX_ENDS}); the Graph and Route views show each one.
             </li>
           )}
           {river.skipped > 0 && (

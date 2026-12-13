@@ -465,6 +465,17 @@ function createStage(
     for (const [k, el] of nameEls) if (!want.has(k)) el.style.display = "none";
     const order = (k: number) => (k === hovered ? -3 : k === state.selected ? -2 : g.points[k]!.node.seed ? -1 : (rank.get(k) ?? 0));
     const placed: [number, number, number][] = [];
+    // The boxes drawn over the picture (scene choice and legend, hints, the tour, tools): no name goes under them.
+    const box = names.getBoundingClientRect();
+    const covers = [...(names.parentElement?.querySelectorAll(".scene-top, .scene-hint, .scene-note, .scene-tour, .scene-bar") ?? [])].map((e) => {
+      const r = e.getBoundingClientRect();
+      return { l: r.left - box.left - 4, r: r.right - box.left + 4, t: r.top - box.top - 4, b: r.bottom - box.top + 4 };
+    });
+    // A name is drawn above its point (`.scene-name`: translate(-50%, -150%), about 20 px high).
+    const underCover = (x: number, y: number, w: number, above: boolean) => {
+      const top = above ? y - 30 : y - 10;
+      return covers.some((c) => x + w / 2 > c.l && x - w / 2 < c.r && top + 20 > c.t && top < c.b);
+    };
     for (const k of [...want].sort((x, y) => order(x) - order(y))) {
       const el = nameEl(k);
       a.copy(marks[k]!.position).project(camera);
@@ -473,6 +484,7 @@ function createStage(
       const y = ((1 - a.y) / 2) * height - 6;
       const w = Number(el.dataset.w ?? (el.dataset.w = String(Math.min(260, 14 + (el.textContent ?? "").length * 6.6))));
       if (show) for (const q of placed) if (Math.abs(q[0] - x) < (q[2] + w) / 2 + 4 && Math.abs(q[1] - y) < 24) show = false;
+      if (show && underCover(x, y, w, true)) show = false;
       el.style.display = show ? "block" : "none";
       if (show) {
         placed.push([x, y, w]);
@@ -483,11 +495,14 @@ function createStage(
     }
     for (const gn of guideNames) {
       a.copy(gn.at).project(camera);
-      const show = a.z < 1 && Math.abs(a.x) < 1 && Math.abs(a.y) < 1;
+      const gx = ((a.x + 1) / 2) * width;
+      const gy = ((1 - a.y) / 2) * height;
+      const gw = Math.min(260, 14 + (gn.el.textContent ?? "").length * 6.6);
+      const show = a.z < 1 && Math.abs(a.x) < 1 && Math.abs(a.y) < 1 && !underCover(gx, gy, gw, false);
       gn.el.style.display = show ? "block" : "none";
       if (show) {
-        gn.el.style.left = `${((a.x + 1) / 2) * width}px`;
-        gn.el.style.top = `${((1 - a.y) / 2) * height}px`;
+        gn.el.style.left = `${gx}px`;
+        gn.el.style.top = `${gy}px`;
       }
     }
   };

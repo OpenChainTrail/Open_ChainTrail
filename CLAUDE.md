@@ -126,7 +126,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
 - Privacy in the UI: `lib/privacy.ts` is the one list of hosts per chain and action (Settings' "Who sees your
   lookups", `components/Privacy.tsx`, linked from the start page; a new host in the code needs its line there,
   in PRIVACY.md and in the README: `privacy.test.ts` checks all three); `lib/imported.ts` the imported-trace mark
-- `app/ui` – React + TS + Cytoscape UI; `src/api/types.ts` mirrors `views.rs` (change both together);
+- `app/ui` – React + TS + Cytoscape UI; `src/api/types.ts` mirrors `views.rs` (change both together;
+  `crates/ct-service/tests/ui_contract.rs` fails when field names, tagged variants or the command names of
+  `serve.rs`, the desktop handler list and `Commands` differ, ADR-0049); hooks linted by `npm run lint` (oxlint);
   `fixtures/` are real responses for mock mode and tests, except `synthetic-*.json` (Ethereum/Tron, made
   by `crates/ct-service/examples/synthetic_ui_fixtures.rs` until real recordings replace them);
   `lib/model.ts` turns Bitcoin and account traces into one model for graph, leads, details and exports;
@@ -218,7 +220,7 @@ cargo run -p ct-service --example synthetic_ui_fixtures -- app/ui/fixtures   # s
 CT_UPDATE_RULES=1 cargo test -p ct-trace rules   # regenerate app/ui/src/lib/rules.json from ct_trace::rules
 cargo run -p ct-cli -- serve --port 7979 --token devtoken   # API + built UI for browser testing
 CT_RECORD_FIXTURES=1 CT_ALCHEMY_KEY=… cargo test -p ct-providers alchemy   # record the reader's fixtures (filed without keys)
-(cd app/ui && npm ci && npm run licences && npm test && npm run build)
+(cd app/ui && npm ci && npm run licences && npm run lint && npm test && npm run build)
 (cd app/ui && npm run e2e)            # graph, case-file, report (PDF, HTML, Excel), glossary, layout, accuracy and 3D browser checks on recorded traces (after build)
 #   CT_E2E_PDF_DIR=<folder> keeps the reports the checks make; read the PDFs with pdftotext / pdftoppm, the .xlsx with
 #   soffice --headless --convert-to pdf or python3 -c "import openpyxl; …"

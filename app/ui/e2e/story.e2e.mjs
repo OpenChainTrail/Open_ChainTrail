@@ -52,10 +52,25 @@ try {
   };
   const page = await fresh();
   const tab = (name) => page.getByRole("tab", { name, exact: true });
+  // Every aria-controls names an element on the page (an id that is not there is invalid ARIA).
+  const dangling = (p) =>
+    p.evaluate(() =>
+      [...document.querySelectorAll("[aria-controls]")]
+        .flatMap((e) => (e.getAttribute("aria-controls") ?? "").split(/\s+/).filter(Boolean))
+        .filter((id) => !document.getElementById(id)),
+    );
+  const noDangling = async (p, where) => {
+    const ids = await dangling(p);
+    check(ids.length === 0, `every aria-controls ${where} names an element on the page${ids.length ? `: ${ids.join(", ")}` : ""}`);
+  };
 
   // ---- A first visit: the story first, in plain words ------------------------------------------
+  await page.goto(`${BASE}/?mock=1#/`);
+  await page.locator("h1").first().waitFor();
+  await noDangling(page, "on the start page");
   await page.goto(`${BASE}/?mock=1${trace()}`);
   await page.locator(".story-headline").waitFor();
+  await noDangling(page, "on the Story tab");
   check((await tab("Story").getAttribute("aria-selected")) === "true", "at the Standard level a trace opens on the Story tab");
   check(
     /% was not followed further: the trace reached its hop limit of \d+ hops? at .+\./.test(await page.locator(".story-headline").textContent()),
@@ -77,6 +92,7 @@ try {
   // ---- The money river: bands as wide as their share; a lead's end chooses it -------------------
   await tab("River").click();
   await page.locator(".river-svg").waitFor();
+  await noDangling(page, "on the River tab");
   const bands = page.locator(".river-band");
   check((await bands.count()) >= 3, "the river draws the trace as bands");
   check((await page.locator(".river-band.on").count()) >= 1, "the chosen lead's way is drawn in amber");
@@ -108,6 +124,7 @@ try {
   check((await tab("Route").getAttribute("aria-selected")) === "true", "End moves to the last tab");
   await page.keyboard.press("ArrowLeft");
   check((await tab("Graph").getAttribute("aria-selected")) === "true", "ArrowLeft moves back to the graph");
+  await noDangling(page, "on the Graph tab");
   await tab("River").click();
   await page.goto(`${BASE}/?mock=1${trace(5)}`);
   await page.reload();
@@ -159,6 +176,7 @@ try {
   await adv.locator(".canvas-tools select").waitFor();
   await adv.waitForTimeout(500);
   check((await adv.locator(".under-pane .route-scroll").count()) === 1, "the choice is kept for the next visit");
+  await noDangling(adv, "at the Advanced level, with a pane under the graph");
 
   // ---- An account trace that reaches an exchange: the short answer leads with it ---------------
   const acct = await fresh();

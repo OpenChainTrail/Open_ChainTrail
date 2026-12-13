@@ -584,7 +584,7 @@ function Board({
             role="tab"
             id={`${tabs}-story`}
             aria-selected={view === "story"}
-            aria-controls={`${tabs}-story-panel`}
+            aria-controls={view === "story" ? `${tabs}-story-panel` : undefined}
             tabIndex={view === "story" ? 0 : -1}
             title="The trace in plain words: where the funds ended up, and how they got there step by step"
             onClick={() => showView("story")}
@@ -597,7 +597,7 @@ function Board({
             role="tab"
             id={`${tabs}-river`}
             aria-selected={view === "river"}
-            aria-controls={`${tabs}-river-panel`}
+            aria-controls={view === "river" ? `${tabs}-river-panel` : undefined}
             tabIndex={view === "river" ? 0 : -1}
             title="The money river: bands as wide as the share of the traced amount they carry"
             onClick={() => showView("river")}
@@ -610,7 +610,7 @@ function Board({
             role="tab"
             id={`${tabs}-space`}
             aria-selected={view === "space"}
-            aria-controls={`${tabs}-space-panel`}
+            aria-controls={view === "space" ? `${tabs}-space-panel` : undefined}
             tabIndex={view === "space" ? 0 : -1}
             title="The trace in 3D: a skyline with towers as tall as the amounts, or rings around the start"
             onClick={() => showView("space")}
@@ -635,7 +635,7 @@ function Board({
               role="tab"
               id={`${tabs}-route`}
               aria-selected={view === "route"}
-              aria-controls={`${tabs}-route-panel`}
+              aria-controls={view === "route" ? `${tabs}-route-panel` : undefined}
               tabIndex={view === "route" ? 0 : -1}
               title="The selected lead's route as a table: every transfer in order, with how each amount is known"
               onClick={() => showView("route")}
@@ -649,7 +649,7 @@ function Board({
               role="tab"
               id={`${tabs}-timeline`}
               aria-selected={view === "timeline"}
-              aria-controls={`${tabs}-timeline-panel`}
+              aria-controls={view === "timeline" ? `${tabs}-timeline-panel` : undefined}
               tabIndex={view === "timeline" ? 0 : -1}
               title="When the money moved on the selected lead's route: how long it sat at each point"
               onClick={() => showView("timeline")}
