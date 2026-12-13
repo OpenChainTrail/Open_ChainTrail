@@ -53,6 +53,9 @@ pub fn lookup(index: &LabelIndex, input: &str, json: bool) -> Result<String> {
                 .map(|d| format!(" (as of {d})"))
                 .unwrap_or_default()
         )?;
+        if let Some(c) = &r.caution {
+            writeln!(out, "    caution {c}")?;
+        }
         if let Some(n) = &r.note {
             writeln!(out, "    note   {n}")?;
         }
