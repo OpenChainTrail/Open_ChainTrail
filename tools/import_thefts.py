@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the candidate pack `tayvano-thefts.toml` from tayvano/lazarus-bluenoroff-research.
+"""Write the candidate packs `tayvano-thefts.toml` and `tayvano-service-deposits.toml` from tayvano/lazarus-bluenoroff-research.
 
     git clone --depth 1 https://github.com/tayvano/lazarus-bluenoroff-research <clone>
     python3 -B tools/import_thefts.py <clone> data/label-candidates --eth-rpc URL
@@ -16,6 +16,9 @@ address is written without its chain in the notes, so it is labelled on Ethereum
 a node shows it has sent a transaction there. Low confidence, worded as research; a candidate for
 review, not built in (data/label-candidates/README.md, ADR-0043).
 
+A second candidate pack, `tayvano-service-deposits.toml`, takes the addresses a line of the notes
+calls a named service's deposit address (see SERVICES): low confidence, of that service.
+
 Standard library only.
 """
 
@@ -25,6 +28,7 @@ import re
 import subprocess
 import sys
 import time
+import tomllib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import import_official as official  # noqa: E402
@@ -76,6 +80,112 @@ def read_notes(clone):
                 seen.add((chain, address.lower()))
                 out.append((dates[0], chain, address, role))
     return out
+
+
+# ---- service deposit addresses -----------------------------------------------------------------
+# The notes also mark addresses as a service's deposit address ("Binance Deposit", "eXch Deposit
+# Addresses"): the address at that service to which the funds were sent. That is the author's
+# reading of the ledger, so these are a second candidate pack, at low confidence, of the service
+# the note names. Only a line whose own text names one of these services right before "deposit".
+DEPOSIT_PACK = "tayvano-service-deposits"
+DEPOSIT_FOLDERS = ("hacks-and-thefts", "more-hacks-and-thefts")
+SERVICES = {  # the note's word -> (entity as our packs spell it, category)
+    "binance": ("Binance", "exchange"), "huobi": ("Huobi (HTX)", "exchange"), "htx": ("Huobi (HTX)", "exchange"),
+    "kraken": ("Kraken", "exchange"), "okx": ("OKX", "exchange"), "kucoin": ("KuCoin", "exchange"),
+    "polo": ("Poloniex", "exchange"), "poloniex": ("Poloniex", "exchange"), "mexc": ("MEXC", "exchange"),
+    "gate": ("Gate.io", "exchange"), "ftx": ("FTX", "exchange"), "cryptocom": ("Crypto.com", "exchange"),
+    "bybit": ("Bybit", "exchange"), "bixin": ("Bixin", "exchange"), "paxful": ("Paxful", "exchange"),
+    "noones": ("Noones", "exchange"), "exch": ("eXch", "swap_service"),
+    "fixedfloat": ("FixedFloat", "swap_service"), "simpleswap": ("SimpleSwap", "swap_service"),
+    "changenow": ("ChangeNOW", "swap_service"),
+}
+DEPOSIT = re.compile(r"\b(" + "|".join(SERVICES) + r")\s+depos?it\s*(?:address(?:es)?|addr)?\b(?!\s*bridge)", re.I)
+
+
+def read_deposits(clone):
+    """[(entity, category, chain or "evm", address)] for lines that call the address a named
+    service's deposit address. An address the notes give to two services is left out."""
+    found = {}
+    for folder in DEPOSIT_FOLDERS:
+        for path in sorted(glob.glob(os.path.join(clone, folder, "*.md"))):
+            with open(path, encoding="utf-8", errors="replace") as f:
+                for line in f:
+                    m = LINE.match(line)
+                    d = DEPOSIT.search(m.group(2)) if m else None
+                    if not d or OTHER_CHAIN.search(m.group(2)):
+                        continue
+                    raw = m.group(1)
+                    if raw.startswith("0x"):
+                        chain, address = "evm", la.ethereum(raw)
+                    elif raw.startswith("T"):
+                        chain, address = "tron", la.tron(raw)
+                    else:
+                        chain, address = "bitcoin", la.bitcoin(raw)
+                    if address is None:
+                        continue
+                    found.setdefault((chain, address), set()).add(SERVICES[d.group(1).lower()])
+    return sorted((e, c, chain, address) for (chain, address), s in found.items()
+                  if len(s) == 1 for e, c in s)
+
+
+def built_in(labels_dir):
+    """Every address a built-in pack labels (lower case for EVM)."""
+    have = set()
+    for path in glob.glob(os.path.join(labels_dir, "*.toml")):
+        with open(path, "rb") as f:
+            d = tomllib.load(f)
+        for g in d.get("group", []):
+            for chain in ("bitcoin", "ethereum", "tron"):
+                have.update(g.get(chain, []))
+    return have
+
+
+def is_used(url, addresses):
+    """The addresses that, on Ethereum, have sent a transaction or hold code (a deposit address
+    is often a small contract the service sweeps)."""
+    used = has_sent(url, addresses)
+    rest = [a for a in addresses if a not in used]
+    for i in range(0, len(rest), 40):
+        part = rest[i:i + 40]
+        used |= {a for a, code in zip(part, official.codes(url, part)) if code and code != "0x"}
+    return used
+
+
+def write_deposits(rows, commit, date, out_dir):
+    q = official.toml_str
+    lines = [
+        f"# Generated by {TOOL}; candidates for review, NOT built into the app.",
+        "[pack]",
+        f"id = {q(DEPOSIT_PACK)}",
+        f"title = {q('Deposit addresses at services, as a public research notebook names them (candidates)')}",
+        f"source = {q(REPO + '/tree/' + commit)}",
+        f"publisher = {q('tayvano (lazarus-bluenoroff-research)')}",
+        f"licence = {q('CC0-1.0')}",
+        f"as_of = {q(date)}",
+        "description = " + q(
+            "Addresses one researcher's notes on thefts call a deposit address at a named exchange or "
+            "swap service: where the funds followed were paid in. The researcher's reading of the "
+            "ledger, not the service's statement; a deposit address belongs to the service, whoever "
+            "its customer was."),
+        'category = "exchange"',
+        'confidence = "low"',
+        'basis = "research"',
+    ]
+    groups = {}
+    for entity, category, chain, address in rows:
+        groups.setdefault((entity, category), {}).setdefault(chain, []).append(address)
+    for (entity, category), chains in sorted(groups.items()):
+        lines += ["", "[[group]]", f"entity = {q(entity)}", f"category = {q(category)}",
+                  'role = "deposit address"',
+                  f"source = {q(REPO + '/tree/' + commit)}",
+                  f"note = {q('Called a ' + entity + ' deposit address in public research notes on thefts; one researcher' + chr(39) + 's attribution. Checked only: the address is well formed, and an Ethereum address has sent a transaction or holds code there.')}"]
+        for chain in ("bitcoin", "ethereum", "tron"):
+            if chains.get(chain):
+                lines.append(f"{chain} = [")
+                lines += [f"    {q(a)}," for a in sorted(chains[chain])]
+                lines.append("]")
+    with open(os.path.join(out_dir, DEPOSIT_PACK + ".toml"), "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
 
 
 def has_sent(url, addresses):
@@ -138,6 +248,21 @@ def main():
     n = {c: sum(1 for r in rows if r[1] == c) for c in ("bitcoin", "ethereum", "tron")}
     print(f"{PACK_ID}: {len(rows)} addresses {n} of {len({r[0] for r in rows})} thefts; "
           f"{len(evm) - len(sent)} EVM addresses left out: no transaction sent on Ethereum")
+    deposits = read_deposits(clone)
+    evm = sorted({a for _e, _c, chain, a in deposits if chain == "evm"})
+    used = is_used(url, evm)
+    # An address a built-in pack already labels stays with that label (the same service, or
+    # another reading of the address, such as a sanctions listing).
+    have = built_in(os.path.join(os.path.dirname(os.path.abspath(out_dir)), "labels"))
+    labelled = sum(1 for _e, _c, _chain, a in deposits if a in have)
+    kept = [(e, c, "ethereum" if chain == "evm" else chain, a) for e, c, chain, a in deposits
+            if (chain != "evm" or a in used) and a not in have]
+    write_deposits(kept, commit, date, out_dir)
+    per = {}
+    for e, _c, _chain, _a in kept:
+        per[e] = per.get(e, 0) + 1
+    print(f"{DEPOSIT_PACK}: {len(kept)} addresses {per}; {len(evm) - len(used)} EVM addresses left out: "
+          f"not used on Ethereum; {labelled} left out: already labelled by a built-in pack")
 
 
 if __name__ == "__main__":

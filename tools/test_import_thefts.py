@@ -29,6 +29,14 @@ Date:: 2025-02-18
 - 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa - Theft
 - 1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNb - Theft
 - 0xdac17f958d2ee523a2206206994597c13d831ec7 - Exch depo
+- 0x52908400098527886e0f7030069857d2e4169ee7 - Binance Deposit
+- 0x27b1fdb04752bbc536007a920d24acb045561c26 - 2024-11-06 eXch Deposit Addresses (905 ETH / $2.3m)
+- 0x00000000000000000000000000000000000000a1 - Hyperliquid Deposit Bridge
+- 0x00000000000000000000000000000000000000a2 - TC Depositor
+- 0xde709f2102306220921060314715629080e2fb77 - Huobi Deposit BSC
+- 0x8617e340b3d01fa5f11f306f4090fd50e238070d - Kraken Deposit
+- 0x8617e340b3d01fa5f11f306f4090fd50e238070d - OKX Deposit
+- 12c6DSiU4Rq3P4ZxziKxzrL5LmMBrzjrJX - Harmony Laundry 2 Huobi Deposit
 """
 
 
@@ -75,6 +83,30 @@ class Notes(unittest.TestCase):
             d = tomllib.loads(text)
             self.assertEqual((d["pack"]["confidence"], d["pack"]["basis"]), ("low", "research"))
             self.assertTrue(all(g["entity"].startswith("Theft of 2025-02-18") for g in d["group"]))
+        finally:
+            shutil.rmtree(out)
+
+
+    def test_deposit_lines_name_one_known_service(self):
+        rows = it.read_deposits(self.clone)
+        self.assertEqual(rows, [
+            ("Binance", "exchange", "evm", "0x52908400098527886e0f7030069857d2e4169ee7"),
+            ("Huobi (HTX)", "exchange", "bitcoin", "12c6DSiU4Rq3P4ZxziKxzrL5LmMBrzjrJX"),
+            ("eXch", "swap_service", "evm", "0x27b1fdb04752bbc536007a920d24acb045561c26"),
+        ])  # not: a bridge, a mixer's depositor, another chain, an address given to two services
+
+    def test_deposit_pack_is_low_confidence_research_of_the_service(self):
+        out = tempfile.mkdtemp()
+        try:
+            rows = [(e, c, "ethereum" if ch == "evm" else ch, a) for e, c, ch, a in it.read_deposits(self.clone)]
+            it.write_deposits(rows, "c" * 40, "2026-11-04", out)
+            with open(os.path.join(out, it.DEPOSIT_PACK + ".toml"), "rb") as f:
+                d = tomllib.load(f)
+            self.assertEqual((d["pack"]["basis"], d["pack"]["confidence"]), ("research", "low"))
+            groups = {g["entity"]: g for g in d["group"]}
+            self.assertEqual(groups["eXch"]["category"], "swap_service")
+            self.assertEqual(groups["Huobi (HTX)"]["bitcoin"], ["12c6DSiU4Rq3P4ZxziKxzrL5LmMBrzjrJX"])
+            self.assertTrue(all(g["role"] == "deposit address" for g in d["group"]))
         finally:
             shutil.rmtree(out)
 

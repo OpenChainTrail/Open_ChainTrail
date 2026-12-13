@@ -93,7 +93,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   free of conflicts with built-in labels); a pack moves to `data/labels` only after a person has read it;
   `tools/import_incidents.py` writes the DeFiHackLabs candidates (attackers kept only as the sender of the
   attack transaction named, read from a node); `tools/import_thefts.py` writes the candidates from one
-  researcher's public theft notes (theft roles only, named by date, never by victim)
+  researcher's public theft notes (theft roles only, named by date, never by victim) and the addresses those
+  notes call a named service's deposit address
 - `tools/import_official.py` – regenerates Ethereum/rollup/Tron packs from official protocol sources
   (DEX, bridge, mixer contracts, the rollups' own bridge contracts; USDT issuer from the ledger); `tools/label_addresses.py` is
   their shared address checks (EIP-55, Base58Check)
