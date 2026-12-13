@@ -76,6 +76,9 @@ pub struct AppService {
 
 impl AppService {
     pub fn new(config: ServiceConfig) -> Result<Self> {
+        // Cases, the cache and the log sit in ChainTrail's own folder: owner-only, also when an
+        // earlier version made it with the default mode (Unix).
+        ct_store::make_app_data_private();
         // The proxy saved in Settings applies to every client made from here on, so it is set
         // before the first one (a proxy changed later applies when the app starts again).
         let proxy = settings::SettingsStore::new(settings_path(&config))

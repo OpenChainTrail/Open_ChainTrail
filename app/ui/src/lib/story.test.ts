@@ -20,7 +20,7 @@ import tronHamas from "../../fixtures/tron_trace_hamas.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { type Trace, fromAccount, fromBtc } from "./model";
 import { routeTable } from "./routeTable";
-import { QUICK_STEP, basisText, endHeading, outcomeGroup, storyAnswer, storyRoute } from "./story";
+import { QUICK_STEP, basisText, heldText, endHeading, outcomeGroup, storyAnswer, storyRoute } from "./story";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
@@ -58,7 +58,7 @@ describe("story: the short answer", () => {
     expect(inLeads + a.rest).toBe(inLeads > t.seedAmount ? inLeads : t.seedAmount);
     // Largest first, and the headline is a group's own sentence.
     for (let k = 1; k < a.outcomes.length; k++) expect(a.outcomes[k - 1]!.equiv >= a.outcomes[k]!.equiv).toBe(true);
-    expect(a.outcomes.map((o) => o.text)).toContain(a.headline);
+    expect(a.outcomes.map((o) => o.text)).toContain(a.named ? a.headline.slice(a.named.length + 1) : a.headline);
   });
 
   it("leads with the exchanges when any were reached, and names a label as a label", () => {
@@ -74,6 +74,30 @@ describe("story: the short answer", () => {
     expect(a.outcomes.map((o) => o.group)).toEqual(["open"]);
     // Where the trail stopped and why, not only that it did.
     expect(a.headline).toMatch(/^[\d.,<>]+% was not followed further: the trace reached its hop limit of 4 hops at 4 places \(the largest part, [\d.]+%, at address bc1qpx7v…h77gls\)\. A higher limit, or a new trace from there, can follow it further\.$/);
+  });
+
+  it("leads with a labelled stop before the limit (review rerun M3), as a label", () => {
+    const t = btc(btcForward);
+    const at = t.leads[0]!;
+    const labelled = { ...t, labelsSeen: [...t.labelsSeen, { address: at.address!, entity: "FBI Subject Address", category: "forfeiture" as const, claim: at.claim }] };
+    const a = storyAnswer(labelled);
+    expect(a.named).toMatch(/^[\d.,<>]+% reached an address labelled “FBI Subject Address” \(named in a forfeiture case; a label, not a finding\), where the trace stopped\.$/);
+    // The limit is still said, second.
+    expect(a.headline.startsWith(a.named!)).toBe(true);
+    expect(a.headline).toContain("was not followed further: the trace reached its hop limit");
+    // A tiny labelled stop does not take the headline.
+    const tiny = { ...labelled, leads: labelled.leads.map((l, i) => (i === 0 ? { ...l, equiv: 1n } : l)) };
+    expect(storyAnswer(tiny).named).toBeNull();
+    expect(storyAnswer(t).named).toBeNull();
+  });
+
+  it("says what \"still held\" counts, and that the issuer can freeze USDT", () => {
+    const sdny = account(tronSdny);
+    const usdt = heldText(sdny, "<0.01%");
+    expect(usdt).toMatch(/^<0\.01% is still held where it arrived\. This counts only the traced funds/);
+    expect(usdt).toContain("can hold more than this now");
+    expect(usdt).toContain("Tether can freeze USDT still at an address");
+    expect(heldText(btc(btcForward), "1%")).not.toContain("freeze");
   });
 
   it("does not say an end's kind twice", () => {

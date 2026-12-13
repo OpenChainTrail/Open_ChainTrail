@@ -153,7 +153,7 @@ PACKS = [
          basis="official_act",
          caution="The FBI attributes this address to the Lazarus Group in a press release (2023); "
          "an attribution by the FBI, not a court finding."),
-    dict(file="ronin_bridge.yaml", id="gs-ronin-exploit", category="hack", basis="entity_published",
+    dict(file="ronin_bridge.yaml", id="gs-ronin-exploit", category="hack", basis="third_party",
          caution="Ronin's own community alert names this address in the 2022 bridge exploit; it says "
          "what the bridge operator reported, not who controls the address."),
     dict(file="africrypt-hack.yaml", id="gs-africrypt", basis="third_party", confidence="low",

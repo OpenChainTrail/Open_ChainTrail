@@ -81,7 +81,7 @@ impl SettingsStore {
             .as_ref()
             .ok_or_else(|| ServiceError::internal("no user data folder to keep settings in"))?;
         if let Some(dir) = p.parent() {
-            std::fs::create_dir_all(dir)?;
+            ct_store::create_private_dir(dir)?;
         }
         let json =
             serde_json::to_vec_pretty(s).map_err(|e| ServiceError::internal(e.to_string()))?;

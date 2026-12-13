@@ -226,7 +226,7 @@ impl Store {
     /// Uses WAL mode and brings the schema up to date.
     pub fn open(path: &Path) -> Result<Store, StoreError> {
         if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
-            std::fs::create_dir_all(dir)?;
+            create_private_dir(dir)?;
         }
         let conn = Connection::open(path)?;
         // Another process (CLI and app) may hold the write lock briefly.
@@ -699,6 +699,44 @@ pub fn app_data_dir() -> Option<PathBuf> {
     Some(data_local_dir()?.join("chaintrail"))
 }
 
+/// Create `dir` and any missing parents, each folder it creates readable by its owner only
+/// (0700 on Unix), so other users of the computer cannot read cases, the cache or the log.
+/// Folders that already exist are left as they are: one may be the user's own choice (a cache
+/// put in `/tmp`), and ChainTrail's own folder is made private by [`make_app_data_private`].
+pub fn create_private_dir(dir: &Path) -> std::io::Result<()> {
+    let missing: Vec<&Path> = dir
+        .ancestors()
+        .take_while(|d| !d.as_os_str().is_empty() && !d.exists())
+        .collect();
+    std::fs::create_dir_all(dir)?;
+    for d in missing {
+        set_private(d)?;
+    }
+    Ok(())
+}
+
+/// Make ChainTrail's own data folder owner-only (Unix) when it exists, also when an earlier
+/// version created it with the default mode. Returns the folder.
+pub fn make_app_data_private() -> Option<PathBuf> {
+    let dir = app_data_dir()?;
+    if dir.is_dir() {
+        let _ = set_private(&dir);
+    }
+    Some(dir)
+}
+
+#[cfg(unix)]
+fn set_private(dir: &Path) -> std::io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))
+}
+
+#[cfg(not(unix))]
+fn set_private(_dir: &Path) -> std::io::Result<()> {
+    // Windows: the folder sits in the user's own profile, closed to other users by default.
+    Ok(())
+}
+
 #[cfg(windows)]
 fn data_local_dir() -> Option<PathBuf> {
     absolute(std::env::var_os("LOCALAPPDATA")?)
@@ -738,6 +776,29 @@ fn absolute(p: std::ffi::OsString) -> Option<PathBuf> {
 
 #[cfg(test)]
 mod tests {
+
+    #[cfg(unix)]
+    #[test]
+    fn folders_it_creates_are_owner_only_and_others_are_left_alone() {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root =
+            std::env::temp_dir().join(format!("ct-store-private-{}-{nanos}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let cache = root.join("chaintrail").join("deep").join("cache.sqlite");
+        Store::open(&cache).unwrap();
+        assert_eq!(mode(&root.join("chaintrail")), 0o700);
+        assert_eq!(mode(&root.join("chaintrail/deep")), 0o700);
+        // The folder that was there already (the user's choice) keeps its mode.
+        assert_eq!(mode(&root), 0o755);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
     use super::*;
 
     #[test]

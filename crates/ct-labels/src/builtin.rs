@@ -94,6 +94,14 @@ mod tests {
                         pack.pack.basis.is_some(),
                         "{name}: crime label without basis"
                     );
+                    // The one named in a crime label never published it: an attacker does not
+                    // list its own address (review rerun M2, the Ronin pack).
+                    assert_ne!(
+                        pack.pack.basis,
+                        Some(crate::Basis::EntityPublished),
+                        "{name}: crime label {} worded as the entity's own list",
+                        label.entity
+                    );
                     assert!(
                         label.caution.is_some(),
                         "{name}: crime label {} without caution",

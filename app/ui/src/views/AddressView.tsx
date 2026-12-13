@@ -43,7 +43,9 @@ export function LabelList({ labels, address }: { labels: LabelView[]; address?: 
             <p className="small muted">
               <a href={reportLabelHref(l, address)} target="_blank" rel="noreferrer noopener">
                 Report this label as wrong
-              </a>
+              </a>{" "}
+              (opens an issue form on github.com: the link tells GitHub this address, and the issue is public
+              under your GitHub account once you send it)
             </p>
           )}
         </li>

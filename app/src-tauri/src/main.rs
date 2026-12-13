@@ -635,7 +635,8 @@ async fn save_export(app: tauri::AppHandle, req: SaveRequest) -> Result<Option<S
 /// console), so problems such as a data source falling back can be looked up later.
 fn start_log() -> Option<std::path::PathBuf> {
     let dir = ct_store::app_data_dir()?;
-    std::fs::create_dir_all(&dir).ok()?;
+    ct_store::create_private_dir(&dir).ok()?;
+    ct_store::make_app_data_private();
     let path = dir.join("chaintrail.log");
     // Kept small: moved aside at its size limit, one older file kept.
     let file =

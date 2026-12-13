@@ -737,7 +737,7 @@ impl CaseStore {
 
     /// A new, empty case folder with a fresh id.
     fn new_folder(&self) -> Result<String> {
-        std::fs::create_dir_all(&self.dir)?;
+        ct_store::create_private_dir(&self.dir)?;
         let t = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default();
@@ -918,7 +918,7 @@ impl CaseStore {
             entry.note = note;
             saved.id = id.clone();
             let dir = self.case_dir(&c.id)?.join("traces");
-            std::fs::create_dir_all(&dir)?;
+            ct_store::create_private_dir(&dir)?;
             let json =
                 serde_json::to_vec(&saved).map_err(|e| ServiceError::internal(e.to_string()))?;
             write_atomic(&dir.join(format!("{id}.json")), json)?;
@@ -1354,7 +1354,7 @@ impl CaseStore {
         case.id = self.new_folder()?;
         let written = (|| -> Result<()> {
             let dir = self.dir.join(&case.id).join("traces");
-            std::fs::create_dir_all(&dir)?;
+            ct_store::create_private_dir(&dir)?;
             for (f, ev) in &files {
                 let json =
                     serde_json::to_vec(f).map_err(|e| ServiceError::internal(e.to_string()))?;
