@@ -5,12 +5,13 @@ import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } fro
 import type { TraceProgress, TraceRequest, TraceView as View } from "../api/types";
 import { startTrace } from "../api/client";
 import { Btc, ErrorBox } from "../components/bits";
+import { FoldedForm } from "../components/FoldedForm";
 import { TraceBoard, type ViewState, savedViewState } from "../components/TraceBoard";
 import { ChainSwitch } from "../components/account";
 import { partialNotes } from "../lib/export";
 import { toTrace } from "../lib/model";
 import { tasks } from "../lib/tasks";
-import { extractId, formatBtc, formatElapsed, formatInt, looksLikeAccountAddress, looksLikeAddress, parseBtc, shortSeed } from "../lib/format";
+import { extractId, formatBtc, formatElapsed, formatInt, formatUnitsShort, looksLikeAccountAddress, looksLikeAddress, parseBtc, shortSeed } from "../lib/format";
 import {
   DEFAULT_MAX_HOPS,
   DEFAULT_MAX_TXS,
@@ -45,6 +46,8 @@ interface FormState {
   from?: string;
   /** Trace as the chain stood at this block (a saved trace re-run at its recorded tip). */
   asOf?: number;
+  /** One step past a sweep (route `look`). */
+  look?: boolean;
   /** Limits came with a link (an example, a shared trace): a new transaction id starts
    * from the defaults again instead of quietly keeping them. */
   linkLimits?: boolean;
@@ -81,6 +84,7 @@ function fromParams(p: TraceParams | null): FormState {
     mixed: p?.mixed,
     from: p?.from,
     asOf: p?.asOf,
+    look: p?.look,
     linkLimits:
       p !== null &&
       ((p.maxHops ?? DEFAULT_MAX_HOPS) !== DEFAULT_MAX_HOPS ||
@@ -151,6 +155,8 @@ export function TraceView({ params }: { params: TraceParams | null }) {
   const [restore, setRestore] = useState<ViewState | null>(null);
   /** Said to screen readers when a trace finishes or fails. */
   const [announce, setAnnounce] = useState("");
+  /** The form is open again after a run (it folds to one line once a trace is shown). */
+  const [editing, setEditing] = useState(false);
   const runId = useRef(0);
 
   /** `fresh`: asked for with the Trace button, so never answered from this window's memory. */
@@ -177,6 +183,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
       mixed: f.mixed,
       from: f.from,
       asOf: f.asOf,
+      look: f.look,
       run: true,
     };
     const current = parseRoute(window.location.hash);
@@ -195,6 +202,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
     if (listed) addRecent(listed);
     const id = ++runId.current;
     setRunning(true);
+    setEditing(false);
     setError(null);
     // Old results never stay on screen under a new request (it may fail).
     setView(null);
@@ -314,7 +322,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
         ...f,
         ...(reset ? { ...DEFAULT_LIMITS, linkLimits: false } : {}),
         [k]: v,
-        ...(seedChanged ? { share: undefined, mixed: undefined, from: undefined, asOf: undefined } : {}),
+        ...(seedChanged ? { share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined } : {}),
         ...(limit ? { linkLimits: false } : {}),
       };
     });
@@ -348,6 +356,15 @@ export function TraceView({ params }: { params: TraceParams | null }) {
       <p className="sr-only" role="status" aria-live="polite">
         {announce}
       </p>
+      {trace && !running && !editing && !formError ? (
+        <FoldedForm
+          facts={{ chain: "Bitcoin", direction: form.direction, id: form.txid.trim(), to: form.to.trim() || null, vout: form.vout.trim() ? Number(form.vout.trim()) : null, amount: `${formatUnitsShort(trace.seedAmount, trace.seedAsset.decimals)} ${trace.seedAsset.symbol}` }}
+          onEdit={() => {
+            setEditing(true);
+            requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".trace-form input")?.focus());
+          }}
+        />
+      ) : (
       <form className="trace-form" onSubmit={submit} aria-label="Trace settings">
         <ChainSwitch chain="bitcoin" />
         <label className="field">
@@ -478,6 +495,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
           </p>
         )}
       </form>
+      )}
 
       <TraceBoard
         trace={trace}

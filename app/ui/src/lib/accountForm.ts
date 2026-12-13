@@ -25,6 +25,8 @@ export interface FormState {
   from?: string;
   /** Trace as the chain stood at this block (a saved trace re-run at its recorded tip). */
   asOf?: number;
+  /** One step past a sweep (route `look`). */
+  look?: boolean;
   /** Limits came with a link: a new transaction starts from the defaults again. */
   linkLimits?: boolean;
 }
@@ -53,6 +55,7 @@ export function fromParams(p: AccountTraceParams | null): FormState {
     mixed: p?.mixed,
     from: p?.from,
     asOf: p?.asOf,
+    look: p?.look,
     linkLimits:
       p !== null &&
       ((p.maxHops ?? DEFAULT_MAX_HOPS) !== DEFAULT_MAX_HOPS ||

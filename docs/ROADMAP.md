@@ -601,6 +601,12 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       a lead all certain is a fact again; CLI, UI, reports and CSV say "at least X whatever the rule"; the
       reference has the rule too; the Story says where an unfinished trail stopped and why
 - [ ] Later (ADR-0046): the bound on backward Bitcoin traces and on Bitcoin flows and graph edges
+- [x] A trace page a first-time user can act on (review 2026-12-13, suggestions 2, 4 and 8; ADR-0048): "What you
+      can do now" at every kind of end (Story and lead details, `lib/nextSteps.ts`), the busy-wallet sentence,
+      "Look one step past the sweep" (a two-hop trace, its result a lead), main sources and pass-throughs in
+      backward traces, the trace form folded to one line after a run, Graph and Route at the Standard level,
+      the allocation rule and method ids at Advanced, a start-page search, drawn Alchemy key steps with cost
+      and privacy
 
 ## Later
 - Watchlists and alerts when traced funds move

@@ -147,7 +147,7 @@ describe("layouts", () => {
 describe("the 3D tab", () => {
   it("is a view of the board at both levels, after the river", () => {
     expect(parseBoardView("space")).toBe("space");
-    expect(levelViews("standard")).toEqual(["story", "river", "space"]);
+    expect(levelViews("standard")).toEqual(["story", "river", "space", "graph", "route"]);
     expect(levelViews("advanced")).toContain("space");
   });
 

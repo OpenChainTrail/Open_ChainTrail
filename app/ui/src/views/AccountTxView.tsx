@@ -9,6 +9,7 @@ import { Amount, ErrorBox, Id, Loading, useLoad } from "../components/bits";
 import { CHAIN_NAMES, sameAsset } from "../lib/assets";
 import { describeMethod, formatAmount, formatInt, formatUtc, shortId } from "../lib/format";
 import { href } from "../lib/route";
+import { useAdvanced } from "../lib/level";
 
 /** Net change per asset for one address in the transaction (from its transfers). */
 export function netChanges(tx: View, address: string): { asset: TransferView["asset"]; net: bigint }[] {
@@ -70,6 +71,7 @@ export function AccountTxView({ chain, hash }: { chain: AccountChain; hash: stri
   const gave = sender.filter((r) => r.net < 0n);
   const got = sender.filter((r) => r.net > 0n);
   const method = tx?.method_name ? describeMethod(tx.method_name) : null;
+  const advanced = useAdvanced();
   return (
     <div className="page">
       <div className="page-inner">
@@ -124,13 +126,16 @@ export function AccountTxView({ chain, hash }: { chain: AccountChain; hash: stri
                     {method ? (
                       <>
                         <span className="mono">{method.text}</span>
-                        <span className="muted small" style={{ display: "block", overflowWrap: "anywhere" }}>
+                        {advanced && <span className="muted small" style={{ display: "block", overflowWrap: "anywhere" }}>
                           <span className="mono" title={method.signature}>
                             {shortSignature(method.signature)}
                           </span>
                           : {method.why}
-                        </span>
+                        </span>}
                       </>
+                    ) : tx.method && !advanced ? (
+                      // Standard level: no raw method id (Advanced shows it).
+                      <span>a contract call, not named</span>
                     ) : (
                       <span className="mono">{tx.method ?? (tx.to ? "none (a plain payment)" : "contract creation")}</span>
                     )}
@@ -164,7 +169,8 @@ export function AccountTxView({ chain, hash }: { chain: AccountChain; hash: stri
                 <AccountWho chain={chain} address={tx.to} label={tx.to_label} />
                 {tx.method && (
                   <p className="small muted" style={{ marginTop: 6 }}>
-                    The transaction called <span className="mono">{method?.text ?? tx.method}</span> on this address. Where value went is
+                    The transaction called{" "}
+                    {method || advanced ? <span className="mono">{method?.text ?? tx.method}</span> : "a function"} on this address. Where value went is
                     in the transfers below.
                   </p>
                 )}
