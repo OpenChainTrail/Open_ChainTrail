@@ -269,3 +269,119 @@ async fn witness_scripts_are_checked_against_the_chain() {
         v.findings
     );
 }
+
+/// Both sources serve the seed's Merkle proof with `change` applied: the proof no longer leads
+/// to the block's root, so the seed is not proved (and the trace does not pass). Each kind of
+/// bad proof is refused, not only honest ones accepted (review rerun F1).
+async fn seed_with_bad_proof(change: fn(serde_json::Value) -> serde_json::Value) -> Verification {
+    let t: Arc<dyn Transport> = Arc::new(BadProof {
+        inner: Fixtures::open("colonial"),
+        change,
+    });
+    // Both sources read mempool.space's saved answers (the seed's proof is saved from one host:
+    // the other was never asked, as the first proof already proved it).
+    let a = EsploraProofs::new("mempool.space", "https://mempool.space/api", t.clone());
+    let b = EsploraProofs::new("second source", "https://mempool.space/api", t);
+    verify_with(&colonial(), None, &a, &b).await
+}
+
+/// Serves the seed's Merkle proof changed. Asked where the seed is (only after its proof
+/// failed), it answers the block the trace names, as both real hosts do, so that a refused proof
+/// is what leaves the seed unproved (this one answer is not a saved response).
+struct BadProof {
+    inner: Arc<Fixtures>,
+    change: fn(serde_json::Value) -> serde_json::Value,
+}
+
+#[async_trait::async_trait]
+impl Transport for BadProof {
+    async fn get_text(&self, source_name: &str, url: &str) -> ct_providers::Result<String> {
+        if url.ends_with(&format!("/tx/{SEED}/status")) {
+            let b = colonial().txs[SEED].block.clone().unwrap();
+            return Ok(serde_json::json!({
+                "confirmed": true, "block_height": b.height, "block_hash": b.hash, "block_time": b.time
+            })
+            .to_string());
+        }
+        let body = self.inner.get_text(source_name, url).await?;
+        if url.ends_with(&format!("/tx/{SEED}/merkle-proof")) {
+            return Ok((self.change)(serde_json::from_str(&body).unwrap()).to_string());
+        }
+        Ok(body)
+    }
+
+    async fn post_json_text(
+        &self,
+        source_name: &str,
+        url: &str,
+        body: &str,
+    ) -> ct_providers::Result<String> {
+        self.inner.post_json_text(source_name, url, body).await
+    }
+}
+
+fn assert_seed_not_proved(v: &Verification) {
+    assert!(!v.passed(), "a bad Merkle proof passed: {:#?}", v.findings);
+    assert!(
+        v.findings
+            .iter()
+            .any(|f| f.subject.starts_with(SEED) && f.severity != Severity::Note),
+        "{:#?}",
+        v.findings
+    );
+    assert!(
+        v.transactions.proved < v.transactions.checked,
+        "{:?}",
+        v.transactions
+    );
+}
+
+#[tokio::test]
+async fn a_merkle_branch_with_one_sibling_changed_is_refused() {
+    let v = seed_with_bad_proof(|mut p| {
+        let s = p["merkle"][0].as_str().unwrap().to_string();
+        let first = if s.starts_with('0') { "1" } else { "0" };
+        let flipped = format!("{first}{}", s.get(1..).unwrap());
+        p["merkle"][0] = flipped.into();
+        p
+    })
+    .await;
+    assert_seed_not_proved(&v);
+}
+
+#[tokio::test]
+async fn a_merkle_branch_at_the_wrong_position_is_refused() {
+    let v = seed_with_bad_proof(|mut p| {
+        let pos = p["pos"].as_u64().unwrap();
+        p["pos"] = (pos ^ 1).into();
+        p
+    })
+    .await;
+    assert_seed_not_proved(&v);
+}
+
+#[tokio::test]
+async fn another_transactions_merkle_branch_is_refused() {
+    // The seizure transaction's real branch, served as the seed's (same height claimed).
+    let saved: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/colonial.json"),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let body = saved[format!("https://mempool.space/api/tx/{SEIZURE}/merkle-proof")]
+        .as_str()
+        .unwrap();
+    let other: serde_json::Value = serde_json::from_str(body).unwrap();
+    static OTHER: std::sync::OnceLock<serde_json::Value> = std::sync::OnceLock::new();
+    OTHER.set(other).unwrap();
+    let v = seed_with_bad_proof(|mut p| {
+        let o = OTHER.get().unwrap();
+        p["merkle"] = o["merkle"].clone();
+        p["pos"] = o["pos"].clone();
+        p
+    })
+    .await;
+    assert_seed_not_proved(&v);
+}

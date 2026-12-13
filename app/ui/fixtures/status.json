@@ -22,8 +22,8 @@
     }
   ],
   "cache": "/home/user/.local/share/chaintrail/cache.sqlite",
-  "labelled_addresses": 48819,
-  "packs": 66,
+  "labelled_addresses": 25026,
+  "packs": 92,
   "provider": "mempool.space",
   "user_labels_dir": "/home/user/.local/share/chaintrail/labels",
   "version": "0.3.0",

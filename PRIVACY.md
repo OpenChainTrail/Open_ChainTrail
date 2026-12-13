@@ -6,7 +6,9 @@ account, no analytics, no telemetry, no crash reports, no update checks.
 ## What stays on your computer
 
 - Your case files, notes, findings, bookmarks, activity log, saved traces and their evidence,
-  your own labels and the cache of chain data, in the app's data folder.
+  your own labels and the cache of chain data, in the app's data folder. On Linux and macOS the
+  app makes that folder, and each folder it creates in it, readable by your user account only,
+  and the log file too; on Windows it sits in your own profile.
 - Your API keys (Alchemy, Infura, TronGrid, Tronscan), in `settings.json` in the same folder.
   A key is sent only to its own provider; it is never shown back in the app, written to logs,
   or put in an export or report.
@@ -32,6 +34,7 @@ app (kept in `app/ui/src/lib/privacy.ts`; a test checks that this file names eve
 | Ethereum and rollups | lookups, traces, Verify facts | sourcify.dev, api.4byte.sourcify.dev | names of the contracts met and of the methods called: contract addresses and method selectors, not the wallets you trace |
 | Tron | lookups, traces, Verify facts | api.trongrid.io, apilist.tronscanapi.com (keys optional) | transactions, addresses, histories, block heights |
 | Labels | only when you press "Update the OFAC list now" | sanctionslistservice.ofac.treas.gov | the US sanctions list |
+| Labels | only when you open "Report this label as wrong" | github.com, in your browser | the address and the label pack, in a public issue under your GitHub account |
 
 Nothing else is sent: not your cases, notes, findings or labels. Links you open yourself
 (explorers, documentation) go to those sites in your browser. Each service's own privacy policy

@@ -58,6 +58,12 @@ try {
   const example = await page.locator("a.example", { hasText: "Exchange 10" }).getAttribute("href");
   await page.getByRole("button", { name: "Set it up now" }).click();
   check((await page.locator("#ready-setup .key-setup").count()) === 1, "the key's setup opens on the start page");
+  await page.waitForTimeout(800);
+  const inView = await page.evaluate(() => {
+    const r = document.getElementById("ready-setup")?.getBoundingClientRect();
+    return !!r && r.top >= 0 && r.top < window.innerHeight;
+  });
+  check(inView, "the opened setup is scrolled into view");
 
   // A trace that needs the key: its setup where the trace stopped, then the trace by itself.
   await page.goto(`${BASE}/?mock=1&nokey=1${example}`);

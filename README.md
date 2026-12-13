@@ -204,6 +204,7 @@ as Settings → *Who sees your lookups* lists it:
   contract addresses and selectors, not the wallets you trace).
 - Tron: api.trongrid.io and apilist.tronscanapi.com (keys optional).
 - The OFAC list, only when you update it: sanctionslistservice.ofac.treas.gov.
+- A wrong-label report, only when you open "Report this label as wrong": github.com, in your browser (it names the address, in a public issue).
 
 A provider you use with your own free API key can tie the lookups to your account and shows them
 in its dashboard. Settings → *Forget my data* deletes the cache, the log and the recent list

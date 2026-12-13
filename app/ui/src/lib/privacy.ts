@@ -5,7 +5,7 @@
 
 export type PrivacyArea = "bitcoin" | "ethereum" | "rollups" | "tron" | "labels";
 
-export type PrivacyAction = "Lookups and traces" | "Verify facts" | "Label updates";
+export type PrivacyAction = "Lookups and traces" | "Verify facts" | "Label updates" | "Links you open yourself";
 
 export interface HostUse {
   host: string;
@@ -119,6 +119,16 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
       {
         host: "sanctionslistservice.ofac.treas.gov",
         what: "the US sanctions list, only when you press Update the OFAC list now",
+      },
+    ],
+  },
+  {
+    area: "labels",
+    action: "Links you open yourself",
+    hosts: [
+      {
+        host: "github.com",
+        what: "a wrong-label report, only when you open “Report this label as wrong”: the link names the address and pack, and the issue is public under your GitHub account once you send it",
       },
     ],
   },
