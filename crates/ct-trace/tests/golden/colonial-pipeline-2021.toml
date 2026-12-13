@@ -41,4 +41,6 @@ why = "¶32: 63.70000000 BTC was sent to …uRTnHQA8tNuG7S2pKcdNxB"
 address = "bc1qq2euq8pw950klpjcawuy4uj39ym43hs6cfsegq"
 document_suffix = "950klpjcawuy4uj39ym43hs6cfsegq"
 min_sats = 6_369_000_000
+# Whatever the allocation rule (dust of other funds joined at 0677781a): at least this much.
+min_certain_sats = 6_369_000_000
 why = "¶33: 69.60422177 BTC including the 63.7 BTC reached the Subject Address"
