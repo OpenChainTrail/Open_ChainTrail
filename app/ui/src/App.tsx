@@ -133,7 +133,7 @@ export function App() {
   let page;
   switch (route.page) {
     case "home":
-      page = <Home />;
+      page = <Home onLookup={(q) => void lookup(q)} />;
       break;
     case "address":
       page = <AddressView key={route.address} address={route.address} />;

@@ -3967,7 +3967,146 @@ li.story-outcome-rest {
   white-space: nowrap;
 }
 .fold-edit {
-  color: var(--accent, var(--link));
+  color: var(--trail);
   text-decoration: underline;
   flex: none;
+}
+
+/* What you can do now (Story and lead details). */
+.next-steps {
+  border-top: 1px solid var(--rule);
+  padding-top: 10px;
+  display: grid;
+  gap: 8px;
+}
+.next-steps h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.next-steps ol {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+}
+.next-steps p {
+  margin: 0;
+}
+.backward-summary {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 10px;
+}
+.backward-summary p {
+  margin: 0;
+}
+.look-past {
+  margin: 0 0 12px;
+}
+
+/* The big search under the home page's headline. */
+.hero-search {
+  display: flex;
+  gap: 8px;
+  max-width: 760px;
+}
+.hero-search input {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.05rem;
+  padding: 12px 14px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  color: inherit;
+  font-family: var(--mono);
+}
+.hero-search .btn {
+  font-size: 1rem;
+  padding-left: 18px;
+  padding-right: 18px;
+}
+
+/* The Alchemy key steps, drawn (review gaps, stage 5): simple panels, not the provider's site. */
+.key-steps-drawn {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  counter-reset: keystep;
+  max-width: none;
+}
+.key-steps-drawn > li {
+  counter-increment: keystep;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  font-size: 0.9rem;
+}
+.key-steps-drawn > li > div::before {
+  content: counter(keystep) ". ";
+  font-weight: 700;
+}
+.key-picture {
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+}
+.kp-frame {
+  fill: var(--surface);
+  stroke: var(--rule);
+}
+.kp-bar {
+  fill: var(--rule);
+}
+.kp-dot {
+  fill: var(--surface);
+}
+.kp-text {
+  font: 600 10px var(--font);
+  fill: currentColor;
+}
+.kp-small {
+  font: 7.5px var(--font);
+  fill: currentColor;
+}
+.kp-mono {
+  font-family: var(--mono);
+}
+.kp-faint {
+  opacity: 0.6;
+}
+.kp-field {
+  fill: none;
+  stroke: var(--rule);
+}
+.kp-check,
+.kp-button {
+  fill: var(--trail);
+}
+.kp-on-button {
+  fill: var(--surface);
+}
+.kp-tick,
+.kp-arrow {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+.kp-tick {
+  stroke: var(--surface);
+}
+.kp-copy {
+  fill: none;
+  stroke: var(--surface);
+}
+.key-facts {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 2px;
+}
+.key-more {
+  max-width: 75ch;
 }
