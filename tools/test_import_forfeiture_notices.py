@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Tests of tools/import_forfeiture_notices.py on cuts of forfeiture.gov's real notifications of
+2026-12-13 (tools/fixtures/forfeiture_notices: the text pdftotext gives, cut to the notices that name
+an address; persons' names and account numbers replaced by "[name]" and "[number]", since the repository
+keeps none). Run: python3 -B tools/test_import_forfeiture_notices.py"""
+
+import argparse
+import os
+import shutil
+import sys
+import tempfile
+import tomllib
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import import_forfeiture_notices as fn  # noqa: E402
+
+FIXTURES = os.path.join(HERE, "fixtures", "forfeiture_notices")
+USED_ON_ETHEREUM = {"0x9b44c34e5fb054005614798ae19eef9494ccedc8", "0x390825dcb6344ad9571a94773d059e62f718d3e8"}
+
+
+def notices():
+    texts = fn.load(argparse.Namespace(from_dir=FIXTURES, save=None))
+    return {agency: fn.parse(agency, text) for agency, text in texts.items()}
+
+
+class ForfeitureNotices(unittest.TestCase):
+    def test_addresses_with_their_notice(self):
+        n = notices()
+        self.assertEqual(set(n), {"FBI", "IRS", "USAO", "USSS"})
+        self.assertEqual(n["IRS"], ("2026-12-13", []))
+        self.assertEqual(n["FBI"][1], [
+            ("tron", "TUqLjko8L29NiaZSdw1At1GhYrh715wJHt", "asset 26-FBI-004588"),
+            ("tron", "TEp7KweqqumfTE2pW6qS8xknN9ub2YBfSK", "asset 26-FBI-004590"),
+        ])  # the masked address of 27-FBI-000027 is none
+        self.assertIn(("ethereum", "0x9b44c34e5fb054005614798ae19eef9494ccedc8", "asset 107-2026-002-0001"),
+                      n["USSS"][1])
+        usao = n["USAO"][1]
+        self.assertIn(("bitcoin", "bc1qgpfm0t3f8y4l096eemjl5mdat89kz98mwwk8ld", "court case 8:25-CR-00106"), usao)
+        self.assertIn(("tron", "TBSfqRB3LQxsFq125hEnCUNtJvG3DfDonM", "court case 1:26-CV-01922"), usao)
+        # A Litecoin and an XRP address stand in the same notice: neither is taken for a chain we read.
+        self.assertFalse([a for _c, a, _r in usao if a.startswith(("L", "r"))])
+
+    def test_another_file_is_refused(self):
+        with self.assertRaises(ValueError):
+            fn.parse("FBI", "a page that is not a notification")
+
+    def test_pack_grows_and_keeps(self):
+        out = tempfile.mkdtemp()
+        try:
+            with open(os.path.join(out, "SOURCES.md"), "w", encoding="utf-8") as f:
+                f.write("# Sources\n")
+            n = notices()
+            groups = fn.read_pack(out)
+            added, left_out = fn.merge(groups, n, USED_ON_ETHEREUM)
+            self.assertEqual((added, len(left_out)), (14, 3))
+            fn.write(groups, "2026-12-13", left_out, out)
+            with open(os.path.join(out, "forfeiture-notices.toml"), "rb") as f:
+                pack = tomllib.load(f)
+            self.assertEqual(pack["pack"]["category"], "forfeiture")
+            self.assertEqual(pack["pack"]["confidence"], "low")
+            self.assertTrue(pack["pack"]["caution"])
+            self.assertEqual(len(pack["group"]), 8)
+            with open(os.path.join(out, "forfeiture-notices.toml"), encoding="utf-8") as f:
+                self.assertNotIn("[name]", f.read())
+
+            # A later day: the FBI's notices are gone, one address is new. Nothing is removed,
+            # the same address is not added twice, and the EVM addresses a node now shows are taken.
+            later = {"USSS": ("2026-12-20", n["USSS"][1] + [
+                ("tron", "TPpGcarzT6A9Ds3G7XMBrREdNX3Bm88888", "asset 145-2026-003-0009")])}
+            groups = fn.read_pack(out)
+            added, left_out = fn.merge(groups, later, USED_ON_ETHEREUM)
+            self.assertEqual((added, left_out), (1, set()))
+            fn.write(groups, "2026-12-20", left_out, out)
+            with open(os.path.join(out, "forfeiture-notices.toml"), "rb") as f:
+                pack = tomllib.load(f)
+            self.assertEqual(len(pack["group"]), 9)
+            self.assertEqual(sum(len(g.get(c, [])) for g in pack["group"] for c in ("bitcoin", "ethereum", "tron")), 15)
+            self.assertIn("seen 2026-12-13", pack["group"][0]["note"])
+            with open(os.path.join(out, "SOURCES.md"), encoding="utf-8") as f:
+                self.assertIn("15 addresses (1 Bitcoin, 2 Ethereum, 12 Tron) of 9 notices", f.read())
+        finally:
+            shutil.rmtree(out)
+
+
+if __name__ == "__main__":
+    unittest.main()

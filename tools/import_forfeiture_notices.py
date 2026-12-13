@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""Regenerate `forfeiture-notices.toml`: addresses in the US government's official forfeiture notices.
+
+    python3 -B tools/import_forfeiture_notices.py data/labels --eth-rpc URL [--save DIR | --from DIR]
+
+forfeiture.gov posts, for each federal agency, one PDF of the notices now running ("Official
+Notification"): property seized for forfeiture, or a forfeiture action filed in court, so that a
+person with a claim can file it. Where the property is crypto in a wallet, the notice prints the
+address ("8,582.18 Tether seized from wallet address T..."). A notice runs for some weeks and is then
+gone, so this tool adds to the pack and never removes: run it often.
+
+What is taken, and what is not:
+
+- an address only by its form and checksum; a masked one ("XXXX...w5Li") is not an address;
+- an EVM address only where a node shows it has sent a transaction on Ethereum (`--eth-rpc`); the
+  notices name no chain. Without the option, or where the node shows none, it is left out;
+- of the notice: the agency, the asset or court case number and the day it was seen. Never a
+  person's name, an exchange account number or anything else in it.
+
+A notice says the property was seized or is sought for forfeiture, and under which law. It states
+no crime of the address's holder and is no judgment, so the category is `forfeiture` (followed
+through by a trace) and each label carries that caution. US government work, public domain.
+Needs `pdftotext` (poppler). Standard library otherwise.
+"""
+import argparse
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import tomllib
+import urllib.request
+
+import import_official as official
+import label_addresses as la
+
+TOOL = "tools/import_forfeiture_notices.py"
+PACK = "forfeiture-notices"
+SITE = "https://www.forfeiture.gov/"
+AGENCIES = {
+    "ATF": "Bureau of Alcohol, Tobacco, Firearms and Explosives", "CBP": "Customs and Border Protection",
+    "DEA": "Drug Enforcement Administration", "FBI": "FBI", "IRS": "IRS Criminal Investigation",
+    "USAO": "US Attorney's Offices", "USPS": "Postal Inspection Service", "USSS": "Secret Service",
+}
+ADDRESS = re.compile(r"0x[0-9a-fA-F]{40}(?![0-9a-fA-F])|\b(?:bc1[0-9a-z]{25,70}|[13T][1-9A-HJ-NP-Za-km-z]{25,34})\b")
+POSTED = re.compile(r"POSTED ON ([A-Z]+) (\d{1,2}), (\d{4})")
+MONTHS = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER",
+          "NOVEMBER", "DECEMBER"]
+# An agency's own number for a seized asset, as it opens the asset's line.
+ASSET = re.compile(r"\b(\d{2}-[A-Z]{2,5}-\d{6}|\d{3}-\d{4}-\d{3}-\d{4})[:,] ")
+COURT_CASE = re.compile(r"COURT CASE NUMBER: ([0-9A-Za-z:\-]+)")
+CAUTION = ("A US government forfeiture notice names this address as where seized funds were held, or as "
+           "property it seeks to forfeit. A notice states no crime of the holder and is not a judgment: "
+           "anyone with a claim may still contest it, and a person who held or received these funds may "
+           "have done nothing wrong.")
+
+
+def last(pattern, text, end):
+    found = None
+    for found in pattern.finditer(text, 0, end):
+        pass
+    return found
+
+
+def parse(agency, text):
+    """(posted day, [(chain, address, reference)]) of one agency's notification, as pdftotext gives it."""
+    text = re.sub(r"\s+", " ", text)
+    m = POSTED.search(text)
+    if not m or "OFFICIAL NOTIFICATION" not in text:
+        raise ValueError(f"{agency}: not an official notification (format changed?)")
+    posted = f"{m.group(3)}-{MONTHS.index(m.group(1)) + 1:02d}-{int(m.group(2)):02d}"
+    rows = []
+    for a in ADDRESS.finditer(text):
+        raw = a.group(0)
+        if raw.startswith("0x"):
+            chain, address = "ethereum", la.ethereum(raw)
+        elif raw.startswith("T"):
+            chain, address = "tron", la.tron(raw)
+        else:
+            chain, address = "bitcoin", la.bitcoin(raw)
+        if address is None:
+            # A word of the right letters occurs in these files (serial numbers, names); a notice
+            # is no place to stop a run, so what fails its checksum is not an address.
+            continue
+        if agency == "USAO":
+            ref = last(COURT_CASE, text, a.start())
+            reference = f"court case {ref.group(1)}" if ref else None
+        else:
+            ref = last(ASSET, text, a.start())
+            reference = f"asset {ref.group(1)}" if ref else None
+        if reference is None:
+            raise ValueError(f"{agency}: no notice number before {address}")
+        rows.append((chain, address, reference))
+    return posted, rows
+
+
+def has_sent(url, addresses):
+    """The addresses a node shows have sent at least one transaction on Ethereum."""
+    sent = set()
+    for i in range(0, len(addresses), 50):
+        part = addresses[i:i + 50]
+        counts = official.batch(url, "eth_getTransactionCount", [[a, "latest"] for a in part])
+        sent |= {a for a, n in zip(part, counts) if int(n, 16) > 0}
+        time.sleep(0.5)
+    return sent
+
+
+def read_pack(out_dir):
+    """The groups the pack already has, by entity: a notice no longer posted stays."""
+    try:
+        with open(os.path.join(out_dir, PACK + ".toml"), "rb") as f:
+            return {g["entity"]: g for g in tomllib.load(f).get("group", [])}
+    except FileNotFoundError:
+        return {}
+
+
+def merge(groups, notices, sent):
+    """Add what the notifications name to the groups; (addresses added, EVM addresses left out)."""
+    labelled = {a for g in groups.values() for c in ("bitcoin", "ethereum", "tron") for a in g.get(c, [])}
+    added, left_out = 0, set()
+    for agency, (posted, rows) in sorted(notices.items()):
+        for chain, address, reference in rows:
+            if chain == "ethereum" and address not in sent:
+                left_out.add(address)
+                continue
+            if address in labelled:
+                continue
+            entity = f"Property in a US forfeiture notice ({AGENCIES[agency]}, {reference})"
+            g = groups.setdefault(entity, {
+                "entity": entity, "role": "named in an official forfeiture notice",
+                "note": f"Official notification of the {AGENCIES[agency]} on forfeiture.gov, seen {posted}; "
+                        f"{reference}. Names of persons in the notice are not kept."})
+            g.setdefault(chain, []).append(address)
+            labelled.add(address)
+            added += 1
+    return added, left_out
+
+
+def write(groups, as_of, left_out, out_dir):
+    q = official.toml_str
+    lines = [
+        f"# Generated by {TOOL} from forfeiture.gov's official notifications; do not edit.",
+        "# Notices come and go; the tool adds to this file and removes nothing.",
+        "[pack]",
+        f"id = {q(PACK)}",
+        f"title = {q('Addresses named in US official forfeiture notices')}",
+        f"source = {q(SITE)}",
+        f"publisher = {q('US Department of Justice (forfeiture.gov), for the federal agencies')}",
+        f"licence = {q('US government work (public domain); the address and the notice number only')}",
+        f"as_of = {q(as_of)}",
+        "description = " + q(
+            "Addresses the federal agencies' official forfeiture notifications name as holding seized funds or "
+            "as property sought for forfeiture. A notice says that and under which law; it states no crime of "
+            "the holder. An EVM address is taken only where a node shows it has sent a transaction on Ethereum."),
+        'category = "forfeiture"',
+        'confidence = "low"',
+        f"caution = {q(CAUTION)}",
+        'basis = "official_act"',
+    ]
+    n = {"bitcoin": 0, "ethereum": 0, "tron": 0}
+    for entity in sorted(groups):
+        g = groups[entity]
+        lines += ["", "[[group]]", f"entity = {q(entity)}", f"role = {q(g['role'])}", f"note = {q(g['note'])}"]
+        for chain in n:
+            if g.get(chain):
+                n[chain] += len(g[chain])
+                lines.append(f"{chain} = [" + ", ".join(q(a) for a in g[chain]) + "]")
+    with open(os.path.join(out_dir, PACK + ".toml"), "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    body = "\n".join([
+        "## US official forfeiture notices",
+        "",
+        f"`{PACK}.toml`, written by `{TOOL}` from the agencies' official notifications on forfeiture.gov",
+        "(one PDF an agency, the notices now running; US government work). Taken: the address, by its checksum,",
+        "with the agency and the asset or court case number. Not taken: persons' names, account numbers, and",
+        "EVM addresses a node does not show to have sent a transaction on Ethereum. Category `forfeiture`,",
+        "low confidence, with a caution: a notice states no crime of the holder.",
+        "",
+        f"As of {as_of}: {sum(n.values())} addresses ({n['bitcoin']} Bitcoin, {n['ethereum']} Ethereum, "
+        f"{n['tron']} Tron) of {len(groups)} notices; {len(left_out)} EVM addresses left out at the last run.",
+        "Notices are taken down after some weeks: the pack keeps what it has, and grows only if the tool is run.",
+    ])
+    official.replace_section(os.path.join(out_dir, "SOURCES.md"), TOOL, body)
+    return n
+
+
+def pdf_text(data):
+    with tempfile.NamedTemporaryFile(suffix=".pdf") as f:
+        f.write(data)
+        f.flush()
+        return subprocess.run(["pdftotext", f.name, "-"], check=True, capture_output=True).stdout.decode("utf-8")
+
+
+def fetch(agency):
+    req = urllib.request.Request(f"{SITE}pdf/{agency}/OfficialNotification.pdf",
+                                 headers={"User-Agent": "chaintrail-label-import"})
+    with urllib.request.urlopen(req, timeout=180) as r:
+        return r.read()
+
+
+def load(args):
+    """{agency: text}: from a folder of saved files (`AGENCY.pdf` or `AGENCY.txt`), or live, one
+    request an agency with a pause between."""
+    texts = {}
+    for i, agency in enumerate(AGENCIES):
+        if args.from_dir:
+            base = os.path.join(args.from_dir, agency)
+            if os.path.exists(base + ".txt"):
+                with open(base + ".txt", encoding="utf-8") as f:
+                    texts[agency] = f.read()
+            elif os.path.exists(base + ".pdf"):
+                with open(base + ".pdf", "rb") as f:
+                    texts[agency] = pdf_text(f.read())
+            continue
+        if i:
+            time.sleep(3)
+        data = fetch(agency)
+        if args.save:
+            os.makedirs(args.save, exist_ok=True)
+            with open(os.path.join(args.save, agency + ".pdf"), "wb") as f:
+                f.write(data)
+        texts[agency] = pdf_text(data)
+    if not texts:
+        sys.exit("no notification read")
+    return texts
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    p.add_argument("out_dir")
+    p.add_argument("--eth-rpc", help="an Ethereum node; without it every EVM address is left out")
+    p.add_argument("--save", help="keep the PDFs read in this folder")
+    p.add_argument("--from", dest="from_dir", help="read saved AGENCY.pdf or AGENCY.txt files, not the site")
+    args = p.parse_args()
+    notices = {agency: parse(agency, text) for agency, text in load(args).items()}
+    evm = sorted({a for _p, rows in notices.values() for c, a, _r in rows if c == "ethereum"})
+    sent = has_sent(args.eth_rpc, evm) if args.eth_rpc and evm else set()
+    groups = read_pack(args.out_dir)
+    added, left_out = merge(groups, notices, sent)
+    as_of = max(posted for posted, _rows in notices.values())
+    n = write(groups, as_of, left_out, args.out_dir)
+    print(f"{PACK}: {sum(n.values())} addresses {n} of {len(groups)} notices, {added} new, as of {as_of}; "
+          f"{len(left_out)} EVM addresses left out")
+
+
+if __name__ == "__main__":
+    main()

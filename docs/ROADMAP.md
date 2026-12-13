@@ -73,6 +73,10 @@ Dates are not committed; quality is.
       `thorchain`: 38 addresses on Bitcoin, Ethereum, Tron and Base; earlier vaults kept with the date last
       listed) and the UK Sanctions List's crypto addresses (`tools/import_uk_sanctions.py`, pack `uk-sanctions`:
       59 addresses of 6 designations, read from the designations' free text by checksum)
+- [x] The EU's consolidated sanctions list (`tools/import_eu_sanctions.py`, pack `eu-sanctions`: 7 addresses of
+      Garantex and Grinex, from the list's remarks) and the US government's official forfeiture notices
+      (`tools/import_forfeiture_notices.py`, pack `forfeiture-notices`: 17 addresses of 8 notices on the first
+      day; the notices change, the pack only grows; category `forfeiture` with its caution, no names kept)
 - [x] Mining pools' payout addresses not yet labelled (`tools/import_pools.py`, bitcoin-data/mining-pools, MIT): 37
 - [x] Court records, FBI notices and research notes built in after the owner's review (2026-12-13, ADR-0044
       point 4 addendum): exchange wallets from forfeiture complaints (93), property named in complaints, a

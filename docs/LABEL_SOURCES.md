@@ -41,10 +41,11 @@ reason is given), **needs permission** (not pursued, ADR-0044 point 5), **reject
 | OFAC SDN list | imported `ofac-sdn` (2026-12-10) | 1,028 | `sanctionslistservice.ofac.treas.gov/.../SDN.XML` | 1,082 entries on all chains; the rest are chains the app does not read. Refreshed by `labels update-ofac` |
 | Israel NBCTF seizure orders | blocked (browser check on the API) | est. 1,200 to 2,000 | `nbctf.mod.gov.il` | official; a second route is needed |
 | UK Sanctions List (FCDO) | imported `uk-sanctions` (2026-12-11; `tools/import_uk_sanctions.py`) | 59 (49 Tron, 6 Ethereum, 4 Bitcoin; 6 designations) | `sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml` | sole UK list since 2026-01-28; Open Government Licence v3.0. No address field: read from the free text of "Other Information", each by its checksum, an EVM address only where the text names Ethereum |
-| EU consolidated financial sanctions | next | few (reported) | `webgate.ec.europa.eu/fsd/fsf/...` | 25 MB, generated on request |
+| EU consolidated financial sanctions | imported `eu-sanctions` (2026-12-10; `tools/import_eu_sanctions.py`) | 7 (3 Bitcoin, 1 Ethereum, 3 Tron; Garantex and Grinex) | `webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content` (the public token) | 26 MB; © European Union, CC BY 4.0. Addresses stand in remarks; read as the UK list is. Five of the seven are on no other list we import |
 | Japan MOF/METI asset-freeze list | next | few (reported) | `www.mof.go.jp/...` | XLSX |
-| Canada SEMA list | next | to count | `www.international.gc.ca/.../sema-lmes.xml` | Open Government Licence |
+| Canada SEMA list | nothing to import (read 2026-12-13) | 0 | `www.international.gc.ca/.../sema-lmes.xml` (a workbook despite its name) | no address and no mention of a wallet in it |
 | FBI / IC3 public notices | built in (approved 2026-12-13, with a caution): `data/labels/fbi-notices.toml`; 28 notices on virtual assets (2022 to 2026) read on 2026-12-13, one prints addresses | 51 Ethereum | `www.ic3.gov/PSA/...` | stolen-funds addresses; role "named by the FBI as holding stolen funds" |
+| US official forfeiture notices (forfeiture.gov) | imported `forfeiture-notices` (2026-12-13; `tools/import_forfeiture_notices.py`) | 17 (11 Tron, 5 Ethereum, 1 Bitcoin; 8 notices) | `www.forfeiture.gov/pdf/<AGENCY>/OfficialNotification.pdf`, eight agencies | the notices now running, replaced as they expire: the tool adds and never removes, so it is worth running weekly. Category `forfeiture` with a caution; no names or account numbers kept; EVM addresses only where a node shows them used on Ethereum. Many notices mask the address ("XXXX…w5Li"): those give nothing |
 | OFAC consolidated (non-SDN), UN, Australia DFAT, Switzerland SECO | nothing to import | 0 | n/a | no addresses on the lists |
 | South Korea MOFA sanctions | held | est. 8 to 20 | mofa.go.kr | URL and reuse terms not established |
 | Tether and Circle freezes (ledger events) | held: needs a decision | Tron 8,615 rows (seen), USDC est. 370 | contract events | ADR-0008: a freeze says nothing about the owner, so not a label. Planned as a separate "frozen by the issuer on <date>" fact, never an owner label |
@@ -120,16 +121,16 @@ reason is given), **needs permission** (not pursued, ADR-0044 point 5), **reject
 
 The owner opened the build machine's network on 2026-12-13, so the hosts below are reachable now, except
 those behind a browser check. The table stays as the list of what to read next; a source read moves to its
-section above (THORChain and the UK list have).
+section above (THORChain, the UK and EU lists and forfeiture.gov have).
 
 | Host | For |
 |---|---|
 | `nbctf.mod.gov.il` (browser check, not a network rule) | Israel's seizure orders |
 | `www.coinbase.com` (browser check) | cbBTC reserve addresses |
-| `www.forfeiture.gov`, `api.govinfo.gov` | official forfeiture notices, court orders |
+| `api.govinfo.gov` | court orders (forfeiture.gov's notices are read) |
 | `web.archive.org` | earlier versions of the exchanges' files, for listing dates before today |
 | `upbit.com`, `cdn.whitebit.com`, `assets.staticimg.com` | exchange notices and reserve files |
-| `www.international.gc.ca`, `webgate.ec.europa.eu`, `www.mof.go.jp` | the Canada, EU and Japan sanctions lists |
+| `www.mof.go.jp` | Japan's asset-freeze list (the Canada and EU lists are read) |
 | `www.fbi.gov` | FBI press releases that print addresses (the ic3.gov notices are read) |
 | `support.deribit.com`, `insights.deribit.com` | Deribit's wallet list (retired 2026-09-01) |
 | `bitwiseinvestments.com` | the BITB and ETHW address lists |

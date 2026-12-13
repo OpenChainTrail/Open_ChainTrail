@@ -108,6 +108,13 @@ Robinhood, Crypto.com, Gate, Nexo). The rule for the reader that will be built o
 - The six candidate packs and the 28 caption addresses are built in (`data/labels`,
   `SOURCES.md` there). `data/label-candidates` stays as the place for the next sets awaiting review.
 
+The same category and caution serve the US government's official forfeiture notices (forfeiture.gov,
+`tools/import_forfeiture_notices.py`): a notice says property was seized or is sought and under which law,
+and states no crime of the holder. Only the address and the notice's number are kept, never a person's name.
+A tool reads the address from a notice's own line by its checksum; nothing is read out of a filing's prose,
+so the reading by a person that this point asks of court-derived packs is the review of the change that
+adds or updates the pack.
+
 ### 5. No permission requests
 Sources that would need someone's written yes (Tronscan tags, Dune's tables, DefiLlama's lists, OLI)
 are not pursued. They stay in the register as "needs permission" and are not asked.

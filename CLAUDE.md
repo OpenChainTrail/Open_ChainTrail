@@ -91,7 +91,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   regenerates `l2beat-escrows.toml` (rollups' and app chains' bridge escrows as L2BEAT lists them, a third party's); `tools/import_pools.py`
   regenerates `mining-pools.toml` (Bitcoin pools' payout addresses from bitcoin-data/mining-pools); `tools/import_thorchain.py`
   regenerates `thorchain.toml` (vault addresses and routers from a THORChain node, earlier vaults kept with their dates); `tools/import_uk_sanctions.py`
-  regenerates `uk-sanctions.toml` (addresses in the free text of UK designations)
+  regenerates `uk-sanctions.toml` (addresses in the free text of UK designations); `tools/import_eu_sanctions.py`
+  the same for the EU's consolidated list (`eu-sanctions.toml`); `tools/import_forfeiture_notices.py` adds to
+  `forfeiture-notices.toml` the addresses in forfeiture.gov's running notices (never removes; no names kept)
 - `data/label-candidates` – packs prepared for review, not built in (README there; a test keeps them valid and
   free of conflicts with built-in labels); a pack moves to `data/labels` only after a person has read it (empty
   since 2026-12-13: the owner approved the first six sets, now built in with a caution each; the court packs
@@ -182,6 +184,8 @@ cargo run -p ct-cli -- labels lookup <addr> | labels packs | labels add ... | la
 #   python3 -B tools/import_l2beat.py <clone of l2beat/l2beat> data/labels --check-chain [--eth-rpc URL] [--rpc CHAIN=URL]
 # regenerate the THORChain pack (live, two requests; run often, vaults change every few days): python3 -B tools/import_thorchain.py data/labels [--node URL]
 # regenerate the UK sanctions pack: curl -L -o UK.xml https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml && python3 -B tools/import_uk_sanctions.py UK.xml data/labels
+# regenerate the EU sanctions pack: curl -L -o eu.xml "https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw" && python3 -B tools/import_eu_sanctions.py eu.xml data/labels
+# add this week's official forfeiture notices (live, eight PDFs with a pause; needs pdftotext): python3 -B tools/import_forfeiture_notices.py data/labels --eth-rpc URL [--save DIR | --from DIR]
 # regenerate the mining-pool pack (payout addresses no other pack labels): python3 -B tools/import_pools.py <clone of bitcoin-data/mining-pools> data/labels
 # regenerate the clear-signing registry pack (contracts named by their projects, category set per project in the tool):
 #   python3 -B tools/import_registry.py <clone of LedgerHQ/clear-signing-erc7730-registry> data/labels --check-chain [--rpc CHAIN=URL]
