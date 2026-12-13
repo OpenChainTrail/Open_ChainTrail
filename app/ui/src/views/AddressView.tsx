@@ -126,7 +126,7 @@ export function AddressView({ address }: { address: string }) {
                     <tr key={t.txid}>
                       <td className="small">{formatUtc(t.time, "unconfirmed")}</td>
                       <td>
-                        <a className="mono small" href={href({ page: "tx", txid: t.txid })} title={t.txid}>
+                        <a className="mono small nowrap" href={href({ page: "tx", txid: t.txid })} title={t.txid}>
                           {shortId(t.txid, 12, 8)}
                         </a>
                       </td>

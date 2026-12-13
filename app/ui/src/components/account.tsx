@@ -22,7 +22,7 @@ export function AccountWho({
   return (
     <div style={{ display: "grid", gap: 3 }}>
       {address ? (
-        <a className="mono small" href={href({ page: "aaddress", chain, address })} title={address}>
+        <a className={short ? "mono small nowrap" : "mono small"} href={href({ page: "aaddress", chain, address })} title={address}>
           {short ? shortId(address, 10, 8) : address}
         </a>
       ) : (
@@ -48,7 +48,7 @@ export function AssetTag({ chain, asset }: { chain: AccountChain; asset: AssetVi
         <>
           {" "}
           <a
-            className="mono small"
+            className="mono small nowrap"
             href={href({ page: "aaddress", chain, address: asset.contract })}
             title={`Token contract ${asset.contract}`}
           >
