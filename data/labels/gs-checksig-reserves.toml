@@ -9,6 +9,7 @@ as_of = "2022-12-23"
 via = "GraphSense TagPacks (MIT licence), https://github.com/graphsense/graphsense-tagpacks"
 category = "wallet_service"
 confidence = "high"
+basis = "entity_published"
 
 [[group]]
 entity = "Checksig"

@@ -9,6 +9,7 @@ via = "GraphSense TagPacks (MIT licence), https://github.com/graphsense/graphsen
 description = "Manually collected and automatically expanded ETH addresses belonging to known DeFi protocols."
 category = "defi"
 confidence = "medium"
+basis = "research"
 
 [[group]]
 entity = "0x_AssetProxyOwner-v4"

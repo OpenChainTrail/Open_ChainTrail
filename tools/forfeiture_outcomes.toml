@@ -1,0 +1,10 @@
+# What happened to a forfeiture notice after it ran (docs/LABEL_CORRECTIONS.md), kept by hand and
+# read by tools/import_forfeiture_notices.py at its next run. One [[outcome]] per notice, by the
+# label's entity as it stands in data/labels/forfeiture-notices.toml:
+#
+#   [[outcome]]
+#   entity = "Property in a US forfeiture notice (FBI, asset 26-FBI-004588)"
+#   outcome = "returned"    # withdrawn | dismissed | returned: the label is taken out
+#                           # forfeited: the label stays, with the order noted
+#   date = "2027-01-15"
+#   source = "https://..."  # the order, a docket entry or the agency's notice

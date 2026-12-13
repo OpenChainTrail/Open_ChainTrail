@@ -293,6 +293,27 @@ Observed:
   `exchange_received_amount` and the pair (`exchange_info`), but not an injection's or a
   withdrawal's other amount.
 
+**Terms of the other services** (read 2026-12-13 for docs/LEGAL_REVIEW.md; each user's own key
+makes the user the provider's customer, so the app ships no key):
+
+- **Alchemy** (Terms v3.0, legal.alchemy.com, updated 2025-06-27): use for your own purposes
+  (2.1), no use "for benchmarking or competitive analysis with respect to competitive or related
+  products" (2.2(ix)), no spreading use over accounts to get around limits (2.2(x)), no scraping
+  (2.2(xi)); no attribution required; sanctions clause 14.9. So the project states the results of
+  its checks as facts checked against the chain, never as a comparison or score of providers, and
+  publishes no such comparison.
+- **Infura** (MetaMask terms, June 2026): credentials "for your use only" (3.3); no scraping
+  except as a plan permits, no avoiding fees or limits, no use of its marks (7.3); excessive
+  requests may lead to suspension (5.3).
+- **Blockstream Esplora** (blockstream.info): keyless access is "rate-limited for prototyping and
+  light use"; general terms with export and embargo clauses (8.8). **mempool.space**: rate limits,
+  and "if you repeatedly exceed the limits, you may be banned"; its terms of service (2024-07-10)
+  restrict nothing else for the API. The app and the gate pace themselves and never run two
+  clients of one host at once.
+- **Sourcify**: no terms, data licence or rate limit found (its code is MIT); credited in the
+  README. **PublicNode**: automated use explicitly allowed; returned chain data may be used in
+  one's own applications.
+
 **TronGrid's terms** (supplied by the owner, 2026-12-07):
 
 - The API is meant for this use: the ban on automated scraping covers the website's

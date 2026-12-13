@@ -114,6 +114,48 @@ def npm_packages(ui_dir):
     return out
 
 
+LABELS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "labels")
+
+
+def label_data_section(w):
+    """The address label data built into the app (data/labels): each pack's source and licence,
+    with the attribution statements its licence asks for."""
+    import tomllib
+
+    packs = []
+    for name in sorted(os.listdir(LABELS_DIR)):
+        if name.endswith(".toml"):
+            with open(os.path.join(LABELS_DIR, name), "rb") as f:
+                packs.append(tomllib.load(f)["pack"])
+    w("## Address label data\n\n")
+    w(
+        "The app includes the address label packs of data/labels. Each label names its source; "
+        "a label is that source's attribution, not proof. The data is used under the licences below; "
+        "packs were filtered to the supported chains and converted to ChainTrail's format. "
+        "Details per source: data/labels/SOURCES.md.\n\n"
+    )
+    w(
+        "- Contains public sector information licensed under the Open Government Licence v3.0 "
+        "(UK sanctions list, https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/).\n"
+        "- Consolidated list of persons, groups and entities subject to EU financial sanctions: "
+        "© European Union, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).\n"
+        "- Ransomwhere dataset by Jack Cable (https://zenodo.org/records/6512123) and the ransomware "
+        "payments dataset of Paquet-Clouston, Haslhofer and Dupont (https://zenodo.org/record/1238041): "
+        "CC BY 4.0, via GraphSense TagPacks.\n"
+        "- GraphSense TagPacks (https://github.com/graphsense/graphsense-tagpacks): MIT licence, "
+        "copyright the GraphSense team and contributors.\n"
+        "- Packs whose licence below is MIT or Apache-2.0 (for example l2beat-escrows, mining-pools, "
+        "defihacklabs-attackers and the protocols' own contract lists): copyright their authors, used under "
+        "that licence, whose standard text is among the licence texts at the end of this file.\n"
+        "- US government works (OFAC, court and forfeiture records, FBI notices) are in the public domain.\n\n"
+    )
+    w("| Pack | Source | Licence |\n|---|---|---|\n")
+    for p in packs:
+        cell = lambda v: str(v).replace("|", "\\|").replace("\n", " ")
+        w(f"| {cell(p['id'])} | {cell(p['source'])} | {cell(p['licence'])} |\n")
+    w("\n")
+
+
 def main():
     args = sys.argv[1:]
     npm_dir = None
@@ -165,6 +207,7 @@ def main():
         "third-party software below, each under its own licence. Every component is used "
         "unmodified; its source is available at the address given.\n\n"
     )
+    label_data_section(w)
     mpl = [p for p in packages if "MPL" in p["licence"]]
     if mpl:
         w("## Mozilla Public License 2.0 components\n\n")

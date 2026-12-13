@@ -258,6 +258,59 @@ impl HttpClient {
         self.send(source_name, url, None, None).await
     }
 
+    /// GET a URL with `Authorization: Bearer <token>` (removed from errors), with the host's
+    /// pacing and retries.
+    pub async fn get_text_bearer(
+        &self,
+        source_name: &str,
+        url: &str,
+        token: &str,
+    ) -> Result<String> {
+        self.send(source_name, url, None, Some(token)).await
+    }
+
+    /// POST an `application/x-www-form-urlencoded` form once (an OAuth token request, which is
+    /// rare). The values are never part of an error: only the status is reported.
+    pub async fn post_form_text(
+        &self,
+        source_name: &str,
+        url: &str,
+        form: &[(&str, &str)],
+    ) -> Result<String> {
+        let body = form
+            .iter()
+            .map(|(k, v)| format!("{}={}", form_encode(k), form_encode(v)))
+            .collect::<Vec<_>>()
+            .join("&");
+        let resp = self
+            .inner
+            .post(url)
+            .header(
+                reqwest::header::CONTENT_TYPE,
+                "application/x-www-form-urlencoded",
+            )
+            .body(body)
+            .send()
+            .await
+            .map_err(|e| ProviderError::Unavailable {
+                source_name: source_name.to_string(),
+                detail: with_causes(&e),
+            })?;
+        let status = resp.status();
+        if !status.is_success() {
+            return Err(status_error(
+                source_name,
+                url,
+                status,
+                "the token request was refused (check the client id and secret)".into(),
+            ));
+        }
+        resp.text().await.map_err(|e| ProviderError::Unavailable {
+            source_name: source_name.to_string(),
+            detail: with_causes(&e),
+        })
+    }
+
     /// GET (no body) or POST a JSON body, with the host's pacing and retries; `bearer`: a key
     /// sent as `Authorization: Bearer <key>` (and removed from errors).
     async fn send(
@@ -477,6 +530,20 @@ fn status_error(source_name: &str, url: &str, status: StatusCode, body: String) 
             body,
         },
     }
+}
+
+/// Percent-encoding for a form value: unreserved characters as they are, every other byte as
+/// `%XX` (RFC 3986), which `application/x-www-form-urlencoded` accepts.
+fn form_encode(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
 }
 
 #[cfg(test)]

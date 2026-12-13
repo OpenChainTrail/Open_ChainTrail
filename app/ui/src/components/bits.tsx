@@ -13,7 +13,7 @@ import {
   categoryStyle,
   describeClaim,
 } from "../lib/meaning";
-import { basisTag, labelCaution, labelTooltip } from "../lib/labelBasis";
+import { basisTag, isCrimeCategory, labelCaution, labelPer, labelTooltip } from "../lib/labelBasis";
 import { Term } from "./Term";
 import { KeySetup } from "./KeySetup";
 import { isKeyRequired, onKeysChanged } from "../lib/keys";
@@ -128,8 +128,15 @@ export function LabelInline({ label }: { label: LabelView }) {
       <CategoryTag category={label.category} />
       <Meter confidence={label.confidence} />
       <CautionTag label={label} />
+      <LabelPer label={label} />
     </span>
   );
+}
+
+/** A crime label's source and date, beside its tag (never only in a tooltip). */
+export function LabelPer({ label }: { label: Pick<LabelView, "category" | "source" | "pack" | "as_of"> }) {
+  if (!isCrimeCategory(label.category)) return null;
+  return <span className="small muted">{labelPer(label)}</span>;
 }
 
 export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {

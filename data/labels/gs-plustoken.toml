@@ -10,6 +10,8 @@ via = "GraphSense TagPacks (MIT licence), https://github.com/graphsense/graphsen
 description = "Addresses used for scam related to Plus Token"
 category = "scam"
 confidence = "low"
+basis = "third_party"
+caution = "One blog post attributes this address to PlusToken; not verified."
 
 [[group]]
 entity = "PlusToken"

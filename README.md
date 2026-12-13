@@ -159,9 +159,27 @@ cd app/src-tauri && npx @tauri-apps/cli@2 build
 - [Data sources](docs/DATA_SOURCES.md): which free APIs are used and their limits
 - [Roadmap](docs/ROADMAP.md): phases and progress
 - [Decision records](docs/decisions): why things are the way they are
+- [Legal review](docs/LEGAL_REVIEW.md): data terms, label licences and wording, open items
+- [Privacy](PRIVACY.md) and [label corrections](docs/LABEL_CORRECTIONS.md)
+
+## Disclaimer
+
+ChainTrail is provided as is, without warranty of any kind (see the Apache License 2.0). It
+reads public blockchain data and shows what it finds; the inferences it draws (change, deposit
+addresses, allocations) are marked as inferences with their confidence. **A label is an
+attribution by the source it names, not proof** of who controls an address or that anyone did
+wrong: labels from court filings are allegations, research and community lists can be wrong, and
+an old exchange list may be out of date. Names of exchanges and other services are used only to
+identify their addresses; no affiliation or endorsement is implied. Nothing in the app or its
+reports is legal, financial or investigative advice: verify every lead before acting on it.
+
+A label you believe is wrong can be reported: see [docs/LABEL_CORRECTIONS.md](docs/LABEL_CORRECTIONS.md).
+Each data provider's terms apply to your own use of it with your own key (see
+[docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)).
 
 ## Privacy note
 
+See [PRIVACY.md](PRIVACY.md) for the whole statement. In short: the project collects nothing.
 Public APIs can see which addresses you look up. Ethereum and rollup lookups go to Alchemy,
 and *Verify facts* to Infura, under your own key, so those providers can link them to your
 account. The contracts you open or a trace meets, and the method of a transaction you open, are
@@ -169,8 +187,13 @@ also looked up on Sourcify, which sees those contract addresses and selectors, n
 you trace.
 For sensitive work, run your own node (support planned) or use a VPN.
 
-## License
+## License and credits
 
-Apache License 2.0. See [LICENSE](LICENSE). Third-party components and their licences are
-listed in [app/src-tauri/THIRD_PARTY_NOTICES.md](app/src-tauri/THIRD_PARTY_NOTICES.md),
-which is installed with the app.
+Apache License 2.0. See [LICENSE](LICENSE). Third-party components and the address label data,
+with their licences and the credits they ask for, are listed in
+[app/src-tauri/THIRD_PARTY_NOTICES.md](app/src-tauri/THIRD_PARTY_NOTICES.md), which is installed
+with the app; each label source is described in [data/labels/SOURCES.md](data/labels/SOURCES.md).
+
+Chain data comes from mempool.space and Blockstream's Esplora (Bitcoin), Alchemy and Infura
+(Ethereum and its rollups, with your own keys), TronGrid and Tronscan (Tron), and publicnode.com;
+contract names from Sourcify. Thanks to all of them for free public access.
