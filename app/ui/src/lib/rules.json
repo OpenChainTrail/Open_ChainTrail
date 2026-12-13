@@ -112,6 +112,21 @@
     },
     {
       "chains": [
+        "bitcoin"
+      ],
+      "detects": "An address that receives payments from different senders and sends each one on soon, in a spend of its own together with other addresses' coins: how an exchange sweeps the deposit addresses it gives its customers. The trace stops there.",
+      "id": "service.deposit_address",
+      "limits": "Which exchange it is, unless every sweep paid a labelled address; and that it is an exchange at all: someone forwarding each payment on its own within days, with other addresses of theirs, looks the same. The page is the address's newest history to date, not only up to the traced transfer.",
+      "name": "Deposit address",
+      "section": "3.3a",
+      "thresholds": [
+        "Read from the address's newest page of confirmed history (one request), only for an address with at least 6 transactions that is not already a busy wallet, forward and not as of a block.",
+        "At least 3 payments in, from at least 3 different sets of senders; at least 3 spends for every 4 payments; no spend sends change back to it or takes more than 3 of its coins.",
+        "At least 80% of the spends also spend 2 or more other addresses, and at least 80% of the payments are swept within 14 days. Medium."
+      ]
+    },
+    {
+      "chains": [
         "account"
       ],
       "detects": "An address with a very long history, as an exchange's or another service's hot wallet has. The trace stops there.",

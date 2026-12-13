@@ -2814,3 +2814,187 @@ async fn no_share_exceeds_its_coin() {
     }
     assert!(checked_backward > 250, "{checked_backward}");
 }
+
+// ---- Deposit forwarding (§3.3a, ADR-0045) ----
+
+/// The scammer (addr 2) pays address 30, which three earlier customers (40–42) also paid; each
+/// payment there is swept within hours with two other deposits (50–57) to the exchange's wallet
+/// (addr 60). Address 30 shows 8 transactions.
+fn deposit_graph() -> Vec<ct_core::UtxoTx> {
+    let mut txs = vec![victim_payment()];
+    // The traced payment: 1 BTC from the scammer to 30, then swept.
+    txs.push(tx(
+        &txid(2),
+        200,
+        &[(&txid(1), 0, &addr(2), BTC)],
+        &[(&addr(30), BTC - 1_000)],
+    ));
+    txs.push(tx(
+        &txid(3),
+        210,
+        &[
+            (&txid(2), 0, &addr(30), BTC - 1_000),
+            (&txid(700), 0, &addr(50), BTC),
+            (&txid(701), 0, &addr(51), BTC),
+        ],
+        &[(&addr(60), 3 * BTC - 2_000)],
+    ));
+    // Three earlier customers' payments into 30, each swept the same way.
+    for k in 0..3u32 {
+        let r = 10 + 2 * k;
+        let h = 100 + 20 * u64::from(k);
+        txs.push(tx(
+            &txid(r),
+            h,
+            &[(&txid(800 + k), 0, &addr(40 + k as u8), BTC / 2)],
+            &[(&addr(30), BTC / 2 - 500)],
+        ));
+        txs.push(tx(
+            &txid(r + 1),
+            h + 5,
+            &[
+                (&txid(r), 0, &addr(30), BTC / 2 - 500),
+                (&txid(710 + 2 * k), 0, &addr(52 + 2 * k as u8), BTC),
+                (&txid(711 + 2 * k), 0, &addr(53 + 2 * k as u8), BTC),
+            ],
+            &[(&addr(60), 2 * BTC)],
+        ));
+    }
+    txs
+}
+
+fn deposit_seed() -> Seed {
+    Seed::Payment {
+        txid: txid(1),
+        address: addr(2),
+    }
+}
+
+#[tokio::test]
+async fn a_deposit_address_ends_the_trace() {
+    let p = MemoryBitcoin::new(deposit_graph()).with_summary(&addr(30), 8, 4);
+    let r = run(&p, deposit_seed(), forward()).await;
+    let lead = r
+        .leads
+        .iter()
+        .find(|l| l.address == Some(addr(30)))
+        .expect("a lead at the deposit address");
+    assert_eq!(lead.kind, LeadKind::Endpoint);
+    assert_eq!(lead.title, "Likely service: deposit address");
+    assert_eq!(lead.category, Some(EntityCategory::UnknownService));
+    assert_eq!(lead.txid.as_deref(), Some(txid(2).as_str()));
+    let Claim::Inference {
+        heuristic,
+        confidence,
+        evidence,
+    } = &lead.claim
+    else {
+        panic!("{:?}", lead.claim)
+    };
+    assert_eq!(heuristic, "service.deposit_address");
+    assert_eq!(*confidence, Confidence::Medium);
+    assert!(
+        evidence[0].contains("4 payments from 4 different sets of senders"),
+        "{evidence:?}"
+    );
+    assert!(
+        evidence[1].contains("newest 8 confirmed transactions to date"),
+        "{evidence:?}"
+    );
+    assert!(evidence[2].contains("the other reading"), "{evidence:?}");
+    // One summary and one history page read for the address; the sweep is not followed.
+    assert_eq!(p.call_count("address_txs"), 1);
+    assert!(!r.flows.iter().any(|f| f.txid == txid(3)));
+}
+
+#[tokio::test]
+async fn the_sweeps_labelled_destination_names_the_deposit() {
+    let p = MemoryBitcoin::new(deposit_graph()).with_summary(&addr(30), 8, 4);
+    let labels = MemoryLabels::new([label(
+        60,
+        "Exchange X",
+        EntityCategory::Exchange,
+        Confidence::High,
+    )]);
+    let r = run_with_labels(&p, &labels, deposit_seed(), forward()).await;
+    let lead = r
+        .leads
+        .iter()
+        .find(|l| l.address == Some(addr(30)))
+        .unwrap();
+    assert_eq!(lead.title, "Likely Exchange X (exchange): deposit address");
+    assert_eq!(lead.category, Some(EntityCategory::Exchange));
+    assert_eq!(lead.claim.confidence(), Confidence::Medium);
+}
+
+#[tokio::test]
+async fn the_deposit_rule_needs_its_conditions() {
+    // Too few transactions by the counts: the page is never read.
+    let p = MemoryBitcoin::new(deposit_graph()).with_summary(&addr(30), 5, 4);
+    let r = run(&p, deposit_seed(), forward()).await;
+    assert_eq!(p.call_count("address_txs"), 0);
+    assert!(r.flows.iter().any(|f| f.txid == txid(3)));
+    // As of a block: not tried (the page would show later activity).
+    let p = MemoryBitcoin::new(deposit_graph()).with_summary(&addr(30), 8, 4);
+    let r = run(
+        &p,
+        deposit_seed(),
+        TraceConfig {
+            as_of_height: Some(1_000),
+            ..forward()
+        },
+    )
+    .await;
+    assert_eq!(p.call_count("address_txs"), 0);
+    assert!(r.flows.iter().any(|f| f.txid == txid(3)));
+    // Backward: not tried.
+    let p = MemoryBitcoin::new(deposit_graph()).with_summary(&addr(30), 8, 4);
+    run(
+        &p,
+        Seed::Output {
+            txid: txid(3),
+            vout: 0,
+        },
+        TraceConfig {
+            direction: Direction::Backward,
+            min_amount: Some(1),
+            ..Default::default()
+        },
+    )
+    .await;
+    assert_eq!(p.call_count("address_txs"), 0);
+    // Change back to the address on one sweep: an owner's wallet, followed.
+    let mut txs = deposit_graph();
+    let s = txs.iter_mut().find(|t| t.txid == txid(11)).unwrap();
+    s.outputs[0].value -= 1_000;
+    s.outputs.push(ct_core::TxOutput {
+        index: 1,
+        address: Some(addr(30)),
+        value: 1_000,
+        script_type: ct_core::ScriptType::P2pkh,
+        script_pubkey: String::new(),
+    });
+    let p = MemoryBitcoin::new(txs).with_summary(&addr(30), 8, 4);
+    let r = run(&p, deposit_seed(), forward()).await;
+    assert!(r.flows.iter().any(|f| f.txid == txid(3)));
+}
+
+#[tokio::test]
+async fn a_failed_history_read_is_a_data_error() {
+    let p = MemoryBitcoin::new(deposit_graph())
+        .with_summary(&addr(30), 8, 4)
+        .with_failing_history(&addr(30));
+    let r = run(&p, deposit_seed(), forward()).await;
+    let lead = r
+        .leads
+        .iter()
+        .find(|l| l.address == Some(addr(30)))
+        .unwrap();
+    match &lead.kind {
+        LeadKind::Unexplored {
+            stop: StopReason::Error(e),
+        } => assert!(e.starts_with("address history could not be read: "), "{e}"),
+        k => panic!("{k:?}"),
+    }
+    assert_eq!(r.stats.address_checks_failed, 1);
+}

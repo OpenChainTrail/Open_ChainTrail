@@ -25,6 +25,9 @@ pub trait Data {
     fn tx(&self, txid: &str) -> Result<UtxoTx, String>;
     fn outspends(&self, txid: &str) -> Result<Vec<OutputSpend>, String>;
     fn summary(&self, address: &Address) -> Result<AddressSummary, String>;
+    /// §3.3a deposit forwarding: the first page of the address's confirmed history, newest
+    /// first (25 transactions).
+    fn history(&self, address: &Address) -> Result<Vec<UtxoTx>, String>;
 }
 
 /// How often each rule was reached (the synthetic corpus asserts every one is).
@@ -145,7 +148,11 @@ struct Branch {
 #[derive(Debug, Clone)]
 enum Check {
     Busy(Confidence),
+    /// §3.3a deposit forwarding held at the address.
+    Deposit,
     Plain,
+    /// The whole error text ("address check failed: …" or "address history could not be
+    /// read: …").
     Failed(String),
 }
 
@@ -451,16 +458,96 @@ impl St<'_> {
                     });
                     Check::Busy(level)
                 }
-                None => Check::Plain,
+                None => self.deposit_check(a, &s),
             },
             Err(e) => {
                 self.checks_failed += 1;
                 self.hit("address check failed");
-                Check::Failed(e)
+                Check::Failed(format!("address check failed: {e}"))
             }
         };
         self.checks.insert(a.clone(), c.clone());
         self.endpoint_at_stop(c)
+    }
+
+    /// §3.3a deposit forwarding, where the busy-address rule did not stop: "forward only, …
+    /// the stop level is Medium or lower, the trace is not run as of a block, … at least 6
+    /// transactions". One page read, counted against the address-check budget.
+    fn deposit_check(&mut self, a: &Address, s: &AddressSummary) -> Check {
+        if self.dir != Direction::Forward
+            || self.stop > Confidence::Medium
+            || self.as_of.is_some()
+            || s.tx_count < 6
+        {
+            return Check::Plain;
+        }
+        let budget = (3 * self.max_txs).max(50);
+        if self.addresses_checked >= budget {
+            self.checks_skipped += 1;
+            self.hit("deposit history skipped (budget)");
+            return Check::Plain;
+        }
+        self.addresses_checked += 1;
+        self.hit("deposit rule tried");
+        let page = match self.data.history(a) {
+            Ok(p) => p,
+            Err(e) => {
+                self.checks_failed += 1;
+                self.hit("deposit history could not be read");
+                return Check::Failed(format!("address history could not be read: {e}"));
+            }
+        };
+        let real = rules::deposit(a, &page, self.m).is_some();
+        let alts: [Alt; 4] = [
+            ("deposit: a sweep at exactly 14 days decided", |m| {
+                m.deposit_days_lt ^= true
+            }),
+            ("deposit: 3 receipts against 4 decided", |m| {
+                m.deposit_receipts_four ^= true
+            }),
+            ("deposit: a full page's oldest block decided", |m| {
+                m.deposit_full_keep ^= true
+            }),
+            ("deposit: exactly 80% co-spent decided", |m| {
+                m.deposit_co_gt ^= true
+            }),
+        ];
+        for (key, flip) in alts {
+            let mut m = *self.m;
+            flip(&mut m);
+            if rules::deposit(a, &page, &m).is_some() != real {
+                self.hit(key);
+            }
+        }
+        if real {
+            self.hit("deposit rule holds");
+            Check::Deposit
+        } else {
+            Check::Plain
+        }
+    }
+
+    /// The lead for an endpoint an address check found (busy wallet or deposit address).
+    fn end_lead(&mut self, at: &At, amount: u64, c: Check) {
+        match c {
+            Check::Busy(level) => self.busy_lead(at, amount, level),
+            Check::Deposit => self.deposit_lead(at, amount),
+            _ => unreachable!("not an endpoint"),
+        }
+    }
+
+    fn deposit_lead(&mut self, at: &At, amount: u64) {
+        self.hit("lead deposit address");
+        let mut at = at.clone();
+        at.vout = None;
+        self.at_lead(
+            &at,
+            amount,
+            LeadKind::Endpoint,
+            "Likely service: deposit address".into(),
+            Some(EntityCategory::UnknownService),
+            inference("service.deposit_address", Confidence::Medium),
+        );
     }
 
     fn endpoint_at_stop(&mut self, c: Check) -> Check {
@@ -474,13 +561,15 @@ impl St<'_> {
         }
     }
 
-    /// "What is already known": an earlier address check that found a busy wallet.
-    fn known_endpoint(&self, a: &Address) -> Option<Confidence> {
+    /// "What is already known": an earlier address check that found a busy wallet or a
+    /// deposit address.
+    fn known_endpoint(&self, a: &Address) -> Option<Check> {
         if !self.checks_on {
             return None;
         }
         match self.checks.get(a) {
-            Some(Check::Busy(level)) if *level >= self.stop => Some(*level),
+            Some(Check::Busy(level)) if *level >= self.stop => Some(Check::Busy(*level)),
+            Some(Check::Deposit) => Some(Check::Deposit),
             _ => None,
         }
     }
@@ -1260,9 +1349,9 @@ impl St<'_> {
             {
                 self.hit("small part to an address whose check failed");
             }
-            if !exempt && let Some(level) = addr.as_ref().and_then(|a| self.known_endpoint(a)) {
+            if !exempt && let Some(k) = addr.as_ref().and_then(|a| self.known_endpoint(a)) {
                 self.hit("small part to a known endpoint");
-                self.busy_lead(&at, c.amount, level);
+                self.end_lead(&at, c.amount, k);
                 return;
             }
             self.hit("small branch (forward)");
@@ -1287,9 +1376,9 @@ impl St<'_> {
             && !(c.peel && self.chain_left())
             && !self.where_known(&c)
         {
-            if !exempt && let Some(level) = addr.as_ref().and_then(|a| self.known_endpoint(a)) {
+            if !exempt && let Some(k) = addr.as_ref().and_then(|a| self.known_endpoint(a)) {
                 self.hit("budget used up: known endpoint");
-                self.busy_lead(&at, c.amount, level);
+                self.end_lead(&at, c.amount, k);
                 return;
             }
             self.hit("budget used up at a coin");
@@ -1304,16 +1393,12 @@ impl St<'_> {
             self.hit("exempt coin not checked");
         } else if let Some(a) = &addr {
             match self.check(a) {
-                Check::Busy(level) => {
-                    self.busy_lead(&at, c.amount, level);
+                k @ (Check::Busy(_) | Check::Deposit) => {
+                    self.end_lead(&at, c.amount, k);
                     return;
                 }
                 Check::Failed(e) => {
-                    self.unexplored(
-                        &at,
-                        c.amount,
-                        StopReason::Error(format!("address check failed: {e}")),
-                    );
+                    self.unexplored(&at, c.amount, StopReason::Error(e));
                     return;
                 }
                 Check::Plain => {}
@@ -2328,23 +2413,19 @@ impl St<'_> {
         }
         if !self.small_amount(share) {
             match self.check(a) {
-                Check::Busy(level) => {
-                    self.busy_lead(at, share, level);
+                k @ (Check::Busy(_) | Check::Deposit) => {
+                    self.end_lead(at, share, k);
                     true
                 }
                 Check::Failed(e) => {
-                    self.unexplored(
-                        at,
-                        share,
-                        StopReason::Error(format!("address check failed: {e}")),
-                    );
+                    self.unexplored(at, share, StopReason::Error(e));
                     true
                 }
                 Check::Plain => false,
             }
-        } else if let Some(level) = self.known_endpoint(a) {
+        } else if let Some(k) = self.known_endpoint(a) {
             self.hit("small share to a known endpoint");
-            self.busy_lead(at, share, level);
+            self.end_lead(at, share, k);
             true
         } else {
             false

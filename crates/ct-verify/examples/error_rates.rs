@@ -715,6 +715,7 @@ async fn main() {
             "wasabi" => b.wasabi().await,
             "wasabi-sources" => b.wasabi_sources_only().await,
             "court" => b.court().await,
+            "court-histories" => b.court_histories().await,
             "bitfinex" => b.bitfinex().await,
             "bitfinex-accounts" => b.bitfinex_accounts().await,
             "court-accounts" => b.court_accounts().await,
@@ -1226,6 +1227,7 @@ impl Builder {
                         txs: recording
                             .txs
                             .values()
+                            .chain(recording.histories.values().flatten())
                             .map(|t| (t.txid.clone(), compact(t)))
                             .collect(),
                         outspends: recording.outspends,
@@ -1815,6 +1817,12 @@ impl Builder {
                 own_outspends: BTreeMap::new(),
                 recorded: decided.describe(),
                 survey: Vec::new(),
+                histories: recording
+                    .histories
+                    .iter()
+                    .map(|(a, page)| (a.clone(), page.iter().map(|t| t.txid.clone()).collect()))
+                    .collect(),
+                histories_read: (!recording.histories.is_empty()).then(today),
             };
             return Ok(Ok((case, recording)));
         }
@@ -1907,6 +1915,149 @@ impl Builder {
         })
     }
 
+    /// An address's first history page (newest confirmed transactions) as both hosts give it.
+    async fn agreed_page(&self, a: &Address) -> Result<Result<Vec<UtxoTx>, String>, String> {
+        let (x, y) = tokio::join!(
+            retry(|| self.mp.address_txs(a, None)),
+            retry(|| self.bs.address_txs(a, None))
+        );
+        // The hosts may list one block's transactions in another order: compare, and keep,
+        // newest block first, then by id (the rule does not depend on the order).
+        let order = |mut v: Vec<UtxoTx>| {
+            v.sort_by(|a, b| {
+                let h = |t: &UtxoTx| t.block.as_ref().map(|b| b.height);
+                h(b).cmp(&h(a)).then(a.txid.cmp(&b.txid))
+            });
+            v
+        };
+        // A full page can end inside a block, cut differently by each host: its oldest
+        // block is left out, as the rule leaves it out (DEPOSIT_PAGE_FULL).
+        let whole = |mut v: Vec<UtxoTx>| {
+            if v.len() >= ct_heuristics::btc::deposit::DEPOSIT_PAGE_FULL {
+                let h = |t: &UtxoTx| t.block.as_ref().map_or(0, |b| b.height);
+                if let Some(oldest) = v.iter().map(h).min() {
+                    v.retain(|t| h(t) > oldest);
+                }
+            }
+            v
+        };
+        let (mut x, y) = (whole(order(x?)), whole(order(y?)));
+        // One host can leave out a witness script the other gives (a P2WSH spend's
+        // `inner_witnessscript_asm`): taken from the one that has it, all else equal.
+        if x.len() == y.len() {
+            for (a, b) in x.iter_mut().zip(&y) {
+                if a.inputs.len() == b.inputs.len() {
+                    for (i, j) in a.inputs.iter_mut().zip(&b.inputs) {
+                        if i.witness_script.is_none() {
+                            i.witness_script = j.witness_script.clone();
+                        }
+                    }
+                }
+            }
+        }
+        let filled = |mut v: Vec<UtxoTx>, from: &[UtxoTx]| {
+            for (a, b) in v.iter_mut().zip(from) {
+                for (i, j) in a.inputs.iter_mut().zip(&b.inputs) {
+                    if i.witness_script.is_none() {
+                        i.witness_script = j.witness_script.clone();
+                    }
+                }
+            }
+            v
+        };
+        let y = filled(y, &x);
+        Ok(if x == y {
+            Ok(x)
+        } else {
+            Err(format!(
+                "history of {a}: mempool.space and blockstream.info differ"
+            ))
+        })
+    }
+
+    /// Adds to the court corpus the history pages the engine now reads (TRACING.md §3.3a),
+    /// without reading the rest again: every case and transfer is replayed from the corpus,
+    /// and each page it asks for is read from both hosts, which must agree.
+    async fn court_histories(&self) -> Result<(), String> {
+        let mut c: CourtCorpus = read_gz(COURT)?;
+        let pool = c.pool.clone();
+        let mut added: BTreeMap<String, CTx> = BTreeMap::new();
+        let mut pages: BTreeMap<String, Vec<UtxoTx>> = BTreeMap::new();
+        let mut keys: Vec<String> = Vec::new();
+        for case in c.cases.iter_mut().chain(c.transfers.iter_mut()) {
+            let mut recording = case.recording(&pool);
+            loop {
+                let replay = Replay::new(recording.clone());
+                trace_bitcoin(
+                    &replay,
+                    &NoLabels,
+                    case.seed.clone(),
+                    case.config.clone(),
+                    &mut |_| {},
+                )
+                .await
+                .map_err(|e| format!("{}: the replay failed: {e}", case.key()))?;
+                let misses = replay.misses();
+                if misses.is_empty() {
+                    break;
+                }
+                let mut progressed = false;
+                for m in misses {
+                    let Some(a) = m.strip_prefix("address transactions ") else {
+                        return Err(format!(
+                            "{}: the engine reads what the corpus lacks ({m}): rebuild with `court`",
+                            case.key()
+                        ));
+                    };
+                    if !pages.contains_key(a) {
+                        eprintln!("{}: history of {a}", case.key());
+                        let page = self
+                            .agreed_page(&btc(a)?)
+                            .await?
+                            .map_err(|e| format!("{}: {e}", case.key()))?;
+                        pages.insert(a.to_string(), page);
+                    }
+                    recording.histories.insert(a.to_string(), pages[a].clone());
+                    progressed = true;
+                }
+                if !progressed {
+                    return Err(format!("{}: no progress", case.key()));
+                }
+            }
+            case.histories = recording
+                .histories
+                .iter()
+                .map(|(a, page)| (a.clone(), page.iter().map(|t| t.txid.clone()).collect()))
+                .collect();
+            case.histories_read = (!case.histories.is_empty()).then(today);
+            for t in recording.histories.values().flatten() {
+                let k = compact(t);
+                if expand(&k) != *t {
+                    return Err(format!("{}: the compact form loses data", t.txid));
+                }
+                match pool.txs.get(&t.txid) {
+                    Some(old) if *old != k => {
+                        case.own_txs.insert(t.txid.clone(), k);
+                    }
+                    Some(_) => {}
+                    None => {
+                        added.insert(t.txid.clone(), k);
+                    }
+                }
+            }
+            keys.push(case.key());
+        }
+        let n = added.len();
+        c.pool.txs.extend(added);
+        let sha = write_gz(COURT, &c);
+        eprintln!(
+            "court: {} history pages for {} cases and transfers, {n} transactions added; {COURT} {sha}",
+            pages.len(),
+            keys.len()
+        );
+        Ok(())
+    }
+
     /// Every fact a recording holds, read again from both hosts: all three must agree.
     async fn check_recording(&self, r: &Recording) -> Result<Result<(), String>, String> {
         for (txid, t) in &r.txs {
@@ -1922,6 +2073,17 @@ impl Builder {
                 Ok(_) => {
                     return Ok(Err(format!(
                         "spends of {txid} changed since they were read"
+                    )));
+                }
+                Err(e) => return Ok(Err(e)),
+            }
+        }
+        for (addr, page) in &r.histories {
+            match self.agreed_page(&btc(addr)?).await? {
+                Ok(x) if same_page(&x, page) => {}
+                Ok(_) => {
+                    return Ok(Err(format!(
+                        "{addr}'s history page changed since it was read"
                     )));
                 }
                 Err(e) => return Ok(Err(e)),
@@ -1953,6 +2115,19 @@ impl Builder {
         }
         Ok(Ok(()))
     }
+}
+
+/// Two pages with the same transactions, in any order.
+fn same_page(a: &[UtxoTx], b: &[UtxoTx]) -> bool {
+    let key = |v: &[UtxoTx]| {
+        let mut k: Vec<String> = v
+            .iter()
+            .map(|t| serde_json::to_string(t).unwrap())
+            .collect();
+        k.sort();
+        k
+    };
+    key(a) == key(b)
 }
 
 /// Why a property is left out without reading the chain: the table says so for its range.

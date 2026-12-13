@@ -88,6 +88,14 @@ impl Data for RecordingData<'_> {
             .cloned()
             .ok_or_else(|| self.miss(format!("address {a}")))
     }
+
+    fn history(&self, a: &Address) -> Result<Vec<UtxoTx>, String> {
+        self.rec
+            .histories
+            .get(a.as_str())
+            .cloned()
+            .ok_or_else(|| self.miss(format!("address transactions {a}")))
+    }
 }
 
 /// A synthetic graph as the in-memory provider serves it: spends derived from the
@@ -138,6 +146,10 @@ impl Data for MemoryData<'_> {
             unconfirmed_tx_count: 0,
             unconfirmed_delta: 0,
         })
+    }
+
+    fn history(&self, a: &Address) -> Result<Vec<UtxoTx>, String> {
+        Ok(generator::history_page(self.txs, a))
     }
 }
 
@@ -559,6 +571,14 @@ const RULES: &[&str] = &[
     "channel close: the locktime without the sequence decided",
     "channel close: the sequence without the locktime decided",
     "channel close: whitespace other than spaces decided",
+    "deposit rule tried",
+    "deposit rule holds",
+    "lead deposit address",
+    "deposit history could not be read",
+    "deposit: a sweep at exactly 14 days decided",
+    "deposit: 3 receipts against 4 decided",
+    "deposit: a full page's oldest block decided",
+    "deposit: exactly 80% co-spent decided",
     "mining payout: exactly 50% decided",
 ];
 
@@ -612,6 +632,10 @@ const OFTEN_RULES: &[&str] = &[
     "channel close: the locktime without the sequence decided",
     "channel close: the sequence without the locktime decided",
     "channel close: whitespace other than spaces decided",
+    "deposit: a sweep at exactly 14 days decided",
+    "deposit: 3 receipts against 4 decided",
+    "deposit: a full page's oldest block decided",
+    "deposit: exactly 80% co-spent decided",
     "mining payout: exactly 50% decided",
 ];
 
