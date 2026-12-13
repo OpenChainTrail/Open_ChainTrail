@@ -308,3 +308,22 @@ tron = [
     "TCxCHCndDkz2xNAaYibienjLaS8eZASaXu",
     "TVFhKSygmJA1Qu7hrC4eavg8Esp9AoH2pu",
 ]
+
+[[group]]
+entity = "Defendant property, United States v. All USD Tether Held in Ten Cryptocurrency Addresses (S.D.N.Y. 26 Civ. 8010)"
+category = "terrorist_financing"
+role = "defendant property (caption and paragraph 1 of a forfeiture complaint)"
+source = "https://www.justice.gov/usao-sdny/media/1461216/dl"
+note = "Verified complaint filed 2026-09-14: the USDT in ten Tron addresses, which Tether froze, alleged to be proceeds of sales of Iranian oil meant to finance Iran's military, among it the Revolutionary Guard Corps. A complaint is an allegation; it is not a judgment, and it does not say who holds the keys."
+tron = [
+    "TBJT9BP7cM5yYne9kTdf2HNu9mX1WpRQpt",
+    "TGuqbYqJ4m1J8dKWB3NVnsuXtgXCQkgdyf",
+    "TTc6TVtmRUpYR9fhZeixsNkJuCMRzFqfcb",
+    "TVmYFoST9AGCoxryWJCfMSa6wB2fzkqm2d",
+    "TSkqigdsdzjzZvAokFNfJBBfHU8HQ7CvAa",
+    "TBxCvqQiCQFJqJRc6GWdJhnwCZv4EDdVaV",
+    "TXW9gwHiB5fr6gCsQjkRErGxWGa9pyCCrz",
+    "TPVZt64P6tkAiVfZBuWdg2ycjPyYkxjxNX",
+    "TPDQC3qpjhAykg87exSVy7LxTcXUvndaxW",
+    "TVrxXvMehX5rkFYYZ2gj3E1RLVMNst8TQH",
+]
