@@ -76,7 +76,7 @@ export function reportSheet(doc: ReportDoc): Sheet {
         for (const r of b.rows) rows.push([{ v: r.label, style: "bold" }, { v: r.share, style: "bold" }, { v: r.detail, style: "small", span: SPAN - 2 }]);
         break;
       case "route": {
-        // The route as a table: a picture does not fit a sheet's cells (ADR-0046).
+        // The route as a table: a picture does not fit a sheet's cells (ADR-0047).
         line(b.title, "bold");
         rows.push(["Step", "From", "To", "Traced amount", "What", "Time and transaction"].map((v): Cell => ({ v, style: "header" })));
         let step = 0;
@@ -91,7 +91,7 @@ export function reportSheet(doc: ReportDoc): Sheet {
             { v: at(next.point), style: "wrap" },
             { v: s.link.amount, style: "wrap" },
             { v: `${s.link.what} (${s.link.basis})${s.link.inferred ? "; not wholly an on-chain fact" : ""}`, style: "wrap" },
-            { v: `${s.link.when}\n${s.link.txid}`, style: "mono" },
+            { v: `${s.link.when}\n${s.link.tx}`, style: "mono" },
           ]);
         });
         if (b.more > 0) line(`${b.more} more transfer${b.more === 1 ? "" : "s"} on this route: see the Transfers sheet.`, "small");

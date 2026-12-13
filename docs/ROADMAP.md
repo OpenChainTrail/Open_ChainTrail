@@ -587,6 +587,11 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       Forget my data (cache, log and recent list; case files kept, with where they are); no addresses or
       hashes in log warnings, the log kept under 2 MiB with one older copy; traces from an imported case
       file marked until Verify facts passes on this computer
+- [x] Reports for an officer or prosecutor (independent review 2026-12-13, suggestion 5; ADR-0047): trace
+      and case reports open with the Story's answer and its share bars, then a picture of the main route
+      (boxes and arrows, dashed where a step is inferred or allocated; vector in the PDF, inline SVG in the
+      HTML file, a route table in Excel); "For a records request" (service, how it is known, address, each
+      transfer into it) and "Transfers" are parts of their own; the label packs are one line of digests
 - [ ] Later (security p4): open links from the desktop window only in the system browser, never a new
       app window
 

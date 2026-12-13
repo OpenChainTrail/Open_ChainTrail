@@ -44,7 +44,7 @@ export type Block =
   | { kind: "note"; title: string; text: string }
   /** Share bars: one per outcome, its width in thousandths of the traced amount. */
   | { kind: "bars"; rows: { label: string; share: string; permille: number; detail: string }[] }
-  /** A route as boxes and arrows, top to bottom (ADR-0046); `more` rows are not drawn. */
+  /** A route as boxes and arrows, top to bottom (ADR-0047); `more` rows are not drawn. */
   | { kind: "route"; title: string; steps: RouteStep[]; more: number }
   | { kind: "pagebreak" };
 
@@ -56,7 +56,8 @@ export interface RouteStep {
     amount: string;
     what: string;
     when: string;
-    txid: string;
+    /** The transaction, or the first of several and how many more. */
+    tx: string;
     /** Drawn dashed: an inferred step, a swap or cross-chain link, or an allocated amount. */
     inferred: boolean;
     basis: string;
@@ -202,7 +203,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   });
   for (const n of partialNotes(t)) out.push({ kind: "text", text: n, style: "warn" });
 
-  // The answer first, then the route that carries most of it (ADR-0046).
+  // The answer first, then the route that carries most of it (ADR-0047).
   if (!ctx.answered) out.push(...answerBlocks(t));
   out.push(...routeBlocks(t));
   out.push(...(ctx.guide ?? []));
@@ -708,7 +709,7 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
       style: "bold",
       text: `Left out of this report by the investigator's choice: ${left.map((x) => x.name).join("; ")}. ${ALWAYS_IN_REPORT}`,
     });
-  // The answer of every saved trace first, before the case's details (ADR-0046).
+  // The answer of every saved trace first, before the case's details (ADR-0047).
   const answers: Block[] = [];
   for (const e of file.traces) {
     const saved = traces.find((x) => x.entry.id === e.id);
@@ -720,7 +721,7 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
       kind: "text",
       style: "small",
       text: ANSWER_GUIDE,
-    });
+    }, { kind: "heading", level: 2, text: "The case" });
   blocks.push(
     {
       kind: "fields",

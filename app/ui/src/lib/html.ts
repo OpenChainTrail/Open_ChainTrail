@@ -177,7 +177,7 @@ function routeSvg(title: string, steps: RouteStep[], more: number): string {
       return;
     }
     const first = lines(`${link.amount} · ${link.what} (${link.basis})`, 96);
-    const second = lines(`${link.when} · transaction ${link.txid}`, 96);
+    const second = lines(`${link.when} · ${link.tx}`, 96);
     const ah = Math.max(34, (first.length + second.length) * lh + 10);
     const cls = link.inferred ? "arrow inferred" : "arrow";
     parts.push(

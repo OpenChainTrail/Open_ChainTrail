@@ -27,7 +27,8 @@ function texts(blocks: Block[]): string[] {
       case "bars":
         return b.rows.flatMap((r) => [r.label, r.share, r.detail]);
       case "route":
-        return [b.title, ...b.steps.flatMap((s) => [s.point.name, s.point.address ?? "", ...(s.link ? [s.link.amount, s.link.what, s.link.when, s.link.txid] : [])])];
+        // The time and transaction line wraps inside the picture; the transfer table has both whole.
+        return [b.title, ...b.steps.flatMap((s) => [s.point.name, s.point.address ?? "", ...(s.link ? [s.link.amount, s.link.what] : [])])];
       case "pagebreak":
         return [];
     }

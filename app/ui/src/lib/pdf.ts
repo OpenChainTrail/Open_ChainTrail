@@ -374,7 +374,7 @@ class Layout {
       }
       const width = WIDTH - (textX - MARGIN.left);
       const first = this.type.wrap(`${link.amount} · ${link.what} (${link.basis})`, STYLES.cell.face, STYLES.cell.size, width);
-      const second = this.type.wrap(`${link.when} · transaction ${link.txid}`, STYLES.cellMono.face, STYLES.cellMono.size, width);
+      const second = this.type.wrap(`${link.when} · ${link.tx}`, STYLES.cellMono.face, STYLES.cellMono.size, width);
       const th = first.length * lineHeight(STYLES.cell) + second.length * lineHeight(STYLES.cellMono);
       const ah = Math.max(30, th + 10);
       this.ensure(ah + 30);

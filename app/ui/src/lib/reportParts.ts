@@ -1,4 +1,4 @@
-// The parts of a report a reader needs first (ADR-0046): the answer in one sentence with its
+// The parts of a report a reader needs first (ADR-0047): the answer in one sentence with its
 // share bars, a picture of the main route, what to ask which service for, and every transfer.
 // Built only from what the trace says (`storyAnswer`, `routeTable`, the flows), in the same
 // words as the Story and Route tabs; nothing here decides anything the trace does not.
@@ -94,26 +94,46 @@ function point(e: RouteEnd): RouteStep["point"] {
 export function routeSteps(t: Trace, leadIndex: number): { steps: RouteStep[]; more: number } | null {
   const table = routeTable(t, leadIndex);
   if (!table || table.rows.length === 0) return null;
-  const rows = [...table.rows].sort((a, b) => a.hop - b.hop);
-  const shown = rows.slice(0, ROUTE_STEPS);
+  // Transfers between the same two points in the same asset are one arrow: the funds took
+  // that step in several transactions (each is in the transfer table).
+  const sorted = [...table.rows].sort((a, b) => a.hop - b.hop || (a.time ?? 0) - (b.time ?? 0));
+  const groups = new Map<string, RouteRow[]>();
+  for (const r of sorted) {
+    const key = `${r.from.node}|${r.to.node}|${r.asset.symbol}|${r.asset.contract ?? ""}`;
+    groups.set(key, [...(groups.get(key) ?? []), r]);
+  }
+  const all = [...groups.values()];
+  const shown = all.slice(0, ROUTE_STEPS);
   const steps: RouteStep[] = [];
   let at: string | null = null;
-  for (const r of shown) {
-    // A row that does not start where the last ended: a gap, then its own start.
+  for (const rows of shown) {
+    const r = rows[0]!;
+    // A step that does not start where the last ended: a gap, then its own start.
     if (at !== r.from.node) steps.push({ point: point(r.from), link: null });
     const last = steps[steps.length - 1]!;
+    const times = rows.flatMap((x) => (x.time !== null ? [x.time] : []));
+    const whats = [...new Set(rows.map(rowWhat))];
+    const txids = [...new Set(rows.map((x) => x.txid))];
     last.link = {
-      amount: exactAmount(t, r.amount, r.asset),
-      what: rowWhat(r),
-      when: r.time !== null ? formatUtc(r.time) : "time not known",
-      txid: r.txid,
-      inferred: stepInferred(r),
-      basis: r.basis === "allocation" ? "amount allocated" : "amount on-chain",
+      amount: `${exactAmount(t, rows.reduce((s, x) => s + x.amount, 0n), r.asset)}${rows.length > 1 ? ` in ${formatInt(rows.length)} transfers` : ""}`,
+      what: whats.length === 1 ? whats[0]! : whats.join("; "),
+      when:
+        times.length === 0
+          ? "time not known"
+          : Math.min(...times) === Math.max(...times)
+            ? formatUtc(times[0]!)
+            : `${formatUtc(Math.min(...times))} to ${formatUtc(Math.max(...times))}`,
+      tx:
+        txids.length === 1
+          ? `transaction ${txids[0]}`
+          : `transactions ${txids[0]} and ${formatInt(txids.length - 1)} more (in the transfer table)`,
+      inferred: rows.some(stepInferred),
+      basis: rows.some((x) => x.basis === "allocation") ? "amount allocated" : "amount on-chain",
     };
     steps.push({ point: point(r.to), link: null });
     at = r.to.node;
   }
-  return { steps, more: rows.length - shown.length };
+  return { steps, more: all.slice(ROUTE_STEPS).reduce((s, g) => s + g.length, 0) };
 }
 
 /** A picture of the main route(s). */
@@ -126,7 +146,7 @@ export function routeBlocks(t: Trace): Block[] {
     if (out.length === 0) out.push({ kind: "heading", level: 2, text: "The main route" });
     out.push({
       kind: "route",
-      title: `To ${l.title} (${formatShare(l.equiv, t.seedAmount)} of the traced amount)`,
+      title: `Route ${t.direction === "backward" ? "from" : "to"} the lead “${l.title}” (${formatShare(l.equiv, t.seedAmount)} of the traced amount)`,
       steps: r.steps,
       more: r.more,
     });
