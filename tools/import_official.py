@@ -97,6 +97,7 @@ REPOS = {
     "chainflip-io/chainflip-backend": ("Apache-2.0", ["state-chain/node/src/chain_spec/berghain.rs"]),
     "axelarnetwork/axelar-contract-deployments": ("MIT", ["axelar-chains-config/info/mainnet.json"]),
     "smartcontractkit/documentation": ("MIT", ["src/config/data/ccip/v1_2_0/mainnet/chains.json"]),
+    "mayan-finance/swap-sdk": ("MIT", ["src/addresses.ts"]),
     "axieinfinity/ronin-bridge-contracts": ("MIT (package.json)", [
         "deployments/ethereum/.chainId", "deployments/ethereum/MainchainGatewayV3Proxy.json"]),
 }
@@ -603,6 +604,20 @@ def ex_ccip(src):
     return expect(out, ["Router (ethereum)", "Router (arbitrum)", "Router (optimism)", "Router (base)"])
 
 
+def ex_mayan(src):
+    """Mayan's forwarder: the contract a wallet sends tokens to when it starts a Mayan swap to
+    another chain. The SDK gives one address for every EVM chain; --check-chain shows it holds
+    code on each of ours."""
+    r = src("mayan-finance/swap-sdk")
+    p = "src/addresses.ts"
+    m = re.search(r'"MAYAN_FORWARDER_CONTRACT":\s*"(0x[0-9a-fA-F]{40})"', r.read(p))
+    if not m:
+        sys.exit("Mayan: MAYAN_FORWARDER_CONTRACT not found")
+    out = [Entry("Mayan (cross-chain swaps)", f"Forwarder ({chain})", chain, m.group(1), r, p)
+           for chain in EVM_CHAINS]
+    return expect(out, [f"Forwarder ({chain})" for chain in EVM_CHAINS])
+
+
 def ex_ronin(src):
     r = src("axieinfinity/ronin-bridge-contracts")
     p = "deployments/ethereum/MainchainGatewayV3Proxy.json"
@@ -744,6 +759,10 @@ PACKS = [
          publisher="Chainlink (SmartContract Chainlink Limited SEZC)", category="bridge", extract=ex_ccip,
          description="The CCIP router on Ethereum, Arbitrum, OP Mainnet and Base, from the data file behind "
          "Chainlink's CCIP Directory."),
+    dict(id="mayan", title="Mayan forwarder on Ethereum and the rollups", publisher="Mayan Finance",
+         category="bridge", extract=ex_mayan,
+         description="The forwarder contract of Mayan, a cross-chain swap service (Solana and others), "
+         "from Mayan's own SDK: a swap to another chain starts with a transfer to it."),
     dict(id="tornado-cash-pools", title="Tornado Cash pools on Ethereum", publisher="Tornado Cash",
          category="mixer",
          extract=ex_tornado, description="Tornado Cash pool contracts and router on Ethereum, from the "

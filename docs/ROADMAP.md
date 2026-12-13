@@ -63,7 +63,7 @@ Dates are not committed; quality is.
       confidence, worded as a third party's)
 - [x] Cross-chain services from their own repositories (`tools/import_official.py`): Chainflip's vaults and
       gateway (Ethereum, Arbitrum, Tron), Axelar's gateway, deposit service and token service, Chainlink CCIP's
-      routers (Ethereum and the rollups); 20 contracts, each checked for code on its chain
+      routers, Mayan's forwarder (Ethereum and the rollups); 24 contracts, each checked for code on its chain
 - [x] WBTC custody from the ledger (`tools/import_wbtc.py`): the 40 bitcoin deposit addresses the custodian has
       set for its merchants on the WBTC Factory contract, and the custodian's Ethereum address
 - [x] Bridge escrows of rollups and app chains as L2BEAT lists them (`tools/import_l2beat.py`, MIT): 71 escrows

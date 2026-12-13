@@ -72,7 +72,7 @@ reason is given), **needs permission** (not pursued, ADR-0043 point 5), **reject
 | SunWeb3Sec/DeFiHackLabs | Apache-2.0 | candidates for review: `data/label-candidates/defihacklabs-attackers.toml` (`tools/import_incidents.py`) | 113 on our chains (94 Ethereum, 14 Arbitrum, 3 OP, 12 Base, some on two) of 598 named on all EVM chains | kept only where the ledger shows the address sent the attack transaction named; whether the sender was a thief needs a person (front-runners, returned funds) |
 | LedgerHQ/clear-signing-erc7730-registry | CC0-1.0 | imported `ledger-clear-signing` | 592 contracts of 46 projects (401 Ethereum, 191 on the rollups) | contracts with the name and owner the entry states; category set per project in `tools/import_registry.py`; 447 not taken (no owner stated, tokens, NFT projects, projects not yet placed) |
 | bitcoin-data/mining-pools, mempool/mining-pools | MIT | low priority | 201 and 220 payout addresses | read 2026-12-13: 164 of the 201 are already labelled (GraphSense packs), 37 would be new; some pools carry another name there |
-| Lido node-operator registry | ledger | next | 121 Ethereum | set by DAO vote |
+| Lido node-operator registry | ledger | low priority | 121 Ethereum | reward wallets of staking companies, set by DAO vote; no category of ours fits them and no trace ends there |
 | Tron witness list | ledger | next, low confidence | 449 Tron | names are self-declared |
 | MetaMask/contract-metadata, ethereum-lists/tokens | ISC, MIT | next (names only) | 638 and 2,104 tokens | token names, no owners |
 | Trust Wallet assets | MIT | next (names only) | 346 Tron tokens, 12 validators | |
@@ -83,7 +83,8 @@ reason is given), **needs permission** (not pursued, ADR-0043 point 5), **reject
 | Chainflip | Apache-2.0 | built in (`chainflip`): vaults and gateway | 4 contracts (Ethereum, Arbitrum, Tron) | deposit channels by RPC are next: a channel address is a per-swap deposit address |
 | JustLend, SUN (their own MIT/Apache repositories) | MIT, Apache-2.0 | next | about 190 Tron | protocol contracts |
 | Axelar, Chainlink CCIP | MIT | built in (`axelar-bridge`, `chainlink-ccip`) | 12 and 4 contracts | gateway, deposit service, token service; routers |
-| Mayan, Rango | MIT, Apache-2.0 | next | tens per chain | bridge and router contracts |
+| Mayan | MIT | built in (`mayan`) | 4 (one forwarder on four chains) | the contract a Mayan swap to another chain starts at |
+| Rango | Apache-2.0 | next | tens per chain | router contracts |
 | ransomwhe.re | data licence unclear | imported via GraphSense | 7,457 | direct refresh only after its terms are read |
 | 0xB10C and ultrasoundmoney OFAC lists | MIT | not needed | n/a | derived from OFAC, which we read directly |
 
