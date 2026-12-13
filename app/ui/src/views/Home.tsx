@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { call, isMock } from "../api/client";
 import type { AccountTxView, SettingsView } from "../api/types";
+import { StatusContext } from "../components/Advanced";
 import { KeySetup } from "../components/KeySetup";
 import { isEvm } from "../lib/assets";
 import { onKeysChanged } from "../lib/keys";
 import { type PrivacyArea, privacyAnchor } from "../lib/privacy";
 import { CHAIN_NAMES } from "../lib/assets";
-import { shortId } from "../lib/format";
+import { formatInt, shortId } from "../lib/format";
 import { type RecentKind, clearRecent, formatAgo, useRecent } from "../lib/recent";
 import { type AccountTraceParams, type Route, href } from "../lib/route";
 
@@ -211,7 +212,7 @@ function Readiness({ keys }: { keys: SettingsView }) {
             <>
               <span className="muted small">A free Alchemy key, a few minutes to get. No card needed.</span>
               {!open && (
-                <button type="button" className="btn" onClick={() => setOpen(true)} aria-controls="ready-setup">
+                <button type="button" className="btn" onClick={() => setOpen(true)}>
                   Set it up now
                 </button>
               )}
@@ -311,6 +312,8 @@ function HeroSearch({ onLookup }: { onLookup: (query: string) => void }) {
 }
 
 export function Home({ onLookup }: { onLookup?: (query: string) => void }) {
+  // The count of the label index this app loaded, not a number written into the page.
+  const labelled = useContext(StatusContext)?.labelled_addresses;
   const demos = useAccountDemos();
   const keys = useKeys();
   const evmLocked = keys !== null && !keys.alchemy_key_set;
@@ -353,7 +356,8 @@ export function Home({ onLookup }: { onLookup?: (query: string) => void }) {
           <div className="path-card">
             <h2>Check who owns it</h2>
             <p className="muted small">
-              About 25,000 labelled addresses, each linked to its source. Add your own as you learn more.
+              {labelled !== undefined ? `${formatInt(labelled)} labelled addresses` : "Labelled addresses"}, each linked to its
+              source. Add your own as you learn more.
             </p>
             <a className="btn" href={href({ page: "labels" })}>
               Open labels

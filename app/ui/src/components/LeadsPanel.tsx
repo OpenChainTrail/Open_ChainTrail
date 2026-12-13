@@ -672,13 +672,17 @@ export function LeadsPanel({
   const [showOpen, setShowOpen] = useState(false);
   const [filter, setFilter] = useState<string | null>(null);
   useEffect(() => setFilter(null), [t]);
-  const indexed = t.leads.map((lead, index) => ({ lead, index })).filter((x) => filter === null || bucketOf(x.lead) === filter);
-  const found = indexed.filter((x) => x.lead.kind.kind !== "unexplored");
-  const open = indexed.filter((x) => x.lead.kind.kind === "unexplored");
-  const openTotal = open.reduce((s, x) => s + x.lead.equiv, 0n);
   // Recomputed only when the leads shown change (a group's opened members stay open).
-  const foundGroups = useMemo(() => groupLeads<bigint, MLead>(found), [t, filter]);
-  const openGroups = useMemo(() => groupLeads<bigint, MLead>(open), [t, filter]);
+  const { found, open } = useMemo(() => {
+    const indexed = t.leads.map((lead, index) => ({ lead, index })).filter((x) => filter === null || bucketOf(x.lead) === filter);
+    return {
+      found: indexed.filter((x) => x.lead.kind.kind !== "unexplored"),
+      open: indexed.filter((x) => x.lead.kind.kind === "unexplored"),
+    };
+  }, [t, filter]);
+  const openTotal = open.reduce((s, x) => s + x.lead.equiv, 0n);
+  const foundGroups = useMemo(() => groupLeads<bigint, MLead>(found), [found]);
+  const openGroups = useMemo(() => groupLeads<bigint, MLead>(open), [open]);
   // With no endpoint reached, the branches not followed are the result: show them.
   useEffect(() => setShowOpen(found.length === 0), [t, found.length]);
   useEffect(() => {

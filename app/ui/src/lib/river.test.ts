@@ -20,7 +20,7 @@ import tronHamas from "../../fixtures/tron_trace_hamas.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { type Trace, fromAccount, fromBtc } from "./model";
 import { levelViews, parseBoardView, shownView } from "./boardView";
-import { RIVER_MAX_PER_COLUMN, bandPath, riverLayout } from "./river";
+import { RIVER_MAX_ENDS, RIVER_MAX_PER_COLUMN, bandPath, riverLayout } from "./river";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
@@ -69,6 +69,21 @@ describe("money river", () => {
       const own = r.nodes.filter((n) => n.column === c && n.style !== "other" && n.style !== "seed");
       expect(own.length).toBeLessThanOrEqual(RIVER_MAX_PER_COLUMN);
     }
+    // At most so many ends of leads with points of their own; a group of ends says how many.
+    expect(r.nodes.filter((n) => n.style !== "other" && n.style !== "seed" && n.lead !== null && t.graph.nodes.find((m) => m.id === n.id)?.lead).length).toBeLessThanOrEqual(RIVER_MAX_ENDS);
+    for (const n of r.nodes.filter((n) => n.style === "other")) expect(n.name).toMatch(/^(Smaller flows|\d+ other endings?)$/);
+  });
+
+  it("keeps the largest ends of a busy trace and groups the others as other endings", () => {
+    const busy = traces
+      .map(([, t]) => t)
+      .find((t) => t.graph.nodes.filter((n) => n.lead && !n.seed && n.equivIn * 100n >= t.seedAmount).length > RIVER_MAX_ENDS);
+    expect(busy).toBeDefined();
+    const r = riverLayout(busy!, { width: 900, height: 500 });
+    const ownEnds = r.nodes.filter((n) => n.style !== "other" && n.style !== "seed" && busy!.graph.nodes.find((m) => m.id === n.id)?.lead);
+    expect(ownEnds.length).toBeLessThanOrEqual(RIVER_MAX_ENDS);
+    expect(ownEnds.length).toBeGreaterThan(RIVER_MAX_ENDS / 2);
+    expect(r.nodes.some((n) => /^\d+ other endings?$/.test(n.name) || (n.style === "other" && n.members.some((m) => busy!.graph.nodes.find((x) => x.id === m)?.lead)))).toBe(true);
   });
 
   it("draws a forward trace from the start on the left, and a backward one towards the start on the right", () => {

@@ -3,8 +3,8 @@
 // glance. A layout of the graph the board already has (`Trace.graph`): no amount here is worked
 // out anew. Widths use each line's seed equivalent (`equiv`), as the graph's line widths do.
 //
-// Smaller points of a column are drawn together as one "smaller flows" point, so a busy trace
-// stays readable; the Graph and Route views keep every point. Lines that go back to an earlier
+// Smaller points of a column are drawn together as one "smaller flows" point, and only the
+// largest RIVER_MAX_ENDS ends of leads get points of their own, so a busy trace stays readable; the Graph and Route views keep every point. Lines that go back to an earlier
 // column (or loop to the same point) are not drawn as bands and are counted in `skipped`.
 
 import { shortId } from "./format";
@@ -16,6 +16,10 @@ import type { MNode, Trace } from "./model";
 export const RIVER_MIN_BP = 100;
 /** At most this many points of their own in one column; the rest join "smaller flows". */
 export const RIVER_MAX_PER_COLUMN = 8;
+/** At most this many ends of leads drawn as points of their own in the whole river (the
+ * largest); the others join their column's group, named as "N other endings" when it holds
+ * nothing else. Beyond about ten ends the bands cross too often to follow. */
+export const RIVER_MAX_ENDS = 10;
 
 export interface RiverNode {
   /** A graph node id, or `other:<column>` for a column's smaller flows. */
@@ -111,6 +115,11 @@ export function riverLayout(t: Trace, size: RiverSize): RiverLayout {
       }
     }
   }
+  // Only the largest ends of leads keep a point of their own.
+  const ends = nodes
+    .filter((n) => own.has(n.id) && !n.seed && n.lead)
+    .sort((a, b) => (worth.get(b.id)! > worth.get(a.id)! ? 1 : worth.get(b.id)! < worth.get(a.id)! ? -1 : a.id < b.id ? -1 : 1));
+  for (const n of ends.slice(RIVER_MAX_ENDS)) own.delete(n.id);
   const at = (n: MNode) => (own.has(n.id) ? n.id : `other:${column(n)}`);
   const byId = new Map(nodes.map((n) => [n.id, n]));
 
@@ -158,6 +167,12 @@ export function riverLayout(t: Trace, size: RiverSize): RiverLayout {
       r.lead = n.lead?.index ?? null;
     } else r.value += worth.get(n.id)!;
     rnodes.set(id, r);
+  }
+  // A group of ends only says how many it holds.
+  for (const r of rnodes.values()) {
+    if (r.style !== "other") continue;
+    const leads = r.members.filter((m) => byId.get(m)?.lead).length;
+    if (leads === r.members.length) r.name = `${leads} other ending${leads === 1 ? "" : "s"}`;
   }
   const bands = [...bandMap.values()];
   for (const r of rnodes.values()) {

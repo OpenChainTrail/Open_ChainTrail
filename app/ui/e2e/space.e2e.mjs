@@ -68,6 +68,21 @@ try {
   check((await page.locator(".scene-guide", { hasText: /^Step 1$/ }).count()) === 1, "the ground names each step from the start");
   check((await page.locator(".scene-legend li").count()) >= 3, "a legend says what the shapes and lines mean");
   check(/BTC/.test((await page.locator(".scene-name:not(.scene-guide)").first().textContent()) ?? ""), "names on the skyline carry the amount");
+  const underBoxes = () =>
+    page.evaluate(() => {
+      const boxes = [...document.querySelectorAll(".scene-top, .scene-hint, .scene-note, .scene-tour, .scene-bar")].map((e) => e.getBoundingClientRect());
+      return [...document.querySelectorAll(".scene-name")]
+        .filter((e) => e.style.display !== "none")
+        .map((e) => e.getBoundingClientRect())
+        .filter((n) => boxes.some((b) => n.right > b.left && n.left < b.right && n.bottom > b.top && n.top < b.bottom)).length;
+    });
+  check((await underBoxes()) === 0, "no name is drawn under the legend, the scene choice or the tools");
+  const wide = page.viewportSize();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.waitForTimeout(600);
+  check((await underBoxes()) === 0, "nor at 1024 by 768, where the legend takes more of the picture");
+  await page.setViewportSize(wide);
+  await page.waitForTimeout(300);
 
   // ---- A click chooses the point on the board ---------------------------------------------------
   await page.waitForTimeout(400);
