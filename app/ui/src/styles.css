@@ -3672,3 +3672,247 @@ li.story-outcome-rest {
 .example-note {
   color: var(--amber);
 }
+
+/* The 3D view (ADR-0043): the scene fills its tab; names, legend and tools lie over it. */
+.space-layer {
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.space-layer:focus {
+  outline: none;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.scene-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.scene-canvas.pick {
+  cursor: pointer;
+}
+
+.scene-canvas:focus-visible {
+  outline-offset: -3px;
+}
+
+.scene-names {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.scene-name {
+  position: absolute;
+  transform: translate(-50%, -150%);
+  max-width: 260px;
+  padding: 1px 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.78rem;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-s);
+}
+
+.scene-name.hot {
+  border-color: var(--amber);
+  font-weight: 600;
+  z-index: 2;
+}
+
+.scene-name.scene-guide {
+  transform: translate(-50%, -50%);
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.scene-top,
+.scene-hint,
+.scene-note,
+.scene-tour,
+.scene-bar {
+  position: absolute;
+  font-size: 0.85rem;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+}
+
+.scene-top {
+  left: 12px;
+  top: 12px;
+  display: grid;
+  gap: 8px;
+  padding: 8px 10px;
+  max-width: min(260px, 60%);
+}
+
+.scene-kinds {
+  display: inline-flex;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  overflow: hidden;
+  justify-self: start;
+}
+
+.scene-kinds button {
+  border: 0;
+  padding: 7px 14px;
+  min-height: 36px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.scene-kinds button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.scene-legend {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scene-legend li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.scene-legend svg {
+  flex: none;
+}
+
+.scene-note {
+  right: 12px;
+  top: 12px;
+  max-width: 300px;
+  margin: 0;
+  padding: 8px 10px;
+  color: var(--muted);
+}
+
+.scene-hint {
+  left: 12px;
+  bottom: 70px;
+  max-width: 320px;
+  margin: 0;
+  padding: 6px 10px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.scene-tour {
+  right: 12px;
+  top: 12px;
+  width: min(440px, calc(100% - 24px));
+  padding: 10px 12px;
+  z-index: 3;
+}
+
+.scene-tour p {
+  margin: 0;
+}
+
+.scene-tour .scene-basis {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.scene-tour-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.scene-gap {
+  flex: 1;
+}
+
+.scene-bar {
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  align-items: center;
+  padding: 8px 10px;
+}
+
+.scene-bar input[type="range"] {
+  flex: 1 1 160px;
+  min-width: 120px;
+  accent-color: var(--amber);
+}
+
+.scene-when {
+  min-width: 150px;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+
+.scene-bar button,
+.scene-tour button {
+  padding: 5px 10px;
+  min-height: 34px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  cursor: pointer;
+}
+
+.scene-bar button:hover:not(:disabled),
+.scene-tour button:hover:not(:disabled) {
+  border-color: var(--trail);
+}
+
+.scene-bar button:disabled,
+.scene-tour button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.scene-bar button[aria-pressed="true"] {
+  background: var(--amber-wash);
+  border-color: var(--amber);
+}
+
+.scene-failed,
+.scene-loading {
+  display: grid;
+  place-items: center;
+  padding: 30px;
+  text-align: center;
+}
+
+.scene-failed p {
+  max-width: 60ch;
+}
+
+@media (max-width: 760px) {
+  .scene-legend,
+  .scene-hint {
+    display: none;
+  }
+}

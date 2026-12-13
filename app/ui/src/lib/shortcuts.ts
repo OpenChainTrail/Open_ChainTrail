@@ -49,11 +49,23 @@ export const SHORTCUTS: ShortcutGroup[] = [
   {
     where: "Trace board",
     items: [
-      { keys: [["←"], ["→"]], does: "On the Story, River, Graph, Route and Timeline tabs: the tab before or after." },
-      { keys: [["Home"], ["End"]], does: "On the Story, River, Graph, Route and Timeline tabs: the first or the last tab." },
+      { keys: [["←"], ["→"]], does: "On the Story, River, 3D, Graph, Route and Timeline tabs: the tab before or after." },
+      { keys: [["Home"], ["End"]], does: "On the Story, River, 3D, Graph, Route and Timeline tabs: the first or the last tab." },
       { keys: [["↑"], ["↓"]], does: "In the list of leads: the lead above or below, and selects it." },
       { keys: [["Home"], ["End"]], does: "In the list of leads: the first or the last lead." },
       { keys: [["Esc"]], does: "In the list of leads: clears the selection." },
+    ],
+  },
+  {
+    where: "3D view",
+    when: "With the 3D picture in focus: click it, or Tab to it.",
+    items: [
+      { keys: [["←"], ["→"]], does: "Turns the scene to the left or the right." },
+      { keys: [["↑"], ["↓"]], does: "Tilts the scene: up towards a view from above, down to a view from the side and on to underneath." },
+      { keys: [["+"], ["-"]], does: "Closer, or further away." },
+      { keys: [["F"]], does: "Flies to the point that is selected." },
+      { keys: [["R"]], does: "Back to the view the scene opened with, as “Reset view” does." },
+      { keys: [["Esc"]], does: "Clears the selection." },
     ],
   },
   {

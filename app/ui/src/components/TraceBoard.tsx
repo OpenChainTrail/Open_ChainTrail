@@ -4,7 +4,7 @@
 // Ethereum/Tron) own the form and the running trace; they hand a finished trace here as the
 // model (lib/model.ts).
 
-import { type CSSProperties, type KeyboardEvent, type ReactNode, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, type ReactNode, Suspense, lazy, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import { isMock, startTrace } from "../api/client";
 import type { TraceProgress, Verification, VerifyRequest } from "../api/types";
 import { exportCsv, exportJson, exportPng, partialNotes } from "../lib/export";
@@ -50,6 +50,9 @@ import { RouteView } from "./RouteView";
 import { RiverView } from "./RiverView";
 import { StoryView } from "./StoryView";
 import { TimelineView } from "./TimelineView";
+
+// The 3D view brings three.js with it: loaded when its tab is first opened (ADR-0043).
+const Scene3D = lazy(() => import("./Scene3D"));
 import { type Saveable, SaveToCase } from "./SaveToCase";
 import { Splitter } from "./Splitter";
 import { Glossed } from "./Term";
@@ -502,6 +505,27 @@ function Board({
     // routes in full, so the line is there on going back to the graph.
     if (!display.edgeOf.has(edge)) setWholeRoute(selectedLead);
   };
+  // A point or a line chosen in the graph or the 3D view: the lead that ends there is chosen with it.
+  const onPick = (s: Selection) => {
+    setSelection(s);
+    if (s?.type === "node" && !isGroupId(s.id)) {
+      const n = trace.graph.nodes.find((x) => x.id === s.id);
+      // The point a cross-chain link leads to: the lead at its bridge stays chosen.
+      const across = n?.cross?.links.map((l) => l.lead) ?? [];
+      // Keep the chosen lead if it ends here too (several can share an address).
+      setSelectedLead((cur) =>
+        n?.lead
+          ? cur !== null && n.lead.others.includes(cur)
+            ? cur
+            : n.lead.index
+          : across.length > 0
+            ? cur !== null && across.includes(cur)
+              ? cur
+              : across[0]!
+            : null,
+      );
+    }
+  };
   // Advanced level, investigator board (ADR-0041 point 9): the route table or the timeline under the graph.
   const under: UnderView | null = advanced && view === "graph" ? layout.under : null;
   const showView = (v: BoardView) => {
@@ -574,6 +598,19 @@ function Board({
             onKeyDown={onTabKey}
           >
             River
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id={`${tabs}-space`}
+            aria-selected={view === "space"}
+            aria-controls={`${tabs}-space-panel`}
+            tabIndex={view === "space" ? 0 : -1}
+            title="The trace in 3D: a skyline with towers as tall as the amounts, or rings around the start"
+            onClick={() => showView("space")}
+            onKeyDown={onTabKey}
+          >
+            3D
           </button>
           {advanced && (
             <>
@@ -658,26 +695,7 @@ function Board({
               focusId={focusId}
               viewTarget={viewTarget}
               selected={graphSelection}
-              onSelect={(s) => {
-                setSelection(s);
-                if (s?.type === "node" && !isGroupId(s.id)) {
-                  const n = trace.graph.nodes.find((x) => x.id === s.id);
-                  // The point a cross-chain link leads to: the lead at its bridge stays chosen.
-                  const across = n?.cross?.links.map((l) => l.lead) ?? [];
-                  // Keep the chosen lead if it ends here too (several can share an address).
-                  setSelectedLead((cur) =>
-                    n?.lead
-                      ? cur !== null && n.lead.others.includes(cur)
-                        ? cur
-                        : n.lead.index
-                      : across.length > 0
-                        ? cur !== null && across.includes(cur)
-                          ? cur
-                          : across[0]!
-                        : null,
-                  );
-                }
-              }}
+              onSelect={onPick}
               controls={controls}
               busy={busy}
               onOpen={expand}
@@ -694,6 +712,20 @@ function Board({
           {view === "river" && (
             <div className="route-layer river-layer" role="tabpanel" id={`${tabs}-river-panel`} aria-labelledby={`${tabs}-river`} tabIndex={-1}>
               <RiverView trace={trace} lead={selectedLead} onChooseLead={selectLead} />
+            </div>
+          )}
+          {view === "space" && (
+            <div className="route-layer space-layer" role="tabpanel" id={`${tabs}-space-panel`} aria-labelledby={`${tabs}-space`} tabIndex={-1}>
+              <Suspense fallback={<p className="scene-loading" role="status">Opening the 3D view…</p>}>
+                <Scene3D
+                  trace={trace}
+                  lead={selectedLead}
+                  path={reportPath}
+                  selected={selection?.type === "node" ? selection.id : null}
+                  onSelect={(id) => onPick(id === null ? null : { type: "node", id })}
+                  onChooseLead={selectLead}
+                />
+              </Suspense>
             </div>
           )}
           {view === "timeline" && (
@@ -886,7 +918,7 @@ function Board({
               setSelectedLead(null);
               setDetailsFull(false);
               // Keep keyboard users in place: back to the graph (or the route table).
-              document.querySelector<HTMLElement>(view === "route" ? ".route-scroll" : view === "story" ? ".story-layer" : view === "river" ? ".river-layer" : view === "timeline" ? ".timeline-layer" : ".canvas")?.focus();
+              document.querySelector<HTMLElement>(view === "route" ? ".route-scroll" : view === "story" ? ".story-layer" : view === "river" ? ".river-layer" : view === "timeline" ? ".timeline-layer" : view === "space" ? ".scene-canvas" : ".canvas")?.focus();
             }}
           />
         </div>

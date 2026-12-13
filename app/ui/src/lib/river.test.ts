@@ -92,9 +92,9 @@ describe("board views", () => {
     expect(parseBoardView("sankey")).toBeNull();
   });
 
-  it("shows only the story and the river at the Standard level, keeping an Advanced choice for later", () => {
-    expect(levelViews("standard")).toEqual(["story", "river"]);
-    expect(levelViews("advanced")).toEqual(["story", "river", "graph", "route", "timeline"]);
+  it("shows only the story, the river and the 3D view at the Standard level, keeping an Advanced choice for later", () => {
+    expect(levelViews("standard")).toEqual(["story", "river", "space"]);
+    expect(levelViews("advanced")).toEqual(["story", "river", "space", "graph", "route", "timeline"]);
     expect(shownView("standard", "graph")).toBe("story");
     expect(shownView("standard", "river")).toBe("river");
     expect(shownView("advanced", "graph")).toBe("graph");
