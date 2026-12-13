@@ -71,6 +71,7 @@ let mockAlchemyKey: string | null = null;
 let mockInfuraKey: string | null = null;
 let mockTronGridKey: string | null = null;
 let mockTronscanKey: string | null = null;
+let mockProxy: string | null = null;
 
 function mockSettings() {
   return {
@@ -82,6 +83,9 @@ function mockSettings() {
     trongrid_key_end: mockTronGridKey?.slice(-4) ?? null,
     tronscan_key_set: mockTronscanKey !== null,
     tronscan_key_end: mockTronscanKey?.slice(-4) ?? null,
+    proxy: mockProxy,
+    // The proxy applies when the app starts: this page's run uses none.
+    proxy_in_use: null,
   };
 }
 
@@ -260,6 +264,22 @@ export async function mockCall<K extends keyof Commands>(
         ...mockSettings(),
         ...(note ? (grid ? { trongrid_check: note } : { tronscan_check: note }) : {}),
       };
+    }
+    case "settings_set_proxy": {
+      const text = String((req as { proxy: string }).proxy).trim();
+      const m = /^(https?|socks5h?):\/\/(?:([^:@/]+)(:[^@/]*)?@)?([^:@/]+):(\d{1,5})\/?$/i.exec(text);
+      if (text && !m)
+        throw {
+          kind: "invalid_input",
+          message: "That is not a proxy address: write it like socks5h://127.0.0.1:9050 or http://proxy.example:8080.",
+        };
+      const user = m?.[2] ? `${m[2]}${m[3] ? ":(password hidden)" : ""}@` : "";
+      mockProxy = m ? `${(m[1] ?? "").toLowerCase()}://${user}${m[4]}:${m[5]}` : null;
+      return mockSettings();
+    }
+    case "data_forget": {
+      const kept = (await import("./mockCases")).mockCaseCount();
+      return { cache_rows: null, log_cleared: false, cases_kept: kept, cases_folder: null };
     }
     case "label_lookup":
       return labelLookup;

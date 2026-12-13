@@ -166,3 +166,12 @@ describe("accuracy links", () => {
     expect(parseRoute(href(r))).toEqual(r);
   });
 });
+
+describe("settings links", () => {
+  it("open Settings, or one part of it", () => {
+    expect(href({ page: "settings" })).toBe("#/settings");
+    expect(parseRoute("#/settings")).toEqual({ page: "settings" });
+    expect(href({ page: "settings", section: "privacy-tron" })).toBe("#/settings/privacy-tron");
+    expect(parseRoute("#/settings/privacy-tron")).toEqual({ page: "settings", section: "privacy-tron" });
+  });
+});

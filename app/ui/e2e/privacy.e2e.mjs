@@ -1,0 +1,113 @@
+#!/usr/bin/env node
+// Browser checks of the privacy controls in mock mode (independent review 2026-12-13,
+// suggestion 9): each chain on the start page links to its part of "Who sees your lookups",
+// which lists the hosts; a proxy of the wrong shape is refused and a saved one applies from the
+// next start; "Forget my data" asks in the page first, then clears the recent list and says
+// the case files are kept. Run after `npm run build`:  npm run e2e
+
+import { spawn } from "node:child_process";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const PORT = 4189;
+const BASE = `http://127.0.0.1:${PORT}`;
+
+async function waitForServer() {
+  for (let i = 0; i < 100; i++) {
+    try {
+      if ((await fetch(BASE)).ok) return;
+    } catch {
+      // not up yet
+    }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error("vite preview did not start");
+}
+
+const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], {
+  cwd: root,
+  stdio: "ignore",
+});
+const failures = [];
+const check = (ok, what) => {
+  if (!ok) failures.push(what);
+  console.log(`${ok ? "ok  " : "FAIL"} ${what}`);
+};
+try {
+  await waitForServer();
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  // No browser dialog anywhere: a confirm() would fail this check.
+  page.on("dialog", (d) => {
+    errors.push(`browser dialog: ${d.message()}`);
+    void d.dismiss();
+  });
+
+  // Something in the recent list, to be forgotten.
+  await page.goto(`${BASE}/?mock=1#/tx/fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264`);
+  await page.waitForTimeout(1500);
+  await page.goto(`${BASE}/?mock=1#/`);
+  await page.waitForSelector(".readiness-list");
+  const recentBefore = await page.evaluate(() => localStorage.getItem("chaintrail-recent"));
+  check(!!recentBefore, "an opened transaction is in the recent list");
+
+  // Each chain links to its part of the list.
+  const links = page.getByRole("link", { name: "Who sees these lookups" });
+  check((await links.count()) === 3, "Bitcoin, Tron and Ethereum each link to who sees their lookups");
+  await links.nth(1).click();
+  await page.waitForSelector("#privacy-tron");
+  check(page.url().endsWith("#/settings/privacy-tron"), "the Tron link opens its part of Settings");
+  const tron = (await page.textContent("#privacy-tron")) ?? "";
+  check(tron.includes("api.trongrid.io") && tron.includes("apilist.tronscanapi.com"), "the Tron part names TronGrid and Tronscan");
+  const who = (await page.textContent('section[aria-labelledby="who-sees"]')) ?? "";
+  check(
+    ["mempool.space", "blockstream.info", "eth-mainnet.g.alchemy.com", "mainnet.infura.io", "api.4byte.sourcify.dev", "sanctionslistservice.ofac.treas.gov"].every((h) => who.includes(h)),
+    "Who sees your lookups names the hosts of every chain",
+  );
+  check(who.includes("dashboard") && who.includes("sends no usage data"), "it says a key ties lookups to the account, and that nothing is collected");
+
+  // The proxy: checked, saved, applied from the next start.
+  const proxy = page.locator('section[aria-labelledby="proxy"]');
+  await proxy.getByLabel("Proxy address").fill("ftp://somewhere");
+  await proxy.getByRole("button", { name: "Save", exact: true }).click();
+  await proxy.locator(".error").waitFor({ timeout: 5000 });
+  check(((await proxy.locator(".error").textContent()) ?? "").includes("not a proxy address"), "a proxy of the wrong shape is refused");
+  await proxy.getByLabel("Proxy address").fill("socks5h://me:secret@127.0.0.1:9050");
+  await proxy.getByRole("button", { name: "Save", exact: true }).click();
+  await proxy.getByText("applies when ChainTrail starts again").waitFor({ timeout: 5000 });
+  const proxyText = (await proxy.textContent()) ?? "";
+  check(proxyText.includes("socks5h://me:(password hidden)@127.0.0.1:9050") && !proxyText.includes("secret"), "a saved proxy is shown without its password");
+  check(proxyText.includes("This run connects directly"), "it says this run still connects directly");
+  await proxy.getByRole("button", { name: "Remove proxy" }).click();
+  await proxy.getByLabel("Proxy address").waitFor({ timeout: 5000 });
+  check(!((await proxy.textContent()) ?? "").includes("127.0.0.1:9050 is saved"), "the proxy can be removed");
+
+  // Forget my data: asked in the page, then done.
+  const forget = page.locator('section[aria-labelledby="forget"]');
+  await forget.getByRole("button", { name: "Forget my data…" }).click();
+  await forget.getByRole("button", { name: "Keep them" }).click();
+  check(!!(await page.evaluate(() => localStorage.getItem("chaintrail-recent"))), "Keep them forgets nothing");
+  await forget.getByRole("button", { name: "Forget my data…" }).click();
+  await forget.getByRole("button", { name: "Delete them" }).click();
+  await forget.getByText("Forgotten:").waitFor({ timeout: 5000 });
+  const done = (await forget.textContent()) ?? "";
+  check(done.includes("kept") && done.includes("delete a case from its page"), "it says case files are kept and how to delete them");
+  check((await page.evaluate(() => localStorage.getItem("chaintrail-recent"))) === null, "the recent list is cleared");
+
+  check(errors.length === 0, `no console errors or browser dialogs${errors.length ? `: ${errors.slice(0, 2).join(" | ")}` : ""}`);
+  await browser.close();
+} finally {
+  server.kill();
+}
+if (failures.length) {
+  console.error(`\n${failures.length} problem(s):\n- ${failures.join("\n- ")}`);
+  process.exit(1);
+}
+console.log("\nPrivacy checks passed.");

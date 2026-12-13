@@ -157,7 +157,7 @@ export function App() {
       page = <LabelsView key={route.address ?? ""} address={route.address} />;
       break;
     case "settings":
-      page = <SettingsView />;
+      page = <SettingsView section={route.section} />;
       break;
     case "glossary":
       page = <GlossaryView key={route.term ?? ""} term={route.term} />;

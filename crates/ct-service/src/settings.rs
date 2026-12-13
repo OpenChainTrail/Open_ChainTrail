@@ -23,6 +23,10 @@ pub struct Settings {
     /// Tronscan's key (optional): sent to apilist.tronscanapi.com in a header (ADR-0020).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tronscan_key: Option<String>,
+    /// The proxy every request goes through (http, https, socks5 or socks5h, the last for
+    /// Tor); applies when the app starts. It may hold a password, so it is shown without it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub proxy: Option<String>,
 }
 
 /// Says which keys are set, never the keys themselves, so a `{:?}` cannot print one.
@@ -34,6 +38,7 @@ impl std::fmt::Debug for Settings {
             .field("infura_key", &set(&self.infura_key))
             .field("trongrid_key", &set(&self.trongrid_key))
             .field("tronscan_key", &set(&self.tronscan_key))
+            .field("proxy", &set(&self.proxy))
             .finish()
     }
 }

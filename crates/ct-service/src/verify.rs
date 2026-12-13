@@ -180,6 +180,9 @@ impl AppService {
                     "verified_at": v.verified_at,
                 })),
             );
+            if v.passed() {
+                self.case_store()?.mark_checked(case, trace)?;
+            }
         }
         Ok(v)
     }
@@ -205,6 +208,10 @@ impl AppService {
             tronscan_key_set: s.tronscan_key.is_some(),
             tronscan_key_end: s.tronscan_key.as_deref().map(key_end),
             tronscan_check: None,
+            proxy: s.proxy.as_deref().map(ct_providers::proxy_for_display),
+            proxy_in_use: ct_providers::configured_proxy()
+                .as_deref()
+                .map(ct_providers::proxy_for_display),
         }
     }
 
@@ -594,6 +601,7 @@ mod tests {
                 alchemy_key: Some("alch_ABCDEFGHIJKLMNOPQRSTUVWXYZ9876".into()),
                 trongrid_key: Some("0b2c4d6e-1a3b-4c5d-8e9f-0a1b2c3dAAAA".into()),
                 tronscan_key: Some("9f8e7d6c-5b4a-4c3d-8e2f-1a0b9c8dBBBB".into()),
+                proxy: None,
             })
             .unwrap();
         let v = s.settings_get();

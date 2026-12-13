@@ -2001,6 +2001,13 @@ h1.mono {
   overflow-wrap: anywhere;
 }
 
+/* A trace from an imported case file, not yet checked on this computer (lib/imported.ts). */
+.imported-trace {
+  border-left: 3px solid var(--amber);
+  background: var(--amber-wash);
+  padding: 6px 10px;
+}
+
 /* Findings, bookmarks and the case's activity (ADR-0036 stage 2). A finding is the
    investigator's own: the same amber edge as their notes. */
 .finding,

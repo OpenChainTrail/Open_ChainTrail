@@ -166,7 +166,7 @@ impl EVout {
         match Address::parse(Chain::Bitcoin, raw) {
             Ok(a) => Some(a),
             Err(e) => {
-                tracing::warn!(address = raw, error = %e, "unparseable output address");
+                tracing::warn!(error = %crate::redact_ids(&e.to_string()), "unparseable output address");
                 None
             }
         }

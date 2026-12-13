@@ -1,0 +1,140 @@
+// Who sees your lookups (independent review, suggestion 9): every host ChainTrail sends a request
+// to, per chain and per action, in one list. Settings prints it, each chain on the home page links
+// to it, and a test checks that PRIVACY.md and the README name the same hosts. A new host in the
+// code needs its line here, in the same change.
+
+export type PrivacyArea = "bitcoin" | "ethereum" | "rollups" | "tron" | "labels";
+
+export type PrivacyAction = "Lookups and traces" | "Verify facts" | "Label updates";
+
+export interface HostUse {
+  host: string;
+  /** What it is asked, in plain words. */
+  what: string;
+  /** It is asked only with the user's own free API key (so the provider can tie requests to the account). */
+  key?: "required" | "optional";
+}
+
+export interface PrivacyRow {
+  area: PrivacyArea;
+  action: PrivacyAction;
+  hosts: HostUse[];
+}
+
+export const AREA_NAMES: Record<PrivacyArea, string> = {
+  bitcoin: "Bitcoin",
+  ethereum: "Ethereum",
+  rollups: "Arbitrum, OP Mainnet and Base",
+  tron: "Tron",
+  labels: "Labels",
+};
+
+const SOURCIFY: HostUse[] = [
+  { host: "sourcify.dev", what: "names of verified contracts the trace meets" },
+  { host: "api.4byte.sourcify.dev", what: "names of the methods transactions call" },
+];
+
+export const PRIVACY_ROWS: PrivacyRow[] = [
+  {
+    area: "bitcoin",
+    action: "Lookups and traces",
+    hosts: [
+      { host: "mempool.space", what: "transactions, addresses and their histories" },
+      { host: "blockstream.info", what: "the same, when mempool.space does not answer" },
+    ],
+  },
+  {
+    area: "bitcoin",
+    action: "Verify facts",
+    hosts: [
+      { host: "mempool.space", what: "raw transactions, Merkle proofs and block headers" },
+      { host: "blockstream.info", what: "the same again: both must agree" },
+    ],
+  },
+  {
+    area: "ethereum",
+    action: "Lookups and traces",
+    hosts: [
+      { host: "eth-mainnet.g.alchemy.com", what: "transactions, addresses, balances and histories", key: "required" },
+      ...SOURCIFY,
+    ],
+  },
+  {
+    area: "ethereum",
+    action: "Verify facts",
+    hosts: [
+      { host: "mainnet.infura.io", what: "every fact the trace read, from a second source", key: "required" },
+      { host: "ethereum-rpc.publicnode.com", what: "recent facts only, when no Infura key is saved" },
+      {
+        host: "eth-mainnet.g.alchemy.com",
+        what: "traces saved before ChainTrail read Ethereum from Alchemy",
+        key: "required",
+      },
+      ...SOURCIFY,
+    ],
+  },
+  {
+    area: "rollups",
+    action: "Lookups and traces",
+    hosts: [
+      {
+        host: "arb-mainnet.g.alchemy.com",
+        what: "Arbitrum transactions, addresses, balances and histories",
+        key: "required",
+      },
+      { host: "opt-mainnet.g.alchemy.com", what: "the same for OP Mainnet", key: "required" },
+      { host: "base-mainnet.g.alchemy.com", what: "the same for Base", key: "required" },
+      ...SOURCIFY,
+    ],
+  },
+  {
+    area: "rollups",
+    action: "Verify facts",
+    hosts: [
+      { host: "arbitrum-mainnet.infura.io", what: "Arbitrum facts from a second source", key: "required" },
+      { host: "optimism-mainnet.infura.io", what: "OP Mainnet facts", key: "required" },
+      { host: "base-mainnet.infura.io", what: "Base facts", key: "required" },
+    ],
+  },
+  {
+    area: "tron",
+    action: "Lookups and traces",
+    hosts: [
+      { host: "api.trongrid.io", what: "transactions, addresses and histories", key: "optional" },
+      { host: "apilist.tronscanapi.com", what: "address details and block heights", key: "optional" },
+    ],
+  },
+  {
+    area: "tron",
+    action: "Verify facts",
+    hosts: [
+      { host: "api.trongrid.io", what: "the node's own copy of each fact", key: "optional" },
+      { host: "apilist.tronscanapi.com", what: "the same from a second operator", key: "optional" },
+    ],
+  },
+  {
+    area: "labels",
+    action: "Label updates",
+    hosts: [
+      {
+        host: "sanctionslistservice.ofac.treas.gov",
+        what: "the US sanctions list, only when you press Update the OFAC list now",
+      },
+    ],
+  },
+];
+
+/** Every host, once, in list order. */
+export function allHosts(): string[] {
+  return [...new Set(PRIVACY_ROWS.flatMap((r) => r.hosts.map((h) => h.host)))];
+}
+
+/** The rows for one area, in list order. */
+export function rowsFor(area: PrivacyArea): PrivacyRow[] {
+  return PRIVACY_ROWS.filter((r) => r.area === area);
+}
+
+/** The Settings link to one area's part of the list. */
+export function privacyAnchor(area: PrivacyArea): string {
+  return `privacy-${area}`;
+}

@@ -4,6 +4,7 @@ import type { AccountTxView, SettingsView } from "../api/types";
 import { KeySetup } from "../components/KeySetup";
 import { isEvm } from "../lib/assets";
 import { onKeysChanged } from "../lib/keys";
+import { type PrivacyArea, privacyAnchor } from "../lib/privacy";
 import { CHAIN_NAMES } from "../lib/assets";
 import { shortId } from "../lib/format";
 import { type RecentKind, clearRecent, formatAgo, useRecent } from "../lib/recent";
@@ -185,6 +186,7 @@ function Readiness({ keys }: { keys: SettingsView }) {
           <strong>Bitcoin</strong>
           <span className="readiness-state">Ready</span>
           <span className="muted small">No key or account needed.</span>
+          <WhoSeesLink area="bitcoin" />
         </li>
         <li className="readiness-ready">
           <strong>Tron</strong>
@@ -198,6 +200,7 @@ function Readiness({ keys }: { keys: SettingsView }) {
               </>
             )}
           </span>
+          <WhoSeesLink area="tron" />
         </li>
         <li className={evmReady ? "readiness-ready" : "readiness-needs"}>
           <strong>Ethereum, Arbitrum, OP Mainnet, Base</strong>
@@ -214,6 +217,7 @@ function Readiness({ keys }: { keys: SettingsView }) {
               )}
             </>
           )}
+          <WhoSeesLink area="ethereum" />
         </li>
       </ul>
       {open && !evmReady && (
@@ -227,6 +231,15 @@ function Readiness({ keys }: { keys: SettingsView }) {
         </p>
       )}
     </section>
+  );
+}
+
+/** Each chain's line in Settings' "Who sees your lookups". */
+function WhoSeesLink({ area }: { area: PrivacyArea }) {
+  return (
+    <a className="small" href={href({ page: "settings", section: privacyAnchor(area) })}>
+      Who sees these lookups
+    </a>
   );
 }
 

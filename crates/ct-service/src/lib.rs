@@ -8,6 +8,8 @@ pub mod error;
 pub mod evidence;
 mod fsutil;
 pub mod labels;
+pub mod logfile;
+mod privacy;
 pub mod settings;
 mod verify;
 pub mod views;
@@ -40,6 +42,9 @@ pub struct ServiceConfig {
     pub cases: Option<PathBuf>,
     /// The settings file; `None` uses `settings.json` in the app's data folder.
     pub settings: Option<PathBuf>,
+    /// The log file the desktop app writes (`chaintrail.log`), emptied by "Forget my data";
+    /// `None` when logs go elsewhere (the CLI writes them to the terminal).
+    pub log_file: Option<PathBuf>,
 }
 
 pub struct AppService {
@@ -65,10 +70,19 @@ pub struct AppService {
     /// Keys the HTTP clients send in a header (TronGrid's and Tronscan's, ADR-0020); every
     /// client the service makes shares them, so a key saved in Settings applies at once.
     host_keys: ct_providers::HostKeys,
+    /// The cache, for "Forget my data"; `None` without one.
+    store: Option<ct_store::Store>,
 }
 
 impl AppService {
     pub fn new(config: ServiceConfig) -> Result<Self> {
+        // The proxy saved in Settings applies to every client made from here on, so it is set
+        // before the first one (a proxy changed later applies when the app starts again).
+        let proxy = settings::SettingsStore::new(settings_path(&config))
+            .load()
+            .proxy
+            .and_then(|p| ct_providers::parse_proxy(&p).ok());
+        ct_providers::set_proxy(proxy);
         let live = ct_providers::default_bitcoin_provider()?;
         let mut warnings = Vec::new();
         let mut store = None;
@@ -107,6 +121,7 @@ impl AppService {
             }
         };
         let mut service = Self::with_provider(provider, config, cache_path)?;
+        service.store = store.clone();
         // Ethereum and Tron share one HTTP client (per-host request spacing, the saved keys)
         // and the cache.
         let http = service.http()?;
@@ -156,12 +171,7 @@ impl AppService {
             .clone()
             .or_else(|| Some(ct_store::app_data_dir()?.join("cases")))
             .map(cases::CaseStore::new);
-        let settings = settings::SettingsStore::new(
-            config
-                .settings
-                .clone()
-                .or_else(|| Some(ct_store::app_data_dir()?.join("settings.json"))),
-        );
+        let settings = settings::SettingsStore::new(settings_path(&config));
         let saved = settings.load();
         let alchemy_key = Arc::new(RwLock::new(saved.alchemy_key));
         let host_keys = ct_providers::HostKeys::default();
@@ -180,6 +190,7 @@ impl AppService {
             cases,
             evidence: evidence::EvidenceStore::default(),
             settings,
+            store: None,
         })
     }
 
@@ -534,7 +545,10 @@ impl AppService {
                     basis: m.basis,
                 }),
                 Err(e) => {
-                    tracing::warn!("method name of {}: {e}", tx.hash);
+                    tracing::warn!(
+                        "method name not read: {}",
+                        ct_providers::redact_ids(&e.to_string())
+                    );
                     None
                 }
             },
@@ -1150,6 +1164,14 @@ fn shape_view(shape: &TxShape) -> ShapeView {
 }
 
 /// Human-readable date for messages.
+/// The settings file: the one configured, else `settings.json` in the app's data folder.
+fn settings_path(config: &ServiceConfig) -> Option<PathBuf> {
+    config
+        .settings
+        .clone()
+        .or_else(|| Some(ct_store::app_data_dir()?.join("settings.json")))
+}
+
 /// Open the cache. A damaged file is moved aside (`<name>.broken-<time>`) and a new one
 /// started; if the cache still cannot be used (in use by another program, disk full), the
 /// app runs without it. Either way the problem is reported, never a failure to start.
