@@ -2416,6 +2416,7 @@ fn random_category(rng: &mut Rng) -> EntityCategory {
         TerroristFinancing,
         Sanctioned,
         Individual,
+        Forfeiture,
         UnknownService,
     ])
 }

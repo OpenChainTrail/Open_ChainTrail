@@ -70,6 +70,12 @@ Dates are not committed; quality is.
       of 42 projects, and 25 funds-holding contracts of Across, Stargate, deBridge, Celer cBridge, Relay and
       Circle CCTP; each checked for code; a third party's statement at medium confidence
 - [x] Mining pools' payout addresses not yet labelled (`tools/import_pools.py`, bitcoin-data/mining-pools, MIT): 37
+- [x] Court records, FBI notices and research notes built in after the owner's review (2026-12-13, ADR-0044
+      point 4 addendum): exchange wallets from forfeiture complaints (93), property named in complaints, a
+      warrant and case captions (270 + 28), the FBI's Bybit notice (51), DeFiHackLabs attackers (113), one
+      researcher's theft notes (353) and the deposit addresses they name (96); a `caution` per label, shown
+      beside it in the app and first in a trace's note; the category `forfeiture` ("named in a forfeiture
+      case": no crime stated, followed through)
 - [ ] Labels, next stages (ADR-0044 point 6; sources in `docs/LABEL_SOURCES.md`): official acts beyond OFAC and
       an OFAC refresh, the court-record reader, incident packs from open datasets; a label update channel
       (scheduled regeneration, signed set, fetched by the app); large sets as a separate download with a measured

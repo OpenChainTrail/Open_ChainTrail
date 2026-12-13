@@ -1113,6 +1113,7 @@ fn label_view(r: &LabelRecord) -> LabelView {
         role: r.role.clone(),
         listed_from: r.listed_from.clone(),
         listed_to: r.listed_to.clone(),
+        caution: r.caution.clone(),
     }
 }
 

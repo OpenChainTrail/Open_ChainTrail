@@ -1,10 +1,10 @@
-# Candidates for review: NOT built into the app (only data/labels/*.toml is).
+# Built in since 2026-12-13 (the owner read and approved the set); every label carries the pack's caution.
 # Addresses that US forfeiture complaints list as the defendant property itself (ADR-0044 point 4):
 # read from the complaint's Attachment A (pdftotext, every address checked for its checksum).
-# A complaint is an allegation. No person is named. See README.md in this folder.
+# A complaint is an allegation. No person is named.
 [pack]
 id = "court-defendant-property"
-title = "Addresses listed as defendant property in US forfeiture complaints and seizure warrants (candidates)"
+title = "Addresses listed as defendant property in US forfeiture complaints and seizure warrants"
 source = "https://www.justice.gov/"
 publisher = "US Department of Justice (complaints in rem, seizure warrants)"
 licence = "US government work (public domain); court filings (public record)"
@@ -12,6 +12,7 @@ as_of = "2026-12-13"
 description = "Addresses a forfeiture complaint or a seizure warrant lists in its attachment as the property to be forfeited or seized. The document alleges the funds are proceeds of, or were involved in, a crime; it is not a judgment, and it does not say who holds the keys."
 category = "hack"
 confidence = "low"
+caution = "A US court filing names this address as property to be forfeited or seized. That is an allegation, not a judgment: it does not say who holds the keys, and a person who held or received these funds may have done nothing wrong."
 basis = "official_act"
 
 [[group]]

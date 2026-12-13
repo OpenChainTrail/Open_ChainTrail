@@ -1,9 +1,9 @@
-# Candidates for review: NOT built into the app (only data/labels/*.toml is).
+# Built in since 2026-12-13 (the owner read and approved the set).
 # Addresses the FBI names in its public service announcements (ic3.gov). Read 2026-12-13: of 28
 # announcements on virtual assets from 2022 to 2026, one prints addresses.
 [pack]
 id = "fbi-notices"
-title = "Addresses named in FBI public service announcements (candidates)"
+title = "Addresses named in FBI public service announcements"
 source = "https://www.ic3.gov/PSA"
 publisher = "Federal Bureau of Investigation, Internet Crime Complaint Center"
 licence = "US government work (public domain)"
@@ -11,6 +11,7 @@ as_of = "2026-12-13"
 description = "Addresses the FBI published and asked services to block. The statement is the FBI's; it is not a court finding."
 category = "hack"
 confidence = "high"
+caution = "The FBI published this address in a public notice. The statement is the FBI's; it is not a court finding."
 basis = "official_act"
 
 [[group]]

@@ -1,11 +1,11 @@
-# Candidates for review: NOT built into the app (only data/labels/*.toml is).
+# Built in since 2026-12-13 (the owner read and approved the set); every label carries the pack's caution.
 # Exchange wallets identified through US court records (ADR-0044 point 4). Written by hand from the
 # documents named in each group; the transactions were re-read with the app's own reader on 2026-12-13
 # (all but three of Robinhood's five payments, read once during the research).
-# No victim's address and no person's name is stored. See README.md in this folder.
+# No victim's address and no person's name is stored.
 [pack]
 id = "court-exchange-wallets"
-title = "Exchange wallets named in, or derived from, US forfeiture complaints (candidates)"
+title = "Exchange wallets named in, or derived from, US forfeiture complaints"
 source = "https://www.courtlistener.com/"
 publisher = "US Department of Justice complaints, read with the ledger"
 licence = "US court filings (public record); addresses and what the document says about them only"
@@ -13,6 +13,7 @@ as_of = "2026-12-13"
 description = "Deposit addresses a complaint says are held at an exchange, and wallets that sent a withdrawal a complaint names. A complaint is an allegation; a sending wallet is an inference from the ledger."
 category = "exchange"
 confidence = "medium"
+caution = "Taken from a US court filing read with the ledger. A filing is an allegation, not a finding, and the exchange has not confirmed the address."
 basis = "official_act"
 
 [[group]]

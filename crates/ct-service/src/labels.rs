@@ -112,6 +112,7 @@ pub fn add_user_label(
                 category: EntityCategory::UnknownService,
                 confidence: Confidence::Medium,
                 basis: Some(ct_labels::Basis::User),
+                caution: None,
             },
             groups: Vec::new(),
         },

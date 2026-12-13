@@ -79,7 +79,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   recomputed by `tests/error_rates.rs`, which checks TRACING.md's "Measured error rates" and writes it with
   `CT_WRITE_ERROR_RATES=1`, ADR-0035 B)
 - `crates/ct-cli` – `chaintrail` binary
-- `crates/ct-labels` – label packs (TOML; a pack's `basis` and a group's `role`, `listed_from`, `listed_to`, ADR-0044; UI wording `lib/labelBasis.ts`), index, OFAC importer; `build.rs` embeds `data/labels/*.toml`
+- `crates/ct-labels` – label packs (TOML; a pack's `basis` and a group's `role`, `listed_from`, `listed_to`, ADR-0044; a pack's or group's `caution`, what the label does not establish, shown beside it by `CautionTag` in `components/bits.tsx` and first in a trace's label note; UI wording `lib/labelBasis.ts`), index, OFAC importer; `build.rs` embeds `data/labels/*.toml`
 - `data/labels` – built-in label packs + `SOURCES.md` (generated)
 - `tools/import_graphsense.py` – regenerates `gs-*.toml` packs from a GraphSense checkout
 - `tools/import_exchanges.py` – regenerates the `ex-*.toml` packs from the exchanges' own reserve lists
@@ -91,11 +91,14 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   regenerates `l2beat-escrows.toml` (rollups' and app chains' bridge escrows as L2BEAT lists them, a third party's); `tools/import_pools.py`
   regenerates `mining-pools.toml` (Bitcoin pools' payout addresses from bitcoin-data/mining-pools)
 - `data/label-candidates` – packs prepared for review, not built in (README there; a test keeps them valid and
-  free of conflicts with built-in labels); a pack moves to `data/labels` only after a person has read it;
-  `tools/import_incidents.py` writes the DeFiHackLabs candidates (attackers kept only as the sender of the
-  attack transaction named, read from a node); `tools/import_thefts.py` writes the candidates from one
-  researcher's public theft notes (theft roles only, named by date, never by victim) and the addresses those
-  notes call a named service's deposit address
+  free of conflicts with built-in labels); a pack moves to `data/labels` only after a person has read it (empty
+  since 2026-12-13: the owner approved the first six sets, now built in with a caution each; the court packs
+  `court-*.toml` and `fbi-notices.toml` are written by hand from the documents named in each group, and addresses
+  a case caption names without stating a crime have the category `forfeiture`, not an endpoint);
+  `tools/import_incidents.py` writes `defihacklabs-attackers.toml` (attackers kept only as the sender of the
+  attack transaction named, read from a node); `tools/import_thefts.py` writes `tayvano-thefts.toml` from one
+  researcher's public theft notes (theft roles only, named by date, never by victim) and
+  `tayvano-service-deposits.toml`, the addresses those notes call a named service's deposit address
 - `tools/import_official.py` – regenerates Ethereum/rollup/Tron packs from official protocol sources
   (DEX, bridge, mixer contracts, the rollups' own bridge contracts; USDT issuer from the ledger); `tools/label_addresses.py` is
   their shared address checks (EIP-55, Base58Check)

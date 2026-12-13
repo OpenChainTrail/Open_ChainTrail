@@ -62,9 +62,65 @@ mod tests {
         assert!(all.iter().all(|r| r.entity == "Binance"));
     }
 
+    /// Labels taken from court records say what a filing says and no more, so each carries a
+    /// caution (ADR-0044 point 4); so does every label of the category that states no crime, and
+    /// the packs that came in as candidates keep a source, a note and a role per group.
+    #[test]
+    fn court_and_research_labels_carry_their_caution() {
+        let index = crate::LabelIndex::with_builtin().unwrap();
+        let mut forfeiture = 0;
+        for (name, text) in BUILTIN {
+            let pack = crate::PackFile::parse(text, name).unwrap();
+            let reviewed = [
+                "court-case-captions",
+                "court-defendant-property",
+                "court-exchange-wallets",
+                "defihacklabs-attackers",
+                "fbi-notices",
+                "tayvano-service-deposits",
+                "tayvano-thefts",
+            ]
+            .contains(&pack.pack.id.as_str());
+            for label in pack.labels().unwrap() {
+                if label.category == ct_core::EntityCategory::Forfeiture {
+                    forfeiture += 1;
+                    assert!(
+                        label.caution.is_some(),
+                        "{name}: forfeiture without caution"
+                    );
+                    assert!(label.confidence <= ct_core::Confidence::Low, "{name}");
+                }
+                if reviewed {
+                    assert!(pack.pack.basis.is_some(), "{name} states its basis");
+                    assert!(label.caution.is_some(), "{name}: a caution per label");
+                    assert!(label.source.starts_with("https://"), "{name}: a source");
+                    assert!(
+                        label.note.is_some() && label.role.is_some(),
+                        "{name}: note and role"
+                    );
+                    let record = index
+                        .all(&label.address)
+                        .into_iter()
+                        .find(|r| r.pack_id == pack.pack.id)
+                        .unwrap();
+                    assert!(
+                        record
+                            .to_label()
+                            .note
+                            .unwrap()
+                            .starts_with(label.caution.as_deref().unwrap()),
+                        "{name}: the caution goes first in a trace's note"
+                    );
+                }
+            }
+        }
+        assert!(forfeiture > 0);
+    }
+
     /// Candidate packs (`data/label-candidates`, ADR-0044) are not built in, but each must be a
     /// valid pack that states its basis, and must not name another owner than a built-in label of
-    /// high confidence does.
+    /// high confidence does. The folder may be empty: the sets read and approved move to
+    /// `data/labels`.
     #[test]
     fn candidate_packs_are_valid_and_not_built_in() {
         let dir =
@@ -106,7 +162,7 @@ mod tests {
                 seen += 1;
             }
         }
-        assert!(seen > 0);
+        let _ = seen;
     }
 
     #[test]

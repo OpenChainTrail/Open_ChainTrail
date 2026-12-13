@@ -56,9 +56,10 @@ busy-wallet check), contract checks and labels are those current when the trace 
 | Swap service (instant exchanger) | Label match; behaviour |
 | Funds at rest | Unspent / unmoved balance |
 
-Wallets of **perpetrators** (labels of category ransomware, hack, scam, terrorist financing)
-and of individuals are **not** endpoints: the funds are followed through them and the label
-is listed as passed through. (A ransomware label on the first hop would otherwise end the
+Wallets of **perpetrators** (labels of category ransomware, hack, scam, terrorist financing),
+of individuals, and addresses **named in a forfeiture case** (a court record names the address
+as the property; the label states no crime and no holder) are **not** endpoints: the funds are
+followed through them and the label is listed as passed through. (A ransomware label on the first hop would otherwise end the
 trace before the funds reach an exchange or a seizure.)
 
 An endpoint found by **label** has the label's confidence. An endpoint found by
@@ -187,7 +188,7 @@ confidence and the evidence.
 ### Labels during a trace
 
 - A labelled address **stops** the trace if its category is an endpoint (see §2: not
-  individuals or perpetrators) and its confidence is at least the stop level (Medium by
+  individuals, perpetrators or addresses named in a forfeiture case) and its confidence is at least the stop level (Medium by
   default).
   Weaker labels are listed as "labelled addresses passed through" and tracing continues.
 - A label can carry the time its source listed the address (ADR-0044). The trace does not yet
@@ -197,8 +198,8 @@ confidence and the evidence.
 - An address on a sanctions list as an **individual** (OFAC "Individual" entries) is a
   person's wallet: it is followed through like a perpetrator's and shown as sanctions
   exposure. Sanctioned **entities** (exchanges, mixers, markets) stop the trace.
-- An address labelled as a perpetrator or an individual is **followed through** whatever its
-  activity: the busy-wallet check is not applied to it (the 2020 Twitter-hack scam address
+- An address labelled as a perpetrator, an individual or named in a forfeiture case is
+  **followed through** whatever its activity: the busy-wallet check is not applied to it (the 2020 Twitter-hack scam address
   collected hundreds of victim payments and later dust, so it looks "busy").
 - A consolidation or payout whose **input addresses are at least half such addresses** (a
   perpetrator label or a sanctioned individual, at the stop level or above) is that
@@ -1707,10 +1708,11 @@ app's index answers, below, says where the recorded answers came from.
   then the order they were added.
 - Category names, as titles show them: exchange, token issuer, mixer, bridge, DEX, DeFi protocol,
   swap service, payment processor, wallet service, mining pool, gambling, darknet market, scam,
-  ransomware, hack / theft, terrorist financing, sanctioned, individual, unidentified service
-  (in pack files `exchange`, `token_issuer`, … `unknown_service`, snake case).
-- A category is an **endpoint** unless it is individual, ransomware, hack / theft, scam or
-  terrorist financing. A label is a **sanctioned person's** when its category is sanctioned and
+  ransomware, hack / theft, terrorist financing, sanctioned, individual, named in a forfeiture
+  case, unidentified service (in pack files `exchange`, `token_issuer`, … `forfeiture`,
+  `unknown_service`, snake case).
+- A category is an **endpoint** unless it is individual, named in a forfeiture case, ransomware,
+  hack / theft, scam or terrorist financing. A label is a **sanctioned person's** when its category is sanctioned and
   its note, split at `;`, has a part that is `Individual` once white space around it is removed.
   A label **stops** when its category is an endpoint, it is not a sanctioned person's, and its
   confidence is at least the trace's stop confidence. It is **followed through** when its

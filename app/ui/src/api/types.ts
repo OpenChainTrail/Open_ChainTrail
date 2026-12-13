@@ -26,6 +26,7 @@ export type EntityCategory =
   | "terrorist_financing"
   | "sanctioned"
   | "individual"
+  | "forfeiture"
   | "unknown_service";
 
 /** A validated address as serialised by ct-core. */
@@ -106,6 +107,8 @@ export interface LabelView {
   /** First and last date the source listed the address; with `listed_to` it lists it no more. */
   listed_from: string | null;
   listed_to: string | null;
+  /** What the label does not establish, in the source's terms; shown as a warning beside it. */
+  caution?: string | null;
 }
 
 export type LabelBasis = "entity_published" | "official_act" | "ledger" | "research" | "third_party" | "user";

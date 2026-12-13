@@ -27,7 +27,7 @@
       "section": "2",
       "thresholds": [
         "It ends the trace when its category is an endpoint (an exchange, mixer, bridge or other service) and its confidence is at least the trace's stop level (Medium unless the trace set another).",
-        "Perpetrators' wallets (ransomware, hack, scam, terrorist financing) and individuals' wallets are followed through, as is the address a trace starts at (on Ethereum, its rollups and Tron unless it is a contract); sanctioned entities stop the trace, sanctioned individuals do not.",
+        "Perpetrators' wallets (ransomware, hack, scam, terrorist financing), individuals' wallets and addresses named in a forfeiture case are followed through, as is the address a trace starts at (on Ethereum, its rollups and Tron unless it is a contract); sanctioned entities stop the trace, sanctioned individuals do not.",
         "When several labels exist, the strongest wins; at equal confidence a sanctions label comes first, then your own."
       ]
     },

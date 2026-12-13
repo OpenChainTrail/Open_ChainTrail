@@ -164,8 +164,8 @@ fn build() -> Vec<Rule> {
                      service) and its confidence is at least the trace's stop level ({stop:?} unless the trace \
                      set another)."
                 ),
-                "Perpetrators' wallets (ransomware, hack, scam, terrorist financing) and individuals' wallets \
-                 are followed through, as is the address a trace starts at (on Ethereum, its rollups and \
+                "Perpetrators' wallets (ransomware, hack, scam, terrorist financing), individuals' wallets and \
+                 addresses named in a forfeiture case are followed through, as is the address a trace starts at (on Ethereum, its rollups and \
                  Tron unless it is a contract); sanctioned entities stop the trace, sanctioned individuals do \
                  not."
                     .into(),

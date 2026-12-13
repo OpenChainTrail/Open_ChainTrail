@@ -1816,11 +1816,12 @@ fn category_name(c: EntityCategory) -> &'static str {
         TerroristFinancing => "terrorist financing",
         Sanctioned => "sanctioned",
         Individual => "individual",
+        Forfeiture => "named in a forfeiture case",
         UnknownService => "unidentified service",
     }
 }
 
-/// Rule 19: a category is an endpoint unless it is one of these five.
+/// Rule 19: a category is an endpoint unless it is one of these six.
 fn endpoint_category(c: EntityCategory, m: Mutations) -> bool {
     use EntityCategory::*;
     if m.label_scam_endpoint && c == Scam {
@@ -1828,7 +1829,7 @@ fn endpoint_category(c: EntityCategory, m: Mutations) -> bool {
     }
     !matches!(
         c,
-        Individual | Ransomware | Hack | Scam | TerroristFinancing
+        Individual | Forfeiture | Ransomware | Hack | Scam | TerroristFinancing
     )
 }
 

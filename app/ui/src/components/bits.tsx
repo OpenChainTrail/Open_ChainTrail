@@ -13,7 +13,7 @@ import {
   categoryStyle,
   describeClaim,
 } from "../lib/meaning";
-import { basisTag, labelStatement } from "../lib/labelBasis";
+import { basisTag, labelCaution, labelTooltip } from "../lib/labelBasis";
 import { Term } from "./Term";
 import { KeySetup } from "./KeySetup";
 import { isKeyRequired, onKeysChanged } from "../lib/keys";
@@ -108,14 +108,26 @@ export function CategoryTag({ category }: { category: EntityCategory }) {
   );
 }
 
+/** The warning a label carries (what it does not establish), as a tag whose tooltip is the warning. */
+export function CautionTag({ label }: { label: Pick<LabelView, "caution"> }) {
+  const caution = labelCaution(label);
+  if (!caution) return null;
+  return (
+    <span className="basis caution" title={caution}>
+      Caution
+    </span>
+  );
+}
+
 /** A third-party label next to an address: marked as a label (a lead, not proof). */
 export function LabelInline({ label }: { label: LabelView }) {
   return (
-    <span className="lead-meta" title={`${labelStatement(label)} Source: ${label.source}`}>
+    <span className="lead-meta" title={labelTooltip(label)}>
       <span className="basis attribution">{basisTag(label)}</span>
       <strong style={{ color: "var(--ink)" }}>{label.entity}</strong>
       <CategoryTag category={label.category} />
       <Meter confidence={label.confidence} />
+      <CautionTag label={label} />
     </span>
   );
 }
