@@ -1,0 +1,274 @@
+{
+ "name": "stargate",
+ "entries": [
+  {
+   "name": "TokenMessagingArbitrum",
+   "address": "arb1:0x19cFCE47eD54a88614648DC3f19A5980097007dD",
+   "type": "Contract",
+   "description": "A LayerZero OApp owned by Stargate that manages bridging messages from all pools on Ethereum. It can batch messages with a 'bus' mode or dispatch them immediately (taxi) for higher fees."
+  },
+  {
+   "name": "StargatePoolNative",
+   "address": "arb1:0xA45B5130f36CDcA45667738e2a258AB09f4A5f7F",
+   "type": "Contract"
+  },
+  {
+   "address": "arb1:0xe37f7c80ceD04c4F243C0Fd04A5510D663CB88b5",
+   "type": "EOA"
+  },
+  {
+   "name": "StargatePoolUSDC",
+   "address": "arb1:0xe8CDF27AcD73a434D661C84887215F7598e7d0d3",
+   "type": "Contract"
+  },
+  {
+   "name": "StargatePoolUSDC",
+   "address": "base:0x27a16dc786820B16E5c9028b75B99F6f604b5d26",
+   "type": "Contract"
+  },
+  {
+   "name": "TokenMessagingBase",
+   "address": "base:0x5634c4a5FEd09819E3c46D86A965Dd9447d86e47",
+   "type": "Contract",
+   "description": "A LayerZero OApp owned by Stargate that manages bridging messages from all pools on Ethereum. It can batch messages with a 'bus' mode or dispatch them immediately (taxi) for higher fees."
+  },
+  {
+   "name": "StargatePoolNative",
+   "address": "base:0xdc181Bd607330aeeBEF6ea62e03e5e1Fb4B6F7C7",
+   "type": "Contract"
+  },
+  {
+   "address": "base:0xe37f7c80ceD04c4F243C0Fd04A5510D663CB88b5",
+   "type": "EOA"
+  },
+  {
+   "address": "eth:0x00BD5C12508a346e4355c8Ee085aE2BCB742E814",
+   "type": "EOA"
+  },
+  {
+   "name": "Treasurer",
+   "address": "eth:0x1041D127b2d4BC700F0F563883bC689502606918",
+   "type": "Contract",
+   "description": "Permissions proxy allowing addresses to act through it."
+  },
+  {
+   "name": "LayerZero Executor",
+   "address": "eth:0x173272739Bd7Aa6e4e214714048a9fE699453059",
+   "type": "Contract",
+   "description": "Upgradeable contract referenced as an executor by LayerZero message libraries. Its current implementation is unverified, so execution and fee handling cannot be checked against source."
+  },
+  {
+   "name": "EndpointV2",
+   "address": "eth:0x1a44076050125825900e736c501f859c50fE728c",
+   "type": "Contract",
+   "description": "A contract that is part of the LayerZero messaging protocol. The Stargate OApp owner can configure verification (MessageLib) and execution settings here."
+  },
+  {
+   "name": "BlockedMessageLib",
+   "address": "eth:0x1ccBf0db9C192d969de57E25B3fF09A25bb1D862",
+   "type": "Contract",
+   "description": "Simple LayerZero library that blocks all messages if selected."
+  },
+  {
+   "name": "StargatePool",
+   "address": "eth:0x268Ca24DAefF1FaC2ed883c598200CcbB79E931D",
+   "type": "Contract"
+  },
+  {
+   "address": "eth:0x2be094F1C9AaF76aD3A789EA4f047BBE7D1DB552",
+   "type": "EOA"
+  },
+  {
+   "address": "eth:0x39f86ECef62c5bcE23428d6b7c7050D9Ecb0e346",
+   "type": "EOA"
+  },
+  {
+   "name": "LayerZero DVN",
+   "address": "eth:0x589dEDbD617e0CBcB916A9223F4d1300c294236b",
+   "type": "Contract",
+   "description": "Defines the logic that validates LayerZero Packets for this DVN."
+  },
+  {
+   "address": "eth:0x5bC6AA6ad117A8B50ABf9E1658971f5DA1968c5c",
+   "type": "EOA"
+  },
+  {
+   "address": "eth:0x67898c4420E25E83c90dC247cF20aa27AFb9B53A",
+   "type": "EOA"
+  },
+  {
+   "address": "eth:0x67D4d42CEB2144C7CB92e820CA74000910563B23",
+   "type": "EOA"
+  },
+  {
+   "address": "eth:0x69784C33E460ab284b32eEA886C2Eb5bA8B5Aa01",
+   "type": "EOA"
+  },
+  {
+   "name": "CreditMessaging",
+   "address": "eth:0x6b8aD17795d89B283e6D0362A87A403f3544bb9d",
+   "type": "Contract",
+   "description": "A LayerZero OApp owned by Stargate that is used for the virtual crosschain accounting of available tokens to the local pools. A local pool thus has a record of how many tokens are available when bridging to another remote pool. The permissioned Planner role can move these credits."
+  },
+  {
+   "name": "TokenMessagingEthereum",
+   "address": "eth:0x6d6620eFa72948C5f68A3C8646d58C00d3f4A980",
+   "type": "Contract",
+   "description": "A LayerZero OApp owned by Stargate that manages bridging messages from all pools on Ethereum. It can batch messages with a 'bus' mode or dispatch them immediately (taxi) for higher fees."
+  },
+  {
+   "address": "eth:0x6d695bDb416274d37fb877f5f46A3F20c9343D80",
+   "type": "EOA"
+  },
+  {
+   "address": "eth:0x73E9c017Ad37e2113e709D8070Cc9E1b28180e1e",
+   "type": "EOA"
+  },
+  {
+   "name": "ReadLib1002",
+   "address": "eth:0x74F55Bc2a79A27A0bF1D1A35dB5d0Fc36b9FDB9D",
+   "type": "Contract",
+   "description": "LayerZero library used to read state from remote blockchains."
+  },
+  {
+   "address": "eth:0x76F6d257CEB5736CbcAAb5c48E4225a45F74d6e5",
+   "type": "EOA"
+  },
+  {
+   "address": "eth:0x771dcAcB96024d1e55Fd21Fe8a8187AA7EC9e77e",
+   "type": "EOA"
+  },
+  {
+   "name": "StargatePoolNative",
+   "address": "eth:0x77b2043768d28E9C9aB44E1aBfC95944bcE57931",
+   "type": "Contract"
+  },
+  {
+   "name": "StargatePoolEURC",
+   "address": "eth:0x783129E4d7bA0Af0C896c239E57C06DF379aAE8c",
+   "type": "Contract"
+  },
+  {
+   "address": "eth:0x79e2b9C1F6C9ed1375C93AaF139e6C4537f48523",
+   "type": "EOA"
+  },
+  {
+   "name": "StargatePoolMigratable",
+   "address": "eth:0x933597a323Eb81cAe705C5bC29985172fd5A3973",
+   "type": "Contract"
+  },
+  {
+   "name": "CreditMessagingMintableBurnable",
+   "address": "eth:0x9b4D17b45d60B8173a5904b85a7bAaeC291E9173",
+   "type": "Contract",
+   "description": "A LayerZero OApp owned by Stargate that is used for the virtual crosschain accounting of available tokens to the local pools. A local pool thus has a record of how many tokens are available when bridging to another remote pool. The permissioned Planner role can move these credits across chains, the owner can increase/decrease them arbitrarily."
+  },
+  {
+   "name": "ProxyAdmin",
+   "address": "eth:0xa36797bA947b378AefE5f726Cd87766CD3c25Ee3",
+   "type": "Contract"
+  },
+  {
+   "address": "eth:0xA37b4a8A5538d2f21c4eA8a27Db8eda8C6260D1D",
+   "type": "EOA"
+  },
+  {
+   "name": "DVN",
+   "address": "eth:0xa4fE5A5B9A846458a70Cd0748228aED3bF65c2cd",
+   "type": "Contract",
+   "description": "Defines the logic that validates LayerZero Packets for this DVN."
+  },
+  {
+   "name": "Nethermind DVN",
+   "address": "eth:0xa59BA433ac34D2927232918Ef5B2eaAfcF130BA5",
+   "type": "Contract",
+   "description": "One of the registered DVNs for the OApp acts through this smart contract. They are allowed to verify LayerZero messages for the Stargate bridge and enable their execution at the destination."
+  },
+  {
+   "name": "SendUln302",
+   "address": "eth:0xbB2Ea70C9E858123480642Cf96acbcCE1372dCe1",
+   "type": "Contract",
+   "description": "Send Library used by LayerZero, defining the protocol/execution of sent messages."
+  },
+  {
+   "name": "LayerZero Multisig",
+   "address": "eth:0xBe010A7e3686FdF65E93344ab664D065A0B02478",
+   "type": "Contract",
+   "description": "Custom multisignature contract allowing offchain signing and execution on multiple target chains."
+  },
+  {
+   "name": "Stargate Multisig 2",
+   "address": "eth:0xBE634B030FEAaB661300667EaF82510a3a025413",
+   "type": "Contract",
+   "description": "Custom multisignature contract allowing offchain signing and execution on multiple target chains."
+  },
+  {
+   "name": "StargatePoolUSDC",
+   "address": "eth:0xc026395860Db2d07ee33e05fE50ed7bD583189C7",
+   "type": "Contract"
+  },
+  {
+   "name": "ReceiveUln302",
+   "address": "eth:0xc02Ab410f0734EFa3F14628780e6e695156024C2",
+   "type": "Contract",
+   "description": "LayerZero-deployed receive library, defining the validation of received messages."
+  },
+  {
+   "address": "eth:0xc6A38f3dA88Ff791e296C6e05cd669d22a979e03",
+   "type": "EOA"
+  },
+  {
+   "name": "StargatePool",
+   "address": "eth:0xcDafB1b2dB43f366E48e6F614b8DCCBFeeFEEcD3",
+   "type": "Contract"
+  },
+  {
+   "address": "eth:0xD144dad189f060Bf6fda615CcA60479329Dd9e35",
+   "type": "EOA"
+  },
+  {
+   "address": "eth:0xdFE4027209C795B84d39FfBfF86bf73572571BAd",
+   "type": "EOA"
+  },
+  {
+   "address": "eth:0xe37f7c80ceD04c4F243C0Fd04A5510D663CB88b5",
+   "type": "EOA"
+  },
+  {
+   "address": "eth:0xf02CC4dc84aC59Bd6089BAddcEB9d4Ef3AEFb0f0",
+   "type": "EOA"
+  },
+  {
+   "address": "eth:0xF215c7478359A9150261Ca877d9094A17e5d4AAE",
+   "type": "EOA"
+  },
+  {
+   "address": "eth:0xfD3F88EcA6cC5301b6d7068a09dc924aE9dFA3c3",
+   "type": "EOA"
+  },
+  {
+   "address": "oeth:0x0000000000000000000000000000000000000000",
+   "type": "EOA"
+  },
+  {
+   "name": "StargatePoolUSDC",
+   "address": "oeth:0xcE8CcA271Ebc0533920C83d39F417ED6A0abB7D0",
+   "type": "Contract"
+  },
+  {
+   "address": "oeth:0xe37f7c80ceD04c4F243C0Fd04A5510D663CB88b5",
+   "type": "EOA"
+  },
+  {
+   "name": "StargatePoolNative",
+   "address": "oeth:0xe8CDF27AcD73a434D661C84887215F7598e7d0d3",
+   "type": "Contract"
+  },
+  {
+   "name": "TokenMessagingOptimism",
+   "address": "oeth:0xF1fCb4CBd57B67d683972A59B6a7b1e2E8Bf27E6",
+   "type": "Contract",
+   "description": "A LayerZero OApp owned by Stargate that manages bridging messages from all pools on Ethereum. It can batch messages with a 'bus' mode or dispatch them immediately (taxi) for higher fees."
+  }
+ ]
+}

@@ -1,0 +1,251 @@
+{
+ "name": "debridge",
+ "entries": [
+  {
+   "address": "eth:0x0746e7e4d15F30885616B4ac3D274393354E80c0",
+   "type": "EOA"
+  },
+  {
+   "address": "eth:0x1c0720B124e7251e881a0fbCfe259d085C59f205",
+   "type": "EOA"
+  },
+  {
+   "address": "eth:0x24C0E1C19c8eC997b781dF4B4A0f812aE9667c96",
+   "type": "EOA"
+  },
+  {
+   "name": "ProxyAdmin",
+   "address": "eth:0x368Fa5E37EF1aCefF359Dc2E9DC7393C1CbCC4A3",
+   "type": "Contract"
+  },
+  {
+   "address": "eth:0x391276932b5105C2DB8eE928dfd8872564d6d246",
+   "type": "EOA"
+  },
+  {
+   "name": "IntentManagerValidator",
+   "address": "eth:0x4247c6f71407359E4C8D29787E98D752F264CD4b",
+   "type": "Contract",
+   "description": "Immutable allowlist contract referenced by DlnSource: addresses holding the INTENT_MANAGER_ROLE can create DLN orders with custom or zero protocol fees. It grants no access to existing funds."
+  },
+  {
+   "name": "DeBridgeGate",
+   "address": "eth:0x43dE2d77BF8027e25dBD179B491e8d64f38398aA",
+   "type": "Contract",
+   "description": "Central hub of the deBridge messaging protocol on this chain: it emits cross-chain submissions (asset transfers and/or arbitrary messages), locks and releases native assets, mints and burns deBridge-wrapped assets (deTokens), and executes claimed submissions after their validator signatures are checked by the SignatureVerifier. Claiming is permissionless: anyone can execute a submission that carries enough validator signatures."
+  },
+  {
+   "address": "eth:0x4bC16662A2cE381E7bb54Dc577c05619C5E67526",
+   "type": "EOA"
+  },
+  {
+   "address": "eth:0x4CA2191cDE585d65EB6AFC09D23D60b8A0AB677D",
+   "type": "EOA"
+  },
+  {
+   "address": "eth:0x573F5E2940789B378BA09cf7d3fD010C422a9ff5",
+   "type": "EOA"
+  },
+  {
+   "address": "eth:0x59CE95b8955F0E7Be128d5Af77161B36f6084214",
+   "type": "EOA"
+  },
+  {
+   "name": "ExternalCallAdapter",
+   "address": "eth:0x61eF2e01E603aEB5Cd96F9eC9AE76cc6A68f6cF9",
+   "type": "Contract",
+   "description": "Escrow and dispatcher for external calls attached to DLN orders: it receives the taker's funds of orders that carry calldata and releases them when the calldata is executed by the registered executor, or refunds the order authority on cancellation."
+  },
+  {
+   "address": "eth:0x6436BBcA322b8cD0c56d8b9aD7837b13960dA426",
+   "type": "EOA"
+  },
+  {
+   "name": "DeBridgeRouter",
+   "address": "eth:0x663DC15D3C1aC63ff12E45Ab68FeA3F0a883C251",
+   "type": "Contract",
+   "description": "Optional periphery router that can swap input tokens via whitelisted DEX routers and forward the proceeds into the DLN contracts (order creation, or order fulfillment on the hardcoded DlnDestination via fillCrossChain) in a single transaction. It does not custody funds across transactions and is not part of the DLN critical path."
+  },
+  {
+   "address": "eth:0x6681b27BEC88Ba8c6F0E4B42dD6E3e5c1a797021",
+   "type": "EOA"
+  },
+  {
+   "name": "DeBridgeAllowanceHolder_v0_1_4",
+   "address": "eth:0x6A4C907A987635Fe0cD7C5003740599D4026C25A",
+   "type": "Contract",
+   "description": "Upgradeable approval holder for deBridge intents. Authorized spenders can transfer any approved token from any user to any recipient, through direct allowances or Permit2. Transfers carry no intent-level checks."
+  },
+  {
+   "name": "Admin Multisig",
+   "address": "eth:0x6bec1faF33183e1Bc316984202eCc09d46AC92D5",
+   "type": "Contract"
+  },
+  {
+   "name": "FeeTreasury",
+   "address": "eth:0x6D83EAEb957986FEA14Ff0E88AF23736598e22cc",
+   "type": "Contract",
+   "description": "Holds fees collected by deBridge intent contracts. Authorized collectors can withdraw native tokens and ERC20 tokens to any recipient."
+  },
+  {
+   "address": "eth:0x6f572a24c5C009fC8C844Fab5352edf79F132FBD",
+   "type": "EOA"
+  },
+  {
+   "name": "DeBridgeTokenDeployer",
+   "address": "eth:0x8244d6Ffe0695B30b2bAD424683Ee3bc534Ea464",
+   "type": "Contract",
+   "description": "Deploys deBridge-wrapped token (deToken) contracts when an asset is bridged to this chain for the first time (callable only by the DeBridgeGate). All deTokens are beacon proxies whose beacon is this contract itself, so its tokenImplementation applies to every deToken on this chain at once."
+  },
+  {
+   "address": "eth:0x83f81E7f9E284AAFFEDED797008663595f7342bF",
+   "type": "EOA"
+  },
+  {
+   "address": "eth:0x844e5bd15b32B9F2245205AE59C9c6f5Fc696444",
+   "type": "EOA"
+  },
+  {
+   "address": "eth:0x874B1d14bF4FE455C9eCAcDf66b629e10664c6E1",
+   "type": "EOA"
+  },
+  {
+   "address": "eth:0x874f46124C1DAaD4749B94f82eD142754826240E",
+   "type": "EOA"
+  },
+  {
+   "name": "CallProxy",
+   "address": "eth:0x8a0C79F5532f3b2a16AD1E4282A5DAF81928a824",
+   "type": "Contract",
+   "description": "Sandbox that executes arbitrary calldata attached to claimed cross-chain submissions on behalf of the DeBridgeGate. Calls are performed from this contract's address with attacker-choosable target and data, so external contracts must never trust it as a caller; it isolates such calls from the gate's balances."
+  },
+  {
+   "name": "SignatureVerifier",
+   "address": "eth:0x949b3B3c098348b879C9e4F15cecc8046d9C8A8c",
+   "type": "Contract",
+   "description": "Validation layer of the deBridge messaging protocol on this chain: it accepts a cross-chain submission if at least minConfirmations of the registered validators (oracles) have signed its submission ID with a plain ECDSA signature, and every validator flagged as 'required' has signed. There is no other proof system."
+  },
+  {
+   "name": "ProxyAdmin",
+   "address": "eth:0xA7b88A746FA457578D5abd6234471f07D895F46b",
+   "type": "Contract"
+  },
+  {
+   "name": "ProxyAdmin",
+   "address": "eth:0xA813476c73514012F5825Cbd408d05A19742714e",
+   "type": "Contract"
+  },
+  {
+   "address": "eth:0xA9e6dc0AEA659e087f1597dE618993506F2b0256",
+   "type": "EOA"
+  },
+  {
+   "name": "ProxyAdmin",
+   "address": "eth:0xaBAc0E0AB68FC34441b36015bB952cD8f378283F",
+   "type": "Contract"
+  },
+  {
+   "name": "ExternalCallExecutor",
+   "address": "eth:0xAE0361b1C3454b297129e01046057F1D294c7974",
+   "type": "Contract",
+   "description": "The default executor in the ExternalCallAdapter: it executes external calldata attached to DLN orders."
+  },
+  {
+   "name": "ProxyAdmin",
+   "address": "eth:0xb54CD1e74f232C6de444464C81f81D13E6978816",
+   "type": "Contract"
+  },
+  {
+   "address": "eth:0xbA7cE717928A6C51ab530aD9AdB69bA6E76D09B5",
+   "type": "EOA"
+  },
+  {
+   "address": "eth:0xbCF516826eD7F3b0E487C7ca6A87b3b4EccDD4DC",
+   "type": "EOA"
+  },
+  {
+   "name": "SimpleFeeProxy",
+   "address": "eth:0xC2bAC0DB5B18B0c3225581Ba14BD0B448c623636",
+   "type": "Contract",
+   "description": "The only contract allowed to withdraw protocol fees accrued in the DeBridgeGate. Fees are paid out directly to the caller of withdrawFees(), so the effective fee destination is whoever holds the FEE_COLLECTOR_ROLE."
+  },
+  {
+   "address": "eth:0xC351f905d810Cb33c54fE771e1bE4ec5A5048c2D",
+   "type": "EOA"
+  },
+  {
+   "name": "ProxyAdmin",
+   "address": "eth:0xC86ab72dc6da7eF91a96650f3BC23125cD997130",
+   "type": "Contract"
+  },
+  {
+   "name": "DeBridgeToken",
+   "address": "eth:0xCAceBE8c354b70Fa6E3107f3F6F699e4Fbb3A98B",
+   "type": "Contract",
+   "description": "Implementation contract for deBridge-wrapped tokens (deTokens). Minting and burning of deTokens is restricted to the MINTER_ROLE, which is held by the DeBridgeGate."
+  },
+  {
+   "name": "DeBridgeIntentManager_v0_8_0",
+   "address": "eth:0xd2a4cA9DA7B84c16B888df340d96a5a92aA44F07",
+   "type": "Contract",
+   "description": "Fills signed user intents through DLN orders or same-chain swaps. It pulls approved tokens through its configurable allowance holder. Fees, the DLN source and the fee recipient are configurable independently of user signatures."
+  },
+  {
+   "address": "eth:0xD4Aa80C7a35B2C996Ef3F83baf91D5721c86dA2C",
+   "type": "EOA"
+  },
+  {
+   "address": "eth:0xd6dF82F60a2FE1e61aEc29679bc4954F33D8C1EC",
+   "type": "EOA"
+  },
+  {
+   "address": "eth:0xd725E456D5beD8275E297C4Dd11135e3C5cDe544",
+   "type": "EOA"
+  },
+  {
+   "address": "eth:0xDD523FD4DebcF0dB6f0B2c2D30D075CaaeE023e0",
+   "type": "EOA"
+  },
+  {
+   "name": "DeBridgeAllowanceHolder",
+   "address": "eth:0xddddddddd4B6472c5002F95610b194D1161223d0",
+   "type": "Contract",
+   "description": "Immutable allowance sink of the deBridge intent system: users approve this contract (directly or as Permit2 spender) so that the upgradeable executor contracts never hold approvals themselves. Its transfer functions carry no intent-level checks: any ALLOWED_SPENDER_ROLE holder can move any approved token from any approver to any recipient."
+  },
+  {
+   "name": "DeBridgeIntentManager",
+   "address": "eth:0xDDDDDDDdeB2E68Ee19832e356FCB5537124A9708",
+   "type": "Contract",
+   "description": "Fills user-signed intents by creating DLN orders on their behalf: it pulls input tokens from users through the DeBridgeAllowanceHolder and forwards them into DlnSource in the same transaction, charging a variable fee that is not part of the user-signed intent."
+  },
+  {
+   "name": "ProxyAdmin",
+   "address": "eth:0xE4427af3555CD9303D728C491364FAdFDD7494Fe",
+   "type": "Contract"
+  },
+  {
+   "name": "DlnDestination",
+   "address": "eth:0xE7351Fd770A37282b91D153Ee690B63579D6dd7f",
+   "type": "Contract",
+   "description": "Destination side of the deBridge Liquidity Network (DLN) intent protocol: takers fulfill orders here permissionlessly by paying the 'take' amount, which is forwarded to the order recipient in the same transaction (this contract holds no user funds). The taker then sends an unlock message back to the source chain's DlnSource through the deBridge messaging protocol to claim the escrowed maker funds."
+  },
+  {
+   "address": "eth:0xE9666D80e5617bA1470E2cA09F2D9B0C8CCd56B7",
+   "type": "EOA"
+  },
+  {
+   "address": "eth:0xebec9bc53f9C65f69DB8591B9f240BbCDb563c54",
+   "type": "EOA"
+  },
+  {
+   "name": "DlnSource",
+   "address": "eth:0xeF4fB24aD0916217251F553c0596F8Edc630EB66",
+   "type": "Contract",
+   "description": "Source-side escrow of the deBridge Liquidity Network (DLN) intent protocol: users lock the 'give' funds of a cross-chain order directly in this contract. Funds are released to the taker (claimUnlock) or refunded to the maker (claimCancel) only on a message from the DlnDestination configured for the order's destination chain, authenticated via the CallProxy of the deBridge messaging protocol (i.e. ultimately by deBridge validator signatures)."
+  },
+  {
+   "address": "eth:0xf27Af436A6F2d9C64B4CA40a483eC46acDc33fe8",
+   "type": "EOA"
+  }
+ ]
+}

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Tests of tools/import_l2beat.py on four real project files of l2beat/l2beat (MIT), commit
-882089cd21ff of 2026-12-11 (tools/fixtures/l2beat). Run: python3 -B tools/test_import_l2beat.py"""
+882089cd21ff of 2026-12-11, and the six discovery files it reads, cut down to each entry's
+name, address, type and description (tools/fixtures/l2beat).
+Run: python3 -B tools/test_import_l2beat.py"""
 
 import os
 import shutil
@@ -48,6 +50,27 @@ class L2beat(unittest.TestCase):
             self.assertEqual(il.built_in(out), set())
         finally:
             shutil.rmtree(out)
+
+    def test_bridges_give_only_their_funds_holding_contracts(self):
+        rows = il.read_discovered(CLONE)
+        by = {}
+        for _pid, entity, chain, _address, note, _h in rows:
+            by.setdefault(entity, []).append((chain, note.split(":")[0]))
+        self.assertEqual(sorted(by["Across"]), [("ethereum", "Ethereum_SpokePool"), ("ethereum", "HubPool"),
+                                                ("optimism", "OP_SpokePool")])
+        self.assertEqual(len(by["Stargate"]), 12)
+        self.assertTrue(all(name.startswith("StargatePool") for _c, name in by["Stargate"]))
+        self.assertEqual(by["Relay"], [("base", "RelayDepository")])
+        self.assertNotIn("Across Multisig", {n for v in by.values() for _c, n in v})
+
+    def test_a_renamed_contract_stops_the_run(self):
+        saved = il.DISCOVERED["relay"]
+        il.DISCOVERED["relay"] = ("Relay", ["RelayDepository", "NoSuchContract"])
+        try:
+            with self.assertRaises(SystemExit):
+                il.read_discovered(CLONE)
+        finally:
+            il.DISCOVERED["relay"] = saved
 
     def test_comments_and_nesting_do_not_split_elements(self):
         text = "x = { escrows: [ // it's a note (with a bracket\n {a: f('[', 1), b: [1, 2]}, g({c: 3}), ], }"

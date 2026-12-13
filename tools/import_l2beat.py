@@ -15,12 +15,18 @@ app reads. It is a third party's statement (basis `third_party`, medium confiden
 itself did not publish it here. Addresses a built-in pack already labels are left to that pack,
 and with --check-chain an address that holds no code (a plain wallet) is left out.
 
+Bridges that are not rollups (Across, Stargate, deBridge, Celer cBridge, Relay, Circle CCTP) have
+no escrow list: for those the tool takes, from the project's `discovered.json`, the contracts
+named in DISCOVERED below (the ones funds are sent to or held in).
+
 Not taken: escrows L2BEAT states through a template or a variable (the OP Stack, Orbit and ZK
 Stack chains: their bridges come from the chains' own registries in tools/import_official.py),
 and projects of another kind (applications, and chains whose purpose is privacy or a bounty).
 """
 
+import fnmatch
 import glob
+import json
 import os
 import re
 import subprocess
@@ -42,6 +48,19 @@ KINDS = ("layer2", "layer3")
 # contract is a bounty): left out until a person has placed it.
 NOT_BRIDGES = ("Privacy", "Bug bounty")
 MIN_PROJECTS = 30  # fewer projects with escrows than this: the files' layout changed
+
+# Bridges that are not rollups have no escrow list; their contracts are in the project's
+# `discovered.json` under the names L2BEAT's discovery gives them. Taken: only the contracts
+# users' funds are sent to or held in, chosen here by name (`*` matches any run of characters).
+DISCOVERED = {
+    "across": ("Across", ["HubPool", "*_SpokePool"]),
+    "stargate": ("Stargate", ["StargatePool*"]),
+    "debridge": ("deBridge", ["DeBridgeGate", "DlnSource", "DlnDestination"]),
+    "cbridge": ("Celer cBridge", ["Liquidity Network", "OriginalTokenVault", "OriginalTokenVaultV2",
+                                  "PeggedTokenBridge", "PeggedTokenBridgeV2"]),
+    "relay": ("Relay", ["RelayDepository"]),
+    "shared-circle": ("Circle CCTP", ["TokenMessenger", "TokenMessengerV2"]),
+}
 
 
 def strip_comments(text):
@@ -141,6 +160,32 @@ def read_clone(clone):
     return rows, left, projects
 
 
+def read_discovered(clone):
+    """[(project id, entity, chain, address, description, False)] for the DISCOVERED contracts.
+    Every listed name must be found: a renamed contract stops the run rather than drop out."""
+    rows = []
+    for pid, (entity, names) in DISCOVERED.items():
+        with open(os.path.join(clone, PROJECTS, pid, "discovered.json"), encoding="utf-8") as f:
+            entries = json.load(f)["entries"]
+        found = set()
+        for e in entries:
+            if e.get("type") != "Contract" or ":" not in e.get("address", ""):
+                continue
+            prefix, raw = e["address"].split(":", 1)
+            pattern = next((n for n in names if fnmatch.fnmatchcase(e.get("name", ""), n)), None)
+            if pattern is None:
+                continue
+            found.add(pattern)
+            chain, address = CHAINS.get(prefix), la.ethereum(raw)
+            if chain is None or address is None:
+                continue
+            first = " ".join((e.get("description") or "").split()).split(". ")[0].rstrip(".")
+            rows.append((pid, entity, chain, address, e["name"] + (f": {first}" if first else ""), False))
+        if found != set(names):
+            sys.exit(f"L2BEAT: {pid} no longer has {sorted(set(names) - found)}")
+    return rows
+
+
 def built_in(out_dir):
     """Addresses the other built-in packs label, per chain."""
     have = set()
@@ -176,14 +221,15 @@ def write_pack(rows, commit, date, out_dir):
         HEADER,
         "[pack]",
         'id = "l2beat-escrows"',
-        'title = "Bridge escrows of rollups and app chains, as L2BEAT lists them"',
+        'title = "Bridge escrows and bridge contracts, as L2BEAT lists them"',
         f"source = {official.toml_str('https://github.com/l2beat/l2beat/tree/' + commit + '/' + PROJECTS)}",
         'publisher = "L2BEAT"',
         'licence = "MIT"',
         f"as_of = {official.toml_str(date)}",
         "description = " + official.toml_str(
             "The contracts that hold what users have bridged into a rollup or app chain, from the "
-            "escrow lists in L2BEAT's project files. Funds sent to one have gone to that chain. "
+            "escrow lists in L2BEAT's project files, and the contracts of some bridges that funds "
+            "are sent to or held in, from L2BEAT's discovery files. "
             "L2BEAT's statement, not the project's own; every address holds contract code."),
         'category = "bridge"',
         'confidence = "medium"',
@@ -194,15 +240,18 @@ def write_pack(rows, commit, date, out_dir):
         if (chain, address) in seen:
             continue
         seen.add((chain, address))
-        note = "bridge escrow no longer in use" if historical else "bridge escrow"
-        if description:
-            note += ": " + description
+        if pid in DISCOVERED:
+            note = "bridge contract " + description
+        else:
+            note = "bridge escrow no longer in use" if historical else "bridge escrow"
+            if description:
+                note += ": " + description
         lines += [
             "",
             "[[group]]",
             f"entity = {official.toml_str(name + ' (bridge)')}",
-            f"source = {official.toml_str(f'{tree}/{pid}/{pid}.ts')}",
-            'role = "bridge escrow"',
+            f"source = {official.toml_str(f'{tree}/{pid}/' + ('discovered.json' if pid in DISCOVERED else pid + '.ts'))}",
+            f"role = {official.toml_str('bridge contract' if pid in DISCOVERED else 'bridge escrow')}",
             f"note = {official.toml_str(note)}",
             f"{chain} = [{official.toml_str(address)}]",
         ]
@@ -218,7 +267,7 @@ def write_sources(out_dir, rows, left, commit, date):
         "",
         "Generated by `tools/import_l2beat.py` from `l2beat/l2beat` (MIT), commit "
         f"`{commit[:12]}` of {date}: the escrows written out in the project files of rollups and app",
-        "chains. A third party's statement (basis third party, medium confidence); every address",
+        "chains, and the funds-holding contracts of some bridges from its discovery files. A third party's statement (basis third party, medium confidence); every address",
         "was checked to hold contract code; addresses another built-in pack labels are left to it.",
         "",
         "| Pack | Projects | Ethereum | Arbitrum | OP Mainnet | Base |",
@@ -255,6 +304,7 @@ def main():
     rows, left, projects = read_clone(clone)
     if projects < MIN_PROJECTS:
         sys.exit(f"L2BEAT: only {projects} projects with escrows read; has the layout changed?")
+    rows += read_discovered(clone)
     have = built_in(out_dir)
     labelled = [r for r in rows if (r[2], r[3]) in have]
     rows = [r for r in rows if (r[2], r[3]) not in have]
