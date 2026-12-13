@@ -3,6 +3,7 @@ import { call } from "../api/client";
 import type { AddLabelRequest, EntityCategory, LabelView, OfacUpdateView } from "../api/types";
 import { ErrorBox, Loading, useLoad } from "../components/bits";
 import { Why } from "../components/Why";
+import { WithdrawalSeed } from "../components/WithdrawalSeed";
 import { formatInt } from "../lib/format";
 import { CATEGORY_NAMES, CATEGORY_ORDER } from "../lib/meaning";
 import { reasons, ruleById } from "../lib/rules";
@@ -187,6 +188,8 @@ export function LabelsView({ address: initial }: { address?: string }) {
             <ErrorBox error={addError} />
           </form>
         </section>
+
+        <WithdrawalSeed />
 
         <section className="panel" style={{ display: "grid", gap: 12 }}>
           <div className="panel-head" style={{ marginBottom: 0 }}>

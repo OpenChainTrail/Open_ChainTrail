@@ -385,6 +385,44 @@ pub struct AddLabelRequest {
     pub source: Option<String>,
 }
 
+/// "My own exchange withdrawal" (ADR-0050): the transaction, the address it arrived at and the
+/// exchange the user withdrew from. With `save`, the wallets found become the user's labels.
+#[derive(Debug, Clone, Deserialize)]
+pub struct WithdrawalSeedRequest {
+    pub chain: Chain,
+    pub hash: String,
+    /// The user's own address the withdrawal arrived at.
+    pub to: String,
+    pub exchange: String,
+    #[serde(default)]
+    pub save: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct WithdrawalSeedView {
+    pub chain: Chain,
+    pub hash: String,
+    /// Day of the transaction (UTC), when confirmed.
+    pub day: Option<String>,
+    pub exchange: String,
+    pub to: String,
+    pub wallets: Vec<SeedWalletView>,
+    /// How many labels this call wrote (0 without `save`).
+    pub saved: usize,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SeedWalletView {
+    pub address: String,
+    /// `new`: no label yet (written with `save`); `known`: already labelled as this exchange;
+    /// `conflict`: a label names someone else, so nothing is written for it.
+    pub status: String,
+    /// The labels the address already has.
+    pub labels: Vec<LabelView>,
+    /// The note the new label carries.
+    pub note: String,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct OfacUpdateView {
     pub as_of: Option<String>,

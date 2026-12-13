@@ -287,6 +287,25 @@ export async function mockCall<K extends keyof Commands>(
       return labelPacks;
     case "label_add":
       return labelLookup;
+    case "label_from_withdrawal": {
+      const r = req as { chain: string; hash: string; to: string; exchange: string; save?: boolean };
+      return {
+        chain: r.chain,
+        hash: r.hash,
+        day: "2024-10-29",
+        exchange: r.exchange,
+        to: r.to,
+        wallets: [
+          {
+            address: r.chain === "tron" ? "TTd9qHyjqiUkfTxe3gotbuTMpjU8LEbpkN" : "0x89e51fa8ca5d66cd220baed62ed01e8951aa7c40",
+            status: "new",
+            labels: [],
+            note: `From your own withdrawal of 2024-10-29, transaction ${r.hash}: it paid ${r.to}. That the withdrawal came from ${r.exchange} is your statement; the exchange has not confirmed the address.`,
+          },
+        ],
+        saved: r.save ? 1 : 0,
+      };
+    }
     case "update_ofac":
       return {
         as_of: "2026-11-23",

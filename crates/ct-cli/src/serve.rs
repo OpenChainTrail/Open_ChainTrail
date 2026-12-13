@@ -505,6 +505,10 @@ async fn api(
         },
         "label_packs" => json(s.label_packs()),
         "label_add" => blocking(&state, &body, |s, r| s.label_add(r)).await,
+        "label_from_withdrawal" => match parse(&body) {
+            Ok(r) => s.label_from_withdrawal(r).await.and_then(json),
+            Err(e) => Err(e),
+        },
         "update_ofac" => s.update_ofac().await.and_then(json),
         // Case files (ADR-0013).
         "case_list" => blocking(&state, &body, |s, _: Value| s.case_list()).await,

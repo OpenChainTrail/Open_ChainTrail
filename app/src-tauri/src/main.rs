@@ -87,6 +87,15 @@ async fn resolve(service: State<'_, AppService>, req: ResolveRequest) -> Res<Res
     service.resolve(req).await
 }
 
+/// Reads one transaction and, when asked to save, writes the user's labels (ADR-0050).
+#[tauri::command]
+async fn label_from_withdrawal(
+    service: State<'_, AppService>,
+    req: WithdrawalSeedRequest,
+) -> Res<WithdrawalSeedView> {
+    service.label_from_withdrawal(req).await
+}
+
 #[tauri::command]
 async fn account_tx(service: State<'_, AppService>, req: AccountTxRequest) -> Res<AccountTxView> {
     service.account_tx(req).await
@@ -695,6 +704,7 @@ fn main() {
             label_lookup,
             label_packs,
             label_add,
+            label_from_withdrawal,
             update_ofac,
             case_list,
             case_create,

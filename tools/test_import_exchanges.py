@@ -106,6 +106,14 @@ class Parsers(unittest.TestCase):
         self.assertRegex(p.as_of, r"^\d{4}-\d{2}-\d{2}$")
         self.assertTrue(p.rows)
 
+    def test_kraken_takes_only_the_custody_wallet_link(self):
+        p = parse("kraken")
+        self.assertEqual([(r.chain, r.address) for r in p.rows],
+                         [("bitcoin", "bc1q56p075cgup705urqy2w8hwggcf7h7k039afh0g")])
+        self.assertIn("kBTC", p.rows[0].role)
+        with self.assertRaises(ValueError):
+            ie.parse_kraken({"kraken.html": b"<p>kBTC contracts only</p>"})
+
     def test_a_bad_checksum_is_counted_not_stored(self):
         p = ie.Parsed()
         p.add("ethereum", "0x265cF1f73D2C49133D3FE4Ad76416072FC914042", "x")  # last digit changed
