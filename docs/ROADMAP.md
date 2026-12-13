@@ -489,6 +489,13 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       once, resizable and remembered; the Standard level does not offer it.
 - [x] Views by level (ADR-0041 point 10): the Standard level shows only Story and River; Graph, Route and
       Timeline at Advanced, a choice made there kept for when Advanced is on again.
+- [x] 3D view (ADR-0043, the owner's ask): a "3D" tab at both levels with two scenes, Skyline (the board on the
+      ground, a strip per step, towers as tall as the share that reached them) and Orbits (rings around the
+      start); free rotation, the board's selection, "Flatten to 2D", "Follow the money" (the story as a flight),
+      "Play over time"; solid = on chain, dashed = inferred change or cross-chain link, shape and colour per
+      kind; a message where 3D cannot be drawn. three.js, loaded when the tab opens.
+- [ ] 3D view, later: the scene as a picture in reports; every point of the largest traces (the view now draws
+      the 600 largest and says so); a look at WebGL in WebKitGTK on a Linux test build.
 - [x] Graph arrows: slim open heads in ink, a little wider than the line (`arrowWidth` in `lib/graph.ts`), so
       thick lines no longer get large heads; cross-chain links keep their filled or hollow markers.
 - [x] Accuracy shown in the app (ADR-0040): an Accuracy page in the top bar (the three marks, how facts

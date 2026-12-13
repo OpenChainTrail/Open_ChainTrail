@@ -77,7 +77,8 @@ hold the words and the facts a plain account needs.
     `lib/boardView.ts`). A view chosen at Advanced is kept and shown again when Advanced is
     switched back on; meanwhile the story is shown (`shownView`). The story's "see every transfer
     in the Route table" is offered only at Advanced. The graph stays loaded behind, so the
-    leads, the accounting and the graph are unchanged by the switch.
+    leads, the accounting and the graph are unchanged by the switch. (ADR-0043 adds the 3D tab
+    at both levels.)
 
 ## Consequences
 - The newcomer's first screen is sentences with amounts rounded for reading and exact on hover;
