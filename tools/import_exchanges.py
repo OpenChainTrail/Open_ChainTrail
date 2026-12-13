@@ -377,9 +377,12 @@ NOT_USED = [
     ("KuCoin, Bitget, CoinEx, MEXC, Gate proof-of-reserves pages",
      "the address lists sit behind a login, a browser check or an undocumented request; no "
      "public file found (2026-12-12)"),
-    ("Coinbase cbBTC reserves, WBTC custody addresses",
-     "custody of a wrapped token, not exchange wallets; a later pack (the Coinbase file sits "
-     "behind a browser check)"),
+    ("Coinbase cbBTC reserves",
+     "custody of a wrapped token, not exchange wallets; a later pack (the file sits behind a "
+     "browser check)"),
+    ("WBTC custody addresses on wbtc.network",
+     "the site's terms forbid automated access and reuse; the deposit addresses the custodian "
+     "set on the ledger are read instead (`tools/import_wbtc.py`)"),
     ("Coinbase, Kraken, Gate, Gemini, Upbit, Bithumb, Coinone, Bitvavo, Robinhood",
      "publish no address list; court records name some of their wallets (ADR-0043)"),
     ("DefiLlama exchange adapters, Dune Spellbook exchange tables",

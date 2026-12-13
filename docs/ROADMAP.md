@@ -64,6 +64,8 @@ Dates are not committed; quality is.
 - [x] Cross-chain services from their own repositories (`tools/import_official.py`): Chainflip's vaults and
       gateway (Ethereum, Arbitrum, Tron), Axelar's gateway, deposit service and token service, Chainlink CCIP's
       routers (Ethereum and the rollups); 20 contracts, each checked for code on its chain
+- [x] WBTC custody from the ledger (`tools/import_wbtc.py`): the 40 bitcoin deposit addresses the custodian has
+      set for its merchants on the WBTC Factory contract, and the custodian's Ethereum address
 - [ ] Labels, next stages (ADR-0043 point 6; sources in `docs/LABEL_SOURCES.md`): official acts beyond OFAC and
       an OFAC refresh, the court-record reader, incident packs from open datasets; a label update channel
       (scheduled regeneration, signed set, fetched by the app); large sets as a separate download with a measured

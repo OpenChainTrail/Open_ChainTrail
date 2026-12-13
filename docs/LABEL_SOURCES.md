@@ -77,7 +77,8 @@ reason is given), **needs permission** (not pursued, ADR-0043 point 5), **reject
 | MetaMask/contract-metadata, ethereum-lists/tokens | ISC, MIT | next (names only) | 638 and 2,104 tokens | token names, no owners |
 | Trust Wallet assets | MIT | next (names only) | 346 Tron tokens, 12 validators | |
 | OSS Directory, L2BEAT | Apache-2.0, MIT | next | to count | project contracts, rollup contracts |
-| WBTC custody addresses | the custodian's API | next | 2,118 Bitcoin | custody of a wrapped token, not an exchange |
+| WBTC custody: deposit addresses on the ledger | ledger | built in (`wbtc-custody`, `tools/import_wbtc.py`) | 40 Bitcoin, 1 Ethereum | the address the custodian set for each merchant on the WBTC Factory contract, read by contract calls |
+| WBTC custody: the full list on wbtc.network | terms forbid automated access and reuse (read 2026-12-13) | not used | 2,118 Bitcoin | would need written permission; the ledger route above replaces it in part |
 | Chainflip | Apache-2.0 | built in (`chainflip`): vaults and gateway | 4 contracts (Ethereum, Arbitrum, Tron) | deposit channels by RPC are next: a channel address is a per-swap deposit address |
 | JustLend, SUN (their own MIT/Apache repositories) | MIT, Apache-2.0 | next | about 190 Tron | protocol contracts |
 | Axelar, Chainlink CCIP | MIT | built in (`axelar-bridge`, `chainlink-ccip`) | 12 and 4 contracts | gateway, deposit service, token service; routers |
