@@ -24,6 +24,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import import_official as official  # noqa: E402
@@ -82,10 +83,9 @@ def has_sent(url, addresses):
     sent = set()
     for i in range(0, len(addresses), 50):
         part = addresses[i:i + 50]
-        res = official.post(url, [{"jsonrpc": "2.0", "id": j, "method": "eth_getTransactionCount",
-                                   "params": [a, "latest"]} for j, a in enumerate(part)])
-        by_id = {x["id"]: x.get("result") for x in res}
-        sent |= {a for j, a in enumerate(part) if int(by_id.get(j) or "0x0", 16) > 0}
+        counts = official.batch(url, "eth_getTransactionCount", [[a, "latest"] for a in part])
+        sent |= {a for a, n in zip(part, counts) if int(n, 16) > 0}
+        time.sleep(0.5)
     return sent
 
 

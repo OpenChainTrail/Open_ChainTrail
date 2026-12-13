@@ -748,6 +748,25 @@ def post(url, body):
     sys.exit(f"{url}: {err}")
 
 
+def batch(url, method, params):
+    """One result per parameter list, in order. An entry the node answered with an error (a rate
+    limit inside a batch) is asked again; a result is never guessed from a missing answer."""
+    results, todo = {}, list(range(len(params)))
+    for attempt in range(6):
+        if not todo:
+            break
+        if attempt:
+            time.sleep(2 * attempt)
+        res = post(url, [{"jsonrpc": "2.0", "id": j, "method": method, "params": params[j]} for j in todo])
+        for x in res if isinstance(res, list) else []:
+            if "error" not in x and "result" in x:
+                results[x["id"]] = x["result"]
+        todo = [j for j in todo if j not in results]
+    if todo:
+        sys.exit(f"{method}: no answer for {len(todo)} of {len(params)} requests")
+    return [results[j] for j in range(len(params))]
+
+
 def codes(url, addresses):
     """eth_getCode of each address, in batches halved while the endpoint finds them too large."""
     if not addresses:

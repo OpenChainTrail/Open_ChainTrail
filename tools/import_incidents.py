@@ -62,11 +62,8 @@ def senders(url, hashes):
     got = {}
     for i in range(0, len(hashes), 40):
         part = hashes[i:i + 40]
-        res = official.post(url, [{"jsonrpc": "2.0", "id": j, "method": "eth_getTransactionByHash",
-                                   "params": [h]} for j, h in enumerate(part)])
-        by_id = {x["id"]: x.get("result") for x in res}
-        for j, h in enumerate(part):
-            got[h] = ((by_id.get(j) or {}).get("from") or "").lower() or None
+        for h, tx in zip(part, official.batch(url, "eth_getTransactionByHash", [[h] for h in part])):
+            got[h] = ((tx or {}).get("from") or "").lower() or None
     return got
 
 

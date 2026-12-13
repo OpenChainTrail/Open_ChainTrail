@@ -133,7 +133,7 @@ def without_code(rows, rpcs):
             continue
         for i in range(0, len(addresses), 50):
             part = addresses[i:i + 50]
-            got = official.codes(rpcs[chain], part)
+            got = official.batch(rpcs[chain], "eth_getCode", [[a, "latest"] for a in part])
             missing |= {(chain, a) for a, code in zip(part, got) if code in (None, "", "0x", "0x0")}
     return missing
 
