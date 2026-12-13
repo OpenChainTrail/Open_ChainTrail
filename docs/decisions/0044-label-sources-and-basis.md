@@ -1,4 +1,4 @@
-# 0043: Label sources, second generation: who says so, and for which time
+# 0044: Label sources, second generation: who says so, and for which time
 
 **Status:** Proposed (2026-12-13)
 

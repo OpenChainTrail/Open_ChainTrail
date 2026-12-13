@@ -18,7 +18,7 @@ mod tests {
         assert!(BUILTIN.iter().any(|(n, _)| *n == "ofac-sdn.toml"));
     }
 
-    /// The exchanges' own lists (ADR-0043): worded as the exchange's statement, with the date
+    /// The exchanges' own lists (ADR-0044): worded as the exchange's statement, with the date
     /// it was listed, and best among the labels of an address older packs also carry.
     #[test]
     fn exchange_packs_state_their_basis_and_listing_dates() {
@@ -62,7 +62,7 @@ mod tests {
         assert!(all.iter().all(|r| r.entity == "Binance"));
     }
 
-    /// Candidate packs (`data/label-candidates`, ADR-0043) are not built in, but each must be a
+    /// Candidate packs (`data/label-candidates`, ADR-0044) are not built in, but each must be a
     /// valid pack that states its basis, and must not name another owner than a built-in label of
     /// high confidence does.
     #[test]

@@ -79,11 +79,11 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   recomputed by `tests/error_rates.rs`, which checks TRACING.md's "Measured error rates" and writes it with
   `CT_WRITE_ERROR_RATES=1`, ADR-0035 B)
 - `crates/ct-cli` – `chaintrail` binary
-- `crates/ct-labels` – label packs (TOML; a pack's `basis` and a group's `role`, `listed_from`, `listed_to`, ADR-0043; UI wording `lib/labelBasis.ts`), index, OFAC importer; `build.rs` embeds `data/labels/*.toml`
+- `crates/ct-labels` – label packs (TOML; a pack's `basis` and a group's `role`, `listed_from`, `listed_to`, ADR-0044; UI wording `lib/labelBasis.ts`), index, OFAC importer; `build.rs` embeds `data/labels/*.toml`
 - `data/labels` – built-in label packs + `SOURCES.md` (generated)
 - `tools/import_graphsense.py` – regenerates `gs-*.toml` packs from a GraphSense checkout
 - `tools/import_exchanges.py` – regenerates the `ex-*.toml` packs from the exchanges' own reserve lists
-  (ADR-0043: `basis = "entity_published"`, history kept with `listed_from`/`listed_to`; tested by
+  (ADR-0044: `basis = "entity_published"`, history kept with `listed_from`/`listed_to`; tested by
   `tools/test_import_exchanges.py` on `tools/fixtures/exchanges`); `docs/LABEL_SOURCES.md` is the register of
   every label source looked at (add a found source there, with its status); `tools/import_registry.py`
   regenerates `ledger-clear-signing.toml` (contracts with the name and owner their registry entry states); `tools/import_wbtc.py`
@@ -117,7 +117,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   the board's Story tab (`lib/story.ts`, `components/StoryView.tsx`, ADR-0041: the trace in plain words, first
   at the Standard level, which shows only Story and River (`levelViews`); `lib/boardView.ts` remembers the tab chosen; the River tab, `lib/river.ts` + `components/RiverView.tsx`, the trace as bands by share; the Timeline tab,
   `lib/timeline.ts` + `components/TimelineView.tsx`, the chosen route on a time axis; at Advanced either can sit
-  under the graph, `Layout.under` in `lib/layout.ts`);
+  under the graph, `Layout.under` in `lib/layout.ts`; the 3D tab at both levels, ADR-0043: `lib/scene3d.ts` the
+  Skyline and Orbits layouts as pure functions, `components/Scene3D.tsx` draws them with three.js, loaded when the
+  tab opens; display only, a position states nothing the 2D views do not);
   PDF reports (ADR-0014): `lib/report.ts` says what is in them, `lib/pdf.ts` lays them out (pdf-lib, fonts
   bundled by `lib/fonts.ts`), `lib/pdfExport.ts` saves them; a case report (ADR-0036 stage 5) starts from
   `components/CaseReport.tsx`: the check before it (`lib/caseChecks.ts`; `lib/caseReportData.ts` reads the
@@ -184,7 +186,7 @@ CT_UPDATE_RULES=1 cargo test -p ct-trace rules   # regenerate app/ui/src/lib/rul
 cargo run -p ct-cli -- serve --port 7979 --token devtoken   # API + built UI for browser testing
 CT_RECORD_FIXTURES=1 CT_ALCHEMY_KEY=… cargo test -p ct-providers alchemy   # record the reader's fixtures (filed without keys)
 (cd app/ui && npm ci && npm run licences && npm test && npm run build)
-(cd app/ui && npm run e2e)            # graph, case-file, report (PDF, HTML, Excel), glossary, layout and accuracy browser checks on recorded traces (after build)
+(cd app/ui && npm run e2e)            # graph, case-file, report (PDF, HTML, Excel), glossary, layout, accuracy and 3D browser checks on recorded traces (after build)
 #   CT_E2E_PDF_DIR=<folder> keeps the reports the checks make; read the PDFs with pdftotext / pdftoppm, the .xlsx with
 #   soffice --headless --convert-to pdf or python3 -c "import openpyxl; …"
 (cd app/ui && npm run dev)            # http://localhost:5173/#token=devtoken (proxies /api to 7979)

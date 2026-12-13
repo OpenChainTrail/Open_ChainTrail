@@ -11,7 +11,7 @@ agrees: the transaction named exists on that chain and the address named is its 
 then known from the ledger is that the address sent that transaction; that the transaction was an
 attack is DeFiHackLabs' account of it (some "attackers" are front-running bots or people who
 returned the funds), so the label is low confidence, worded as a third party's, and the pack is a
-candidate for review, not built in (see data/label-candidates/README.md and ADR-0043).
+candidate for review, not built in (see data/label-candidates/README.md and ADR-0044).
 
 Standard library only.
 """

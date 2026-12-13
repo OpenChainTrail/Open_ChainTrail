@@ -48,7 +48,7 @@ jobs:
       - run: cargo metadata --format-version 1 | python3 tools/check_licences.py
 
   label-tools:
-    name: label importers (ADR-0043)
+    name: label importers (ADR-0044)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

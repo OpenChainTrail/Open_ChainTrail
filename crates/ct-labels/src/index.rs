@@ -21,7 +21,7 @@ pub struct LabelRecord {
     pub note: Option<String>,
     pub pack_id: String,
     pub as_of: Option<String>,
-    /// Who stands behind the label (ADR-0043); `None` for packs that do not say.
+    /// Who stands behind the label (ADR-0044); `None` for packs that do not say.
     pub basis: Option<Basis>,
     /// What the source calls the address, e.g. "reserve wallet".
     pub role: Option<String>,
@@ -277,7 +277,7 @@ impl LabelIndex {
 }
 
 /// Sort key: strongest confidence, then sanctions (most important to surface), then the
-/// user's own labels, then what the entity itself publishes (ADR-0043), then load order.
+/// user's own labels, then what the entity itself publishes (ADR-0044), then load order.
 fn rank(r: &LabelRecord) -> (std::cmp::Reverse<Confidence>, bool, bool, bool) {
     (
         std::cmp::Reverse(r.confidence),

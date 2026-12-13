@@ -14,7 +14,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 - selectors 0.38.0: https://crates.io/crates/selectors/0.38.0 (https://github.com/servo/stylo)
 - selectors 0.41.0: https://crates.io/crates/selectors/0.41.0 (https://github.com/servo/stylo)
 
-## Components (530)
+## Components (531)
 
 | Component | Version | Licence | Source | Licence texts |
 |---|---|---|---|---|
@@ -547,6 +547,7 @@ These components are used unmodified under the Mozilla Public License 2.0. Their
 | npm package: react | 19.3.1 | MIT | https://www.npmjs.com/package/react/v/19.3.1 | [cf9b17822d1f](#t-cf9b17822d1f) |
 | npm package: react-dom | 19.3.1 | MIT | https://www.npmjs.com/package/react-dom/v/19.3.1 | [cf9b17822d1f](#t-cf9b17822d1f) |
 | npm package: scheduler | 0.28.0 | MIT | https://www.npmjs.com/package/scheduler/v/0.28.0 | [cf9b17822d1f](#t-cf9b17822d1f) |
+| npm package: three | 0.187.0 | MIT | https://www.npmjs.com/package/three/v/0.187.0 | [e981c93a41a4](#t-e981c93a41a4) |
 | npm package: tslib | 1.14.1 | 0BSD | https://www.npmjs.com/package/tslib/v/1.14.1 | [0e8d2550baea](#t-0e8d2550baea) |
 
 ## Licence texts
@@ -15797,6 +15798,35 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+```
+
+<a id="t-e981c93a41a4"></a>
+### LICENSE (e981c93a41a4)
+
+Used by: three 0.187.0
+
+```text
+The MIT License
+
+Copyright © 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
 ```
 
 <a id="t-7fdbca77dec6"></a>

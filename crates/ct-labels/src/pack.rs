@@ -10,7 +10,7 @@
 //! as_of = "2026-11-23"
 //! category = "sanctioned"      # default for groups
 //! confidence = "high"          # default for groups
-//! basis = "entity_published"   # optional: who says so (ADR-0043), see [`Basis`]
+//! basis = "entity_published"   # optional: who says so (ADR-0044), see [`Basis`]
 //!
 //! [[group]]
 //! entity = "Example Entity"
@@ -32,7 +32,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::LabelError;
 
-/// Who stands behind a pack's labels (ADR-0043). It says how to word a label ("OKX lists this
+/// Who stands behind a pack's labels (ADR-0044). It says how to word a label ("OKX lists this
 /// address as its own"), not how much to trust it: that is the confidence.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -93,7 +93,7 @@ pub struct PackMeta {
     pub description: Option<String>,
     pub category: EntityCategory,
     pub confidence: Confidence,
-    /// Who stands behind the labels; absent in packs written before ADR-0043.
+    /// Who stands behind the labels; absent in packs written before ADR-0044.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub basis: Option<Basis>,
 }
@@ -342,7 +342,7 @@ tron = ["TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"]
         assert_eq!(labels[2].role, None);
         assert_eq!(PackFile::parse(&p.to_toml(), "sample").unwrap(), p);
 
-        // A pack without them (every pack before ADR-0043) still loads.
+        // A pack without them (every pack before ADR-0044) still loads.
         assert_eq!(PackFile::parse(SAMPLE, "sample").unwrap().pack.basis, None);
 
         let bad_date = text.replace("2026-12-01", "1 Dec 2026");

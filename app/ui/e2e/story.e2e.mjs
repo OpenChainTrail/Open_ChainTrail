@@ -91,8 +91,8 @@ try {
   const pane = await page.locator(".river-layer").boundingBox();
   check(box && pane && box.width <= pane.width + 1, "the river fits the width of its pane");
 
-  // ---- The Standard level: only the story and the river (ADR-0041 point 10) ----------------------
-  check((await page.getByRole("tab").count()) === 2, "the Standard level shows two tabs, Story and River");
+  // ---- The Standard level: the story, the river and the 3D view (ADR-0041 point 10, ADR-0043) -----
+  check((await page.getByRole("tab").count()) === 3, "the Standard level shows three tabs: Story, River and 3D");
   await tab("Story").click();
   check((await page.locator(".story-end .btn", { hasText: "Route table" }).count()) === 0, "the story offers no Route table at the Standard level");
   await page.keyboard.press("ArrowRight");
@@ -100,7 +100,9 @@ try {
   await page.keyboard.press("Home");
   check((await tab("Story").getAttribute("aria-selected")) === "true", "Home moves back to the story");
   await page.keyboard.press("End");
-  check((await tab("River").getAttribute("aria-selected")) === "true", "End moves to the last tab");
+  check((await tab("3D").getAttribute("aria-selected")) === "true", "End moves to the last tab");
+  await page.keyboard.press("ArrowLeft");
+  check((await tab("River").getAttribute("aria-selected")) === "true", "ArrowLeft moves back to the river");
   await page.goto(`${BASE}/?mock=1${trace(5)}`);
   await page.reload();
   await tab("River").waitFor();
@@ -114,7 +116,7 @@ try {
   await adv.getByRole("tab", { name: "Graph", exact: true }).waitFor();
   await adv.waitForTimeout(500);
   check((await adv.getByRole("tab", { name: "Graph", exact: true }).getAttribute("aria-selected")) === "true", "at the Advanced level a trace opens on the graph");
-  check((await adv.getByRole("tab").count()) === 5, "the Advanced level shows all five tabs");
+  check((await adv.getByRole("tab").count()) === 6, "the Advanced level shows all six tabs");
 
   // ---- The timeline: when the money moved, one lane per point of the route ----------------------
   await adv.getByRole("tab", { name: "Timeline", exact: true }).click();

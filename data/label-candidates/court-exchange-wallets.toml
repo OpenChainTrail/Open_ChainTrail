@@ -1,5 +1,5 @@
 # Candidates for review: NOT built into the app (only data/labels/*.toml is).
-# Exchange wallets identified through US court records (ADR-0043 point 4). Written by hand from the
+# Exchange wallets identified through US court records (ADR-0044 point 4). Written by hand from the
 # documents named in each group; the transactions were re-read with the app's own reader on 2026-12-13
 # (all but three of Robinhood's five payments, read once during the research).
 # No victim's address and no person's name is stored. See README.md in this folder.

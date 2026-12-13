@@ -1,7 +1,7 @@
 # Label candidates
 
 Packs in this folder are **not built into the app**: only `data/labels/*.toml` is. They are sets
-prepared for review (ADR-0043): each is a valid label pack, so it can be tried by copying it into
+prepared for review (ADR-0044): each is a valid label pack, so it can be tried by copying it into
 the app's user label folder, and moves to `data/labels` only after a person has read it against
 its sources.
 

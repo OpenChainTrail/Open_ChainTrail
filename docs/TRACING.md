@@ -190,7 +190,7 @@ confidence and the evidence.
   individuals or perpetrators) and its confidence is at least the stop level (Medium by
   default).
   Weaker labels are listed as "labelled addresses passed through" and tracing continues.
-- A label can carry the time its source listed the address (ADR-0043). The trace does not yet
+- A label can carry the time its source listed the address (ADR-0044). The trace does not yet
   compare a transfer's time with it: an address its source lists no more keeps its label at
   Medium confidence, with the dates in the label's note, so it still stops a trace at the
   default stop level and the lead says for which time the listing held.

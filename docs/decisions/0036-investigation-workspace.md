@@ -220,7 +220,7 @@ traces and a few views.
      (the short-trace set) exist, with their own ADR. Labelled and sanctions exposure stay as
      they are: facts about labels with their source.
    - 3D graph: a new rendering dependency for little investigative value; the 2D board is
-     audited for readability (ADR-0011).
+     audited for readability (ADR-0011). (Changed by ADR-0043: the owner asked for a 3D view.)
    - AI assistant: needs a paid API or a heavy local model (ADR-0001).
    - DOCX export, multiple authors, notifications: single user on one machine.
    - A dark "forensic" theme: optional later; the current theme passed the contrast audits.

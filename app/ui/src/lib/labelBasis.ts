@@ -1,4 +1,4 @@
-// What a label says, in words that name who says it (ADR-0043). A label is never a fact of the
+// What a label says, in words that name who says it (ADR-0044). A label is never a fact of the
 // ledger: "OKX lists this address as its own" is the exchange's statement, and it is worded so.
 
 import type { LabelView } from "../api/types";

@@ -99,7 +99,7 @@ export interface LabelView {
   source: string;
   as_of: string | null;
   note: string | null;
-  /** Who stands behind the label (ADR-0043); null where the pack does not say. */
+  /** Who stands behind the label (ADR-0044); null where the pack does not say. */
   basis: LabelBasis | null;
   /** What the source calls the address, e.g. "reserve wallet". */
   role: string | null;

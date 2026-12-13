@@ -14,7 +14,7 @@ victims must never be labelled, and the others are the author's inferences about
 No victim is named: a group is called by the theft's date, never by the file's title. An EVM
 address is written without its chain in the notes, so it is labelled on Ethereum only, and only if
 a node shows it has sent a transaction there. Low confidence, worded as research; a candidate for
-review, not built in (data/label-candidates/README.md, ADR-0043).
+review, not built in (data/label-candidates/README.md, ADR-0044).
 
 A second candidate pack, `tayvano-service-deposits.toml`, takes the addresses a line of the notes
 calls a named service's deposit address (see SERVICES): low confidence, of that service.

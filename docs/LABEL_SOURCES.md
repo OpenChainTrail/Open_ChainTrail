@@ -2,7 +2,7 @@
 
 Every source of address labels looked at, with where it stands. It is a working list for review:
 sources are added as they are found, and move between the sections as they are built or ruled out.
-The rules are ADR-0008 and ADR-0043; what is imported, pack by pack, is in
+The rules are ADR-0008 and ADR-0044; what is imported, pack by pack, is in
 [`data/labels/SOURCES.md`](../data/labels/SOURCES.md) (generated).
 
 Counts are what was counted on the date given, on ChainTrail's chains (Bitcoin, Ethereum, Tron,
@@ -12,7 +12,7 @@ party says so and it must be read before use.
 
 Status words: **imported** (in `data/labels`), **next** (usable now, not built yet), **held** (usable,
 waits for something named), **blocked** (the source could not be read from the build machine; the
-reason is given), **needs permission** (not pursued, ADR-0043 point 5), **rejected** (with the reason).
+reason is given), **needs permission** (not pursued, ADR-0044 point 5), **rejected** (with the reason).
 
 ## 1. Exchanges' own publications
 
@@ -54,7 +54,7 @@ reason is given), **needs permission** (not pursued, ADR-0043 point 5), **reject
 
 | Source | Status | Addresses | Read from | Notes |
 |---|---|---:|---|---|
-| US forfeiture complaints naming an exchange in clear | candidates for review: `data/label-candidates/court-exchange-wallets.toml` (93 addresses, each transaction re-read on the ledger); the reader that finds new ones is next (ADR-0043 point 4) | Coinbase 26, Kraken 37, Gemini 14, Strike 3, Nexo 2, Crypto.com 2, Robinhood 1, Binance 5 (deposit addresses); Gate 1 not taken (its chain is not settled) | `storage.courtlistener.com/recap/...`, `www.justice.gov/.../media/<id>/dl` | deposit addresses stated; sending wallets derived from the named withdrawal |
+| US forfeiture complaints naming an exchange in clear | candidates for review: `data/label-candidates/court-exchange-wallets.toml` (93 addresses, each transaction re-read on the ledger); the reader that finds new ones is next (ADR-0044 point 4) | Coinbase 26, Kraken 37, Gemini 14, Strike 3, Nexo 2, Crypto.com 2, Robinhood 1, Binance 5 (deposit addresses); Gate 1 not taken (its chain is not settled) | `storage.courtlistener.com/recap/...`, `www.justice.gov/.../media/<id>/dl` | deposit addresses stated; sending wallets derived from the named withdrawal |
 | CourtListener search feed | next | est. 500 to 1,500 a year | `www.courtlistener.com/feed/search/?q=...&type=r` | keyless feed works; the search page and API do not |
 | DOJ press-release API | next | 303 in 43 documents read, 171 of them one 2020 complaint | `www.justice.gov/api/v1/press_releases.json` | about one useful document a week |
 | Lazarus "280 accounts" complaint, D.D.C. 20-cv-2396 | candidates for review: `data/label-candidates/court-defendant-property.toml` | 171 | `www.justice.gov/opa/press-release/file/1310421/dl` | defendant property |

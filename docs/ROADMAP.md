@@ -53,11 +53,11 @@ Dates are not committed; quality is.
 - [ ] Bridge deposit addresses (needed with Ethereum support, Phase 4): bridge **contracts** are labelled
       (canonical L2 bridges, Wormhole, BTTC, Hop, Synapse, Ronin; Phase 4); Celer, Across, Stargate and
       Allbridge lack a permissively licensed official list (`tools/import_official.py` REJECTED)
-- [x] Fresh exchange lists directly from the exchanges (ADR-0043): `tools/import_exchanges.py` reads the reserve
+- [x] Fresh exchange lists directly from the exchanges (ADR-0044): `tools/import_exchanges.py` reads the reserve
       lists of Binance, OKX, Bybit, HTX, SwissBorg and Bitstamp from their own addresses (about 11,900 addresses,
       2026-12-12; history kept: an address no longer listed stays with its last date at medium confidence)
 - [x] A label states who stands behind it and for which time (`basis`, `role`, `listed_from`, `listed_to` in
-      packs, the index, the label views and the UI wording, ADR-0043)
+      packs, the index, the label views and the UI wording, ADR-0044)
 - [x] Contracts named by their own projects: `tools/import_registry.py` reads Ledger's clear-signing registry
       (CC0; 592 contracts of 46 projects on Ethereum and the rollups, every address checked for code; medium
       confidence, worded as a third party's)
@@ -70,7 +70,7 @@ Dates are not committed; quality is.
       of 42 projects, and 25 funds-holding contracts of Across, Stargate, deBridge, Celer cBridge, Relay and
       Circle CCTP; each checked for code; a third party's statement at medium confidence
 - [x] Mining pools' payout addresses not yet labelled (`tools/import_pools.py`, bitcoin-data/mining-pools, MIT): 37
-- [ ] Labels, next stages (ADR-0043 point 6; sources in `docs/LABEL_SOURCES.md`): official acts beyond OFAC and
+- [ ] Labels, next stages (ADR-0044 point 6; sources in `docs/LABEL_SOURCES.md`): official acts beyond OFAC and
       an OFAC refresh, the court-record reader, incident packs from open datasets; a label update channel
       (scheduled regeneration, signed set, fetched by the app); large sets as a separate download with a measured
       deposit-address rule; an entity register; time-aware endpoint decisions for ended listings
@@ -509,6 +509,13 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       once, resizable and remembered; the Standard level does not offer it.
 - [x] Views by level (ADR-0041 point 10): the Standard level shows only Story and River; Graph, Route and
       Timeline at Advanced, a choice made there kept for when Advanced is on again.
+- [x] 3D view (ADR-0043, the owner's ask): a "3D" tab at both levels with two scenes, Skyline (the board on the
+      ground, a strip per step, towers as tall as the share that reached them) and Orbits (rings around the
+      start); free rotation, the board's selection, "Flatten to 2D", "Follow the money" (the story as a flight),
+      "Play over time"; solid = on chain, dashed = inferred change or cross-chain link, shape and colour per
+      kind; a message where 3D cannot be drawn. three.js, loaded when the tab opens.
+- [ ] 3D view, later: the scene as a picture in reports; every point of the largest traces (the view now draws
+      the 600 largest and says so); a look at WebGL in WebKitGTK on a Linux test build.
 - [x] Graph arrows: slim open heads in ink, a little wider than the line (`arrowWidth` in `lib/graph.ts`), so
       thick lines no longer get large heads; cross-chain links keep their filled or hollow markers.
 - [x] Accuracy shown in the app (ADR-0040): an Accuracy page in the top bar (the three marks, how facts

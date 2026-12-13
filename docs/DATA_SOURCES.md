@@ -477,7 +477,7 @@ research ("forensic") → medium, web crawl or untrusted → low.
 | Source | Licence / terms | Use |
 |---|---|---|
 | OFAC SDN list (sanctionslistservice.ofac.treas.gov) | US government work, public domain | Sanctioned addresses |
-| Exchange proof-of-reserves address lists (published by the exchanges; read directly by `tools/import_exchanges.py`, ADR-0043; the 2022 lists via GraphSense) | Published for public verification; addresses and the exchange's own description only | Exchange wallets (`ex-*` packs) |
+| Exchange proof-of-reserves address lists (published by the exchanges; read directly by `tools/import_exchanges.py`, ADR-0044; the 2022 lists via GraphSense) | Published for public verification; addresses and the exchange's own description only | Exchange wallets (`ex-*` packs) |
 | Protocol documentation and official deployment records (contract addresses of DEXs, bridges, mixers) | Public facts; taken only from documentation or permissively licensed official repositories (a list that exists only under BUSL is not used) | DeFi / bridge / mixer contracts (`tools/import_official.py`) |
 | Ledger data (e.g. `owner()` of the USDT contracts) | Public | Token issuers (`tether-usdt-issuer`); re-checked with `--check-chain` |
 | GraphSense TagPacks (github.com/graphsense/graphsense-tagpacks) | Repository is MIT; **each pack must be checked individually**, some are derived from sites whose terms forbid redistribution | Candidate import, pack by pack |
