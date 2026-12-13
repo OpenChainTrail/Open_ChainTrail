@@ -9,7 +9,7 @@
 
 import type { Confidence } from "../api/types";
 import { formatShare, formatUnitsShort, formatUtcDate, shortId } from "./format";
-import { CONFIDENCE_NAMES, CRIME_CATEGORIES, describeClaim, leadKindExplanation, leadKindName, stopReasonText } from "./meaning";
+import { CONFIDENCE_NAMES, CRIME_CATEGORIES, categoryName, describeClaim, leadKindExplanation, leadKindName, stopReasonText } from "./meaning";
 import { type MAsset, type MLead, type Trace, RULE_NAMES } from "./model";
 import { type RouteEnd, type RouteRow, LONG_GAP, days, routeTable } from "./routeTable";
 
@@ -37,8 +37,12 @@ export interface Outcome {
 }
 
 export interface StoryAnswer {
-  /** The headline: the largest group's sentence, or the exchanges' when any were reached. */
+  /** The headline: the largest group's sentence, or the exchanges' when any were reached;
+   * led by `named` when there is one. */
   headline: string;
+  /** Where a lead stopped at a labelled address (a seizure address a court names, a sanctioned
+   * wallet): that end in one sentence, as a label, said before the group's sentence. */
+  named: string | null;
   outcomes: Outcome[];
   /** Fees, and traced amounts too small to follow (small branches), together. */
   rest: bigint;
@@ -224,13 +228,43 @@ export function storyAnswer(t: Trace): StoryAnswer {
   const rest = total > inLeads ? total - inLeads : 0n;
   const exchanges = outcomes.find((o) => o.group === "exchange");
   const first = exchanges ?? outcomes[0];
+  const named = exchanges ? null : namedEnd(t);
+  const base = first ? first.text : "The trace found no end for these funds.";
   return {
-    headline: first ? first.text : "The trace found no end for these funds.",
+    headline: named ? `${named} ${base}` : base,
+    named,
     outcomes,
     rest,
     total,
   };
 }
+
+/** Leads stopped at an address a label names (most often by a limit, before the trace could
+ * call it an end): the largest such entity's share in one sentence, as a label, or null when
+ * none holds at least NAMED_SHARE of the traced amount. */
+export function namedEnd(t: Trace): string | null {
+  const labels = new Map(t.labelsSeen.map((l) => [l.address, l]));
+  const by = new Map<string, { equiv: bigint; category: MLead["category"] }>();
+  for (const l of t.leads) {
+    if (outcomeGroup(l) !== "open" || !l.address) continue;
+    const label = labels.get(l.address);
+    if (!label?.entity) continue;
+    const e = by.get(label.entity) ?? { equiv: 0n, category: label.category ?? null };
+    e.equiv += l.equiv;
+    by.set(label.entity, e);
+  }
+  const best = [...by.entries()].sort((a, b) => (b[1].equiv > a[1].equiv ? 1 : b[1].equiv < a[1].equiv ? -1 : 0))[0];
+  if (!best || t.seedAmount === 0n || best[1].equiv * 100n < t.seedAmount * NAMED_SHARE) return null;
+  const [entity, { equiv, category }] = best;
+  const what = category ? `${categoryName(category).toLowerCase()}; ` : "";
+  const share = formatShare(equiv, t.seedAmount);
+  return t.direction === "forward"
+    ? `${share} reached an address labelled “${entity}” (${what}a label, not a finding), where the trace stopped.`
+    : `${share} came from an address labelled “${entity}” (${what}a label, not a finding), where the trace stopped.`;
+}
+
+/** Percent of the traced amount a labelled stop needs before the headline names it. */
+export const NAMED_SHARE = 1n;
 
 /** A point of the route in words: its name (a label or a lead's title) and short address. */
 export function endName(e: RouteEnd): string {
