@@ -55,7 +55,8 @@ export function DataRecord({ view }: { view: TraceView | AccountTraceView }) {
 export function SourceLine({ chain, loaded }: { chain: Chain; loaded: unknown }) {
   const advanced = useAdvanced();
   const status = useContext(StatusContext);
-  const at = useMemo(() => Date.now() / 1000, [loaded]);
+  // A new answer is a new time.
+  const at = useMemo(() => (loaded ? Date.now() / 1000 : 0), [loaded]);
   if (!advanced || !loaded) return null;
   const source = sourceName(status, chain);
   return (

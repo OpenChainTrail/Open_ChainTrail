@@ -10,6 +10,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "lint": "oxlint --deny-warnings --report-unused-disable-directives src e2e",
     "test": "vitest run",
     "licences": "node scripts/check-licences.mjs",
     "e2e": "node e2e/graph.e2e.mjs && node e2e/cases.e2e.mjs && node e2e/glossary.e2e.mjs && node e2e/layout.e2e.mjs && node e2e/story.e2e.mjs && node e2e/accuracy.e2e.mjs && node e2e/keys.e2e.mjs && node e2e/space.e2e.mjs && node e2e/privacy.e2e.mjs"
@@ -32,6 +33,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react-swc": "^4.3.3",
+    "oxlint": "1.97.0",
     "playwright": "1.63.0",
     "typescript": "^7.0.2",
     "vite": "^7.3.8",

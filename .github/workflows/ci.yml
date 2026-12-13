@@ -113,11 +113,12 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: app/ui/package-lock.json
-      - name: UI install, licences, tests, build
+      - name: UI install, licences, lint, tests, build
         working-directory: app/ui
         run: |
           npm ci
           npm run licences
+          npm run lint
           npm test
           npm run build
       - name: Trace graph browser checks (recorded traces, no network)

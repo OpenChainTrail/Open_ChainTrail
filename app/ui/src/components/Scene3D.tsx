@@ -809,7 +809,6 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
     if (tourAt === null || !tourStep?.node) return;
     const k = g.index.get(tourStep.node);
     if (k !== undefined) stage.current?.flyTo(k);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tourAt, tourStep?.node, g]);
   // The flight ends when the lead it tells is no longer the one chosen.
   useEffect(() => {
