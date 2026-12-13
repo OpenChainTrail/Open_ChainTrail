@@ -28,6 +28,8 @@ reason is given), **needs permission** (not pursued, ADR-0043 point 5), **reject
 | Bitfinex `wallets.txt` | imported `gs-bitfinex-reserves` (2022) | 156 | GitHub `bitfinexcom/pub` | unchanged since 2022-12-12 |
 | BitMEX reserve files | held: large-set download | about 336,000 Bitcoin | `public.bitmex.com/data/porl` (seen through GraphSense's pack) | too large for a built-in pack |
 | Deribit, Crypto.com, KuCoin, Checksig (2022 lists) | imported via GraphSense (2022) | see SOURCES.md | GraphSense TagPacks | no newer direct file found |
+| Deribit "List of wallets" | blocked (host not allowed) | to count | `support.deribit.com/hc/en-us/articles/31211285163165-Proof-Of-Reserves`, older list on `insights.deribit.com` | reported 2026-12-13: Deribit retired its reserves page on 2026-09-01 after moving client assets to Coinbase custody; its last list would be imported with the date it ended |
+| Bitwise BITB and ETHW custody addresses | reported, to read | about 90 Bitcoin by mid-2025 | Bitwise's site | first published 2024-01-24; since replaced by a third party's daily attestation, so the list may no longer be current |
 | KuCoin, Bitget, CoinEx, MEXC, Gate reserve pages | blocked | reported: tens each | their sites | lists behind a login, a browser check or an undocumented request |
 | HTX's verified claim in D.D.C. 1:25-cv-03943 | next (court reader) | 47 Tron (seen) | CourtListener RECAP PDF | what the claim says about them must be read first |
 | Coinbase, Kraken, Gemini, Robinhood, Upbit, Bithumb, Coinone, Bitvavo, Luno, bitFlyer, Coincheck, Binance.US, Bitso, WhiteBIT | none published | 0 | n/a | see section 3 for the first seven; no public seed found for the rest |
@@ -116,4 +118,6 @@ For the owner: opening these would let the next sources be read. None is needed 
 | `www.forfeiture.gov`, `api.govinfo.gov` | official forfeiture notices, court orders |
 | `web.archive.org` | earlier versions of the exchanges' files, for listing dates before today |
 | `upbit.com`, `cdn.whitebit.com`, `assets.staticimg.com` | exchange notices and reserve files |
+| `support.deribit.com`, `insights.deribit.com` | Deribit's wallet list (retired 2026-09-01) |
+| `bitwiseinvestments.com` | the BITB and ETHW address lists |
 | `u24.gov.ua`, `keys-api.lido.fi` | donation addresses published by a state; Lido operators |
