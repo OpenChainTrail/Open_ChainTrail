@@ -545,7 +545,10 @@ impl AppService {
                     basis: m.basis,
                 }),
                 Err(e) => {
-                    tracing::warn!("method name of {}: {e}", tx.hash);
+                    tracing::warn!(
+                        "method name not read: {}",
+                        ct_providers::redact_ids(&e.to_string())
+                    );
                     None
                 }
             },

@@ -214,7 +214,10 @@ impl Tronscan {
                 });
             }
             if skipped > 0 {
-                tracing::warn!(tx = %hash, skipped, "TRC-20 transfers without decimals or beyond 128 bits skipped");
+                tracing::warn!(
+                    skipped,
+                    "TRC-20 transfers without decimals or beyond 128 bits skipped"
+                );
             }
         }
         Ok(AccountTx {

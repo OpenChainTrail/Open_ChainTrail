@@ -317,7 +317,9 @@ impl TronGrid {
             {
                 Ok(found) => known.extend(found),
                 // The rest are looked up one by one.
-                Err(e) => tracing::warn!(address = %address, error = %e, "Tronscan heights failed"),
+                Err(e) => {
+                    tracing::warn!(error = %crate::redact_ids(&e.to_string()), "Tronscan heights failed")
+                }
             }
         }
         // One lookup per remaining block, a few at a time: each takes a round trip, and the
@@ -731,7 +733,7 @@ impl TronGrid {
     /// TRC-20 transfers in list rows (Approval events skipped).
     fn build_trc20(
         &self,
-        address: &Address,
+        _address: &Address,
         rows: &[Trc20Row],
         heights: &HashMap<u64, u64>,
     ) -> Result<Vec<Transfer>> {
@@ -782,7 +784,6 @@ impl TronGrid {
         }
         if skipped > 0 {
             tracing::warn!(
-                address = %address,
                 skipped,
                 "TRC-20 transfers with amounts beyond 128 bits (likely spam) skipped"
             );
@@ -1508,7 +1509,6 @@ impl AccountProvider for TronGrid {
             }
             if skipped > 0 {
                 tracing::warn!(
-                    tx = %hash,
                     skipped,
                     "TRC-20 transfers of unknown tokens or with amounts beyond 128 bits skipped"
                 );

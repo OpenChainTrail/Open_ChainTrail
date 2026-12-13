@@ -180,6 +180,9 @@ impl AppService {
                     "verified_at": v.verified_at,
                 })),
             );
+            if v.passed() {
+                self.case_store()?.mark_checked(case, trace)?;
+            }
         }
         Ok(v)
     }

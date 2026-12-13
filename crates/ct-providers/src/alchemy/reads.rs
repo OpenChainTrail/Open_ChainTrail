@@ -266,7 +266,6 @@ impl Alchemy {
             }
             if skipped > 0 {
                 tracing::warn!(
-                    tx = %hash,
                     skipped,
                     "token transfers without decimals or with amounts beyond 128 bits (likely spam) skipped"
                 );
@@ -400,7 +399,10 @@ impl Alchemy {
             (Some(names), true) => match names.contract_name(address).await {
                 Ok(n) => (n, Some(crate::SOURCIFY_HOST.to_string())),
                 Err(e) => {
-                    tracing::warn!("contract name of {address}: {e}");
+                    tracing::warn!(
+                        "contract name not read: {}",
+                        crate::redact_ids(&e.to_string())
+                    );
                     (None, None)
                 }
             },
