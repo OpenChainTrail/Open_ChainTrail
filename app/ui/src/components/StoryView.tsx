@@ -11,6 +11,8 @@ import { href } from "../lib/route";
 import { type StepBasis, type StoryStep, basisText, endHeading, storyAnswer, storyRoute } from "../lib/story";
 import { Amount, Basis, Id, Meter } from "./bits";
 import { nextTrace } from "./DetailsPanel";
+import { BackwardSummaryBox, LookPastBox, NextStepsBlock, lookingPast } from "./NextSteps";
+import { backwardSummary } from "../lib/nextSteps";
 
 function StepBadge({ basis }: { basis: StepBasis }) {
   const cls = basis.kind === "fact" ? "fact" : "inference";
@@ -84,14 +86,17 @@ export function StoryView({
   const node = leadIndex !== null ? nodeForLead(t, leadIndex) : undefined;
   const next = node && lead ? nextTrace(t, node, lead) : null;
   const forward = t.direction === "forward";
+  const back = backwardSummary(t);
 
   return (
     <div className="story-view">
+      {lookingPast() && <LookPastBox trace={t} />}
       <section className="story-answer" aria-labelledby={answerHead}>
         <h2 id={answerHead} className="story-kicker">
           The short answer
         </h2>
         <p className="story-headline">{answer.headline}</p>
+        {back && <BackwardSummaryBox summary={back} />}
         <ul className="story-outcomes">
           {answer.outcomes.map((o) => {
             const on = leadIndex !== null && o.leads.includes(leadIndex);
@@ -169,6 +174,7 @@ export function StoryView({
                       </button>
                     )}
                   </div>
+                  <NextStepsBlock trace={t} lead={lead} node={node} />
                 </div>
               </li>
             </ol>

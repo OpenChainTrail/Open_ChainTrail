@@ -618,9 +618,7 @@ function Board({
           >
             3D
           </button>
-          {advanced && (
-            <>
-            <button
+          <button
               type="button"
               role="tab"
               id={`${tabs}-graph`}
@@ -645,6 +643,7 @@ function Board({
             >
               Route
             </button>
+          {advanced && (
             <button
               type="button"
               role="tab"
@@ -658,7 +657,6 @@ function Board({
             >
               Timeline
             </button>
-            </>
           )}
         </div>
         {partial.length > 0 && (
@@ -712,7 +710,7 @@ function Board({
           </div>
           {view === "story" && (
             <div className="route-layer story-layer" role="tabpanel" id={`${tabs}-story-panel`} aria-labelledby={`${tabs}-story`} tabIndex={-1}>
-              <StoryView trace={trace} lead={selectedLead} onChooseLead={selectLead} onShowRoute={advanced ? () => showView("route") : undefined} />
+              <StoryView trace={trace} lead={selectedLead} onChooseLead={selectLead} onShowRoute={() => showView("route")} />
             </div>
           )}
           {view === "river" && (

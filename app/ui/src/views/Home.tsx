@@ -209,7 +209,7 @@ function Readiness({ keys }: { keys: SettingsView }) {
             <span className="muted small">Read with your Alchemy key.</span>
           ) : (
             <>
-              <span className="muted small">A free Alchemy key, about a minute to get. No card needed.</span>
+              <span className="muted small">A free Alchemy key, a few minutes to get. No card needed.</span>
               {!open && (
                 <button type="button" className="btn" onClick={() => setOpen(true)} aria-controls="ready-setup">
                   Set it up now
@@ -281,7 +281,36 @@ function RecentSection() {
   );
 }
 
-export function Home() {
+/** The big search under the headline: the same lookup as the header's search box. */
+function HeroSearch({ onLookup }: { onLookup: (query: string) => void }) {
+  const [text, setText] = useState("");
+  return (
+    <form
+      className="hero-search"
+      role="search"
+      aria-label="Look up a transaction or address"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (text.trim()) onLookup(text);
+      }}
+    >
+      <input
+        id="hero-search"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        placeholder="Paste a transaction id or an address (Bitcoin, Ethereum, Tron)"
+        aria-label="Transaction id or address"
+        spellCheck={false}
+        autoComplete="off"
+      />
+      <button type="submit" className="btn primary">
+        Look it up
+      </button>
+    </form>
+  );
+}
+
+export function Home({ onLookup }: { onLookup?: (query: string) => void }) {
   const demos = useAccountDemos();
   const keys = useKeys();
   const evmLocked = keys !== null && !keys.alchemy_key_set;
@@ -291,10 +320,10 @@ export function Home() {
         <header style={{ display: "grid", gap: 14 }}>
           <h1>Where did the money go?</h1>
           <p className="lede">
-            Paste a Bitcoin, Ethereum or Tron transaction or address in the search box. ChainTrail follows the
-            funds, stops where they reach an exchange, a mixer or another service, and tells you how sure it is about
-            every step.
+            Paste a Bitcoin, Ethereum or Tron transaction or address below. ChainTrail follows the funds, stops where
+            they reach an exchange, a mixer or another service, and tells you how sure it is about every step.
           </p>
+          {onLookup && <HeroSearch onLookup={onLookup} />}
         </header>
 
         <div className="paths">
@@ -316,9 +345,9 @@ export function Home() {
             <button
               type="button"
               className="btn"
-              onClick={() => document.querySelector<HTMLInputElement>(".search input")?.focus()}
+              onClick={() => document.querySelector<HTMLInputElement>("#hero-search, .search input")?.focus()}
             >
-              Go to the search box
+              Paste an address above
             </button>
           </div>
           <div className="path-card">

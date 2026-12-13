@@ -36,6 +36,7 @@ import { MemoryActions } from "./CaseMemory";
 import { ItemNote } from "./CaseNotes";
 import { CrossDetails } from "./CrossDetails";
 import { FreezeBlock } from "./FreezeBlock";
+import { NextStepsBlock } from "./NextSteps";
 import { RequestBlock, useOnChainAmount } from "./RequestBlock";
 import type { Selection } from "./GraphCanvas";
 import { Glossed, Term } from "./Term";
@@ -951,6 +952,7 @@ function NodeDetails({
           />
         </>
       )}
+      {lead && <NextStepsBlock trace={t} lead={lead} node={node} />}
       {/* What the investigator sends out comes next, before the explanations. */}
       {lead &&
         lead.kind.kind === "endpoint" &&

@@ -2,6 +2,7 @@ import { type FormEvent, useId, useState } from "react";
 import { call } from "../api/client";
 import type { SettingsView } from "../api/types";
 import { KEY_NAMES, type NeededKey, keysChanged } from "../lib/keys";
+import { privacyAnchor } from "../lib/privacy";
 import { href } from "../lib/route";
 import { ErrorBox } from "./bits";
 
@@ -10,10 +11,121 @@ const SIGN_UP: Record<NeededKey, { url: string; host: string }> = {
   infura: { url: "https://app.infura.io/register", host: "app.infura.io" },
 };
 
+/** Simple drawings for the Alchemy steps: generic panels drawn here, not pictures of the
+ * provider's site (its pages change; these show only what to look for). */
+function StepPicture({ step }: { step: 1 | 2 | 3 }) {
+  const frame = (
+    <>
+      <rect x="1" y="1" width="158" height="94" rx="8" className="kp-frame" />
+      <rect x="1" y="1" width="158" height="16" rx="8" className="kp-bar" />
+      <circle cx="11" cy="9" r="2.5" className="kp-dot" />
+      <circle cx="19" cy="9" r="2.5" className="kp-dot" />
+      <circle cx="27" cy="9" r="2.5" className="kp-dot" />
+    </>
+  );
+  return (
+    <svg className="key-picture" viewBox="0 0 160 96" width="160" height="96" aria-hidden="true" focusable="false">
+      {frame}
+      {step === 1 && (
+        <>
+          <text x="14" y="34" className="kp-text">
+            Sign up, free
+          </text>
+          <rect x="14" y="41" width="132" height="12" rx="3" className="kp-field" />
+          <text x="18" y="50" className="kp-small">
+            your email
+          </text>
+          <rect x="14" y="58" width="132" height="12" rx="3" className="kp-field" />
+          <rect x="14" y="76" width="60" height="13" rx="4" className="kp-button" />
+          <text x="22" y="85.5" className="kp-small kp-on-button">
+            Create
+          </text>
+        </>
+      )}
+      {step === 2 && (
+        <>
+          <text x="14" y="34" className="kp-text">
+            Create new app
+          </text>
+          <rect x="14" y="42" width="10" height="10" rx="2" className="kp-check" />
+          <path d="M16 47 l2.5 2.5 l4 -5" className="kp-tick" />
+          <text x="30" y="50.5" className="kp-small">
+            Ethereum · Mainnet
+          </text>
+          <rect x="14" y="58" width="10" height="10" rx="2" className="kp-field" />
+          <text x="30" y="66.5" className="kp-small kp-faint">
+            other networks: optional
+          </text>
+          <rect x="14" y="76" width="60" height="13" rx="4" className="kp-button" />
+          <text x="22" y="85.5" className="kp-small kp-on-button">
+            Create
+          </text>
+        </>
+      )}
+      {step === 3 && (
+        <>
+          <text x="14" y="34" className="kp-text">
+            API Key
+          </text>
+          <rect x="14" y="42" width="104" height="14" rx="3" className="kp-field" />
+          <text x="18" y="52" className="kp-small kp-mono">
+            Ab3x•••••••••9Qz
+          </text>
+          <rect x="122" y="42" width="24" height="14" rx="3" className="kp-button" />
+          <rect x="128" y="45" width="7" height="8" rx="1" className="kp-copy" />
+          <rect x="131" y="47" width="7" height="8" rx="1" className="kp-copy" />
+          <path d="M80 72 h46" className="kp-arrow" />
+          <path d="M120 67 l6 5 l-6 5" className="kp-arrow" />
+          <text x="14" y="76" className="kp-small">
+            paste it
+          </text>
+          <text x="14" y="86" className="kp-small">
+            into ChainTrail
+          </text>
+        </>
+      )}
+    </svg>
+  );
+}
+
 /** How to get a free key, in three steps: written once, shown in Settings and wherever a page
- * stops for the key (ADR-0042). */
+ * stops for the key (ADR-0042). The Alchemy steps are drawn, for people who have never made
+ * an API key (review gaps, stage 5). */
 export function KeySteps({ which }: { which: NeededKey }) {
   const s = SIGN_UP[which];
+  if (which === "alchemy")
+    return (
+      <>
+        <ol className="key-steps key-steps-drawn">
+          <li>
+            <StepPicture step={1} />
+            <div>
+              <strong>Make a free account</strong> at{" "}
+              <a href={s.url} target="_blank" rel="noreferrer noopener">
+                {s.host}
+              </a>
+              . If it asks about you or what you are building, any answer will do.
+            </div>
+          </li>
+          <li>
+            <StepPicture step={2} />
+            <div>
+              <strong>Create an app</strong> and choose <strong>Ethereum</strong>, <strong>Mainnet</strong>, as its network.
+            </div>
+          </li>
+          <li>
+            <StepPicture step={3} />
+            <div>
+              <strong>Copy the app's API key</strong> and paste it below. It is tried once before it is kept.
+            </div>
+          </li>
+        </ol>
+        <p className="small muted key-more">
+          Also tracing Arbitrum, OP Mainnet or Base? Turn those networks on in the same app; the same key serves them. Pasting
+          the whole endpoint address instead of the key works too: only the key is kept.
+        </p>
+      </>
+    );
   return (
     <ol className="small key-steps">
       <li>
@@ -23,23 +135,32 @@ export function KeySteps({ which }: { which: NeededKey }) {
         </a>{" "}
         (no card needed).
       </li>
-      {which === "alchemy" ? (
-        <li>
-          Create an app with <strong>Ethereum Mainnet</strong> enabled (and <strong>Arbitrum</strong>,{" "}
-          <strong>OP Mainnet</strong> and <strong>Base</strong> mainnets, to trace there) and open its{" "}
-          <strong>API Key</strong>.
-        </li>
-      ) : (
-        <li>
-          Open <strong>API Keys</strong>; the first key is made for you (it must allow <strong>Ethereum Mainnet</strong>, and
-          to verify those traces <strong>Arbitrum</strong>, <strong>Optimism</strong> and <strong>Base</strong> mainnets).
-        </li>
-      )}
       <li>
-        Copy the key (or the whole endpoint address shown beside it: only the key is kept), paste it below and press
-        Save. It is tried once before it is kept.
+        Open <strong>API Keys</strong>; the first key is made for you (it must allow <strong>Ethereum Mainnet</strong>, and to
+        verify those traces <strong>Arbitrum</strong>, <strong>Optimism</strong> and <strong>Base</strong> mainnets).
+      </li>
+      <li>
+        Copy the key (or the whole endpoint address shown beside it: only the key is kept), paste it below and press Save. It
+        is tried once before it is kept.
       </li>
     </ol>
+  );
+}
+
+/** Cost and privacy, in two lines, beside the steps. */
+function KeyFacts({ which }: { which: NeededKey }) {
+  const name = KEY_NAMES[which];
+  return (
+    <ul className="key-facts small">
+      <li>
+        <strong>Cost:</strong> nothing. {name}'s free plan is enough, and it asks for no card.
+      </li>
+      <li>
+        <strong>Privacy:</strong> {name} sees the addresses and transactions you look up on these chains, as any data source
+        would.{" "}
+        <a href={href({ page: "settings", section: privacyAnchor("ethereum") })}>Who sees your lookups</a>
+      </li>
+    </ul>
   );
 }
 
@@ -68,7 +189,7 @@ export function KeySetup({
   onSaved,
 }: {
   which: NeededKey;
-  /** The heading; by default "One free key, about a minute". */
+  /** The heading; by default "One free key, about three minutes". */
   title?: string;
   /** Set up from "Verify facts": a check is not run again by itself (ADR-0042 point 5), so the
    * text says what the check wants the key for and to press Verify facts again. */
@@ -114,8 +235,9 @@ export function KeySetup({
 
   return (
     <section className="key-setup" aria-labelledby={`${id}-h`}>
-      <h3 id={`${id}-h`}>{title ?? `One free ${name} key, about a minute`}</h3>
+      <h3 id={`${id}-h`}>{title ?? `One free ${name} key, about three minutes`}</h3>
       <p className="small">{forCheck ? FOR_CHECK[which] : UNLOCKS[which]}</p>
+      <KeyFacts which={which} />
       <KeySteps which={which} />
       <form onSubmit={save} className="key-setup-form">
         <label className="field">

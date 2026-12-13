@@ -78,7 +78,8 @@ hold the words and the facts a plain account needs.
     switched back on; meanwhile the story is shown (`shownView`). The story's "see every transfer
     in the Route table" is offered only at Advanced. The graph stays loaded behind, so the
     leads, the accounting and the graph are unchanged by the switch. (ADR-0043 adds the 3D tab
-    at both levels.)
+    at both levels; ADR-0048 adds Graph and Route at the Standard level, the owner's pick
+    after the review of 2026-12-13.)
 
 ## Consequences
 - The newcomer's first screen is sentences with amounts rounded for reading and exact on hover;
