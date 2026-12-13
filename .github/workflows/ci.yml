@@ -91,6 +91,7 @@ jobs:
       - run: python3 -B tools/test_import_wbtc.py
       - run: python3 -B tools/test_import_l2beat.py
       - run: python3 -B tools/test_import_pools.py
+      - run: python3 -B tools/test_import_coinbase_pools.py
       - run: python3 -B tools/test_import_thorchain.py
       - run: python3 -B tools/test_import_bridge_apis.py
       - run: python3 -B tools/test_import_justlend.py

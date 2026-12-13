@@ -216,7 +216,8 @@ export function LabelsView({ address: initial }: { address?: string }) {
           <p className="small muted" style={{ maxWidth: "80ch" }}>
             Label data comes from the sources listed below, each under its own licence (shown with the pack). It
             includes GraphSense TagPacks (MIT); the Ransomwhere dataset by Jack Cable and the ransomware payments
-            dataset of Paquet-Clouston, Haslhofer and Dupont (both CC BY 4.0); public sector information licensed
+            dataset of Paquet-Clouston, Haslhofer and Dupont and the mining-pool dataset of Romiti, Judmayer, Zamyatin
+            and Haslhofer (all CC BY 4.0); public sector information licensed
             under the Open Government Licence v3.0 (the UK sanctions list); the EU consolidated sanctions list (©
             European Union, CC BY 4.0); and US government works. A label is the named source's attribution, not
             proof. If one is wrong, open the address and use “Report this label as wrong”.

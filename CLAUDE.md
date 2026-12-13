@@ -92,7 +92,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   regenerates `ledger-clear-signing.toml` (contracts with the name and owner their registry entry states); `tools/import_wbtc.py`
   regenerates `wbtc-custody.toml` (read from the ledger, never from wbtc.network: its terms forbid it); `tools/import_l2beat.py`
   regenerates `l2beat-escrows.toml` (rollups' and app chains' bridge escrows as L2BEAT lists them, a third party's); `tools/import_pools.py`
-  regenerates `mining-pools.toml` (Bitcoin pools' payout addresses from bitcoin-data/mining-pools); `tools/import_thorchain.py`
+  regenerates `mining-pools.toml` (Bitcoin pools' payout addresses from bitcoin-data/mining-pools); `tools/import_coinbase_pools.py`
+  writes `mining-pools-chain.toml` (every block's coinbase read, matched against those pools' tags); `tools/import_romiti.py`
+  regenerates `romiti-mining-pools-2019.toml` (the authors' CC BY 4.0 Zenodo release; never the unlicensed GitHub copy); `tools/import_thorchain.py`
   regenerates `thorchain.toml` and `mayachain.toml` (vault addresses and routers from a node of each network, earlier vaults kept
   with their dates); `tools/import_bridge_apis.py` regenerates `relay.toml`, `meson.toml`, `rhino.toml` and `debridge.toml` (addresses the services state through
   their own interfaces or documentation; the place for the next such service); `tools/import_justlend.py` regenerates `justlend.toml` (Tron lending markets from the protocol's own directory); `tools/import_uk_sanctions.py`
@@ -215,6 +217,9 @@ cargo run -p ct-cli -- labels lookup <addr> | labels packs | labels add ... | la
 # add this week's official forfeiture notices (live, eight PDFs with a pause; needs pdftotext): python3 -B tools/import_forfeiture_notices.py data/labels --eth-rpc URL [--save DIR | --from DIR]
 # regenerate the JustLend pack (live, one request; or give a saved contracts.json): python3 -B tools/import_justlend.py data/labels [contracts.json]
 # regenerate the mining-pool pack (payout addresses no other pack labels): python3 -B tools/import_pools.py <clone of bitcoin-data/mining-pools> data/labels
+# mining pools read from the chain (live, ~65,000 requests to mempool.space at a pause, resumable; parts may run apart and be joined):
+#   python3 -B tools/import_coinbase_pools.py read DIR [--from H --to H] && python3 -B tools/import_coinbase_pools.py check DIR && python3 -B tools/import_coinbase_pools.py build DIR[,DIR2…] <clone> data/labels
+# the 2019 mining-pool set (CC BY 4.0, credited): download line in tools/import_romiti.py, then python3 -B tools/import_romiti.py miners.json data/labels
 # regenerate the clear-signing registry pack (contracts named by their projects, category set per project in the tool):
 #   python3 -B tools/import_registry.py <clone of LedgerHQ/clear-signing-erc7730-registry> data/labels --check-chain [--rpc CHAIN=URL]
 # regenerate official packs: python3 -B tools/import_official.py <dir of source clones> data/labels --check-chain

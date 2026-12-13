@@ -146,7 +146,7 @@ cargo run -p ct-cli -- labels lookup 1Kr6QSydW9bFQG1mXiPNNu6WpJGmUa9i1g
 cargo run -p ct-cli -- labels update-ofac
 ```
 
-About 25,000 labelled addresses ship with the app, each with a link to its source (see
+About 60,000 labelled addresses ship with the app, each with a link to its source (see
 [data/labels/SOURCES.md](data/labels/SOURCES.md)). Add your own from the Labels page or
 with `labels add` (a `0x` address is taken as Ethereum's). Fetched data is cached in your user
 data folder (`chaintrail/cache.sqlite`), so repeat traces are fast; bridge arrivals and
