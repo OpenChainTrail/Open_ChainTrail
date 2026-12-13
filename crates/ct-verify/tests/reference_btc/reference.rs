@@ -848,7 +848,10 @@ impl St<'_> {
             *e += sure;
             *e
         };
-        let other = w - s_in.min(w);
+        let mut other = w - s_in.min(w);
+        if self.m.bound_other_off {
+            other = other.saturating_sub(1);
+        }
         let got = self.got[txid].clone();
         let bg = self
             .bound_got
