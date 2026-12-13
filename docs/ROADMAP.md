@@ -41,7 +41,7 @@ Dates are not committed; quality is.
 
 ## Phase 2: Labels
 - [x] Label pack format (TOML) with source, publisher, licence, date and confidence; packs validated in tests
-- [x] OFAC SDN importer (`labels update-ofac`), built-in snapshot of 1,027 addresses
+- [x] OFAC SDN importer (`labels update-ofac`), built-in snapshot of 1,028 addresses (2026-12-10)
 - [x] Exchange-published wallet lists: Bitfinex, OKX, Huobi, Binance, KuCoin, Bybit, Deribit, Crypto.com, Checksig (via GraphSense)
 - [x] Mixers (ChipMixer, Blender, Sinbad, Wasabi fees, Tornado Cash), darknet markets, ransomware, hacks, scams, mining pools, DeFi contracts
 - [x] GraphSense TagPacks import, reviewed pack by pack (`tools/import_graphsense.py`, `data/labels/SOURCES.md`)
@@ -53,7 +53,27 @@ Dates are not committed; quality is.
 - [ ] Bridge deposit addresses (needed with Ethereum support, Phase 4): bridge **contracts** are labelled
       (canonical L2 bridges, Wormhole, BTTC, Hop, Synapse, Ronin; Phase 4); Celer, Across, Stargate and
       Allbridge lack a permissively licensed official list (`tools/import_official.py` REJECTED)
-- [ ] Fresh exchange proof-of-reserves lists directly from the exchanges (current lists date from 2022)
+- [x] Fresh exchange lists directly from the exchanges (ADR-0044): `tools/import_exchanges.py` reads the reserve
+      lists of Binance, OKX, Bybit, HTX, SwissBorg and Bitstamp from their own addresses (about 11,900 addresses,
+      2026-12-12; history kept: an address no longer listed stays with its last date at medium confidence)
+- [x] A label states who stands behind it and for which time (`basis`, `role`, `listed_from`, `listed_to` in
+      packs, the index, the label views and the UI wording, ADR-0044)
+- [x] Contracts named by their own projects: `tools/import_registry.py` reads Ledger's clear-signing registry
+      (CC0; 592 contracts of 46 projects on Ethereum and the rollups, every address checked for code; medium
+      confidence, worded as a third party's)
+- [x] Cross-chain services from their own repositories (`tools/import_official.py`): Chainflip's vaults and
+      gateway (Ethereum, Arbitrum, Tron), Axelar's gateway, deposit service and token service, Chainlink CCIP's
+      routers, Mayan's forwarder (Ethereum and the rollups); 24 contracts, each checked for code on its chain
+- [x] WBTC custody from the ledger (`tools/import_wbtc.py`): the 40 bitcoin deposit addresses the custodian has
+      set for its merchants on the WBTC Factory contract, and the custodian's Ethereum address
+- [x] Bridge escrows of rollups and app chains as L2BEAT lists them (`tools/import_l2beat.py`, MIT): 71 escrows
+      of 42 projects, and 25 funds-holding contracts of Across, Stargate, deBridge, Celer cBridge, Relay and
+      Circle CCTP; each checked for code; a third party's statement at medium confidence
+- [x] Mining pools' payout addresses not yet labelled (`tools/import_pools.py`, bitcoin-data/mining-pools, MIT): 37
+- [ ] Labels, next stages (ADR-0044 point 6; sources in `docs/LABEL_SOURCES.md`): official acts beyond OFAC and
+      an OFAC refresh, the court-record reader, incident packs from open datasets; a label update channel
+      (scheduled regeneration, signed set, fetched by the app); large sets as a separate download with a measured
+      deposit-address rule; an entity register; time-aware endpoint decisions for ended listings
 - [ ] Large packs as optional downloads (BitMEX 336k addresses, sextortion IOCs after licence review)
 
 ## Phase 3: Desktop app

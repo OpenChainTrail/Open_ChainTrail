@@ -7,7 +7,7 @@ use ct_core::{Address, Claim, Confidence, EntityCategory, Label, LabelLookup};
 
 use crate::USER_PACK_ID;
 use crate::error::LabelError;
-use crate::pack::{PackFile, PackMeta};
+use crate::pack::{Basis, PackFile, PackMeta};
 
 /// A label with the pack it came from.
 #[derive(Debug, Clone, PartialEq)]
@@ -21,9 +21,36 @@ pub struct LabelRecord {
     pub note: Option<String>,
     pub pack_id: String,
     pub as_of: Option<String>,
+    /// Who stands behind the label (ADR-0044); `None` for packs that do not say.
+    pub basis: Option<Basis>,
+    /// What the source calls the address, e.g. "reserve wallet".
+    pub role: Option<String>,
+    /// First and last date the source listed the address; `listed_to` is set once the source
+    /// lists it no more.
+    pub listed_from: Option<String>,
+    pub listed_to: Option<String>,
 }
 
 impl LabelRecord {
+    /// The note a trace carries: the pack's own note, else the role with the listing dates
+    /// ("reserve wallet; listed 2026-10-31 to 2026-12-01").
+    pub fn trace_note(&self) -> Option<String> {
+        if self.note.is_some() {
+            return self.note.clone();
+        }
+        let listed = match (&self.listed_from, &self.listed_to) {
+            (Some(from), Some(to)) => Some(format!("listed {from} to {to}")),
+            (None, Some(to)) => Some(format!("listed until {to}")),
+            (Some(from), None) => Some(format!("listed since {from}")),
+            (None, None) => None,
+        };
+        match (&self.role, listed) {
+            (Some(role), Some(listed)) => Some(format!("{role}; {listed}")),
+            (Some(role), None) => Some(role.clone()),
+            (None, listed) => listed,
+        }
+    }
+
     pub fn to_label(&self) -> Label {
         Label {
             address: self.address.clone(),
@@ -35,7 +62,7 @@ impl LabelRecord {
                 as_of: self.as_of.clone(),
                 url: Some(self.source.clone()),
             },
-            note: self.note.clone(),
+            note: self.trace_note(),
         }
     }
 }
@@ -133,6 +160,10 @@ impl LabelIndex {
                 note: l.note,
                 pack_id: id.clone(),
                 as_of: pack.pack.as_of.clone(),
+                basis: pack.pack.basis,
+                role: l.role,
+                listed_from: l.listed_from,
+                listed_to: l.listed_to,
             };
             let list = self.by_address.entry(l.address).or_default();
             if !list.contains(&record) {
@@ -246,12 +277,13 @@ impl LabelIndex {
 }
 
 /// Sort key: strongest confidence, then sanctions (most important to surface), then the
-/// user's own labels, then load order.
-fn rank(r: &LabelRecord) -> (std::cmp::Reverse<Confidence>, bool, bool) {
+/// user's own labels, then what the entity itself publishes (ADR-0044), then load order.
+fn rank(r: &LabelRecord) -> (std::cmp::Reverse<Confidence>, bool, bool, bool) {
     (
         std::cmp::Reverse(r.confidence),
         r.category != EntityCategory::Sanctioned,
         r.pack_id != USER_PACK_ID,
+        r.basis != Some(Basis::EntityPublished),
     )
 }
 

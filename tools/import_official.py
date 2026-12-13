@@ -94,6 +94,10 @@ REPOS = {
         "deployments/mainnet/SynapseCCTP.json", "deployments/mainnet/FastBridge.json",
         "deployments/mainnet/FastBridgeRouterV2.json", "deployments/mainnet/NerveBridgeZap.json",
         "deployments/mainnet/SynapseCCTPRouter.json"]),
+    "chainflip-io/chainflip-backend": ("Apache-2.0", ["state-chain/node/src/chain_spec/berghain.rs"]),
+    "axelarnetwork/axelar-contract-deployments": ("MIT", ["axelar-chains-config/info/mainnet.json"]),
+    "smartcontractkit/documentation": ("MIT", ["src/config/data/ccip/v1_2_0/mainnet/chains.json"]),
+    "mayan-finance/swap-sdk": ("MIT", ["src/addresses.ts"]),
     "axieinfinity/ronin-bridge-contracts": ("MIT (package.json)", [
         "deployments/ethereum/.chainId", "deployments/ethereum/MainchainGatewayV3Proxy.json"]),
 }
@@ -134,7 +138,9 @@ class Entry:
         self.address = (norm_eth if chain in EVM_CHAINS else norm_tron)(address or "")
         if self.address is None:
             sys.exit(f"invalid {chain} address {address!r} ({entity}: {note})")
-        if repo and address.lower() not in repo.read(path).lower():
+        # A file may write an EVM address without its prefix (a Rust hex literal).
+        shown = address.lower().removeprefix("0x") if chain in EVM_CHAINS else address.lower()
+        if repo and shown not in repo.read(path).lower():
             sys.exit(f"{address} is not in {repo.name}/{path}")
 
 
@@ -539,6 +545,79 @@ def ex_synapse(src):
     return out
 
 
+def ex_chainflip(src):
+    """The contracts that take and pay out swapped funds, from the mainnet ("Berghain") chain
+    specification of Chainflip's own node. Key managers and address checkers hold no funds."""
+    r = src("chainflip-io/chainflip-backend")
+    p = "state-chain/node/src/chain_spec/berghain.rs"
+    text = r.read(p)
+    entity = "Chainflip (cross-chain swaps)"
+
+    def hex_of(key):
+        m = re.search(rf"\b{key}: hex_literal::hex!\(\"([0-9a-fA-F]{{40}})\"\)", text)
+        if not m:
+            sys.exit(f"Chainflip: {key} not found in the chain specification")
+        return m.group(1)
+
+    out = [
+        Entry(entity, "Vault (Ethereum)", "ethereum", "0x" + hex_of("eth_vault_address"), r, p),
+        Entry(entity, "State Chain Gateway (FLIP staking)", "ethereum",
+              "0x" + hex_of("state_chain_gateway_address"), r, p),
+        Entry(entity, "Vault (Arbitrum)", "arbitrum", "0x" + hex_of("arb_vault_address"), r, p),
+    ]
+    # Tron: the file gives the 20-byte body and, in a comment, the Base58 form; both must agree.
+    m = re.search(r"\btron_vault_address: hex_literal::hex!\(\"([0-9a-fA-F]{40})\"\),\s*/\*\s*(T\w{33})\s*\*/", text)
+    if not m or tron_to_hex(m.group(2)) != m.group(1).lower():
+        sys.exit("Chainflip: the Tron vault's two forms do not agree")
+    out.append(trx(entity, "Vault (Tron)", m.group(2), r, p))
+    return expect(out, ["Vault (Ethereum)", "Vault (Arbitrum)", "Vault (Tron)", "State Chain Gateway"])
+
+
+def ex_axelar(src):
+    """Axelar's gateway (it holds the bridged tokens), deposit service and Interchain Token Service
+    on each of our chains, from Axelar's own deployment record; the record's chain id is checked."""
+    r = src("axelarnetwork/axelar-contract-deployments")
+    p = "axelar-chains-config/info/mainnet.json"
+    chains = r.json(p)["chains"]
+    keep = ["AxelarGateway", "AxelarDepositService", "InterchainTokenService"]
+    out = []
+    for chain, chain_id in (("ethereum", 1), ("arbitrum", 42161), ("optimism", 10), ("base", 8453)):
+        c = chains[chain]
+        if c.get("chainId") != chain_id:
+            sys.exit(f"Axelar: {chain} has chain id {c.get('chainId')}, expected {chain_id}")
+        for k in keep:
+            out.append(Entry("Axelar (bridge)", f"{k} ({chain})", chain, c["contracts"][k]["address"], r, p))
+    return expect(out, [f"{k} ({c})" for k in keep for c in ("ethereum", "arbitrum", "optimism", "base")])
+
+
+def ex_ccip(src):
+    """Chainlink CCIP's router on each of our chains (tokens sent across chains go through it),
+    from the file behind Chainlink's CCIP Directory."""
+    r = src("smartcontractkit/documentation")
+    p = "src/config/data/ccip/v1_2_0/mainnet/chains.json"
+    chains = r.json(p)
+    out = []
+    for chain, key in (("ethereum", "mainnet"), ("arbitrum", "ethereum-mainnet-arbitrum-1"),
+                       ("optimism", "ethereum-mainnet-optimism-1"), ("base", "ethereum-mainnet-base-1")):
+        out.append(Entry("Chainlink CCIP (bridge)", f"Router ({chain})", chain,
+                         chains[key]["router"]["address"], r, p))
+    return expect(out, ["Router (ethereum)", "Router (arbitrum)", "Router (optimism)", "Router (base)"])
+
+
+def ex_mayan(src):
+    """Mayan's forwarder: the contract a wallet sends tokens to when it starts a Mayan swap to
+    another chain. The SDK gives one address for every EVM chain; --check-chain shows it holds
+    code on each of ours."""
+    r = src("mayan-finance/swap-sdk")
+    p = "src/addresses.ts"
+    m = re.search(r'"MAYAN_FORWARDER_CONTRACT":\s*"(0x[0-9a-fA-F]{40})"', r.read(p))
+    if not m:
+        sys.exit("Mayan: MAYAN_FORWARDER_CONTRACT not found")
+    out = [Entry("Mayan (cross-chain swaps)", f"Forwarder ({chain})", chain, m.group(1), r, p)
+           for chain in EVM_CHAINS]
+    return expect(out, [f"Forwarder ({chain})" for chain in EVM_CHAINS])
+
+
 def ex_ronin(src):
     r = src("axieinfinity/ronin-bridge-contracts")
     p = "deployments/ethereum/MainchainGatewayV3Proxy.json"
@@ -667,6 +746,23 @@ PACKS = [
          description="The Ronin bridge's Ethereum gateway, from Sky Mavis's deployment records. The "
          "bridge was drained in March 2022 (attributed by the FBI to the Lazarus Group); the label says "
          "the contract is the bridge, not who used it."),
+    dict(id="chainflip", title="Chainflip vaults on Ethereum, Arbitrum and Tron", publisher="Chainflip Labs",
+         category="bridge", extract=ex_chainflip,
+         description="Chainflip's vault contracts (swapped funds are paid in and out there) and its State "
+         "Chain Gateway, from the mainnet chain specification in Chainflip's node. Chainflip swaps between "
+         "chains, Bitcoin included; its Bitcoin deposit addresses change per swap and are not listed."),
+    dict(id="axelar-bridge", title="Axelar gateways on Ethereum and the rollups", publisher="Axelar Foundation",
+         category="bridge", extract=ex_axelar,
+         description="Axelar's gateway, deposit service and Interchain Token Service on Ethereum, Arbitrum, "
+         "OP Mainnet and Base, from Axelar's own deployment record."),
+    dict(id="chainlink-ccip", title="Chainlink CCIP routers on Ethereum and the rollups",
+         publisher="Chainlink (SmartContract Chainlink Limited SEZC)", category="bridge", extract=ex_ccip,
+         description="The CCIP router on Ethereum, Arbitrum, OP Mainnet and Base, from the data file behind "
+         "Chainlink's CCIP Directory."),
+    dict(id="mayan", title="Mayan forwarder on Ethereum and the rollups", publisher="Mayan Finance",
+         category="bridge", extract=ex_mayan,
+         description="The forwarder contract of Mayan, a cross-chain swap service (Solana and others), "
+         "from Mayan's own SDK: a swap to another chain starts with a transfer to it."),
     dict(id="tornado-cash-pools", title="Tornado Cash pools on Ethereum", publisher="Tornado Cash",
          category="mixer",
          extract=ex_tornado, description="Tornado Cash pool contracts and router on Ethereum, from the "
@@ -746,6 +842,25 @@ def post(url, body):
             err = e
             time.sleep(1 + 2 * attempt)
     sys.exit(f"{url}: {err}")
+
+
+def batch(url, method, params):
+    """One result per parameter list, in order. An entry the node answered with an error (a rate
+    limit inside a batch) is asked again; a result is never guessed from a missing answer."""
+    results, todo = {}, list(range(len(params)))
+    for attempt in range(6):
+        if not todo:
+            break
+        if attempt:
+            time.sleep(2 * attempt)
+        res = post(url, [{"jsonrpc": "2.0", "id": j, "method": method, "params": params[j]} for j in todo])
+        for x in res if isinstance(res, list) else []:
+            if "error" not in x and "result" in x:
+                results[x["id"]] = x["result"]
+        todo = [j for j in todo if j not in results]
+    if todo:
+        sys.exit(f"{method}: no answer for {len(todo)} of {len(params)} requests")
+    return [results[j] for j in range(len(params))]
 
 
 def codes(url, addresses):
@@ -894,7 +1009,7 @@ def main():
     if only and not only <= ids:
         sys.exit(f"unknown pack ids: {sorted(only - ids)}")
     missing = [n for n in REPOS if not os.path.isdir(os.path.join(root, n.replace("/", "_")))]
-    if missing:
+    if missing and not only:  # with --only, git fails on the clone a selected pack lacks
         for n in missing:
             d = os.path.join(root, n.replace("/", "_"))
             print(f"git clone --depth 1 --filter=blob:none --sparse https://github.com/{n} {d}")

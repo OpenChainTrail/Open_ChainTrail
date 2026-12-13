@@ -477,12 +477,14 @@ research ("forensic") → medium, web crawl or untrusted → low.
 | Source | Licence / terms | Use |
 |---|---|---|
 | OFAC SDN list (sanctionslistservice.ofac.treas.gov) | US government work, public domain | Sanctioned addresses |
-| Exchange proof-of-reserves address lists (published by the exchanges) | Published for public verification | Exchange wallets |
+| Exchange proof-of-reserves address lists (published by the exchanges; read directly by `tools/import_exchanges.py`, ADR-0044; the 2022 lists via GraphSense) | Published for public verification; addresses and the exchange's own description only | Exchange wallets (`ex-*` packs) |
 | Protocol documentation and official deployment records (contract addresses of DEXs, bridges, mixers) | Public facts; taken only from documentation or permissively licensed official repositories (a list that exists only under BUSL is not used) | DeFi / bridge / mixer contracts (`tools/import_official.py`) |
 | Ledger data (e.g. `owner()` of the USDT contracts) | Public | Token issuers (`tether-usdt-issuer`); re-checked with `--check-chain` |
 | GraphSense TagPacks (github.com/graphsense/graphsense-tagpacks) | Repository is MIT; **each pack must be checked individually**, some are derived from sites whose terms forbid redistribution | Candidate import, pack by pack |
 | Our own heuristics | — | Behavioural classification (e.g. "likely exchange") |
 | User-added labels | User's own | Stored locally, optionally contributed back |
+
+Every source looked at, used or not, with its status is in [`LABEL_SOURCES.md`](LABEL_SOURCES.md).
 
 **Not used:** scraping explorer label pages (e.g. Etherscan name tags). Their terms forbid
 it, and it would put the project at legal risk.

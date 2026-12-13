@@ -10,6 +10,7 @@
 //! as_of = "2026-11-23"
 //! category = "sanctioned"      # default for groups
 //! confidence = "high"          # default for groups
+//! basis = "entity_published"   # optional: who says so (ADR-0044), see [`Basis`]
 //!
 //! [[group]]
 //! entity = "Example Entity"
@@ -17,6 +18,9 @@
 //! category = "exchange"                  # optional override
 //! confidence = "medium"                  # optional override
 //! source = "https://…"                   # optional per-group source
+//! role = "reserve wallet"                # optional: what the source calls the address
+//! listed_from = "2026-10-31"             # optional: first date the source listed it
+//! listed_to = "2026-12-01"               # optional: last date; the source lists it no more
 //! bitcoin = ["1…", "bc1…"]
 //! ethereum = ["0x…"]
 //! tron = ["T…"]
@@ -27,6 +31,39 @@ use ct_core::{Address, Chain, Confidence, EntityCategory};
 use serde::{Deserialize, Serialize};
 
 use crate::error::LabelError;
+
+/// Who stands behind a pack's labels (ADR-0044). It says how to word a label ("OKX lists this
+/// address as its own"), not how much to trust it: that is the confidence.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Basis {
+    /// The entity lists the address as its own (a proof-of-reserves file, its documentation).
+    EntityPublished,
+    /// A government or a court names the address (a sanctions list, a seizure order).
+    OfficialAct,
+    /// Read from the ledger without judgement (a contract's owner, an issuer's freeze).
+    Ledger,
+    /// A published study or dataset attributes it.
+    Research,
+    /// An analyst, a company or a community attributes it.
+    ThirdParty,
+    /// The user's own label.
+    User,
+}
+
+impl Basis {
+    /// The words that go before a label's entity: "<phrase> <entity>".
+    pub fn phrase(self) -> &'static str {
+        match self {
+            Basis::EntityPublished => "listed as its own by",
+            Basis::OfficialAct => "named in an official act as",
+            Basis::Ledger => "on the ledger as",
+            Basis::Research => "attributed by research to",
+            Basis::ThirdParty => "attributed by a third party to",
+            Basis::User => "labelled by you as",
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PackFile {
@@ -56,6 +93,9 @@ pub struct PackMeta {
     pub description: Option<String>,
     pub category: EntityCategory,
     pub confidence: Confidence,
+    /// Who stands behind the labels; absent in packs written before ADR-0044.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub basis: Option<Basis>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -69,6 +109,16 @@ pub struct Group {
     pub source: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
+    /// What the source calls the address, e.g. "reserve wallet".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<String>,
+    /// First date (ISO) the source listed the addresses.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub listed_from: Option<String>,
+    /// Last date (ISO) the source listed them: it lists them no more. The label is kept,
+    /// because transfers made while it was listed still went to that entity.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub listed_to: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub bitcoin: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -120,6 +170,22 @@ pub struct ParsedLabel {
     pub confidence: Confidence,
     pub source: String,
     pub note: Option<String>,
+    pub role: Option<String>,
+    pub listed_from: Option<String>,
+    pub listed_to: Option<String>,
+}
+
+/// `YYYY-MM-DD` with a plausible month and day.
+fn is_iso_date(s: &str) -> bool {
+    let b = s.as_bytes();
+    b.len() == 10
+        && b[4] == b'-'
+        && b[7] == b'-'
+        && b.iter()
+            .enumerate()
+            .all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
+        && (1..=12).contains(&s[5..7].parse::<u8>().unwrap_or(0))
+        && (1..=31).contains(&s[8..10].parse::<u8>().unwrap_or(0))
 }
 
 impl PackFile {
@@ -164,6 +230,24 @@ impl PackFile {
         {
             return Err(self.invalid("labels are attributions and cannot be 'certain'"));
         }
+        for g in &self.groups {
+            for date in [&g.listed_from, &g.listed_to].into_iter().flatten() {
+                if !is_iso_date(date) {
+                    return Err(self.invalid(format!(
+                        "entity {:?}: {date:?} is not a date (YYYY-MM-DD)",
+                        g.entity
+                    )));
+                }
+            }
+            if let (Some(from), Some(to)) = (&g.listed_from, &g.listed_to)
+                && from > to
+            {
+                return Err(self.invalid(format!(
+                    "entity {:?}: listed_from {from} is after listed_to {to}",
+                    g.entity
+                )));
+            }
+        }
         Ok(())
     }
 
@@ -185,6 +269,9 @@ impl PackFile {
                     confidence: g.confidence.unwrap_or(self.pack.confidence),
                     source: g.source.clone().unwrap_or_else(|| self.pack.source.clone()),
                     note: g.note.clone(),
+                    role: g.role.clone(),
+                    listed_from: g.listed_from.clone(),
+                    listed_to: g.listed_to.clone(),
                 });
             }
         }
@@ -233,6 +320,37 @@ tron = ["TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"]
         assert_eq!(labels[2].category, EntityCategory::Mixer);
         assert_eq!(labels[2].confidence, Confidence::Medium);
         assert_eq!(labels[2].source, "https://example.org/mixer");
+    }
+
+    #[test]
+    fn basis_role_and_listing_dates() {
+        let text = SAMPLE
+            .replace(
+                "confidence = \"high\"\n",
+                "confidence = \"high\"\nbasis = \"entity_published\"\n",
+            )
+            .replace(
+                "entity = \"Example Exchange\"\n",
+                "entity = \"Example Exchange\"\nrole = \"reserve wallet\"\nlisted_from = \"2026-10-31\"\nlisted_to = \"2026-12-01\"\n",
+            );
+        let p = PackFile::parse(&text, "sample").unwrap();
+        assert_eq!(p.pack.basis, Some(Basis::EntityPublished));
+        let labels = p.labels().unwrap();
+        assert_eq!(labels[0].role.as_deref(), Some("reserve wallet"));
+        assert_eq!(labels[0].listed_from.as_deref(), Some("2026-10-31"));
+        assert_eq!(labels[0].listed_to.as_deref(), Some("2026-12-01"));
+        assert_eq!(labels[2].role, None);
+        assert_eq!(PackFile::parse(&p.to_toml(), "sample").unwrap(), p);
+
+        // A pack without them (every pack before ADR-0044) still loads.
+        assert_eq!(PackFile::parse(SAMPLE, "sample").unwrap().pack.basis, None);
+
+        let bad_date = text.replace("2026-12-01", "1 Dec 2026");
+        assert!(PackFile::parse(&bad_date, "x").is_err());
+        let backwards = text.replace("2026-12-01", "2026-01-01");
+        assert!(PackFile::parse(&backwards, "x").is_err());
+        let bad_basis = text.replace("entity_published", "hearsay");
+        assert!(PackFile::parse(&bad_basis, "x").is_err());
     }
 
     #[test]

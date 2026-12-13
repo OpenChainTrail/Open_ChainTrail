@@ -65,6 +65,14 @@ pub struct LabelView {
     pub source: String,
     pub as_of: Option<String>,
     pub note: Option<String>,
+    /// Who stands behind the label (ADR-0044); `None` where the pack does not say.
+    pub basis: Option<ct_labels::Basis>,
+    /// What the source calls the address, e.g. "reserve wallet".
+    pub role: Option<String>,
+    /// First and last date the source listed the address. With `listed_to` set, the source
+    /// lists it no more: the label holds for transfers in that time only.
+    pub listed_from: Option<String>,
+    pub listed_to: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

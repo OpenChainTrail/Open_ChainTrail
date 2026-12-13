@@ -1,0 +1,188 @@
+{
+ "code": "000000",
+ "message": null,
+ "messageDetail": null,
+ "data": [
+  {
+   "network": "DOGE",
+   "address": "DGmzv39riELTuigZCUD6sWoHEHPdSbxdUB",
+   "thirdPartyCustodianName": "",
+   "createTime": 1760486400000
+  },
+  {
+   "network": "ARBITRUM",
+   "address": "0x265cF1f73D2C49133D3FE4Ad76416072FC914041",
+   "thirdPartyCustodianName": "",
+   "createTime": 1793491200000
+  },
+  {
+   "network": "ARBITRUM",
+   "address": "0x5774455233cf764B275601A9a38ccd89D0F18569",
+   "thirdPartyCustodianName": "",
+   "createTime": 1793491200000
+  },
+  {
+   "network": "BASE",
+   "address": "0xB33a86EBAa9F9a220881A3bf5aC98ab5ccde89F2",
+   "thirdPartyCustodianName": "",
+   "createTime": 1793491200000
+  },
+  {
+   "network": "BASE",
+   "address": "0xf065cf373A8A530437028d7C4A6af4C1885D54A8",
+   "thirdPartyCustodianName": "",
+   "createTime": 1793491200000
+  },
+  {
+   "network": "BTC",
+   "address": "31jUs8yQNVc9p6YuUPctWCkdhH7u8UiUba",
+   "thirdPartyCustodianName": "",
+   "createTime": 1776902400000
+  },
+  {
+   "network": "BTC",
+   "address": "32BgTv3NSYbMsBTwDbNNN2GKZPCTJSkqDv",
+   "thirdPartyCustodianName": "",
+   "createTime": 1760486400000
+  },
+  {
+   "network": "DOGE",
+   "address": "D7BrtudMAdwz2U7vSGumVDuxZsZNibJuzw",
+   "thirdPartyCustodianName": "",
+   "createTime": 1760486400000
+  },
+  {
+   "network": "ETH",
+   "address": "0x037741eF196087b26ABFb173B64d05Df23fADC72",
+   "thirdPartyCustodianName": "",
+   "createTime": 1793491200000
+  },
+  {
+   "network": "ETH",
+   "address": "0x22132139Bf7F3921b1CadEab931F4FBF7bf2BC9E",
+   "thirdPartyCustodianName": "",
+   "createTime": 1760486400000
+  },
+  {
+   "network": "ETH",
+   "address": "0x3a3C006053a9B40286B9951A11bE4C5808c11dc8",
+   "thirdPartyCustodianName": "Ceffu",
+   "createTime": 1760486400000
+  },
+  {
+   "network": "OPTIMISM",
+   "address": "0xC34db06Fd02BE471dc4c1D8b0316A63ee37903bD",
+   "thirdPartyCustodianName": "",
+   "createTime": 1793491200000
+  },
+  {
+   "network": "SOL",
+   "address": "3PAXpntJPubfTNhWHsaUNJQJwCNQT2Sk9NF1ogVu5jo9",
+   "thirdPartyCustodianName": "",
+   "createTime": 1793491200000
+  },
+  {
+   "network": "SOL",
+   "address": "AEkGD1y3LzaXxrh4xYqLkWu9MSYkY1knr2nRt1YPULsx",
+   "thirdPartyCustodianName": "Ceffu",
+   "createTime": 1773619200000
+  },
+  {
+   "network": "SOL",
+   "address": "ExFUyu3f5C9UW3zLZybVcXv156X2g5AxdZCZJvCh23w4",
+   "thirdPartyCustodianName": "Ceffu",
+   "createTime": 1774224000000
+  },
+  {
+   "network": "TRX",
+   "address": "TT1DyeqXaaJkt6UhVYFWUXBXknaXnBudTK",
+   "thirdPartyCustodianName": "",
+   "createTime": 1760486400000
+  },
+  {
+   "network": "ARBITRUM",
+   "address": "0x1b68ddd04a475bb879cc05a6850e9c964aeeebea",
+   "thirdPartyCustodianName": "Ceffu",
+   "createTime": 1795996800000
+  },
+  {
+   "network": "ARBITRUM",
+   "address": "0x2cd0d7ca94131a8cf113bead821ae32bf5239f23",
+   "thirdPartyCustodianName": "Ceffu",
+   "createTime": 1795910400000
+  },
+  {
+   "network": "BASE",
+   "address": "0x2b9ffcd7a44f9afc8770ac1d5e6405410816dab4",
+   "thirdPartyCustodianName": "Ceffu",
+   "createTime": 1760486400000
+  },
+  {
+   "network": "BASE",
+   "address": "0x2cd0d7ca94131a8cf113bead821ae32bf5239f23",
+   "thirdPartyCustodianName": "Ceffu",
+   "createTime": 1795910400000
+  },
+  {
+   "network": "BTC",
+   "address": "bc1q32lyrhp9zpww22phqjwwmelta0c8a5q990ghs6",
+   "thirdPartyCustodianName": "Ceffu",
+   "createTime": 1760486400000
+  },
+  {
+   "network": "BTC",
+   "address": "bc1q78ufzeu8w8fwvxuphrdlg446xhyptf28fkatu5",
+   "thirdPartyCustodianName": "Ceffu",
+   "createTime": 1760486400000
+  },
+  {
+   "network": "DOGE",
+   "address": "DHnhi38hJyTVP6hCtTeH2dkjLU7Acwfdbd",
+   "thirdPartyCustodianName": "Ceffu",
+   "createTime": 1766102400000
+  },
+  {
+   "network": "DOGE",
+   "address": "DL7jHHaHHF5z2ap2eVMhZe8fZqVvPdAkEZ",
+   "thirdPartyCustodianName": "Ceffu",
+   "createTime": 1766102400000
+  },
+  {
+   "network": "ETH",
+   "address": "0x3a3c006053a9b40286b9951a11be4c5808c11dc8",
+   "thirdPartyCustodianName": "Ceffu",
+   "createTime": 1760486400000
+  },
+  {
+   "network": "OPTIMISM",
+   "address": "0x18e226459ccf0eec276514a4fd3b226d8961e4d1",
+   "thirdPartyCustodianName": "",
+   "createTime": 1760486400000
+  },
+  {
+   "network": "SOL",
+   "address": "2Ws5TuuhKriiJbp7e5AH9MSGZSgqcbimYA46moCHDR1L",
+   "thirdPartyCustodianName": "",
+   "createTime": 1794355200000
+  },
+  {
+   "network": "TRX",
+   "address": "TADfh7Q4KA9LD6WfjjjcPMNra33gNRrCkb",
+   "thirdPartyCustodianName": "",
+   "createTime": 1793491200000
+  },
+  {
+   "network": "TRX",
+   "address": "TKoMMAMrDCUY212N6M4pzmYABtgkgo7XZn",
+   "thirdPartyCustodianName": "Ceffu",
+   "createTime": 1760486400000
+  },
+  {
+   "network": "TRX",
+   "address": "TQq26fUorctUZvrAgKg8Wz6QyYHvYd6xWK",
+   "thirdPartyCustodianName": "Ceffu",
+   "createTime": 1760486400000
+  }
+ ],
+ "success": true
+}

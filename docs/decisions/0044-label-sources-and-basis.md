@@ -1,0 +1,117 @@
+# 0044: Label sources, second generation: who says so, and for which time
+
+**Status:** Proposed (2026-12-13)
+
+## Context
+Version 0.4.0 ships 56,204 labels, but only 191 exchange addresses at 8 exchanges, all read in late
+2022. The app's purpose is to trace funds to the exchange where they end, so this is its thinnest
+part. The owner asked for the method that gives the most labels at the highest accuracy, kept
+current, from sources that can be read directly: asking third parties for permission is a last
+resort and is not part of this decision.
+
+The research behind this record (two rounds, 2026-12-12 and 2026-12-13) looked at how commercial
+tracing companies build their labels, and at every open source found. Its findings are kept in
+`docs/LABEL_SOURCES.md`, the register of sources (used, candidate, blocked, rejected). In short:
+companies start from addresses with a known owner (their own deposits and withdrawals at services,
+official lists, the entities' publications, court records) and extend them with clustering rules.
+The free and lawful part of that is larger than what ChainTrail used.
+
+ADR-0008 stays in force (allowed sources, no scraping, confidence levels). This record adds to it.
+
+## Decision
+
+### 1. A label states its basis
+A pack may state `basis`: who stands behind its labels.
+
+| `basis` | Meaning | Worded as |
+|---|---|---|
+| `entity_published` | the entity lists the address as its own | "OKX lists this address as its own" |
+| `official_act` | a government or a court names it | "An official list names this address as …" |
+| `ledger` | read from the ledger without judgement | "Read from the ledger: …" |
+| `research` | a published study or dataset attributes it | "Published research attributes …: a lead, not proof" |
+| `third_party` | an analyst, a company or a community attributes it | "A third-party label …: a lead, not proof" |
+| `user` | the user's own label | "You labelled this address as …" |
+
+The basis is wording, not trust: confidence stays as ADR-0008 sets it, and a label is never a fact
+of the ledger, whatever its basis. A pack without `basis` is worded as before ("third-party label").
+`ct_core::Claim::Attribution`, and with it every stored trace report, is unchanged: the basis
+travels in the pack, the label index and the label views only.
+
+### 2. A label can have a time
+A group may state `role` (what the source calls the address), `listed_from` and `listed_to` (ISO
+dates). An address the source listed and lists no more is **kept**, with `listed_to` set to the date
+of the last file that listed it and its confidence lowered to medium: transfers made while it was
+listed went to that entity, and deleting the label would lose that. The UI says the time. The trace
+note carries the role and dates.
+
+Not yet done, and stated so in the UI wording: the trace engine does not compare a transfer's time
+with the listing time. Until it does, an ended listing is medium confidence everywhere: it still
+stops a trace at the default stop level, and the lead's note says for which time it held. Making
+endpoint decisions time-aware is a change to TRACING.md and needs its own record.
+
+### 3. Exchanges' own publications, read directly
+`tools/import_exchanges.py` reads the address lists exchanges publish so that their reserves can be
+verified, each from the exchange's own address, and writes one pack per exchange (`ex-<id>.toml`,
+`basis = "entity_published"`, confidence high per ADR-0008). First run, 2026-12-12: Binance 350,
+OKX 11,218, Bybit 265, HTX 27, SwissBorg 55, Bitstamp 11 addresses on our six chains.
+
+- **Terms.** Only addresses and the exchange's own description of them are taken: facts, published
+  for anyone to verify. None of the six publications states a licence; HTX's file sits in an MIT
+  repository. We take no logos, prose or balances, name the publication and its date in every pack,
+  and read each source at most once per run with a pause between sources. Third-party copies of
+  these lists (DefiLlama, Dune, explorers) are not used, only the exchange's own file. This is the
+  same position ADR-0008 took for the 2022 lists.
+- **Checks before a pack is written.** Every address must pass its checksum (Base58Check, Bech32,
+  EIP-55 where mixed case, Tron Base58Check); more than 5% invalid means the format changed and the
+  pack is left as it was. A file that would end more than half of the listed addresses at once is
+  refused until a person has looked (`--allow-shrink`). A source that fails leaves its pack as it
+  was and does not stop the others.
+- **OKX.** Its file signs each row "I am an OKX address". Rows signed for Okcoin are another
+  company and are not taken. Staking rows list validator keys, not addresses. Rows holding under
+  10,000 USDT-TRC20 or USDC, about 488,000 of them, are customer deposit addresses: they are OKX's
+  by its own signature, but too many for a built-in pack. They are held for the separate large-set
+  download (point 6), and serve there as ground truth for measuring a deposit-address rule.
+- **EVM addresses with no chain stated** (SwissBorg) are labelled on Ethereum only: a contract
+  wallet at the same address on another chain need not be the same owner's.
+
+### 4. Court records: who holds an address, by its role in the document
+US forfeiture complaints often name an exchange in clear and print the transaction by which the
+victim's exchange account paid out, or the deposit address of the suspect's exchange account. Read
+with the ledger, both identify wallets of exchanges that publish nothing (Coinbase, Kraken, Gemini,
+Robinhood, Crypto.com, Gate, Nexo). The rule for the reader that will be built on this:
+
+- Only an address whose **role is stated by the document** gets a label, and the label is the role:
+  "defendant property" (the caption or an attachment lists it), "deposit address at <exchange>"
+  (the text says so in clear), "sending wallet of <exchange>" (derived: the ledger shows which
+  address sent the withdrawal the document names; an inference with the transaction as evidence).
+- A complaint is an allegation: basis `official_act`, the docket number and filing date as source,
+  and the wording "named in <docket> as …". A judgment, where found, is stated as such.
+- **Victims' addresses are never stored**, nor any person's name beyond what the caption states.
+- Shortened or scanned addresses are not guessed. A document that prints "0xa17…0021" gives nothing.
+- A person reviews every court-derived pack before it ships.
+
+### 5. No permission requests
+Sources that would need someone's written yes (Tronscan tags, Dune's tables, DefiLlama's lists, OLI)
+are not pursued. They stay in the register as "needs permission" and are not asked.
+
+### 6. Later stages (each its own change)
+1. Official acts beyond OFAC (refresh OFAC, add the lists the register marks usable), the court
+   reader of point 4, incident packs from open datasets (roles kept apart: attacker, victim, path).
+2. A label update channel: a scheduled workflow regenerates the packs, a signed label set is
+   published as a release asset, and the app can fetch it, so labels are newer than the installer.
+3. Large sets as a separate download (OKX's full list, BitMEX), and a deposit-address rule measured
+   against OKX's signed list before it is used anywhere (ADR-0035 B applies: a rate only above the
+   minimum n, never a silent regression).
+4. An entity register (one entity under its several names), services and protocols from official
+   deployment records, and seeds from the user's own exchange withdrawals.
+
+## Consequences
+- Current exchange coverage grows by about 11,900 addresses (from 191 of 2022), read from the
+  exchanges themselves, and each run keeps the history of what was listed when.
+- The label views gain four optional fields; `app/ui/src/api/types.ts` mirrors them; the wording
+  lives in `app/ui/src/lib/labelBasis.ts`.
+- More labels change which addresses a trace treats as endpoints. The short-trace and scenario sets
+  replay with the labels of their recordings; the offline tests pass unchanged with the new packs.
+  The live gate (ADR-0015) has not been run on this change: it is the owner's to start.
+- The binary grows by about 0.7 MB of label data.
+- `tools/test_import_exchanges.py` tests the importer on trimmed copies of the real files (CI).

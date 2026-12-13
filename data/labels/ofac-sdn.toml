@@ -4,10 +4,11 @@ title = "OFAC Specially Designated Nationals (SDN) list: digital currency addres
 source = "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML"
 publisher = "U.S. Department of the Treasury, Office of Foreign Assets Control"
 licence = "Public domain (work of the U.S. federal government)"
-as_of = "2026-11-23"
+as_of = "2026-12-10"
 description = "Addresses OFAC lists as belonging to sanctioned persons or entities. Dealing with them may be prohibited."
 category = "sanctioned"
 confidence = "high"
+basis = "official_act"
 
 [[group]]
 entity = "BANK MARKAZI JOMHOURI ISLAMI IRAN"
@@ -880,6 +881,7 @@ tron = [
     "TK17wfSPp32RWrnzZPrGpv7TxdNFvvvE2s",
     "TYeQD2VddTZ9NkFkAnT9DD8cUGetGUQZB2",
 ]
+arbitrum = ["0x4f47bc496083c727c5fbe3ce9cdf2b0f6496270c"]
 
 [[group]]
 entity = "John Desmond HANAFIN"

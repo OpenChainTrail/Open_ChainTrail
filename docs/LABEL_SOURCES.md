@@ -1,0 +1,134 @@
+# Label sources: the register
+
+Every source of address labels looked at, with where it stands. It is a working list for review:
+sources are added as they are found, and move between the sections as they are built or ruled out.
+The rules are ADR-0008 and ADR-0044; what is imported, pack by pack, is in
+[`data/labels/SOURCES.md`](../data/labels/SOURCES.md) (generated).
+
+Counts are what was counted on the date given, on ChainTrail's chains (Bitcoin, Ethereum, Tron,
+Arbitrum, OP Mainnet, Base), unless marked "est.". "Read" means the file was downloaded and parsed;
+"seen" means it was opened but not parsed in full; "reported" means a search result or a third
+party says so and it must be read before use.
+
+Status words: **imported** (in `data/labels`), **next** (usable now, not built yet), **held** (usable,
+waits for something named), **blocked** (the source could not be read from the build machine; the
+reason is given), **needs permission** (not pursued, ADR-0044 point 5), **rejected** (with the reason).
+
+## 1. Exchanges' own publications
+
+| Source | Status | Addresses | Read from | Notes |
+|---|---|---:|---|---|
+| Binance proof of reserves | imported `ex-binance` | 350 | `www.binance.com/bapi/apex/v1/public/apex/market/por/address` | JSON, no login; 1,212 on all chains; gives a date per address and custodian names |
+| OKX proof of reserves | imported `ex-okx` (wallets) | 11,218 | newest zip linked from `www.okx.com/proof-of-reserves/download` | monthly; 686,248 rows signed "I am an OKX address" |
+| OKX customer deposit addresses | held: large-set download | about 488,000 | same file | rows under 10,000 USDT-TRC20 or USDC; ground truth for a deposit-address rule |
+| Bybit proof of reserves | imported `ex-bybit` | 265 | `api2.bybit.com/common-static/por/bybit_por_YYYYMM.csv` | monthly; 420 on all chains |
+| HTX (Huobi) | imported `ex-htx` | 27 | GitHub `huobiapi/Tool-Node.js-VerifyAddress`, `snapshot/huobi_por.csv` | MIT repository; rows signed by HTX |
+| SwissBorg | imported `ex-swissborg` | 55 | GitHub `SwissBorg/pub`, `swissborg-wallets.csv` | EVM rows labelled on Ethereum only |
+| Bitstamp wallet transparency | imported `ex-bitstamp` | 11 | `www.bitstamp.net/api/v2/wallet_transparency/` | 19 on all chains |
+| Bitfinex `wallets.txt` | imported `gs-bitfinex-reserves` (2022) | 156 | GitHub `bitfinexcom/pub` | unchanged since 2022-12-12 |
+| BitMEX reserve files | held: large-set download | about 336,000 Bitcoin | `public.bitmex.com/data/porl` (seen through GraphSense's pack) | too large for a built-in pack |
+| Deribit, Crypto.com, KuCoin, Checksig (2022 lists) | imported via GraphSense (2022) | see SOURCES.md | GraphSense TagPacks | no newer direct file found |
+| Deribit "List of wallets" | blocked (host not allowed) | to count | `support.deribit.com/hc/en-us/articles/31211285163165-Proof-Of-Reserves`, older list on `insights.deribit.com` | reported 2026-12-13: Deribit retired its reserves page on 2026-09-01 after moving client assets to Coinbase custody; its last list would be imported with the date it ended |
+| Bitwise BITB and ETHW custody addresses | reported, to read | about 90 Bitcoin by mid-2025 | Bitwise's site | first published 2024-01-24; since replaced by a third party's daily attestation, so the list may no longer be current |
+| KuCoin, Bitget, CoinEx, MEXC, Gate reserve pages | blocked | reported: tens each | their sites | lists behind a login, a browser check or an undocumented request |
+| HTX's verified claim in D.D.C. 1:25-cv-03943 | next (court reader) | 47 Tron (seen) | CourtListener RECAP PDF | what the claim says about them must be read first |
+| Coinbase, Kraken, Gemini, Robinhood, Upbit, Bithumb, Coinone, Bitvavo, Luno, bitFlyer, Coincheck, Binance.US, Bitso, WhiteBIT | none published | 0 | n/a | see section 3 for the first seven; no public seed found for the rest |
+
+## 2. Official acts
+
+| Source | Status | Addresses | Read from | Notes |
+|---|---|---:|---|---|
+| OFAC SDN list | imported `ofac-sdn` (2026-12-10) | 1,028 | `sanctionslistservice.ofac.treas.gov/.../SDN.XML` | 1,082 entries on all chains; the rest are chains the app does not read. Refreshed by `labels update-ofac` |
+| Israel NBCTF seizure orders | blocked (browser check on the API) | est. 1,200 to 2,000 | `nbctf.mod.gov.il` | official; a second route is needed |
+| UK Sanctions List (FCDO) | next | few (seen) | `sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml` | sole UK list since 2026-01-28 |
+| EU consolidated financial sanctions | next | few (reported) | `webgate.ec.europa.eu/fsd/fsf/...` | 25 MB, generated on request |
+| Japan MOF/METI asset-freeze list | next | few (reported) | `www.mof.go.jp/...` | XLSX |
+| Canada SEMA list | next | to count | `www.international.gc.ca/.../sema-lmes.xml` | Open Government Licence |
+| FBI / IC3 public notices | candidates for review: `data/label-candidates/fbi-notices.toml`; 28 notices on virtual assets (2022 to 2026) read on 2026-12-13, one prints addresses | 51 Ethereum | `www.ic3.gov/PSA/...` | stolen-funds addresses; role "named by the FBI as holding stolen funds" |
+| OFAC consolidated (non-SDN), UN, Australia DFAT, Switzerland SECO | nothing to import | 0 | n/a | no addresses on the lists |
+| South Korea MOFA sanctions | held | est. 8 to 20 | mofa.go.kr | URL and reuse terms not established |
+| Tether and Circle freezes (ledger events) | held: needs a decision | Tron 8,615 rows (seen), USDC est. 370 | contract events | ADR-0008: a freeze says nothing about the owner, so not a label. Planned as a separate "frozen by the issuer on <date>" fact, never an owner label |
+| El Salvador reserve | next (small) | about 14 Bitcoin (reported) | the Bitcoin Office's page | entity's own publication |
+
+## 3. Court records
+
+| Source | Status | Addresses | Read from | Notes |
+|---|---|---:|---|---|
+| US forfeiture complaints naming an exchange in clear | candidates for review: `data/label-candidates/court-exchange-wallets.toml` (93 addresses, each transaction re-read on the ledger); the reader that finds new ones is next (ADR-0044 point 4) | Coinbase 26, Kraken 37, Gemini 14, Strike 3, Nexo 2, Crypto.com 2, Robinhood 1, Binance 5 (deposit addresses); Gate 1 not taken (its chain is not settled) | `storage.courtlistener.com/recap/...`, `www.justice.gov/.../media/<id>/dl` | deposit addresses stated; sending wallets derived from the named withdrawal |
+| CourtListener search feed | next | est. 500 to 1,500 a year | `www.courtlistener.com/feed/search/?q=...&type=r` | keyless feed works; the search page and API do not |
+| DOJ press-release API | next | 303 in 43 documents read, 171 of them one 2020 complaint | `www.justice.gov/api/v1/press_releases.json` | about one useful document a week |
+| Lazarus "280 accounts" complaint, D.D.C. 20-cv-2396 | candidates for review: `data/label-candidates/court-defendant-property.toml` | 171 | `www.justice.gov/opa/press-release/file/1310421/dl` | defendant property |
+| Prince Group complaint, E.D.N.Y. 1:25-cv-05745 | candidates for review: same file (the 25 of Attachment A; 8 more appear in the text with other roles) | 25 Bitcoin | `www.justice.gov/usao-edny/media/1416266/dl` | defendant property |
+| Seizure warrant D.D.C. 25-sz-34 (Tether and Binance, 2025) | candidates for review: 14 Tron addresses in `court-defendant-property.toml`, 2 Binance deposit addresses on Tron in `court-exchange-wallets.toml` | 16 Tron | `www.justice.gov/usao-dc/media/1459826/dl` | property to be seized; the Binance accounts are given with their address; account numbers not stored. Four more documents of the same release hold no further addresses in text |
+| D.D.C. 1:25-cv-03943 (13.98 million USDT), verified claim | candidates for review: `court-defendant-property.toml` | 47 Tron | `storage.courtlistener.com/recap/gov.uscourts.dcd.286839/...7.0.pdf` | defendant property as the claim lists it; the complaint was not opened |
+| S.D.N.Y. 26 Civ. 8010 (USDT in ten addresses, Iranian oil sales), complaint | candidates for review: `court-defendant-property.toml` | 10 Tron | `www.justice.gov/usao-sdny/media/1461216/dl` | defendant property from the caption; found by paging the Justice Department release feed back to February 2026 (12,500 releases, 13 documents not seen before read; the others hold no addresses in text) |
+| Forfeiture cases that name the wallet in the caption (CourtListener search feed, `caseName:(USDT AND address)` and similar) | candidates for review: 3 in `court-defendant-property.toml` (the allegation from the Justice Department release of each); 1 OKX and 1 Binance deposit address in `court-exchange-wallets.toml`; 28 held in the candidates README until the complaint is read or a category that states no crime exists (owner decision) | 34 of 113 cases seen carry a full address | `www.courtlistener.com/feed/search/?q=caseName:(...)&type=r` | a caption gives the address, not the alleged crime; 20 entries a query, so the reader should ask per court and per month |
+| D. Mass. 1:25-cv-10413, Binance deposit address | candidates for review: `court-exchange-wallets.toml` | 1 Bitcoin | `www.justice.gov/usao-ma/media/1390101/dl` | the complaint says Binance's records attribute the transfers into the address to one account; transaction re-read on the ledger |
+| SEC complaints (fake platforms) | held | 15 in 6 read | sec.gov | archive needs a contact in the User-Agent, which we do not send |
+| Scanned or shortened addresses | rejected | 0 | n/a | never guessed; OCR only with a person's check |
+| Bankruptcy adversary filings | low value | 43 in 3 read | CourtListener | owners unknown |
+
+## 4. Open datasets
+
+| Source | Licence | Status | Addresses | Notes |
+|---|---|---|---:|---|
+| GraphSense TagPacks | MIT, pack by pack | imported (see SOURCES.md) | most of today's labels | each pack reviewed |
+| tayvano/lazarus-bluenoroff-research | CC0-1.0 | candidates for review: `data/label-candidates/tayvano-thefts.toml` (`tools/import_thefts.py`) | 353 taken (319 Ethereum, 19 Bitcoin, 15 Tron, 81 thefts) of about 14,800 listed | only addresses marked as the theft itself; victims, exchange deposits, mixer withdrawals and paths left out; groups named by date, never by victim. Its "FBI List" lines (242 lines, 81 distinct addresses, one theft of 2022) are in the same pack as a role of their own: 77 that have sent a transaction on Ethereum, worded as second-hand. Second candidate pack `tayvano-service-deposits.toml`: 96 addresses a line of the notes calls a named service's deposit address (eXch 52, Huobi 16, Binance 6 and others); the other deposit mentions sit in prose or tables without a service on the address's own line |
+| SunWeb3Sec/DeFiHackLabs | Apache-2.0 | candidates for review: `data/label-candidates/defihacklabs-attackers.toml` (`tools/import_incidents.py`) | 113 on our chains (94 Ethereum, 14 Arbitrum, 3 OP, 12 Base, some on two) of 598 named on all EVM chains | kept only where the ledger shows the address sent the attack transaction named; whether the sender was a thief needs a person (front-runners, returned funds) |
+| LedgerHQ/clear-signing-erc7730-registry | CC0-1.0 | imported `ledger-clear-signing` | 592 contracts of 46 projects (401 Ethereum, 191 on the rollups) | contracts with the name and owner the entry states; category set per project in `tools/import_registry.py`; 447 not taken (no owner stated, tokens, NFT projects, projects not yet placed) |
+| bitcoin-data/mining-pools | MIT | built in (`mining-pools`, `tools/import_pools.py`) | 37 new of 201 payout addresses, 29 pools | 164 are already labelled by the GraphSense packs and stay with them; a third party's statement, medium. mempool/mining-pools (220) is a fork of the same list |
+| Lido node-operator registry | ledger | low priority | 121 Ethereum | reward wallets of staking companies, set by DAO vote; no category of ours fits them and no trace ends there |
+| Tron witness list | ledger | next, low confidence | 449 Tron | names are self-declared |
+| MetaMask/contract-metadata, ethereum-lists/tokens | ISC, MIT | next (names only) | 638 and 2,104 tokens | token names, no owners |
+| Trust Wallet assets | MIT | next (names only) | 346 Tron tokens, 12 validators | |
+| L2BEAT project files | MIT | built in (`l2beat-escrows`, `tools/import_l2beat.py`) | 96 contracts: 71 escrows of 42 rollups and app chains (Hyperliquid, Lighter, Paradex, dYdX v3, Loopring, Gnosis Chain, Metis, Taiko and others) and 25 funds-holding contracts of Across, Stargate, deBridge, Celer cBridge, Relay and Circle CCTP | only escrows written out with their address, on our chains, holding code; a third party's statement, medium. the bridges' contracts are chosen by name in the tool (their own repositories are not openly licensed, L2BEAT's files are). Next from the same files: escrows stated through templates, the bridges' contracts on the rollups where the files list them, privacy projects after a person has placed them |
+| OSS Directory (opensource-observer/oss-directory) | Apache-2.0 | held: needs a decision | 21,124 contracts of 1,534 projects (14,543 tagged OP Mainnet, 7,124 Arbitrum, 2,212 Ethereum, 1,938 Base; counted 2026-12-13) | projects name their own contracts, mostly for grant rounds. A label needs a category and the directory states none; placing 1,534 projects by hand is not feasible. Usable once labels can say "a contract of project X" without a kind, or for the projects a person places |
+| WBTC custody: deposit addresses on the ledger | ledger | built in (`wbtc-custody`, `tools/import_wbtc.py`) | 40 Bitcoin, 1 Ethereum | the address the custodian set for each merchant on the WBTC Factory contract, read by contract calls |
+| WBTC custody: the full list on wbtc.network | terms forbid automated access and reuse (read 2026-12-13) | not used | 2,118 Bitcoin | would need written permission; the ledger route above replaces it in part |
+| Chainflip | Apache-2.0 | built in (`chainflip`): vaults and gateway | 4 contracts (Ethereum, Arbitrum, Tron) | deposit channels by RPC are next: a channel address is a per-swap deposit address |
+| JustLend, SUN (their own MIT/Apache repositories) | MIT, Apache-2.0 | next | about 190 Tron | protocol contracts |
+| Axelar, Chainlink CCIP | MIT | built in (`axelar-bridge`, `chainlink-ccip`) | 12 and 4 contracts | gateway, deposit service, token service; routers |
+| Mayan | MIT | built in (`mayan`) | 4 (one forwarder on four chains) | the contract a Mayan swap to another chain starts at |
+| Rango | Apache-2.0 | next | tens per chain | router contracts |
+| ransomwhe.re | data licence unclear | imported via GraphSense | 7,457 | direct refresh only after its terms are read |
+| 0xB10C and ultrasoundmoney OFAC lists | MIT | not needed | n/a | derived from OFAC, which we read directly |
+
+## 5. Needs permission (not pursued)
+
+| Source | Why |
+|---|---|
+| Tronscan address tags | its terms (2022) require written consent for third-party apps and forbid duplication |
+| Dune Spellbook exchange tables | Business Source License; becomes GPL-3.0 on 2027-03 |
+| DefiLlama adapters | no licence; used only as an index of where an exchange publishes |
+| Open Labels Initiative | terms not established for redistribution |
+
+## 6. Rejected
+
+| Source | Reason |
+|---|---|
+| Etherscan-derived label sets (eth-labels and similar) | scraped against Etherscan's terms |
+| WalletExplorer bulk data and sets derived from it | scraped; no licence |
+| OpenSanctions | CC BY-NC |
+| ScamSniffer database | GPL-3.0, frozen since 2024 |
+| Across, Stargate, deBridge deployment files | Business Source License |
+| Arkham, Nansen, Chainalysis, TRM, Elliptic, OKLink, MistTrack, Bitquery, Chainabuse, CoinMarketCap, CoinGlass | proprietary or paid; terms forbid reuse |
+| CryptoScamDB, lazarus.day, individual analysts' lists | no licence |
+| Rekt, SlowMist Hacked, De.Fi | addresses in prose on proprietary sites: scraping |
+
+## 7. Hosts the build machine could not reach
+
+For the owner: opening these would let the next sources be read. None is needed for what is imported.
+
+| Host | For |
+|---|---|
+| `gateway.liquify.com` (THORChain nodes) | THORChain vault addresses |
+| `nbctf.mod.gov.il` (browser check, not a network rule) | Israel's seizure orders |
+| `www.coinbase.com` (browser check) | cbBTC reserve addresses |
+| `www.forfeiture.gov`, `api.govinfo.gov` | official forfeiture notices, court orders |
+| `web.archive.org` | earlier versions of the exchanges' files, for listing dates before today |
+| `upbit.com`, `cdn.whitebit.com`, `assets.staticimg.com` | exchange notices and reserve files |
+| `sanctionslist.fcdo.gov.uk`, `www.international.gc.ca`, `webgate.ec.europa.eu`, `www.mof.go.jp` | the UK, Canada, EU and Japan sanctions lists |
+| `www.fbi.gov` | FBI press releases that print addresses (the ic3.gov notices are read) |
+| `support.deribit.com`, `insights.deribit.com` | Deribit's wallet list (retired 2026-09-01) |
+| `bitwiseinvestments.com` | the BITB and ETHW address lists |
+| `u24.gov.ua`, `keys-api.lido.fi` | donation addresses published by a state; Lido operators |

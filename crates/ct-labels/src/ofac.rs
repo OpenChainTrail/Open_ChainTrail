@@ -11,7 +11,7 @@ use quick_xml::Reader;
 use quick_xml::events::Event;
 
 use crate::error::LabelError;
-use crate::pack::{Group, PackFile, PackMeta};
+use crate::pack::{Basis, Group, PackFile, PackMeta};
 
 /// Official download location (redirects to the current file).
 pub const OFAC_SDN_URL: &str =
@@ -198,6 +198,7 @@ pub fn pack_from_sdn_xml(xml: &str) -> Result<(PackFile, OfacStats), LabelError>
             ),
             category: EntityCategory::Sanctioned,
             confidence: Confidence::High,
+            basis: Some(Basis::OfficialAct),
         },
         groups,
     };
