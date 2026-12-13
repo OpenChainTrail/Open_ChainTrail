@@ -83,6 +83,16 @@ Dates are not committed; quality is.
       Tron addresses included)
 - [x] deBridge's order contracts from its documentation (pack `debridge`, 25 addresses on five chains, Tron included;
       `tools/import_bridge_apis.py`)
+- [x] Listing dates on the OFAC labels (`tools/import_ofac_dates.py`): each of the 1,017 address entries carries
+      `listed_from`, the day OFAC's yearly "Changes to the SDN List" file first prints it (2018-11-28 to 2026), so a
+      transfer can be read against the day the address came onto the list; shown in the label's sentence and by
+      `labels lookup`
+- [x] More exchange addresses from court filings (second sweep, 24 filings): Coinbase's payout contract confirmed on
+      14 withdrawals of three complaints and its submitting address and four 2022 sending wallets added; deposit
+      addresses a filing states for Kraken (Tron), Binance, MEXC, HTX and OKX (16 new addresses in
+      `court-exchange-wallets.toml`)
+- [ ] Owner's decision: `data/label-candidates/court-redacted-addresses.toml` (the Colonial Pipeline seizure address
+      and trail, the Bitfinex wallet: the court documents redact or omit the addresses)
 - [x] JustLend's contracts on Tron from its own contract directory (`tools/import_justlend.py`, pack `justlend`:
       30 contracts: the lending markets, staked TRX, energy rental, governance)
 - [x] Mining pools' payout addresses not yet labelled (`tools/import_pools.py`, bitcoin-data/mining-pools, MIT): 37

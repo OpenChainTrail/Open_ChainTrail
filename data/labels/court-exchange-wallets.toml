@@ -2,6 +2,9 @@
 # Exchange wallets identified through US court records (ADR-0044 point 4). Written by hand from the
 # documents named in each group; the transactions were re-read with the app's own reader on 2026-12-13
 # (all but three of Robinhood's five payments, read once during the research).
+# The groups from the second sweep (Coinbase's payout contract and submitting address, the 2022 Coinbase
+# senders, the deposit addresses of E.D. Wis., D.D.C. 1:26-cv-02276 and 1:24-cv-01667, D. Neb., W.D. Mich.,
+# E.D. Va., D. Colo.) were added on 2026-12-13 after the owner's reading, read by raw node calls.
 # No victim's address and no person's name is stored.
 [pack]
 id = "court-exchange-wallets"
@@ -212,11 +215,108 @@ ethereum = [
 
 [[group]]
 entity = "Coinbase"
-confidence = "low"
-role = "sending wallet of a Coinbase withdrawal (matched by amount and date)"
-source = "https://storage.courtlistener.com/recap/gov.uscourts.pawd.326700/gov.uscourts.pawd.326700.1.0.pdf"
-note = "W.D. Pa. 2:26-cv-00087 (complaint filed 2026-01-15), paragraph 16: \"a completed transaction from\" a victim's \"Coinbase account to virtual currency address 0xfa0a…33a9 for 242,209.53 USDC\" on or about 2025-05-10; no hash is printed. On Ethereum that address received 242,209.413589 USDC on 2025-05-10 01:38:59 UTC from this address (transaction 0x60b23beb484818bbfa920db5e2846cf4746dd60e7b4b5c98092aae8fcb340781), the only USDC transfer to it near that amount. Matched by amount and date, not by a printed hash."
+confidence = "medium"
+role = "wallet that pays out Coinbase withdrawals (read from the ledger)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.dcd.294645/gov.uscourts.dcd.294645.1.0.pdf"
+note = "D.D.C. 1:26-cv-02541 (complaint filed 2026-07-21), paragraphs 36 and 40 to 50: seven USDT transfers \"from Coinbase\" into an address the complaint prints, each with its transaction hash, 2025-12-30 to 2026-01-14; D.D.C. 1:26-cv-02539 (filed 2026-07-21), paragraphs 46 to 53: six ether transfers of victims' \"Coinbase wallets\" to a printed address, with hashes, March 2025; M.D. Fla. 6:25-cv-02284 (filed 2025-11-26), footnote 48: one USDT transfer \"from his Coinbase.com account\", May 2024. On Ethereum each of the 14 transactions is a batch of payouts made from this address (a contract): in the 13 of the two D.D.C. cases it pays the printed address the amount the complaint states (blocks 22018914 to 24233446); the Florida batch (block 19928902) was not matched to a receiver, which the complaint does not print. Earlier matched by amount and date only: W.D. Pa. 2:26-cv-00087, paragraph 16, transaction 0x60b23beb484818bbfa920db5e2846cf4746dd60e7b4b5c98092aae8fcb340781. An allegation, not a finding; that the exchange's wallet sent a customer's withdrawal is how exchanges pay out."
 ethereum = ["0xa9d1e08c7793af67e9d92fe308d5697fb81d3e43"]
+
+[[group]]
+entity = "Coinbase"
+confidence = "medium"
+role = "address that submits Coinbase's batched withdrawal transactions (read from the ledger)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.dcd.294645/gov.uscourts.dcd.294645.1.0.pdf"
+note = "The 14 withdrawal transactions of D.D.C. 1:26-cv-02541, D.D.C. 1:26-cv-02539 and M.D. Fla. 6:25-cv-02284 (see the paying wallet 0xa9d1…3e43) are all sent by this address, with no value of its own: it submits the batch, the money leaves the paying wallet. An inference from the ledger; the complaints name Coinbase, not this address. An allegation, not a finding."
+ethereum = ["0x7830c87c02e56aff27fa8ab1241711331fa86f43"]
+
+[[group]]
+entity = "Coinbase"
+confidence = "low"
+role = "sending wallets of Coinbase withdrawals in 2022 (read from the ledger, one or two transfers each)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.mad.252825/gov.uscourts.mad.252825.1.1.pdf"
+note = "D. Mass. 1:23-cv-10158 (affidavit filed 2023-01-24), paragraphs 20 and 31: five transfers \"from\" a victim's \"Coinbase account\", with hashes, 2022-03-30 to 2022-04-22. On Ethereum the four ether transfers are sent by three of these addresses in the amounts printed (0.55829233, 5.95303179, 6.0440141 and 9.42473834 ETH, blocks 14489796 to 14617450) and the USDC transfer by the fourth (block 14635632). One hash the affidavit's Figure 1 prints for 19 April is a transaction of December 2021 from another exchange's wallet and was left out (the chart in paragraph 20 gives the hash used). Low: one or two transfers stand behind each address. An allegation, not a finding; that the exchange's wallet sent a customer's withdrawal is how exchanges pay out."
+ethereum = [
+    "0x3cd751e6b0078be393132286c442345e5dc49699",
+    "0xb5d85cbf7cb3ee0d56b3bb207d5fc4b82f43f511",
+    "0xddfabcdc4d8ffc6d5beaf154f18b778f892a0740",
+    "0x503828976d22510aad0201ac7ec88293211d23da",
+]
+
+[[group]]
+entity = "Kraken"
+confidence = "medium"
+role = "deposit address of a Kraken customer account (stated in a court filing)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.wied.104828/gov.uscourts.wied.104828.1.0.pdf"
+note = "E.D. Wis. 2:23-mj-00160 (seizure warrant affidavit filed 2023-08-28), paragraphs 36 and 37: \"The address is a deposit address for an account at Kraken cryptocurrency exchange\"; Kraken confirmed the account to the agent. The account number and the name on the account are not stored. An allegation, not a finding."
+tron = ["TWbkrDKpYG14ZhvoP5GjHfJyFyg9pbStjg"]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account (stated in a court filing)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.wied.104828/gov.uscourts.wied.104828.1.0.pdf"
+note = "E.D. Wis. 2:23-mj-00160 (seizure warrant affidavit filed 2023-08-28), paragraph 33: \"The address was a deposit address with Binance cryptocurrency exchange\". On Ethereum the address received USDT. The account number and the name on the account are not stored. An allegation, not a finding."
+ethereum = ["0x61b7fb34a12b7018cd57dfdfa091710f18d32cba"]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account (stated in a court filing)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.dcd.293931/gov.uscourts.dcd.293931.1.0.pdf"
+note = "D.D.C. 1:26-cv-02276 (complaint filed 2026-06-26), paragraph 59: \"an address which is associated with an account held at the Binance Cryptocurrency Exchange\". The account number and the name on the account are not stored. An allegation, not a finding."
+tron = ["TWvjuAwsYCe31DfyrXaKFJFmphH1DnPqEp"]
+
+[[group]]
+entity = "MEXC"
+confidence = "medium"
+role = "deposit address of a MEXC customer account (stated in a court filing)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.dcd.293931/gov.uscourts.dcd.293931.1.0.pdf"
+note = "D.D.C. 1:26-cv-02276 (complaint filed 2026-06-26), paragraph 57: \"a Bitcoin address that is associated with an account held at the Cryptocurrency exchange MEXC\"; the agents obtained the account's records. The account number and the name on the account are not stored. An allegation, not a finding."
+bitcoin = ["3AKmJhinQLBnZtMtVtcbYVAqCeug3S5CLQ"]
+
+[[group]]
+entity = "HTX"
+confidence = "medium"
+role = "deposit address of an HTX customer account (stated in a court filing)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.ned.112690/gov.uscourts.ned.112690.1.0.pdf"
+note = "D. Neb. 8:26-cv-00449 (complaint filed 2026-08-20), paragraph 38: of an HTX account, \"This account held deposit address\" and this address. The account number and the name on the account are not stored. An allegation, not a finding."
+bitcoin = ["1Cps7qMcWbN9kta9nCXwd4xTQJFBMc8QdA"]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account (stated in a court filing)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.miwd.121343/gov.uscourts.miwd.121343.1.0.pdf"
+note = "W.D. Mich. 1:26-cv-01883 (complaint filed 2026-06-17), paragraph 28: each a \"wallet address\" \"held by Binance UID ending\" in digits. The account number and the name on the account are not stored. An allegation, not a finding."
+bitcoin = [
+    "15Du1C3aH1rkY31tahbXBTAHu5yft9mtLH",
+    "bc1qzh80c799tc9c8qa6a7xq580c5dpvg73qeu9kdy",
+    "1D2YuTTvSbjsjvtGFoZyv54WGRhWrU9Bun",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account (stated in a court filing)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.dcd.269449/gov.uscourts.dcd.269449.8.0.pdf"
+note = "D.D.C. 1:24-cv-01667 (amended complaint filed 2025-12-01), paragraph 50: \"an address associated with Binance. Binance records confirmed the owner of this account\". The account number and the name on the account are not stored. An allegation, not a finding."
+bitcoin = ["1B3LCA8TZEac8o5nJt46ECY3mxDWsxHkR1"]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account (stated in a court filing)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.vaed.571105/gov.uscourts.vaed.571105.1.0.pdf"
+note = "E.D. Va. 1:25-cv-00559 (complaint filed 2025-04-01), paragraph 33: \"a wallet hosted by Binance.com\" belonging to one account. The account number and the name on the account are not stored. An allegation, not a finding."
+bitcoin = ["1DXmVoKLEXDjCWqwBwmSVzs17WJN3uvaeW"]
+
+[[group]]
+entity = "OKX"
+confidence = "medium"
+role = "deposit address of an OKX customer account (stated in a court filing)"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.cod.230857/gov.uscourts.cod.230857.1.0.pdf"
+note = "D. Colo. 1:24-cv-00202 (complaint filed 2024-01-23), paragraphs 26 and 27: \"a wallet hosted in an OKX account\"; \"hosted by OKX\". On Ethereum the address received ether. The account number and the name on the account are not stored. An allegation, not a finding."
+ethereum = ["0x436ea26964c6dec3ba65f1195cba9e584d2a1973"]
 
 [[group]]
 entity = "Binance"
