@@ -242,3 +242,29 @@ export function rowWhat(r: RouteRow): string {
       return r.peel ? "Payment (a peel step)" : "Payment";
   }
 }
+
+/** The transfers a service can look up for a lead's end: in a forward trace each transfer into
+ * the end's address (the deposits), in a backward trace each transfer out of it (the payouts that
+ * started the funds' way to the seed). Never the lead's own transaction id: on Bitcoin that names
+ * the coin, which in a backward trace is the transfer that funded the service's wallet, before
+ * any of it went to the seed. Oldest first; empty when the lead has no route. */
+export function serviceTransfers(t: Trace, leadIndex: number): RouteRow[] {
+  const table = routeTable(t, leadIndex);
+  const lead = t.leads[leadIndex];
+  if (!table || !lead || table.rows.length === 0) return [];
+  const backward = t.direction === "backward";
+  const addr = lead.address;
+  let rows = addr
+    ? table.rows.filter((r) =>
+        backward ? r.from.address === addr && r.to.address !== addr : r.to.address === addr && r.from.address !== addr,
+      )
+    : [];
+  if (rows.length === 0) {
+    // No address to match: the transfers at the end of the route, at the deepest hop.
+    const deepest = table.rows.reduce((a, b) => (b.hop > a.hop ? b : a));
+    rows = backward
+      ? table.rows.filter((r) => r.from.node === deepest.from.node)
+      : table.rows.filter((r) => r.to.node === deepest.to.node);
+  }
+  return [...rows].sort((a, b) => (a.time ?? 0) - (b.time ?? 0));
+}

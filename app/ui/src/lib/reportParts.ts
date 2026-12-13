@@ -7,7 +7,7 @@ import { categoryName, describeClaim, roleText } from "./meaning";
 import { exactAmount } from "./export";
 import { formatInt, formatShare, formatUtc } from "./format";
 import { type MLead, type MRole, type Trace, isAllocated } from "./model";
-import { type RouteEnd, type RouteRow, routeTable, rowWhat } from "./routeTable";
+import { type RouteEnd, type RouteRow, routeTable, rowWhat, serviceTransfers } from "./routeTable";
 import { outcomeGroup, storyAnswer } from "./story";
 import type { Block, RouteStep } from "./report";
 
@@ -161,16 +161,8 @@ export function routeBlocks(t: Trace): Block[] {
 }
 
 /** The transfers into a lead's address: those a records request names. */
-function arrivals(t: Trace, leadIndex: number): RouteRow[] {
-  const table = routeTable(t, leadIndex);
-  if (!table || table.rows.length === 0) return [];
-  const last = table.rows.reduce((a, b) => (b.hop > a.hop ? b : a));
-  const into = table.rows.filter((r) => r.to.node === last.to.node);
-  return into.sort((a, b) => (a.time ?? 0) - (b.time ?? 0));
-}
-
 /** What to ask which service for: for each exchange or service the trace reached, its address
- * and each transfer into it (transaction, time, traced amount), with the basis of the name. */
+ * and each transfer into it (a backward trace: out of it) (transaction, time, traced amount), with the basis of the name. */
 export function requestBlocks(t: Trace): Block[] {
   const leads = t.leads
     .map((l, i) => ({ l, i }))
@@ -194,7 +186,7 @@ export function requestBlocks(t: Trace): Block[] {
     const c = describeClaim(l.claim);
     const unknown = l.category === "unknown_service" || l.category === null;
     const who = `${l.title}${l.category ? `\n${categoryName(l.category)}` : ""}\n${c.kind}${unknown ? "; owner not named: identify it first" : ""}`;
-    const into = arrivals(t, i);
+    const into = serviceTransfers(t, i);
     const basis = isAllocated(t, l) ? "allocated" : "on-chain";
     if (into.length === 0) {
       rows.push([who, l.address ?? "", l.txid ?? "", l.first_time !== null ? formatUtc(l.first_time) : "", `${exactAmount(t, l.amount, l.asset)} (${basis})`]);

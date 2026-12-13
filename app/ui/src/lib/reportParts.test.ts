@@ -90,6 +90,17 @@ describe("for a records request", () => {
     expect(String(table.rows[0]![3]) < String(table.rows[1]![3])).toBe(true);
   });
 
+  it("a backward trace gives the service's payout toward the seed, not the coin that funded its wallet", () => {
+    const back = toTrace(backward as unknown as TraceView);
+    const table = requestBlocks(back).find((b) => b.kind === "table");
+    if (table?.kind !== "table") throw new Error("no table");
+    const lead = back.leads[0]!;
+    const txs = table.rows.map((r) => String(r[2]));
+    expect(txs.length).toBeGreaterThan(0);
+    expect(txs).not.toContain(lead.txid);
+    expect(txs[0]).toMatch(/^91af018f/);
+  });
+
   it("says so when the trace reached no service", () => {
     expect(requestBlocks(btc)).toContainEqual({ kind: "text", text: "The trace reached no exchange or other service that could be asked for records." });
   });

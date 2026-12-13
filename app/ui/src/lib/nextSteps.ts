@@ -11,6 +11,7 @@ import { crossFacts } from "./cross";
 import { formatShare, formatUnitsShort, formatUtc, shortId } from "./format";
 import { CRIME_CATEGORIES, categoryName } from "./meaning";
 import { type MLead, type Trace, isAllocated } from "./model";
+import { serviceTransfers } from "./routeTable";
 
 /** The kinds of end, for the advice. */
 export type EndingKind =
@@ -104,11 +105,30 @@ function amountText(t: Trace, l: MLead): string {
   return isAllocated(t, l) ? `${amount} (a share counted by the allocation rule, not an exact on-chain amount)` : amount;
 }
 
-function details(t: Trace, l: MLead): Detail[] {
+function details(t: Trace, l: MLead, index: number): Detail[] {
   const out: Detail[] = [];
   if (l.address) out.push({ label: "Address", value: l.address });
-  if (l.txid) out.push({ label: "Transaction", value: l.txid });
-  if (l.first_time !== null) out.push({ label: "Time", value: formatUtc(l.first_time) });
+  // The transfers the service itself recorded: into its address going forward, out of it going
+  // backward. The lead's own id is a fallback only (on Bitcoin it names the coin, which going
+  // backward is when the service's wallet was funded, not when it paid out).
+  const rows = index >= 0 ? serviceTransfers(t, index) : [];
+  const backward = t.direction === "backward";
+  if (rows.length > 0) {
+    const ids = [...new Set(rows.map((r) => r.txid))];
+    out.push({
+      label: backward ? (ids.length > 1 ? "Transactions out of this address" : "Transaction out of this address") : ids.length > 1 ? "Transactions into this address" : "Transaction into this address",
+      value: ids.length > 3 ? `${ids.slice(0, 3).join(", ")} and ${ids.length - 3} more (in the route)` : ids.join(", "),
+    });
+    const times = rows.flatMap((r) => (r.time !== null ? [r.time] : []));
+    if (times.length > 0) {
+      const lo = Math.min(...times);
+      const hi = Math.max(...times);
+      out.push({ label: "Time", value: lo === hi ? formatUtc(lo) : `${formatUtc(lo)} to ${formatUtc(hi)}` });
+    }
+  } else {
+    if (l.txid) out.push({ label: "Transaction", value: l.txid });
+    if (l.first_time !== null) out.push({ label: "Time", value: formatUtc(l.first_time) });
+  }
   out.push({ label: "Amount", value: amountText(t, l) });
   return out;
 }
@@ -230,7 +250,7 @@ export function nextSteps(t: Trace, l: MLead): NextSteps {
       );
       break;
   }
-  return { kind, steps, busyNote: busyWalletNote(l, forward), give: kind === "origin" || kind === "limit" ? [] : details(t, l), lookPast: offersLookPast(t, l) };
+  return { kind, steps, busyNote: busyWalletNote(l, forward), give: kind === "origin" || kind === "limit" ? [] : details(t, l, t.leads.indexOf(l)), lookPast: offersLookPast(t, l) };
 }
 
 /** What "Look one step past the sweep" found: a labelled exchange or not. A lead, never a fact. */
