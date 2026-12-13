@@ -59,6 +59,8 @@ jobs:
       - run: python3 -B tools/test_import_wbtc.py
       - run: python3 -B tools/test_import_l2beat.py
       - run: python3 -B tools/test_import_pools.py
+      - run: python3 -B tools/test_import_thorchain.py
+      - run: python3 -B tools/test_import_uk_sanctions.py
 
   desktop:
     name: desktop app (UI tests, licences, Linux build)

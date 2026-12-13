@@ -89,7 +89,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   regenerates `ledger-clear-signing.toml` (contracts with the name and owner their registry entry states); `tools/import_wbtc.py`
   regenerates `wbtc-custody.toml` (read from the ledger, never from wbtc.network: its terms forbid it); `tools/import_l2beat.py`
   regenerates `l2beat-escrows.toml` (rollups' and app chains' bridge escrows as L2BEAT lists them, a third party's); `tools/import_pools.py`
-  regenerates `mining-pools.toml` (Bitcoin pools' payout addresses from bitcoin-data/mining-pools)
+  regenerates `mining-pools.toml` (Bitcoin pools' payout addresses from bitcoin-data/mining-pools); `tools/import_thorchain.py`
+  regenerates `thorchain.toml` (vault addresses and routers from a THORChain node, earlier vaults kept with their dates); `tools/import_uk_sanctions.py`
+  regenerates `uk-sanctions.toml` (addresses in the free text of UK designations)
 - `data/label-candidates` – packs prepared for review, not built in (README there; a test keeps them valid and
   free of conflicts with built-in labels); a pack moves to `data/labels` only after a person has read it (empty
   since 2026-12-13: the owner approved the first six sets, now built in with a caution each; the court packs
@@ -178,6 +180,8 @@ cargo run -p ct-cli -- labels lookup <addr> | labels packs | labels add ... | la
 #   python3 -B tools/import_wbtc.py data/labels [--eth-rpc URL] && python3 -B tools/test_import_wbtc.py
 # regenerate the bridge-escrow pack from L2BEAT's project files (clone command in the tool's first lines):
 #   python3 -B tools/import_l2beat.py <clone of l2beat/l2beat> data/labels --check-chain [--eth-rpc URL] [--rpc CHAIN=URL]
+# regenerate the THORChain pack (live, two requests; run often, vaults change every few days): python3 -B tools/import_thorchain.py data/labels [--node URL]
+# regenerate the UK sanctions pack: curl -L -o UK.xml https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml && python3 -B tools/import_uk_sanctions.py UK.xml data/labels
 # regenerate the mining-pool pack (payout addresses no other pack labels): python3 -B tools/import_pools.py <clone of bitcoin-data/mining-pools> data/labels
 # regenerate the clear-signing registry pack (contracts named by their projects, category set per project in the tool):
 #   python3 -B tools/import_registry.py <clone of LedgerHQ/clear-signing-erc7730-registry> data/labels --check-chain [--rpc CHAIN=URL]

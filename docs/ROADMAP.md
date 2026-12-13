@@ -69,6 +69,10 @@ Dates are not committed; quality is.
 - [x] Bridge escrows of rollups and app chains as L2BEAT lists them (`tools/import_l2beat.py`, MIT): 71 escrows
       of 42 projects, and 25 funds-holding contracts of Across, Stargate, deBridge, Celer cBridge, Relay and
       Circle CCTP; each checked for code; a third party's statement at medium confidence
+- [x] THORChain's vault addresses and routers from its nodes' own state (`tools/import_thorchain.py`, pack
+      `thorchain`: 38 addresses on Bitcoin, Ethereum, Tron and Base; earlier vaults kept with the date last
+      listed) and the UK Sanctions List's crypto addresses (`tools/import_uk_sanctions.py`, pack `uk-sanctions`:
+      59 addresses of 6 designations, read from the designations' free text by checksum)
 - [x] Mining pools' payout addresses not yet labelled (`tools/import_pools.py`, bitcoin-data/mining-pools, MIT): 37
 - [x] Court records, FBI notices and research notes built in after the owner's review (2026-12-13, ADR-0044
       point 4 addendum): exchange wallets from forfeiture complaints (93), property named in complaints, a

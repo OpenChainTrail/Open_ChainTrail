@@ -40,7 +40,7 @@ reason is given), **needs permission** (not pursued, ADR-0044 point 5), **reject
 |---|---|---:|---|---|
 | OFAC SDN list | imported `ofac-sdn` (2026-12-10) | 1,028 | `sanctionslistservice.ofac.treas.gov/.../SDN.XML` | 1,082 entries on all chains; the rest are chains the app does not read. Refreshed by `labels update-ofac` |
 | Israel NBCTF seizure orders | blocked (browser check on the API) | est. 1,200 to 2,000 | `nbctf.mod.gov.il` | official; a second route is needed |
-| UK Sanctions List (FCDO) | next | few (seen) | `sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml` | sole UK list since 2026-01-28 |
+| UK Sanctions List (FCDO) | imported `uk-sanctions` (2026-12-11; `tools/import_uk_sanctions.py`) | 59 (49 Tron, 6 Ethereum, 4 Bitcoin; 6 designations) | `sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml` | sole UK list since 2026-01-28; Open Government Licence v3.0. No address field: read from the free text of "Other Information", each by its checksum, an EVM address only where the text names Ethereum |
 | EU consolidated financial sanctions | next | few (reported) | `webgate.ec.europa.eu/fsd/fsf/...` | 25 MB, generated on request |
 | Japan MOF/METI asset-freeze list | next | few (reported) | `www.mof.go.jp/...` | XLSX |
 | Canada SEMA list | next | to count | `www.international.gc.ca/.../sema-lmes.xml` | Open Government Licence |
@@ -73,6 +73,7 @@ reason is given), **needs permission** (not pursued, ADR-0044 point 5), **reject
 | Source | Licence | Status | Addresses | Notes |
 |---|---|---|---:|---|
 | GraphSense TagPacks | MIT, pack by pack | imported (see SOURCES.md) | most of today's labels | each pack reviewed |
+| THORChain node state | facts stated by the network | imported `thorchain` (2026-12-13; `tools/import_thorchain.py`) | 38 (9 Bitcoin, 10 Ethereum, 9 Tron, 10 Base) | vault addresses and routers from `/thorchain/inbound_addresses` and `/thorchain/vaults/asgard`; vaults change every few days, so each run keeps the earlier ones with the date last listed. Run it often: a vault that came and went between two runs is missed |
 | tayvano/lazarus-bluenoroff-research | CC0-1.0 | built in (approved 2026-12-13, with a caution): `data/labels/tayvano-thefts.toml` (`tools/import_thefts.py`) | 353 taken (319 Ethereum, 19 Bitcoin, 15 Tron, 81 thefts) of about 14,800 listed | only addresses marked as the theft itself; victims, exchange deposits, mixer withdrawals and paths left out; groups named by date, never by victim. Its "FBI List" lines (242 lines, 81 distinct addresses, one theft of 2022) are in the same pack as a role of their own: 77 that have sent a transaction on Ethereum, worded as second-hand. Second candidate pack `tayvano-service-deposits.toml`: 96 addresses a line of the notes calls a named service's deposit address (eXch 52, Huobi 16, Binance 6 and others); the other deposit mentions sit in prose or tables without a service on the address's own line |
 | SunWeb3Sec/DeFiHackLabs | Apache-2.0 | built in (approved 2026-12-13, with a caution): `data/labels/defihacklabs-attackers.toml` (`tools/import_incidents.py`) | 113 on our chains (94 Ethereum, 14 Arbitrum, 3 OP, 12 Base, some on two) of 598 named on all EVM chains | kept only where the ledger shows the address sent the attack transaction named; whether the sender was a thief needs a person (front-runners, returned funds) |
 | LedgerHQ/clear-signing-erc7730-registry | CC0-1.0 | imported `ledger-clear-signing` | 592 contracts of 46 projects (401 Ethereum, 191 on the rollups) | contracts with the name and owner the entry states; category set per project in `tools/import_registry.py`; 447 not taken (no owner stated, tokens, NFT projects, projects not yet placed) |
@@ -117,17 +118,18 @@ reason is given), **needs permission** (not pursued, ADR-0044 point 5), **reject
 
 ## 7. Hosts the build machine could not reach
 
-For the owner: opening these would let the next sources be read. None is needed for what is imported.
+The owner opened the build machine's network on 2026-12-13, so the hosts below are reachable now, except
+those behind a browser check. The table stays as the list of what to read next; a source read moves to its
+section above (THORChain and the UK list have).
 
 | Host | For |
 |---|---|
-| `gateway.liquify.com` (THORChain nodes) | THORChain vault addresses |
 | `nbctf.mod.gov.il` (browser check, not a network rule) | Israel's seizure orders |
 | `www.coinbase.com` (browser check) | cbBTC reserve addresses |
 | `www.forfeiture.gov`, `api.govinfo.gov` | official forfeiture notices, court orders |
 | `web.archive.org` | earlier versions of the exchanges' files, for listing dates before today |
 | `upbit.com`, `cdn.whitebit.com`, `assets.staticimg.com` | exchange notices and reserve files |
-| `sanctionslist.fcdo.gov.uk`, `www.international.gc.ca`, `webgate.ec.europa.eu`, `www.mof.go.jp` | the UK, Canada, EU and Japan sanctions lists |
+| `www.international.gc.ca`, `webgate.ec.europa.eu`, `www.mof.go.jp` | the Canada, EU and Japan sanctions lists |
 | `www.fbi.gov` | FBI press releases that print addresses (the ic3.gov notices are read) |
 | `support.deribit.com`, `insights.deribit.com` | Deribit's wallet list (retired 2026-09-01) |
 | `bitwiseinvestments.com` | the BITB and ETHW address lists |
