@@ -11,6 +11,7 @@
 //! category = "sanctioned"      # default for groups
 //! confidence = "high"          # default for groups
 //! basis = "entity_published"   # optional: who says so (ADR-0044), see [`Basis`]
+//! caution = "An allegation…"   # optional: a warning shown beside every label (a group may set its own)
 //!
 //! [[group]]
 //! entity = "Example Entity"
@@ -96,6 +97,11 @@ pub struct PackMeta {
     /// Who stands behind the labels; absent in packs written before ADR-0044.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub basis: Option<Basis>,
+    /// A warning shown beside every label of the pack, in the source's terms: what the label
+    /// does not establish ("an allegation in a court filing, not a judgment"). A group's own
+    /// `caution` replaces it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caution: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -119,6 +125,9 @@ pub struct Group {
     /// because transfers made while it was listed still went to that entity.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub listed_to: Option<String>,
+    /// A warning shown beside the labels of this group; replaces the pack's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caution: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub bitcoin: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -173,6 +182,7 @@ pub struct ParsedLabel {
     pub role: Option<String>,
     pub listed_from: Option<String>,
     pub listed_to: Option<String>,
+    pub caution: Option<String>,
 }
 
 /// `YYYY-MM-DD` with a plausible month and day.
@@ -272,6 +282,7 @@ impl PackFile {
                     role: g.role.clone(),
                     listed_from: g.listed_from.clone(),
                     listed_to: g.listed_to.clone(),
+                    caution: g.caution.clone().or_else(|| self.pack.caution.clone()),
                 });
             }
         }

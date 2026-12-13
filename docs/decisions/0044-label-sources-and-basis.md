@@ -90,6 +90,31 @@ Robinhood, Crypto.com, Gate, Nexo). The rule for the reader that will be built o
 - Shortened or scanned addresses are not guessed. A document that prints "0xa17…0021" gives nothing.
 - A person reviews every court-derived pack before it ships.
 
+**Addendum, 2026-12-13 (the owner read the candidate sets and approved them, "with a warning").**
+
+- **A label can carry a caution.** A pack, or a group in it, states in `caution` what its labels do
+  not establish, in the source's terms ("A US court filing names this address as property to be
+  forfeited or seized. That is an allegation, not a judgment: …"). The app shows it beside the label
+  wherever the label is shown (a "Caution" tag whose text is the caution; in full on the address
+  page), and a trace's label note begins with it, so reports print it. A test requires a caution on
+  every label of the court, FBI-notice and research packs.
+- **A category that states no crime: `forfeiture`, "named in a forfeiture case".** A case caption
+  names the address as the property and says nothing of the crime alleged, and no category of ours
+  may guess one. Such an address is labelled `forfeiture` at low confidence. It is **not an
+  endpoint** and is followed through, like an individual's or a perpetrator's wallet (TRACING.md §2
+  and rule 19; the blind reference follows the same sentence). It is not drawn as crime-related.
+  Where a document does state the allegation (a complaint, a Justice Department release), the label
+  keeps the category of that allegation, with the same caution.
+- The six candidate packs and the 28 caption addresses are built in (`data/labels`,
+  `SOURCES.md` there). `data/label-candidates` stays as the place for the next sets awaiting review.
+
+The same category and caution serve the US government's official forfeiture notices (forfeiture.gov,
+`tools/import_forfeiture_notices.py`): a notice says property was seized or is sought and under which law,
+and states no crime of the holder. Only the address and the notice's number are kept, never a person's name.
+A tool reads the address from a notice's own line by its checksum; nothing is read out of a filing's prose,
+so the reading by a person that this point asks of court-derived packs is the review of the change that
+adds or updates the pack.
+
 ### 5. No permission requests
 Sources that would need someone's written yes (Tronscan tags, Dune's tables, DefiLlama's lists, OLI)
 are not pursued. They stay in the register as "needs permission" and are not asked.

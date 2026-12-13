@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { basisTag, labelStatement } from "./labelBasis";
+import { basisTag, labelCaution, labelStatement, labelTooltip } from "./labelBasis";
 
 const base = { entity: "OKX", basis: "entity_published" as const, role: "reserve wallet", listed_from: "2026-10-31", listed_to: null, as_of: "2026-12-12" };
 
@@ -27,5 +27,14 @@ describe("label basis wording", () => {
   it("never words an official list or research as proof", () => {
     expect(labelStatement({ ...base, basis: "official_act", role: null })).toContain("not proof of who holds the keys");
     expect(labelStatement({ ...base, basis: "research", role: null })).toContain("a lead, not proof");
+  });
+
+  it("gives a label's caution, and puts it in the tooltip before the source", () => {
+    const court = { ...base, basis: "official_act" as const, role: null, source: "https://example.org/case", caution: " An allegation, not a judgment. " };
+    expect(labelCaution(court)).toBe("An allegation, not a judgment.");
+    expect(labelTooltip(court)).toMatch(/not proof of who holds the keys\. Caution: An allegation, not a judgment\. Source: https:\/\/example\.org\/case$/);
+    expect(labelCaution({ caution: null })).toBeNull();
+    expect(labelCaution({} as never)).toBeNull();
+    expect(labelTooltip({ ...base, source: "s" })).not.toContain("Caution");
   });
 });

@@ -22,6 +22,7 @@ export const CATEGORY_NAMES: Record<EntityCategory, string> = {
   terrorist_financing: "Terrorist financing",
   sanctioned: "Sanctioned",
   individual: "Individual",
+  forfeiture: "Named in a forfeiture case",
   unknown_service: "Unidentified service",
 };
 
@@ -45,6 +46,7 @@ export const CATEGORY_ORDER: EntityCategory[] = [
   "terrorist_financing",
   "sanctioned",
   "individual",
+  "forfeiture",
   "unknown_service",
 ];
 
@@ -322,7 +324,7 @@ export function categoryStyle(c: EntityCategory): NodeStyleKey | null {
   if (c === "defi" || c === "dex" || c === "bridge" || c === "swap_service") return "defi";
   if (c === "payment_processor" || c === "wallet_service" || c === "gambling" || c === "token_issuer") return "service";
   if (c === "unknown_service") return "unidentified";
-  return null; // individual: shown as a plain address with its label text
+  return null; // individual, forfeiture: shown as a plain address with its label text
 }
 
 /** What `nodeStyleKey` needs of a graph node (Bitcoin or account model). */

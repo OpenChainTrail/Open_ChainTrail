@@ -30,6 +30,10 @@ pub enum EntityCategory {
     TerroristFinancing,
     Sanctioned,
     Individual,
+    /// Named in a forfeiture or seizure case as the property itself, where the case as read
+    /// states no crime (a case caption). Says what a court record says and no more: not who
+    /// holds the keys, and not what the funds were. Followed through like an individual's.
+    Forfeiture,
     /// Behaves like a service but we do not know which one.
     UnknownService,
 }
@@ -56,6 +60,7 @@ impl EntityCategory {
             EntityCategory::TerroristFinancing => "terrorist financing",
             EntityCategory::Sanctioned => "sanctioned",
             EntityCategory::Individual => "individual",
+            EntityCategory::Forfeiture => "named in a forfeiture case",
             EntityCategory::UnknownService => "unidentified service",
         }
     }
@@ -63,12 +68,13 @@ impl EntityCategory {
     /// Whether funds reaching this category are a lead (and tracing stops there by default).
     /// Custodial services and protocols are where an investigator acts next: request records,
     /// ask for a freeze, or continue on another chain. Wallets of perpetrators (ransomware,
-    /// hacks, scams, terrorist financing) and individuals are not: the funds are followed
-    /// through them, and the label is reported on the way.
+    /// hacks, scams, terrorist financing), individuals and addresses named in a forfeiture case
+    /// are not: the funds are followed through them, and the label is reported on the way.
     pub fn is_endpoint(self) -> bool {
         !matches!(
             self,
             EntityCategory::Individual
+                | EntityCategory::Forfeiture
                 | EntityCategory::Ransomware
                 | EntityCategory::Hack
                 | EntityCategory::Scam

@@ -1,0 +1,3169 @@
+[
+  {
+    "block_height": 28721562,
+    "pub_key": "thorpub1addwnpepqdpx30r74m0ay76nhs42ekcacku6axh6yzeaggvh9ch87vr7509774h7th7",
+    "coins": [
+      {
+        "asset": "BSC.BNB",
+        "amount": "0"
+      },
+      {
+        "asset": "XRP.XRP",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "SOL.SOL",
+        "amount": "0",
+        "decimals": 9
+      },
+      {
+        "asset": "ETH.GRT-0XC944E90C64B2C07662A292BE6244BDF05CDA44A7",
+        "amount": "0"
+      },
+      {
+        "asset": "AVAX.USDT-0X9702230A8EA53601F5CD2DC00FDBC13D4DF4A8C7",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "ZEC.ZEC",
+        "amount": "0"
+      },
+      {
+        "asset": "GAIA.WINK",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "AVAX.SOL-0XFE6B19286885A4F7F55ADAD09C3CD1F906D2478F",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.ETH",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.DAI-0X6B175474E89094C44DA98B954EEDEAC495271D0F",
+        "amount": "0"
+      },
+      {
+        "asset": "TRON.TRX",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.ATOM",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "BASE.ETH",
+        "amount": "0"
+      },
+      {
+        "asset": "TRON.USDT-TR7NHQJEKQXGTCI8Q8ZY4PL8OTSZGJLJ6T",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "AVAX.AVAX",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.THOR-0XA5F2211B9B8170F694421F2046281775E8468044",
+        "amount": "0"
+      },
+      {
+        "asset": "DOGE.DOGE",
+        "amount": "0"
+      },
+      {
+        "asset": "LTC.LTC",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.AAVE-0X7FC66500C84A76AD7E9C93437BFC5AC33E2DDAE9",
+        "amount": "0"
+      },
+      {
+        "asset": "BCH.BCH",
+        "amount": "0"
+      },
+      {
+        "asset": "BSC.USDT-0X55D398326F99059FF775485246999027B3197955",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "BTC.BTC",
+        "amount": "0"
+      },
+      {
+        "asset": "BSC.BTCB-0X7130D2A12B9BCBFAE4F2634D864A1EE1CE3EAD9C",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.FOX-0XC770EEFAD204B5180DF6A14EE197D99D808EE52D",
+        "amount": "0"
+      },
+      {
+        "asset": "BSC.TWT-0X4B0F1812E5DF2A09796481FF14017E6005508003",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.WBTC-0X2260FAC5E5542A773AA44FBCFEDF7C193BC2C599",
+        "amount": "0"
+      },
+      {
+        "asset": "BSC.USDC-0X8AC76A51CC950D9822D68B83FE1AD97B32CD580D",
+        "amount": "0"
+      },
+      {
+        "asset": "GAIA.FUZN",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.GUSD-0X056FD409E1D7A124BD7017459DFEA2F387B6D5CD",
+        "amount": "0",
+        "decimals": 2
+      },
+      {
+        "asset": "ETH.VTHOR-0X815C23ECA83261B6EC689B60CC4A58B54BC24D8D",
+        "amount": "0"
+      },
+      {
+        "asset": "AVAX.USDC-0XB97EF9EF8734C71904D8002F8B6BC66DD9C48A6E",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.LVN",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.NAMI",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.TGT-0X108A850856DB3F85D0269A2693D896B394C80325",
+        "amount": "0"
+      },
+      {
+        "asset": "BSC.BUSD-0XE9E7CEA3DEDCA5984780BAFC599BD69ADD087D56",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.LINK-0X514910771AF9CA656AF840DFF83E8264ECF986CA",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.DPI-0X1494CA1F11D487C2BBE4543E90080AEBA4BA3C2B",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.LENDS-0X2C06BA9E7F0DACCBC1F6A33EA67E85BB68FBEE3A",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.VIU-0X519475B31653E46D20CD09F9FDCF3B12BDACB4F5",
+        "amount": "0"
+      },
+      {
+        "asset": "BASE.USDC-0X833589FCD6EDB6E08F4C7C32D4F71B54BDA02913",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "BASE.VVV-0XACFE6019ED1A7DC6F7B508C02D1B04EC88CC21BF",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.WSTETH-0X7F39C581F595B53C5CB19BD0B3F8DA6C935E2CA0",
+        "amount": "0"
+      },
+      {
+        "asset": "BSC.ETH-0X2170ED0880AC9A755FD29B2688956BD959F933F8",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.SNX-0XC011A73EE8576FB46F5E1C5751CA3B9FE0AF2A6F",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.YFI-0X0BC529C00C6401AEF6D220BE8C6EA1667F6AD93E",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.USDP-0X8E870D67F660D95D5BE530380D0EC0BD388289E1",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.XRUNE-0X69FA0FEE221AD11012BAB0FDB45D444D3D2CE71C",
+        "amount": "0"
+      },
+      {
+        "asset": "GAIA.KUJI",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.RKUJI",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.NSTK",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.XUSK",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.LQDY",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.AUTO",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.LUSD-0X5F98805A4E8BE255A32880FDEC7F6728C6568BA0",
+        "amount": "0"
+      }
+    ],
+    "type": "AsgardVault",
+    "status": "InactiveVault",
+    "status_since": 28775551,
+    "membership": [
+      "thorpub1addwnpepq04cvrhekametlquvkd6yhk9nzexu7pjg7v9luznq99puwdmtvtwx5r9247",
+      "thorpub1addwnpepq09l2sjrzd8yrkcz5weg89jkwu36s3sva0pc5jh8tedsduym3q04u70pwy4",
+      "thorpub1addwnpepq2aeav5xgyhk846kvmqns3q2ds6ctextwdus35qztue8wheyfqrg6yueujv",
+      "thorpub1addwnpepq2cvhhnf6ged2a3rwestuw8dvflwremh7w8z76ejxwgy690p4q8nu2fqufv",
+      "thorpub1addwnpepqdyqdz0sxkg4fyevxa7mfyy6xsgwljaxtdaw0ru9un32yylff8gnq38ln2q",
+      "thorpub1addwnpepqdz4gjqc4elsed0t2l4pfvxz6fwu424ef68cpc0rzqkte2086zpes50dx8p",
+      "thorpub1addwnpepqfa9fke8z3cnv2xjrldv2swaxz4h9u37war8fj4aframea8vwny063ln6gl",
+      "thorpub1addwnpepqfgr35pzfxj4rccs0t5w20j8lr8deewh2zrrard9f2t0jfn8tn5hq9d6wmz",
+      "thorpub1addwnpepqfhn3cge6tarqwfz2aft0k5xchg9gn5yp2wv2mxvqkmw2jku6pzzqc5zqkm",
+      "thorpub1addwnpepqfp27u54xs2letpcyz7rlrsfjnwg555ztffz2vx3z42e64fym550ssx7hcg",
+      "thorpub1addwnpepqgke3xtam5ekx3zmjdz8u9xa53f24du26kv0u0n8lf9pazpnam24ssgzl8g",
+      "thorpub1addwnpepqt96qu27m8en0zwfhfxwrxvswf7n58ymjxs567rzxsdjz3y62q4266h5j3w",
+      "thorpub1addwnpepqv288jmf02alutq55ml9uvv62x2vx5n57vzg85l5ehagjafl7r5mwf65jdq",
+      "thorpub1addwnpepqw3dljmjmskmrfdplvjupursj2hgvrejqjyfqdn4d9k0r5chjrlsx9v6vgg",
+      "thorpub1addwnpepqw565vmdhg5q7n9nptwsal28s79ysnjqjfl5jjhdawyya2pz0w5r78yga7l",
+      "thorpub1addwnpepqwm22urck3est0xq9ljfel6jvx0es4rs978fqwtwmuyaz054urj3k23rrye",
+      "thorpub1addwnpepqwqtj2xpy702jfl80v77vcm9drfxauyn03ex9jkseqtlzmz49t2p6220jjg"
+    ],
+    "chains": [
+      "AVAX",
+      "BASE",
+      "BCH",
+      "BSC",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "GAIA",
+      "LTC",
+      "SOL",
+      "THOR",
+      "TRON",
+      "XRP",
+      "ZEC"
+    ],
+    "inbound_tx_count": 4353,
+    "outbound_tx_count": 4574,
+    "routers": [
+      {
+        "chain": "AVAX",
+        "router": "0x00dc6100103BC402d490aEE3F9a5560cBd91f1d4"
+      },
+      {
+        "chain": "BASE",
+        "router": "0x00dc6100103BC402d490aEE3F9a5560cBd91f1d4"
+      },
+      {
+        "chain": "BSC",
+        "router": "0xb30ec53f98ff5947ede720d32ac2da7e52a5f56b"
+      },
+      {
+        "chain": "ETH",
+        "router": "0xD37BbE5744D730a1d98d8DC97c42F0Ca46aD7146"
+      }
+    ],
+    "addresses": [
+      {
+        "chain": "AVAX",
+        "address": "0x7d715394d03c70675bc9309ca2d877479e6ae156"
+      },
+      {
+        "chain": "BASE",
+        "address": "0x7d715394d03c70675bc9309ca2d877479e6ae156"
+      },
+      {
+        "chain": "BCH",
+        "address": "qp5d7zrwpprl0t2ve2e2pxuglvcnc0dstssp0tqtzm"
+      },
+      {
+        "chain": "BSC",
+        "address": "0x7d715394d03c70675bc9309ca2d877479e6ae156"
+      },
+      {
+        "chain": "BTC",
+        "address": "bc1qdr0ssmsgglm66nx2k2sfhz8mxy7rmvzu6qr9s3"
+      },
+      {
+        "chain": "DOGE",
+        "address": "DEhbzoqeUdcGbsQQSddr6DPD5k7moSnMSm"
+      },
+      {
+        "chain": "ETH",
+        "address": "0x7d715394d03c70675bc9309ca2d877479e6ae156"
+      },
+      {
+        "chain": "GAIA",
+        "address": "cosmos1dr0ssmsgglm66nx2k2sfhz8mxy7rmvzuv6aw5u"
+      },
+      {
+        "chain": "LTC",
+        "address": "ltc1qdr0ssmsgglm66nx2k2sfhz8mxy7rmvzu7uepgp"
+      },
+      {
+        "chain": "SOL",
+        "address": "FAciMaxjYFmEL4bseN4wzM7vQXm9kBCceRjf4nyfBdJS"
+      },
+      {
+        "chain": "THOR",
+        "address": "thor1dr0ssmsgglm66nx2k2sfhz8mxy7rmvzu2ay4pr"
+      },
+      {
+        "chain": "TRON",
+        "address": "TMQVE6mmW5UuwHT6D58NQcYBAD7BPdw3oK"
+      },
+      {
+        "chain": "XRP",
+        "address": "rwZWTYurBD6zh1Do5seHYTDcUcP7Xzmm3D"
+      },
+      {
+        "chain": "ZEC",
+        "address": "tex1dr0ssmsgglm66nx2k2sfhz8mxy7rmvzuwl3w4l"
+      }
+    ],
+    "pub_key_eddsa": "thorpub1zcjduepq6farn86rev56sufrkztv9sx7rk02kx7yu73zruylr655uwl2azesvr9m48",
+    "deficit": [
+      {
+        "asset": "SOL.SOL",
+        "amount": "1000"
+      }
+    ]
+  },
+  {
+    "block_height": 28721761,
+    "pub_key": "thorpub1addwnpepq0n9ptzvcwsfcxhdhsavl5mueyrngjrkukxlpl8xa949t448kddlq55gekz",
+    "coins": [
+      {
+        "asset": "SOL.SOL",
+        "amount": "0",
+        "decimals": 9
+      },
+      {
+        "asset": "ZEC.ZEC",
+        "amount": "0"
+      },
+      {
+        "asset": "XRP.XRP",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "TRON.TRX",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.ATOM",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.ETH",
+        "amount": "0"
+      },
+      {
+        "asset": "BSC.BNB",
+        "amount": "0"
+      },
+      {
+        "asset": "GAIA.NAMI",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.GRT-0XC944E90C64B2C07662A292BE6244BDF05CDA44A7",
+        "amount": "0"
+      },
+      {
+        "asset": "AVAX.USDC-0XB97EF9EF8734C71904D8002F8B6BC66DD9C48A6E",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.LVN",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "AVAX.AVAX",
+        "amount": "0"
+      },
+      {
+        "asset": "BSC.TWT-0X4B0F1812E5DF2A09796481FF14017E6005508003",
+        "amount": "0"
+      },
+      {
+        "asset": "GAIA.XUSK",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "BSC.USDT-0X55D398326F99059FF775485246999027B3197955",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.TGT-0X108A850856DB3F85D0269A2693D896B394C80325",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.USDP-0X8E870D67F660D95D5BE530380D0EC0BD388289E1",
+        "amount": "0"
+      },
+      {
+        "asset": "BASE.ETH",
+        "amount": "0"
+      },
+      {
+        "asset": "GAIA.LQDY",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.VTHOR-0X815C23ECA83261B6EC689B60CC4A58B54BC24D8D",
+        "amount": "0"
+      },
+      {
+        "asset": "BSC.USDC-0X8AC76A51CC950D9822D68B83FE1AD97B32CD580D",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.WBTC-0X2260FAC5E5542A773AA44FBCFEDF7C193BC2C599",
+        "amount": "0"
+      },
+      {
+        "asset": "GAIA.NSTK",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "BSC.BUSD-0XE9E7CEA3DEDCA5984780BAFC599BD69ADD087D56",
+        "amount": "0"
+      },
+      {
+        "asset": "GAIA.WINK",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "BSC.ETH-0X2170ED0880AC9A755FD29B2688956BD959F933F8",
+        "amount": "0"
+      },
+      {
+        "asset": "GAIA.FUZN",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "BSC.BTCB-0X7130D2A12B9BCBFAE4F2634D864A1EE1CE3EAD9C",
+        "amount": "0"
+      },
+      {
+        "asset": "BTC.BTC",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.DPI-0X1494CA1F11D487C2BBE4543E90080AEBA4BA3C2B",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.VIU-0X519475B31653E46D20CD09F9FDCF3B12BDACB4F5",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.SNX-0XC011A73EE8576FB46F5E1C5751CA3B9FE0AF2A6F",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.THOR-0XA5F2211B9B8170F694421F2046281775E8468044",
+        "amount": "0"
+      },
+      {
+        "asset": "DOGE.DOGE",
+        "amount": "0"
+      },
+      {
+        "asset": "LTC.LTC",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.AAVE-0X7FC66500C84A76AD7E9C93437BFC5AC33E2DDAE9",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.WSTETH-0X7F39C581F595B53C5CB19BD0B3F8DA6C935E2CA0",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.LENDS-0X2C06BA9E7F0DACCBC1F6A33EA67E85BB68FBEE3A",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.DAI-0X6B175474E89094C44DA98B954EEDEAC495271D0F",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "BCH.BCH",
+        "amount": "0"
+      },
+      {
+        "asset": "TRON.USDT-TR7NHQJEKQXGTCI8Q8ZY4PL8OTSZGJLJ6T",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "AVAX.USDT-0X9702230A8EA53601F5CD2DC00FDBC13D4DF4A8C7",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "BASE.USDC-0X833589FCD6EDB6E08F4C7C32D4F71B54BDA02913",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "BASE.VVV-0XACFE6019ED1A7DC6F7B508C02D1B04EC88CC21BF",
+        "amount": "0"
+      }
+    ],
+    "type": "AsgardVault",
+    "status": "InactiveVault",
+    "status_since": 28789951,
+    "membership": [
+      "thorpub1addwnpepq05hr74qgg4zlwmzghy7jx4d3xhpyuar3rf24l0nz4kf004kx6cw7n37kdd",
+      "thorpub1addwnpepq0pcwrz0hpgmeemuhwyecyxxlw6qedc338ag0f4gd3xx27lcxpf7j9a57zc",
+      "thorpub1addwnpepq2265p98yfj7l32svwqxn366qvsdfg8n86eaft4rr9q6y67jak0q2nedrts",
+      "thorpub1addwnpepq2x5kdzz4v5e69dr3ehzt9tzwcu8fmeaac5pc8g0hk926dlt9dxggy0k09m",
+      "thorpub1addwnpepqd35jq6v9wqpc5gxr8lspt3kjgnmrp752gy90v0ltyqukp2awt30sz259aw",
+      "thorpub1addwnpepqdcyjl7uqvgyzwltesfjhslfdx3navjkyrtgd5zvuq8pgcjtjyp428g67f2",
+      "thorpub1addwnpepqddz5tqsf7gawgk78j90c6qhsnnhmh9zfxexqmelqay9acpwpm53g6en746",
+      "thorpub1addwnpepqdr7mfl07psgf5x4s58x6hdtdndcymnqhhgxa4n3d0hwz7c03cxr55zsj2m",
+      "thorpub1addwnpepqf5dyw64283p3gruefrqmjh0ugw9nzaddq2d95awd6hqjgg832le6hvqgwc",
+      "thorpub1addwnpepqfypsxu38k78pfrp76862h2ua8a74f0w79u7a8yhk3yesdmf2cnkue3lsc5",
+      "thorpub1addwnpepqg04wkfqqvz9fqf5cfx7hcyrgyauukkhjg6dx87q6mvgps80t4ym22sgp85",
+      "thorpub1addwnpepqg2sl8qakn8pgg0j0c4r23aq0lhdgxvglahzgpuqn03awtelxqda2fq9t25",
+      "thorpub1addwnpepqgl74hzqpdwlvsmj3f7vv0p6q5muansyc6qwnr97q07lqw9rlgkjwstnq0u",
+      "thorpub1addwnpepqgukmd4rx7gq7ggf949pejwffe97tspmtptmm8tpne6rnkc98py778tfs0m",
+      "thorpub1addwnpepqgvskeva7mat4jvx3vnmg0z6kj3lq59hqj4j628zw7lnntllgd7eg0vqh9g",
+      "thorpub1addwnpepqtn094jgnaw4ejsjhxzvzmf6535yqu7yrwknjsdgfylwys536v9m6jtrmyu",
+      "thorpub1addwnpepqttz93p9msadxfrumwpllcxrd0948272h8qsrqngwkyujs9hdssa77f0hpl"
+    ],
+    "chains": [
+      "AVAX",
+      "BASE",
+      "BCH",
+      "BSC",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "GAIA",
+      "LTC",
+      "SOL",
+      "THOR",
+      "TRON",
+      "XRP",
+      "ZEC"
+    ],
+    "inbound_tx_count": 2918,
+    "outbound_tx_count": 3591,
+    "routers": [
+      {
+        "chain": "AVAX",
+        "router": "0x00dc6100103BC402d490aEE3F9a5560cBd91f1d4"
+      },
+      {
+        "chain": "BASE",
+        "router": "0x00dc6100103BC402d490aEE3F9a5560cBd91f1d4"
+      },
+      {
+        "chain": "BSC",
+        "router": "0xb30ec53f98ff5947ede720d32ac2da7e52a5f56b"
+      },
+      {
+        "chain": "ETH",
+        "router": "0xD37BbE5744D730a1d98d8DC97c42F0Ca46aD7146"
+      }
+    ],
+    "addresses": [
+      {
+        "chain": "AVAX",
+        "address": "0x489db109a54f37ffe5464b86c0668ce84dd9cb02"
+      },
+      {
+        "chain": "BASE",
+        "address": "0x489db109a54f37ffe5464b86c0668ce84dd9cb02"
+      },
+      {
+        "chain": "BCH",
+        "address": "qp6lf29wwxrdt03sanvfjjqq6rt5jqcrrc3zwwmkre"
+      },
+      {
+        "chain": "BSC",
+        "address": "0x489db109a54f37ffe5464b86c0668ce84dd9cb02"
+      },
+      {
+        "chain": "BTC",
+        "address": "bc1qwh623tn3sm2muv8vmzv5sqxs6aysxqc7772346"
+      },
+      {
+        "chain": "DOGE",
+        "address": "DFtnguFvri82iAckKdbQZ8UQhVf4uahLAd"
+      },
+      {
+        "chain": "ETH",
+        "address": "0x489db109a54f37ffe5464b86c0668ce84dd9cb02"
+      },
+      {
+        "chain": "GAIA",
+        "address": "cosmos1wh623tn3sm2muv8vmzv5sqxs6aysxqc7gy563h"
+      },
+      {
+        "chain": "LTC",
+        "address": "ltc1qwh623tn3sm2muv8vmzv5sqxs6aysxqc76zs4d2"
+      },
+      {
+        "chain": "SOL",
+        "address": "2KsR6ymWzcpSNPt43LEUKGA8XJFqxwnU6MAd6w9wqFdV"
+      },
+      {
+        "chain": "THOR",
+        "address": "thor1wh623tn3sm2muv8vmzv5sqxs6aysxqc7wrdpyg"
+      },
+      {
+        "chain": "TRON",
+        "address": "TGbAZUL5M3NS1ayLD2S6BD7ZzmxsS7ktFc"
+      },
+      {
+        "chain": "XRP",
+        "address": "rBk69eKHZJDkBwS9bsbir4JoFMvmZZNqiT"
+      },
+      {
+        "chain": "ZEC",
+        "address": "tex1wh623tn3sm2muv8vmzv5sqxs6aysxqc72pc6s5"
+      }
+    ],
+    "pub_key_eddsa": "thorpub1zcjduepqzwcjtpxq9drykjcdu44l4xj80fgtsfjt7ux9478tgrqlnuyhjgwqgt5fym",
+    "deficit": [
+      {
+        "asset": "BTC.BTC",
+        "amount": "1409955"
+      }
+    ]
+  },
+  {
+    "block_height": 28721765,
+    "pub_key": "thorpub1addwnpepq0l3nlup365mv66u2q7yfu3hxh36nefdjdvn5ej3m3dpnwk77r5wguetn8v",
+    "coins": [
+      {
+        "asset": "AVAX.AVAX",
+        "amount": "0"
+      },
+      {
+        "asset": "SOL.SOL",
+        "amount": "0",
+        "decimals": 9
+      },
+      {
+        "asset": "XRP.XRP",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "TRON.TRX",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.ETH",
+        "amount": "0"
+      },
+      {
+        "asset": "BSC.BNB",
+        "amount": "0"
+      },
+      {
+        "asset": "GAIA.NAMI",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.WINK",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.GUSD-0X056FD409E1D7A124BD7017459DFEA2F387B6D5CD",
+        "amount": "0",
+        "decimals": 2
+      },
+      {
+        "asset": "BASE.USDC-0X833589FCD6EDB6E08F4C7C32D4F71B54BDA02913",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.VTHOR-0X815C23ECA83261B6EC689B60CC4A58B54BC24D8D",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.DAI-0X6B175474E89094C44DA98B954EEDEAC495271D0F",
+        "amount": "0"
+      },
+      {
+        "asset": "GAIA.NSTK",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.LINK-0X514910771AF9CA656AF840DFF83E8264ECF986CA",
+        "amount": "0"
+      },
+      {
+        "asset": "AVAX.SOL-0XFE6B19286885A4F7F55ADAD09C3CD1F906D2478F",
+        "amount": "0"
+      },
+      {
+        "asset": "GAIA.KUJI",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "BSC.BUSD-0XE9E7CEA3DEDCA5984780BAFC599BD69ADD087D56",
+        "amount": "0"
+      },
+      {
+        "asset": "BSC.ETH-0X2170ED0880AC9A755FD29B2688956BD959F933F8",
+        "amount": "0"
+      },
+      {
+        "asset": "GAIA.XUSK",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.LENDS-0X2C06BA9E7F0DACCBC1F6A33EA67E85BB68FBEE3A",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.AAVE-0X7FC66500C84A76AD7E9C93437BFC5AC33E2DDAE9",
+        "amount": "0"
+      },
+      {
+        "asset": "BSC.USDC-0X8AC76A51CC950D9822D68B83FE1AD97B32CD580D",
+        "amount": "0"
+      },
+      {
+        "asset": "ZEC.ZEC",
+        "amount": "0"
+      },
+      {
+        "asset": "GAIA.AUTO",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.YFI-0X0BC529C00C6401AEF6D220BE8C6EA1667F6AD93E",
+        "amount": "0"
+      },
+      {
+        "asset": "BSC.TWT-0X4B0F1812E5DF2A09796481FF14017E6005508003",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.WSTETH-0X7F39C581F595B53C5CB19BD0B3F8DA6C935E2CA0",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.USDP-0X8E870D67F660D95D5BE530380D0EC0BD388289E1",
+        "amount": "0"
+      },
+      {
+        "asset": "BSC.BTCB-0X7130D2A12B9BCBFAE4F2634D864A1EE1CE3EAD9C",
+        "amount": "0"
+      },
+      {
+        "asset": "BTC.BTC",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.THOR-0XA5F2211B9B8170F694421F2046281775E8468044",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.VIU-0X519475B31653E46D20CD09F9FDCF3B12BDACB4F5",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.GRT-0XC944E90C64B2C07662A292BE6244BDF05CDA44A7",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.FOX-0XC770EEFAD204B5180DF6A14EE197D99D808EE52D",
+        "amount": "0"
+      },
+      {
+        "asset": "BSC.USDT-0X55D398326F99059FF775485246999027B3197955",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.SNX-0XC011A73EE8576FB46F5E1C5751CA3B9FE0AF2A6F",
+        "amount": "0"
+      },
+      {
+        "asset": "BASE.VVV-0XACFE6019ED1A7DC6F7B508C02D1B04EC88CC21BF",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.LUSD-0X5F98805A4E8BE255A32880FDEC7F6728C6568BA0",
+        "amount": "0"
+      },
+      {
+        "asset": "DOGE.DOGE",
+        "amount": "0"
+      },
+      {
+        "asset": "LTC.LTC",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.XRUNE-0X69FA0FEE221AD11012BAB0FDB45D444D3D2CE71C",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.TGT-0X108A850856DB3F85D0269A2693D896B394C80325",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.DPI-0X1494CA1F11D487C2BBE4543E90080AEBA4BA3C2B",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "BCH.BCH",
+        "amount": "0"
+      },
+      {
+        "asset": "TRON.USDT-TR7NHQJEKQXGTCI8Q8ZY4PL8OTSZGJLJ6T",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.RKUJI",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.WBTC-0X2260FAC5E5542A773AA44FBCFEDF7C193BC2C599",
+        "amount": "0"
+      },
+      {
+        "asset": "BASE.ETH",
+        "amount": "0"
+      },
+      {
+        "asset": "GAIA.ATOM",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "AVAX.USDT-0X9702230A8EA53601F5CD2DC00FDBC13D4DF4A8C7",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "AVAX.USDC-0XB97EF9EF8734C71904D8002F8B6BC66DD9C48A6E",
+        "amount": "0",
+        "decimals": 6
+      }
+    ],
+    "type": "AsgardVault",
+    "status": "InactiveVault",
+    "status_since": 28774119,
+    "membership": [
+      "thorpub1addwnpepq0827m797p6r5ag0j8j6tqz86ft9yfa4y78qen5aqctzk0xx26druxz3pck",
+      "thorpub1addwnpepq0cwyzs303w2jkznv8smx7kn8a5c9stt03pj5ky573lhm0u8cx59wqhaar4",
+      "thorpub1addwnpepq0lqcx32sxh5kjsgkexq87q0hr4vunaqljcc07zm5s88jjx6ped8uv2ysv9",
+      "thorpub1addwnpepq0x8n0g4s2mk0dflddk2ekhnw0ktg88lv97pmva73wz03kvujmmm286nfl9",
+      "thorpub1addwnpepq27sw82eagjfydhjc5wyd840e7v9jtn580d9sqxuju7scyvh724szz7tjm0",
+      "thorpub1addwnpepqd7td7g267ve6u8jq6twk0g0422kvqt2sced9swcdflu30ucj8h7cu4xg2a",
+      "thorpub1addwnpepqd9qa6m9kjev2udpehc8q2kd2m66xe57es64av7cgrszj7jq7mmh63xufqx",
+      "thorpub1addwnpepqds7p7hc70yslzu9knv87pc9smf8y4e4tj0w3h56uafvl0gur0rmw3unk42",
+      "thorpub1addwnpepqdsy2jpjectwhc94a9nwh5zx6plf6a8f4xa5qg3zc725mnpssw9lymcpgpg",
+      "thorpub1addwnpepqf4rn4my9mfjha2nd3c3ud8782quw9u0wnsrg30m8fykkppjwlez2qf6n6h",
+      "thorpub1addwnpepqfl5auyy002mn6smvzxq02x6q68stl9z04d6dmc4teyj54nfscj46s7m0cc",
+      "thorpub1addwnpepqfxmcpqwlq9rel0t656trdwa4m08hmv3cxm8kh4e5a2pdkl4flcl2p8yz6v",
+      "thorpub1addwnpepqt5e9ls2jg4k2jaxhv50nu509p0anv64tre83c5nd0xz5dc4fl0yklna9ey",
+      "thorpub1addwnpepqtm9qgr48rukxlff8s2745lnztx5g6shmfju6lu4g9mngf9mlhn0g9d2le4",
+      "thorpub1addwnpepqtsdrt9a47usvc2vhf55n4pnre55wgpsxky6mxr669dlwuhzqz35cjnq737",
+      "thorpub1addwnpepqtsf5w3muw32kjmcpj8nxs9cv3rzf5se90a22758qssy2tjf4netclg47we",
+      "thorpub1addwnpepqv0utu0xn0hfhyvy95kgpqemxk7jkeqmswurt94gslazz9kslvcry37vpkq"
+    ],
+    "chains": [
+      "AVAX",
+      "BASE",
+      "BCH",
+      "BSC",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "GAIA",
+      "LTC",
+      "SOL",
+      "THOR",
+      "TRON",
+      "XRP",
+      "ZEC"
+    ],
+    "inbound_tx_count": 3648,
+    "outbound_tx_count": 4278,
+    "routers": [
+      {
+        "chain": "AVAX",
+        "router": "0x00dc6100103BC402d490aEE3F9a5560cBd91f1d4"
+      },
+      {
+        "chain": "BASE",
+        "router": "0x00dc6100103BC402d490aEE3F9a5560cBd91f1d4"
+      },
+      {
+        "chain": "BSC",
+        "router": "0xb30ec53f98ff5947ede720d32ac2da7e52a5f56b"
+      },
+      {
+        "chain": "ETH",
+        "router": "0xD37BbE5744D730a1d98d8DC97c42F0Ca46aD7146"
+      }
+    ],
+    "addresses": [
+      {
+        "chain": "AVAX",
+        "address": "0x6b190a34ca599a28402dd64374679ced13810a3e"
+      },
+      {
+        "chain": "BASE",
+        "address": "0x6b190a34ca599a28402dd64374679ced13810a3e"
+      },
+      {
+        "chain": "BCH",
+        "address": "qpq93lnlxmdx84jvl8nvtvp6jm3zeqkj7yfqtgqs2f"
+      },
+      {
+        "chain": "BSC",
+        "address": "0x6b190a34ca599a28402dd64374679ced13810a3e"
+      },
+      {
+        "chain": "BTC",
+        "address": "bc1qgpv0ulekmf3avn8eumzmqw5kugkg95h3088c8w"
+      },
+      {
+        "chain": "DOGE",
+        "address": "DB1LPxQPpTpzVUjxMV26UKNU3vyfbUC27f"
+      },
+      {
+        "chain": "ETH",
+        "address": "0x6b190a34ca599a28402dd64374679ced13810a3e"
+      },
+      {
+        "chain": "GAIA",
+        "address": "cosmos1gpv0ulekmf3avn8eumzmqw5kugkg95h3eaenrr"
+      },
+      {
+        "chain": "LTC",
+        "address": "ltc1qgpv0ulekmf3avn8eumzmqw5kugkg95h3tmaul7"
+      },
+      {
+        "chain": "SOL",
+        "address": "3YoPN9KkfxQvyigYs1JEqsUbCRELMqNScnLF9g1xgyKW"
+      },
+      {
+        "chain": "THOR",
+        "address": "thor1gpv0ulekmf3avn8eumzmqw5kugkg95h3l6qgku"
+      },
+      {
+        "chain": "TRON",
+        "address": "TKjVJPJgtTDz5ev52pFrzsoDa928agpBsL"
+      },
+      {
+        "chain": "XRP",
+        "address": "ra1Ni6TkXsv6x7ZMcupXvZU1woE4D9kH1p"
+      },
+      {
+        "chain": "ZEC",
+        "address": "tex1gpv0ulekmf3avn8eumzmqw5kugkg95h3mc4nzq"
+      }
+    ],
+    "pub_key_eddsa": "thorpub1zcjduepqyhwd8jvvktqx9n95y7qv2kh8sjztcj4tsnpr0rtpty39y2xl9evsjghzhl",
+    "deficit": [
+      {
+        "asset": "SOL.SOL",
+        "amount": "500"
+      }
+    ]
+  },
+  {
+    "block_height": 28722159,
+    "pub_key": "thorpub1addwnpepq0qsguy423cn8p7nshzjwwxsf34k4swu0jq2skezkdyvqg24sv2rvtscn6f",
+    "coins": [
+      {
+        "asset": "BSC.BNB",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.ETH",
+        "amount": "0"
+      },
+      {
+        "asset": "ZEC.ZEC",
+        "amount": "0"
+      },
+      {
+        "asset": "AVAX.AVAX",
+        "amount": "0"
+      },
+      {
+        "asset": "GAIA.ATOM",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "XRP.XRP",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.LUSD-0X5F98805A4E8BE255A32880FDEC7F6728C6568BA0",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.WBTC-0X2260FAC5E5542A773AA44FBCFEDF7C193BC2C599",
+        "amount": "0"
+      },
+      {
+        "asset": "TRON.TRX",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "BASE.ETH",
+        "amount": "0"
+      },
+      {
+        "asset": "BASE.USDC-0X833589FCD6EDB6E08F4C7C32D4F71B54BDA02913",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "BASE.VVV-0XACFE6019ED1A7DC6F7B508C02D1B04EC88CC21BF",
+        "amount": "0"
+      },
+      {
+        "asset": "BSC.BTCB-0X7130D2A12B9BCBFAE4F2634D864A1EE1CE3EAD9C",
+        "amount": "0"
+      },
+      {
+        "asset": "BTC.BTC",
+        "amount": "0"
+      },
+      {
+        "asset": "BSC.BUSD-0XE9E7CEA3DEDCA5984780BAFC599BD69ADD087D56",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "DOGE.DOGE",
+        "amount": "0"
+      },
+      {
+        "asset": "LTC.LTC",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.XRUNE-0X69FA0FEE221AD11012BAB0FDB45D444D3D2CE71C",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.YFI-0X0BC529C00C6401AEF6D220BE8C6EA1667F6AD93E",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.GUSD-0X056FD409E1D7A124BD7017459DFEA2F387B6D5CD",
+        "amount": "0",
+        "decimals": 2
+      },
+      {
+        "asset": "BCH.BCH",
+        "amount": "0"
+      },
+      {
+        "asset": "SOL.SOL",
+        "amount": "0",
+        "decimals": 9
+      },
+      {
+        "asset": "TRON.USDT-TR7NHQJEKQXGTCI8Q8ZY4PL8OTSZGJLJ6T",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.KUJI",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "BSC.TWT-0X4B0F1812E5DF2A09796481FF14017E6005508003",
+        "amount": "0"
+      },
+      {
+        "asset": "BSC.ETH-0X2170ED0880AC9A755FD29B2688956BD959F933F8",
+        "amount": "0"
+      },
+      {
+        "asset": "BSC.USDC-0X8AC76A51CC950D9822D68B83FE1AD97B32CD580D",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.DAI-0X6B175474E89094C44DA98B954EEDEAC495271D0F",
+        "amount": "0"
+      },
+      {
+        "asset": "BSC.USDT-0X55D398326F99059FF775485246999027B3197955",
+        "amount": "0"
+      },
+      {
+        "asset": "AVAX.SOL-0XFE6B19286885A4F7F55ADAD09C3CD1F906D2478F",
+        "amount": "0"
+      },
+      {
+        "asset": "AVAX.USDT-0X9702230A8EA53601F5CD2DC00FDBC13D4DF4A8C7",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "AVAX.USDC-0XB97EF9EF8734C71904D8002F8B6BC66DD9C48A6E",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.WINK",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.LVN",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.NAMI",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.XUSK",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.LQDY",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.NSTK",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.FUZN",
+        "amount": "0",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.THOR-0XA5F2211B9B8170F694421F2046281775E8468044",
+        "amount": "0"
+      },
+      {
+        "asset": "ETH.TGT-0X108A850856DB3F85D0269A2693D896B394C80325",
+        "amount": "0"
+      }
+    ],
+    "type": "AsgardVault",
+    "status": "InactiveVault",
+    "status_since": 28774116,
+    "membership": [
+      "thorpub1addwnpepq04rh2cjy9ufjdshzgnwurgl4r7gac4m87u4w43tkcxzepy2kt97wftv9hl",
+      "thorpub1addwnpepq0mej0y53ssh7qfggz6rgs380ltlm306cl2lt4tww4dky743980m596j0xq",
+      "thorpub1addwnpepq0v4pw8077r4j0lr9rxmw5j5pazzmsdlk8ud43ux2caf3x8q26jmvh7z2kt",
+      "thorpub1addwnpepq27lpkd5pxz7fwefma2ay0a7424tcsy2f5fmn05tgydrhmyafdzdycvn0xd",
+      "thorpub1addwnpepq289d7rcz4srhfy9jh6sxxnx3mqwk3v5ns25c995u05at0y2x0qkv0alq7h",
+      "thorpub1addwnpepq2cf6yahyvmzt4ajraxjcz4324xp5y28v78vpwjt37fs2zrkpfpucm5d46r",
+      "thorpub1addwnpepq2kwsavwc2rpk7nmrhg3kxhzcw9m0hn4uwyjndza297axfgx7alvvtq9u5d",
+      "thorpub1addwnpepqdx0ms2yztt594egfxr57kadcpwg4f5uyr5phrfs2m7nc5tylajm78gcfs0",
+      "thorpub1addwnpepqf7sykt2zp45mwd86tvzaaetghjppcgvezmtfh4j6epz0asvuv5r6ydnwd3",
+      "thorpub1addwnpepqfddm3ke3ve9c7h3r9u3d7jz7w5td6fw429ev0kuud695us44frggpzuq05",
+      "thorpub1addwnpepqfu55qvj63qaf6jl9lvwe54yhnar04n3esusg6us6ev0q6y4zler2tygv4a",
+      "thorpub1addwnpepqgs84puzkyf0wwvgn0d2qfuklrvjp2tarxrkydyj3rayzcsxjgfnvw3ffxn",
+      "thorpub1addwnpepqtxxj65ax3d68w2hzdu9ruxmrcfxg0httn6syrxtkq54425pgkzyz9hxzy9",
+      "thorpub1addwnpepqvejnm07w69eghg48dcp9a5rfpz5wpmcxx4snjtmt6dcdzl85uu5uy8579h",
+      "thorpub1addwnpepqw9xcsnmzegl8wactqsnfqujs0p7gkj8n6qqtc7sll4sqmh3tl3kc3j2yw7",
+      "thorpub1addwnpepqwapn29ukvplavwu5x3nxhlj080c9rtqgs4nkpnqsxgessmxn4a6ysmhp88",
+      "thorpub1addwnpepqwjwaksmt74sfrrn0rzsmrvw6hjqydhvc4qufea99q0a524ttu0tcyt39z6"
+    ],
+    "chains": [
+      "AVAX",
+      "BASE",
+      "BCH",
+      "BSC",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "GAIA",
+      "LTC",
+      "SOL",
+      "THOR",
+      "TRON",
+      "XRP",
+      "ZEC"
+    ],
+    "inbound_tx_count": 3966,
+    "outbound_tx_count": 4639,
+    "routers": [
+      {
+        "chain": "AVAX",
+        "router": "0x00dc6100103BC402d490aEE3F9a5560cBd91f1d4"
+      },
+      {
+        "chain": "BASE",
+        "router": "0x00dc6100103BC402d490aEE3F9a5560cBd91f1d4"
+      },
+      {
+        "chain": "BSC",
+        "router": "0xb30ec53f98ff5947ede720d32ac2da7e52a5f56b"
+      },
+      {
+        "chain": "ETH",
+        "router": "0xD37BbE5744D730a1d98d8DC97c42F0Ca46aD7146"
+      }
+    ],
+    "addresses": [
+      {
+        "chain": "AVAX",
+        "address": "0xfc303520cd7ae3fd626ecf7efaf55e560a07246a"
+      },
+      {
+        "chain": "BASE",
+        "address": "0xfc303520cd7ae3fd626ecf7efaf55e560a07246a"
+      },
+      {
+        "chain": "BCH",
+        "address": "qznqrgttv6h2uclcnd9uzj9jn8wgrtlypqrkk7gf5k"
+      },
+      {
+        "chain": "BSC",
+        "address": "0xfc303520cd7ae3fd626ecf7efaf55e560a07246a"
+      },
+      {
+        "chain": "BTC",
+        "address": "bc1q5cq6z6mx46hx87ymf0q53v5emjq6leqgs04nhj"
+      },
+      {
+        "chain": "DOGE",
+        "address": "DLGrfPqWLXuRKy1mYKPWQ4ije6pqpUBr5H"
+      },
+      {
+        "chain": "ETH",
+        "address": "0xfc303520cd7ae3fd626ecf7efaf55e560a07246a"
+      },
+      {
+        "chain": "GAIA",
+        "address": "cosmos15cq6z6mx46hx87ymf0q53v5emjq6leqgx4tcnl"
+      },
+      {
+        "chain": "LTC",
+        "address": "ltc1q5cq6z6mx46hx87ymf0q53v5emjq6leqg5n0h0z"
+      },
+      {
+        "chain": "SOL",
+        "address": "4yZyc6jv2VkRuJQqKaCpQ3z98mCP81xZoVsZMfzUGXEU"
+      },
+      {
+        "chain": "THOR",
+        "address": "thor15cq6z6mx46hx87ymf0q53v5emjq6leqgqjjrxq"
+      },
+      {
+        "chain": "TRON",
+        "address": "TYxf2vDPsAgeBfno26KN7kGTeSD9SVruCR"
+      },
+      {
+        "chain": "XRP",
+        "address": "rG3m33t1s3r38xqwojPAiJZ3kyaYP88bze"
+      },
+      {
+        "chain": "ZEC",
+        "address": "tex15cq6z6mx46hx87ymf0q53v5emjq6leqgys8cju"
+      }
+    ],
+    "pub_key_eddsa": "thorpub1zcjduepq8vgd7sk6jr5cqm09q3s8k9uppqglf2agcvyw0at3kjd7xjjztfksxd3qcy",
+    "deficit": [
+      {
+        "asset": "SOL.SOL",
+        "amount": "500"
+      }
+    ]
+  },
+  {
+    "block_height": 28766808,
+    "pub_key": "thorpub1addwnpepqd7ch6956es76tkawsvsnd9j4ejn7g6ej7hx6t4ev6lhm7s96rsqvhk3mfu",
+    "coins": [
+      {
+        "asset": "XRP.XRP",
+        "amount": "7558578003900",
+        "decimals": 6
+      },
+      {
+        "asset": "SOL.SOL",
+        "amount": "353315773356",
+        "decimals": 9
+      },
+      {
+        "asset": "ETH.ETH",
+        "amount": "42898733366"
+      },
+      {
+        "asset": "TRON.TRX",
+        "amount": "17433486918600",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.KUJI",
+        "amount": "38302482624400",
+        "decimals": 6
+      },
+      {
+        "asset": "AVAX.AVAX",
+        "amount": "325971598572"
+      },
+      {
+        "asset": "BSC.TWT-0X4B0F1812E5DF2A09796481FF14017E6005508003",
+        "amount": "90865282316"
+      },
+      {
+        "asset": "BASE.ETH",
+        "amount": "782511205"
+      },
+      {
+        "asset": "BSC.ETH-0X2170ED0880AC9A755FD29B2688956BD959F933F8",
+        "amount": "919120594"
+      },
+      {
+        "asset": "GAIA.ATOM",
+        "amount": "870333288500",
+        "decimals": 6
+      },
+      {
+        "asset": "ZEC.ZEC",
+        "amount": "10624268440"
+      },
+      {
+        "asset": "ETH.VTHOR-0X815C23ECA83261B6EC689B60CC4A58B54BC24D8D",
+        "amount": "134478262580"
+      },
+      {
+        "asset": "TRON.USDT-TR7NHQJEKQXGTCI8Q8ZY4PL8OTSZGJLJ6T",
+        "amount": "41198089807300",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.DAI-0X6B175474E89094C44DA98B954EEDEAC495271D0F",
+        "amount": "7799858069173"
+      },
+      {
+        "asset": "ETH.LINK-0X514910771AF9CA656AF840DFF83E8264ECF986CA",
+        "amount": "1094596667"
+      },
+      {
+        "asset": "ETH.USDP-0X8E870D67F660D95D5BE530380D0EC0BD388289E1",
+        "amount": "519670271545"
+      },
+      {
+        "asset": "BSC.USDC-0X8AC76A51CC950D9822D68B83FE1AD97B32CD580D",
+        "amount": "861119600916"
+      },
+      {
+        "asset": "ETH.GUSD-0X056FD409E1D7A124BD7017459DFEA2F387B6D5CD",
+        "amount": "562316000000",
+        "decimals": 2
+      },
+      {
+        "asset": "DOGE.DOGE",
+        "amount": "256983258722769"
+      },
+      {
+        "asset": "BSC.BNB",
+        "amount": "24679635295"
+      },
+      {
+        "asset": "ETH.VIU-0X519475B31653E46D20CD09F9FDCF3B12BDACB4F5",
+        "amount": "352313"
+      },
+      {
+        "asset": "ETH.SNX-0XC011A73EE8576FB46F5E1C5751CA3B9FE0AF2A6F",
+        "amount": "75942244589"
+      },
+      {
+        "asset": "LTC.LTC",
+        "amount": "636014056363"
+      },
+      {
+        "asset": "ETH.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7",
+        "amount": "14022633931800",
+        "decimals": 6
+      },
+      {
+        "asset": "BCH.BCH",
+        "amount": "94196175925"
+      },
+      {
+        "asset": "ETH.USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+        "amount": "59918349977600",
+        "decimals": 6
+      },
+      {
+        "asset": "BSC.USDT-0X55D398326F99059FF775485246999027B3197955",
+        "amount": "899969924328"
+      },
+      {
+        "asset": "BSC.BUSD-0XE9E7CEA3DEDCA5984780BAFC599BD69ADD087D56",
+        "amount": "81476291360"
+      },
+      {
+        "asset": "ETH.XRUNE-0X69FA0FEE221AD11012BAB0FDB45D444D3D2CE71C",
+        "amount": "442485351915208"
+      },
+      {
+        "asset": "ETH.YFI-0X0BC529C00C6401AEF6D220BE8C6EA1667F6AD93E",
+        "amount": "7415948"
+      },
+      {
+        "asset": "BSC.BTCB-0X7130D2A12B9BCBFAE4F2634D864A1EE1CE3EAD9C",
+        "amount": "38334624"
+      },
+      {
+        "asset": "ETH.WSTETH-0X7F39C581F595B53C5CB19BD0B3F8DA6C935E2CA0",
+        "amount": "3"
+      },
+      {
+        "asset": "ETH.THOR-0XA5F2211B9B8170F694421F2046281775E8468044",
+        "amount": "59761081643099"
+      },
+      {
+        "asset": "AVAX.USDT-0X9702230A8EA53601F5CD2DC00FDBC13D4DF4A8C7",
+        "amount": "4362445946800",
+        "decimals": 6
+      },
+      {
+        "asset": "AVAX.SOL-0XFE6B19286885A4F7F55ADAD09C3CD1F906D2478F",
+        "amount": "296394662"
+      },
+      {
+        "asset": "AVAX.USDC-0XB97EF9EF8734C71904D8002F8B6BC66DD9C48A6E",
+        "amount": "8829285395000",
+        "decimals": 6
+      },
+      {
+        "asset": "BTC.BTC",
+        "amount": "6846694949"
+      },
+      {
+        "asset": "GAIA.WINK",
+        "amount": "68804282637000",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.LVN",
+        "amount": "1678562494004100",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.NAMI",
+        "amount": "52726359456000",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.XUSK",
+        "amount": "30404388500",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.LQDY",
+        "amount": "31535413729600",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.NSTK",
+        "amount": "6237117645400",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.FUZN",
+        "amount": "36248621388500",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.WBTC-0X2260FAC5E5542A773AA44FBCFEDF7C193BC2C599",
+        "amount": "583453185"
+      },
+      {
+        "asset": "ETH.AAVE-0X7FC66500C84A76AD7E9C93437BFC5AC33E2DDAE9",
+        "amount": "652264285"
+      },
+      {
+        "asset": "BASE.USDC-0X833589FCD6EDB6E08F4C7C32D4F71B54BDA02913",
+        "amount": "8147851100",
+        "decimals": 6
+      }
+    ],
+    "type": "AsgardVault",
+    "status": "ActiveVault",
+    "status_since": 28766910,
+    "membership": [
+      "thorpub1addwnpepq07v97krt4avdsmzzf9k78yx8hrmrnt7tewt9393jksutsdkswn9jmx9gsj",
+      "thorpub1addwnpepq07zcq0hkeh6g3h80mdvty28t7xy9sal938xnedrc28tqg8ehf2fcgn4r5e",
+      "thorpub1addwnpepq0827m797p6r5ag0j8j6tqz86ft9yfa4y78qen5aqctzk0xx26druxz3pck",
+      "thorpub1addwnpepq09l2sjrzd8yrkcz5weg89jkwu36s3sva0pc5jh8tedsduym3q04u70pwy4",
+      "thorpub1addwnpepq0ncge2ss7zs0mnp2x3w5zk8cq6x48fj5qcls5sc7gk67l20tmkv6rv34xw",
+      "thorpub1addwnpepq2265p98yfj7l32svwqxn366qvsdfg8n86eaft4rr9q6y67jak0q2nedrts",
+      "thorpub1addwnpepq2aeav5xgyhk846kvmqns3q2ds6ctextwdus35qztue8wheyfqrg6yueujv",
+      "thorpub1addwnpepq2kjkl047l46yvj5fmlr4rlmz0mctay49anxcjdrjel67m9085td2z3mslx",
+      "thorpub1addwnpepqd9qa6m9kjev2udpehc8q2kd2m66xe57es64av7cgrszj7jq7mmh63xufqx",
+      "thorpub1addwnpepqfu55qvj63qaf6jl9lvwe54yhnar04n3esusg6us6ev0q6y4zler2tygv4a",
+      "thorpub1addwnpepqgl74hzqpdwlvsmj3f7vv0p6q5muansyc6qwnr97q07lqw9rlgkjwstnq0u",
+      "thorpub1addwnpepqgvskeva7mat4jvx3vnmg0z6kj3lq59hqj4j628zw7lnntllgd7eg0vqh9g",
+      "thorpub1addwnpepqt5e9ls2jg4k2jaxhv50nu509p0anv64tre83c5nd0xz5dc4fl0yklna9ey",
+      "thorpub1addwnpepqt9m0ppqh6gxpaq8968sgg2rk755zm7e7lrxjqzk95f53l0rdn46wz2kqmn",
+      "thorpub1addwnpepqtm9qgr48rukxlff8s2745lnztx5g6shmfju6lu4g9mngf9mlhn0g9d2le4",
+      "thorpub1addwnpepqtqhu08vyx7v7n3m9y2wpwggtkt5y832t84tzs9h2wf9kt2tzydguttktea",
+      "thorpub1addwnpepqtsf5w3muw32kjmcpj8nxs9cv3rzf5se90a22758qssy2tjf4netclg47we",
+      "thorpub1addwnpepqvrjtvnr2s9pu09nfqqhcepwa2sdxjct37wkfysy2m7yr7ajrnh7gdqvsd5",
+      "thorpub1addwnpepqw6q84we025gcmyy6evt0rxvtaant5remh072lw0vf6rke705qzyu4dpfj7"
+    ],
+    "chains": [
+      "AVAX",
+      "BASE",
+      "BCH",
+      "BSC",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "GAIA",
+      "LTC",
+      "SOL",
+      "THOR",
+      "TRON",
+      "XRP",
+      "ZEC"
+    ],
+    "inbound_tx_count": 19774,
+    "outbound_tx_count": 27226,
+    "routers": [
+      {
+        "chain": "AVAX",
+        "router": "0x00dc6100103BC402d490aEE3F9a5560cBd91f1d4"
+      },
+      {
+        "chain": "BASE",
+        "router": "0x00dc6100103BC402d490aEE3F9a5560cBd91f1d4"
+      },
+      {
+        "chain": "BSC",
+        "router": "0xb30ec53f98ff5947ede720d32ac2da7e52a5f56b"
+      },
+      {
+        "chain": "ETH",
+        "router": "0xD37BbE5744D730a1d98d8DC97c42F0Ca46aD7146"
+      }
+    ],
+    "addresses": [
+      {
+        "chain": "AVAX",
+        "address": "0x3ddae0f14c1d6432226eb1ac0398ef8c0e0176dd"
+      },
+      {
+        "chain": "BASE",
+        "address": "0x3ddae0f14c1d6432226eb1ac0398ef8c0e0176dd"
+      },
+      {
+        "chain": "BCH",
+        "address": "qzxl9mpxphh8qkz8ymjvnu6yxt30dquspycg2jhz9r"
+      },
+      {
+        "chain": "BSC",
+        "address": "0x3ddae0f14c1d6432226eb1ac0398ef8c0e0176dd"
+      },
+      {
+        "chain": "BTC",
+        "address": "bc1q3hewcfsdaec9s3exunylx3pjutmg8yqfrpavqp"
+      },
+      {
+        "chain": "DOGE",
+        "address": "DJ5eprXHwSfA5r65FQie741BfJkCHgNDMG"
+      },
+      {
+        "chain": "ETH",
+        "address": "0x3ddae0f14c1d6432226eb1ac0398ef8c0e0176dd"
+      },
+      {
+        "chain": "GAIA",
+        "address": "cosmos13hewcfsdaec9s3exunylx3pjutmg8yqf4mr8yv"
+      },
+      {
+        "chain": "LTC",
+        "address": "ltc1q3hewcfsdaec9s3exunylx3pjutmg8yqf8a8gc3"
+      },
+      {
+        "chain": "SOL",
+        "address": "7iW21To98K7egNUANW2BHjc9RRWvx6jpinmPTF2eQdLf"
+      },
+      {
+        "chain": "THOR",
+        "address": "thor13hewcfsdaec9s3exunylx3pjutmg8yqfnu6u3n"
+      },
+      {
+        "chain": "TRON",
+        "address": "TFcGRibu5hZYa3ma17SD7ZVvGnB5XSXJ9t"
+      },
+      {
+        "chain": "XRP",
+        "address": "rDAZHb2eepk1Yqu7WFjnZHq28BrtxTYNiE"
+      },
+      {
+        "chain": "ZEC",
+        "address": "tex13hewcfsdaec9s3exunylx3pjutmg8yqfh70890"
+      }
+    ],
+    "pub_key_eddsa": "thorpub1zcjduepqv0rma23e9h0j9k238qvj7kgxr5epxnzz37njqqqk8m82mp9972xq5lfv5a",
+    "deficit": null
+  },
+  {
+    "block_height": 28766811,
+    "pub_key": "thorpub1addwnpepqwedhueagrw2arngs90t94x4g0yevx2e3fe90dxfua2fzxgwecqm7843u7g",
+    "coins": [
+      {
+        "asset": "TRON.TRX",
+        "amount": "17678124317200",
+        "decimals": 6
+      },
+      {
+        "asset": "BSC.BNB",
+        "amount": "36650337906"
+      },
+      {
+        "asset": "BSC.USDT-0X55D398326F99059FF775485246999027B3197955",
+        "amount": "2014548683866"
+      },
+      {
+        "asset": "SOL.SOL",
+        "amount": "25451781",
+        "decimals": 9
+      },
+      {
+        "asset": "GAIA.NAMI",
+        "amount": "104755268042200",
+        "decimals": 6
+      },
+      {
+        "asset": "XRP.XRP",
+        "amount": "3141899825100",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.FUZN",
+        "amount": "49230128249200",
+        "decimals": 6
+      },
+      {
+        "asset": "TRON.USDT-TR7NHQJEKQXGTCI8Q8ZY4PL8OTSZGJLJ6T",
+        "amount": "7960403639300",
+        "decimals": 6
+      },
+      {
+        "asset": "BSC.TWT-0X4B0F1812E5DF2A09796481FF14017E6005508003",
+        "amount": "195093761079"
+      },
+      {
+        "asset": "BSC.BTCB-0X7130D2A12B9BCBFAE4F2634D864A1EE1CE3EAD9C",
+        "amount": "3869525"
+      },
+      {
+        "asset": "GAIA.NSTK",
+        "amount": "45481575522300",
+        "decimals": 6
+      },
+      {
+        "asset": "AVAX.USDC-0XB97EF9EF8734C71904D8002F8B6BC66DD9C48A6E",
+        "amount": "3830295080800",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.LVN",
+        "amount": "474376357001100",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.ETH",
+        "amount": "4998314721"
+      },
+      {
+        "asset": "ETH.USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+        "amount": "52877119469400",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.XUSK",
+        "amount": "10401305600",
+        "decimals": 6
+      },
+      {
+        "asset": "AVAX.SOL-0XFE6B19286885A4F7F55ADAD09C3CD1F906D2478F",
+        "amount": "503984182"
+      },
+      {
+        "asset": "GAIA.LQDY",
+        "amount": "15767706864800",
+        "decimals": 6
+      },
+      {
+        "asset": "AVAX.USDT-0X9702230A8EA53601F5CD2DC00FDBC13D4DF4A8C7",
+        "amount": "493770276600",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.WBTC-0X2260FAC5E5542A773AA44FBCFEDF7C193BC2C599",
+        "amount": "238200143"
+      },
+      {
+        "asset": "AVAX.AVAX",
+        "amount": "2275566541622"
+      },
+      {
+        "asset": "ETH.XRUNE-0X69FA0FEE221AD11012BAB0FDB45D444D3D2CE71C",
+        "amount": "463464726799552"
+      },
+      {
+        "asset": "BSC.USDC-0X8AC76A51CC950D9822D68B83FE1AD97B32CD580D",
+        "amount": "616652779587"
+      },
+      {
+        "asset": "ETH.YFI-0X0BC529C00C6401AEF6D220BE8C6EA1667F6AD93E",
+        "amount": "56177503"
+      },
+      {
+        "asset": "ZEC.ZEC",
+        "amount": "10222197221"
+      },
+      {
+        "asset": "ETH.GUSD-0X056FD409E1D7A124BD7017459DFEA2F387B6D5CD",
+        "amount": "1099737000000",
+        "decimals": 2
+      },
+      {
+        "asset": "BASE.USDC-0X833589FCD6EDB6E08F4C7C32D4F71B54BDA02913",
+        "amount": "229823154300",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.DAI-0X6B175474E89094C44DA98B954EEDEAC495271D0F",
+        "amount": "8689610186922"
+      },
+      {
+        "asset": "ETH.THOR-0XA5F2211B9B8170F694421F2046281775E8468044",
+        "amount": "14541298812817"
+      },
+      {
+        "asset": "ETH.TGT-0X108A850856DB3F85D0269A2693D896B394C80325",
+        "amount": "7042738251115"
+      },
+      {
+        "asset": "DOGE.DOGE",
+        "amount": "90336101558622"
+      },
+      {
+        "asset": "BSC.BUSD-0XE9E7CEA3DEDCA5984780BAFC599BD69ADD087D56",
+        "amount": "2312532054369"
+      },
+      {
+        "asset": "ETH.WSTETH-0X7F39C581F595B53C5CB19BD0B3F8DA6C935E2CA0",
+        "amount": "97"
+      },
+      {
+        "asset": "BSC.ETH-0X2170ED0880AC9A755FD29B2688956BD959F933F8",
+        "amount": "791631094"
+      },
+      {
+        "asset": "ETH.USDP-0X8E870D67F660D95D5BE530380D0EC0BD388289E1",
+        "amount": "2688937259592"
+      },
+      {
+        "asset": "LTC.LTC",
+        "amount": "604087893944"
+      },
+      {
+        "asset": "BCH.BCH",
+        "amount": "104909426131"
+      },
+      {
+        "asset": "ETH.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7",
+        "amount": "619453128300",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.WINK",
+        "amount": "5878855538200",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.KUJI",
+        "amount": "3009302633100",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.VTHOR-0X815C23ECA83261B6EC689B60CC4A58B54BC24D8D",
+        "amount": "81863777651"
+      },
+      {
+        "asset": "GAIA.AUTO",
+        "amount": "1451409712300",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.DPI-0X1494CA1F11D487C2BBE4543E90080AEBA4BA3C2B",
+        "amount": "323762677"
+      },
+      {
+        "asset": "ETH.AAVE-0X7FC66500C84A76AD7E9C93437BFC5AC33E2DDAE9",
+        "amount": "2549340347"
+      },
+      {
+        "asset": "ETH.LENDS-0X2C06BA9E7F0DACCBC1F6A33EA67E85BB68FBEE3A",
+        "amount": "28506587922"
+      },
+      {
+        "asset": "ETH.SNX-0XC011A73EE8576FB46F5E1C5751CA3B9FE0AF2A6F",
+        "amount": "50834385148"
+      },
+      {
+        "asset": "ETH.LUSD-0X5F98805A4E8BE255A32880FDEC7F6728C6568BA0",
+        "amount": "1374316580513"
+      },
+      {
+        "asset": "BASE.VVV-0XACFE6019ED1A7DC6F7B508C02D1B04EC88CC21BF",
+        "amount": "4616992242"
+      },
+      {
+        "asset": "GAIA.ATOM",
+        "amount": "1644267949700",
+        "decimals": 6
+      },
+      {
+        "asset": "BASE.ETH",
+        "amount": "222815589"
+      },
+      {
+        "asset": "BTC.BTC",
+        "amount": "10007212141"
+      },
+      {
+        "asset": "ETH.LINK-0X514910771AF9CA656AF840DFF83E8264ECF986CA",
+        "amount": "930952312"
+      },
+      {
+        "asset": "ETH.VIU-0X519475B31653E46D20CD09F9FDCF3B12BDACB4F5",
+        "amount": "590594"
+      },
+      {
+        "asset": "ETH.GRT-0XC944E90C64B2C07662A292BE6244BDF05CDA44A7",
+        "amount": "1714324951"
+      },
+      {
+        "asset": "ETH.FOX-0XC770EEFAD204B5180DF6A14EE197D99D808EE52D",
+        "amount": "2231153277957"
+      }
+    ],
+    "type": "AsgardVault",
+    "status": "ActiveVault",
+    "status_since": 28766910,
+    "membership": [
+      "thorpub1addwnpepq0mej0y53ssh7qfggz6rgs380ltlm306cl2lt4tww4dky743980m596j0xq",
+      "thorpub1addwnpepq27lpkd5pxz7fwefma2ay0a7424tcsy2f5fmn05tgydrhmyafdzdycvn0xd",
+      "thorpub1addwnpepq27sw82eagjfydhjc5wyd840e7v9jtn580d9sqxuju7scyvh724szz7tjm0",
+      "thorpub1addwnpepq289d7rcz4srhfy9jh6sxxnx3mqwk3v5ns25c995u05at0y2x0qkv0alq7h",
+      "thorpub1addwnpepqd72kq3ctz9l0x8c7l8uufksa3nlqe334tjptde5r6k2qlksatuqsy8uuh7",
+      "thorpub1addwnpepqdr7mfl07psgf5x4s58x6hdtdndcymnqhhgxa4n3d0hwz7c03cxr55zsj2m",
+      "thorpub1addwnpepqds7p7hc70yslzu9knv87pc9smf8y4e4tj0w3h56uafvl0gur0rmw3unk42",
+      "thorpub1addwnpepqdyqdz0sxkg4fyevxa7mfyy6xsgwljaxtdaw0ru9un32yylff8gnq38ln2q",
+      "thorpub1addwnpepqdz4gjqc4elsed0t2l4pfvxz6fwu424ef68cpc0rzqkte2086zpes50dx8p",
+      "thorpub1addwnpepqfddm3ke3ve9c7h3r9u3d7jz7w5td6fw429ev0kuud695us44frggpzuq05",
+      "thorpub1addwnpepqfgr35pzfxj4rccs0t5w20j8lr8deewh2zrrard9f2t0jfn8tn5hq9d6wmz",
+      "thorpub1addwnpepqfhn3cge6tarqwfz2aft0k5xchg9gn5yp2wv2mxvqkmw2jku6pzzqc5zqkm",
+      "thorpub1addwnpepqfl5auyy002mn6smvzxq02x6q68stl9z04d6dmc4teyj54nfscj46s7m0cc",
+      "thorpub1addwnpepqtsdrt9a47usvc2vhf55n4pnre55wgpsxky6mxr669dlwuhzqz35cjnq737",
+      "thorpub1addwnpepqv0utu0xn0hfhyvy95kgpqemxk7jkeqmswurt94gslazz9kslvcry37vpkq",
+      "thorpub1addwnpepqv2k2ulufmfzf8fz5dslhvxjgc2pzgqr094sxyde8gvmmve3ms5lzx93vwg",
+      "thorpub1addwnpepqvejnm07w69eghg48dcp9a5rfpz5wpmcxx4snjtmt6dcdzl85uu5uy8579h",
+      "thorpub1addwnpepqvvuyaaghcwckkcl3kpu4yv0rtkyhd8ruga6nerpwzj7pmpd0f5zs3vvjlt",
+      "thorpub1addwnpepqwghgfzu3zk07xc27cpya3mwl54wa2cgkgxjjpsxkpkl6v3va2d4jgywt3j"
+    ],
+    "chains": [
+      "AVAX",
+      "BASE",
+      "BCH",
+      "BSC",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "GAIA",
+      "LTC",
+      "SOL",
+      "THOR",
+      "TRON",
+      "XRP",
+      "ZEC"
+    ],
+    "inbound_tx_count": 21091,
+    "outbound_tx_count": 28807,
+    "routers": [
+      {
+        "chain": "AVAX",
+        "router": "0x00dc6100103BC402d490aEE3F9a5560cBd91f1d4"
+      },
+      {
+        "chain": "BASE",
+        "router": "0x00dc6100103BC402d490aEE3F9a5560cBd91f1d4"
+      },
+      {
+        "chain": "BSC",
+        "router": "0xb30ec53f98ff5947ede720d32ac2da7e52a5f56b"
+      },
+      {
+        "chain": "ETH",
+        "router": "0xD37BbE5744D730a1d98d8DC97c42F0Ca46aD7146"
+      }
+    ],
+    "addresses": [
+      {
+        "chain": "AVAX",
+        "address": "0x5eff2b6656ce2fce45962096c578674d56fc48b8"
+      },
+      {
+        "chain": "BASE",
+        "address": "0x5eff2b6656ce2fce45962096c578674d56fc48b8"
+      },
+      {
+        "chain": "BCH",
+        "address": "qpa7nlvqnxpgt4ylmj3aswslk4xz4h5z5qtdhulpp8"
+      },
+      {
+        "chain": "BSC",
+        "address": "0x5eff2b6656ce2fce45962096c578674d56fc48b8"
+      },
+      {
+        "chain": "BTC",
+        "address": "bc1q005lmqyes2zaf87u50vr58a4fs4daq4qhjut8z"
+      },
+      {
+        "chain": "DOGE",
+        "address": "DGSHxnEbrMcdQQwzAwxy6h9P6wPrbz5ivB"
+      },
+      {
+        "chain": "ETH",
+        "address": "0x5eff2b6656ce2fce45962096c578674d56fc48b8"
+      },
+      {
+        "chain": "GAIA",
+        "address": "cosmos1005lmqyes2zaf87u50vr58a4fs4daq4qpgzqr0"
+      },
+      {
+        "chain": "LTC",
+        "address": "ltc1q005lmqyes2zaf87u50vr58a4fs4daq4qnwx0lj"
+      },
+      {
+        "chain": "SOL",
+        "address": "4yGL3J4qDFVZLtEWq9ah2VJqNE8UpuxzzowhpW8Hkg6i"
+      },
+      {
+        "chain": "THOR",
+        "address": "thor1005lmqyes2zaf87u50vr58a4fs4daq4q80mmks"
+      },
+      {
+        "chain": "TRON",
+        "address": "TJdWCaeDMzmDJSho9ssUGcyF7H4isTfV1A"
+      },
+      {
+        "chain": "XRP",
+        "address": "rUJURXHxYA5L1QmPSMyQYvy8DoCZHC8oqp"
+      },
+      {
+        "chain": "ZEC",
+        "address": "tex1005lmqyes2zaf87u50vr58a4fs4daq4qrdwqzv"
+      }
+    ],
+    "pub_key_eddsa": "thorpub1zcjduepq8t7w4a0jcnlyfe94xgl4kelnjemjf8v5e7fu9q54t02srag65k0s40nymw",
+    "deficit": null
+  },
+  {
+    "block_height": 28766811,
+    "pub_key": "thorpub1addwnpepqfrh9namxzkd0sp00f4yvz89rh4jj3e7e0eleg2u2s4jwyx6eh8z7ymzltm",
+    "coins": [
+      {
+        "asset": "SOL.SOL",
+        "amount": "9226028939",
+        "decimals": 9
+      },
+      {
+        "asset": "BSC.BNB",
+        "amount": "90777674572"
+      },
+      {
+        "asset": "GAIA.NAMI",
+        "amount": "82190566595800",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.ATOM",
+        "amount": "1980278517200",
+        "decimals": 6
+      },
+      {
+        "asset": "XRP.XRP",
+        "amount": "24060774394600",
+        "decimals": 6
+      },
+      {
+        "asset": "AVAX.AVAX",
+        "amount": "4180164792439"
+      },
+      {
+        "asset": "GAIA.WINK",
+        "amount": "8927160502200",
+        "decimals": 6
+      },
+      {
+        "asset": "BSC.BUSD-0XE9E7CEA3DEDCA5984780BAFC599BD69ADD087D56",
+        "amount": "893638921597"
+      },
+      {
+        "asset": "TRON.TRX",
+        "amount": "33050329159200",
+        "decimals": 6
+      },
+      {
+        "asset": "TRON.USDT-TR7NHQJEKQXGTCI8Q8ZY4PL8OTSZGJLJ6T",
+        "amount": "38054304301800",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.NSTK",
+        "amount": "48600134344900",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.KUJI",
+        "amount": "3009302633000",
+        "decimals": 6
+      },
+      {
+        "asset": "AVAX.USDT-0X9702230A8EA53601F5CD2DC00FDBC13D4DF4A8C7",
+        "amount": "45968298300",
+        "decimals": 6
+      },
+      {
+        "asset": "BASE.USDC-0X833589FCD6EDB6E08F4C7C32D4F71B54BDA02913",
+        "amount": "148129011700",
+        "decimals": 6
+      },
+      {
+        "asset": "BSC.ETH-0X2170ED0880AC9A755FD29B2688956BD959F933F8",
+        "amount": "362644773"
+      },
+      {
+        "asset": "AVAX.SOL-0XFE6B19286885A4F7F55ADAD09C3CD1F906D2478F",
+        "amount": "503984181"
+      },
+      {
+        "asset": "ETH.USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+        "amount": "74672666399100",
+        "decimals": 6
+      },
+      {
+        "asset": "BSC.USDC-0X8AC76A51CC950D9822D68B83FE1AD97B32CD580D",
+        "amount": "4067585012127"
+      },
+      {
+        "asset": "GAIA.XUSK",
+        "amount": "10401305500",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7",
+        "amount": "3973205900100",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.AUTO",
+        "amount": "483803237400",
+        "decimals": 6
+      },
+      {
+        "asset": "BSC.TWT-0X4B0F1812E5DF2A09796481FF14017E6005508003",
+        "amount": "104228478765"
+      },
+      {
+        "asset": "GAIA.RKUJI",
+        "amount": "602140716800",
+        "decimals": 6
+      },
+      {
+        "asset": "BSC.BTCB-0X7130D2A12B9BCBFAE4F2634D864A1EE1CE3EAD9C",
+        "amount": "8860152"
+      },
+      {
+        "asset": "ZEC.ZEC",
+        "amount": "6596380864"
+      },
+      {
+        "asset": "BASE.VVV-0XACFE6019ED1A7DC6F7B508C02D1B04EC88CC21BF",
+        "amount": "17180742369"
+      },
+      {
+        "asset": "ETH.GUSD-0X056FD409E1D7A124BD7017459DFEA2F387B6D5CD",
+        "amount": "98732000000",
+        "decimals": 2
+      },
+      {
+        "asset": "ETH.VTHOR-0X815C23ECA83261B6EC689B60CC4A58B54BC24D8D",
+        "amount": "769957188964"
+      },
+      {
+        "asset": "BSC.USDT-0X55D398326F99059FF775485246999027B3197955",
+        "amount": "62840962483"
+      },
+      {
+        "asset": "DOGE.DOGE",
+        "amount": "113024821431014"
+      },
+      {
+        "asset": "ETH.DAI-0X6B175474E89094C44DA98B954EEDEAC495271D0F",
+        "amount": "2017690258134"
+      },
+      {
+        "asset": "ETH.LINK-0X514910771AF9CA656AF840DFF83E8264ECF986CA",
+        "amount": "930952312"
+      },
+      {
+        "asset": "ETH.LENDS-0X2C06BA9E7F0DACCBC1F6A33EA67E85BB68FBEE3A",
+        "amount": "5847505214"
+      },
+      {
+        "asset": "ETH.AAVE-0X7FC66500C84A76AD7E9C93437BFC5AC33E2DDAE9",
+        "amount": "2230518610"
+      },
+      {
+        "asset": "ETH.YFI-0X0BC529C00C6401AEF6D220BE8C6EA1667F6AD93E",
+        "amount": "8718729"
+      },
+      {
+        "asset": "ETH.WSTETH-0X7F39C581F595B53C5CB19BD0B3F8DA6C935E2CA0",
+        "amount": "11"
+      },
+      {
+        "asset": "BASE.ETH",
+        "amount": "128311237"
+      },
+      {
+        "asset": "ETH.USDP-0X8E870D67F660D95D5BE530380D0EC0BD388289E1",
+        "amount": "1019403965610"
+      },
+      {
+        "asset": "ETH.THOR-0XA5F2211B9B8170F694421F2046281775E8468044",
+        "amount": "177394368636549"
+      },
+      {
+        "asset": "ETH.VIU-0X519475B31653E46D20CD09F9FDCF3B12BDACB4F5",
+        "amount": "590593"
+      },
+      {
+        "asset": "ETH.GRT-0XC944E90C64B2C07662A292BE6244BDF05CDA44A7",
+        "amount": "1714324951"
+      },
+      {
+        "asset": "ETH.FOX-0XC770EEFAD204B5180DF6A14EE197D99D808EE52D",
+        "amount": "2231153277957"
+      },
+      {
+        "asset": "LTC.LTC",
+        "amount": "124204855097"
+      },
+      {
+        "asset": "ETH.SNX-0XC011A73EE8576FB46F5E1C5751CA3B9FE0AF2A6F",
+        "amount": "24116456359"
+      },
+      {
+        "asset": "ETH.LUSD-0X5F98805A4E8BE255A32880FDEC7F6728C6568BA0",
+        "amount": "339187279200"
+      },
+      {
+        "asset": "ETH.XRUNE-0X69FA0FEE221AD11012BAB0FDB45D444D3D2CE71C",
+        "amount": "891347630339629"
+      },
+      {
+        "asset": "ETH.TGT-0X108A850856DB3F85D0269A2693D896B394C80325",
+        "amount": "31956597211983"
+      },
+      {
+        "asset": "ETH.DPI-0X1494CA1F11D487C2BBE4543E90080AEBA4BA3C2B",
+        "amount": "269802231"
+      },
+      {
+        "asset": "BCH.BCH",
+        "amount": "184401090620"
+      },
+      {
+        "asset": "ETH.WBTC-0X2260FAC5E5542A773AA44FBCFEDF7C193BC2C599",
+        "amount": "455617704"
+      },
+      {
+        "asset": "ETH.ETH",
+        "amount": "12224570124"
+      },
+      {
+        "asset": "AVAX.USDC-0XB97EF9EF8734C71904D8002F8B6BC66DD9C48A6E",
+        "amount": "856151476900",
+        "decimals": 6
+      },
+      {
+        "asset": "BTC.BTC",
+        "amount": "6802118887"
+      },
+      {
+        "asset": "GAIA.LVN",
+        "amount": "474376357001100",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.LQDY",
+        "amount": "48206760258400",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.FUZN",
+        "amount": "49230128249300",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.YUM-0XCE682C89C63D2850CB2CA898E44D6C7C30D897A6",
+        "amount": "240418900000000"
+      }
+    ],
+    "type": "AsgardVault",
+    "status": "ActiveVault",
+    "status_since": 28766910,
+    "membership": [
+      "thorpub1addwnpepq04cvrhekametlquvkd6yhk9nzexu7pjg7v9luznq99puwdmtvtwx5r9247",
+      "thorpub1addwnpepq05hr74qgg4zlwmzghy7jx4d3xhpyuar3rf24l0nz4kf004kx6cw7n37kdd",
+      "thorpub1addwnpepq2cvhhnf6ged2a3rwestuw8dvflwremh7w8z76ejxwgy690p4q8nu2fqufv",
+      "thorpub1addwnpepq2x5kdzz4v5e69dr3ehzt9tzwcu8fmeaac5pc8g0hk926dlt9dxggy0k09m",
+      "thorpub1addwnpepqd7td7g267ve6u8jq6twk0g0422kvqt2sced9swcdflu30ucj8h7cu4xg2a",
+      "thorpub1addwnpepqd88e9wpwmy0tkj6xxpjnzh0pashvz7g09nwus4dn7ys27twulg8qpv4swp",
+      "thorpub1addwnpepqdsy2jpjectwhc94a9nwh5zx6plf6a8f4xa5qg3zc725mnpssw9lymcpgpg",
+      "thorpub1addwnpepqdx0ms2yztt594egfxr57kadcpwg4f5uyr5phrfs2m7nc5tylajm78gcfs0",
+      "thorpub1addwnpepqdzxy7szcm57fakpgfxkq0qlnnxzfa880e2japqkl3leg70s9wlnqptrx2f",
+      "thorpub1addwnpepqf7sykt2zp45mwd86tvzaaetghjppcgvezmtfh4j6epz0asvuv5r6ydnwd3",
+      "thorpub1addwnpepqfa9fke8z3cnv2xjrldv2swaxz4h9u37war8fj4aframea8vwny063ln6gl",
+      "thorpub1addwnpepqfd60hxdz3e2kep76yzhlkdapw09papypf8gak7nken23wkau9w8wsvpsp0",
+      "thorpub1addwnpepqfxmcpqwlq9rel0t656trdwa4m08hmv3cxm8kh4e5a2pdkl4flcl2p8yz6v",
+      "thorpub1addwnpepqgsmrd72mumk452w74l54gjzyv7v3z3t0purwjaq5cqmpvpdxcqe5kp8qzd",
+      "thorpub1addwnpepqtn094jgnaw4ejsjhxzvzmf6535yqu7yrwknjsdgfylwys536v9m6jtrmyu",
+      "thorpub1addwnpepqttz93p9msadxfrumwpllcxrd0948272h8qsrqngwkyujs9hdssa77f0hpl",
+      "thorpub1addwnpepqtxghkykhrwzwww30lvvv5wve68lpcert5wsz3lmqvdxxhnaylelg953pg0",
+      "thorpub1addwnpepqv288jmf02alutq55ml9uvv62x2vx5n57vzg85l5ehagjafl7r5mwf65jdq",
+      "thorpub1addwnpepqvzkfsunnrt70hgcd0gakl33xd68leygy9q6utphlvng9e58fr0g6gxvdv9"
+    ],
+    "chains": [
+      "AVAX",
+      "BASE",
+      "BCH",
+      "BSC",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "GAIA",
+      "LTC",
+      "SOL",
+      "THOR",
+      "TRON",
+      "XRP",
+      "ZEC"
+    ],
+    "inbound_tx_count": 22656,
+    "outbound_tx_count": 28787,
+    "routers": [
+      {
+        "chain": "AVAX",
+        "router": "0x00dc6100103BC402d490aEE3F9a5560cBd91f1d4"
+      },
+      {
+        "chain": "BASE",
+        "router": "0x00dc6100103BC402d490aEE3F9a5560cBd91f1d4"
+      },
+      {
+        "chain": "BSC",
+        "router": "0xb30ec53f98ff5947ede720d32ac2da7e52a5f56b"
+      },
+      {
+        "chain": "ETH",
+        "router": "0xD37BbE5744D730a1d98d8DC97c42F0Ca46aD7146"
+      }
+    ],
+    "addresses": [
+      {
+        "chain": "AVAX",
+        "address": "0xf5f4ef1edc78d91ba7ddb8be70435e3735d3a26e"
+      },
+      {
+        "chain": "BASE",
+        "address": "0xf5f4ef1edc78d91ba7ddb8be70435e3735d3a26e"
+      },
+      {
+        "chain": "BCH",
+        "address": "qpujxntzz2r98j9pvrx37jl8gx4l5ah06c8z6zuy22"
+      },
+      {
+        "chain": "BSC",
+        "address": "0xf5f4ef1edc78d91ba7ddb8be70435e3735d3a26e"
+      },
+      {
+        "chain": "BTC",
+        "address": "bc1q0y356csjsefu3gtqe505he6p40a8dm7kd6ayht"
+      },
+      {
+        "chain": "DOGE",
+        "address": "DGBcbKEWWXR1gn7ffidYhU5TLwzEvgF6AR"
+      },
+      {
+        "chain": "ETH",
+        "address": "0xf5f4ef1edc78d91ba7ddb8be70435e3735d3a26e"
+      },
+      {
+        "chain": "GAIA",
+        "address": "cosmos10y356csjsefu3gtqe505he6p40a8dm7kmqr0nx"
+      },
+      {
+        "chain": "LTC",
+        "address": "ltc1q0y356csjsefu3gtqe505he6p40a8dm7kfx8q0m"
+      },
+      {
+        "chain": "SOL",
+        "address": "EZvRyXY9XYXfz1HghMgYLxEF4srSy91tSucwMyoeHzM5"
+      },
+      {
+        "chain": "THOR",
+        "address": "thor10y356csjsefu3gtqe505he6p40a8dm7ka865xe"
+      },
+      {
+        "chain": "TRON",
+        "address": "TYPhyNgTerAv5FhCJrjox21d8uX3zVUYyd"
+      },
+      {
+        "chain": "XRP",
+        "address": "rUsXhhH1DfWj9mAhA3dz96uiTFEA245Y7M"
+      },
+      {
+        "chain": "ZEC",
+        "address": "tex10y356csjsefu3gtqe505he6p40a8dm7ke900j9"
+      }
+    ],
+    "pub_key_eddsa": "thorpub1zcjduepqextwuxce0tfddg4g07xw3fuptz39nlw2rqz59axycsa2ew4y7csqjh3dj8",
+    "deficit": null
+  },
+  {
+    "block_height": 28766908,
+    "pub_key": "thorpub1addwnpepqgcxqcnmpq204xmk02aart7mtdqzct8ts8cvyr7clffnxh2zq65q2nnyr03",
+    "coins": [
+      {
+        "asset": "XRP.XRP",
+        "amount": "47126189807100",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7",
+        "amount": "80481853491200",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.ATOM",
+        "amount": "3904495172600",
+        "decimals": 6
+      },
+      {
+        "asset": "TRON.USDT-TR7NHQJEKQXGTCI8Q8ZY4PL8OTSZGJLJ6T",
+        "amount": "493725521400",
+        "decimals": 6
+      },
+      {
+        "asset": "TRON.TRX",
+        "amount": "18088039414400",
+        "decimals": 6
+      },
+      {
+        "asset": "ZEC.ZEC",
+        "amount": "8097947176"
+      },
+      {
+        "asset": "BSC.BNB",
+        "amount": "41405001183"
+      },
+      {
+        "asset": "BSC.BUSD-0XE9E7CEA3DEDCA5984780BAFC599BD69ADD087D56",
+        "amount": "1386911870672"
+      },
+      {
+        "asset": "SOL.SOL",
+        "amount": "25419281",
+        "decimals": 9
+      },
+      {
+        "asset": "AVAX.USDC-0XB97EF9EF8734C71904D8002F8B6BC66DD9C48A6E",
+        "amount": "8375677200",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.GRT-0XC944E90C64B2C07662A292BE6244BDF05CDA44A7",
+        "amount": "6262207033"
+      },
+      {
+        "asset": "ETH.LUSD-0X5F98805A4E8BE255A32880FDEC7F6728C6568BA0",
+        "amount": "1724793865918"
+      },
+      {
+        "asset": "BSC.BTCB-0X7130D2A12B9BCBFAE4F2634D864A1EE1CE3EAD9C",
+        "amount": "24925484"
+      },
+      {
+        "asset": "ETH.WBTC-0X2260FAC5E5542A773AA44FBCFEDF7C193BC2C599",
+        "amount": "365246165"
+      },
+      {
+        "asset": "ETH.FOX-0XC770EEFAD204B5180DF6A14EE197D99D808EE52D",
+        "amount": "56027455939933"
+      },
+      {
+        "asset": "AVAX.USDT-0X9702230A8EA53601F5CD2DC00FDBC13D4DF4A8C7",
+        "amount": "3728901070000",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.NSTK",
+        "amount": "147100038243600",
+        "decimals": 6
+      },
+      {
+        "asset": "AVAX.AVAX",
+        "amount": "2177810763729"
+      },
+      {
+        "asset": "BSC.USDT-0X55D398326F99059FF775485246999027B3197955",
+        "amount": "11037718428613"
+      },
+      {
+        "asset": "ETH.DPI-0X1494CA1F11D487C2BBE4543E90080AEBA4BA3C2B",
+        "amount": "1133169370"
+      },
+      {
+        "asset": "ETH.DAI-0X6B175474E89094C44DA98B954EEDEAC495271D0F",
+        "amount": "5470650867477"
+      },
+      {
+        "asset": "GAIA.WINK",
+        "amount": "3048304964000",
+        "decimals": 6
+      },
+      {
+        "asset": "BASE.ETH",
+        "amount": "132774143"
+      },
+      {
+        "asset": "BASE.USDC-0X833589FCD6EDB6E08F4C7C32D4F71B54BDA02913",
+        "amount": "8701262280400",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.ETH",
+        "amount": "95611492810"
+      },
+      {
+        "asset": "BASE.VVV-0XACFE6019ED1A7DC6F7B508C02D1B04EC88CC21BF",
+        "amount": "36258876400"
+      },
+      {
+        "asset": "GAIA.FUZN",
+        "amount": "571584493371100",
+        "decimals": 6
+      },
+      {
+        "asset": "BSC.TWT-0X4B0F1812E5DF2A09796481FF14017E6005508003",
+        "amount": "483237813894"
+      },
+      {
+        "asset": "BSC.ETH-0X2170ED0880AC9A755FD29B2688956BD959F933F8",
+        "amount": "147516"
+      },
+      {
+        "asset": "BSC.USDC-0X8AC76A51CC950D9822D68B83FE1AD97B32CD580D",
+        "amount": "1002560180289"
+      },
+      {
+        "asset": "ETH.VTHOR-0X815C23ECA83261B6EC689B60CC4A58B54BC24D8D",
+        "amount": "667770449507"
+      },
+      {
+        "asset": "DOGE.DOGE",
+        "amount": "516496625407957"
+      },
+      {
+        "asset": "ETH.TGT-0X108A850856DB3F85D0269A2693D896B394C80325",
+        "amount": "34573882545312"
+      },
+      {
+        "asset": "ETH.SNX-0XC011A73EE8576FB46F5E1C5751CA3B9FE0AF2A6F",
+        "amount": "166670997157"
+      },
+      {
+        "asset": "ETH.AAVE-0X7FC66500C84A76AD7E9C93437BFC5AC33E2DDAE9",
+        "amount": "4248288327"
+      },
+      {
+        "asset": "AVAX.SOL-0XFE6B19286885A4F7F55ADAD09C3CD1F906D2478F",
+        "amount": "349753251"
+      },
+      {
+        "asset": "ETH.LENDS-0X2C06BA9E7F0DACCBC1F6A33EA67E85BB68FBEE3A",
+        "amount": "56525883741"
+      },
+      {
+        "asset": "ETH.USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+        "amount": "73481446562600",
+        "decimals": 6
+      },
+      {
+        "asset": "LTC.LTC",
+        "amount": "118488851974"
+      },
+      {
+        "asset": "ETH.XRUNE-0X69FA0FEE221AD11012BAB0FDB45D444D3D2CE71C",
+        "amount": "6566222573995996"
+      },
+      {
+        "asset": "ETH.THOR-0XA5F2211B9B8170F694421F2046281775E8468044",
+        "amount": "174329354695368"
+      },
+      {
+        "asset": "BCH.BCH",
+        "amount": "22757065571"
+      },
+      {
+        "asset": "ETH.LINK-0X514910771AF9CA656AF840DFF83E8264ECF986CA",
+        "amount": "2956501294"
+      },
+      {
+        "asset": "ETH.USDP-0X8E870D67F660D95D5BE530380D0EC0BD388289E1",
+        "amount": "1107398844782"
+      },
+      {
+        "asset": "ETH.GUSD-0X056FD409E1D7A124BD7017459DFEA2F387B6D5CD",
+        "amount": "1842760000000",
+        "decimals": 2
+      },
+      {
+        "asset": "ETH.VIU-0X519475B31653E46D20CD09F9FDCF3B12BDACB4F5",
+        "amount": "1546246"
+      },
+      {
+        "asset": "BTC.BTC",
+        "amount": "6057056277"
+      },
+      {
+        "asset": "GAIA.LVN",
+        "amount": "5327611394012900",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.NAMI",
+        "amount": "146397342885400",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.KUJI",
+        "amount": "265926527343200",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.RKUJI",
+        "amount": "18273771473600",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.XUSK",
+        "amount": "22403062400",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.LQDY",
+        "amount": "231882528908300",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.AUTO",
+        "amount": "6889593035100",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.WSTETH-0X7F39C581F595B53C5CB19BD0B3F8DA6C935E2CA0",
+        "amount": "22"
+      },
+      {
+        "asset": "ETH.YFI-0X0BC529C00C6401AEF6D220BE8C6EA1667F6AD93E",
+        "amount": "32269356"
+      }
+    ],
+    "type": "AsgardVault",
+    "status": "ActiveVault",
+    "status_since": 28766910,
+    "membership": [
+      "thorpub1addwnpepq0lqcx32sxh5kjsgkexq87q0hr4vunaqljcc07zm5s88jjx6ped8uv2ysv9",
+      "thorpub1addwnpepq0x8n0g4s2mk0dflddk2ekhnw0ktg88lv97pmva73wz03kvujmmm286nfl9",
+      "thorpub1addwnpepq2ckf284thx06l73436ckuh0aq46fgn95j30559853x0hyqszg0nq9cut3g",
+      "thorpub1addwnpepqd35jq6v9wqpc5gxr8lspt3kjgnmrp752gy90v0ltyqukp2awt30sz259aw",
+      "thorpub1addwnpepqd3pw3n390fwpfvenws7fuffulldx2jjv3l8feskc8prv8zs5phlqg89hum",
+      "thorpub1addwnpepqddz5tqsf7gawgk78j90c6qhsnnhmh9zfxexqmelqay9acpwpm53g6en746",
+      "thorpub1addwnpepqdfthejxpjykxj6q8xn24cjn7lensmkdmcs3fs7jztal86kl87tfcqlkux0",
+      "thorpub1addwnpepqf4rn4my9mfjha2nd3c3ud8782quw9u0wnsrg30m8fykkppjwlez2qf6n6h",
+      "thorpub1addwnpepqf9zz3qfvg4u9c34mxpthpkjqaamvumdpp65nc3kqcklu4lf82thzzvrcs0",
+      "thorpub1addwnpepqfvm0x7en09ynhqj4rll5dngj583q7kkphdjqa98fnshfl7859t86929pk5",
+      "thorpub1addwnpepqfvu3s3lzvn4g5g8rccscycunx53ufuca7rzx8d7l3tnn7hulw74sps5f9m",
+      "thorpub1addwnpepqg2sl8qakn8pgg0j0c4r23aq0lhdgxvglahzgpuqn03awtelxqda2fq9t25",
+      "thorpub1addwnpepqt5adu5f0tdtxzrygrdmqys3vyq0fmalad0mp37kv6efy5xlrzh6jprzga0",
+      "thorpub1addwnpepqtgmymvhe28c2n9r0z33x25sm09s8m8h75e88p3ftqmyw4feumtdzmnhrs2",
+      "thorpub1addwnpepqvhdv8mgdx6xuuvc9fglkjj8686x3vxj2u0dq2g5wwfkcpf5zuhrsqwah6c",
+      "thorpub1addwnpepqvkx0j254re0hy8u2senjhmefgaazpr2hysc2g6ypq9l97qpltje79gpy7w",
+      "thorpub1addwnpepqw3dljmjmskmrfdplvjupursj2hgvrejqjyfqdn4d9k0r5chjrlsx9v6vgg",
+      "thorpub1addwnpepqw565vmdhg5q7n9nptwsal28s79ysnjqjfl5jjhdawyya2pz0w5r78yga7l",
+      "thorpub1addwnpepqwapn29ukvplavwu5x3nxhlj080c9rtqgs4nkpnqsxgessmxn4a6ysmhp88"
+    ],
+    "chains": [
+      "AVAX",
+      "BASE",
+      "BCH",
+      "BSC",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "GAIA",
+      "LTC",
+      "SOL",
+      "THOR",
+      "TRON",
+      "XRP",
+      "ZEC"
+    ],
+    "inbound_tx_count": 21809,
+    "outbound_tx_count": 26653,
+    "routers": [
+      {
+        "chain": "AVAX",
+        "router": "0x00dc6100103BC402d490aEE3F9a5560cBd91f1d4"
+      },
+      {
+        "chain": "BASE",
+        "router": "0x00dc6100103BC402d490aEE3F9a5560cBd91f1d4"
+      },
+      {
+        "chain": "BSC",
+        "router": "0xb30ec53f98ff5947ede720d32ac2da7e52a5f56b"
+      },
+      {
+        "chain": "ETH",
+        "router": "0xD37BbE5744D730a1d98d8DC97c42F0Ca46aD7146"
+      }
+    ],
+    "addresses": [
+      {
+        "chain": "AVAX",
+        "address": "0x8c479a5882246ee5dd6937f128712e7f30eeb3a5"
+      },
+      {
+        "chain": "BASE",
+        "address": "0x8c479a5882246ee5dd6937f128712e7f30eeb3a5"
+      },
+      {
+        "chain": "BCH",
+        "address": "qrl8rzglgvcv5dlvyasuyze8e5pxg90wv5qr9up05c"
+      },
+      {
+        "chain": "BSC",
+        "address": "0x8c479a5882246ee5dd6937f128712e7f30eeb3a5"
+      },
+      {
+        "chain": "BTC",
+        "address": "bc1qleccj86rxr9r0mp8v8pqkf7dqfjptmn96kxxs9"
+      },
+      {
+        "chain": "DOGE",
+        "address": "DULUBaSqXNwt7RYtvwQo44rXFwQAwqUyjq"
+      },
+      {
+        "chain": "ETH",
+        "address": "0x8c479a5882246ee5dd6937f128712e7f30eeb3a5"
+      },
+      {
+        "chain": "GAIA",
+        "address": "cosmos1leccj86rxr9r0mp8v8pqkf7dqfjptmn9vvcd5g"
+      },
+      {
+        "chain": "LTC",
+        "address": "ltc1qleccj86rxr9r0mp8v8pqkf7dqfjptmn972uzg4"
+      },
+      {
+        "chain": "SOL",
+        "address": "3agMW8sxRa98zAnfUBsMiwhA7YUBLZjJDpgq5WFZDmRE"
+      },
+      {
+        "chain": "THOR",
+        "address": "thor1leccj86rxr9r0mp8v8pqkf7dqfjptmn92tpkph"
+      },
+      {
+        "chain": "TRON",
+        "address": "TNkwNyP15SMzRiaa14HKH5H4ScYt61toky"
+      },
+      {
+        "chain": "XRP",
+        "address": "rQU4eKWUDysb2R4JUMRNWJgv4oC1cBDgoB"
+      },
+      {
+        "chain": "ZEC",
+        "address": "tex1leccj86rxr9r0mp8v8pqkf7dqfjptmn9wf5d4t"
+      }
+    ],
+    "pub_key_eddsa": "thorpub1zcjduepqyevqnfdz7sapqyksvgw2mwqahrkzh67lmlhxzdhxltdk6nftywxscdk6a3",
+    "deficit": null
+  },
+  {
+    "block_height": 28766910,
+    "pub_key": "thorpub1addwnpepqffaytfd89h5edmrak9svw3rjutctf2xd3ung3yp2f805qkmmtjjxkgfugl",
+    "coins": [
+      {
+        "asset": "TRON.USDT-TR7NHQJEKQXGTCI8Q8ZY4PL8OTSZGJLJ6T",
+        "amount": "667847695900",
+        "decimals": 6
+      },
+      {
+        "asset": "TRON.TRX",
+        "amount": "6253131275400",
+        "decimals": 6
+      },
+      {
+        "asset": "SOL.SOL",
+        "amount": "6389837",
+        "decimals": 9
+      },
+      {
+        "asset": "AVAX.AVAX",
+        "amount": "1806541993388"
+      },
+      {
+        "asset": "XRP.XRP",
+        "amount": "182227500",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.USDT-0XDAC17F958D2EE523A2206206994597C13D831EC7",
+        "amount": "49746141638200",
+        "decimals": 6
+      },
+      {
+        "asset": "BSC.BNB",
+        "amount": "74525860540"
+      },
+      {
+        "asset": "ETH.YFI-0X0BC529C00C6401AEF6D220BE8C6EA1667F6AD93E",
+        "amount": "40042824"
+      },
+      {
+        "asset": "BSC.USDC-0X8AC76A51CC950D9822D68B83FE1AD97B32CD580D",
+        "amount": "1337073906048"
+      },
+      {
+        "asset": "ETH.ETH",
+        "amount": "204189410767"
+      },
+      {
+        "asset": "BSC.ETH-0X2170ED0880AC9A755FD29B2688956BD959F933F8",
+        "amount": "835377843"
+      },
+      {
+        "asset": "BASE.ETH",
+        "amount": "85292706"
+      },
+      {
+        "asset": "BASE.VVV-0XACFE6019ED1A7DC6F7B508C02D1B04EC88CC21BF",
+        "amount": "2205854789"
+      },
+      {
+        "asset": "ETH.LUSD-0X5F98805A4E8BE255A32880FDEC7F6728C6568BA0",
+        "amount": "664113157458"
+      },
+      {
+        "asset": "ZEC.ZEC",
+        "amount": "2801465974"
+      },
+      {
+        "asset": "AVAX.SOL-0XFE6B19286885A4F7F55ADAD09C3CD1F906D2478F",
+        "amount": "53358589"
+      },
+      {
+        "asset": "ETH.XRUNE-0X69FA0FEE221AD11012BAB0FDB45D444D3D2CE71C",
+        "amount": "1851497814029859"
+      },
+      {
+        "asset": "DOGE.DOGE",
+        "amount": "268190922176666"
+      },
+      {
+        "asset": "ETH.LENDS-0X2C06BA9E7F0DACCBC1F6A33EA67E85BB68FBEE3A",
+        "amount": "33866801035"
+      },
+      {
+        "asset": "ETH.DAI-0X6B175474E89094C44DA98B954EEDEAC495271D0F",
+        "amount": "5642358270899"
+      },
+      {
+        "asset": "ETH.WSTETH-0X7F39C581F595B53C5CB19BD0B3F8DA6C935E2CA0",
+        "amount": "8"
+      },
+      {
+        "asset": "ETH.THOR-0XA5F2211B9B8170F694421F2046281775E8468044",
+        "amount": "236011390481445"
+      },
+      {
+        "asset": "ETH.AAVE-0X7FC66500C84A76AD7E9C93437BFC5AC33E2DDAE9",
+        "amount": "2700600031"
+      },
+      {
+        "asset": "ETH.GRT-0XC944E90C64B2C07662A292BE6244BDF05CDA44A7",
+        "amount": "6715393066"
+      },
+      {
+        "asset": "ETH.TGT-0X108A850856DB3F85D0269A2693D896B394C80325",
+        "amount": "38473676766963"
+      },
+      {
+        "asset": "LTC.LTC",
+        "amount": "8178510635"
+      },
+      {
+        "asset": "BCH.BCH",
+        "amount": "190402219589"
+      },
+      {
+        "asset": "ETH.USDC-0XA0B86991C6218B36C1D19D4A2E9EB0CE3606EB48",
+        "amount": "47331582484700",
+        "decimals": 6
+      },
+      {
+        "asset": "BSC.USDT-0X55D398326F99059FF775485246999027B3197955",
+        "amount": "1561863603384"
+      },
+      {
+        "asset": "BSC.BTCB-0X7130D2A12B9BCBFAE4F2634D864A1EE1CE3EAD9C",
+        "amount": "11728856"
+      },
+      {
+        "asset": "GAIA.RKUJI",
+        "amount": "1806422150400",
+        "decimals": 6
+      },
+      {
+        "asset": "BASE.USDC-0X833589FCD6EDB6E08F4C7C32D4F71B54BDA02913",
+        "amount": "2424519245400",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.ATOM",
+        "amount": "1318833110400",
+        "decimals": 6
+      },
+      {
+        "asset": "BTC.BTC",
+        "amount": "4402042751"
+      },
+      {
+        "asset": "BSC.BUSD-0XE9E7CEA3DEDCA5984780BAFC599BD69ADD087D56",
+        "amount": "515527464932"
+      },
+      {
+        "asset": "AVAX.USDC-0XB97EF9EF8734C71904D8002F8B6BC66DD9C48A6E",
+        "amount": "944021738900",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.WINK",
+        "amount": "136302192831300",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.KUJI",
+        "amount": "44321087890500",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.FUZN",
+        "amount": "135752147560600",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.LVN",
+        "amount": "1386638582003300",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.NSTK",
+        "amount": "35345552251000",
+        "decimals": 6
+      },
+      {
+        "asset": "GAIA.XUSK",
+        "amount": "28803937200",
+        "decimals": 6
+      },
+      {
+        "asset": "ETH.USDP-0X8E870D67F660D95D5BE530380D0EC0BD388289E1",
+        "amount": "1995587762909"
+      },
+      {
+        "asset": "ETH.VTHOR-0X815C23ECA83261B6EC689B60CC4A58B54BC24D8D",
+        "amount": "540754920429"
+      },
+      {
+        "asset": "ETH.WBTC-0X2260FAC5E5542A773AA44FBCFEDF7C193BC2C599",
+        "amount": "453062176"
+      },
+      {
+        "asset": "ETH.DPI-0X1494CA1F11D487C2BBE4543E90080AEBA4BA3C2B",
+        "amount": "178627683"
+      },
+      {
+        "asset": "ETH.VIU-0X519475B31653E46D20CD09F9FDCF3B12BDACB4F5",
+        "amount": "12743"
+      },
+      {
+        "asset": "ETH.SNX-0XC011A73EE8576FB46F5E1C5751CA3B9FE0AF2A6F",
+        "amount": "34606884317"
+      },
+      {
+        "asset": "AVAX.USDT-0X9702230A8EA53601F5CD2DC00FDBC13D4DF4A8C7",
+        "amount": "212251163600",
+        "decimals": 6
+      }
+    ],
+    "type": "AsgardVault",
+    "status": "ActiveVault",
+    "status_since": 28766910,
+    "membership": [
+      "thorpub1addwnpepq04rh2cjy9ufjdshzgnwurgl4r7gac4m87u4w43tkcxzepy2kt97wftv9hl",
+      "thorpub1addwnpepq0aw9f4qf0xjr3xsnccj7gl3tcjcc6umyxhgywdr8xkzw8vsz09mjkgrrm9",
+      "thorpub1addwnpepq0cwyzs303w2jkznv8smx7kn8a5c9stt03pj5ky573lhm0u8cx59wqhaar4",
+      "thorpub1addwnpepq0hhxnr4xek3sg7wgnq4wyt2x6r3c77z7sluxtwtpesnklxwjxefyjvakan",
+      "thorpub1addwnpepq0pcwrz0hpgmeemuhwyecyxxlw6qedc338ag0f4gd3xx27lcxpf7j9a57zc",
+      "thorpub1addwnpepq27ccaj8n7vyeh30ngsnvytkzyyfv4zc4jzznyvl239gks9mje3dydt0avz",
+      "thorpub1addwnpepq2kwsavwc2rpk7nmrhg3kxhzcw9m0hn4uwyjndza297axfgx7alvvtq9u5d",
+      "thorpub1addwnpepqdha9qg8qsuk6vwm27wn6446stw322tl22e4uwf3xmqky8lndcf6z4ff9x7",
+      "thorpub1addwnpepqdk39rnxkxplgdp8etdpgpmyt6002fnsldae0mgqzknfc0638rh7csfsxh8",
+      "thorpub1addwnpepqf5dyw64283p3gruefrqmjh0ugw9nzaddq2d95awd6hqjgg832le6hvqgwc",
+      "thorpub1addwnpepqfp27u54xs2letpcyz7rlrsfjnwg555ztffz2vx3z42e64fym550ssx7hcg",
+      "thorpub1addwnpepqgpwz8f0vne7nr6yq80h0zh889hcxk7nzsz9586vqxkxhhncs4z2q4j705m",
+      "thorpub1addwnpepqgs84puzkyf0wwvgn0d2qfuklrvjp2tarxrkydyj3rayzcsxjgfnvw3ffxn",
+      "thorpub1addwnpepqgukmd4rx7gq7ggf949pejwffe97tspmtptmm8tpne6rnkc98py778tfs0m",
+      "thorpub1addwnpepqtmrqhqtqaya99pq0jjthvwdwcjsmfn9sqsgdqc64455wrtprarzktng2y2",
+      "thorpub1addwnpepqtxxj65ax3d68w2hzdu9ruxmrcfxg0httn6syrxtkq54425pgkzyz9hxzy9",
+      "thorpub1addwnpepqw9xcsnmzegl8wactqsnfqujs0p7gkj8n6qqtc7sll4sqmh3tl3kc3j2yw7",
+      "thorpub1addwnpepqwjwaksmt74sfrrn0rzsmrvw6hjqydhvc4qufea99q0a524ttu0tcyt39z6",
+      "thorpub1addwnpepqwm22urck3est0xq9ljfel6jvx0es4rs978fqwtwmuyaz054urj3k23rrye"
+    ],
+    "chains": [
+      "AVAX",
+      "BASE",
+      "BCH",
+      "BSC",
+      "BTC",
+      "DOGE",
+      "ETH",
+      "GAIA",
+      "LTC",
+      "SOL",
+      "THOR",
+      "TRON",
+      "XRP",
+      "ZEC"
+    ],
+    "inbound_tx_count": 23106,
+    "outbound_tx_count": 25841,
+    "routers": [
+      {
+        "chain": "AVAX",
+        "router": "0x00dc6100103BC402d490aEE3F9a5560cBd91f1d4"
+      },
+      {
+        "chain": "BASE",
+        "router": "0x00dc6100103BC402d490aEE3F9a5560cBd91f1d4"
+      },
+      {
+        "chain": "BSC",
+        "router": "0xb30ec53f98ff5947ede720d32ac2da7e52a5f56b"
+      },
+      {
+        "chain": "ETH",
+        "router": "0xD37BbE5744D730a1d98d8DC97c42F0Ca46aD7146"
+      }
+    ],
+    "addresses": [
+      {
+        "chain": "AVAX",
+        "address": "0x78a40c432cb69d9bf4ea6169c2200ee0850a63e1"
+      },
+      {
+        "chain": "BASE",
+        "address": "0x78a40c432cb69d9bf4ea6169c2200ee0850a63e1"
+      },
+      {
+        "chain": "BCH",
+        "address": "qz2mwzaznna47xaujz9f82af3g639a42sveu4zzy8t"
+      },
+      {
+        "chain": "BSC",
+        "address": "0x78a40c432cb69d9bf4ea6169c2200ee0850a63e1"
+      },
+      {
+        "chain": "BTC",
+        "address": "bc1qjkmshg5uld03h0ys32f6h2v2x5f0d25r0cl6sg"
+      },
+      {
+        "chain": "DOGE",
+        "address": "DJniW4YqgMjLoSGKzJxRmcpExjgvJhqQ2T"
+      },
+      {
+        "chain": "ETH",
+        "address": "0x78a40c432cb69d9bf4ea6169c2200ee0850a63e1"
+      },
+      {
+        "chain": "GAIA",
+        "address": "cosmos1jkmshg5uld03h0ys32f6h2v2x5f0d25rezp359"
+      },
+      {
+        "chain": "LTC",
+        "address": "ltc1qjkmshg5uld03h0ys32f6h2v2x5f0d25rty97gc"
+      },
+      {
+        "chain": "SOL",
+        "address": "CJ6oM1NwkarWav97igQF2YhpkVGFjEHGWx3jBsTQ2GtU"
+      },
+      {
+        "chain": "THOR",
+        "address": "thor1jkmshg5uld03h0ys32f6h2v2x5f0d25rl9c2p6"
+      },
+      {
+        "chain": "TRON",
+        "address": "TLy6cKtpkVGFT4jKEWnsPpDg41eL48Ci1w"
+      },
+      {
+        "chain": "XRP",
+        "address": "rNecxocU4AqhGSnjE5x1DieenbxcxQzT56"
+      },
+      {
+        "chain": "ZEC",
+        "address": "tex1jkmshg5uld03h0ys32f6h2v2x5f0d25rm8d34x"
+      }
+    ],
+    "pub_key_eddsa": "thorpub1zcjduepq5lgle2xavypuhyjm5558yu32g05ktp2mpzj6ddmq5ffv99rz85ws8hlzyd",
+    "deficit": null
+  }
+]

@@ -73,6 +73,9 @@ pub struct LabelView {
     /// lists it no more: the label holds for transfers in that time only.
     pub listed_from: Option<String>,
     pub listed_to: Option<String>,
+    /// What the label does not establish, in the source's terms ("an allegation in a court
+    /// filing, not a judgment"); the UI shows it as a warning beside the label.
+    pub caution: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

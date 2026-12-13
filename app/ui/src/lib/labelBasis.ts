@@ -5,6 +5,18 @@ import type { LabelView } from "../api/types";
 
 type Stated = Pick<LabelView, "entity" | "basis" | "role" | "listed_from" | "listed_to" | "as_of">;
 
+/** The label's warning in its source's terms (what the label does not establish), or null. */
+export function labelCaution(label: Pick<LabelView, "caution">): string | null {
+  const text = label.caution?.trim();
+  return text ? text : null;
+}
+
+/** A label's statement for a tooltip: who says so, the warning if it carries one, the source. */
+export function labelTooltip(label: Stated & Pick<LabelView, "caution" | "source">): string {
+  const caution = labelCaution(label);
+  return `${labelStatement(label)}${caution ? ` Caution: ${caution}` : ""} Source: ${label.source}`;
+}
+
 /** The short tag before a label's name. */
 export function basisTag(label: Pick<LabelView, "basis" | "listed_to">): string {
   if (label.basis === "entity_published") return label.listed_to ? "Listed before" : "Own list";

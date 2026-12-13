@@ -29,12 +29,22 @@ pub struct LabelRecord {
     /// lists it no more.
     pub listed_from: Option<String>,
     pub listed_to: Option<String>,
+    /// What the label does not establish, in the source's terms; shown beside it.
+    pub caution: Option<String>,
 }
 
 impl LabelRecord {
     /// The note a trace carries: the pack's own note, else the role with the listing dates
     /// ("reserve wallet; listed 2026-10-31 to 2026-12-01").
     pub fn trace_note(&self) -> Option<String> {
+        if let Some(caution) = &self.caution {
+            // A trace's label carries one note: the warning goes first, so that every view and
+            // report that prints the note prints the warning.
+            return Some(match &self.note {
+                Some(note) => format!("{caution} {note}"),
+                None => caution.clone(),
+            });
+        }
         if self.note.is_some() {
             return self.note.clone();
         }
@@ -164,6 +174,7 @@ impl LabelIndex {
                 role: l.role,
                 listed_from: l.listed_from,
                 listed_to: l.listed_to,
+                caution: l.caution,
             };
             let list = self.by_address.entry(l.address).or_default();
             if !list.contains(&record) {

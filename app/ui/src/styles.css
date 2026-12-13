@@ -645,6 +645,17 @@ table.ledger tr.clickable:hover td {
 }
 
 /* A label is a tag: notched end. */
+.basis.caution {
+  background: var(--amber-wash);
+  color: var(--amber);
+  cursor: help;
+}
+
+.label-caution {
+  border-left: 3px solid var(--amber);
+  padding-left: 8px;
+}
+
 .basis.attribution {
   border-radius: 3px 999px 999px 3px;
   border-left-width: 4px;

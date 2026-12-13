@@ -79,7 +79,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   recomputed by `tests/error_rates.rs`, which checks TRACING.md's "Measured error rates" and writes it with
   `CT_WRITE_ERROR_RATES=1`, ADR-0035 B)
 - `crates/ct-cli` – `chaintrail` binary
-- `crates/ct-labels` – label packs (TOML; a pack's `basis` and a group's `role`, `listed_from`, `listed_to`, ADR-0044; UI wording `lib/labelBasis.ts`), index, OFAC importer; `build.rs` embeds `data/labels/*.toml`
+- `crates/ct-labels` – label packs (TOML; a pack's `basis` and a group's `role`, `listed_from`, `listed_to`, ADR-0044; a pack's or group's `caution`, what the label does not establish, shown beside it by `CautionTag` in `components/bits.tsx` and first in a trace's label note; UI wording `lib/labelBasis.ts`), index, OFAC importer; `build.rs` embeds `data/labels/*.toml`
 - `data/labels` – built-in label packs + `SOURCES.md` (generated)
 - `tools/import_graphsense.py` – regenerates `gs-*.toml` packs from a GraphSense checkout
 - `tools/import_exchanges.py` – regenerates the `ex-*.toml` packs from the exchanges' own reserve lists
@@ -89,13 +89,22 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   regenerates `ledger-clear-signing.toml` (contracts with the name and owner their registry entry states); `tools/import_wbtc.py`
   regenerates `wbtc-custody.toml` (read from the ledger, never from wbtc.network: its terms forbid it); `tools/import_l2beat.py`
   regenerates `l2beat-escrows.toml` (rollups' and app chains' bridge escrows as L2BEAT lists them, a third party's); `tools/import_pools.py`
-  regenerates `mining-pools.toml` (Bitcoin pools' payout addresses from bitcoin-data/mining-pools)
+  regenerates `mining-pools.toml` (Bitcoin pools' payout addresses from bitcoin-data/mining-pools); `tools/import_thorchain.py`
+  regenerates `thorchain.toml` and `mayachain.toml` (vault addresses and routers from a node of each network, earlier vaults kept
+  with their dates); `tools/import_bridge_apis.py` regenerates `relay.toml`, `meson.toml` and `rhino.toml` (addresses the services state through
+  their own interfaces; the place for the next such service); `tools/import_justlend.py` regenerates `justlend.toml` (Tron lending markets from the protocol's own directory); `tools/import_uk_sanctions.py`
+  regenerates `uk-sanctions.toml` (addresses in the free text of UK designations); `tools/import_eu_sanctions.py`
+  the same for the EU's consolidated list (`eu-sanctions.toml`); `tools/import_forfeiture_notices.py` adds to
+  `forfeiture-notices.toml` the addresses in forfeiture.gov's running notices (never removes; no names kept)
 - `data/label-candidates` – packs prepared for review, not built in (README there; a test keeps them valid and
-  free of conflicts with built-in labels); a pack moves to `data/labels` only after a person has read it;
-  `tools/import_incidents.py` writes the DeFiHackLabs candidates (attackers kept only as the sender of the
-  attack transaction named, read from a node); `tools/import_thefts.py` writes the candidates from one
-  researcher's public theft notes (theft roles only, named by date, never by victim) and the addresses those
-  notes call a named service's deposit address
+  free of conflicts with built-in labels); a pack moves to `data/labels` only after a person has read it (empty
+  since 2026-12-13: the owner approved the first six sets, now built in with a caution each; the court packs
+  `court-*.toml` and `fbi-notices.toml` are written by hand from the documents named in each group, and addresses
+  a case caption names without stating a crime have the category `forfeiture`, not an endpoint);
+  `tools/import_incidents.py` writes `defihacklabs-attackers.toml` (attackers kept only as the sender of the
+  attack transaction named, read from a node); `tools/import_thefts.py` writes `tayvano-thefts.toml` from one
+  researcher's public theft notes (theft roles only, named by date, never by victim) and
+  `tayvano-service-deposits.toml`, the addresses those notes call a named service's deposit address
 - `tools/import_official.py` – regenerates Ethereum/rollup/Tron packs from official protocol sources
   (DEX, bridge, mixer contracts, the rollups' own bridge contracts; USDT issuer from the ledger); `tools/label_addresses.py` is
   their shared address checks (EIP-55, Base58Check)
@@ -175,6 +184,12 @@ cargo run -p ct-cli -- labels lookup <addr> | labels packs | labels add ... | la
 #   python3 -B tools/import_wbtc.py data/labels [--eth-rpc URL] && python3 -B tools/test_import_wbtc.py
 # regenerate the bridge-escrow pack from L2BEAT's project files (clone command in the tool's first lines):
 #   python3 -B tools/import_l2beat.py <clone of l2beat/l2beat> data/labels --check-chain [--eth-rpc URL] [--rpc CHAIN=URL]
+# regenerate the THORChain and Maya packs (live, two requests each; run often, vaults change every few days): python3 -B tools/import_thorchain.py data/labels [--network thorchain|maya] [--node URL]
+# regenerate the Relay, Meson and rhino.fi packs (live, one request each): python3 -B tools/import_bridge_apis.py data/labels [--only relay,meson,rhino]
+# regenerate the UK sanctions pack: curl -L -o UK.xml https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml && python3 -B tools/import_uk_sanctions.py UK.xml data/labels
+# regenerate the EU sanctions pack: curl -L -o eu.xml "https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw" && python3 -B tools/import_eu_sanctions.py eu.xml data/labels
+# add this week's official forfeiture notices (live, eight PDFs with a pause; needs pdftotext): python3 -B tools/import_forfeiture_notices.py data/labels --eth-rpc URL [--save DIR | --from DIR]
+# regenerate the JustLend pack (live, one request; or give a saved contracts.json): python3 -B tools/import_justlend.py data/labels [contracts.json]
 # regenerate the mining-pool pack (payout addresses no other pack labels): python3 -B tools/import_pools.py <clone of bitcoin-data/mining-pools> data/labels
 # regenerate the clear-signing registry pack (contracts named by their projects, category set per project in the tool):
 #   python3 -B tools/import_registry.py <clone of LedgerHQ/clear-signing-erc7730-registry> data/labels --check-chain [--rpc CHAIN=URL]

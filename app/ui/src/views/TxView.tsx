@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { basisTag, labelStatement } from "../lib/labelBasis";
+import { basisTag, labelTooltip } from "../lib/labelBasis";
 import { call } from "../api/client";
 import type { LabelView } from "../api/types";
 import { SourceLine } from "../components/Advanced";
-import { Btc, CategoryTag, ErrorBox, Id, Loading, Meter, useLoad } from "../components/bits";
+import { Btc, CategoryTag, CautionTag, ErrorBox, Id, Loading, Meter, useLoad } from "../components/bits";
 import { Term } from "../components/Term";
 import { Why } from "../components/Why";
 import { formatInt, formatUtc, shortId } from "../lib/format";
@@ -21,11 +21,12 @@ function Who({ address, label, script }: { address: string | null; label: LabelV
         <span className="muted small">No address ({script ?? "unknown"} script)</span>
       )}
       {label && (
-        <span className="lead-meta" title={`${labelStatement(label)} Source: ${label.source}`}>
+        <span className="lead-meta" title={labelTooltip(label)}>
           <span className="basis attribution">{basisTag(label)}</span>
           <strong style={{ color: "var(--ink)" }}>{label.entity}</strong>
           <CategoryTag category={label.category} />
           <Meter confidence={label.confidence} />
+          <CautionTag label={label} />
         </span>
       )}
     </div>

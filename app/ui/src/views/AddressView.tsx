@@ -4,7 +4,7 @@ import { SourceLine } from "../components/Advanced";
 import { Btc, CategoryTag, ErrorBox, Id, Loading, Meter, useLoad } from "../components/bits";
 import { Why } from "../components/Why";
 import { formatInt, formatUtc, shortId } from "../lib/format";
-import { basisTag, labelStatement } from "../lib/labelBasis";
+import { basisTag, labelCaution, labelStatement } from "../lib/labelBasis";
 import { externalHref, href } from "../lib/route";
 import { reasons, ruleById } from "../lib/rules";
 
@@ -23,6 +23,11 @@ export function LabelList({ labels }: { labels: LabelView[] }) {
             <span className="basis attribution">{basisTag(l)}</span>
           </div>
           <p className="small">{labelStatement(l)}</p>
+          {labelCaution(l) && (
+            <p className="small label-caution" role="note">
+              <span className="basis caution">Caution</span> {labelCaution(l)}
+            </p>
+          )}
           <p className="small muted">
             From the “{l.pack}” pack{l.as_of ? `, as of ${l.as_of}` : ""}.{" "}
             {externalHref(l.source) ? (

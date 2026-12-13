@@ -1,0 +1,213 @@
+# Addresses that US forfeiture cases name in the case caption itself (ADR-0044 point 4). Written by hand
+# from CourtListener's search feed (caseName searches, 2026-12-13); each address checked for its checksum,
+# and an EVM address a caption gives without a chain only where a node shows it used on that chain.
+# A caption states no crime and no holder, so the category is "forfeiture" (followed through, no crime
+# stated) and every label carries the caution. Built in since the owner approved the set (2026-12-13).
+[pack]
+id = "court-case-captions"
+title = "Addresses named in the captions of US forfeiture cases"
+source = "https://www.courtlistener.com/"
+publisher = "US district courts (case captions), through CourtListener's search feed"
+licence = "US court records (public record); the caption and the address only"
+as_of = "2026-12-13"
+description = "Addresses a US civil forfeiture case names in its caption as the property the government seeks to forfeit. The caption says that and no more: not what crime is alleged, and not who holds the keys. The complaints were not opened."
+category = "forfeiture"
+confidence = "low"
+caution = "A US forfeiture case names this address in its title as the property the government seeks to forfeit. The case as read states no crime, and a case is an allegation, not a judgment: it does not say who holds the keys, and a person who held or received these funds may have done nothing wrong."
+basis = "official_act"
+
+[[group]]
+entity = "Property named in a forfeiture case, S.D.N.Y. (CourtListener docket 73391829)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/73391829/"
+note = "Caption: \"United States v. Any And All Cryptocurrency Formerly Associated With The Exodus Wallet Address 3PjqKPuquQXaCQEcSTrG1haMuCwtDNry99 That Was Seized By The Government On Or About November 19, 2020\". The complaint was not opened."
+bitcoin = ["3PjqKPuquQXaCQEcSTrG1haMuCwtDNry99"]
+
+[[group]]
+entity = "Property named in a forfeiture case, N.D. Ohio (CourtListener docket 73474210)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/73474210/"
+note = "Caption: \"United States v. Contents of Wallet Address TPpGcarzT6A9Ds3G7XMBrREdNX3Bm88888\". The complaint was not opened."
+tron = ["TPpGcarzT6A9Ds3G7XMBrREdNX3Bm88888"]
+
+[[group]]
+entity = "Property named in a forfeiture case, M.D. Fla. (CourtListener docket 73661768)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/73661768/"
+note = "Caption: \"United States v. Approximately 1,447,284.30 USDT previously associated with the following unhosted virtual currency address on the Tron blockchain: TNnuQUJEAv4tooeNKp2fE8yjeb9VqMBhYu\". The complaint was not opened."
+tron = ["TNnuQUJEAv4tooeNKp2fE8yjeb9VqMBhYu"]
+
+[[group]]
+entity = "Property named in a forfeiture case, D. Md. (CourtListener docket 75108319)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/75108319/"
+note = "Caption: \"United States v. The equivalent amount of USDT tokens associated with: Tron blockchain address - TGSNFRq5h8PJguNVtpPjAhs6ghxZkxBjz5\". The complaint was not opened."
+tron = ["TGSNFRq5h8PJguNVtpPjAhs6ghxZkxBjz5"]
+
+[[group]]
+entity = "Property named in a forfeiture case, W.D.N.Y. (CourtListener docket 74752668)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/74752668/"
+note = "Caption: \"United States v. Approximately 83,398.498681 USDT, equivalent to the USDT associated with address TBSfqRB3LQxsFq125hEnCUNtJvG3DfDonM on the Tron Network\". The complaint was not opened."
+tron = ["TBSfqRB3LQxsFq125hEnCUNtJvG3DfDonM"]
+
+[[group]]
+entity = "Property named in a forfeiture case, W.D.N.Y. (CourtListener docket 73730900)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/73730900/"
+note = "Caption: \"United States v. Approximately 1,006,786.00 USDT, which is the equivalent to the USDT associated with address TDmxeZ3CA5hYKT79nkeFbjhHjVJS2A75C8 on the Tron Network\". The complaint was not opened."
+tron = ["TDmxeZ3CA5hYKT79nkeFbjhHjVJS2A75C8"]
+
+[[group]]
+entity = "Property named in a forfeiture case, W.D. Pa. (CourtListener docket 74662554)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/74662554/"
+note = "Caption: \"United States v. ALL USD COIN (USDC) CRYPTOCURRENCY LOCATED ON THE ETHEREUM BLOCKCHAIN IN THE FOLLOWING VIRTUAL CURRENCY ADDRESS: 0x375C16ddeB488944ab8F470Fe89D29CE1C6575ac\". The caption gives no chain: a node shows the address received funds on Ethereum. The complaint was not opened."
+ethereum = ["0x375c16ddeb488944ab8f470fe89d29ce1c6575ac"]
+
+[[group]]
+entity = "Property named in a forfeiture case, E.D. Mich. (CourtListener docket 71998671)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/71998671/"
+note = "Caption: \"United States v. 2,700,000 Tether (USDT) on the Ethereum Network associated with cryptocurrency address 0xA0D50E9b7EaaC04Ca82197a350fE3Ff1c24Bd13F\". A node shows the address received funds on Ethereum, the chain the caption names. The complaint was not opened."
+ethereum = ["0xa0d50e9b7eaac04ca82197a350fe3ff1c24bd13f"]
+
+[[group]]
+entity = "Property named in a forfeiture case, E.D. Wis. (CourtListener docket 73164253)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/73164253/"
+note = "Caption: \"United States v. All usdt held on deposit in address 0x1c1638e485b79d73df3ec98bd0ec60eddd9fdd4e maintained by tether limited incorporated\". The caption gives no chain: a node shows the address received funds on Ethereum. The complaint was not opened."
+ethereum = ["0x1c1638e485b79d73df3ec98bd0ec60eddd9fdd4e"]
+
+[[group]]
+entity = "Property named in a forfeiture case, E.D. Va. (CourtListener docket 69832111)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/69832111/"
+note = "Caption: \"United States v. 330,000.026094 USDT Tokens Seized from the Cryptocurrency Wallet Address Identified by 0x9AFc36B20C961CD34450ae0C3941C302bfd6B1F1\". The caption gives no chain: a node shows the address received funds on Ethereum. The complaint was not opened."
+ethereum = ["0x9afc36b20c961cd34450ae0c3941c302bfd6b1f1"]
+
+[[group]]
+entity = "Property named in a forfeiture case, W.D. Pa. (CourtListener docket 69803534)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/69803534/"
+note = "Caption: \"United States v. Tether Tokens Held In Cryptocurrency Wallet address 0x532961b23a28a9E5a8b1769BDb3E8906fc7c7A01\". The caption gives no chain: a node shows the address received funds on Ethereum. The complaint was not opened."
+ethereum = ["0x532961b23a28a9e5a8b1769bdb3e8906fc7c7a01"]
+
+[[group]]
+entity = "Property named in a forfeiture case, S.D. Ga. (CourtListener docket 69760335)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/69760335/"
+note = "Caption: \"United States v. 97,417.246135 Tether USDT Seized from TRON Address TXb8SULXwZK2LqQZE6ugsLe78pNJnBkun2\". The complaint was not opened."
+tron = ["TXb8SULXwZK2LqQZE6ugsLe78pNJnBkun2"]
+
+[[group]]
+entity = "Property named in a forfeiture case, E.D. Cal. (CourtListener docket 69550051)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/69550051/"
+note = "Caption: \"United States v. 1,000,100.145687 USDT held in the Tron account TTscFqjCSFTpKufe8jjH653JmgYCHvQjdF\". The complaint was not opened."
+tron = ["TTscFqjCSFTpKufe8jjH653JmgYCHvQjdF"]
+
+[[group]]
+entity = "Property named in a forfeiture case, W.D.N.Y. (CourtListener docket 73170376)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/73170376/"
+note = "Caption: \"United States v. Approximately 162,486.00 USDT equivalent to the USDT associated with address TK2E1Cq4oYzVZWtDaqvCMC12GapUnJmjhk on the Tron Network\". The complaint was not opened."
+tron = ["TK2E1Cq4oYzVZWtDaqvCMC12GapUnJmjhk"]
+
+[[group]]
+entity = "Property named in a forfeiture case, E.D. Wis. (CourtListener docket 72276412)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/72276412/"
+note = "Caption: \"United States v. All USDC held on deposit in Ethereum blockchain address 0x500e9b90b1310b8dcf3f82e03344e0da79694857\". A node shows the address received funds on Ethereum, the chain the caption names. The complaint was not opened."
+ethereum = ["0x500e9b90b1310b8dcf3f82e03344e0da79694857"]
+
+[[group]]
+entity = "Property named in a forfeiture case, S.D.N.Y. (CourtListener docket 70277122)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/70277122/"
+note = "Caption: \"United States v. 300,000.006 USDC Currently Held Within the Following Virtual Currency Address on the Arbitrum Blockchain:0xCc47AF4DEB357882331E0776f0d7a7A495a40Bfa\". The caption names Arbitrum; a node shows the address received funds there. The complaint was not opened."
+arbitrum = ["0xcc47af4deb357882331e0776f0d7a7a495a40bfa"]
+
+[[group]]
+entity = "Property named in a forfeiture case, S.D.N.Y. (CourtListener docket 70277126)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/70277126/"
+note = "Caption: \"United States v. 286,383.398942 USDC Currently held within the following Virtual Currency Address on the Ethereum Block Chain:0xfae5a6D3bD9BD24a3ED2f2A8A6031C83976c19a2\". A node shows the address received funds on Ethereum, the chain the caption names. The complaint was not opened."
+ethereum = ["0xfae5a6d3bd9bd24a3ed2f2a8a6031c83976c19a2"]
+
+[[group]]
+entity = "Property named in a forfeiture case, W.D. Pa. (CourtListener docket 69924478)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/69924478/"
+note = "Caption: \"United States v. ALL USDC ASSOCIATED WITH THE VIRTUAL CURRENCY ADDRESS ON THE ETHEREUM BLOCKCHAIN 0x37857E63456d07F110a845ee701058f68F85c1E1\". The caption gives no chain: a node shows the address received funds on Ethereum. The complaint was not opened."
+ethereum = ["0x37857e63456d07f110a845ee701058f68f85c1e1"]
+
+[[group]]
+entity = "Property named in a forfeiture case, S.D.N.Y. (CourtListener docket 72510366)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/72510366/"
+note = "Caption: \"United States v. 41.32475748 Bitcoin Formerly Held In Bitcoin Address bc1qvhv5dc2l0enlyt6t07spzlhww6gd6ck799ce00\". The complaint was not opened."
+bitcoin = ["bc1qvhv5dc2l0enlyt6t07spzlhww6gd6ck799ce00"]
+
+[[group]]
+entity = "Property named in a forfeiture case, S.D. Miss. (CourtListener docket 71210710)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/71210710/"
+note = "Caption: \"United States v. $18,636 of Tether (USDT) Held in wallet address identified as 0xee1c7a57bc4822c483a70f982d28377c0e033d1b\". The caption gives no chain: a node shows the address received funds on Ethereum. The complaint was not opened."
+ethereum = ["0xee1c7a57bc4822c483a70f982d28377c0e033d1b"]
+
+[[group]]
+entity = "Property named in a forfeiture case, W.D. Pa. (CourtListener docket 72148589)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/72148589/"
+note = "Caption: \"United States v. 5,680,000 USDT TOKENS STORED WITHIN VIRTUAL CURRENCY ADDRESS 0x7f6Ed26BB1488D1b420E10D722ef8bDf7D845B31 THAT ARE IN THE CUSTODY OR CONTROL OF THE UNITED STATES MARSHALS SERVICE\". The caption gives no chain: a node shows the address received funds on Ethereum. The complaint was not opened."
+ethereum = ["0x7f6ed26bb1488d1b420e10d722ef8bdf7d845b31"]
+
+[[group]]
+entity = "Property named in a forfeiture case, W.D. Wash. (CourtListener docket 68127400)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/68127400/"
+note = "Caption: \"United States v. Approximately 32.68342694 Bitcoin (and funds derived therefrom) formerly held in wallet address 1G3pyCCFENTp8EHANrGBpmEKNobPqA5CLg, seized from a Binance.com exchange account associated with user id 3\". The complaint was not opened."
+bitcoin = ["1G3pyCCFENTp8EHANrGBpmEKNobPqA5CLg"]
+
+[[group]]
+entity = "Property named in a forfeiture case, E.D. Va. (CourtListener docket 69835833)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/69835833/"
+note = "Caption: \"United States v. 852,654.047192 USDT Tokens Seized from the Cryptocurrency Wallet Address Identified by TY12X97szmYzYAmYLsh86cbYfh9psufgeV\". The complaint was not opened."
+tron = ["TY12X97szmYzYAmYLsh86cbYfh9psufgeV"]
+
+[[group]]
+entity = "Property named in a forfeiture case, N.D. Ohio (CourtListener docket 73482746)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/73482746/"
+note = "Caption: \"United States v. Contents of Wallet Address TJthyP4WXto1amCRVCJ8h33rAKzAeZsbsv\". The complaint was not opened."
+tron = ["TJthyP4WXto1amCRVCJ8h33rAKzAeZsbsv"]
+
+[[group]]
+entity = "Property named in a forfeiture case, N.D. Ohio (CourtListener docket 73482742)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/73482742/"
+note = "Caption: \"United States v. Contents of Wallet Address TMQNrndTRe8wvyRxc9izpreEAzP2888888\". The complaint was not opened."
+tron = ["TMQNrndTRe8wvyRxc9izpreEAzP2888888"]
+
+[[group]]
+entity = "Property named in a forfeiture case, S.D. Fla. (CourtListener docket 60665446)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/60665446/"
+note = "Caption: \"United States v. Approximately 919.30711258 Ether Coins Seized from Ethereum Wallet Address 0x71949d87258c4ca6827730c337f80907d73c7800\". A node shows the address received funds on Ethereum, the chain the caption names. The complaint was not opened."
+ethereum = ["0x71949d87258c4ca6827730c337f80907d73c7800"]
+
+[[group]]
+entity = "Property named in a forfeiture case, E.D. Wis. (CourtListener docket 72110724)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/72110724/"
+note = "Caption: \"United States v. ALL USDT HELD ON DEPOSIT IN ADDRESS TXdWxECkrVSSWt7Pgy37iUdhDJzLSLN6VW MAINTAINED BY TETHER INTERNATIONAL, S.A. de C.V.\". The complaint was not opened."
+tron = ["TXdWxECkrVSSWt7Pgy37iUdhDJzLSLN6VW"]
+
+[[group]]
+entity = "Property named in a forfeiture case, M.D. Fla. (CourtListener docket 71969488)"
+role = "property the case caption names"
+source = "https://www.courtlistener.com/docket/71969488/"
+note = "Caption: \"United States v. Approximately 4,110,000 USDT previously associated with the following unhosted virtual currency address on the Ethereum blockchain: 0xcb567e89ac29ffb7adb85e8b4b8e7d7b14302f26\". A node shows the address received funds on Ethereum, the chain the caption names. The complaint was not opened."
+ethereum = ["0xcb567e89ac29ffb7adb85e8b4b8e7d7b14302f26"]
