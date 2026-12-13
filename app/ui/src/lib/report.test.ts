@@ -5,6 +5,7 @@ import forward from "../../fixtures/btc_trace_forward.json";
 import poison from "../../fixtures/synthetic-eth_trace_forward_poison.json";
 import exchange10 from "../../fixtures/eth_trace_exchange10.json";
 import hamas from "../../fixtures/tron_trace_hamas.json";
+import large from "../../fixtures/btc_trace_large.json";
 import { PLAIN } from "./accuracy";
 import { amountBasis } from "./export";
 import { describeClaim } from "./meaning";
@@ -16,6 +17,8 @@ import {
   ALL_SECTIONS,
   ALWAYS_IN_REPORT,
   type Block,
+  DETAIL_LEADS,
+  PATH_STEPS,
   FINDINGS_GUIDE,
   INVESTIGATOR_NOTE,
   REPORT_SECTIONS,
@@ -25,6 +28,7 @@ import {
   limitBlocks,
   methodBlocks,
   notesFor,
+  pathText,
   rulesUsed,
   traceBlocks,
   traceReport,
@@ -667,5 +671,36 @@ describe("bridge deposits (ADR-0025, ADR-0026)", () => {
     expect(csv.split("\r\n")[0]).toContain("bridge_deposits");
     expect(csv).toContain("Bridge deposit recorded for 0x85b893365f37ce0f4e11119b316b76430d813222 through Polygon PoS bridge");
     expect(csv).toContain("Arrived on OP Mainnet");
+  });
+});
+
+describe("a long trace's report stays short (review rerun 2026-12-13)", () => {
+  it(`gives the ${DETAIL_LEADS} largest leads in full and points to the exports for the rest`, () => {
+    const t = toTrace(large as unknown as TraceView);
+    expect(t.leads.length).toBeGreaterThan(DETAIL_LEADS);
+    const blocks = traceBlocks(t);
+    const at = blocks.findIndex((b) => b.kind === "heading" && b.text === "Lead details and paths");
+    const after = blocks.slice(at + 1);
+    const end = after.findIndex((b) => b.kind === "heading" && b.level === 2);
+    const part = end < 0 ? after : after.slice(0, end);
+    const full = part.filter((b) => b.kind === "heading" && b.level === 3);
+    const exchanges = t.leads.slice(DETAIL_LEADS).filter((l) => l.category === "exchange").length;
+    expect(full).toHaveLength(DETAIL_LEADS + exchanges);
+    const note = part.find((b) => b.kind === "text");
+    expect(note?.kind === "text" && note.text).toContain("Excel workbook and the JSON export");
+    // Every lead is still in the Leads table.
+    const table = blocks.find((b) => b.kind === "table" && b.columns[1]?.title === "Lead");
+    expect(table?.kind === "table" && table.rows.length).toBe(t.leads.length);
+  });
+
+  it("keeps a long path's first and last steps and says how many are between", () => {
+    const path = Array.from({ length: 40 }, (_, i) => `step ${i + 1}`);
+    const text = pathText(path).split("\n");
+    expect(text).toHaveLength(PATH_STEPS + 1);
+    expect(text[0]).toBe("1. step 1");
+    expect(text.at(-1)).toBe("40. step 40");
+    expect(text[PATH_STEPS / 2]).toContain(`${40 - PATH_STEPS} more steps`);
+    expect(pathText(path.slice(0, 3))).toBe("1. step 1\n2. step 2\n3. step 3");
+    expect(pathText([])).toBe("(the start itself)");
   });
 });

@@ -29,8 +29,9 @@ export interface GraphControls {
 /** Below this zoom the labels (12–13px) render under ~10px; never open smaller than this.
  * "Fit" can still show the whole graph as an overview. */
 const MIN_READABLE_ZOOM = 0.8;
-/** Small graphs are not blown up: more context, steadier text size between traces. */
-const MAX_FIT_ZOOM = 1.15;
+/** Small graphs fill the canvas up to this zoom (review rerun 2026-12-13: at 1.15 a small
+ * trace filled about a fifth of it); above it, text would outgrow the rest of the page. */
+const MAX_FIT_ZOOM = 1.6;
 /** "Fit" shows even the largest graph whole (as an overview: labels are not readable). */
 const MIN_OVERVIEW_ZOOM = CAMERA_MIN_ZOOM;
 /** Above this many nodes the view is not adjusted to avoid cutting nodes (cost). */

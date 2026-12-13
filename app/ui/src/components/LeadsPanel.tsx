@@ -720,12 +720,12 @@ export function LeadsPanel({
             </p>
           ))}
         {onGoToStart ? (
-          <button type="button" className="linklike small mono" title={`${t.seed}: show on the graph`} onClick={onGoToStart}>
-            {t.seed.length > 40 ? `${t.seed.slice(0, 18)}…${t.seed.slice(-18)}` : t.seed}
+          <button type="button" className="linklike small mono nowrap" title={`${t.seed}: show on the graph`} onClick={onGoToStart}>
+            {t.seed.length > 28 ? `${t.seed.slice(0, 12)}…${t.seed.slice(-12)}` : t.seed}
           </button>
         ) : (
-          <p className="muted small mono" title={t.seed}>
-            {t.seed.length > 40 ? `${t.seed.slice(0, 18)}…${t.seed.slice(-18)}` : t.seed}
+          <p className="muted small mono nowrap" title={t.seed}>
+            {t.seed.length > 28 ? `${t.seed.slice(0, 12)}…${t.seed.slice(-12)}` : t.seed}
           </p>
         )}
         {account && (

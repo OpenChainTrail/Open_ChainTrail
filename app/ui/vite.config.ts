@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 
@@ -17,6 +18,11 @@ export default defineConfig({
       // Traces can take a minute on first run (uncached data).
       "/api": { target: API_TARGET, changeOrigin: false, timeout: 300_000, proxyTimeout: 300_000 },
     },
+  },
+  test: {
+    // Tests read styles.css as text (`?raw`): without this vitest hands them an empty string,
+    // and the checks on it pass on nothing (found 2026-12-13).
+    css: { include: [/styles\.css/] },
   },
   build: {
     target: "es2022",

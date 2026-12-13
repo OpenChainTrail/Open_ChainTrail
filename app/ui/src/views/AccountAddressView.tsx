@@ -223,7 +223,7 @@ export function AccountAddressView({ chain, address }: { chain: AccountChain; ad
                       <tr key={`${t.tx_hash}-${i}`}>
                         <td className="small">{formatUtc(t.time)}</td>
                         <td>
-                          <a className="mono small" href={href({ page: "atx", chain, hash: t.tx_hash })} title={t.tx_hash}>
+                          <a className="mono small nowrap" href={href({ page: "atx", chain, hash: t.tx_hash })} title={t.tx_hash}>
                             {shortId(t.tx_hash, 10, 8)}
                           </a>
                         </td>

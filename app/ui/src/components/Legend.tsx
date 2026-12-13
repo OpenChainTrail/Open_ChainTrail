@@ -1,6 +1,7 @@
 // Graph legend: shape + colour per meaning, and how edges are drawn.
 
 import { CROSS_ORDER, type CrossStatus } from "../lib/cross";
+import { GLYPHS } from "../lib/glyphs";
 import { NODE_SHAPES } from "../lib/graph";
 import type { Trace } from "../lib/model";
 import { NODE_STYLES, type NodeStyleKey, nodeStyleKey } from "../lib/meaning";
@@ -80,6 +81,9 @@ export function ShapeIcon({ k }: { k: NodeStyleKey }) {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
       {el}
+      {GLYPHS[k] && (
+        <path d={GLYPHS[k]} transform="translate(3.5 3.5) scale(0.375)" fill="none" stroke="var(--surface)" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+      )}
     </svg>
   );
 }

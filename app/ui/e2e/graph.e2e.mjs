@@ -21,6 +21,9 @@ const BASE = `http://127.0.0.1:${PORT}`;
 
 /** Readable: labels are 12–13px, so the opening zoom must keep them near 10px. */
 const MIN_ZOOM = 0.79;
+/** The first view's share of the canvas, and the zoom a small graph may open at (GraphCanvas). */
+const MIN_FILL = 0.5;
+const MAX_FIT_ZOOM = 1.6;
 /** Overlapping labels tolerated per trace (rotated-label boxes are approximate). */
 const MAX_LABEL_OVERLAPS = 1;
 
@@ -115,7 +118,10 @@ function measure() {
   cy.nodes().forEach((n) => {
     pos[n.id()] = n.position();
   });
-  return { zoom: cy.zoom(), nodes: nodes.length, nodeOverlaps, labelOverlaps, leadInView, pos };
+  // How much of the canvas the drawn graph takes, across or down (whichever is more).
+  const all = cy.elements().renderedBoundingBox({ includeLabels: true });
+  const fill = Math.max(Math.min(all.w, cy.width()) / cy.width(), Math.min(all.h, cy.height()) / cy.height());
+  return { zoom: cy.zoom(), nodes: nodes.length, nodeOverlaps, labelOverlaps, leadInView, pos, fill };
 }
 
 async function waitForServer() {
@@ -157,6 +163,9 @@ try {
     await page.waitForTimeout(900);
     const m = await page.evaluate(measure);
     if (m.zoom < MIN_ZOOM) fail(`opens at zoom ${m.zoom.toFixed(2)} (labels too small to read)`);
+    // The first view uses the canvas (review rerun 2026-12-13: small traces filled a fifth of
+    // it): at least half of it across or down, unless the graph is already at the largest zoom.
+    if (m.fill < MIN_FILL && m.zoom < MAX_FIT_ZOOM - 0.05) fail(`the graph opens on ${Math.round(m.fill * 100)}% of the canvas at zoom ${m.zoom.toFixed(2)}`);
     if (m.nodeOverlaps.length) fail(`overlapping nodes: ${m.nodeOverlaps.slice(0, 3).join("; ")}`);
     if (m.labelOverlaps.length > MAX_LABEL_OVERLAPS) fail(`${m.labelOverlaps.length} overlapping labels: ${m.labelOverlaps.slice(0, 3).join("; ")}`);
     if (m.leadInView === false) fail("the selected lead is off screen");
@@ -435,7 +444,7 @@ try {
     }
     if (errors.length) fail(`console errors: ${errors.slice(0, 2).join(" | ")}`);
     console.log(
-      `${failures.some((f) => f.startsWith(name)) ? "FAIL" : "ok  "} ${name}: ${m.nodes} nodes, zoom ${m.zoom.toFixed(2)}, ` +
+      `${failures.some((f) => f.startsWith(name)) ? "FAIL" : "ok  "} ${name}: ${m.nodes} nodes, zoom ${m.zoom.toFixed(2)}, fills ${Math.round(m.fill * 100)}%, ` +
         `${m.labelOverlaps.length} label overlap(s), ${leads.length} leads, max move ${Math.round(worst)}px` +
         (shifted > 2 ? `, block shifted right ${Math.round(shifted)}px` : ""),
     );

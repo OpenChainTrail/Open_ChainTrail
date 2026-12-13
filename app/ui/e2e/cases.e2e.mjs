@@ -129,6 +129,8 @@ try {
 
   // The report of the saved trace: a PDF that loads, with its pages numbered.
   const saved = async (button) => {
+    // Exports sit in the trace's Export menu (review rerun 2026-12-13): open it first.
+    if (!(await page.getByRole("button", { name: button }).isVisible())) await page.locator(".export-menu > summary").click();
     const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }), page.getByRole("button", { name: button }).click()]);
     const bytes = await readFile(await dl.path());
     // CT_E2E_PDF_DIR=<folder> keeps the reports, to read them (e.g. with pdftotext).

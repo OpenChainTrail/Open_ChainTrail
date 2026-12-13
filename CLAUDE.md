@@ -132,11 +132,15 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `fixtures/` are real responses for mock mode and tests, except `synthetic-*.json` (Ethereum/Tron, made
   by `crates/ct-service/examples/synthetic_ui_fixtures.rs` until real recordings replace them);
   `lib/model.ts` turns Bitcoin and account traces into one model for graph, leads, details and exports;
+  graph nodes carry an icon by label kind (`lib/glyphs.ts`, drawn by `lib/graph.ts` and the legend; display
+  only, it states what the label states); every saved file of a trace is in the Export menu above it
+  (`components/TraceBoard.tsx`); the docs' tab lists per level are written from `lib/boardView.ts` by
+  `tools/check_architecture.py --write` (CI checks them);
   the board's Route tab (`lib/routeTable.ts`, `components/RouteView.tsx`: a lead's route as a table, sharing
   the graph's selection) and cross-chain links (`lib/cross.ts`: status from a lead's bridge records, drawn
   by `lib/model.ts` and `lib/graph.ts`, details in `components/CrossDetails.tsx`) are ADR-0036 stage 4c;
   the board's Story tab (`lib/story.ts`, `components/StoryView.tsx`, ADR-0041: the trace in plain words, first
-  at the Standard level, which shows Story, River, 3D, Graph and Route (`levelViews`, ADR-0048); `lib/boardView.ts` remembers the tab chosen; the River tab, `lib/river.ts` + `components/RiverView.tsx`, the trace as bands by share; the Timeline tab,
+  at the Standard level, which shows <!-- tabs:standard -->Story, River, 3D, Graph and Route<!-- /tabs --> (`levelViews`, ADR-0048); `lib/boardView.ts` remembers the tab chosen; the River tab, `lib/river.ts` + `components/RiverView.tsx`, the trace as bands by share; the Timeline tab,
   `lib/timeline.ts` + `components/TimelineView.tsx`, the chosen route on a time axis; at Advanced either can sit
   under the graph, `Layout.under` in `lib/layout.ts`; the 3D tab at both levels, ADR-0043: `lib/scene3d.ts` the
   Skyline and Orbits layouts as pure functions, `components/Scene3D.tsx` draws them with three.js, loaded when the

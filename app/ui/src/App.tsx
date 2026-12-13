@@ -1,4 +1,4 @@
-import { type MouseEvent, useEffect, useState } from "react";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { call, isMock } from "./api/client";
 import type { StatusView } from "./api/types";
 import { StatusContext } from "./components/Advanced";
@@ -111,13 +111,18 @@ export function App() {
     if (e) addRecent(e);
   }, [route]);
 
+  // Only the latest look-up answers: a slow answer to an earlier one is dropped (review rerun
+  // 2026-12-13: a typo's "no transaction has this id" showed on the next attempt).
+  const lookups = useRef(0);
   const lookup = async (text: string) => {
     // Explorer links are accepted: the transaction id or address is taken from them.
     const q = extractId(text);
-    if (!q) return;
+    const mine = ++lookups.current;
     setSearchError(null);
+    if (!q) return;
     try {
       const r = await call("resolve", { query: q });
+      if (mine !== lookups.current) return;
       if (r.kind === "transaction") {
         // Bitcoin and Tron ids look alike: the service says which chain has it.
         if (r.chain === "bitcoin") go({ page: "tx", txid: r.txid });
@@ -126,7 +131,7 @@ export function App() {
       else if (r.chain === "bitcoin") go({ page: "address", address: r.address });
       else go({ page: "aaddress", chain: r.chain, address: r.address });
     } catch (err) {
-      setSearchError(err);
+      if (mine === lookups.current) setSearchError(err);
     }
   };
 

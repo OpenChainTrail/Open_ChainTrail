@@ -18,8 +18,10 @@ account, no analytics, no telemetry, no crash reports, no update checks.
 ## What the data services see
 
 To read the chain, the app asks public services directly from your computer (or through your
-proxy, below). Like any website, each one sees your internet address and what it is asked. A
-service asked with your own free API key can also tie those requests to your account, and
+proxy, below). Like any website, each one sees your internet address and what it is asked. Each
+request also names the app and its version (`chaintrail/` and the version number, its User-Agent), as
+the services ask of tools that use them; it names nothing about you, but it does tell a service that a tracing app is
+asking. A service asked with your own free API key can also tie those requests to your account, and
 shows them in its dashboard. This is the same list as Settings → *Who sees your lookups* in the
 app (kept in `app/ui/src/lib/privacy.ts`; a test checks that this file names every host in it):
 
@@ -46,7 +48,8 @@ and terms apply to what it receives. The app identifies itself to these services
 Settings → *Proxy* sends every request through an HTTP, HTTPS, SOCKS5 or SOCKS5h proxy (for
 Tor, `socks5h://127.0.0.1:9050`; socks5h lets the proxy look up host names too). It is saved in
 `settings.json`, a password in it is never shown again, and it applies when ChainTrail starts
-again. A proxy hides your internet address, not what you look up. Running your own node is
+again. A proxy hides your internet address, not what you look up, nor that ChainTrail is asking (the
+User-Agent above). Running your own node is
 planned.
 
 ## Forget my data

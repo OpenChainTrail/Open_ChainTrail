@@ -139,7 +139,7 @@ export function nextSteps(t: Trace, l: MLead): NextSteps {
   const forward = t.direction === "forward";
   const name = l.title;
   const steps: string[] = [];
-  const police = "Report the theft to the police and give them this report (Export) with the details below.";
+  const police = "Report the theft to the police and give them a report of this trace (the Export menu above the trace, then PDF) with the details below.";
   switch (kind) {
     case "exchange_named":
       if (forward) {

@@ -387,6 +387,16 @@ function Board({
   }, [selectedLead, hideBp, simplify, expanded, chosenView, camera]);
 
   const partial = partialNotes(trace);
+  const exportRef = useRef<HTMLDetailsElement>(null);
+  // The Export menu closes on a click anywhere else, as a menu does.
+  useEffect(() => {
+    const close = (e: PointerEvent) => {
+      const menu = exportRef.current;
+      if (menu?.open && !menu.contains(e.target as Node)) menu.removeAttribute("open");
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, []);
   const exporting = (p: Promise<string> | null) => {
     if (!p) {
       setSaved("There is no graph to save at the current setting.");
@@ -578,6 +588,7 @@ function Board({
   return (
     <div className={`board${sideHidden ? " side-hidden" : ""}`} style={boardStyle(layout)} ref={boardRef}>
       <div className={`canvas-wrap${under ? " has-under" : ""}`} ref={wrapRef}>
+        <div className="view-bar">
         <div className="view-tabs" role="tablist" aria-label="How the trace is shown">
           <button
             type="button"
@@ -659,6 +670,88 @@ function Board({
             </button>
           )}
         </div>
+          <details
+            className="export-menu"
+            ref={exportRef}
+            onKeyDown={(e) => {
+              if (e.key !== "Escape" || !exportRef.current?.open) return;
+              e.stopPropagation();
+              exportRef.current.removeAttribute("open");
+              exportRef.current.querySelector("summary")?.focus();
+            }}
+          >
+            <summary className="btn" title="Save this trace as a report to read, file or send: PDF, Excel, JSON, the leads as CSV, or the graph as a picture">
+              Export <span aria-hidden="true">▾</span>
+            </summary>
+            <div className="export-items" role="group" aria-label="Export" onClick={() => exportRef.current?.removeAttribute("open")}>
+        <button type="button" className="btn" onClick={() => exporting(exportJson(trace, verification))}>
+          Save report (JSON)
+        </button>
+        <button type="button" className="btn" onClick={() => exporting(exportCsv(trace))}>
+          Save leads (CSV)
+        </button>
+        <button
+          type="button"
+          className="btn"
+          title="A report to read and file: what was traced, what it was made with, every lead with its basis and path, and your notes"
+          onClick={() =>
+            exporting(
+              (async () => {
+                const { exportTracePdf } = await import("../lib/pdfExport");
+                return exportTracePdf(
+                  trace,
+                  {
+                    ...report,
+                    caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
+                    annotations: caseCtx?.file.annotations ?? [],
+                    verification: verification ?? undefined,
+                  },
+                  verifyTarget?.case && verifyTarget.trace ? { case: verifyTarget.case, trace: verifyTarget.trace } : undefined,
+                );
+              })(),
+            )
+          }
+        >
+          Save report (PDF)
+        </button>
+        <button
+          type="button"
+          className="btn"
+          title="An Excel workbook: the same report as the PDF on its first sheet, then every lead, transfer, small branch and label as tables to sort and filter (amounts as exact text)"
+          onClick={() =>
+            exporting(
+              (async () => {
+                const { exportTraceXlsx } = await import("../lib/xlsxExport");
+                return exportTraceXlsx(
+                  trace,
+                  {
+                    ...report,
+                    caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
+                    annotations: caseCtx?.file.annotations ?? [],
+                    verification: verification ?? undefined,
+                  },
+                  verifyTarget?.case && verifyTarget.trace ? { case: verifyTarget.case, trace: verifyTarget.trace } : undefined,
+                );
+              })(),
+            )
+          }
+        >
+          Save report (Excel)
+        </button>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            const png = controls.current?.png() ?? "";
+            const note = `Drawn: ${display.shown} of ${display.total} ${account ? "points (addresses, one per asset, and swaps)" : "addresses"}${display.hidden > 0 ? `; ${display.hidden} with flows under ${(hideBp / 100).toFixed(hideBp % 100 ? 1 : 0)}% of the traced amount hidden` : ""}${display.groups.size > 0 ? "; smaller branches grouped and runs of addresses collapsed" : ""}. ${linesNote} Every lead is in the CSV and JSON exports.`;
+            exporting(exportPng(trace, png, note));
+          }}
+        >
+          Save graph (PNG)
+        </button>
+            </div>
+          </details>
+        </div>
         {partial.length > 0 && (
           <div className="partial-banner" role="alert">
             {partial.map((t) => (
@@ -677,6 +770,11 @@ function Board({
               {display.unlinked > 0 && `; ${formatInt(display.unlinked)} not linked to the start`}.
               {display.groups.size > 0 && " Groups and runs of addresses open on click."} Every lead is listed with the results.
             </p>
+            {display.hidden > 0 && (
+              <button type="button" className="btn small" onClick={() => setSliderBp(0)} title="Draw every address, with no flow hidden (a large graph takes a moment)">
+                Show all
+              </button>
+            )}
             <button type="button" className="note-close" aria-label="Close this note" onClick={() => setNoteClosed(true)}>
               ×
             </button>
@@ -989,71 +1087,6 @@ function Board({
               }
             >
               {verification ? "Verify facts again" : "Verify facts"}
-            </button>
-            <button type="button" className="btn" onClick={() => exporting(exportJson(trace, verification))}>
-              Save report (JSON)
-            </button>
-            <button type="button" className="btn" onClick={() => exporting(exportCsv(trace))}>
-              Save leads (CSV)
-            </button>
-            <button
-              type="button"
-              className="btn"
-              title="A report to read and file: what was traced, what it was made with, every lead with its basis and path, and your notes"
-              onClick={() =>
-                exporting(
-                  (async () => {
-                    const { exportTracePdf } = await import("../lib/pdfExport");
-                    return exportTracePdf(
-                      trace,
-                      {
-                        ...report,
-                        caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
-                        annotations: caseCtx?.file.annotations ?? [],
-                        verification: verification ?? undefined,
-                      },
-                      verifyTarget?.case && verifyTarget.trace ? { case: verifyTarget.case, trace: verifyTarget.trace } : undefined,
-                    );
-                  })(),
-                )
-              }
-            >
-              Save report (PDF)
-            </button>
-            <button
-              type="button"
-              className="btn"
-              title="An Excel workbook: the same report as the PDF on its first sheet, then every lead, transfer, small branch and label as tables to sort and filter (amounts as exact text)"
-              onClick={() =>
-                exporting(
-                  (async () => {
-                    const { exportTraceXlsx } = await import("../lib/xlsxExport");
-                    return exportTraceXlsx(
-                      trace,
-                      {
-                        ...report,
-                        caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
-                        annotations: caseCtx?.file.annotations ?? [],
-                        verification: verification ?? undefined,
-                      },
-                      verifyTarget?.case && verifyTarget.trace ? { case: verifyTarget.case, trace: verifyTarget.trace } : undefined,
-                    );
-                  })(),
-                )
-              }
-            >
-              Save report (Excel)
-            </button>
-            <button
-              type="button"
-              className="btn"
-              onClick={() => {
-                const png = controls.current?.png() ?? "";
-                const note = `Drawn: ${display.shown} of ${display.total} ${account ? "points (addresses, one per asset, and swaps)" : "addresses"}${display.hidden > 0 ? `; ${display.hidden} with flows under ${(hideBp / 100).toFixed(hideBp % 100 ? 1 : 0)}% of the traced amount hidden` : ""}${display.groups.size > 0 ? "; smaller branches grouped and runs of addresses collapsed" : ""}. ${linesNote} Every lead is in the CSV and JSON exports.`;
-                exporting(exportPng(trace, png, note));
-              }}
-            >
-              Save graph (PNG)
             </button>
             {save && <SaveToCase save={save} />}
           </div>

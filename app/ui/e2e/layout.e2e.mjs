@@ -367,6 +367,32 @@ try {
     "the skip link moves the focus to the page and keeps the address",
   );
 
+  // The top bar keeps one row from 1024 px up, and a shortened id never breaks across lines.
+  for (const width of [1024, 1280, 1440]) {
+    await a11y.setViewportSize({ width, height: 800 });
+    await a11y.goto(`${BASE}/?mock=1#/address/bc1qq2euq8pw950klpjcawuy4uj39ym43hs6cfsegq`);
+    await a11y.locator("a.mono.nowrap").first().waitFor({ timeout: 20000 });
+    const bar = await a11y.locator(".topbar").evaluate((el) => {
+      const tops = [...el.children]
+        .filter((c) => c.getClientRects().length > 0)
+        .map((c) => {
+          const r = c.getBoundingClientRect();
+          return Math.round(r.top + r.height / 2);
+        });
+      return Math.max(...tops) - Math.min(...tops);
+    });
+    const broken = await a11y
+      .locator(".mono.nowrap, .nowrap > .mono")
+      .evaluateAll((els) => els.filter((e) => e.getClientRects().length > 1).length);
+    const overlap = await a11y.evaluate(
+      () => document.querySelector(".topbar form.search").getBoundingClientRect().right - document.querySelector(".topbar .nav").getBoundingClientRect().left,
+    );
+    check(
+      bar < 20 && broken === 0 && overlap < 0,
+      `${width} px: the top bar is one row (${bar} px apart), the search ends before the links (${Math.round(overlap)} px), no short id broken (${broken})`,
+    );
+  }
+
   check(errors.length === 0, `no console errors${errors.length ? `: ${errors.slice(0, 2).join(" | ")}` : ""}`);
   await browser.close();
 } finally {
