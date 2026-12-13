@@ -234,6 +234,14 @@ note = "D. Mass. 1:25-cv-10413 (complaint filed 2025-02-19), paragraphs 37 to 41
 bitcoin = ["1FUWzwzKq7G7Q2FTNvxNQYmJFxAmcHKb1S"]
 
 [[group]]
+entity = "Binance"
+confidence = "low"
+role = "deposit address of a Binance customer account (named in a case caption)"
+source = "https://www.courtlistener.com/docket/66613004/"
+note = "M.D. Tenn. forfeiture case whose caption reads \"Funds, Credits, Virtual Currencies in the Binance Account No.\" (a number, not stored) \"which contains Bitcoin Address\" and this address (the caption prints its first three characters as \"bcl\"; with \"bc1\" the checksum holds). On the ledger the address received 173.2 BTC in 32 transactions to June 2022, each receipt sent on within hours, the pattern of an exchange deposit address. The complaint itself was not opened. An allegation, not a finding."
+bitcoin = ["bc1qux8j0yytm0rt87p7sa4x997de8kfdqynanykxm"]
+
+[[group]]
 entity = "OKX"
 confidence = "low"
 role = "deposit address of an OKX customer account (named in a case caption)"
