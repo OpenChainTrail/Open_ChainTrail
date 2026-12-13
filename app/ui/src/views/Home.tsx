@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { call, isMock } from "../api/client";
 import type { AccountTxView, SettingsView } from "../api/types";
 import { StatusContext } from "../components/Advanced";
@@ -194,6 +194,11 @@ function useKeys(): SettingsView | null {
 function Readiness({ keys }: { keys: SettingsView }) {
   const [open, setOpen] = useState(false);
   const evmReady = keys.alchemy_key_set;
+  const setup = useRef<HTMLDivElement>(null);
+  // The steps open below the list, often out of view: bring them in (review rerun, first-time user).
+  useEffect(() => {
+    if (open) setup.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  }, [open]);
   return (
     <section className="readiness" aria-labelledby="ready-head">
       <h2 id="ready-head">What you can trace now</h2>
@@ -237,7 +242,7 @@ function Readiness({ keys }: { keys: SettingsView }) {
         </li>
       </ul>
       {open && !evmReady && (
-        <div id="ready-setup">
+        <div id="ready-setup" ref={setup}>
           <KeySetup which="alchemy" />
         </div>
       )}
