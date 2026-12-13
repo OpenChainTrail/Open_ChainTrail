@@ -229,6 +229,24 @@ def parse_bitstamp(files):
     return out
 
 
+KRAKEN_WALLET = re.compile(
+    r'<a\b[^>]*href="https://mempool\.space/address/([0-9A-Za-z]+)"[^>]*>\s*SPDI Custody Wallet\s*</a>')
+
+
+def parse_kraken(files):
+    """Kraken's kBTC page: "The BTC held at Kraken Financial can be found in the SPDI Custody
+    Wallet", a link to one Bitcoin address. Only that link is taken; the page's kBTC token
+    contracts are a token, not a wallet. The sentence missing is an error, never an empty pack."""
+    out = Parsed()
+    page = files["kraken.html"].decode("utf-8", "replace")
+    found = sorted(set(KRAKEN_WALLET.findall(page)))
+    if not found or "held at Kraken Financial" not in page:
+        raise ValueError("Kraken: the custody wallet sentence is not on the page")
+    for address in found:
+        out.add("bitcoin", address, "custody wallet of Kraken Financial holding the bitcoin behind kBTC")
+    return out
+
+
 # ---- fetching ------------------------------------------------------------------------------
 
 def http_get(url):
@@ -282,6 +300,10 @@ def fetch_htx(_date):
 def fetch_swissborg(_date):
     return {"swissborg.csv": http_get(
         "https://raw.githubusercontent.com/SwissBorg/pub/main/swissborg-wallets.csv")}
+
+
+def fetch_kraken(_date):
+    return {"kraken.html": http_get("https://www.kraken.com/kbtc/whitepaper")}
 
 
 def fetch_bitstamp(_date):
@@ -363,6 +385,15 @@ SOURCES = [
         "publisher": "Bitstamp",
         "what": "Bitstamp's wallet transparency list",
         "fetch": fetch_bitstamp, "parse": parse_bitstamp,
+    },
+    {
+        "id": "kraken", "entity": "Kraken", "file": "kraken.html",
+        "source": "https://www.kraken.com/kbtc/whitepaper",
+        "read_from": "the same page",
+        "publisher": "Kraken",
+        "what": "the one Bitcoin wallet Kraken names on its kBTC page as holding the bitcoin "
+                "behind the token; Kraken publishes no list of its exchange wallets",
+        "fetch": fetch_kraken, "parse": parse_kraken,
     },
 ]
 

@@ -222,6 +222,7 @@ were last listed.
 | `ex-htx` | 7 | 5 | 15 | 0 | 0 | 2026-12-12 | https://github.com/huobiapi/Tool-Node.js-VerifyAddress/blob/main/snapshot/huobi_por.csv | the same file (repository licence: MIT) |
 | `ex-swissborg` | 11 | 42 | 2 | 0 | 0 | 2026-12-12 | https://github.com/SwissBorg/pub/blob/main/swissborg-wallets.csv | the same file |
 | `ex-bitstamp` | 0 | 10 | 1 | 0 | 0 | 2026-12-12 | https://www.bitstamp.net/api/v2/wallet_transparency/ | the same API, all pages |
+| `ex-kraken` | 1 | 0 | 0 | 0 | 0 | 2026-12-13 | https://www.kraken.com/kbtc/whitepaper | the same page |
 
 ### Exchange publications considered and not used
 
