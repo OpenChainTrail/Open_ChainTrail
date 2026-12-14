@@ -1,20 +1,21 @@
-# Deposit addresses at exchanges named in orders of US federal courts in private civil cases (ADR-0044 point 4,
-# third addendum). Written from the orders named in each group (govinfo.gov, the courts' published opinions) and
+# Deposit addresses at exchanges named in orders of US federal courts, or in parties' filings, in private civil cases (ADR-0044 point 4,
+# addendum of 2026-12-14). Written from the documents named in each group (orders from govinfo.gov's court
+# opinions, filings from CourtListener's RECAP archive) and
 # kept only where the ledger agrees: every outgoing transfer of the address goes to wallets the exchange
 # publishes itself (the `ex-*` packs). The rest waits in data/label-candidates/court-order-deposits-unconfirmed.toml.
 # No party's name and no victim's address is stored; cases are cited by court and number.
 [pack]
 id = "court-order-deposits"
-title = "Exchange deposit addresses named in US civil court orders, confirmed on the ledger"
+title = "Exchange deposit addresses named in US civil court orders and filings, confirmed on the ledger"
 source = "https://www.govinfo.gov/app/collection/uscourts"
-publisher = "Orders of US district courts in private civil cases, read with the ledger"
-licence = "US court opinions (public record, published by the US Government Publishing Office); addresses and what the order says about them only"
+publisher = "Orders and parties' filings in private civil cases before US district courts, read with the ledger"
+licence = "US court records (public record: opinions published by the US Government Publishing Office, filings from CourtListener's RECAP archive); addresses and what the document says about them only"
 as_of = "2026-12-14"
-description = "Addresses a court order lists as deposit addresses at a named exchange, kept where every outgoing transfer of the address goes to wallets that exchange publishes as its own."
+description = "Addresses a court order or a party's filing lists as deposit addresses at a named exchange, kept where every outgoing transfer of the address goes to wallets that exchange publishes as its own."
 category = "exchange"
 confidence = "medium"
-caution = "Named in a US court order in a private civil case, on the plaintiff's tracing; the exchange has not confirmed the address. That its funds are forwarded only to the exchange's published wallets was read from the ledger."
-basis = "official_act"
+caution = "Named in a US court order or a party's filing in a private civil case, on the plaintiff's tracing; the exchange has not confirmed the address. That its funds are forwarded only to the exchange's published wallets was read from the ledger."
+basis = "third_party"
 
 [[group]]
 entity = "Binance"
@@ -68,4 +69,105 @@ ethereum = [
     "0xaa8062bde8f8f114626515d4c0f5fa65712476be",
     "0x590de531c5d172e0e2b982c47823ec2fc632ee42",
     "0x625871ac5bd95d753bc6119fb701be0c436a7032",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "medium"
+role = "deposit address of a OKX customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.cand.446467/gov.uscourts.cand.446467.1.0.pdf"
+note = "N.D. Cal. 5:25-cv-02565, document 1 (complaint filed 2025-03-14, with its appendix; repeated in documents 9-3 and 21-1): the plaintiff lists the address under the exchange's name among the addresses the funds were traced to. A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets OKX publishes itself (THGTenLmvq…: 104 of 104 USDT transfers out (newest 200 at most), 2024-03-05 to 2024-06-06; TSLj5S3KAf…: 200 of 200 USDT transfers out (newest 200 at most), 2024-03-10 to 2024-06-06; TCeLkTvsCb…: 200 of 200 USDT transfers out (newest 200 at most), 2024-04-06 to 2024-06-06; TJGebBJfUA…: 200 of 200 USDT transfers out (newest 200 at most), 2024-04-08 to 2024-06-06). The exchange has not confirmed the addresses."
+tron = [
+    "THGTenLmvqWycGLGtgRvX4wURiHQeDvNps",
+    "TSLj5S3KAfvK8mDtDBisZvWDGUbKUDR16v",
+    "TCeLkTvsCb6Tz2ik7xng1YoT9BYdcVxHnr",
+    "TJGebBJfUAgs4NUManaRFGQRpoLEwYPj2o",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.cand.446467/gov.uscourts.cand.446467.1.0.pdf"
+note = "N.D. Cal. 5:25-cv-02565, document 1 (complaint filed 2025-03-14, with its appendix; repeated in documents 9-3 and 21-1): the plaintiff lists the address under the exchange's name among the addresses the funds were traced to. A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets Binance publishes itself (TTTkoMc9Vu…: 200 of 200 USDT transfers out (newest 200 at most), 2024-02-06 to 2026-06-09; TLB95AHgDt…: 200 of 200 USDT transfers out (newest 200 at most), 2023-12-29 to 2026-01-25). The exchange has not confirmed the addresses."
+tron = [
+    "TTTkoMc9VuVKTGFQJPxF5pS2f1XV5u5QHJ",
+    "TLB95AHgDtns5cohFKicTsE2zpFqcbzMM7",
+]
+
+[[group]]
+entity = "KuCoin"
+confidence = "medium"
+role = "deposit address of a KuCoin customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.cand.446467/gov.uscourts.cand.446467.1.0.pdf"
+note = "N.D. Cal. 5:25-cv-02565, document 1 (complaint filed 2025-03-14, with its appendix; repeated in documents 9-3 and 21-1): the plaintiff lists the address under the exchange's name among the addresses the funds were traced to. A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets KuCoin publishes itself (TDGGk3yNwo…: 13 of 13 USDT transfers out (newest 200 at most), 2024-05-15 to 2024-05-19; TUijurbvTK…: 60 of 60 USDT transfers out (newest 200 at most), 2022-06-06 to 2024-07-16). The exchange has not confirmed the addresses."
+tron = [
+    "TDGGk3yNwo9uEmL69zmdwJwUYaCozZMQuD",
+    "TUijurbvTKwCpYzEi3TnC62gRLGCxn7q6T",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.laed.267999/gov.uscourts.laed.267999.6.0.pdf"
+note = "E.D. La. 2:24-cv-00393, document 6 (plaintiff's motion for a restraining order): a table of the plaintiff's tracing headed with the exchange's name and \"Destination Address\". A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets Binance publishes itself (0x376795c8…: 15 of 15 outgoing transfers of ether, USDT and USDC, 2023-04-27 to 2024-11-08). The exchange has not confirmed the addresses."
+ethereum = [
+    "0x376795c8b53b69a712f1024cf8537f980eb3bcbf",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.mied.375768/gov.uscourts.mied.375768.1.0.pdf"
+note = "E.D. Mich. 2:24-cv-10670, document 1 (complaint filed 2024-03-15): the complaint says funds \"were traced to the Binance deposit addresses\" it prints. A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets Binance publishes itself (0xbdb99397…: 6 of 6 outgoing transfers of ether, USDT and USDC, 2023-11-15 to 2026-12-03; 0x3e771b4a…: 31 of 31 outgoing transfers of ether, USDT and USDC, 2022-02-16 to 2024-02-06). The exchange has not confirmed the addresses."
+ethereum = [
+    "0xbdb99397306d5ed439a866a1196c2878ffd30af0",
+    "0x3e771b4aae63a8ff4d6e748b217a478c9e3fd0fc",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.txed.239609/gov.uscourts.txed.239609.5.1.pdf"
+note = "E.D. Tex. 4:25-cv-00850, document 5-1 (investigator's affidavit filed 2025-08-22; repeated in document 7-1): the affidavit's tracing table names the exchange beside the address. A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets Binance publishes itself (TVmjtVYSLE…: 200 of 200 USDT transfers out (newest 200 at most), 2024-11-16 to 2025-07-14; TNRFemLi5C…: 141 of 141 USDT transfers out (newest 200 at most), 2025-05-27 to 2025-08-31; TLDLSWGJ7G…: 200 of 200 USDT transfers out (newest 200 at most), 2026-09-11 to 2026-10-08; TNgnTuDwxu…: 200 of 200 USDT transfers out (newest 200 at most), 2024-03-10 to 2025-08-26; TNaxq8MPxi…: 46 of 46 USDT transfers out (newest 200 at most), 2024-05-01 to 2025-08-16; TAysk5TZcv…: 63 of 63 USDT transfers out (newest 200 at most), 2023-01-08 to 2025-08-28; THzHQN9MYQ…: 17 of 17 USDT transfers out (newest 200 at most), 2025-01-03 to 2025-08-19; TYoBp6UwPb…: 200 of 200 USDT transfers out (newest 200 at most), 2025-01-13 to 2026-10-29; TGj8Be7yWK…: 30 of 30 USDT transfers out (newest 200 at most), 2023-03-29 to 2025-08-18). The exchange has not confirmed the addresses."
+tron = [
+    "TVmjtVYSLEZU5TLgYQpKwqsJyJe3himdza",
+    "TNRFemLi5CGccMffZz594bh1hR7TFVu7fL",
+    "TLDLSWGJ7GM7x8fBTNR1qMKqTnr1dxqSq2",
+    "TNgnTuDwxuEKPk4fjSYCBSuU96NXoyZfPd",
+    "TNaxq8MPxiZRokmcpq6M445sc37Dn6wN65",
+    "TAysk5TZcvW216qiJUPR92nnbsTfoSfusW",
+    "THzHQN9MYQJHT7HEnUnrsA7h3QTbVsUpH1",
+    "TYoBp6UwPbnHKDYir5FV8hPeKzKiUsdStg",
+    "TGj8Be7yWKS1W34MWANG2Vzv6tFfX8csNi",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "medium"
+role = "deposit address of a OKX customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.txed.239609/gov.uscourts.txed.239609.5.1.pdf"
+note = "E.D. Tex. 4:25-cv-00850, document 5-1 (investigator's affidavit filed 2025-08-22; repeated in document 7-1): the affidavit's tracing table names the exchange beside the address. A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets OKX publishes itself (TKU9CiVVMM…: 27 of 27 USDT transfers out (newest 200 at most), 2025-06-05 to 2025-08-19; TSTCgcNxyG…: 8 of 8 USDT transfers out (newest 200 at most), 2024-12-23 to 2025-07-05; TPR9DD3iPj…: 13 of 13 USDT transfers out (newest 200 at most), 2025-04-05 to 2025-09-08; TKWVK8hmf6…: 12 of 12 USDT transfers out (newest 200 at most), 2025-04-21 to 2025-08-21; TAFpHLK7vy…: 145 of 145 USDT transfers out (newest 200 at most), 2025-03-29 to 2025-08-27; TFSqLpTUa8…: 188 of 188 USDT transfers out (newest 200 at most), 2025-03-29 to 2025-08-24). The exchange has not confirmed the addresses."
+tron = [
+    "TKU9CiVVMM1MAqzbf9e3b6RheDneoaCDHY",
+    "TSTCgcNxyGBqhWrHpCwNtrgqjBfGecw1DT",
+    "TPR9DD3iPj5hWow9FxuyPFnnh9AKkXMZoR",
+    "TKWVK8hmf6pd3MLwT1q8pBeRG67GrXrnC5",
+    "TAFpHLK7vyzcRtXiq3XL6Jod2Ek4mcUtog",
+    "TFSqLpTUa8s6iLGEu44kMkdrQ1ftorVycw",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "medium"
+role = "deposit address of a OKX customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.txsd.2016928/gov.uscourts.txsd.2016928.9.1.pdf"
+note = "S.D. Tex. 4:25-cv-03097, document 9-1 (filed 2025-09-16: injunctions of other courts, attached as an exhibit): an injunction reproduced there lists the address under the exchange's name. A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets OKX publishes itself (0xe3ce584f…: 81 of 81 outgoing transfers of ether, USDT and USDC, 2022-10-26 to 2025-08-02; 0x4a2808ad…: 131 of 131 outgoing transfers of ether, USDT and USDC, 2023-07-24 to 2025-01-21; 0x3ab6d158…: 12 of 12 outgoing transfers of ether, USDT and USDC, 2024-03-22 to 2024-04-12). The exchange has not confirmed the addresses."
+ethereum = [
+    "0xe3ce584ff3b055ac75580f514dceeeea4e663741",
+    "0x4a2808ad0fe3f089c5a58cc403e1471d642378df",
+    "0x3ab6d1588d101615eab14c198a97c590e6c741d9",
 ]

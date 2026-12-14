@@ -151,6 +151,13 @@ publishes no wallets (MEXC, Cash App, KuCoin, WazirX and others), wait as candid
 (`data/label-candidates/court-order-deposits-unconfirmed.toml`): a hint that never stops a trace. Cases
 are cited by court and number, never by a party's name.
 
+The same test admits addresses that a party's filing in such a case (a complaint, a tracing affidavit)
+names under an exchange: there the document only says which exchange to test against, and the ledger
+carries the label. On Tron the test reads the address's newest USDT transfers out (200 at most). An
+address is taken from a filing only where it stands beside the exchange's name and the passage does
+not call it the plaintiff's or a victim's own. The pack's basis is a third party's attribution
+(`third_party`), not an official act: the app words it as a lead, with the caution beside it.
+
 ## Consequences
 - Current exchange coverage grows by about 11,900 addresses (from 191 of 2022), read from the
   exchanges themselves, and each run keeps the history of what was listed when.

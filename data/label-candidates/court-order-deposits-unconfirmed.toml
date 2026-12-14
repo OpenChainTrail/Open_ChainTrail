@@ -14,7 +14,7 @@ description = "Addresses a court order lists as deposit addresses at a named exc
 category = "exchange"
 confidence = "low"
 caution = "Named in a US court order in a private civil case, on the plaintiff's tracing; the exchange has not confirmed the address. The ledger does not confirm it."
-basis = "official_act"
+basis = "third_party"
 
 [[group]]
 entity = "Kuna"
