@@ -21,6 +21,10 @@ GitHub also say what the accuracy gate checked on that commit.
   the chosen route (ADR-0041). The Story tab opens first at the Standard level (its tabs: ARCHITECTURE.md).
 - A 3D tab with two scenes, Skyline and Orbits (ADR-0043).
 - The route table or the timeline can sit under the graph (Advanced).
+- An overview of the whole graph in its corner while part of it is out of view: click or drag it to
+  move there ("Overview" turns it off).
+- With a case open, drag a point of the graph, a lead or a transfer of the route onto the findings tray
+  to add it to a finding (new or already there); "Add to a finding…" still does it from the keyboard.
 - Slimmer graph arrows; the graph keeps its zoom and pan.
 - The graph is easier to read: exchanges, services, mixers and other kinds carry a small icon (from
   their label, so still a label), dimmed names read at 4.5:1 or more, the first view fills the canvas,
