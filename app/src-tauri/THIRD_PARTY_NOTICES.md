@@ -28,6 +28,7 @@ The app includes the address label packs of data/labels. Each label names its so
 | court-case-captions | https://www.courtlistener.com/ | US court records (public record); the caption and the address only |
 | court-defendant-property | https://www.justice.gov/ | US government work (public domain); court filings (public record) |
 | court-exchange-wallets | https://www.courtlistener.com/ | US court filings (public record); addresses and what the document says about them only |
+| court-order-deposits | https://www.govinfo.gov/app/collection/uscourts | US court opinions (public record, published by the US Government Publishing Office); addresses and what the order says about them only |
 | court-redacted-addresses | https://www.justice.gov/ | US government work (public domain); the match to the ledger is this project's |
 | cow-protocol | https://github.com/cowprotocol/docs/blob/7d3d3ba29515eb8778bd5b8e060202373c704798/docs/cow-protocol/reference/contracts/core/README.mdx | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from cowprotocol/docs (LGPL-3.0; the source of docs.cow.fi) |
 | curve | https://github.com/CurveDocs/curve-docs/blob/dbe555e1baba1cc78645c24d860c16e87d0dab58/docs/deployments/deployment-data.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from CurveDocs/curve-docs (no licence file) |

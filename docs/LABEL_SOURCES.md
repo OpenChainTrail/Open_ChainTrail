@@ -71,6 +71,8 @@ reason is given), **needs permission** (not pursued, ADR-0044 point 5), **reject
 | Scanned or shortened addresses | rejected | 0 | n/a | never guessed; OCR only with a person's check |
 | Bankruptcy adversary filings | low value | 43 in 3 read | CourtListener | owners unknown |
 
+| Orders of US district courts in private civil cases (govinfo.gov, collection USCOURTS, full-text search through `api.govinfo.gov/search` with the public demo key, about 30 searches an hour; 53 opinions read on 2026-12-14, 7 list addresses under an exchange's name) | built in 2026-12-14 where the ledger agrees, with a caution, not yet read by the owner: `court-order-deposits.toml`; the rest a candidate: `data/label-candidates/court-order-deposits-unconfirmed.toml` | 18 built in (Binance 10 Ethereum and 4 Bitcoin, OKX 4 Ethereum); 39 candidates (MEXC 8, Cash App 7, WazirX 4, Binance 3, OKX 3, HTX 5, WhiteBIT 2, FTX 2, KuCoin, Crypto.com, Kuna, Yolo, B2C2 1 each) | `www.govinfo.gov/content/pkg/USCOURTS-<court>-<case>/pdf/<granule>.pdf` | asset-freeze and early-subpoena orders against unknown defendants print tables of exchange and deposit address from the plaintiff's tracing. Four more addresses in the tables are wallets the exchange already publishes. Nothing for Coinbase, Kraken or Gemini beyond two wallets in prose (one misprinted). More such orders exist than the first seven searches reached: a vein to keep working |
+
 ## 4. Open datasets
 
 | Source | Licence | Status | Addresses | Notes |

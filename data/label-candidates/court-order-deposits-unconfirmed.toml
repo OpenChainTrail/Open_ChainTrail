@@ -1,0 +1,200 @@
+# CANDIDATE, not built in: prepared for review (data/label-candidates/README.md).
+# Addresses US civil court orders list as deposit addresses at a named exchange, where the ledger does not
+# confirm it against wallets the exchange publishes (the exchange publishes none, the address forwards
+# elsewhere too, or its chain was not read). Low confidence: a hint that never stops a trace.
+# No party's name and no victim's address is stored.
+[pack]
+id = "court-order-deposits-unconfirmed"
+title = "Exchange deposit addresses named in US civil court orders; not confirmed on the ledger"
+source = "https://www.govinfo.gov/app/collection/uscourts"
+publisher = "Orders of US district courts in private civil cases, read with the ledger"
+licence = "US court opinions (public record, published by the US Government Publishing Office); addresses and what the order says about them only"
+as_of = "2026-12-14"
+description = "Addresses a court order lists as deposit addresses at a named exchange, on the plaintiff's tracing alone."
+category = "exchange"
+confidence = "low"
+caution = "Named in a US court order in a private civil case, on the plaintiff's tracing; the exchange has not confirmed the address. The ledger does not confirm it."
+basis = "official_act"
+
+[[group]]
+entity = "Kuna"
+confidence = "low"
+role = "deposit address of a Kuna customer account"
+source = "https://www.govinfo.gov/content/pkg/USCOURTS-caed-2_23-cv-01317/pdf/USCOURTS-caed-2_23-cv-01317-1.pdf"
+note = "E.D. Cal. 2:23-cv-01317 (order on early discovery, 2023-07-21): the court lists the address in a table headed \"Exchange\" and \"Destination Address\", as the plaintiff traced it. Not checked against the ledger."
+tron = [
+    "TQ5Qtf3vFFR44pmR3GvK3UMvAZCMerNfxQ",
+]
+
+[[group]]
+entity = "WhiteBIT"
+confidence = "low"
+role = "deposit address of a WhiteBIT customer account"
+source = "https://www.govinfo.gov/content/pkg/USCOURTS-casd-3_26-cv-06516/pdf/USCOURTS-casd-3_26-cv-06516-0.pdf"
+note = "S.D. Cal. 3:26-cv-06516 (order on early subpoenas, 2026-11-20): the court lists the address in a table headed \"Exchange\" and \"Destination Tag / Deposit Address\", as the plaintiff traced it. Not confirmed on the ledger against wallets the exchange publishes (0x0e82c0f5…: 0 of its 1 outgoing transfers of ether, USDT and USDC (2026-10-29 to 2026-10-29) go to wallets WhiteBIT publishes as its own; 0xf403b24c…: 0 of its 1 outgoing transfers of ether, USDT and USDC (2026-10-29 to 2026-10-29) go to wallets WhiteBIT publishes as its own)."
+ethereum = [
+    "0x0e82c0f5560ba5ec225772dea243d3668b9ddabb",
+    "0xf403b24c2b88fa05f3a33f22811f807effbaf631",
+]
+
+[[group]]
+entity = "KuCoin"
+confidence = "low"
+role = "deposit address of a KuCoin customer account"
+source = "https://www.govinfo.gov/content/pkg/USCOURTS-casd-3_26-cv-06516/pdf/USCOURTS-casd-3_26-cv-06516-0.pdf"
+note = "S.D. Cal. 3:26-cv-06516 (order on early subpoenas, 2026-11-20): the court lists the address in a table headed \"Exchange\" and \"Destination Tag / Deposit Address\", as the plaintiff traced it. Not confirmed on the ledger against wallets the exchange publishes (32QWU6bFzD…: 0 of the 13 transactions that spend it (newest page of its history) pay only wallets KuCoin publishes as its own)."
+bitcoin = [
+    "32QWU6bFzDgMKtcN5fJvN3bfkLXR9qDzwN",
+]
+
+[[group]]
+entity = "MEXC"
+confidence = "low"
+role = "deposit address of a MEXC customer account"
+source = "https://www.govinfo.gov/content/pkg/USCOURTS-flnd-3_23-cv-24734/pdf/USCOURTS-flnd-3_23-cv-24734-0.pdf"
+note = "N.D. Fla. 3:23-cv-24734, document 15 (preliminary injunction of 2023-12-23): the court lists the address among the \"Destination Addresses\", each under an exchange's name, as the plaintiff traced them. Not confirmed on the ledger against wallets the exchange publishes (32CEytgVfa…: 0 of the 11 transactions that spend it (newest page of its history) pay only wallets MEXC publishes as its own; 3Kg3fotNUV…: 0 of the 12 transactions that spend it (newest page of its history) pay only wallets MEXC publishes as its own; 3NadyvuQjc…: 0 of the 13 transactions that spend it (newest page of its history) pay only wallets MEXC publishes as its own; 32vy55gghs…: 0 of the 10 transactions that spend it (newest page of its history) pay only wallets MEXC publishes as its own; 3KxwJnLDhx…: 0 of the 5 transactions that spend it (newest page of its history) pay only wallets MEXC publishes as its own; 38Zdq6Tc4n…: 0 of the 2 transactions that spend it (newest page of its history) pay only wallets MEXC publishes as its own; 13uZyaPbt4…: 0 of the 0 transactions that spend it (newest page of its history) pay only wallets MEXC publishes as its own; 33ze68qZoB…: 0 of the 14 transactions that spend it (newest page of its history) pay only wallets MEXC publishes as its own)."
+bitcoin = [
+    "32CEytgVfa8qSLRKj6SJKSkEA24KJaewkH",
+    "3Kg3fotNUVXAWKDn7NyKgjBDEJxy1v4GCE",
+    "3NadyvuQjcCm41CqHfUVakjVRkq2jRSXDd",
+    "32vy55gghsFgEppwjWLaff3bzv6udZM4wY",
+    "3KxwJnLDhxhamuRkVznwrpm2zCP3B6mot4",
+    "38Zdq6Tc4n8qK6mxPEa76CU3LamYFWLMvN",
+    "13uZyaPbt4rTwYQ8xWFySVUzWH3pk2P5c7",
+    "33ze68qZoBE9R4uMtRQGNnvgFTYN4sPBUq",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "low"
+role = "deposit address of a OKX customer account"
+source = "https://www.govinfo.gov/content/pkg/USCOURTS-flnd-3_23-cv-24734/pdf/USCOURTS-flnd-3_23-cv-24734-0.pdf"
+note = "N.D. Fla. 3:23-cv-24734, document 15 (preliminary injunction of 2023-12-23): the court lists the address among the \"Destination Addresses\", each under an exchange's name, as the plaintiff traced them. Not confirmed on the ledger against wallets the exchange publishes (3DCFNFRVBd…: 1 of the 13 transactions that spend it (newest page of its history) pay only wallets OKX publishes as its own; 38r6qe12gL…: 0 of the 6 transactions that spend it (newest page of its history) pay only wallets OKX publishes as its own)."
+bitcoin = [
+    "3DCFNFRVBdyzGjHsJzn1tid2rJhu5S19Ta",
+    "38r6qe12gLJJy2N1UTjUVrkn7rneQKjwAN",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "low"
+role = "deposit address of a Huobi (HTX) customer account"
+source = "https://www.govinfo.gov/content/pkg/USCOURTS-flnd-3_23-cv-24734/pdf/USCOURTS-flnd-3_23-cv-24734-0.pdf"
+note = "N.D. Fla. 3:23-cv-24734, document 15 (preliminary injunction of 2023-12-23): the court lists the address among the \"Destination Addresses\", each under an exchange's name, as the plaintiff traced them. Not confirmed on the ledger against wallets the exchange publishes (1PSPQhnNrC…: 3 of the 13 transactions that spend it (newest page of its history) pay only wallets Huobi (HTX) publishes as its own; 323DZ6xJK7…: 0 of the 1 transactions that spend it (newest page of its history) pay only wallets Huobi (HTX) publishes as its own)."
+bitcoin = [
+    "1PSPQhnNrCqMR9eWSh8csrE929Yo7sQeLB",
+    "323DZ6xJK7KSescPmW2MPNkWU1JXCD9uUx",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "low"
+role = "deposit address of a Huobi (HTX) customer account"
+source = "https://www.govinfo.gov/content/pkg/USCOURTS-laed-2_24-cv-00480/pdf/USCOURTS-laed-2_24-cv-00480-2.pdf"
+note = "E.D. La. 2:24-cv-00480, document 54 (preliminary injunction of 2025-07-25): the court restrains \"any assets currently held in the following cryptocurrency wallet addresses\", listed under the exchange's name. Not confirmed on the ledger against wallets the exchange publishes (0x4e74dc7d…: 18 of its 120 outgoing transfers of ether, USDT and USDC (2020-11-24 to 2023-05-30) go to wallets Huobi (HTX) publishes as its own)."
+ethereum = [
+    "0x4e74dc7dbcda607ed4c019a7ea155db12111ef48",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "low"
+role = "deposit address of a Binance customer account"
+source = "https://www.govinfo.gov/content/pkg/USCOURTS-njd-1_23-cv-22066/pdf/USCOURTS-njd-1_23-cv-22066-0.pdf"
+note = "D.N.J. 1:23-cv-22066, document 6 (order allowing early subpoenas, 2024-01-04): the court lists the address in a table headed \"Exchange\" and \"Destination Address\", taken from the report of the plaintiff's tracing firm. Not confirmed on the ledger against wallets the exchange publishes (17htApt2yH…: 11 of the 12 transactions that spend it (newest page of its history) pay only wallets Binance publishes as its own; 1L8a7jXWsn…: 10 of the 17 transactions that spend it (newest page of its history) pay only wallets Binance publishes as its own; 1Poty8QjYd…: 11 of the 12 transactions that spend it (newest page of its history) pay only wallets Binance publishes as its own)."
+bitcoin = [
+    "17htApt2yH4xDV1U8CLKACutWJaguyEvph",
+    "1L8a7jXWsn7ipAe5yR7HN8tZC1oDrRmNL",
+    "1Poty8QjYdSFTqGzzjKhbgocvDV7TJ5uYB",
+]
+
+[[group]]
+entity = "Cash App"
+confidence = "low"
+role = "deposit address of a Cash App customer account"
+source = "https://www.govinfo.gov/content/pkg/USCOURTS-njd-1_23-cv-22066/pdf/USCOURTS-njd-1_23-cv-22066-0.pdf"
+note = "D.N.J. 1:23-cv-22066, document 6 (order allowing early subpoenas, 2024-01-04): the court lists the address in a table headed \"Exchange\" and \"Destination Address\", taken from the report of the plaintiff's tracing firm. Not confirmed on the ledger against wallets the exchange publishes (bc1q80e37u…: 0 of the 12 transactions that spend it (newest page of its history) pay only wallets Cash App publishes as its own; bc1qa4w7tr…: 0 of the 4 transactions that spend it (newest page of its history) pay only wallets Cash App publishes as its own; bc1qzx5y8n…: 0 of the 1 transactions that spend it (newest page of its history) pay only wallets Cash App publishes as its own; bc1qujyk56…: 0 of the 1 transactions that spend it (newest page of its history) pay only wallets Cash App publishes as its own; bc1qhnnw0r…: 0 of the 1 transactions that spend it (newest page of its history) pay only wallets Cash App publishes as its own; bc1qtcw3v3…: 0 of the 1 transactions that spend it (newest page of its history) pay only wallets Cash App publishes as its own; bc1qgvgr2v…: 0 of the 1 transactions that spend it (newest page of its history) pay only wallets Cash App publishes as its own)."
+bitcoin = [
+    "bc1q80e37u0qttv9dcnr6mquymgan9z05fch7utntz",
+    "bc1qa4w7tr5vfhd5c67jufrgwequ8s7cetfk5t82cf",
+    "bc1qzx5y8n6d6ww0wuapn9l5j55727qrz832mtlyqe",
+    "bc1qujyk56p5tm0preyap8rn88teajwur3hhp8s7q0",
+    "bc1qhnnw0rz24qj0yhr4ugq9ydmkq5fq5e45mflmlt",
+    "bc1qtcw3v3g9mee6slfx868322sle2k9mxpvt8rkv5",
+    "bc1qgvgr2v3qx375uc4xc6kxp59y9r8389jy5udmx3",
+]
+
+[[group]]
+entity = "Crypto.com"
+confidence = "low"
+role = "deposit address of a Crypto.com customer account"
+source = "https://www.govinfo.gov/content/pkg/USCOURTS-njd-1_23-cv-22066/pdf/USCOURTS-njd-1_23-cv-22066-0.pdf"
+note = "D.N.J. 1:23-cv-22066, document 6 (order allowing early subpoenas, 2024-01-04): the court lists the address in a table headed \"Exchange\" and \"Destination Address\", taken from the report of the plaintiff's tracing firm. Not confirmed on the ledger against wallets the exchange publishes (3MR8AbSy5m…: 0 of the 13 transactions that spend it (newest page of its history) pay only wallets Crypto.com publishes as its own)."
+bitcoin = [
+    "3MR8AbSy5mE2PEVmLdhYkYkG33tJcPAekD",
+]
+
+[[group]]
+entity = "WazirX"
+confidence = "low"
+role = "deposit address of a WazirX customer account"
+source = "https://www.govinfo.gov/content/pkg/USCOURTS-njd-1_23-cv-22066/pdf/USCOURTS-njd-1_23-cv-22066-0.pdf"
+note = "D.N.J. 1:23-cv-22066, document 6 (order allowing early subpoenas, 2024-01-04): the court lists the address in a table headed \"Exchange\" and \"Destination Address\", taken from the report of the plaintiff's tracing firm. Not confirmed on the ledger against wallets the exchange publishes (bc1q2mut2w…: 0 of the 12 transactions that spend it (newest page of its history) pay only wallets WazirX publishes as its own; bc1qgtgnf0…: 0 of the 15 transactions that spend it (newest page of its history) pay only wallets WazirX publishes as its own; bc1qrq4mec…: 0 of the 13 transactions that spend it (newest page of its history) pay only wallets WazirX publishes as its own; bc1qh7evj2…: 0 of the 12 transactions that spend it (newest page of its history) pay only wallets WazirX publishes as its own)."
+bitcoin = [
+    "bc1q2mut2wq8adgra3ffd8kfw20dg8jev3wservkmq",
+    "bc1qgtgnf0pphzhg3a9s74ugs358pj2x68ugf5ggpn",
+    "bc1qrq4mecy7sjrew952kzjudp6mfvmtc5x2fextjs",
+    "bc1qh7evj2clmp4y5c564hvq00l22qv2psmwy3kjf0",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "low"
+role = "deposit address of a OKX customer account"
+source = "https://www.govinfo.gov/content/pkg/USCOURTS-txnd-3_23-cv-01018/pdf/USCOURTS-txnd-3_23-cv-01018-0.pdf"
+note = "N.D. Tex. 3:23-cv-01018, document 35 (memorandum opinion, order and final judgment of 2025-06-05): the court orders \"that the following cryptocurrency wallets at the corresponding exchanges or platforms be frozen\", a table headed \"Name of Exchange or Platform\" and \"Deposit Address\". Not confirmed on the ledger against wallets the exchange publishes (0x4daa5e56…: 111 of its 113 outgoing transfers of ether, USDT and USDC (2022-10-28 to 2023-01-15) go to wallets OKX publishes as its own)."
+ethereum = [
+    "0x4daa5e56b5855f43036e896d22d9156f2ce368ec",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "low"
+role = "deposit address of a Huobi (HTX) customer account"
+source = "https://www.govinfo.gov/content/pkg/USCOURTS-txnd-3_23-cv-01018/pdf/USCOURTS-txnd-3_23-cv-01018-0.pdf"
+note = "N.D. Tex. 3:23-cv-01018, document 35 (memorandum opinion, order and final judgment of 2025-06-05): the court orders \"that the following cryptocurrency wallets at the corresponding exchanges or platforms be frozen\", a table headed \"Name of Exchange or Platform\" and \"Deposit Address\". Not confirmed on the ledger against wallets the exchange publishes (0x19813e39…: 4 of its 129 outgoing transfers of ether, USDT and USDC (2022-03-29 to 2023-08-23) go to wallets Huobi (HTX) publishes as its own; 0xf8b43d9f…: 0 of its 5 outgoing transfers of ether, USDT and USDC (2022-03-29 to 2023-05-28) go to wallets Huobi (HTX) publishes as its own)."
+ethereum = [
+    "0x19813e395e1e5062f981597b3894d1b3920785f7",
+    "0xf8b43d9f0fdaf234256d53e8e409b0b01dfbb37f",
+]
+
+[[group]]
+entity = "FTX"
+confidence = "low"
+role = "deposit address of a FTX customer account"
+source = "https://www.govinfo.gov/content/pkg/USCOURTS-txnd-3_23-cv-01018/pdf/USCOURTS-txnd-3_23-cv-01018-0.pdf"
+note = "N.D. Tex. 3:23-cv-01018, document 35 (memorandum opinion, order and final judgment of 2025-06-05): the court orders \"that the following cryptocurrency wallets at the corresponding exchanges or platforms be frozen\", a table headed \"Name of Exchange or Platform\" and \"Deposit Address\". Not confirmed on the ledger against wallets the exchange publishes (0x089830e4…: 0 of its 241 outgoing transfers of ether, USDT and USDC (2022-03-30 to 2022-08-10) go to wallets FTX publishes as its own; 0xa59712cd…: 0 of its 200 outgoing transfers of ether, USDT and USDC (2022-02-07 to 2022-03-29) go to wallets FTX publishes as its own)."
+ethereum = [
+    "0x089830e40363401a6dda0bf093da8efe0240fd71",
+    "0xa59712cde1c7781ec2f745611dd4a37791b3f9ce",
+]
+
+[[group]]
+entity = "Yolo"
+confidence = "low"
+role = "deposit address of a Yolo customer account"
+source = "https://www.govinfo.gov/content/pkg/USCOURTS-txnd-3_23-cv-01018/pdf/USCOURTS-txnd-3_23-cv-01018-0.pdf"
+note = "N.D. Tex. 3:23-cv-01018, document 35 (memorandum opinion, order and final judgment of 2025-06-05): the court orders \"that the following cryptocurrency wallets at the corresponding exchanges or platforms be frozen\", a table headed \"Name of Exchange or Platform\" and \"Deposit Address\". Not confirmed on the ledger against wallets the exchange publishes (0xd5e5bcd2…: 0 of its 198 outgoing transfers of ether, USDT and USDC (2022-04-21 to 2022-08-19) go to wallets Yolo publishes as its own)."
+ethereum = [
+    "0xd5e5bcd233582a6558dd163130c5e1f3eb45ca50",
+]
+
+[[group]]
+entity = "B2C2"
+confidence = "low"
+role = "deposit address of a B2C2 customer account"
+source = "https://www.govinfo.gov/content/pkg/USCOURTS-txnd-3_23-cv-01018/pdf/USCOURTS-txnd-3_23-cv-01018-0.pdf"
+note = "N.D. Tex. 3:23-cv-01018, document 35 (memorandum opinion, order and final judgment of 2025-06-05): the court orders \"that the following cryptocurrency wallets at the corresponding exchanges or platforms be frozen\", a table headed \"Name of Exchange or Platform\" and \"Deposit Address\". Not confirmed on the ledger against wallets the exchange publishes (0x2bd179b1…: 0 of its 401 outgoing transfers of ether, USDT and USDC (2020-10-08 to 2024-02-08) go to wallets B2C2 publishes as its own)."
+ethereum = [
+    "0x2bd179b1800e0afa087ceda12a1dd26e5da53cfb",
+]

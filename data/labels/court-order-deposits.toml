@@ -1,0 +1,71 @@
+# Deposit addresses at exchanges named in orders of US federal courts in private civil cases (ADR-0044 point 4,
+# third addendum). Written from the orders named in each group (govinfo.gov, the courts' published opinions) and
+# kept only where the ledger agrees: every outgoing transfer of the address goes to wallets the exchange
+# publishes itself (the `ex-*` packs). The rest waits in data/label-candidates/court-order-deposits-unconfirmed.toml.
+# No party's name and no victim's address is stored; cases are cited by court and number.
+[pack]
+id = "court-order-deposits"
+title = "Exchange deposit addresses named in US civil court orders, confirmed on the ledger"
+source = "https://www.govinfo.gov/app/collection/uscourts"
+publisher = "Orders of US district courts in private civil cases, read with the ledger"
+licence = "US court opinions (public record, published by the US Government Publishing Office); addresses and what the order says about them only"
+as_of = "2026-12-14"
+description = "Addresses a court order lists as deposit addresses at a named exchange, kept where every outgoing transfer of the address goes to wallets that exchange publishes as its own."
+category = "exchange"
+confidence = "medium"
+caution = "Named in a US court order in a private civil case, on the plaintiff's tracing; the exchange has not confirmed the address. That its funds are forwarded only to the exchange's published wallets was read from the ledger."
+basis = "official_act"
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://www.govinfo.gov/content/pkg/USCOURTS-laed-2_24-cv-00480/pdf/USCOURTS-laed-2_24-cv-00480-2.pdf"
+note = "E.D. La. 2:24-cv-00480, document 54 (preliminary injunction of 2025-07-25): the court restrains \"any assets currently held in the following cryptocurrency wallet addresses\", listed under the exchange's name. Read on the ledger on 2026-12-14: every outgoing transfer of each address goes to wallets Binance publishes itself (0xc8121243…: 22 of its 22 outgoing transfers of ether, USDT and USDC (2021-04-11 to 2023-09-13); 0x848c2368…: 255 of its 255 outgoing transfers of ether, USDT and USDC (2021-07-07 to 2022-07-05)). The order rests on the plaintiff's tracing; the exchange has not confirmed the addresses."
+ethereum = [
+    "0xc8121243a24b110a369bd15ced93d1ed1339b608",
+    "0x848c23684c817a8c4351ab903cb33b30fc8fa761",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://www.govinfo.gov/content/pkg/USCOURTS-njd-1_23-cv-22066/pdf/USCOURTS-njd-1_23-cv-22066-0.pdf"
+note = "D.N.J. 1:23-cv-22066, document 6 (order allowing early subpoenas, 2024-01-04): the court lists the address in a table headed \"Exchange\" and \"Destination Address\", taken from the report of the plaintiff's tracing firm. Read on the ledger on 2026-12-14: every outgoing transfer of each address goes to wallets Binance publishes itself (1A3VcxK9np…: 12 of the 12 transactions that spend it (newest page of its history); 14PvBiXJ2G…: 12 of the 12 transactions that spend it (newest page of its history); 1JQtrMuv8Y…: 10 of the 10 transactions that spend it (newest page of its history); 1Pg5yMpRbN…: 13 of the 13 transactions that spend it (newest page of its history)). The order rests on the plaintiff's tracing; the exchange has not confirmed the addresses."
+bitcoin = [
+    "1A3VcxK9npSwBqQChhAZBFHnw9ofex4AG6",
+    "14PvBiXJ2GYLS99uaHHmzpF3P4ZSiUNS4x",
+    "1JQtrMuv8YBfUyXuNfxVKSEzdCmBWArymu",
+    "1Pg5yMpRbNxphB7ypYNJvHD8DLkT1AfaoD",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://www.govinfo.gov/content/pkg/USCOURTS-txnd-3_23-cv-01018/pdf/USCOURTS-txnd-3_23-cv-01018-0.pdf"
+note = "N.D. Tex. 3:23-cv-01018, document 35 (memorandum opinion, order and final judgment of 2025-06-05): the court orders \"that the following cryptocurrency wallets at the corresponding exchanges or platforms be frozen\", a table headed \"Name of Exchange or Platform\" and \"Deposit Address\". Read on the ledger on 2026-12-14: every outgoing transfer of each address goes to wallets Binance publishes itself (0x250e8ac9…: 86 of its 86 outgoing transfers of ether, USDT and USDC (2021-12-20 to 2023-03-23); 0xd4e295af…: 75 of its 75 outgoing transfers of ether, USDT and USDC (2018-01-03 to 2022-06-12); 0xea5331f5…: 101 of its 101 outgoing transfers of ether, USDT and USDC (2022-04-05 to 2022-11-21); 0xa1c1ec22…: 46 of its 46 outgoing transfers of ether, USDT and USDC (2021-01-10 to 2023-09-13); 0xa1dd1d2b…: 14 of its 14 outgoing transfers of ether, USDT and USDC (2022-03-18 to 2023-02-06); 0x37b8804e…: 16 of its 16 outgoing transfers of ether, USDT and USDC (2021-11-06 to 2022-06-03); 0xea49d4d9…: 13 of its 13 outgoing transfers of ether, USDT and USDC (2021-11-01 to 2022-06-14); 0x192cf96b…: 92 of its 92 outgoing transfers of ether, USDT and USDC (2022-04-02 to 2022-12-31)). The order rests on the plaintiff's tracing; the exchange has not confirmed the addresses."
+ethereum = [
+    "0x250e8ac97e54b7f92a0428fa1f5cb78a03053624",
+    "0xd4e295af4ca1662485bbef448c7773e27cf54158",
+    "0xea5331f5f39c6e3801e4fd63d99e75b2a527d032",
+    "0xa1c1ec2243fcff4f61681f79c69451f2fa6ebf82",
+    "0xa1dd1d2b9af00e93db3593096441425e9d9a83da",
+    "0x37b8804e7752afd06a932ce7a76516d2e7ceec89",
+    "0xea49d4d99e9de3acdce8ba59a903f1ce9e8323d8",
+    "0x192cf96bdd66e5b6ffad7c1a6250fa66a40681c9",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "medium"
+role = "deposit address of a OKX customer account"
+source = "https://www.govinfo.gov/content/pkg/USCOURTS-txnd-3_23-cv-01018/pdf/USCOURTS-txnd-3_23-cv-01018-0.pdf"
+note = "N.D. Tex. 3:23-cv-01018, document 35 (memorandum opinion, order and final judgment of 2025-06-05): the court orders \"that the following cryptocurrency wallets at the corresponding exchanges or platforms be frozen\", a table headed \"Name of Exchange or Platform\" and \"Deposit Address\". Read on the ledger on 2026-12-14: every outgoing transfer of each address goes to wallets OKX publishes itself (0x8bc175a0…: 72 of its 72 outgoing transfers of ether, USDT and USDC (2022-06-03 to 2022-10-06); 0xaa8062bd…: 38 of its 38 outgoing transfers of ether, USDT and USDC (2021-10-01 to 2023-09-14); 0x590de531…: 29 of its 29 outgoing transfers of ether, USDT and USDC (2022-06-19 to 2022-10-01); 0x625871ac…: 109 of its 109 outgoing transfers of ether, USDT and USDC (2021-09-15 to 2023-09-02)). The order rests on the plaintiff's tracing; the exchange has not confirmed the addresses."
+ethereum = [
+    "0x8bc175a0da8a7900049d3a0180cab4e1c8166d68",
+    "0xaa8062bde8f8f114626515d4c0f5fa65712476be",
+    "0x590de531c5d172e0e2b982c47823ec2fc632ee42",
+    "0x625871ac5bd95d753bc6119fb701be0c436a7032",
+]

@@ -139,6 +139,18 @@ label that the match is this project's reading and not the document's statement.
 everything else: an address is completed from the ledger only where a note says exactly how, the owner has
 decided it, and the caution states it.
 
+**Addendum, 2026-12-14 (deposit addresses in civil court orders, kept on the ledger's agreement).**
+Orders of US district courts in private civil cases (asset freezes, early subpoenas to exchanges) list
+addresses under an exchange's name, on the plaintiff's tracing. Such an order alone is weaker than a
+government complaint: nobody opposed it and the exchange said nothing. An address is therefore built in
+(`court-order-deposits.toml`, Medium, with a caution) only where the ledger agrees with the order: at least
+five outgoing transfers read, and every one of them (ether, USDT and USDC on Ethereum; on Bitcoin every
+transaction of the newest history page that spends the address, with all its outputs) goes to wallets the
+named exchange publishes as its own (`ex-*` packs). Addresses that fail the test, or whose exchange
+publishes no wallets (MEXC, Cash App, KuCoin, WazirX and others), wait as candidates at Low
+(`data/label-candidates/court-order-deposits-unconfirmed.toml`): a hint that never stops a trace. Cases
+are cited by court and number, never by a party's name.
+
 ## Consequences
 - Current exchange coverage grows by about 11,900 addresses (from 191 of 2022), read from the
   exchanges themselves, and each run keeps the history of what was listed when.
