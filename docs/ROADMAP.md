@@ -115,8 +115,9 @@ Dates are not committed; quality is.
 - [x] Kraken's own stated wallet (`ex-kraken`, `tools/import_exchanges.py`): the Bitcoin custody wallet its kBTC
       page names, the only address Kraken publishes
 - [x] Deposit addresses in US civil court orders (govinfo.gov court opinions; ADR-0044 addendum of 2026-12-14):
-      47 at Binance, OKX and KuCoin built in where every outgoing transfer goes to the exchange's own published
-      wallets (`court-order-deposits.toml`: 18 from court orders, 29 from parties' filings read on CourtListener);
+      366 at Binance, KuCoin, OKX, Crypto.com and Bybit built in where every outgoing transfer goes to the
+      exchange's own published wallets (`court-order-deposits.toml`: court orders and parties' filings read on
+      govinfo and CourtListener; 283 from one class action's tracing tables);
       39 more wait as candidates at Low
 - [ ] Labels, next stages (ADR-0044 point 6; sources in `docs/LABEL_SOURCES.md`): official acts beyond OFAC and
       an OFAC refresh, the court-record reader, incident packs from open datasets; a label update channel

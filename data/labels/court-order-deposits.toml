@@ -171,3 +171,522 @@ ethereum = [
     "0x4a2808ad0fe3f089c5a58cc403e1471d642378df",
     "0x3ab6d1588d101615eab14c198a97c590e6c741d9",
 ]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
+note = "S.D. Fla. 9:16-cv-80060, document 191-1 (tracing tables filed for the plaintiff class, 2022-04-08): names the exchange as the owner of the address funds were sent to. A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets Binance publishes itself (25 addresses, for each all of the outputs of the transactions that spend it (newest page of its history) read, between 6 and 28 an address, dated 2021-02-18 to 2024-06-09). The exchange has not confirmed the addresses."
+bitcoin = [
+    "bc1qt73y0anphywgrf570twd0htekatr435d9xf5mt",
+    "1LArmCe82visDjDeKXq3xxCWGmFMW8f3Sz",
+    "1NkFXyXcaYKqnuc3EC5JB1CnvHjQYH1x5",
+    "1BdAZqoEcDsDWgDoro3ehAuudZqEMU7bWU",
+    "bc1q0lfwx3d7hnuttnmn8mzcegjda4avmq8sdxujey",
+    "1NNC1t8quVLQz9dn2ZGQqZAsZV5dFEYEPe",
+    "1LL4DoZP9vfEsw4VRqvx4M9CcE2qWFKYph",
+    "1Bv5njyBqFwPTGuEeUav7sig4aNgna7jzH",
+    "bc1qa76elp38ah2ex5g99jny3vrw67ygw86pmllaf7",
+    "bc1qe44ldnk6z0cpzmr0ynj02wg7kh9882q6cre4hf",
+    "1DML6c39gTnv2JxAfvzpgTFBATuusPYTi4",
+    "1HaFBZvUSnaE7UGSpXcMWgsBzbqfYWWPbc",
+    "1NDGw2Jw672eLMyFKgUaNENiPZyzL5ugwA",
+    "1GqKn9BtTx9AkcSaztKK4Ps7cp5FLdyht3",
+    "1NKqixzearqYuk16TQm5N72c8pRWRF45k6",
+    "1EgdnPaY6aP5GqsTvMUqkARV3UM11uiHz1",
+    "1Fqh8FJhcbQsPy8tR7SqTHM4mJGW6Mmc4p",
+    "1NPucuRcuYcMVHdrr24Sfufm67zFsqQe76",
+    "17Zrpz9c4A4GnQT93oCiuHKRhucxQYjncT",
+    "1rBg2NYbkDNZ6jUr4cQ5UiCS9o4AasS86",
+    "124aLd55F9Fz314BqWqbmtpQqpsjX8N78t",
+    "1GetmRcZ5Wyj9RURquPRFSf6r6zm5yRs6F",
+    "1Ko8QS2oBz1gJaCbtYMuDtkezZo2a8vZCY",
+    "1GpCQo5z9zaPNWBKhmC4TPkmZTXsJwvZQu",
+    "1KHWBhpEt3byP4CVwL7Aa6vysEUvokRgME",
+]
+
+[[group]]
+entity = "KuCoin"
+confidence = "medium"
+role = "deposit address of a KuCoin customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
+note = "S.D. Fla. 9:16-cv-80060, document 191-1 (tracing tables filed for the plaintiff class, 2022-04-08): names the exchange as the owner of the address funds were sent to. A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets KuCoin publishes itself (38mtv2P85G…: 17 of 17 outputs of the transactions that spend it (newest page of its history), 2022-12-17 to 2023-02-17; 3QjUrVVw6b…: 6 of 6 outputs of the transactions that spend it (newest page of its history), 2022-03-27 to 2022-06-12; 36ax878r2H…: 22 of 22 outputs of the transactions that spend it (newest page of its history), 2022-04-17 to 2022-08-11; 3QW6AtjtvC…: 15 of 15 outputs of the transactions that spend it (newest page of its history), 2022-04-18 to 2022-06-18; 34dZCgZbVe…: 14 of 14 outputs of the transactions that spend it (newest page of its history), 2022-08-12 to 2022-10-20; 37iHsvnJCk…: 13 of 13 outputs of the transactions that spend it (newest page of its history), 2022-04-12 to 2023-05-17). The exchange has not confirmed the addresses."
+bitcoin = [
+    "38mtv2P85GLKLBQ99b9vk3MQ8vorVJ1TBB",
+    "3QjUrVVw6bazaGPJxDQDhfSsxomyX7GfuE",
+    "36ax878r2HGm8zSab7zkTe3dAqMs6NwZ3t",
+    "3QW6AtjtvCsrR65gdgTVe3fmLjyMpuSmzi",
+    "34dZCgZbVeBNwLGmm54JvxCEFgyGpXEzvE",
+    "37iHsvnJCkMmwTrUmyRLY6ffRZ2HsVdREo",
+]
+
+[[group]]
+entity = "Crypto.com"
+confidence = "medium"
+role = "deposit address of a Crypto.com customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
+note = "S.D. Fla. 9:16-cv-80060, document 191-1 (tracing tables filed for the plaintiff class, 2022-04-08): names the exchange as the owner of the address funds were sent to. A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets Crypto.com publishes itself (39cUnKwrRC…: 13 of 13 outputs of the transactions that spend it (newest page of its history), 2022-02-07 to 2022-06-13; 331m4U634k…: 13 of 13 outputs of the transactions that spend it (newest page of its history), 2024-04-27 to 2026-02-20; 3M3ofuj8Lo…: 9 of 9 outputs of the transactions that spend it (newest page of its history), 2022-04-01 to 2022-08-17; 31xNHjtC4N…: 14 of 14 outputs of the transactions that spend it (newest page of its history), 2023-09-26 to 2023-09-29). The exchange has not confirmed the addresses."
+bitcoin = [
+    "39cUnKwrRCPF7NqSRiAwF6x5Mk6nWywMDg",
+    "331m4U634kvZSnHuDsfP7ic5PyCSW2yEru",
+    "3M3ofuj8Lop3PiesythsB8seBWPii5qBiQ",
+    "31xNHjtC4NNAADU34YUUCeMWfjnW3Q4yTm",
+]
+
+[[group]]
+entity = "Bybit"
+confidence = "medium"
+role = "deposit address of a Bybit customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.191.1.pdf"
+note = "S.D. Fla. 9:16-cv-80060, document 191-1 (tracing tables filed for the plaintiff class, 2022-04-08): names the exchange as the owner of the address funds were sent to. A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets Bybit publishes itself (1Ge56URync…: 15 of 15 outputs of the transactions that spend it (newest page of its history), 2023-09-01 to 2026-05-03). The exchange has not confirmed the addresses."
+bitcoin = [
+    "1Ge56URyncDsKj6SEPQApRFbyETwUmhvja",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
+note = "S.D. Fla. 9:16-cv-80060, document 198-1 (tracing tables filed for the plaintiff class, 2022-12-27): names the exchange as the owner of the address funds were sent to. A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets Binance publishes itself (34 addresses, for each all of the outputs of the transactions that spend it (newest page of its history) read, between 8 and 50 an address, dated 2022-04-09 to 2025-06-26). The exchange has not confirmed the addresses."
+bitcoin = [
+    "1HXcR4SHXJseAXhW32PwCm2Ec8UQunpWJm",
+    "1ASNZz2dTiya1sQY1fqHbUdadZiERmzvLd",
+    "bc1qrnzj9d8ds32j2hwcwryd8hljv9m8ytjvsglq0j",
+    "12cMVBVvWSBzy8B9fMjKzvGaqTmnbDaBUh",
+    "1Czs7WkpzNCENedq1ej6TxU25W9vWAJ1bR",
+    "bc1qeenlxvlh6zfc2ypdwwh2l0jxyn3pudz6mreq6f",
+    "1DfxHcXj1nTSJzLLRNeDbP9v1aCyWUAsVY",
+    "bc1qr2ua9l0vqjlcrvlz5uagwhprxapru2j80crel4",
+    "19PedDt74bzRDFkMV5XnoW3Fg8yw38J1jy",
+    "1MHWVkgEV9ML5q7aHaeEnEhGX4SWkPFGw1",
+    "1Mw7UU1FNM61dLXAAgoPGFX7mRCfdKego1",
+    "1MFN4wgbYz7U7YYxVfYDdRtw3gZUVrMTM9",
+    "1PZBV6iBBvWDnLeAEDmTMLjXSsHa8CM5iQ",
+    "bc1qavcfvk9y724sgrkgm0ejqhxgznm2msnt42z22l",
+    "19ahKJrUwRSk3J85mwSTsGinUVtUpP2y2H",
+    "1BN77fYFjZvLwWAGf5szbLUaeJXMawZb8X",
+    "15bb8PA9ENHGNBuaFnSz6uu5r57mPgZAA9",
+    "1FwzvF2cTFyUKczDP1NU2ubSnyCwdnu5Fa",
+    "1MTjtfJ9XHtRoDtbbhqTfNxPP1fkbnYTrk",
+    "1FyL2e9mFyCgW4cDNNqKgPzy9KYeCgB5TB",
+    "1Hrkp9RFvimVwrkowpxFYhSPHCQ3vVHbHL",
+    "193HdjriM1hGVS9w74vZmZzNb9WA81x5HB",
+    "1LYDi7trvgcCggFD5PQAJUADfaGuyT452e",
+    "1MjSucCt5JAvbFJS1gqQAufr8CNmZ9u6k8",
+    "1GejPWi1ua7o8ZhCkcKrCY1f3CwFWBS8sj",
+    "bc1qt2kpgcj0kjz9jhwgxx27fzu2s3cg6eva284e7d",
+    "16UGrXmjfa1EK1xTh6WGQkpym3B3C51rAR",
+    "13QyoAH1bzbcw17fYd9u4wJwJYTmzjPkp9",
+    "1JLBsoYGKci8cZe9q7gqKtRjt6JeRDzmqi",
+    "1E1pCDfyhA82kjMbzNTn1HzRFEgn1Nahoy",
+    "bc1qsfgpwrk4zcqs4u4s0pv0h6rk2hm8jr0s7txv7p",
+    "17zNwRifH5cRkxdjbsPDVWcCbBztxdaxro",
+    "1JCtjGpjD3ukejXvB21X5jDcWfwP8gr7Rx",
+    "14REMzz1JFjRsyZQ6zEcPkKt8QbFkuSsvJ",
+]
+
+[[group]]
+entity = "Bybit"
+confidence = "medium"
+role = "deposit address of a Bybit customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
+note = "S.D. Fla. 9:16-cv-80060, document 198-1 (tracing tables filed for the plaintiff class, 2022-12-27): names the exchange as the owner of the address funds were sent to. A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets Bybit publishes itself (1yUCRHrJrh…: 7 of 7 outputs of the transactions that spend it (newest page of its history), 2022-04-23 to 2022-04-28; 1Kv16Xrafs…: 6 of 6 outputs of the transactions that spend it (newest page of its history), 2022-04-26 to 2022-06-26; 1NQPijBEkz…: 13 of 13 outputs of the transactions that spend it (newest page of its history), 2022-11-02 to 2023-01-21; 1GyUJhkPeF…: 9 of 9 outputs of the transactions that spend it (newest page of its history), 2022-04-11 to 2022-04-28; 1CWfNbyJGQ…: 13 of 13 outputs of the transactions that spend it (newest page of its history), 2025-01-17 to 2026-04-24). The exchange has not confirmed the addresses."
+bitcoin = [
+    "1yUCRHrJrhVKn2JcVNCNay8P45P2LhkuM",
+    "1Kv16XrafsF4wrNPqrx8FvvoWAXX9sAeMS",
+    "1NQPijBEkzy2EdXeNJrpUUt5XcKarC51hG",
+    "1GyUJhkPeF5GSRETyfJEPeFteNa497HUHC",
+    "1CWfNbyJGQHhA76bx1WCPqmsvku13J7Vrj",
+]
+
+[[group]]
+entity = "Crypto.com"
+confidence = "medium"
+role = "deposit address of a Crypto.com customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
+note = "S.D. Fla. 9:16-cv-80060, document 198-1 (tracing tables filed for the plaintiff class, 2022-12-27): names the exchange as the owner of the address funds were sent to. A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets Crypto.com publishes itself (8 addresses, for each all of the outputs of the transactions that spend it (newest page of its history) read, between 11 and 15 an address, dated 2022-03-01 to 2026-05-15). The exchange has not confirmed the addresses."
+bitcoin = [
+    "3DtH5SJ1x5ZU221gcvsYj3Mfps5R8RBdm3",
+    "39RxM2VtB6ZFr9McnJMHiw4zr9pERd73By",
+    "3E1QLQM87yK7feSVoWsjJakoRXVTRo9QSY",
+    "32xfiqHDjhX9ewnq2Akjy7CTEKgEiV62RK",
+    "31wtSYJjeHLbSzGaeGdmgxCmqcZ1TWs8rs",
+    "3GDm97cZCT2LC9z7T3Ys7UorZ3bcck4YX4",
+    "3DhVWfxEYgbiFUQniVipeY4tYQA5DhQzdr",
+    "3B6BtFZdhy1HF2ResZSaQwSwAemVNMNr93",
+]
+
+[[group]]
+entity = "KuCoin"
+confidence = "medium"
+role = "deposit address of a KuCoin customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
+note = "S.D. Fla. 9:16-cv-80060, document 198-1 (tracing tables filed for the plaintiff class, 2022-12-27): names the exchange as the owner of the address funds were sent to. A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets KuCoin publishes itself (8 addresses, for each all of the outputs of the transactions that spend it (newest page of its history) read, between 8 and 25 an address, dated 2022-04-09 to 2023-07-29). The exchange has not confirmed the addresses."
+bitcoin = [
+    "3Q7vFxrx1wagJnHUZCD8toewPNFjZxGSyP",
+    "3G87L4CSZ3Dc89sN87Gqa6M4493fp8abys",
+    "3LBmgrRp2pymTmvdU5f5XkBUYQDkdPQAF6",
+    "3MKGKmJa9FJx3Dd7oXFvYxMF8iWPkLMtJB",
+    "3KHqhpTRU3uX3Y1kvUXUQjRn3okA67AD61",
+    "35GVURsX7RzA86fvxG9oxPMdxaNQdMJf6U",
+    "3Lr1TH2uokP6CfMZd95LRRWCtbyQqj72Td",
+    "3E4RVPvhVJXHsXALNKXqQhNc36aeUD11fj",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "medium"
+role = "deposit address of a OKX customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.198.1.pdf"
+note = "S.D. Fla. 9:16-cv-80060, document 198-1 (tracing tables filed for the plaintiff class, 2022-12-27): names the exchange as the owner of the address funds were sent to. A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets OKX publishes itself (3PVJs9TqQQ…: 25 of 25 outputs of the transactions that spend it (newest page of its history), 2023-10-11 to 2025-01-27; 3PKAmdanxj…: 25 of 25 outputs of the transactions that spend it (newest page of its history), 2024-12-23 to 2025-01-18; 32f5UKn3pv…: 25 of 25 outputs of the transactions that spend it (newest page of its history), 2024-12-28 to 2025-01-18; 3LkBUA2ye5…: 25 of 25 outputs of the transactions that spend it (newest page of its history), 2024-12-30 to 2025-01-19). The exchange has not confirmed the addresses."
+bitcoin = [
+    "3PVJs9TqQQrvkizQzPVwx1fzgZPGhseHYV",
+    "3PKAmdanxjuVVqRpfZBxPPfDdN4BqgV85k",
+    "32f5UKn3pv7HUWTtU9W9bAunkP23crwRKq",
+    "3LkBUA2ye5kTMwHNkmzwhpENXdQhMcX1np",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.1.pdf"
+note = "S.D. Fla. 9:16-cv-80060, document 213-1 (tracing tables filed for the plaintiff class, 2023-06-16): names the exchange as the owner of the address funds were sent to (\"Owner Name\", \"Address To\"). A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets Binance publishes itself (158 addresses, for each all of the outputs of the transactions that spend it (newest page of its history) read, between 5 and 42 an address, dated 2021-11-08 to 2026-09-11). The exchange has not confirmed the addresses."
+bitcoin = [
+    "1Gn55YUDJaWC2boJNx688u2v9iS9a8umL",
+    "15neuQdigDWnwM6negT7KW81NTBtzRh3Sf",
+    "18CLiL1ZCVcwimgEsduRFUMkVBmbvPgrHz",
+    "14EJvTSEjzYaFwC786RjiuKbF6SYuBZLF1",
+    "1FWF62bRF5de4L5t2zhiVFpWmEAa2Hk553",
+    "1JkXLyYjg1cnaFhBPymp91LpsbKLVoPQrw",
+    "137FEPm4wq6kgTnohvKov4G9phfFpjiT6Z",
+    "1C7Cfyjcbe4e9g1sKDoxokbqKDCp3NnmFS",
+    "16rKiDUChcLK57pB4JqKTCWoYG2CgPPHcP",
+    "15u6qDoKRjgWLsiCoUwWEjNUVwwEqQrr7M",
+    "14J3FZexD6Y4RKP23e1TMaiCuygas6VRbz",
+    "1PsMTWNVz4QWwFEjngAG227ZRjAnokBQrR",
+    "1HTNuxFpdYQmEEARQbsS9hkuSv5PAxftgB",
+    "197NFcVYGDpk5GwY8CobzU6jaxGjLtuZeJ",
+    "14bbsKsUwyvWMPLcW6jmRibWisTBHC17vK",
+    "bc1qard04dd8c2drftc26fre35x08sn5vkresak0kn",
+    "14zxdhoWRSictHWA3TiKkYDa7QENjcNy56",
+    "1BjyNK1U8Qe4hdco8imV42WCDQLF8aHSqT",
+    "1DMaTU5yJNTwt8jTKPRvkNMQ1jYVfu8EEz",
+    "1FzgcdYLYufQah3y3ZaGGhxoWyd3P4jQde",
+    "1H1FvhdZhT5rKWZAq9WZMYD4Di9HduhHRN",
+    "1MaWK3nMkMVjwDuggsCxZZWpYyhZ7Cufgx",
+    "bc1qhnrt6gyytpuuh70w8xvuzdnyhslutckz8qz3tc",
+    "12bjYoRBE8MNsGjYBg6SfqvPtZSE85h9XK",
+    "189BVyHJbzeFRwKvoFen5a67rxjWynhdGm",
+    "1BQsXaGnvSbV53hzFuyoHhfa87sZ9Jdz8r",
+    "15zxZcoLFwQYvhLeFXVmvrQf9hwMiVWY4K",
+    "1ARaBnsgNPeq7pAfyT3au9HQnDSdrYDB5G",
+    "1B2XkrwtJ8bZNVsabEtkhgUKbD8WcJRG1i",
+    "15THgtZaufosZXPgjAnBV6CEFNBKuGu27R",
+    "13Jkb6vfRH5PB9as6r1BhiWhBK8JY3L4xc",
+    "bc1quefnep4am2c5gkascekrglm0a92rjpnktquqkd",
+    "1A8VejqhLnuwDCNGaVcoYqNdeY3FpZ8Wmd",
+    "1JkgUzx4cpKWGkQuYqG5aVVubzmuChJFUX",
+    "1DU8BKiDveiXTHxoiyichGxge56Ry7ntrw",
+    "1Pc2YGK9h5P297gpBPgYBfBLjxTkhPeJhd",
+    "1jX36ZGmoghCow1uZJjue6aLzCqsNygCN",
+    "1Chj56jvN6uyKZeRiQLLRvhst4xQe8yoyK",
+    "1NNqk3Nrfr3qQZ6YnpPdmWppceAQtFT9SL",
+    "bc1q2r063ljwkla6m2ccfggmjlns2grttau3nzf0c5",
+    "bc1qx37rvxvydjq960t0qr6gn7rssrz66ggsldd63c",
+    "1FzZvT44i1Efaxr4oBRZTaRBQD6FHHrgP3",
+    "1H6UbGq1AFgyTPPnsrucEwhfFaxBnWfeaG",
+    "1B2S693qGPRWcqmKQ78tnMJB2s75CTGi5k",
+    "bc1qq66pn0lr2cqzz7pvcmk7j8k3sm5lvypjku925d",
+    "14yP6FiaD8Qjsiw9urfPeojRXzdrD3pZZD",
+    "bc1qmvmtjqz7efhcmqg0utnpkskry5cht9wpw3vg9f",
+    "1HkB6kZr12nb5YDjapdPbffZAEeN1GvVy1",
+    "1CVwhsZdtT6UnyVL81EEtuiZkpMzCuubkf",
+    "1G6iFgdic8vwtdL8z2eTHo5tG2N1fNrxRa",
+    "bc1qenmafdr0nxhldy43uukn2c0vvlaxdecgwv3mua",
+    "bc1q9s34ggngpj9l0w425amplgvvgx9pfpuv54k397",
+    "186Eo84sbD8wp5kfw5qyhZkmse3nYYRTBh",
+    "1NHURaJNSZ13SRTsxm5szu7pFwoRcGQ1p5",
+    "1Cm2H2yDfezBsLKvhqj57yGpNjxrzy8gEQ",
+    "19G421qEEuCM6WNU1Y2iyodqea7i4SqUUH",
+    "1NCP5u2cLSTKQf1S3VyM3bHWUvn3HGBdy1",
+    "bc1ql932zr2qx6wrrpn7lwelsx6uumjj35jrld42q0",
+    "1Kj8PDFxTGFKTpDqB6gR112hroEAPrxdEm",
+    "bc1qw257anq6djvj26csd7nsr355586gq3m3pq46ar",
+    "13axp61YgLgvdzoxo8q7V3QjjfhptDy2DL",
+    "19SAoZa7bQc4JBK3BqEn2tcUXRSsmH4p4y",
+    "16rvHeQ1jBrktkruKxs6cyVuzGNeLJkZ1t",
+    "1GULn33MEhpf9bcypb3irukM3ULiRT49Ji",
+    "19jGxDDbxup5Jk7jcvqaBkp36YRKtUZm7",
+    "bc1qdh64czk0rzp22kwu8s7fzudqtzsxcp9r6ch3x7",
+    "1uTQ1VQxFX4etn3Z4K6LkGBXncMUbd3aV",
+    "18Y8JrqLTGpb7cD4cYA3DwhBpvJTeeWe4v",
+    "15mSdTAKLiSrHyLdkp6PxiNEkHvgwRHqUb",
+    "1NPA5FXcoS4QZjq5kYASuXNxWHa9kViUZG",
+    "1KYtdyq4PkbW535mRo3fpthAiWjpD2rjVj",
+    "131FEBYGncNh5Sdua53MsnZ2yhPyPJb2vy",
+    "1GMK44MseqHyDAvF4gFwCfNHvA5EN8zAUp",
+    "1NEPKDp5EHtQzAMjYZTLRqK4buBDpFo6gQ",
+    "14L1G1mGukbeSvbGn4opwF8w2JigCbF9R4",
+    "bc1qvzyzzy36s5xqsn54hq2jkuam3dpfkzww458m93",
+    "1HAXCn7ntcfKAM2L4i4smLyQM744itD511",
+    "19uVDR9UDS2R94ayu8TyKVJDfFhtnpMDzM",
+    "1NzKZu8QbSvWo3BLWV2vBBF6WDtdrov7mC",
+    "1AizGkpx8KWkHPbQb9udpUvWuLWP4oK44f",
+    "1AJscYPQjXUF1L2amsRSf9c6eBAb2pXgNd",
+    "1REQuvQ1JgVRu6nF7KpssDcqhpj6DfnE1",
+    "bc1qver7qjy20agrvv7er6sejftv5wnw5n9c92jfva",
+    "15aScArjVU2PYGGjRCQJcHqWNo454gzSSm",
+    "1P3PztGRCoRC7ekgnFs6dJVSWvSoSdHbgu",
+    "1JeABy2aBGpN5pDKiYDM6dcTnTvzTp2FvY",
+    "bc1qvpxgkh0whxfs2w5p6ates79ux9gxqzhzy7j5mt",
+    "1MvjdJdpRBKYzcSqQWMnptkcWhPUB96R1C",
+    "1Mn7MW7EnGqScSRSupPJ4cTwJWHytdv32N",
+    "1AmhgbP6ZZ3fsQ25X6rzzbyytfwtSPsjy7",
+    "1KDHfiP9WGHrFj3uN4H9HUCE1Jy62YsPKA",
+    "16WwV132Un5LLF3ArHAWJzUnHhvk53bCin",
+    "1QmSQvyvd8vma6zeK4jeRZVmXsNzkEyb3",
+    "1McJw87duSJ4kFRcJ5PXihRHvaLnjs74iz",
+    "1HWf8Z9vDMngSEKz9aMJmN9i67i9Tu9uVk",
+    "1PU9ALe6yejQYzyfsf1YZNCWLzjHVeHL1c",
+    "bc1qldgzmsgapth720zuzaxztjr6cty8ajl9ejpljd",
+    "1NgESuJgpUGPA8aDJUTUuBsiqPTR1GDztY",
+    "14jwskjT4QZQK4DjrHUv5iXHAtcu81SQqi",
+    "bc1q0lwyllgyn7mf2540xaxm4w97324uhhcxl5a8n9",
+    "14e8MJpnADZNZRH8SJHeWBuCn5UHoT5Xmn",
+    "1EcDNyXGZgNXGic9H7cYCPKitbC8pHugT3",
+    "16KNzdzLva4oamdBipn3RCCWkvWmdebej7",
+    "1BVv68jBj772tm327uBnHBKauKFeE91vUV",
+    "1Go8bbC8dH3wVzkimxx7FqJPBWzQCuDpEz",
+    "18uSwy7WSWVboxaeBtGT6NvJp9rj5nmN5z",
+    "14kbVm6cWgJEy51DJv1MJLxazesNa3wLzW",
+    "18gJG7VoRAVeA58DWnQSju8AxbJQcQhRRj",
+    "1Do8471UDMX7MUVwkWvMP3ENzAHpcx4oax",
+    "1AuZkPGTXdx88cZSbnAQn49Sb8G3KiQitp",
+    "16r1tSNj6C233eShSoJo5HFNroxi4JhMj7",
+    "15qpXzzaNR1jg1EKEKJ4jVZG33LYXYLFnP",
+    "1ME6LePJNv9ygFhEwHTc46wsxsaiVCT9GN",
+    "13THyMvwn3owFzYnhhd7Tdqj8ae2uipbvC",
+    "17qU391m3ZP7K2bVkaaXui7HQzSdryVhrA",
+    "bc1q6jzy53zpel7j6gw7kwrspn9ksva48e974mhehn",
+    "bc1qf0y735m2k7hulcqdfdmhzkm7lvwqn03apd7k34",
+    "bc1q6vcc40zkwna3jlwcch88vww62rlxjwqlplssj7",
+    "19F18vsj5o6F5A3LyFdyuW6fR48uicsFgj",
+    "13cCPNnxGm4wmrF6FxojpLcw1kX2Y61KYS",
+    "14PYVk94MYBReU3DSKfJnYDbENZhjmzhac",
+    "1AgSFRAkFdShWMGDnwsuxjuQSpWzM33b4R",
+    "14V3ZJa9mWMAVhKnHuqW8L1XgvqG6266VW",
+    "1MiqXzc51sTdzxwzxADhhLciRqEuUwsXfo",
+    "bc1qwpv2mefq7hw77ar83cg5cqxw5wa0ec63t3rwy6",
+    "19HcNHG8SeMEyYYzZVzLhsh5F1J1rrRGUj",
+    "14zE898ob5VZjm8v4fhTjdZi5NJKBbWxaT",
+    "1RnkijwsssW1nhL7wtNqu5GV9AZwQYHpu",
+    "bc1qj57u8ve842lj30292475z26ld0gqr8y6fqz736",
+    "17FineFsrCA7smZxrSYfmaqbCkGuXch978",
+    "1KxBRnPSt6Y5SRCdXNCTTDSLHtf11wuB3R",
+    "bc1q4yz8z4v78h44y8jh2wxuv58kvwq43gamhyys2u",
+    "1NxRuoTADkANJNUqUYF6p3NMPv33hXQzhM",
+    "1Etyk1akiGZJMNj4FKNk25cR2FRw57L1d7",
+    "1CatS3QbnDCiXoP4GSmPUS7fP3FK2p1jeD",
+    "1Hp73DniHpKhtgZkwUDMU4jpEdGps3J6Vi",
+    "1NMGfbSnHEErXGSA5dfybK5549xqDXc5au",
+    "bc1qg34ga6ptma5gpr9rz37pqt5dtak6d8vqnkdset",
+    "1VJAMKFMhL8KjyunjcFGT9BfWbk7ZwNAH",
+    "15osQGvBauGkTXYQ9pPoHsoPoMw1tGT6jW",
+    "1EjhKhrD2wdEKztcLHkrb62KLoVEC189NM",
+    "179NSTvUxKc7KbkTxtZURNHHnTQz6otPnY",
+    "1LAy3TsQa3Hhxep2s8oToPj4DR5fbRQWJp",
+    "1DWrEYubyNsLFjRUJNLbjNRTSLZSKAe2cC",
+    "15WvV2xkDagLQTY2sRaZhk9u4WJYftVpN2",
+    "1FBDnfvx8y3QfXGE3sWQJyQRZZpK6QuE3r",
+    "18iYYeQYqBKRsNhkQ2vKSZEgcg192uG1qp",
+    "13RRa4hhSzSUYEShNtnvQebp9NNMFySciA",
+    "1MovN1eqFcnBqyY1zeMYx51XC7BfDdBjok",
+    "1BnptNFaqrpqfAxJrVHxjJFLxgEiW5MeHD",
+    "bc1qpj5wcky5jlnn8vndlsg7t9gqcnh3khsp0ply2f",
+    "1KSeKu2mB8i2YzcHfKmyA7m4dxVhKdufmU",
+    "1NkXfN4FhYY71GhEN8hNuztQkNDMGprKnQ",
+    "15PR9tC9Z3Xsbx9hYftteLyLVRFL1ABjef",
+    "1EnM2D1apznAqCvA7WNeF49MTwebntoNcb",
+    "1FrTkomitUMri2Q1WMX6u6CWjEysB5zGLL",
+    "19da1hWCdHsbKJVF8Nbzc57boNqvq6US5J",
+    "12uzjFU2WzBDkZ7KHAYimHm2qmVvLHAZPL",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.2.pdf"
+note = "S.D. Fla. 9:16-cv-80060, document 213-2 (tracing tables filed for the plaintiff class, 2023-06-16): names the exchange as the owner of the address funds were sent to. A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets Binance publishes itself (1Jyby6ogzA…: 13 of 13 outputs of the transactions that spend it (newest page of its history), 2023-06-22 to 2024-03-19). The exchange has not confirmed the addresses."
+bitcoin = [
+    "1Jyby6ogzA2Hwjv5WXbM6UwQd3mpqoJWA9",
+]
+
+[[group]]
+entity = "Bybit"
+confidence = "medium"
+role = "deposit address of a Bybit customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.2.pdf"
+note = "S.D. Fla. 9:16-cv-80060, document 213-2 (tracing tables filed for the plaintiff class, 2023-06-16): names the exchange as the owner of the address funds were sent to. A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets Bybit publishes itself (1DviNS8REg…: 6 of 6 outputs of the transactions that spend it (newest page of its history), 2022-04-09 to 2022-04-13; 1Dd94orzQy…: 25 of 25 outputs of the transactions that spend it (newest page of its history), 2024-09-11 to 2024-12-02). The exchange has not confirmed the addresses."
+bitcoin = [
+    "1DviNS8REg82HkPHmphT9qheTKvg2rMS8k",
+    "1Dd94orzQymc742qFn8ipFe2nzoTi8fBqt",
+]
+
+[[group]]
+entity = "KuCoin"
+confidence = "medium"
+role = "deposit address of a KuCoin customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.213.2.pdf"
+note = "S.D. Fla. 9:16-cv-80060, document 213-2 (tracing tables filed for the plaintiff class, 2023-06-16): names the exchange as the owner of the address funds were sent to. A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets KuCoin publishes itself (10 addresses, for each all of the outputs of the transactions that spend it (newest page of its history) read, between 13 and 135 an address, dated 2022-05-06 to 2023-07-02). The exchange has not confirmed the addresses."
+bitcoin = [
+    "35bQ6piwbFQ8XJTL8wu7M37wyU5XjhEVaz",
+    "34L9fFcTXS6fPeFWjgxbx8oKhMdgnRTVMS",
+    "352vVevi96bJQtEvmDjxk8JK3J5Tz4k54Y",
+    "3AjbsngfWfdprcPTdpdtCQz1LgcKK4VEb1",
+    "3CNu8P5Qru1nrPNwewvxBiVLQC1krf4326",
+    "3AM76bneSpj29WpkHswhG794Xg218UCYMK",
+    "3DyyZHRWMBpgrukBzUT3CmkSoWcVSAhW2h",
+    "3Ar4k7iFdT9vbv4aJaKf6xSTT9B1qbn23t",
+    "3MfrTQ9kDRzexvCtxia864bohZFZDgEEYX",
+    "3EhppvDSNM5HeHoRdwWWSeee9tAsD2JnEJ",
+]
+
+[[group]]
+entity = "Bybit"
+confidence = "medium"
+role = "deposit address of a Bybit customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
+note = "S.D. Fla. 9:16-cv-80060, document 217-3 (tracing tables filed for the plaintiff class, 2023-08-04): names the exchange as the owner of the address funds were sent to (\"Owner Name\", \"Address To\"). A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets Bybit publishes itself (139FnPg6Ju…: 10 of 10 outputs of the transactions that spend it (newest page of its history), 2022-04-09 to 2026-05-04; 14WU3RGWyH…: 6 of 6 outputs of the transactions that spend it (newest page of its history), 2022-05-11 to 2022-05-12; 17pse2ngCP…: 13 of 13 outputs of the transactions that spend it (newest page of its history), 2025-04-18 to 2025-07-16; 1D1BU1VYLA…: 5 of 5 outputs of the transactions that spend it (newest page of its history), 2022-03-07 to 2023-01-23; 1Gxf3sbsbJ…: 13 of 13 outputs of the transactions that spend it (newest page of its history), 2022-06-25 to 2022-09-21; 1QDpDtXUyC…: 13 of 13 outputs of the transactions that spend it (newest page of its history), 2022-05-20 to 2023-08-08). The exchange has not confirmed the addresses."
+bitcoin = [
+    "139FnPg6JukcPXRPY797GGJEX7jmfkFPrx",
+    "14WU3RGWyHAVR9Hmwx1fb9EYrci1Qdr75x",
+    "17pse2ngCPppRNy9ybKiXryq2ZGmQNFGB2",
+    "1D1BU1VYLAboSD8nXBowm8yr6zHeNfD6it",
+    "1Gxf3sbsbJJ6SkCCjSx3TmNBpbj9uUD2WY",
+    "1QDpDtXUyCEbHQ1q9Uyre4jrQPBs5maDC9",
+]
+
+[[group]]
+entity = "Crypto.com"
+confidence = "medium"
+role = "deposit address of a Crypto.com customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
+note = "S.D. Fla. 9:16-cv-80060, document 217-3 (tracing tables filed for the plaintiff class, 2023-08-04): names the exchange as the owner of the address funds were sent to (\"Owner Name\", \"Address To\"). A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets Crypto.com publishes itself (31rctJL9Qc…: 5 of 5 outputs of the transactions that spend it (newest page of its history), 2022-05-24 to 2022-08-17; 31uUmW4hcD…: 12 of 12 outputs of the transactions that spend it (newest page of its history), 2022-05-24 to 2026-11-10; 38EU8ikW7G…: 14 of 14 outputs of the transactions that spend it (newest page of its history), 2022-09-10 to 2022-12-01; 3NbgDd3YbT…: 13 of 13 outputs of the transactions that spend it (newest page of its history), 2023-06-10 to 2025-05-13). The exchange has not confirmed the addresses."
+bitcoin = [
+    "31rctJL9Qcu2VAPr66Vm8A8fRXpQ6RzihA",
+    "31uUmW4hcD92qMFyRwXnMD4rkVgh2YRKvS",
+    "38EU8ikW7GuXZHWLeNFxFKXYTZKA21bNBE",
+    "3NbgDd3YbT9u5neAg79j3WwTdPH4HMucDt",
+]
+
+[[group]]
+entity = "KuCoin"
+confidence = "medium"
+role = "deposit address of a KuCoin customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
+note = "S.D. Fla. 9:16-cv-80060, document 217-3 (tracing tables filed for the plaintiff class, 2023-08-04): names the exchange as the owner of the address funds were sent to (\"Owner Name\", \"Address To\"). A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets KuCoin publishes itself (15 addresses, for each all of the outputs of the transactions that spend it (newest page of its history) read, between 6 and 29 an address, dated 2022-04-20 to 2023-10-10). The exchange has not confirmed the addresses."
+bitcoin = [
+    "32UbitpLqmZx3FBHkuwLzvj6AWBPdY5QzD",
+    "34bVMauDFsMA49Ec3y3M9EtezzLRDG4epX",
+    "37UY3MbzCdQDHA2U5c8H1tSs9YNjQ8hXj6",
+    "398ZKVXzNL7uEgi4jLqpbyvPwBDAZDwhH2",
+    "3A9qE8CK1tJxsaUDyuPVFHv9WP1LnnnR7u",
+    "3CPcHAn6QgJEmVLYjk17bPH69aATMD47BM",
+    "3GVLTUfnSdEhDwdyUWq1ie4GKTaoYorgv4",
+    "3Gxnwi2RbTgnupo32VL78agtyBqjxaE4PL",
+    "3K5waFEMkrofJNH6DRpkZCnY6mhp1VPwHE",
+    "3N64qvFCQkqxPyRkoJnZY9kgzFDVMVLPjz",
+    "3NyujPWy1jrA57AwbE4XY1R2zYg8HdRt1x",
+    "3QRv9CmeaffTZrcVxHbAYU8XuuUbwCzJLG",
+    "3QSuFkFpqpZoLUTFsg5dcvp9TpS8FUZWHM",
+    "bc1qea83puefkjnzxeuxmaa6a7zan0mv2jy52dxsyg",
+    "bc1qf8mf299um9e85vq6d7zl5mqj5vyeze8p5rltez",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "medium"
+role = "deposit address of a OKX customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/gov.uscourts.flsd.477053.217.3.pdf"
+note = "S.D. Fla. 9:16-cv-80060, document 217-3 (tracing tables filed for the plaintiff class, 2023-08-04): names the exchange as the owner of the address funds were sent to (\"Owner Name\", \"Address To\"). A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets OKX publishes itself (3DYocmNtiD…: 25 of 25 outputs of the transactions that spend it (newest page of its history), 2024-12-28 to 2025-01-13). The exchange has not confirmed the addresses."
+bitcoin = [
+    "3DYocmNtiDbF6hsQ6SyL1dEFLewXjHego7",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.txed.232255/gov.uscourts.txed.232255.16.1.pdf"
+note = "E.D. Tex. 1:24-cv-00337, document 16-1 (plaintiff's declaration filed 2024-09-13): a fund-flow table names the address as a deposit address at the exchange. A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets Binance publishes itself (16gWSWQ8nJ…: 12 of 12 outputs of the transactions that spend it (newest page of its history), 2025-11-18 to 2026-11-21; 1JYByGQYMH…: 13 of 13 outputs of the transactions that spend it (newest page of its history), 2026-03-05 to 2026-12-05; 0x8bd3596b…: 20 of 20 outgoing transfers of ether, USDT and USDC, 2023-11-05 to 2026-06-24). The exchange has not confirmed the addresses."
+bitcoin = [
+    "16gWSWQ8nJ6QiiuCj8Ya9ADVZVD4LRRQyy",
+    "1JYByGQYMHzRMSpha7f3bT6V2qv1NVkNVj",
+]
+ethereum = [
+    "0x8bd3596bd1d0e4484ff29df420399b6e9197e3f4",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "medium"
+role = "deposit address of a OKX customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.txed.232255/gov.uscourts.txed.232255.16.1.pdf"
+note = "E.D. Tex. 1:24-cv-00337, document 16-1 (plaintiff's declaration filed 2024-09-13): a fund-flow table names the address as a deposit address at the exchange. A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets OKX publishes itself (0xda22870e…: 147 of 147 outgoing transfers of ether, USDT and USDC, 2024-05-12 to 2024-07-20; 0x5d8814d1…: 238 of 238 outgoing transfers of ether, USDT and USDC, 2024-05-06 to 2024-07-29). The exchange has not confirmed the addresses."
+ethereum = [
+    "0xda22870e0bd87133250fbc319476e278d7af93c2",
+    "0x5d8814d1268d70d89c2ee8cdf9e14ff64902fce6",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.txed.244346/gov.uscourts.txed.244346.2.1.pdf"
+note = "E.D. Tex. 1:26-cv-00092, document 2-1 (investigator's declaration filed 2026-03-12): a table headed \"Exchange\" and \"Address\" lists it under the exchange. A party's statement, not a finding. Read on the ledger on 2026-12-14: every transfer read goes to wallets Binance publishes itself (20 addresses, for each all of the outgoing transfers of ether, USDT and USDC read, between 78 and 108 an address, dated 2023-12-29 to 2026-11-24). The exchange has not confirmed the addresses."
+ethereum = [
+    "0x092f5058225a78081c82b3db11266d8a9fdf6120",
+    "0x0e9f2c611ff5c9a498250f78d70b57b806cd08a3",
+    "0x10af437eb75b22109e4f5784f521e0d2f5efbfd8",
+    "0x1159358600450c9934ad1125e9f45eb17f7daaf2",
+    "0x13d73ff373cb142853c95c8aa44dedb4ffa67598",
+    "0x15a206e9764a72b21e3bc7c1609fe3cfb1d6263c",
+    "0x2ad1b500b9977ba0e65795ae988895b0f2c8bed1",
+    "0x3ae2fbaecd968eea9dcf019d2ede3c07f55c08df",
+    "0x417da0190ecfc333650a2a81671de42c518b2f80",
+    "0x582f31cc4561e55ccd56edfcf1d6895b41d7ad66",
+    "0x5d2e8d5b7c4b743f1bc51b2d5c5f977426c1905d",
+    "0x5db92e2d9e52792bb4727a419594b2b2b9ca1600",
+    "0x7e05a3f7324c2ee4c3a230d7d3f06bd16f309d82",
+    "0x817630bb8d7ca0007ab06ac71c0354f47d4f74c9",
+    "0x865c078abacb78c5c44424326692d5c74c002fe1",
+    "0x9153a3a2e9335cc405aa0e58cb8d000617ae1f41",
+    "0x91da52c4b93ce3a38d6f72934e74e649a869efed",
+    "0x94ad2d0d43a3f1754298cb4dc0422ff54af481f8",
+    "0xa1fdce8770ee45ef8af48884adcb3f127b68c3f0",
+    "0xa4a7858908e2a990e9e6d16bd06f4c583c05640f",
+]
+
+[[group]]
+entity = "OKX"
+confidence = "medium"
+role = "deposit address of a OKX customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.txwd.1172914185/gov.uscourts.txwd.1172914185.9.0.pdf"
+note = "W.D. Tex. 5:26-cv-03723, document 9 (court order of 2026-08-10): the order's table headed \"Exchange\" and \"Address\" lists it under the exchange. A party's statement, not a finding (the order rests on the plaintiff's tracing). Read on the ledger on 2026-12-14: every transfer read goes to wallets OKX publishes itself (0x70e8fbf7…: 15 of 15 outgoing transfers of ether, USDT and USDC, 2023-09-10 to 2025-02-24). The exchange has not confirmed the addresses."
+ethereum = [
+    "0x70e8fbf7fa9873f7e0a71b967d9f64a4e7a989f6",
+]
+
+[[group]]
+entity = "Binance"
+confidence = "medium"
+role = "deposit address of a Binance customer account"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.txwd.1172914185/gov.uscourts.txwd.1172914185.9.0.pdf"
+note = "W.D. Tex. 5:26-cv-03723, document 9 (court order of 2026-08-10): the order's table headed \"Exchange\" and \"Address\" lists it under the exchange. A party's statement, not a finding (the order rests on the plaintiff's tracing). Read on the ledger on 2026-12-14: every transfer read goes to wallets Binance publishes itself (bc1qa3vru9…: 26 of 26 outputs of the transactions that spend it (newest page of its history), 2025-03-06 to 2025-03-25). The exchange has not confirmed the addresses."
+bitcoin = [
+    "bc1qa3vru9fuktdlwv7mg4r6a857rl7r5kx37m947m",
+]
