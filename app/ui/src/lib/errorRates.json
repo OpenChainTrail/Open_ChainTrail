@@ -1,5 +1,5 @@
 {
-  "baseline": "Compared against `baseline.json` (as of release 0.4.0, the first release since the rates were measured: the counts measured after the audits of 2026-12-10, unchanged; the court rows were redefined then (ADR-0035 B.2), so the first measurement's counts do not apply to them; the Ethereum and Tron rows as first measured, 2026-12-11 (B.7), after release 0.4.0): `coinjoin-wasabi-1x` 0 of 400; `service-stop-court-accounts` 27 of 37; `service-stop-court-own` 0 of 44; `deposit-court-accounts-eth` 3 of 16; `busy-bitfinex-hot` 0 of 3; `busy-bitfinex-cold` 2 of 3; `busy-bitfinex-accounts-hot` 0 of 3; `busy-bitfinex-accounts-cold` 0 of 3.",
+  "baseline": "Compared against `baseline.json` (as of release 0.5.0: the counts measured on its commit; since release 0.4.0 only `service-stop-court-accounts` changed (27 to 7 of 37, the deposit-forwarding rule, ADR-0045, tuned on that row); the court rows were redefined after the audits of 2026-12-10 (ADR-0035 B.2); the Ethereum and Tron rows as first measured, 2026-12-11 (B.7)): `coinjoin-wasabi-1x` 0 of 400; `service-stop-court-accounts` 7 of 37; `service-stop-court-own` 0 of 44; `deposit-court-accounts-eth` 3 of 16; `busy-bitfinex-hot` 0 of 3; `busy-bitfinex-cold` 2 of 3; `busy-bitfinex-accounts-hot` 0 of 3; `busy-bitfinex-accounts-cold` 0 of 3.",
   "min_cases": 35,
   "min_entities": 5,
   "not_measured": [

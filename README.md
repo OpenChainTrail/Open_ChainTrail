@@ -5,7 +5,7 @@ Bitcoin, Ethereum, Tron and the Ethereum rollups Arbitrum One, OP Mainnet and Ba
 they end up (exchanges, mixers, bridges, DeFi protocols, sanctioned wallets), and get a list
 of leads instead of a wall of wallet IDs.
 
-> Status: early development. 0.4 is the first release made through the accuracy gate described
+> Status: early development. Releases from 0.4 on are made through the accuracy gate described
 > under *Use it*. Bitcoin, Ethereum and Tron tracing (and, new in 0.4, Arbitrum One, OP
 > Mainnet and Base) with address labels, an interactive graph and a desktop app; tokens, swaps
 > and selectable allocation rules on Ethereum and Tron; deposits from Ethereum into the
@@ -75,7 +75,7 @@ download the installer for your system under *Artifacts* (signed-in GitHub users
 Releases are made only when the accuracy checks pass
 ([ADR-0015](docs/decisions/0015-accuracy-standard.md)); the release workflow refuses a commit on
 which CI and the live [Accuracy gate](../../actions/workflows/accuracy-gate.yml) have not both
-passed ([ADR-0034](docs/decisions/0034-release-pipeline.md)); 0.4 is the first release made this
+passed ([ADR-0034](docs/decisions/0034-release-pipeline.md)); 0.4 was the first release made this
 way (0.3 came before the gate). The gate checks facts, never inferences: it reads the
 facts a trace used (transactions, transfers, balances, bridge records, history pages) live
 from the chain and from a second source, and a fact it cannot check is listed as a stated gap.
@@ -84,7 +84,7 @@ from the chain and from a second source, and a fact it cannot check is listed as
   Bitcoin, 40 on Ethereum, 40 on Tron) plus 11 chosen Bitcoin scenarios (ADR-0035). All of
   these run without labels, so 0.4's gate covered no label rule, no bridge, no swap and none of
   the rollups.
-- **On `main` since 0.4** the gate also checks chosen account scenarios, run with labels on
+- **From 0.5** the gate also checks chosen account scenarios, run with labels on
   (ADR-0035 A.14): 23 on Ethereum (swaps, a WETH wrap, deposits into 11 bridges, exchange and
   busy-wallet ends), 4 on OP Mainnet, 2 on Base, 1 on Arbitrum One and 2 on Tron. It checks the
   facts those traces read, not whether a label is right: a label is a source's statement,
