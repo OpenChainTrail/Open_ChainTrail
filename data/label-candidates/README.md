@@ -5,7 +5,12 @@ review (ADR-0044) is put here as a valid label pack, so it can be tried by copyi
 label folder, and it moves to `data/labels` only after a person has read it against its sources. A test
 keeps every pack here valid and free of conflicts with built-in labels of high confidence.
 
-Nothing waits here now. `court-redacted-addresses.toml` (the Colonial Pipeline ransom trail and the address
+Waiting for a reading: `court-order-deposits-unconfirmed.toml` (39 addresses that orders of US district courts
+in private civil cases list as deposit addresses at MEXC, Cash App, WazirX, Binance, OKX, HTX, KuCoin and
+others, on the plaintiff's tracing; the ledger does not confirm them against wallets the exchange publishes,
+so they are Low: ADR-0044, addendum of 2026-12-14).
+
+`court-redacted-addresses.toml` (the Colonial Pipeline ransom trail and the address
 that received the coins seized in the Bitfinex case, matched from the ledger to documents that redact them)
 was built in on 2026-12-13 by the owner's decision, with a caution that says how each address was matched.
 

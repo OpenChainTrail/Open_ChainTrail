@@ -27,6 +27,7 @@ Only the standard library is used. Run with -B so no bytecode cache is written.
 
 import csv
 import datetime
+import hashlib
 import io
 import json
 import os
@@ -247,6 +248,82 @@ def parse_kraken(files):
     return out
 
 
+BLOCK_ROLES = {
+    "CUSTOMER": "cold wallet holding Cash App customers' bitcoin, in Block's proof of reserves",
+    "SQUARE": 'cold wallet of the reserve Block names "SQUARE", in Block\'s proof of reserves',
+    "TREASURY": "Block's own corporate bitcoin, not customer funds, in Block's proof of reserves",
+}
+BLOCK_PROOFS = re.compile(r'"(/proof-of-reserves/proofs/[0-9A-Za-z._-]+\.zip)"')
+
+
+def _varint(b, i):
+    x = b[i]
+    if x < 0xfd:
+        return x, i + 1
+    size = {0xfd: 2, 0xfe: 4, 0xff: 8}[x]
+    return int.from_bytes(b[i + 1:i + 1 + size], "little"), i + 1 + size
+
+
+def block_inputs(tx_hex):
+    """The inputs of one proof transaction as (txid, vout, scriptSig). Only the inputs are read."""
+    b = bytes.fromhex(tx_hex)
+    i = 4
+    if b[i] == 0 and b[i + 1] == 1:  # segwit marker and flag
+        i += 2
+    count, i = _varint(b, i)
+    inputs = []
+    for _ in range(count):
+        txid, vout = b[i:i + 32][::-1].hex(), int.from_bytes(b[i + 32:i + 36], "little")
+        size, i = _varint(b, i + 36)
+        inputs.append((txid, vout, b[i:i + size]))
+        i += size + 4
+    return inputs
+
+
+def _p2sh(redeem_script):
+    h = hashlib.new("ripemd160", hashlib.sha256(redeem_script).digest()).digest()
+    data = b"\x05" + h
+    data += hashlib.sha256(hashlib.sha256(data).digest()).digest()[:4]
+    n, out = int.from_bytes(data, "big"), ""
+    while n:
+        n, r = divmod(n, 58)
+        out = la.B58[r] + out
+    return out
+
+
+def parse_block(files):
+    """Block's quarterly proof of reserves: a zip of JSON proofs, one per reserve ("CUSTOMER" is
+    Cash App customers' bitcoin, "SQUARE", "TREASURY" Block's own). A proof holds signed
+    transactions that can never be mined; each spends the reserve's outputs, then repeats its
+    first input, then adds a "freshness" input and a null input (Block's verifier,
+    github.com/block/rust-por-verifier, docs/proof-of-reserves-explained.md). The reserve's
+    addresses are those of the real inputs: each is a P2SH address, the hash of the script its
+    scriptSig pushes. A transaction of another shape is an error, never a guess."""
+    out = Parsed()
+    with zipfile.ZipFile(io.BytesIO(files["block.zip"])) as z:
+        names = sorted(n for n in z.namelist() if n.endswith(".json"))
+        if not names:
+            raise ValueError("Block: no proof in the archive")
+        for name in names:
+            proof = json.loads(z.read(name))
+            role = BLOCK_ROLES.get(proof.get("cold_wallet_type"))
+            if role is None or proof.get("status") != "COMPLETE":
+                raise ValueError(f"Block: unexpected proof {name}: "
+                                 f"{proof.get('cold_wallet_type')!r}, {proof.get('status')!r}")
+            day = str(proof["created_at"])[:10]
+            out.as_of = max(out.as_of or day, day)
+            for t in proof["transactions"]:
+                inputs = block_inputs(t["signed_transaction_hex"])
+                if (len(inputs) < 4 or inputs[-1][:2] != ("00" * 32, 0xffffffff)
+                        or inputs[-3][:2] != inputs[0][:2]):
+                    raise ValueError(f"Block: {name}: a transaction is not laid out as a proof")
+                for _txid, _vout, script_sig in inputs[:-3]:
+                    if len(script_sig) < 2 or script_sig[0] != len(script_sig) - 1:
+                        raise ValueError(f"Block: {name}: an input is not a P2SH script push")
+                    out.add("bitcoin", _p2sh(script_sig[1:]), role, day)
+    return out
+
+
 # ---- fetching ------------------------------------------------------------------------------
 
 def http_get(url):
@@ -304,6 +381,16 @@ def fetch_swissborg(_date):
 
 def fetch_kraken(_date):
     return {"kraken.html": http_get("https://www.kraken.com/kbtc/whitepaper")}
+
+
+def fetch_block(_date):
+    """The proof-of-reserves page links the newest quarter's archive."""
+    page = http_get("https://block.xyz/proof-of-reserves").decode("utf-8", "replace")
+    links = sorted(set(BLOCK_PROOFS.findall(page)))
+    if len(links) != 1:
+        raise ValueError(f"Block: expected one proof archive on the page, found {links}")
+    time.sleep(PAUSE_SECONDS)
+    return {"block.zip": http_get("https://block.xyz" + links[0])}
 
 
 def fetch_bitstamp(_date):
@@ -394,6 +481,17 @@ SOURCES = [
         "what": "the one Bitcoin wallet Kraken names on its kBTC page as holding the bitcoin "
                 "behind the token; Kraken publishes no list of its exchange wallets",
         "fetch": fetch_kraken, "parse": parse_kraken,
+    },
+    {
+        "id": "block", "entity": "Cash App (Block)", "file": "block.zip",
+        "source": "https://block.xyz/proof-of-reserves",
+        "read_from": "the proof archive that page links",
+        "publisher": "Block, Inc.",
+        "what": "the Bitcoin addresses whose outputs Block signs for in its quarterly proof of "
+                "reserves: cold wallets holding Cash App customers' bitcoin, the reserve it names "
+                "SQUARE, and Block's own corporate bitcoin (not customer funds); cold wallets "
+                "only, Block publishes no deposit or payout wallets",
+        "fetch": fetch_block, "parse": parse_block,
     },
 ]
 

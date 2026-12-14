@@ -114,6 +114,13 @@ Dates are not committed; quality is.
       another label names differently is never written; Bitcoin by the input addresses, CoinJoins refused
 - [x] Kraken's own stated wallet (`ex-kraken`, `tools/import_exchanges.py`): the Bitcoin custody wallet its kBTC
       page names, the only address Kraken publishes
+- [x] Cash App's and Block's reserve wallets (`ex-block`, `tools/import_exchanges.py`): the 117 Bitcoin addresses
+      behind Block's quarterly proof of reserves, decoded from its signed proof transactions and checked on the chain
+- [x] Deposit addresses in US civil court orders (govinfo.gov court opinions; ADR-0044 addendum of 2026-12-14):
+      366 at Binance, KuCoin, OKX, Crypto.com and Bybit built in where every outgoing transfer goes to the
+      exchange's own published wallets (`court-order-deposits.toml`: court orders and parties' filings read on
+      govinfo and CourtListener; 283 from one class action's tracing tables);
+      39 more wait as candidates at Low
 - [ ] Labels, next stages (ADR-0044 point 6; sources in `docs/LABEL_SOURCES.md`): official acts beyond OFAC and
       an OFAC refresh, the court-record reader, incident packs from open datasets; a label update channel
       (scheduled regeneration, signed set, fetched by the app); large sets as a separate download with a measured

@@ -103,8 +103,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   the same for the EU's consolidated list (`eu-sanctions.toml`); `tools/import_forfeiture_notices.py` adds to
   `forfeiture-notices.toml` the addresses in forfeiture.gov's running notices (never removes; no names kept)
 - `data/label-candidates` – packs prepared for review, not built in (README there; a test keeps them valid and
-  free of conflicts with built-in labels); a pack moves to `data/labels` only after a person has read it (empty
-  since 2026-12-13: the owner approved the first six sets, now built in with a caution each; the court packs
+  free of conflicts with built-in labels); a pack moves to `data/labels` only after a person has read it (since
+  2026-12-14 it holds `court-order-deposits-unconfirmed.toml`, civil court orders' deposit addresses the ledger does
+  not confirm; the confirmed ones are built in as `court-order-deposits.toml`, ADR-0044 addendum of 2026-12-14; before that, 2026-12-13: the owner approved the first six sets, now built in with a caution each; the court packs
   `court-*.toml` and `fbi-notices.toml` are written by hand from the documents named in each group, and addresses
   a case caption names without stating a crime have the category `forfeiture`, not an endpoint);
   `tools/import_incidents.py` writes `defihacklabs-attackers.toml` (attackers kept only as the sender of the

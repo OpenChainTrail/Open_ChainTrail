@@ -31,6 +31,7 @@ mod tests {
             "ex-swissborg",
             "ex-bitstamp",
             "ex-kraken",
+            "ex-block",
         ] {
             assert!(
                 index.packs().iter().any(|p| p.meta.id == id),
@@ -77,6 +78,7 @@ mod tests {
                 "court-defendant-property",
                 "court-exchange-wallets",
                 "court-redacted-addresses",
+                "court-order-deposits",
                 "defihacklabs-attackers",
                 "fbi-notices",
                 "tayvano-service-deposits",
