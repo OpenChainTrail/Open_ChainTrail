@@ -15,6 +15,8 @@ import { type MLead, type Trace, RULE_NAMES, allocationTag, assetKey, certainPar
 import { continuationTrail, href, safeHref } from "../lib/route";
 import { Amount, Basis, Meter, categoryColor } from "./bits";
 import { Term } from "./Term";
+import { useFindingDrag, useSavedTraceInCase } from "./FindingsTray";
+import { leadDragged } from "../lib/findingDrop";
 
 /** An exact amount in words: all 8 decimals for BTC (as before), every significant one else. */
 export function exactText(t: Trace, amount: bigint, a: { symbol: string; decimals: number }): string {
@@ -56,10 +58,13 @@ function LeadRow({
         ? "var(--n-unexplored)"
         : categoryColor(lead.category);
   const account = trace.chain !== "bitcoin";
+  const dragProps = useFindingDrag();
+  const savedTrace = useSavedTraceInCase();
   return (
     <li
       className="lead"
       role="option"
+      {...dragProps(leadDragged(trace.chain, lead, index, savedTrace))}
       aria-selected={selected}
       aria-label={`${lead.title}: ${exactText(trace, lead.amount, lead.asset)}, ${formatShare(lead.equiv, total)}${lead.address ? `, ${shortId(lead.address)}` : ""}`}
       data-lead={index}

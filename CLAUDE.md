@@ -164,7 +164,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   three writers); ADR-0036 stage 6: traces and facts checks start through `lib/tasks.ts`
   and go on when their page is left, listed on every page by `components/TaskStrip.tsx` (a new kind of
   long work goes through it too, never around it); the board's bars `components/Splitter.tsx` with the
-  remembered layout `lib/layout.ts`; the shortcut sheet `components/Shortcuts.tsx` lists `lib/shortcuts.ts`
+  remembered layout `lib/layout.ts`; the graph's overview `lib/minimap.ts` + `components/Minimap.tsx` (display only);
+  dragging a point, lead or route row onto the findings tray, `lib/findingDrop.ts` + `components/FindingsTray.tsx`
+  (records only, the keyboard way is "Add to a finding…"); the shortcut sheet `components/Shortcuts.tsx` lists `lib/shortcuts.ts`
   (a new key handler needs its line there; no bare character key outside the control that owns it);
   the Accuracy page `views/AccuracyView.tsx` with `lib/accuracy.ts` (plain wording per measured row; its
   numbers only from the generated `lib/errorRates.json` and `lib/factChecks.json`, ADR-0040; a new
