@@ -3477,3 +3477,226 @@ async fn an_exchange_after_the_as_of_block_changes_nothing() {
         "{r:#?}"
     );
 }
+
+/// ADR-0053: deposit address 3 receives the traced funds and sweeps them to 4, then gets
+/// another customer's (6) and sweeps them to 5; `funder` sends it its first ETH for fees.
+fn two_collectors(funder: Option<u16>, interleaved: bool) -> MemoryAccount {
+    let mut txs = vec![
+        victim_pays(),
+        atx(
+            2,
+            101,
+            0,
+            &eth(2),
+            0,
+            &[(eth(2), eth(3), tok(), 100_000_000)],
+        ),
+        atx(
+            3,
+            102,
+            0,
+            &eth(3),
+            21_000,
+            &[(eth(3), eth(4), tok(), 100_000_000)],
+        ),
+        atx(
+            4,
+            103,
+            0,
+            &eth(6),
+            0,
+            &[(eth(6), eth(3), tok(), 50_000_000)],
+        ),
+        atx(
+            5,
+            104,
+            0,
+            &eth(3),
+            21_000,
+            &[(eth(3), eth(5), tok(), 50_000_000)],
+        ),
+    ];
+    if interleaved {
+        txs.push(atx(
+            7,
+            105,
+            0,
+            &eth(6),
+            0,
+            &[(eth(6), eth(3), tok(), 10_000_000)],
+        ));
+        txs.push(atx(
+            8,
+            106,
+            0,
+            &eth(3),
+            21_000,
+            &[(eth(3), eth(4), tok(), 10_000_000)],
+        ));
+    }
+    if let Some(f) = funder {
+        txs.push(atx(
+            6,
+            100,
+            1,
+            &eth(f),
+            0,
+            &[(eth(f), eth(3), ether(), ETH / 1_000)],
+        ));
+    }
+    MemoryAccount::new(txs)
+        .with_activity(&eth(4), 50_000, 80_000)
+        .with_activity(&eth(5), 50_000, 80_000)
+}
+
+fn deposit_evidence(l: &ct_trace::account::AccountLead) -> Vec<String> {
+    let Claim::Inference {
+        heuristic,
+        evidence,
+        ..
+    } = &l.claim
+    else {
+        panic!("{l:?}")
+    };
+    assert_eq!(heuristic, "account.deposit_address");
+    evidence.clone()
+}
+
+#[tokio::test]
+async fn sweeps_to_two_wallets_of_one_exchange_are_a_deposit_address() {
+    let p = two_collectors(None, false);
+    // Without labels, two collectors are not a deposit address: the funds go on to 4.
+    let r = run(&p, seed_to(2, 1), fwd()).await;
+    assert!(
+        r.leads.iter().all(|l| !l.title.contains("deposit")),
+        "{r:?}"
+    );
+    let labels = MemoryLabels::new([
+        label(4, "Example Exchange", EntityCategory::Exchange),
+        label(5, "Example Exchange", EntityCategory::Exchange),
+    ]);
+    let r = run_with(&p, &labels, seed_to(2, 1), fwd()).await;
+    let l = &r.leads[0];
+    assert_eq!(l.address, Some(eth(3)));
+    assert_eq!(
+        l.title,
+        "Likely Example Exchange (exchange): deposit address"
+    );
+    assert_eq!(l.confidence, Confidence::Medium);
+    let ev = deposit_evidence(l);
+    assert!(ev[0].contains("to one of 2 wallets"), "{ev:?}");
+    // Two different exchanges: not one service's deposit address.
+    let labels = MemoryLabels::new([
+        label(4, "Example Exchange", EntityCategory::Exchange),
+        label(5, "Other Exchange", EntityCategory::Exchange),
+    ]);
+    let r = run_with(&p, &labels, seed_to(2, 1), fwd()).await;
+    assert!(
+        r.leads.iter().all(|l| !l.title.contains("deposit")),
+        "{r:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_newer_unlabelled_collector_needs_the_exchange_paying_the_fee() {
+    // 4 is labelled; 5, paid after it, is not. The exchange's gas wallet 7 paid 3's fee.
+    let labels = MemoryLabels::new([
+        label(4, "Example Exchange", EntityCategory::Exchange),
+        label(7, "Example Exchange", EntityCategory::Exchange),
+    ]);
+    let r = run_with(
+        &two_collectors(Some(7), false),
+        &labels,
+        seed_to(2, 1),
+        fwd(),
+    )
+    .await;
+    let l = &r.leads[0];
+    assert_eq!(l.address, Some(eth(3)));
+    assert_eq!(
+        l.title,
+        "Likely Example Exchange (exchange): deposit address"
+    );
+    assert_eq!(l.confidence, Confidence::Medium);
+    let ev = deposit_evidence(l);
+    assert!(
+        ev.iter()
+            .any(|e| e.contains("has no label") && e.contains("newer")),
+        "{ev:?}"
+    );
+    // Without that fee payment, or with someone else paying it: not tied, no deposit.
+    for funder in [None, Some(8)] {
+        let r = run_with(
+            &two_collectors(funder, false),
+            &labels,
+            seed_to(2, 1),
+            fwd(),
+        )
+        .await;
+        assert!(
+            r.leads.iter().all(|l| !l.title.contains("deposit")),
+            "{r:?}"
+        );
+    }
+    // Payments to the two interleaved: not a move to a new wallet.
+    let r = run_with(
+        &two_collectors(Some(7), true),
+        &labels,
+        seed_to(2, 1),
+        fwd(),
+    )
+    .await;
+    assert!(
+        r.leads.iter().all(|l| !l.title.contains("deposit")),
+        "{r:?}"
+    );
+}
+
+#[tokio::test]
+async fn a_labelled_fee_payer_is_a_hint_not_a_name() {
+    // One unlabelled busy collector 4; the first ETH came from 7, labelled an exchange.
+    let p = MemoryAccount::new([
+        victim_pays(),
+        atx(
+            6,
+            100,
+            1,
+            &eth(7),
+            0,
+            &[(eth(7), eth(3), ether(), ETH / 1_000)],
+        ),
+        atx(
+            2,
+            101,
+            0,
+            &eth(2),
+            0,
+            &[(eth(2), eth(3), tok(), 100_000_000)],
+        ),
+        atx(
+            3,
+            102,
+            0,
+            &eth(3),
+            21_000,
+            &[(eth(3), eth(4), tok(), 100_000_000)],
+        ),
+    ])
+    .with_activity(&eth(4), 50_000, 80_000);
+    let labels = MemoryLabels::new([label(7, "Example Exchange", EntityCategory::Exchange)]);
+    let r = run_with(&p, &labels, seed_to(2, 1), fwd()).await;
+    let l = &r.leads[0];
+    assert_eq!(l.title, "Likely service: deposit address");
+    assert_eq!(l.category, Some(EntityCategory::UnknownService));
+    let ev = deposit_evidence(l);
+    assert!(
+        ev.iter()
+            .any(|e| e.ends_with("labelled Example Exchange (exchange)")),
+        "{ev:?}"
+    );
+    assert!(
+        ev.iter()
+            .any(|e| e.starts_with("possibly a deposit address of Example Exchange")),
+        "{ev:?}"
+    );
+}

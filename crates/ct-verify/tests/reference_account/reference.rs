@@ -357,6 +357,16 @@ pub struct Mutations {
     pub gas_from_collector_stays: bool,
     /// Rule 15 step 5: gas funding after the as-of block counts too.
     pub gas_after_as_of: bool,
+    /// Rule 15 step 1b.2: labelled collectors of different entities taken as one service.
+    pub several_any_entity: bool,
+    /// Rule 15 step 1b.5: payments to the unlabelled wallet may interleave with the others.
+    pub several_interleaved: bool,
+    /// Rule 15 step 1b.5: the unlabelled wallet counts without the service paying the fee.
+    pub several_untied: bool,
+    /// Rule 15 step 1b.6: an unlabelled collector does not cap the confidence at Medium.
+    pub several_keeps_high: bool,
+    /// Rule 15 step 5b: the fee payer's label names the deposit address.
+    pub fee_hint_names: bool,
     /// Rule 16 step 6: the seed equivalent apportioned by the received amounts (the rule: equal weights).
     pub swap_shares_by_amount: bool,
     /// Rule 16 step 1: sent is the transfer's own amount (the rule: the lookup's sum, if larger).
@@ -644,6 +654,41 @@ impl Mutations {
                 "gas funding from the collector keeps the confidence",
                 Mutations {
                     gas_from_collector_stays: true,
+                    ..base
+                },
+            ),
+            (
+                "collectors of two services taken as one",
+                Mutations {
+                    several_any_entity: true,
+                    ..base
+                },
+            ),
+            (
+                "an unlabelled collector paid between the labelled ones",
+                Mutations {
+                    several_interleaved: true,
+                    ..base
+                },
+            ),
+            (
+                "an unlabelled collector without the service paying the fee",
+                Mutations {
+                    several_untied: true,
+                    ..base
+                },
+            ),
+            (
+                "an unlabelled collector keeps High",
+                Mutations {
+                    several_keeps_high: true,
+                    ..base
+                },
+            ),
+            (
+                "the fee payer's label names the deposit address",
+                Mutations {
+                    fee_hint_names: true,
                     ..base
                 },
             ),
@@ -1648,6 +1693,8 @@ const ACCOUNT_CHECKS_AT_LEAST: u32 = 20;
 const SWEEP_LEFTOVER_PER_MILLE: u128 = 10;
 const DEPOSIT_HIGH_SWEEPS: u32 = 3;
 const DEPOSIT_HIGH_SENDERS: usize = 2;
+/// Rule 15 step 1b: `DEPOSIT_MAX_UNLABELLED_COLLECTORS`.
+const DEPOSIT_MAX_UNLABELLED_COLLECTORS: usize = 1;
 
 // ---------------------------------------------------------------------------------------------
 // Unlisted ether (§4.5 rules 27 to 29)
@@ -1926,6 +1973,27 @@ fn label_evidence(l: &Label) -> Result<String, Refusal> {
         t.push_str(&format!(": {u}"));
     }
     Ok(t)
+}
+
+/// Rule 15 step 5b: the funder's sentence, with its stopping label.
+fn funder_sentence(native: &str, f: &Address, l: Option<&Label>) -> String {
+    match l {
+        Some(l) => format!(
+            "its first {native} (for fees) came from {f}, labelled {}",
+            label_title(l)
+        ),
+        None => format!("its first {native} (for fees) came from {f}"),
+    }
+}
+
+/// Rule 15 step 5b: the hint.
+fn fee_hint(l: &Label) -> String {
+    let e = l.entity.trim();
+    format!(
+        "possibly a deposit address of {}: not named, since a customer's own withdrawal from {} pays a new wallet's first fee the same way",
+        label_title(l),
+        if e.is_empty() { "that service" } else { e }
+    )
 }
 
 fn zero_address(chain: Chain) -> Address {
@@ -2936,20 +3004,19 @@ impl Trace<'_> {
     /// Rule 15: the deposit check of a key not at the seed address; whether it ended.
     fn deposit_check(&mut self, k: usize) -> Result<bool, Refusal> {
         let hist = self.keys[k].hist.clone().expect("read");
-        // Step 1: the outgoing transfers' one recipient.
-        let mut d: Option<Address> = None;
+        // Step 1: the outgoing transfers' recipients, in order of first payment.
+        let mut rs: Vec<Address> = Vec::new();
         for mv in hist.iter().filter(|m| m.kind == Kind::Out) {
             let to = mv.other.clone().expect("a recipient");
-            match &d {
-                None => d = Some(to),
-                Some(x) if *x != to => {
-                    hit(self.cov, "deposit.two_recipients");
-                    return Ok(false);
-                }
-                _ => {}
+            if !rs.contains(&to) {
+                rs.push(to);
             }
         }
-        let Some(d) = d else {
+        if rs.len() >= 2 {
+            hit(self.cov, "deposit.two_recipients");
+            return self.deposit_several(k, &hist, rs);
+        }
+        let Some(d) = rs.pop() else {
             return Ok(false);
         };
         // Step 2: its label decides first (rule 21), else its facts (rule 13 b).
@@ -3037,6 +3104,7 @@ impl Trace<'_> {
             format!("it received from {outside} other address(es)"),
             format!("{d} is a busy or labelled service wallet"),
         ];
+        let mut hint_name: Option<Label> = None;
         // Step 5: gas funding, for a token key.
         if self.keys[k].asset.contract.is_some() {
             let addr = self.keys[k].addr.clone();
@@ -3073,13 +3141,40 @@ impl Trace<'_> {
                 }
                 Some((x, _)) => {
                     hit(self.cov, "deposit.gas_other");
-                    ev.push(format!(
-                        "its first {native} (for fees) came from {}",
-                        x.from
-                    ));
+                    // Step 5b: without a stopping label at D, the fee payer's label.
+                    let fl = match d_label {
+                        Some(_) => None,
+                        None => self.label(&x.from)?.filter(|l| self.stops(l)),
+                    };
+                    ev.push(funder_sentence(native, &x.from, fl.as_ref()));
+                    if let Some(l) = fl.filter(|l| collects_deposits(l.category)) {
+                        hit(self.cov, "deposit.fee_payer_hint");
+                        if self.m.fee_hint_names {
+                            hint_name = Some(l);
+                        } else {
+                            ev.push(fee_hint(&l));
+                        }
+                    }
                 }
                 None => hit(self.cov, "deposit.gas_none"),
             }
+        }
+        if let Some(l) = hint_name {
+            let own = Own {
+                claim: RClaim::Inference {
+                    heuristic: "account.deposit_address".into(),
+                    confidence: conf,
+                },
+                category: l.category,
+                evidence: Some(ev),
+            };
+            self.end(
+                k,
+                Ending::Own(own),
+                format!("Likely {}: deposit address", label_title(&l)),
+                None,
+            );
+            return Ok(true);
         }
         if let Some(l) = d_label {
             // Rule 21: the label's title and category, the lower confidence, both evidences.
@@ -3115,6 +3210,225 @@ impl Trace<'_> {
             "Likely service: deposit address".into(),
             None,
         );
+        Ok(true)
+    }
+
+    /// Rule 15 step 5's funder of a key's address (the first page of its native history).
+    fn first_funder(&self, k: usize) -> Result<Option<Address>, Refusal> {
+        let addr = self.keys[k].addr.clone();
+        let key = history_key(&addr, None, None);
+        let page = self
+            .data
+            .history
+            .get(&key)
+            .ok_or_else(|| Refusal::Missing(format!("history page {key} (gas funding)")))?;
+        let mut funder: Option<(Address, (u64, u32, u32))> = None;
+        for x in &page.transfers {
+            if x.to != addr || x.from == addr || x.amount.raw == 0 {
+                continue;
+            }
+            if !self.m.gas_after_as_of
+                && let Some(h) = self.cfg.as_of_height
+                && x.block_height > h
+            {
+                continue;
+            }
+            let pos = (x.block_height, x.tx_index, x.index);
+            if funder.as_ref().is_none_or(|(_, p)| pos < *p) {
+                funder = Some((x.from.clone(), pos));
+            }
+        }
+        Ok(funder.map(|(a, _)| a))
+    }
+
+    /// Rule 15 step 1b: two or more recipients.
+    fn deposit_several(
+        &mut self,
+        k: usize,
+        hist: &[Mv],
+        rs: Vec<Address>,
+    ) -> Result<bool, Refusal> {
+        // 1b.2
+        let mut labelled: Vec<Label> = Vec::new();
+        let mut unlabelled: Vec<Address> = Vec::new();
+        for r in &rs {
+            match self.label(r)?.filter(|l| self.stops(l)) {
+                Some(l) if !collects_deposits(l.category) => {
+                    hit(self.cov, "deposit.several_not_collecting");
+                    return Ok(false);
+                }
+                Some(l) => labelled.push(l),
+                None => unlabelled.push(r.clone()),
+            }
+        }
+        let Some(first) = labelled.first().cloned() else {
+            hit(self.cov, "deposit.several_none_labelled");
+            return Ok(false);
+        };
+        let e = first.entity.trim().to_string();
+        if e.is_empty() {
+            return Ok(false);
+        }
+        if labelled.iter().any(|l| l.entity.trim() != e) {
+            hit(self.cov, "deposit.several_two_entities");
+            if !self.m.several_any_entity {
+                return Ok(false);
+            }
+        }
+        if unlabelled.len() > DEPOSIT_MAX_UNLABELLED_COLLECTORS {
+            hit(self.cov, "deposit.several_two_unlabelled");
+            return Ok(false);
+        }
+        // 1b.3: the sweep test over all of R.
+        let mut bal: u128 = 0;
+        let mut senders: Vec<Address> = Vec::new();
+        let mut sweeps: u32 = 0;
+        for mv in hist {
+            match mv.kind {
+                Kind::In => {
+                    let Some(b) = bal.checked_add(mv.amount) else {
+                        return Ok(false);
+                    };
+                    bal = b;
+                    let from = mv.other.clone().expect("a sender");
+                    if !senders.contains(&from) {
+                        senders.push(from);
+                    }
+                }
+                Kind::Out => {
+                    let p = mv.amount;
+                    let left = bal.saturating_sub(p);
+                    if mul_wide(left, 1_000) > mul_wide(p, SWEEP_LEFTOVER_PER_MILLE) {
+                        hit(self.cov, "deposit.several_not_swept");
+                        return Ok(false);
+                    }
+                    bal = left;
+                    sweeps += 1;
+                }
+                Kind::Fee => {}
+            }
+        }
+        let outside = senders.iter().filter(|a| !rs.contains(a)).count();
+        if sweeps == 0 || outside == 0 {
+            return Ok(false);
+        }
+        // 1b.4: the funder, for a token key.
+        let funder = if self.keys[k].asset.contract.is_some() {
+            self.first_funder(k)?
+        } else {
+            None
+        };
+        let fl = match &funder {
+            Some(f) => self.label(f)?.filter(|l| self.stops(l)),
+            None => None,
+        };
+        let from_collector = funder
+            .as_ref()
+            .is_some_and(|f| labelled.iter().any(|l| &l.address == f));
+        let service_paid = from_collector
+            || fl
+                .as_ref()
+                .is_some_and(|l| collects_deposits(l.category) && l.entity.trim() == e);
+        // 1b.5: the unlabelled wallet.
+        let mut moved: Option<(Address, bool)> = None;
+        if let Some(u) = unlabelled.first() {
+            let pos = |m: &Mv| (m.block, m.tx_index, m.index);
+            let to_u: Vec<_> = hist
+                .iter()
+                .filter(|m| m.kind == Kind::Out && m.other.as_ref() == Some(u))
+                .map(pos)
+                .collect();
+            let to_l: Vec<_> = hist
+                .iter()
+                .filter(|m| m.kind == Kind::Out && m.other.as_ref() != Some(u))
+                .map(pos)
+                .collect();
+            let after = to_u.iter().min() > to_l.iter().max();
+            let before = to_u.iter().max() < to_l.iter().min();
+            if !(after || before) {
+                hit(self.cov, "deposit.several_interleaved");
+                if !self.m.several_interleaved {
+                    return Ok(false);
+                }
+            }
+            if !service_paid {
+                hit(self.cov, "deposit.several_untied");
+                if !self.m.several_untied {
+                    return Ok(false);
+                }
+            }
+            let service = match self.facts(u)? {
+                Some(FactRead::Ok(s)) => {
+                    !s.is_contract && self.activity(&s) >= ACCOUNT_SERVICE_MEDIUM
+                }
+                _ => false,
+            };
+            if !service {
+                hit(self.cov, "deposit.several_unlabelled_not_service");
+                return Ok(false);
+            }
+            moved = Some((u.clone(), after));
+        }
+        // 1b.6
+        let mut conf = if sweeps >= DEPOSIT_HIGH_SWEEPS && outside >= DEPOSIT_HIGH_SENDERS {
+            Confidence::High
+        } else {
+            Confidence::Medium
+        };
+        let list: Vec<String> = rs.iter().map(|r| r.to_string()).collect();
+        let native = self.chain.native_symbol();
+        let mut ev = vec![
+            format!(
+                "every payment from this address ({sweeps}) forwarded its whole balance to one of {} wallets: {}",
+                rs.len(),
+                list.join(", ")
+            ),
+            format!("it received from {outside} other address(es)"),
+        ];
+        match &funder {
+            Some(f) if from_collector => {
+                hit(self.cov, "deposit.several_gas_from_collector");
+                ev.push(format!("its first {native} (for fees) came from {f} too"));
+                conf = Confidence::High;
+            }
+            Some(f) => ev.push(funder_sentence(native, f, fl.as_ref())),
+            None => {}
+        }
+        for l in &labelled {
+            ev.push(format!("{}: {}", l.address, label_evidence(l)?));
+            conf = conf.min(attr(l)?.confidence);
+        }
+        if let Some((u, after)) = &moved {
+            hit(self.cov, "deposit.several_moved");
+            ev.push(format!(
+                "{u} has no label: a busy service wallet, paid only {} every payment to {e}'s labelled wallets, by an address whose fees {e} paid; likely {e}'s {} collecting wallet",
+                if *after { "after" } else { "before" },
+                if *after { "newer" } else { "earlier" }
+            ));
+            if !self.m.several_keeps_high {
+                conf = conf.min(Confidence::Medium);
+            }
+        } else {
+            hit(self.cov, "deposit.several_all_labelled");
+        }
+        // 1b.7
+        let own = Own {
+            claim: RClaim::Inference {
+                heuristic: "account.deposit_address".into(),
+                confidence: conf,
+            },
+            category: first.category,
+            evidence: Some(ev),
+        };
+        self.end(
+            k,
+            Ending::Own(own),
+            format!("Likely {}: deposit address", label_title(&first)),
+            None,
+        );
+        for l in &labelled {
+            self.see(l)?;
+        }
         Ok(true)
     }
 

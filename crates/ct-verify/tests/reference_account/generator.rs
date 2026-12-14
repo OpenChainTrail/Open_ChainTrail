@@ -2541,6 +2541,12 @@ pub fn checked_fixed_cases() -> Vec<Case> {
         deposit_case(DepositKind::CollectorBelowService),
         deposit_case(DepositKind::GasAfterAsOf),
         deposit_case(DepositKind::LabelledLower),
+        deposit_case(DepositKind::TwoLabelled),
+        deposit_case(DepositKind::TwoServices),
+        deposit_case(DepositKind::Moved),
+        deposit_case(DepositKind::MovedInterleaved),
+        deposit_case(DepositKind::MovedUntied),
+        deposit_case(DepositKind::FeePayerHint),
         bridge_join_case(),
         unlisted_budget_case(99),
         unlisted_budget_case(100),
@@ -2686,6 +2692,25 @@ pub enum DepositKind {
     /// The collector paid the first ether after the as-of block: no gas funding (mutation "gas
     /// funding after the as-of block counts").
     GasAfterAsOf,
+    /// Rule 15 step 1b: a second sweep to C2, both labelled one exchange: a deposit address.
+    TwoLabelled,
+    /// C2 labelled another exchange: not one (mutation "collectors of two services taken as
+    /// one").
+    TwoServices,
+    /// Two later sweeps to the unlabelled busy U, the exchange's gas wallet G paying the fee:
+    /// a deposit address, High by its counts, at most Medium (mutation "an unlabelled collector
+    /// keeps High").
+    Moved,
+    /// U paid between two payments to C: not one (mutation "an unlabelled collector paid
+    /// between the labelled ones").
+    MovedInterleaved,
+    /// As `Moved`, G unlabelled: not one (mutation "an unlabelled collector without the
+    /// service paying the fee").
+    MovedUntied,
+    /// Rule 15 step 5b: one unlabelled collector, the fee paid by G labelled an exchange: the
+    /// hint in the evidence, not the name (mutation "the fee payer's label names the deposit
+    /// address").
+    FeePayerHint,
 }
 
 /// Rule 15 at one deposit address D (token), sweeping to the collector C.
@@ -2697,9 +2722,14 @@ fn deposit_case(kind: DepositKind) -> Case {
     let a = |n| address(chain, n);
     let (f, g, s, d, c) = (a(0xF), a(0x6), a(0x5), a(0x4000), a(COLLECTOR));
     let tok = assets.tok.clone();
+    let (c2, u, g2, g3) = (a(0x4100), a(0x4200), a(0x7), a(0x8));
     let funder = match kind {
         DepositKind::GasFromCollector | DepositKind::LabelledLower => Some(c.clone()),
-        DepositKind::GasFromOther => Some(g.clone()),
+        DepositKind::GasFromOther
+        | DepositKind::Moved
+        | DepositKind::MovedInterleaved
+        | DepositKind::MovedUntied
+        | DepositKind::FeePayerHint => Some(g.clone()),
         _ => None,
     };
     if let Some(x) = &funder {
@@ -2759,6 +2789,29 @@ fn deposit_case(kind: DepositKind) -> Case {
             );
         }
     }
+    // Rule 15 step 1b: later customers' deposits swept to other collectors.
+    let later: Vec<(&Address, u128, &Address)> = match kind {
+        DepositKind::TwoLabelled | DepositKind::TwoServices => vec![(&g2, 500, &c2)],
+        DepositKind::Moved | DepositKind::MovedUntied => vec![(&g2, 500, &u), (&g3, 400, &u)],
+        DepositKind::MovedInterleaved => vec![(&g2, 500, &u), (&g3, 400, &c)],
+        _ => Vec::new(),
+    };
+    for (from, amount, to) in later {
+        b.block += 1;
+        b.tx(
+            &mut rng,
+            from,
+            &[(from.clone(), d.clone(), tok.clone(), amount)],
+            0,
+        );
+        b.block += 1;
+        b.tx(
+            &mut rng,
+            &d,
+            &[(d.clone(), to.clone(), tok.clone(), amount)],
+            0,
+        );
+    }
     let mut facts = BTreeMap::new();
     facts.insert(
         c.clone(),
@@ -2767,6 +2820,13 @@ fn deposit_case(kind: DepositKind) -> Case {
                 DepositKind::CollectorBelowService => 999 - 3,
                 _ => 5_000,
             },
+            ..Default::default()
+        },
+    );
+    facts.insert(
+        u.clone(),
+        FactPatch {
+            extra_txs: 5_000,
             ..Default::default()
         },
     );
@@ -2782,16 +2842,50 @@ fn deposit_case(kind: DepositKind) -> Case {
         },
         facts,
     );
-    if let DepositKind::LabelledLower = kind {
-        case.labels = Some(BTreeMap::from([(
-            c.clone(),
+    let beta = |x: &Address| {
+        (
+            x.clone(),
             fixed_label(
-                &c,
+                x,
                 "Beta Exchange",
                 EntityCategory::Exchange,
-                Confidence::Medium,
+                Confidence::High,
             ),
-        )]));
+        )
+    };
+    match kind {
+        DepositKind::LabelledLower => {
+            case.labels = Some(BTreeMap::from([(
+                c.clone(),
+                fixed_label(
+                    &c,
+                    "Beta Exchange",
+                    EntityCategory::Exchange,
+                    Confidence::Medium,
+                ),
+            )]));
+        }
+        DepositKind::TwoLabelled => case.labels = Some(BTreeMap::from([beta(&c), beta(&c2)])),
+        DepositKind::TwoServices => {
+            case.labels = Some(BTreeMap::from([
+                beta(&c),
+                (
+                    c2.clone(),
+                    fixed_label(
+                        &c2,
+                        "Gamma Exchange",
+                        EntityCategory::Exchange,
+                        Confidence::High,
+                    ),
+                ),
+            ]))
+        }
+        DepositKind::Moved | DepositKind::MovedInterleaved => {
+            case.labels = Some(BTreeMap::from([beta(&c), beta(&g)]))
+        }
+        DepositKind::MovedUntied => case.labels = Some(BTreeMap::from([beta(&c)])),
+        DepositKind::FeePayerHint => case.labels = Some(BTreeMap::from([beta(&g)])),
+        _ => {}
     }
     case
 }
