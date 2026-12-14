@@ -55,7 +55,51 @@ real deposit addresses from the exchange itself, to measure the rule against.
    it; a second reader should redo steps 1b and 5b from the text.
 
 ## Measurements (2026-12-14)
-MEASUREMENTS
+Sample drawn once (fixed seed) from OKX's snapshot of 2026-11-01 before any result was seen;
+read through the app's readers on 2026-12-14; "before" is rule 15 as it was, "after" with this
+decision. A row is one address and asset (a key). Nothing was tuned on these sets: the rule has
+no threshold of its own.
+
+**OKX's own deposit addresses** (rows under 10,000 of the token; truth: OKX's signed list):
+
+| Set | Sampled | Never paid out | History over the limit | Paid out | Deposit address, labels on: before | after | Labels off (both) |
+|---|---|---|---|---|---|---|---|
+| Tron, USDT | 150 | 27 | 1 | 122 | 113, all named OKX | 120, all named OKX | 113 |
+| Ethereum, USDC | 100 | 87 | 0 | 13 | 12, all named OKX | 12 | 2 |
+
+Tron: the 7 gained swept to two to six wallets, every one in OKX's own list (`ex-okx`); none
+needed the unlabelled-collector clause. The 2 still missed: one made a payment that left more
+than 1% behind, one swept 11 times to a listed OKX wallet but also made a partial payment. An
+address that never paid out cannot be judged by any forwarding rule (most Ethereum USDC deposit
+addresses in the list have not been swept yet). Labels off on Ethereum: OKX's USDC collectors
+are mostly below the busy threshold by their counts, so the label is what decides there.
+A further 24 OKX ether rows under 1 ETH were read and dropped from the measurement: they are
+OKX's operating wallets (several with thousands of movements), not customers' deposit addresses.
+
+**Perpetrators' addresses** (built-in packs, up to 40 addresses a pack and chain, each in the
+chain's coin and in USDT; truth: the source ties the address to a perpetrator, not to a service):
+
+| Set | Keys | Deposit address, before | after |
+|---|---|---|---|
+| Tron: court property, theft notes | 110 (55 addresses) | 0 | 0 |
+| Ethereum: FBI notices, theft notes | 160 (80 addresses) | 0 | 0 |
+| Ethereum: court property | 20 (10 addresses) | 3 keys (2 addresses) | 3 |
+| Ethereum: attackers (DeFiHackLabs) | 80 (40 addresses) | 1 | 1 |
+
+This decision changed no negative row. The four stops are rule 15 as it was. Two keys are one
+court-property address whose every payment (3 of ether, 11 of USDT, from 9 senders) went to a
+wallet in Binance's own reserve list: an account at Binance that the complaint names as
+property, so the rule is right about what it is. One court-property address swept ether 3 times
+to an unlabelled busy wallet, and one attacker's address paid USDT once, whole, to an unlabelled
+busy wallet (its first ether came from Tornado Cash): "Likely service: deposit address" at High
+and Medium, unresolved, since nothing says who holds the busy wallet. In the app these labelled
+addresses are followed through by their label before rule 15 names them (rule 20). 5 Ethereum
+addresses could not be read (the reader refused an incomplete or inconsistent history) and 5
+histories were over the limit; they count in no column.
+
+The unlabelled-collector clause and the fee-payer hint did not fire once on these samples: they
+are pinned by tests and the reference only, not measured. That is why the first is capped at
+Medium behind two ties and the second never names.
 
 ## Consequences
 - With labels on, forward traces stop at more deposit addresses of labelled exchanges instead of
