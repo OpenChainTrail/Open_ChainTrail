@@ -40,8 +40,8 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use ct_core::{
-    AccountSummary, AccountTx, Address, Amount, Asset, BlockRef, Chain, FeePayment, HistoryPage,
-    TokenBalance, Transfer, TransferKind, UnaddressedNative,
+    AccountSummary, AccountTx, Address, Amount, Asset, BlockRef, Chain, FeePayment, FreezeList,
+    FreezeState, HistoryPage, TokenBalance, Transfer, TransferKind, UnaddressedNative,
 };
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -1245,6 +1245,61 @@ struct WalletContract {
     name: Option<String>,
 }
 
+/// The black-hole address: the caller named in constant calls, which need one and spend nothing.
+const CALLER: &str = "T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb";
+
+impl TronGrid {
+    /// Whether `holder` is on the freeze `list` now (ADR-0051): the token contract's own answer
+    /// through the node's constant call. Tron nodes answer no historic calls, so no block and
+    /// no listing are given.
+    async fn read_freeze_state(&self, list: &FreezeList, holder: &Address) -> Result<FreezeState> {
+        let token = match (&list.asset.contract, list.asset.chain) {
+            (Some(t), Chain::Tron) => t,
+            _ => return Err(self.bad(format!("{}'s list is not a Tron contract", list.issuer))),
+        };
+        let selector = match list.call {
+            ct_core::asset::USDT_IS_BLACK_LISTED => "isBlackListed(address)",
+            ct_core::asset::USDC_IS_BLACKLISTED => "isBlacklisted(address)",
+            other => return Err(self.bad(format!("unknown freeze call {other}"))),
+        };
+        let holder_hex = holder
+            .account_hex()
+            .ok_or_else(|| self.bad(format!("{holder} is not a Tron address")))?;
+        let body = serde_json::json!({
+            "owner_address": CALLER,
+            "contract_address": token.as_str(),
+            "function_selector": selector,
+            "parameter": format!("{holder_hex:0>64}"),
+            "visible": true,
+        })
+        .to_string();
+        let url = format!("{}/wallet/triggerconstantcontract", self.base);
+        let text = self.http.post_json_text(&self.name, &url, &body).await?;
+        let v: serde_json::Value = crate::http::decode_json(&self.name, &url, &text)?;
+        if v["result"]["result"].as_bool() != Some(true) {
+            return Err(self.bad(format!("{} freeze list: {}", list.issuer, v["result"])));
+        }
+        let word = v["constant_result"][0].as_str().unwrap_or_default();
+        let listed = match word.trim_start_matches('0') {
+            _ if word.len() != 64 => None,
+            "" => Some(false),
+            "1" => Some(true),
+            _ => None,
+        };
+        let listed = listed.ok_or_else(|| {
+            self.bad(format!(
+                "{} freeze list: {word:?} is not a boolean",
+                list.issuer
+            ))
+        })?;
+        Ok(FreezeState {
+            listed,
+            block: None,
+            listing: None,
+        })
+    }
+}
+
 #[async_trait]
 impl AccountProvider for TronGrid {
     fn name(&self) -> &str {
@@ -1306,6 +1361,11 @@ impl AccountProvider for TronGrid {
 
     /// TRC-20 balances from the account (decimals and symbols from the token list); tokens
     /// TronGrid knows no decimals for, or with amounts beyond 128 bits (spam), are skipped.
+    async fn freeze_state(&self, list: &FreezeList, holder: &Address) -> Result<FreezeState> {
+        require_chain(Chain::Tron, holder)?;
+        self.read_freeze_state(list, holder).await
+    }
+
     async fn token_balances(&self, address: &Address) -> Result<Vec<TokenBalance>> {
         require_chain(Chain::Tron, address)?;
         let accounts: V1Accounts = self.get(&format!("/v1/accounts/{address}")).await?;

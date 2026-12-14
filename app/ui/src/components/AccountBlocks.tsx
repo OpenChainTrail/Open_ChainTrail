@@ -6,12 +6,14 @@
 
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { call } from "../api/client";
-import type { LabelView } from "../api/types";
+import type { FreezeView, LabelView } from "../api/types";
 import { isEvm, knownToken } from "../lib/assets";
 import { formatShare, formatUnits, formatUtc } from "../lib/format";
+import { freezeSummaryLines } from "../lib/freezes";
 import { categoryName, describeClaim } from "../lib/meaning";
 import { type MAsset, type MLead, type MNode, type Trace, RULE_NAMES, assetKey, isAllocated, txHref } from "../lib/model";
 import { Amount, Id } from "./bits";
+import { FreezeLists } from "./FreezeLists";
 
 function amountText(a: MAsset, units: bigint): string {
   return `${formatUnits(units, a.decimals)} ${a.symbol}`;
@@ -257,6 +259,7 @@ export function AccountFreezeBlock({ trace: t, node, leads }: { trace: Trace; no
   const [checkedAt, setCheckedAt] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [freezes, setFreezes] = useState<FreezeView[] | null>(null);
   const native = !a.contract;
   useEffect(() => {
     let live = true;
@@ -264,10 +267,12 @@ export function AccountFreezeBlock({ trace: t, node, leads }: { trace: Trace; no
     setCheckedAt(null);
     setFailed(false);
     setCopied(false);
+    setFreezes(null);
     if (address && t.chain !== "bitcoin")
       call("account_address", { chain: t.chain, address })
         .then((v) => {
           if (!live) return;
+          setFreezes(v.freezes ?? null);
           if (native) setBalance(BigInt(v.summary.balance));
           else if (v.tokens) {
             // Not listed: the address holds none of it now.
@@ -299,6 +304,7 @@ export function AccountFreezeBlock({ trace: t, node, leads }: { trace: Trace; no
     `Address: ${address}`,
     `Asset: ${assetLine(t, a)}`,
     ...(known ? [`The issuer (${known.issuer}) can freeze balances in this token contract: a request can go to the issuer.`] : []),
+    ...freezeSummaryLines(freezes),
     ...(custodian ? [`Possible custodian (label or inference, not proof): ${custodian}`] : ["Custodian: unknown (no label)"]),
     `Traced funds still held at the time of the trace: ${amountText(a, held)}${allocated ? ` (an allocation under the ${RULE_NAMES[t.rule]} rule, not an on-chain fact)` : ""}`,
     checkedAt && balance !== null
@@ -334,6 +340,7 @@ export function AccountFreezeBlock({ trace: t, node, leads }: { trace: Trace; no
           well as to whoever controls the address.
         </p>
       )}
+      <FreezeLists freezes={freezes} />
       <dl className="request-list">
         <dt>Custodian</dt>
         <dd>{custodian ? `${custodian}${label ? ` (${categoryName(label.category)}, label)` : ""}` : "Unknown: no label"}</dd>

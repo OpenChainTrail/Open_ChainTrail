@@ -619,6 +619,45 @@ pub struct AccountAddressView {
     pub tokens: Option<Vec<TokenBalanceView>>,
     /// Why the token balances could not be listed, when they could not.
     pub tokens_error: Option<String>,
+    /// Whether the address is on the freeze lists of the official tokens on its chain, read
+    /// now (ADR-0051; first page only). `None`: the chain keeps none, or they were not read.
+    pub freezes: Option<Vec<FreezeView>>,
+    /// Why the freeze lists could not be read, when they could not.
+    pub freezes_error: Option<String>,
+}
+
+/// One issuer's freeze list in an official token contract, as read now (ADR-0051). A fact
+/// about the contract: it says nothing about who holds the address.
+#[derive(Debug, Clone, Serialize)]
+pub struct FreezeView {
+    pub asset: AssetView,
+    /// "Tether", "Circle".
+    pub issuer: String,
+    pub listed: bool,
+    /// The block the answer is for; `None`: the node's latest state (Tron).
+    pub block: Option<u64>,
+    /// Unix time it was read.
+    pub read_at: u64,
+    /// Who answered (the chain's reader).
+    pub source: String,
+    /// Where it was put on the list (Ethereum and the rollups): a listing, not necessarily
+    /// the latest one.
+    pub listing: Option<FreezeListingView>,
+    /// "agrees", "disagrees" (no answer then), "not_checked".
+    pub check: String,
+    pub checked_by: Option<String>,
+    /// Why it was not checked.
+    pub check_note: Option<String>,
+    /// Whether the second source confirmed the listing (`None`: not asked or not possible).
+    pub listing_checked: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct FreezeListingView {
+    pub block: u64,
+    /// Unix time of the block.
+    pub time: Option<i64>,
+    pub tx_hash: Option<String>,
 }
 
 /// One current token balance.

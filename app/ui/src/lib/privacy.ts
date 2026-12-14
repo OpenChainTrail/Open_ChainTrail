@@ -56,6 +56,12 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
     action: "Lookups and traces",
     hosts: [
       { host: "eth-mainnet.g.alchemy.com", what: "transactions, addresses, balances and histories", key: "required" },
+      {
+        host: "mainnet.infura.io",
+        what: "an address page's issuer freeze lists, asked again (with your key; ethereum-rpc.publicnode.com without one)",
+        key: "optional",
+      },
+      { host: "ethereum-rpc.publicnode.com", what: "the freeze lists asked again, when no Infura key is saved" },
       ...SOURCIFY,
     ],
   },
@@ -84,6 +90,11 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
       },
       { host: "opt-mainnet.g.alchemy.com", what: "the same for OP Mainnet", key: "required" },
       { host: "base-mainnet.g.alchemy.com", what: "the same for Base", key: "required" },
+      {
+        host: "arbitrum-mainnet.infura.io",
+        what: "an address page's USDC freeze list, asked again (also optimism- and base-mainnet.infura.io)",
+        key: "optional",
+      },
       ...SOURCIFY,
     ],
   },
@@ -102,6 +113,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
     hosts: [
       { host: "api.trongrid.io", what: "transactions, addresses and histories", key: "optional" },
       { host: "apilist.tronscanapi.com", what: "address details and block heights", key: "optional" },
+      { host: "tron-rpc.publicnode.com", what: "an address page's USDT freeze list, asked again" },
     ],
   },
   {

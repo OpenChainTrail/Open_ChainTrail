@@ -6,6 +6,7 @@ mod arrivals;
 mod check;
 pub mod eth;
 pub mod facts;
+pub mod freeze;
 pub mod tron;
 
 pub use arrivals::verify_arrivals;

@@ -221,6 +221,18 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     words: ["funds at rest", "at rest"],
   },
   {
+    id: "freeze-list",
+    term: "Issuer freeze list",
+    group: "trace",
+    short: "The list of addresses a stablecoin's issuer has frozen in its token contract (Tether for USDT, Circle for USDC). A listed address cannot send that token from the official contract.",
+    long: [
+      "ChainTrail asks the official contract itself when the address page or a freeze request is opened, names the block it read, and has a second source ask again. Where the chain keeps its history it also finds the transaction that put the address on the list.",
+      "A freeze is a fact about the contract, not a label: issuers freeze victims', exchanges' and thieves' addresses alike, and a listed address can be taken off again. It never stops a trace.",
+    ],
+    see: ["at-rest", "fact", "label"],
+    words: ["freeze list", "frozen by the issuer"],
+  },
+  {
     id: "not-followed",
     term: "Not followed",
     group: "trace",

@@ -35,6 +35,7 @@ app (kept in `app/ui/src/lib/privacy.ts`; a test checks that this file names eve
 | Arbitrum, OP Mainnet, Base | Verify facts | arbitrum-mainnet.infura.io, optimism-mainnet.infura.io, base-mainnet.infura.io (your key) | every fact the trace read |
 | Ethereum and rollups | lookups, traces, Verify facts | sourcify.dev, api.4byte.sourcify.dev | names of the contracts met and of the methods called: contract addresses and method selectors, not the wallets you trace |
 | Tron | lookups, traces, Verify facts | api.trongrid.io, apilist.tronscanapi.com (keys optional) | transactions, addresses, histories, block heights |
+| Ethereum, rollups, Tron | address pages and freeze requests | mainnet.infura.io, arbitrum-mainnet.infura.io, optimism-mainnet.infura.io, base-mainnet.infura.io (your key), ethereum-rpc.publicnode.com (no key), tron-rpc.publicnode.com | whether the address is on Tether's or Circle's freeze list, asked again of a second source |
 | Labels | only when you press "Update the OFAC list now" | sanctionslistservice.ofac.treas.gov | the US sanctions list |
 | Labels | only when you open "Report this label as wrong" | github.com, in your browser | the address and the label pack, in a public issue under your GitHub account |
 

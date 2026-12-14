@@ -3077,3 +3077,55 @@ async fn copies_from_a_replaced_block_are_settled_from_the_chain() {
         .collect();
     assert_eq!(t, vec![(831, BLOCK_TIME, REPLACED_WETH)]);
 }
+
+/// Put on Tether's USDT list in block 26,618,280 (2026-12-13) by transaction 0x57aeda9b…
+/// (found with Infura's `eth_getLogs` of `AddedBlackList`, 2026-12-14).
+const USDT_LISTED: &str = "0xea7d7a3998ce69b24a053f526679a40139848d72";
+/// Not on either list (a well-known personal address).
+const NOT_LISTED: &str = "0xd8da6bf26964af9d7eed9e03e53415d37aa96045";
+
+#[tokio::test]
+async fn freeze_lists_read_from_the_contract_with_the_listing() {
+    let al = api("freezes");
+    let lists = Asset::freeze_lists(Chain::Ethereum);
+    let (usdt, usdc) = (&lists[0], &lists[1]);
+    let s = al.freeze_state(usdt, &eth(USDT_LISTED)).await.unwrap();
+    assert!(s.listed);
+    let tip = s.block.unwrap();
+    let l = s.listing.unwrap();
+    assert_eq!(l.block, 26_618_280);
+    assert!(l.block <= tip);
+    assert_eq!(
+        l.tx_hash.as_deref(),
+        Some("0x57aeda9b6beae1dd662ac41b88f140a01a131bf55a07b6d62da90cf9513185bf")
+    );
+    assert!(l.time.is_some_and(|t| t > 1_765_000_000));
+    for list in [usdt, usdc] {
+        let s = al.freeze_state(list, &eth(NOT_LISTED)).await.unwrap();
+        assert!(
+            !s.listed && s.listing.is_none() && s.block.is_some(),
+            "{s:?}"
+        );
+    }
+}
+
+#[test]
+fn a_listing_event_names_the_holder_in_data_or_topic() {
+    let lists = Asset::freeze_lists(Chain::Ethereum);
+    let me = eth(USDT_LISTED);
+    let word = format!("0x{:0>64}", &USDT_LISTED[2..]);
+    let usdt_log = json!({"topics": [format!("0x{}", lists[0].event)], "data": word});
+    assert!(freezes::names_holder(&lists[0], &me, &usdt_log));
+    assert!(!freezes::names_holder(
+        &lists[0],
+        &eth(NOT_LISTED),
+        &usdt_log
+    ));
+    let usdc_log = json!({"topics": [format!("0x{}", lists[1].event), word], "data": "0x"});
+    assert!(freezes::names_holder(&lists[1], &me, &usdc_log));
+    // The other issuer's event, or a removed log, is not a listing.
+    assert!(!freezes::names_holder(&lists[0], &me, &usdc_log));
+    let mut removed = usdt_log.clone();
+    removed["removed"] = json!(true);
+    assert!(!freezes::names_holder(&lists[0], &me, &removed));
+}

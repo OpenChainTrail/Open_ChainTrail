@@ -213,6 +213,21 @@ impl EthRpc {
         }
     }
 
+    /// The chain this source reads.
+    pub fn chain(&self) -> Chain {
+        self.chain
+    }
+
+    /// The source's name, for messages.
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// A JSON-RPC call for the other checks of this crate (`account::freeze`).
+    pub(crate) async fn call_for(&self, method: &str, params: Value) -> Result<Value> {
+        self.call(method, params).await
+    }
+
     /// A JSON-RPC call: its result, or an error.
     async fn call(&self, method: &str, params: Value) -> Result<Value> {
         let v = self.rpc(method, params).await?;

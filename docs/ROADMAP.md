@@ -223,6 +223,9 @@ Dates are not committed; quality is.
       regenerated (they predated `certain` amounts, trace provenance `data` and `tokens_error`)
 - [x] Token balances on the address page (official tokens first, look-alikes flagged, others folded); the freeze
       block re-checks the token's balance too
+- [x] Issuer freeze lists as facts (ADR-0051): whether Tether's USDT (Ethereum, Tron) and Circle's USDC (Ethereum,
+      Arbitrum, OP Mainnet, Base) list the address, read from the token contract at a block and checked by a second
+      node; on EVM chains one listing transaction found by bisection. Never a label, never in traces
 - [x] Faster Tron token histories: TRC-20 block heights from Tronscan's transfer list (50 a request) instead of one lookup per incoming transfer; lookups only for what Tronscan does not list
 - [x] Rule-independent lower bound for amounts after dust or address-poisoning deposits (`certain` on leads, flows and edges; an amount mixed only with dust is a fact; CLI, UI and CSV say "at least X whatever the rule")
 

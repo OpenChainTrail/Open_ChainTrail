@@ -16,7 +16,7 @@ pub mod utxo;
 
 pub use address::{Address, AddressError};
 pub use amount::Amount;
-pub use asset::Asset;
+pub use asset::{Asset, FreezeList, FreezeListing, FreezeState};
 pub use bridge::{
     ArrivalOutcome, ArrivalRef, BridgeArrival, BridgeDeposit, BridgeProtocol, ChainNumbering,
     DepositFee, HOP_CHAINS, SwapAsk, ToChain, WORMHOLE_CHAINS, WithdrawalRef, WormholeMessage,

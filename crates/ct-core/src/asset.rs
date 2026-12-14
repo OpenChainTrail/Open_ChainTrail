@@ -90,6 +90,83 @@ impl Asset {
             .into_iter()
             .find(|a| a.contract.as_ref() == Some(contract))
     }
+
+    /// The issuer freeze lists of the official tokens on `chain` (ADR-0051): which contract
+    /// call says an address is on the list, and which event of the contract put it there.
+    pub fn freeze_lists(chain: Chain) -> Vec<FreezeList> {
+        Self::well_known_tokens()
+            .into_iter()
+            .filter(|a| a.chain == chain)
+            .filter_map(|asset| {
+                let (issuer, call, event) = match asset.symbol.as_str() {
+                    // Tether's TetherToken: `mapping(address => bool) public isBlackListed`,
+                    // `event AddedBlackList(address _user)` (the address is not indexed).
+                    "USDT" => ("Tether", USDT_IS_BLACK_LISTED, USDT_ADDED_BLACK_LIST),
+                    // Circle's FiatToken: `isBlacklisted(address)`,
+                    // `event Blacklisted(address indexed _account)`.
+                    "USDC" => ("Circle", USDC_IS_BLACKLISTED, USDC_BLACKLISTED),
+                    _ => return None,
+                };
+                Some(FreezeList {
+                    asset,
+                    issuer,
+                    call,
+                    event,
+                })
+            })
+            .collect()
+    }
+}
+
+/// `isBlackListed(address)`: USDT on Ethereum and Tron.
+pub const USDT_IS_BLACK_LISTED: &str = "e47d6060";
+/// `AddedBlackList(address)`.
+pub const USDT_ADDED_BLACK_LIST: &str =
+    "42e160154868087d6bfdc0ca23d96a1c1cfa32f1b72ba9ba27b69b98a0d819dc";
+/// `isBlacklisted(address)`: USDC (Circle's FiatToken).
+pub const USDC_IS_BLACKLISTED: &str = "fe575a87";
+/// `Blacklisted(address)`.
+pub const USDC_BLACKLISTED: &str =
+    "ffa4e6181777692565cf28528fc88fd1516ea86b56da075235fa575af6a4b855";
+
+/// Whether an address is on an issuer's freeze list, as read from the token contract (ADR-0051).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FreezeState {
+    pub listed: bool,
+    /// The block the answer is for; `None`: the node's latest state (Tron).
+    pub block: Option<u64>,
+    /// For a listed address where the chain answers historic calls: where the list changed
+    /// from "not listed" to "listed" (a listing, not necessarily the latest one).
+    pub listing: Option<FreezeListing>,
+}
+
+/// A block where an address was put on a freeze list, and the transaction that did it when
+/// that block's listing event names the address.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FreezeListing {
+    pub block: u64,
+    /// Unix time of the block.
+    pub time: Option<i64>,
+    pub tx_hash: Option<String>,
+}
+
+/// An issuer's freeze list in an official token contract (ADR-0051).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FreezeList {
+    pub asset: Asset,
+    /// Who keeps the list: "Tether", "Circle".
+    pub issuer: &'static str,
+    /// The 4-byte selector of the call that answers whether an address is listed (hex, no `0x`).
+    pub call: &'static str,
+    /// The event (topic 0, hex, no `0x`) the contract emits when it lists an address.
+    pub event: &'static str,
+}
+
+impl FreezeList {
+    /// Whether the listing event's address sits in a topic (indexed) or in the data.
+    pub fn event_address_indexed(&self) -> bool {
+        self.event == USDC_BLACKLISTED
+    }
 }
 
 #[cfg(test)]
@@ -115,5 +192,27 @@ mod tests {
         )
         .unwrap();
         assert_eq!(Asset::well_known(&usdc).unwrap().symbol, "USDC");
+    }
+
+    #[test]
+    fn freeze_lists_of_the_official_tokens() {
+        let eth = Asset::freeze_lists(Chain::Ethereum);
+        let names: Vec<_> = eth
+            .iter()
+            .map(|f| (f.issuer, f.asset.symbol.as_str(), f.call))
+            .collect();
+        assert_eq!(
+            names,
+            [
+                ("Tether", "USDT", "e47d6060"),
+                ("Circle", "USDC", "fe575a87")
+            ]
+        );
+        assert!(!eth[0].event_address_indexed() && eth[1].event_address_indexed());
+        assert_eq!(Asset::freeze_lists(Chain::Tron)[0].issuer, "Tether");
+        for c in Chain::ROLLUPS {
+            assert_eq!(Asset::freeze_lists(c).len(), 1, "{c:?}: Circle's USDC");
+        }
+        assert!(Asset::freeze_lists(Chain::Bitcoin).is_empty());
     }
 }

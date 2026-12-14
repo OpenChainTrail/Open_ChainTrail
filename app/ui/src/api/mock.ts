@@ -8,7 +8,7 @@
 // and the Poison rule: WETH received by 0x6462…30f9 and unwrapped into ether
 // (fixtures/eth_*weth*.json, pro-rata and Poison, ADR-0021).
 
-import type { Commands, Verification } from "./types";
+import type { Commands, FreezeView, Verification } from "./types";
 import status from "../../fixtures/status.json";
 import resolveAddress from "../../fixtures/resolve_address.json";
 import address from "../../fixtures/btc_address.json";
@@ -123,6 +123,39 @@ function mockKeyFromPaste(pasted: string, domain: string, marker: string): strin
   }
 }
 
+
+// Issuer freeze lists of the two real addresses above as read on 2026-12-14 (ADR-0051): the
+// official contracts' own answers (Alchemy and TronGrid, checked on Infura and PublicNode).
+const USDT_ETH = { symbol: "USDT", decimals: 6, contract: "0xdac17f958d2ee523a2206206994597c13d831ec7" };
+const USDC_ETH = { symbol: "USDC", decimals: 6, contract: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48" };
+const DP171_FREEZES: FreezeView[] = [USDT_ETH, USDC_ETH].map((asset, i) => ({
+  asset,
+  issuer: i === 0 ? "Tether" : "Circle",
+  listed: false,
+  block: 26628957,
+  read_at: 1797256800,
+  source: "eth-mainnet.g.alchemy.com",
+  listing: null,
+  check: "agrees",
+  checked_by: "mainnet.infura.io",
+  check_note: null,
+  listing_checked: null,
+}));
+const TP36_FREEZES: FreezeView[] = [
+  {
+    asset: { symbol: "USDT", decimals: 6, contract: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t" },
+    issuer: "Tether",
+    listed: true,
+    block: null,
+    read_at: 1797256800,
+    source: "api.trongrid.io",
+    listing: null,
+    check: "agrees",
+    checked_by: "tron-rpc.publicnode.com",
+    check_note: null,
+    listing_checked: null,
+  },
+];
 export async function mockCall<K extends keyof Commands>(
   name: K,
   req: Commands[K][0],
@@ -169,9 +202,9 @@ export async function mockCall<K extends keyof Commands>(
     }
     case "account_address": {
       const r = req as { chain: string; address: string; cursor?: string | null };
-      if (r.address.toLowerCase() === ethAddressDp171.address) return ethAddressDp171;
+      if (r.address.toLowerCase() === ethAddressDp171.address) return { ...ethAddressDp171, freezes: DP171_FREEZES };
       if (r.address.toLowerCase() === ethAddressWeth.address) return ethAddressWeth;
-      if (r.address === tronAddressTp36.address) return tronAddressTp36;
+      if (r.address === tronAddressTp36.address) return { ...tronAddressTp36, freezes: TP36_FREEZES };
       if (r.chain === "tron") return tronAddress;
       return r.cursor ? ethAddressPage2 : ethAddress;
     }

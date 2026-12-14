@@ -1,0 +1,4 @@
+{
+  "POST https://api.trongrid.io/wallet/triggerconstantcontract {\"contract_address\":\"TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t\",\"function_selector\":\"isBlackListed(address)\",\"owner_address\":\"T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb\",\"parameter\":\"000000000000000000000000d1c4bb7b2f39aba5707711719b2236b5b605af2e\",\"visible\":true}": "freezes-001.json",
+  "POST https://api.trongrid.io/wallet/triggerconstantcontract {\"contract_address\":\"TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t\",\"function_selector\":\"isBlackListed(address)\",\"owner_address\":\"T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb\",\"parameter\":\"000000000000000000000000fe094f9015c710a1d864f13f3b12561034869392\",\"visible\":true}": "freezes-000.json"
+}

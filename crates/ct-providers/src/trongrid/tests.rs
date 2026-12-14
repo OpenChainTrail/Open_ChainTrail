@@ -512,3 +512,22 @@ async fn trx_through_a_bancor_exchange_is_stated_not_transferred() {
     let tx = t.tx(SELL_TRX_TX).await.unwrap();
     assert!(tx.success && tx.transfers.is_empty(), "{tx:#?}");
 }
+
+/// Tether's USDT freeze list on Tron: one of the 47 addresses of D.D.C. 1:25-cv-03943 (listed
+/// when this was recorded, 2026-12-14) and a Binance wallet that is not.
+#[tokio::test]
+async fn freeze_list_from_the_contract() {
+    let (t, f) = api("freezes");
+    let list = &Asset::freeze_lists(Chain::Tron)[0];
+    let s = t
+        .freeze_state(list, &tron("TZ8Rni5ixMx6SKVFY4Qz7QdZYnbtRuGCVR"))
+        .await
+        .unwrap();
+    assert!(s.listed && s.block.is_none() && s.listing.is_none());
+    let s = t
+        .freeze_state(list, &tron("TV6MuMXfmLbBqPZvBHdwFsDnQeVfnmiuSi"))
+        .await
+        .unwrap();
+    assert!(!s.listed);
+    assert_eq!(f.requested("triggerconstantcontract"), 2);
+}

@@ -6,7 +6,9 @@
 //! the traced funds.
 
 use async_trait::async_trait;
-use ct_core::{AccountSummary, AccountTx, Address, Chain, HistoryPage, TokenBalance};
+use ct_core::{
+    AccountSummary, AccountTx, Address, Chain, FreezeList, FreezeState, HistoryPage, TokenBalance,
+};
 
 use crate::error::{ProviderError, Result};
 
@@ -74,6 +76,17 @@ pub trait AccountProvider: Send + Sync {
             self.name()
         )))
     }
+
+    /// Whether `holder` is on the issuer's freeze `list` now, read from the token contract
+    /// (ADR-0051), with where it was listed when the chain answers historic calls. Never
+    /// cached: a freeze changes. Sources without contract calls answer `Unsupported`.
+    async fn freeze_state(&self, list: &FreezeList, holder: &Address) -> Result<FreezeState> {
+        Err(ProviderError::Unsupported(format!(
+            "{} does not read {}'s freeze list ({holder})",
+            self.name(),
+            list.issuer
+        )))
+    }
 }
 
 /// A boxed provider is a provider (so wrappers such as the cache can hold any of them).
@@ -113,6 +126,9 @@ impl<P: AccountProvider + ?Sized> AccountProvider for Box<P> {
     }
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {
         (**self).balance_at(address, block).await
+    }
+    async fn freeze_state(&self, list: &FreezeList, holder: &Address) -> Result<FreezeState> {
+        (**self).freeze_state(list, holder).await
     }
 }
 
@@ -311,6 +327,10 @@ impl AccountProvider for FallbackAccount {
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {
         try_each_account!(self, self.default_order(), |p| p.balance_at(address, block))
     }
+
+    async fn freeze_state(&self, list: &FreezeList, holder: &Address) -> Result<FreezeState> {
+        try_each_account!(self, self.default_order(), |p| p.freeze_state(list, holder))
+    }
 }
 
 /// An account provider that ends every request with [`ProviderError::Cancelled`] once `stop`
@@ -396,6 +416,10 @@ impl AccountProvider for Stoppable<'_> {
 
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128> {
         self.guard(self.inner.balance_at(address, block)).await
+    }
+
+    async fn freeze_state(&self, list: &FreezeList, holder: &Address) -> Result<FreezeState> {
+        self.guard(self.inner.freeze_state(list, holder)).await
     }
 }
 
