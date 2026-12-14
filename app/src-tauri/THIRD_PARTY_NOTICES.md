@@ -37,6 +37,7 @@ The app includes the address label packs of data/labels. Each label names its so
 | eu-sanctions | https://webgate.ec.europa.eu/fsd/fsf | © European Union; reuse allowed with the source named (CC BY 4.0). Only addresses, names and reference numbers are taken |
 | ex-binance | https://www.binance.com/en/proof-of-reserves | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
 | ex-bitstamp | https://www.bitstamp.net/api/v2/wallet_transparency/ | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
+| ex-block | https://block.xyz/proof-of-reserves | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
 | ex-bybit | https://www.bybit.com/app/user/proof-of-reserve | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
 | ex-htx | https://github.com/huobiapi/Tool-Node.js-VerifyAddress/blob/main/snapshot/huobi_por.csv | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
 | ex-kraken | https://www.kraken.com/kbtc/whitepaper | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |

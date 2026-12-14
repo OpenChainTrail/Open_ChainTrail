@@ -31,6 +31,7 @@ mod tests {
             "ex-swissborg",
             "ex-bitstamp",
             "ex-kraken",
+            "ex-block",
         ] {
             assert!(
                 index.packs().iter().any(|p| p.meta.id == id),

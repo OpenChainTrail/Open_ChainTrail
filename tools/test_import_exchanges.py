@@ -114,6 +114,38 @@ class Parsers(unittest.TestCase):
         with self.assertRaises(ValueError):
             ie.parse_kraken({"kraken.html": b"<p>kBTC contracts only</p>"})
 
+    def test_block_takes_the_real_inputs_of_its_proofs(self):
+        p = parse("block")
+        self.assertEqual(p.invalid, [])
+        self.assertEqual(p.as_of, "2026-09-23")
+        by_role = {}
+        for r in p.rows:
+            self.assertEqual((r.chain, r.since), ("bitcoin", "2026-09-23"))
+            by_role.setdefault(r.role.split(",")[0].split(" in Block")[0], set()).add(r.address)
+        counts = sorted(len(v) for v in by_role.values())
+        self.assertEqual(counts, [9, 29, 79])  # SQUARE, TREASURY, CUSTOMER
+        every = set().union(*by_role.values())
+        self.assertEqual(len(every), 117)  # no address in two reserves
+        # the address the freshness and null inputs carry is not a reserve address
+        self.assertNotIn("3MaNkMGRDhiiZQsJZxhXpC8MzPQFh7vUt8", every)
+        self.assertTrue(all(a.startswith("3") for a in every))
+
+    def test_block_refuses_a_transaction_of_another_shape(self):
+        import io as _io, json as _json, zipfile as _zip
+        buf = _io.BytesIO()
+        with _zip.ZipFile(buf, "w") as z:
+            z.writestr("x.json", _json.dumps({
+                "cold_wallet_type": "CUSTOMER", "status": "COMPLETE", "created_at": "2026-09-23T00:00:00",
+                "transactions": [{"signed_transaction_hex": "0100000001" + "11" * 32 + "00000000" + "00" + "ffffffff" + "00" + "00000000"}]}))
+        with self.assertRaises(ValueError):
+            ie.parse_block({"block.zip": buf.getvalue()})
+        buf = _io.BytesIO()
+        with _zip.ZipFile(buf, "w") as z:
+            z.writestr("x.json", _json.dumps({"cold_wallet_type": "OTHER", "status": "COMPLETE",
+                                              "created_at": "2026-09-23T00:00:00", "transactions": []}))
+        with self.assertRaises(ValueError):
+            ie.parse_block({"block.zip": buf.getvalue()})
+
     def test_a_bad_checksum_is_counted_not_stored(self):
         p = ie.Parsed()
         p.add("ethereum", "0x265cF1f73D2C49133D3FE4Ad76416072FC914042", "x")  # last digit changed

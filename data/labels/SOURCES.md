@@ -223,6 +223,7 @@ were last listed.
 | `ex-swissborg` | 11 | 42 | 2 | 0 | 0 | 2026-12-12 | https://github.com/SwissBorg/pub/blob/main/swissborg-wallets.csv | the same file |
 | `ex-bitstamp` | 0 | 10 | 1 | 0 | 0 | 2026-12-12 | https://www.bitstamp.net/api/v2/wallet_transparency/ | the same API, all pages |
 | `ex-kraken` | 1 | 0 | 0 | 0 | 0 | 2026-12-13 | https://www.kraken.com/kbtc/whitepaper | the same page |
+| `ex-block` | 117 | 0 | 0 | 0 | 0 | 2026-09-23 | https://block.xyz/proof-of-reserves | the proof archive that page links |
 
 ### Exchange publications considered and not used
 
