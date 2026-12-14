@@ -17,7 +17,7 @@ use std::sync::LazyLock;
 use ct_core::claim::{HIGH_SCORE, MEDIUM_SCORE};
 use ct_heuristics::account::{
     ACCOUNT_SERVICE_HIGH, ACCOUNT_SERVICE_MEDIUM, DEPOSIT_HIGH_SENDERS, DEPOSIT_HIGH_SWEEPS,
-    SWEEP_LEFTOVER_PER_MILLE,
+    DEPOSIT_MAX_UNLABELLED_COLLECTORS, SWEEP_LEFTOVER_PER_MILLE,
 };
 use ct_heuristics::btc::change::{
     NOT_ROUND_MAX_ZEROS, ROUND_MIN_ZEROS, W_ADDRESS_REUSE, W_OPTIMAL_CHANGE, W_ROUND_PAYMENT,
@@ -563,6 +563,16 @@ fn build() -> Vec<Rule> {
                      the collecting wallet itself (gas funding). Named from the collecting wallet's label when \
                      it has one; the confidence is then the lower of the two."
                 ),
+                format!(
+                    "With labels: payments to several wallets still count when every labelled \
+                     one names the same service and at most {DEPOSIT_MAX_UNLABELLED_COLLECTORS} has no label. That one \
+                     must be busy, paid wholly before or wholly after the labelled ones (the service moved wallets), \
+                     and the service must have paid this address's first native coin for fees; then at most Medium."
+                ),
+                "When the fee payer alone is labelled, its name is given as a possibility in the evidence, \
+                 never as the title: a customer's own withdrawal from that service pays a new wallet's first fee \
+                 the same way."
+                    .into(),
             ],
             limits: "That the address behaves like a deposit address, not whose account it is: the service can be \
                      asked who it belongs to."

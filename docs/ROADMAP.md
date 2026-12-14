@@ -37,6 +37,10 @@ Dates are not committed; quality is.
       (forward, not as of a block, Medium; named by a label every sweep paid); pages kept in recordings and checked
       by "Verify facts"; court exchange accounts 27 → 7 of 37 (tuned on them); held out on other complaints'
       deposit addresses and OKX's reserve list (recall low there: slow sweeps, repeat senders)
+- [x] Account deposit addresses (ADR-0053): with labels, sweeps to several wallets of one labelled exchange count
+      (an unlabelled newer or earlier collector only with the exchange paying the fee, at most Medium); a labelled
+      fee payer is a hint in the evidence, never the name; rule 15 measured on OKX's own deposit addresses
+      (`ct-verify --example deposit_eval`)
 - [x] Change detection: fresh-address and fiat-round-amount signals considered, neither adopted (ADR-0038):
       `ct-verify --example change_eval` measures the rules on stored transactions with known change (rarely
       wrong, no usable guess for about half); fresh address, read once for them, added 32 guesses of which the
