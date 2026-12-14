@@ -155,3 +155,22 @@ section above (THORChain, the UK and EU lists and forfeiture.gov have).
 | `support.deribit.com`, `insights.deribit.com` | Deribit's wallet list (retired 2026-09-01) |
 | `bitwiseinvestments.com` | the BITB and ETHW address lists |
 | `u24.gov.ua`, `keys-api.lido.fi` | donation addresses published by a state; Lido operators |
+
+## 8. Parked for the owner's own look (2026-12-14)
+
+What the commercial tracing firms use that ChainTrail cannot take under its rules today (free, pulled
+directly, no permission requests, licences kept). Parked at the owner's ask, for them to look at; nothing
+here is built or requested. The research behind it is in the project's `labelling-research/` notes
+(`commercial-methods.md`, `commercial-methods-2026-12-14.md`).
+
+| What | What it would give | What stands in the way |
+|---|---|---|
+| TRM Beacon Network (since Aug 2025) | addresses flagged live by member exchanges (Binance, Coinbase, Kraken, Crypto.com, Bitfinex, HTX, PayPal, Ripple and others) and vetted police, spread to linked wallets | members only: vetted exchanges, service providers and investigators; a free desktop app cannot join, and the data may not be passed on |
+| T3 Financial Crime Unit (Tether, Tron, TRM) | stolen-funds addresses on Tron as police flag them | closed; what shows publicly is the freeze itself, which the app already reads as a fact (ADR-0051) |
+| Chainalysis Reactor and KYT, TRM, Elliptic, Crystal, Merkle Science | full attribution (exchange clusters, services, crime) | enterprise contracts (reported 33,000 to 500,000 USD a year); licences forbid redistribution |
+| Chainalysis's fraud data (Alterya, bought 2025) and exploit alerts (Hexagate, bought 2024) | scam and hack addresses, partly from banks' fraud reports | proprietary |
+| Arkham labels, ULTRA (its AI's "best prediction" of an owner) and Intel Exchange bounties | large entity labels, many of them predicted | terms forbid copying and derivative works; bounty intel is the buyer's alone for 90 days; predicted labels would be guesses shown as names |
+| Free sanctions and risk APIs with the user's own key: Chainalysis sanctions API and on-chain oracle, TRM sanctions API, Scorechain, GoPlus, Chainabuse, HAPI | a second opinion on sanctions and reported scams, looked up live, nothing stored | each needs the user to sign up; terms not read in full; the oracle and APIs mostly repeat the OFAC list already built in. Would show as "‹provider› says", never as our label |
+| Paid label APIs with the user's own key: Etherscan name tags (Pro Plus, 899 USD a month), Arkham API, Nansen, MistTrack, Whale Alert, Bitquery, MetaSleuth | named wallets at scale, looked up live | cost (owner ruled out paid sources for us; a user could bring their own); Etherscan's terms also forbid third-party apps without written consent and allow one app per subscription |
+| Exchange data partnerships, customer reports, law-enforcement tips, dark-web monitoring teams | the firms' freshest seeds | not public by nature |
+| Bitcoin wallet fingerprints (transaction version, locktime, RBF signalling, script types, output order) | a confidence input for change detection (ADR-0038) and co-spending (ADR-0052), as in Möser and Narayanan, arXiv 2107.05749 | not a source but a method: usable, not built yet; the `wallet-fingerprint` crate's licence is unchecked (else write our own); needs a measured error rate first |
