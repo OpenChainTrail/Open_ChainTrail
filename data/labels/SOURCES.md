@@ -400,6 +400,11 @@ a trace: it is shown as a labelled address passed through.
 Each group names its document (`source`), the paragraph and what it says (`note`), and how the
 addresses follow from it (`role`):
 
+Since 2026-12-15 every group the project matched itself (sending and paying wallets, matches by
+amount or date: 77 addresses in 11 groups) states `basis = "derived"`: the app shows it as "Our match",
+ChainTrail's inference, never as the filing's statement (ADR-0044 addendum of that day). Addresses the
+filing prints beside the exchange keep `official_act`.
+
 - **Deposit addresses** (Coinbase 9, Nexo 2) and **Strike's sending addresses** are printed in the
   complaint, which cites the exchange's own records. Check: open the document at the paragraph.
 - **Sending wallets** (Coinbase 16, Kraken 35) are the inputs of a withdrawal the complaint names.

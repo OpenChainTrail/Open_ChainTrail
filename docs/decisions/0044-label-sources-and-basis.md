@@ -31,6 +31,7 @@ A pack may state `basis`: who stands behind its labels.
 | `research` | a published study or dataset attributes it | "Published research attributes …: a lead, not proof" |
 | `third_party` | an analyst, a company or a community attributes it | "A third-party label …: a lead, not proof" |
 | `user` | the user's own label | "You labelled this address as …" |
+| `derived` | this project's own match: a document names the entity, the ledger gave the address | "ChainTrail matched this address to …: the app's own inference … a lead, not proof" |
 
 The basis is wording, not trust: confidence stays as ADR-0008 sets it, and a label is never a fact
 of the ledger, whatever its basis. A pack without `basis` is worded as before ("third-party label").
@@ -157,6 +158,17 @@ carries the label. On Tron the test reads the address's newest USDT transfers ou
 address is taken from a filing only where it stands beside the exchange's name and the passage does
 not call it the plaintiff's or a victim's own. The pack's basis is a third party's attribution
 (`third_party`), not an official act: the app words it as a lead, with the caution beside it.
+
+**Addendum, 2026-12-15 (the project's own matches are worded as such; independent review of that day).**
+`court-exchange-wallets.toml` had `official_act` for the whole pack, so 77 addresses the project found
+itself (the wallet that sent a withdrawal a complaint names, matched by hash, amount or date) read as
+"An official list names this address … the authority's statement". A group may now state its own `basis`,
+which replaces the pack's for its labels, and the new basis `derived` (UI tag "Our match") words such a
+label as ChainTrail's inference, not the document's or the entity's statement. Those 11 groups state
+`derived` with a caution of their own; the addresses a filing prints beside the exchange keep
+`official_act`. A test in `ct-labels` (`builtin.rs`) requires `derived` on every group whose role says it
+was inferred or matched, and on the sending and paying wallets of that pack. The co-spend candidates
+(ADR-0052) state `derived` too. Confidence is unchanged: the basis is wording, not trust.
 
 ## Consequences
 - Current exchange coverage grows by about 11,900 addresses (from 191 of 2022), read from the
