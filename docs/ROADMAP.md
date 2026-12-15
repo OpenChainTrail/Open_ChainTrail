@@ -655,6 +655,11 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       in the docs generated and checked (`tools/check_architecture.py`); TRACING.md opens with a link to
       TRACING_SUMMARY.md; short ids on one line; top bar one row at 1024–1440 px; no stale lookup error;
       the User-Agent in PRIVACY.md
+- [x] Review 3 (2026-12-15), suggestion 2: an end found by behaviour that no label names says so in the
+      Story ("behave like a service (an exchange or similar); no label names them"), so "a service" never
+      reads as "an exchange"; a label the trace did not stop on (a low-confidence one) at such an end is
+      said as "possibly X, to be confirmed" in the headline (`namedEnd`) and in the records request
+      (`suggestedOwner`), never as the owner
 - [ ] Later: one scroll region in the results column (the review's #8): the details/list split is the
       ADR-0036 stage 6 design and stays until the owner decides
 

@@ -20,7 +20,7 @@ import tronHamas from "../../fixtures/tron_trace_hamas.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { type Trace, fromAccount, fromBtc } from "./model";
 import { routeTable } from "./routeTable";
-import { QUICK_STEP, basisText, heldText, endHeading, outcomeGroup, storyAnswer, storyRoute } from "./story";
+import { QUICK_STEP, basisText, heldText, endHeading, outcomeGroup, storyAnswer, storyRoute, suggestedOwner } from "./story";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
@@ -91,6 +91,35 @@ describe("story: the short answer", () => {
     expect(storyAnswer(t).named).toBeNull();
   });
 
+  it("never lets an unnamed service read as an exchange, and says what a label there suggests (review 3)", () => {
+    const t = btc(btcForward);
+    // Every lead an end found by behaviour, with no label.
+    const services: Trace = {
+      ...t,
+      labelsSeen: [],
+      leads: t.leads.map((l) => ({ ...l, kind: { kind: "endpoint" as const }, category: "unknown_service" as const })),
+    };
+    const a = storyAnswer(services);
+    expect(a.outcomes.map((o) => o.group)).toEqual(["service"]);
+    expect(a.named).toBeNull();
+    expect(a.headline).toMatch(/^[\d.,<>]+% reached addresses that behave like a service \(an exchange or similar\); no label names them\.$/);
+    expect(a.outcomes[0]!.label).toBe("Reached services no label names (found by behaviour)");
+    // A low-confidence label on the largest end's address: said, as a label, with its confidence.
+    const at = services.leads[0]!;
+    const claim = { kind: "attribution" as const, source: "court-exchange-wallets", confidence: "low" as const, as_of: null };
+    const labelled: Trace = { ...services, labelsSeen: [{ address: at.address!, entity: "Gemini", category: "exchange", claim }] };
+    const b = storyAnswer(labelled);
+    expect(b.named).toMatch(
+      /^[\d.,<>]+% reached a service the trace found by its behaviour; a low-confidence label calls its address “Gemini” \(exchange; a label, not a finding\): possibly Gemini, to be confirmed\.$/,
+    );
+    // The group no longer says "no label names them" once one does.
+    expect(b.headline).not.toContain("no label names them");
+    expect(b.headline).toContain("reached other services, labelled or likely");
+    // A service a label already named is not "possibly" anything.
+    const named: Trace = { ...labelled, leads: labelled.leads.map((l, i) => (i === 0 ? { ...l, category: "swap_service" as const } : l)) };
+    expect(storyAnswer(named).named).toBeNull();
+  });
+
   it("says what \"still held\" counts, and that the issuer can freeze USDT", () => {
     const sdny = account(tronSdny);
     const usdt = heldText(sdny, "<0.01%");
@@ -158,5 +187,30 @@ describe("story: the route to one end", () => {
     expect(basisText({ kind: "fact" })).toBe("On-chain fact");
     expect(basisText({ kind: "allocation", rule: "pro-rata" })).toBe("Share counted by the pro-rata rule");
     expect(basisText({ kind: "inferred", what: "likely change back to the sender", confidence: "medium" })).toMatch(/^Inferred/);
+  });
+});
+
+describe("suggestedOwner", () => {
+  const label = (entity: string, category: "exchange" | "sanctioned", confidence: "low" | "medium") => ({
+    entity,
+    category,
+    category_name: category === "exchange" ? "exchange" : "sanctioned",
+    confidence,
+    pack: "court-exchange-wallets",
+    source: "S.D. Iowa 4:25-cv-00348",
+    as_of: null,
+    note: null,
+    basis: "derived" as const,
+    role: null,
+    listed_from: null,
+    listed_to: null,
+  });
+  it("names what a label suggests as a possibility, never as the owner", () => {
+    expect(suggestedOwner([])).toBeNull();
+    expect(suggestedOwner([label("Garantex", "sanctioned", "medium")])).toBeNull();
+    expect(suggestedOwner([label("Gemini", "exchange", "low")])).toBe(
+      "Owner not established: the trace found this service by its behaviour, but a label on its address says Gemini (exchange, low confidence, court-exchange-wallets). Possibly Gemini: confirm who runs it before sending a request.",
+    );
+    expect(suggestedOwner([label("Gemini", "exchange", "low"), label("Kraken", "exchange", "medium")])).toContain("Possibly Gemini or Kraken");
   });
 });

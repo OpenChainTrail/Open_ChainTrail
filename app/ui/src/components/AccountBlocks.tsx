@@ -10,6 +10,7 @@ import type { LabelView } from "../api/types";
 import { isEvm, knownToken } from "../lib/assets";
 import { formatShare, formatUnits, formatUtc } from "../lib/format";
 import { categoryName, describeClaim } from "../lib/meaning";
+import { suggestedOwner } from "../lib/story";
 import { type MAsset, type MLead, type MNode, type Trace, RULE_NAMES, assetKey, isAllocated, txHref } from "../lib/model";
 import { Amount, Id } from "./bits";
 
@@ -74,6 +75,7 @@ export function AccountRequestBlock({ trace: t, node, lead }: { trace: Trace; no
   if (deposits.length === 0) return null;
   const claim = describeClaim(lead.claim);
   const unknownOwner = lead.category === "unknown_service" || lead.category === null;
+  const suggested = unknownOwner ? suggestedOwner(labels) : null;
   const deposit = /deposit address/.test(lead.title);
   // The wallet a deposit address forwards to (named in the evidence).
   const sweptTo = deposit ? (claim.evidence.map((e) => /forwarded its whole balance to (\S+)/.exec(e)?.[1]).find(Boolean) ?? null) : null;
@@ -92,7 +94,7 @@ export function AccountRequestBlock({ trace: t, node, lead }: { trace: Trace; no
     `Generated: ${formatUtc(Date.now() / 1000)}`,
     `Trace: ${forward ? "forward" : "backward"} on ${t.chain} from ${t.seed} (${amountText(t.seedAsset, t.seedAmount)}); allocation rule ${RULE_NAMES[t.rule]}`,
     `Lead: ${lead.title}${lead.category ? ` (${categoryName(lead.category)})` : ""}`,
-    ...(unknownOwner && !contract ? ["Owner: unknown (service detected by behaviour, not named): identify it before sending a request"] : []),
+    ...(unknownOwner && !contract ? [suggested ?? "Owner: unknown (service detected by behaviour, not named): identify it before sending a request"] : []),
     ...(sanctioned
       ? [
           `SANCTIONS: ${sanctions.map((l) => `${l.entity} (${l.pack}${l.source ? `, ${l.source}` : ""})`).join("; ") || "listed"}. Check legal and reporting obligations (e.g. OFAC blocking and reporting rules) with your legal or compliance team before acting.`,
@@ -124,7 +126,8 @@ export function AccountRequestBlock({ trace: t, node, lead }: { trace: Trace; no
           is, not who runs it.
         </p>
       )}
-      {unknownOwner && !contract && (
+      {unknownOwner && !contract && suggested && <p className="callout small">{suggested}</p>}
+      {unknownOwner && !contract && !suggested && (
         <p className="callout small">
           Owner unknown: this service was detected by its behaviour, not named. Identify who runs it (labels, its other
           activity, a commercial or law-enforcement source) before sending a request.
