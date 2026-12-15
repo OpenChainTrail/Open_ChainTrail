@@ -7,7 +7,7 @@
 // Amounts after mixing or a swap are shares under the allocation rule, and say so; a label is
 // named as a label; an inference says it is one, with its confidence.
 
-import type { Confidence } from "../api/types";
+import type { Claim, Confidence, LabelView } from "../api/types";
 import { knownToken } from "./assets";
 import { formatShare, formatUnitsShort, formatUtcDate, shortId } from "./format";
 import { CONFIDENCE_NAMES, CRIME_CATEGORIES, categoryName, describeClaim, leadKindExplanation, leadKindName, stopReasonText } from "./meaning";
@@ -225,6 +225,7 @@ export function endHeading(end: { kind: string; title: string }): string {
 export function storyAnswer(t: Trace): StoryAnswer {
   const forward = t.direction === "forward";
   const total = t.seedAmount;
+  const labelled = new Set(t.labelsSeen.map((l) => l.address));
   const by = new Map<OutcomeGroup, number[]>();
   t.leads.forEach((l, i) => {
     const g = outcomeGroup(l);
@@ -235,8 +236,24 @@ export function storyAnswer(t: Trace): StoryAnswer {
     const equiv = leads.reduce((s, i) => s + t.leads[i]!.equiv, 0n);
     const names = [...new Set(leads.map((i) => t.leads[i]!.title))].slice(0, 5);
     const share = formatShare(equiv, total);
-    const text = group === "open" ? openText(t, leads, share) : group === "held" ? heldText(t, share) : groupText(group, share, forward);
-    return { group, leads, equiv, names, text, label: groupLabel(group, forward) };
+    // Services no label names: say so, so that "a service" is never read as "an exchange"
+    // (review 3: a victim read "reached other services" as "reached an exchange").
+    const unnamed =
+      group === "service" && leads.every((i) => unnamedService(t.leads[i]!) && !labelled.has(t.leads[i]!.address ?? ""));
+    const text =
+      group === "open"
+        ? openText(t, leads, share)
+        : group === "held"
+          ? heldText(t, share)
+          : unnamed
+            ? unnamedServiceText(share, forward)
+            : groupText(group, share, forward);
+    const label = unnamed
+      ? forward
+        ? "Reached services no label names (found by behaviour)"
+        : "Came from services no label names (found by behaviour)"
+      : groupLabel(group, forward);
+    return { group, leads, equiv, names, text, label };
   });
   outcomes.sort((a, b) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0));
   const inLeads = outcomes.reduce((s, o) => s + o.equiv, 0n);
@@ -254,25 +271,46 @@ export function storyAnswer(t: Trace): StoryAnswer {
   };
 }
 
-/** Leads stopped at an address a label names (most often by a limit, before the trace could
- * call it an end): the largest such entity's share in one sentence, as a label, or null when
- * none holds at least NAMED_SHARE of the traced amount. */
+/** A service end the trace found by its behaviour, with no label naming it. */
+export function unnamedService(l: MLead): boolean {
+  return outcomeGroup(l) === "service" && (l.category === null || l.category === "unknown_service");
+}
+
+function unnamedServiceText(share: string, forward: boolean): string {
+  return forward
+    ? `${share} reached addresses that behave like a service (an exchange or similar); no label names them.`
+    : `${share} came from addresses that behave like a service (an exchange or similar); no label names them.`;
+}
+
+/** Leads at an address a label names, where the label did not make the end: stopped by a limit
+ * before the trace could call it an end, or a service found by its behaviour whose address
+ * carries a label the trace did not stop on (a low-confidence one: review 3 saw "Owner unknown"
+ * with a Gemini label a few lines below). The largest such entity's share in one sentence, as a
+ * label with its confidence, or null when none holds at least NAMED_SHARE of the traced amount. */
 export function namedEnd(t: Trace): string | null {
   const labels = new Map(t.labelsSeen.map((l) => [l.address, l]));
-  const by = new Map<string, { equiv: bigint; category: MLead["category"] }>();
+  const by = new Map<string, { equiv: bigint; category: MLead["category"]; claim: Claim; service: boolean }>();
   for (const l of t.leads) {
-    if (outcomeGroup(l) !== "open" || !l.address) continue;
+    const service = unnamedService(l);
+    if ((outcomeGroup(l) !== "open" && !service) || !l.address) continue;
     const label = labels.get(l.address);
     if (!label?.entity) continue;
-    const e = by.get(label.entity) ?? { equiv: 0n, category: label.category ?? null };
+    const e = by.get(label.entity) ?? { equiv: 0n, category: label.category ?? null, claim: label.claim, service };
     e.equiv += l.equiv;
+    e.service &&= service;
     by.set(label.entity, e);
   }
   const best = [...by.entries()].sort((a, b) => (b[1].equiv > a[1].equiv ? 1 : b[1].equiv < a[1].equiv ? -1 : 0))[0];
   if (!best || t.seedAmount === 0n || best[1].equiv * 100n < t.seedAmount * NAMED_SHARE) return null;
-  const [entity, { equiv, category }] = best;
+  const [entity, { equiv, category, claim, service }] = best;
   const what = category ? `${categoryName(category).toLowerCase()}; ` : "";
   const share = formatShare(equiv, t.seedAmount);
+  if (service) {
+    const conf = claim.kind === "fact" ? "" : `${CONFIDENCE_NAMES[claim.confidence].toLowerCase()}-confidence `;
+    return t.direction === "forward"
+      ? `${share} reached a service the trace found by its behaviour; a ${conf}label calls its address “${entity}” (${what}a label, not a finding): possibly ${entity}, to be confirmed.`
+      : `${share} came from a service the trace found by its behaviour; a ${conf}label calls its address “${entity}” (${what}a label, not a finding): possibly ${entity}, to be confirmed.`;
+  }
   return t.direction === "forward"
     ? `${share} reached an address labelled “${entity}” (${what}a label, not a finding), where the trace stopped.`
     : `${share} came from an address labelled “${entity}” (${what}a label, not a finding), where the trace stopped.`;
@@ -441,4 +479,18 @@ export function basisText(b: StepBasis): string {
     case "inferred":
       return `Inferred: ${b.what}`;
   }
+}
+
+/** For the records request at an end the trace found by behaviour: what the labels on its
+ * address suggest, in one line, or null when none does (sanctions are said on their own). A
+ * label the trace did not stop on is still a lead to the owner, never the owner (review 3:
+ * "Owner unknown" stood above a Gemini label). */
+export function suggestedOwner(labels: LabelView[]): string | null {
+  const ls = labels.filter((l) => l.category !== "sanctioned");
+  if (ls.length === 0) return null;
+  const names = [...new Set(ls.map((l) => l.entity))];
+  const each = ls
+    .map((l) => `${l.entity} (${l.category_name}, ${CONFIDENCE_NAMES[l.confidence].toLowerCase()} confidence, ${l.pack})`)
+    .join("; ");
+  return `Owner not established: the trace found this service by its behaviour, but ${ls.length === 1 ? "a label on its address says" : "labels on its address say"} ${each}. Possibly ${names.join(" or ")}: confirm who runs it before sending a request.`;
 }

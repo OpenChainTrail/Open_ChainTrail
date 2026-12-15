@@ -17,6 +17,9 @@ GitHub also say what the accuracy gate checked on that commit.
   statement (Ronin's alert), and a test keeps every crime label off that basis.
 
 **Trace board**
+- When no label names a service the funds reached, the Story says so ("no label names them"), so it
+  never reads as "reached an exchange"; a low-confidence label there is shown as "possibly X, to be
+  confirmed", in the Story and in the records request, instead of "Owner unknown".
 - A Story tab that says what happened in plain words, a River of the trace by share, and a Timeline of
   the chosen route (ADR-0041). The Story tab opens first at the Standard level (its tabs: ARCHITECTURE.md).
 - A 3D tab with two scenes, Skyline and Orbits (ADR-0043).
