@@ -48,7 +48,12 @@ describe("the route picture", () => {
   it("joins the transfers between the same two points into one arrow, start to end", () => {
     const [i] = routeLeads(eth);
     const r = routeSteps(eth, i!)!;
-    expect(r.steps.map((s) => s.point.name)).toEqual(["Start: 0x8bb65f…fd1fc5", "0x742b11…b94ca9", "Likely service (busy wallet)"]);
+    expect(r.steps.map((s) => s.point.name)).toEqual([
+      // Both addresses are named by the forfeiture-notice labels built in since 0.4.0.
+      "Start: Defendant property, United States v. 280 Virtual Currency Accounts (D.D.C. 1:20-cv-02396)",
+      "Defendant property, United States v. 280 Virtual Currency Accounts (D.D.C. 1:20-cv-02396)",
+      "Likely service (busy wallet)",
+    ]);
     expect(r.steps[0]!.link!.amount).toBe("194,491.33 USDT in 3 transfers");
     expect(r.steps[0]!.link!.tx).toMatch(/^transactions 0x[0-9a-f]{64} and 2 more/);
     expect(r.steps.at(-1)!.link).toBeNull();
