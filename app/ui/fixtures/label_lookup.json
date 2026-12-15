@@ -1,1 +1,1 @@
-[{"as_of":"2022-12-12","category":"exchange","category_name":"exchange","confidence":"high","entity":"Bitfinex","note":"bitfinex BTC hot wallet","pack":"gs-bitfinex-reserves","source":"https://github.com/bitfinexcom/pub/blob/main/wallets.txt"}]
+[{"as_of":"2022-12-12","basis":"entity_published","category":"exchange","category_name":"exchange","caution":null,"confidence":"high","entity":"Bitfinex","listed_from":null,"listed_to":null,"note":"bitfinex BTC hot wallet","pack":"gs-bitfinex-reserves","role":null,"source":"https://github.com/bitfinexcom/pub/blob/main/wallets.txt"}]
