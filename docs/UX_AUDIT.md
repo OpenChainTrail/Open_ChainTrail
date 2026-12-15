@@ -56,7 +56,7 @@ stage of ROADMAP Phase 6 has since changed say so ("stage N"); the rest describe
 | Requirement | Status | Evidence / note |
 |---|---|---|
 | Notebook per investigation | Partial | Case notes, a note per saved trace, notes on addresses and transactions, with a conflict check (`cases.rs` `Annotation`, `CaseNotes.tsx`); earlier versions kept and restorable (stage 2). Plain text; links to objects through findings. Single user, so no author. |
-| Structured findings (observation vs assessment, confidence, limitations, links) | Done (stage 2) | `cases/memory.rs` `Finding`, `CaseMemory.tsx`: the observation and its linked records apart from the assessment, which is labelled as the investigator's in the app and the case PDF; confidence is the investigator's, never computed. |
+| Structured findings (observation vs assessment, confidence, limitations, links) | Done (stage 2) | `cases/memory.rs` `Finding`, `CaseMemory.tsx`: the observation and its linked records apart from the assessment, which is labelled as the investigator's in the app and the case PDF; confidence is the investigator's, never computed. Records are added from a trace's details ("Add to a finding…") or by dragging a point, a lead or a transfer onto the findings tray over the board (`FindingsTray.tsx`). |
 | Bookmarks | Done (stage 2) | A named pin on an address, transaction, saved trace, lead or finding (`cases/memory.rs` `Bookmark`). |
 | Saved named workspace states | Partial | Each saved trace keeps its own screen state; no named states. |
 | Activity history | Done (stage 2) | `activity.jsonl` per case, append-only, meaningful actions only (`cases/activity.rs`); listed and filtered on the case page. |

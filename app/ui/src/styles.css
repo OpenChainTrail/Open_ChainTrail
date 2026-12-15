@@ -4199,3 +4199,107 @@ li.story-outcome-rest {
 .key-more {
   max-width: 75ch;
 }
+
+/* The graph's overview (components/Minimap.tsx): bottom right of the graph, shown while part
+   of the graph is out of view. The legend has the bottom left. */
+.minimap {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 4;
+  padding: 3px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow);
+  line-height: 0;
+}
+.minimap[hidden] {
+  display: none;
+}
+.minimap canvas {
+  display: block;
+  cursor: crosshair;
+  touch-action: none;
+  border-radius: var(--radius-s);
+}
+
+/* The findings tray (components/FindingsTray.tsx): along the bottom of the board while a
+   point, a lead or a transfer is dragged with a case open; above the legend and overview. */
+.findings-tray {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 20;
+  max-height: 45%;
+  overflow-y: auto;
+  padding: 8px 10px 10px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--trail);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow);
+  font-size: 0.82rem;
+}
+.findings-tray .tray-head {
+  margin: 0 0 8px;
+  color: var(--muted);
+}
+.findings-tray ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 6px;
+}
+.tray-target {
+  display: grid;
+  gap: 2px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px dashed var(--rule);
+  border-radius: var(--radius-s);
+  background: var(--paper);
+}
+.tray-target.new {
+  border-color: var(--trail);
+}
+.tray-target.over {
+  border-style: solid;
+  border-color: var(--trail);
+  background: color-mix(in srgb, var(--trail) 14%, var(--surface));
+  box-shadow: inset 0 0 0 1px var(--trail);
+}
+.tray-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tray-sub {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+.tray-note {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 24px);
+  padding: 6px 6px 6px 12px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--trail);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow);
+  font-size: 0.82rem;
+}
+.tray-note.tray-error {
+  border-left-color: var(--danger);
+}

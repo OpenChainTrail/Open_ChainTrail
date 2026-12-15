@@ -14,6 +14,7 @@ import { type Display, type Palette, graphStyle, isGroupId, labelWidth } from ".
 import { graphKey } from "../lib/shortcuts";
 import type { NodeStyleKey } from "../lib/meaning";
 import { NODE_STYLES } from "../lib/meaning";
+import { Minimap } from "./Minimap";
 
 cytoscape.use(dagre);
 
@@ -523,6 +524,8 @@ export function GraphCanvas({
   onOpen,
   camera = null,
   onCamera,
+  minimap = true,
+  onDragNode,
 }: {
   display: Display;
   /** Displayed ids on the selected lead's path. */
@@ -542,6 +545,12 @@ export function GraphCanvas({
   camera?: Camera | null;
   /** Told where the graph is looked at, once a move has settled (the investigator's or the app's). */
   onCamera?: (c: Camera) => void;
+  /** Show the overview in the corner while part of the graph is out of view. */
+  minimap?: boolean;
+  /** A point is being dragged: told where the pointer is in the window (null: not known).
+   * At the end, true means it was dropped on something that takes it (the findings tray):
+   * it then goes back where it was instead of staying where it was let go. */
+  onDragNode?: (id: string, phase: "move" | "end", at: { x: number; y: number } | null) => boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const cyRef = useRef<Core | null>(null);
@@ -561,6 +570,10 @@ export function GraphCanvas({
   const holdView = useRef(camera !== null);
   const onCameraRef = useRef(onCamera);
   onCameraRef.current = onCamera;
+  const onDragRef = useRef(onDragNode);
+  onDragRef.current = onDragNode;
+  /** The graph, once created (the overview draws it). */
+  const [cyNow, setCyNow] = useState<Core | null>(null);
   /** Opens the graph where it was left, if it was kept; false if there is nothing to restore. */
   const restoreCamera = (cy: Core) => {
     const c = openCamera.current;
@@ -598,9 +611,34 @@ export function GraphCanvas({
     cy.on("destroy", () => clearTimeout(settle));
     cy.on("mouseover", "edge", (e) => e.target.addClass("hover"));
     cy.on("mouseout", "edge", (e) => e.target.removeClass("hover"));
-    // A node the investigator moved stays where it was put (until "Reset layout").
+    // Where a dragged node was picked up, and where the pointer is in the window.
+    const grabbedAt = new Map<string, Position>();
+    const pointer = (e: cytoscape.EventObject): { x: number; y: number } | null => {
+      const o = e.originalEvent as (MouseEvent & TouchEvent) | undefined;
+      const t = o?.changedTouches?.[0] ?? o?.touches?.[0];
+      if (t) return { x: t.clientX, y: t.clientY };
+      if (o && typeof o.clientX === "number") return { x: o.clientX, y: o.clientY };
+      const r = e.renderedPosition;
+      const box = host.current?.getBoundingClientRect();
+      return r && box ? { x: box.left + r.x, y: box.top + r.y } : null;
+    };
+    cy.on("grab", "node", (e) => {
+      grabbedAt.set(e.target.id(), { ...e.target.position() });
+    });
+    cy.on("drag", "node", (e) => {
+      onDragRef.current?.(e.target.id(), "move", pointer(e));
+    });
+    // A node the investigator moved stays where it was put (until "Reset layout"), unless it
+    // was dropped on a finding: it then goes back.
     cy.on("dragfree", "node", (e) => {
-      pinned.current.set(e.target.id(), { ...e.target.position() });
+      const id = e.target.id();
+      const from = grabbedAt.get(id);
+      grabbedAt.delete(id);
+      if (onDragRef.current?.(id, "end", pointer(e)) && from) {
+        e.target.position(from);
+        return;
+      }
+      pinned.current.set(id, { ...e.target.position() });
       routeAroundNodes(cy);
     });
     // The canvas changes size with the strips around it (notice, tools), not only the window.
@@ -608,6 +646,7 @@ export function GraphCanvas({
     ro.observe(host.current);
     cy.on("destroy", () => ro.disconnect());
     cyRef.current = cy;
+    setCyNow(cy);
     if (new URLSearchParams(window.location.search).has("debug")) {
       (window as unknown as { __chaintrailCy?: Core }).__chaintrailCy = cy;
     }
@@ -956,6 +995,7 @@ export function GraphCanvas({
       <div className="sr-only" aria-live="polite">
         {said}
       </div>
+      {minimap && cyNow && <Minimap cy={cyNow} />}
       {coarse && (
         <button type="button" className="btn graph-lock" aria-pressed={!locked} onClick={() => setLocked((l) => !l)}>
           {locked ? "Move graph" : "Done moving"}

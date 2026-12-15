@@ -16,6 +16,8 @@ export interface Layout {
   under: UnderView | null;
   /** The height of the view under the graph, in percent of the board's left part. */
   underSize: number;
+  /** The graph's overview in its corner (shown while part of the graph is out of view). */
+  minimap: boolean;
 }
 
 export type UnderView = "route" | "timeline";
@@ -44,7 +46,7 @@ export const UNDER_MAX = 70;
 export const UNDER_STEP = 5;
 export const UNDER_DEFAULT = 40;
 
-export const DEFAULT_LAYOUT: Layout = { side: null, sideHidden: false, details: DETAILS_DEFAULT, under: null, underSize: UNDER_DEFAULT };
+export const DEFAULT_LAYOUT: Layout = { side: null, sideHidden: false, details: DETAILS_DEFAULT, under: null, underSize: UNDER_DEFAULT, minimap: true };
 
 const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
 
@@ -76,6 +78,7 @@ export function parseLayout(text: string | null): Layout {
       details: number(v.details) ? clampDetails(v.details) : DETAILS_DEFAULT,
       under: v.under === "route" || v.under === "timeline" ? v.under : null,
       underSize: number(v.underSize) ? clampUnder(v.underSize) : UNDER_DEFAULT,
+      minimap: v.minimap !== false,
     };
   } catch {
     return DEFAULT_LAYOUT;

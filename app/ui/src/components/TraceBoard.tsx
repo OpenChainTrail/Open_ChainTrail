@@ -41,6 +41,8 @@ import { type Task, tasks } from "../lib/tasks";
 import { verdict, verifyProgressText } from "../lib/verification";
 import { DataRecord } from "./Advanced";
 import { ErrorBox } from "./bits";
+import { drag, nodeDragged, targetAt } from "../lib/findingDrop";
+import { FindingsTray, useSavedTraceInCase } from "./FindingsTray";
 import { CaseContext } from "./CaseNotes";
 import { DetailsPanel } from "./DetailsPanel";
 import { type GraphControls, GraphCanvas, type Selection } from "./GraphCanvas";
@@ -200,6 +202,7 @@ function Board({
   // The case open on this page: its notes on addresses and transactions this trace shows go
   // into the PDF report (and, for a saved trace, the case notes).
   const caseCtx = useContext(CaseContext);
+  const savedTrace = useSavedTraceInCase();
   const initial = useMemo(() => {
     const opened = openingState();
     if (focusLead !== null && focusLead !== undefined && focusLead < trace.leads.length) {
@@ -566,6 +569,29 @@ function Board({
     document.getElementById(`${tabs}-${next}`)?.focus();
   };
 
+  // A point of the graph dragged onto a finding of the open case (the findings tray). A
+  // group or run of addresses stands for several and is not taken.
+  const draggingNode = useRef<string | null>(null);
+  const onDragNode = (id: string, phase: "move" | "end", at: { x: number; y: number } | null): boolean => {
+    if (phase === "move") {
+      if (draggingNode.current !== id) {
+        const n = isGroupId(id) ? undefined : trace.graph.nodes.find((x) => x.id === id);
+        const d = n ? nodeDragged(n, savedTrace) : null;
+        if (!d) return false;
+        draggingNode.current = id;
+        drag.start(d);
+      }
+      drag.over(at ? targetAt(at.x, at.y) : null);
+      return false;
+    }
+    if (draggingNode.current !== id) return false;
+    draggingNode.current = null;
+    const target = at ? targetAt(at.x, at.y) : null;
+    const taken = target !== null && drag.drop(target);
+    drag.end();
+    return taken;
+  };
+
   const account = trace.chain !== "bitcoin";
   const linesNote = account
     ? `Amounts on lines are in the asset of the point they leave (lines out of a swap say their asset); line widths use the share of the traced ${trace.seedAsset.symbol} they stand for.`
@@ -803,6 +829,8 @@ function Board({
               onOpen={expand}
               camera={initial.camera}
               onCamera={onCamera}
+              minimap={layout.minimap}
+              onDragNode={caseCtx ? onDragNode : undefined}
             />
             <Legend trace={trace} />
           </div>
@@ -850,6 +878,7 @@ function Board({
               />
             </div>
           )}
+          <FindingsTray />
         </div>
         <div className="canvas-tools" role="toolbar" aria-label="Graph tools" hidden={view !== "graph"}>
           <label title="Hide flows smaller than this share of the traced amount">
@@ -901,6 +930,10 @@ function Board({
               </span>
             )}
           </form>
+          <label title="A small map of the whole graph in its corner, with a frame where the view is: click or drag it to move the view. It shows while part of the graph is out of view.">
+            <input type="checkbox" checked={layout.minimap} onChange={(e) => setLayout({ minimap: e.target.checked })} />
+            Overview
+          </label>
           <button type="button" className="btn subtle" onClick={goToStart} title="Show where the trace starts">
             Start
           </button>

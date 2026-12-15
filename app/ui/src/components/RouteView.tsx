@@ -13,6 +13,8 @@ import { type Trace, RULE_NAMES, addressHref, allocationTag, assetKey, txHref } 
 import { type RouteEnd, type RouteRow, LONG_GAP, days, routeTable, rowWhat } from "../lib/routeTable";
 import { Amount, Id } from "./bits";
 import { CrossMark } from "./CrossDetails";
+import { useFindingDrag } from "./FindingsTray";
+import { transferDragged } from "../lib/findingDrop";
 import { Term } from "./Term";
 
 function End({ trace, end }: { trace: Trace; end: RouteEnd }) {
@@ -96,6 +98,7 @@ export function RouteView({
 }) {
   const t = trace;
   const heading = useId();
+  const dragProps = useFindingDrag();
   const table = leadIndex !== null ? routeTable(t, leadIndex) : null;
   const lead = leadIndex !== null ? t.leads[leadIndex] : undefined;
   if (!table || !lead) {
@@ -215,6 +218,7 @@ export function RouteView({
                     className={`clickable${on ? " selected" : ""}${r.cross ? " route-cross" : ""}`}
                     aria-current={on ? "true" : undefined}
                     data-edge={r.edge}
+                    {...dragProps(r.cross || !r.txid ? null : transferDragged(t.chain, r.txid))}
                     onClick={(e) => {
                       // Links and buttons in the row do their own thing.
                       if ((e.target as HTMLElement).closest("a, button")) return;

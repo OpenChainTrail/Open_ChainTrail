@@ -569,6 +569,17 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       kind; a message where 3D cannot be drawn. three.js, loaded when the tab opens.
 - [ ] 3D view, later: the scene as a picture in reports; every point of the largest traces (the view now draws
       the 600 largest and says so); a look at WebGL in WebKitGTK on a Linux test build.
+- [x] Graph overview (minimap): while part of the graph is out of view, a small map of the whole graph sits in
+      its bottom right corner (the selected lead's route in the trail colour, a frame where the view is); a
+      click or a drag on it moves the view there at the same zoom. "Overview" in the graph tools turns it off,
+      remembered with the layout (`lib/minimap.ts`, `components/Minimap.tsx`). Display only, and a pointer's
+      shortcut: the keyboard has the same moves in the graph (arrows, F, Start, Fit)
+- [x] Drag into findings: with a case open, a point of the graph, a lead of the list or a transfer of the route
+      table is dragged onto the findings tray that appears over the board: "New finding" (titled after what was
+      dropped) or a finding already in the case. It adds records only (the address or transaction, and the lead
+      when the trace is saved in the case), each once; a point dropped there goes back where it was. The keyboard
+      way stays "Add to a finding…" in the details (`lib/findingDrop.ts`, `components/FindingsTray.tsx`,
+      `addToFinding` in `components/CaseMemory.tsx`); browser checks in `e2e/board.e2e.mjs`
 - [x] Graph arrows: slim open heads in ink, a little wider than the line (`arrowWidth` in `lib/graph.ts`), so
       thick lines no longer get large heads; cross-chain links keep their filled or hollow markers.
 - [x] Accuracy shown in the app (ADR-0040): an Accuracy page in the top bar (the three marks, how facts
