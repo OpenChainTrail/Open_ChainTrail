@@ -13,7 +13,10 @@ use ct_core::{
     AccountSummary, AccountTx, Address, Asset, ChainPosition, Claim, Confidence, EntityCategory,
     Label, UnaddressedNative, UnlistedNative,
 };
-use ct_heuristics::account::{Move, contract_wallet, deposit_pattern, service_from_account};
+use ct_heuristics::account::{
+    DEPOSIT_HIGH_SENDERS, DEPOSIT_HIGH_SWEEPS, DEPOSIT_MAX_UNLABELLED_COLLECTORS, Move,
+    contract_wallet, deposit_pattern, service_from_account, sweep_test,
+};
 use ct_providers::{AccountProvider, ProviderError};
 
 use super::allocate::{
@@ -46,6 +49,19 @@ pub const REPLAYS_PER_ADDRESS: u32 = 8;
 /// Addresses that issue or burn tokens (mint from / burn to): Ethereum's zero address and
 /// Tron's "black hole".
 /// Kinds of service that give each customer deposit addresses and sweep them.
+/// ADR-0053: what a deposit address's fee payer's label suggests, stated as a hint.
+fn fee_payer_hint(l: &Label) -> String {
+    format!(
+        "possibly a deposit address of {}: not named, since a customer's own withdrawal from {} pays a new wallet's first fee the same way",
+        label_title(l),
+        if l.entity.trim().is_empty() {
+            "that service"
+        } else {
+            l.entity.trim()
+        }
+    )
+}
+
 fn collects_deposits(c: EntityCategory) -> bool {
     matches!(
         c,
@@ -546,6 +562,112 @@ pub async fn trace_account(
         stats: t.stats,
         small_branches: t.small,
     })
+}
+
+/// What the deposit check (TRACING.md §4.5 rule 15) says of one address and asset, run alone:
+/// for measuring the rule on addresses whose owner is known (ADR-0053), never by a trace.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct DepositProbe {
+    /// `deposit`, or why not: `history_too_long`, `history_error`, `no_payment`,
+    /// `not_deposit` (the check said no).
+    pub outcome: String,
+    /// The address's history of the asset (movements, fees left out).
+    pub movements: usize,
+    /// Distinct recipients of its payments, in order of first payment.
+    pub recipients: Vec<Address>,
+    pub title: Option<String>,
+    pub category: Option<EntityCategory>,
+    pub confidence: Option<Confidence>,
+    pub evidence: Vec<String>,
+}
+
+/// Runs the deposit check on `address`'s history of `token` (`None`: the native coin) as a
+/// forward trace that reached it would (not as the seed address), with `config`'s limits,
+/// labels and as-of block.
+pub async fn deposit_probe(
+    provider: &dyn AccountProvider,
+    labels: &dyn LabelLookup,
+    address: &Address,
+    token: Option<&Address>,
+    config: AccountTraceConfig,
+) -> DepositProbe {
+    let mut t = AccountTracer {
+        provider,
+        labels,
+        min_amount: 1,
+        start: None,
+        seed_into: (token.cloned(), Vec::new()),
+        config,
+        keys: HashMap::new(),
+        order: Vec::new(),
+        summaries: HashMap::new(),
+        placement_facts: HashMap::new(),
+        txs: HashMap::new(),
+        leads: Vec::new(),
+        flows: Vec::new(),
+        flow_spots: Vec::new(),
+        labels_seen: Vec::new(),
+        small: Vec::new(),
+        swapped: HashSet::new(),
+        placed: HashSet::new(),
+        stats: AccountTraceStats::default(),
+        replays: 0,
+    };
+    let key: Key = (address.clone(), token.cloned());
+    let mut probe = DepositProbe {
+        outcome: String::new(),
+        movements: 0,
+        recipients: Vec::new(),
+        title: None,
+        category: None,
+        confidence: None,
+        evidence: Vec::new(),
+    };
+    let history = match t.history(&key).await {
+        Ok(h) => h.events,
+        Err(None) => {
+            probe.outcome = "history_too_long".into();
+            return probe;
+        }
+        Err(Some(e)) => {
+            probe.outcome = "history_error".into();
+            probe.evidence.push(e);
+            return probe;
+        }
+    };
+    probe.movements = history
+        .iter()
+        .filter(|e| !matches!(e.kind, HKind::Fee))
+        .count();
+    for e in &history {
+        if let HKind::Out(to) = &e.kind
+            && !probe.recipients.contains(to)
+        {
+            probe.recipients.push(to.clone());
+        }
+    }
+    if probe.recipients.is_empty() {
+        probe.outcome = "no_payment".into();
+        return probe;
+    }
+    t.keys.entry(key.clone()).or_default().history = Some(history);
+    match t.deposit_check(&key).await {
+        Some(Terminate::Endpoint {
+            title,
+            category,
+            claim,
+        }) => {
+            probe.outcome = "deposit".into();
+            probe.title = Some(title);
+            probe.category = Some(category);
+            probe.confidence = Some(claim.confidence());
+            if let Claim::Inference { evidence, .. } = claim {
+                probe.evidence = evidence;
+            }
+        }
+        _ => probe.outcome = "not_deposit".into(),
+    }
+    probe
 }
 
 impl<'a> AccountTracer<'a> {
@@ -1404,39 +1526,19 @@ impl<'a> AccountTracer<'a> {
         }
     }
 
-    /// The deposit-address pattern: everything forwarded to one busy or labelled wallet.
+    /// The deposit-address pattern (TRACING.md §4.5 rule 15): everything forwarded to one busy
+    /// or labelled wallet, or, with labels, to a few wallets of one labelled service.
     async fn deposit_check(&mut self, key: &Key) -> Option<Terminate> {
         let history = self.keys[key].history.clone()?;
-        let mut dest: Option<Address> = None;
+        // Step 1: the payments' recipients, in order of first payment.
+        let mut recipients: Vec<Address> = Vec::new();
         for e in &history {
-            if let HKind::Out(to) = &e.kind {
-                match &dest {
-                    None => dest = Some(to.clone()),
-                    Some(d) if d == to => {}
-                    Some(_) => return None,
-                }
+            if let HKind::Out(to) = &e.kind
+                && !recipients.contains(to)
+            {
+                recipients.push(to.clone());
             }
         }
-        let dest = dest?;
-        let label = self.labels.lookup(&dest);
-        // Only custodial services collect deposits: a wallet that always pays the same DEX
-        // pool, bridge or protocol is swapping or bridging (decoded when replayed), not a
-        // deposit address of it.
-        if label
-            .as_ref()
-            .is_some_and(|l| self.stops_at(l) && !collects_deposits(l.category))
-        {
-            return None;
-        }
-        let labelled = label.as_ref().is_some_and(|l| self.stops_at(l));
-        let busy = if labelled {
-            true
-        } else {
-            match self.summary(&dest).await {
-                Ok(Some(s)) => !s.is_contract && service_from_account(&s).is_some(),
-                _ => false,
-            }
-        };
         let moves: Vec<Move<'_>> = history
             .iter()
             .filter_map(|e| match &e.kind {
@@ -1451,7 +1553,40 @@ impl<'a> AccountTracer<'a> {
                 HKind::Fee => None,
             })
             .collect();
-        let mut p = deposit_pattern(&moves, |d| *d == dest && busy)?;
+        match recipients.as_slice() {
+            [] => None,
+            [dest] => self.deposit_one(key, &moves, dest.clone()).await,
+            _ => {
+                self.deposit_several(key, &history, &moves, recipients)
+                    .await
+            }
+        }
+    }
+
+    /// Rule 15 with one collecting wallet.
+    async fn deposit_one(
+        &mut self,
+        key: &Key,
+        moves: &[Move<'_>],
+        dest: Address,
+    ) -> Option<Terminate> {
+        let label = self.labels.lookup(&dest);
+        // Only custodial services collect deposits: a wallet that always pays the same DEX
+        // pool, bridge or protocol is swapping or bridging (decoded when replayed), not a
+        // deposit address of it.
+        if label
+            .as_ref()
+            .is_some_and(|l| self.stops_at(l) && !collects_deposits(l.category))
+        {
+            return None;
+        }
+        let labelled = label.as_ref().is_some_and(|l| self.stops_at(l));
+        let busy = if labelled {
+            true
+        } else {
+            self.service_wallet(&dest).await
+        };
+        let mut p = deposit_pattern(moves, |d| *d == dest && busy)?;
         // Gas funding: a token deposit address gets its first native coin (to pay the sweep's
         // fee) from the service; from the collecting wallet itself, the link is strong.
         if key.1.is_some()
@@ -1464,10 +1599,19 @@ impl<'a> AccountTracer<'a> {
                 ));
                 p.confidence = Confidence::High;
             } else {
-                p.evidence.push(format!(
-                    "its first {} (for fees) came from {funder}",
-                    self.native_symbol()
-                ));
+                // ADR-0053: without a label at the collector, the fee payer's is looked up. It
+                // is a hint, never the name: a customer's own withdrawal from that service pays
+                // a fresh wallet's first fee the same way.
+                let funder_label = if labelled {
+                    None
+                } else {
+                    self.labels.lookup(&funder).filter(|l| self.stops_at(l))
+                };
+                p.evidence
+                    .push(self.funder_evidence(&funder, funder_label.as_ref()));
+                if let Some(l) = funder_label.filter(|l| collects_deposits(l.category)) {
+                    p.evidence.push(fee_payer_hint(&l));
+                }
             }
         }
         let mut evidence = p.evidence.clone();
@@ -1495,6 +1639,148 @@ impl<'a> AccountTracer<'a> {
                 evidence,
             },
         })
+    }
+
+    /// Rule 15 step 1b (ADR-0053): payments to two or more wallets. A deposit address when
+    /// they are wallets of one labelled service: every labelled one names the same entity,
+    /// and at most one has no label, which must be a busy service wallet paid wholly before
+    /// or wholly after the labelled ones (the service moved wallets), with the address's
+    /// first native coin (for fees) paid by that service.
+    async fn deposit_several(
+        &mut self,
+        key: &Key,
+        history: &[HEvent],
+        moves: &[Move<'_>],
+        recipients: Vec<Address>,
+    ) -> Option<Terminate> {
+        let mut labelled: Vec<Label> = Vec::new();
+        let mut unlabelled: Vec<Address> = Vec::new();
+        for r in &recipients {
+            match self.labels.lookup(r).filter(|l| self.stops_at(l)) {
+                Some(l) if !collects_deposits(l.category) => return None,
+                Some(l) => labelled.push(l),
+                None => unlabelled.push(r.clone()),
+            }
+        }
+        let entity = labelled.first()?.entity.trim().to_string();
+        if entity.is_empty()
+            || labelled.iter().any(|l| l.entity.trim() != entity)
+            || unlabelled.len() > DEPOSIT_MAX_UNLABELLED_COLLECTORS
+        {
+            return None;
+        }
+        let collectors: Vec<&Address> = recipients.iter().collect();
+        let (sweeps, outside) = sweep_test(moves, &collectors)?;
+        if sweeps == 0 || outside == 0 {
+            return None;
+        }
+        let native = self.native_symbol();
+        // Gas funding (step 5), read before the unlabelled wallet's facts: without the
+        // service paying the fee, that wallet is not tied to it.
+        let funder = if key.1.is_some() {
+            self.first_native_funder(&key.0).await
+        } else {
+            None
+        };
+        let funder_label = funder
+            .as_ref()
+            .and_then(|f| self.labels.lookup(f))
+            .filter(|l| self.stops_at(l));
+        let from_collector = funder
+            .as_ref()
+            .is_some_and(|f| labelled.iter().any(|l| &l.address == f));
+        let funder_same = from_collector
+            || funder_label
+                .as_ref()
+                .is_some_and(|l| collects_deposits(l.category) && l.entity.trim() == entity);
+        let mut moved: Option<(Address, bool)> = None;
+        if let Some(u) = unlabelled.first() {
+            let pos = |to_u: bool| {
+                history.iter().filter_map(move |e| match &e.kind {
+                    HKind::Out(to) if (to == u) == to_u => Some(&e.pos),
+                    _ => None,
+                })
+            };
+            let (u_first, u_last) = (pos(true).min()?, pos(true).max()?);
+            let (l_first, l_last) = (pos(false).min()?, pos(false).max()?);
+            let after = u_first > l_last;
+            if !(after || u_last < l_first) || !funder_same || !self.service_wallet(u).await {
+                return None;
+            }
+            moved = Some((u.clone(), after));
+        }
+        let mut confidence = if sweeps >= DEPOSIT_HIGH_SWEEPS && outside >= DEPOSIT_HIGH_SENDERS {
+            Confidence::High
+        } else {
+            Confidence::Medium
+        };
+        let list = recipients
+            .iter()
+            .map(|r| r.to_string())
+            .collect::<Vec<_>>()
+            .join(", ");
+        let mut evidence = vec![
+            format!(
+                "every payment from this address ({sweeps}) forwarded its whole balance to one of {} wallets: {list}",
+                recipients.len()
+            ),
+            format!("it received from {outside} other address(es)"),
+        ];
+        match &funder {
+            Some(f) if from_collector => {
+                evidence.push(format!("its first {native} (for fees) came from {f} too"));
+                confidence = Confidence::High;
+            }
+            Some(f) => evidence.push(self.funder_evidence(f, funder_label.as_ref())),
+            None => {}
+        }
+        for l in &labelled {
+            evidence.push(format!("{}: {}", l.address, label_evidence(l)));
+            confidence = confidence.min(l.claim.confidence());
+        }
+        if let Some((u, after)) = &moved {
+            evidence.push(format!(
+                "{u} has no label: a busy service wallet, paid only {} every payment to {entity}'s labelled wallets, by an address whose fees {entity} paid; likely {entity}'s {} collecting wallet",
+                if *after { "after" } else { "before" },
+                if *after { "newer" } else { "earlier" }
+            ));
+            confidence = confidence.min(Confidence::Medium);
+        }
+        let first = labelled.first().expect("one labelled").clone();
+        let title = format!("Likely {}: deposit address", label_title(&first));
+        let category = first.category;
+        for l in labelled {
+            self.saw_label(l);
+        }
+        Some(Terminate::Endpoint {
+            title,
+            category,
+            claim: Claim::Inference {
+                heuristic: "account.deposit_address".into(),
+                confidence,
+                evidence,
+            },
+        })
+    }
+
+    /// Rule 15 step 2: a service wallet by its facts (no contract code, busy).
+    async fn service_wallet(&mut self, a: &Address) -> bool {
+        match self.summary(a).await {
+            Ok(Some(s)) => !s.is_contract && service_from_account(&s).is_some(),
+            _ => false,
+        }
+    }
+
+    /// "its first TRX (for fees) came from F", with F's stopping label when it has one.
+    fn funder_evidence(&self, funder: &Address, label: Option<&Label>) -> String {
+        let native = self.native_symbol();
+        match label {
+            Some(l) => format!(
+                "its first {native} (for fees) came from {funder}, labelled {}",
+                label_title(l)
+            ),
+            None => format!("its first {native} (for fees) came from {funder}"),
+        }
     }
 
     fn native_symbol(&self) -> &'static str {

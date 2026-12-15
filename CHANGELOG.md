@@ -7,6 +7,9 @@ GitHub also say what the accuracy gate checked on that commit.
 ## Unreleased (on main)
 
 **Labels**
+- Ethereum and Tron deposit addresses that sweep into several wallets of one labelled exchange are now
+  named as that exchange's deposit addresses (ADR-0053); a labelled wallet that paid the address's fee is
+  shown as a hint only, never as the name.
 - Exchanges' own published reserve lists, read directly, with the date each was read; every label
   states its basis, and some carry a caution saying what the label does not establish (ADR-0044).
 - New label sets: US court-record exchange wallets and defendant property, the UK and EU sanctions
