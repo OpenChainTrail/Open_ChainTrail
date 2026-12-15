@@ -112,7 +112,7 @@ reason is given), **needs permission** (not pursued, ADR-0044 point 5), **reject
 | Mayan | MIT | built in (`mayan`) | 4 (one forwarder on four chains) | the contract a Mayan swap to another chain starts at |
 | Rango | Apache-2.0 | next | tens per chain | router contracts |
 | Romiti et al., A Deep Dive into Bitcoin Mining Pools (Zenodo 3256313) | CC BY 4.0 | built in (`romiti-mining-pools-2019`, `tools/import_romiti.py`), credited | 37,426, 100 pools | to mid-2019; most attributions from blocktrail.com. The GitHub copy (and its 2020+ update) has no licence: never import from there |
-| Coinbase of every Bitcoin block + bitcoin-data/mining-pools tags | ledger + MIT | `tools/import_coinbase_pools.py` (reads mempool.space's block list, checks a sample on blockstream.info) | see SOURCES.md | an address counts when blocks with one pool's tag pay it alone, or with one other address in 3+ blocks |
+| Coinbase of every Bitcoin block + bitcoin-data/mining-pools tags | ledger + MIT | `tools/import_coinbase_pools.py` (reads mempool.space's block list, checks a sample on blockstream.info) | built in: `mining-pools-chain`, 1,533 addresses of 102 pools from blocks 0 to 980,048 (read 2026-12-13 to 12-15) | an address counts when blocks with one pool's tag pay it alone, or with one other address in 3+ blocks; solo services (solo.ckpool, ckpool, OCEAN, NiceHash) left out: they pay the miner who found the block |
 | ransomwhe.re | CC BY 4.0 (Zenodo 6512123, Jack Cable) | imported via GraphSense, credited, low confidence with a caution (crowdsourced) | 7,457 | a direct refresh is possible under CC BY with the credit kept |
 | 0xB10C and ultrasoundmoney OFAC lists | MIT | not needed | n/a | derived from OFAC, which we read directly |
 

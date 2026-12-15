@@ -20,7 +20,8 @@ addresses its coinbase pays in blocks carrying only that pool's tag. A coinbase 
 reward to one address gives that address. A coinbase that pays two (many pools split the reward
 between two of their own addresses; a solo pool pays the miner and keeps a fee) gives an address
 only when it is paid that way in at least MIN_SPLIT_BLOCKS blocks of the pool, so a solo miner's
-one win does not count. A coinbase that pays more than two is left out (P2Pool, Eligius and OCEAN
+one win does not count. Blocks of services that pay the miner who found the block (solo pools,
+OCEAN, NiceHash's solo packages: SOLO_SERVICES) are left out whole. A coinbase that pays more than two is left out (P2Pool, Eligius and OCEAN
 pay their miners there: those addresses are the miners', not the pool's), so is a coinbase whose
 text carries the tags of two pools, and an address paid in blocks of two pools.
 
@@ -29,6 +30,7 @@ medium confidence, a caution). Addresses other built-in packs already label are 
 states how this one was found, beside what the others state.
 """
 
+import http.client
 import json
 import os
 import random
@@ -52,6 +54,10 @@ UA = {"User-Agent": "ChainTrail label import (open-source; tools/import_coinbase
 MIN_POOLS = 100
 MAX_PAYEES = 2  # a coinbase paying more addresses pays miners, not the pool
 MIN_SPLIT_BLOCKS = 3  # a two-payee address must recur in this many of the pool's blocks
+# Services whose coinbase pays the reward to the miner who found the block, not to the service: solo
+# pools (solo.ckpool.org, ckpool.org since it turned solo, Bitsolo), NiceHash's solo packages and OCEAN
+# (which pays its miners in the coinbase). Their payees are the miners' own addresses.
+SOLO_SERVICES = {"solo-ck.json", "ckpool.json", "bitsolo.json", "nicehash.json", "ocean.json"}
 
 
 def get(url, tries=6):
@@ -63,7 +69,7 @@ def get(url, tries=6):
         except urllib.error.HTTPError as e:
             if e.code not in (429, 500, 502, 503, 504) or attempt == tries - 1:
                 raise
-        except (urllib.error.URLError, TimeoutError, ConnectionError):
+        except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.IncompleteRead):
             if attempt == tries - 1:
                 raise
         time.sleep(wait)
@@ -122,7 +128,11 @@ def read(d, host, pause, to, top=None):
 
 def check(d, n, host):
     have = stored(d)
-    sample = random.Random(len(have)).sample(sorted(have), min(n, len(have)))
+    # Only blocks that name a payee can give a label. A block the first explorer lists without payees
+    # (pay-to-public-key outputs, and some early coinbases it leaves unlisted, such as block 166732's
+    # 200 outputs) is dropped by `build`, so it can lose a label but never give a wrong one.
+    paying = sorted(h for h, (_, _, addresses) in have.items() if addresses)
+    sample = random.Random(len(have)).sample(paying, min(n, len(paying)))
     for i, h in enumerate(sample):
         block_hash, script, addresses = have[h]
         txid = get(f"{host}/api/block/{block_hash}/txid/0").decode().strip()
@@ -135,7 +145,10 @@ def check(d, n, host):
         if sorted(set(theirs)) != sorted(set(addresses)):
             sys.exit(f"check: coinbase addresses of block {h} differ on {host}: {theirs} vs {addresses}")
         time.sleep(1)
-    print(f"check: {len(sample)} blocks of {len(have)} read again from {host}: all agree")
+    print(
+        f"check: {len(sample)} of the {len(paying)} blocks with payees ({len(have)} read) "
+        f"read again from {host}: all agree"
+    )
 
 
 def read_tags(clone):
@@ -159,6 +172,9 @@ def build(d, clone, out_dir):
     commit, date = subprocess.run(["git", "-C", clone, "log", "-1", "--format=%H %cs"],
                                   capture_output=True, text=True, check=True).stdout.split()
     pools, tags = read_tags(clone)
+    missing = SOLO_SERVICES - set(pools)
+    if missing:  # a renamed file would let a solo service's miners through as the service
+        sys.exit(f"build: {sorted(missing)} not in {clone}/pools; update SOLO_SERVICES")
     have = {}
     for part in d.split(","):  # several DIRs, comma-separated, when parts were read apart
         have.update(stored(part))
@@ -179,11 +195,12 @@ def build(d, clone, out_dir):
         "mempool.space and a random sample read again from blockstream.info, matched against the pool",
         f"tags of `bitcoin-data/mining-pools` (MIT), commit `{commit[:12]}` of {date}. An address is kept",
         "when blocks that carry one pool's tag and no other pool's pay it alone, or with one other address",
-        f"in at least {MIN_SPLIT_BLOCKS} of them; coinbases paying more than {MAX_PAYEES} addresses are left out.",
+        f"in at least {MIN_SPLIT_BLOCKS} of them; coinbases paying more than {MAX_PAYEES} addresses are left out, and so",
+        "are the blocks of services that pay the miner who found the block (solo pools, OCEAN, NiceHash's solo packages).",
         "",
-        "| Pack | Bitcoin | Pools | Blocks with a pool tag | Left out: two pools' tags | more payees | address paid by two pools | two-payee address in few blocks |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|",
-        f"| `mining-pools-chain` | {count} | {len(groups)} | {stats['tagged']} | {stats['two pools']} | "
+        "| Pack | Bitcoin | Pools | Blocks with a pool tag | Left out: two pools' tags | solo services | more payees | address paid by two pools | two-payee address in few blocks |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+        f"| `mining-pools-chain` | {count} | {len(groups)} | {stats['tagged']} | {stats['two pools']} | {stats['solo service']} | "
         f"{stats['several addresses']} | {len(shared)} | {rare} |",
     ]
     official.replace_section(os.path.join(out_dir, "SOURCES.md"), TOOL, "\n".join(md))
@@ -195,7 +212,7 @@ def attribute(have, tags):
     """({pool file: [(address, [heights])]}, counts, addresses paid by two pools) from the
     blocks read ({height: [hash, coinbase script hex, [addresses]]}) and [(tag, pool file)]."""
     paid = {}  # address -> {pool file: [(height, paid alone)]}
-    stats = {"tagged": 0, "two pools": 0, "several addresses": 0, "no address": 0}
+    stats = {"tagged": 0, "two pools": 0, "solo service": 0, "several addresses": 0, "no address": 0}
     for h in sorted(have):
         _hash, script, addresses = have[h]
         text = bytes.fromhex(script).decode("latin-1")
@@ -207,6 +224,9 @@ def attribute(have, tags):
         stats["tagged"] += 1
         if len(found) > 1:
             stats["two pools"] += 1
+            continue
+        if found & SOLO_SERVICES:
+            stats["solo service"] += 1
             continue
         valid = sorted({a for a in addresses if la.bitcoin(a)})
         if not valid:
