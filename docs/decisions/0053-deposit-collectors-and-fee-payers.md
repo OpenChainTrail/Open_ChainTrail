@@ -1,6 +1,6 @@
 # 0053: Account deposit addresses: several collecting wallets, and the fee payer as a hint
 
-**Status:** Proposed (2026-12-14).
+**Status:** Accepted (2026-12-15, by the owner; proposed 2026-12-14).
 
 ## Context
 The tracing firms' largest source of exchange labels is the deposit-address rule: a customer's
