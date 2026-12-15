@@ -13,7 +13,7 @@ description = "Addresses spent as inputs of one transaction with addresses two u
 category = "exchange"
 confidence = "medium"
 caution = "Inferred: spent in one transaction with addresses that two unrelated court filings tie to this exchange (common-input ownership). The exchange has not confirmed the address."
-basis = "third_party"
+basis = "derived"
 
 [[group]]
 entity = "Gemini"

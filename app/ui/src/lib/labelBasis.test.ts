@@ -30,6 +30,15 @@ describe("label basis wording", () => {
     expect(labelStatement({ ...base, basis: "research", role: null })).toContain("a lead, not proof");
   });
 
+  it("words the app's own match as an inference, never as an official list (review of 2026-12-15)", () => {
+    const ours = { ...base, entity: "Gemini", basis: "derived" as const, role: "sending wallet of a Gemini withdrawal" };
+    expect(basisTag(ours)).toBe("Our match");
+    expect(labelStatement(ours)).toBe(
+      "ChainTrail matched this address to Gemini (sending wallet of a Gemini withdrawal) by reading on the ledger the transactions a document names. It is the app's own inference, not the document's or Gemini's statement: a lead, not proof.",
+    );
+    expect(labelStatement(ours)).not.toMatch(/official|authority/i);
+  });
+
   it("gives a label's caution, and puts it in the tooltip before the source", () => {
     const court = { ...base, basis: "official_act" as const, role: null, source: "https://example.org/case", caution: " An allegation, not a judgment. " };
     expect(labelCaution(court)).toBe("An allegation, not a judgment.");

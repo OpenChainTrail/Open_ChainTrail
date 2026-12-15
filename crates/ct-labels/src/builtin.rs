@@ -64,6 +64,43 @@ mod tests {
         assert!(all.iter().all(|r| r.entity == "Binance"));
     }
 
+    /// A label the project matched itself is never worded as an authority's or the entity's own
+    /// statement (independent review of 2026-12-15): a group whose role says it was inferred or
+    /// matched, or a sending or paying wallet a filing does not print, states `derived`.
+    #[test]
+    fn project_matches_are_worded_as_derived() {
+        let index = crate::LabelIndex::with_builtin().unwrap();
+        let mut derived = 0;
+        for (name, text) in BUILTIN {
+            let pack = crate::PackFile::parse(text, name).unwrap();
+            for label in pack.labels().unwrap() {
+                let role = label.role.as_deref().unwrap_or("").to_lowercase();
+                let inferred = role.contains("inferred") || role.contains("matched");
+                let sender = pack.pack.id == "court-exchange-wallets"
+                    && role.contains("read from the ledger")
+                    && !role.starts_with("deposit address");
+                if inferred || sender {
+                    assert_eq!(
+                        label.basis,
+                        Some(crate::Basis::Derived),
+                        "{name}: {} ({role}) is the project's match",
+                        label.entity
+                    );
+                }
+                if label.basis == Some(crate::Basis::Derived) {
+                    derived += 1;
+                    let record = index
+                        .all(&label.address)
+                        .into_iter()
+                        .find(|r| r.pack_id == pack.pack.id)
+                        .unwrap();
+                    assert_eq!(record.basis, Some(crate::Basis::Derived), "{name}");
+                }
+            }
+        }
+        assert!(derived >= 77, "{derived}");
+    }
+
     /// Labels taken from court records say what a filing says and no more, so each carries a
     /// caution (ADR-0044 point 4); so does every label of the category that states no crime, and
     /// the packs that came in as candidates keep a source, a note and a role per group.
