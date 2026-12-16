@@ -53,7 +53,7 @@ const LAYOUT = {
   nodeSep: 28,
   // Room for a fan's trunk between two columns of labels, and for an amount between two
   // nodes when one wears the ring of a label (SDNY demo, court labels since 0.4.0).
-  rankSep: 120,
+  rankSep: 130,
   edgeSep: 18,
   padding: 40,
   fit: false,
