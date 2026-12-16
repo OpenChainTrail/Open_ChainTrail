@@ -102,7 +102,7 @@ function basis(t: Trace, n: MNode): "fact" | "inference" | "attribution" | "none
 
 /** Long names (third-party labels can be hundreds of characters) are shortened on the
  * graph; the details panel shows them in full. */
-function clip(label: string, max = 48): string {
+function clip(label: string, max = 32): string {
   return label.length > max ? `${label.slice(0, max - 1).trimEnd()}…` : label;
 }
 
