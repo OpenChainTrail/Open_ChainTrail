@@ -1,4 +1,6 @@
-# CANDIDATE, not built in: prepared for review (data/label-candidates/README.md, ADR-0052 Proposed).
+# Built in since 2026-12-16 (the owner approved the Kraken and Gemini labels; ADR-0052 Accepted). Prepared
+# on 2026-12-14 as a candidate. Every label is this project's match (basis "derived", "Our match" in the app)
+# and carries the pack's caution.
 # Bitcoin addresses spent in one transaction together with an address that a US government filing ties to
 # the same exchange AND an address that a second, unrelated filing's tracing tables name for it. Common-input
 # ownership (TRACING.md 3.1), anchored twice. Dry run of 2026-12-14 on the first history page of each seed.

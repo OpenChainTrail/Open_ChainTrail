@@ -1,6 +1,7 @@
 # 0052: Exchange wallets from co-spending with two unrelated court filings
 
-**Status:** Proposed (2026-12-14). Dry run only: the result is a candidate pack, not built in.
+**Status:** Accepted (2026-12-16: the owner approved the Kraken and Gemini labels). Proposed 2026-12-14 as a
+dry run; the pack is built in as `data/labels/cospend-exchange-wallets.toml`.
 
 ## Context
 Traces rarely end at Coinbase, Kraken, Gemini or Cash App, because none of them publishes its
@@ -69,7 +70,26 @@ the app already uses for "Label an exchange from your own withdrawal" (ADR-0050)
 - Most of these addresses were used once, in 2021–2022. They name old trails well and later ones
   rarely, the same limit ADR-0050 states.
 
-## Consequences if accepted
+## Decision (2026-12-16)
+The owner approved the Kraken and Gemini labels, and the candidate pack moved to `data/labels`
+unchanged: 6,606 addresses, Medium, `basis = "derived"`, so the app words every one as this
+project's match ("Our match") with the pack's caution, never as the exchange's own list.
+
+Before it moved, the 108 transactions were read again with the app's own reader and classifier
+(`ct-cli btc tx`, 3 s apart), as point 2 asks:
+- None is a CoinJoin by the app's classifier: 80 ordinary transactions, 17 consolidations and 11
+  that spend many addresses to a few recipients.
+- No input of any of them carries another exchange's label, and no transaction mixes Kraken and
+  Gemini inputs. One input is on OFAC's list of a person (exempt, as point 2 says).
+- None of the 6,606 addresses has a label in another built-in pack.
+
+The offline short-trace replays (labels off) pass, and the measured error rates, whose court rows
+read the built-in labels, are unchanged against their baseline.
+
+Left for later: the reader as `tools/import_cospend.py`, so the rule can be rerun as new filings are
+found; more history pages per seed; other cases' tables once their exchange can be anchored.
+
+## Consequences
 The candidate pack moves to `data/labels` under its caution, `THIRD_PARTY_NOTICES.md` is
 regenerated, and the reader becomes a tool (`tools/import_cospend.py`) that can be rerun as new
 filings are found. The ledger read is paced like every other Bitcoin read (one client of a host at
