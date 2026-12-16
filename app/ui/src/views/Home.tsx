@@ -157,6 +157,7 @@ const ACCOUNT_EXAMPLES: { title: string; text: string; params: AccountTraceParam
  * an unrelated recording there, so the demo leaves those cards out and says so. */
 const DEMO_RECORDED = new Set([
   "fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264",
+  "3f036ff88bb851b57a1e28780dbce35a6457a8b57995c095b55b3b0cf48ba9fd",
   "0x8de5a8ae18cc347467ee9729cfdc6d705a39dac10abb05d6c050f01cd3098e1b",
   "06c0bbde913f3e24d5ccdf4698c5ed04d6c2949c62badf0eae45523e7c820e23",
   "80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6",
