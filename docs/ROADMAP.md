@@ -118,6 +118,10 @@ Dates are not committed; quality is.
       another label names differently is never written; Bitcoin by the input addresses, CoinJoins refused
 - [x] Kraken's own stated wallet (`ex-kraken`, `tools/import_exchanges.py`): the Bitcoin custody wallet its kBTC
       page names, the only address Kraken publishes
+- [x] Kraken and Gemini wallets by co-spending (ADR-0052, `cospend-exchange-wallets`): 6,606 Bitcoin input
+      addresses (Kraken 6,504, Gemini 102) of 108 transactions that also spend a government filing's address and a
+      tracing table's address for the same exchange; Medium, worded as the project's match with a caution
+      (built in 2026-12-16 by the owner's approval); the rerunnable tool `tools/import_cospend.py` not yet written
 - [x] Cash App's and Block's reserve wallets (`ex-block`, `tools/import_exchanges.py`): the 117 Bitcoin addresses
       behind Block's quarterly proof of reserves, decoded from its signed proof transactions and checked on the chain
 - [x] Deposit addresses in US civil court orders (govinfo.gov court opinions; ADR-0044 addendum of 2026-12-14):
