@@ -145,9 +145,10 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   the board's Story tab (`lib/story.ts`, `components/StoryView.tsx`, ADR-0041: the trace in plain words, first
   at the Standard level, which shows <!-- tabs:standard -->Story, River, 3D, Graph and Route<!-- /tabs --> (`levelViews`, ADR-0048); `lib/boardView.ts` remembers the tab chosen; the River tab, `lib/river.ts` + `components/RiverView.tsx`, the trace as bands by share; the Timeline tab,
   `lib/timeline.ts` + `components/TimelineView.tsx`, the chosen route on a time axis; at Advanced either can sit
-  under the graph, `Layout.under` in `lib/layout.ts`; the 3D tab at both levels, ADR-0043: `lib/scene3d.ts` the
-  Skyline and Orbits layouts as pure functions, `components/Scene3D.tsx` draws them with three.js, loaded when the
-  tab opens; display only, a position states nothing the 2D views do not);
+  under the graph, `Layout.under` in `lib/layout.ts`; the 3D tab at both levels, ADR-0043 and ADR-0054: `lib/scene3d.ts` the
+  Deep Orbit layout, its motion and "Main routes only" as pure functions, `components/Scene3D.tsx` draws them with three.js,
+  loaded when the tab opens, on its own night-sky palette (`.scene` in `styles.css`); display only, neither a position nor
+  the motion states anything the 2D views do not);
   "What you can do now" at every end of a trace (ADR-0048): `lib/nextSteps.ts` the words by kind of end, the busy-wallet
   sentence, "Look one step past the sweep" (a two-hop trace marked `look=sweep`, its result a lead) and the backward
   summary (main sources, pass-throughs), laid out by `components/NextSteps.tsx` in the Story and the lead details (a new
