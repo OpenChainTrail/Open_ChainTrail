@@ -95,6 +95,10 @@ try {
   const stopped = await canvasShot();
   await page.waitForTimeout(500);
   check(stopped.equals(await canvasShot()), "Stop motion holds the scene still");
+  // Audit A11Y-15 and A11Y-13: the canvas takes its own keys (an application), and the motion
+  // button says what it does next instead of also being "pressed".
+  check((await page.getByRole("application", { name: /3D view of the trace/ }).count()) === 1, "the 3D canvas is an application with its keys in its name");
+  check((await page.getByRole("button", { name: "Resume motion" }).getAttribute("aria-pressed")) === null, "Resume motion is not also marked pressed");
   // A point under its name: the name stands just above its point.
   const picked = await page.evaluate(() => {
     const el = [...document.querySelectorAll(".scene-name:not(.scene-guide)")].find((e) => e.style.display !== "none" && !/^Start/.test(e.textContent ?? ""));

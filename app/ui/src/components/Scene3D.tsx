@@ -908,6 +908,9 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
         ref={canvas}
         className="scene-canvas"
         tabIndex={0}
+        // It takes the arrow keys and letters itself, as the graph does (audit A11Y-15).
+        role="application"
+        aria-roledescription="3D view of the trace"
         aria-label={`3D view of the trace, the start in the middle and each step a ring around it: ${g.points.length} points. Drag or use the arrow keys to turn it, plus and minus to zoom, R to reset the view. Every lead is also listed with the results.`}
       />
       <div className="scene-names" ref={names} aria-hidden="true" />
