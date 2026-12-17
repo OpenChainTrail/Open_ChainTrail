@@ -886,7 +886,7 @@ mod tests {
             &url("http://api.trongrid.io/y")
         ));
         // A host that is sent no key: followed as before, to another host too.
-        let open = url("https://www.treasury.gov/ofac/downloads/sdn.xml");
+        let open = url("https://unkeyed.example/sdn.xml");
         assert!(redirect_allowed(
             &keys,
             &open,
