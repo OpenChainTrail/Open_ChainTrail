@@ -273,7 +273,9 @@ export function storyAnswer(t: Trace): StoryAnswer {
   const limited = t.leads.some((l) => l.kind.kind === "unexplored" && (l.kind.stop.reason === "hop_limit" || l.kind.stop.reason === "budget"));
   return {
     headline: named ? `${named} ${base}` : base,
-    short: namedShort(t) ?? (first ? outcomeShort(first.group, formatShare(first.equiv, total), forward, first.text) : base),
+    // The short form is the headline cut to its first point: it names a labelled stop only
+    // where the headline does (never ahead of the exchanges).
+    short: (named ? namedShort(t) : null) ?? (first ? outcomeShort(first.group, formatShare(first.equiv, total), forward, first.text) : base),
     sub: limited
       ? forward
         ? "The trace stopped at its limits, so some of the money may have gone further."
