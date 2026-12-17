@@ -1,4 +1,4 @@
-import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useId, useRef, useState } from "react";
 import { call, isMock } from "./api/client";
 import type { StatusView } from "./api/types";
 import { StatusContext } from "./components/Advanced";
@@ -78,6 +78,62 @@ function LevelSwitch() {
       </span>
       Advanced
     </button>
+  );
+}
+
+/** Glossary, Accuracy and Settings under one "More" button (ADR-0054: fewer words on every
+ * page). The list stays in the page, hidden while closed, so the button's aria-controls names
+ * it; it closes on a choice, Escape or a click elsewhere. */
+function MoreMenu({ current, status }: { current: boolean; status: StatusView | null }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const list = useId();
+  const route = useRoute();
+  useEffect(() => setOpen(false), [route]);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener("pointerdown", away);
+    return () => window.removeEventListener("pointerdown", away);
+  }, [open]);
+  const link = (page: "glossary" | "accuracy" | "settings", name: string) => (
+    <a href={href({ page })} aria-current={route.page === page ? "page" : undefined} onClick={() => setOpen(false)}>
+      {name}
+    </a>
+  );
+  return (
+    <div
+      className="nav-more"
+      ref={box}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && open) {
+          setOpen(false);
+          box.current?.querySelector("button")?.focus();
+        }
+      }}
+    >
+      <button
+        type="button"
+        className={current ? "nav-more-open current" : "nav-more-open"}
+        aria-expanded={open}
+        aria-controls={list}
+        onClick={() => setOpen((o) => !o)}
+      >
+        More <span aria-hidden="true">▾</span>
+      </button>
+      <div id={list} className="nav-more-list" hidden={!open}>
+        {link("glossary", "Glossary")}
+        {link("accuracy", "Accuracy")}
+        {link("settings", "Settings")}
+        {status && (
+          <span className="nav-more-status" title={`Data from ${status.provider}`}>
+            {formatInt(status.labelled_addresses)} labelled addresses
+          </span>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -222,15 +278,7 @@ export function App() {
             <a href={href({ page: "labels" })} aria-current={route.page === "labels" ? "page" : undefined}>
               Labels
             </a>
-            <a href={href({ page: "glossary" })} aria-current={route.page === "glossary" ? "page" : undefined}>
-              Glossary
-            </a>
-            <a href={href({ page: "accuracy" })} aria-current={route.page === "accuracy" ? "page" : undefined}>
-              Accuracy
-            </a>
-            <a href={href({ page: "settings" })} aria-current={route.page === "settings" ? "page" : undefined}>
-              Settings
-            </a>
+            <MoreMenu current={route.page === "glossary" || route.page === "accuracy" || route.page === "settings"} status={status} />
           </nav>
           <LevelSwitch />
           <Shortcuts />
@@ -245,11 +293,6 @@ export function App() {
           )}
           <TaskCount />
           <SaveIndicator />
-          {status && (
-            <span className="status" title={`Data from ${status.provider}`}>
-              {formatInt(status.labelled_addresses)} labelled addresses
-            </span>
-          )}
         </div>
       </header>
       <main id="main" className="app-main" tabIndex={-1}>

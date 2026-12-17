@@ -670,6 +670,17 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       (`suggestedOwner`), never as the owner
 - [ ] Later: one scroll region in the results column (the review's #8): the details/list split is the
       ADR-0036 stage 6 design and stays until the owner decides
+- [x] Less text on screen (ADR-0054, the owner's pick of four mocked-up options, 2026-12-17): answer
+      first, details on click. The Story's headline is the answer's first point (`storyAnswer().short`, still
+      "labelled" for a label), a line when the trace stopped at a limit, and "The full answer" in a fold;
+      each step is one line (from → to, amount, date, "share"/"inferred"), its sentence, basis and
+      transaction opening on click; the end's meaning and "What you can do now" and what is known and not
+      known are folds. The side panel keeps the name, address, marks, actions and amount, with "What you
+      can do now", "What this means" and "Times and amounts" as folds. The start page: one sentence, a chip
+      per chain, the disclaimer's short form with the whole text in a fold. The top bar: Glossary, Accuracy
+      and Settings under "More" (with the label count), Shortcuts as "?". River's words go with its redesign
+- [ ] Later (ADR-0054): the same rule for the trace form, the results list, the address pages and the 3D
+      view's overlays (left to the Deep Orbit work)
 
 ## Later
 - Watchlists and alerts when traced funds move

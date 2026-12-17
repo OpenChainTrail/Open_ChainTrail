@@ -76,6 +76,22 @@ describe("story: the short answer", () => {
     expect(a.headline).toMatch(/^[\d.,<>]+% was not followed further: the trace reached its hop limit of 4 hops at 4 places \(the largest part, [\d.]+%, at address bc1qpx7v…h77gls\)\. A higher limit, or a new trace from there, can follow it further\.$/);
   });
 
+  it("puts a short answer on screen, still calling a label a label (ADR-0054)", () => {
+    const t = btc(btcForward);
+    const a = storyAnswer(t);
+    expect(a.short).toMatch(/^[\d.,<>]+% was not followed further\.$/);
+    expect(a.sub).toBe("The trace stopped at its limits, so some of the money may have gone further.");
+    const at = t.leads[0]!;
+    const labelled = { ...t, labelsSeen: [...t.labelsSeen, { address: at.address!, entity: "FBI Subject Address", category: "forfeiture" as const, claim: at.claim }] };
+    const l = storyAnswer(labelled);
+    expect(l.short).toMatch(/^[\d.,<>]+% reached an address labelled “FBI Subject Address”\.$/);
+    // The whole answer is still there for the fold and the reports.
+    expect(l.headline.startsWith(l.named!)).toBe(true);
+    // Each step has its one line, both ends named.
+    const route = storyRoute(t, 0)!;
+    for (const s of route.steps) expect(s.line).toMatch(/→|^Stayed at /);
+  });
+
   it("leads with a labelled stop before the limit (review rerun M3), as a label", () => {
     const t = btc(btcForward);
     const at = t.leads[0]!;

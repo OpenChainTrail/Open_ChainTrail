@@ -260,6 +260,8 @@ Linux GUI testing: `xvfb-run` + `import -window root` screenshots; Playwright is
   word in the UI's glossary (`app/ui/src/lib/glossary.ts`, a test fails without one); glossary entries
   state no numbers (the rule under the word has them).
 - Dependency licences: see ADR-0007 (no copyleft without a decision).
+- UI: answer first, details on click (ADR-0054): a screen shows the short form, longer sentences open in
+  place in a `<details className="fold">`; the short form still says "labelled", "possibly", "share", "inferred".
 - UI: amounts are integer base units (sats; wei/sun/token units as decimal strings), formatted with the
   BigInt helpers in `app/ui/src/lib/format.ts` (`formatUnits`); never present an inference or label as a
   fact (use `describeClaim`, `Basis`; account amounts after mixing or a swap are allocations, `isAllocated`).

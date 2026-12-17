@@ -56,14 +56,16 @@ try {
 
   // The whole glossary, by section, reached from the top bar.
   await page.goto(`${BASE}/?mock=1#/`);
+  await page.getByRole("button", { name: "More", exact: true }).click();
   await page.getByRole("link", { name: "Glossary", exact: true }).click();
   await page.waitForSelector(".glossary-entry");
   const all = await page.$$eval(".glossary-entry", (els) => els.length);
   check(all >= 50, `the glossary lists its words (${all})`);
   check((await page.$$eval(".glossary-group h2", (els) => els.length)) === 6, "in six sections");
   check(
-    (await page.getByRole("link", { name: "Glossary", exact: true }).getAttribute("aria-current")) === "page",
-    "the top bar marks the glossary as the page shown",
+    (await page.locator(".nav-more-list a", { hasText: "Glossary" }).getAttribute("aria-current")) === "page" &&
+      (await page.locator(".nav-more-open.current").count()) === 1,
+    "the top bar marks the glossary as the page shown (under More)",
   );
   check(!(await page.$(".glossary-entry.current")), "no word is picked out when none was asked for");
 
