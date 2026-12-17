@@ -755,7 +755,12 @@ function findPhrase(lower: string, phrase: string, from: number): number {
  * words in any case; mentions never overlap, and the text itself is unchanged.
  */
 export function glossText(text: string, ids: readonly string[]): Glossed[] {
-  const lower = text.toLowerCase();
+  // Lower case character by character, keeping each one's length, so that offsets found in
+  // `lower` mark the same characters in `text` ("İ" lower-cases to two code units).
+  const lower = [...text].map((ch) => {
+    const l = ch.toLowerCase();
+    return l.length === ch.length ? l : ch;
+  }).join("");
   const marks: { at: number; end: number; id: string }[] = [];
   for (const id of ids) {
     const e = entry(id);
