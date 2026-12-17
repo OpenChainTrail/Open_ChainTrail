@@ -3972,7 +3972,8 @@ li.story-outcome-rest {
 
 .scene-hint {
   left: 12px;
-  bottom: 70px;
+  /* Clear of the tools when they wrap to two rows. */
+  bottom: 118px;
   max-width: 320px;
   margin: 0;
   padding: 6px 10px;
