@@ -10,6 +10,8 @@ use serde::{Deserialize, Serialize};
 
 /// `format` of an evidence file.
 pub const EVIDENCE_FORMAT: &str = "chaintrail-evidence";
+/// `version` of the evidence files this ChainTrail writes, and the highest it reads.
+pub const EVIDENCE_VERSION: u32 = 1;
 /// Traces of this run whose evidence is kept in memory (the oldest are dropped).
 const KEEP: usize = 16;
 
@@ -40,7 +42,7 @@ impl Evidence {
         };
         serde_json::to_vec(&EvidenceFile {
             format: EVIDENCE_FORMAT.into(),
-            version: 1,
+            version: EVIDENCE_VERSION,
             bitcoin,
             account,
         })
@@ -48,10 +50,24 @@ impl Evidence {
     }
 
     pub fn from_file(bytes: &[u8]) -> Result<Self, String> {
-        let f: EvidenceFile = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
-        if f.format != EVIDENCE_FORMAT {
-            return Err(format!("not an evidence file ({})", f.format));
+        // The version first, read by itself: a newer version's file may not fit this one's
+        // fields, and must be called newer, not damaged.
+        #[derive(Deserialize)]
+        struct Head {
+            format: String,
+            version: u32,
         }
+        let head: Head = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+        if head.format != EVIDENCE_FORMAT {
+            return Err(format!("not an evidence file ({})", head.format));
+        }
+        if head.version > EVIDENCE_VERSION {
+            return Err(format!(
+                "written by a newer version of ChainTrail (format version {}); update ChainTrail to read it",
+                head.version
+            ));
+        }
+        let f: EvidenceFile = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
         match (f.bitcoin, f.account) {
             (Some(recording), None) => Ok(Evidence::Bitcoin { recording }),
             (None, Some(recording)) => Ok(Evidence::Account { recording }),
@@ -98,6 +114,11 @@ mod tests {
         );
         assert_eq!(recording.tip_height, Some(978_000));
         assert!(Evidence::from_file(br#"{"format":"other","version":1}"#).is_err());
+        // A newer version's file is refused as such, whatever else it holds.
+        let mut newer: serde_json::Value = serde_json::from_slice(&file).unwrap();
+        newer["version"] = serde_json::json!(EVIDENCE_VERSION + 1);
+        let e = Evidence::from_file(&serde_json::to_vec(&newer).unwrap()).unwrap_err();
+        assert!(e.contains("newer version"), "{e}");
     }
 }
 

@@ -22,6 +22,34 @@ use crate::{AppService, now_secs};
 /// Shown with Ethereum results when no Infura key is set: why older facts are not verified.
 pub const NO_INFURA_KEY: &str = "Ethereum facts are checked against Infura, which needs your free Infura key (add it in Settings): without it only the free public node checks them, which keeps receipts for about a week and sees no internal transfers or whole histories";
 
+/// The gap stated when the facts kept with a saved trace do not hold the transaction the
+/// trace starts at (none at all, or those of another trace).
+pub const FACTS_OF_ANOTHER_TRACE: &str = "the facts kept with this saved trace are not those of its result (they do not hold the transaction it starts at), so its result was not checked: run the trace again to check it";
+
+/// Whether the facts kept with a saved trace hold the transaction its request starts at. It
+/// does not show that the result was made from these facts, only rules out an empty record
+/// and another trace's.
+fn evidence_fits(evidence: &Evidence, request: &serde_json::Value) -> bool {
+    let bare = |id: &str| {
+        let id = id.trim();
+        id.strip_prefix("0x")
+            .or_else(|| id.strip_prefix("0X"))
+            .unwrap_or(id)
+            .to_ascii_lowercase()
+    };
+    let holds = |field: &str, mut ids: &mut dyn Iterator<Item = &String>| {
+        request[field]
+            .as_str()
+            .map(bare)
+            .filter(|seed| !seed.is_empty())
+            .is_some_and(|seed| (&mut ids).any(|id| bare(id) == seed))
+    };
+    match evidence {
+        Evidence::Bitcoin { recording } => holds("txid", &mut recording.txs.keys()),
+        Evidence::Account { recording } => holds("hash", &mut recording.txs.keys()),
+    }
+}
+
 impl AppService {
     /// Check every fact a trace read against independent sources. Progress counts facts
     /// checked (`txs_examined`) and left (`pending`); `stop` ends it early (what was not
@@ -52,6 +80,15 @@ impl AppService {
             })?,
             _ => return Err(ServiceError::invalid("say which trace to verify")),
         };
+        // A saved trace: the facts kept with it must be those its result was made from, at
+        // least the transaction it starts at (an imported case file brings both, apart).
+        let fits = match (&req.case, &req.trace) {
+            (Some(case), Some(trace)) => {
+                let saved = self.case_store()?.trace(case, trace)?;
+                evidence_fits(&evidence, &saved.request)
+            }
+            _ => true,
+        };
         let http = self.http()?;
         let mut on_progress = |p: ct_verify::Progress| {
             progress(Progress {
@@ -62,7 +99,7 @@ impl AppService {
             })
         };
         let verified_at = now_secs();
-        let v = match evidence.as_ref() {
+        let mut v = match evidence.as_ref() {
             Evidence::Bitcoin { recording } => {
                 let a = EsploraProofs::mempool_space(http.clone());
                 let b = EsploraProofs::blockstream(http);
@@ -152,6 +189,11 @@ impl AppService {
                 v
             }
         };
+        if !fits {
+            // Not "all verified", and an imported trace keeps its mark: what was checked is
+            // not what this trace shows.
+            v.gaps.push(FACTS_OF_ANOTHER_TRACE.into());
+        }
         // A saved trace's verification goes into its case's activity log (ADR-0036).
         if let (Some(case), Some(trace)) = (&req.case, &req.trace) {
             let wrong = v.count(ct_verify::Severity::Mismatch);
@@ -551,6 +593,33 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
+    }
+
+    /// The facts kept with a saved trace must hold its seed: an empty record, or another
+    /// trace's, never clears an imported trace's mark (audit LA-6, ST-2).
+    #[test]
+    fn facts_of_another_trace_or_none_do_not_fit() {
+        use ct_trace::testing::Recording;
+        let request = serde_json::json!({"txid": txid(1).to_uppercase(), "vout": 0});
+        let empty = Evidence::Bitcoin {
+            recording: Recording::default(),
+        };
+        assert!(!evidence_fits(&empty, &request));
+        let mut recording = Recording::default();
+        let t = ct_trace::testing::tx(&txid(1), 100, &[], &[]);
+        recording.txs.insert(txid(1), t.clone());
+        let own = Evidence::Bitcoin { recording };
+        assert!(evidence_fits(&own, &request));
+        assert!(!evidence_fits(&own, &serde_json::json!({"txid": txid(2)})));
+        assert!(!evidence_fits(&own, &serde_json::json!({})));
+        // An account trace's request names its transaction as `hash`.
+        let account = Evidence::Account {
+            recording: Default::default(),
+        };
+        assert!(!evidence_fits(
+            &account,
+            &serde_json::json!({"hash": format!("0x{}", txid(1))})
+        ));
     }
 
     #[tokio::test]
