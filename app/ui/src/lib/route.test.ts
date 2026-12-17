@@ -175,3 +175,11 @@ describe("settings links", () => {
     expect(parseRoute("#/settings/privacy-tron")).toEqual({ page: "settings", section: "privacy-tron" });
   });
 });
+
+describe("malformed links", () => {
+  it("do not throw on a broken percent escape", () => {
+    expect(() => parseRoute("#/address/%E0%A4")).not.toThrow();
+    expect(parseRoute("#/address/%E0%A4")).toEqual({ page: "address", address: "%E0%A4" });
+    expect(parseRoute("#/address/bc1q%41")).toEqual({ page: "address", address: "bc1qA" });
+  });
+});
