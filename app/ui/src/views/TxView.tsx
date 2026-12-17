@@ -101,11 +101,14 @@ export function TxView({ txid }: { txid: string }) {
                 )}
               </p>
               {tx.shape.evidence.length > 0 && (
-                <ul className="evidence">
-                  {tx.shape.evidence.map((e, i) => (
-                    <li key={i}>{e}</li>
-                  ))}
-                </ul>
+                <details className="fold">
+                  <summary>What it rests on</summary>
+                  <ul className="evidence">
+                    {tx.shape.evidence.map((e, i) => (
+                      <li key={i}>{e}</li>
+                    ))}
+                  </ul>
+                </details>
               )}
               {tx.change ? (
                 <div>
@@ -116,11 +119,14 @@ export function TxView({ txid }: { txid: string }) {
                       <span className="basis inference">Inferred</span>
                     </Term>
                   </p>
-                  <ul className="evidence">
-                    {tx.change.evidence.map((e, i) => (
-                      <li key={i}>{e}</li>
-                    ))}
-                  </ul>
+                  <details className="fold">
+                    <summary>What it rests on</summary>
+                    <ul className="evidence">
+                      {tx.change.evidence.map((e, i) => (
+                        <li key={i}>{e}</li>
+                      ))}
+                    </ul>
+                  </details>
                 </div>
               ) : (
                 <p className="muted small">No output stands out as change.</p>

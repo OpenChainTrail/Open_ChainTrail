@@ -582,6 +582,12 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       glowing core, a ring per step, points that keep their place while the rings turn together and sway, bits
       travelling each line the way the money moved (more bits = more of the amount), "Main routes only",
       "Stop motion"; the motion and the glow state nothing, and the legend says so.
+- [x] Stream and transit map (ADR-0056, the owner's choice from three prototypes after finding the River bland):
+      the River tab drawn on the night panel with bits riding each band the way the money moved, a strip above it
+      naming the largest ends, the text behind "How to read this", top to bottom in a narrow pane (`lib/river.ts`,
+      `components/RiverView.tsx`, `components/FlowBits.tsx`); the Route tab opens with a map of the largest routes,
+      one line per end, the end of a line choosing its lead, the table under it (`lib/transit.ts`,
+      `components/TransitMap.tsx`). The lights state nothing; tests hold every line to transfers of the trace.
 - [ ] 3D view, later: the scene as a picture in reports; every point of the largest traces (the view now draws
       the 600 largest and says so); a look at WebGL in WebKitGTK on a Linux test build.
 - [x] Graph overview (minimap): while part of the graph is out of view, a small map of the whole graph sits in
@@ -686,8 +692,13 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       can do now", "What this means" and "Times and amounts" as folds. The start page: one sentence, a chip
       per chain, the disclaimer's short form with the whole text in a fold. The top bar: Glossary, Accuracy
       and Settings under "More" (with the label count), Shortcuts as "?". River's words go with its redesign
-- [ ] Later (ADR-0055): the same rule for the trace form, the results list, the address pages and the 3D
-      view's overlays (left to the Deep Orbit work)
+- [x] The same rule (ADR-0055) for the trace form (the rule's explanation, the history-limit note and the
+      empty board's "How it works" in folds; the Poison rule's upper bound stays said), the results list
+      (labelled addresses passed through, "How this adds up" and "What the trace read" as one line each,
+      the last open already when a limit or a failed check changed the result; a lead's address short) and
+      the address and transaction pages (a label keeps its name, category, confidence, basis and caution;
+      "Who says so", evidence lists and how-to notes open in place)
+- [ ] Later (ADR-0055): the 3D view's overlays (left to the Deep Orbit work)
 
 ## Later
 - Watchlists and alerts when traced funds move

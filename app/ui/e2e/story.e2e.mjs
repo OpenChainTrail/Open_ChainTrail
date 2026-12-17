@@ -116,6 +116,34 @@ try {
   const box = await page.locator(".river-svg").boundingBox();
   const pane = await page.locator(".river-layer").boundingBox();
   check(box && pane && box.width <= pane.width + 1, "the river fits the width of its pane");
+  // The Stream (ADR-0056): the ends named above the river, the text behind a fold, bits that can be stopped.
+  check((await page.locator(".river-end").count()) >= 1, "the strip above the river names the largest ends");
+  check((await page.locator('.river-end[aria-pressed="true"]').count()) === 1, "the strip marks the chosen lead's end");
+  check(!(await page.locator(".river-help ul").isVisible()), "how to read the river is folded away");
+  await page.locator(".river-help summary").click();
+  check(/decoration/.test(await page.locator(".river-help").innerText()), "the fold says the lights state nothing");
+  check((await page.locator(".river .flow-bits").count()) === 1, "bits ride the river's bands");
+  const stop = page.locator(".river-tools button");
+  await stop.click();
+  check((await stop.getAttribute("aria-pressed")) === "true" && /Start motion/.test(await stop.innerText()), "the motion can be stopped");
+
+  // ---- The transit map on the Route tab (ADR-0056): a line per route, its end chooses the lead ----
+  await tab("Route").click();
+  await page.locator(".transit-svg").waitFor();
+  await noDangling(page, "on the Route tab");
+  check((await page.locator(".transit-line").count()) >= 2, "the Route tab draws the largest routes as lines");
+  check((await page.locator(".transit-line.on").count()) === 1, "the chosen lead's line is lit");
+  const stops = page.locator('.transit-end[aria-pressed="false"]');
+  check((await stops.count()) >= 1, "the ends of the other lines can be chosen");
+  const other = await stops.first().getAttribute("aria-label");
+  await page.locator(`.transit-end[aria-label="${other}"]`).focus();
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(200);
+  check((await page.locator(`.transit-end[aria-label="${other}"]`).getAttribute("aria-pressed")) === "true", "Enter on the end of a line chooses its lead");
+  check((await page.locator(".route-table tbody tr").count()) >= 1, "the table under the map has the chosen route's transfers");
+  const map = await page.locator(".transit-svg").boundingBox();
+  const routePane = await page.locator(".route-layer").boundingBox();
+  check(map && routePane && map.width <= routePane.width + 1, "the map fits the width of its pane");
 
   // ---- The Standard level: story, river, 3D, graph and route (ADR-0041 point 10, ADR-0043, ADR-0048) -----
   check((await page.getByRole("tab").count()) === 5, "the Standard level shows five tabs: Story, River, 3D, Graph and Route");

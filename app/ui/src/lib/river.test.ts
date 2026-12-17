@@ -20,7 +20,7 @@ import tronHamas from "../../fixtures/tron_trace_hamas.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { type Trace, fromAccount, fromBtc } from "./model";
 import { levelViews, parseBoardView, shownView } from "./boardView";
-import { RIVER_MAX_ENDS, RIVER_MAX_PER_COLUMN, bandPath, riverLayout } from "./river";
+import { RIVER_BITS_MOST, RIVER_MAX_ENDS, RIVER_MAX_PER_COLUMN, bandCentre, bandPath, riverBitCount, riverEnds, riverLayout } from "./river";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
@@ -93,6 +93,16 @@ describe("money river", () => {
     expect(b.nodes.find((n) => n.style === "seed")!.column).toBe(b.columns - 1);
   });
 
+  it("draws the bands of a backward trace too, towards the start", () => {
+    for (const t of [btc(btcBackward), btc(btcFanin), btc(btcChain), account(tronSdny), account(ethBackward), account(tronBackward)]) {
+      const r = riverLayout(t, { width: 800, height: 400 });
+      expect(r.bands.length).toBeGreaterThan(0);
+      const seed = r.nodes.find((n) => n.style === "seed")!;
+      expect(r.bands.some((b) => b.target === seed.id)).toBe(true);
+      expect(r.bands.some((b) => b.source === seed.id)).toBe(false);
+    }
+  });
+
   it("gives the largest path the widest band (Colonial Pipeline demo)", () => {
     const r = riverLayout(btc(btcForward), { width: 800, height: 400 });
     const fromSeed = r.bands.filter((b) => r.nodes.find((n) => n.id === b.source)!.style === "seed").sort((a, b) => b.h - a.h);
@@ -114,5 +124,43 @@ describe("board views", () => {
     expect(shownView("standard", "timeline")).toBe("story");
     expect(shownView("standard", "river")).toBe("river");
     expect(shownView("advanced", "graph")).toBe("graph");
+  });
+});
+
+describe("the Stream (ADR-0056)", () => {
+  it.each(traces)("%s: the strip's ends are the leads, each once, with their own amounts", (_, t) => {
+    const r = riverLayout(t, { width: 900, height: 500 });
+    const ends = riverEnds(t, r);
+    expect(ends.flatMap((e) => e.leads).sort((a, b) => a - b)).toEqual(t.leads.map((_, i) => i));
+    expect(ends.reduce((s, e) => s + e.equiv, 0n)).toBe(t.leads.reduce((s, l) => s + l.equiv, 0n));
+    for (const e of ends) {
+      expect(e.equiv).toBe(e.leads.reduce((s, i) => s + t.leads[i]!.equiv, 0n));
+      if (e.node) expect(r.nodes.some((n) => n.id === e.node)).toBe(true);
+    }
+    for (let i = 1; i < ends.length; i++) expect(ends[i - 1]!.equiv >= ends[i]!.equiv).toBe(true);
+  });
+
+  it("gives a band more bits the more it carries, within the limits", () => {
+    expect(riverBitCount(0n, 100n)).toBe(1);
+    expect(riverBitCount(1n, 0n)).toBe(1);
+    expect(riverBitCount(100n, 100n)).toBe(RIVER_BITS_MOST);
+    let before = 0;
+    for (const v of [1n, 5n, 25n, 50n, 100n]) {
+      const c = riverBitCount(v, 100n);
+      expect(c).toBeGreaterThanOrEqual(Math.max(1, before));
+      expect(c).toBeLessThanOrEqual(RIVER_BITS_MOST);
+      before = c;
+    }
+  });
+
+  it("runs the bits along the middle of a band, from where it leaves to where it arrives", () => {
+    const r = riverLayout(btc(btcForward), { width: 800, height: 400 });
+    for (const b of r.bands) {
+      const c = bandCentre(b);
+      expect(c[0]).toEqual([b.x0, b.y0 + b.h / 2]);
+      expect(c.at(-1)![0]).toBeCloseTo(b.x1);
+      expect(c.at(-1)![1]).toBeCloseTo(b.y1 + b.h / 2);
+      for (let i = 1; i < c.length; i++) expect(c[i]![0]).toBeGreaterThanOrEqual(c[i - 1]![0]);
+    }
   });
 });
