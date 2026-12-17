@@ -52,6 +52,7 @@ try {
   });
 
   await page.goto(`${BASE}/?mock=1#/`);
+  await page.getByRole("button", { name: "More", exact: true }).click();
   await page.getByRole("link", { name: "Accuracy", exact: true }).click();
   await page.waitForSelector(".acc-row");
   check((await page.locator("h1").count()) === 1, "the page has one h1");

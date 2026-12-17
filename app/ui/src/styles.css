@@ -3056,7 +3056,65 @@ kbd {
   white-space: nowrap;
 }
 .shortcuts-open {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  font-weight: 700;
+}
+
+/* Glossary, Accuracy and Settings under "More" (ADR-0055). */
+.nav-more {
+  position: relative;
+}
+
+.nav-more-open {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
   white-space: nowrap;
+}
+
+.nav-more-open.current,
+.nav-more-open[aria-expanded="true"] {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+
+.nav-more-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  display: grid;
+  min-width: 200px;
+  padding: 6px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.nav-more-list[hidden] {
+  display: none;
+}
+
+.nav .nav-more-list a {
+  display: block;
+  padding: 8px 10px;
+}
+
+.nav-more-status {
+  padding: 8px 10px 4px;
+  border-top: 1px solid var(--rule);
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.82rem;
 }
 
 /* ---- story view (ADR-0041) ------------------------------------------------------------------ */
@@ -3092,10 +3150,33 @@ kbd {
 }
 
 .story-headline {
-  font-size: 1.45rem;
+  font-size: 1.7rem;
   font-weight: 700;
-  line-height: 1.25;
-  max-width: 40ch;
+  line-height: 1.2;
+  max-width: 36ch;
+  overflow-wrap: anywhere;
+}
+
+.story-sub {
+  color: var(--muted);
+  font-size: 1.02rem;
+}
+
+/* A fold: longer words that open in place (ADR-0055, answer first, details on click). */
+details.fold > summary,
+.story-knowledge summary {
+  cursor: pointer;
+  color: var(--trail);
+  font-size: 0.92rem;
+  width: fit-content;
+}
+
+details.fold[open] > summary {
+  margin-bottom: 6px;
+}
+
+details.fold > :not(summary) {
+  font-size: 0.92rem;
 }
 
 .story-outcomes {
@@ -3145,9 +3226,14 @@ li.story-outcome-rest {
   overflow-wrap: anywhere;
 }
 
+.story-outcome-names {
+  overflow-wrap: anywhere;
+}
+
 .story-route {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 900px;
   gap: 20px;
   align-items: start;
   border-top: 1px solid var(--rule);
@@ -3214,6 +3300,51 @@ li.story-outcome-rest {
   overflow-wrap: anywhere;
 }
 
+/* A step's one line; its sentence, basis and transaction open under it. */
+.story-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 7.5rem 4.5rem;
+  align-items: baseline;
+  gap: 4px 14px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.story-line::-webkit-details-marker {
+  display: none;
+}
+
+.story-line-text {
+  overflow-wrap: anywhere;
+}
+
+.story-line-text::after {
+  content: " ▸";
+  color: var(--muted);
+}
+
+details[open] > .story-line .story-line-text::after {
+  content: " ▾";
+}
+
+.story-line-amount {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.story-line-basis {
+  justify-self: start;
+  border: 1px dashed var(--muted);
+  border-radius: 10px;
+  padding: 0 7px;
+  color: var(--muted);
+}
+
+details.story-step-body[open] > .story-line {
+  margin-bottom: 4px;
+}
+
 .story-rest {
   font-size: 0.9rem;
   color: var(--muted);
@@ -3241,27 +3372,33 @@ li.story-outcome-rest {
 }
 
 .story-knowledge {
-  display: grid;
-  gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 10px;
 }
 
-.story-knowledge > div {
-  padding: 12px 14px;
+.story-knowledge > details {
+  flex: 1 1 260px;
+  padding: 10px 14px;
   border: 1px solid var(--rule);
   border-radius: var(--radius-m);
   background: var(--surface);
 }
 
-.story-knowledge h3 {
-  margin: 0 0 6px;
-  font-size: 0.92rem;
+.story-knowledge ul {
+  margin-top: 8px !important;
 }
 
-.story-known h3 {
+.story-known > summary {
   color: var(--ok);
 }
 
-.story-unknown h3::before {
+.story-unknown > summary {
+  color: var(--amber-text);
+}
+
+.story-unknown > summary::before {
   content: "? ";
   color: var(--amber-text);
 }
@@ -3274,10 +3411,10 @@ li.story-outcome-rest {
   font-size: 0.88rem;
 }
 
-/* A narrow board: what is known goes under the steps. */
-@container (max-width: 760px) {
-  .story-route {
-    grid-template-columns: minmax(0, 1fr);
+/* A narrow board: a step's date and basis go under its line. */
+@container (max-width: 640px) {
+  .story-line {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
 }
 
@@ -3750,31 +3887,65 @@ li.story-outcome-rest {
   display: grid;
   gap: 10px;
 }
+/* One chip per chain (ADR-0055): its name, whether it is ready, who sees its lookups; the
+   longer words are in the chip's tooltip. */
 .readiness-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .readiness-list > li {
-  display: grid;
-  gap: 4px;
-  align-content: start;
-  padding: 10px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 6px 8px 6px 14px;
   border: 1px solid var(--rule);
-  border-radius: var(--radius-m);
+  border-radius: 999px;
   background: var(--surface);
+}
+.readiness-needs {
+  border-color: var(--amber) !important;
+  background: var(--amber-wash) !important;
 }
 .readiness-state {
   font-weight: 600;
+}
+.readiness-state::before {
+  content: "· ";
+  color: var(--muted);
+}
+.readiness-who {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--muted);
+}
+.readiness-who:hover {
+  color: var(--trail);
+  background: var(--surface-2);
+}
+.home-legal {
+  display: grid;
+  gap: 6px;
 }
 .readiness-ready .readiness-state {
   color: var(--ok);
 }
 .readiness-needs .readiness-state {
   color: var(--amber-text);
+}
+/* A documented case's one line; the whole sentence is its tooltip (ADR-0055). */
+.example-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .example-note {
   color: var(--amber-text);

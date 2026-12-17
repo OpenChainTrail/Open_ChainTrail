@@ -1,13 +1,12 @@
-import { useContext, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { call, isMock } from "../api/client";
 import type { AccountTxView, SettingsView } from "../api/types";
-import { StatusContext } from "../components/Advanced";
 import { KeySetup } from "../components/KeySetup";
 import { isEvm } from "../lib/assets";
 import { onKeysChanged } from "../lib/keys";
 import { type PrivacyArea, privacyAnchor } from "../lib/privacy";
 import { CHAIN_NAMES } from "../lib/assets";
-import { formatInt, shortId } from "../lib/format";
+import { shortId } from "../lib/format";
 import { type RecentKind, clearRecent, formatAgo, useRecent } from "../lib/recent";
 import { type AccountTraceParams, type Route, href } from "../lib/route";
 
@@ -202,42 +201,33 @@ function Readiness({ keys }: { keys: SettingsView }) {
   }, [open]);
   return (
     <section className="readiness" aria-labelledby="ready-head">
-      <h2 id="ready-head">What you can trace now</h2>
+      <h2 id="ready-head" className="sr-only">
+        What you can trace now
+      </h2>
       <ul className="readiness-list">
-        <li className="readiness-ready">
+        <li className="readiness-ready" title="No key or account needed.">
           <strong>Bitcoin</strong>
           <span className="readiness-state">Ready</span>
-          <span className="muted small">No key or account needed.</span>
           <WhoSeesLink area="bitcoin" />
         </li>
-        <li className="readiness-ready">
+        <li
+          className="readiness-ready"
+          title={keys.trongrid_key_set ? "No key needed." : "No key needed. A free TronGrid key (in Settings) makes long traces faster."}
+        >
           <strong>Tron</strong>
           <span className="readiness-state">Ready</span>
-          <span className="muted small">
-            No key needed.
-            {!keys.trongrid_key_set && (
-              <>
-                {" "}
-                A free TronGrid key makes long traces faster (<a href={href({ page: "settings" })}>Settings</a>).
-              </>
-            )}
-          </span>
           <WhoSeesLink area="tron" />
         </li>
-        <li className={evmReady ? "readiness-ready" : "readiness-needs"}>
+        <li
+          className={evmReady ? "readiness-ready" : "readiness-needs"}
+          title={evmReady ? "Read with your Alchemy key." : "A free Alchemy key, a few minutes to get. No card needed."}
+        >
           <strong>Ethereum, Arbitrum, OP Mainnet, Base</strong>
           <span className="readiness-state">{evmReady ? "Ready" : "Needs one free key"}</span>
-          {evmReady ? (
-            <span className="muted small">Read with your Alchemy key.</span>
-          ) : (
-            <>
-              <span className="muted small">A free Alchemy key, a few minutes to get. No card needed.</span>
-              {!open && (
-                <button type="button" className="btn" onClick={() => setOpen(true)}>
-                  Set it up now
-                </button>
-              )}
-            </>
+          {!evmReady && !open && (
+            <button type="button" className="btn small" onClick={() => setOpen(true)}>
+              Set it up now
+            </button>
           )}
           <WhoSeesLink area="ethereum" />
         </li>
@@ -259,8 +249,16 @@ function Readiness({ keys }: { keys: SettingsView }) {
 /** Each chain's line in Settings' "Who sees your lookups". */
 function WhoSeesLink({ area }: { area: PrivacyArea }) {
   return (
-    <a className="small" href={href({ page: "settings", section: privacyAnchor(area) })}>
-      Who sees these lookups
+    <a
+      className="readiness-who"
+      href={href({ page: "settings", section: privacyAnchor(area) })}
+      aria-label="Who sees these lookups"
+      title="Who sees these lookups"
+    >
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M1.5 8 C3.5 4 12.5 4 14.5 8 C12.5 12 3.5 12 1.5 8 Z" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        <circle cx="8" cy="8" r="2.2" fill="currentColor" />
+      </svg>
     </a>
   );
 }
@@ -320,7 +318,7 @@ function HeroSearch({ onLookup }: { onLookup: (query: string) => void }) {
         id="hero-search"
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder="Paste a transaction id or an address (Bitcoin, Ethereum, Tron)"
+        placeholder="Transaction id or address"
         aria-label="Transaction id or address"
         spellCheck={false}
         autoComplete="off"
@@ -333,8 +331,6 @@ function HeroSearch({ onLookup }: { onLookup: (query: string) => void }) {
 }
 
 export function Home({ onLookup }: { onLookup?: (query: string) => void }) {
-  // The count of the label index this app loaded, not a number written into the page.
-  const labelled = useContext(StatusContext)?.labelled_addresses;
   const demos = useAccountDemos();
   const keys = useKeys();
   const evmLocked = keys !== null && !keys.alchemy_key_set;
@@ -344,60 +340,26 @@ export function Home({ onLookup }: { onLookup?: (query: string) => void }) {
         <header style={{ display: "grid", gap: 14 }}>
           <h1>Where did the money go?</h1>
           <p className="lede">
-            Paste a Bitcoin, Ethereum or Tron transaction or address below. ChainTrail follows the funds, stops where
-            they reach an exchange, a mixer or another service, and tells you how sure it is about every step.
+            Paste a Bitcoin, Ethereum or Tron transaction or address. ChainTrail follows the money and shows how sure it
+            is of each step.
           </p>
           {onLookup && <HeroSearch onLookup={onLookup} />}
         </header>
-
-        <div className="paths">
-          <div className="path-card">
-            <h2>Follow a payment</h2>
-            <p className="muted small">
-              Start from the transaction where the money left, and see where it ended up: exchanges to contact,
-              mixers, or wallets where it still sits.
-            </p>
-            <a className="btn" href={href({ page: "trace", params: null })}>
-              Open the trace workspace
-            </a>
-          </div>
-          <div className="path-card">
-            <h2>Look into an address</h2>
-            <p className="muted small">
-              See an address's balance, its history and any labels: sanctions lists, exchanges, known scams.
-            </p>
-            <button
-              type="button"
-              className="btn"
-              onClick={() => document.querySelector<HTMLInputElement>("#hero-search, .search input")?.focus()}
-            >
-              Paste an address above
-            </button>
-          </div>
-          <div className="path-card">
-            <h2>Check who owns it</h2>
-            <p className="muted small">
-              {labelled !== undefined ? `${formatInt(labelled)} labelled addresses` : "Labelled addresses"}, each linked to its
-              source. Add your own as you learn more.
-            </p>
-            <a className="btn" href={href({ page: "labels" })}>
-              Open labels
-            </a>
-          </div>
-        </div>
 
         {keys && <Readiness keys={keys} />}
 
         <RecentSection />
 
         <section style={{ display: "grid", gap: 10 }}>
-          <h2>Try a documented case</h2>
+          <h2>Or try a documented case</h2>
           <div className="examples">
             {EXAMPLES.filter((e) => !isMock || e.demo).map((e) => (
               <a key={e.title} className="example" href={href(e.route)} style={{ color: "inherit", textDecoration: "none" }}>
                 <span style={{ display: "grid", gap: 2 }}>
                   <strong>{e.title}</strong>
-                  <span className="muted small">{e.text}</span>
+                  <span className="muted small example-text" title={e.text}>
+                    {e.text}
+                  </span>
                   {e.needsKey && evmLocked && (
                     <span className="small example-note">Needs the free Alchemy key: the trace asks for it when it starts.</span>
                   )}
@@ -435,14 +397,23 @@ export function Home({ onLookup }: { onLookup?: (query: string) => void }) {
           </section>
         )}
 
-        <p className="muted small">
-          Free and open source, provided as is, without warranty of any kind (Apache License 2.0). It reads public
-          blockchain data through the services named in Settings, which can see the addresses and transactions you
-          look up; the project itself collects nothing. A label is an attribution by the source it names, not proof
-          of who controls an address or that anyone did wrong; names of exchanges and other services are used only
-          to identify them. Nothing here is legal, financial or investigative advice: verify every lead before you
-          act on it.
-        </p>
+        <div className="home-legal muted small">
+          <p>
+            Free and open source, provided as is (Apache License 2.0). A label is its source's claim, not proof. Not legal,
+            financial or investigative advice.
+          </p>
+          <details className="fold">
+            <summary>More about data, labels and limits</summary>
+            <p>
+              Free and open source, provided as is, without warranty of any kind (Apache License 2.0). It reads public
+              blockchain data through the services named in Settings, which can see the addresses and transactions you
+              look up; the project itself collects nothing. A label is an attribution by the source it names, not proof
+              of who controls an address or that anyone did wrong; names of exchanges and other services are used only
+              to identify them. Nothing here is legal, financial or investigative advice: verify every lead before you
+              act on it.
+            </p>
+          </details>
+        </div>
       </div>
     </div>
   );

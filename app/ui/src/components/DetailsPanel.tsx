@@ -952,7 +952,21 @@ function NodeDetails({
           />
         </>
       )}
-      {lead && <NextStepsBlock trace={t} lead={lead} node={node} />}
+      {lead && (
+        <p className="details-amount">
+          <strong>
+            <Term id={leadKindTerm(lead.kind, t.chain === "bitcoin")}>{leadKindName(lead.kind, t.chain)}</Term>:
+          </strong>{" "}
+          <Amount units={lead.amount} asset={lead.asset} /> <span className="muted small">{formatShare(lead.equiv, t.seedAmount)}</span>
+        </p>
+      )}
+      {/* Answer first, details on click (ADR-0055): what to do and what it means open in place. */}
+      {lead && (
+        <details className="fold details-fold">
+          <summary>What you can do now</summary>
+          <NextStepsBlock trace={t} lead={lead} node={node} />
+        </details>
+      )}
       {/* What the investigator sends out comes next, before the explanations. */}
       {lead &&
         lead.kind.kind === "endpoint" &&
@@ -969,13 +983,9 @@ function NodeDetails({
           <AccountFreezeBlock trace={t} node={node} leads={here.map((i) => t.leads[i]!).filter((l) => l.kind.kind === "at_rest")} />
         ) : null)}
       {lead && (
-        <div style={{ display: "grid", gap: 6 }}>
-          <p>
-            <strong>
-              <Term id={leadKindTerm(lead.kind, t.chain === "bitcoin")}>{leadKindName(lead.kind, t.chain)}</Term>:
-            </strong>{" "}
-            <Amount units={lead.amount} asset={lead.asset} /> <span className="muted small">{formatShare(lead.equiv, t.seedAmount)}</span>
-          </p>
+        <details className="fold details-fold">
+          <summary>What this means</summary>
+          <div style={{ display: "grid", gap: 6 }}>
           {assetKey(lead.asset) !== assetKey(t.seedAsset) && (
             <p className="small muted">
               Reached after a swap: stands for <Amount units={lead.equiv} asset={t.seedAsset} /> of the traced amount.
@@ -1010,7 +1020,6 @@ function NodeDetails({
               . The identification above has its own confidence.
             </p>
           )}
-          <Why trace={t} reasons={leadReasons(t, lead)} records={leadRecords(lead)} route={lead.path.length} />
           <p className="small muted">
             {lead.hops === 0 ? (
               "At the start of the trace"
@@ -1056,8 +1065,11 @@ function NodeDetails({
               </ul>
             </div>
           )}
-        </div>
+          </div>
+        </details>
       )}
+      {/* "Why am I seeing this?" is its own fold, one line until opened. */}
+      {lead && <Why trace={t} reasons={leadReasons(t, lead)} records={leadRecords(lead)} route={lead.path.length} />}
       {!lead && seen && (
         <>
           <ClaimExplained claim={seen.claim} />
@@ -1070,6 +1082,8 @@ function NodeDetails({
           engine follows each asset of an address separately (a swap turns one into the other).
         </p>
       )}
+      <details className="fold details-fold">
+        <summary>Times and amounts</summary>
       <NodeTimes trace={t} node={node} />
       {lead && lead.path.length > 1 && <RouteTimeline trace={t} lead={lead} onShowRoute={onShowRoute} />}
       {/* The start has no traced funds coming in (forward) or going out (backward): a zero
@@ -1092,6 +1106,7 @@ function NodeDetails({
           </div>
         )}
       </dl>
+      </details>
       {lead && leadIndex !== undefined && (
         <RawFields what="this lead" where={`report.leads[${leadIndex}]`} value={rawLead(t, leadIndex)} />
       )}

@@ -1,10 +1,11 @@
 // The story view (ADR-0041): the trace told in plain words. The short answer (where the traced
 // funds ended up), the route to the chosen end step by step with how each step is known, the end
 // and what can be done next, and what the trace establishes and what it does not. The words come
-// from lib/story.ts; this file only lays them out.
+// from lib/story.ts; this file only lays them out. Answer first, details on click (ADR-0055):
+// the screen shows the short forms, and every longer sentence opens in place.
 
 import { useId } from "react";
-import { formatShare, formatUnits, formatUtcDate } from "../lib/format";
+import { formatShare, formatUnits, formatUnitsShort, formatUtcDate } from "../lib/format";
 import { nodeForLead } from "../lib/graph";
 import { type Trace, txHref } from "../lib/model";
 import { href } from "../lib/route";
@@ -24,20 +25,37 @@ function StepBadge({ basis }: { basis: StepBasis }) {
   );
 }
 
+/** A step's basis in a word, for its one line; a fact needs none (the badge inside says it). */
+function basisWord(b: StepBasis): string | null {
+  return b.kind === "allocation" ? "share" : b.kind === "inferred" ? "inferred" : null;
+}
+
 function Step({ trace, step, index }: { trace: Trace; step: StoryStep; index: number }) {
   const exact = `${formatUnits(step.amount, step.asset.decimals)} ${step.asset.symbol}`;
+  const word = basisWord(step.basis);
   return (
     <li className="story-step">
       <span className="story-num" aria-hidden="true">
         {index + 1}
       </span>
-      <div className="story-step-body">
+      <details className="story-step-body">
+        <summary className="story-line">
+          <span className="story-line-text">{step.line}</span>
+          <span className="story-line-amount" title={`Exact amount: ${exact}`}>
+            {formatUnitsShort(step.amount, step.asset.decimals)} {step.asset.symbol}
+          </span>
+          <span className="story-line-date muted small">{step.time !== null ? formatUtcDate(step.time) : ""}</span>
+          {word && (
+            <span className="story-line-basis small" title={basisText(step.basis)}>
+              {word}
+            </span>
+          )}
+        </summary>
         {step.rest && <p className="story-rest">{step.rest}</p>}
         <p className="story-text" title={`Exact amount: ${exact}`}>
           {step.text}
         </p>
         <div className="story-meta">
-          {step.time !== null && <span className="muted small">{formatUtcDate(step.time)}</span>}
           <StepBadge basis={step.basis} />
           {step.rows.length === 1 ? (
             <span className="small">
@@ -58,7 +76,7 @@ function Step({ trace, step, index }: { trace: Trace; step: StoryStep; index: nu
             </details>
           )}
         </div>
-      </div>
+      </details>
     </li>
   );
 }
@@ -92,10 +110,17 @@ export function StoryView({
     <div className="story-view">
       {lookingPast() && <LookPastBox trace={t} />}
       <section className="story-answer" aria-labelledby={answerHead}>
-        <h2 id={answerHead} className="story-kicker">
+        <h2 id={answerHead} className="sr-only">
           The short answer
         </h2>
-        <p className="story-headline">{answer.headline}</p>
+        <p className="story-headline">{answer.short}</p>
+        {answer.sub && <p className="story-sub">{answer.sub}</p>}
+        {answer.headline !== answer.short && (
+          <details className="fold story-more">
+            <summary>The full answer</summary>
+            <p>{answer.headline}</p>
+          </details>
+        )}
         {back && <BackwardSummaryBox summary={back} />}
         <ul className="story-outcomes">
           {answer.outcomes.map((o) => {
@@ -112,10 +137,9 @@ export function StoryView({
                   <span className="story-share">{formatShare(o.equiv, answer.total)}</span>
                   <span className="story-outcome-text">
                     <strong>{o.label}</strong>
-                    <span className="muted small">
+                    <span className="muted small story-outcome-names" title={o.names.join("; ")}>
                       {" · "}
-                      {o.names.join("; ")}
-                      {o.leads.length > o.names.length ? ` (${o.leads.length} ends)` : ""}
+                      {o.names.length === 1 ? o.names[0] : `${o.leads.length} ends, largest ${o.names[0]}`}
                     </span>
                   </span>
                 </button>
@@ -137,7 +161,7 @@ export function StoryView({
             <h2 id={routeHead} className="story-kicker">
               {forward ? "How the funds got to this end" : "Where these funds came from"}
             </h2>
-            <p className="muted">{story.intro}</p>
+            <p className="muted small">{story.intro} Click a step for its details.</p>
             <ol className="story-steps">
               {story.steps.map((s, i) => (
                 <Step key={s.rows[0]!.edge} trace={t} step={s} index={i} />
@@ -161,7 +185,6 @@ export function StoryView({
                     <Basis claim={lead.claim} term />
                     <Meter confidence={story.end.confidence} term />
                   </div>
-                  <p>{story.end.meaning}</p>
                   <div className="story-actions">
                     {next && (
                       <a className="btn primary" href={href(next.route)} title={next.caution}>
@@ -174,29 +197,39 @@ export function StoryView({
                       </button>
                     )}
                   </div>
-                  <NextStepsBlock trace={t} lead={lead} node={node} />
+                  <details className="fold">
+                    <summary>What this end means and what you can do</summary>
+                    <p>{story.end.meaning}</p>
+                    <NextStepsBlock trace={t} lead={lead} node={node} />
+                  </details>
                 </div>
               </li>
             </ol>
+            <div className="story-knowledge" role="group" aria-label="What this establishes">
+              <details className="story-known">
+                <summary>
+                  Known from the blockchain <span className="muted">({story.known.length})</span>
+                </summary>
+                <ul>
+                  {story.known.map((k) => (
+                    <li key={k}>{k}</li>
+                  ))}
+                </ul>
+              </details>
+              {story.notKnown.length > 0 && (
+                <details className="story-unknown">
+                  <summary>
+                    Not known from this trace <span className="muted">({story.notKnown.length})</span>
+                  </summary>
+                  <ul>
+                    {story.notKnown.map((k) => (
+                      <li key={k}>{k}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </div>
           </div>
-          <aside className="story-knowledge" aria-label="What this establishes">
-            <div className="story-known">
-              <h3>Known from the blockchain</h3>
-              <ul>
-                {story.known.map((k) => (
-                  <li key={k}>{k}</li>
-                ))}
-              </ul>
-            </div>
-            <div className="story-unknown">
-              <h3>Not known from this trace</h3>
-              <ul>
-                {story.notKnown.map((k) => (
-                  <li key={k}>{k}</li>
-                ))}
-              </ul>
-            </div>
-          </aside>
         </section>
       )}
     </div>

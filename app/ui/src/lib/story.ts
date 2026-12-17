@@ -39,8 +39,14 @@ export interface Outcome {
 
 export interface StoryAnswer {
   /** The headline: the largest group's sentence, or the exchanges' when any were reached;
-   * led by `named` when there is one. */
+   * led by `named` when there is one. Reports print it whole. */
   headline: string;
+  /** The headline cut to its first point, for the screen (the whole one opens below it): a
+   * label is still called a label, a guess still a guess. */
+  short: string;
+  /** One line under the short headline when the trace stopped at a limit (the money may have
+   * gone further), else null. */
+  sub: string | null;
   /** Where a lead stopped at a labelled address (a seizure address a court names, a sanctioned
    * wallet): that end in one sentence, as a label, said before the group's sentence. */
   named: string | null;
@@ -60,6 +66,8 @@ export type StepBasis =
 export interface StoryStep {
   /** Route table rows (transfers) told in this step. */
   rows: RouteRow[];
+  /** The step in a few words, for its one line: "DarkSide → Colonial Pipeline ransom". */
+  line: string;
   /** The step in one or two sentences. */
   text: string;
   /** Said before the step: how long the funds sat at the address it starts from. */
@@ -262,13 +270,40 @@ export function storyAnswer(t: Trace): StoryAnswer {
   const first = exchanges ?? outcomes[0];
   const named = exchanges ? null : namedEnd(t);
   const base = first ? first.text : "The trace found no end for these funds.";
+  const limited = t.leads.some((l) => l.kind.kind === "unexplored" && (l.kind.stop.reason === "hop_limit" || l.kind.stop.reason === "budget"));
   return {
     headline: named ? `${named} ${base}` : base,
+    short: namedShort(t) ?? (first ? outcomeShort(first.group, formatShare(first.equiv, total), forward, first.text) : base),
+    sub: limited
+      ? forward
+        ? "The trace stopped at its limits, so some of the money may have gone further."
+        : "The trace stopped at its limits, so some of the money may have come from further back."
+      : null,
     named,
     outcomes,
     rest,
     total,
   };
+}
+
+/** An outcome's sentence cut to its first point (the reasons open below it). */
+function outcomeShort(g: OutcomeGroup, share: string, forward: boolean, text: string): string {
+  if (g === "open") return forward ? `${share} was not followed further.` : `${share} was not traced further back.`;
+  if (g === "held") return `${share} is still held where it arrived.`;
+  return text;
+}
+
+/** `namedEnd` in a few words: still "labelled", and for a service found by behaviour still
+ * "possibly". */
+function namedShort(t: Trace): string | null {
+  const n = namedEntity(t);
+  if (!n) return null;
+  const forward = t.direction === "forward";
+  if (n.service)
+    return forward
+      ? `${n.share} reached a service a label calls “${n.entity}” (possibly, to be confirmed).`
+      : `${n.share} came from a service a label calls “${n.entity}” (possibly, to be confirmed).`;
+  return forward ? `${n.share} reached an address labelled “${n.entity}”.` : `${n.share} came from an address labelled “${n.entity}”.`;
 }
 
 /** A service end the trace found by its behaviour, with no label naming it. */
@@ -288,6 +323,25 @@ function unnamedServiceText(share: string, forward: boolean): string {
  * with a Gemini label a few lines below). The largest such entity's share in one sentence, as a
  * label with its confidence, or null when none holds at least NAMED_SHARE of the traced amount. */
 export function namedEnd(t: Trace): string | null {
+  const n = namedEntity(t);
+  if (!n) return null;
+  const { entity, category, claim, service, share } = n;
+  const what = category ? `${categoryName(category).toLowerCase()}; ` : "";
+  if (service) {
+    const conf = claim.kind === "fact" ? "" : `${CONFIDENCE_NAMES[claim.confidence].toLowerCase()}-confidence `;
+    return t.direction === "forward"
+      ? `${share} reached a service the trace found by its behaviour; a ${conf}label calls its address “${entity}” (${what}a label, not a finding): possibly ${entity}, to be confirmed.`
+      : `${share} came from a service the trace found by its behaviour; a ${conf}label calls its address “${entity}” (${what}a label, not a finding): possibly ${entity}, to be confirmed.`;
+  }
+  return t.direction === "forward"
+    ? `${share} reached an address labelled “${entity}” (${what}a label, not a finding), where the trace stopped.`
+    : `${share} came from an address labelled “${entity}” (${what}a label, not a finding), where the trace stopped.`;
+}
+
+/** The labelled entity `namedEnd` speaks of, or null. */
+function namedEntity(
+  t: Trace,
+): { entity: string; category: MLead["category"]; claim: Claim; service: boolean; share: string } | null {
   const labels = new Map(t.labelsSeen.map((l) => [l.address, l]));
   const by = new Map<string, { equiv: bigint; category: MLead["category"]; claim: Claim; service: boolean }>();
   for (const l of t.leads) {
@@ -303,17 +357,7 @@ export function namedEnd(t: Trace): string | null {
   const best = [...by.entries()].sort((a, b) => (b[1].equiv > a[1].equiv ? 1 : b[1].equiv < a[1].equiv ? -1 : 0))[0];
   if (!best || t.seedAmount === 0n || best[1].equiv * 100n < t.seedAmount * NAMED_SHARE) return null;
   const [entity, { equiv, category, claim, service }] = best;
-  const what = category ? `${categoryName(category).toLowerCase()}; ` : "";
-  const share = formatShare(equiv, t.seedAmount);
-  if (service) {
-    const conf = claim.kind === "fact" ? "" : `${CONFIDENCE_NAMES[claim.confidence].toLowerCase()}-confidence `;
-    return t.direction === "forward"
-      ? `${share} reached a service the trace found by its behaviour; a ${conf}label calls its address “${entity}” (${what}a label, not a finding): possibly ${entity}, to be confirmed.`
-      : `${share} came from a service the trace found by its behaviour; a ${conf}label calls its address “${entity}” (${what}a label, not a finding): possibly ${entity}, to be confirmed.`;
-  }
-  return t.direction === "forward"
-    ? `${share} reached an address labelled “${entity}” (${what}a label, not a finding), where the trace stopped.`
-    : `${share} came from an address labelled “${entity}” (${what}a label, not a finding), where the trace stopped.`;
+  return { entity, category, claim, service, share: formatShare(equiv, t.seedAmount) };
 }
 
 /** Percent of the traced amount a labelled stop needs before the headline names it. */
@@ -355,6 +399,26 @@ function rowBasis(t: Trace, r: RouteRow): StepBasis {
 function weaker(a: StepBasis, b: StepBasis): StepBasis {
   const rank = (x: StepBasis) => (x.kind === "fact" ? 0 : x.kind === "allocation" ? 1 : 2);
   return rank(b) > rank(a) ? b : a;
+}
+
+/** A point's name for a step's one line: its label, or its short address. */
+function lineName(e: RouteEnd): string {
+  if (!e.address) return e.name;
+  const short = shortId(e.address, 8, 6);
+  return e.name === short || e.name === e.address ? short : e.name;
+}
+
+function rowLine(r: RouteRow): string {
+  switch (r.role.role) {
+    case "bridge":
+      return `${lineName(r.from)} → a bridge to another chain`;
+    case "swap":
+      return r.to.kind === "swap" ? `${lineName(r.from)} → a swap` : `A swap → ${lineName(r.to)}`;
+    case "change":
+      return `${lineName(r.from)} → back to the sender (likely change)`;
+    default:
+      return r.from.node === r.to.node ? `Stayed at ${lineName(r.to)}` : `${lineName(r.from)} → ${lineName(r.to)}`;
+  }
 }
 
 function rowText(r: RouteRow): string {
@@ -404,6 +468,7 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
     const last = g[g.length - 1]!;
     const basis = g.map((r) => rowBasis(t, r)).reduce(weaker);
     let text: string;
+    const line = g.length === 1 ? rowLine(first) : `${lineName(first.from)} → ${lineName(last.to)}, through ${g.length} addresses`;
     if (g.length === 1) text = rowText(first);
     else {
       const span = first.time !== null && last.time !== null ? last.time - first.time : null;
@@ -416,7 +481,7 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
           ? `The funds sat at ${endName(first.from)} for ${days(held)} before moving on.`
           : `After ${duration(held)} at ${endName(first.from)}:`
         : null;
-    return { rows: g, text, rest, time: first.time, amount: last.amount, asset: last.asset, basis };
+    return { rows: g, line, text, rest, time: first.time, amount: last.amount, asset: last.asset, basis };
   });
 
   const seedText = amountText(t.seedAmount, t.seedAsset);

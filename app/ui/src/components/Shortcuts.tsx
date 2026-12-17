@@ -26,12 +26,13 @@ export function Shortcuts() {
         ref={button}
         type="button"
         className="btn subtle shortcuts-open"
+        aria-label="Shortcuts"
         aria-haspopup="dialog"
         aria-expanded={open}
         title={`Keyboard shortcuts (${keyName("Mod", mac)}+/)`}
         onClick={() => setOpen(true)}
       >
-        Shortcuts
+        <span aria-hidden="true">?</span>
       </button>
       {open && <Sheet mac={mac} onClose={() => setOpen(false)} opener={button.current} />}
     </>
