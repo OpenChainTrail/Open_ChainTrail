@@ -4,6 +4,8 @@ import forward from "../../fixtures/btc_trace_forward.json";
 import backward from "../../fixtures/btc_trace_backward.json";
 import exchange10 from "../../fixtures/eth_trace_exchange10.json";
 import bridge from "../../fixtures/eth_trace_bridge.json";
+import ethBack from "../../fixtures/synthetic-eth_trace_backward.json";
+import tronBack from "../../fixtures/synthetic-tron_trace_backward.json";
 import { toTrace } from "./model";
 import { type Block, traceBlocks, traceReport } from "./report";
 import { ROUTE_STEPS, TRANSFER_ROWS, answerBlocks, requestBlocks, routeLeads, routeSteps, transferBlocks } from "./reportParts";
@@ -75,6 +77,20 @@ describe("the route picture", () => {
         const r = routeSteps(t, i);
         if (r) expect(r.steps.filter((s) => s.link).length).toBeLessThanOrEqual(ROUTE_STEPS);
       }
+  });
+
+  it.each([
+    ["Ethereum", ethBack],
+    ["Tron", tronBack],
+  ] as const)("joins a backward %s route from its source to the start, with no gap (audit LU-8)", (_, v) => {
+    const t = toTrace(v as unknown as AccountTraceView);
+    const leads = routeLeads(t);
+    expect(leads.length).toBeGreaterThan(0);
+    for (const i of leads) {
+      const r = routeSteps(t, i)!;
+      expect(r.steps.filter((s) => s.link === null).length).toBe(1);
+      expect(r.steps.at(-1)!.point.name).toMatch(/^Start: /);
+    }
   });
 
   it("says a backward route comes from its end", () => {

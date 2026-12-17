@@ -96,7 +96,9 @@ export function routeSteps(t: Trace, leadIndex: number): { steps: RouteStep[]; m
   if (!table || table.rows.length === 0) return null;
   // Transfers between the same two points in the same asset are one arrow: the funds took
   // that step in several transactions (each is in the transfer table).
-  const sorted = [...table.rows].sort((a, b) => a.hop - b.hop || (a.time ?? 0) - (b.time ?? 0));
+  // In the route's own order: from the start forward, from the source backward (hops falling).
+  const dir = t.direction === "backward" ? -1 : 1;
+  const sorted = [...table.rows].sort((a, b) => (a.hop - b.hop) * dir || (a.time ?? 0) - (b.time ?? 0));
   const groups = new Map<string, RouteRow[]>();
   for (const r of sorted) {
     const key = `${r.from.node}|${r.to.node}|${r.asset.symbol}|${r.asset.contract ?? ""}`;
