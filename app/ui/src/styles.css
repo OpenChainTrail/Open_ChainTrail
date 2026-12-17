@@ -1541,6 +1541,14 @@ table.ledger a:hover,
   border: 0;
 }
 
+/* The same, for text deep inside a scrolling pane: an absolute box there can be placed against
+   the page itself and lengthen it (a window scrollbar appears); a fixed one never does. */
+.sr-only.sr-fixed {
+  position: fixed;
+  top: 0;
+  left: 0;
+}
+
 .canvas:focus-visible {
   outline: 3px solid var(--amber);
   outline-offset: -3px;

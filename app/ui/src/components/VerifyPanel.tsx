@@ -15,7 +15,7 @@ export function VerifyPanel({ v }: { v: Verification }) {
   const shown = all ? v.findings : v.findings.slice(0, SHOW);
   const keys = keysAskedFor(v);
   return (
-    <section className={`verify-panel verify-${d.kind}`} aria-label="Verification of the facts" role="status">
+    <section className={`verify-panel verify-${d.kind}`} aria-label="Verification of the facts">
       <h3>{d.title}</h3>
       <p className="small">{d.text}</p>
       <dl className="verify-tallies small">

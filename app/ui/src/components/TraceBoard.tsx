@@ -38,7 +38,7 @@ import { type BoardView, levelViews, loadBoardView, openingView, parseBoardView,
 import { loadLevel, useAdvanced } from "../lib/level";
 import { routeLines } from "../lib/routeTable";
 import { type Task, tasks } from "../lib/tasks";
-import { verdict, verifyProgressText } from "../lib/verification";
+import { verdict, verifyProgressText, verifySpoken } from "../lib/verification";
 import { DataRecord } from "./Advanced";
 import { ErrorBox } from "./bits";
 import { drag, nodeDragged, targetAt } from "../lib/findingDrop";
@@ -239,6 +239,9 @@ function Board({
   }
   /** Where the last export went ("Saved to …"). */
   const [saved, setSaved] = useState("");
+  // One sentence at a time for screen readers, in a region that is always there: the start and
+  // the verdict of "Verify facts" and where an export went (audit A11Y-6, A11Y-7).
+  const [said, setSaid] = useState("");
   // "Verify facts" (ADR-0016): every fact the trace read, checked against independent sources.
   const target: VerifyRequest | null =
     verifyTarget ??
@@ -258,6 +261,7 @@ function Board({
   const watching = useRef<(() => void) | null>(null);
   const follow = (t: Task<Verification>) => {
     setVerifying({ progress: t.progress(), stop: t.stop });
+    setSaid("Checking the facts started.");
     const unwatch = t.watch((p) => setVerifying((v) => (v ? { ...v, progress: p } : v)));
     watching.current = unwatch;
     // Only the page still showing this check takes its outcome.
@@ -267,12 +271,14 @@ function Board({
         if (!mine()) return;
         setVerification(v);
         setVerifying(null);
+        setSaid(verifySpoken(v));
         onVerified?.(v);
       },
       (e: unknown) => {
         if (!mine()) return;
         setVerifyError(e);
         setVerifying(null);
+        setSaid("The check of the facts did not finish; the reason is shown.");
       },
     );
   };
@@ -403,10 +409,15 @@ function Board({
   const exporting = (p: Promise<string> | null) => {
     if (!p) {
       setSaved("There is no graph to save at the current setting.");
+      setSaid("There is no graph to save at the current setting.");
       return;
     }
     setSaved("Saving…");
-    p.then(setSaved, (e: unknown) => setSaved(`Not saved: ${e instanceof Error ? e.message : String(e)}`));
+    const done = (text: string) => {
+      setSaved(text);
+      setSaid(text);
+    };
+    p.then(done, (e: unknown) => done(`Not saved: ${e instanceof Error ? e.message : String(e)}`));
   };
 
   // What is drawn: small flows hidden, small branches grouped. The main route to every lead
@@ -870,6 +881,8 @@ function Board({
           )}
           {view === "route" && (
             <div className="route-layer" role="tabpanel" id={`${tabs}-route-panel`} aria-labelledby={`${tabs}-route`}>
+              {/* The route's own heading is an h3: with the form folded nothing else stands above it (audit A11Y-17). */}
+              <h2 className="sr-only">Route</h2>
               <RouteView
                 trace={trace}
                 lead={selectedLead}
@@ -1124,12 +1137,10 @@ function Board({
             {save && <SaveToCase save={save} />}
           </div>
           {saved && (
-            <p className="small saved-note" role="status">
-              {saved}
-            </p>
+            <p className="small saved-note">{saved}</p>
           )}
           {verifying && (
-            <div className="verify-progress small" role="status">
+            <div className="verify-progress small">
               <span>
                 Checking every fact this trace read against independent sources
                 {verifying.progress ? `: ${verifyProgressText(verifying.progress)}` : "…"}{" "}
@@ -1142,6 +1153,9 @@ function Board({
           )}
           <ErrorBox error={verifyError} />
           {verification && !verifying && <VerifyPanel v={verification} />}
+          <p className="sr-only sr-fixed" role="status">
+            {said}
+          </p>
           <DataRecord view={trace.source.view} />
         </div>
       </aside>
