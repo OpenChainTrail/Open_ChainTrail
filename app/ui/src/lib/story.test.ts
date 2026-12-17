@@ -76,7 +76,7 @@ describe("story: the short answer", () => {
     expect(a.headline).toMatch(/^[\d.,<>]+% was not followed further: the trace reached its hop limit of 4 hops at 4 places \(the largest part, [\d.]+%, at address bc1qpx7v…h77gls\)\. A higher limit, or a new trace from there, can follow it further\.$/);
   });
 
-  it("puts a short answer on screen, still calling a label a label (ADR-0054)", () => {
+  it("puts a short answer on screen, still calling a label a label (ADR-0055)", () => {
     const t = btc(btcForward);
     const a = storyAnswer(t);
     expect(a.short).toMatch(/^[\d.,<>]+% was not followed further\.$/);

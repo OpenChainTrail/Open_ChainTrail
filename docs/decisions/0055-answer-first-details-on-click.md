@@ -1,4 +1,4 @@
-# 0054: Less text on screen: answer first, details on click
+# 0055: Less text on screen: answer first, details on click
 
 **Status:** Accepted (2026-12-17, by the owner, who picked option A of four mocked-up options).
 

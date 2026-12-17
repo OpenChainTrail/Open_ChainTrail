@@ -960,7 +960,7 @@ function NodeDetails({
           <Amount units={lead.amount} asset={lead.asset} /> <span className="muted small">{formatShare(lead.equiv, t.seedAmount)}</span>
         </p>
       )}
-      {/* Answer first, details on click (ADR-0054): what to do and what it means open in place. */}
+      {/* Answer first, details on click (ADR-0055): what to do and what it means open in place. */}
       {lead && (
         <details className="fold details-fold">
           <summary>What you can do now</summary>

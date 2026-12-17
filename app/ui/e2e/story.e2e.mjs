@@ -78,7 +78,7 @@ try {
   );
   check(
     ((await page.locator(".story-headline").textContent()) ?? "").split(" ").length <= 25,
-    "the short answer on screen is a few words (ADR-0054: answer first, details on click)",
+    "the short answer on screen is a few words (ADR-0055: answer first, details on click)",
   );
   check(!(await page.locator(".story-text").first().isVisible()), "a step shows one line until it is clicked");
   await page.locator(".story-line").first().click();

@@ -575,6 +575,10 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       start); free rotation, the board's selection, "Flatten to 2D", "Follow the money" (the story as a flight),
       "Play over time"; solid = on chain, dashed = inferred change or cross-chain link, shape and colour per
       kind; a message where 3D cannot be drawn. three.js, loaded when the tab opens.
+- [x] Deep Orbit (ADR-0054, the owner's ask after 0.5.0): one sci-fi scene in place of Skyline and Orbits. A
+      glowing core, a ring per step, points that keep their place while the rings turn together and sway, bits
+      travelling each line the way the money moved (more bits = more of the amount), "Main routes only",
+      "Stop motion"; the motion and the glow state nothing, and the legend says so.
 - [ ] 3D view, later: the scene as a picture in reports; every point of the largest traces (the view now draws
       the 600 largest and says so); a look at WebGL in WebKitGTK on a Linux test build.
 - [x] Graph overview (minimap): while part of the graph is out of view, a small map of the whole graph sits in
@@ -670,7 +674,7 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       (`suggestedOwner`), never as the owner
 - [ ] Later: one scroll region in the results column (the review's #8): the details/list split is the
       ADR-0036 stage 6 design and stays until the owner decides
-- [x] Less text on screen (ADR-0054, the owner's pick of four mocked-up options, 2026-12-17): answer
+- [x] Less text on screen (ADR-0055, the owner's pick of four mocked-up options, 2026-12-17): answer
       first, details on click. The Story's headline is the answer's first point (`storyAnswer().short`, still
       "labelled" for a label), a line when the trace stopped at a limit, and "The full answer" in a fold;
       each step is one line (from → to, amount, date, "share"/"inferred"), its sentence, basis and
@@ -679,7 +683,7 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       can do now", "What this means" and "Times and amounts" as folds. The start page: one sentence, a chip
       per chain, the disclaimer's short form with the whole text in a fold. The top bar: Glossary, Accuracy
       and Settings under "More" (with the label count), Shortcuts as "?". River's words go with its redesign
-- [ ] Later (ADR-0054): the same rule for the trace form, the results list, the address pages and the 3D
+- [ ] Later (ADR-0055): the same rule for the trace form, the results list, the address pages and the 3D
       view's overlays (left to the Deep Orbit work)
 
 ## Later

@@ -81,7 +81,7 @@ function LevelSwitch() {
   );
 }
 
-/** Glossary, Accuracy and Settings under one "More" button (ADR-0054: fewer words on every
+/** Glossary, Accuracy and Settings under one "More" button (ADR-0055: fewer words on every
  * page). The list stays in the page, hidden while closed, so the button's aria-controls names
  * it; it closes on a choice, Escape or a click elsewhere. */
 function MoreMenu({ current, status }: { current: boolean; status: StatusView | null }) {

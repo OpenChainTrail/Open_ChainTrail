@@ -1,7 +1,7 @@
 // The story view (ADR-0041): the trace told in plain words. The short answer (where the traced
 // funds ended up), the route to the chosen end step by step with how each step is known, the end
 // and what can be done next, and what the trace establishes and what it does not. The words come
-// from lib/story.ts; this file only lays them out. Answer first, details on click (ADR-0054):
+// from lib/story.ts; this file only lays them out. Answer first, details on click (ADR-0055):
 // the screen shows the short forms, and every longer sentence opens in place.
 
 import { useId } from "react";

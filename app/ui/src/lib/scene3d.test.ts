@@ -13,7 +13,7 @@ import ethBackward from "../../fixtures/synthetic-eth_trace_backward.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { levelViews, parseBoardView } from "./boardView";
 import { type Trace, fromAccount, fromBtc } from "./model";
-import { SCENE_SHAPES, TOWER_BASE, TOWER_FULL, boardLayout, orbitsLayout, parseSceneKind, sceneGraph, timeAt, towerHeight, wayToStart } from "./scene3d";
+import { BITS_MOST, MAIN_ROUTES, ORBIT_BOB, ORBIT_SWAY, ORBIT_TURN, SCENE_SHAPES, bitCount, mainRoutes, orbitAt, orbitLayout, sceneGraph, timeAt, wayToStart } from "./scene3d";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
@@ -103,44 +103,67 @@ describe("sceneGraph", () => {
   });
 });
 
-describe("layouts", () => {
-  it.each(traces)("%s: the board puts steps from left to right", (_, t) => {
+describe("Deep Orbit", () => {
+  it.each(traces)("%s: each step is a wider, lower ring, and a point stands on its own step's ring", (_, t) => {
     const g = sceneGraph(t);
-    const b = boardLayout(g);
-    expect([...b.at].every(Number.isFinite)).toBe(true);
-    expect(Number.isFinite(b.depth)).toBe(true);
-    g.points.forEach((p, k) => {
-      expect(b.at[k * 3 + 1]).toBe(0);
-      expect(Math.abs(b.at[k * 3]! - b.stripX[p.step]!)).toBeLessThan(b.stripWidth / 2);
-    });
-    for (let h = 1; h < b.stripX.length; h++) expect(b.stripX[h]!).toBeGreaterThan(b.stripX[h - 1]!);
-  });
-
-  it.each(traces)("%s: orbits puts each step on a wider, lower ring", (_, t) => {
-    const g = sceneGraph(t);
-    const o = orbitsLayout(g);
-    expect([...o.at].every(Number.isFinite)).toBe(true);
+    const o = orbitLayout(g);
+    for (const a of [o.angle, o.radius, o.height]) expect([...a].every(Number.isFinite)).toBe(true);
     for (let h = 1; h < o.ring.length; h++) expect(o.ring[h]!).toBeGreaterThan(o.ring[h - 1]!);
     g.points.forEach((p, k) => {
       if (p.step === 0) return;
-      expect(Math.hypot(o.at[k * 3]!, o.at[k * 3 + 2]!)).toBeCloseTo(o.ring[p.step]!, 3);
-      expect(o.at[k * 3 + 1]).toBeCloseTo(-p.step * o.drop, 4);
+      // On its ring, or in one of the lanes beside it on a crowded ring: never as far as the next ring.
+      expect(Math.abs(o.radius[k]! - o.ring[p.step]!)).toBeLessThan(o.gap / 2);
+      expect(Math.abs(o.height[k]! + p.step * o.drop)).toBeLessThan(2);
     });
   });
 
-  it("no two points of the board stand on the same spot", () => {
+  it("no two points stand on the same spot", () => {
     for (const [, t] of traces) {
       const g = sceneGraph(t);
-      const b = boardLayout(g);
-      const spots = new Set(g.points.map((_, k) => `${b.at[k * 3]!.toFixed(2)},${b.at[k * 3 + 2]!.toFixed(2)}`));
+      const o = orbitLayout(g);
+      const spots = new Set(g.points.map((_, k) => `${(Math.cos(o.angle[k]!) * o.radius[k]!).toFixed(2)},${(Math.sin(o.angle[k]!) * o.radius[k]!).toFixed(2)},${o.height[k]!.toFixed(2)}`));
       expect(spots.size).toBe(g.points.length);
     }
   });
 
-  it("a tower is as tall as the square root of the share, from the base to the full height", () => {
-    expect(towerHeight(0)).toBe(TOWER_BASE);
-    expect(towerHeight(1)).toBe(TOWER_BASE + TOWER_FULL);
-    expect(towerHeight(0.25)).toBe(TOWER_BASE + TOWER_FULL / 2);
+  it("the motion keeps every point on its ring and in its order: rings turn together and only sway", () => {
+    const g = sceneGraph(btc(btcAllOutputs));
+    const o = orbitLayout(g);
+    const at = { x: 0, y: 0, z: 0 };
+    const rest = { x: 0, y: 0, z: 0 };
+    for (const seconds of [0, 3.7, 60, 1234.5]) {
+      g.points.forEach((_, k) => {
+        orbitAt(o, g, k, seconds, at);
+        expect(Math.hypot(at.x, at.z)).toBeCloseTo(o.radius[k]!, 3);
+        expect(Math.abs(at.y - o.height[k]!)).toBeLessThanOrEqual(ORBIT_BOB + 1e-6);
+        // Turned back by the common turn, a point is within the sway of where it stands at rest.
+        const turned = Math.atan2(at.z, at.x) - seconds * ORBIT_TURN;
+        rest.x = Math.cos(o.angle[k]!);
+        rest.z = Math.sin(o.angle[k]!);
+        const off = Math.acos(Math.min(1, Math.max(-1, Math.cos(turned) * rest.x + Math.sin(turned) * rest.z)));
+        if (o.radius[k]! > 0) expect(off).toBeLessThanOrEqual(ORBIT_SWAY + 1e-4);
+      });
+    }
+  });
+
+  it("main routes are the largest ends with every point on their way back to the start", () => {
+    for (const [, t] of traces) {
+      const g = sceneGraph(t);
+      const keep = mainRoutes(g);
+      for (const s of g.starts) expect(keep.has(s)).toBe(true);
+      for (const k of keep) for (const j of wayToStart(g, k).points) expect(keep.has(j)).toBe(true);
+      const leads = g.points.map((p, k) => (p.node.lead ? k : -1)).filter((k) => k >= 0);
+      if (leads.length > 0 && leads.length <= MAIN_ROUTES) for (const k of leads) expect(keep.has(k)).toBe(true);
+    }
+    const big = sceneGraph(btc(btcFanin));
+    expect(mainRoutes(big).size).toBeLessThan(big.points.length);
+  });
+
+  it("more bits travel a line that carried more, by the square root of its share", () => {
+    expect(bitCount(0)).toBe(1);
+    expect(bitCount(1)).toBe(BITS_MOST);
+    expect(bitCount(0.25)).toBeGreaterThan(bitCount(0.01));
+    for (let s = 0; s < 1; s += 0.05) expect(bitCount(s + 0.05)).toBeGreaterThanOrEqual(bitCount(s));
   });
 });
 
@@ -149,11 +172,5 @@ describe("the 3D tab", () => {
     expect(parseBoardView("space")).toBe("space");
     expect(levelViews("standard")).toEqual(["story", "river", "space", "graph", "route"]);
     expect(levelViews("advanced")).toContain("space");
-  });
-
-  it("opens on the skyline unless orbits was chosen", () => {
-    expect(parseSceneKind("orbits")).toBe("orbits");
-    expect(parseSceneKind(null)).toBe("skyline");
-    expect(parseSceneKind("tunnel")).toBe("skyline");
   });
 });
