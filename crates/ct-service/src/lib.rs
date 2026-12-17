@@ -6,6 +6,7 @@
 pub mod cases;
 pub mod error;
 pub mod evidence;
+mod freezes;
 mod fsutil;
 pub mod labels;
 pub mod logfile;
@@ -621,6 +622,11 @@ impl AppService {
         } else {
             (None, None)
         };
+        let (freezes, freezes_error) = if cursor.is_none() {
+            self.freeze_views(p, &address).await
+        } else {
+            (None, None)
+        };
         let labels = self.labels();
         let transfers = page
             .transfers
@@ -667,6 +673,8 @@ impl AppService {
             next: page.next,
             tokens,
             tokens_error,
+            freezes,
+            freezes_error,
         })
     }
 

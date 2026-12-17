@@ -41,8 +41,8 @@ use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
 use ct_core::{
-    AccountSummary, AccountTx, Address, Amount, Asset, Chain, FeePayment, HistoryPage,
-    TokenBalance, Transfer, TransferKind,
+    AccountSummary, AccountTx, Address, Amount, Asset, Chain, FeePayment, FreezeList, FreezeState,
+    HistoryPage, TokenBalance, Transfer, TransferKind,
 };
 use serde_json::{Value, json};
 
@@ -55,6 +55,7 @@ use crate::window::{self, Dir, Reach};
 
 mod arrivals;
 mod finalizations;
+pub(crate) mod freezes;
 mod reads;
 mod replaced;
 mod synapse;
@@ -1304,6 +1305,11 @@ impl AccountProvider for Alchemy {
         require_chain(self.net.chain, address)?;
         self.need_key()?;
         self.balance_after(address, Some(block)).await
+    }
+
+    async fn freeze_state(&self, list: &FreezeList, holder: &Address) -> Result<FreezeState> {
+        require_chain(self.net.chain, holder)?;
+        self.read_freeze_state(list, holder).await
     }
 }
 

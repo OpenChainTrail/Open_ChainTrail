@@ -181,6 +181,20 @@ impl Address {
             .then(|| eip55_checksum(&self.value[2..]))
     }
 
+    /// The 20 bytes of an account address as lowercase hex without a prefix, as contract
+    /// calls take it: an Ethereum or rollup address's own, a Tron address's after its `41`
+    /// prefix. `None` for Bitcoin.
+    pub fn account_hex(&self) -> Option<String> {
+        match self.chain {
+            Chain::Bitcoin => None,
+            Chain::Tron => {
+                let payload = bs58::decode(&self.value).with_check(None).into_vec().ok()?;
+                (payload.len() == 21).then(|| hex::encode(&payload[1..]))
+            }
+            _ => Some(self.value.trim_start_matches("0x").to_ascii_lowercase()),
+        }
+    }
+
     /// The same address on another chain of the same form (an Ethereum address on a rollup).
     /// `None` when the forms differ.
     pub fn on(&self, chain: Chain) -> Option<Address> {
@@ -305,6 +319,23 @@ fn normalize_tron(s: &str) -> Result<String, AddressError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn account_hex_is_what_contract_calls_take() {
+        let t = Address::parse(Chain::Tron, "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t").unwrap();
+        let h = t.account_hex().unwrap();
+        assert_eq!(h.len(), 40);
+        assert_eq!(Address::tron_from_hex(&h).unwrap(), t);
+        let e = Address::parse(
+            Chain::Ethereum,
+            "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+        )
+        .unwrap();
+        assert_eq!(
+            e.account_hex().unwrap(),
+            "a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+        );
+    }
 
     #[test]
     fn bitcoin_legacy_and_p2sh() {

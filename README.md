@@ -206,6 +206,9 @@ as Settings → *Who sees your lookups* lists it:
 - Contract and method names on these chains: sourcify.dev and api.4byte.sourcify.dev (they see
   contract addresses and selectors, not the wallets you trace).
 - Tron: api.trongrid.io and apilist.tronscanapi.com (keys optional).
+- Issuer freeze lists on an address page, asked again of a second source: the Infura node of the
+  chain with your key (ethereum-rpc.publicnode.com without one on Ethereum), tron-rpc.publicnode.com
+  on Tron.
 - The OFAC list, only when you update it: sanctionslistservice.ofac.treas.gov.
 - A wrong-label report, only when you open "Report this label as wrong": github.com, in your browser (it names the address, in a public issue).
 

@@ -7,6 +7,7 @@ import type { AccountChain, AddressTransferView, TokenBalanceView } from "../api
 import { AccountWho, AssetTag, OtherEvmChains, transferKindHelp, transferKindName } from "../components/account";
 import { SourceLine } from "../components/Advanced";
 import { Amount, ErrorBox, Id, Loading, useLoad } from "../components/bits";
+import { FreezeLists } from "../components/FreezeLists";
 import { Why } from "../components/Why";
 import { CHAIN_NAMES, tokenStatus } from "../lib/assets";
 import { formatCount, formatUtc, shortId } from "../lib/format";
@@ -199,6 +200,7 @@ export function AccountAddressView({ chain, address }: { chain: AccountChain; ad
                 </details>
               )}
               <TokenBalances chain={chain} tokens={data.tokens} error={data.tokens_error} />
+              <FreezeLists freezes={data.freezes} error={data.freezes_error} />
             </section>
             <section className="panel">
               <div className="panel-head">

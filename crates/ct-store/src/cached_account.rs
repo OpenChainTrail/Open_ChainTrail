@@ -5,7 +5,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
-use ct_core::{AccountSummary, AccountTx, Address, Chain, HistoryPage, TokenBalance};
+use ct_core::{
+    AccountSummary, AccountTx, Address, Chain, FreezeList, FreezeState, HistoryPage, TokenBalance,
+};
 use ct_providers::account::normalize_tx_hash;
 use ct_providers::{AccountProvider, Result};
 
@@ -326,6 +328,11 @@ impl<P: AccountProvider> AccountProvider for CachedAccount<P> {
     /// Current balances change all the time: never cached.
     async fn token_balances(&self, address: &Address) -> Result<Vec<TokenBalance>> {
         self.inner.token_balances(address).await
+    }
+
+    /// A freeze changes: never cached (ADR-0051).
+    async fn freeze_state(&self, list: &FreezeList, holder: &Address) -> Result<FreezeState> {
+        self.inner.freeze_state(list, holder).await
     }
 
     /// Kept forever once the block is at least the safe depth deep; never cached otherwise.

@@ -93,6 +93,8 @@ impl Fixtures {
         let mut body = None;
         for _ in 0..6 {
             let answer = match post {
+                // An empty key: a plain JSON POST (a Tron node's `/wallet/…` calls).
+                Some((body, "")) => http.post_json_text(source_name, url, body).await,
                 Some((body, key)) => {
                     http.post_json_text_bearer(source_name, url, body, key)
                         .await
@@ -172,5 +174,9 @@ impl Transport for Fixtures {
         key: &str,
     ) -> Result<String> {
         self.answer(source_name, url, Some((body, key))).await
+    }
+
+    async fn post_json_text(&self, source_name: &str, url: &str, body: &str) -> Result<String> {
+        self.answer(source_name, url, Some((body, ""))).await
     }
 }

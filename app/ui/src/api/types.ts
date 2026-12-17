@@ -1527,6 +1527,42 @@ export interface AccountAddressView {
   tokens?: TokenBalanceView[] | null;
   /** Why the token balances could not be listed. */
   tokens_error?: string | null;
+  /** The official tokens' freeze lists, read now (ADR-0051; first page only). Absent or null:
+   * the chain keeps none, or they were not read. */
+  freezes?: FreezeView[] | null;
+  /** Why the freeze lists could not be read. */
+  freezes_error?: string | null;
+}
+
+/** One issuer's freeze list in an official token contract, read now (ADR-0051). A fact about the
+ * contract: it says nothing about who holds the address. */
+export interface FreezeView {
+  asset: AssetView;
+  /** "Tether", "Circle". */
+  issuer: string;
+  listed: boolean;
+  /** The block the answer is for; null: the node's latest state (Tron). */
+  block: number | null;
+  /** Unix time it was read. */
+  read_at: number;
+  /** Who answered (the chain's reader). */
+  source: string;
+  /** Where it was put on the list (Ethereum and the rollups): a listing, not necessarily the latest. */
+  listing: FreezeListingView | null;
+  /** "agrees", "disagrees" (no answer then), "not_checked". */
+  check: "agrees" | "disagrees" | "not_checked";
+  checked_by: string | null;
+  /** Why it was not checked. */
+  check_note: string | null;
+  /** Whether the second source confirmed the listing (null: not asked or not possible). */
+  listing_checked: boolean | null;
+}
+
+export interface FreezeListingView {
+  block: number;
+  /** Unix time of the block. */
+  time: number | null;
+  tx_hash: string | null;
 }
 
 export interface TokenBalanceView {
