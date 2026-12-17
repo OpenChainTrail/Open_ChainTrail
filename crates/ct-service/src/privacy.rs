@@ -29,6 +29,18 @@ impl AppService {
             })?),
             None => None,
         };
+        // Copies of a damaged cache moved aside at an earlier start hold lookups too.
+        let broken_copies = match &self.cache_file {
+            Some(path) => remove_broken_copies(path).map_err(|e| {
+                ServiceError::internal(format!(
+                    "an earlier copy of the lookup cache could not be deleted: {e}"
+                ))
+            })?,
+            None => 0,
+        };
+        if broken_copies > 0 {
+            tracing::info!("{broken_copies} earlier copies of the lookup cache deleted");
+        }
         let log_cleared = match &self.config.log_file {
             Some(path) => {
                 logfile::forget(path).map_err(|e| {
@@ -52,6 +64,42 @@ impl AppService {
             cases_folder,
         })
     }
+}
+
+/// Deletes the copies `open_cache` moved a damaged cache to (`<name>.broken-<time>`, with
+/// SQLite's `-wal` and `-shm` beside them) and says how many files went. Only files of
+/// exactly that name beside the cache.
+fn remove_broken_copies(cache: &std::path::Path) -> std::io::Result<usize> {
+    let (Some(dir), Some(stem)) = (cache.parent(), cache.file_stem().and_then(|s| s.to_str()))
+    else {
+        return Ok(0);
+    };
+    let prefix = format!("{stem}.broken-");
+    let entries = match std::fs::read_dir(dir) {
+        Ok(e) => e,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(0),
+        Err(e) => return Err(e),
+    };
+    let mut removed = 0;
+    for entry in entries {
+        let entry = entry?;
+        let name = entry.file_name();
+        let Some(rest) = name.to_str().and_then(|n| n.strip_prefix(&prefix)) else {
+            continue;
+        };
+        let stamp = rest
+            .strip_suffix("-wal")
+            .or_else(|| rest.strip_suffix("-shm"))
+            .unwrap_or(rest);
+        if stamp.is_empty() || !stamp.bytes().all(|b| b.is_ascii_digit()) {
+            continue;
+        }
+        if entry.file_type()?.is_file() {
+            std::fs::remove_file(entry.path())?;
+            removed += 1;
+        }
+    }
+    Ok(removed)
 }
 
 #[cfg(test)]
@@ -99,6 +147,48 @@ mod tests {
             .settings_set_proxy(SetProxyRequest { proxy: " ".into() })
             .unwrap();
         assert!(v.proxy.is_none());
+    }
+
+    /// "Forget my data" also deletes the copies of a damaged cache moved aside earlier: they
+    /// hold lookups too (audit ST-12).
+    #[test]
+    fn forget_deletes_the_copies_of_a_damaged_cache() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = dir.path().join("cache.sqlite");
+        let provider = ct_trace::testing::MemoryBitcoin::new([]);
+        let svc = crate::AppService::with_provider(
+            Box::new(provider),
+            ServiceConfig {
+                settings: Some(dir.path().join("settings.json")),
+                cases: Some(dir.path().join("cases")),
+                ..ServiceConfig::default()
+            },
+            Some(cache.clone()),
+        )
+        .unwrap();
+        let gone = [
+            "cache.broken-1",
+            "cache.broken-1765900000",
+            "cache.broken-1-wal",
+            "cache.broken-1-shm",
+        ];
+        let kept = [
+            "cache.sqlite",
+            "cache.broken-",
+            "cache.broken-x",
+            "other.broken-1",
+            "settings.json",
+        ];
+        for name in gone.iter().chain(&kept) {
+            std::fs::write(dir.path().join(name), "{}").unwrap();
+        }
+        svc.data_forget().unwrap();
+        for name in gone {
+            assert!(!dir.path().join(name).exists(), "{name}");
+        }
+        for name in kept {
+            assert!(dir.path().join(name).exists(), "{name}");
+        }
     }
 
     #[test]

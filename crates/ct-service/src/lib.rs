@@ -74,6 +74,9 @@ pub struct AppService {
     host_keys: ct_providers::HostKeys,
     /// The cache, for "Forget my data"; `None` without one.
     store: Option<ct_store::Store>,
+    /// Where the cache file is, or would be when it could not be opened: "Forget my data"
+    /// deletes the copies of a damaged cache moved aside beside it.
+    cache_file: Option<PathBuf>,
 }
 
 impl AppService {
@@ -101,6 +104,7 @@ impl AppService {
         }
         let live = ct_providers::default_bitcoin_provider()?;
         let mut store = None;
+        let mut cache_file = None;
         let (provider, cache_path): (Box<dyn BitcoinProvider>, _) = if config.no_cache {
             (Box::new(live), None)
         } else {
@@ -110,6 +114,7 @@ impl AppService {
                     ServiceError::internal("no user data folder found; choose a cache file")
                 })?,
             };
+            cache_file = Some(path.clone());
             match open_cache(&path, &mut warnings) {
                 Some(s) => {
                     store = Some(s.clone());
@@ -137,6 +142,7 @@ impl AppService {
         };
         let mut service = Self::with_provider(provider, config, cache_path)?;
         service.store = store.clone();
+        service.cache_file = cache_file;
         // Ethereum and Tron share one HTTP client (per-host request spacing, the saved keys)
         // and the cache.
         let http = service.http()?;
@@ -200,12 +206,13 @@ impl AppService {
             accounts: Vec::new(),
             labels: RwLock::new(Arc::new(index)),
             config,
-            cache_path,
             warnings: RwLock::new(problems),
             cases,
             evidence: evidence::EvidenceStore::default(),
             settings,
             store: None,
+            cache_file: cache_path.clone(),
+            cache_path,
         })
     }
 
@@ -852,7 +859,11 @@ impl AppService {
     }
 
     pub fn label_lookup(&self, req: LabelLookupRequest) -> Result<Vec<LabelView>> {
-        let address = Address::detect(&req.address)?;
+        // Labels are kept per chain: the same hex address on Base is not Ethereum's party.
+        let address = match req.chain {
+            Some(chain) => Address::parse(chain, req.address.trim())?,
+            None => Address::detect(&req.address)?,
+        };
         Ok(self
             .labels()
             .all(&address)
@@ -932,6 +943,7 @@ impl AppService {
         self.reload_labels()?;
         self.label_lookup(LabelLookupRequest {
             address: address.to_string(),
+            chain: None,
         })
     }
 
@@ -982,27 +994,33 @@ impl AppService {
         if req.save {
             let dir = labels::user_labels_dir()
                 .ok_or_else(|| ServiceError::internal("no user data folder found"))?;
-            for (w, a) in wallets.iter_mut().zip(&payers) {
-                if w.status == "new" {
-                    labels::add_user_label(
-                        &dir,
-                        a,
-                        &exchange,
-                        ct_core::EntityCategory::Exchange,
-                        ct_core::Confidence::Medium,
-                        Some(w.note.clone()),
-                        Some(hash.clone()),
-                    )?;
-                    saved += 1;
-                }
-            }
-            if saved > 0 {
-                self.reload_labels()?;
-                let labels = self.labels();
+            // Writing the labels waits for their lock and reloads every pack: not on a
+            // worker the other requests need (as `label_add` runs, audit ST-9).
+            saved = off_the_async_workers(|| -> Result<usize> {
+                let mut saved = 0;
                 for (w, a) in wallets.iter_mut().zip(&payers) {
-                    w.labels = labels.all(a).into_iter().map(label_view).collect();
+                    if w.status == "new" {
+                        labels::add_user_label(
+                            &dir,
+                            a,
+                            &exchange,
+                            ct_core::EntityCategory::Exchange,
+                            ct_core::Confidence::Medium,
+                            Some(w.note.clone()),
+                            Some(hash.clone()),
+                        )?;
+                        saved += 1;
+                    }
                 }
-            }
+                if saved > 0 {
+                    self.reload_labels()?;
+                    let labels = self.labels();
+                    for (w, a) in wallets.iter_mut().zip(&payers) {
+                        w.labels = labels.all(a).into_iter().map(label_view).collect();
+                    }
+                }
+                Ok(saved)
+            })?;
         }
         Ok(WithdrawalSeedView {
             chain: req.chain,
@@ -1021,8 +1039,13 @@ impl AppService {
             .ok_or_else(|| ServiceError::internal("no user data folder found"))?;
         let xml = labels::download_ofac().await?;
         let path = dir.join("ofac-sdn.toml");
-        let (pack, stats) = labels::write_ofac_pack(&xml, &path)?;
-        self.reload_labels()?;
+        // Parsing the list, writing it under the labels' lock and reloading every pack: not
+        // on a worker the other requests need (audit ST-9).
+        let (pack, stats) = off_the_async_workers(|| -> Result<_> {
+            let written = labels::write_ofac_pack(&xml, &path)?;
+            self.reload_labels()?;
+            Ok(written)
+        })?;
         Ok(OfacUpdateView {
             as_of: pack.pack.as_of,
             addresses: stats.addresses,
@@ -1144,6 +1167,17 @@ impl AppService {
     /// Add an exported case as a new case.
     pub fn case_import(&self, req: cases::CaseImportRequest) -> Result<cases::CaseFile> {
         self.case_store()?.import(req.bundle)
+    }
+}
+
+/// Runs work that blocks (file locks waited for, every label pack parsed) so that the async
+/// workers go on serving other requests meanwhile: on the multi-threaded runtime both shells
+/// use, this worker's other tasks are handed over first. Elsewhere (a test's single thread,
+/// no runtime) there is nobody to hand them to, and the work simply runs.
+fn off_the_async_workers<T>(work: impl FnOnce() -> T) -> T {
+    match tokio::runtime::Handle::try_current().map(|h| h.runtime_flavor()) {
+        Ok(tokio::runtime::RuntimeFlavor::MultiThread) => tokio::task::block_in_place(work),
+        _ => work(),
     }
 }
 
@@ -2022,6 +2056,89 @@ mod tests {
             .await
             .unwrap_err();
         assert_eq!(bad.kind, ErrorKind::InvalidInput);
+    }
+
+    /// Blocking work runs on either kind of runtime and with none.
+    #[test]
+    fn blocking_work_runs_whatever_the_runtime() {
+        assert_eq!(off_the_async_workers(|| 1), 1);
+        let single = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        assert_eq!(single.block_on(async { off_the_async_workers(|| 2) }), 2);
+        let multi = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
+            .build()
+            .unwrap();
+        let out = multi.block_on(async {
+            tokio::spawn(async { off_the_async_workers(|| 3) })
+                .await
+                .unwrap()
+        });
+        assert_eq!(out, 3);
+    }
+
+    /// A label is looked up on the chain the trace is on: the same hex address on a rollup
+    /// is not Ethereum's party (audit LA-11).
+    #[test]
+    fn a_label_lookup_with_a_chain_answers_for_that_chain() {
+        let dir = tempfile::tempdir().unwrap();
+        let hex = "0x00000000000000000000000000000000000000aa";
+        std::fs::write(
+            dir.path().join("two-chains.toml"),
+            format!(
+                r#"[pack]
+id = "two-chains"
+title = "One address on two chains"
+source = "test"
+licence = "test"
+category = "exchange"
+confidence = "medium"
+
+[[group]]
+entity = "Party on Ethereum"
+ethereum = ["{hex}"]
+
+[[group]]
+entity = "Party on Base"
+base = ["{hex}"]
+"#
+            ),
+        )
+        .unwrap();
+        let s = AppService::with_provider(
+            Box::new(MemoryBitcoin::new([])),
+            ServiceConfig {
+                extra_labels: Some(dir.path().to_path_buf()),
+                ..ServiceConfig::default()
+            },
+            None,
+        )
+        .unwrap();
+        let names = |chain: Option<Chain>| -> Vec<String> {
+            s.label_lookup(LabelLookupRequest {
+                address: hex.to_uppercase().replace("0X", "0x"),
+                chain,
+            })
+            .unwrap()
+            .into_iter()
+            .filter(|l| l.pack == "two-chains")
+            .map(|l| l.entity)
+            .collect()
+        };
+        assert_eq!(names(Some(Chain::Base)), ["Party on Base"]);
+        assert_eq!(names(Some(Chain::Ethereum)), ["Party on Ethereum"]);
+        // Without a chain a 0x address is Ethereum's, as before.
+        assert_eq!(names(None), ["Party on Ethereum"]);
+        assert!(names(Some(Chain::Arbitrum)).is_empty());
+        // An address that is not one of the chain named is refused.
+        assert!(
+            s.label_lookup(LabelLookupRequest {
+                address: hex.into(),
+                chain: Some(Chain::Tron),
+            })
+            .is_err()
+        );
     }
 
     #[test]

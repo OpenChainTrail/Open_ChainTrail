@@ -55,8 +55,9 @@ planned.
 
 ## Forget my data
 
-Settings → *Forget my data* deletes the cache of chain data, empties the log file (and its one
-older copy), and clears the list of recent lookups. Your keys, the proxy and your case files are
+Settings → *Forget my data* deletes the cache of chain data (with any copy of a damaged cache
+that ChainTrail moved aside, `cache.broken-…`), empties the log file (and its one older copy),
+and clears the list of recent lookups. Your keys, the proxy and your case files are
 kept: delete a case from its page, or delete its file from the `cases` folder the app names.
 The log file holds no addresses or transaction hashes in its warnings, and is kept under 2 MiB
 with one older copy.
