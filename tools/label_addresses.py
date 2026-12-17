@@ -10,6 +10,7 @@ Run the tools with `python3 -B` so no bytecode cache is written next to them.
 
 import hashlib
 import os
+import re
 
 B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 
@@ -185,6 +186,48 @@ def classify(addr):
         return ("tron", n) if n else None
     n = bitcoin(a)
     return ("bitcoin", n) if n else None
+
+
+# ---- addresses a text wraps over lines ----
+
+PIECE = re.compile(r"[0-9A-Za-z]+")
+MAX_PIECES = 4  # an address wrapped over at most this many lines
+
+
+def _valid_checked(raw):
+    """The address `raw` is, by its checksum (an EVM one only in mixed case, EIP-55), or None."""
+    if raw.startswith("0x"):
+        body = raw[2:]
+        return ethereum(raw) if body != body.lower() and body != body.upper() else None
+    return classify(raw)
+
+
+def join_wrapped(text):
+    """The text with each address the list wrapped over lines joined, and the joined addresses.
+    Pieces are joined only across whitespace, only when the joined string passes its checksum
+    and no piece is a valid address on its own (so a wrong join is as unlikely as a checksum
+    collision)."""
+    pieces = list(PIECE.finditer(text))
+    out, joined, last, i = [], [], 0, 0
+    while i < len(pieces):
+        first = pieces[i].group(0)
+        if first.startswith(("0x", "bc1", "1", "3", "T")) and classify(first) is None:
+            for j in range(i + 1, min(i + MAX_PIECES, len(pieces))):
+                gap = text[pieces[j - 1].end():pieces[j].start()]
+                if not gap or not gap.isspace() or classify(pieces[j].group(0)) is not None:
+                    break
+                raw = "".join(p.group(0) for p in pieces[i:j + 1])
+                if len(raw) > 90:
+                    break
+                if _valid_checked(raw):
+                    out += [text[last:pieces[i].start()], raw]
+                    joined.append(raw)
+                    last = pieces[j].end()
+                    i = j
+                    break
+        i += 1
+    out.append(text[last:])
+    return "".join(out), joined
 
 
 def tron_to_hex(addr):

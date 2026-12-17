@@ -66,9 +66,12 @@ def last(pattern, text, end):
     return found
 
 
-def parse(agency, text):
-    """(posted day, [(chain, address, reference)]) of one agency's notification, as pdftotext gives it."""
-    text = re.sub(r"\s+", " ", text)
+def parse(agency, text, passed=None):
+    """(posted day, [(chain, address, reference)]) of one agency's notification, as pdftotext gives it.
+    An address the PDF wraps over lines is joined when the joined string passes its checksum and
+    no piece does alone; words of an address's form that fail their checksum are appended to
+    `passed` when given."""
+    text, _joined = la.join_wrapped(re.sub(r"\s+", " ", text))
     m = POSTED.search(text)
     if not m or "OFFICIAL NOTIFICATION" not in text:
         raise ValueError(f"{agency}: not an official notification (format changed?)")
@@ -84,7 +87,10 @@ def parse(agency, text):
             chain, address = "bitcoin", la.bitcoin(raw)
         if address is None:
             # A word of the right letters occurs in these files (serial numbers, names); a notice
-            # is no place to stop a run, so what fails its checksum is not an address.
+            # is no place to stop a run, so what fails its checksum is not an address; it is
+            # counted, so a person sees how many were passed over.
+            if passed is not None:
+                passed.append(raw)
             continue
         if agency == "USAO":
             ref = last(COURT_CASE, text, a.start())
@@ -156,9 +162,13 @@ def apply_outcomes(groups, outcomes):
     return removed
 
 
-def merge(groups, notices, sent):
-    """Add what the notifications name to the groups; (addresses added, EVM addresses left out)."""
-    labelled = {a for g in groups.values() for c in ("bitcoin", "ethereum", "tron") for a in g.get(c, [])}
+def merge(groups, notices, sent, ending=()):
+    """Add what the notifications name to the groups; (addresses added, EVM addresses left out).
+    `ending` are the entities an outcome is about to take out: their addresses do not count as
+    labelled (another notice naming one still gets it), and a notice of theirs still posted is
+    not added again."""
+    labelled = {a for e, g in groups.items() if e not in ending
+                for c in ("bitcoin", "ethereum", "tron") for a in g.get(c, [])}
     added, left_out = 0, set()
     for agency, (posted, rows) in sorted(notices.items()):
         for chain, address, reference in rows:
@@ -168,6 +178,8 @@ def merge(groups, notices, sent):
             if address in labelled:
                 continue
             entity = f"Property in a US forfeiture notice ({AGENCIES[agency]}, {reference})"
+            if entity in ending:
+                continue
             g = groups.setdefault(entity, {
                 "entity": entity, "role": "named in an official forfeiture notice",
                 "note": f"Official notification of the {AGENCIES[agency]} on forfeiture.gov, seen {posted}; "
@@ -278,12 +290,18 @@ def main():
     p.add_argument("--save", help="keep the PDFs read in this folder")
     p.add_argument("--from", dest="from_dir", help="read saved AGENCY.pdf or AGENCY.txt files, not the site")
     args = p.parse_args()
-    notices = {agency: parse(agency, text) for agency, text in load(args).items()}
+    passed = []
+    notices = {agency: parse(agency, text, passed) for agency, text in load(args).items()}
+    if passed:
+        print(f"{len(passed)} address-like word(s) failed their checksum and were passed over",
+              file=sys.stderr)
     evm = sorted({a for _p, rows in notices.values() for c, a, _r in rows if c == "ethereum"})
     sent = has_sent(args.eth_rpc, evm) if args.eth_rpc and evm else set()
     groups = read_pack(args.out_dir)
-    added, left_out = merge(groups, notices, sent)
-    removed = apply_outcomes(groups, read_outcomes())
+    outcomes = read_outcomes()
+    ending = {e for e, r in outcomes.items() if r["outcome"] in REMOVING}
+    added, left_out = merge(groups, notices, sent, ending)
+    removed = apply_outcomes(groups, outcomes)
     as_of = max(posted for posted, _rows in notices.values())
     n = write(groups, as_of, left_out, args.out_dir, removed)
     print(f"{PACK}: {sum(n.values())} addresses {n} of {len(groups)} notices, {added} new, as of {as_of}; "
