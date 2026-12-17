@@ -114,6 +114,27 @@ class BridgeApis(unittest.TestCase):
             shutil.rmtree(out)
             shutil.rmtree(src)
 
+    def test_an_answer_that_drops_most_addresses_is_refused(self):
+        out, src = tempfile.mkdtemp(), tempfile.mkdtemp()
+        try:
+            ib.run(out, "2026-12-13", only=["relay"], src_dir=FIXTURES)
+            with open(os.path.join(out, "relay.toml"), encoding="utf-8") as f:
+                before = f.read()
+            relay = json.loads(data("relay"))
+            # Only Ethereum's entry left (18 of 89 addresses): a cut answer, not a change.
+            relay["chains"] = [c for c in relay["chains"] if c["name"] == "ethereum"]
+            self.assertEqual(len(relay["chains"]), 1)
+            with open(os.path.join(src, "relay.json"), "w", encoding="utf-8") as f:
+                json.dump(relay, f)
+            with self.assertRaises(ValueError):
+                ib.run(out, "2026-12-20", only=["relay"], src_dir=src)
+            with open(os.path.join(out, "relay.toml"), encoding="utf-8") as f:
+                self.assertEqual(f.read(), before)
+            ib.run(out, "2026-12-20", only=["relay"], src_dir=src, allow_shrink=True)
+        finally:
+            shutil.rmtree(out)
+            shutil.rmtree(src)
+
 
 if __name__ == "__main__":
     unittest.main()
