@@ -288,8 +288,142 @@ fn bad(source: &str, detail: impl Into<String>) -> ProviderError {
     }
 }
 
+/// The fields of one protobuf message, in order: (field number, value). Only what a Tron
+/// transaction holds is read: varints and length-delimited fields, fixed-width ones skipped
+/// over. `None` for bytes that are not a message.
+fn pb_fields(mut b: &[u8]) -> Option<Vec<(u64, Pb<'_>)>> {
+    fn varint(b: &mut &[u8]) -> Option<u64> {
+        let mut v = 0u64;
+        for i in 0..10 {
+            let (byte, rest) = b.split_first()?;
+            *b = rest;
+            v |= u64::from(byte & 0x7f).checked_shl(7 * i)?;
+            if byte & 0x80 == 0 {
+                return Some(v);
+            }
+        }
+        None
+    }
+    let mut out = Vec::new();
+    while !b.is_empty() {
+        let tag = varint(&mut b)?;
+        let value = match tag & 7 {
+            0 => Pb::Varint(varint(&mut b)?),
+            2 => {
+                let len = usize::try_from(varint(&mut b)?).ok()?;
+                let (bytes, rest) = b.split_at_checked(len)?;
+                b = rest;
+                Pb::Bytes(bytes)
+            }
+            w @ (1 | 5) => {
+                let (_, rest) = b.split_at_checked(if w == 1 { 8 } else { 4 })?;
+                b = rest;
+                Pb::Fixed
+            }
+            _ => return None,
+        };
+        out.push((tag >> 3, value));
+    }
+    Some(out)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Pb<'a> {
+    Varint(u64),
+    Bytes(&'a [u8]),
+    Fixed,
+}
+
+fn pb_bytes<'a>(fields: &[(u64, Pb<'a>)], n: u64) -> Option<&'a [u8]> {
+    fields.iter().find_map(|(f, v)| match v {
+        Pb::Bytes(b) if *f == n => Some(*b),
+        _ => None,
+    })
+}
+
+/// A varint field; one the message leaves out is 0 (proto3).
+fn pb_int(fields: &[(u64, Pb<'_>)], n: u64) -> i64 {
+    fields
+        .iter()
+        .find_map(|(f, v)| match v {
+            Pb::Varint(x) if *f == n => Some(*x as i64),
+            _ => None,
+        })
+        .unwrap_or(0)
+}
+
+/// Where the three contract types whose fields make a movement keep them in their protobuf
+/// message: (type, the JSON name and field number of the address paid, of the amount). The
+/// owner is field 1 in all three (not in every other type, so it is compared for these only).
+const MOVING_CONTRACTS: [(&str, (&str, u64), (&str, u64)); 3] = [
+    ("TransferContract", ("to_address", 2), ("amount", 3)),
+    (
+        "TriggerSmartContract",
+        ("contract_address", 2),
+        ("call_value", 3),
+    ),
+    (
+        "ParticipateAssetIssueContract",
+        ("to_address", 2),
+        ("amount", 4),
+    ),
+];
+
+/// Whether the node's JSON rendering of a transaction's first contract says what its raw
+/// bytes (already hashed to the id) say: the contract type, and for the types of
+/// [`MOVING_CONTRACTS`] the owner, the address paid and the amount. `Err`: what differs.
+/// For every other type only the type is compared.
+fn json_matches_raw(raw: &[u8], contract: &Value) -> std::result::Result<(), String> {
+    let not_read = || "the raw transaction could not be read".to_string();
+    // Transaction.raw: field 11 `contract` (the first); Contract: field 2 `parameter`, an
+    // Any of 1 `type_url` and 2 `value`.
+    let tx = pb_fields(raw).ok_or_else(not_read)?;
+    let first = pb_fields(pb_bytes(&tx, 11).ok_or_else(not_read)?).ok_or_else(not_read)?;
+    let any = pb_fields(pb_bytes(&first, 2).ok_or_else(not_read)?).ok_or_else(not_read)?;
+    let url =
+        std::str::from_utf8(pb_bytes(&any, 1).ok_or_else(not_read)?).map_err(|_| not_read())?;
+    let kind = contract["type"].as_str().unwrap_or_default();
+    if kind.is_empty() || url.rsplit(['.', '/']).next() != Some(kind) {
+        return Err(format!(
+            "contract type {kind:?} (the raw transaction: {url})"
+        ));
+    }
+    let Some((_, (paid, paid_at), (amount, amount_at))) =
+        MOVING_CONTRACTS.iter().find(|m| m.0 == kind)
+    else {
+        return Ok(());
+    };
+    let message = pb_fields(pb_bytes(&any, 2).unwrap_or_default()).ok_or_else(not_read)?;
+    let value = &contract["parameter"]["value"];
+    for (name, at) in [("owner_address", 1), (*paid, *paid_at)] {
+        let stated = value[name]
+            .as_str()
+            .unwrap_or_default()
+            .to_ascii_lowercase();
+        let held = hex::encode(pb_bytes(&message, at).unwrap_or_default());
+        if stated != held {
+            return Err(format!("{name} {stated:?} (the raw transaction: {held:?})"));
+        }
+    }
+    let stated = match &value[*amount] {
+        Value::Null => Some(0),
+        v => v.as_i64(),
+    };
+    let held = pb_int(&message, *amount_at);
+    if stated != Some(held) {
+        return Err(format!(
+            "{amount} {} (the raw transaction: {held})",
+            value[*amount]
+        ));
+    }
+    Ok(())
+}
+
 /// The TronGrid full node API. The transaction's raw bytes are checked against its id
-/// (SHA-256), so its sender, contract and amount are proved; its effects (events, internal
+/// (SHA-256), and the fields a movement is made of are read against those bytes: the
+/// contract type, and for `TransferContract`, `TriggerSmartContract` and
+/// `ParticipateAssetIssueContract` the sender, the address paid and the amount, so these are
+/// proved (for other contract types only the type is). Its effects (events, internal
 /// transfers, fee, block) are the node's word.
 ///
 /// With TronGrid's `/v1` account lists (`with_lists`; a plain java-tron node has none) it
@@ -554,7 +688,7 @@ impl FactSource for TronNode {
         if t.as_object().is_some_and(|o| o.is_empty()) {
             return Ok(None);
         }
-        // The id is the SHA-256 of the raw transaction: its content is proved.
+        // The id is the SHA-256 of the raw transaction: those bytes are the chain's.
         let raw_hex = t["raw_data_hex"]
             .as_str()
             .ok_or_else(|| bad(&self.name, "no raw_data_hex"))?;
@@ -566,6 +700,14 @@ impl FactSource for TronNode {
             ));
         }
         let contract = &t["raw_data"]["contract"][0];
+        // The fields below are read from the node's JSON: only as far as it says what the
+        // hashed bytes say are they proved.
+        json_matches_raw(&raw, contract).map_err(|why| {
+            bad(
+                &self.name,
+                format!("{hash}: the transaction as the node renders it differs from its raw bytes: {why}"),
+            )
+        })?;
         let success = executed(
             &self.name,
             hash,
@@ -1408,6 +1550,142 @@ impl FactSource for Tronscan {
                     .await
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod raw_bytes {
+    //! The node's JSON against the raw bytes, on one real transaction of each contract type
+    //! whose fields make a movement (`/wallet/gettransactionbyid`, saved under
+    //! `ct-providers/tests/fixtures/trongrid`: `early`, `tx_usdt`, `participate`).
+
+    use super::json_matches_raw;
+    use serde_json::{Value, json};
+
+    const TRANSFER: &str = "0a029e4f22088aa09b07623e134b40a8f6a1dfc32c5a69080112650a2d747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e5472616e73666572436f6e747261637412340a15410d0707963952f2fba59dd06f2b425ace40b492fe1215415e2cc2903c1b9718ad073bbd868a51ad6c85e21d18a0a7d68c58";
+    const TRIGGER: &str = "0a02d1512208d3f5df3d20d53baa40e8e38fcba22d5aae01081f12a9010a31747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e54726967676572536d617274436f6e747261637412740a15412e1934759faf93497d6742208e2e521f7043e2ff121541a614f803b6fd780986a42c78ec9c7f77e6ded13c2244a9059cbb000000000000000000000041e35aad402cd9c6c27fc0ed26cf3a3c2af4973b6e000000000000000000000000000000000000000000000000000000000000000a70fba18ccba22d900180c2d72f";
+    const PARTICIPATE: &str = "0a02aa04220890e28de05e85435c40b087c7e3c32c5a7a080912760a3a747970652e676f6f676c65617069732e636f6d2f70726f746f636f6c2e506172746963697061746541737365744973737565436f6e747261637412380a154124a3c8d93af4f2a4317359b4d19f88a9e0c4d49e1215414d1ef8673f916debb7e2515a8f3ecaf2611034aa1a045345454420c0843d7080b0edff9ae1ee9d15";
+
+    fn transfer() -> Value {
+        json!({"parameter": {"value": {
+            "owner_address": "410d0707963952f2fba59dd06f2b425ace40b492fe",
+            "to_address": "415e2cc2903c1b9718ad073bbd868a51ad6c85e21d",
+            "amount": 23648900000u64
+        }, "type_url": "type.googleapis.com/protocol.TransferContract"}, "type": "TransferContract"})
+    }
+
+    fn trigger() -> Value {
+        json!({"parameter": {"value": {
+            "owner_address": "412e1934759faf93497d6742208e2e521f7043e2ff",
+            "contract_address": "41a614f803b6fd780986a42c78ec9c7f77e6ded13c",
+            "data": "a9059cbb000000000000000000000041e35aad402cd9c6c27fc0ed26cf3a3c2af4973b6e000000000000000000000000000000000000000000000000000000000000000a"
+        }, "type_url": "type.googleapis.com/protocol.TriggerSmartContract"}, "type": "TriggerSmartContract"})
+    }
+
+    fn participate() -> Value {
+        json!({"parameter": {"value": {
+            "owner_address": "4124a3c8d93af4f2a4317359b4d19f88a9e0c4d49e",
+            "to_address": "414d1ef8673f916debb7e2515a8f3ecaf2611034aa",
+            "asset_name": "53454544",
+            "amount": 1000000
+        }, "type_url": "type.googleapis.com/protocol.ParticipateAssetIssueContract"}, "type": "ParticipateAssetIssueContract"})
+    }
+
+    fn check(raw: &str, contract: &Value) -> Result<(), String> {
+        json_matches_raw(&hex::decode(raw).unwrap(), contract)
+    }
+
+    #[test]
+    fn the_real_renderings_say_what_their_bytes_say() {
+        assert_eq!(check(TRANSFER, &transfer()), Ok(()));
+        assert_eq!(check(TRIGGER, &trigger()), Ok(()));
+        assert_eq!(check(PARTICIPATE, &participate()), Ok(()));
+    }
+
+    #[test]
+    fn a_rendering_that_differs_from_the_bytes_is_refused() {
+        let changed = |mut c: Value, field: &str, to: Value| {
+            c["parameter"]["value"][field] = to;
+            c
+        };
+        let other = json!("41a614f803b6fd780986a42c78ec9c7f77e6ded13c");
+        for (raw, c, what) in [
+            (
+                TRANSFER,
+                changed(transfer(), "amount", json!(23648900001u64)),
+                "amount",
+            ),
+            (
+                TRANSFER,
+                changed(transfer(), "amount", Value::Null),
+                "amount",
+            ),
+            (
+                TRANSFER,
+                changed(transfer(), "to_address", other.clone()),
+                "to_address",
+            ),
+            (
+                TRANSFER,
+                changed(transfer(), "owner_address", other.clone()),
+                "owner_address",
+            ),
+            // A call that sends no TRX has no `call_value` in its bytes.
+            (
+                TRIGGER,
+                changed(trigger(), "call_value", json!(5)),
+                "call_value",
+            ),
+            (
+                TRIGGER,
+                changed(trigger(), "contract_address", json!("41")),
+                "contract_address",
+            ),
+            (
+                PARTICIPATE,
+                changed(participate(), "amount", json!(1)),
+                "amount",
+            ),
+            (
+                PARTICIPATE,
+                changed(participate(), "to_address", other),
+                "to_address",
+            ),
+        ] {
+            let why = check(raw, &c).unwrap_err();
+            assert!(why.starts_with(what), "{why}");
+        }
+        // Another type's rendering for these bytes, and bytes that are no transaction.
+        assert!(
+            check(TRANSFER, &participate())
+                .unwrap_err()
+                .starts_with("contract type")
+        );
+        assert!(check(TRANSFER, &json!({})).is_err());
+        assert!(check("ff", &transfer()).is_err());
+        assert!(check(&TRANSFER[..TRANSFER.len() - 2], &transfer()).is_err());
+    }
+
+    #[test]
+    fn other_contract_types_are_compared_by_type_only() {
+        // The same bytes under a type name that is not one of the three: only the name counts,
+        // and it must be the bytes' own.
+        let mut c = transfer();
+        c["type"] = json!("VoteWitnessContract");
+        assert!(check(TRANSFER, &c).is_err());
+        let vote = hex::encode({
+            let url = b"type.googleapis.com/protocol.VoteWitnessContract";
+            let mut any = vec![0x0a, url.len() as u8];
+            any.extend(url);
+            any.extend([0x12, 0x02, 0x0a, 0x00]);
+            let mut contract = vec![0x08, 0x04, 0x12, any.len() as u8];
+            contract.extend(any);
+            let mut raw = vec![0x5a, contract.len() as u8];
+            raw.extend(contract);
+            raw
+        });
+        let stated = json!({"parameter": {"value": {"owner_address": "41ff"}}, "type": "VoteWitnessContract"});
+        assert_eq!(check(&vote, &stated), Ok(()));
     }
 }
 
