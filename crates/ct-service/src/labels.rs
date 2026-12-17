@@ -136,6 +136,13 @@ pub fn add_user_label(
 /// Build the OFAC pack from `xml` and write it to `out`.
 pub fn write_ofac_pack(xml: &str, out: &Path) -> Result<(PackFile, OfacStats)> {
     let (pack, stats) = pack_from_sdn_xml(xml)?;
+    // A file this version reads no address from (OFAC changed its layout, or sent another
+    // file) never replaces the list in use: that would drop every sanctions label at once.
+    if stats.addresses == 0 {
+        return Err(ServiceError::invalid(
+            "OFAC's file held no digital currency addresses this version can read; the list in use was kept",
+        ));
+    }
     if let Some(parent) = out.parent() {
         std::fs::create_dir_all(parent)?;
     }
@@ -158,6 +165,39 @@ pub async fn download_ofac() -> Result<String> {
 mod tests {
     use super::*;
     use ct_core::Chain;
+
+    /// An OFAC file with a date and nothing this version reads as an address never replaces
+    /// the list in use (audit ER-5).
+    #[test]
+    fn an_ofac_file_without_addresses_keeps_the_list_in_use() {
+        let dir = tempfile::tempdir().unwrap();
+        let out = dir.path().join("ofac-sdn.toml");
+        std::fs::write(&out, "the list in use").unwrap();
+        // The layout changed: entries are there, their ids under another name.
+        let xml = r#"<?xml version="1.0"?>
+<sdnList><publshInformation><Publish_Date>11/23/2026</Publish_Date></publshInformation>
+  <sdnEntry><uid>1</uid><lastName>DOE</lastName><sdnType>Individual</sdnType>
+    <identifiers><identifier><kind>Digital Currency Address - XBT</kind>
+      <value>12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S</value></identifier></identifiers>
+  </sdnEntry>
+</sdnList>"#;
+        let e = write_ofac_pack(xml, &out).unwrap_err();
+        assert!(e.to_string().contains("the list in use was kept"), "{e}");
+        assert_eq!(std::fs::read_to_string(&out).unwrap(), "the list in use");
+        // One with an address is written.
+        let good = xml
+            .replace("identifiers>", "idList>")
+            .replace("identifier>", "id>")
+            .replace("kind>", "idType>")
+            .replace("value>", "idNumber>");
+        let (_, stats) = write_ofac_pack(&good, &out).unwrap();
+        assert_eq!(stats.addresses, 1);
+        assert!(
+            std::fs::read_to_string(&out)
+                .unwrap()
+                .contains("12cbQLTFMX")
+        );
+    }
 
     #[test]
     fn label_text_must_read_as_it_is() {
