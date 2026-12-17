@@ -33,6 +33,12 @@ class EuSanctions(unittest.TestCase):
             ("bitcoin", "3My1ffQr5qQzmq4aBFgRqwRYqfB5zPAt8t"),
             ("tron", "TA1hsikRfsgGiW9nEBpT4tEXEySTNYLr2d"),
         ])
+        # Grinex's third address is printed over two lines; joined, it passes Tron's checksum.
+        self.assertEqual(by_id["EU.13770.38"]["addresses"], [
+            ("tron", "TEcuHDQthTmULe8fFLUccBPpjfXaTmJuuD"),
+            ("tron", "TNZxGWCwvsHr6JxQxzoeDXV597Yf7Zb7nV"),
+            ("tron", "TC8axQvzJEVR3NKN6mZnJtGy7537GEmh38"),
+        ])
         # The remark gives one more EVM address under "BSC": a chain the app does not read.
         self.assertEqual(left_out, ["0x3051ca7cb7f6c599fa2f27385ad75010cf0f2bbf"])
 
@@ -53,7 +59,7 @@ class EuSanctions(unittest.TestCase):
             self.assertEqual([g["entity"] for g in pack["group"]], ["Garantex", "Grinex"])
             self.assertEqual(pack["group"][0]["note"].split("; ")[1], "Entity")
             with open(os.path.join(out, "SOURCES.md"), encoding="utf-8") as f:
-                self.assertIn("7 addresses (3 Bitcoin, 1 Ethereum, 3 Tron) of 2 entries", f.read())
+                self.assertIn("8 addresses (3 Bitcoin, 1 Ethereum, 4 Tron) of 2 entries", f.read())
         finally:
             shutil.rmtree(out)
 

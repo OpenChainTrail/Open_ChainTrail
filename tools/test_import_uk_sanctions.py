@@ -43,6 +43,29 @@ class UkSanctions(unittest.TestCase):
         found, out = uk.addresses(f"(1) BNB: {a} (2) Ethereum {a}")
         self.assertEqual((found, out), ([("ethereum", a.lower())], []))
 
+    def test_the_last_chain_named_decides(self):
+        a = "0x7F367cC41522cE07553e823bf3be79A889DEbe1B"
+        b = "0x098B716B8Aaf21512996dC57EB0615e2383E2f96"
+        # A chain word after an address belongs to that address, not to the next one.
+        with self.assertRaises(ValueError):
+            uk.addresses(f"wallets: {a} (ETH), {b} (BSC)")
+        self.assertEqual(uk.addresses(f"Ethereum Classic (ETC): {a}"), ([], [a.lower()]))
+        self.assertEqual(uk.addresses(f"ETH: {a} BSC: {b}"), ([("ethereum", a.lower())], [b.lower()]))
+        self.assertEqual(uk.addresses(f"ETH and BNB: {a}"), ([], [a.lower()]))
+        self.assertEqual(uk.addresses(f"BNB, ETH: {a}; {b}"),
+                         ([("ethereum", a.lower()), ("ethereum", b.lower())], []))
+
+    def test_a_wrapped_address_is_joined_only_by_its_checksum(self):
+        found, _ = uk.addresses("wallet addresses\nTNZxGWCwvsHr6JxQxzoeDXV5\n97Yf7Zb7nV")
+        self.assertEqual(found, [("tron", "TNZxGWCwvsHr6JxQxzoeDXV597Yf7Zb7nV")])
+        found, _ = uk.addresses("ETH: 0x7F367cC41522cE07553e\n823bf3be79A889DEbe1B")
+        self.assertEqual(found, [("ethereum", "0x7f367cc41522ce07553e823bf3be79a889debe1b")])
+        # Pieces that do not pass the checksum together stay apart (and are not addresses).
+        self.assertEqual(uk.addresses("TNZxGWCwvsHr6JxQxzoeDXV5\n97Yf7Zb7nW"), ([], []))
+        # A valid address is never glued to the next word.
+        found, _ = uk.addresses("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t\nabc")
+        self.assertEqual(found, [("tron", "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t")])
+
     def test_a_broken_address_stops_the_run(self):
         with self.assertRaises(ValueError):
             uk.addresses("USDT: TPpGcarzT6A9Ds3G7XMBrREdNX3Bm88889")
@@ -50,6 +73,14 @@ class UkSanctions(unittest.TestCase):
             uk.addresses("ETH: 0x7F367cC41522cE07553e823bf3be79A889DEbe1b")
         # A Base58-looking word in prose is not an address and stops nothing.
         self.assertEqual(uk.addresses("known as 1TheQuickBrownFoxJumpsOverLazyDogs here"), ([], []))
+        passed = []
+        self.assertEqual(uk.addresses("known as 1TheQuickBrownFoxJumpsAcrossDogs here", passed), ([], []))
+        self.assertEqual(passed, ["1TheQuickBrownFoxJumpsAcrossDogs"])
+        # A Base58 form under a Bitcoin word is meant as an address: a broken one stops the run.
+        with self.assertRaises(ValueError):
+            uk.addresses("BTC: 1BoatSLRHtKNngkdXEeobR76b53LETtpyX")
+        with self.assertRaises(ValueError):
+            uk.addresses("Bitcoin address 3My1ffQr5qQzmq4aBFgRqwRYqfB5zPAt8u")
 
     def test_pack_and_sources(self):
         out = tempfile.mkdtemp()
