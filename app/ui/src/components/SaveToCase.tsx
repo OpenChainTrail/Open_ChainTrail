@@ -3,7 +3,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { call } from "../api/client";
-import type { AccountTraceRequest, AccountTraceView, CaseSummary, TraceKind, TraceRequest, TraceView } from "../api/types";
+import type { AccountTraceRequest, AccountTraceView, CaseFile, CaseSummary, TraceKind, TraceRequest, TraceView } from "../api/types";
 import { setCurrentCase, useCurrentCase } from "../lib/cases";
 import { formatUtcDate } from "../lib/format";
 import { href } from "../lib/route";
@@ -18,7 +18,30 @@ export interface Saveable {
   view: TraceView | AccountTraceView;
 }
 
-const NEW = "__new__";
+export const NEW = "__new__";
+
+/**
+ * Saves into the case chosen, making it first when the choice is a new case. A case made here
+ * is passed to `created` before the trace is added, so that a retry after a failed add goes into
+ * it instead of making another empty case.
+ */
+export async function saveTraceInCase(
+  choice: string,
+  newTitle: string,
+  cases: CaseSummary[] | null,
+  calls: { create: (title: string) => Promise<CaseFile>; add: (id: string) => Promise<CaseFile> },
+  created: (c: CaseSummary) => void,
+): Promise<{ id: string; title: string; file: CaseFile }> {
+  let id = choice;
+  let title = cases?.find((c) => c.id === choice)?.title ?? "";
+  if (choice === NEW) {
+    const c = await calls.create(newTitle);
+    id = c.id;
+    title = c.title;
+    created({ id: c.id, title: c.title, created_at: c.created_at, updated_at: c.updated_at, traces: c.traces.length, annotations: c.annotations.length, findings: c.findings.length });
+  }
+  return { id, title, file: await calls.add(id) };
+}
 
 export function SaveToCase({ save }: { save: Saveable }) {
   const current = useCurrentCase();
@@ -81,21 +104,28 @@ export function SaveToCase({ save }: { save: Saveable }) {
     setBusy(true);
     setError(null);
     try {
-      let id = choice;
-      let caseTitle = cases?.find((c) => c.id === choice)?.title ?? "";
-      if (choice === NEW) {
-        const c = await call("case_create", { title: title.trim() || `Investigation ${formatUtcDate(Date.now() / 1000)}` });
-        id = c.id;
-        caseTitle = c.title;
-      }
-      const file = await call("case_add_trace", {
-        id,
-        kind: save.kind,
-        request: save.request,
-        view: save.view,
-        view_state: savedViewState(),
-        note: note.trim() || null,
-      });
+      const { id, title: caseTitle, file } = await saveTraceInCase(
+        choice,
+        title.trim() || `Investigation ${formatUtcDate(Date.now() / 1000)}`,
+        cases,
+        {
+          create: (t) => call("case_create", { title: t }),
+          add: (to) =>
+            call("case_add_trace", {
+              id: to,
+              kind: save.kind,
+              request: save.request,
+              view: save.view,
+              view_state: savedViewState(),
+              note: note.trim() || null,
+            }),
+        },
+        (c) => {
+          // The case now exists: a retry saves into it.
+          setCases((l) => [c, ...(l ?? [])]);
+          setChoice(c.id);
+        },
+      );
       caseChanged(file);
       // Saved traces are appended.
       const added = file.traces[file.traces.length - 1]!;
