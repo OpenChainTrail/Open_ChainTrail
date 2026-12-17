@@ -160,6 +160,27 @@ impl Fixtures {
     }
 }
 
+/// A saved set whose answers to URLs containing `part` are changed by `alter` before the
+/// adapter reads them: for the cases no real response shows.
+pub(crate) struct Altered<F> {
+    pub(crate) inner: Fixtures,
+    pub(crate) part: &'static str,
+    pub(crate) alter: F,
+}
+
+#[async_trait]
+impl<F: Fn(&mut serde_json::Value) + Send + Sync> Transport for Altered<F> {
+    async fn get_text(&self, source_name: &str, url: &str) -> Result<String> {
+        let body = self.inner.get_text(source_name, url).await?;
+        if !url.contains(self.part) {
+            return Ok(body);
+        }
+        let mut v: serde_json::Value = serde_json::from_str(&body).expect("a JSON fixture");
+        (self.alter)(&mut v);
+        Ok(v.to_string())
+    }
+}
+
 #[async_trait]
 impl Transport for Fixtures {
     async fn get_text(&self, source_name: &str, url: &str) -> Result<String> {

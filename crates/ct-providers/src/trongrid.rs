@@ -1216,6 +1216,9 @@ struct BlockHeaderInner {
 struct BlockRaw {
     #[serde(default)]
     number: u64,
+    /// Milliseconds.
+    #[serde(default)]
+    timestamp: Option<u64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -1453,10 +1456,16 @@ impl AccountProvider for TronGrid {
                 let id = b
                     .block_id
                     .ok_or_else(|| self.bad(format!("block {n} without an id")))?;
+                // The block's time as the transaction's info states it, else as the block's
+                // own header does: never a time the node did not give.
+                let ms = info
+                    .block_time_stamp
+                    .or(b.block_header.and_then(|h| h.raw_data.timestamp))
+                    .ok_or_else(|| self.bad(format!("{hash}: block {n} without a block time")))?;
                 Some(BlockRef {
                     height: n,
                     hash: id.to_ascii_lowercase(),
-                    time: info.block_time_stamp.unwrap_or(0) / 1000,
+                    time: ms / 1000,
                 })
             }
         };

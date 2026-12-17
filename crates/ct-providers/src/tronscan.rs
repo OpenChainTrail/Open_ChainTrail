@@ -103,7 +103,11 @@ impl Tronscan {
             (Some(height), Some(h)) if height > 0 => Some(BlockRef {
                 height,
                 hash: h.to_ascii_lowercase(),
-                time: t.timestamp.unwrap_or(0) / 1000,
+                // Never a time the answer did not give.
+                time: t
+                    .timestamp
+                    .ok_or_else(|| self.bad(format!("{hash}: block {height} without a time")))?
+                    / 1000,
             }),
             _ => None,
         };
@@ -586,6 +590,32 @@ mod tests {
             swap.block.unwrap().hash,
             "000000000162a3283854264cbdde633a16b386ed1e58ebdcd06acb4d5d61ce17"
         );
+    }
+
+    const TRX_TX: &str = "78b5e1044c72e378d248dcadffa42556543ed03f18b1c38cbd1f1afddbfc9a3c";
+
+    /// The saved transactions with `alter` applied to each transaction's answer.
+    fn altered(alter: fn(&mut serde_json::Value)) -> Tronscan {
+        Tronscan::with_transport(
+            "apilist.tronscanapi.com",
+            "https://apilist.tronscanapi.com",
+            Arc::new(crate::fixtures::Altered {
+                inner: Fixtures::new("tronscan", "txs"),
+                part: "/api/transaction-info",
+                alter,
+            }),
+        )
+    }
+
+    #[tokio::test]
+    async fn a_confirmed_transaction_without_a_time_is_an_error_not_1970() {
+        let t = altered(|v| {
+            v.as_object_mut().unwrap().remove("timestamp").unwrap();
+        });
+        assert!(matches!(
+            t.tx(TRX_TX).await,
+            Err(ProviderError::BadResponse { detail, .. }) if detail.contains("without a time")
+        ));
     }
 
     /// Live check against apilist.tronscanapi.com. Run with `cargo test -- --ignored`.

@@ -197,6 +197,43 @@ async fn trx_transfer() {
 }
 
 #[tokio::test]
+async fn a_block_time_the_info_lacks_is_the_header_s_and_never_1970() {
+    use crate::fixtures::Altered;
+    let reader = |part, alter: fn(&mut serde_json::Value)| {
+        TronGrid::with_transport(
+            "api.trongrid.io",
+            "https://api.trongrid.io",
+            Arc::new(Altered {
+                inner: Fixtures::new("trongrid", "tx_trx"),
+                part,
+                alter,
+            }),
+        )
+    };
+    // The transaction's info without its block time: the block header states it.
+    let t = reader("gettransactioninfobyid", |v| {
+        v.as_object_mut().unwrap().remove("blockTimeStamp").unwrap();
+    });
+    assert_eq!(
+        t.tx(TRX_TX).await.unwrap().block.unwrap().time,
+        1_545_806_358
+    );
+    // Neither states it: an error, not a made-up time.
+    let t = reader("/wallet/get", |v| {
+        if let Some(o) = v.as_object_mut() {
+            o.remove("blockTimeStamp");
+        }
+        if let Some(raw) = v.pointer_mut("/block_header/raw_data") {
+            raw.as_object_mut().unwrap().remove("timestamp").unwrap();
+        }
+    });
+    assert!(matches!(
+        t.tx(TRX_TX).await,
+        Err(ProviderError::BadResponse { detail, .. }) if detail.contains("block time")
+    ));
+}
+
+#[tokio::test]
 async fn trc20_transfer_from_logs() {
     let (t, _) = api("tx_usdt");
     let tx = t.tx(USDT_TX).await.unwrap();
