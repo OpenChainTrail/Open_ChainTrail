@@ -73,9 +73,16 @@ try {
   await noDangling(page, "on the Story tab");
   check((await tab("Story").getAttribute("aria-selected")) === "true", "at the Standard level a trace opens on the Story tab");
   check(
-    /% was not followed further: the trace reached its hop limit of \d+ hops? at .+\./.test(await page.locator(".story-headline").textContent()),
-    "the short answer says how much was not followed, where the trail stopped and why",
+    /% was not followed further: the trace reached its hop limit of \d+ hops? at .+\./.test(await page.locator(".story-more").textContent()),
+    "the full answer, a click away, says how much was not followed, where the trail stopped and why",
   );
+  check(
+    ((await page.locator(".story-headline").textContent()) ?? "").split(" ").length <= 25,
+    "the short answer on screen is a few words (ADR-0055: answer first, details on click)",
+  );
+  check(!(await page.locator(".story-text").first().isVisible()), "a step shows one line until it is clicked");
+  await page.locator(".story-line").first().click();
+  check(await page.locator(".story-text").first().isVisible(), "clicking a step opens its sentence, basis and transaction");
   const steps = page.locator(".story-steps > li");
   check((await steps.count()) >= 3, "the route to the chosen end is told step by step, with the end last");
   check(/^63\.75 BTC moved from DarkSide/.test((await page.locator(".story-text").first().textContent()) ?? ""), "the first step names the amount and both ends in words");
