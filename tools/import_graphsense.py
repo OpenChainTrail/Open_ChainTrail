@@ -255,6 +255,7 @@ def convert(gs_dir, spec):
     groups = {}
     skipped = {"unsupported": 0, "invalid": 0, "skipped_labels": 0, "dropped": 0}
     drop = spec.get("drop", {})
+    dropped = set()  # the addresses of `drop` that a tag still names
     skip_re = re.compile(spec["skip_labels"][0]) if spec.get("skip_labels") else None
     for t in tags:
         cur = (t.get("currency") or d.get("currency") or "").upper()
@@ -272,6 +273,7 @@ def convert(gs_dir, spec):
             continue
         if addr in drop:
             skipped["dropped"] += 1
+            dropped.add(addr)
             continue
         abuse = t.get("abuse") or d.get("abuse")
         cat = (
@@ -345,7 +347,7 @@ def convert(gs_dir, spec):
                 lines.append(f"{chain} = [")
                 lines += [f"    {toml_str(a)}," for a in addrs[chain]]
                 lines.append("]")
-    return "\n".join(lines) + "\n", count, skipped, d
+    return "\n".join(lines) + "\n", count, skipped, d, dropped
 
 
 def main():
@@ -361,15 +363,23 @@ def main():
         commit = "unknown"
     rows = []
     for spec in PACKS:
-        text, count, skipped, d = convert(gs_dir, spec)
+        text, count, skipped, d, dropped = convert(gs_dir, spec)
+        # Checked before the pack is written: a reviewed drop is an address, matched by address.
+        unmatched = sorted(set(spec.get("drop", {})) - dropped)
+        if unmatched or (spec.get("skip_labels") and not skipped["skipped_labels"]):
+            sys.exit(f"{spec['id']}: a reviewed skip or drop no longer matches anything "
+                     f"({', '.join(unmatched) or 'skip_labels'}); review it")
+        path = os.path.join(out_dir, spec["id"] + ".toml")
         if count == 0:
+            if os.path.exists(path):
+                # Never left built in without its SOURCES.md row, never deleted unseen.
+                sys.exit(f"{spec['id']}: no supported address left in {spec['file']}, but {path} "
+                         "exists; review the tag pack, then delete the pack or keep the file out")
             print(f"skip {spec['file']}: no supported addresses")
             continue
-        la.write_text(os.path.join(out_dir, spec["id"] + ".toml"), text)
+        la.write_text(path, text)
         rows.append((spec, count, skipped, d))
         print(f"{spec['id']:<32} {count:>6}  (skipped {skipped})")
-        if skipped["dropped"] < len(spec.get("drop", {})) or (spec.get("skip_labels") and not skipped["skipped_labels"]):
-            sys.exit(f"{spec['id']}: a reviewed skip or drop no longer matches anything; review it")
 
     listed = {s["file"] for s in PACKS}
     all_files = sorted(
