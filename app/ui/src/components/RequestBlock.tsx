@@ -7,6 +7,7 @@ import { call } from "../api/client";
 import type { GraphNode, LabelView, Lead, TraceView } from "../api/types";
 import { formatBtc, formatShare, formatUtc } from "../lib/format";
 import { categoryName, describeClaim } from "../lib/meaning";
+import { suggestedOwner } from "../lib/story";
 import { href } from "../lib/route";
 import { Btc, Id } from "./bits";
 
@@ -139,6 +140,7 @@ export function RequestBlock({ view, node, lead }: { view: TraceView; node: Grap
   );
   const claim = describeClaim(lead.claim);
   const unknownOwner = lead.category === "unknown_service" || lead.category === null;
+  const suggested = unknownOwner ? suggestedOwner(labels) : null;
   const tracedTotal = deposits.reduce((s, d) => s + d.traced, 0);
   const single = deposits.length === 1 ? deposits[0]! : null;
   const sanctions = labels.filter((l) => l.category === "sanctioned");
@@ -156,7 +158,7 @@ export function RequestBlock({ view, node, lead }: { view: TraceView; node: Grap
     `Generated: ${formatUtc(Date.now() / 1000)}`,
     `Trace: ${forward ? "forward" : "backward"} from ${r.seed} (${formatBtc(r.seed_amount, 8)} BTC)`,
     `Lead: ${lead.title}${lead.category ? ` (${categoryName(lead.category)})` : ""}`,
-    ...(unknownOwner ? ["Owner: unknown (service detected by behaviour, not named): identify it before sending a request"] : []),
+    ...(unknownOwner ? [suggested ?? "Owner: unknown (service detected by behaviour, not named): identify it before sending a request"] : []),
     ...(sanctioned
       ? [
           `SANCTIONS: ${sanctions.map((l) => `${l.entity} (${l.pack}${l.source ? `, ${l.source}` : ""})`).join("; ") || "listed"}. Check legal and reporting obligations (e.g. OFAC blocking and reporting rules) with your legal or compliance team before acting.`,
@@ -194,7 +196,8 @@ export function RequestBlock({ view, node, lead }: { view: TraceView; node: Grap
   return (
     <section className="request" aria-label="For a records request">
       <h3>For a records request</h3>
-      {unknownOwner && (
+      {unknownOwner && suggested && <p className="callout small">{suggested}</p>}
+      {unknownOwner && !suggested && (
         <p className="callout small">
           Owner unknown: this service was detected by its behaviour, not named. Identify who runs it (labels, its other
           activity, a commercial or law-enforcement source) before sending a request.

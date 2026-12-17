@@ -111,7 +111,7 @@ export interface LabelView {
   caution?: string | null;
 }
 
-export type LabelBasis = "entity_published" | "official_act" | "ledger" | "research" | "third_party" | "user";
+export type LabelBasis = "entity_published" | "official_act" | "ledger" | "research" | "third_party" | "user" | "derived";
 
 export interface PackView {
   id: string;

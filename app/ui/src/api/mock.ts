@@ -14,6 +14,7 @@ import resolveAddress from "../../fixtures/resolve_address.json";
 import address from "../../fixtures/btc_address.json";
 import txCoinjoin from "../../fixtures/btc_tx_coinjoin.json";
 import txPayment from "../../fixtures/btc_tx_payment.json";
+import txColonial from "../../fixtures/btc_tx_colonial.json";
 import traceForward from "../../fixtures/btc_trace_forward.json";
 import traceBackward from "../../fixtures/btc_trace_backward.json";
 import labelLookup from "../../fixtures/label_lookup.json";
@@ -230,14 +231,24 @@ export async function mockCall<K extends keyof Commands>(
     }
     case "btc_address":
       return address;
-    case "btc_tx":
-      return (req as { txid: string }).txid.startsWith("272e8b2d") ? txCoinjoin : txPayment;
+    case "btc_tx": {
+      const txid = (req as { txid: string }).txid.trim().toLowerCase();
+      // The Colonial ransom's own transaction (its card's seed); other ids get a recorded example.
+      if (txid === txColonial.txid) return txColonial;
+      return txid.startsWith("272e8b2d") ? txCoinjoin : txPayment;
+    }
     case "btc_trace": {
       // Larger recorded traces, loaded only when asked for (demos and browser tests).
-      const r = req as { txid: string; direction: string };
+      const r = req as { txid: string; direction: string; max_hops?: number | null };
+      // The home cards' Colonial and Silk Road cases, recorded on 0.5.0 with the cards' own
+      // limit of 3 hops. Asked with other limits, the same seeds open the older recordings
+      // (Colonial at 4 hops, Silk Road at 6), whose larger shapes the browser checks use.
+      const card = r.max_hops === 3;
       const big: Record<string, () => Promise<{ default: unknown }>> = {
         f4184fc5: () => import("../../fixtures/btc_trace_large.json"),
-        "3f036ff8": () => import("../../fixtures/btc_trace_fanin.json"),
+        "3f036ff8": () =>
+          card ? import("../../fixtures/btc_trace_silkroad.json") : import("../../fixtures/btc_trace_fanin.json"),
+        fc78327d: () => (card ? import("../../fixtures/btc_trace_colonial.json") : Promise.resolve({ default: traceForward })),
         a82d6098: () => import("../../fixtures/btc_trace_chain.json"),
         "628fb3f0": () => import("../../fixtures/btc_trace_alloutputs.json"),
       };

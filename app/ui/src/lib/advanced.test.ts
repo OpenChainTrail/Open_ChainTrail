@@ -42,11 +42,13 @@ describe("the data record in Advanced view", () => {
     expect(row(rows, "ChainTrail version")).toBe(eth.data!.app_version);
     expect(row(rows, "Data source")).toContain(eth.data!.source);
     expect(row(rows, "Data source")).toContain("through the local cache");
-    expect(row(rows, "Chain tip when it finished")).toBe("Ethereum block 26,588,489");
+    expect(row(rows, "Chain tip when it finished")).toBe(`Ethereum block ${eth.data!.tip_height!.toLocaleString("en-US")}`);
     expect(row(rows, "Label data digest")).toBe(eth.data!.labels.digest);
     expect(rows.find((r) => r.label === "Label data digest")!.mono).toBe(true);
     expect(row(rows, "Facts read, kept as")).toBe(eth.data!.evidence);
-    expect(row(rows, "Traced as of")).toBeUndefined();
+    // The recording is pinned to the block its first recording ended at, so the demo stays put.
+    expect(row(rows, "Traced as of")).toBe("block 26,588,489 (later transactions ignored)");
+    expect(row(dataRecordRows({ ...eth, data: { ...eth.data!, as_of_height: null } }), "Traced as of")).toBeUndefined();
   });
 
   it("says so when a trace has no record, or was run as of a block", () => {

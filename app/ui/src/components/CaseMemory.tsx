@@ -32,6 +32,7 @@ import {
   sameRecord,
   subjectRoute,
 } from "../lib/memory";
+import { withRecords } from "../lib/findingDrop";
 import { href, safeHref } from "../lib/route";
 import { ErrorBox } from "./bits";
 import { CaseContext, caseChanged } from "./CaseNotes";
@@ -636,6 +637,45 @@ export function BookmarksSection({ file }: { file: CaseFile }) {
 // ---- From a trace's details ------------------------------------------------------------
 
 /**
+ * Add records to a finding of the case (`choice`: a finding's id) or to a new one titled
+ * `title` (`choice` "new"), each record once. Tells every view of the case, and gives the
+ * finding's id. A finding changed meanwhile elsewhere is refused by the service, not overwritten.
+ */
+export async function addToFinding(file: CaseFile, choice: string, refs: RecordRef[], title: string): Promise<string> {
+  if (choice === "new") {
+    const next = await call("case_save_finding", {
+      id: file.id,
+      title,
+      observation: "",
+      records: refs,
+      assessment: "",
+      confidence: null,
+      limitations: "",
+      questions: "",
+    });
+    caseChanged(next);
+    return next.findings[next.findings.length - 1]?.id ?? "";
+  }
+  const f = file.findings.find((x) => x.id === choice);
+  if (!f) throw new Error(`Finding ${choice} is no longer in the case.`);
+  caseChanged(
+    await call("case_save_finding", {
+      id: file.id,
+      finding: f.id,
+      previous_updated_at: f.updated_at,
+      title: f.title,
+      observation: f.observation,
+      records: withRecords(f.records, refs),
+      assessment: f.assessment,
+      confidence: f.confidence,
+      limitations: f.limitations,
+      questions: f.questions,
+    }),
+  );
+  return f.id;
+}
+
+/**
  * Bookmark, or add to a finding, the address or transaction selected in a trace, and the
  * selected lead when the trace is saved in the open case. Shown only with a case open.
  */
@@ -674,41 +714,8 @@ export function MemoryActions({
     setError(null);
     const refs = [itemRef, ...(leadRef && withLead ? [leadRef] : [])];
     try {
-      if (choice === "new") {
-        const next = await call("case_save_finding", {
-          id: file.id,
-          title: title.trim() || `About ${what} ${shortId(item)}`,
-          observation: "",
-          records: refs,
-          assessment: "",
-          confidence: null,
-          limitations: "",
-          questions: "",
-        });
-        caseChanged(next);
-        setStatus(
-          `Added as finding ${next.findings[next.findings.length - 1]?.id ?? ""}: write it up on the case page.`,
-        );
-      } else {
-        const f = file.findings.find((x) => x.id === choice);
-        if (!f) return;
-        const records = [...f.records, ...refs.filter((r) => !f.records.some((x) => sameRecord(x, r)))];
-        caseChanged(
-          await call("case_save_finding", {
-            id: file.id,
-            finding: f.id,
-            previous_updated_at: f.updated_at,
-            title: f.title,
-            observation: f.observation,
-            records,
-            assessment: f.assessment,
-            confidence: f.confidence,
-            limitations: f.limitations,
-            questions: f.questions,
-          }),
-        );
-        setStatus(`Added to finding ${f.id}.`);
-      }
+      const done = await addToFinding(file, choice, refs, title.trim() || `About ${what} ${shortId(item)}`);
+      setStatus(choice === "new" ? `Added as finding ${done}: write it up on the case page.` : `Added to finding ${done}.`);
       setAdding(false);
     } catch (e) {
       setError(e);

@@ -989,6 +989,18 @@ from the collecting wallet itself (gas funding, §4.2; the funder is listed as e
 either way). The lead is at the deposit address, named from the destination's label when it
 has one ("Likely Exchange X: deposit address").
 
+Two refinements (ADR-0053), with labels only. **Several collecting wallets:** exchanges move
+to new hot wallets and collect into more than one, so a deposit address may sweep to several
+wallets when every labelled one names the same service and at most
+one has no label (`DEPOSIT_MAX_UNLABELLED_COLLECTORS`). That unlabelled one counts only when it
+is busy, was paid wholly after (or wholly before) every labelled one, and the service paid the
+token deposit address's first native coin for fees: two independent ties. Then at most Medium,
+and the evidence says the unlabelled wallet is likely the service's newer (earlier) collecting
+wallet. **The fee payer:** when only the address that paid the first native coin is labelled,
+its label is shown in the evidence as a possibility ("possibly a deposit address of X"), never
+as the lead's name, since a customer's own withdrawal from X pays a new wallet's first fee the
+same way. Measured on OKX's own list of its deposit addresses (ADR-0053).
+
 ### 4.2 Other links
 - Gas funding: the address that paid a fresh wallet's first gas fee.
 - Contract deployer relationships.
@@ -1593,8 +1605,8 @@ all end alike (except where rule 15 or a busy history is per key).
 **15. Deposit addresses (forward).** At each forward work step of a key whose address is not the
 seed address, after its history is read (rule 4 step 4) and before it is replayed:
 1. The history's outgoing transfers (rule 2: up to the as-of block, transfers to itself left out;
-   fees are not transfers) are looked at. With none, or with two different recipients among
-   them, the key is not a deposit address and the check ends.
+   fees are not transfers) are looked at. With none, the key is not a deposit address and the
+   check ends. With two or more different recipients, step 1b decides instead of steps 2 to 6.
 2. Their one recipient *D* is the candidate collecting wallet. With labels on, its label decides
    first (rule 21). Else its facts are read (rule 13 b).
    *D* is a **service wallet** when it has facts, holds no contract code (a smart-contract wallet
@@ -1628,7 +1640,50 @@ seed address, after its history is read (rule 4 step 4) and before it is replaye
    unidentified service, an inference (`account.deposit_address`) at that confidence with that
    evidence (with labels on, when *D*'s label stops: rule 21's title, category, confidence and
    evidence).
-The history and *D*'s facts do not change during a trace, so the outcome is the same at every
+1b. **Several recipients** (ADR-0053). Their list *R* is in order of first payment.
+   1. Every recipient is looked at, however many there are.
+   2. Each recipient's label (rule 21; with labels off none stops): one that stops in a category
+      that does not collect deposits ends the check (not a deposit address); one that stops in a
+      category that does is a **labelled collector**; any other is **unlabelled**. With no
+      labelled collector, with the first one's entity empty (white space around it removed), with
+      any labelled collector whose entity (so trimmed) differs from the first one's, or with more
+      than `DEPOSIT_MAX_UNLABELLED_COLLECTORS` (1) unlabelled, the key is not a deposit address.
+   3. The sweep test (step 3) with every recipient in *R* as a collector: an outgoing transfer
+      to any of them can be a sweep; the outside senders are the noted senders in none of *R*.
+      Without a sweep or an outside sender, the key is not a deposit address.
+   4. For a token key, the funder is read as in step 5 (the same page, the same choice). The
+      funder is **the service's** when it is one of the labelled collectors, or its own label
+      stops in a category that collects deposits with the same entity (trimmed) as the first
+      labelled collector's.
+   5. With an unlabelled recipient *U*: each outgoing transfer's position (block, then the
+      transaction's position, then index) is compared. The key is not a deposit address unless
+      the lowest position of a transfer to *U* is above the highest of a transfer to the labelled
+      collectors (*U* paid **after**), or the highest to *U* below the lowest to them (**before**);
+      nor unless the funder is the service's (a native key has no funder: never); nor unless *U*
+      is a service wallet (step 2; its facts are read last, only when everything else holds).
+   6. Confidence: High with at least `DEPOSIT_HIGH_SWEEPS` sweeps and `DEPOSIT_HIGH_SENDERS`
+      outside senders, else Medium; High when the funder is one of the labelled collectors; then
+      the lowest of it and every labelled collector's label confidence; with *U*, at most Medium.
+      Evidence, in this order: "every payment from this address (*s*) forwarded its whole balance
+      to one of *k* wallets: *R*" (*k* the recipients, *R* as the report writes addresses, joined
+      by ", "); "it received from *n* other address(es)"; for a funder that is a labelled
+      collector *F*, "its first *native* (for fees) came from *F* too", for another funder step
+      5's sentence with its label (below); for each labelled collector in *R*'s order,
+      "*address*: " and its label evidence (rule 21); with *U*, "*U* has no label: a busy service
+      wallet, paid only after (before) every payment to *E*'s labelled wallets, by an address
+      whose fees *E* paid; likely *E*'s newer (earlier) collecting wallet" (*E* the entity).
+   7. The key ends with the first labelled collector's label: title "Likely *label title*:
+      deposit address", its category, an inference (`account.deposit_address`) at that
+      confidence with that evidence; every labelled collector's label is seen (rule 21).
+5b. **The fee payer's label** (ADR-0053). In step 5, when the funder *F* is not *D* and *D* has
+   no stopping label, *F*'s label is looked up (rule 21; with labels off none stops); in step 1b.4
+   it always is. When it stops, step 5's sentence reads "its first *native* (for fees) came from
+   *F*, labelled *label title*". In step 5, when that label's category also collects deposits,
+   the evidence then adds "possibly a deposit address of *label title*: not named, since a
+   customer's own withdrawal from *entity* pays a new wallet's first fee the same way" (*entity*
+   trimmed; "that service" when empty). The title, category and confidence do not change, and
+   *F*'s label is not seen.
+The history and the facts read do not change during a trace, so the outcome is the same at every
 step: it decides at the first step that reaches it. Keys of the seed address are never checked.
 
 **16. Swaps forward.** An outgoing transfer from the key's address *A* to *C*, followed by rule 7

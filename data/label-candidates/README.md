@@ -10,6 +10,10 @@ in private civil cases list as deposit addresses at MEXC, Cash App, WazirX, Bina
 others, on the plaintiff's tracing; the ledger does not confirm them against wallets the exchange publishes,
 so they are Low: ADR-0044, addendum of 2026-12-14).
 
+`cospend-exchange-wallets.toml` (6,606 Bitcoin addresses, Kraken 6,504 and Gemini 102, inferred by co-spending
+with two unrelated court filings' addresses, ADR-0052) was built in on 2026-12-16 by the owner's approval, as
+this project's match with a caution.
+
 `court-redacted-addresses.toml` (the Colonial Pipeline ransom trail and the address
 that received the coins seized in the Bitfinex case, matched from the ledger to documents that redact them)
 was built in on 2026-12-13 by the owner's decision, with a caution that says how each address was matched.

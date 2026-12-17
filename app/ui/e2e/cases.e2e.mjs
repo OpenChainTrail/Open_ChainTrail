@@ -466,6 +466,7 @@ try {
 
   // Settings: for each key, one of the wrong shape is refused; a key is kept, shown only by
   // its end, and removed. Each key has its own section.
+  await page.getByRole("button", { name: "More", exact: true }).click();
   await page.getByRole("link", { name: "Settings", exact: true }).click();
   await page.waitForSelector("text=Alchemy key", { timeout: 10000 });
   for (const k of [

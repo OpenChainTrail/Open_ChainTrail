@@ -170,7 +170,7 @@ impl LabelIndex {
                 note: l.note,
                 pack_id: id.clone(),
                 as_of: pack.pack.as_of.clone(),
-                basis: pack.pack.basis,
+                basis: l.basis,
                 role: l.role,
                 listed_from: l.listed_from,
                 listed_to: l.listed_to,

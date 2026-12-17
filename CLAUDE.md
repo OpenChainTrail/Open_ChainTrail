@@ -147,9 +147,10 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   the board's Story tab (`lib/story.ts`, `components/StoryView.tsx`, ADR-0041: the trace in plain words, first
   at the Standard level, which shows <!-- tabs:standard -->Story, River, 3D, Graph and Route<!-- /tabs --> (`levelViews`, ADR-0048); `lib/boardView.ts` remembers the tab chosen; the River tab, `lib/river.ts` + `components/RiverView.tsx`, the trace as bands by share; the Timeline tab,
   `lib/timeline.ts` + `components/TimelineView.tsx`, the chosen route on a time axis; at Advanced either can sit
-  under the graph, `Layout.under` in `lib/layout.ts`; the 3D tab at both levels, ADR-0043: `lib/scene3d.ts` the
-  Skyline and Orbits layouts as pure functions, `components/Scene3D.tsx` draws them with three.js, loaded when the
-  tab opens; display only, a position states nothing the 2D views do not);
+  under the graph, `Layout.under` in `lib/layout.ts`; the 3D tab at both levels, ADR-0043 and ADR-0054: `lib/scene3d.ts` the
+  Deep Orbit layout, its motion and "Main routes only" as pure functions, `components/Scene3D.tsx` draws them with three.js,
+  loaded when the tab opens, on its own night-sky palette (`.scene` in `styles.css`); display only, neither a position nor
+  the motion states anything the 2D views do not);
   "What you can do now" at every end of a trace (ADR-0048): `lib/nextSteps.ts` the words by kind of end, the busy-wallet
   sentence, "Look one step past the sweep" (a two-hop trace marked `look=sweep`, its result a lead) and the backward
   summary (main sources, pass-throughs), laid out by `components/NextSteps.tsx` in the Story and the lead details (a new
@@ -166,7 +167,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   three writers); ADR-0036 stage 6: traces and facts checks start through `lib/tasks.ts`
   and go on when their page is left, listed on every page by `components/TaskStrip.tsx` (a new kind of
   long work goes through it too, never around it); the board's bars `components/Splitter.tsx` with the
-  remembered layout `lib/layout.ts`; the shortcut sheet `components/Shortcuts.tsx` lists `lib/shortcuts.ts`
+  remembered layout `lib/layout.ts`; the graph's overview `lib/minimap.ts` + `components/Minimap.tsx` (display only);
+  dragging a point, lead or route row onto the findings tray, `lib/findingDrop.ts` + `components/FindingsTray.tsx`
+  (records only, the keyboard way is "Add to a finding…"); the shortcut sheet `components/Shortcuts.tsx` lists `lib/shortcuts.ts`
   (a new key handler needs its line there; no bare character key outside the control that owns it);
   the Accuracy page `views/AccuracyView.tsx` with `lib/accuracy.ts` (plain wording per measured row; its
   numbers only from the generated `lib/errorRates.json` and `lib/factChecks.json`, ADR-0040; a new
@@ -188,6 +191,7 @@ cargo test -p ct-verify --test short_traces   # the short-trace set offline: eve
 cargo test -p ct-verify --test reference_btc --test reference_account   # stored reports and generated graphs equal the blind references; every mutation caught (CI; larger runs: CT_REFERENCE_CASES=N for Bitcoin, CT_REF_CASES=N for accounts)
 cargo run -p ct-verify --example short_traces -- refresh <set> "<commit>: <why>"   # after an engine fix changes reports: replay offline, store the new reports, recordings kept, listed in the manifest (ADR-0035 A.13)
 cargo run -p ct-verify --example change_eval [read]   # Bitcoin change detection on stored transactions with known change, offline (ADR-0038); `read` refetches the fresh-address corpus tests/change_signals/ live from mempool.space, slowly
+CT_ALCHEMY_KEY=… [CT_TRONGRID_KEY=… CT_TRONSCAN_KEY=…] cargo run -p ct-verify --example deposit_eval -- <sample.jsonl> <results.jsonl> [cache.sqlite]   # rule 15 (account deposit addresses) alone on addresses whose holder is known, labels on and off, through the app's readers and a cache (ADR-0053; the sample lists stay out of the repository)
 cargo test -p ct-verify --test error_rates    # measured error rates offline: recomputes TRACING.md's section and app/ui/src/lib/errorRates.json from tests/error_rates/ (CT_WRITE_ERROR_RATES=1 writes both); fails if a row's errors rise or its decided cases fall against baseline.json without an accepted ADR naming the row (ADR-0035 B)
 cargo run -p ct-verify --example error_rates -- <wasabi|wasabi-sources|court|bitfinex|all>   # rebuild that corpus live (no keys; both Esplora hosts must agree; court needs pdftotext, takes an hour or more, resumes after a stop; `court-histories` then adds the history pages the court traces read, ADR-0045)
 CT_ALCHEMY_KEY=… CT_INFURA_KEY=… cargo run -p ct-verify --example error_rates -- <bitfinex-accounts|court-accounts>   # the Ethereum/Tron rows (ADR-0035 B.7): read through the app's reader, checked by "Verify facts"; court-accounts needs pdftotext; not while the gate's Ethereum job runs (shared Infura credits)
@@ -259,6 +263,8 @@ Linux GUI testing: `xvfb-run` + `import -window root` screenshots; Playwright is
   word in the UI's glossary (`app/ui/src/lib/glossary.ts`, a test fails without one); glossary entries
   state no numbers (the rule under the word has them).
 - Dependency licences: see ADR-0007 (no copyleft without a decision).
+- UI: answer first, details on click (ADR-0055): a screen shows the short form, longer sentences open in
+  place in a `<details className="fold">`; the short form still says "labelled", "possibly", "share", "inferred".
 - UI: amounts are integer base units (sats; wei/sun/token units as decimal strings), formatted with the
   BigInt helpers in `app/ui/src/lib/format.ts` (`formatUnits`); never present an inference or label as a
   fact (use `describeClaim`, `Basis`; account amounts after mixing or a swap are allocations, `isAllocated`).

@@ -1,11 +1,14 @@
-// The 3D view of a trace (ADR-0043): the Skyline and Orbits scenes, drawn with three.js from
-// lib/scene3d.ts. It shares the board's selection (a click chooses the point, and the lead that
-// ends there), lights the chosen lead's route, folds down to the flat board, tells the chosen
-// lead's story as a flight ("Follow the money", the Story view's own sentences) and plays the
-// trace in the order it happened. Loaded only when the 3D tab is opened (its own chunk).
+// The 3D view of a trace (ADR-0054): Deep Orbit, drawn with three.js from lib/scene3d.ts. The
+// start is a glowing core, each step from it a ring, and bits travel every line the way the money
+// moved. It shares the board's selection (a click chooses the point, and the lead that ends
+// there), lights the chosen lead's route, tells the chosen lead's story as a flight ("Follow the
+// money", the Story view's own sentences) and plays the trace in the order it happened. Loaded
+// only when the 3D tab is opened (its own chunk).
 //
-// Display only: a position states nothing the 2D views do not state. Solid lines are transfers,
-// dashed lines are change (our inference) or cross-chain links, as `SceneLine.dashed` says.
+// Display only: neither a position nor the motion states anything the 2D views do not state.
+// Solid lines are transfers, dashed lines are change (our inference) or cross-chain links, as
+// `SceneLine.dashed` says. The scene is a night sky in both themes; its colours are the dark
+// palette's, set on `.scene` in styles.css.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -13,19 +16,8 @@ import { formatAmount, formatUtc, formatUtcDate, shortId } from "../lib/format";
 import { nodeAmount } from "../lib/graph";
 import { NODE_STYLES, type NodeStyleKey } from "../lib/meaning";
 import type { Trace } from "../lib/model";
-import {
-  type SceneGraph,
-  type SceneKind,
-  type SceneShape,
-  boardLayout,
-  loadSceneKind,
-  orbitsLayout,
-  sceneGraph,
-  storeSceneKind,
-  timeAt,
-} from "../lib/scene3d";
+import { type SceneGraph, type SceneShape, bitCount, mainRoutes, orbitAt, orbitLayout, sceneGraph, timeAt } from "../lib/scene3d";
 import { basisText, storyRoute } from "../lib/story";
-import { readPalette } from "./GraphCanvas";
 
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
@@ -33,6 +25,9 @@ const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 
 const PLAY_MS = 14_000;
 /** Names shown without being pointed at: the start, and the points that carried the most. */
 const NAMED = 9;
+/** Pieces a curved line is drawn in, and the points of a bit's tail. */
+const PIECES = 12;
+const TAIL = 3;
 
 interface View {
   target: THREE.Vector3;
@@ -48,24 +43,48 @@ interface Lit {
 
 /** What the board asks of the scene, kept current without rebuilding it. */
 interface StageState {
-  kind: SceneKind;
-  flat: boolean;
   lit: Lit | null;
   selected: number;
   cut: number | null;
+  /** "Main routes only": the points kept; null shows every point. */
+  main: Set<number> | null;
+  paused: boolean;
 }
 
 interface Stage {
-  set(next: Partial<StageState>, instant?: boolean): void;
+  set(next: Partial<StageState>): void;
   home(): void;
   flyTo(point: number): void;
   dispose(): void;
 }
 
+interface Palette {
+  ink: string;
+  muted: string;
+  surface: string;
+  trail: string;
+  amber: string;
+  nodes: Record<NodeStyleKey, string>;
+}
+
+/** The scene's own colours, read where `.scene` sets them. */
+function scenePalette(el: Element): Palette {
+  const css = getComputedStyle(el);
+  const v = (name: string) => css.getPropertyValue(name).trim() || "#888";
+  return {
+    ink: v("--ink"),
+    muted: v("--muted"),
+    surface: v("--surface"),
+    trail: v("--trail"),
+    amber: v("--amber"),
+    nodes: Object.fromEntries((Object.keys(NODE_STYLES) as NodeStyleKey[]).map((k) => [k, v(`--n-${k}`)])) as Record<NodeStyleKey, string>,
+  };
+}
+
 function geometry(shape: SceneShape): THREE.BufferGeometry {
   switch (shape) {
     case "gem":
-      return new THREE.IcosahedronGeometry(1, 0);
+      return new THREE.IcosahedronGeometry(1, 1);
     case "diamond":
       return new THREE.OctahedronGeometry(1.25, 0);
     case "cube":
@@ -75,6 +94,7 @@ function geometry(shape: SceneShape): THREE.BufferGeometry {
     case "ring":
       return new THREE.TorusGeometry(1, 0.38, 8, 20);
     case "hollow":
+      return new THREE.IcosahedronGeometry(1.1, 1);
     case "ball":
       return new THREE.SphereGeometry(1, 20, 14);
   }
@@ -87,26 +107,35 @@ function pointName(g: SceneGraph, k: number): string {
   return name.split(":")[0] || (n.address ? shortId(n.address) : n.label);
 }
 
-function createStage(
-  canvas: HTMLCanvasElement,
-  names: HTMLElement,
-  trace: Trace,
-  g: SceneGraph,
-  onPick: (point: number | null) => void,
-  first: StageState,
-): Stage {
+/** A soft round glow, white in the middle: tinted per point. */
+function glowTexture(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const x = c.getContext("2d");
+  if (x) {
+    const gr = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, "rgba(255,255,255,1)");
+    gr.addColorStop(0.18, "rgba(255,255,255,.55)");
+    gr.addColorStop(0.45, "rgba(255,255,255,.14)");
+    gr.addColorStop(1, "rgba(255,255,255,0)");
+    x.fillStyle = gr;
+    x.fillRect(0, 0, 128, 128);
+  }
+  return new THREE.CanvasTexture(c);
+}
+
+const BITS_VERTEX = `attribute float aSize; attribute vec3 aColor; varying vec3 vC; uniform float uPx;
+void main() { vC = aColor; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = aSize <= 0. ? 0. : clamp(aSize * uPx / max(1., -mv.z), 3.5, 64.); gl_Position = projectionMatrix * mv; }`;
+const BITS_FRAGMENT = `varying vec3 vC;
+void main() { float d = length(gl_PointCoord - .5) * 2.; float a = max(0., 1. - d); gl_FragColor = vec4(vC * (a * a * 1.8 + a * .4), 1.); }`;
+
+function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGraph, onPick: (point: number | null) => void, first: StageState): Stage {
   const still = reducedMotion();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(45, 1, 0.5, 4000);
-  const sun = new THREE.DirectionalLight(0xffffff, 1.8);
-  sun.position.set(60, 120, 80);
-  scene.add(new THREE.AmbientLight(0xffffff, 1.5), sun);
+  const camera = new THREE.PerspectiveCamera(46, 1, 0.5, 6000);
   const world = new THREE.Group();
   scene.add(world);
-  let guides = new THREE.Group();
-  scene.add(guides);
-  let guideNames: { el: HTMLElement; at: THREE.Vector3 }[] = [];
   const owned: { dispose(): void }[] = [];
   const own = <T extends { dispose(): void }>(x: T): T => {
     owned.push(x);
@@ -114,81 +143,143 @@ function createStage(
   };
 
   const state: StageState = { ...first };
-  const board = boardLayout(g);
-  const orbits = orbitsLayout(g);
+  const orbit = orbitLayout(g);
   const n = g.points.length;
+  const reach = Math.max(20, orbit.ring[g.steps] ?? 0);
+  /** Wide scenes are seen from further away: their points and bits are drawn larger to match. */
+  const big = Math.max(1, reach / 80);
   const pos = new Float32Array(n * 3);
-  const from = new Float32Array(n * 3);
-  const to = new Float32Array(n * 3);
-  let morph = 1;
-  let morphStart = 0;
-  let towers = 0;
-  let pal = readPalette();
+  const pulse = new Float32Array(n);
+  let clock = 0;
+  let pal = scenePalette(canvas);
+  const glow = own(glowTexture());
 
+  // ---- the sky: stars and three faint clouds, decoration only ----
+  {
+    const count = 1400;
+    const at = new Float32Array(count * 3);
+    const tint = new Float32Array(count * 3);
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < count; i++) {
+      const u = rnd() * 2 - 1;
+      const a = rnd() * Math.PI * 2;
+      const r = 1400 + rnd() * 900;
+      const q = Math.sqrt(1 - u * u);
+      at.set([r * q * Math.cos(a), r * u, r * q * Math.sin(a)], i * 3);
+      const b = 0.35 + rnd() * 0.65;
+      const t = rnd();
+      tint.set([b * (0.7 + 0.3 * t), b * (0.85 + 0.1 * t), b], i * 3);
+    }
+    const geo = own(new THREE.BufferGeometry());
+    geo.setAttribute("position", new THREE.BufferAttribute(at, 3));
+    geo.setAttribute("color", new THREE.BufferAttribute(tint, 3));
+    scene.add(new THREE.Points(geo, own(new THREE.PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false }))));
+    for (const [x, y, z, size, colour, opacity] of [
+      [-900, 300, -1500, 2600, 0x1c3f8f, 0.34],
+      [1100, -500, -1300, 2200, 0x5a2a8c, 0.22],
+      [200, 700, 1500, 2400, 0x0e5a6e, 0.2],
+    ] as const) {
+      const cloud = new THREE.Sprite(own(new THREE.SpriteMaterial({ map: glow, color: colour, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending })));
+      cloud.position.set(x, y, z);
+      cloud.scale.setScalar(size);
+      scene.add(cloud);
+    }
+  }
+
+  // ---- points: a shape and a colour per kind, a glow, a ring around an end of the trace ----
   const shapes = new Map<SceneShape, THREE.BufferGeometry>();
   const shapeOf = (s: SceneShape) => shapes.get(s) ?? shapes.set(s, own(geometry(s))).get(s)!;
-  const towerShape = own(new THREE.CylinderGeometry(0.5, 0.56, 1, 20));
-  const pipe = own(new THREE.CylinderGeometry(1, 1, 1, 6, 1, true));
-  const head = own(new THREE.ConeGeometry(1, 2.6, 8));
-  const ringShape = own(new THREE.TorusGeometry(1.7, 0.12, 8, 40));
-
-  const marks: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>[] = [];
-  const towerMeshes: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>[] = [];
-  const seedRings: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] = [];
-  g.points.forEach((p, k) => {
-    const mat = own(new THREE.MeshLambertMaterial({ transparent: true, wireframe: p.shape === "hollow", flatShading: p.shape !== "ball" && p.shape !== "hollow" }));
-    const m = new THREE.Mesh(shapeOf(p.shape), mat);
-    m.userData.point = k;
+  const endRing = own(new THREE.TorusGeometry(1.8, 0.05, 6, 48));
+  const coreRing = own(new THREE.TorusGeometry(1.9, 0.05, 6, 64));
+  const marks: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] = [];
+  const halos: THREE.Sprite[] = [];
+  const spinning: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] = [];
+  const coreRings: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] = [];
+  g.points.forEach((p) => {
+    const m = new THREE.Mesh(shapeOf(p.shape), own(new THREE.MeshBasicMaterial({ transparent: true, wireframe: p.shape === "hollow" })));
     world.add(m);
     marks.push(m);
+    const halo = new THREE.Sprite(own(new THREE.SpriteMaterial({ map: glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
+    world.add(halo);
+    halos.push(halo);
     if (p.node.seed) {
-      const r = new THREE.Mesh(ringShape, own(new THREE.MeshBasicMaterial()));
+      for (const lean of [0.3, 1.2]) {
+        const r = new THREE.Mesh(coreRing, own(new THREE.MeshBasicMaterial({ transparent: true })));
+        r.rotation.x = lean;
+        m.add(r);
+        spinning.push(r);
+        coreRings.push(r);
+      }
+    } else if (p.node.lead) {
+      const r = new THREE.Mesh(endRing, own(new THREE.MeshBasicMaterial({ transparent: true })));
       m.add(r);
-      seedRings.push(r);
+      spinning.push(r);
     }
-    const tower = new THREE.Mesh(towerShape, own(new THREE.MeshLambertMaterial({ transparent: true })));
-    tower.userData.point = k;
-    tower.visible = false;
-    world.add(tower);
-    towerMeshes.push(tower);
   });
 
-  interface Drawn {
-    solid: THREE.Mesh<THREE.BufferGeometry, THREE.MeshLambertMaterial> | null;
-    dashed: THREE.Line<THREE.BufferGeometry, THREE.LineDashedMaterial> | null;
-    arrow: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-    width: number;
+  // ---- rings, one per step ----
+  const ringLines: THREE.Line<THREE.BufferGeometry, THREE.LineBasicMaterial>[] = [];
+  const everyRing = g.steps > 24 ? 10 : g.steps > 10 ? 5 : 1;
+  const guideNames: { el: HTMLElement; step: number }[] = [];
+  for (let h = 1; h <= g.steps; h++) {
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 160; i++) {
+      const a = (i / 160) * Math.PI * 2;
+      pts.push(new THREE.Vector3(Math.cos(a) * orbit.ring[h]!, -h * orbit.drop, Math.sin(a) * orbit.ring[h]!));
+    }
+    const named = h === 1 || h % everyRing === 0;
+    const line = new THREE.Line(
+      own(new THREE.BufferGeometry().setFromPoints(pts)),
+      own(new THREE.LineBasicMaterial({ transparent: true, opacity: named ? 0.22 : 0.1, depthWrite: false, blending: THREE.AdditiveBlending })),
+    );
+    world.add(line);
+    ringLines.push(line);
+    if (named) {
+      const el = document.createElement("div");
+      el.className = "scene-name scene-guide";
+      el.textContent = `Step ${h}`;
+      names.appendChild(el);
+      guideNames.push({ el, step: h });
+    }
   }
-  const drawn: Drawn[] = g.lines.map((l) => {
-    const width = 0.13 + 0.95 * Math.sqrt(l.share);
-    let solid: Drawn["solid"] = null;
-    let dashed: Drawn["dashed"] = null;
-    if (l.dashed) {
-      const geo = own(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(1, 0, 0)]));
-      dashed = new THREE.Line(geo, own(new THREE.LineDashedMaterial({ dashSize: 1.2, gapSize: 0.9, transparent: true })));
-      world.add(dashed);
-    } else {
-      solid = new THREE.Mesh(pipe, own(new THREE.MeshLambertMaterial({ transparent: true })));
-      world.add(solid);
-    }
-    const arrow = new THREE.Mesh(head, own(new THREE.MeshBasicMaterial({ transparent: true })));
-    arrow.scale.setScalar(Math.max(0.28, width * 1.5));
-    world.add(arrow);
-    return { solid, dashed, arrow, width };
-  });
 
-  // Dots moving along the larger flows, the way the money went.
-  const flowing = g.lines
-    .map((_, i) => i)
-    .filter((i) => g.lines[i]!.share > 0.004)
-    .sort((a, b) => g.lines[b]!.share - g.lines[a]!.share)
-    .slice(0, 160);
-  const dotsGeo = own(new THREE.BufferGeometry());
-  dotsGeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(flowing.length * 3), 3));
-  const dots = new THREE.Points(dotsGeo, own(new THREE.PointsMaterial({ size: 1.5, sizeAttenuation: true, transparent: true, opacity: 0.95 })));
-  dots.visible = !still && flowing.length > 0;
-  dots.frustumCulled = false;
-  world.add(dots);
+  // ---- lines: curved, redrawn every frame as the points drift ----
+  const linePos = new Float32Array(g.lines.length * PIECES * 6);
+  const lineCol = new Float32Array(g.lines.length * PIECES * 6);
+  const lineGeo = own(new THREE.BufferGeometry());
+  lineGeo.setAttribute("position", new THREE.BufferAttribute(linePos, 3));
+  lineGeo.setAttribute("color", new THREE.BufferAttribute(lineCol, 3));
+  const links = new THREE.LineSegments(lineGeo, own(new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
+  links.frustumCulled = false;
+  world.add(links);
+  /** The middle each line bends over, kept from drawing the line to placing its bits. */
+  const bend = new Float32Array(g.lines.length * 3);
+
+  // ---- bits: they travel each line from its sender to its receiver ----
+  interface Bit {
+    line: number;
+    offset: number;
+    last: number;
+  }
+  const bits: Bit[] = [];
+  g.lines.forEach((l, i) => {
+    const count = bitCount(l.share);
+    for (let q = 0; q < count; q++) bits.push({ line: i, offset: (q / count + i * 0.618) % 1, last: 0 });
+  });
+  const bitPos = new Float32Array(bits.length * TAIL * 3);
+  const bitSize = new Float32Array(bits.length * TAIL);
+  const bitCol = new Float32Array(bits.length * TAIL * 3);
+  const bitGeo = own(new THREE.BufferGeometry());
+  bitGeo.setAttribute("position", new THREE.BufferAttribute(bitPos, 3));
+  bitGeo.setAttribute("aSize", new THREE.BufferAttribute(bitSize, 1));
+  bitGeo.setAttribute("aColor", new THREE.BufferAttribute(bitCol, 3));
+  const bitMat = own(
+    new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uPx: { value: 600 } }, vertexShader: BITS_VERTEX, fragmentShader: BITS_FRAGMENT }),
+  );
+  const bitCloud = new THREE.Points(bitGeo, bitMat);
+  bitCloud.frustumCulled = false;
+  world.add(bitCloud);
 
   // Names: the start, the largest points, and whatever is pointed at or chosen.
   const bySize = g.points.map((_, k) => k).sort((a, b) => Number(g.points[b]!.node.seed) - Number(g.points[a]!.node.seed) || g.points[b]!.share - g.points[a]!.share);
@@ -201,8 +292,7 @@ function createStage(
   const nameText = (k: number) => {
     const p = g.points[k]!;
     const amount = nodeAmount(p.node);
-    const sky = state.kind === "skyline" && !state.flat;
-    return sky && amount > 0n && p.node.asset ? `${pointName(g, k)} · ${formatAmount(amount, p.node.asset)}` : pointName(g, k);
+    return amount > 0n && p.node.asset ? `${pointName(g, k)} · ${formatAmount(amount, p.node.asset)}` : pointName(g, k);
   };
   const nameEl = (k: number) => {
     let el = nameEls.get(k);
@@ -215,20 +305,16 @@ function createStage(
     }
     return el;
   };
-  const renames = () => {
-    for (const [k, el] of nameEls) {
-      el.textContent = nameText(k);
-      delete el.dataset.w;
-    }
-  };
 
   // ---- camera: turns freely in every direction, around a point it looks at ----
-  const view: View = { target: new THREE.Vector3(), around: 0, tilt: 1, distance: 200 };
+  const view: View = { target: new THREE.Vector3(), around: 0.5, tilt: 0.95, distance: 200 };
   let flight: { from: View; to: View; start: number; ms: number } | null = null;
-  let idle = false;
+  /** The point the camera stays with as it drifts; -1 when it looks at a fixed place. */
+  let follow = -1;
   const applyView = () => {
     const s = Math.sin(view.tilt);
     camera.position.set(view.target.x + view.distance * s * Math.sin(view.around), view.target.y + view.distance * Math.cos(view.tilt), view.target.z + view.distance * s * Math.cos(view.around));
+    camera.up.set(0, s >= 0 ? 1 : -1, 0);
     camera.lookAt(view.target);
   };
   const fly = (goal: Partial<View>, ms = 900) => {
@@ -239,138 +325,171 @@ function createStage(
       ms: still ? 0 : ms,
     };
   };
-  const layoutNow = () => (state.flat || state.kind === "skyline" ? board.at : orbits.at);
   const homeView = (): View => {
-    const at = layoutNow();
-    const box = new THREE.Box3();
-    const v = new THREE.Vector3();
-    for (let i = 0; i < at.length; i += 3) box.expandByPoint(v.set(at[i]!, at[i + 1]!, at[i + 2]!));
-    if (n === 0) box.expandByPoint(v.set(0, 0, 0));
-    const target = box.getCenter(new THREE.Vector3());
-    const radius = Math.max(40, box.getSize(new THREE.Vector3()).length() / 2);
-    const fit = (radius / Math.tan((camera.fov * Math.PI) / 360)) * (camera.aspect < 1 ? 1.25 / camera.aspect : 1.12);
-    if (state.flat) return { target, around: 0, tilt: 0.03, distance: fit * 0.95 };
-    if (state.kind === "skyline") return { target, around: -0.38, tilt: 0.9, distance: fit * 1.12 };
-    return { target, around: 0, tilt: 0.86, distance: fit * 0.95 };
+    const narrow = camera.aspect < 0.8;
+    const distance = ((reach + 12) * 1.12) / Math.tan((camera.fov * Math.PI) / 360) / Math.min(1, camera.aspect * 0.95);
+    // A narrow picture is seen from higher up, so the rings fill it.
+    return { target: new THREE.Vector3(0, (-g.steps * orbit.drop) / 2, 0), around: 0.5, tilt: narrow ? 0.57 : 0.95, distance };
   };
-
-  // ---- the ground and the rings ----
-  const disposeGuides = () => {
-    guides.traverse((o) => {
-      const m = o as THREE.Mesh;
-      m.geometry?.dispose();
-      (m.material as THREE.Material | undefined)?.dispose();
-    });
-    scene.remove(guides);
-    for (const gn of guideNames) gn.el.remove();
-    guideNames = [];
-  };
-  const guideName = (text: string, x: number, y: number, z: number) => {
-    const el = document.createElement("div");
-    el.className = "scene-name scene-guide";
-    el.textContent = text;
-    names.appendChild(el);
-    guideNames.push({ el, at: new THREE.Vector3(x, y, z) });
-  };
-  const buildGuides = () => {
-    disposeGuides();
-    guides = new THREE.Group();
-    scene.add(guides);
-    if (state.flat || n === 0) return;
-    const rule = new THREE.Color(pal.muted);
-    const every = g.steps > 16 ? 5 : 1;
-    const stepName = (h: number) => (h === 0 ? "Start" : `Step ${h}`);
-    if (state.kind === "skyline") {
-      const back = trace.direction === "backward";
-      board.stripX.forEach((x, h) => {
-        const strip = new THREE.Mesh(
-          new THREE.PlaneGeometry(board.stripWidth * 0.92, board.depth),
-          new THREE.MeshBasicMaterial({ color: rule, transparent: true, opacity: h % 2 ? 0.16 : 0.09, side: THREE.DoubleSide, depthWrite: false }),
-        );
-        strip.rotation.x = -Math.PI / 2;
-        strip.position.set(x, -0.7, 0);
-        guides.add(strip);
-        if (h % every === 0) guideName(stepName(h), x, 0, board.depth / 2 + 5);
-      });
-      guideName(back ? "← where it came from" : "further from the start →", 0, 0, board.depth / 2 + 14);
-      guideName("taller = more of the traced amount", (board.stripX[0] ?? 0) - board.stripWidth * 0.5 - 6, 14, -board.depth / 2);
-    } else {
-      for (let h = 1; h <= g.steps; h++) {
-        const pts: THREE.Vector3[] = [];
-        for (let i = 0; i <= 120; i++) {
-          const a = (i / 120) * Math.PI * 2;
-          pts.push(new THREE.Vector3(Math.cos(a) * orbits.ring[h]!, -h * orbits.drop, Math.sin(a) * orbits.ring[h]!));
-        }
-        guides.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: rule, transparent: true, opacity: 0.45 })));
-        if (h % every === 0) guideName(stepName(h), 0, -h * orbits.drop, orbits.ring[h]! + 3);
-      }
-    }
+  const pointAt = (k: number, out: THREE.Vector3) => out.set(pos[k * 3]!, pos[k * 3 + 1]!, pos[k * 3 + 2]!);
+  /** Near enough to see the point and the one it was reached from. */
+  const pointDistance = (k: number) => {
+    const parent = g.points[k]!.parent;
+    let d = Math.max(54, orbit.gap * 5);
+    if (parent >= 0) d = Math.max(d, 3 * Math.hypot(pos[k * 3]! - pos[parent * 3]!, pos[k * 3 + 1]! - pos[parent * 3 + 1]!, pos[k * 3 + 2]! - pos[parent * 3 + 2]!));
+    return Math.min(homeView().distance, d / Math.min(1, camera.aspect));
   };
 
   const colours = () => {
-    pal = readPalette();
+    pal = scenePalette(canvas);
     scene.background = new THREE.Color(pal.surface);
-    scene.fog = new THREE.FogExp2(pal.surface, 0.0016);
     g.points.forEach((p, k) => {
       marks[k]!.material.color.set(pal.nodes[p.style]);
-      towerMeshes[k]!.material.color.set(pal.nodes[p.style]);
+      for (const child of marks[k]!.children) (child as (typeof spinning)[number]).material.color.set(pal.nodes[p.style]);
     });
-    for (const r of seedRings) r.material.color.set(pal.amber);
-    for (const d of drawn) d.arrow.material.color.set(pal.ink);
-    dots.material.color.set(pal.amber);
-    buildGuides();
-  };
-
-  const retarget = (instant: boolean) => {
-    from.set(pos);
-    to.set(layoutNow());
-    morph = instant || still ? 1 : 0;
-    morphStart = performance.now();
-    if (morph === 1) pos.set(to);
-    if (instant || still) towers = state.kind === "skyline" && !state.flat ? 1 : 0;
-    buildGuides();
-    renames();
-    const h = homeView();
-    if (instant) {
-      flight = null;
-      view.target.copy(h.target);
-      view.around = h.around;
-      view.tilt = h.tilt;
-      view.distance = h.distance;
-    } else fly(h, 1100);
-    idle = !still && state.kind === "orbits" && !state.flat;
+    for (const r of coreRings) r.material.color.set(pal.trail);
+    for (const r of ringLines) r.material.color.set(pal.trail);
   };
 
   // ---- frame ----
   const a = new THREE.Vector3();
   const b = new THREE.Vector3();
-  const d = new THREE.Vector3();
-  const u = new THREE.Vector3();
-  const up = new THREE.Vector3(0, 1, 0);
+  const c = new THREE.Vector3();
+  const v = new THREE.Vector3();
+  const at = { x: 0, y: 0, z: 0 };
   const amber = new THREE.Color();
   const trail = new THREE.Color();
-  const black = new THREE.Color(0, 0, 0);
+  const white = new THREE.Color(1, 1, 1);
+  const tint = new THREE.Color();
   let hovered = -1;
-  /** Where a line meets a point: on the ground under a tower, else the point itself. */
-  const foot = (k: number, out: THREE.Vector3) => out.set(pos[k * 3]!, pos[k * 3 + 1]! + 0.15 * towers, pos[k * 3 + 2]!);
-  const shown = (k: number) => state.cut === null || (g.points[k]!.time ?? -Infinity) <= state.cut;
-  const lineShown = (i: number) => state.cut === null || (g.lines[i]!.time ?? -Infinity) <= state.cut;
+  const inTime = (k: number) => state.cut === null || (g.points[k]!.time ?? -Infinity) <= state.cut;
+  const kept = (k: number) => !state.main || state.main.has(k) || k === state.selected || (state.lit?.points.has(k) ?? false);
+  const shown = (k: number) => inTime(k) && kept(k);
+  const lineShown = (i: number) => {
+    const l = g.lines[i]!;
+    return (state.cut === null || (l.time ?? -Infinity) <= state.cut) && kept(l.source) && kept(l.target);
+  };
+  const curve = (u: number, out: THREE.Vector3) => {
+    const w = 1 - u;
+    return out.set(w * w * a.x + 2 * w * u * c.x + u * u * b.x, w * w * a.y + 2 * w * u * c.y + u * u * b.y, w * w * a.z + 2 * w * u * c.z + u * u * b.z);
+  };
   let raf = 0;
   let width = 0;
   let height = 0;
+  let before = performance.now();
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (now - before) / 1000);
+    before = now;
     if (width === 0 || height === 0) return;
-    if (morph < 1) {
-      morph = Math.min(1, (now - morphStart) / 1000);
-      const k = ease(morph);
-      for (let i = 0; i < pos.length; i++) pos[i] = from[i]! + (to[i]! - from[i]!) * k;
+    const moving = !still && !state.paused;
+    if (moving) clock += dt;
+    amber.set(pal.amber);
+    trail.set(pal.trail);
+    const lit = state.lit;
+
+    for (let k = 0; k < n; k++) {
+      const p = g.points[k]!;
+      orbitAt(orbit, g, k, clock, at);
+      pos[k * 3] = at.x;
+      pos[k * 3 + 1] = at.y;
+      pos[k * 3 + 2] = at.z;
+      const m = marks[k]!;
+      const halo = halos[k]!;
+      const on = shown(k);
+      m.visible = halo.visible = on;
+      if (!on) continue;
+      const bright = !lit || lit.points.has(k);
+      const hot = k === state.selected || k === hovered;
+      const size = p.radius * big;
+      m.position.set(at.x, at.y, at.z);
+      m.scale.setScalar(size * (hot ? 1.3 : 1));
+      if (p.shape !== "ball") m.rotation.y = clock * 0.5 + k;
+      m.material.opacity = bright ? 1 : 0.2;
+      for (const child of m.children) (child as (typeof spinning)[number]).material.opacity = bright ? 0.85 : 0.1;
+      pulse[k] = moving ? pulse[k]! * Math.pow(0.02, dt) : 0;
+      halo.position.set(at.x, at.y, at.z);
+      halo.scale.setScalar(size * (p.node.seed ? 9 : 5.2) * (1 + 0.5 * pulse[k]! + (hot ? 0.35 : 0) + (p.node.seed && moving ? 0.08 * Math.sin(clock * 2.2) : 0)));
+      halo.material.color.copy(hot || (lit && bright && !p.node.seed) ? amber : m.material.color);
+      halo.material.opacity = (p.node.seed ? 0.95 : 0.6) * (bright ? 1 : 0.15);
     }
-    const towerGoal = state.kind === "skyline" && !state.flat ? 1 : 0;
-    towers += (towerGoal - towers) * (still ? 1 : 0.09);
-    if (Math.abs(towerGoal - towers) < 0.002) towers = towerGoal;
-    if (idle && !flight) view.around += 0.0016;
+    if (moving) {
+      spinning.forEach((r, k) => {
+        r.rotation.x += dt * (0.5 + (k % 3) * 0.2);
+        r.rotation.z += dt * 0.3;
+      });
+    }
+
+    g.lines.forEach((l, i) => {
+      pointAt(l.source, a);
+      pointAt(l.target, b);
+      c.addVectors(a, b).multiplyScalar(0.5);
+      c.y += a.distanceTo(b) * 0.2 + 1.2;
+      bend[i * 3] = c.x;
+      bend[i * 3 + 1] = c.y;
+      bend[i * 3 + 2] = c.z;
+      const on = lineShown(i);
+      const bright = lit ? lit.lines.has(i) : false;
+      const strength = !on ? 0 : bright ? 1 : lit ? 0.07 : 0.16 + 0.5 * Math.sqrt(l.share);
+      tint.copy(bright ? amber : trail).multiplyScalar(strength);
+      let px = a.x;
+      let py = a.y;
+      let pz = a.z;
+      for (let s = 1; s <= PIECES; s++) {
+        curve(s / PIECES, v);
+        const o = (i * PIECES + s - 1) * 6;
+        linePos[o] = px;
+        linePos[o + 1] = py;
+        linePos[o + 2] = pz;
+        linePos[o + 3] = px = v.x;
+        linePos[o + 4] = py = v.y;
+        linePos[o + 5] = pz = v.z;
+        // A dashed line: every other piece is left out.
+        const gapPiece = l.dashed && s % 2 === 0;
+        for (let q = 0; q < 2; q++) {
+          lineCol[o + q * 3] = gapPiece ? 0 : tint.r;
+          lineCol[o + q * 3 + 1] = gapPiece ? 0 : tint.g;
+          lineCol[o + q * 3 + 2] = gapPiece ? 0 : tint.b;
+        }
+      }
+    });
+    lineGeo.getAttribute("position").needsUpdate = true;
+    lineGeo.getAttribute("color").needsUpdate = true;
+
+    bits.forEach((bit, k) => {
+      const i = bit.line;
+      const l = g.lines[i]!;
+      const on = lineShown(i);
+      const bright = lit ? lit.lines.has(i) : false;
+      pointAt(l.source, a);
+      pointAt(l.target, b);
+      c.set(bend[i * 3]!, bend[i * 3 + 1]!, bend[i * 3 + 2]!);
+      const u = (clock * (bright ? 0.42 : 0.26) + bit.offset) % 1;
+      // A bit arriving makes its receiver glow for a moment.
+      if (u < bit.last && on && shown(l.target)) pulse[l.target] = Math.min(1, pulse[l.target]! + (bright ? 0.9 : 0.35));
+      bit.last = u;
+      const size = (!on ? 0 : bright ? 3.4 : lit ? 0.7 : 1.5 + 1.6 * Math.sqrt(l.share)) * big;
+      tint.copy(bright ? amber : white).lerp(bright ? white : trail, bright ? 0.25 : 0.45).multiplyScalar(lit && !bright ? 0.35 : 1);
+      for (let q = 0; q < TAIL; q++) {
+        curve(Math.max(0, u - q * 0.028), v);
+        const o = k * TAIL + q;
+        const fade = 1 - q * 0.3;
+        bitPos[o * 3] = v.x;
+        bitPos[o * 3 + 1] = v.y;
+        bitPos[o * 3 + 2] = v.z;
+        bitSize[o] = size * fade;
+        bitCol[o * 3] = tint.r * fade;
+        bitCol[o * 3 + 1] = tint.g * fade;
+        bitCol[o * 3 + 2] = tint.b * fade;
+      }
+    });
+    bitGeo.getAttribute("position").needsUpdate = true;
+    bitGeo.getAttribute("aSize").needsUpdate = true;
+    bitGeo.getAttribute("aColor").needsUpdate = true;
+    bitMat.uniforms.uPx!.value = (height * renderer.getPixelRatio()) / (2 * Math.tan((camera.fov * Math.PI) / 360));
+
     if (flight) {
+      if (follow >= 0) pointAt(follow, flight.to.target);
       const x = flight.ms ? Math.min(1, (now - flight.start) / flight.ms) : 1;
       const k = ease(x);
       view.target.lerpVectors(flight.from.target, flight.to.target, k);
@@ -378,94 +497,24 @@ function createStage(
       view.tilt = flight.from.tilt + (flight.to.tilt - flight.from.tilt) * k;
       view.distance = flight.from.distance + (flight.to.distance - flight.from.distance) * k;
       if (x >= 1) flight = null;
-    }
+    } else if (follow >= 0) pointAt(follow, view.target);
     applyView();
-    amber.set(pal.amber);
-    trail.set(pal.trail);
-    const lit = state.lit;
-    for (let k = 0; k < n; k++) {
-      const p = g.points[k]!;
-      const m = marks[k]!;
-      m.position.set(pos[k * 3]!, pos[k * 3 + 1]! + p.tower * towers, pos[k * 3 + 2]!);
-      const on = shown(k);
-      const bright = !lit || lit.points.has(k);
-      const hot = k === state.selected || k === hovered;
-      m.material.opacity = on ? (bright ? 1 : 0.16) : 0.03;
-      m.scale.setScalar(p.radius * (hot ? 1.35 : 1));
-      m.material.emissive.copy(hot || (lit && bright) ? amber : black);
-      m.material.emissiveIntensity = hot ? 0.55 : 0.3;
-      if (!still && p.node.seed) m.rotation.y = now * 0.0004;
-      const tower = towerMeshes[k]!;
-      if (towers > 0.01) {
-        const h = Math.max(0.01, p.tower * towers);
-        const w = Math.max(2.4, p.radius * 1.5);
-        tower.visible = true;
-        tower.scale.set(w, h, w);
-        tower.position.set(pos[k * 3]!, h / 2 - 0.5, pos[k * 3 + 2]!);
-        tower.material.opacity = on ? (bright ? 0.96 : 0.14) : 0.02;
-        tower.material.emissive.copy(hot ? amber : black);
-        tower.material.emissiveIntensity = 0.35;
-      } else tower.visible = false;
-    }
-    const dotAt = dotsGeo.getAttribute("position") as THREE.BufferAttribute;
-    drawn.forEach((line, i) => {
-      const l = g.lines[i]!;
-      foot(l.source, a);
-      foot(l.target, b);
-      d.subVectors(b, a);
-      const len = d.length() || 0.001;
-      u.copy(d).divideScalar(len);
-      const on = lineShown(i);
-      const bright = !lit || lit.lines.has(i);
-      const opacity = on ? (bright ? (lit ? 1 : 0.8) : 0.07) : 0.015;
-      const colour = lit && bright ? amber : trail;
-      if (line.dashed) {
-        const at = line.dashed.geometry.getAttribute("position") as THREE.BufferAttribute;
-        at.setXYZ(0, a.x, a.y, a.z);
-        at.setXYZ(1, b.x, b.y, b.z);
-        at.needsUpdate = true;
-        line.dashed.geometry.computeBoundingSphere();
-        line.dashed.computeLineDistances();
-        line.dashed.material.opacity = opacity;
-        line.dashed.material.color.copy(colour);
-      } else if (line.solid) {
-        const w = line.width * (lit && bright ? 1.5 : 1);
-        line.solid.position.copy(a).addScaledVector(d, 0.5);
-        line.solid.quaternion.setFromUnitVectors(up, u);
-        line.solid.scale.set(w, len, w);
-        line.solid.material.opacity = opacity;
-        line.solid.material.color.copy(colour);
-      }
-      line.arrow.position.copy(a).addScaledVector(d, 0.6);
-      line.arrow.quaternion.setFromUnitVectors(up, u);
-      line.arrow.material.opacity = on ? (bright ? 0.95 : 0.06) : 0;
-      line.arrow.visible = len > 3;
-    });
-    if (dots.visible) {
-      flowing.forEach((i, k) => {
-        const l = g.lines[i]!;
-        const on = lineShown(i) && (!lit || lit.lines.has(i));
-        if (!on) {
-          dotAt.setXYZ(k, 0, -99999, 0);
-          return;
-        }
-        foot(l.source, a);
-        foot(l.target, b);
-        const f = (now * 0.00028 + i * 0.37) % 1;
-        dotAt.setXYZ(k, a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.z + (b.z - a.z) * f);
-      });
-      dotAt.needsUpdate = true;
-    }
+    camera.updateMatrixWorld();
     renderer.render(scene, camera);
 
     // Names over the picture: the most important first, none over another.
     const want = new Set(named);
+    if (lit) for (const k of lit.points) want.add(k);
     if (state.selected >= 0) want.add(state.selected);
     if (hovered >= 0) want.add(hovered);
-    for (const [k, el] of nameEls) if (!want.has(k)) el.style.display = "none";
+    for (const [k, el] of nameEls) {
+      if (want.has(k)) continue;
+      el.style.display = "none";
+      el.classList.remove("hot");
+    }
     const order = (k: number) => (k === hovered ? -3 : k === state.selected ? -2 : g.points[k]!.node.seed ? -1 : (rank.get(k) ?? 0));
     const placed: [number, number, number][] = [];
-    // The boxes drawn over the picture (scene choice and legend, hints, the tour, tools): no name goes under them.
+    // The boxes drawn over the picture (legend, hints, the tour, tools): no name goes under them.
     const box = names.getBoundingClientRect();
     const covers = [...(names.parentElement?.querySelectorAll(".scene-top, .scene-hint, .scene-note, .scene-tour, .scene-bar") ?? [])].map((e) => {
       const r = e.getBoundingClientRect();
@@ -474,31 +523,31 @@ function createStage(
     // A name is drawn above its point (`.scene-name`: translate(-50%, -150%), about 20 px high).
     const underCover = (x: number, y: number, w: number, above: boolean) => {
       const top = above ? y - 30 : y - 10;
-      return covers.some((c) => x + w / 2 > c.l && x - w / 2 < c.r && top + 20 > c.t && top < c.b);
+      return covers.some((q) => x + w / 2 > q.l && x - w / 2 < q.r && top + 20 > q.t && top < q.b);
     };
     for (const k of [...want].sort((x, y) => order(x) - order(y))) {
       const el = nameEl(k);
-      a.copy(marks[k]!.position).project(camera);
-      let show = a.z < 1 && shown(k) && (!lit || lit.points.has(k) || k === hovered) && Math.abs(a.x) < 1.02 && Math.abs(a.y) < 1.02;
-      const x = ((a.x + 1) / 2) * width;
-      const y = ((1 - a.y) / 2) * height - 6;
+      pointAt(k, v).project(camera);
+      let show = v.z < 1 && shown(k) && (!lit || lit.points.has(k) || k === hovered || k === state.selected) && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02;
+      const x = ((v.x + 1) / 2) * width;
+      const y = ((1 - v.y) / 2) * height - 6;
       const w = Number(el.dataset.w ?? (el.dataset.w = String(Math.min(260, 14 + (el.textContent ?? "").length * 6.6))));
       if (show) for (const q of placed) if (Math.abs(q[0] - x) < (q[2] + w) / 2 + 4 && Math.abs(q[1] - y) < 24) show = false;
       if (show && underCover(x, y, w, true)) show = false;
       el.style.display = show ? "block" : "none";
+      el.classList.toggle("hot", show && (k === state.selected || k === hovered));
       if (show) {
         placed.push([x, y, w]);
         el.style.left = `${x}px`;
         el.style.top = `${y}px`;
-        el.classList.toggle("hot", k === state.selected || k === hovered);
       }
     }
+    // A ring's name stands on the side of the ring nearest the viewer.
     for (const gn of guideNames) {
-      a.copy(gn.at).project(camera);
-      const gx = ((a.x + 1) / 2) * width;
-      const gy = ((1 - a.y) / 2) * height;
-      const gw = Math.min(260, 14 + (gn.el.textContent ?? "").length * 6.6);
-      const show = a.z < 1 && Math.abs(a.x) < 1 && Math.abs(a.y) < 1 && !underCover(gx, gy, gw, false);
+      v.set(Math.sin(view.around) * orbit.ring[gn.step]!, -gn.step * orbit.drop, Math.cos(view.around) * orbit.ring[gn.step]!).project(camera);
+      const gx = ((v.x + 1) / 2) * width;
+      const gy = ((1 - v.y) / 2) * height + 10;
+      const show = v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && !underCover(gx, gy, 60, false);
       gn.el.style.display = show ? "block" : "none";
       if (show) {
         gn.el.style.left = `${gx}px`;
@@ -508,29 +557,35 @@ function createStage(
   };
 
   // ---- input ----
-  const ray = new THREE.Raycaster();
-  const mouse = new THREE.Vector2();
-  const pick = (e: { clientX: number; clientY: number }): number => {
+  /** The point nearest the pointer, within reach of a mouse or of a finger. */
+  const pick = (e: { clientX: number; clientY: number }, reachPx: number): number => {
     const r = canvas.getBoundingClientRect();
-    mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-    ray.setFromCamera(mouse, camera);
-    const targets: THREE.Object3D[] = marks.filter((_, k) => shown(k));
-    if (towers > 0.5) towerMeshes.forEach((m, k) => shown(k) && targets.push(m));
-    const hit = ray.intersectObjects(targets, false)[0];
-    return hit ? (hit.object.userData.point as number) : -1;
+    const x = e.clientX - r.left;
+    const y = e.clientY - r.top;
+    let best = -1;
+    let bestD = Infinity;
+    for (let k = 0; k < n; k++) {
+      if (!shown(k)) continue;
+      pointAt(k, v).project(camera);
+      if (v.z > 1) continue;
+      const d = Math.hypot(((v.x + 1) / 2) * r.width - x, ((1 - v.y) / 2) * r.height - y);
+      if (d < reachPx && d < bestD) {
+        bestD = d;
+        best = k;
+      }
+    }
+    return best;
   };
+  const reachOf = (e: PointerEvent | MouseEvent) => ("pointerType" in e && e.pointerType !== "mouse" ? 30 : 16);
   const pointers = new Map<number, PointerEvent>();
   let drag: { x: number; y: number; moved: number; pan: boolean } | null = null;
   let pinch = 0;
-  const touched = () => {
-    idle = false;
-    flight = null;
-  };
+  const far = () => homeView().distance * 3;
   const onDown = (e: PointerEvent) => {
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, e);
-    drag = { x: e.clientX, y: e.clientY, moved: 0, pan: e.button === 2 || e.shiftKey || state.flat };
-    touched();
+    drag = { x: e.clientX, y: e.clientY, moved: 0, pan: e.button === 2 || e.shiftKey };
+    flight = null;
     if (pointers.size === 2) {
       const [p, q] = [...pointers.values()];
       pinch = Math.hypot(p!.clientX - q!.clientX, p!.clientY - q!.clientY);
@@ -542,8 +597,9 @@ function createStage(
       if (pointers.size === 2) {
         const [p, q] = [...pointers.values()];
         const gap = Math.hypot(p!.clientX - q!.clientX, p!.clientY - q!.clientY);
-        if (pinch && gap) view.distance = Math.max(12, Math.min(1500, (view.distance * pinch) / gap));
+        if (pinch && gap) view.distance = Math.max(12, Math.min(far(), (view.distance * pinch) / gap));
         pinch = gap;
+        drag.moved += 10;
         return;
       }
       const dx = e.clientX - drag.x;
@@ -552,17 +608,19 @@ function createStage(
       drag.y = e.clientY;
       drag.moved += Math.abs(dx) + Math.abs(dy);
       if (drag.pan) {
+        follow = -1;
         const k = view.distance * 0.0016;
         camera.updateMatrix();
         a.setFromMatrixColumn(camera.matrix, 0).multiplyScalar(-dx * k);
         b.setFromMatrixColumn(camera.matrix, 1).multiplyScalar(dy * k);
         view.target.add(a).add(b);
       } else {
+        // Free in every direction: over the top and underneath as well.
         view.around -= dx * 0.006;
-        view.tilt = Math.max(0.03, Math.min(Math.PI - 0.03, view.tilt - dy * 0.006));
+        view.tilt -= dy * 0.006;
       }
     } else {
-      const h = pick(e);
+      const h = pick(e, reachOf(e));
       if (h !== hovered) {
         hovered = h;
         canvas.classList.toggle("pick", h >= 0);
@@ -570,8 +628,8 @@ function createStage(
     }
   };
   const onUp = (e: PointerEvent) => {
-    if (pointers.has(e.pointerId) && drag && drag.moved < 5 && pointers.size === 1) {
-      const h = pick(e);
+    if (e.type === "pointerup" && pointers.has(e.pointerId) && drag && drag.moved < 8 && pointers.size === 1) {
+      const h = pick(e, reachOf(e));
       onPick(h >= 0 ? h : null);
     }
     pointers.delete(e.pointerId);
@@ -582,41 +640,43 @@ function createStage(
     canvas.classList.remove("pick");
   };
   const onMenu = (e: Event) => e.preventDefault();
-  const pointView = (k: number): Partial<View> => ({
-    target: new THREE.Vector3(pos[k * 3]!, pos[k * 3 + 1]! + g.points[k]!.tower * towers, pos[k * 3 + 2]!),
-    distance: state.flat ? view.distance : Math.min(view.distance, 78),
-  });
+  const flyToPoint = (k: number, ms = 1000) => {
+    follow = k;
+    fly({ target: pointAt(k, new THREE.Vector3()), distance: pointDistance(k) }, ms);
+  };
+  const goHome = () => {
+    follow = -1;
+    fly(homeView());
+  };
   const onDouble = (e: MouseEvent) => {
-    const h = pick(e);
-    if (h >= 0) fly(pointView(h));
+    const h = pick(e, 16);
+    if (h >= 0) flyToPoint(h);
   };
   const onWheel = (e: WheelEvent) => {
     e.preventDefault();
-    touched();
-    view.distance = Math.max(12, Math.min(1500, view.distance * Math.exp(e.deltaY * (e.deltaMode ? 30 : 1) * 0.0012)));
+    flight = null;
+    view.distance = Math.max(12, Math.min(far(), view.distance * Math.exp(e.deltaY * (e.deltaMode ? 30 : 1) * 0.0012)));
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key;
     if (k === "ArrowLeft") view.around -= 0.12;
     else if (k === "ArrowRight") view.around += 0.12;
-    else if (k === "ArrowUp") view.tilt = Math.max(0.03, view.tilt - 0.1);
-    else if (k === "ArrowDown") view.tilt = Math.min(Math.PI - 0.03, view.tilt + 0.1);
+    else if (k === "ArrowUp") view.tilt -= 0.1;
+    else if (k === "ArrowDown") view.tilt += 0.1;
     else if (k === "+" || k === "=") view.distance = Math.max(12, view.distance * 0.85);
-    else if (k === "-") view.distance = Math.min(1500, view.distance * 1.18);
+    else if (k === "-") view.distance = Math.min(far(), view.distance * 1.18);
     else if (k === "r" || k === "R") {
-      idle = false;
-      fly(homeView());
+      goHome();
       e.preventDefault();
       return;
     } else if ((k === "f" || k === "F") && state.selected >= 0) {
-      idle = false;
-      fly(pointView(state.selected));
+      flyToPoint(state.selected);
       e.preventDefault();
       return;
     } else if (k === "Escape") onPick(null);
     else return;
-    touched();
+    flight = null;
     e.preventDefault();
   };
   canvas.addEventListener("pointerdown", onDown);
@@ -629,49 +689,42 @@ function createStage(
   canvas.addEventListener("wheel", onWheel, { passive: false });
   canvas.addEventListener("keydown", onKey);
 
+  let sized = false;
   const resize = () => {
     width = canvas.clientWidth;
     height = canvas.clientHeight;
     if (width === 0 || height === 0) return;
-    const firstSize = camera.aspect === 1 && !sized;
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    if (firstSize) {
+    if (!sized) {
       sized = true;
-      retarget(true);
+      const h = homeView();
+      view.target.copy(h.target);
+      view.around = h.around;
+      view.tilt = h.tilt;
+      view.distance = h.distance;
     }
   };
-  let sized = false;
   const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(resize);
   ro?.observe(canvas);
-  const scheme = window.matchMedia?.("(prefers-color-scheme: dark)");
-  scheme?.addEventListener("change", colours);
 
   colours();
   resize();
-  if (!sized) retarget(true);
   raf = requestAnimationFrame(frame);
 
   return {
-    set(next, instant = false) {
-      const moved = (next.kind !== undefined && next.kind !== state.kind) || (next.flat !== undefined && next.flat !== state.flat);
+    set(next) {
       Object.assign(state, next);
-      if (moved) retarget(instant);
     },
-    home() {
-      idle = false;
-      fly(homeView());
-    },
+    home: goHome,
     flyTo(point) {
-      idle = false;
-      fly(pointView(point), 1000);
+      flyToPoint(point);
     },
     dispose() {
       cancelAnimationFrame(raf);
       ro?.disconnect();
-      scheme?.removeEventListener("change", colours);
       canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerup", onUp);
@@ -681,7 +734,7 @@ function createStage(
       canvas.removeEventListener("dblclick", onDouble);
       canvas.removeEventListener("wheel", onWheel);
       canvas.removeEventListener("keydown", onKey);
-      disposeGuides();
+      for (const gn of guideNames) gn.el.remove();
       for (const el of nameEls.values()) el.remove();
       for (const x of owned) x.dispose();
       renderer.dispose();
@@ -694,7 +747,12 @@ function ShapeMark({ shape, colour }: { shape: SceneShape; colour: string }) {
   const common = { fill: colour };
   return (
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-      {shape === "gem" && <path d="M8 1 14 4.5V11.5L8 15 2 11.5V4.5Z" {...common} stroke="var(--amber)" strokeWidth="1.5" />}
+      {shape === "gem" && (
+        <>
+          <circle cx="8" cy="8" r="4.5" {...common} />
+          <ellipse cx="8" cy="8" rx="7.3" ry="3" fill="none" stroke="var(--trail)" strokeWidth="1.2" />
+        </>
+      )}
       {shape === "diamond" && <path d="M8 1 15 8 8 15 1 8Z" {...common} />}
       {shape === "cube" && <rect x="2.5" y="2.5" width="11" height="11" {...common} />}
       {shape === "pyramid" && <path d="M8 2 15 14H1Z" {...common} />}
@@ -722,8 +780,8 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
   const names = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage | null>(null);
   const [failed, setFailed] = useState(false);
-  const [kind, setKind] = useState<SceneKind>(loadSceneKind);
-  const [flat, setFlat] = useState(false);
+  const [mainOnly, setMainOnly] = useState(false);
+  const [paused, setPaused] = useState(reducedMotion);
   const [playing, setPlaying] = useState(false);
   /** How far through the trace's time the scene shows, 0 to 1000; 1000 is the whole trace. */
   const [moment, setMoment] = useState(1000);
@@ -747,17 +805,13 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
   }, [g, path]);
   const selectedPoint = selected !== null ? (g.index.get(selected) ?? -1) : -1;
   const cut = moment >= 1000 ? null : timeAt(g, moment / 1000);
+  const routes = useMemo(() => mainRoutes(g), [g]);
+  const main = mainOnly ? routes : null;
 
   useEffect(() => {
     if (!canvas.current || !names.current) return;
     try {
-      stage.current = createStage(canvas.current, names.current, trace, g, (k) => onSelectRef.current(k === null ? null : g.points[k]!.id), {
-        kind,
-        flat,
-        lit,
-        selected: selectedPoint,
-        cut,
-      });
+      stage.current = createStage(canvas.current, names.current, g, (k) => onSelectRef.current(k === null ? null : g.points[k]!.id), { lit, selected: selectedPoint, cut, main, paused });
     } catch {
       // No WebGL here (an old graphics driver, or it is switched off): say so, draw nothing.
       setFailed(true);
@@ -769,9 +823,8 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
     };
     // The scene is built once per trace; what changes after is passed on below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [g, trace]);
-  useEffect(() => stage.current?.set({ kind, flat }), [kind, flat]);
-  useEffect(() => stage.current?.set({ lit, selected: selectedPoint, cut }), [lit, selectedPoint, cut]);
+  }, [g]);
+  useEffect(() => stage.current?.set({ lit, selected: selectedPoint, cut, main, paused }), [lit, selectedPoint, cut, main, paused]);
 
   // Play over time: the slider runs from the first transfer to the last.
   useEffect(() => {
@@ -836,17 +889,8 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
     const bridge = g.lines.some((l) => l.edge.role.role === "bridge");
     return [change ? "change (inferred)" : null, bridge ? "a cross-chain link" : null].filter((x) => x !== null).join(" or ");
   }, [g]);
-  const choose = (k: SceneKind) => {
-    setKind(k);
-    storeSceneKind(k);
-    setFlat(false);
-  };
   const when = cut === null ? "whole trace" : formatUtc(cut);
-  const hint = flat
-    ? "The flat board. Drag to move around, scroll to zoom."
-    : kind === "skyline"
-      ? "A taller tower carried more of the traced amount. Drag to turn, scroll to zoom, click a tower for its details."
-      : "Each ring is one step further from the start. Drag to turn, scroll to zoom, click a point for its details.";
+  const hint = "Each ring is one step further from the start. Bits travel the way the money moved. Drag to turn, scroll or pinch to zoom, click a point for its details.";
 
   if (failed)
     return (
@@ -859,23 +903,15 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
     );
 
   return (
-    <div className="scene" data-scene={flat ? "board" : kind}>
+    <div className="scene" data-scene="orbit">
       <canvas
         ref={canvas}
         className="scene-canvas"
         tabIndex={0}
-        aria-label={`3D view of the trace, ${flat ? "flattened to the board" : kind === "skyline" ? "as a skyline" : "as orbits"}: ${g.points.length} points. Drag or use the arrow keys to turn it, plus and minus to zoom, R to reset the view. Every lead is also listed with the results.`}
+        aria-label={`3D view of the trace, the start in the middle and each step a ring around it: ${g.points.length} points. Drag or use the arrow keys to turn it, plus and minus to zoom, R to reset the view. Every lead is also listed with the results.`}
       />
       <div className="scene-names" ref={names} aria-hidden="true" />
       <div className="scene-top">
-        <div className="scene-kinds" role="group" aria-label="Scene">
-          <button type="button" aria-pressed={kind === "skyline" && !flat} onClick={() => choose("skyline")} title="The board on the ground, each point a tower as tall as the amount that passed through it">
-            Skyline
-          </button>
-          <button type="button" aria-pressed={kind === "orbits" && !flat} onClick={() => choose("orbits")} title="The start in the middle, each step a wider ring">
-            Orbits
-          </button>
-        </div>
         <ul className="scene-legend" aria-label="What the shapes mean">
           {styles.map((s: NodeStyleKey) => (
             <li key={s}>
@@ -887,8 +923,25 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
               <path d="M1 8H15" stroke="var(--trail)" strokeWidth="3" />
             </svg>
-            Transfer; thicker = more
+            Transfer; brighter = more
           </li>
+          <li>
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <path d="M1 8H15" stroke="var(--trail)" strokeWidth="1" />
+              <circle cx="5" cy="8" r="2" fill="var(--ink)" />
+              <circle cx="11" cy="8" r="2" fill="var(--ink)" />
+            </svg>
+            Bits: the way the money moved; more bits = more
+          </li>
+          {g.points.some((p) => p.node.lead && !p.node.seed) && (
+            <li>
+              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                <ellipse cx="8" cy="8" rx="7" ry="3.2" fill="none" stroke="var(--ink)" strokeWidth="1.2" />
+                <circle cx="8" cy="8" r="2.5" fill="var(--ink)" />
+              </svg>
+              Ringed: an end of the trace
+            </li>
+          )}
           {dashedKinds && (
             <li>
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
@@ -897,11 +950,17 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
               Dashed: {dashedKinds}
             </li>
           )}
+          <li className="scene-legend-note">The turning and the glow are only motion: they say nothing about time or risk.</li>
         </ul>
       </div>
       {g.left > 0 && tourAt === null && (
         <p className="scene-note" role="status">
           Showing the {g.points.length} points that carried the most; {g.left} smaller ones are left out here. Every lead is listed with the results.
+        </p>
+      )}
+      {mainOnly && g.left === 0 && tourAt === null && (
+        <p className="scene-note" role="status">
+          Showing the main routes: {routes.size} of {g.points.length} points. Every lead is listed with the results.
         </p>
       )}
       {tourStep && tourAt !== null && (
@@ -932,6 +991,12 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
       )}
       <p className="scene-hint">{hint}</p>
       <div className="scene-bar" role="toolbar" aria-label="3D view tools">
+        <button type="button" className="scene-go" aria-pressed={tourAt !== null} disabled={trace.leads.length === 0} onClick={() => (tourAt !== null ? setTourAt(null) : startTour())}>
+          Follow the money
+        </button>
+        <button type="button" aria-pressed={mainOnly} onClick={() => setMainOnly(!mainOnly)} title="Only the largest ends of the trace, each with its way back to the start">
+          Main routes only
+        </button>
         <button type="button" aria-pressed={playing} disabled={g.from === null || g.from === g.to} onClick={() => setPlaying(!playing)}>
           {playing ? "Pause" : "Play over time"}
         </button>
@@ -949,11 +1014,8 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
           }}
         />
         <span className="scene-when">{when}</span>
-        <button type="button" aria-pressed={tourAt !== null} disabled={trace.leads.length === 0} onClick={() => (tourAt !== null ? setTourAt(null) : startTour())}>
-          Follow the money
-        </button>
-        <button type="button" aria-pressed={flat} onClick={() => setFlat(!flat)}>
-          {flat ? "Lift to 3D" : "Flatten to 2D"}
+        <button type="button" aria-pressed={paused} onClick={() => setPaused(!paused)}>
+          {paused ? "Resume motion" : "Stop motion"}
         </button>
         <button type="button" onClick={() => stage.current?.home()}>
           Reset view

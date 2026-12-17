@@ -22,6 +22,7 @@ export function basisTag(label: Pick<LabelView, "basis" | "listed_to">): string 
   if (label.basis === "entity_published") return label.listed_to ? "Listed before" : "Own list";
   if (label.basis === "official_act") return "Official list";
   if (label.basis === "user") return "Your label";
+  if (label.basis === "derived") return "Our match";
   return "Label";
 }
 
@@ -47,6 +48,8 @@ export function labelStatement(label: Stated): string {
       return `Published research attributes this address to ${label.entity}${role}: a lead, not proof.`;
     case "user":
       return `You labelled this address as ${label.entity}${role}.`;
+    case "derived":
+      return `ChainTrail matched this address to ${label.entity}${role} by reading on the ledger the transactions a document names. It is the app's own inference, not the document's or ${label.entity}'s statement: a lead, not proof.`;
     default:
       return `A third-party label names this address as ${label.entity}${role}: a lead, not proof.`;
   }

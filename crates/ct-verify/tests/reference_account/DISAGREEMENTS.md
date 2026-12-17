@@ -173,6 +173,21 @@ has 53,615 the same, 2,936 refused by both, none differ, none the reference cann
 rule in `RULES` is reached and every mutation is caught. No disagreement was found (no D6);
 interpretations 49 to 57 record the readings taken.
 
+Round 8: several collecting wallets and the fee payer's label (TRACING.md §4.5 rule 15 steps 1b
+and 5b, ADR-0053). **Not blind**: the session that wrote the engine's rule and the TRACING.md text
+also wrote this part of the reference, the same day; a second reader should redo steps 1b and 5b
+from the text alone. The reference now takes two or more recipients to step 1b (labels of every
+recipient, one entity, at most one unlabelled wallet paid wholly before or after the labelled
+ones, the funder tie, the facts read last, the Medium cap, the evidence and the first label's
+title), and in step 5 looks up the funder's label only when *D* has no stopping label (the
+sentence with the label, the hint, nothing seen). `generator.rs` adds six fixed deposit cases
+(two labelled collectors; two services; a newer unlabelled collector; the same interleaved; the
+same without the service paying the fee; a labelled fee payer); 5 mutations were added (73 in
+all). Result: the 112 listed recordings agree; the default run (9,481 graphs) has 8,954 the same,
+527 refused by both, none differ, none the reference cannot run. Every mutation is caught. Step
+1b is reached by generated graphs only where no recipient is labelled or a label does not
+collect deposits; its other outcomes by the fixed cases alone.
+
 ## D1: the time of an ended key's lead when traced funds reach it later (RESOLVED)
 
 **Smallest case** (fixed case "fixed D1", `generator.rs` `d1_case`; Ethereum token, 6

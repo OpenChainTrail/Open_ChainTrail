@@ -106,15 +106,19 @@ pub struct DepositPattern {
     pub evidence: Vec<String>,
 }
 
-/// Checks the deposit-address pattern on an address's history of one asset (oldest first).
-/// `destination_is_service` says whether the common destination is a busy or labelled
-/// service wallet; without that the pattern is only an owner emptying their wallet.
-pub fn deposit_pattern(
-    history: &[Move<'_>],
-    destination_is_service: impl Fn(&Address) -> bool,
-) -> Option<DepositPattern> {
+/// When a deposit address sweeps to several wallets of one labelled service (TRACING.md §4.5
+/// rule 15 step 1b, ADR-0053: an exchange collecting into several hot wallets, or moving to a
+/// new one), at most this many may carry no label of their own (the wallet the exchange moved
+/// to, or from, before any list named it).
+pub const DEPOSIT_MAX_UNLABELLED_COLLECTORS: usize = 1;
+
+/// The sweep test (TRACING.md §4.5 rule 15 step 3) on an address's history of one asset
+/// (oldest first): every payment goes to one of `collectors` and leaves at most
+/// `SWEEP_LEFTOVER_PER_MILLE` of itself behind. Returns the sweeps and the distinct senders
+/// that are none of the collectors, or `None` when a payment is not a sweep (or goes
+/// elsewhere, or the balance would pass `u128::MAX`).
+pub fn sweep_test(history: &[Move<'_>], collectors: &[&Address]) -> Option<(usize, usize)> {
     let mut balance: u128 = 0;
-    let mut destination: Option<&Address> = None;
     let mut sweeps = 0usize;
     let mut senders: Vec<&Address> = Vec::new();
     for m in history {
@@ -128,10 +132,8 @@ pub fn deposit_pattern(
                 }
             }
             Move::Out { to, amount } => {
-                match destination {
-                    None => destination = Some(to),
-                    Some(d) if d == *to => {}
-                    Some(_) => return None,
+                if !collectors.contains(to) {
+                    return None;
                 }
                 let left = balance.saturating_sub(*amount);
                 if left.saturating_mul(1_000) > amount.saturating_mul(SWEEP_LEFTOVER_PER_MILLE) {
@@ -142,9 +144,30 @@ pub fn deposit_pattern(
             }
         }
     }
+    // Funds came from someone other than the collecting wallets.
+    let outside = senders.iter().filter(|s| !collectors.contains(s)).count();
+    Some((sweeps, outside))
+}
+
+/// Checks the deposit-address pattern on an address's history of one asset (oldest first).
+/// `destination_is_service` says whether the common destination is a busy or labelled
+/// service wallet; without that the pattern is only an owner emptying their wallet.
+pub fn deposit_pattern(
+    history: &[Move<'_>],
+    destination_is_service: impl Fn(&Address) -> bool,
+) -> Option<DepositPattern> {
+    let mut destination: Option<&Address> = None;
+    for m in history {
+        if let Move::Out { to, .. } = m {
+            match destination {
+                None => destination = Some(to),
+                Some(d) if d == *to => {}
+                Some(_) => return None,
+            }
+        }
+    }
     let destination = destination?;
-    // Funds came from someone other than the collecting wallet.
-    let outside = senders.iter().filter(|s| **s != destination).count();
+    let (sweeps, outside) = sweep_test(history, &[destination])?;
     if sweeps == 0 || outside == 0 || !destination_is_service(destination) {
         return None;
     }

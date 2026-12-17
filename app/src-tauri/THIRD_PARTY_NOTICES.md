@@ -25,6 +25,7 @@ The app includes the address label packs of data/labels. Each label names its so
 | bttc-bridge | https://github.com/bttcprotocol/bttc-docs/blob/2acf905929f55a267898198035923d9194138704/docs/smartcontract/genesis-contracts.md | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from bttcprotocol/bttc-docs (no licence file) |
 | chainflip | https://github.com/chainflip-io/chainflip-backend/blob/6b699d1018012327fdeb01a89c05c259dd185158/state-chain/node/src/chain_spec/berghain.rs | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from chainflip-io/chainflip-backend (Apache-2.0) |
 | chainlink-ccip | https://github.com/smartcontractkit/documentation/blob/df69deccf4947f539c11749b83c39b7bb7f6285d/src/config/data/ccip/v1_2_0/mainnet/chains.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from smartcontractkit/documentation (MIT) |
+| cospend-exchange-wallets | https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/ | Ledger facts; addresses and what each filing says about them only |
 | court-case-captions | https://www.courtlistener.com/ | US court records (public record); the caption and the address only |
 | court-defendant-property | https://www.justice.gov/ | US government work (public domain); court filings (public record) |
 | court-exchange-wallets | https://www.courtlistener.com/ | US court filings (public record); addresses and what the document says about them only |
@@ -88,6 +89,7 @@ The app includes the address label packs of data/labels. Each label names its so
 | mayachain | https://docs.mayaprotocol.com/ | Stated by the network so that anyone can pay into it; only the addresses and what the network calls them are taken (facts) |
 | mayan | https://github.com/mayan-finance/swap-sdk/blob/175c518afd3d03a5e0d34ca50acdcdebd2d3471d/src/addresses.ts | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from mayan-finance/swap-sdk (MIT) |
 | meson | https://docs.meson.fi/ | Stated by the service so that anyone can pay into it; only the addresses and what the service calls them are taken (facts) |
+| mining-pools-chain | https://github.com/bitcoin-data/mining-pools/tree/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools | MIT (pool tags, bitcoin-data/mining-pools); the payouts are read from the ledger |
 | mining-pools | https://github.com/bitcoin-data/mining-pools/tree/75d54404acc21656dcf6bd79d5b393e8c5ca97c9/pools | MIT |
 | ofac-sdn | https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML | Public domain (work of the U.S. federal government) |
 | op-stack-bridges | https://github.com/ethereum-optimism/superchain-registry/blob/7b9bf4b634e75224a494abbd30170bc72fed743a/superchain/extra/addresses/addresses.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from ethereum-optimism/superchain-registry (MIT) |

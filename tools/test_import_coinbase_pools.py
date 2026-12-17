@@ -48,6 +48,14 @@ class Attribute(unittest.TestCase):
         self.assertEqual(list(groups), ["antpool.json"])
         self.assertEqual(stats["two pools"], 0)
 
+    def test_solo_service_left_out(self):
+        # A solo pool pays the miner who found the block: never the service's address.
+        tags = TAGS + [("/solo.ckpool.org/", "solo-ck.json")]
+        have = {h: block("/solo.ckpool.org/", A) for h in range(1, 5)}
+        groups, stats, _ = cp.attribute(have, tags)
+        self.assertEqual(groups, {})
+        self.assertEqual(stats["solo service"], 4)
+
     def test_address_of_two_pools_left_out(self):
         have = {1: block("/Spider/", A), 2: block("/solo/", A)}
         groups, _stats, shared = cp.attribute(have, TAGS)

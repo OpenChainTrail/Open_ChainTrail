@@ -37,6 +37,10 @@ Dates are not committed; quality is.
       (forward, not as of a block, Medium; named by a label every sweep paid); pages kept in recordings and checked
       by "Verify facts"; court exchange accounts 27 → 7 of 37 (tuned on them); held out on other complaints'
       deposit addresses and OKX's reserve list (recall low there: slow sweeps, repeat senders)
+- [x] Account deposit addresses (ADR-0053): with labels, sweeps to several wallets of one labelled exchange count
+      (an unlabelled newer or earlier collector only with the exchange paying the fee, at most Medium); a labelled
+      fee payer is a hint in the evidence, never the name; rule 15 measured on OKX's own deposit addresses
+      (`ct-verify --example deposit_eval`)
 - [x] Change detection: fresh-address and fiat-round-amount signals considered, neither adopted (ADR-0038):
       `ct-verify --example change_eval` measures the rules on stored transactions with known change (rarely
       wrong, no usable guess for about half); fresh address, read once for them, added 32 guesses of which the
@@ -114,6 +118,10 @@ Dates are not committed; quality is.
       another label names differently is never written; Bitcoin by the input addresses, CoinJoins refused
 - [x] Kraken's own stated wallet (`ex-kraken`, `tools/import_exchanges.py`): the Bitcoin custody wallet its kBTC
       page names, the only address Kraken publishes
+- [x] Kraken and Gemini wallets by co-spending (ADR-0052, `cospend-exchange-wallets`): 6,606 Bitcoin input
+      addresses (Kraken 6,504, Gemini 102) of 108 transactions that also spend a government filing's address and a
+      tracing table's address for the same exchange; Medium, worded as the project's match with a caution
+      (built in 2026-12-16 by the owner's approval); the rerunnable tool `tools/import_cospend.py` not yet written
 - [x] Cash App's and Block's reserve wallets (`ex-block`, `tools/import_exchanges.py`): the 117 Bitcoin addresses
       behind Block's quarterly proof of reserves, decoded from its signed proof transactions and checked on the chain
 - [x] Deposit addresses in US civil court orders (govinfo.gov court opinions; ADR-0044 addendum of 2026-12-14):
@@ -570,8 +578,23 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       start); free rotation, the board's selection, "Flatten to 2D", "Follow the money" (the story as a flight),
       "Play over time"; solid = on chain, dashed = inferred change or cross-chain link, shape and colour per
       kind; a message where 3D cannot be drawn. three.js, loaded when the tab opens.
+- [x] Deep Orbit (ADR-0054, the owner's ask after 0.5.0): one sci-fi scene in place of Skyline and Orbits. A
+      glowing core, a ring per step, points that keep their place while the rings turn together and sway, bits
+      travelling each line the way the money moved (more bits = more of the amount), "Main routes only",
+      "Stop motion"; the motion and the glow state nothing, and the legend says so.
 - [ ] 3D view, later: the scene as a picture in reports; every point of the largest traces (the view now draws
       the 600 largest and says so); a look at WebGL in WebKitGTK on a Linux test build.
+- [x] Graph overview (minimap): while part of the graph is out of view, a small map of the whole graph sits in
+      its bottom right corner (the selected lead's route in the trail colour, a frame where the view is); a
+      click or a drag on it moves the view there at the same zoom. "Overview" in the graph tools turns it off,
+      remembered with the layout (`lib/minimap.ts`, `components/Minimap.tsx`). Display only, and a pointer's
+      shortcut: the keyboard has the same moves in the graph (arrows, F, Start, Fit)
+- [x] Drag into findings: with a case open, a point of the graph, a lead of the list or a transfer of the route
+      table is dragged onto the findings tray that appears over the board: "New finding" (titled after what was
+      dropped) or a finding already in the case. It adds records only (the address or transaction, and the lead
+      when the trace is saved in the case), each once; a point dropped there goes back where it was. The keyboard
+      way stays "Add to a finding…" in the details (`lib/findingDrop.ts`, `components/FindingsTray.tsx`,
+      `addToFinding` in `components/CaseMemory.tsx`); browser checks in `e2e/board.e2e.mjs`
 - [x] Graph arrows: slim open heads in ink, a little wider than the line (`arrowWidth` in `lib/graph.ts`), so
       thick lines no longer get large heads; cross-chain links keep their filled or hollow markers.
 - [x] Accuracy shown in the app (ADR-0040): an Accuracy page in the top bar (the three marks, how facts
@@ -647,8 +670,24 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       in the docs generated and checked (`tools/check_architecture.py`); TRACING.md opens with a link to
       TRACING_SUMMARY.md; short ids on one line; top bar one row at 1024–1440 px; no stale lookup error;
       the User-Agent in PRIVACY.md
+- [x] Review 3 (2026-12-15), suggestion 2: an end found by behaviour that no label names says so in the
+      Story ("behave like a service (an exchange or similar); no label names them"), so "a service" never
+      reads as "an exchange"; a label the trace did not stop on (a low-confidence one) at such an end is
+      said as "possibly X, to be confirmed" in the headline (`namedEnd`) and in the records request
+      (`suggestedOwner`), never as the owner
 - [ ] Later: one scroll region in the results column (the review's #8): the details/list split is the
       ADR-0036 stage 6 design and stays until the owner decides
+- [x] Less text on screen (ADR-0055, the owner's pick of four mocked-up options, 2026-12-17): answer
+      first, details on click. The Story's headline is the answer's first point (`storyAnswer().short`, still
+      "labelled" for a label), a line when the trace stopped at a limit, and "The full answer" in a fold;
+      each step is one line (from → to, amount, date, "share"/"inferred"), its sentence, basis and
+      transaction opening on click; the end's meaning and "What you can do now" and what is known and not
+      known are folds. The side panel keeps the name, address, marks, actions and amount, with "What you
+      can do now", "What this means" and "Times and amounts" as folds. The start page: one sentence, a chip
+      per chain, the disclaimer's short form with the whole text in a fold. The top bar: Glossary, Accuracy
+      and Settings under "More" (with the label count), Shortcuts as "?". River's words go with its redesign
+- [ ] Later (ADR-0055): the same rule for the trace form, the results list, the address pages and the 3D
+      view's overlays (left to the Deep Orbit work)
 
 ## Later
 - Watchlists and alerts when traced funds move

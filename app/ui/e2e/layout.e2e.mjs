@@ -272,6 +272,7 @@ try {
   await page.goto(`${BASE}/?mock=1&delay=30000${trace(5)}`);
   await page.waitForSelector('.task[data-state="running"]', { timeout: 10000 });
   const begun = Date.now();
+  await page.getByRole("button", { name: "More", exact: true }).click();
   await nav("Settings").click();
   await page.waitForSelector(".page-inner");
   await strip.getByRole("button", { name: /^Stop/ }).click();

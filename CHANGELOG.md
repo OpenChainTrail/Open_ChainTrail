@@ -6,7 +6,15 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ## Unreleased (on main)
 
+**Less text on screen**
+- The Story opens with a short answer and one line per step; the longer sentences, what each step's
+  amount rests on and what the trace does and does not establish open with a click (ADR-0055). The side
+  panel and the start page are shorter the same way; Glossary, Accuracy and Settings are under "More".
+
 **Labels**
+- Ethereum and Tron deposit addresses that sweep into several wallets of one labelled exchange are now
+  named as that exchange's deposit addresses (ADR-0053); a labelled wallet that paid the address's fee is
+  shown as a hint only, never as the name.
 - Exchanges' own published reserve lists, read directly, with the date each was read; every label
   states its basis, and some carry a caution saying what the label does not establish (ADR-0044).
 - New label sets: US court-record exchange wallets and defendant property, the UK and EU sanctions
@@ -17,10 +25,19 @@ GitHub also say what the accuracy gate checked on that commit.
   statement (Ronin's alert), and a test keeps every crime label off that basis.
 
 **Trace board**
+- When no label names a service the funds reached, the Story says so ("no label names them"), so it
+  never reads as "reached an exchange"; a low-confidence label there is shown as "possibly X, to be
+  confirmed", in the Story and in the records request, instead of "Owner unknown".
 - A Story tab that says what happened in plain words, a River of the trace by share, and a Timeline of
   the chosen route (ADR-0041). The Story tab opens first at the Standard level (its tabs: ARCHITECTURE.md).
-- A 3D tab with two scenes, Skyline and Orbits (ADR-0043).
+- The 3D tab is now one scene, Deep Orbit: the start is a glowing core, each step a ring around it, and
+  small lights travel every line the way the money moved. "Main routes only" thins a busy trace and
+  "Stop motion" holds it still. It replaces Skyline and Orbits (ADR-0054, after ADR-0043).
 - The route table or the timeline can sit under the graph (Advanced).
+- An overview of the whole graph in its corner while part of it is out of view: click or drag it to
+  move there ("Overview" turns it off).
+- With a case open, drag a point of the graph, a lead or a transfer of the route onto the findings tray
+  to add it to a finding (new or already there); "Add to a finding…" still does it from the keyboard.
 - Slimmer graph arrows; the graph keeps its zoom and pan.
 - The graph is easier to read: exchanges, services, mixers and other kinds carry a small icon (from
   their label, so still a label), dimmed names read at 4.5:1 or more, the first view fills the canvas,

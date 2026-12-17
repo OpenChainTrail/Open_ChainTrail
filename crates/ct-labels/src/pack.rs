@@ -22,6 +22,7 @@
 //! role = "reserve wallet"                # optional: what the source calls the address
 //! listed_from = "2026-10-31"             # optional: first date the source listed it
 //! listed_to = "2026-12-01"               # optional: last date; the source lists it no more
+//! basis = "derived"                      # optional: the group's own basis (the project's match)
 //! bitcoin = ["1…", "bc1…"]
 //! ethereum = ["0x…"]
 //! tron = ["T…"]
@@ -50,6 +51,10 @@ pub enum Basis {
     ThirdParty,
     /// The user's own label.
     User,
+    /// This project's own match: a document names the entity, and the address was found by
+    /// reading the document's transactions on the ledger (who sent a withdrawal it names, matched
+    /// by hash, amount or date). An inference, never the document's own statement.
+    Derived,
 }
 
 impl Basis {
@@ -62,6 +67,7 @@ impl Basis {
             Basis::Research => "attributed by research to",
             Basis::ThirdParty => "attributed by a third party to",
             Basis::User => "labelled by you as",
+            Basis::Derived => "matched by ChainTrail to",
         }
     }
 }
@@ -128,6 +134,10 @@ pub struct Group {
     /// A warning shown beside the labels of this group; replaces the pack's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caution: Option<String>,
+    /// Who stands behind this group's labels, where it differs from the pack's: a pack of
+    /// addresses a document names may hold groups the project matched itself (`derived`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub basis: Option<Basis>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub bitcoin: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -183,6 +193,8 @@ pub struct ParsedLabel {
     pub listed_from: Option<String>,
     pub listed_to: Option<String>,
     pub caution: Option<String>,
+    /// The group's basis, else the pack's.
+    pub basis: Option<Basis>,
 }
 
 /// `YYYY-MM-DD` with a plausible month and day.
@@ -283,6 +295,7 @@ impl PackFile {
                     listed_from: g.listed_from.clone(),
                     listed_to: g.listed_to.clone(),
                     caution: g.caution.clone().or_else(|| self.pack.caution.clone()),
+                    basis: g.basis.or(self.pack.basis),
                 });
             }
         }
@@ -351,6 +364,17 @@ tron = ["TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"]
         assert_eq!(labels[0].listed_from.as_deref(), Some("2026-10-31"));
         assert_eq!(labels[0].listed_to.as_deref(), Some("2026-12-01"));
         assert_eq!(labels[2].role, None);
+        assert_eq!(PackFile::parse(&p.to_toml(), "sample").unwrap(), p);
+
+        // A group's own basis replaces the pack's for its labels only.
+        let mixed = text.replace(
+            "entity = \"Example Mixer\"\n",
+            "entity = \"Example Mixer\"\nbasis = \"derived\"\n",
+        );
+        let p = PackFile::parse(&mixed, "sample").unwrap();
+        let labels = p.labels().unwrap();
+        assert_eq!(labels[0].basis, Some(Basis::EntityPublished));
+        assert_eq!(labels[2].basis, Some(Basis::Derived));
         assert_eq!(PackFile::parse(&p.to_toml(), "sample").unwrap(), p);
 
         // A pack without them (every pack before ADR-0044) still loads.

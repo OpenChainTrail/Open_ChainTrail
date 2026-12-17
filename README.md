@@ -146,7 +146,7 @@ cargo run -p ct-cli -- labels lookup 1Kr6QSydW9bFQG1mXiPNNu6WpJGmUa9i1g
 cargo run -p ct-cli -- labels update-ofac
 ```
 
-About 60,000 labelled addresses ship with the app, each with a link to its source (see
+About 70,000 labelled addresses ship with the app, each with a link to its source (see
 [data/labels/SOURCES.md](data/labels/SOURCES.md)). Add your own from the Labels page or
 with `labels add` (a `0x` address is taken as Ethereum's). If you once withdrew from an exchange to
 your own wallet, "Label an exchange from your own withdrawal" on the Labels page reads which wallet
