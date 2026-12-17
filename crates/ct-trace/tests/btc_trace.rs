@@ -3185,3 +3185,42 @@ async fn coinjoin_change_larger_than_its_input_keeps_the_sum() {
     assert_eq!(change.certain, 0, "matching the change is an inference");
     assert!(r.leads.iter().all(|l| l.kind != LeadKind::Endpoint));
 }
+
+/// The whole coin is matched change (nothing enters the mix): the "no lower bound" mark of
+/// the rest must not reach the next, unrelated coin's lead.
+#[tokio::test]
+async fn coinjoin_all_change_does_not_take_the_next_leads_bound() {
+    const E: u64 = 5_000;
+    let pay = tx(
+        &txid(1),
+        100,
+        &[(&txid(900), 0, &addr(1), 110_000)],
+        // Equal amounts: the queue takes 1:0, then 1:1, then the change 2:3.
+        &[(&addr(2), 50_000), (&addr(3), 50_000)],
+    );
+    let cj = tx(
+        &txid(2),
+        101,
+        &[
+            (&txid(1), 0, &addr(2), 50_000),
+            (&txid(50), 0, &addr(50), 30_000),
+            (&txid(51), 0, &addr(51), 6_000),
+        ],
+        &[
+            (&addr(60), E),
+            (&addr(61), E),
+            (&addr(62), E),
+            (&addr(70), 50_000),
+            (&addr(71), 18_000),
+        ],
+    );
+    let p = MemoryBitcoin::new([pay, cj]);
+    let r = run(&p, Seed::Tx { txid: txid(1) }, forward()).await;
+    let rest = r
+        .leads
+        .iter()
+        .find(|l| l.address == Some(addr(3)))
+        .expect("the unspent output");
+    assert_eq!(rest.amount, 50_000);
+    assert_eq!(rest.certain, 50_000, "never mixed: all of it is sure");
+}

@@ -2055,11 +2055,13 @@ impl<'a> Tracer<'a> {
                             },
                         );
                     }
-                    if mixed < coin.amount {
-                        // The rest is what the inferred change leaves: no lower bound either.
-                        self.sure_next = Some(0);
-                    }
                     if mixed > 0 {
+                        if mixed < coin.amount {
+                            // The rest is what the inferred change leaves: no lower bound
+                            // either. Set only here, where the lead below takes it: with
+                            // nothing left the mark would reach another coin's lead.
+                            self.sure_next = Some(0);
+                        }
                         // Each coin entering the CoinJoin gets its own edge to the transaction.
                         self.flows.push(Flow {
                             txid: stx.txid.clone(),
