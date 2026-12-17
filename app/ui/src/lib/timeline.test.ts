@@ -21,6 +21,7 @@ import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { type Trace, fromAccount, fromBtc } from "./model";
 import { TIMELINE_GAP_SAID, timelineLayout } from "./timeline";
 import { routeTable } from "./routeTable";
+import { nodeForLead } from "./graph";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
@@ -46,6 +47,19 @@ const traces: [string, Trace][] = [
 ];
 
 describe("timeline", () => {
+  it.each(traces.filter(([, t]) => t.direction === "backward"))("%s: the end lane is the lead's own point, never the start (audit LU-7)", (_, t) => {
+    t.leads.forEach((_, i) => {
+      const tl = timelineLayout(t, i, 700)!;
+      const lead = nodeForLead(t, i)!;
+      const ends = tl.lanes.filter((l) => l.end);
+      if (!tl.lanes.length) return;
+      expect(ends.map((l) => l.node)).toEqual([lead.id]);
+      expect(ends[0]!.seed).toBe(false);
+      // A source's bar ends at its last transfer out, never at the right edge by default.
+      if (ends[0]!.leave !== null) expect(ends[0]!.x1).toBeLessThanOrEqual(700);
+    });
+  });
+
   it.each(traces)("%s: every dated transfer is a mark at its time, within the width", (_, t) => {
     t.leads.forEach((_, i) => {
       const tl = timelineLayout(t, i, 700)!;
