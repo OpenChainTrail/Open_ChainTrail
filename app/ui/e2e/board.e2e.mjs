@@ -59,7 +59,8 @@ try {
     });
   // A browser drag: the tray appears once it starts, so the target is found on the way.
   const dragOnto = async (source, target) => {
-    await source.scrollIntoViewIfNeeded();
+    // To the middle of its pane: clear of the note at the foot of the board.
+    await source.evaluate((e) => e.scrollIntoView({ block: "center" }));
     const from = await source.boundingBox();
     await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
     await page.mouse.down();

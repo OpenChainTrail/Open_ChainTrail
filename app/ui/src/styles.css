@@ -3418,9 +3418,64 @@ details.story-step-body[open] > .story-line {
   }
 }
 
-/* The money river (ADR-0041): bands as wide as the share of the traced amount they carry. */
+/* The night panel (ADR-0056): the 3D scene's sky and kind colours (ADR-0054) for the flat
+   pictures that share its look, in both themes. */
+.night {
+  --paper: #040812;
+  --surface: #040812;
+  --surface-2: #0b1626;
+  --rule: rgba(95, 212, 255, 0.28);
+  --ink: #dff4ff;
+  --muted: #8fa9c0;
+  --trail: #5fd4ff;
+  --amber: #ffb648;
+  --amber-wash: rgba(255, 182, 72, 0.16);
+  --amber-text: #ffd596;
+  --n-seed: #ffffff;
+  --n-sanctioned: #ff6257;
+  --n-crime: #ff8a55;
+  --n-mixer: #b79cff;
+  --n-exchange: #58e0a8;
+  --n-mining: #e3b65c;
+  --n-defi: #7daaff;
+  --n-service: #9fd0e6;
+  --n-unidentified: #b4b8d6;
+  --n-at_rest: #6aa8ff;
+  --n-unexplored: #7f9bb3;
+  --n-transaction: #a99cff;
+  --n-swap: #7daaff;
+  --n-origin: #e3b65c;
+  --n-remote: #f08fd0;
+  --n-address: #5fd4ff;
+  color: var(--ink);
+  color-scheme: dark;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(40, 90, 150, 0.2), transparent 70%),
+    #040812;
+}
+
+.night button.quiet {
+  color: var(--ink);
+  background: rgba(95, 212, 255, 0.08);
+  border: 1px solid var(--rule);
+}
+
+.night button.quiet:hover,
+.night button.quiet[aria-pressed="true"] {
+  background: rgba(95, 212, 255, 0.2);
+}
+
+.flow-bits {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+/* The money river (ADR-0041), drawn as the Stream (ADR-0056): bands as wide as the share of the
+   traced amount they carry, with bits riding them the way the money moved. */
 .river-layer {
-  background: var(--paper);
+  background: #040812;
 }
 
 .river-layer:focus {
@@ -3431,61 +3486,153 @@ details.story-step-body[open] > .story-line {
   display: grid;
   gap: 12px;
   padding: 16px 20px 24px;
-  max-width: 1400px;
+  min-height: 100%;
+  align-content: start;
 }
 
-.river-intro {
+.river-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
+  align-items: start;
+  max-width: 900px;
+}
+
+.river-answer {
+  display: grid;
+  gap: 8px;
+}
+
+.river-strip {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+}
+
+.river-strip span {
+  flex-basis: 0;
+  min-width: 3px;
+  box-shadow: 0 0 10px rgba(95, 212, 255, 0.35);
+}
+
+.river-ends {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
   margin: 0;
-  max-width: 70ch;
+  padding: 0;
+  list-style: none;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  align-items: center;
+}
+
+.river-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-m);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.river-end span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 28ch;
   color: var(--muted);
 }
 
+.river-end strong {
+  color: #fff;
+}
+
+.river-end:hover,
+.river-end[aria-pressed="true"] {
+  border-color: var(--amber);
+}
+
+.river-mark {
+  flex: none;
+}
+
+.river-help {
+  grid-column: 1 / -1;
+}
+
+.river details.fold > summary {
+  cursor: pointer;
+  color: var(--trail);
+  font-size: 0.92rem;
+  width: fit-content;
+}
+
+.river-help ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  max-width: 75ch;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
 .river-box {
+  position: relative;
   min-width: 0;
   overflow: hidden;
 }
 
 .river-svg {
   display: block;
-  font-family: inherit;
+  max-width: 100%;
 }
 
 .river-band {
-  fill: var(--trail);
-  fill-opacity: 0.28;
+  fill-opacity: 0.34;
+  stroke: none;
   transition: fill-opacity 120ms;
 }
 
 .river-band:hover {
-  fill-opacity: 0.45;
+  fill-opacity: 0.55;
 }
 
 .river-band.on {
-  fill: var(--amber);
   fill-opacity: 0.6;
+  stroke: var(--amber);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
 }
 
-.river-node.other rect {
-  fill-opacity: 0.6;
+.river-bar {
+  filter: drop-shadow(0 0 5px currentColor);
 }
 
 .river-label {
-  font-size: 12.5px;
   fill: var(--ink);
-  /* A halo of the page's colour, so a name stays readable over the bands it sits on. */
-  paint-order: stroke;
-  stroke: var(--paper);
-  stroke-width: 4px;
-  stroke-linejoin: round;
-}
-
-.river-node.on .river-label {
-  font-weight: 700;
+  font-size: 0.8rem;
+  pointer-events: none;
 }
 
 .river-share {
+  fill: #fff;
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.river-name {
   fill: var(--muted);
-  font-variant-numeric: tabular-nums;
+}
+
+.river-node.on .river-share,
+.river-node.chosen .river-share {
+  fill: var(--amber-text);
 }
 
 .river-choose {
@@ -3494,10 +3641,11 @@ details.story-step-body[open] > .story-line {
 
 .river-hit {
   fill: transparent;
+  stroke: transparent;
 }
 
-.river-choose:hover .river-label {
-  text-decoration: underline;
+.river-choose:hover .river-name {
+  fill: var(--ink);
 }
 
 .river-choose:focus {
@@ -3510,31 +3658,157 @@ details.story-step-body[open] > .story-line {
   stroke-width: 2;
 }
 
-.river-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.85rem;
-}
-
-.river-legend li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.river-notes {
-  margin: 0;
-  padding-left: 18px;
+@media (max-width: 640px) {
+  .river {
+    padding: 12px 8px 20px;
+  }
+  .river-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .river-band {
     transition: none;
   }
+}
+
+/* The transit map on the Route tab (ADR-0056): one line per route to the largest ends. */
+.transit {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px 10px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  margin-bottom: 16px;
+}
+
+.transit-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 16px;
+  align-items: center;
+}
+
+.transit-title {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+}
+
+.transit-help {
+  grid-column: 1 / -1;
+}
+
+.transit details.fold > summary {
+  cursor: pointer;
+  color: var(--trail);
+  font-size: 0.92rem;
+  width: fit-content;
+}
+
+.transit-help ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  max-width: 75ch;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.transit-box {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.transit-svg {
+  display: block;
+  max-width: 100%;
+}
+
+.transit-line path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 6px currentColor);
+}
+
+.transit-line .transit-core {
+  stroke: rgba(255, 255, 255, 0.3);
+  filter: none;
+}
+
+.transit-line.dim,
+.transit-end.dim {
+  opacity: 0.3;
+}
+
+.transit-station {
+  fill: #071223;
+  stroke: rgba(223, 244, 255, 0.9);
+  stroke-width: 2.5;
+}
+
+.transit-station.seed {
+  stroke: #fff;
+  filter: drop-shadow(0 0 6px #5fd4ff);
+}
+
+.transit-end {
+  cursor: pointer;
+}
+
+.transit-end:focus {
+  outline: none;
+}
+
+.transit-hit {
+  fill: transparent;
+  stroke: transparent;
+}
+
+.transit-end:focus-visible .transit-hit,
+.transit-end[aria-pressed="true"] .transit-hit {
+  stroke: var(--amber);
+  stroke-width: 2;
+}
+
+.transit-end[aria-pressed="true"] .transit-station {
+  stroke: var(--amber);
+}
+
+.transit-glyph path,
+.transit-glyph circle {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.transit-glyph circle.solid {
+  fill: currentColor;
+}
+
+.transit-label {
+  font-size: 0.8rem;
+  pointer-events: none;
+}
+
+.transit-share {
+  fill: #fff;
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.transit-name {
+  fill: var(--muted);
+}
+
+.transit-end:hover .transit-name {
+  fill: var(--ink);
 }
 
 /* The timeline (ADR-0041): when the money moved on the chosen lead's route. */

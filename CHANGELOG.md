@@ -30,6 +30,12 @@ GitHub also say what the accuracy gate checked on that commit.
   confirmed", in the Story and in the records request, instead of "Owner unknown".
 - A Story tab that says what happened in plain words, a River of the trace by share, and a Timeline of
   the chosen route (ADR-0041). The Story tab opens first at the Standard level (its tabs: ARCHITECTURE.md).
+- The River tab has a new look, the Stream: a night panel where small lights ride each band the way the
+  money moved, with the largest ends and their shares named above it and on the picture. Its explanations
+  are behind "How to read this". The Route tab now opens with a map of the largest routes, one line per
+  end; choosing the end of a line shows that route in the table (ADR-0056).
+- Fixed: the River drew no bands for a trace run backward (every transfer was counted as going back a
+  step); it now draws them towards the start.
 - The 3D tab is now one scene, Deep Orbit: the start is a glowing core, each step a ring around it, and
   small lights travel every line the way the money moved. "Main routes only" thins a busy trace and
   "Stop motion" holds it still. It replaces Skyline and Orbits (ADR-0054, after ADR-0043).

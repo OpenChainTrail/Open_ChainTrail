@@ -1,22 +1,30 @@
-// The money river (ADR-0041, "The money river"): the trace as bands as wide as the share of the
-// traced amount they carry, so where most of the money went is seen at a glance. The layout is
-// lib/river.ts; this file draws it. A point where a lead ends is a button that chooses the lead;
-// the chosen lead's way is drawn in amber.
+// The money river (ADR-0041, "The money river"; drawn as the Stream since ADR-0056): the trace as
+// bands as wide as the share of the traced amount they carry, on a night panel, with bits riding
+// each band the way the money moved. The layout is lib/river.ts; this file draws it. A point
+// where a lead ends is a button that chooses the lead; the chosen lead's way is drawn in amber.
+// On a narrow pane the river runs from top to bottom.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useEffect, useRef, useState } from "react";
 import { formatShare, formatUnits } from "../lib/format";
+import { GLYPHS } from "../lib/glyphs";
 import { leadPath } from "../lib/graph";
 import { NODE_STYLES, leadKindName } from "../lib/meaning";
 import { type Trace, isAllocated } from "../lib/model";
-import { RIVER_MAX_ENDS, type RiverNode, bandPath, riverLayout } from "../lib/river";
+import { RIVER_MAX_ENDS, RIVER_VERTICAL_BELOW, type RiverNode, bandCentre, bandPath, riverBitCount, riverEnds, riverLayout } from "../lib/river";
+import { type BitTrack, FlowBits, reducedMotion } from "./FlowBits";
 
 /** Room for the names beside the points: left of the first column, right of the last. */
 const LEFT_ROOM = 190;
 const RIGHT_ROOM = 200;
+/** Top to bottom: room above the first row and under the last, and at the sides. */
+const ROW_ROOM = 58;
+const SIDE = 12;
 /** Roughly the width of one character of a label, to shorten names to the room between columns. */
 const CHAR = 7;
-const NODE_WIDTH = 12;
+const NODE_WIDTH = 8;
 const PAD_Y = 16;
+/** The ends named in the strip above the river. */
+const STRIP_ENDS = 3;
 
 /** The width of the element `ref` is put on, followed as it changes. */
 export function useWidth(fallback: number) {
@@ -36,10 +44,15 @@ export function useWidth(fallback: number) {
 
 export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: number | null; onChooseLead: (i: number) => void }) {
   const [box, width] = useWidth(900);
-  const inner = Math.max(width - LEFT_ROOM - RIGHT_ROOM, 240);
-  const height = Math.max(280, Math.min(640, 70 * Math.max(...countPerColumn(trace))));
-  const river = useMemo(() => riverLayout(trace, { width: inner, height, nodeWidth: NODE_WIDTH }), [trace, inner, height]);
+  const [still, setStill] = useState(reducedMotion);
+  const vertical = width < RIVER_VERTICAL_BELOW;
+  const perColumn = countPerColumn(trace);
+  // Along the money's way and across it: left to right in a wide pane, top to bottom in a narrow one.
+  const main = vertical ? Math.max(320, 130 * Math.max(perColumn.length - 1, 1)) : Math.max(width - LEFT_ROOM - RIGHT_ROOM, 240);
+  const cross = vertical ? Math.max(width - 2 * SIDE, 200) : Math.max(340, Math.min(640, 70 * Math.max(...perColumn)));
+  const river = useMemo(() => riverLayout(trace, { width: main, height: cross, nodeWidth: NODE_WIDTH }), [trace, main, cross]);
   const path = useMemo(() => (lead === null ? null : leadPath(trace, lead)), [trace, lead]);
+  const ends = useMemo(() => riverEnds(trace, river), [trace, river]);
   const total = trace.seedAmount;
   const asset = trace.seedAsset;
   const amount = (v: bigint) => `${formatUnits(v, asset.decimals)} ${asset.symbol}`;
@@ -47,11 +60,36 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
   const nodeOnPath = (n: RiverNode) => !!path && n.members.some((m) => path.nodes.has(m));
   const merged = river.nodes.filter((n) => n.style === "other").reduce((s, n) => s + n.members.length, 0);
   const allocated = trace.leads.some((l) => isAllocated(trace, l));
-  const styles = [...new Set(river.nodes.map((n) => n.style))].filter((s) => s !== "other");
   const last = river.columns - 1;
+  const svgWidth = vertical ? width : width;
+  const svgHeight = vertical ? main + 2 * ROW_ROOM : river.height + 2 * PAD_Y;
+  // From the river's own measure (along, across) to the picture.
+  const at = (x: number, y: number): [number, number] => (vertical ? [SIDE + y, ROW_ROOM + x] : [LEFT_ROOM + x, PAD_Y + y]);
+  const turn = vertical ? `matrix(0 1 1 0 ${SIDE} ${ROW_ROOM})` : `translate(${LEFT_ROOM} ${PAD_Y})`;
   // Between columns a label has the room up to the next column; the first and last have their margins.
-  const between = last > 0 ? inner / last - NODE_WIDTH - 12 : RIGHT_ROOM;
+  const between = last > 0 ? main / last - NODE_WIDTH - 12 : RIGHT_ROOM;
   const room = (n: RiverNode) => (n.column === last ? RIGHT_ROOM - 12 : n.column === 0 && last > 0 ? LEFT_ROOM - 12 : between);
+  const color = (style: RiverNode["style"]) => (style === "other" ? "var(--muted)" : `var(--n-${style})`);
+  const styleOf = new Map(river.nodes.map((n) => [n.id, n.style]));
+
+  const tracks = useMemo<BitTrack[]>(
+    () =>
+      river.bands.map((b) => {
+        const lit = !!path && b.edges.some((e) => path.edges.has(e));
+        const style = styleOf.get(b.target) ?? "other";
+        return {
+          points: bandCentre(b).map(([x, y]) => at(x, y)),
+          count: riverBitCount(b.value, total),
+          spread: b.h * 0.4,
+          color: lit ? "--amber" : style === "other" ? "--muted" : `--n-${style}`,
+          size: Math.max(1.1, Math.min(2.4, b.h * 0.14)),
+          dim: !!path && !lit,
+        };
+      }),
+    // `at` and `styleOf` follow from the values listed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [river, path, total, vertical],
+  );
 
   const describe = (n: RiverNode) => {
     const share = formatShare(n.value, total);
@@ -61,133 +99,205 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
     return `${n.name}${kind}: ${share} of the traced amount (${amount(n.value)})`;
   };
 
+  // The strip: where the traced amount ended, largest first, then fees and small branches.
+  const inEnds = ends.reduce((s, e) => s + e.equiv, 0n);
+  const rest = total > inEnds ? total - inEnds : 0n;
+  const flex = (v: bigint) => (total > 0n ? Math.max(Number((v * 1000n) / total), 4) : 1);
+
   return (
-    <div className="river">
-      <p className="river-intro">
-        Each band is as wide as the share of the traced {asset.symbol} it carries. The money flows from left to right
-        {trace.direction === "backward" ? ", from where it came from to the start of the trace" : ", from the start of the trace"}
-        . Choose a point where a lead ends to follow it.
-      </p>
+    <div className="river night">
+      <div className="river-top">
+        <div className="river-answer" aria-label={trace.direction === "backward" ? "Where the traced amount came from" : "Where the traced amount ended"}>
+          <div className="river-strip" aria-hidden="true">
+            {ends.map((e) => (
+              <span key={e.node || e.leads[0]} style={{ flexGrow: flex(e.equiv), background: color(e.style) }} />
+            ))}
+            {rest > 0n && <span style={{ flexGrow: flex(rest), background: "var(--rule)" }} />}
+          </div>
+          <ul className="river-ends">
+            {ends.slice(0, STRIP_ENDS).map((e) => (
+              <li key={e.node || e.leads[0]}>
+                <button
+                  type="button"
+                  className="river-end"
+                  aria-pressed={lead !== null && e.leads.includes(lead)}
+                  title={`${e.name}: ${amount(e.equiv)}`}
+                  onClick={() => onChooseLead(e.leads[0]!)}
+                >
+                  <Mark style={e.style} />
+                  <strong>{formatShare(e.equiv, total)}</strong> <span>{e.name}</span>
+                </button>
+              </li>
+            ))}
+            {ends.length > STRIP_ENDS && <li className="muted">+{ends.length - STRIP_ENDS} more</li>}
+          </ul>
+        </div>
+        <div className="river-tools">
+          <button type="button" className="quiet" aria-pressed={still} onClick={() => setStill((s) => !s)}>
+            {still ? "Start motion" : "Stop motion"}
+          </button>
+        </div>
+        <details className="fold river-help">
+          <summary>How to read this</summary>
+          <ul>
+            <li>
+              The money moves the way the lights move, {vertical ? "from top to bottom" : "from left to right"}
+              {trace.direction === "backward" ? ": from where it came from to the start of the trace" : ", from the start of the trace"}.
+            </li>
+            <li>A band is as wide as the share of the traced {asset.symbol} it carries. Choose an end to follow it.</li>
+            <li>The lights and their speed are decoration: they state nothing.</li>
+            {merged > 0 && (
+              <li>
+                {merged} smaller {merged === 1 ? "point is" : "points are"} drawn together (as "Smaller flows", or as the other
+                endings beyond the largest {RIVER_MAX_ENDS}); the Graph and Route views show each one.
+              </li>
+            )}
+            {river.skipped > 0 && (
+              <li>
+                {river.skipped} {river.skipped === 1 ? "transfer goes" : "transfers go"} back to an earlier step and{" "}
+                {river.skipped === 1 ? "is" : "are"} not drawn here; the Graph shows {river.skipped === 1 ? "it" : "them"}.
+              </li>
+            )}
+            {allocated && (
+              <li>
+                Some widths come after mixing or a swap: they are the share the allocation rule gives, not coins known to be the
+                same.
+              </li>
+            )}
+          </ul>
+        </details>
+      </div>
       <div className="river-box" ref={box}>
-        <svg
-          className="river-svg"
-          width={width}
-          height={river.height + 2 * PAD_Y}
-          viewBox={`0 0 ${width} ${river.height + 2 * PAD_Y}`}
-          role="group"
-          aria-label="Money river"
-        >
-          <g transform={`translate(${LEFT_ROOM} ${PAD_Y})`}>
+        <svg className="river-svg" width={svgWidth} height={svgHeight} viewBox={`0 0 ${svgWidth} ${svgHeight}`} role="group" aria-label="Money river">
+          <defs>
+            {river.bands.map((b, i) => (
+              <linearGradient key={b.id} id={`river-g${i}`} gradientUnits="userSpaceOnUse" x1={b.x0} y1={0} x2={b.x1} y2={0}>
+                <stop offset="0" stopColor={color(styleOf.get(b.source) ?? "other")} />
+                <stop offset="1" stopColor={color(styleOf.get(b.target) ?? "other")} />
+              </linearGradient>
+            ))}
+          </defs>
+          <g transform={turn}>
             <g className="river-bands">
-              {river.bands.map((b) => (
-                <path key={b.id} d={bandPath(b)} className={onPath(b.edges) ? "river-band on" : "river-band"}>
+              {river.bands.map((b, i) => (
+                <path key={b.id} d={bandPath(b)} className={onPath(b.edges) ? "river-band on" : "river-band"} style={{ fill: `url(#river-g${i})` }}>
                   <title>{`${formatShare(b.value, total)} of the traced amount (${amount(b.value)})`}</title>
                 </path>
               ))}
             </g>
-            {river.nodes.map((n) => {
-              const chosen = n.lead !== null && n.lead === lead;
-              const left = n.column === 0 && last > 0;
-              const cls = ["river-node", n.style === "other" ? "other" : "", nodeOnPath(n) ? "on" : "", chosen ? "chosen" : ""].join(" ").trim();
-              const label = (
-                <text
-                  x={left ? n.x - 6 : n.x + NODE_WIDTH + 6}
-                  y={n.y + n.h / 2}
-                  dy="0.35em"
-                  textAnchor={left ? "end" : "start"}
-                  className="river-label"
-                >
-                  {labelText(n, room(n), formatShare(n.value, total))}
+            {river.nodes.map((n) => (
+              <rect
+                key={n.id}
+                className={nodeOnPath(n) ? "river-bar on" : "river-bar"}
+                x={n.x}
+                y={n.y}
+                width={NODE_WIDTH}
+                height={Math.max(n.h, 2)}
+                rx={2}
+                style={{ fill: color(n.style), color: color(n.style) }}
+              />
+            ))}
+          </g>
+          {river.nodes.map((n) => {
+            const chosen = n.lead !== null && n.lead === lead;
+            const first = n.column === 0 && last > 0;
+            const outer = n.column === 0 || n.column === last;
+            const end = n.lead !== null || /other ending/.test(n.name);
+            const cls = ["river-node", n.style === "other" ? "other" : "", nodeOnPath(n) ? "on" : "", chosen ? "chosen" : ""].join(" ").trim();
+            const [x, y] = at(n.x, n.y);
+            const w = vertical ? Math.max(n.h, 2) : NODE_WIDTH;
+            const h = vertical ? NODE_WIDTH : Math.max(n.h, 2);
+            // An end is named with what ended there, which is less than what passed where the way goes on.
+            const ended = ends.find((e) => e.node === n.id)?.equiv;
+            const share = n.style === "seed" ? amount(total) : formatShare(n.lead !== null && ended !== undefined ? ended : n.value, total);
+            let label = null;
+            if (vertical) {
+              // Named above the first row and under the last, where there is room for it.
+              if (outer && (end || n.style === "seed") && w >= 44) {
+                const dy = n.column === 0 && last > 0 ? -1 : 1;
+                const cy = y + NODE_WIDTH / 2 + dy * 22;
+                label = (
+                  <text x={x + w / 2} y={cy} textAnchor="middle" className="river-label">
+                    <tspan className="river-share">{share}</tspan>
+                    {n.style !== "seed" && w >= 80 && (
+                      <tspan x={x + w / 2} dy={dy * 16} className="river-name">
+                        {clip(n.name, Math.floor(w / CHAR))}
+                      </tspan>
+                    )}
+                  </text>
+                );
+              }
+            } else if (end && !outer) {
+              // An end on the way: named above its point, clear of the band that goes on.
+              label = (
+                <text x={x} y={y - 7} textAnchor="start" className="river-label">
+                  <tspan className="river-share">{share}</tspan>
                 </text>
               );
-              const rect = (
-                <rect
-                  x={n.x}
-                  y={n.y}
-                  width={NODE_WIDTH}
-                  height={Math.max(n.h, 2)}
-                  rx={2}
-                  style={{ fill: n.style === "other" ? "var(--muted)" : `var(--n-${n.style})` }}
-                />
+            } else if (end || n.style === "seed" || first) {
+              label = (
+                <text x={first ? x - 8 : x + NODE_WIDTH + 8} y={y + h / 2} dy="0.35em" textAnchor={first ? "end" : "start"} className="river-label">
+                  {n.style === "seed" ? <tspan className="river-share">{share}</tspan> : labelText(n, room(n), share)}
+                </text>
               );
-              if (n.lead === null)
-                return (
-                  <g key={n.id} className={cls}>
-                    <title>{describe(n)}</title>
-                    {rect}
-                    {label}
-                  </g>
-                );
-              const i = n.lead;
+            }
+            if (n.lead === null)
               return (
-                <g
-                  key={n.id}
-                  className={`${cls} river-choose`}
-                  role="button"
-                  tabIndex={0}
-                  aria-pressed={chosen}
-                  aria-label={describe(n)}
-                  onClick={() => onChooseLead(i)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      onChooseLead(i);
-                    }
-                  }}
-                >
+                <g key={n.id} className={cls}>
                   <title>{describe(n)}</title>
-                  <rect className="river-hit" x={n.x - 4} y={n.y - 4} width={NODE_WIDTH + 8} height={Math.max(n.h, 2) + 8} />
-                  {rect}
+                  <rect className="river-hit" x={x - 4} y={y - 4} width={w + 8} height={h + 8} />
                   {label}
                 </g>
               );
-            })}
-          </g>
+            const i = n.lead;
+            return (
+              <g
+                key={n.id}
+                className={`${cls} river-choose`}
+                role="button"
+                tabIndex={0}
+                aria-pressed={chosen}
+                aria-label={describe(n)}
+                onClick={() => onChooseLead(i)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onChooseLead(i);
+                  }
+                }}
+              >
+                <title>{describe(n)}</title>
+                <rect className="river-hit" x={x - 6} y={y - 6} width={w + 12} height={h + 12} />
+                {label}
+              </g>
+            );
+          })}
         </svg>
+        <FlowBits tracks={tracks} width={svgWidth} height={svgHeight} still={still} />
       </div>
-      <ul className="river-legend" aria-label="Kinds of points">
-        {styles.map((s) => (
-          <li key={s}>
-            <span className="swatch" style={{ background: `var(--n-${s})` }} aria-hidden="true" />
-            {NODE_STYLES[s].name}
-          </li>
-        ))}
-        {merged > 0 && (
-          <li>
-            <span className="swatch" style={{ background: "var(--muted)" }} aria-hidden="true" />
-            Smaller flows
-          </li>
-        )}
-        {path && (
-          <li>
-            <span className="swatch" style={{ background: "var(--amber)" }} aria-hidden="true" />
-            The chosen lead's way
-          </li>
-        )}
-      </ul>
-      {(merged > 0 || river.skipped > 0 || allocated) && (
-        <ul className="river-notes muted small">
-          {merged > 0 && (
-            <li>
-              {merged} smaller {merged === 1 ? "point is" : "points are"} drawn together (as "Smaller flows", or as the other
-              endings beyond the largest {RIVER_MAX_ENDS}); the Graph and Route views show each one.
-            </li>
-          )}
-          {river.skipped > 0 && (
-            <li>
-              {river.skipped} {river.skipped === 1 ? "transfer goes" : "transfers go"} back to an earlier step and{" "}
-              {river.skipped === 1 ? "is" : "are"} not drawn here; the Graph shows {river.skipped === 1 ? "it" : "them"}.
-            </li>
-          )}
-          {allocated && (
-            <li>
-              Some widths come after mixing or a swap: they are the share the allocation rule gives, not coins known to be the
-              same.
-            </li>
-          )}
-        </ul>
-      )}
     </div>
+  );
+}
+
+/** A kind's small picture (lib/glyphs.ts), or a dot where the kind has none: the kind is never
+ * told by colour alone. */
+function Mark({ style }: { style: RiverNode["style"] }) {
+  const d = style === "other" ? undefined : GLYPHS[style];
+  const c = style === "other" ? "var(--muted)" : `var(--n-${style})`;
+  const name = style === "other" ? "Smaller flows" : NODE_STYLES[style].name;
+  return (
+    <svg className="river-mark" viewBox="0 0 24 24" width="16" height="16" role="img" aria-label={name}>
+      <title>{name}</title>
+      {d ? (
+        <path d={d} fill="none" stroke={c} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      ) : style === "unexplored" ? (
+        <circle cx="12" cy="12" r="7" fill="none" stroke={c} strokeWidth="2.2" strokeDasharray="3 3" />
+      ) : style === "at_rest" ? (
+        <rect x="6" y="6" width="12" height="12" fill={c} />
+      ) : (
+        <circle cx="12" cy="12" r="5" fill={c} />
+      )}
+    </svg>
   );
 }
 
@@ -198,8 +308,8 @@ function labelText(n: RiverNode, room: number, share: string) {
   if (name.length < 4) return <tspan className="river-share">{chars >= share.length ? share : ""}</tspan>;
   return (
     <>
-      {name}
-      <tspan className="river-share">{`  ${share}`}</tspan>
+      <tspan className="river-share">{share}</tspan>
+      <tspan className="river-name">{`  ${name}`}</tspan>
     </>
   );
 }
@@ -208,6 +318,7 @@ function clip(s: string, n: number) {
   return s.length > n ? `${s.slice(0, Math.max(n - 1, 0))}…` : s;
 }
 
+/** How many points each step has (at most nine counted), one entry per step. */
 function countPerColumn(t: Trace): number[] {
   const c = new Map<number, number>();
   for (const n of t.graph.nodes) c.set(n.hop, (c.get(n.hop) ?? 0) + 1);

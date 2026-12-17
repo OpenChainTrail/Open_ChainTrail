@@ -875,6 +875,7 @@ function Board({
                 lead={selectedLead}
                 selected={selectedEdges}
                 onSelect={selectEdge}
+                onChooseLead={selectLead}
               />
             </div>
           )}
