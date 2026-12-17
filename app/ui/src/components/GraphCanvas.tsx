@@ -979,7 +979,7 @@ export function GraphCanvas({
     }
     onSelectRef.current({ type: "node", id: next.id() });
     controls.current?.focus(next.id());
-    setSaid(String(next.data("label") ?? next.id()).replace(/\n/g, ", "));
+    setSaid(String(next.data("said") ?? next.data("label") ?? next.id()).replace(/\n/g, ", "));
   };
 
   return (

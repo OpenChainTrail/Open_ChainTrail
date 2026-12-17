@@ -442,6 +442,50 @@ try {
           fail('a change output\'s "Why am I seeing this?" does not explain change detection');
       }
     }
+    // What a screen reader says (audit A11Y-1, A11Y-3): a lead's name and a point's announcement
+    // carry how it is known, in the badge's own words, so a label is never read out as a fact.
+    const options = await page.$$eval('[role="option"]', (els) => els.map((e) => e.getAttribute("aria-label") ?? ""));
+    const plain = options.filter((o) => !/On-chain fact|Inferred|Label/.test(o));
+    if (options.length === 0 || plain.length > 0) fail(`a lead's name does not say how it is known: ${plain[0] ?? "no leads"}`);
+    const unspoken = await page.evaluate(() => {
+      const cy = window.__chaintrailCy;
+      const bad = [];
+      for (const [cls, word] of [
+        ["attribution", "Label"],
+        ["inference", "Inferred"],
+        ["fact", "On-chain fact"],
+      ])
+        cy.nodes(`.${cls}`).forEach((n) => {
+          if (!String(n.data("said") ?? "").includes(word)) bad.push(`${n.id()} (${cls})`);
+        });
+      return bad;
+    });
+    if (unspoken.length) fail(`graph points announced without their basis: ${unspoken.slice(0, 3).join(", ")}`);
+    const walked = await page.evaluate(() => {
+      const cy = window.__chaintrailCy;
+      const n = cy.nodes(".attribution, .inference, .fact").filter((x) => x.incomers("edge").nonempty()).first();
+      if (n.empty()) return null;
+      n.emit("tap");
+      return cy.nodes().map((x) => String(x.data("said") ?? x.data("label") ?? "").replace(/\n/g, ", "));
+    });
+    if (walked) {
+      await page.waitForTimeout(200);
+      await page.locator(".canvas").focus();
+      await page.keyboard.press("ArrowLeft");
+      await page.waitForTimeout(200);
+      const heard = (await page.locator(".canvas ~ .sr-only[aria-live]").first().textContent()) ?? "";
+      if (!walked.includes(heard)) fail(`the keyboard walk announced "${heard}", not a point's spoken name`);
+    }
+    // Enter on the "Continue on …" link inside a lead row follows the link (audit A11Y-2: the
+    // row's own Enter handler used to cancel it).
+    if (account && account.arrivals.length > 0) {
+      const before = page.url();
+      await page.locator(".lead-bridge a").first().focus();
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(500);
+      if (page.url() === before || !account.arrivals.some((a) => page.url().includes(a.tx_hash)))
+        fail("Enter on a lead's Continue link does not continue the trace");
+    }
     if (errors.length) fail(`console errors: ${errors.slice(0, 2).join(" | ")}`);
     console.log(
       `${failures.some((f) => f.startsWith(name)) ? "FAIL" : "ok  "} ${name}: ${m.nodes} nodes, zoom ${m.zoom.toFixed(2)}, fills ${Math.round(m.fill * 100)}%, ` +
