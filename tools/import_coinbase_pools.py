@@ -96,28 +96,57 @@ def stored(d):
     return out
 
 
+def _drop_cut_row(path):
+    """A stop can leave the file's last row cut: drop it, so the next row starts a line."""
+    if not os.path.exists(path) or os.path.getsize(path) == 0:
+        return
+    with open(path, "rb+") as f:
+        data = f.read()
+        if data.endswith(b"\n"):
+            return
+        f.truncate(data.rfind(b"\n") + 1)
+
+
+def _store_page(f, page, have, to):
+    for b in page:
+        if b["height"] in have or b["height"] < to:
+            continue
+        x = b.get("extras") or {}
+        if "coinbaseRaw" not in x:
+            sys.exit(f"read: block {b['height']} has no coinbase in the answer")
+        row = [b["height"], b["id"], x["coinbaseRaw"], x.get("coinbaseAddresses") or []]
+        f.write(json.dumps(row, separators=(",", ":")) + "\n")
+        have[b["height"]] = row[1:]
+    f.flush()
+
+
+def _page(host, h):
+    page = json.loads(get(f"{host}/api/v1/blocks/{h}"))
+    if not page:
+        sys.exit(f"read: empty page at {h}")
+    return page
+
+
 def read(d, host, pause, to, top=None):
     os.makedirs(d, exist_ok=True)
+    _drop_cut_row(blocks_path(d))
     have = stored(d)
     tip = int(get(host + "/api/blocks/tip/height"))
+    # Heights lost inside the stored range (a row cut by an earlier stop) are read first.
+    gaps = sorted((set(range(min(have), max(have) + 1)) - set(have)) if have else (), reverse=True)
     start = (min(have) - 1) if have else min(tip, top if top is not None else tip)
-    print(f"read: tip {tip}, {len(have)} blocks stored, going down from {start} to {to}", flush=True)
+    print(f"read: tip {tip}, {len(have)} blocks stored, {len(gaps)} missing inside them, "
+          f"going down from {start} to {to}", flush=True)
     h = start
     with open(blocks_path(d), "a", encoding="utf-8") as f:
+        for g in gaps:
+            if g in have:
+                continue
+            _store_page(f, _page(host, g), have, to)
+            time.sleep(pause)
         while h >= to:
-            page = json.loads(get(f"{host}/api/v1/blocks/{h}"))
-            if not page:
-                sys.exit(f"read: empty page at {h}")
-            for b in page:
-                if b["height"] in have or b["height"] < to:
-                    continue
-                x = b.get("extras") or {}
-                if "coinbaseRaw" not in x:
-                    sys.exit(f"read: block {b['height']} has no coinbase in the answer")
-                row = [b["height"], b["id"], x["coinbaseRaw"], x.get("coinbaseAddresses") or []]
-                f.write(json.dumps(row, separators=(",", ":")) + "\n")
-                have[b["height"]] = row[1:]
-            f.flush()
+            page = _page(host, h)
+            _store_page(f, page, have, to)
             low = min(b["height"] for b in page)
             if h % 15000 < 15:
                 print(f"read: down to {low}", flush=True)
