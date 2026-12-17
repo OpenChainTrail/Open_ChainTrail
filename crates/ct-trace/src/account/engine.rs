@@ -686,7 +686,7 @@ impl<'a> AccountTracer<'a> {
     /// traced inflow it already is, also when another source numbered it (TRACING.md §4.5).
     fn add_colour(&mut self, key: Key, asset: &Asset, mut c: Colour) {
         let st = self.state(&key, asset);
-        st.pending += c.equiv.max(1);
+        st.pending = st.pending.saturating_add(c.equiv.max(1));
         c.amount = c.amount.min(c.transfer);
         c.certain = c.certain.min(c.amount);
         let found = st
@@ -706,7 +706,7 @@ impl<'a> AccountTracer<'a> {
     /// keeps the position it was first reached with.
     fn add_target(&mut self, key: Key, asset: &Asset, mut c: Colour) {
         let st = self.state(&key, asset);
-        st.pending += c.equiv.max(1);
+        st.pending = st.pending.saturating_add(c.equiv.max(1));
         c.amount = c.amount.min(c.transfer);
         c.certain = c.certain.min(c.amount);
         let spot = st
@@ -2096,7 +2096,7 @@ impl<'a> AccountTracer<'a> {
                 // way the amount is the rule's allocation, not a fact (TRACING.md §5).
                 .or_else(|| (alloc.mixed[i] || sure < amount).then(|| event.tx_hash.clone()));
             match &event.kind {
-                HKind::Fee => self.stats.fees += de,
+                HKind::Fee => self.stats.fees = self.stats.fees.saturating_add(de),
                 HKind::Out(to) => {
                     self.emit_out(key, &asset, &event, to, (da, de, dc), &main, mixed_at)
                         .await
@@ -2125,7 +2125,11 @@ impl<'a> AccountTracer<'a> {
     /// The key's part of `over_allocated` is now `over`.
     fn set_over(&mut self, key: &Key, over: u128) {
         let old = std::mem::replace(&mut self.keys.get_mut(key).expect("known").over, over);
-        self.stats.over_allocated = self.stats.over_allocated - old + over;
+        self.stats.over_allocated = self
+            .stats
+            .over_allocated
+            .saturating_sub(old)
+            .saturating_add(over);
     }
 
     fn set_rest(
@@ -2212,7 +2216,7 @@ impl<'a> AccountTracer<'a> {
             path.push(event.tx_hash.clone());
         }
         if equiv < self.min_amount {
-            self.stats.below_threshold += equiv;
+            self.stats.below_threshold = self.stats.below_threshold.saturating_add(equiv);
             self.small.push(AccountSmallBranch {
                 tx_hash: event.tx_hash.clone(),
                 from: key.0.clone(),
@@ -2570,7 +2574,10 @@ impl<'a> AccountTracer<'a> {
                 }
                 // Of the sure part of the outflow, at least what the source must have paid
                 // into it beyond the rest of the outflow came from this source.
-                let certain = (dc + leasts[j]).saturating_sub(out_amount).min(amounts[j]);
+                let certain = dc
+                    .saturating_add(leasts[j])
+                    .saturating_sub(out_amount)
+                    .min(amounts[j]);
                 // Several sources, a credit, or more from this source than every rule puts
                 // there: the part is the rule's allocation, not a fact (TRACING.md §5).
                 let mixed_at = target.mixed_at.clone().or_else(|| {
@@ -2579,7 +2586,8 @@ impl<'a> AccountTracer<'a> {
                 if let Some(u) = c.checked_sub(inflows.len()) {
                     // Below the threshold: counted, not listed (it has no transfer to list).
                     if equivs[j] < self.min_amount {
-                        self.stats.below_threshold += equivs[j];
+                        self.stats.below_threshold =
+                            self.stats.below_threshold.saturating_add(equivs[j]);
                         continue;
                     }
                     let lead = UnlistedLead {
@@ -2600,7 +2608,8 @@ impl<'a> AccountTracer<'a> {
                     path.push(e.tx_hash.clone());
                 }
                 if equivs[j] < self.min_amount {
-                    self.stats.below_threshold += equivs[j];
+                    self.stats.below_threshold =
+                        self.stats.below_threshold.saturating_add(equivs[j]);
                     self.small.push(AccountSmallBranch {
                         tx_hash: e.tx_hash.clone(),
                         from: from.clone(),

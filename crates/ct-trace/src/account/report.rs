@@ -378,8 +378,11 @@ impl AccountTraceReport {
     /// Seed-asset units accounted for: leads + fees + small branches (equal to the seed
     /// amount, plus `over_allocated` and except under the Poison rule).
     pub fn accounted(&self) -> u128 {
-        self.leads.iter().map(|l| l.seed_equivalent).sum::<u128>()
-            + self.stats.fees
-            + self.stats.below_threshold
+        // Stops at the largest number (TRACING.md §5.1), never wraps.
+        self.leads
+            .iter()
+            .map(|l| l.seed_equivalent)
+            .chain([self.stats.fees, self.stats.below_threshold])
+            .fold(0, u128::saturating_add)
     }
 }
