@@ -865,20 +865,37 @@ def batch(url, method, params):
 
 
 def codes(url, addresses):
-    """eth_getCode of each address, in batches halved while the endpoint finds them too large."""
+    """eth_getCode of each address, in batches halved while the endpoint finds them too large.
+    Every result is a hex string ("0x" alone: no code). An entry the node answered with an error
+    or without a result is asked again, as in `batch`; one left unanswered stops the run, so a
+    failed request is never read as "no code"."""
     if not addresses:
         return []
-    time.sleep(0.5)
-    try:
-        res = post(url, [{"jsonrpc": "2.0", "id": j, "method": "eth_getCode", "params": [a, "latest"]}
-                         for j, a in enumerate(addresses)])
-    except TooLarge:
-        if len(addresses) == 1:
-            sys.exit(f"{url}: the code of {addresses[0]} is too large to read")
-        h = len(addresses) // 2
-        return codes(url, addresses[:h]) + codes(url, addresses[h:])
-    by_id = {x["id"]: x.get("result") for x in res}
-    return [by_id.get(j) for j in range(len(addresses))]
+    results, todo = {}, list(range(len(addresses)))
+    for attempt in range(6):
+        if not todo:
+            break
+        time.sleep(2 * attempt if attempt else 0.5)
+        try:
+            res = post(url, [{"jsonrpc": "2.0", "id": j, "method": "eth_getCode",
+                              "params": [addresses[j], "latest"]} for j in todo])
+        except TooLarge:
+            if len(todo) == 1:
+                sys.exit(f"{url}: the code of {addresses[todo[0]]} is too large to read")
+            h = len(todo) // 2
+            got = (codes(url, [addresses[j] for j in todo[:h]])
+                   + codes(url, [addresses[j] for j in todo[h:]]))
+            results.update(zip(todo, got))
+            todo = []
+            break
+        for x in res if isinstance(res, list) else []:
+            r = x.get("result") if isinstance(x, dict) else None
+            if "error" not in x and isinstance(r, str) and r.startswith("0x") and x.get("id") in todo:
+                results[x["id"]] = r
+        todo = [j for j in todo if j not in results]
+    if todo:
+        sys.exit(f"{url}: eth_getCode: no answer for {len(todo)} of {len(addresses)} addresses")
+    return [results[j] for j in range(len(addresses))]
 
 
 def check_chain(entries, eth_rpc=ETH_RPC):
@@ -1021,29 +1038,33 @@ def main():
             cache[name] = Repo(root, name)
         return cache[name]
 
-    # Remove packs this tool wrote that are no longer in PACKS.
-    for p in glob.glob(os.path.join(out_dir, "*.toml")):
-        with open(p, encoding="utf-8") as f:
-            if f.readline().rstrip("\n") == HEADER and os.path.basename(p)[:-5] not in ids:
-                os.remove(p)
-
-    everything = []
+    # Every pack is read and checked before any file is written: a pack the chain check refuses
+    # never reaches the out folder (ADR-0008: checked on their chain before a pack is added).
+    extracted = []
     for spec in PACKS:
         if only and spec["id"] not in only:
             continue
-        entries = spec["extract"](src)
-        counts, as_of, _ = write_pack(spec, entries, out_dir)
-        everything += entries
-        l2 = sum(counts[c] for c in EVM_CHAINS[1:])
-        print(f"{spec['id']:<22} eth {counts['ethereum']:>4}  tron {counts['tron']:>3}  rollups {l2:>3}  as of {as_of}")
+        extracted.append((spec, spec["extract"](src)))
+    everything = [e for _spec, entries in extracted for e in entries]
 
     if check:
         problems = check_chain(everything, eth_rpc)
         for p in problems:
             print("CHECK FAILED:", p)
         if problems:
-            sys.exit(1)
+            sys.exit("chain check failed: no pack written")
         print(f"chain check: all {len(everything)} addresses are contracts on their chain")
+
+    # Remove packs this tool wrote that are no longer in PACKS.
+    for p in glob.glob(os.path.join(out_dir, "*.toml")):
+        with open(p, encoding="utf-8") as f:
+            if f.readline().rstrip("\n") == HEADER and os.path.basename(p)[:-5] not in ids:
+                os.remove(p)
+
+    for spec, entries in extracted:
+        counts, as_of, _ = write_pack(spec, entries, out_dir)
+        l2 = sum(counts[c] for c in EVM_CHAINS[1:])
+        print(f"{spec['id']:<22} eth {counts['ethereum']:>4}  tron {counts['tron']:>3}  rollups {l2:>3}  as of {as_of}")
     write_sources(out_dir)
 
 
