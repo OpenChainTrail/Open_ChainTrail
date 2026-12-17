@@ -943,10 +943,16 @@ impl CaseStore {
             return Err(not_found(id));
         }
         let lock = self.lock(id)?;
+        // Windows does not move a folder while a file in it is open, and the held lock is
+        // one: there it is released just before the move (a writer arriving in that moment
+        // makes the move fail, and the deletion is tried again by the user).
+        #[cfg(windows)]
+        drop(lock);
         // Moved out of the cases folder first, so a half-deleted case is never listed.
         let gone = self.dir.join(format!(".deleting-{id}"));
         let _ = std::fs::remove_dir_all(&gone);
         std::fs::rename(&dir, &gone)?;
+        #[cfg(not(windows))]
         drop(lock);
         std::fs::remove_dir_all(&gone)?;
         Ok(())
