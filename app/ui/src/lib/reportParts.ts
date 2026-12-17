@@ -243,7 +243,7 @@ export function transferBlocks(t: Trace): Block[] {
       `${f.txid}\n${f.time !== null ? formatUtc(f.time) : "time not known"}`,
       f.from ?? "",
       f.to ?? "",
-      `${exactAmount(t, f.amount, f.asset)}${f.mixed_in ? " (allocated)" : ""}`,
+      `${exactAmount(t, f.amount, f.asset)}${isAllocated(t, f) ? " (allocated)" : ""}`,
       `${flowRoleText(f.role)}${f.peel ? "; peel step" : ""}`,
     ]),
   });

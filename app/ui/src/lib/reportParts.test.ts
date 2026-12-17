@@ -6,7 +6,7 @@ import exchange10 from "../../fixtures/eth_trace_exchange10.json";
 import bridge from "../../fixtures/eth_trace_bridge.json";
 import ethBack from "../../fixtures/synthetic-eth_trace_backward.json";
 import tronBack from "../../fixtures/synthetic-tron_trace_backward.json";
-import { toTrace } from "./model";
+import { isAllocated, isCertain, toTrace } from "./model";
 import { type Block, traceBlocks, traceReport } from "./report";
 import { ROUTE_STEPS, TRANSFER_ROWS, answerBlocks, requestBlocks, routeLeads, routeSteps, transferBlocks } from "./reportParts";
 import { storyAnswer } from "./story";
@@ -128,6 +128,18 @@ describe("for a records request", () => {
 });
 
 describe("the transfer table", () => {
+  it("calls no transfer allocated whose whole amount is traced funds whatever the rule (audit LU-9)", async () => {
+    const sdny = toTrace((await import("../../fixtures/tron_trace_sdny.json")).default as unknown as AccountTraceView);
+    const table = transferBlocks(sdny).find((b) => b.kind === "table");
+    if (table?.kind !== "table") throw new Error("no table");
+    const shown = [...sdny.flows].sort((a, b) => a.hop - b.hop).slice(0, TRANSFER_ROWS);
+    expect(shown.some((f) => isCertain(f) && f.mixed_in)).toBe(true);
+    shown.forEach((f, k) => {
+      if (isCertain(f)) expect(table.rows[k]![4]).not.toContain("(allocated)");
+      else if (isAllocated(sdny, f)) expect(table.rows[k]![4]).toContain("(allocated)");
+    });
+  });
+
   it(`lists the transfers by hop, at most ${TRANSFER_ROWS}`, () => {
     const table = transferBlocks(btc).find((b) => b.kind === "table");
     if (table?.kind !== "table") throw new Error("no table");
