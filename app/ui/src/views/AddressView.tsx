@@ -22,12 +22,16 @@ export function LabelList({ labels, address }: { labels: LabelView[]; address?: 
             <Meter confidence={l.confidence} />
             <span className="basis attribution">{basisTag(l)}</span>
           </div>
-          <p className="small">{labelStatement(l)}</p>
           {labelCaution(l) && (
             <p className="small label-caution" role="note">
               <span className="basis caution">Caution</span> {labelCaution(l)}
             </p>
           )}
+          {/* Name, category, confidence, basis and the caution stay on the screen; who says so and
+              where to check it opens in place (ADR-0055). */}
+          <details className="fold">
+          <summary>Who says so</summary>
+          <p className="small">{labelStatement(l)}</p>
           <p className="small muted">
             From the “{l.pack}” pack{l.as_of ? `, as of ${l.as_of}` : ""}.{" "}
             {externalHref(l.source) ? (
@@ -48,6 +52,7 @@ export function LabelList({ labels, address }: { labels: LabelView[]; address?: 
               under your GitHub account once you send it)
             </p>
           )}
+          </details>
         </li>
       ))}
     </ul>

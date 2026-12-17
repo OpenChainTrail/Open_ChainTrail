@@ -188,12 +188,15 @@ export function AccountAddressView({ chain, address }: { chain: AccountChain; ad
                 </div>
               </dl>
               {data.summary.is_contract && (
-                <p className="small muted" style={{ marginTop: 10 }}>
+                <details className="fold" style={{ marginTop: 10 }}>
+                <summary>What a contract means for a trace</summary>
+                <p className="small muted">
                   A contract holds code; funds sent to it are pooled by that code, so a trace stops here (or, for a swap,
                   continues in the asset received).
                   {data.summary.contract_name &&
                     " The verified name is what its source code calls it: a fact about the code, not about who runs it."}
                 </p>
+                </details>
               )}
               <TokenBalances chain={chain} tokens={data.tokens} error={data.tokens_error} />
             </section>

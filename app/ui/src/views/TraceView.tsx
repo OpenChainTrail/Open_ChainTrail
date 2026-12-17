@@ -508,11 +508,14 @@ export function TraceView({ params }: { params: TraceParams | null }) {
           <div className="canvas-empty">
             <div>
               <h2>Follow a payment</h2>
-              <p>
-                Enter a transaction id above. To follow one payment, add the output number or the address it paid.
-                ChainTrail follows the money until it reaches an exchange, a mixer or another service, or until the
-                limits you set.
-              </p>
+              <p>Enter a transaction id above.</p>
+              <details className="fold">
+                <summary>How it works</summary>
+                <p>
+                  To follow one payment, add the output number or the address it paid. ChainTrail follows the money until it
+                  reaches an exchange, a mixer or another service, or until the limits you set.
+                </p>
+              </details>
               <ErrorBox error={error} />
             </div>
           </div>

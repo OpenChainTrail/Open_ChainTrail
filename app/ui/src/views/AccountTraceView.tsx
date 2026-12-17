@@ -427,10 +427,17 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
           {running ? "Tracing…" : "Trace"}
         </button>
         {showRule && (
-        <p id="rule-help" className={form.rule === "poison" ? "upper-bound rule-help" : "rule-help"}>
-          <strong>{RULE_NAMES[form.rule]}:</strong> {RULE_HELP[form.rule]} The rule only matters where traced funds meet other
-          funds in one address; amounts moved by an address that held only traced funds are on-chain facts under every rule.
-        </p>
+        <div id="rule-help" className={form.rule === "poison" ? "upper-bound rule-help" : "rule-help"}>
+          {/* An upper bound is said on the screen; what the rule does opens in place (ADR-0055). */}
+          {form.rule === "poison" && <strong>Poison rule: amounts are an upper bound, not shares. </strong>}
+          <details className="fold">
+            <summary>What the {RULE_NAMES[form.rule]} rule does</summary>
+            <p className="rule-help">
+              {RULE_HELP[form.rule]} The rule only matters where traced funds meet other funds in one address; amounts moved by
+              an address that held only traced funds are on-chain facts under every rule.
+            </p>
+          </details>
+        </div>
         )}
         {custom.length > 0 && (
           <p className="custom-limits small" role="note">
@@ -514,10 +521,13 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
                 <span className="muted small">Detects contracts, busy service wallets and deposit addresses.</span>
               </span>
             </label>
-            <p className="small muted" style={{ flexBasis: "100%", margin: 0 }}>
-              Following an address reads its whole history of the asset. An address with more movements than the history
-              limit is treated as a likely service (busy wallet) and not followed.
-            </p>
+            <details className="fold" style={{ flexBasis: "100%" }}>
+              <summary>About the history limit</summary>
+              <p className="small muted" style={{ margin: 0 }}>
+                Following an address reads its whole history of the asset. An address with more movements than the history
+                limit is treated as a likely service (busy wallet) and not followed.
+              </p>
+            </details>
           </div>
         </details>
         {formError && (
@@ -539,15 +549,16 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
           <div className="canvas-empty">
             <div>
               <h2>Follow a payment on {CHAIN_NAMES[chain]}</h2>
-              <p>
-                Enter a transaction hash and choose the transfer to follow: the address it paid, and the token if it was not{" "}
-                {NATIVE[chain].symbol}. ChainTrail replays each address's history in order and follows the money until it
-                reaches an exchange, a contract or another service, or until the limits you set. Swaps continue in the asset
-                received.
-              </p>
-              <p className="small muted">
-                Easiest: open a transaction from the search at the top and use “Where it went” on one of its transfers.
-              </p>
+              <p>Enter a transaction hash, then choose the transfer to follow.</p>
+              <details className="fold">
+                <summary>How it works</summary>
+                <p>
+                  Choose the address the transfer paid, and the token if it was not {NATIVE[chain].symbol}. ChainTrail replays
+                  each address's history in order and follows the money until it reaches an exchange, a contract or another
+                  service, or until the limits you set. Swaps continue in the asset received.
+                </p>
+                <p>Easiest: open a transaction from the search at the top and use “Where it went” on one of its transfers.</p>
+              </details>
               <ErrorBox error={error} />
             </div>
           </div>

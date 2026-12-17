@@ -10,6 +10,8 @@ GitHub also say what the accuracy gate checked on that commit.
 - The Story opens with a short answer and one line per step; the longer sentences, what each step's
   amount rests on and what the trace does and does not establish open with a click (ADR-0055). The side
   panel and the start page are shorter the same way; Glossary, Accuracy and Settings are under "More".
+- The trace form, the results list and the address and transaction pages follow: explanations, evidence
+  lists and "what the trace read" are one line until opened; labels keep their marks and cautions on screen.
 
 **Labels**
 - Ethereum and Tron deposit addresses that sweep into several wallets of one labelled exchange are now

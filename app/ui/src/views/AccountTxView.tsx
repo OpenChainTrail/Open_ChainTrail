@@ -169,9 +169,8 @@ export function AccountTxView({ chain, hash }: { chain: AccountChain; hash: stri
                 <AccountWho chain={chain} address={tx.to} label={tx.to_label} />
                 {tx.method && (
                   <p className="small muted" style={{ marginTop: 6 }}>
-                    The transaction called{" "}
-                    {method || advanced ? <span className="mono">{method?.text ?? tx.method}</span> : "a function"} on this address. Where value went is
-                    in the transfers below.
+                    Called {method || advanced ? <span className="mono">{method?.text ?? tx.method}</span> : "a function"}; value moved is in the
+                    transfers below.
                   </p>
                 )}
               </section>
@@ -199,11 +198,14 @@ export function AccountTxView({ chain, hash }: { chain: AccountChain; hash: stri
                 </span>
               </div>
               {tx.internal_unlisted && (
-                <p className="muted small">
-                  Ether paid by contracts while it ran (internal transfers) is not listed: the free data source does
-                  not give them on {CHAIN_NAMES[chain]}. Traces check each address against its balance and stop
-                  where ether moved that the list does not show.
-                </p>
+                <details className="fold">
+                  <summary>Ether paid by contracts while it ran is not listed</summary>
+                  <p className="muted small">
+                    Ether paid by contracts while it ran (internal transfers) is not listed: the free data source does
+                    not give them on {CHAIN_NAMES[chain]}. Traces check each address against its balance and stop
+                    where ether moved that the list does not show.
+                  </p>
+                </details>
               )}
               {tx.transfers.length > 0 && (
                 <div className="table-scroll">
@@ -256,11 +258,14 @@ export function AccountTxView({ chain, hash }: { chain: AccountChain; hash: stri
                 </div>
               )}
               {tx.transfers.length > 0 && (
-                <p className="small muted" style={{ marginTop: 8 }}>
-                  A trace starts from what this transaction paid one address in one asset: “Where it went” follows it
-                  onward, “Where it came from” traces the sender's funds back. Transfers are on-chain facts; names come
-                  from third-party labels.
-                </p>
+                <details className="fold" style={{ marginTop: 8 }}>
+                  <summary>How to trace from here</summary>
+                  <p className="small muted">
+                    A trace starts from what this transaction paid one address in one asset: “Where it went” follows it
+                    onward, “Where it came from” traces the sender's funds back. Transfers are on-chain facts; names come
+                    from third-party labels.
+                  </p>
+                </details>
               )}
             </section>
             <p className="small muted">
