@@ -3461,7 +3461,8 @@ details.story-step-body[open] > .story-line {
 }
 
 .night button.quiet:hover,
-.night button.quiet[aria-pressed="true"] {
+.night button.quiet[aria-pressed="true"],
+.night button.quiet.pressed {
   background: rgba(95, 212, 255, 0.2);
 }
 
@@ -4506,7 +4507,8 @@ details.story-step-body[open] > .story-line {
   cursor: default;
 }
 
-.scene-bar button[aria-pressed="true"] {
+.scene-bar button[aria-pressed="true"],
+.scene-bar button.pressed {
   background: var(--amber-wash);
   border-color: var(--amber);
 }

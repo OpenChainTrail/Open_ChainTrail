@@ -1037,7 +1037,6 @@ function Board({
           <button
             type="button"
             className="linklike small details-size"
-            aria-pressed={detailsFull}
             onClick={() => setDetailsFull((f) => !f)}
           >
             {detailsFull ? "Show the list of leads again" : "Details at full height"}
