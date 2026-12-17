@@ -28,6 +28,10 @@ export type SaveStatus =
   | { state: "failed"; message: string; at: number };
 
 let pending = 0;
+/** Writes are numbered as they start; a success clears a failure only if it started after it. */
+let started = 0;
+let lastFailure: { seq: number; status: SaveStatus } | null = null;
+let lastOk = 0;
 let status: SaveStatus = { state: "idle" };
 const listeners = new Set<(s: SaveStatus) => void>();
 
@@ -41,18 +45,22 @@ export function saveStatus(): SaveStatus {
 }
 
 /** Runs a case write and reports it. The last write to finish sets the result, except that a
- * failure stays shown until a later write succeeds. */
+ * failure stays shown until a write started after it succeeds. */
 export async function trackSave<T>(write: () => Promise<T>): Promise<T> {
+  const seq = ++started;
   pending++;
   set({ state: "saving" });
   try {
     const r = await write();
     pending--;
-    if (pending === 0) set({ state: "saved", at: Date.now() });
+    lastOk = Math.max(lastOk, seq);
+    if (pending === 0) set(lastFailure && lastFailure.seq > lastOk ? lastFailure.status : { state: "saved", at: Date.now() });
     return r;
   } catch (e) {
     pending--;
-    set({ state: "failed", message: e instanceof Error ? e.message : String((e as { message?: unknown })?.message ?? e), at: Date.now() });
+    const failed: SaveStatus = { state: "failed", message: e instanceof Error ? e.message : String((e as { message?: unknown })?.message ?? e), at: Date.now() };
+    if (!lastFailure || seq > lastFailure.seq) lastFailure = { seq, status: failed };
+    set(failed);
     throw e;
   }
 }
@@ -60,6 +68,9 @@ export async function trackSave<T>(write: () => Promise<T>): Promise<T> {
 /** For tests. */
 export function resetSaveStatus(): void {
   pending = 0;
+  started = 0;
+  lastFailure = null;
+  lastOk = 0;
   set({ state: "idle" });
 }
 
