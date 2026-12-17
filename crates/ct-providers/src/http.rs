@@ -46,6 +46,29 @@ pub struct HttpConfig {
     /// `socks5h://`, the last for Tor), from Settings; `None` connects directly (the system's
     /// proxy variables still apply). Defaults to the one set with [`set_proxy`].
     pub proxy: Option<String>,
+    /// Why the proxy saved in Settings cannot be used (it cannot be read, or is not a proxy
+    /// address): while set, no request is sent at all, each fails saying so. A proxy the
+    /// user asked for is never replaced by direct connections. Defaults to the one set with
+    /// [`set_proxy_error`].
+    pub proxy_error: Option<String>,
+}
+
+static PROXY_ERROR: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
+
+/// States that the saved proxy cannot be used (`None`: it can, or there is none): the
+/// clients made from now on send nothing and fail every request with this reason.
+pub fn set_proxy_error(reason: Option<String>) {
+    *PROXY_ERROR
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = reason;
+}
+
+/// The reason set with [`set_proxy_error`], if any.
+pub fn configured_proxy_error() -> Option<String> {
+    PROXY_ERROR
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone()
 }
 
 static PROXY: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
@@ -166,6 +189,7 @@ impl Default for HttpConfig {
             keyed_intervals: HashMap::new(),
             unreachable_rest: None,
             proxy: configured_proxy(),
+            proxy_error: configured_proxy_error(),
         }
     }
 }
@@ -320,6 +344,20 @@ impl HttpClient {
         })
     }
 
+    /// Refuses every request while the saved proxy cannot be used: nothing is sent directly
+    /// in its place.
+    fn proxy_usable(&self, source_name: &str) -> Result<()> {
+        match &self.config.proxy_error {
+            Some(reason) => Err(ProviderError::Unavailable {
+                source_name: source_name.to_string(),
+                detail: format!(
+                    "nothing was sent: the proxy in Settings cannot be used ({reason}). Save the proxy again in Settings, or remove it, then start ChainTrail again"
+                ),
+            }),
+            None => Ok(()),
+        }
+    }
+
     /// GET a URL and decode JSON.
     pub async fn get_json<T: DeserializeOwned>(&self, source_name: &str, url: &str) -> Result<T> {
         let body = self.get_text(source_name, url).await?;
@@ -350,6 +388,7 @@ impl HttpClient {
         url: &str,
         form: &[(&str, &str)],
     ) -> Result<String> {
+        self.proxy_usable(source_name)?;
         let body = form
             .iter()
             .map(|(k, v)| format!("{}={}", form_encode(k), form_encode(v)))
@@ -393,6 +432,7 @@ impl HttpClient {
         body: Option<&str>,
         bearer: Option<&str>,
     ) -> Result<String> {
+        self.proxy_usable(source_name)?;
         let host = reqwest::Url::parse(url)
             .ok()
             .and_then(|u| u.host_str().map(str::to_string))
@@ -683,6 +723,30 @@ mod tests {
             ..HttpConfig::default()
         });
         assert!(client.is_ok());
+    }
+
+    /// A proxy that cannot be used stops every request: the host is never contacted.
+    #[tokio::test]
+    async fn a_proxy_that_cannot_be_used_sends_nothing() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/", listener.local_addr().unwrap());
+        let client = HttpClient::new(HttpConfig {
+            proxy_error: Some("it has no port".into()),
+            ..HttpConfig::default()
+        })
+        .unwrap();
+        for answer in [
+            client.get_text("test", &url).await,
+            client.post_json_text("test", &url, "{}").await,
+            client.post_form_text("test", &url, &[("a", "b")]).await,
+        ] {
+            let e = answer.unwrap_err().to_string();
+            assert!(e.contains("proxy in Settings cannot be used"), "{e}");
+            assert!(e.contains("it has no port"), "{e}");
+        }
+        // Nothing reached the host.
+        let waited = tokio::time::timeout(Duration::from_millis(100), listener.accept()).await;
+        assert!(waited.is_err());
     }
 
     #[test]

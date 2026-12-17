@@ -228,7 +228,6 @@ impl AppService {
     }
 
     async fn set_tron_key(&self, which: TronKey, key: &str) -> Result<SettingsView> {
-        let mut s = self.settings.load();
         let (name, host, try_url) = match which {
             TronKey::TronGrid => (
                 "TronGrid",
@@ -263,12 +262,13 @@ impl AppService {
                 Err(e) => format!("Saved, but the key could not be tried now: {e}"),
             })
         };
+        // The key was tried first: the settings are read again only now, under their lock,
+        // so a key saved while this one was being tried is kept.
         let value = (!key.is_empty()).then(|| key.to_string());
-        match which {
+        let s = self.settings.update(|s| match which {
             TronKey::TronGrid => s.trongrid_key = value,
             TronKey::Tronscan => s.tronscan_key = value,
-        }
-        self.settings.save(&s)?;
+        })?;
         ct_providers::set_tron_keys(
             &self.host_keys,
             s.trongrid_key.clone(),
@@ -289,10 +289,8 @@ impl AppService {
         req: SetAlchemyKeyRequest,
     ) -> Result<SettingsView> {
         let key = key_from_paste(&req.key, "alchemy.com", "/v2/");
-        let mut s = self.settings.load();
         if key.is_empty() {
-            s.alchemy_key = None;
-            self.settings.save(&s)?;
+            self.settings.update(|s| s.alchemy_key = None)?;
             self.set_alchemy_key(None);
             return Ok(self.settings_get());
         }
@@ -311,8 +309,8 @@ impl AppService {
             }
             Err(e) => format!("Saved, but the key could not be tried now: {e}"),
         };
-        s.alchemy_key = Some(key.to_string());
-        self.settings.save(&s)?;
+        self.settings
+            .update(|s| s.alchemy_key = Some(key.to_string()))?;
         self.set_alchemy_key(Some(key.to_string()));
         let mut v = self.settings_get();
         v.alchemy_check = Some(check);
@@ -323,10 +321,8 @@ impl AppService {
     /// Alchemy's.
     pub async fn settings_set_infura_key(&self, req: SetInfuraKeyRequest) -> Result<SettingsView> {
         let key = key_from_paste(&req.key, "infura.io", "/v3/");
-        let mut s = self.settings.load();
         if key.is_empty() {
-            s.infura_key = None;
-            self.settings.save(&s)?;
+            self.settings.update(|s| s.infura_key = None)?;
             return Ok(self.settings_get());
         }
         if !is_infura_key(key) {
@@ -344,8 +340,8 @@ impl AppService {
             }
             Err(e) => format!("Saved, but the key could not be tried now: {e}"),
         };
-        s.infura_key = Some(key.to_string());
-        self.settings.save(&s)?;
+        self.settings
+            .update(|s| s.infura_key = Some(key.to_string()))?;
         let mut v = self.settings_get();
         v.infura_check = Some(check);
         Ok(v)

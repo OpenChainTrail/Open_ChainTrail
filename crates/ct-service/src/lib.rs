@@ -83,13 +83,23 @@ impl AppService {
         ct_store::make_app_data_private();
         // The proxy saved in Settings applies to every client made from here on, so it is set
         // before the first one (a proxy changed later applies when the app starts again).
-        let proxy = settings::SettingsStore::new(settings_path(&config))
-            .load()
-            .proxy
-            .and_then(|p| ct_providers::parse_proxy(&p).ok());
-        ct_providers::set_proxy(proxy);
-        let live = ct_providers::default_bitcoin_provider()?;
+        // A saved proxy that cannot be read or used never becomes direct connections: no
+        // request is sent until it is put right, and the start page says so.
         let mut warnings = Vec::new();
+        match startup_proxy(&settings::SettingsStore::new(settings_path(&config))) {
+            Ok(proxy) => {
+                ct_providers::set_proxy(proxy);
+                ct_providers::set_proxy_error(None);
+            }
+            Err(reason) => {
+                ct_providers::set_proxy(None);
+                warnings.push(format!(
+                    "ChainTrail is not connecting to anything: {reason}. Until this is put right no lookup is sent (so none goes around a proxy you asked for)."
+                ));
+                ct_providers::set_proxy_error(Some(reason));
+            }
+        }
+        let live = ct_providers::default_bitcoin_provider()?;
         let mut store = None;
         let (provider, cache_path): (Box<dyn BitcoinProvider>, _) = if config.no_cache {
             (Box::new(live), None)
@@ -1264,6 +1274,22 @@ fn settings_path(config: &ServiceConfig) -> Option<PathBuf> {
         .or_else(|| Some(ct_store::app_data_dir()?.join("settings.json")))
 }
 
+/// The proxy this run uses, from the settings: `Ok(None)` for none saved. An error (its
+/// words go to the user, so they hold no address: a proxy may carry a password) when the
+/// settings cannot be read, so whether a proxy was asked for is not known, or hold a proxy
+/// that is not a proxy address. The caller then sends nothing instead of connecting directly.
+fn startup_proxy(
+    settings: &settings::SettingsStore,
+) -> std::result::Result<Option<String>, String> {
+    let saved = settings.try_load().map_err(|e| e.to_string())?;
+    match saved.proxy {
+        None => Ok(None),
+        Some(p) => ct_providers::parse_proxy(&p).map(Some).map_err(|why| {
+            format!("the proxy saved in Settings cannot be used ({why}); save it again in Settings, or remove it, then start ChainTrail again")
+        }),
+    }
+}
+
 /// Open the cache. A damaged file is moved aside (`<name>.broken-<time>`) and a new one
 /// started; if the cache still cannot be used (in use by another program, disk full), the
 /// app runs without it. Either way the problem is reported, never a failure to start.
@@ -1345,6 +1371,33 @@ pub fn date(unix: u64) -> String {
 mod tests {
     use super::*;
     use ct_core::LabelLookup;
+
+    /// A saved proxy that cannot be used, or settings that cannot be read, never mean
+    /// "connect directly" (audit SEC-2, ER-1).
+    #[test]
+    fn a_proxy_that_cannot_be_used_is_an_error_at_start_never_no_proxy() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        let store = settings::SettingsStore::new(Some(path.clone()));
+        // No settings yet, and settings without a proxy: direct, as asked.
+        assert_eq!(startup_proxy(&store), Ok(None));
+        std::fs::write(&path, r#"{"alchemy_key":"k"}"#).unwrap();
+        assert_eq!(startup_proxy(&store), Ok(None));
+        std::fs::write(&path, r#"{"proxy":"socks5h://127.0.0.1:9050"}"#).unwrap();
+        assert_eq!(
+            startup_proxy(&store),
+            Ok(Some("socks5h://127.0.0.1:9050".into()))
+        );
+        // No port: not a proxy address.
+        std::fs::write(&path, r#"{"proxy":"socks5h://me:secret@127.0.0.1"}"#).unwrap();
+        let e = startup_proxy(&store).unwrap_err();
+        assert!(e.contains("cannot be used") && e.contains("port"), "{e}");
+        assert!(!e.contains("secret"), "{e}");
+        // Settings that cannot be read may hold a proxy.
+        std::fs::write(&path, r#"{"proxy":"socks5h://127.0.0.1:9050""#).unwrap();
+        let e = startup_proxy(&store).unwrap_err();
+        assert!(e.contains("settings.json"), "{e}");
+    }
 
     fn temp_dir(name: &str) -> std::path::PathBuf {
         let nanos = std::time::SystemTime::now()

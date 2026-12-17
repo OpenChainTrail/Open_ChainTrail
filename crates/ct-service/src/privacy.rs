@@ -9,14 +9,13 @@ impl AppService {
     /// Save the proxy every request goes through (an empty one removes it). It is checked
     /// first, and applies when the app starts again: the clients of this run are already made.
     pub fn settings_set_proxy(&self, req: SetProxyRequest) -> Result<SettingsView> {
-        let mut s = self.settings.load();
         let text = req.proxy.trim();
-        s.proxy = if text.is_empty() {
+        let proxy = if text.is_empty() {
             None
         } else {
             Some(ct_providers::parse_proxy(text).map_err(ServiceError::invalid)?)
         };
-        self.settings.save(&s)?;
+        self.settings.update(|s| s.proxy = proxy)?;
         Ok(self.settings_get())
     }
 
