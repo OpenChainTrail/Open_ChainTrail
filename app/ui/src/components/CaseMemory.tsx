@@ -6,7 +6,7 @@
 // shown as theirs; the confidence is theirs too, never computed. Records that were removed from
 // the case since stay listed, marked as gone.
 
-import { createContext, type ReactNode, useContext, useEffect, useId, useState } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useId, useRef, useState } from "react";
 import { ApiError, call } from "../api/client";
 import type {
   ActivityView,
@@ -34,7 +34,9 @@ import {
 } from "../lib/memory";
 import { withRecords } from "../lib/findingDrop";
 import { href, safeHref } from "../lib/route";
+import { useFocusLater } from "../lib/focus";
 import { ErrorBox } from "./bits";
+import { Announce } from "./Announce";
 import { CaseContext, caseChanged } from "./CaseNotes";
 import { Term } from "./Term";
 
@@ -335,16 +337,38 @@ function FindingCard({ file, finding: f }: { file: CaseFile; finding: CaseFindin
   const [removing, setRemoving] = useState(false);
   const [history, setHistory] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  if (editing) return <FindingEditor file={file} finding={f} onDone={() => setEditing(false)} />;
+  // Where the focus goes when the editor or the confirmation closes, or the card goes (A11Y-8).
+  const focusLater = useFocusLater();
+  const card = useRef<HTMLElement>(null);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const removeButton = useRef<HTMLButtonElement>(null);
+  if (editing)
+    return (
+      <FindingEditor
+        file={file}
+        finding={f}
+        onDone={() => {
+          focusLater(() => editButton.current);
+          setEditing(false);
+        }}
+      />
+    );
   const remove = async () => {
+    // The next finding's heading, else the one before, else the section's first button.
+    const el = card.current;
+    const next =
+      el?.nextElementSibling?.querySelector<HTMLElement>("h3[tabindex]") ??
+      el?.previousElementSibling?.querySelector<HTMLElement>("h3[tabindex]") ??
+      el?.closest("section")?.querySelector<HTMLElement>(":scope > .actions button");
     try {
       caseChanged(await call("case_remove_finding", { id: file.id, finding: f.id }));
+      next?.focus();
     } catch (e) {
       setError(e);
     }
   };
   return (
-    <article className="finding" aria-labelledby={`finding-${f.id}`}>
+    <article className="finding" aria-labelledby={`finding-${f.id}`} ref={card}>
       <div className="panel-head" style={{ marginBottom: 0 }}>
         <h3 id={`finding-${f.id}`} tabIndex={-1}>
           <span className="muted">{f.id}</span> {f.title}
@@ -366,14 +390,14 @@ function FindingCard({ file, finding: f }: { file: CaseFile; finding: CaseFindin
         {f.updated_at !== f.created_at ? `; changed ${formatUtc(f.updated_at)}` : ""}.
       </p>
       <div className="actions">
-        <button type="button" className="btn subtle" onClick={() => setEditing(true)}>
+        <button type="button" className="btn subtle" onClick={() => setEditing(true)} ref={editButton}>
           Edit
         </button>
         <BookmarkButton file={file} target={{ kind: "finding", finding: f.id }} name={f.title} />
         <button type="button" className="btn subtle" onClick={() => setHistory((h) => !h)} aria-expanded={history}>
           Earlier versions
         </button>
-        <button type="button" className="btn subtle" onClick={() => setRemoving(true)}>
+        <button type="button" className="btn subtle" onClick={() => setRemoving(true)} ref={removeButton}>
           Remove…
         </button>
       </div>
@@ -386,7 +410,14 @@ function FindingCard({ file, finding: f }: { file: CaseFile; finding: CaseFindin
             <button type="button" className="btn" onClick={() => void remove()}>
               Remove finding
             </button>
-            <button type="button" className="btn subtle" onClick={() => setRemoving(false)}>
+            <button
+              type="button"
+              className="btn subtle"
+              onClick={() => {
+                focusLater(() => removeButton.current);
+                setRemoving(false);
+              }}
+            >
               Keep it
             </button>
           </div>
@@ -445,6 +476,8 @@ function FindingSummary({ file, f }: { file: CaseFile; f: CaseFinding }) {
 export function FindingsSection({ file }: { file: CaseFile }) {
   const [adding, setAdding] = useState<null | Partial<CaseFinding>>(null);
   const [removed, setRemoved] = useState(false);
+  const focusLater = useFocusLater();
+  const newButton = useRef<HTMLButtonElement>(null);
   return (
     <section className="panel" style={{ display: "grid", gap: 12 }} aria-labelledby="findings-head">
       <div className="panel-head" style={{ marginBottom: 0 }}>
@@ -461,10 +494,17 @@ export function FindingsSection({ file }: { file: CaseFile }) {
         <FindingCard key={f.id} file={file} finding={f} />
       ))}
       {adding ? (
-        <FindingEditor file={file} start={adding} onDone={() => setAdding(null)} />
+        <FindingEditor
+          file={file}
+          start={adding}
+          onDone={() => {
+            focusLater(() => newButton.current);
+            setAdding(null);
+          }}
+        />
       ) : (
         <div className="actions">
-          <button type="button" className="btn" onClick={() => setAdding({})}>
+          <button type="button" className="btn" onClick={() => setAdding({})} ref={newButton}>
             New finding
           </button>
           <button type="button" className="btn subtle" onClick={() => setRemoved((r) => !r)} aria-expanded={removed}>
@@ -534,10 +574,14 @@ export function BookmarkButton({ file, target, name }: { file: CaseFile; target:
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(name);
   const [error, setError] = useState<unknown>(null);
+  // Saved: the focus goes to the words that replace the form; cancelled: back to the button (A11Y-8).
+  const focusLater = useFocusLater();
+  const saved = useRef<HTMLSpanElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
   const existing = file.bookmarks.find((b) => sameRecord(b.target, target));
   if (existing)
     return (
-      <span className="small muted" title={existing.note || undefined}>
+      <span className="small muted" title={existing.note || undefined} ref={saved} tabIndex={-1}>
         Bookmarked as “{existing.name}”
       </span>
     );
@@ -546,6 +590,7 @@ export function BookmarkButton({ file, target, name }: { file: CaseFile; target:
       <button
         type="button"
         className="btn subtle"
+        ref={button}
         onClick={() => {
           setText(name);
           setOpen(true);
@@ -561,7 +606,9 @@ export function BookmarkButton({ file, target, name }: { file: CaseFile; target:
       onSubmit={async (e) => {
         e.preventDefault();
         try {
-          caseChanged(await call("case_add_bookmark", { id: file.id, name: text, target }));
+          const changed = await call("case_add_bookmark", { id: file.id, name: text, target });
+          focusLater(() => saved.current);
+          caseChanged(changed);
           setOpen(false);
         } catch (err) {
           setError(err);
@@ -575,7 +622,14 @@ export function BookmarkButton({ file, target, name }: { file: CaseFile; target:
       <button type="submit" className="btn">
         Save bookmark
       </button>
-      <button type="button" className="btn subtle" onClick={() => setOpen(false)}>
+      <button
+        type="button"
+        className="btn subtle"
+        onClick={() => {
+          focusLater(() => button.current);
+          setOpen(false);
+        }}
+      >
         Cancel
       </button>
       <ErrorBox error={error} />
@@ -736,10 +790,11 @@ export function MemoryActions({
           </button>
         )}
         {status && (
-          <span className="small" role="status">
+          <span className="small">
             {status} <a href={href({ page: "case", id: file.id })}>Open the case</a>
           </span>
         )}
+        <Announce text={status} />
       </div>
       {adding && (
         <div className="actions" style={{ alignItems: "flex-end" }}>
@@ -844,11 +899,8 @@ export function EarlierVersions({
           </li>
         ))}
       </ul>
-      {status && (
-        <p className="small" role="status">
-          {status}
-        </p>
-      )}
+      {status && <p className="small">{status}</p>}
+      <Announce text={status} />
     </div>
   );
 }

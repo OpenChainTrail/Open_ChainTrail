@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { formatElapsed, formatInt } from "../lib/format";
 import { verifyProgressText } from "../lib/verification";
 import { KIND_NAMES, type TaskView, runningCount, stateText, tasks } from "../lib/tasks";
+import { neighbourControl } from "../lib/focus";
 
 export function useTasks(): TaskView[] {
   return useSyncExternalStore(tasks.subscribe, tasks.list, tasks.list);
@@ -96,7 +97,13 @@ export function TaskStrip() {
                           type="button"
                           className="btn small subtle"
                           title="Drop this result without opening it. Nothing saved is touched."
-                          onClick={() => tasks.dismiss(t.id)}
+                          onClick={(e) => {
+                            // The row goes: the focus goes to the next row's first control, else
+                            // to the page's content (the strip goes with its last row; audit A11Y-8).
+                            const next = neighbourControl(e.currentTarget.closest("li"), "a[href], button:not([disabled])");
+                            tasks.dismiss(t.id);
+                            (next ?? document.getElementById("main"))?.focus();
+                          }}
                         >
                           Dismiss<span className="sr-only">: {t.title}</span>
                         </button>
