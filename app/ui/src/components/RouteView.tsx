@@ -16,6 +16,7 @@ import { CrossMark } from "./CrossDetails";
 import { useFindingDrag } from "./FindingsTray";
 import { transferDragged } from "../lib/findingDrop";
 import { Term } from "./Term";
+import { TransitMap } from "./TransitMap";
 
 function End({ trace, end }: { trace: Trace; end: RouteEnd }) {
   // Who receives on another chain: the recipient in one piece (in full on hover; not linked,
@@ -87,6 +88,7 @@ export function RouteView({
   lead: leadIndex,
   selected,
   onSelect,
+  onChooseLead,
 }: {
   trace: Trace;
   /** The lead whose route is shown (null: none selected). */
@@ -95,15 +97,20 @@ export function RouteView({
   selected: ReadonlySet<string>;
   /** A row was chosen: its graph line. */
   onSelect: (edge: string) => void;
+  /** Given on the Route tab: the map of the largest routes is drawn above the table, and the end
+   * of a line chooses its lead. */
+  onChooseLead?: (i: number) => void;
 }) {
   const t = trace;
   const heading = useId();
   const dragProps = useFindingDrag();
   const table = leadIndex !== null ? routeTable(t, leadIndex) : null;
   const lead = leadIndex !== null ? t.leads[leadIndex] : undefined;
+  const map = onChooseLead ? <TransitMap trace={t} lead={leadIndex} onChooseLead={onChooseLead} /> : null;
   if (!table || !lead) {
     return (
       <section className="route-view" aria-labelledby={heading}>
+        {map}
         <h3 id={heading}>Route to a lead</h3>
         <p className="muted">
           {t.leads.length === 0
@@ -123,6 +130,7 @@ export function RouteView({
   const columns = crossing ? 8 : 7;
   return (
     <section className="route-view" aria-labelledby={heading}>
+      {map}
       <div className="route-head">
         <h3 id={heading}>Route to: {lead.title}</h3>
         <p className="small">

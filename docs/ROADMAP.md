@@ -579,6 +579,12 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       glowing core, a ring per step, points that keep their place while the rings turn together and sway, bits
       travelling each line the way the money moved (more bits = more of the amount), "Main routes only",
       "Stop motion"; the motion and the glow state nothing, and the legend says so.
+- [x] Stream and transit map (ADR-0056, the owner's choice from three prototypes after finding the River bland):
+      the River tab drawn on the night panel with bits riding each band the way the money moved, a strip above it
+      naming the largest ends, the text behind "How to read this", top to bottom in a narrow pane (`lib/river.ts`,
+      `components/RiverView.tsx`, `components/FlowBits.tsx`); the Route tab opens with a map of the largest routes,
+      one line per end, the end of a line choosing its lead, the table under it (`lib/transit.ts`,
+      `components/TransitMap.tsx`). The lights state nothing; tests hold every line to transfers of the trace.
 - [ ] 3D view, later: the scene as a picture in reports; every point of the largest traces (the view now draws
       the 600 largest and says so); a look at WebGL in WebKitGTK on a Linux test build.
 - [x] Graph overview (minimap): while part of the graph is out of view, a small map of the whole graph sits in

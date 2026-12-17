@@ -130,8 +130,9 @@ export function riverLayout(t: Trace, size: RiverSize): RiverLayout {
     const s = byId.get(e.source);
     const d = byId.get(e.target);
     if (!s || !d) continue;
-    // Backward the funds moved from the far hop towards the start: draw them that way.
-    const [from, to] = backward ? [d, s] : [s, d];
+    // A line runs the way the funds moved in both directions of tracing: backward its source
+    // is the farther hop, which is the earlier column.
+    const [from, to] = [s, d];
     if (column(to) <= column(from)) {
       skipped++;
       continue;
@@ -248,4 +249,64 @@ export function bandPath(b: RiverBand): string {
     `C${f(mid)} ${f(b.y1 + b.h)} ${f(mid)} ${f(b.y0 + b.h)} ${f(b.x0)} ${f(b.y0 + b.h)}`,
     "Z",
   ].join(" ");
+}
+
+// ---- The Stream (ADR-0056): the same river on a night panel, with bits riding the bands ----------
+
+/** Narrower than this, the river runs from top to bottom (a phone or a narrow pane). */
+export const RIVER_VERTICAL_BELOW = 560;
+/** The most bits on one band; a band carrying a larger share has more of them. */
+export const RIVER_BITS_MOST = 40;
+
+/** How many bits ride a band carrying `value` of `total`: by the square root of the share, from
+ * one to RIVER_BITS_MOST. Decoration: the count says no more than the band's width does. */
+export function riverBitCount(value: bigint, total: bigint): number {
+  if (total <= 0n || value <= 0n) return 1;
+  const share = Number((value * 1_000_000n) / total) / 1_000_000;
+  return Math.max(1, Math.min(RIVER_BITS_MOST, Math.round(2 + Math.sqrt(share) * (RIVER_BITS_MOST - 2))));
+}
+
+/** The middle line of a band, as points from where it leaves to where it arrives (for the bits). */
+export function bandCentre(b: RiverBand, steps = 24): [number, number][] {
+  const mid = (b.x0 + b.x1) / 2;
+  const y0 = b.y0 + b.h / 2;
+  const y1 = b.y1 + b.h / 2;
+  const out: [number, number][] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const u = 1 - t;
+    const x = u * u * u * b.x0 + 3 * u * u * t * mid + 3 * u * t * t * mid + t * t * t * b.x1;
+    const y = u * u * u * y0 + 3 * u * u * t * y0 + 3 * u * t * t * y1 + t * t * t * y1;
+    out.push([x, y]);
+  }
+  return out;
+}
+
+export interface RiverEnd {
+  /** The river point the leads end at ("" for leads the graph does not show). */
+  node: string;
+  name: string;
+  style: NodeStyleKey | "other";
+  /** Seed equivalent of the leads ending there (from the leads, not from the drawing). */
+  equiv: bigint;
+  leads: number[];
+}
+
+/** Where the traced amount ended, largest first: the leads, gathered by the river point they end
+ * at. The shares are the leads' own amounts, so the strip above the river says what the report
+ * says. */
+export function riverEnds(t: Trace, r: RiverLayout): RiverEnd[] {
+  const pointOf = new Map<string, RiverNode>();
+  for (const n of r.nodes) for (const m of n.members) pointOf.set(m, n);
+  const ends = new Map<string, RiverEnd>();
+  t.leads.forEach((l, i) => {
+    const g = t.graph.nodes.find((n) => n.lead && (n.lead.index === i || n.lead.others.includes(i)));
+    const p = g ? pointOf.get(g.id) : undefined;
+    const key = p ? p.id : `lead:${i}`;
+    const e = ends.get(key) ?? { node: p?.id ?? "", name: p?.name ?? l.title, style: p?.style ?? "other", equiv: 0n, leads: [] };
+    e.equiv += l.equiv;
+    e.leads.push(i);
+    ends.set(key, e);
+  });
+  return [...ends.values()].sort((a, b) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : a.leads[0]! - b.leads[0]!));
 }
