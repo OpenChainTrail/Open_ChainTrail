@@ -61,21 +61,7 @@ pub fn add_user_label(
     // Plain, bounded text: labels are shown and exported to others. Direction-override and
     // invisible (zero-width) characters can make a name read differently from what it is,
     // or two different names look the same.
-    let bidi = |s: &str| {
-        s.chars().any(|c| {
-            matches!(
-                c,
-                '\u{202A}'..='\u{202E}'
-                    | '\u{2066}'..='\u{2069}'
-                    | '\u{200B}'..='\u{200F}'
-                    | '\u{2060}'..='\u{2064}'
-                    | '\u{FEFF}'
-                    | '\u{00AD}'
-                    | '\u{061C}'
-                    | '\u{180E}'
-            )
-        })
-    };
+    let bidi = invisible_or_direction;
     for (name, text, max) in [
         ("entity name", Some(entity), 200),
         ("note", note.as_deref(), 1_000),
@@ -131,6 +117,24 @@ pub fn add_user_label(
     pack.labels()?; // validate before writing
     write_atomic(&path, pack.to_toml())?;
     Ok(path)
+}
+
+/// Whether text holds a direction-override or invisible (zero-width) character: such text can
+/// read differently from what it is, or two different texts look the same.
+pub(crate) fn invisible_or_direction(s: &str) -> bool {
+    s.chars().any(|c| {
+        matches!(
+            c,
+            '\u{202A}'..='\u{202E}'
+                | '\u{2066}'..='\u{2069}'
+                | '\u{200B}'..='\u{200F}'
+                | '\u{2060}'..='\u{2064}'
+                | '\u{FEFF}'
+                | '\u{00AD}'
+                | '\u{061C}'
+                | '\u{180E}'
+        )
+    })
 }
 
 /// Build the OFAC pack from `xml` and write it to `out`.

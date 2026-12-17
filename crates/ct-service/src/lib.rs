@@ -288,8 +288,12 @@ impl AppService {
             && hex64(body)
         {
             let txid = normalize_tx_hash(Chain::Ethereum, q)?;
-            // Ethereum first, then its rollups (ADR-0026): the first that has it. A source
-            // that cannot answer (no key) leaves it on Ethereum, whose page says why.
+            // Ethereum first, then its rollups (ADR-0026): the first that has it. When
+            // Ethereum itself cannot answer (no key), it stays on Ethereum, whose page says
+            // why. When Ethereum has no such transaction and a rollup cannot be read, the
+            // other rollups are still asked; if none of them has it, the failed read is
+            // reported, not "Ethereum has no such transaction" (audit ER-13).
+            let mut failed: Vec<(Chain, ProviderError)> = Vec::new();
             for chain in [
                 Chain::Ethereum,
                 Chain::Arbitrum,
@@ -302,8 +306,20 @@ impl AppService {
                 match p.tx(&txid).await {
                     Ok(_) => return Ok(ResolveView::Transaction { txid, chain }),
                     Err(ProviderError::NotFound(_)) => continue,
-                    Err(_) => break,
+                    Err(_) if chain == Chain::Ethereum => break,
+                    Err(e) => failed.push((chain, e)),
                 }
+            }
+            if !failed.is_empty() {
+                let names: Vec<&str> = failed.iter().map(|(c, _)| c.display_name()).collect();
+                let (_, first) = failed.swap_remove(0);
+                return Err(ServiceError::new(
+                    ServiceError::from(first).kind,
+                    format!(
+                        "Ethereum has no transaction with this hash, and {} could not be asked whether it is there: try again.",
+                        names.join(" and ")
+                    ),
+                ));
             }
             return Ok(ResolveView::Transaction {
                 txid,
@@ -706,20 +722,30 @@ impl AppService {
     ) -> Result<AccountTraceView> {
         let p = self.account_provider(req.chain)?;
         let stoppable = ct_providers::account::Stoppable::new(p, stop);
-        let mut view = self.account_trace_with(&stoppable, req, progress).await?;
-        // A stopped trace still records the chain tip (the stoppable source refuses it).
-        if let Some(d) = view.data.as_mut()
-            && d.tip_height.is_none()
-        {
-            d.tip_height = p.tip_height().await.ok();
-        }
-        Ok(view)
+        // The chain tip is read from the source itself: the stoppable one refuses every
+        // request once stopped, and a stopped trace's facts need their tip too (without it
+        // "Verify facts" can never pass them).
+        self.account_trace_on(&stoppable, p, req, progress).await
     }
 
     /// Runs an account trace on a given source (the stoppable wrapper, a replay).
     pub async fn account_trace_with(
         &self,
         provider: &dyn AccountProvider,
+        req: AccountTraceRequest,
+        progress: &mut (dyn FnMut(Progress) + Send),
+    ) -> Result<AccountTraceView> {
+        self.account_trace_on(provider, provider, req, progress)
+            .await
+    }
+
+    /// The trace read from `provider`; the chain tip it is recorded at is asked of `tip`
+    /// (the same source, or the one under a stoppable wrapper). The one tip read goes into
+    /// both the result and the facts kept for it.
+    async fn account_trace_on(
+        &self,
+        provider: &dyn AccountProvider,
+        tip: &dyn AccountProvider,
         req: AccountTraceRequest,
         progress: &mut (dyn FnMut(Progress) + Send),
     ) -> Result<AccountTraceView> {
@@ -799,7 +825,7 @@ impl AppService {
         };
         let graph = ct_trace::account::graph::build(&report);
         let generated_at = now_secs();
-        let tip_height = provider.tip_height().await.ok();
+        let tip_height = tip.tip_height().await.ok();
         let mut recording = recorder.into_recording();
         // Histories read to their end hold every movement up to this block.
         recording.tip_height = req.as_of_height.or(tip_height);
@@ -1147,6 +1173,9 @@ fn normalize_trail(text: &str) -> Result<String> {
     Ok(parts.join(" > "))
 }
 
+/// The longest token symbol kept in a continuation's trail, in characters.
+const MAX_SEED_SYMBOL: usize = 64;
+
 /// A chain of account-trace seeds ("hash → address (SYMBOL)", as reports write them)
 /// separated by " > ", each checked and normalised, at most `MAX_TRAIL` long.
 fn normalize_account_trail(chain: Chain, text: &str) -> Result<String> {
@@ -1164,14 +1193,18 @@ fn normalize_account_trail(chain: Chain, text: &str) -> Result<String> {
             let address = Address::parse(chain, address)?;
             Ok(match symbol {
                 None => format!("{hash} → {address}"),
+                // The symbol is the token contract's own text, as the trace wrote it in its
+                // seed (`UNI-V2`, `USD₮0`, `?` for none): kept as it is, bounded and plain.
                 Some(s) => {
                     let sym = s
                         .strip_prefix('(')
                         .and_then(|s| s.strip_suffix(')'))
+                        .map(str::trim)
                         .filter(|s| {
                             !s.is_empty()
-                                && s.len() <= 16
-                                && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '.')
+                                && s.chars().count() <= MAX_SEED_SYMBOL
+                                && !s.chars().any(char::is_control)
+                                && !labels::invisible_or_direction(s)
                         })
                         .ok_or_else(bad)?;
                     format!("{hash} → {address} ({sym})")
@@ -1512,6 +1545,152 @@ mod tests {
         assert!(n > 50_000, "{n}");
     }
 
+    /// An account source that cannot be read (its host is down).
+    struct Down(Chain);
+
+    #[async_trait::async_trait]
+    impl AccountProvider for Down {
+        fn name(&self) -> &str {
+            "down"
+        }
+        fn chain(&self) -> Chain {
+            self.0
+        }
+        async fn tip_height(&self) -> ct_providers::Result<u64> {
+            Err(self.down())
+        }
+        async fn account(&self, _: &Address) -> ct_providers::Result<ct_core::AccountSummary> {
+            Err(self.down())
+        }
+        async fn history(
+            &self,
+            _: &Address,
+            _: Option<&Address>,
+            _: Option<&str>,
+        ) -> ct_providers::Result<ct_core::HistoryPage> {
+            Err(self.down())
+        }
+        async fn tx(&self, _: &str) -> ct_providers::Result<ct_core::AccountTx> {
+            Err(self.down())
+        }
+        async fn recent(
+            &self,
+            _: &Address,
+            _: Option<&str>,
+        ) -> ct_providers::Result<ct_core::HistoryPage> {
+            Err(self.down())
+        }
+    }
+
+    impl Down {
+        fn down(&self) -> ProviderError {
+            ProviderError::Unavailable {
+                source_name: "down".into(),
+                detail: "no answer".into(),
+            }
+        }
+    }
+
+    /// A rollup that cannot be read does not end the search, and is not answered with
+    /// "Ethereum has no such transaction" (audit ER-13).
+    #[tokio::test]
+    async fn resolving_goes_on_past_a_rollup_that_cannot_be_read() {
+        use ct_trace::account::testing::{MemoryAccount, atx, eth, ether, hash};
+        let on = |chain: Chain, txs: Vec<ct_core::AccountTx>| {
+            let mut p = MemoryAccount::new(txs);
+            p.chain = Some(chain);
+            Box::new(p)
+        };
+        let t = atx(1, 100, 0, &eth(1), 21_000, &[(eth(1), eth(2), ether(), 5)]);
+        // Ethereum has none, Arbitrum is down, Base has it: Base.
+        let s = service()
+            .with_account_provider(on(Chain::Ethereum, vec![]))
+            .with_account_provider(Box::new(Down(Chain::Arbitrum)))
+            .with_account_provider(on(Chain::Base, vec![t.clone()]));
+        assert!(matches!(
+            s.resolve(ResolveRequest { query: hash(1) }).await.unwrap(),
+            ResolveView::Transaction {
+                chain: Chain::Base,
+                ..
+            }
+        ));
+        // None of those that answer has it: the failed read is said, with its chain.
+        let e = s
+            .resolve(ResolveRequest { query: hash(2) })
+            .await
+            .unwrap_err();
+        assert_eq!(e.kind, ErrorKind::Unavailable);
+        assert!(e.message.contains("Arbitrum One"), "{e}");
+        // Ethereum itself cannot answer: its page says why, as before.
+        let s = service()
+            .with_account_provider(Box::new(Down(Chain::Ethereum)))
+            .with_account_provider(on(Chain::Base, vec![t]));
+        assert!(matches!(
+            s.resolve(ResolveRequest { query: hash(1) }).await.unwrap(),
+            ResolveView::Transaction {
+                chain: Chain::Ethereum,
+                ..
+            }
+        ));
+    }
+
+    /// A stopped account trace keeps the chain tip in the facts it read, the same one its
+    /// result shows: without it "Verify facts" could never pass it (audit LA-3).
+    #[tokio::test]
+    async fn a_stopped_account_trace_keeps_its_tip_with_its_facts() {
+        use ct_trace::account::testing::{MemoryAccount, atx, eth, ether, hash};
+        let p = MemoryAccount::new((1..=6u32).map(|n| {
+            atx(
+                n,
+                100 + u64::from(n),
+                0,
+                &eth(n as u16),
+                21_000,
+                &[(eth(n as u16), eth(n as u16 + 1), ether(), 10u128.pow(18))],
+            )
+        }));
+        let s = service().with_account_provider(Box::new(p));
+        let stop = std::sync::atomic::AtomicBool::new(false);
+        let t = s
+            .account_trace_stoppable(
+                AccountTraceRequest {
+                    chain: Chain::Ethereum,
+                    hash: hash(1),
+                    to: eth(2).to_string(),
+                    token: None,
+                    direction: ct_trace::Direction::Forward,
+                    max_hops: None,
+                    max_addresses: None,
+                    max_history: None,
+                    min_units: Some("1".into()),
+                    rule: None,
+                    check_addresses: Some(false),
+                    share_units: None,
+                    mixed_in: None,
+                    continued_from: None,
+                    as_of_height: None,
+                },
+                // Stopped as soon as the trace reports progress.
+                &mut |_| stop.store(true, std::sync::atomic::Ordering::Relaxed),
+                &stop,
+            )
+            .await
+            .unwrap();
+        assert!(stop.load(std::sync::atomic::Ordering::Relaxed));
+        let d = t.data.as_ref().unwrap();
+        assert_eq!(d.tip_height, Some(206));
+        let evidence::Evidence::Account { recording } = s
+            .evidence
+            .get(d.evidence.as_ref().unwrap())
+            .unwrap()
+            .as_ref()
+            .clone()
+        else {
+            panic!("an account trace keeps account evidence");
+        };
+        assert_eq!(recording.tip_height, d.tip_height);
+    }
+
     #[tokio::test]
     async fn account_tx_and_trace_views() {
         use ct_trace::account::testing::{MemoryAccount, atx, eth, ether, hash, token};
@@ -1631,10 +1810,24 @@ mod tests {
                 "0x{lower} → 0x00000000000000000000000000000000000000aa (USDT) > 0x{lower} → 0x0000000000000000000000000000000000000002"
             )
         );
+        // A token's symbol is the contract's own text: whatever a trace wrote in its seed
+        // continues (audit LA-4).
+        for symbol in ["UNI-V2", "?", "USD₮0", "Wrapped Ether", "$PEPE (v2)"] {
+            let t = format!("0x{lower} → 0x0000000000000000000000000000000000000002 ({symbol})");
+            assert_eq!(normalize_account_trail(Chain::Ethereum, &t).unwrap(), t);
+        }
         for bad in [
             "nonsense".to_string(),
             format!("0x{h} → bc1qxyz"),
-            format!("0x{h} → 0x0000000000000000000000000000000000000002 (<script>)"),
+            format!("0x{h} → 0x0000000000000000000000000000000000000002 (a\u{202e}b)"),
+            format!("0x{h} → 0x0000000000000000000000000000000000000002 (a\u{200b}b)"),
+            format!("0x{h} → 0x0000000000000000000000000000000000000002 (a\u{7}b)"),
+            format!("0x{h} → 0x0000000000000000000000000000000000000002 ()"),
+            format!("0x{h} → 0x0000000000000000000000000000000000000002 USDT"),
+            format!(
+                "0x{h} → 0x0000000000000000000000000000000000000002 ({})",
+                "x".repeat(MAX_SEED_SYMBOL + 1)
+            ),
             format!("{h} → TVmYFoST9AGCoxryWJCfMSa6wB2fzkqm2d"),
         ] {
             assert!(
