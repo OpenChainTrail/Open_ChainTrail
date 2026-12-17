@@ -575,6 +575,10 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       start); free rotation, the board's selection, "Flatten to 2D", "Follow the money" (the story as a flight),
       "Play over time"; solid = on chain, dashed = inferred change or cross-chain link, shape and colour per
       kind; a message where 3D cannot be drawn. three.js, loaded when the tab opens.
+- [x] Deep Orbit (ADR-0054, the owner's ask after 0.5.0): one sci-fi scene in place of Skyline and Orbits. A
+      glowing core, a ring per step, points that keep their place while the rings turn together and sway, bits
+      travelling each line the way the money moved (more bits = more of the amount), "Main routes only",
+      "Stop motion"; the motion and the glow state nothing, and the legend says so.
 - [ ] 3D view, later: the scene as a picture in reports; every point of the largest traces (the view now draws
       the 600 largest and says so); a look at WebGL in WebKitGTK on a Linux test build.
 - [x] Graph overview (minimap): while part of the graph is out of view, a small map of the whole graph sits in

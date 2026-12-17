@@ -25,7 +25,9 @@ GitHub also say what the accuracy gate checked on that commit.
   confirmed", in the Story and in the records request, instead of "Owner unknown".
 - A Story tab that says what happened in plain words, a River of the trace by share, and a Timeline of
   the chosen route (ADR-0041). The Story tab opens first at the Standard level (its tabs: ARCHITECTURE.md).
-- A 3D tab with two scenes, Skyline and Orbits (ADR-0043).
+- The 3D tab is now one scene, Deep Orbit: the start is a glowing core, each step a ring around it, and
+  small lights travel every line the way the money moved. "Main routes only" thins a busy trace and
+  "Stop motion" holds it still. It replaces Skyline and Orbits (ADR-0054, after ADR-0043).
 - The route table or the timeline can sit under the graph (Advanced).
 - An overview of the whole graph in its corner while part of it is out of view: click or drag it to
   move there ("Overview" turns it off).

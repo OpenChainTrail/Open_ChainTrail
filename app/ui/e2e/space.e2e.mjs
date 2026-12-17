@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Browser checks of the 3D view (ADR-0043) in mock mode (no network): the 3D tab is there at the
-// Standard level and draws the trace as a skyline; Orbits and "Flatten to 2D" change the scene;
-// a click on a point selects it on the board, with the lead that ends there; "Follow the money"
+// Browser checks of the 3D view (ADR-0054) in mock mode (no network): the 3D tab is there at the
+// Standard level and draws the trace as Deep Orbit, moving until "Stop motion"; "Main routes only"
+// thins it; a click on a point selects it on the board, with the lead that ends there; "Follow the money"
 // tells the chosen lead's story step by step; "Play over time" moves through the trace; the keys
 // turn the view; where the browser has no WebGL the tab says so. Run after `npm run build`:
 //   node e2e/space.e2e.mjs
@@ -63,11 +63,11 @@ try {
   await page.locator(".scene-canvas").waitFor();
   check((await tab("3D").getAttribute("aria-selected")) === "true", "the 3D tab is there at the Standard level and opens");
   await page.locator(".scene-name", { hasText: "Start" }).first().waitFor();
-  check((await scene.getAttribute("data-scene")) === "skyline", "the view opens on the skyline");
+  check((await scene.getAttribute("data-scene")) === "orbit", "the view opens on Deep Orbit");
   check((await colours()) > 40, "the scene is drawn");
-  check((await page.locator(".scene-guide", { hasText: /^Step 1$/ }).count()) === 1, "the ground names each step from the start");
-  check((await page.locator(".scene-legend li").count()) >= 3, "a legend says what the shapes and lines mean");
-  check(/BTC/.test((await page.locator(".scene-name:not(.scene-guide)").first().textContent()) ?? ""), "names on the skyline carry the amount");
+  check((await page.locator(".scene-guide", { hasText: /^Step 1$/ }).count()) === 1, "each ring is named by its step from the start");
+  check((await page.locator(".scene-legend li").count()) >= 3, "a legend says what the shapes, lines and bits mean");
+  check(/BTC/.test((await page.locator(".scene-name:not(.scene-guide)").first().textContent()) ?? ""), "names carry the amount");
   const underBoxes = () =>
     page.evaluate(() => {
       const boxes = [...document.querySelectorAll(".scene-top, .scene-hint, .scene-note, .scene-tour, .scene-bar")].map((e) => e.getBoundingClientRect());
@@ -76,7 +76,7 @@ try {
         .map((e) => e.getBoundingClientRect())
         .filter((n) => boxes.some((b) => n.right > b.left && n.left < b.right && n.bottom > b.top && n.top < b.bottom)).length;
     });
-  check((await underBoxes()) === 0, "no name is drawn under the legend, the scene choice or the tools");
+  check((await underBoxes()) === 0, "no name is drawn under the legend or the tools");
   const wide = page.viewportSize();
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.waitForTimeout(600);
@@ -85,27 +85,34 @@ try {
   await page.waitForTimeout(300);
 
   // ---- A click chooses the point on the board ---------------------------------------------------
-  await page.waitForTimeout(400);
-  // A tower under a name: the name stands over the top of its tower.
-  const name = page.locator(".scene-name:not(.scene-guide)", { hasText: /^3EYkxQSU/ }).first();
-  const at = await name.boundingBox();
-  await page.mouse.click(at.x + at.width / 2, at.y + at.height + 30);
+  // The scene moves by itself, and stands still once asked to.
+  const canvasShot = () => page.locator(".scene-canvas").screenshot();
+  const moving = await canvasShot();
+  await page.waitForTimeout(500);
+  check(!moving.equals(await canvasShot()), "the scene moves: bits travel and the rings drift");
+  await page.getByRole("button", { name: "Stop motion" }).click();
   await page.waitForTimeout(300);
-  check(/^3EYkxQSU/.test((await page.locator(".scene-name.hot").textContent().catch(() => "")) ?? ""), "a click on a tower selects its point");
-  check(/3EYkxQSU/.test((await page.locator("aside.side").textContent()) ?? ""), "the results panel shows the details of the point");
+  const stopped = await canvasShot();
+  await page.waitForTimeout(500);
+  check(stopped.equals(await canvasShot()), "Stop motion holds the scene still");
+  // A point under its name: the name stands just above its point.
+  const picked = await page.evaluate(() => {
+    const el = [...document.querySelectorAll(".scene-name:not(.scene-guide)")].find((e) => e.style.display !== "none" && !/^Start/.test(e.textContent ?? ""));
+    const r = el.getBoundingClientRect();
+    return { text: el.textContent, x: r.left + r.width / 2, y: r.bottom + 14 };
+  });
+  await page.mouse.click(picked.x, picked.y);
+  await page.waitForTimeout(300);
+  check((await page.locator(".scene-name.hot").textContent().catch(() => "")) === picked.text, "a click on a point selects it");
+  check(((await page.locator("aside.side").textContent()) ?? "").includes(picked.text.split(" · ")[0].split("…")[0]), "the results panel shows the details of the point");
 
-  // ---- Orbits, and flat --------------------------------------------------------------------------
-  await page.getByRole("button", { name: "Orbits", exact: true }).click();
-  await page.waitForTimeout(1300);
-  check((await scene.getAttribute("data-scene")) === "orbits", "Orbits changes the scene");
-  check(!/BTC/.test((await page.locator(".scene-name:not(.scene-guide)").first().textContent()) ?? "x"), "names in orbits are names alone");
-  await page.getByRole("button", { name: "Flatten to 2D" }).click();
-  await page.waitForTimeout(1300);
-  check((await scene.getAttribute("data-scene")) === "board", "Flatten to 2D lays the scene on the board");
-  check((await page.locator(".scene-guide").count()) === 0, "the flat board has no rings or strips");
-  await page.getByRole("button", { name: "Lift to 3D" }).click();
-  await page.waitForTimeout(600);
-  check((await scene.getAttribute("data-scene")) === "orbits", "Lift to 3D brings the scene back");
+  // ---- Main routes only ------------------------------------------------------------------------
+  await page.getByRole("button", { name: "Main routes only" }).click();
+  await page.waitForTimeout(300);
+  check(/Showing the main routes: \d+ of \d+ points/.test((await page.locator(".scene-note").textContent().catch(() => "")) ?? ""), "Main routes only says how many points it shows");
+  await page.getByRole("button", { name: "Main routes only" }).click();
+  check((await page.locator(".scene-note").count()) === 0, "and shows every point again when switched off");
+  await page.getByRole("button", { name: "Resume motion" }).click();
 
   // ---- Follow the money: the chosen lead's story --------------------------------------------------
   await page.getByRole("button", { name: "Follow the money" }).click();
@@ -136,14 +143,15 @@ try {
   await page.keyboard.press("ArrowDown");
   await page.waitForTimeout(200);
   check(!before.equals(await page.locator(".scene-canvas").screenshot()), "the arrow keys turn the view");
+  await page.mouse.move(2, 2);
   await page.keyboard.press("Escape");
   await page.waitForTimeout(200);
   check((await page.locator(".scene-name.hot").count()) === 0, "Esc clears the selection");
 
-  // The scene chosen is kept for the next trace.
+  // The tab chosen is kept for the next trace.
   await page.reload();
   await page.locator(".scene-canvas").waitFor();
-  check((await scene.getAttribute("data-scene")) === "orbits", "the 3D tab and the scene chosen open the next trace");
+  check((await scene.getAttribute("data-scene")) === "orbit", "the 3D tab opens the next trace");
   check(errors.length === 0, `no errors in the page${errors.length ? `: ${errors.join(" | ")}` : ""}`);
   await browser.close();
 
