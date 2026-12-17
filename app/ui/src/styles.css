@@ -3780,20 +3780,50 @@ li.story-outcome-rest {
   color: var(--amber-text);
 }
 
-/* The 3D view (ADR-0043): the scene fills its tab; names, legend and tools lie over it. */
+/* The 3D view (ADR-0054): the scene fills its tab; names, legend and tools lie over it. */
 .space-layer {
   overflow: hidden;
-  background: var(--surface);
+  background: #040812;
 }
 
 .space-layer:focus {
   outline: none;
 }
 
+/* A night sky in both themes: the scene carries its own palette, the dark theme's kinds made
+   a little brighter for a black ground. Everything drawn over it reads these. */
 .scene {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  --paper: #040812;
+  --surface: #040812;
+  --surface-2: #0b1626;
+  --rule: rgba(95, 212, 255, 0.28);
+  --ink: #dff4ff;
+  --muted: #8fa9c0;
+  --trail: #5fd4ff;
+  --amber: #ffb648;
+  --amber-wash: rgba(255, 182, 72, 0.16);
+  --amber-text: #ffd596;
+  --n-seed: #ffffff;
+  --n-sanctioned: #ff6257;
+  --n-crime: #ff8a55;
+  --n-mixer: #b79cff;
+  --n-exchange: #58e0a8;
+  --n-mining: #e3b65c;
+  --n-defi: #7daaff;
+  --n-service: #9fd0e6;
+  --n-unidentified: #b4b8d6;
+  --n-at_rest: #6aa8ff;
+  --n-unexplored: #7f9bb3;
+  --n-transaction: #a99cff;
+  --n-swap: #7daaff;
+  --n-origin: #e3b65c;
+  --n-remote: #f08fd0;
+  --n-address: #5fd4ff;
+  color: var(--ink);
+  color-scheme: dark;
 }
 
 .scene-canvas {
@@ -3827,16 +3857,18 @@ li.story-outcome-rest {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.78rem;
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.03em;
   color: var(--ink);
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
   border: 1px solid var(--rule);
-  border-radius: var(--radius-s);
+  border-left: 2px solid var(--trail);
 }
 
 .scene-name.hot {
   border-color: var(--amber);
-  font-weight: 600;
+  color: var(--amber-text);
   z-index: 2;
 }
 
@@ -3845,7 +3877,9 @@ li.story-outcome-rest {
   background: none;
   border: 0;
   color: var(--muted);
-  font-weight: 600;
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
 }
 
 .scene-top,
@@ -3855,9 +3889,43 @@ li.story-outcome-rest {
 .scene-bar {
   position: absolute;
   font-size: 0.85rem;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  color: var(--ink);
+  background: color-mix(in srgb, #06101e 80%, transparent);
   border: 1px solid var(--rule);
-  border-radius: var(--radius-m);
+  backdrop-filter: blur(8px);
+}
+
+/* Corner marks on the boxes over the scene. */
+.scene-top::before,
+.scene-tour::before,
+.scene-bar::before,
+.scene-top::after,
+.scene-tour::after,
+.scene-bar::after {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--trail);
+  pointer-events: none;
+}
+
+.scene-top::before,
+.scene-tour::before,
+.scene-bar::before {
+  left: -1px;
+  top: -1px;
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.scene-top::after,
+.scene-tour::after,
+.scene-bar::after {
+  right: -1px;
+  bottom: -1px;
+  border-left: 0;
+  border-top: 0;
 }
 
 .scene-top {
@@ -3867,27 +3935,6 @@ li.story-outcome-rest {
   gap: 8px;
   padding: 8px 10px;
   max-width: min(260px, 60%);
-}
-
-.scene-kinds {
-  display: inline-flex;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-m);
-  overflow: hidden;
-  justify-self: start;
-}
-
-.scene-kinds button {
-  border: 0;
-  padding: 7px 14px;
-  min-height: 36px;
-  background: var(--surface);
-  cursor: pointer;
-}
-
-.scene-kinds button[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--surface);
 }
 
 .scene-legend {
@@ -3906,6 +3953,12 @@ li.story-outcome-rest {
 
 .scene-legend svg {
   flex: none;
+}
+
+.scene-legend .scene-legend-note {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.75rem;
 }
 
 .scene-note {
@@ -3982,11 +4035,18 @@ li.story-outcome-rest {
 .scene-bar button,
 .scene-tour button {
   padding: 5px 10px;
-  min-height: 34px;
-  background: var(--surface);
+  min-height: 36px;
+  color: var(--ink);
+  background: rgba(95, 212, 255, 0.08);
   border: 1px solid var(--rule);
-  border-radius: var(--radius-m);
+  border-radius: 2px;
   cursor: pointer;
+}
+
+.scene-bar button.scene-go {
+  color: var(--amber-text);
+  background: var(--amber-wash);
+  border-color: var(--amber);
 }
 
 .scene-bar button:hover:not(:disabled),
@@ -4018,7 +4078,7 @@ li.story-outcome-rest {
 }
 
 @media (max-width: 760px) {
-  .scene-legend,
+  .scene-top,
   .scene-hint {
     display: none;
   }
