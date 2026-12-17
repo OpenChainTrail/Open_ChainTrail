@@ -207,8 +207,7 @@ def write(groups, as_of, left_out, out_dir, removed=()):
             if g.get(chain):
                 n[chain] += len(g[chain])
                 lines.append(f"{chain} = [" + ", ".join(q(a) for a in g[chain]) + "]")
-    with open(os.path.join(out_dir, PACK + ".toml"), "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    la.write_text(os.path.join(out_dir, PACK + ".toml"), "\n".join(lines) + "\n")
     body = "\n".join([
         "## US official forfeiture notices",
         "",

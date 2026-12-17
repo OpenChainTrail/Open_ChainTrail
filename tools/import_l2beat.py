@@ -255,8 +255,7 @@ def write_pack(rows, commit, date, out_dir):
             f"note = {official.toml_str(note)}",
             f"{chain} = [{official.toml_str(address)}]",
         ]
-    with open(os.path.join(out_dir, "l2beat-escrows.toml"), "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    la.write_text(os.path.join(out_dir, "l2beat-escrows.toml"), "\n".join(lines) + "\n")
     return len(seen)
 
 

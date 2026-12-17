@@ -600,8 +600,7 @@ def write_pack(spec, state, as_of, out_dir):
                 lines.append(f"{chain} = [")
                 lines += [f"    {toml_str(a)}," for a in addresses]
                 lines.append("]")
-    with open(os.path.join(out_dir, f"ex-{spec['id']}.toml"), "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    la.write_text(os.path.join(out_dir, f"ex-{spec['id']}.toml"), "\n".join(lines) + "\n")
 
 
 def replace_section(path, body):
@@ -616,8 +615,7 @@ def replace_section(path, body):
         text = head + block + rest.split(end, 1)[1]
     else:
         text = text.rstrip() + "\n\n" + block + "\n"
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(text)
+    la.write_text(path, text)
 
 
 def write_sources(out_dir):

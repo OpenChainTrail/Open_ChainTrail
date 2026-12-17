@@ -223,8 +223,7 @@ def write_deposits(rows, commit, date, out_dir):
                 lines.append(f"{chain} = [")
                 lines += [f"    {q(a)}," for a in sorted(chains[chain])]
                 lines.append("]")
-    with open(os.path.join(out_dir, DEPOSIT_PACK + ".toml"), "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    la.write_text(os.path.join(out_dir, DEPOSIT_PACK + ".toml"), "\n".join(lines) + "\n")
 
 
 def has_sent(url, addresses):
@@ -273,8 +272,7 @@ def write(rows, commit, date, out_dir):
                 lines.append(f"{chain} = [")
                 lines += [f"    {q(a)}," for a in sorted(chains[chain])]
                 lines.append("]")
-    with open(os.path.join(out_dir, PACK_ID + ".toml"), "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    la.write_text(os.path.join(out_dir, PACK_ID + ".toml"), "\n".join(lines) + "\n")
 
 
 def main():

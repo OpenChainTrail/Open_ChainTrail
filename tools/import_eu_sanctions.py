@@ -21,6 +21,7 @@ import xml.etree.ElementTree as ET
 
 import import_official as official
 import import_uk_sanctions as uk
+import label_addresses as la  # noqa: E402
 
 TOOL = "tools/import_eu_sanctions.py"
 PACK = "eu-sanctions"
@@ -86,8 +87,7 @@ def write(rows, left_out, as_of, out_dir):
             n[chain] += len(mine)
             if mine:
                 lines.append(f"{chain} = [" + ", ".join(q(a) for a in mine) + "]")
-    with open(os.path.join(out_dir, PACK + ".toml"), "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    la.write_text(os.path.join(out_dir, PACK + ".toml"), "\n".join(lines) + "\n")
     body = "\n".join([
         "## EU consolidated financial sanctions list",
         "",

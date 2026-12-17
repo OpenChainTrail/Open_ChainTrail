@@ -127,8 +127,7 @@ def write(rows, left_out, as_of, out_dir):
                 lines.append(f"{chain} = [")
                 lines += [f"    {q(a)}," for a in mine]
                 lines.append("]")
-    with open(os.path.join(out_dir, PACK + ".toml"), "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    la.write_text(os.path.join(out_dir, PACK + ".toml"), "\n".join(lines) + "\n")
     body = "\n".join([
         "## UK Sanctions List",
         "",

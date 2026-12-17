@@ -44,6 +44,7 @@ import urllib.error
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import label_addresses as la  # noqa: E402
 from label_addresses import ethereum as norm_eth, tron as norm_tron, tron_to_hex  # noqa: E402
 
 ETH_RPC = "https://ethereum-rpc.publicnode.com"
@@ -956,8 +957,7 @@ def write_pack(spec, entries, out_dir):
             lines.append(f"category = {toml_str(e.category)}")
         lines += [f"source = {toml_str(e.source)}", f"note = {toml_str(e.note)}",
                   f"{e.chain} = [{toml_str(e.address)}]"]
-    with open(os.path.join(out_dir, spec["id"] + ".toml"), "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    la.write_text(os.path.join(out_dir, spec["id"] + ".toml"), "\n".join(lines) + "\n")
     counts = {c: sum(1 for ch, _ in seen if ch == c) for c in EVM_CHAINS + ("tron",)}
     return counts, as_of, licence
 
@@ -977,8 +977,7 @@ def replace_section(path, tool, body):
         text = head + block + rest.split(end, 1)[1]
     else:
         text = text.rstrip() + "\n\n" + block + "\n"
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(text)
+    la.write_text(path, text)
 
 
 def main():

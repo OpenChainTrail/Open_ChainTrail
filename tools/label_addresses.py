@@ -9,6 +9,7 @@ Run the tools with `python3 -B` so no bytecode cache is written next to them.
 """
 
 import hashlib
+import os
 
 B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 
@@ -109,9 +110,14 @@ def _keccak_f(a):
     return a
 
 
-def keccak256(data):
+def _sponge(data, domain):
+    """Keccak[512] sponge with the given domain byte (0x01 Keccak-256, 0x06 SHA3-256)."""
     rate = 136
-    data = bytearray(data) + b"\x01" + b"\x00" * ((-len(data) - 2) % rate) + b"\x80"
+    data = bytearray(data)
+    # Pad10*1: the domain byte, zeros, then the top bit of the block's last byte. When one
+    # byte is left in the block, the domain byte and the final bit share it (0x81 / 0x86).
+    data += bytes([domain]) + b"\x00" * ((-len(data) - 1) % rate)
+    data[-1] |= 0x80
     a = [[0] * 5 for _ in range(5)]
     for off in range(0, len(data), rate):
         block = data[off:off + rate]
@@ -119,6 +125,18 @@ def keccak256(data):
             a[i % 5][i // 5] ^= int.from_bytes(block[8 * i:8 * i + 8], "little")
         a = _keccak_f(a)
     return b"".join(a[i % 5][i // 5].to_bytes(8, "little") for i in range(4))
+
+
+def keccak256(data):
+    return _sponge(data, 0x01)
+
+
+def write_text(path, text):
+    """Write a file whole or not at all: a temporary file beside it, then a rename."""
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(tmp, path)
 
 
 def eip55(body):
@@ -178,6 +196,11 @@ def tron_to_hex(addr):
 def _self_test():
     assert keccak256(b"").hex() == (
         "c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470")
+    # The same sponge with SHA3's domain byte must equal hashlib's SHA3-256 at every length,
+    # including 135 (one byte left in the block: the domain byte and the final bit share it).
+    for n in (0, 1, 134, 135, 136, 137, 271, 272):
+        msg = bytes(range(256))[:n] if n <= 256 else bytes(n)
+        assert _sponge(msg, 0x06) == hashlib.sha3_256(msg).digest(), n
     # EIP-55 examples from the specification.
     for good in ("5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed",
                  "fB6916095ca1df60bB79Ce92cE3Ea74c37c5d359"):

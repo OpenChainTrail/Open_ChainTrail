@@ -30,6 +30,9 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import label_addresses as la  # noqa: E402
+
 TOOL = "tools/import_ofac_dates.py"
 PACK = "ofac-sdn"
 FIRST_YEAR = 18
@@ -168,8 +171,7 @@ def main(argv):
                  f"found {sorted(texts)}")
     dates = first_listed(texts, pack_addresses(pack_text))
     text, dated, undated = rewrite(pack_text, dates)
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(text)
+    la.write_text(path, text)
     print(f"{PACK}: {dated} addresses dated from the change files of 20{FIRST_YEAR}-20{max(texts)}, "
           f"{undated} left without a date")
 

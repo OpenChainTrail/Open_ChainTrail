@@ -286,8 +286,7 @@ def write_pack(groups, pools, commit, date, low, high, out_dir):
                   "bitcoin = ["]
         lines += [f"    {q(a)}," for a, _h in rows]
         lines.append("]")
-    with open(os.path.join(out_dir, "mining-pools-chain.toml"), "w", encoding="utf-8") as fh:
-        fh.write("\n".join(lines) + "\n")
+    la.write_text(os.path.join(out_dir, "mining-pools-chain.toml"), "\n".join(lines) + "\n")
 
 
 def opt(args, name, default):

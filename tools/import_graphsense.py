@@ -28,6 +28,7 @@ import sys
 import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import label_addresses as la  # noqa: E402
 from label_addresses import classify  # noqa: E402
 
 GRAPHSENSE_REPO = "https://github.com/graphsense/graphsense-tagpacks"
@@ -364,8 +365,7 @@ def main():
         if count == 0:
             print(f"skip {spec['file']}: no supported addresses")
             continue
-        with open(os.path.join(out_dir, spec["id"] + ".toml"), "w", encoding="utf-8") as f:
-            f.write(text)
+        la.write_text(os.path.join(out_dir, spec["id"] + ".toml"), text)
         rows.append((spec, count, skipped, d))
         print(f"{spec['id']:<32} {count:>6}  (skipped {skipped})")
         if skipped["dropped"] < len(spec.get("drop", {})) or (spec.get("skip_labels") and not skipped["skipped_labels"]):
@@ -426,8 +426,7 @@ def replace_section(path, tool, body):
         text = head + block + tail
     else:
         text = text.rstrip() + "\n\n" + block + "\n"
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(text)
+    la.write_text(path, text)
 
 
 if __name__ == "__main__":

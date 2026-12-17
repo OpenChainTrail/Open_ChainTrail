@@ -32,6 +32,7 @@ import time
 
 import import_exchanges as ex
 import import_official as official
+import label_addresses as la  # noqa: E402
 
 TOOL = "tools/import_bridge_apis.py"
 SOLVER = "solver address (a wallet that fills the service's orders: receives what is sent in, pays out on the other chain)"
@@ -190,8 +191,7 @@ def write_pack(key, state, as_of, out_dir):
                 lines.append(f"{chain} = [")
                 lines += [f"    {q(a)}," for a in addresses]
                 lines.append("]")
-    with open(os.path.join(out_dir, key + ".toml"), "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    la.write_text(os.path.join(out_dir, key + ".toml"), "\n".join(lines) + "\n")
 
 
 def counts(out_dir, key):
