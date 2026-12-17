@@ -29,6 +29,7 @@ use ct_providers::{AccountProvider, BitcoinProvider, ProviderError};
 use ct_trace::{Progress, Seed, TraceConfig};
 
 pub use error::{ErrorKind, Result, ServiceError};
+pub use fsutil::write_export;
 use views::*;
 
 /// How to build the service.

@@ -33,7 +33,7 @@ pub async fn btc_trace(
     labels: &dyn ct_core::LabelLookup,
     args: TraceArgs,
     json: bool,
-) -> Result<String> {
+) -> Result<Traced> {
     let seed = match (args.vout, &args.to) {
         (Some(vout), None) => Seed::Output {
             txid: args.txid.clone(),
@@ -99,28 +99,48 @@ pub async fn btc_trace(
         None => None,
     };
     if let (Some(path), Some(rec)) = (&args.record, &recording) {
-        std::fs::write(path, serde_json::to_string(rec)?)?;
+        ct_service::write_export(path, serde_json::to_string(rec)?)?;
     }
     let verification = match (&recording, args.verify) {
         (Some(rec), true) => Some(crate::verify_cmd::verify(rec, rec.tip_height).await?),
         _ => None,
     };
 
+    let verified = verification.as_ref().map(|v| v.passed());
     if json {
-        return Ok(match verification {
+        let text = match verification {
             Some(v) => serde_json::to_string_pretty(&serde_json::json!({
                 "report": report,
                 "verification": v,
             }))?,
             None => serde_json::to_string_pretty(&report)?,
-        } + "\n");
+        } + "\n";
+        return Ok(Traced { text, verified });
     }
     let mut text = render(&report, p.name())?;
     if let Some(v) = &verification {
         text.push('\n');
         text.push_str(&crate::verify_cmd::render(v)?);
     }
-    Ok(text)
+    Ok(Traced { text, verified })
+}
+
+/// What a trace command prints, and whether `--verify` passed (`None`: not asked for).
+pub struct Traced {
+    pub text: String,
+    pub verified: Option<bool>,
+}
+
+impl Traced {
+    /// The text to print. A trace whose verification failed is printed through `emit` first
+    /// and is then an error, so the command exits non-zero as `verify` does (audit LA-12).
+    pub fn finish(self, emit: impl FnOnce(&str) -> Result<()>) -> Result<String> {
+        if self.verified == Some(false) {
+            emit(&self.text)?;
+            anyhow::bail!("verification failed");
+        }
+        Ok(self.text)
+    }
 }
 
 /// Unfinished branches listed individually; the rest are summarised.
@@ -373,6 +393,32 @@ fn render(r: &TraceReport, source: &str) -> Result<String> {
 
 #[cfg(test)]
 mod tests {
+    /// A trace whose `--verify` failed is printed and then an error (a non-zero exit); one
+    /// that passed, or was not verified, is only printed.
+    #[test]
+    fn a_failed_verification_is_printed_and_then_an_error() {
+        use super::Traced;
+        let traced = |verified| Traced {
+            text: "the report".into(),
+            verified,
+        };
+        let mut printed = String::new();
+        let e = traced(Some(false))
+            .finish(|t| {
+                printed.push_str(t);
+                Ok(())
+            })
+            .unwrap_err();
+        assert_eq!(e.to_string(), "verification failed");
+        assert_eq!(printed, "the report");
+        for verified in [None, Some(true)] {
+            let text = traced(verified)
+                .finish(|_| panic!("printed by the caller, once"))
+                .unwrap();
+            assert_eq!(text, "the report");
+        }
+    }
+
     use super::*;
 
     #[test]

@@ -43,6 +43,59 @@ pub fn write_atomic(path: &Path, contents: impl AsRef<[u8]>) -> std::io::Result<
     Ok(())
 }
 
+/// Write a file the user chose a place for (an export, a recording) so that a file already
+/// there is replaced whole or not at all: a temporary file beside it, synced, then renamed over
+/// it. A write that fails half-way (a full disk) leaves the earlier file as it was. No backup
+/// copy is kept: the folder is the user's. Where the folder takes no second file (so no
+/// temporary one), the file is written in place, as it would be without this.
+pub fn write_export(path: &Path, contents: impl AsRef<[u8]>) -> std::io::Result<()> {
+    use std::io::Write;
+    let tmp = temp_beside(path);
+    let mut f = match std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&tmp)
+    {
+        Ok(f) => f,
+        Err(_) => return std::fs::write(path, contents),
+    };
+    if let Err(e) = f.write_all(contents.as_ref()).and_then(|_| f.sync_all()) {
+        drop(f);
+        let _ = std::fs::remove_file(&tmp);
+        return Err(e);
+    }
+    drop(f);
+    retry_denied(|| std::fs::rename(&tmp, path)).inspect_err(|_| {
+        let _ = std::fs::remove_file(&tmp);
+    })?;
+    #[cfg(unix)]
+    if let Ok(d) = std::fs::File::open(dir_of(path)) {
+        let _ = d.sync_all();
+    }
+    Ok(())
+}
+
+/// The folder a file is in (the current one for a bare name).
+fn dir_of(path: &Path) -> &Path {
+    match path.parent() {
+        Some(p) if !p.as_os_str().is_empty() => p,
+        _ => Path::new("."),
+    }
+}
+
+/// A name for a temporary file beside `path`: unique per write, not only per process, so two
+/// threads never share one.
+fn temp_beside(path: &Path) -> PathBuf {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("file");
+    dir_of(path).join(format!(
+        ".{name}.{}.{}.tmp",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ))
+}
+
 /// How often, and how far apart, a step Windows refused is tried again: one second in all.
 const DENIED_TRIES: u32 = 20;
 const DENIED_WAIT: std::time::Duration = std::time::Duration::from_millis(50);
@@ -258,6 +311,35 @@ mod tests {
             .filter(|n| n.ends_with(".tmp"))
             .collect();
         assert!(left.is_empty(), "{left:?}");
+    }
+
+    /// An export replaces a file whole and leaves nothing else behind; one that cannot take
+    /// its place leaves what is there untouched (audit ST-10).
+    #[test]
+    fn an_export_replaces_the_file_whole_or_not_at_all() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("report.pdf");
+        std::fs::write(&path, "earlier").unwrap();
+        write_export(&path, "new").unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "new");
+        // The place is taken by a folder: the write fails, and nothing is left or changed.
+        let taken = dir.path().join("taken");
+        std::fs::create_dir(&taken).unwrap();
+        std::fs::write(taken.join("inside"), "kept").unwrap();
+        assert!(write_export(&taken, "x").is_err());
+        assert_eq!(
+            std::fs::read_to_string(taken.join("inside")).unwrap(),
+            "kept"
+        );
+        let mut names: Vec<_> = std::fs::read_dir(dir.path())
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        assert_eq!(names, ["report.pdf", "taken"]);
+        // A bare file name is written in the current folder's terms.
+        assert_eq!(dir_of(Path::new("recording.json")), Path::new("."));
     }
 
     #[test]
