@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { call } from "../api/client";
 import type { ForgetView, SettingsView } from "../api/types";
+import { forgetOpenedTraces } from "../lib/openedTraces";
 import { clearRecent } from "../lib/recent";
 import { AREA_NAMES, type PrivacyArea, privacyAnchor, rowsFor } from "../lib/privacy";
 import { ErrorBox } from "./bits";
@@ -135,7 +136,7 @@ export function ProxySection({ settings, onSaved }: { settings: SettingsView | n
   );
 }
 
-/** Forget my data: the cache, the log and the recent list; case files are kept. */
+/** Forget my data: the cache, the log, the recent list and the traces this window keeps open; case files are kept. */
 export function ForgetSection() {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -147,6 +148,7 @@ export function ForgetSection() {
     try {
       const v = await call("data_forget", {});
       clearRecent();
+      forgetOpenedTraces();
       setDone(v);
       setAsking(false);
     } catch (err) {
