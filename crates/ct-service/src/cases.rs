@@ -357,6 +357,9 @@ pub struct CaseTraceView {
 #[derive(Debug, Clone)]
 pub struct CaseStore {
     dir: PathBuf,
+    /// Tests: the next write of a `case.json` fails (a full disk, a folder gone read-only).
+    #[cfg(test)]
+    fail_next_write: std::sync::Arc<std::sync::atomic::AtomicBool>,
 }
 
 /// Seconds since 1970 (tests set their own clock through the requests' results only).
@@ -430,6 +433,41 @@ fn check_trace_id(id: &str) -> Result<&str> {
             "not a saved trace id: {id:?}"
         )))
     }
+}
+
+/// The highest number an id (`t12`, `f3`, `b7`) carries: the id checks accept nine digits.
+pub(crate) const MAX_ID_NUMBER: u32 = 999_999_999;
+
+/// The number in a checked id like `t12`; 0 for anything else.
+pub(crate) fn id_number(id: &str) -> u32 {
+    id.get(1..).and_then(|n| n.parse().ok()).unwrap_or(0)
+}
+
+/// The next number for a new trace, finding or bookmark, taken from the case's counter: never
+/// one an id in `present` already has or is below (a counter a damaged file set too low), and
+/// refused past the highest an id can carry instead of wrapping round to numbers in use.
+pub(crate) fn take_number<'a>(
+    counter: &mut u32,
+    present: impl Iterator<Item = &'a str>,
+    what: &str,
+) -> Result<u32> {
+    let highest = present.map(id_number).max().unwrap_or(0);
+    let n = (*counter).max(highest.saturating_add(1)).max(1);
+    if n > MAX_ID_NUMBER {
+        return Err(ServiceError::invalid(format!(
+            "This case has used all its {what} numbers; start another case."
+        )));
+    }
+    *counter = n + 1;
+    Ok(n)
+}
+
+/// A case's counters are at most one past the highest id: anything above is not a counter
+/// this app wrote (a damaged or made-up file).
+fn counters_in_range(case: &CaseFile) -> bool {
+    [case.next_trace, case.next_finding, case.next_bookmark]
+        .iter()
+        .all(|n| *n <= MAX_ID_NUMBER + 1)
 }
 
 fn not_found(id: &str) -> ServiceError {
@@ -635,7 +673,11 @@ fn normalize_item(chain: Chain, target: AnnotationTarget, item: &str) -> Result<
 
 impl CaseStore {
     pub fn new(dir: PathBuf) -> Self {
-        CaseStore { dir }
+        CaseStore {
+            dir,
+            #[cfg(test)]
+            fail_next_write: Default::default(),
+        }
     }
 
     pub fn dir(&self) -> &Path {
@@ -662,13 +704,27 @@ impl CaseStore {
         if !path.exists() {
             return Err(not_found(id));
         }
-        read_json(&path, CASE_FORMAT)
+        let case: CaseFile = read_json(&path, CASE_FORMAT)?;
+        if !counters_in_range(&case) {
+            return Err(ServiceError::internal(format!(
+                "{} is damaged (its counters are out of range)",
+                path.display()
+            )));
+        }
+        Ok(case)
     }
 
     fn write(&self, case: &mut CaseFile) -> Result<()> {
         case.updated_at = now().max(case.updated_at);
         case.version = CASE_VERSION;
         let path = self.case_dir(&case.id)?.join("case.json");
+        #[cfg(test)]
+        if self
+            .fail_next_write
+            .swap(false, std::sync::atomic::Ordering::SeqCst)
+        {
+            return Err(ServiceError::internal("the case could not be written"));
+        }
         let json =
             serde_json::to_vec_pretty(case).map_err(|e| ServiceError::internal(e.to_string()))?;
         write_atomic(&path, json)?;
@@ -714,20 +770,46 @@ impl CaseStore {
     fn all_cases(&self) -> (Vec<CaseFile>, Vec<String>) {
         let mut cases = Vec::new();
         let mut problems = Vec::new();
-        if let Ok(entries) = std::fs::read_dir(&self.dir) {
-            for e in entries.flatten() {
-                let name = e.file_name().to_string_lossy().into_owned();
-                if !e.path().is_dir() || check_case_id(&name).is_err() {
+        // No folder yet is no cases; a folder that cannot be read is said, never shown as
+        // "no cases".
+        let unreadable = |err: std::io::Error| {
+            format!(
+                "The cases folder {} could not be read: {err}",
+                self.dir.display()
+            )
+        };
+        let entries = match std::fs::read_dir(&self.dir) {
+            Ok(entries) => Some(entries),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => None,
+            Err(err) => {
+                problems.push(unreadable(err));
+                None
+            }
+        };
+        for e in entries.into_iter().flatten() {
+            let e = match e {
+                Ok(e) => e,
+                Err(err) => {
+                    problems.push(unreadable(err));
                     continue;
                 }
-                if !e.path().join("case.json").exists() {
-                    // A folder still being created, or left by a failed import.
+            };
+            let name = e.file_name().to_string_lossy().into_owned();
+            if !e.path().is_dir() || check_case_id(&name).is_err() {
+                continue;
+            }
+            match e.path().join("case.json").try_exists() {
+                Ok(true) => {}
+                // A folder still being created, or left by a failed import.
+                Ok(false) => continue,
+                Err(err) => {
+                    problems.push(format!("Case {name} could not be read: {err}"));
                     continue;
                 }
-                match self.read(&name) {
-                    Ok(c) => cases.push(c),
-                    Err(err) => problems.push(format!("Case {name} could not be read: {err}")),
-                }
+            }
+            match self.read(&name) {
+                Ok(c) => cases.push(c),
+                Err(err) => problems.push(format!("Case {name} could not be read: {err}")),
             }
         }
         cases.sort_by(|a, b| b.updated_at.cmp(&a.updated_at).then(a.id.cmp(&b.id)));
@@ -911,8 +993,8 @@ impl CaseStore {
                     "A case holds at most {MAX_TRACES} traces; start another case."
                 )));
             }
-            let id = format!("t{}", c.next_trace);
-            c.next_trace += 1;
+            let present = c.traces.iter().map(|t| t.id.as_str());
+            let id = format!("t{}", take_number(&mut c.next_trace, present, "trace")?);
             entry.id = id.clone();
             entry.title = title.unwrap_or_else(|| default_title(&entry));
             entry.note = note;
@@ -1130,27 +1212,33 @@ impl CaseStore {
 
     pub fn remove_trace(&self, id: &str, trace: &str) -> Result<CaseFile> {
         let trace = check_trace_id(trace)?.to_string();
-        self.change(id, |c, log| {
-            let Some(at) = c.traces.iter().position(|t| t.id == trace) else {
-                return Err(ServiceError::new(
-                    ErrorKind::NotFound,
-                    format!("no saved trace {trace}"),
-                ));
-            };
-            let gone = c.traces.remove(at);
-            log.push(
-                ActivityEntry::new(
-                    ActivityKind::TraceRemoved,
-                    format!("trace:{trace}"),
-                    format!("Saved trace {trace} removed: {}", gone.title),
-                )
-                .with_previous(&gone),
-            );
-            let dir = self.case_dir(&c.id)?.join("traces");
-            let _ = std::fs::remove_file(dir.join(format!("{trace}.json")));
-            let _ = std::fs::remove_file(dir.join(format!("{trace}.evidence.json")));
-            Ok(())
-        })
+        // The files go only once the case no longer lists the trace: a case that could not
+        // be written still has every trace it lists (it would not export otherwise).
+        let _lock = self.lock(id)?;
+        let mut case = self.read(id)?;
+        let Some(at) = case.traces.iter().position(|t| t.id == trace) else {
+            return Err(ServiceError::new(
+                ErrorKind::NotFound,
+                format!("no saved trace {trace}"),
+            ));
+        };
+        let gone = case.traces.remove(at);
+        self.write(&mut case)?;
+        let dir = self.case_dir(&case.id)?.join("traces");
+        // With the copies kept of their earlier versions: a removed trace leaves nothing.
+        for name in ["json", "json.bak", "evidence.json", "evidence.json.bak"] {
+            let _ = std::fs::remove_file(dir.join(format!("{trace}.{name}")));
+        }
+        self.log_after(
+            &case.id,
+            &[ActivityEntry::new(
+                ActivityKind::TraceRemoved,
+                format!("trace:{trace}"),
+                format!("Saved trace {trace} removed: {}", gone.title),
+            )
+            .with_previous(&gone)],
+        );
+        Ok(case)
     }
 
     pub fn annotate(&self, req: CaseAnnotateRequest) -> Result<CaseFile> {
@@ -1273,6 +1361,11 @@ impl CaseStore {
         let export = CaseExport::deserialize(&bundle)
             .map_err(|e| ServiceError::invalid(format!("This case file is damaged: {e}")))?;
         let src = export.case;
+        if !counters_in_range(&src) {
+            return Err(ServiceError::invalid(
+                "This case file is damaged: its counters are out of range.",
+            ));
+        }
         if src.traces.len() > MAX_TRACES
             || src.annotations.len() > MAX_ANNOTATIONS
             || src.findings.len() > MAX_FINDINGS
@@ -1299,6 +1392,8 @@ impl CaseStore {
             bookmarks: Vec::new(),
         };
         let mut files = Vec::new();
+        // Traces whose record of facts could not be kept (damaged, or a newer version's).
+        let mut dropped: Vec<String> = Vec::new();
         for entry in &src.traces {
             let saved = export
                 .traces
@@ -1315,8 +1410,7 @@ impl CaseStore {
                     "This case file lists its trace {id} twice."
                 )));
             }
-            let n: u32 = id[1..].parse().unwrap_or(u32::MAX - 1);
-            case.next_trace = case.next_trace.max(src.next_trace).max(n.saturating_add(1));
+            case.next_trace = case.next_trace.max(src.next_trace).max(id_number(&id) + 1);
             let mut e = summarize(id.clone(), saved.kind, &saved.request, &saved.view)?;
             e.title = check_title("trace", &entry.title)?;
             e.note = check_text("trace note", &entry.note, MAX_TRACE_NOTE, true)?;
@@ -1335,10 +1429,16 @@ impl CaseStore {
             };
             case.traces.push(e);
             // Its evidence comes along when it is a well-formed evidence file.
-            let ev = export.evidence.get(&entry.id).and_then(|text| {
-                crate::evidence::Evidence::from_file(text.as_bytes()).ok()?;
-                Some(text.as_bytes().to_vec())
-            });
+            let ev = match export.evidence.get(&entry.id) {
+                None => None,
+                Some(text) => match crate::evidence::Evidence::from_file(text.as_bytes()) {
+                    Ok(_) => Some(text.as_bytes().to_vec()),
+                    Err(_) => {
+                        dropped.push(id.clone());
+                        None
+                    }
+                },
+            };
             files.push((file, ev));
         }
         for a in &src.annotations {
@@ -1376,18 +1476,33 @@ impl CaseStore {
                 ActivityKind::CaseImported,
                 "case",
                 format!(
-                    "Case imported from a case file exported {} (ChainTrail {})",
+                    "Case imported from a case file exported {} (ChainTrail {}){}",
                     ct_core::time::format_utc(export.exported_at),
                     export
                         .app_version
                         .chars()
                         .filter(|c| !c.is_control())
                         .take(40)
-                        .collect::<String>()
+                        .collect::<String>(),
+                    dropped_evidence_note(&dropped)
                 ),
             )],
         );
         Ok(case)
+    }
+}
+
+/// What the import's log entry says of traces whose record of facts was not kept.
+fn dropped_evidence_note(dropped: &[String]) -> String {
+    match dropped {
+        [] => String::new(),
+        [one] => format!(
+            "; the record of facts of trace {one} was damaged or written by a newer ChainTrail and was not kept: run it again to check it"
+        ),
+        many => format!(
+            "; the records of facts of traces {} were damaged or written by a newer ChainTrail and were not kept: run them again to check them",
+            many.join(", ")
+        ),
     }
 }
 

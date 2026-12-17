@@ -134,6 +134,18 @@ pub struct CaseActivityView {
     pub damaged: usize,
 }
 
+/// Whether the file is empty or its last byte ends a line.
+fn ends_with_newline(f: &mut std::fs::File) -> std::io::Result<bool> {
+    use std::io::{Read, Seek, SeekFrom};
+    if f.metadata()?.len() == 0 {
+        return Ok(true);
+    }
+    f.seek(SeekFrom::End(-1))?;
+    let mut last = [0u8; 1];
+    f.read_exact(&mut last)?;
+    Ok(last[0] == b'\n')
+}
+
 impl CaseStore {
     /// Appends entries to the case's log. The caller holds the case lock.
     pub(super) fn append_activity(&self, id: &str, entries: &[ActivityEntry]) -> Result<()> {
@@ -149,8 +161,14 @@ impl CaseStore {
         }
         let mut f = std::fs::OpenOptions::new()
             .create(true)
+            .read(true)
             .append(true)
             .open(&path)?;
+        // A last line cut short (the power went while it was written) is closed first, so
+        // the new entry is a line of its own and only the cut one counts as damaged.
+        if !ends_with_newline(&mut f)? {
+            buf.insert(0, b'\n');
+        }
         f.write_all(&buf)?;
         f.sync_data()?;
         Ok(())
