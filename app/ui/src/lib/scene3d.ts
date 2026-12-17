@@ -1,12 +1,8 @@
-// The 3D view of a trace (ADR-0043): where each point of the graph stands in the two scenes,
-// Skyline and Orbits, and on the flat board both fold down to. A layout of the graph the board
-// already has (`Trace.graph`): no amount here is worked out anew, and a position states nothing
-// the 2D views do not state. Pure functions; `components/Scene3D.tsx` draws them.
-//
-// - Skyline: the board on the ground, one strip per step from the start, each point a tower as
-//   tall as the share of the traced amount that passed through it (`nodeEquiv`).
-// - Orbits: the start in the middle, each step a wider ring set a little lower.
-// - Board: the Skyline's ground without the towers ("Flatten to 2D").
+// The 3D view of a trace (ADR-0054, after ADR-0043): Deep Orbit. The start is the core, each step
+// from it a wider ring, and every point keeps its place on its ring while the rings turn together
+// and sway a little. A layout of the graph the board already has (`Trace.graph`): no amount here
+// is worked out anew, and neither a position nor the motion states anything the 2D views do not
+// state. Pure functions; `components/Scene3D.tsx` draws them.
 //
 // A step is the report's hop count. Where a report puts points other than the start at hop 0
 // (a Bitcoin trace from a transaction: its outputs), every other point is one step further, so
@@ -17,16 +13,19 @@ import { nodeEquiv } from "./graph";
 import { type NodeStyleKey, nodeStyleKey } from "./meaning";
 import type { MEdge, MNode, Trace } from "./model";
 
-export type SceneKind = "skyline" | "orbits";
-
 /** A scene draws at most this many points: the ones that carried the most, with every point on
  * their way back to the start. The rest are counted in `SceneGraph.left`. */
 export const SCENE_MAX_POINTS = 600;
-/** A strip of the board holds this many points in a column before it starts another. */
-export const BOARD_COLUMN = 20;
-/** Tower height: this for a point that carried nothing, and this much more for the whole amount. */
-export const TOWER_BASE = 3;
-export const TOWER_FULL = 34;
+/** The rings turn together by this much a second (radians): the picture stays one picture. */
+export const ORBIT_TURN = 0.035;
+/** Each ring sways about its place by at most this (radians), so points move, never change order. */
+export const ORBIT_SWAY = 0.09;
+/** A point rises and falls by at most this. */
+export const ORBIT_BOB = 0.7;
+/** "Main routes only" keeps this many of the largest ends, each with its way back to the start. */
+export const MAIN_ROUTES = 8;
+/** Bits on a line: one for any transfer, up to this many for the whole traced amount. */
+export const BITS_MOST = 4;
 
 /** The 3D shape of each kind of point: with its colour, never colour alone. */
 export type SceneShape = "gem" | "ball" | "diamond" | "cube" | "pyramid" | "ring" | "hollow";
@@ -64,7 +63,6 @@ export interface ScenePoint {
   style: NodeStyleKey;
   shape: SceneShape;
   radius: number;
-  tower: number;
   /** The earliest transfer here (Unix seconds); null when none carries a time. */
   time: number | null;
 }
@@ -104,12 +102,13 @@ export interface SceneGraph {
 
 const share = (part: bigint, total: bigint): number => (total > 0n ? Math.min(1, Number(shareBasisPoints(part, total)) / 10_000) : 0);
 
-export function towerHeight(s: number): number {
-  return TOWER_BASE + TOWER_FULL * Math.sqrt(s);
+export function pointRadius(n: MNode, s: number): number {
+  return n.seed ? 4.2 : (n.lead ? 1.15 : 0.8) + 2.7 * Math.sqrt(s);
 }
 
-export function pointRadius(n: MNode, s: number): number {
-  return n.seed ? 3 : 0.7 + (n.lead ? 2.8 : 2) * Math.sqrt(s);
+/** How many bits travel a line: more for a larger share of the traced amount, by its square root. */
+export function bitCount(s: number): number {
+  return 1 + Math.min(BITS_MOST - 1, Math.round((BITS_MOST - 0.6) * Math.sqrt(Math.max(0, s))));
 }
 
 /** The points and lines a scene draws, with the tree that places them. */
@@ -199,7 +198,6 @@ export function sceneGraph(t: Trace, maxPoints = SCENE_MAX_POINTS): SceneGraph {
       style,
       shape: SCENE_SHAPES[style],
       radius: pointRadius(n, s),
-      tower: towerHeight(s),
       time: null,
     };
   });
@@ -256,58 +254,34 @@ export function sceneGraph(t: Trace, maxPoints = SCENE_MAX_POINTS): SceneGraph {
   };
 }
 
-export interface BoardLayout {
-  /** x, y, z of each point; y is up. */
-  at: Float32Array;
-  /** The x of each step's strip, its width, and how deep (along z) the board is. */
-  stripX: number[];
-  stripWidth: number;
-  depth: number;
-}
-
-/** The flat board: steps from left to right, a branch's points together down each strip. Long
- * strips take several columns. */
-export function boardLayout(g: SceneGraph): BoardLayout {
-  const at = new Float32Array(g.points.length * 3);
-  const dx = Math.min(30, Math.max(7, 190 / Math.max(1, g.steps)));
-  const dz = 7.5;
-  let longest = 1;
-  const stripX = g.rows.map((_, h) => (h - g.steps / 2) * dx);
-  g.rows.forEach((row, h) => {
-    if (row.length === 0) return;
-    const cols = Math.max(1, Math.ceil(row.length / BOARD_COLUMN));
-    const per = Math.ceil(row.length / cols);
-    longest = Math.max(longest, per);
-    row.forEach((k, j) => {
-      const c = j % cols;
-      const r = Math.floor(j / cols);
-      at[k * 3] = stripX[h]! + ((c - (cols - 1) / 2) * dx * 0.7) / cols;
-      at[k * 3 + 1] = 0;
-      at[k * 3 + 2] = (r - (per - 1) / 2) * dz + (c % 2) * dz * 0.5;
-    });
-  });
-  return { at, stripX, stripWidth: dx, depth: longest * dz + 34 };
-}
-
-export interface OrbitsLayout {
-  at: Float32Array;
+export interface OrbitLayout {
+  /** Where each point stands on its ring at rest: angle, distance from the middle, height. */
+  angle: Float32Array;
+  radius: Float32Array;
+  height: Float32Array;
   /** Radius of each step's ring, and how far each ring sits below the one before. */
   ring: number[];
   drop: number;
+  /** Each ring is turned this much further than the one before: branches run out as spiral arms. */
+  twist: number;
+  /** Room between two rings. */
+  gap: number;
 }
 
-/** Orbits: each start's branches share the circle by how many ends they have, so a branch
- * keeps its own slice on every ring. */
-export function orbitsLayout(g: SceneGraph): OrbitsLayout {
-  const at = new Float32Array(g.points.length * 3);
-  const dr = Math.min(26, Math.max(4.2, 92 / Math.max(1, g.steps)));
+/** Deep Orbit: each start's branches share the circle by how many ends they have, so a branch
+ * keeps its own slice on every ring. A crowded ring seats its points in three lanes. */
+export function orbitLayout(g: SceneGraph): OrbitLayout {
+  const n = g.points.length;
+  const angle = new Float32Array(n);
+  const radius = new Float32Array(n);
+  const height = new Float32Array(n);
+  const steps = Math.max(1, g.steps);
+  const gap = Math.min(18, Math.max(4.5, 130 / steps));
   const ring = [0];
-  for (let h = 1; h <= g.steps; h++) ring[h] = Math.max(ring[h - 1]! + dr, ((g.rows[h]?.length ?? 0) * 4.6) / (2 * Math.PI));
-  const scale = Math.min(1, 105 / Math.max(1, ring[g.steps]!));
-  for (let h = 0; h <= g.steps; h++) ring[h] = ring[h]! * scale;
-  const drop = Math.min(7, 30 / Math.max(1, g.steps));
+  for (let h = 1; h <= g.steps; h++) ring[h] = Math.max(h === 1 ? 16 : ring[h - 1]! + gap, Math.min(110, ((g.rows[h]?.length ?? 0) * 3.4) / (2 * Math.PI)));
+  const drop = gap * 0.1;
+  const twist = Math.min(0.3, 1.6 / steps);
   const total = g.starts.reduce((s, k) => s + g.leaves[k]!, 0) || 1;
-  // Slices of the circle, a point's children inside its own.
   const todo: [number, number, number][] = [];
   let a = 0;
   g.starts.forEach((k, j) => {
@@ -316,19 +290,17 @@ export function orbitsLayout(g: SceneGraph): OrbitsLayout {
     a += span;
     // Several starts stand around the middle, not on top of each other.
     if (g.starts.length > 1) {
-      const angle = (j / g.starts.length) * Math.PI * 2;
-      at[k * 3] = Math.cos(angle) * 6;
-      at[k * 3 + 2] = Math.sin(angle) * 6;
+      angle[k] = (j / g.starts.length) * Math.PI * 2;
+      radius[k] = 6;
     }
   });
   while (todo.length) {
     const [k, a0, a1] = todo.pop()!;
     const p = g.points[k]!;
     if (p.step > 0) {
-      const mid = (a0 + a1) / 2;
-      at[k * 3] = Math.cos(mid) * ring[p.step]!;
-      at[k * 3 + 1] = -p.step * drop;
-      at[k * 3 + 2] = Math.sin(mid) * ring[p.step]!;
+      angle[k] = (a0 + a1) / 2 + p.step * twist;
+      radius[k] = ring[p.step]!;
+      height[k] = -p.step * drop;
     }
     const under = g.kids[k]!.reduce((s, c) => s + g.leaves[c]!, 0) || 1;
     let from = a0;
@@ -338,7 +310,40 @@ export function orbitsLayout(g: SceneGraph): OrbitsLayout {
       from += span;
     }
   }
-  return { at, ring, drop };
+  g.rows.forEach((row, h) => {
+    if (h === 0 || row.length * 3.4 <= 2 * Math.PI * ring[h]!) return;
+    [...row]
+      .sort((x, y) => angle[x]! - angle[y]! || x - y)
+      .forEach((k, j) => {
+        const lane = (j % 3) - 1;
+        radius[k] = ring[h]! + lane * gap * 0.26;
+        height[k] = -h * drop + lane * 1.6;
+      });
+  });
+  return { angle, radius, height, ring, drop, twist, gap };
+}
+
+/** Where point `k` is `seconds` into the motion. The rings turn together and each sways a little
+ * about its place, so a point never leaves its ring or passes its neighbour: the motion is for
+ * the eye and states nothing. */
+export function orbitAt(o: OrbitLayout, g: SceneGraph, k: number, seconds: number, out: { x: number; y: number; z: number }): void {
+  const step = g.points[k]!.step;
+  const a = o.angle[k]! + seconds * ORBIT_TURN + ORBIT_SWAY * Math.sin(seconds * 0.21 + step * 1.3);
+  out.x = Math.cos(a) * o.radius[k]!;
+  out.y = o.height[k]! + ORBIT_BOB * Math.sin(seconds * 0.7 + k * 1.7);
+  out.z = Math.sin(a) * o.radius[k]!;
+}
+
+/** "Main routes only": the largest ends of the trace (its leads; without any, the largest ends of
+ * the tree), each with its way back to the start. */
+export function mainRoutes(g: SceneGraph, count = MAIN_ROUTES): Set<number> {
+  const all = g.points.map((_, k) => k);
+  const bySize = (x: number, y: number) => g.points[y]!.share - g.points[x]!.share || x - y;
+  const leads = all.filter((k) => g.points[k]!.node.lead).sort(bySize);
+  const ends = leads.length > 0 ? leads : all.filter((k) => g.kids[k]!.length === 0).sort(bySize);
+  const keep = new Set<number>(g.starts);
+  for (const k of ends.slice(0, count)) for (const j of wayToStart(g, k).points) keep.add(j);
+  return keep;
 }
 
 /** The way from a point back to its start along the tree: the points and the lines between. */
@@ -358,26 +363,4 @@ export function wayToStart(g: SceneGraph, k: number): { points: number[]; lines:
 export function timeAt(g: SceneGraph, fraction: number): number | null {
   if (g.from === null || g.to === null) return null;
   return g.from + (g.to - g.from) * Math.min(1, Math.max(0, fraction));
-}
-
-const KIND_KEY = "chaintrail-scene";
-
-export function parseSceneKind(v: unknown): SceneKind {
-  return v === "orbits" ? "orbits" : "skyline";
-}
-
-export function loadSceneKind(): SceneKind {
-  try {
-    return parseSceneKind(localStorage.getItem(KIND_KEY));
-  } catch {
-    return "skyline";
-  }
-}
-
-export function storeSceneKind(k: SceneKind): void {
-  try {
-    localStorage.setItem(KIND_KEY, k);
-  } catch {
-    /* storage unavailable: the choice lasts until the page is closed */
-  }
 }
