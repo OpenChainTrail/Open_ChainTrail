@@ -123,12 +123,12 @@ export function CaseView({ id }: { id: string }) {
     );
   return (
     <CaseContext.Provider value={{ file: c.file, update: caseChanged, reload: c.reload }}>
-      <CaseBody file={c.file} reload={c.reload} />
+      <CaseBody file={c.file} reload={c.reload} readError={c.error} />
     </CaseContext.Provider>
   );
 }
 
-function CaseBody({ file, reload }: { file: CaseFile; reload: () => Promise<CaseFile | null> }) {
+function CaseBody({ file, reload, readError }: { file: CaseFile; reload: () => Promise<CaseFile | null>; readError: unknown }) {
   const [renaming, setRenaming] = useState(false);
   const [title, setTitle] = useState(file.title);
   const [error, setError] = useState<unknown>(null);
@@ -178,6 +178,8 @@ function CaseBody({ file, reload }: { file: CaseFile; reload: () => Promise<Case
   return (
     <div className="page">
       <div className="page-inner">
+        {/* A read that failed after the case was open: the case stays, with the error above it. */}
+        {readError != null && <ErrorBox error={readError} />}
         <header style={{ display: "grid", gap: 8 }}>
           <Breadcrumbs items={[{ label: "Cases", href: href({ page: "cases" }) }, { label: file.title }]} />
           {renaming ? (
