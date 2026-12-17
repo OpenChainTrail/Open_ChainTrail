@@ -95,7 +95,7 @@ fn request(l: &Log) -> Option<Request> {
         return None;
     }
     let calldata = usize::try_from(num(word(tx, 14)?)?).ok()?;
-    if num(tx.get(calldata..calldata + 32)?)? != 0 {
+    if num(tx.get(calldata..calldata.checked_add(32)?)?)? != 0 {
         return None;
     }
     let r = Request {

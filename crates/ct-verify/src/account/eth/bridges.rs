@@ -104,14 +104,17 @@ pub(super) fn decimal(w: &[u8]) -> Option<String> {
 }
 
 pub(super) fn word(d: &[u8], i: usize) -> Option<&[u8]> {
-    d.get(i * 32..i * 32 + 32)
+    let start = i.checked_mul(32)?;
+    d.get(start..start.checked_add(32)?)
 }
 
 /// The `bytes` whose offset is in word `i`.
 pub(super) fn bytes_at(d: &[u8], i: usize) -> Option<&[u8]> {
     let off = usize::try_from(num(word(d, i)?)?).ok()?;
-    let len = usize::try_from(num(d.get(off..off + 32)?)?).ok()?;
-    d.get(off + 32..off + 32 + len)
+    // The offset and the length are the data's own words: no sum of them may overflow.
+    let start = off.checked_add(32)?;
+    let len = usize::try_from(num(d.get(off..start)?)?).ok()?;
+    d.get(start..start.checked_add(len)?)
 }
 
 pub(super) fn hx(a: &[u8]) -> String {
@@ -376,6 +379,27 @@ fn one(l: &Log, all: &[Log]) -> Option<DepositFact> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn offsets_and_lengths_near_the_largest_number_are_refused_without_overflow() {
+        let word = |n: u64| {
+            let mut w = [0u8; 32];
+            w[24..].copy_from_slice(&n.to_be_bytes());
+            w
+        };
+        let mut d = word(0xffff_ffff_ffff_ffe0).to_vec();
+        d.extend([0u8; 32]);
+        assert_eq!(super::bytes_at(&d, 0), None);
+        let mut d = word(32).to_vec();
+        d.extend(word(u64::MAX));
+        assert_eq!(super::bytes_at(&d, 0), None);
+        assert_eq!(super::word(&d, usize::MAX), None);
+        assert_eq!(super::word(&d, usize::MAX / 32), None);
+        let mut d = word(32).to_vec();
+        d.extend(word(2));
+        d.extend([7u8; 32]);
+        assert_eq!(super::bytes_at(&d, 0), Some(&[7u8, 7][..]));
+    }
+
     use super::*;
 
     #[test]
