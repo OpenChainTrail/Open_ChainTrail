@@ -116,7 +116,7 @@ impl Tronscan {
             + u128::from(c.memo_fee)
             + u128::from(c.fee);
         let method = match (t.contract_type, data.data.as_deref()) {
-            (Some(31), Some(d)) if d.len() >= 8 => Some(format!("0x{}", &d[..8])),
+            (Some(31), Some(d)) => d.get(..8).map(|m| format!("0x{m}")),
             _ => None,
         };
         let trx = Asset::native(Chain::Tron);

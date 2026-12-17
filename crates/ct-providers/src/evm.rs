@@ -53,10 +53,17 @@ pub(crate) fn hex_str_u128(s: &str) -> Option<u128> {
 /// The address (on `chain`) in the last 20 bytes of a 32-byte topic word.
 pub(crate) fn word_address(chain: Chain, word: &str) -> Option<Address> {
     let w = word.strip_prefix("0x")?;
-    if w.len() != 64 || !w[..24].bytes().all(|b| b == b'0') {
+    // ASCII first: a multi-byte character across the cut would panic the slice.
+    if w.len() != 64 || !w.is_ascii() || !w[..24].bytes().all(|b| b == b'0') {
         return None;
     }
     Address::parse(chain, &format!("0x{}", &w[24..])).ok()
+}
+
+/// The method id a call's input starts with (`0x` and four bytes, lowercase); `None` for a
+/// shorter input or one cut inside a character.
+pub(crate) fn method_id(input: &str) -> Option<String> {
+    input.get(..10).map(str::to_ascii_lowercase)
 }
 
 /// The chain's WETH9-like contract (ADR-0021), if it has one (`network::Network::weth9`).
@@ -251,6 +258,22 @@ pub(crate) fn iso_utc_seconds(s: &str) -> Option<u64> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn text_that_is_not_hex_is_refused_without_a_panic() {
+        // 64 bytes of two-byte characters: a cut at byte 24 is inside none, at 25 it would be.
+        let word = format!("0x{}", "é".repeat(32));
+        assert_eq!(super::word_address(ct_core::Chain::Ethereum, &word), None);
+        let word = format!("0x0{}0", "é".repeat(31));
+        assert_eq!(super::word_address(ct_core::Chain::Ethereum, &word), None);
+        // An input whose tenth byte is inside a character.
+        assert_eq!(super::method_id("0x1234567é00"), None);
+        assert_eq!(
+            super::method_id("0xA9059CBB00").as_deref(),
+            Some("0xa9059cbb")
+        );
+        assert_eq!(super::method_id("0x"), None);
+    }
+
     use super::*;
 
     #[test]

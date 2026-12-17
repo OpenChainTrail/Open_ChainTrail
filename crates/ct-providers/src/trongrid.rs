@@ -1441,7 +1441,7 @@ impl AccountProvider for TronGrid {
             _ => None,
         };
         let method = match (c.kind.as_str(), v.data.as_deref()) {
-            ("TriggerSmartContract", Some(d)) if d.len() >= 8 => Some(format!("0x{}", &d[..8])),
+            ("TriggerSmartContract", Some(d)) => d.get(..8).map(|m| format!("0x{m}")),
             _ => None,
         };
         let block = match info.block_number {
