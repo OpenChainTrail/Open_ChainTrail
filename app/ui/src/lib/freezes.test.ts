@@ -40,6 +40,23 @@ describe("freeze list words", () => {
     expect(listingLine(d)).toBeNull();
   });
 
+  it("does not state a listing the second source does not confirm", () => {
+    const c = { ...usdt, listing_checked: false };
+    const line = listingLine(c)!;
+    expect(line).not.toMatch(/^Put on the list/);
+    expect(line).not.toContain("confirmed by");
+    expect(line).toContain("eth-mainnet.g.alchemy.com places the listing in transaction 0x57aeda");
+    expect(line).toContain("mainnet.infura.io does not confirm it there");
+    expect(line).toMatch(/^When it was put on the list is not given/);
+    // The current state, which both sources gave, stays.
+    expect(freezeLine(c)).toContain("On Tether's USDT freeze list");
+    const copied = freezeSummaryLines([c])[0]!;
+    expect(copied).toContain("does not confirm it there");
+    expect(copied).not.toContain("Put on the list");
+    // Not asked (no archive, no key): as before.
+    expect(listingLine({ ...usdt, listing_checked: null })).toMatch(/^Put on the list in transaction .* on 2025-12-13\. An address/);
+  });
+
   it("says when nobody checked it, and Tron has no block", () => {
     const t = { ...usdt, block: null, listing: null, check: "not_checked" as const, checked_by: null, check_note: "offline" };
     expect(freezeLine(t)).toMatch(/^On Tether's USDT freeze list \(read /);
