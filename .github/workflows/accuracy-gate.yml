@@ -65,7 +65,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          cargo test -p ct-verify -- --ignored --list 2>/dev/null | grep ': test$' | sed 's/: test$//' > live.txt
+          cargo test --locked -p ct-verify -- --ignored --list 2>/dev/null | grep ': test$' | sed 's/: test$//' > live.txt
           cat live.txt
           [ -s live.txt ] || { echo "::error::no live checks found"; exit 1; }
           if grep -vE '(^|::)(bitcoin|ethereum|tron)_' live.txt; then
@@ -88,7 +88,7 @@ jobs:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Build the checks
-        run: cargo test -p ct-verify --no-run
+        run: cargo test --locked -p ct-verify --no-run
       - name: Check the ${{ matrix.chain }} golden recordings and short traces live
         env:
           CHAIN: ${{ matrix.chain }}
@@ -105,15 +105,13 @@ jobs:
             done
           fi
           # The keys never reach the saved log, whatever a test prints.
+          # Matched as literal text (perl's \Q…\E), so a key holding /, ' or * is still
+          # scrubbed and never runs as code.
           scrub() {
-            local s=cat
-            for k in CT_ALCHEMY_KEY CT_INFURA_KEY CT_TRONGRID_KEY CT_TRONSCAN_KEY; do
-              [ -n "${!k}" ] && s="$s | sed -e 's/${!k}/[key]/g'"
-            done
-            eval "$s"
+            perl -pe 'BEGIN { @k = grep { length } @ENV{qw(CT_ALCHEMY_KEY CT_INFURA_KEY CT_TRONGRID_KEY CT_TRONSCAN_KEY)} } for my $k (@k) { s/\Q$k\E/[key]/g }'
           }
           # One test at a time: they share the providers' rate limits.
-          cargo test -p ct-verify -- --ignored --nocapture --test-threads=1 "${CHAIN}_" 2>&1 | scrub | tee gate.log
+          cargo test --locked -p ct-verify -- --ignored --nocapture --test-threads=1 "${CHAIN}_" 2>&1 | scrub | tee gate.log
       - name: What was checked
         if: always()
         shell: bash
@@ -164,7 +162,7 @@ jobs:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - name: Build the checks
-        run: cargo test -p ct-verify --no-run
+        run: cargo test --locked -p ct-verify --no-run
       - name: Check the bitcoin ${{ matrix.part }} live
         env:
           TESTS: ${{ matrix.tests }}
@@ -178,15 +176,13 @@ jobs:
           set -o pipefail
           # mempool.space keyless; blockstream.info keyed when the two secrets are set.
           # One test at a time: they share the hosts' rate limits.
+          # Matched as literal text (perl's \Q…\E), so a key holding /, ' or * is still
+          # scrubbed and never runs as code.
           scrub() {
-            local s=cat
-            for k in CT_BLOCKSTREAM_CLIENT_ID CT_BLOCKSTREAM_CLIENT_SECRET; do
-              [ -n "${!k}" ] && s="$s | sed -e 's/${!k}/[key]/g'"
-            done
-            eval "$s"
+            perl -pe 'BEGIN { @k = grep { length } @ENV{qw(CT_BLOCKSTREAM_CLIENT_ID CT_BLOCKSTREAM_CLIENT_SECRET)} } for my $k (@k) { s/\Q$k\E/[key]/g }'
           }
           # shellcheck disable=SC2086 # TESTS holds a filter and its --skip
-          cargo test -p ct-verify -- --ignored --nocapture --test-threads=1 $TESTS 2>&1 | scrub | tee gate.log
+          cargo test --locked -p ct-verify -- --ignored --nocapture --test-threads=1 $TESTS 2>&1 | scrub | tee gate.log
       - name: What was checked
         if: always()
         shell: bash

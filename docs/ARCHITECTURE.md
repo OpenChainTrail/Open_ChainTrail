@@ -78,7 +78,9 @@ provider and transaction builders; `tests/golden` holds recorded public cases.
 **`ct-labels`** reads label packs (TOML, embedded from `data/labels` at build time), builds the lookup
 index, and imports OFAC's list. Every label carries its source and basis; a pack or group can carry a
 caution saying what the label does not establish (ADR-0044). Tools in `tools/` regenerate the packs
-from their sources; `data/label-candidates` holds packs waiting for a person to read them.
+from their sources (Python 3.11 or newer for `tomllib`; PyYAML for `import_graphsense.py`, listed in
+`tools/requirements.txt`; `pdftotext` from poppler-utils for the court, OFAC-date and forfeiture
+importers); `data/label-candidates` holds packs waiting for a person to read them.
 
 **`ct-service`** is `AppService`, one method per UI command. `views.rs` is the contract with the UI.
 It also keeps case files (`cases.rs`, `cases/`), what each trace read (`evidence.rs`), "Verify facts"
