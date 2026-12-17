@@ -352,10 +352,13 @@ fn pb_int(fields: &[(u64, Pb<'_>)], n: u64) -> i64 {
         .unwrap_or(0)
 }
 
+/// A field of a contract: its name in the node's JSON and its number in the protobuf message.
+type JsonField = (&'static str, u64);
+
 /// Where the three contract types whose fields make a movement keep them in their protobuf
 /// message: (type, the JSON name and field number of the address paid, of the amount). The
 /// owner is field 1 in all three (not in every other type, so it is compared for these only).
-const MOVING_CONTRACTS: [(&str, (&str, u64), (&str, u64)); 3] = [
+const MOVING_CONTRACTS: [(&str, JsonField, JsonField); 3] = [
     ("TransferContract", ("to_address", 2), ("amount", 3)),
     (
         "TriggerSmartContract",
