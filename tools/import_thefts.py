@@ -280,11 +280,17 @@ def main():
     if len(argv) != 4 or argv[2] != "--eth-rpc":
         sys.exit(__doc__)
     clone, out_dir, url = argv[0], argv[1], argv[3]
+    # The other built-in packs, whose labels this tool leaves to them: beside the out folder
+    # (data/labels for data/labels or data/label-candidates). Never silently none.
+    labels_dir = os.path.join(os.path.dirname(os.path.abspath(out_dir)), "labels")
+    if not glob.glob(os.path.join(labels_dir, "*.toml")):
+        sys.exit(f"{labels_dir}: no built-in packs there; write the packs into data/labels or "
+                 "data/label-candidates")
     git = ["git", "-C", clone, "log", "-1"]
     commit = subprocess.check_output(git + ["--format=%H"], text=True).strip()
     date = subprocess.check_output(git + ["--format=%cs"], text=True).strip()
     notes = read_notes(clone)
-    have = built_in(os.path.join(os.path.dirname(os.path.abspath(out_dir)), "labels"))
+    have = built_in(labels_dir)
     taken = {(c, a) for _d, c, a, _r in notes}
     fbi = [r for r in read_fbi_lists(clone) if (r[1], r[2]) not in taken]
     fbi_labelled = sum(1 for r in fbi if r[2] in have)
