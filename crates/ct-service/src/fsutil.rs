@@ -86,46 +86,81 @@ fn held_by_another(e: &std::io::Error) -> bool {
             || e.raw_os_error() == Some(SHARING_VIOLATION))
 }
 
-/// Holds a lock file while a file is read, changed and written. A lock left by a crash is
-/// taken over after 30 seconds.
-pub(crate) struct FileLock(PathBuf);
+/// Holds a lock file while a file is read, changed and written: an operating-system lock on
+/// the open file, which the system itself releases when the holder ends, however it ends. So
+/// a lock is never "stale" and never taken from a holder that is only slow (audit LA-10, ST-6:
+/// it used to be taken over after 30 seconds by the file's age).
+#[derive(Debug)]
+pub(crate) struct FileLock {
+    /// Keeps the lock for as long as it is open.
+    file: std::fs::File,
+    path: PathBuf,
+}
+
+/// How long a taken lock is waited for: 100 tries, 5 seconds in all.
+const LOCK_TRIES: u32 = 100;
+const LOCK_WAIT: std::time::Duration = std::time::Duration::from_millis(50);
 
 impl FileLock {
     /// Takes `lock` (waiting up to 5 seconds); `busy` is the message when it stays taken.
     pub(crate) fn acquire(lock: PathBuf, busy: &str) -> Result<Self> {
-        for _ in 0..100 {
-            // A lock just released can still be on its way out on Windows: creating it is
-            // then refused rather than "already exists" (`retry_denied`).
-            match retry_denied(|| {
+        for _ in 0..LOCK_TRIES {
+            // A lock file just removed can still be on its way out on Windows: opening it is
+            // then refused for a moment (`retry_denied`).
+            let file = retry_denied(|| {
                 std::fs::OpenOptions::new()
                     .write(true)
-                    .create_new(true)
+                    .create(true)
+                    .truncate(false)
                     .open(&lock)
-            }) {
-                Ok(_) => return Ok(FileLock(lock)),
-                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
-                    let stale = std::fs::metadata(&lock)
-                        .and_then(|m| m.modified())
-                        .ok()
-                        .and_then(|t| t.elapsed().ok())
-                        .is_some_and(|age| age > std::time::Duration::from_secs(30));
-                    if stale {
-                        let _ = std::fs::remove_file(&lock);
-                    } else {
-                        std::thread::sleep(std::time::Duration::from_millis(50));
-                    }
+            })?;
+            match file.try_lock() {
+                // The file locked must still be the one at the path: its last holder may
+                // have removed it between our opening it and locking it, and then another
+                // writer can hold the lock on a new file of that name.
+                Ok(()) if same_file(&file, &lock) => return Ok(FileLock { file, path: lock }),
+                Ok(()) => {}
+                Err(std::fs::TryLockError::WouldBlock) => std::thread::sleep(LOCK_WAIT),
+                // A folder whose file system has no locks (some network shares): the write
+                // goes on without one, as it must (each file is still replaced whole).
+                Err(std::fs::TryLockError::Error(e)) => {
+                    tracing::warn!(
+                        "files cannot be locked in the data folder ({e}); writing without a lock"
+                    );
+                    return Ok(FileLock { file, path: lock });
                 }
-                Err(e) => return Err(e.into()),
             }
         }
         Err(ServiceError::internal(busy))
     }
 }
 
+/// Whether the open `file` is the one `path` names now.
+#[cfg(unix)]
+fn same_file(file: &std::fs::File, path: &Path) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    match (file.metadata(), std::fs::metadata(path)) {
+        (Ok(a), Ok(b)) => a.dev() == b.dev() && a.ino() == b.ino(),
+        _ => false,
+    }
+}
+
+/// Elsewhere the lock file is never removed (see `Drop`), so it is always the same file.
+#[cfg(not(unix))]
+fn same_file(_file: &std::fs::File, _path: &Path) -> bool {
+    true
+}
+
 impl Drop for FileLock {
     fn drop(&mut self) {
-        // A lock that could not be removed would hold every writer off until it is stale.
-        let _ = retry_denied(|| std::fs::remove_file(&self.0));
+        // The lock file is removed while its lock is still held, and only when the name
+        // still leads to this file: never another holder's. Where that cannot be told
+        // (Windows) the empty file stays; the lock itself ends with the handle either way.
+        #[cfg(unix)]
+        if same_file(&self.file, &self.path) {
+            let _ = std::fs::remove_file(&self.path);
+        }
+        let _ = self.file.unlock();
     }
 }
 
@@ -232,7 +267,7 @@ mod tests {
         let held = FileLock::acquire(lock.clone(), "busy").unwrap();
         assert!(lock.exists());
         drop(held);
-        assert!(!lock.exists());
+        assert_eq!(lock.exists(), cfg!(not(unix)));
         // Many writers at once: each gets it in turn, none is refused, never two together.
         let holders = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
         let threads: Vec<_> = (0..8)
@@ -254,6 +289,48 @@ mod tests {
         for t in threads {
             t.join().unwrap();
         }
+        assert_eq!(lock.exists(), cfg!(not(unix)));
+    }
+
+    /// A lock file left by a program that ended without releasing it holds nobody off,
+    /// whatever its age (also one dated in the future, which never counted as stale): the
+    /// system released the lock itself. And a held lock is never taken over, however old.
+    #[test]
+    fn a_left_lock_file_is_taken_at_once_and_a_held_one_never() {
+        let dir = tempfile::tempdir().unwrap();
+        let lock = dir.path().join("case.lock");
+        let left = std::fs::File::create(&lock).unwrap();
+        left.set_modified(std::time::SystemTime::now() + Duration::from_secs(3600))
+            .unwrap();
+        drop(left);
+        let started = std::time::Instant::now();
+        let held = FileLock::acquire(lock.clone(), "busy").unwrap();
+        assert!(started.elapsed() < Duration::from_secs(1));
+        // Held and old: the file's age no longer lets a waiter in.
+        held.file
+            .set_modified(std::time::SystemTime::now() - Duration::from_secs(3600))
+            .unwrap();
+        let e = FileLock::acquire(lock.clone(), "busy").unwrap_err();
+        assert_eq!(e.to_string(), "busy");
+        assert!(lock.exists());
+        drop(held);
+        drop(FileLock::acquire(lock, "busy").unwrap());
+    }
+
+    /// A holder never removes a lock file that is not its own (its name given to another
+    /// file meanwhile).
+    #[cfg(unix)]
+    #[test]
+    fn dropping_a_lock_leaves_another_holders_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let lock = dir.path().join("case.lock");
+        let first = FileLock::acquire(lock.clone(), "busy").unwrap();
+        std::fs::remove_file(&lock).unwrap();
+        let second = FileLock::acquire(lock.clone(), "busy").unwrap();
+        drop(first);
+        assert!(lock.exists());
+        assert!(FileLock::acquire(lock.clone(), "busy").is_err());
+        drop(second);
         assert!(!lock.exists());
     }
 }
