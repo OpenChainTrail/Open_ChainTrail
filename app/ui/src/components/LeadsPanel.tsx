@@ -91,7 +91,7 @@ function LeadRow({
       </div>
       {(lead.address || lead.txid) && (
         <div className="lead-where" title={lead.address ?? lead.txid ?? ""}>
-          {lead.address ? lead.address : `transaction ${shortId(lead.txid ?? "")}`}
+          {lead.address ? shortId(lead.address, 12, 10) : `transaction ${shortId(lead.txid ?? "")}`}
         </div>
       )}
       <div className="lead-top">
@@ -125,20 +125,20 @@ function LeadRow({
             {allocationTag(trace)}
           </span>
         )}
-        {certainPart(lead) !== null && (
-          <span
-            className="small muted"
-            title="Whatever the allocation rule, at least this much of the amount is traced funds: the other funds the address held could not have covered more of it."
-          >
-            at least {formatUnits(certainPart(lead)!, lead.asset.decimals)} {lead.asset.symbol} certain
-          </span>
-        )}
         {lead.mixed_in && isCertain(lead) && (
           <span
             className="small muted"
             title={`Other funds reached the address (mixing point: transaction ${lead.mixed_in}), but too little to replace any of the traced funds (e.g. dust from a look-alike address): the amount is an on-chain fact under every rule.`}
           >
             fact whatever the rule
+          </span>
+        )}
+        {certainPart(lead) !== null && (
+          <span
+            className="small muted"
+            title="Whatever the allocation rule, at least this much of the amount is traced funds: the other funds the address held could not have covered more of it."
+          >
+            at least {formatUnits(certainPart(lead)!, lead.asset.decimals)} {lead.asset.symbol} certain
           </span>
         )}
         <span title={account ? "Transfers between the start of the trace and this lead" : "Transactions between the start of the trace and this lead"}>
@@ -496,7 +496,11 @@ function PassedThrough({ trace }: { trace: Trace }) {
           ). The trace followed the funds on through them; dealing with these addresses may be prohibited.
         </p>
       )}
-      <p className="small muted">{trace.direction === "forward" ? "Passed through" : "Came through"} labelled addresses:</p>
+      {/* One line until opened (ADR-0055); a sanctions list on the way is said above it. */}
+      <details className="fold">
+      <summary>
+        {trace.direction === "forward" ? "Passed through" : "Came through"} {rows.length === 1 ? "1 labelled address" : `${rows.length} labelled addresses`}
+      </summary>
       <ul className="exposure-list">
         {rows.slice(0, 5).map(({ l, amount }) => (
           <li key={l.address} className="exposure-row static" title={l.address}>
@@ -512,6 +516,7 @@ function PassedThrough({ trace }: { trace: Trace }) {
           </li>
         ))}
       </ul>
+      </details>
     </div>
   );
 }
@@ -636,21 +641,24 @@ function Accounting({ trace }: { trace: Trace }) {
         </span>
         <Amount units={sum} asset={a} />
       </div>
+      <details className="fold">
+        <summary>How this adds up</summary>
       {account ? (
-        <p className="muted small">
-          In {a.symbol}
-          {trace.leads.some((l) => assetKey(l.asset) !== assetKey(a)) ? " equivalents: leads after a swap count with the share of the traced amount they stand for" : ""}
-          . Fees are the traced part of the fees paid on the way.{" "}
-          {poison
-            ? "Under the Poison rule the lead amounts are upper bounds (every payment made while traced funds were held counts in full): their totals in each asset can exceed the traced amount. This line splits the traced amount over them so it still adds up."
-            : `Where traced funds were mixed with other funds, amounts follow the ${RULE_NAMES[trace.rule]} rule.`}
-        </p>
-      ) : (
-        <p className="muted small">
-          Every satoshi is accounted for. Mixed funds are split in proportion to value (pro-rata), rounded down; the few satoshis
-          rounding leaves are counted with fees.
-        </p>
-      )}
+          <p className="muted small">
+            In {a.symbol}
+            {trace.leads.some((l) => assetKey(l.asset) !== assetKey(a)) ? " equivalents: leads after a swap count with the share of the traced amount they stand for" : ""}
+            . Fees are the traced part of the fees paid on the way.{" "}
+            {poison
+              ? "Under the Poison rule the lead amounts are upper bounds (every payment made while traced funds were held counts in full): their totals in each asset can exceed the traced amount. This line splits the traced amount over them so it still adds up."
+              : `Where traced funds were mixed with other funds, amounts follow the ${RULE_NAMES[trace.rule]} rule.`}
+          </p>
+        ) : (
+          <p className="muted small">
+            Every satoshi is accounted for. Mixed funds are split in proportion to value (pro-rata), rounded down; the few satoshis
+            rounding leaves are counted with fees.
+          </p>
+        )}
+      </details>
     </section>
   );
 }
@@ -762,10 +770,7 @@ export function LeadsPanel({
           </p>
         )}
         {found.length === 0 && filter === null && open.length > 0 && (
-          <p className="muted small">
-            No endpoint was reached within the limits. Raise the hop or {account ? "address" : "transaction"} limits, or
-            continue one of the branches below.
-          </p>
+          <p className="muted small">No endpoint reached within the limits: raise them, or continue a branch below.</p>
         )}
         {t.leads.length === 0 && (
           <p className="muted small">
@@ -814,9 +819,10 @@ export function LeadsPanel({
 
       {t.labelsSeen.length > 0 && (
         <section aria-label="Labelled addresses passed through">
-          <h3 style={{ marginBottom: 6 }}>
-            <Term id="passed-through">Labelled addresses passed through</Term>
-          </h3>
+          <details className="fold">
+          <summary>
+            <Term id="passed-through">Labelled addresses passed through</Term> ({t.labelsSeen.length})
+          </summary>
           <p className="muted small" style={{ marginBottom: 6 }}>
             The trace went on past these: wallets of perpetrators and individuals are followed through, and other labels
             here were too weak to stop it.
@@ -830,10 +836,23 @@ export function LeadsPanel({
               </li>
             ))}
           </ul>
+          </details>
         </section>
       )}
 
+      {/* What the trace read: one line until opened, open already when a limit or a failed
+          check changed the result. */}
       {btc && (
+        <details
+          className="fold"
+          open={
+            btc.stats.budget_exhausted ||
+            (btc.stats.address_checks_failed ?? 0) > 0 ||
+            (btc.stats.address_checks_skipped ?? 0) > 0 ||
+            (btc.stats.start_input_checks_failed ?? 0) > 0
+          }
+        >
+        <summary>What the trace read</summary>
         <p className="muted small">
           Examined {btc.stats.txs_examined} transactions and checked {btc.stats.addresses_checked} addresses.
           {btc.stats.budget_exhausted && " The transaction budget ran out; raise it to go further."}
@@ -844,8 +863,11 @@ export function LeadsPanel({
           {(btc.stats.start_input_checks_failed ?? 0) > 0 &&
             ` At the start, the inputs of ${btc.stats.start_input_checks_failed} transaction${btc.stats.start_input_checks_failed === 1 ? "" : "s"} could not all be checked (age, CoinJoin origin, funders): followed anyway, since nothing at the start is a service stop; the edge's note says what could not be checked.`}
         </p>
+        </details>
       )}
       {acct && (
+        <details className="fold" open={acct.stats.budget_exhausted || acct.stats.shortfalls > 0 || (acct.stats.unlisted_placed ?? 0) > 0}>
+        <summary>What the trace read</summary>
         <p className="muted small">
           Read the histories of {acct.stats.histories} address{acct.stats.histories === 1 ? "" : "es"} ({acct.stats.requests}{" "}
           requests) and checked {acct.stats.addresses_checked} addresses
@@ -856,6 +878,7 @@ export function LeadsPanel({
           {(acct.stats.unlisted_placed ?? 0) > 0 &&
             ` At ${acct.stats.unlisted_placed} address${acct.stats.unlisted_placed === 1 ? "" : "es"}, ether the data source does not list (paid by contracts) was placed by the address's balance at blocks: ${forward ? "what is not traced funds counts as other funds there." : "what the traced funds took from it ends there, since who paid it is not listed."}`}
         </p>
+        </details>
       )}
     </>
   );

@@ -683,8 +683,13 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       can do now", "What this means" and "Times and amounts" as folds. The start page: one sentence, a chip
       per chain, the disclaimer's short form with the whole text in a fold. The top bar: Glossary, Accuracy
       and Settings under "More" (with the label count), Shortcuts as "?". River's words go with its redesign
-- [ ] Later (ADR-0055): the same rule for the trace form, the results list, the address pages and the 3D
-      view's overlays (left to the Deep Orbit work)
+- [x] The same rule (ADR-0055) for the trace form (the rule's explanation, the history-limit note and the
+      empty board's "How it works" in folds; the Poison rule's upper bound stays said), the results list
+      (labelled addresses passed through, "How this adds up" and "What the trace read" as one line each,
+      the last open already when a limit or a failed check changed the result; a lead's address short) and
+      the address and transaction pages (a label keeps its name, category, confidence, basis and caution;
+      "Who says so", evidence lists and how-to notes open in place)
+- [ ] Later (ADR-0055): the 3D view's overlays (left to the Deep Orbit work)
 
 ## Later
 - Watchlists and alerts when traced funds move
