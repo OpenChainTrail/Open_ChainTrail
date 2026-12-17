@@ -6,6 +6,11 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ## Unreleased (on main)
 
+**Less text on screen**
+- The Story opens with a short answer and one line per step; the longer sentences, what each step's
+  amount rests on and what the trace does and does not establish open with a click (ADR-0054). The side
+  panel and the start page are shorter the same way; Glossary, Accuracy and Settings are under "More".
+
 **Labels**
 - Ethereum and Tron deposit addresses that sweep into several wallets of one labelled exchange are now
   named as that exchange's deposit addresses (ADR-0053); a labelled wallet that paid the address's fee is
