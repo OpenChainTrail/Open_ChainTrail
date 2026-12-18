@@ -362,7 +362,7 @@ impl Verifier<'_> {
         (wrong, unchecked)
     }
 
-    async fn check_tx(&mut self, t: &UtxoTx, trace_tip: Option<u64>) -> Outcome {
+    async fn check_tx(&mut self, t: &UtxoTx, tips: Tips) -> Outcome {
         let r = match self.raw(&t.txid).await {
             Ok(r) => r,
             Err(e) => return Outcome::Unchecked(format!("transaction not available: {e}")),
@@ -376,33 +376,50 @@ impl Verifier<'_> {
         }
         match &t.block {
             Some(b) => self.in_block(&t.txid, b).await,
-            None => {
-                // Unconfirmed when the trace read it: still so, or confirmed after its tip.
-                let mut now = None;
-                for s in self.sources {
-                    if let Ok(at) = s.tx_block(&t.txid).await {
-                        now = Some(at);
-                        break;
-                    }
-                }
-                match (now, trace_tip) {
-                    (Some(Some((h, _))), Some(tip)) if h + TIP_MARGIN_BLOCKS <= tip => {
-                        Outcome::Wrong(format!(
-                            "unconfirmed in the trace's data, but confirmed in block {h} before its tip {tip}"
-                        ))
-                    }
-                    (Some(Some((h, _))), _) => {
-                        self.note(
-                            Severity::Note,
-                            &t.txid,
-                            format!("unconfirmed when traced; confirmed since in block {h}"),
-                        );
-                        Outcome::Agreed
-                    }
-                    (Some(None), _) => Outcome::Agreed,
-                    (None, _) => Outcome::Unchecked("its status could not be read".into()),
+            None => self.unconfirmed(&t.txid, tips).await,
+        }
+    }
+
+    /// A transaction the trace read unconfirmed: still so, or confirmed after its tip.
+    async fn unconfirmed(&mut self, txid: &str, tips: Tips) -> Outcome {
+        // "Agreed" is every source agreeing, so each one is asked.
+        let mut answers: Vec<Option<(u64, String)>> = Vec::new();
+        for s in self.sources {
+            match s.tx_block(txid).await {
+                Ok(at) => answers.push(at),
+                Err(e) => {
+                    return Outcome::Unchecked(format!("its status could not be read: {e}"));
                 }
             }
+        }
+        if answers.windows(2).any(|w| w[0] != w[1]) {
+            return Outcome::Unchecked("the sources disagree on whether it is confirmed".into());
+        }
+        match (answers.into_iter().next(), tips.exact) {
+            (Some(Some((h, _))), Some(tip)) if h + TIP_MARGIN_BLOCKS <= tip => {
+                Outcome::Wrong(format!(
+                    "unconfirmed in the trace's data, but confirmed in block {h} before its tip {tip}"
+                ))
+            }
+            // No tip recorded: the highest block in the recording is a lower bound of it.
+            (Some(Some((h, _))), None)
+                if tips.floor.is_some_and(|f| h + TIP_MARGIN_BLOCKS <= f) =>
+            {
+                Outcome::Wrong(format!(
+                    "unconfirmed in the trace's data, but confirmed in block {h}, before blocks the same trace read (up to {})",
+                    tips.floor.unwrap_or_default()
+                ))
+            }
+            (Some(Some((h, _))), _) => {
+                self.note(
+                    Severity::Note,
+                    txid,
+                    format!("unconfirmed when traced; confirmed since in block {h}"),
+                );
+                Outcome::Agreed
+            }
+            (Some(None), _) => Outcome::Agreed,
+            (None, _) => Outcome::Unchecked("its status could not be read".into()),
         }
     }
 
@@ -637,18 +654,29 @@ pub async fn verify_recording_stoppable(
 
     // The trace's tip cannot be past the chain's.
     if let Some(tip) = trace_tip {
-        let mut tips = Vec::new();
+        let mut heights = Vec::new();
+        let mut silent = Vec::new();
         for s in sources {
-            if let Ok(t) = s.tip_height().await {
-                tips.push(t);
+            match s.tip_height().await {
+                Ok(t) => heights.push(t),
+                Err(_) => silent.push(s.name()),
             }
         }
-        if !tips.is_empty() && tips.iter().all(|t| *t < tip) {
-            v.note(
-                Severity::Mismatch,
-                "chain tip",
-                format!("the trace recorded tip {tip}, above every source's ({tips:?})"),
-            );
+        // Wrong only on every source's word: one host down and the other a block behind
+        // contradicts nothing.
+        if !heights.is_empty() && heights.iter().all(|t| *t < tip) {
+            if silent.is_empty() {
+                v.note(
+                    Severity::Mismatch,
+                    "chain tip",
+                    format!("the trace recorded tip {tip}, above every source's ({heights:?})"),
+                );
+            } else {
+                out.gaps.push(format!(
+                    "the chain tip could not be compared: {} did not answer",
+                    silent.join(", ")
+                ));
+            }
         }
     }
 
@@ -664,7 +692,7 @@ pub async fn verify_recording_stoppable(
                 t.txid
             ))
         } else {
-            v.check_tx(t, trace_tip).await
+            v.check_tx(t, tips).await
         };
         record(&mut out.transactions, &mut v, txid.clone(), o);
         done += 1;
@@ -706,9 +734,16 @@ pub async fn verify_recording_stoppable(
                     (w[0].spent, &w[0].txid, w[0].vin) != (w[1].spent, &w[1].txid, w[1].vin)
                 }) {
                     Outcome::Unchecked("the sources disagree on where it went".into())
-                } else {
-                    let n = views[0].clone();
+                } else if views
+                    .windows(2)
+                    .any(|w| w[0].block_height != w[1].block_height)
+                {
+                    // The block decides "wrong" below: not on one source's word.
+                    Outcome::Unchecked("the sources disagree on the block of the spend".into())
+                } else if let Some(n) = views.first().map(|n| (*n).clone()) {
                     v.check_spend(txid, vout, c, &n, &rec.txs, tips).await
+                } else {
+                    Outcome::Unchecked("spend status: no source to ask".into())
                 }
             };
             record(&mut out.spends, &mut v, subject, outcome);
@@ -788,7 +823,7 @@ pub async fn verify_recording_stoppable(
                     "on {address}'s history page but does not involve it"
                 ))
             } else {
-                v.check_tx(t, trace_tip).await
+                v.check_tx(t, tips).await
             };
             record(&mut out.transactions, &mut v, t.txid.clone(), o);
         }
@@ -1020,6 +1055,197 @@ mod tests {
             page_complete(&s, "A", &extra, None).await,
             Outcome::Wrong(_)
         ));
+    }
+
+    /// A source with fixed answers on a transaction's block, an output's spend and the tip
+    /// (`None`: it does not answer).
+    struct Fixed {
+        name: &'static str,
+        tx_block: Option<Option<(u64, String)>>,
+        spend: Option<Spend>,
+        tip: Option<u64>,
+    }
+
+    fn down<T>() -> ct_providers::Result<T> {
+        Err(ct_providers::ProviderError::Unavailable {
+            source_name: "test".into(),
+            detail: "down".into(),
+        })
+    }
+
+    #[async_trait::async_trait]
+    impl ProofSource for Fixed {
+        fn name(&self) -> &str {
+            self.name
+        }
+        async fn tip_height(&self) -> ct_providers::Result<u64> {
+            self.tip.map_or_else(down, Ok)
+        }
+        async fn raw_tx(&self, _: &str) -> ct_providers::Result<Vec<u8>> {
+            unimplemented!()
+        }
+        async fn merkle_proof(
+            &self,
+            _: &str,
+        ) -> ct_providers::Result<super::super::source::MerkleProof> {
+            unimplemented!()
+        }
+        async fn block_hash_at(&self, _: u64) -> ct_providers::Result<String> {
+            unimplemented!()
+        }
+        async fn block_header(&self, _: &str) -> ct_providers::Result<Vec<u8>> {
+            unimplemented!()
+        }
+        async fn tx_block(&self, _: &str) -> ct_providers::Result<Option<(u64, String)>> {
+            self.tx_block.clone().map_or_else(down, Ok)
+        }
+        async fn outspends(&self, _: &str) -> ct_providers::Result<Vec<Spend>> {
+            self.spend.clone().map_or_else(down, |s| Ok(vec![s]))
+        }
+        async fn address_counts(
+            &self,
+            _: &str,
+        ) -> ct_providers::Result<super::super::source::Counts> {
+            unimplemented!()
+        }
+        async fn address_page(
+            &self,
+            _: &str,
+            _: Option<&str>,
+        ) -> ct_providers::Result<Vec<(String, u64)>> {
+            unimplemented!()
+        }
+    }
+
+    fn fixed(name: &'static str) -> Fixed {
+        Fixed {
+            name,
+            tx_block: None,
+            spend: None,
+            tip: None,
+        }
+    }
+
+    async fn unconfirmed(sources: &[&dyn ProofSource], tips: Tips) -> Outcome {
+        let mut v = Verifier {
+            sources,
+            raw: HashMap::new(),
+            headers: HashMap::new(),
+            at_height: HashMap::new(),
+            findings: Vec::new(),
+        };
+        v.unconfirmed("t", tips).await
+    }
+
+    #[tokio::test]
+    async fn an_unconfirmed_transaction_is_agreed_only_by_every_source() {
+        let none = Tips {
+            exact: None,
+            floor: None,
+        };
+        let at = |h: u64| Some(Some((h, "b".to_string())));
+        let source = |name, tx_block| Fixed {
+            tx_block,
+            ..fixed(name)
+        };
+        let (pending, mined) = (source("a", Some(None)), source("b", at(850_000)));
+        // The first source still has it unconfirmed, the second in a block: no agreement.
+        assert!(matches!(
+            unconfirmed(&[&pending, &mined], none).await,
+            Outcome::Unchecked(d) if d.contains("disagree")
+        ));
+        // A source that does not answer is not agreement either.
+        assert!(matches!(
+            unconfirmed(&[&pending, &source("b", None)], none).await,
+            Outcome::Unchecked(_)
+        ));
+        assert!(matches!(
+            unconfirmed(&[&pending, &source("b", Some(None))], none).await,
+            Outcome::Agreed
+        ));
+        // No tip recorded, but the same recording reads blocks far above its block.
+        let both: [&dyn ProofSource; 2] = [&mined, &source("c", at(850_000))];
+        let floor = |f| Tips {
+            exact: None,
+            floor: Some(f),
+        };
+        assert!(matches!(
+            unconfirmed(&both, floor(900_000)).await,
+            Outcome::Wrong(d) if d.contains("850000")
+        ));
+        assert!(matches!(
+            unconfirmed(&both, floor(850_001)).await,
+            Outcome::Agreed
+        ));
+        assert!(matches!(unconfirmed(&both, none).await, Outcome::Agreed));
+    }
+
+    async fn verify(rec: &Recording, tip: Option<u64>, s: &[&dyn ProofSource]) -> Verification {
+        verify_recording(rec, tip, s, 0, &mut |_| {}).await
+    }
+
+    #[tokio::test]
+    async fn a_spend_is_not_wrong_on_one_source_s_block() {
+        // The trace read the spend in block 100. One source has not seen that block yet.
+        let block = BlockRef {
+            height: 100,
+            hash: String::new(),
+            time: 0,
+        };
+        let mut rec = Recording::default();
+        rec.outspends.insert(
+            "t".into(),
+            vec![OutputSpend {
+                spent: true,
+                spending_txid: Some("s".into()),
+                spending_vin: Some(0),
+                block: Some(block),
+            }],
+        );
+        let spend = |name, block_height| Fixed {
+            spend: Some(Spend {
+                spent: true,
+                txid: Some("s".into()),
+                vin: Some(0),
+                block_height,
+            }),
+            ..fixed(name)
+        };
+        let out = verify(&rec, None, &[&spend("a", None), &spend("b", Some(100))]).await;
+        assert_eq!((out.spends.mismatched, out.spends.unverified), (0, 1));
+        assert!(out.findings[0].detail.contains("block of the spend"));
+        // Both sources without the block: the trace's block is contradicted.
+        let out = verify(&rec, None, &[&spend("a", None), &spend("b", None)]).await;
+        assert_eq!(out.spends.mismatched, 1);
+        let out = verify(
+            &rec,
+            None,
+            &[&spend("a", Some(100)), &spend("b", Some(100))],
+        )
+        .await;
+        assert_eq!(out.spends.agreed, 1);
+        // No source at all is nothing checked, not a panic.
+        let out = verify(&rec, None, &[]).await;
+        assert_eq!(out.spends.unverified, 1);
+    }
+
+    #[tokio::test]
+    async fn a_tip_above_one_answering_source_is_a_gap_not_a_mismatch() {
+        let rec = Recording::default();
+        let tip = |name, tip| Fixed { tip, ..fixed(name) };
+        let out = verify(&rec, Some(100), &[&tip("a", None), &tip("b", Some(99))]).await;
+        assert!(out.findings.is_empty());
+        assert_eq!(
+            out.gaps,
+            ["the chain tip could not be compared: a did not answer"]
+        );
+        // Every source below the trace's tip: wrong, as before.
+        let out = verify(&rec, Some(100), &[&tip("a", Some(98)), &tip("b", Some(99))]).await;
+        assert_eq!(out.findings.len(), 1);
+        assert_eq!(out.findings[0].severity, Severity::Mismatch);
+        assert!(out.gaps.is_empty());
+        let out = verify(&rec, Some(100), &[&tip("a", None), &tip("b", Some(100))]).await;
+        assert!(out.findings.is_empty() && out.gaps.is_empty());
     }
 
     fn h(s: &str) -> Vec<u8> {

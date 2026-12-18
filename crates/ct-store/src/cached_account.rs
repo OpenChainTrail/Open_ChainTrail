@@ -270,8 +270,13 @@ impl<P: AccountProvider> AccountProvider for CachedAccount<P> {
     }
 
     async fn tx(&self, hash: &str) -> Result<AccountTx> {
+        Ok(self.tx_sourced(hash).await?.0)
+    }
+
+    async fn tx_sourced(&self, hash: &str) -> Result<(AccountTx, String)> {
         let chain = self.inner.chain();
         let hash = normalize_tx_hash(chain, hash)?;
+        let own = self.inner.history_source();
         let chain_key = self.source_key();
         let (c, k) = (chain_key.clone(), hash.clone());
         if let Some(tx) = self
@@ -280,19 +285,21 @@ impl<P: AccountProvider> AccountProvider for CachedAccount<P> {
             })
             .await
         {
-            return Ok(tx);
+            return Ok((tx, own));
         }
-        let tx = self.inner.tx(&hash).await?;
+        let (tx, source) = self.inner.tx_sourced(&hash).await?;
         let deep = match &tx.block {
             Some(b) => self.is_deep(b.height).await,
             None => false,
         };
-        if deep {
+        // Kept only under the source that gave it: another provider's answer (a fallback's,
+        // while this source did not answer) is served once and asked for again.
+        if deep && source == own {
             let t = tx.clone();
             self.save("tx", move |store| store.put_acct_tx(&chain_key, &hash, &t))
                 .await;
         }
-        Ok(tx)
+        Ok((tx, source))
     }
 
     async fn recent(&self, address: &Address, cursor: Option<&str>) -> Result<HistoryPage> {

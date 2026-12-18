@@ -338,8 +338,10 @@ impl<P: BitcoinProvider> BitcoinProvider for CachedBitcoin<P> {
                 let mut txs = Vec::with_capacity(page.value.len());
                 for txid in &page.value {
                     match store.get_tx(txid)? {
-                        Some((row, _)) => txs.push(row.value),
-                        None => return Ok(None),
+                        // A row from before witness scripts were kept is a miss, as for
+                        // `tx`: the page is read again and its rows rewritten.
+                        Some((row, _)) if !missing_witness(&row.value) => txs.push(row.value),
+                        _ => return Ok(None),
                     }
                 }
                 // An older page: final once every tx on it was deep when it was fetched.

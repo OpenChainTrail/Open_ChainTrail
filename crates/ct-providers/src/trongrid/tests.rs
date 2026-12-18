@@ -197,6 +197,43 @@ async fn trx_transfer() {
 }
 
 #[tokio::test]
+async fn a_block_time_the_info_lacks_is_the_header_s_and_never_1970() {
+    use crate::fixtures::Altered;
+    let reader = |part, alter: fn(&mut serde_json::Value)| {
+        TronGrid::with_transport(
+            "api.trongrid.io",
+            "https://api.trongrid.io",
+            Arc::new(Altered {
+                inner: Fixtures::new("trongrid", "tx_trx"),
+                part,
+                alter,
+            }),
+        )
+    };
+    // The transaction's info without its block time: the block header states it.
+    let t = reader("gettransactioninfobyid", |v| {
+        v.as_object_mut().unwrap().remove("blockTimeStamp").unwrap();
+    });
+    assert_eq!(
+        t.tx(TRX_TX).await.unwrap().block.unwrap().time,
+        1_545_806_358
+    );
+    // Neither states it: an error, not a made-up time.
+    let t = reader("/wallet/get", |v| {
+        if let Some(o) = v.as_object_mut() {
+            o.remove("blockTimeStamp");
+        }
+        if let Some(raw) = v.pointer_mut("/block_header/raw_data") {
+            raw.as_object_mut().unwrap().remove("timestamp").unwrap();
+        }
+    });
+    assert!(matches!(
+        t.tx(TRX_TX).await,
+        Err(ProviderError::BadResponse { detail, .. }) if detail.contains("block time")
+    ));
+}
+
+#[tokio::test]
 async fn trc20_transfer_from_logs() {
     let (t, _) = api("tx_usdt");
     let tx = t.tx(USDT_TX).await.unwrap();
@@ -530,4 +567,55 @@ async fn freeze_list_from_the_contract() {
         .unwrap();
     assert!(!s.listed);
     assert_eq!(f.requested("triggerconstantcontract"), 2);
+}
+
+/// Answers every list request with the same rows (block timestamps in seconds) and a
+/// fingerprint.
+struct Rows(Vec<u64>);
+
+#[async_trait]
+impl Transport for Rows {
+    async fn get_text(&self, _: &str, _: &str) -> Result<String> {
+        let data: Vec<_> = self
+            .0
+            .iter()
+            .map(|t| serde_json::json!({ "block_timestamp": t * 1000 }))
+            .collect();
+        Ok(
+            serde_json::json!({ "data": data, "success": true, "meta": { "fingerprint": "f" } })
+                .to_string(),
+        )
+    }
+}
+
+#[tokio::test]
+async fn a_full_answer_with_a_row_outside_the_range_does_not_end_the_list() {
+    let window = |rows: &[u64]| {
+        let t = TronGrid::with_transport("t", "https://t", Arc::new(Rows(rows.to_vec())));
+        async move {
+            let me = tron(ACCOUNT);
+            let q = ListQuery {
+                address: &me,
+                list: List::Txs,
+                token: None,
+                dir: Dir::Asc,
+            };
+            t.window::<serde_json::Value>(&q, Some(100), 3).await
+        }
+    };
+    // Three rows asked, three answered, one of them before the range: the list goes on.
+    let (rows, reach) = window(&[99, 100, 105]).await.unwrap();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(reach, Reach::Through(Some(104)));
+    // A short answer ends it, as before; a full one in range goes on, as before.
+    assert_eq!(window(&[100, 105]).await.unwrap().1, Reach::End);
+    assert_eq!(
+        window(&[100, 102, 105]).await.unwrap().1,
+        Reach::Through(Some(104))
+    );
+    // A full answer with nothing in the range says nothing of where the list goes on.
+    assert!(matches!(
+        window(&[97, 98, 99]).await,
+        Err(ProviderError::BadResponse { .. })
+    ));
 }

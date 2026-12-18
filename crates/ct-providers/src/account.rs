@@ -53,6 +53,13 @@ pub trait AccountProvider: Send + Sync {
     /// A transaction with every value movement in it (native, internal and token transfers).
     async fn tx(&self, hash: &str) -> Result<AccountTx>;
 
+    /// [`AccountProvider::tx`] with the source that answered, named as
+    /// [`AccountProvider::history_source`] names it: a cache keeps an answer only under the
+    /// source that gave it (a fallback's is not the first provider's).
+    async fn tx_sourced(&self, hash: &str) -> Result<(AccountTx, String)> {
+        Ok((self.tx(hash).await?, self.history_source()))
+    }
+
     /// One page of the address's movements of every asset (native, internal and token
     /// transfers), **newest first**, for showing its activity. Pass the previous page's `next`
     /// to continue. Fees are not needed here (leave `fees` empty).
@@ -117,6 +124,9 @@ impl<P: AccountProvider + ?Sized> AccountProvider for Box<P> {
     }
     async fn tx(&self, hash: &str) -> Result<AccountTx> {
         (**self).tx(hash).await
+    }
+    async fn tx_sourced(&self, hash: &str) -> Result<(AccountTx, String)> {
+        (**self).tx_sourced(hash).await
     }
     async fn recent(&self, address: &Address, cursor: Option<&str>) -> Result<HistoryPage> {
         (**self).recent(address, cursor).await
@@ -213,7 +223,9 @@ impl FallbackAccount {
             .copied()
             .filter(|&i| i < self.providers.len())
             .collect();
-        o.dedup();
+        // The first of each index: a later repeat is not a second turn.
+        let mut seen = std::collections::BTreeSet::new();
+        o.retain(|i| seen.insert(*i));
         for i in 0..self.providers.len() {
             if !o.contains(&i) {
                 o.push(i);
@@ -316,6 +328,10 @@ impl AccountProvider for FallbackAccount {
         try_each_account!(self, self.default_order(), |p| p.tx(hash))
     }
 
+    async fn tx_sourced(&self, hash: &str) -> Result<(AccountTx, String)> {
+        try_each_account!(self, self.default_order(), |p| p.tx_sourced(hash))
+    }
+
     async fn recent(&self, address: &Address, cursor: Option<&str>) -> Result<HistoryPage> {
         try_each_account!(self, self.default_order(), |p| p.recent(address, cursor))
     }
@@ -404,6 +420,10 @@ impl AccountProvider for Stoppable<'_> {
 
     async fn tx(&self, hash: &str) -> Result<AccountTx> {
         self.guard(self.inner.tx(hash)).await
+    }
+
+    async fn tx_sourced(&self, hash: &str) -> Result<(AccountTx, String)> {
+        self.guard(self.inner.tx_sourced(hash)).await
     }
 
     async fn recent(&self, address: &Address, cursor: Option<&str>) -> Result<HistoryPage> {
@@ -623,6 +643,9 @@ mod tests {
         ])
         .with_account_order(&[2, 9]);
         assert_eq!(f.account_order, vec![2, 0, 1]);
+        // A repeat that is not a neighbour is not a second turn.
+        let f = f.with_account_order(&[1, 0, 1]);
+        assert_eq!(f.account_order, vec![1, 0, 2]);
     }
 
     #[tokio::test]

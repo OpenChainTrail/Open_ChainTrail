@@ -92,7 +92,7 @@ fn message(l: &Log) -> Option<Message> {
     }
     u8::try_from(num(word(d, 3)?)?).ok()?;
     let len = usize::try_from(num(word(d, 4)?)?).ok()?;
-    if d.len() != 5 * 32 + len.div_ceil(32) * 32 {
+    if len > d.len() || d.len() != 5 * 32 + len.div_ceil(32) * 32 {
         return None;
     }
     let p = &d[5 * 32..5 * 32 + len];

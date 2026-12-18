@@ -76,6 +76,10 @@ pub async fn verify_arrivals(
                     (_, Some(w)) => {
                         if let Some(why) = finalizes(rec, s, a, w).await {
                             match why {
+                                // What the source already contradicts stays a mismatch.
+                                Err(e) if !wrong.is_empty() => {
+                                    wrong.push(format!("finalization not checked: {e}"));
+                                }
                                 Err(e) => {
                                     v.transactions.unverified += 1;
                                     finding(
@@ -112,6 +116,9 @@ pub async fn verify_arrivals(
                             token.as_deref().unwrap_or("ether")
                         )),
                         Ok(None) => wrong.push(format!("log {i} is not a bridge delivery")),
+                        Err(e) if !wrong.is_empty() => {
+                            wrong.push(format!("delivery not checked: {e}"));
+                        }
                         Err(e) => {
                             v.transactions.unverified += 1;
                             finding(
@@ -183,5 +190,114 @@ async fn finalizes(
             None => format!("log {i} pays the withdrawal; the trace names no log"),
         })),
         Err(why) => Some(Ok(why)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Tally;
+    use crate::account::facts::{Delivery, Sees, TxFacts};
+    use ct_core::{Address, Asset, Chain};
+    use ct_providers::{ProviderError, Result};
+
+    /// A rollup source that places the transaction in `block` and cannot read its receipt.
+    struct Source {
+        block: u64,
+    }
+
+    #[async_trait::async_trait]
+    impl FactSource for Source {
+        fn name(&self) -> &str {
+            "second"
+        }
+        fn chain(&self) -> Chain {
+            Chain::Optimism
+        }
+        async fn tx(&self, _: &str, _: Option<u64>) -> Result<Option<TxFacts>> {
+            Ok(Some(TxFacts {
+                block_height: self.block,
+                time: Some(1_700_000_000),
+                tx_index: None,
+                success: true,
+                from: None,
+                fee: None,
+                moves: Vec::new(),
+                sees: Sees {
+                    native: true,
+                    internal: false,
+                    token: true,
+                },
+                delivered: Vec::new(),
+                deposits: None,
+                unaddressed: None,
+            }))
+        }
+        async fn is_contract(&self, _: &str) -> Result<bool> {
+            unimplemented!()
+        }
+        async fn bridge_delivery(&self, _: &str, _: u32) -> Result<Option<Delivery>> {
+            Err(ProviderError::Unavailable {
+                source_name: "second".into(),
+                detail: "down".into(),
+            })
+        }
+    }
+
+    async fn check(block: u64) -> Verification {
+        let rec = AccountRecording {
+            arrivals: vec![BridgeArrival {
+                chain: Chain::Optimism,
+                tx_hash: "0xaa".into(),
+                block_height: 100,
+                time: 1_700_000_000,
+                recipient: Address::parse(
+                    Chain::Optimism,
+                    "0x4200000000000000000000000000000000000010",
+                )
+                .unwrap(),
+                asset: Asset::native(Chain::Optimism),
+                amount: 5,
+                event_index: Some(3),
+                withdrawal: None,
+            }],
+            ..Default::default()
+        };
+        let mut v = Verification {
+            chain: Chain::Ethereum,
+            sources: Vec::new(),
+            verified_at: 0,
+            trace_tip: None,
+            transactions: Tally::default(),
+            spends: Tally::default(),
+            addresses: Tally::default(),
+            histories: Tally::default(),
+            findings: Vec::new(),
+            gaps: Vec::new(),
+        };
+        let source = Source { block };
+        verify_arrivals(&rec, &[&source], &mut v).await;
+        v
+    }
+
+    #[tokio::test]
+    async fn a_contradicted_arrival_stays_a_mismatch_when_its_delivery_cannot_be_read() {
+        // Another block per the source, and the delivery event could not be read.
+        let v = check(101).await;
+        assert_eq!(
+            (v.transactions.mismatched, v.transactions.unverified),
+            (1, 0)
+        );
+        assert_eq!(v.findings.len(), 1);
+        assert_eq!(v.findings[0].severity, Severity::Mismatch);
+        assert!(v.findings[0].detail.contains("block 100 (source: 101)"));
+        assert!(v.findings[0].detail.contains("delivery not checked"));
+        // Nothing contradicted: only not checked, as before.
+        let v = check(100).await;
+        assert_eq!(
+            (v.transactions.mismatched, v.transactions.unverified),
+            (0, 1)
+        );
+        assert_eq!(v.findings[0].severity, Severity::Unverified);
     }
 }

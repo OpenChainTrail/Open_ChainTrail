@@ -60,10 +60,7 @@ impl Alchemy {
             .parse_address(&t["from"], "sender")?
             .ok_or_else(|| self.bad(format!("{hash}: no sender")))?;
         let to = self.parse_address(&t["to"], "recipient")?;
-        let method = t["input"]
-            .as_str()
-            .filter(|i| i.len() >= 10)
-            .map(|i| i[..10].to_ascii_lowercase());
+        let method = t["input"].as_str().and_then(crate::evm::method_id);
         let Some(height) = hex_u64(&t["blockNumber"]) else {
             // Not mined yet: nothing has moved.
             return Ok(AccountTx {

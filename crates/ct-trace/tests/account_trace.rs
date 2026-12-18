@@ -3099,6 +3099,44 @@ async fn poison_holdings_past_u128_max_do_not_overflow() {
     );
 }
 
+/// A cycle of a spam token's amounts near 2^128 passes one address the seed equivalent twice:
+/// the graph's totals stop at 2^128 − 1 (TRACING.md §5.1) instead of overflowing.
+#[tokio::test]
+async fn graph_totals_of_a_cycle_near_u128_max_do_not_overflow() {
+    let spam = ct_core::Asset::token(ct_core::Chain::Ethereum, eth(500), "SPAM", 18);
+    let big = u128::MAX - 100; // 2^128 − 101
+    let pays = |n: u32, block: u64, from: u16, to: u16| {
+        atx(
+            n,
+            block,
+            0,
+            &eth(from),
+            0,
+            &[(eth(from), eth(to), spam.clone(), big)],
+        )
+    };
+    let p = MemoryAccount::new([
+        pays(1, 100, 1, 2),
+        pays(2, 101, 2, 3),
+        pays(3, 102, 3, 2),
+        pays(4, 103, 2, 4),
+    ]);
+    let config = AccountTraceConfig {
+        max_hops: 5,
+        ..fwd()
+    };
+    let r = run(&p, seed_to(2, 1), config).await;
+    assert_eq!(r.accounted(), big, "{r:#?}");
+    let g = ct_trace::account::graph::build(&r);
+    let two = g
+        .nodes
+        .iter()
+        .find(|n| n.id == eth(2).to_string())
+        .unwrap_or_else(|| panic!("{:#?}", g.nodes));
+    // Paid on twice (to 3, and after the cycle to 4): 2 × (2^128 − 101) stops at the largest.
+    assert_eq!((two.equiv_in, two.equiv_out), (big, u128::MAX), "{two:#?}");
+}
+
 // ---- review of TRACING.md §4.5 rules 19-29 (labels, bridges, unlisted ether) ---------------
 
 /// Facts read only to place unlisted ether never decide an address check: with checks off, a

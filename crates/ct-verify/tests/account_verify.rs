@@ -194,8 +194,38 @@ async fn sources_that_disagree_leave_it_unverified() {
             }
         }),
     });
-    let (a, b) = sources(bad_raw, f);
+    let (a, b) = sources(bad_raw, f.clone());
     let v = verify_with(&hamas(), &a, &b).await;
     assert_eq!(v.count(Severity::Mismatch), 0, "{:#?}", v.findings);
     assert_eq!(v.transactions.agreed, 16, "{:#?}", v.findings);
+
+    // The node renders the seed's contract or the TRX it sends otherwise than its raw bytes
+    // (which still hash to the id): not trusted either.
+    for (from, to) in [
+        (
+            "\"contract_address\":\"41a614f803b6fd780986a42c78ec9c7f77e6ded13c\"",
+            "\"contract_address\":\"41a614f803b6fd780986a42c78ec9c7f77e6ded13d\"",
+        ),
+        (
+            "\"contract_address\":\"41a614",
+            "\"call_value\":5,\"contract_address\":\"41a614",
+        ),
+    ] {
+        let rendered: Arc<dyn Transport> = Arc::new(Altered {
+            inner: f.clone(),
+            change: Box::new(move |url: &str, body: String| {
+                if url.contains(&format!("gettransactionbyid?value={SEED}")) {
+                    assert!(body.contains(from));
+                    body.replacen(from, to, 1)
+                } else {
+                    body
+                }
+            }),
+        });
+        let (a, b) = sources(rendered, f.clone());
+        let v = verify_with(&hamas(), &a, &b).await;
+        assert_eq!(v.count(Severity::Mismatch), 0, "{:#?}", v.findings);
+        assert_eq!(v.count(Severity::Unverified), 0, "{:#?}", v.findings);
+        assert_eq!(v.transactions.agreed, 16, "{:#?}", v.findings);
+    }
 }

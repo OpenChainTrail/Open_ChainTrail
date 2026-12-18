@@ -431,3 +431,33 @@ async fn transactions_and_address_facts_are_never_checked_against_the_source_the
     rec.tx_source = Some("eth-mainnet.g.alchemy.com".into());
     assert!(verify(&rec, &s).await.passed());
 }
+
+#[tokio::test]
+async fn a_history_of_one_block_that_may_go_on_is_not_counted_as_agreed() {
+    let s = Scripted {
+        txs: chain(),
+        listed: Some(chain()),
+        activity: Some(12),
+    };
+    // One page read from a cursor, every row in block 100, and more to follow: the block may
+    // continue on the next page, so no span of it can be compared.
+    let mut rec = recording(Some(200), 12);
+    let mut page = rec.history.remove(&format!("{A}|{TOKEN}|")).unwrap();
+    page.transfers.truncate(1);
+    page.next = Some("next".into());
+    rec.history.insert(format!("{A}|{TOKEN}|cursor"), page);
+    let v = verify(&rec, &s).await;
+    assert_eq!(
+        (v.histories.checked, v.histories.agreed),
+        (1, 0),
+        "{:#?}",
+        v.findings
+    );
+    let notes: Vec<_> = v
+        .findings
+        .iter()
+        .filter(|f| f.severity == Severity::Note && f.detail.contains("could be compared"))
+        .collect();
+    assert_eq!(notes.len(), 1, "{:#?}", v.findings);
+    assert_eq!(v.histories.mismatched + v.histories.unverified, 0);
+}

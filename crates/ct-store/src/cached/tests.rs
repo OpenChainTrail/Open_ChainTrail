@@ -598,6 +598,36 @@ async fn rows_saved_without_witness_scripts_are_fetched_again() {
     assert_eq!(count(&c.inner.calls.tx), 1);
 }
 
+#[tokio::test]
+async fn a_cached_page_with_a_row_without_witness_scripts_is_fetched_again() {
+    let mut new = tx(1, true, &[ScriptType::P2wpkh]);
+    new.inputs.push(ct_core::TxInput {
+        prev_txid: Some(txid(9)),
+        prev_vout: 0,
+        address: Some(addr()),
+        value: 20_000,
+        script_type: Some(ScriptType::P2wsh),
+        is_coinbase: false,
+        sequence: u32::MAX,
+        witness_script: Some("5221".into()),
+    });
+    let mut old = new.clone();
+    old.inputs[0].witness_script = None;
+    let c = cached(Fake::default().with_page(None, &[&new]), LONG);
+    c.address_txs(&addr(), None).await.unwrap();
+    // The page's row as an older version saved it.
+    c.store.put_tx(&txid(1), &old, Finality::Final).unwrap();
+
+    assert_eq!(
+        c.address_txs(&addr(), None).await.unwrap(),
+        vec![new.clone()]
+    );
+    assert_eq!(count(&c.inner.calls.address_txs), 2);
+    // Rewritten with the script: served from the cache again.
+    assert_eq!(c.address_txs(&addr(), None).await.unwrap(), vec![new]);
+    assert_eq!(count(&c.inner.calls.address_txs), 2);
+}
+
 /// Near the tip: block 800,000 with the tip at 800,002 (three confirmations).
 fn near_tip(fake: Fake) -> Fake {
     fake.tip.store(800_002, Ordering::SeqCst);
