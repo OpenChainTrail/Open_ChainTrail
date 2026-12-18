@@ -95,8 +95,10 @@ try {
   await page.goto(`${BASE}/?mock=1#/trace?txid=${LARGE}&vout=0&dir=forward&run=1`);
   await page.waitForSelector(".lead");
   let found = false;
-  for (let i = 0; i < (await page.$$(".lead")).length && !found; i++) {
-    await (await page.$$(".lead"))[i].click();
+  // By lead number: a group's members open under its row while it is chosen, so positions move.
+  const numbers = [...new Set(await page.$$eval(".lead", (els) => els.map((e) => e.getAttribute("data-lead"))))];
+  for (let i = 0; i < numbers.length && !found; i++) {
+    await page.locator(`.lead[data-lead="${numbers[i]}"]`).first().click();
     await page.waitForTimeout(300);
     if (!(await page.$(".details .acc-tested"))) continue;
     found = true;
