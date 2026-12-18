@@ -1,0 +1,17 @@
+# cargo audit's settings (read from this folder by `cargo audit`, CI's "dependency advisories" job).
+# CI runs it with `--deny warnings`: a vulnerability, or an unmaintained, unsound or yanked crate in either
+# lockfile, fails the job, except the advisories accepted below. Each needs its reason; remove an entry
+# as soon as the crate leaves both lockfiles (cargo audit then names it as no longer found).
+[advisories]
+ignore = [
+    # glib 0.18.5 (desktop shell only): unsound `VariantStrIter` iterators. Comes with Tauri's GTK 3 stack
+    # on Linux (gtk, webkit2gtk, libappindicator), which cannot move to glib 0.20 on its own; ChainTrail
+    # never calls `VariantStrIter`. Drop when Tauri's Linux stack leaves glib 0.18.
+    "RUSTSEC-2024-0429",
+    # proc-macro-error 1.0.4 (desktop shell only): unmaintained. A build-time macro helper of glib-macros and
+    # gtk3-macros (the same GTK 3 stack); it does not run in the app.
+    "RUSTSEC-2024-0370",
+    # chrono 0.4.45 (desktop shell only): unmaintained. Reached through serde_with from tauri-utils; no
+    # maintained release to move to yet. ChainTrail's own crates do not use chrono.
+    "RUSTSEC-2026-0543",
+]

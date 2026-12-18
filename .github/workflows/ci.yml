@@ -56,13 +56,13 @@ jobs:
           toolchain: stable
       - name: Install cargo-audit
         run: cargo install cargo-audit --locked --version 0.23.0
-      # Fails on a known vulnerability in either lockfile; unmaintained, unsound and yanked
-      # crates are printed as warnings (the desktop shell's glib, chrono and proc-macro-error
-      # come with Tauri's GTK 3 stack and cannot be updated on their own).
+      # Fails on a known vulnerability, or an unmaintained, unsound or yanked crate, in either
+      # lockfile. The advisories accepted (the desktop shell's glib, chrono and proc-macro-error,
+      # which come with Tauri's GTK 3 stack) are listed with a reason each in .cargo/audit.toml.
       - name: cargo audit (workspace)
-        run: cargo audit
+        run: cargo audit --deny warnings
       - name: cargo audit (desktop shell)
-        run: cargo audit --file app/src-tauri/Cargo.lock
+        run: cargo audit --deny warnings --file app/src-tauri/Cargo.lock
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22

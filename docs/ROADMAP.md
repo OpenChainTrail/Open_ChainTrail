@@ -618,7 +618,8 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [ ] Later (ADR-0042): recorded real Ethereum examples that run without a key, marked as recordings
 - [x] Dependency and release hygiene (independent review 2026-12-13, M1/M2): serde_json and the bundled
       SQLite past their advisories (rusqlite 0.44, Rust 1.89), yanked crates replaced; a CI job runs
-      `cargo audit` on both lockfiles and `npm audit`; Dependabot for Cargo, npm and Actions; every action
+      `cargo audit` on both lockfiles (warnings denied since 2026-12-18; accepted advisories with a reason each in
+      `.cargo/audit.toml`) and `npm audit`; Dependabot for Cargo, npm and Actions; every action
       pinned to a commit hash, CI's token read-only, no build cache in the release build; a redacting
       `Debug` for the settings, request logs name the host only, `serve --token` needs 8 characters (or
       `CT_SERVE_TOKEN`), a panic no longer poisons the server's trace list
