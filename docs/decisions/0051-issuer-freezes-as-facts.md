@@ -16,7 +16,7 @@ decision" (docs/LABEL_SOURCES.md).
 
 ## Decision
 1. **A fact about the contract, never a label.** For each official token of ADR-0003 on the
-   address's chain (`ct_core::Asset::freeze_list`), the address page and the "For a freeze
+   address's chain (`ct_core::Asset::freeze_lists`), the address page and the "For a freeze
    request" block read the issuer's own list from the token contract: "On Tether's USDT freeze
    list at block N". It has no category, never stops a trace, is not stored in traces or reports,
    and the words never say why or by whom the address is held.

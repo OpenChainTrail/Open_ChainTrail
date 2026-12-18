@@ -13,7 +13,7 @@ error and never cached.
 
 | Chain | Primary | Fallback | Key needed | Notes |
 |---|---|---|---|---|
-| Bitcoin | mempool.space (Esplora API) | blockstream.info (Esplora API) | No | Address stats, address txs (25/page), tx detail with prevouts, **outspends** (needed for forward tracing), historical BTC price in USD/CAD |
+| Bitcoin | mempool.space (Esplora API) | blockstream.info (Esplora API) | No | Address stats, address txs (25/page), tx detail with prevouts, **outspends** (needed for forward tracing); historical BTC price in USD/CAD offered (not used: see Prices) |
 | Ethereum | **eth-mainnet.g.alchemy.com** (the user's free key; ADR-0023) | — (no fallback: without a key Ethereum stops and says so) | **Yes**: a free Alchemy key, saved in Settings or in place where a page asks for it (ADR-0042) | Native, internal and ERC-20 transfers, transactions (node receipts), address details, token balances. "Verify facts" checks it against Infura, with a second free key (below) |
 | Arbitrum One, OP Mainnet, Base | **arb-, opt-, base-mainnet.g.alchemy.com** (the same key; ADR-0026) | — | **Yes**: the Alchemy key, with these networks enabled in the user's Alchemy app | As Ethereum, but **no internal transfers on Arbitrum One and OP Mainnet** (Transfers API: "not supported for this network"; traces are a paid feature): native histories are checked against `eth_getBalance` and unlisted ether is reported. Base lists them |
 | Tron | api.trongrid.io | apilist.tronscanapi.com (account, tx, tip only) | No (optional free TronGrid and Tronscan keys in Settings; ADR-0020) | TRX transfers with internal transfers and fees, TRC-20 transfers, transaction info with event logs |
@@ -495,9 +495,12 @@ and 4-byte selectors are sent, never a key.
 
 ## Prices
 
+Not implemented: the app requests no price and shows no fiat value. These are the sources looked
+at for a possible later feature.
+
 - **BTC:** mempool.space `/api/v1/historical-price` (USD, CAD and others), full history.
 - **ETH and ERC-20:** no free historical source chosen yet.
-- **Stablecoins (USDT, USDC):** treated as 1 USD, flagged if a depeg period applies.
+- **Stablecoins (USDT, USDC):** proposed: treat as 1 USD, flagged if a depeg period applies.
 - **CoinGecko public API:** only the last 365 days without a paid plan. Not relied on.
 
 ## Attribution (labels)

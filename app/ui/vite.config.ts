@@ -4,7 +4,8 @@ import react from "@vitejs/plugin-react-swc";
 
 declare const process: { env: Record<string, string | undefined> };
 
-// The ChainTrail service (`chaintrail serve`) listens on 127.0.0.1:7979 by default.
+// The ChainTrail service for development: start it with `chaintrail serve --port 7979`, as
+// CONTRIBUTING says (its own default port is 7878), or point CHAINTRAIL_API at another address.
 const API_TARGET = process.env.CHAINTRAIL_API ?? "http://127.0.0.1:7979";
 
 export default defineConfig({
