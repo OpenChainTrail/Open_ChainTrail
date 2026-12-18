@@ -1,14 +1,3 @@
-# Reads this recording cannot answer when replayed today (added 2026-12-18, audit TEST-2): the
-# engine reads these histories, the recording does not hold them, so the leads behind them end
-# in a data error and part of the report rests on an incomplete replay. Not known whether they
-# were absent when recorded or the engine now reads further. Re-recording the case live
-# (`--no-labels --record`, then the gate's golden_account_live) empties the list; any other miss
-# fails the test.
-known_misses = [
-  "history of TAeJimRcWJjwnHygatJzbYhuumY9HCK8tD",
-  "history of THxFTRJsz65XzsPa8yqyuVqquF63f6ybjD",
-  "history of TR59yF3ZCUStcD1Z9dt6mvnS4sXSuB2D2S",
-]
 
 [case]
 id = "sdny-2025-tron-backward"
