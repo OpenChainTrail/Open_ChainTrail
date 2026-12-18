@@ -2368,7 +2368,8 @@ key's part of `over_allocated` (rules 7 and 8), the sums of a hop-limit lead (ru
 and of an ending lead with what was sent on, traced back and held there (rule 9), what the
 sources funded of an outflow (rule 10), a swap's sent and received sums (rules 16 and 17), a
 bridge exit's traced part (rule 23), the missing amounts placing compares (rules 27 and 28) and a
-merged unlisted-source lead's sums (rule 29); and rule 15's balance, which instead makes the key
+merged unlisted-source lead's sums (rule 29), the fee and small-branch totals, the
+total a report accounts for, and the graph's node and edge totals; and rule 15's balance, which instead makes the key
 no deposit address. Placing's signed balance arithmetic (rule 28) stops at ±(2¹²⁷ − 1). Where *W* stopped there, Split's and Apportion's rounded parts are cut, first
 to last, so that together they are at most *A* (each part at most what is left of *A* after the
 parts before it), and only what is then left is handed out as the remainder. Below 2¹²⁸ nothing

@@ -24,13 +24,18 @@ export function freezeLine(f: FreezeView): string {
     : `Not on ${list} (${freezeWhen(f)}).`;
 }
 
-/** Where it was put on the list, when the chain keeps history: a listing, not necessarily the latest. */
+/**
+ * Where it was put on the list, when the chain keeps history: a listing, not necessarily the latest.
+ * A listing the second source was asked about and does not confirm is not stated: both answers, no verdict.
+ */
 export function listingLine(f: FreezeView): string | null {
   const l = f.listing;
   if (!f.listed || f.check === "disagrees" || !l) return null;
   const when = l.time !== null ? ` on ${formatUtcDate(l.time)}` : "";
   const block = `block ${l.block.toLocaleString("en-US")}`;
   const where = l.tx_hash ? `in transaction ${shortId(l.tx_hash)} (${block})` : `in ${block}`;
+  if (f.listing_checked === false)
+    return `When it was put on the list is not given: ${f.source} places the listing ${where}${when}, and ${f.checked_by ?? "the second source"} does not confirm it there.`;
   const confirmed = f.listing_checked === true && f.checked_by ? `, confirmed by ${f.checked_by}` : "";
   return `Put on the list ${where}${when}${confirmed}. An address can be taken off and put back: this is one listing, not necessarily the latest.`;
 }

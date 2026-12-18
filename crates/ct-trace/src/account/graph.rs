@@ -124,8 +124,10 @@ pub fn build(report: &AccountTraceReport) -> AccountGraphView {
         };
         let si = node(&s, hs, &mut nodes);
         let ti = node(&t, ht, &mut nodes);
-        nodes[si].equiv_out += f.seed_equivalent;
-        nodes[ti].equiv_in += f.seed_equivalent;
+        // Totals stop at the largest number, as every sum of a trace does (TRACING.md §5.1): a
+        // cycle of a spam token's amounts pays one address more than once.
+        nodes[si].equiv_out = nodes[si].equiv_out.saturating_add(f.seed_equivalent);
+        nodes[ti].equiv_in = nodes[ti].equiv_in.saturating_add(f.seed_equivalent);
         let role = match f.role {
             AccountFlowRole::Payment => "payment",
             AccountFlowRole::Swap => "swap",
@@ -142,9 +144,10 @@ pub fn build(report: &AccountTraceReport) -> AccountGraphView {
         );
         match edge_index.get(&id) {
             Some(&i) => {
-                edges[i].amount += f.amount;
-                edges[i].seed_equivalent += f.seed_equivalent;
-                edges[i].certain += f.certain;
+                edges[i].amount = edges[i].amount.saturating_add(f.amount);
+                edges[i].seed_equivalent =
+                    edges[i].seed_equivalent.saturating_add(f.seed_equivalent);
+                edges[i].certain = edges[i].certain.saturating_add(f.certain);
                 if edges[i].mixed_in.is_none() {
                     edges[i].mixed_in = f.mixed_in.clone();
                 }
@@ -211,13 +214,14 @@ pub fn build(report: &AccountTraceReport) -> AccountGraphView {
                         kind: lead.kind.clone(),
                         title: lead.title.clone(),
                         confidence: lead.confidence,
-                        seed_equivalent: prev.seed_equivalent + lead.seed_equivalent,
+                        seed_equivalent: prev.seed_equivalent.saturating_add(lead.seed_equivalent),
                         others,
                     }
                 } else {
                     prev.others.push(i);
                     prev.others.sort_unstable();
-                    prev.seed_equivalent += lead.seed_equivalent;
+                    prev.seed_equivalent =
+                        prev.seed_equivalent.saturating_add(lead.seed_equivalent);
                     prev
                 }
             }
