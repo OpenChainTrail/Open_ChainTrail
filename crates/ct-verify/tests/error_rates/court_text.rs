@@ -42,6 +42,8 @@ pub fn day_start(date: &str) -> u64 {
 
 /// The standard output of a `pdftotext` run, or an error when it did not succeed: a failed
 /// conversion prints nothing, which would read as a document holding no addresses.
+// Its test builds an exit status by hand, which only Unix allows; the examples use it everywhere.
+#[cfg_attr(not(unix), allow(dead_code))]
 pub fn pdftotext_stdout(out: std::process::Output) -> Result<Vec<u8>, String> {
     if !out.status.success() {
         return Err(format!(
