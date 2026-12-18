@@ -160,3 +160,8 @@ export function rowsFor(area: PrivacyArea): PrivacyRow[] {
 export function privacyAnchor(area: PrivacyArea): string {
   return `privacy-${area}`;
 }
+
+/** The name of an area's "who sees" link: each chain's link names its chain (audit A11Y-17). */
+export function whoSeesName(area: PrivacyArea): string {
+  return `Who sees these lookups: ${AREA_NAMES[area]}`;
+}

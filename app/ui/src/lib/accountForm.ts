@@ -5,6 +5,7 @@ import type { AccountChain, AccountTraceRequest, AllocationRule } from "../api/t
 import { CHAIN_NAMES, isEvm, NATIVE } from "./assets";
 import { extractId, formatInt, isAccountTxHash, looksLikeAccountAddress, looksLikeAddress, parseUnits } from "./format";
 import { type AccountTraceParams, DEFAULT_MAX_ADDRESSES, DEFAULT_MAX_HISTORY, DEFAULT_MAX_HOPS } from "./route";
+import type { FieldError } from "./formError";
 
 export interface FormState {
   hash: string;
@@ -84,20 +85,24 @@ function validAddress(chain: AccountChain, a: string): boolean {
   return isEvm(chain) ? /^0[xX][0-9a-fA-F]{40}$/.test(a) : /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a);
 }
 
-/** Checks what was typed; `decimals` of the traced asset are needed only for a minimum. */
-export function toAccountRequest(chain: AccountChain, f: FormState, decimals: number | null): AccountTraceRequest | string {
+export type AccountField = "hash" | "to" | "token" | "maxHops" | "maxAddresses" | "maxHistory" | "min";
+
+/** Checks what was typed; `decimals` of the traced asset are needed only for a minimum. An error
+ * names the field it is about (audit A11Y-12). */
+export function toAccountRequest(chain: AccountChain, f: FormState, decimals: number | null): AccountTraceRequest | FieldError<AccountField> {
+  const bad = (field: AccountField, message: string): FieldError<AccountField> => ({ field, message });
   const hash = extractId(f.hash);
   if (!isAccountTxHash(hash)) {
     if (looksLikeAccountAddress(hash) || looksLikeAddress(hash))
-      return "That is an address, not a transaction hash. Look it up with the search at the top to see its activity, then trace one of its transfers.";
-    return `Enter a ${CHAIN_NAMES[chain]} transaction hash: ${isEvm(chain) ? "0x and " : ""}64 characters, 0–9 and a–f.`;
+      return bad("hash", "That is an address, not a transaction hash. Look it up with the search at the top to see its activity, then trace one of its transfers.");
+    return bad("hash", `Enter a ${CHAIN_NAMES[chain]} transaction hash: ${isEvm(chain) ? "0x and " : ""}64 characters, 0–9 and a–f.`);
   }
-  if (chain === "tron" && /^0[xX]/.test(hash)) return "Tron transaction hashes have no 0x: that looks like an Ethereum hash. Choose Ethereum above.";
+  if (chain === "tron" && /^0[xX]/.test(hash)) return bad("hash", "Tron transaction hashes have no 0x: that looks like an Ethereum hash. Choose Ethereum above.");
   const to = f.to.trim();
-  if (!to) return "Enter the address the transaction paid (the recipient whose funds are traced).";
-  if (!validAddress(chain, to)) return `The recipient must be a ${CHAIN_NAMES[chain]} address (${isEvm(chain) ? "0x and 40 hex characters" : "T and 33 characters"}).`;
+  if (!to) return bad("to", "Enter the address the transaction paid (the recipient whose funds are traced).");
+  if (!validAddress(chain, to)) return bad("to", `The recipient must be a ${CHAIN_NAMES[chain]} address (${isEvm(chain) ? "0x and 40 hex characters" : "T and 33 characters"}).`);
   const token = f.token.trim();
-  if (token && !validAddress(chain, token)) return `The token must be a ${CHAIN_NAMES[chain]} contract address, or empty for ${NATIVE[chain].symbol}.`;
+  if (token && !validAddress(chain, token)) return bad("token", `The token must be a ${CHAIN_NAMES[chain]} contract address, or empty for ${NATIVE[chain].symbol}.`);
   const limit = (s: string, name: string, lo: number, hi: number, d: number): number | string => {
     if (!s.trim()) return d;
     if (!/^\d+$/.test(s.trim())) return `${name} must be a whole number.`;
@@ -106,17 +111,17 @@ export function toAccountRequest(chain: AccountChain, f: FormState, decimals: nu
   };
   // Limits are checked, never changed silently (the same ranges as the service).
   const hops = limit(f.maxHops, "Max hops", 1, 100, DEFAULT_MAX_HOPS);
-  if (typeof hops === "string") return hops;
+  if (typeof hops === "string") return bad("maxHops", hops);
   const addresses = limit(f.maxAddresses, "Max addresses", 1, 2_000, DEFAULT_MAX_ADDRESSES);
-  if (typeof addresses === "string") return addresses;
+  if (typeof addresses === "string") return bad("maxAddresses", addresses);
   const historyLimit = limit(f.maxHistory, "History limit", 10, 100_000, DEFAULT_MAX_HISTORY);
-  if (typeof historyLimit === "string") return historyLimit;
+  if (typeof historyLimit === "string") return bad("maxHistory", historyLimit);
   let min: bigint | null = null;
   if (f.min.trim()) {
     if (decimals === null)
-      return "The traced token's decimals are not known yet (its transaction could not be loaded): leave the minimum empty, or try again.";
+      return bad("min", "The traced token's decimals are not known yet (its transaction could not be loaded): leave the minimum empty, or try again.");
     min = parseUnits(f.min, decimals);
-    if (min === null) return `The minimum must be an amount with at most ${decimals} decimals, e.g. 0.5 (or 0,5).`;
+    if (min === null) return bad("min", `The minimum must be an amount with at most ${decimals} decimals, e.g. 0.5 (or 0,5).`);
   }
   return {
     chain,

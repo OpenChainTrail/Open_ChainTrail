@@ -914,6 +914,9 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
         ref={canvas}
         className="scene-canvas"
         tabIndex={0}
+        // It takes the arrow keys and letters itself, as the graph does (audit A11Y-15).
+        role="application"
+        aria-roledescription="3D view of the trace"
         aria-label={`3D view of the trace, the start in the middle and each step a ring around it: ${g.points.length} points. Drag or use the arrow keys to turn it, plus and minus to zoom, R to reset the view. Every lead is also listed with the results.`}
       />
       <div className="scene-names" ref={names} aria-hidden="true" />
@@ -1003,7 +1006,7 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
         <button type="button" aria-pressed={mainOnly} onClick={() => setMainOnly(!mainOnly)} title="Only the largest ends of the trace, each with its way back to the start">
           Main routes only
         </button>
-        <button type="button" aria-pressed={playing} disabled={g.from === null || g.from === g.to} onClick={() => setPlaying(!playing)}>
+        <button type="button" className={playing ? "pressed" : undefined} disabled={g.from === null || g.from === g.to} onClick={() => setPlaying(!playing)}>
           {playing ? "Pause" : "Play over time"}
         </button>
         <input
@@ -1020,7 +1023,7 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
           }}
         />
         <span className="scene-when">{when}</span>
-        <button type="button" aria-pressed={paused} onClick={() => setPaused(!paused)}>
+        <button type="button" className={paused ? "pressed" : undefined} onClick={() => setPaused(!paused)}>
           {paused ? "Resume motion" : "Stop motion"}
         </button>
         <button type="button" onClick={() => stage.current?.home()}>

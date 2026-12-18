@@ -11,6 +11,7 @@ import { DRAG_TYPE, DROP_ATTR, type DragState, type Dragged, NEW_FINDING, drag, 
 import { href } from "../lib/route";
 import { SavedTraceContext, addToFinding } from "./CaseMemory";
 import { CaseContext } from "./CaseNotes";
+import { Announce } from "./Announce";
 
 /** How long the note of what was added stays (it can be closed sooner). */
 const NOTE_MS = 12_000;
@@ -128,7 +129,7 @@ export function FindingsTray() {
         </section>
       )}
       {!state && (note || error) && (
-        <div className={`tray-note${error ? " tray-error" : ""}`} role={error ? "alert" : "status"}>
+        <div className={`tray-note${error ? " tray-error" : ""}`} role={error ? "alert" : undefined}>
           <span>{error || note?.text}</span>
           {note && <a href={href({ page: "case", id: file.id })}>Open the case</a>}
           <button
@@ -144,6 +145,7 @@ export function FindingsTray() {
           </button>
         </div>
       )}
+      <Announce text={state ? "" : note?.text} />
     </>
   );
 }

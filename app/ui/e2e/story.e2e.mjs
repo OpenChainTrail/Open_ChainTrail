@@ -107,7 +107,7 @@ try {
   check((await ends.count()) >= 2, "points where leads end can be chosen");
   check(/of the traced amount/.test((await ends.first().getAttribute("aria-label")) ?? ""), "a lead's point says its share in words");
   const label = await page.locator('.river-choose[aria-pressed="false"]').first().getAttribute("aria-label");
-  const notChosen = page.locator(".river-choose", { has: page.locator("title", { hasText: label }) });
+  const notChosen = page.locator(`.river-choose[aria-label="${label}"]`);
   await notChosen.focus();
   await page.keyboard.press("Enter");
   await page.waitForTimeout(200);
@@ -125,7 +125,8 @@ try {
   check((await page.locator(".river .flow-bits").count()) === 1, "bits ride the river's bands");
   const stop = page.locator(".river-tools button");
   await stop.click();
-  check((await stop.getAttribute("aria-pressed")) === "true" && /Start motion/.test(await stop.innerText()), "the motion can be stopped");
+  // The button's name says what it does next (no aria-pressed: a pressed "Start motion" contradicts itself, audit A11Y-13).
+  check((await stop.getAttribute("aria-pressed")) === null && /Start motion/.test(await stop.innerText()) && /\bpressed\b/.test((await stop.getAttribute("class")) ?? ""), "the motion can be stopped");
 
   // ---- The transit map on the Route tab (ADR-0056): a line per route, its end chooses the lead ----
   await tab("Route").click();

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { basisTag, labelTooltip } from "../lib/labelBasis";
 import { call } from "../api/client";
 import type { LabelView } from "../api/types";
@@ -8,6 +8,7 @@ import { Term } from "../components/Term";
 import { Why } from "../components/Why";
 import { formatInt, formatUtc, shortId } from "../lib/format";
 import { href } from "../lib/route";
+import { useFocusLater } from "../lib/focus";
 import { txReasons } from "../lib/rules";
 
 function Who({ address, label, script }: { address: string | null; label: LabelView | null; script: string | null }) {
@@ -49,6 +50,12 @@ export function TxView({ txid }: { txid: string }) {
   const { data: tx, error, loading } = useLoad(() => call("btc_tx", { txid }), [txid]);
   const [allIn, setAllIn] = useState(false);
   const [allOut, setAllOut] = useState(false);
+  // "Show all" goes away: the focus goes to the first row it brought (audit A11Y-8).
+  const focusLater = useFocusLater();
+  const inTable = useRef<HTMLTableElement>(null);
+  const outTable = useRef<HTMLTableElement>(null);
+  const firstNew = (t: HTMLTableElement | null) => () =>
+    t?.querySelector<HTMLElement>(`tbody tr:nth-child(${SHOW + 1}) a[href], tbody tr:nth-child(${SHOW + 1}) button`);
   return (
     <div className="page">
       <div className="page-inner">
@@ -144,7 +151,13 @@ export function TxView({ txid }: { txid: string }) {
                   <h2>From</h2>
                   <Btc sats={tx.total_in} />
                 </div>
-                <table className="ledger">
+                <table className="ledger" ref={inTable}>
+                  <thead className="sr-only">
+                    <tr>
+                      <th scope="col">Address</th>
+                      <th scope="col">Amount (BTC)</th>
+                    </tr>
+                  </thead>
                   <tbody>
                     {(allIn ? tx.inputs : tx.inputs.slice(0, SHOW)).map((i, n) => (
                       <tr key={n}>
@@ -162,14 +175,29 @@ export function TxView({ txid }: { txid: string }) {
                     ))}
                   </tbody>
                 </table>
-                {!allIn && <ShowAll total={tx.inputs.length} shown={SHOW} onClick={() => setAllIn(true)} />}
+                {!allIn && (
+                  <ShowAll
+                    total={tx.inputs.length}
+                    shown={SHOW}
+                    onClick={() => {
+                      focusLater(firstNew(inTable.current));
+                      setAllIn(true);
+                    }}
+                  />
+                )}
               </section>
               <section className="panel">
                 <div className="panel-head">
                   <h2>To</h2>
                   <Btc sats={tx.total_out} />
                 </div>
-                <table className="ledger">
+                <table className="ledger" ref={outTable}>
+                  <thead className="sr-only">
+                    <tr>
+                      <th scope="col">Output and address</th>
+                      <th scope="col">Amount (BTC)</th>
+                    </tr>
+                  </thead>
                   <tbody>
                     {(allOut ? tx.outputs : tx.outputs.slice(0, SHOW)).map((o) => (
                       <tr key={o.index}>
@@ -208,7 +236,16 @@ export function TxView({ txid }: { txid: string }) {
                     ))}
                   </tbody>
                 </table>
-                {!allOut && <ShowAll total={tx.outputs.length} shown={SHOW} onClick={() => setAllOut(true)} />}
+                {!allOut && (
+                  <ShowAll
+                    total={tx.outputs.length}
+                    shown={SHOW}
+                    onClick={() => {
+                      focusLater(firstNew(outTable.current));
+                      setAllOut(true);
+                    }}
+                  />
+                )}
               </section>
             </div>
             <SourceLine chain="bitcoin" loaded={tx} />

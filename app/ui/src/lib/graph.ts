@@ -24,6 +24,7 @@ import { formatUnitsShort, shareBasisPoints, shortId } from "./format";
 import { glyphUri } from "./glyphs";
 import { NODE_STYLES, type NodeStyleKey, nodeStyleKey } from "./meaning";
 import { type MAsset, type MEdge, type MNode, type Trace, assetKey, groupByAsset, nodeAmountText, toTrace } from "./model";
+import { nodeSpoken } from "./spoken";
 
 /** Any trace: the model, or a Bitcoin or account view (converted once, cached). */
 export type AnyTrace = Trace | TraceView | AccountTraceView;
@@ -454,6 +455,9 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
         id,
         // Endpoints often share a name ("Likely service"): a short id tells them apart.
         label: n.entity ? `${clip(n.label)}\n${shortId(n.address ?? n.txid ?? id, 6, 4)}\n${text}` : `${clip(n.label)}\n${text}`,
+        // What the keyboard walk says: the full name, and the marks the drawing shows only as a
+        // border (basis) or a colour (kind, category), in their visible words (audit A11Y-3).
+        said: nodeSpoken(t, n, n.entity ? `${n.label}\n${shortId(n.address ?? n.txid ?? id, 6, 4)}\n${text}` : `${n.label}\n${text}`),
         size: nodeSize(equiv, seedAmount),
         isLead: n.lead ? 1 : 0,
       },

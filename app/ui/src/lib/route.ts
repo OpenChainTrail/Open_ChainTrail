@@ -7,7 +7,7 @@
 // Glossary: #/glossary  #/glossary/<term>
 // Accuracy: #/accuracy  #/accuracy/<measured row id>
 
-import { isEvm, NATIVE } from "./assets";
+import { CHAIN_NAMES, isEvm, NATIVE } from "./assets";
 import { useEffect, useState } from "react";
 import type { AccountChain, AllocationRule, Direction } from "../api/types";
 
@@ -397,4 +397,65 @@ export function useRoute(): Route {
     return () => window.removeEventListener("hashchange", on);
   }, []);
   return route;
+}
+
+/** The page's name for the window title and for the announcement after a page change (audit
+ * A11Y-4, A11Y-5). No address, hash or case name: the title is what other programs may see. */
+export function pageTitle(r: Route): string {
+  const name = (() => {
+    switch (r.page) {
+      case "home":
+        return null;
+      case "address":
+        return "Bitcoin address";
+      case "tx":
+        return "Bitcoin transaction";
+      case "trace":
+        return "Bitcoin trace";
+      case "atx":
+        return `${CHAIN_NAMES[r.chain]} transaction`;
+      case "aaddress":
+        return `${CHAIN_NAMES[r.chain]} address`;
+      case "atrace":
+        return `${CHAIN_NAMES[r.chain]} trace`;
+      case "labels":
+        return "Labels";
+      case "settings":
+        return "Settings";
+      case "glossary":
+        return "Glossary";
+      case "accuracy":
+        return "Accuracy";
+      case "cases":
+        return "Cases";
+      case "case":
+        return "Case";
+      case "ctrace":
+        return "Saved trace";
+    }
+  })();
+  return name ? `${name} · ChainTrail` : "ChainTrail";
+}
+
+/** What makes a route another page (focus moves and the page is announced): the page and what
+ * it shows, not its parameters (a trace re-run with other settings, a tab, a glossary term). */
+export function pageKey(r: Route): string {
+  switch (r.page) {
+    case "address":
+      return `address:${r.address}`;
+    case "tx":
+      return `tx:${r.txid}`;
+    case "atx":
+      return `atx:${r.chain}:${r.hash}`;
+    case "aaddress":
+      return `aaddress:${r.chain}:${r.address}`;
+    case "atrace":
+      return `atrace:${r.chain}`;
+    case "case":
+      return `case:${r.id}`;
+    case "ctrace":
+      return `ctrace:${r.id}:${r.trace}`;
+    default:
+      return r.page;
+  }
 }

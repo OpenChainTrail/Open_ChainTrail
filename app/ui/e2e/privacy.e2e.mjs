@@ -61,7 +61,8 @@ try {
   // Each chain links to its part of the list.
   const links = page.getByRole("link", { name: "Who sees these lookups" });
   check((await links.count()) === 3, "Bitcoin, Tron and Ethereum each link to who sees their lookups");
-  await links.nth(1).click();
+  // Each link names its chain (audit A11Y-17), so the links are told apart by name.
+  await page.getByRole("link", { name: "Who sees these lookups: Tron" }).click();
   await page.waitForSelector("#privacy-tron");
   check(page.url().endsWith("#/settings/privacy-tron"), "the Tron link opens its part of Settings");
   const tron = await page.innerText("#privacy-tron");

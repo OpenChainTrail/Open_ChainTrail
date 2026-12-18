@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import privacyMd from "../../../../PRIVACY.md?raw";
 import readme from "../../../../README.md?raw";
-import { AREA_NAMES, PRIVACY_ROWS, allHosts, privacyAnchor, rowsFor } from "./privacy";
+import { AREA_NAMES, PRIVACY_ROWS, allHosts, privacyAnchor, rowsFor, whoSeesName } from "./privacy";
 
 // The Rust code that sends requests: every host it names must be in the list.
 const sources = import.meta.glob(
@@ -50,5 +50,13 @@ describe("who sees your lookups", () => {
       expect(privacyAnchor(area)).toMatch(/^privacy-[a-z]+$/);
     }
     expect(PRIVACY_ROWS.every((r) => r.hosts.length > 0)).toBe(true);
+  });
+});
+
+describe("the start page's who-sees links (audit A11Y-17)", () => {
+  it("each names its chain, so the links are told apart", () => {
+    const names = (Object.keys(AREA_NAMES) as (keyof typeof AREA_NAMES)[]).map(whoSeesName);
+    expect(new Set(names).size).toBe(names.length);
+    expect(whoSeesName("tron")).toBe("Who sees these lookups: Tron");
   });
 });
