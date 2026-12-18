@@ -624,6 +624,10 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       `Debug` for the settings, request logs name the host only, `serve --token` needs 8 characters (or
       `CT_SERVE_TOKEN`), a panic no longer poisons the server's trace list
 - [ ] Code signing (SignPath Foundation for Windows, free for open source; the owner applies)
+- [ ] One dagre engine for the graph (audit DEP-4, 2026-12-18): graphs up to `BIG_GRAPH` nodes are laid out by
+      cytoscape-dagre's bundled dagre 3.0.0, larger ones in a worker by the installed @dagrejs/dagre 3.1.3
+      (comment in `components/layout.worker.ts`); run the worker's layout on the main thread for small graphs too
+      (a `preset` layout) and drop cytoscape-dagre, after a visual check of small graphs and the e2e positions
 - [x] Documentation for people (independent review 2026-12-13, F2, F4, F11): ARCHITECTURE.md rewritten as the
       map of the code (every crate, ct-verify and the gate, current data sources; CI checks every crate is in
       it), a two-page TRACING_SUMMARY.md, CONTRIBUTING.md, CHANGELOG.md, a pull-request template
