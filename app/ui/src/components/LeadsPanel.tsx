@@ -339,7 +339,7 @@ interface Bucket {
   leads: number;
 }
 
-export function bucketOf(lead: { kind: MLead["kind"]; category: MLead["category"] }): string {
+function bucketOf(lead: { kind: MLead["kind"]; category: MLead["category"] }): string {
   return lead.kind.kind === "endpoint" ? `cat:${lead.category ?? "unknown_service"}` : lead.kind.kind;
 }
 

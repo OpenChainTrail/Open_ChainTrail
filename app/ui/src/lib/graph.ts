@@ -114,7 +114,7 @@ function sizeShare(part: bigint, total: bigint): number {
   return Number((p * 1_000_000_000_000n) / total) / 1e12;
 }
 
-export function nodeSize(equiv: bigint, seedAmount: bigint): number {
+function nodeSize(equiv: bigint, seedAmount: bigint): number {
   return Math.round(24 + 34 * Math.sqrt(sizeShare(equiv, seedAmount)));
 }
 
@@ -130,7 +130,7 @@ export function arrowScale(width: number): number {
   return Math.round((arrowWidth(width) / 0.3 / Math.max(Math.pow(width * 13.37, 0.9), 29)) * 1000) / 1000;
 }
 
-export function edgeWidth(equiv: bigint, seedAmount: bigint): number {
+function edgeWidth(equiv: bigint, seedAmount: bigint): number {
   return Math.round((1.25 + 9 * Math.sqrt(sizeShare(equiv, seedAmount))) * 10) / 10;
 }
 

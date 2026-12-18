@@ -3,7 +3,7 @@
 // asset's decimals (0 to 30 and more). Times are Unix seconds, always shown in UTC.
 
 /** Accepts an amount in base units as number (must be an integer), bigint or decimal string. */
-export function toSats(value: number | bigint | string): bigint {
+function toSats(value: number | bigint | string): bigint {
   if (typeof value === "bigint") return value;
   if (typeof value === "number") {
     if (!Number.isInteger(value)) throw new RangeError(`not an integer amount: ${value}`);
@@ -28,7 +28,7 @@ export interface BtcParts {
 }
 
 /** Base units of any asset: number (an integer), bigint or decimal string ("1500…000"). */
-export const toUnits = toSats;
+const toUnits = toSats;
 
 /** Parts of an amount of an asset with `decimals` decimals (see `BtcParts`). */
 export type UnitParts = BtcParts;

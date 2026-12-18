@@ -64,7 +64,7 @@ export function isCrimeCategory(category: string): boolean {
 }
 
 /** Who a label comes from, short: the source's host name, or the pack's name. */
-export function labelSourceShort(label: Pick<LabelView, "source" | "pack">): string {
+function labelSourceShort(label: Pick<LabelView, "source" | "pack">): string {
   try {
     const u = new URL(label.source);
     if (u.protocol === "http:" || u.protocol === "https:") return u.hostname.replace(/^www\./, "");

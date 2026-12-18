@@ -220,7 +220,7 @@ const HEURISTIC_NAMES: Record<string, string> = {
   "label.same_wallet": "a label on the same wallet",
 };
 
-export function heuristicName(h: string): string {
+function heuristicName(h: string): string {
   if (HEURISTIC_NAMES[h]) return HEURISTIC_NAMES[h];
   if (h.startsWith("change.")) return "change detection";
   return h.replace(/[._]/g, " ");
