@@ -850,11 +850,20 @@ pub async fn verify_account_recording_stoppable(
         // Whether an agreeing source read its native movements without an address on the
         // other side (ADR-0039).
         let mut unaddressed_read = claim.unaddressed.is_empty();
+        // Whether TronGrid's node API agreed on a transaction TronGrid's reader gave: only its
+        // raw-byte proof is its own (owner decision of 2026-12-18 on the audit's open item).
+        let mut node_only_raw = false;
+        let read_by = answered_tx(rec, hash).unwrap_or(tx_from.as_str());
         for (s, a) in sources.iter().zip(answer) {
             match a {
                 Ok(Some(f)) => {
                     let (wrong, ok) = compare(hash, claim, &f, &histories);
-                    if wrong.is_empty() {
+                    if wrong.is_empty() && raw_bytes_only(s.name(), read_by) {
+                        node_only_raw = true;
+                        for ((c, o), t) in confirmed.iter_mut().zip(ok).zip(&claim.transfers) {
+                            *c |= o && t.kind == TransferKind::Native;
+                        }
+                    } else if wrong.is_empty() {
                         unaddressed_read |= f.unaddressed.is_some();
                         agree.push(s.name().to_string());
                         for (c, o) in confirmed.iter_mut().zip(ok) {
@@ -883,6 +892,14 @@ pub async fn verify_account_recording_stoppable(
         if contra.is_empty() && !agree.is_empty() {
             balance_why = balance_confirm(rec, &histories, claim, &mut confirmed, sources).await;
         }
+        // A disagreement with TronGrid's node, the reader's own service, agreeing stays a
+        // disagreement: the raw bytes it proves are the chain's, so which side is wrong is open.
+        if node_only_raw {
+            agree.push(format!(
+                "{} (the service the trace read it from, by its raw bytes)",
+                super::tron::TRONGRID_NODE
+            ));
+        }
         if !contra.is_empty() && agree.is_empty() {
             out.transactions.mismatched += 1;
             note(&mut out, Severity::Mismatch, hash, contra_text());
@@ -896,6 +913,21 @@ pub async fn verify_account_recording_stoppable(
                     "the sources disagree: {} agree; {}",
                     agree.join(", "),
                     contra_text()
+                ),
+            );
+        } else if node_only_raw && agree.len() == 1 {
+            out.transactions.unverified += 1;
+            note(
+                &mut out,
+                Severity::Unverified,
+                hash,
+                format!(
+                    "checked by one source only: {read_by} gave the trace this transaction and its node API, the same service, agreed; only what its raw bytes prove (the sender, the receiver and the amount it sends directly) is checked; its block, time, fee, result, token transfers and internal transfers are not checked by a second source{}",
+                    if unavailable.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" ({})", unavailable.join("; "))
+                    }
                 ),
             );
         } else if agree.is_empty() {
@@ -1284,6 +1316,14 @@ fn same_service(checker: &str, reader: &str, kind: FactKind) -> bool {
         || (kind == FactKind::Address
             && reader == ct_providers::TRONGRID_HOST
             && checker == super::tron::TRONGRID_NODE)
+}
+
+/// Whether `checker`'s agreement on a transaction `reader` gave checks only what the raw
+/// transaction proves: TronGrid's node API is the service TronGrid's reader read the
+/// transaction from, so its block, time, fee, result, events and internal transfers repeat that
+/// answer; only the raw bytes, hashed to the id, are the chain's own (ADR-0020 addendum).
+fn raw_bytes_only(checker: &str, reader: &str) -> bool {
+    checker == super::tron::TRONGRID_NODE && reader == ct_providers::TRONGRID_HOST
 }
 
 /// The source that answered the trace for this transaction, when the recording says.

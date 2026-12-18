@@ -484,6 +484,9 @@ Dates are not committed; quality is.
 - [ ] "Verify facts" recomputes each bridge arrival's derived transaction hash from its own reading of the
       Ethereum receipt (audit DC-3, ADR-0026 addendum of 2026-12-18): OP Stack type `0x7e` and Arbitrum
       ether type `0x64`, own RLP and keccak; fixtures of each kind recorded live
+- [x] Tron transactions TronGrid gave the trace are no longer agreed by TronGrid's node API alone (owner's
+      decision 2026-12-18, ADR-0020 addendum): its agreement counts only for what the raw bytes prove; the
+      rest needs Tronscan, else "checked by one source only". Not yet through a gate run
 - [ ] "Verify facts" compares a bridge deposit's protocol too (audit DC-4): `DepositFact` gains the
       protocol, stated by each of the verifier's own decoders; with the next bridge work
 - [ ] Gate re-runs (audit REL-11): each gate job uploads a "wrong fact seen" marker parsed from its log, and
