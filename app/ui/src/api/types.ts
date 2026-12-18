@@ -546,6 +546,9 @@ export interface Verification {
   findings: Finding[];
   /** Kinds of fact not checked yet: while any is listed, the verification does not pass. */
   gaps: string[];
+  /** About this check rather than the facts (the case's activity log could not record it):
+   * shown beside the result, never changes it. Absent when there are none. */
+  notes?: string[];
 }
 
 /** A trace of this app run (`evidence`), or one saved in a case (`case` + `trace`). */

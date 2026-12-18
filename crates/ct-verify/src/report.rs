@@ -55,6 +55,10 @@ pub struct Verification {
     /// shown that every fact is right.
     #[serde(default)]
     pub gaps: Vec<String>,
+    /// About this check rather than the facts (e.g. the case's activity log could not record
+    /// it): shown beside the result, never changes it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub notes: Vec<String>,
 }
 
 impl Verification {

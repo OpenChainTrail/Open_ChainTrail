@@ -26,6 +26,11 @@ export function VerifyPanel({ v }: { v: Verification }) {
           </div>
         ))}
       </dl>
+      {(v.notes ?? []).map((n) => (
+        <p key={n} className="small error-text" role="status">
+          {n}
+        </p>
+      ))}
       {v.gaps.length > 0 && (
         <div className="small">
           <strong>Not checked yet:</strong>

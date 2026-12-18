@@ -274,6 +274,7 @@ mod tests {
             histories: Tally::default(),
             findings: Vec::new(),
             gaps: Vec::new(),
+            notes: Vec::new(),
         };
         let source = Source { block };
         verify_arrivals(&rec, &[&source], &mut v).await;
