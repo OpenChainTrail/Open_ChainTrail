@@ -79,8 +79,8 @@ mutations! {
     generic_per_input => "generic below 6 inputs per equal output",
     /// §3.3 CoinJoin change: only another input whose single match it is blocks an output.
     cj_change_single => "CoinJoin change blocked only by single matches",
-    /// §3.3 CoinJoin change: the change's part not held to the part of the coin that arrived.
-    cj_change_unclamped => "CoinJoin change above the coin's part",
+    /// §3.3 CoinJoin change: an output at least as large as the input among its matches.
+    cj_change_not_smaller => "CoinJoin change at least as large as its input",
     /// §3.4 peel step: the change more than 5 times the payment (`>` for `>=`).
     peel_ratio => "peel step above 5 times",
     /// §3.2: a Tx0 that meets a CoinJoin kind's rule gets a change guess.
@@ -370,10 +370,12 @@ pub fn coinjoin_change(tx: &UtxoTx, cj: &Cj, m: &Muts) -> Vec<Option<usize>> {
                 return Vec::new();
             }
             let target = i.value - e;
+            // "within the tolerance of v − e (either side) and smaller than v"
             candidates
                 .iter()
                 .copied()
                 .filter(|&p| tx.outputs[p].value.abs_diff(target) <= tol)
+                .filter(|&p| m.cj_change_not_smaller || tx.outputs[p].value < i.value)
                 .collect()
         })
         .collect();
