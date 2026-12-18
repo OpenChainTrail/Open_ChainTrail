@@ -1069,7 +1069,6 @@ async fn bridge_deposits_from_receipts() {
     {
         let tx = al.tx(hash).await.unwrap();
         let arrival = tx.bridge_deposits.as_ref().unwrap()[0].arrival.clone();
-        eprintln!("ARRIVAL {hash} {arrival:?}");
         assert_eq!(
             tx.bridge_deposits.unwrap(),
             vec![BridgeDeposit {

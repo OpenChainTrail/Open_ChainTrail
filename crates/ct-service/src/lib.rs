@@ -231,12 +231,6 @@ impl AppService {
         self
     }
 
-    /// Read bridge deposits' arrivals with `reader` after Ethereum traces (ADR-0026).
-    pub fn with_arrivals(mut self, reader: Arc<dyn ct_trace::account::ArrivalReader>) -> Self {
-        self.arrivals = Some(reader);
-        self
-    }
-
     fn account_provider(&self, chain: Chain) -> Result<&dyn AccountProvider> {
         self.accounts
             .iter()

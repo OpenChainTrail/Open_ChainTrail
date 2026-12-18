@@ -958,6 +958,8 @@ impl CaseStore {
         Ok(())
     }
 
+    /// Save a trace without an evidence file (tests only; the app saves through `add_trace_with`).
+    #[cfg(test)]
     pub fn add_trace(&self, req: CaseAddTraceRequest) -> Result<CaseFile> {
         self.add_trace_with(req, None)
     }
