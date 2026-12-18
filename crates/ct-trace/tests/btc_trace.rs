@@ -1733,6 +1733,34 @@ async fn graph_of_a_whole_transaction_has_one_root_paying_each_output() {
         }
     }
     assert_eq!(seen.len(), g.nodes.len(), "unreachable: {:#?}", g.nodes);
+
+    // A traced part of 0 (a share rounded down) is 0, not "an old report": that output gets
+    // no edge. Only a report where every seed output says 0 (made before `traced` existed)
+    // draws the outputs' whole values.
+    let edge_to = |g: &ct_trace::GraphView, a: u8| {
+        g.edges
+            .iter()
+            .find(|e| &e.source == root && e.target == addr(a).to_string())
+            .map(|e| e.amount)
+    };
+    let mut part = r.clone();
+    for o in &mut part.seed_outputs {
+        o.traced = if o.address == Some(addr(3)) {
+            0
+        } else {
+            o.amount
+        };
+    }
+    let g = build(&part);
+    assert_eq!(edge_to(&g, 3), None);
+    assert_eq!(edge_to(&g, 10), Some(BTC / 2));
+    let mut old = r.clone();
+    for o in &mut old.seed_outputs {
+        o.traced = 0;
+    }
+    let g = build(&old);
+    assert_eq!(edge_to(&g, 3), Some(BTC / 4));
+    assert_eq!(edge_to(&g, 10), Some(BTC / 2));
 }
 
 #[tokio::test]
