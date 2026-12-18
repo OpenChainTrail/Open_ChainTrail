@@ -52,7 +52,7 @@ export const SEVERITY_NAMES: Record<Severity, string> = {
 };
 
 /** "27 checked: 27 proved" style summary of one kind of fact. */
-export function tallyText(t: Tally): string {
+function tallyText(t: Tally): string {
   const parts = [
     t.proved > 0 ? `${formatInt(t.proved)} proved from the chain's own data` : "",
     t.agreed > 0 ? `${formatInt(t.agreed)} confirmed by independent sources` : "",

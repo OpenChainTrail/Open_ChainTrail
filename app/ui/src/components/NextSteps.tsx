@@ -10,9 +10,9 @@ import { nextTrace } from "./DetailsPanel";
 
 /** The short trace one step past a sweep: from the deposit into the service, two hops (the
  * sweep, then where the swept funds went), marked so its story says what it found. */
-export const LOOK_PAST_HOPS = 2;
+const LOOK_PAST_HOPS = 2;
 
-export function lookPastRoute(t: Trace, node: MNode | undefined, lead: MLead): Route | null {
+function lookPastRoute(t: Trace, node: MNode | undefined, lead: MLead): Route | null {
   if (!node || !nextSteps(t, lead).lookPast) return null;
   const next = nextTrace(t, node, lead);
   if (!next) return null;

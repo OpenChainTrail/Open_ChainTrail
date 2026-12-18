@@ -220,7 +220,7 @@ const HEURISTIC_NAMES: Record<string, string> = {
   "label.same_wallet": "a label on the same wallet",
 };
 
-export function heuristicName(h: string): string {
+function heuristicName(h: string): string {
   if (HEURISTIC_NAMES[h]) return HEURISTIC_NAMES[h];
   if (h.startsWith("change.")) return "change detection";
   return h.replace(/[._]/g, " ");
@@ -263,10 +263,6 @@ export function describeClaim(claim: Claim): ClaimText {
         asOf: claim.as_of,
       };
   }
-}
-
-export function claimConfidence(claim: Claim): Confidence {
-  return claim.kind === "fact" ? "certain" : claim.confidence;
 }
 
 // ---- node meaning (graph styling and legend) --------------------------------------------

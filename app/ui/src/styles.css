@@ -1140,18 +1140,6 @@ table.ledger tr.clickable:hover td {
   gap: 16px;
 }
 
-/* Title, text, then the button: the buttons of the three cards line up. */
-.path-card {
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 8px;
-  padding: 16px 0 0;
-  border-top: 2px solid var(--ink);
-}
-.path-card h2 {
-  font-size: 1rem;
-}
-
 .examples {
   display: grid;
   gap: 8px;
@@ -1234,10 +1222,6 @@ table.ledger a,
 table.ledger a:hover,
 .details a.mono:hover {
   text-decoration: underline;
-}
-
-.path-card .btn {
-  justify-self: start;
 }
 
 /* The side column must never push past its track (narrow windows). */
@@ -1824,10 +1808,6 @@ h1.mono {
   padding: 6px 10px;
   margin: 0;
   font-size: 0.88rem;
-}
-
-.chain-switch {
-  flex-basis: 100%;
 }
 
 .rule-help {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { btcParts, formatBtc, formatBtcShort, formatShare, looksLikeAddress, parseBtc, shortId, shortSeed, csvCell, formatCount, describeMethod } from "./format";
+import { btcParts, formatBtc, formatShare, formatUnitsShort, looksLikeAddress, parseBtc, shortId, shortSeed, csvCell, formatCount, describeMethod } from "./format";
 
 describe("BTC formatting (integer maths only)", () => {
   it("formats sats exactly", () => {
@@ -13,9 +13,9 @@ describe("BTC formatting (integer maths only)", () => {
     expect(btcParts(7_500_000_000)).toEqual({ sign: "", whole: "75", decimals: "00", zeros: "000000" });
   });
   it("rounds compact labels half up", () => {
-    expect(formatBtcShort(6_369_998_561)).toBe("63.70");
-    expect(formatBtcShort(4_976_631)).toBe("0.0498");
-    expect(formatBtcShort(1_693)).toBe("0.00001693");
+    expect(formatUnitsShort(6_369_998_561, 8)).toBe("63.70");
+    expect(formatUnitsShort(4_976_631, 8)).toBe("0.0498");
+    expect(formatUnitsShort(1_693, 8)).toBe("0.00001693");
   });
   it("parses typed amounts", () => {
     expect(parseBtc("0.5")).toBe(50_000_000n);
@@ -137,7 +137,6 @@ describe("amounts of any asset (BigInt only)", async () => {
   it("is the same as the BTC helpers at 8 decimals", () => {
     for (const v of [0, 1, 546, 4_976_631, 6_369_998_561, 2_100_000_000_000_000]) {
       expect(formatUnits(v, 8)).toBe(formatBtc(v));
-      expect(formatUnitsShort(v, 8)).toBe(formatBtcShort(v));
     }
   });
 

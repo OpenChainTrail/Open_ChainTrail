@@ -12,7 +12,7 @@ import { href } from "../lib/route";
 import { useAdvanced } from "../lib/level";
 
 /** Net change per asset for one address in the transaction (from its transfers). */
-export function netChanges(tx: View, address: string): { asset: TransferView["asset"]; net: bigint }[] {
+function netChanges(tx: View, address: string): { asset: TransferView["asset"]; net: bigint }[] {
   const out: { asset: TransferView["asset"]; net: bigint }[] = [];
   for (const t of tx.transfers) {
     if (t.from === t.to) continue;

@@ -332,7 +332,7 @@ export function arrivalShort(a: ArrivalOutcome | null): string | undefined {
 }
 
 /** What the other chain shows for the deposit, in one line. */
-export function arrivalText(a: ArrivalOutcome | null): string | undefined {
+function arrivalText(a: ArrivalOutcome | null): string | undefined {
   if (!a) return undefined;
   switch (a.status) {
     case "arrived": {

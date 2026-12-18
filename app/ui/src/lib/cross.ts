@@ -96,11 +96,6 @@ export function crossLabel(c: CrossFacts): string {
   }
 }
 
-/** The same in one line (details heading, route table). */
-export function crossWhere(c: CrossFacts): string {
-  return crossLabel(c).replaceAll("\n", " ");
-}
-
 /** Where to carry on from an arrival: a forward trace on that chain at the recipient, with the
  * traced part of the deposit as its share. Null unless the funds arrived.
  * `mixed`: where the traced funds were first mixed with others, which the new trace keeps. */

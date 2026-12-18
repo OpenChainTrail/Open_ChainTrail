@@ -309,7 +309,7 @@ function namedShort(t: Trace): string | null {
 }
 
 /** A service end the trace found by its behaviour, with no label naming it. */
-export function unnamedService(l: MLead): boolean {
+function unnamedService(l: MLead): boolean {
   return outcomeGroup(l) === "service" && (l.category === null || l.category === "unknown_service");
 }
 
@@ -324,7 +324,7 @@ function unnamedServiceText(share: string, forward: boolean): string {
  * carries a label the trace did not stop on (a low-confidence one: review 3 saw "Owner unknown"
  * with a Gemini label a few lines below). The largest such entity's share in one sentence, as a
  * label with its confidence, or null when none holds at least NAMED_SHARE of the traced amount. */
-export function namedEnd(t: Trace): string | null {
+function namedEnd(t: Trace): string | null {
   const n = namedEntity(t);
   if (!n) return null;
   const { entity, category, claim, service, share } = n;

@@ -9,7 +9,7 @@ use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap, HashSet};
 
 use ct_core::{
-    Address, AddressSummary, Chain, Claim, Confidence, EntityCategory, Label, OutputSpend, UtxoTx,
+    Address, AddressSummary, Claim, Confidence, EntityCategory, Label, OutputSpend, UtxoTx,
 };
 use ct_heuristics::btc::coinjoin::{change_pairs, is_standard_denomination};
 use ct_heuristics::btc::deposit::{DEPOSIT_MIN_TXS, page_used};
@@ -3124,11 +3124,6 @@ fn at_start(
         ),
         v => v,
     }
-}
-
-/// Bitcoin addresses only; used by callers that build seeds from user input.
-pub fn parse_btc_address(s: &str) -> Result<Address, ct_core::AddressError> {
-    Address::parse(Chain::Bitcoin, s)
 }
 
 #[cfg(test)]

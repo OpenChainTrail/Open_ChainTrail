@@ -10,7 +10,7 @@ export const FREEZE_CAVEAT =
   "A freeze says nothing about who holds the address or why: issuers freeze victims', exchanges' and thieves' addresses alike.";
 
 /** When the answer was read: the block (Ethereum, rollups) or the time (Tron). */
-export function freezeWhen(f: FreezeView): string {
+function freezeWhen(f: FreezeView): string {
   return f.block !== null ? `at block ${f.block.toLocaleString("en-US")}, read ${formatUtc(f.read_at)}` : `read ${formatUtc(f.read_at)}`;
 }
 

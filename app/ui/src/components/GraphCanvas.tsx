@@ -65,7 +65,7 @@ const LAYOUT = {
 
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-export function readPalette(): Palette {
+function readPalette(): Palette {
   const css = getComputedStyle(document.documentElement);
   const v = (name: string) => css.getPropertyValue(name).trim() || "#888";
   const nodes = Object.fromEntries(

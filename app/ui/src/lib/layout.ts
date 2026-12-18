@@ -110,7 +110,7 @@ export function loadLayout(): Layout {
   }
 }
 
-export function storeLayout(layout: Layout): void {
+function storeLayout(layout: Layout): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(layout));
     held = null;
