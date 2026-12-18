@@ -244,7 +244,7 @@ CT_RECORD_FIXTURES=1 CT_ALCHEMY_KEY=… cargo test -p ct-providers alchemy   # r
 (cd app/ui && npm run dev)            # http://localhost:5173/#token=devtoken (proxies /api to 7979)
 http://localhost:5173/?mock=1         # UI on recorded fixtures, no network (&delay=5000: traces and checks take that long, to try the running-work strip)
 cargo clippy --manifest-path app/src-tauri/Cargo.toml -- -D warnings
-(cd app/src-tauri && npx @tauri-apps/cli@2 build --bundles deb)   # Linux installer
+(cd app/src-tauri && npm exec --no --prefix ../ui -- tauri build --bundles deb)   # Linux installer (the Tauri CLI is app/ui's devDependency: npm ci there first)
 # after any desktop/UI dependency change, or any change to data/labels packs (their licences are listed there; CI checks it is current):
 cargo fetch --manifest-path app/src-tauri/Cargo.toml && cargo metadata --format-version 1 --manifest-path app/src-tauri/Cargo.toml | python3 tools/third_party_notices.py --npm app/ui > app/src-tauri/THIRD_PARTY_NOTICES.md
 ```

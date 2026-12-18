@@ -221,6 +221,8 @@ jobs:
           targets: ${{ matrix.target }}
       # The same Tauri CLI and command as test-build.yml, run from the shell's folder, with the
       # committed lockfile (--locked: a lockfile out of step fails instead of being re-resolved).
+      # The CLI is app/ui's exact devDependency, installed by `npm ci` from package-lock.json
+      # (integrity-checked, audited, licence-checked); --no: never fetched from elsewhere.
       - name: Build installers
         working-directory: app/src-tauri
         shell: bash
@@ -229,7 +231,7 @@ jobs:
         run: |
           args=()
           [ -z "$TARGET" ] || args=(--target "$TARGET")
-          npx --yes @tauri-apps/cli@2.12.6 build "${args[@]}" -- --locked
+          npm exec --no --prefix ../ui -- tauri build "${args[@]}" -- --locked
       # The Intel build is made on an Apple Silicon runner: check it is Intel code.
       - name: The macOS build is for the machine it names
         if: runner.os == 'macOS'
