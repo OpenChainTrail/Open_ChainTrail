@@ -229,3 +229,32 @@ async fn sources_that_disagree_leave_it_unverified() {
         assert_eq!(v.transactions.agreed, 16, "{:#?}", v.findings);
     }
 }
+
+/// Owner decision of 2026-12-18 (the audit's open item on the TronGrid node API): the trace
+/// read the seed from TronGrid, so the node API, the same service, alone checks only what the
+/// raw bytes prove; with Tronscan unreachable the seed is checked by one source only.
+#[tokio::test]
+async fn trongrid_node_alone_does_not_confirm_what_trongrid_gave() {
+    let f = Fixtures::open("tron_hamas");
+    let down: Arc<dyn Transport> = Arc::new(Altered {
+        inner: f.clone(),
+        change: Box::new(|url: &str, body: String| {
+            if url.contains(&format!("transaction-info?hash={SEED}")) {
+                "not json".into()
+            } else {
+                body
+            }
+        }),
+    });
+    let (a, b) = sources(f.clone(), down);
+    let v = verify_with(&hamas(), &a, &b).await;
+    let seed: Vec<_> = v.findings.iter().filter(|x| x.subject == SEED).collect();
+    assert_eq!(seed.len(), 1, "{:#?}", v.findings);
+    assert_eq!(seed[0].severity, Severity::Unverified);
+    assert!(
+        seed[0].detail.contains("checked by one source only"),
+        "{seed:#?}"
+    );
+    assert_eq!(v.count(Severity::Mismatch), 0, "{:#?}", v.findings);
+    assert_eq!(v.transactions.agreed, 15, "{:#?}", v.findings);
+}

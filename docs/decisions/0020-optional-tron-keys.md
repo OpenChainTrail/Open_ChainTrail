@@ -95,12 +95,19 @@ produced it is not independently verified.
    as the check and say that the stored cases do not record which source answered. No count,
    error or decided case changed.
 
-**Open item for the owner (not changed here):** the trace's TronGrid reader reads transactions
-from the node API (`/wallet/gettransactionbyid`, `/wallet/gettransactioninfobyid`), the same
-service the verifier's "api.trongrid.io (node API)" source re-reads to check them. What that
-source proves from the raw bytes (the hash, the contract type, sender, receiver and amount of
-the main contract types) is independent of who served it; block, time, fee, success, events
-and internal transfers are confirmed independently only where Tronscan agrees (Tronscan does
-not read internal transfers). Treating the node API as the same service for transactions
-would make such facts "not verified" wherever Tronscan cannot confirm them, which changes the
-Tron results of the accuracy gate; it needs the owner's decision and a gate run.
+**Decided by the owner, 2026-12-18 (the audit's open item):** the trace's TronGrid reader
+reads transactions from the node API (`/wallet/gettransactionbyid`,
+`/wallet/gettransactioninfobyid`), the same service the verifier's "api.trongrid.io (node API)"
+source re-reads to check them. What that source proves from the raw bytes (the hash, the
+contract type, sender, receiver and amount of the main contract types) is independent of who
+served it; block, time, fee, success, events and internal transfers are not. So, for a
+transaction TronGrid gave the trace (or, in a recording that does not say who answered, the
+recording's reader), the node API's agreement counts only for what the raw bytes prove: the
+native TRX transfers it sees. Agreed needs Tronscan's agreement as well; where only the node
+API agrees, the transaction is "checked by one source only" (unverified, naming what was not
+checked by a second source), and internal transfers, which Tronscan does not read, are
+confirmed only through the balance check that runs after Tronscan agrees. A disagreement with
+Tronscan while the node API agrees stays "the sources disagree", never a mismatch: the raw bytes
+are the chain's. This can lower the Tron gate's agreed counts (unverified facts are listed, they
+do not fail the gate); no gate was run with it yet. `raw_bytes_only` in
+`ct-verify/src/account/check.rs`, tested by `trongrid_node_alone_does_not_confirm_what_trongrid_gave`.
