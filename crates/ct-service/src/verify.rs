@@ -24,6 +24,8 @@ pub const NO_INFURA_KEY: &str = "Ethereum facts are checked against Infura, whic
 
 /// The gap stated when the facts kept with a saved trace do not hold the transaction the
 /// trace starts at (none at all, or those of another trace).
+/// A note on a saved trace's check that its case's activity log did not record (audit ER-8).
+pub const ACTIVITY_LOG_NOT_WRITTEN: &str = "This check could not be written to the case's activity log, so the case report may still show an earlier check of this trace as its latest. Verify facts again to record it.";
 pub const FACTS_OF_ANOTHER_TRACE: &str = "the facts kept with this saved trace are not those of its result (they do not hold the transaction it starts at), so its result was not checked: run the trace again to check it";
 
 /// Whether the facts kept with a saved trace hold the transaction its request starts at. It
@@ -211,8 +213,8 @@ impl AppService {
                 )
             };
             // The log and the mark wait for the case's lock: off the async workers.
-            off_the_async_workers(|| -> Result<()> {
-                self.case_store()?.log_locked(
+            let logged = off_the_async_workers(|| -> Result<bool> {
+                let logged = self.case_store()?.log_locked(
                     case,
                     crate::cases::ActivityEntry::new(
                         crate::cases::ActivityKind::FactsVerified,
@@ -230,8 +232,12 @@ impl AppService {
                 if v.passed() {
                     self.case_store()?.mark_checked(case, trace)?;
                 }
-                Ok(())
+                Ok(logged)
             })?;
+            if !logged {
+                // The case report takes a trace's latest check from this log (audit ER-8).
+                v.notes.push(ACTIVITY_LOG_NOT_WRITTEN.into());
+            }
         }
         Ok(v)
     }

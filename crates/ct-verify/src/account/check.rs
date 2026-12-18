@@ -758,6 +758,7 @@ pub async fn verify_account_recording_stoppable(
         findings: Vec::new(),
         histories: Tally::default(),
         gaps: Vec::new(),
+        notes: Vec::new(),
     };
     // The tip the trace ended at: histories read to their end, and activity counts, are
     // checked up to it. Without one (older recordings), up to the highest block the

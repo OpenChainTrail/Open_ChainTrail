@@ -364,9 +364,12 @@ pub fn build(report: &TraceReport) -> GraphView {
                 n.seed = false;
             }
         }
+        // Reports made before `traced` existed have 0 in every seed output; in a newer one a
+        // 0 is a share rounded down to nothing.
+        let old_report = report.seed_outputs.iter().all(|o| o.traced == 0);
         for o in &report.seed_outputs {
             // The traced part of the output (all of it unless continuing with a share).
-            let traced = if o.traced > 0 { o.traced } else { o.amount };
+            let traced = if old_report { o.amount } else { o.traced };
             if traced < report.min_amount {
                 continue; // not followed (counted as below the threshold)
             }

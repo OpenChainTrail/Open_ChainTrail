@@ -1199,7 +1199,7 @@ impl Alchemy {
         }
         if in_list + unlisted != sent {
             return Err(self.unavailable(format!(
-                "{address} sent {sent} transactions in blocks {first} to {last} (nonce): {in_list} listed, {unlisted} more found; its history would be short"
+                "{address} sent {sent} transactions in blocks {first} to {last} (nonce): {in_list} listed, {unlisted} more found; its history would be short (a wallet that delegates its code, EIP-7702, also raises its nonce for each authorization it signed, which this check cannot yet tell apart: TRACING.md §8)"
             )));
         }
         Ok(fees)

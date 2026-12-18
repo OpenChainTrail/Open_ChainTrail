@@ -1733,6 +1733,34 @@ async fn graph_of_a_whole_transaction_has_one_root_paying_each_output() {
         }
     }
     assert_eq!(seen.len(), g.nodes.len(), "unreachable: {:#?}", g.nodes);
+
+    // A traced part of 0 (a share rounded down) is 0, not "an old report": that output gets
+    // no edge. Only a report where every seed output says 0 (made before `traced` existed)
+    // draws the outputs' whole values.
+    let edge_to = |g: &ct_trace::GraphView, a: u8| {
+        g.edges
+            .iter()
+            .find(|e| &e.source == root && e.target == addr(a).to_string())
+            .map(|e| e.amount)
+    };
+    let mut part = r.clone();
+    for o in &mut part.seed_outputs {
+        o.traced = if o.address == Some(addr(3)) {
+            0
+        } else {
+            o.amount
+        };
+    }
+    let g = build(&part);
+    assert_eq!(edge_to(&g, 3), None);
+    assert_eq!(edge_to(&g, 10), Some(BTC / 2));
+    let mut old = r.clone();
+    for o in &mut old.seed_outputs {
+        o.traced = 0;
+    }
+    let g = build(&old);
+    assert_eq!(edge_to(&g, 3), Some(BTC / 4));
+    assert_eq!(edge_to(&g, 10), Some(BTC / 2));
 }
 
 #[tokio::test]
@@ -3127,67 +3155,92 @@ async fn unmixed_leads_are_all_certain_and_bounds_pass_on() {
     assert!(at(5).amount > at(5).certain);
 }
 
-/// A matched CoinJoin change larger than the input it is matched to never counts for more
-/// than the coin. Equal outputs of 5,000 sats: the tolerance is max(1 % of e, 10,000 sats) =
-/// 10,000 sats, so the 50,000-sat input (want 45,000) is matched to the 52,000-sat output
-/// (7,000 off).
+/// A CoinJoin output at least as large as an input is not that input's change (TRACING.md
+/// §3.3): the participant took an equal output too. Equal outputs of 5,000 sats: the
+/// tolerance is max(1 % of e, 10,000 sats) = 10,000 sats, so for the 50,000-sat input (want
+/// 45,000) outputs up to 55,000 are within it. At or above 50,000 the coin enters the mix
+/// whole; just under it is the change.
 #[tokio::test]
-async fn coinjoin_change_larger_than_its_input_keeps_the_sum() {
+async fn coinjoin_change_is_smaller_than_its_input() {
     const E: u64 = 5_000;
-    let pay = tx(
-        &txid(1),
-        100,
-        &[(&txid(900), 0, &addr(1), 60_000)],
-        &[(&addr(2), 50_000)],
-    );
-    let cj = tx(
-        &txid(2),
-        101,
-        &[
-            (&txid(1), 0, &addr(2), 50_000),
-            (&txid(50), 0, &addr(50), 30_000),
-            (&txid(51), 0, &addr(51), 6_000),
-        ],
-        &[
-            (&addr(60), E),
-            (&addr(61), E),
-            (&addr(62), E),
-            (&addr(70), 52_000),
-            (&addr(71), 18_000),
-        ],
-    );
-    let info = ct_heuristics::btc::detect_coinjoin(&cj).expect("a generic CoinJoin");
-    let pairs = ct_heuristics::btc::coinjoin::change_pairs(&cj, &info);
-    assert!(
-        pairs.iter().any(|p| p.input == 0 && p.output == 3),
-        "the larger output is the input's match: {pairs:?}"
-    );
-    let p = MemoryBitcoin::new([pay, cj]);
-    let r = run(
-        &p,
-        Seed::Output {
-            txid: txid(1),
-            vout: 0,
-        },
-        forward(),
-    )
-    .await;
-    assert_eq!(r.accounted(), r.seed_amount);
-    assert!(r.leads.iter().all(|l| l.amount <= r.seed_amount));
-    assert!(r.flows.iter().all(|f| f.amount <= r.seed_amount));
-    // The whole coin is followed as the change; nothing is left to enter the mix.
-    let change = r
-        .leads
-        .iter()
-        .find(|l| l.address == Some(addr(70)))
-        .expect("the change is followed");
-    assert_eq!(change.amount, 50_000);
-    assert_eq!(change.certain, 0, "matching the change is an inference");
-    assert!(r.leads.iter().all(|l| l.kind != LeadKind::Endpoint));
+    for (change, matched) in [
+        (52_000, false),
+        (50_001, false),
+        (50_000, false),
+        (49_999, true),
+    ] {
+        let pay = tx(
+            &txid(1),
+            100,
+            &[(&txid(900), 0, &addr(1), 60_000)],
+            &[(&addr(2), 50_000)],
+        );
+        let cj = tx(
+            &txid(2),
+            101,
+            &[
+                (&txid(1), 0, &addr(2), 50_000),
+                (&txid(50), 0, &addr(50), 30_000),
+                (&txid(51), 0, &addr(51), 6_000),
+            ],
+            &[
+                (&addr(60), E),
+                (&addr(61), E),
+                (&addr(62), E),
+                (&addr(70), change),
+                (&addr(71), 18_000),
+            ],
+        );
+        let info = ct_heuristics::btc::detect_coinjoin(&cj).expect("a generic CoinJoin");
+        let pairs = ct_heuristics::btc::coinjoin::change_pairs(&cj, &info);
+        assert_eq!(
+            pairs.iter().any(|p| p.input == 0 && p.output == 3),
+            matched,
+            "{change}: {pairs:?}"
+        );
+        assert!(
+            pairs.iter().all(|p| p.input != 0 || matched),
+            "{change}: {pairs:?}"
+        );
+        // The other participant's change is matched either way.
+        assert!(
+            pairs.iter().any(|p| p.input == 1 && p.output == 4),
+            "{pairs:?}"
+        );
+        let p = MemoryBitcoin::new([pay, cj]);
+        let r = run(
+            &p,
+            Seed::Output {
+                txid: txid(1),
+                vout: 0,
+            },
+            forward(),
+        )
+        .await;
+        assert_eq!(r.accounted(), r.seed_amount);
+        let followed = r.leads.iter().find(|l| l.address == Some(addr(70)));
+        let mixer: u64 = r
+            .leads
+            .iter()
+            .filter(|l| l.title.starts_with("Likely mixed in"))
+            .map(|l| l.amount)
+            .sum();
+        if matched {
+            // 50,000 × 49,999 ÷ 50,000 = 49,999 followed; the 1 sat left enters the mix.
+            assert_eq!(followed.map(|l| l.amount), Some(49_999));
+            assert_eq!(mixer, 1);
+        } else {
+            assert!(followed.is_none(), "{change}: not followed as change");
+            assert_eq!(mixer, 50_000, "{change}: the whole coin enters the mix");
+        }
+    }
 }
 
-/// The whole coin is matched change (nothing enters the mix): the "no lower bound" mark of
-/// the rest must not reach the next, unrelated coin's lead.
+/// The whole of a later part of the coin is matched change (nothing of it enters the mix):
+/// the "no lower bound" mark of the rest must not reach the next, unrelated coin's lead.
+/// The coin (50,000 sats, change 49,999) arrives in two parts, 30,000 and 20,000, from the
+/// two inputs of the transaction before: the first part's change is 29,999 (1 sat mixed),
+/// the second raises it to 49,999, its whole 20,000.
 #[tokio::test]
 async fn coinjoin_all_change_does_not_take_the_next_leads_bound() {
     const E: u64 = 5_000;
@@ -3195,14 +3248,30 @@ async fn coinjoin_all_change_does_not_take_the_next_leads_bound() {
         &txid(1),
         100,
         &[(&txid(900), 0, &addr(1), 110_000)],
-        // Equal amounts: the queue takes 1:0, then 1:1, then the change 2:3.
-        &[(&addr(2), 50_000), (&addr(3), 50_000)],
+        // Equal amounts leave the queue by coin: 1:1 (giving 3:0, the coin's second part), 1:2
+        // (giving 4:0), then 3:0 (all change, giving 5:3), then 4:0, the next lead made.
+        &[(&addr(2), 30_000), (&addr(3), 20_000), (&addr(4), 20_000)],
     );
-    let cj = tx(
-        &txid(2),
+    let join = tx(
+        &txid(3),
         101,
         &[
-            (&txid(1), 0, &addr(2), 50_000),
+            (&txid(1), 0, &addr(2), 30_000),
+            (&txid(1), 1, &addr(3), 20_000),
+        ],
+        &[(&addr(5), 50_000)],
+    );
+    let on = tx(
+        &txid(4),
+        101,
+        &[(&txid(1), 2, &addr(4), 20_000)],
+        &[(&addr(8), 20_000)],
+    );
+    let cj = tx(
+        &txid(5),
+        102,
+        &[
+            (&txid(3), 0, &addr(5), 50_000),
             (&txid(50), 0, &addr(50), 30_000),
             (&txid(51), 0, &addr(51), 6_000),
         ],
@@ -3210,17 +3279,25 @@ async fn coinjoin_all_change_does_not_take_the_next_leads_bound() {
             (&addr(60), E),
             (&addr(61), E),
             (&addr(62), E),
-            (&addr(70), 50_000),
+            (&addr(70), 49_999),
             (&addr(71), 18_000),
         ],
     );
-    let p = MemoryBitcoin::new([pay, cj]);
+    let p = MemoryBitcoin::new([pay, join, on, cj]);
     let r = run(&p, Seed::Tx { txid: txid(1) }, forward()).await;
+    assert_eq!(r.accounted(), r.seed_amount);
+    let change: u64 = r
+        .leads
+        .iter()
+        .filter(|l| l.address == Some(addr(70)))
+        .map(|l| l.amount)
+        .sum();
+    assert_eq!(change, 49_999);
     let rest = r
         .leads
         .iter()
-        .find(|l| l.address == Some(addr(3)))
-        .expect("the unspent output");
-    assert_eq!(rest.amount, 50_000);
-    assert_eq!(rest.certain, 50_000, "never mixed: all of it is sure");
+        .find(|l| l.address == Some(addr(8)))
+        .expect("the unrelated coin");
+    assert_eq!(rest.amount, 20_000);
+    assert_eq!(rest.certain, 20_000, "never mixed: all of it is sure");
 }

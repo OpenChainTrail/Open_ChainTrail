@@ -1637,17 +1637,10 @@ impl St<'_> {
             let owed = (base * w / v) as u64;
             let raised = owed.saturating_sub(st.1);
             // §3.3: "The matched change never counts for more than the coin it pairs with".
-            let inc = if self.m.cj_change_unclamped {
-                raised
-            } else {
-                raised.min(c.amount)
-            };
+            let inc = raised.min(c.amount);
             let later = st.0 > c.amount;
             st.1 = st.1.max(owed);
             rest = c.amount.saturating_sub(inc);
-            if raised > c.amount {
-                self.hit("CoinJoin change: larger than the coin's part decided");
-            }
             if inc == 0 {
                 self.hit("CoinJoin change of 0 sats queued");
             }
@@ -2037,6 +2030,10 @@ impl St<'_> {
             let other = alt(|a| a.cj_change_single ^= true);
             if rules::coinjoin_change(tx, &cj, &m) != rules::coinjoin_change(tx, &cj, &other) {
                 self.hit("CoinJoin change: an output another input also matches decided");
+            }
+            let other = alt(|a| a.cj_change_not_smaller ^= true);
+            if rules::coinjoin_change(tx, &cj, &m) != rules::coinjoin_change(tx, &cj, &other) {
+                self.hit("CoinJoin change: an output at least as large as the input decided");
             }
         }
         let real_change = rules::change(tx, &m);

@@ -653,17 +653,17 @@ Exactly:
   value is unique) are matched. The candidates are the outputs whose value no other output
   has. The tolerance is the larger of *e* ÷ 100 (rounded down) and 10,000 sats.
 - For each input of value *v* greater than *e*, the candidates within the tolerance of *v − e*
-  (either side) are its matches. An input with exactly one match is paired with it, unless
-  another input also has that output among its matches (whether or not it was that input's
-  only one).
+  (either side) and smaller than *v* are its matches (a participant who also takes an output
+  of *e* gets back less than *v* as change, so an output at least as large as the input is not
+  its change). An input with exactly one match is paired with it, unless another input also
+  has that output among its matches (whether or not it was that input's only one).
 - Forward, the change's part is the traced coin's amount so far × the change's value ÷ the
   input's value, rounded down, kept per input as in §5 (a later part of the coin passes on
   only what it raises that by). The matched change never counts for more than the coin it
-  pairs with: the part is at most the part of the coin that arrived (a match can be larger
-  than its input when *e* is under the tolerance). The rest of the coin, rounding included, is
-  the mixer lead, and nothing goes to fees. The edge to the change is High (the match is arithmetic and
-  unique); the change and everything after it are mixed in the CoinJoin (allocations, §6),
-  since identifying it is an inference.
+  pairs with: the part is at most the part of the coin that arrived. The rest of the coin,
+  rounding included, is the mixer lead, and nothing goes to fees. The edge to the change is
+  High (the match is arithmetic and unique); the change and everything after it are mixed in
+  the CoinJoin (allocations, §6), since identifying it is an inference.
 - Backward, a traced change output passes its whole traced amount back to its participant's
   input (no split, nothing to fees), drawn as a "source" edge from that input, mixed in the
   CoinJoin; the input's address is checked as any input's (§2, exact rules); the CoinJoin's
@@ -842,7 +842,8 @@ least half of its input addresses. A few among many are that person's deposits a
 service: the trace stops there, and the lead says whose deposit it is ("deposit of … swept
 together with …") with the label's source. A sanctioned person's address swept with 20 or
 more others (Low by shape) is such a deposit too (Medium): OFAC lists persons' exchange
-deposit addresses.
+deposit addresses. This raising is forward only: a backward trace reads such a consolidation
+by its shape alone, at the shape's own level.
 
 Small fan-outs are not treated as services because launderers also spread funds over a few
 dozen mule addresses. Addresses that only receive (donation addresses, dust targets) are
@@ -2444,6 +2445,12 @@ traced funds whatever the rule, and every rule's traced part is at least its bou
 
 A path's confidence is the **lowest** confidence of any hop on it.
 
+**The stop level** (the trace's stop confidence: a label, shape or busy wallet ends a branch
+only at or above it) is Medium wherever this text says "Medium by default". The app and the
+command line always trace with Medium: neither offers a way to set another level. The field
+exists in the trace settings (`stop_confidence`) so that the blind reference tests (ADR-0035
+A.8) can try the rules at other levels; the rules for other levels are written down for them.
+
 **Amounts after mixing are allocations, not facts.** On Bitcoin (account chains below), a
 lead's amount is an on-chain fact only if the traced funds were never mixed with other funds on
 the way (forward: every input of each transaction was a coin wholly made of traced funds that
@@ -2607,6 +2614,28 @@ Each case file quotes the document and states exactly what is and is not verifie
   block holds one, since what it held afterwards cannot be replayed from transfers. TRX paid for
   a TRC-10 token at its sale (`ParticipateAssetIssueContract`) is an ordinary transfer to the
   token's issuer, which the chain requires it to be. The TRC-10 tokens themselves are not traced.
+- **Wallets that delegate their code (EIP-7702, Ethereum since May 2025) can stop a trace
+  with a data error.** An address's ether history is checked complete by its nonce: the
+  nonce rise over the window must equal the transactions it sent (ADR-0023). A wallet that
+  has signed EIP-7702 authorizations has a nonce that also rose for each of them, and an
+  authorization is not a transaction it sent (a sponsor's transaction can carry it), so the
+  count cannot close. The reader then refuses the history ("… its history would be short"),
+  and the branch ends there with that error: nothing wrong is reported, but such a wallet's
+  ether cannot be traced through. "Verify facts" counts the nonce the same way and reports a
+  gap. A rule that counts the authorizations is planned (ROADMAP); until then this is a gap,
+  as the rollups' unlisted ether is (above). Token histories are unaffected.
+- **Two internal ether transfers between the same two addresses in one Ethereum
+  transaction** can be counted twice. The reader numbers a transaction's internal transfers
+  in the order of the list it read them from: the transaction's own list for a lookup, the
+  address's history for a history page, so one transfer can carry different numbers in the
+  sender's and the recipient's history (§4 "Same transfer, two sources" says so for Tron; on
+  Ethereum it happens only here). The replay's first pass pairs an inflow with the event of
+  the same number; when the numbers differ, one inflow can take the other's event and the
+  second is then added at its own position for its whole amount (§4.5, "Matching traced
+  inflows to the history"), so the replay holds more at that address than arrived and, under
+  pro rata, part of the traced ether is reported held at an address that sent it all on. It
+  needs two internal transfers between the same pair in one transaction and another internal
+  transfer in it that does not touch the address read. Numbering histories by the transaction's own order is planned (ROADMAP).
 - **Account-chain balances the history does not show** (staking, rewards, Tether's
   destruction of frozen funds, which emits no transfer) appear as "Credited without a
   transfer" backward, or as a shortfall in the replay.
