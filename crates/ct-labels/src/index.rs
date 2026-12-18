@@ -102,7 +102,7 @@ pub fn sha3_hex(bytes: &[u8]) -> String {
 }
 
 /// All loaded labels, indexed by address.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone, PartialEq)]
 pub struct LabelIndex {
     packs: Vec<PackSummary>,
     by_address: HashMap<Address, Vec<LabelRecord>>,
@@ -113,8 +113,19 @@ impl LabelIndex {
         Self::default()
     }
 
-    /// Index of the packs compiled into the binary.
+    /// Index of the packs compiled into the binary. Parsed once per process and cloned after
+    /// that (the user's packs are loaded over a fresh copy each time labels are reloaded).
     pub fn with_builtin() -> Result<Self, LabelError> {
+        static BUILTIN: std::sync::OnceLock<LabelIndex> = std::sync::OnceLock::new();
+        if let Some(index) = BUILTIN.get() {
+            return Ok(index.clone());
+        }
+        let index = Self::parse_builtin()?;
+        Ok(BUILTIN.get_or_init(|| index).clone())
+    }
+
+    /// Parses every built-in pack.
+    fn parse_builtin() -> Result<Self, LabelError> {
         let mut index = Self::new();
         for (name, text) in crate::builtin_packs() {
             index.add_pack_text(text, name, "built-in")?;
@@ -348,6 +359,39 @@ bitcoin = ["1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"]
         assert!(matches!(best.claim, Claim::Attribution { ref source, .. } if source == "b"));
         assert_eq!(i.all(&genesis()).len(), 3);
         assert_eq!(i.len(), 1);
+    }
+
+    /// The built-in index is parsed once and cloned: a copy equals a fresh parse, and a pack
+    /// added over a copy (one with a built-in id replacing it) leaves the next copy untouched.
+    #[test]
+    fn built_in_index_is_parsed_once_and_cloned_unchanged() {
+        let fresh = LabelIndex::parse_builtin().unwrap();
+        let first = LabelIndex::with_builtin().unwrap();
+        assert_eq!(first, fresh);
+        assert!(!fresh.packs().is_empty());
+        let builtin_id = fresh.packs()[0].meta.id.clone();
+        let mut changed = LabelIndex::with_builtin().unwrap();
+        changed
+            .add_pack(pack(&builtin_id, "Replaced", "exchange", "high"), "user")
+            .unwrap();
+        assert_eq!(
+            changed
+                .packs()
+                .iter()
+                .filter(|p| p.meta.id == builtin_id)
+                .count(),
+            1
+        );
+        assert!(
+            changed
+                .all(&genesis())
+                .iter()
+                .any(|r| r.entity == "Replaced")
+        );
+        assert_ne!(changed, fresh);
+        let again = LabelIndex::with_builtin().unwrap();
+        assert_eq!(again, fresh);
+        assert_eq!(again.digest(), fresh.digest());
     }
 
     #[test]
