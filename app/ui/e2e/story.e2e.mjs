@@ -136,6 +136,10 @@ try {
   check((await page.locator(".transit-line.on").count()) === 1, "the chosen lead's line is lit");
   const stops = page.locator('.transit-end[aria-pressed="false"]');
   check((await stops.count()) >= 1, "the ends of the other lines can be chosen");
+  check(
+    await stops.evaluateAll((els) => els.every((e) => getComputedStyle(e).opacity === "1")),
+    "the ends of the other lines are not dimmed, only their lines (audit A11Y-11)",
+  );
   const other = await stops.first().getAttribute("aria-label");
   await page.locator(`.transit-end[aria-label="${other}"]`).focus();
   await page.keyboard.press("Enter");

@@ -3770,8 +3770,9 @@ details.story-step-body[open] > .story-line {
   filter: none;
 }
 
-.transit-line.dim,
-.transit-end.dim {
+/* Only the lines of the other leads are dimmed: their ends stay readable buttons, their share and
+   name at full contrast (audit A11Y-11). */
+.transit-line.dim {
   opacity: 0.3;
 }
 
