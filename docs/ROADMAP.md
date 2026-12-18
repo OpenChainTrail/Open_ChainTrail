@@ -460,13 +460,35 @@ Dates are not committed; quality is.
       Bitfinex's Ethereum and Tron lines; service stops at the Ethereum exchange accounts three complaints
       name (1:20-cv-00606, 1:20-cv-02396, 1:25-cv-01907), each reached one transfer in; read through the
       app's reader, checked by "Verify facts" against Infura/publicnode (Tron: TronGrid and Tronscan)
-- [ ] Deposit addresses that sweep to several collecting wallets (OKX's, ADR-0035 B.7: the 3 errors of the Ethereum exchange-account row), with the row re-measured
+- [ ] Deposit addresses that sweep to several collecting wallets without labels (OKX's, ADR-0035 B.7): the
+      Ethereum exchange-account row is measured with labels off and still reads 3 errors of 16. ADR-0053
+      covers the labelled case only ("several wallets of one labelled exchange"); what is open is a
+      label-free rule, a decision to re-measure the row with labels on (a new version of the row), or to
+      accept the 3 errors as the labels-off result
 - [ ] More truth for account rows: a Tron exchange account and an owner's own Ethereum or Tron wallet
       described as such in a document (none found yet), rollups
 - [x] Rows Alchemy's Transfers API keeps from blocks the network replaced (ADR-0029, found by a live
       verified trace): where rows contradict each other or a receipt, the block is read and copies
       settled (a duplicated token transfer dropped, the block's time used) or the page is an error;
       cache migration 10. A lone copy is left to "Verify facts"
+- [ ] EIP-7702 wallets (audit IO-1): a wallet that signed EIP-7702 authorizations raises its nonce for each,
+      so the nonce completeness check of its ether history cannot close and the trace ends there with a
+      data error (TRACING.md §8). A rule that counts the address's authorizations (recover each tuple's
+      signer, or accept the residual where the code shows a delegation change and the block has type-4
+      transactions), an ADR-0023 addendum, a real type-4 fixture, and the same allowance in the
+      verifier's nonce arithmetic
+- [ ] Ethereum internal transfers numbered by the transaction's own order in histories too (audit IO-2):
+      today a history numbers an address's own rows, so one transfer can carry different numbers in the
+      sender's and recipient's histories and two transfers between one pair in one transaction can be
+      counted twice (TRACING.md §8). Changes stored history pages: recordings and goldens re-recorded
+- [ ] "Verify facts" recomputes each bridge arrival's derived transaction hash from its own reading of the
+      Ethereum receipt (audit DC-3, ADR-0026 addendum of 2026-12-18): OP Stack type `0x7e` and Arbitrum
+      ether type `0x64`, own RLP and keccak; fixtures of each kind recorded live
+- [ ] "Verify facts" compares a bridge deposit's protocol too (audit DC-4): `DepositFact` gains the
+      protocol, stated by each of the verifier's own decoders; with the next bridge work
+- [ ] Gate re-runs (audit REL-11): each gate job uploads a "wrong fact seen" marker parsed from its log, and
+      `release.yml` refuses a commit when any attempt's jobs left one; until then the written rule in
+      `accuracy-gate.yml` (a wrong fact is never re-run away) is what keeps it
 
 ## Phase 6: Investigation workspace (ADR-0036, after the release gate)
 Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
