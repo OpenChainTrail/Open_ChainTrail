@@ -48,6 +48,23 @@ pub struct ServiceConfig {
     /// The log file the desktop app writes (`chaintrail.log`), emptied by "Forget my data";
     /// `None` when logs go elsewhere (the CLI writes them to the terminal).
     pub log_file: Option<PathBuf>,
+    /// Folder of the user's own label packs and downloaded updates; `None` uses `labels` in
+    /// the app's data folder.
+    pub user_labels: Option<PathBuf>,
+}
+
+impl ServiceConfig {
+    /// Every file the service keeps (cases, settings, the user's labels) under `dir`, none in
+    /// the app's data folder, and no cache: tests run on it, never on the user's own files.
+    pub fn in_folder(dir: &std::path::Path) -> Self {
+        ServiceConfig {
+            no_cache: true,
+            cases: Some(dir.join("cases")),
+            settings: Some(dir.join("settings.json")),
+            user_labels: Some(dir.join("labels")),
+            ..ServiceConfig::default()
+        }
+    }
 }
 
 pub struct AppService {
@@ -187,7 +204,9 @@ impl AppService {
         config: ServiceConfig,
         cache_path: Option<PathBuf>,
     ) -> Result<Self> {
-        let (index, problems) = labels::load_index(config.extra_labels.as_deref())?;
+        let user_labels = config.user_labels.clone().or_else(labels::user_labels_dir);
+        let (index, problems) =
+            labels::load_index_from(user_labels.as_deref(), config.extra_labels.as_deref())?;
         let cases = config
             .cases
             .clone()
@@ -252,8 +271,19 @@ impl AppService {
             .clone()
     }
 
+    /// The folder of the user's own label packs ([`ServiceConfig::user_labels`]).
+    fn user_labels_dir(&self) -> Option<PathBuf> {
+        self.config
+            .user_labels
+            .clone()
+            .or_else(labels::user_labels_dir)
+    }
+
     fn reload_labels(&self) -> Result<()> {
-        let (index, problems) = labels::load_index(self.config.extra_labels.as_deref())?;
+        let (index, problems) = labels::load_index_from(
+            self.user_labels_dir().as_deref(),
+            self.config.extra_labels.as_deref(),
+        )?;
         *self.labels.write().unwrap_or_else(|e| e.into_inner()) = Arc::new(index);
         let mut w = self.warnings.write().unwrap_or_else(|e| e.into_inner());
         w.retain(|x| !x.starts_with("label pack "));
@@ -277,7 +307,7 @@ impl AppService {
             cache: self.cache_path.as_ref().map(|p| p.display().to_string()),
             labelled_addresses: labels.len(),
             packs: labels.packs().len(),
-            user_labels_dir: labels::user_labels_dir().map(|p| p.display().to_string()),
+            user_labels_dir: self.user_labels_dir().map(|p| p.display().to_string()),
             warnings: self
                 .warnings
                 .read()
@@ -894,7 +924,7 @@ impl AppService {
 
     /// The label data in use, as a trace records it.
     fn label_data(&self, labels: &LabelIndex) -> LabelDataView {
-        let user = labels::user_labels_dir();
+        let user = self.user_labels_dir();
         LabelDataView {
             digest: labels.digest(),
             labelled_addresses: labels.len(),
@@ -930,7 +960,8 @@ impl AppService {
     /// Add a label to the user's own pack and reload.
     pub fn label_add(&self, req: AddLabelRequest) -> Result<Vec<LabelView>> {
         let address = Address::detect(&req.address)?;
-        let dir = labels::user_labels_dir()
+        let dir = self
+            .user_labels_dir()
             .ok_or_else(|| ServiceError::internal("no user data folder found"))?;
         labels::add_user_label(
             &dir,
@@ -993,7 +1024,8 @@ impl AppService {
             .collect();
         let mut saved = 0;
         if req.save {
-            let dir = labels::user_labels_dir()
+            let dir = self
+                .user_labels_dir()
                 .ok_or_else(|| ServiceError::internal("no user data folder found"))?;
             // Writing the labels waits for their lock and reloads every pack: not on a
             // worker the other requests need (as `label_add` runs, audit ST-9).
@@ -1036,7 +1068,8 @@ impl AppService {
 
     /// Download the latest OFAC list into the user labels folder and reload.
     pub async fn update_ofac(&self) -> Result<OfacUpdateView> {
-        let dir = labels::user_labels_dir()
+        let dir = self
+            .user_labels_dir()
             .ok_or_else(|| ServiceError::internal("no user data folder found"))?;
         let xml = labels::download_ofac().await?;
         let path = dir.join("ofac-sdn.toml");
@@ -1478,6 +1511,48 @@ mod tests {
         d
     }
 
+    /// `ServiceConfig::in_folder` keeps the user's labels in its folder: a pack there is read
+    /// (a broken one reported), a label added is written there, and nothing of the app's own
+    /// data folder is read (audit TEST-14).
+    #[test]
+    fn a_folder_config_reads_and_writes_the_users_labels_there() {
+        let dir = temp_dir("labels-folder");
+        std::fs::create_dir_all(dir.join("labels")).unwrap();
+        std::fs::write(dir.join("labels/broken.toml"), "not a pack").unwrap();
+        let s = AppService::with_provider(
+            Box::new(ct_trace::testing::MemoryBitcoin::new([])),
+            ServiceConfig::in_folder(&dir),
+            None,
+        )
+        .unwrap();
+        let status = s.status();
+        assert_eq!(
+            status.user_labels_dir,
+            Some(dir.join("labels").display().to_string())
+        );
+        assert!(
+            status.warnings.iter().any(|w| w.contains("broken.toml")),
+            "{:?}",
+            status.warnings
+        );
+        s.label_add(AddLabelRequest {
+            address: "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa".into(),
+            entity: "Mine".into(),
+            category: ct_core::EntityCategory::Exchange,
+            confidence: ct_core::Confidence::Low,
+            note: None,
+            source: None,
+        })
+        .unwrap();
+        let written: Vec<_> = std::fs::read_dir(dir.join("labels"))
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .filter(|n| n != "broken.toml" && n.ends_with(".toml"))
+            .collect();
+        assert_eq!(written.len(), 1, "{written:?}");
+    }
+
     #[test]
     fn damaged_cache_is_moved_aside_but_a_newer_one_is_kept() {
         let dir = temp_dir("cache");
@@ -1523,7 +1598,7 @@ mod tests {
         );
         AppService::with_provider(
             Box::new(MemoryBitcoin::new([t1, t2])),
-            ServiceConfig::default(),
+            ServiceConfig::in_folder(&temp_dir("service")),
             None,
         )
         .unwrap()
@@ -2111,7 +2186,7 @@ base = ["{hex}"]
             Box::new(MemoryBitcoin::new([])),
             ServiceConfig {
                 extra_labels: Some(dir.path().to_path_buf()),
-                ..ServiceConfig::default()
+                ..ServiceConfig::in_folder(&dir.path().join("app"))
             },
             None,
         )

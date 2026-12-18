@@ -31,9 +31,10 @@ async fn btc_trace() -> (Value, Value) {
         &[(&txid(1), 0, &addr(2), 100_000_000)],
         &[(&addr(3), 99_990_000)],
     );
+    let dir = tempfile::tempdir().unwrap();
     let s = AppService::with_provider(
         Box::new(MemoryBitcoin::new([t1, t2])),
-        ServiceConfig::default(),
+        ServiceConfig::in_folder(dir.path()),
         None,
     )
     .unwrap();

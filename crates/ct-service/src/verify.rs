@@ -455,12 +455,7 @@ mod tests {
         );
         AppService::with_provider(
             Box::new(MemoryBitcoin::new([t1])),
-            ServiceConfig {
-                cases: Some(dir.join("cases")),
-                settings: Some(dir.join("settings.json")),
-                no_cache: true,
-                ..Default::default()
-            },
+            ServiceConfig::in_folder(dir),
             None,
         )
         .unwrap()
