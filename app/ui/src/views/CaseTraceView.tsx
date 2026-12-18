@@ -2,7 +2,7 @@
 // as a live trace, with what it was made with (time, chain height, label data) and a way to
 // run it again with current data. The saved result never changes.
 
-import { IMPORTED_BADGE, clearsImported, isImported } from "../lib/imported";
+import { IMPORTED_BADGE, IMPORTED_CHECKED_BADGE, clearsImported, isImported, isImportedChecked } from "../lib/imported";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { call } from "../api/client";
 import type { AccountTraceView, CaseTraceView as Saved, CaseWorkspace, TraceData, TraceView } from "../api/types";
@@ -187,7 +187,7 @@ function SavedTrace({ saved, workspace, lead }: { saved: Saved; workspace: CaseW
           {isImported(entry) && (
             <p className="continuation imported-trace" role="note">
               <strong>{IMPORTED_BADGE}.</strong> What it shows is what the file said. Verify facts checks it against the
-              chains from here; once every fact passes, this note goes.{" "}
+              chains from here; once every fact passes, this note says so.{" "}
               <button
                 type="button"
                 className="btn"
@@ -195,6 +195,11 @@ function SavedTrace({ saved, workspace, lead }: { saved: Saved; workspace: CaseW
               >
                 Verify facts
               </button>
+            </p>
+          )}
+          {isImportedChecked(entry) && (
+            <p className="continuation imported-trace checked" role="note">
+              <strong>{IMPORTED_CHECKED_BADGE}.</strong> Run it again to make the result here.
             </p>
           )}
           <p className="continuation saved-record" role="note">
@@ -212,7 +217,7 @@ function SavedTrace({ saved, workspace, lead }: { saved: Saved; workspace: CaseW
           canvasRunning={null}
           verifyTarget={{ case: saved.case_id, trace: entry.id }}
           onVerified={(v) => {
-            if (clearsImported(v)) setEntry((e) => ({ ...e, imported: undefined }));
+            if (clearsImported(v)) setEntry((e) => (e.imported ? { ...e, imported: undefined, imported_checked: true } : e));
           }}
           onViewState={remember}
           focusLead={focusLead}

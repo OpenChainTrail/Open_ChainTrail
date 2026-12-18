@@ -54,7 +54,10 @@ describe("freeze list words", () => {
     expect(copied).toContain("does not confirm it there");
     expect(copied).not.toContain("Put on the list");
     // Not asked (no archive, no key): as before.
-    expect(listingLine({ ...usdt, listing_checked: null })).toMatch(/^Put on the list in transaction .* on 2025-12-13\. An address/);
+    expect(listingLine({ ...usdt, listing_checked: null })).toMatch(
+      /^Put on the list in transaction .* on 2025-12-13 \(not checked by a second source\)\. An address/,
+    );
+    expect(freezeSummaryLines([{ ...usdt, listing_checked: null }]).join(" ")).toContain("(not checked by a second source)");
   });
 
   it("says when nobody checked it, and Tron has no block", () => {

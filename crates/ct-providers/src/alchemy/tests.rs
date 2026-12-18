@@ -3108,6 +3108,31 @@ async fn freeze_lists_read_from_the_contract_with_the_listing() {
     }
 }
 
+/// On Circle's USDC list on OP Mainnet (one of OFAC's addresses, read listed at the tip,
+/// recorded 2026-12-18), put on it in block 155,998,452 (2026-08-24) by 0x1e0fd79e….
+/// Audit DC-7: the bisection's first probe, block 80,501,846, falls before Bedrock (block
+/// 105,235,063); Alchemy answers it from the legacy chain with a word (not listed), not an
+/// error, so the read goes on to the listing.
+const OP_USDC_LISTED: &str = "0x252a8bd2319d8a555b872990601221b3a2053bce";
+
+#[tokio::test]
+async fn freeze_list_read_on_op_mainnet_through_blocks_before_bedrock() {
+    let al = rollup_api(rollup_net(Chain::Optimism), "freezes-op");
+    let lists = Asset::freeze_lists(Chain::Optimism);
+    let usdc = lists.iter().find(|l| l.issuer == "Circle").unwrap();
+    let holder = Address::parse(Chain::Optimism, OP_USDC_LISTED).unwrap();
+    let s = al.freeze_state(usdc, &holder).await.unwrap();
+    assert!(s.listed);
+    assert_eq!(s.block, Some(161_003_692));
+    let l = s.listing.unwrap();
+    assert_eq!(l.block, 155_998_452);
+    assert_eq!(l.time, Some(1_787_595_681));
+    assert_eq!(
+        l.tx_hash.as_deref(),
+        Some("0x1e0fd79e29dccbf249865f94f7aae99d825d195601953de7d471f3c5897af8d1")
+    );
+}
+
 #[test]
 fn a_listing_event_names_the_holder_in_data_or_topic() {
     let lists = Asset::freeze_lists(Chain::Ethereum);

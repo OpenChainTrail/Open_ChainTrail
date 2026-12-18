@@ -94,6 +94,18 @@ try {
   await proxy.getByLabel("Proxy address").waitFor({ timeout: 5000 });
   check(!((await proxy.textContent()) ?? "").includes("127.0.0.1:9050 is saved"), "the proxy can be removed");
 
+  // A saved proxy that could not be used at start: nothing is sent, never "connects directly"
+  // (audit SEC-2).
+  await page.goto(`${BASE}/?mock=1&proxyunusable=1#/settings`);
+  const unusable = page.locator('section[aria-labelledby="proxy"]');
+  await unusable.getByText("Nothing is sent").waitFor({ timeout: 5000 });
+  const unusableText = (await unusable.textContent()) ?? "";
+  check(
+    unusableText.includes("Nothing is sent: the proxy in Settings cannot be used.") && !unusableText.includes("connects directly"),
+    "a proxy that cannot be used is said to stop every request, not to connect directly",
+  );
+  await page.goto(`${BASE}/?mock=1#/settings`);
+
   // Forget my data: asked in the page, then done.
   const forget = page.locator('section[aria-labelledby="forget"]');
   await forget.getByRole("button", { name: "Forget my data…" }).click();

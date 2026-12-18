@@ -395,6 +395,9 @@ async fn export_and_import() {
     );
     other.mark_checked(&imported.id, "t2").unwrap();
     assert!(!other.get(&imported.id).unwrap().traces[0].imported);
+    // Still known as imported: its facts were checked here, its result is the file's (LA-6).
+    assert!(other.get(&imported.id).unwrap().traces[0].imported_checked);
+    assert!(!s.get(&c.id).unwrap().traces[0].imported_checked);
     // Importing twice gives two cases (never replaces one).
     let again = s.import(bundle.clone()).unwrap();
     assert_ne!(again.id, c.id);
@@ -1352,4 +1355,23 @@ fn a_cases_folder_that_cannot_be_read_is_a_problem_not_an_empty_list() {
     } else {
         assert_eq!(list.cases.len(), 1);
     }
+}
+
+/// A facts check's log entry that cannot be written is reported to the caller, which then
+/// adds a note to the check (audit ER-8), instead of being lost in the log file alone.
+#[test]
+fn an_activity_entry_not_written_is_reported() {
+    let (_dir, s) = store();
+    let c = create(&s, "Log");
+    let entry = || ActivityEntry::new(ActivityKind::FactsVerified, "trace:t1", "checked");
+    assert!(s.log_locked(&c.id, entry()));
+    assert!(kinds(&s, &c.id).contains(&ActivityKind::FactsVerified));
+    // The log cannot be appended to (a folder where the file should be).
+    let other = create(&s, "Unwritable log");
+    let path = s.case_dir(&other.id).unwrap().join("activity.jsonl");
+    let _ = std::fs::remove_file(&path);
+    std::fs::create_dir(&path).unwrap();
+    assert!(!s.log_locked(&other.id, entry()));
+    // No such case: nothing to lock.
+    assert!(!s.log_locked("no-such-case", entry()));
 }

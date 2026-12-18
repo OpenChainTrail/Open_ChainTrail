@@ -198,12 +198,16 @@ impl CaseStore {
         self.append_activity(&req.id, &[ActivityEntry::new(req.kind, "case", text)])
     }
 
-    /// Logs an action under the case lock (for callers that do not hold it).
-    pub(crate) fn log_locked(&self, id: &str, entry: ActivityEntry) {
-        match self.lock(id) {
-            Ok(_lock) => self.log_after(id, &[entry]),
-            Err(e) => tracing::warn!("activity log of case {id} not written: {e}"),
+    /// Logs an action under the case lock (for callers that do not hold it). Whether it was
+    /// written: a log that cannot be written is a warning, never an error of the action.
+    pub(crate) fn log_locked(&self, id: &str, entry: ActivityEntry) -> bool {
+        let written = self
+            .lock(id)
+            .and_then(|_lock| self.append_activity(id, &[entry]));
+        if let Err(e) = &written {
+            tracing::warn!("activity log of case {id} not written: {e}");
         }
+        written.is_ok()
     }
 
     /// The case's log, newest first.

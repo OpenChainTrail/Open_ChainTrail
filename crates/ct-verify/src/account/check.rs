@@ -758,6 +758,7 @@ pub async fn verify_account_recording_stoppable(
         findings: Vec::new(),
         histories: Tally::default(),
         gaps: Vec::new(),
+        notes: Vec::new(),
     };
     // The tip the trace ended at: histories read to their end, and activity counts, are
     // checked up to it. Without one (older recordings), up to the highest block the
@@ -788,6 +789,22 @@ pub async fn verify_account_recording_stoppable(
         .filter(|s| s.name() != tx_from)
         .collect();
     let sources = fact_sources.as_slice();
+    // The sources that may check one transaction: never the one that answered the trace for it
+    // (a fallback's, when the first failed: audit LA-5).
+    let tx_checkers = |hash: &str| -> Vec<&dyn FactSource> {
+        let by = answered_tx(rec, hash);
+        sources
+            .iter()
+            .copied()
+            .filter(|s| by.is_none_or(|b| !same_service(s.name(), b, FactKind::Transaction)))
+            .collect()
+    };
+    if rec.chain == Some(ct_core::Chain::Tron)
+        && ((rec.tx_sources.is_none() && !rec.txs.is_empty())
+            || (rec.account_sources.is_none() && !rec.accounts.is_empty()))
+    {
+        out.gaps.push(UNRECORDED_ANSWERERS.into());
+    }
     let mut stopped = false;
     let block_of = |claim: &Claim<'_>| {
         claim
@@ -815,13 +832,17 @@ pub async fn verify_account_recording_stoppable(
                 .map(|(h, c)| {
                     let block = block_of(c);
                     // Each source is another host: asked at once (each host keeps its own pace).
-                    futures_util::future::join_all(sources.iter().map(move |s| s.tx(h, block)))
+                    futures_util::future::join_all(
+                        tx_checkers(h).into_iter().map(move |s| s.tx(h, block)),
+                    )
                 });
             answers = futures_util::future::join_all(batch).await;
             answers.reverse();
         }
         let (hash, claim) = (*hash, *claim);
         let answer = answers.pop().unwrap_or_default();
+        let checkers = tx_checkers(hash);
+        let sources = checkers.as_slice();
         let mut agree: Vec<String> = Vec::new();
         let mut contra: Vec<(String, Vec<String>)> = Vec::new();
         let mut unavailable: Vec<String> = Vec::new();
@@ -879,12 +900,18 @@ pub async fn verify_account_recording_stoppable(
             );
         } else if agree.is_empty() {
             out.transactions.unverified += 1;
-            note(
-                &mut out,
-                Severity::Unverified,
-                hash,
-                format!("no source could check it: {}", unavailable.join("; ")),
-            );
+            let detail = match answered_tx(rec, hash) {
+                Some(by) if sources.len() < fact_sources.len() => format!(
+                    "no source other than {by}, which gave the trace this transaction, could check it{}",
+                    if unavailable.is_empty() {
+                        String::new()
+                    } else {
+                        format!(": {}", unavailable.join("; "))
+                    }
+                ),
+                _ => format!("no source could check it: {}", unavailable.join("; ")),
+            };
+            note(&mut out, Severity::Unverified, hash, detail);
         } else if !unaddressed_read {
             out.transactions.unverified += 1;
             note(
@@ -975,6 +1002,16 @@ pub async fn verify_account_recording_stoppable(
             total,
             step: CheckStep::Addresses,
         });
+        // Never the source that gave the trace these facts, nor one reading the same service
+        // (audit LA-5: TronGrid's node API counts from the lists TronGrid's reader counted).
+        let by = answered_account(rec, address);
+        let checkers: Vec<&dyn FactSource> = sources
+            .iter()
+            .copied()
+            .filter(|s| by.is_none_or(|b| !same_service(s.name(), b, FactKind::Address)))
+            .collect();
+        let left_out = checkers.len() < sources.len();
+        let sources = checkers.as_slice();
         let mut agree = 0;
         let mut contra = Vec::new();
         let mut unavailable = Vec::new();
@@ -998,7 +1035,9 @@ pub async fn verify_account_recording_stoppable(
         if bands.counted {
             counted_any = true;
         }
-        if !bands.moot {
+        // Counts left unchecked because only their own source could count them are this
+        // address's finding below, not the trace's gap.
+        if !bands.moot && !left_out {
             counts_needed = true;
         }
         // Its code hash and the name in its verified source (ADR-0024).
@@ -1015,8 +1054,21 @@ pub async fn verify_account_recording_stoppable(
                 "{what}; the sources disagree: {}",
                 contra.join("; ")
             ));
+        } else if agree == 0 && unavailable.is_empty() && left_out {
+            why.push(format!(
+                "{what}; not checked: no source other than {}, which gave the trace these facts, checks it",
+                by.unwrap_or_default()
+            ));
         } else if agree == 0 {
             why.push(format!("contract check: {}", unavailable.join("; ")));
+        }
+        if !bands.counted && !bands.moot && left_out {
+            why.push(format!(
+                "activity: recorded {} transactions and {} token transfers; not checked: no source other than {}, which gave the trace these counts, counts it",
+                a.tx_count,
+                a.token_transfer_count,
+                by.unwrap_or_default()
+            ));
         }
         why.extend(bands.problems);
         why.extend(code.problems);
@@ -1210,6 +1262,41 @@ pub async fn verify_account_recording_stoppable(
         ));
     }
     out
+}
+
+/// A gap for a Tron recording made before the source of each fact was kept (audit LA-5).
+const UNRECORDED_ANSWERERS: &str = "this recording does not say which source answered each transaction and address (it was made before ChainTrail kept that): where TronGrid or Tronscan failed during the trace and the other answered, that answer was checked like the rest, possibly against the source that gave it";
+
+/// Kinds of fact whose sources are compared by [`same_service`].
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum FactKind {
+    Transaction,
+    Address,
+}
+
+/// Whether the verifier's source `checker` reads the same service the trace's reader `reader`
+/// read a fact of this kind from: its agreement would only repeat that answer. The same name
+/// is the same service; besides, a Tron address's facts TronGrid's reader gave (the `/v1`
+/// lists' counts, `/wallet/getcontract`) are what TronGrid's node API source reads to check
+/// them.
+fn same_service(checker: &str, reader: &str, kind: FactKind) -> bool {
+    checker == reader
+        || (kind == FactKind::Address
+            && reader == ct_providers::TRONGRID_HOST
+            && checker == super::tron::TRONGRID_NODE)
+}
+
+/// The source that answered the trace for this transaction, when the recording says.
+fn answered_tx<'r>(rec: &'r AccountRecording, hash: &str) -> Option<&'r str> {
+    rec.tx_sources.as_ref()?.get(hash).map(String::as_str)
+}
+
+/// The source that gave the trace this address's facts, when the recording says.
+fn answered_account<'r>(rec: &'r AccountRecording, address: &str) -> Option<&'r str> {
+    rec.account_sources
+        .as_ref()?
+        .get(address)
+        .map(String::as_str)
 }
 
 /// Where the recording's histories were read from (before recordings kept it, the only
@@ -2161,5 +2248,70 @@ fn wrap_as_minted(token: Option<&str>, from: &str, to: &str) -> Option<(String, 
         (true, false) => Some((weth.to_string(), to.to_string())),
         (false, true) => Some((from.to_string(), weth.to_string())),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Audit LA-5: TronGrid's node API source reads the lists and the contract call TronGrid's
+    /// reader gave an address's facts from, so it never checks those; Tronscan's own answers
+    /// are never checked against Tronscan.
+    #[test]
+    fn the_same_service_never_checks_its_own_answer() {
+        let (grid, node, scan) = (
+            ct_providers::TRONGRID_HOST,
+            super::super::tron::TRONGRID_NODE,
+            "apilist.tronscanapi.com",
+        );
+        assert!(same_service(scan, scan, FactKind::Transaction));
+        assert!(same_service(scan, scan, FactKind::Address));
+        assert!(same_service(node, grid, FactKind::Address));
+        assert!(!same_service(scan, grid, FactKind::Address));
+        assert!(!same_service(node, scan, FactKind::Address));
+        assert!(!same_service(node, grid, FactKind::Transaction));
+    }
+
+    /// A Tron recording made before the answering source of each fact was kept says so.
+    #[tokio::test]
+    async fn a_tron_recording_without_answering_sources_states_a_gap() {
+        let a = ct_core::Address::parse(ct_core::Chain::Tron, "TXFBqBbqJommqZf7BV8NNYzePh97UmJodJ")
+            .unwrap();
+        let mut rec = AccountRecording {
+            chain: Some(ct_core::Chain::Tron),
+            tip_height: Some(10),
+            ..Default::default()
+        };
+        rec.accounts.insert(
+            a.to_string(),
+            ct_core::AccountSummary {
+                address: a.clone(),
+                is_contract: false,
+                contract_name: None,
+                contract_name_source: None,
+                code_hash: None,
+                tx_count: 1,
+                token_transfer_count: 0,
+                tx_count_at_least: false,
+                token_transfer_count_at_least: false,
+                balance: 0,
+                first_seen: None,
+                last_seen: None,
+            },
+        );
+        let v = verify_account_recording(&rec, &[], 0, &mut |_| {}).await;
+        assert!(
+            v.gaps.iter().any(|g| g == UNRECORDED_ANSWERERS),
+            "{:?}",
+            v.gaps
+        );
+        rec.account_sources = Some([(a.to_string(), "apilist.tronscanapi.com".into())].into());
+        let v = verify_account_recording(&rec, &[], 0, &mut |_| {}).await;
+        assert!(
+            !v.gaps.iter().any(|g| g == UNRECORDED_ANSWERERS),
+            "{:?}",
+            v.gaps
+        );
     }
 }

@@ -757,8 +757,9 @@ fn generic(w: &mut World) -> Case {
 }
 
 /// §3.3 "Change in a CoinJoin" with an equal amount under the tolerance of 10,000 sats: the
-/// traced input's only match is one sat under its own value, exactly it, one over, or as far
-/// over as the tolerance reaches. Forward, the change's part is never more than the coin.
+/// output within the tolerance of the traced input's v − e is one sat under its own value,
+/// exactly it, one over, or as far over as the tolerance reaches. Only the first is a match
+/// ("smaller than v"); from v up the coin enters the mix whole.
 fn change_over_input(w: &mut World, h: u64) -> Case {
     w.used.push("coinjoin-change-over-input");
     let tol = 10_000u64;

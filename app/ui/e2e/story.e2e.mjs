@@ -136,11 +136,19 @@ try {
   check((await page.locator(".transit-line.on").count()) === 1, "the chosen lead's line is lit");
   const stops = page.locator('.transit-end[aria-pressed="false"]');
   check((await stops.count()) >= 1, "the ends of the other lines can be chosen");
+  check(
+    await stops.evaluateAll((els) => els.every((e) => getComputedStyle(e).opacity === "1")),
+    "the ends of the other lines are not dimmed, only their lines (audit A11Y-11)",
+  );
   const other = await stops.first().getAttribute("aria-label");
   await page.locator(`.transit-end[aria-label="${other}"]`).focus();
   await page.keyboard.press("Enter");
   await page.waitForTimeout(200);
   check((await page.locator(`.transit-end[aria-label="${other}"]`).getAttribute("aria-pressed")) === "true", "Enter on the end of a line chooses its lead");
+  check(
+    (await page.locator(`.transit-end[aria-label="${other}"] .transit-hit`).evaluate((e) => getComputedStyle(e).strokeDasharray)) !== "none",
+    "the focused end has a dashed ring of its own (audit A11Y-14)",
+  );
   check((await page.locator(".route-table tbody tr").count()) >= 1, "the table under the map has the chosen route's transfers");
   const map = await page.locator(".transit-svg").boundingBox();
   const routePane = await page.locator(".route-layer").boundingBox();

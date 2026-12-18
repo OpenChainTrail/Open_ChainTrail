@@ -661,7 +661,7 @@ function Board({
             aria-selected={view === "space"}
             aria-controls={view === "space" ? `${tabs}-space-panel` : undefined}
             tabIndex={view === "space" ? 0 : -1}
-            title="The trace in 3D: a skyline with towers as tall as the amounts, or rings around the start"
+            title="The trace in 3D: the start in the middle, a ring for each step"
             onClick={() => showView("space")}
             onKeyDown={onTabKey}
           >

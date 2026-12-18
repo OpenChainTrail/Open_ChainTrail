@@ -263,7 +263,8 @@ pub struct SeedOutput {
     pub amount: u64,
     pub time: Option<u64>,
     /// The part of it that is traced (less than `amount` when continuing with a share; 0 in
-    /// reports made before this field existed: read as `amount`).
+    /// reports made before this field existed, where every seed output has 0: then read as
+    /// `amount`).
     #[serde(default)]
     pub traced: u64,
 }

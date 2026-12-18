@@ -170,9 +170,10 @@ export function SettingsView({ section }: { section?: string } = {}) {
           intro={
             <>
               <p className="small" style={{ maxWidth: "75ch" }}>
-                Tronscan is a second, independent operator: Verify facts checks Tron transactions, whole histories
-                and activity counts against it, and traces ask it for address details and block heights. A free key
-                lets these go faster.
+                Tronscan is a second, independent operator: Verify facts checks Tron transactions and whole
+                histories against it, and traces ask it first for address details (activity counts) and for block
+                heights. Verify facts never checks a fact against the source that gave it. A free key lets these go
+                faster.
               </p>
               <ol className="small" style={{ display: "grid", gap: 4, margin: 0, paddingLeft: 20, maxWidth: "75ch" }}>
                 <li>

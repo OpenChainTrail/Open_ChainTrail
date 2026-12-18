@@ -49,8 +49,8 @@ use serde::Serialize;
 use crate::account::report::AccountTraceConfig;
 use crate::btc::{
     ADDRESS_CHECKS_PER_TX, CHOSEN_AMOUNT_UNIT, MAX_CHAIN_TXS, MINED_HIGH_COVERAGE_PCT,
-    POSTMIX_FROM_COINJOIN_PCT, POSTMIX_MIN_INPUTS, POSTMIX_STANDARD_PCT, REGATHER_FUNDED_PCT,
-    REGATHER_MIN_FUNDED,
+    MINED_MIN_SAMPLED, POSTMIX_FROM_COINJOIN_PCT, POSTMIX_MIN_INPUTS, POSTMIX_STANDARD_PCT,
+    REGATHER_FUNDED_PCT, REGATHER_MIN_FUNDED,
 };
 use crate::report::TraceConfig;
 
@@ -443,6 +443,11 @@ fn build() -> Vec<Rule> {
                 "Not a service: at least half of the input addresses carry a perpetrator's or a sanctioned \
                  person's label (that wallet's own transaction)."
                     .into(),
+                format!(
+                    "Forward only: a consolidation of {CONSOLIDATION_MIN_INPUTS} or more input addresses (Low by \
+                     shape) with a sanctioned person's labelled addresses among its inputs, but fewer than half of \
+                     them, stops as Medium: that person's deposit at a service (labels on)."
+                ),
             ],
             limits: "That the transaction looks like a service's, not which service, nor that it is one: a \
                      large owner, or a launderer paying many mules, can look the same."
@@ -457,7 +462,8 @@ fn build() -> Vec<Rule> {
                 .into(),
             thresholds: vec![format!(
                 "Its sampled inputs (up to {SAMPLE_INPUTS}, the largest) are all newly mined (coinbase) \
-                 outputs: High when they hold at least {MINED_HIGH_COVERAGE_PCT}% of the input value, otherwise \
+                 outputs, from at least {MINED_MIN_SAMPLED} sampled transactions or as many as the payout has \
+                 inputs: High when they hold at least {MINED_HIGH_COVERAGE_PCT}% of the input value, otherwise \
                  Medium."
             )],
             limits: "Which pool, unless a label names it, or which miner's share the traced funds were.".into(),

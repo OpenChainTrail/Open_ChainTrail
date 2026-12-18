@@ -212,6 +212,26 @@ export function shortId(id: string, head = 8, tail = 6): string {
   return `${id.slice(0, head)}…${id.slice(-tail)}`;
 }
 
+/**
+ * Short forms of ids drawn as labels: `shortId(id, head, tail)`, made longer only where two different ids under the
+ * same `group` (the name drawn with them) would otherwise read the same (audit NUM-7). Keyed by `key`.
+ */
+export function distinctShortIds(items: { key: string; id: string; group?: string }[], head = 6, tail = 4): Map<string, string> {
+  const len = new Map<string, number>(items.map((x) => [x.id, 0]));
+  const form = (id: string) => shortId(id, head + len.get(id)!, tail + len.get(id)!);
+  for (let round = 0; round < 64; round++) {
+    const seen = new Map<string, Set<string>>();
+    for (const x of items) {
+      const k = `${x.group ?? ""}\u0000${form(x.id)}`;
+      (seen.get(k) ?? seen.set(k, new Set()).get(k)!).add(x.id);
+    }
+    const clash = [...seen.values()].filter((ids) => ids.size > 1);
+    if (clash.length === 0) break;
+    for (const ids of clash) for (const id of ids) len.set(id, len.get(id)! + 2);
+  }
+  return new Map(items.map((x) => [x.key, form(x.id)]));
+}
+
 /** Text that looks like an Ethereum (0x + 40 hex) or Tron (T + 33 base58) address. */
 export function looksLikeAccountAddress(text: string): boolean {
   const t = text.trim();
