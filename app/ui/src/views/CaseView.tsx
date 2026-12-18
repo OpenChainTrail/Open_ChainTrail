@@ -1,7 +1,7 @@
 // One case: its notes, findings and bookmarks, the traces saved into it, the notes on
 // addresses and transactions, and what was done in it (ADR-0036).
 
-import { IMPORTED_BADGE, isImported } from "../lib/imported";
+import { IMPORTED_BADGE, IMPORTED_CHECKED_BADGE, isImported, isImportedChecked } from "../lib/imported";
 import { useEffect, useRef, useState } from "react";
 import { asServiceError, call, isDesktop } from "../api/client";
 import type { ActivityKind, Annotation, CaseFile, CaseFinding, CaseTraceEntry, CaseWorkspace, Chain } from "../api/types";
@@ -440,6 +440,11 @@ function SavedTraceItem({ file, entry: t, onError }: { file: CaseFile; entry: Ca
       {isImported(t) && (
         <p className="small imported-trace" role="note">
           <strong>{IMPORTED_BADGE}.</strong> Open it and press Verify facts to check it from here.
+        </p>
+      )}
+      {isImportedChecked(t) && (
+        <p className="small imported-trace checked" role="note">
+          <strong>{IMPORTED_CHECKED_BADGE}.</strong>
         </p>
       )}
       <p className="small muted">

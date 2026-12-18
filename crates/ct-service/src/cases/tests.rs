@@ -395,6 +395,9 @@ async fn export_and_import() {
     );
     other.mark_checked(&imported.id, "t2").unwrap();
     assert!(!other.get(&imported.id).unwrap().traces[0].imported);
+    // Still known as imported: its facts were checked here, its result is the file's (LA-6).
+    assert!(other.get(&imported.id).unwrap().traces[0].imported_checked);
+    assert!(!s.get(&c.id).unwrap().traces[0].imported_checked);
     // Importing twice gives two cases (never replaces one).
     let again = s.import(bundle.clone()).unwrap();
     assert_ne!(again.id, c.id);

@@ -69,7 +69,9 @@ cache after this: close every other copy of the app first.
 
 A trace in a case file imported from elsewhere is marked *Imported from another case file: not
 checked on this computer* until Verify facts passes for it on your computer: until then, what
-it shows is what the file said.
+it shows is what the file said. After that it is marked *Imported from another case file: its
+facts were checked here; its result is the file's*: the facts it read were checked, but its leads,
+amounts and ends were not made again here (run it again for that).
 
 ## Protecting what is on your computer
 

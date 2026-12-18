@@ -153,6 +153,11 @@ pub struct CaseTraceEntry {
     /// since: what it shows is what the file said (independent review 2026-12-13, m4).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub imported: bool,
+    /// Came in with an imported case file and its facts have since passed "Verify facts" on
+    /// this computer: the facts were checked here, but the result shown (leads, amounts, ends)
+    /// is still the file's, never re-made here (audit LA-6).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub imported_checked: bool,
 }
 
 /// What a note is about.
@@ -550,6 +555,7 @@ fn summarize(id: String, kind: TraceKind, request: &Value, view: &Value) -> Resu
         continued_from,
         request: request.clone(),
         imported: false,
+        imported_checked: false,
     };
     use ct_trace::{LeadKind, StopReason};
     let lead = |k: &LeadKind| {
@@ -1129,7 +1135,8 @@ impl CaseStore {
     }
 
     /// A saved trace's facts passed "Verify facts" on this computer: an imported one is no
-    /// longer marked as only the file's word. Nothing changes for any other trace.
+    /// longer marked as unchecked, but as checked here with the file's result (audit LA-6).
+    /// Nothing changes for any other trace.
     pub(crate) fn mark_checked(&self, id: &str, trace: &str) -> Result<()> {
         let trace = check_trace_id(trace)?.to_string();
         if !self
@@ -1143,6 +1150,7 @@ impl CaseStore {
         self.change(id, |c, _| {
             if let Some(e) = c.traces.iter_mut().find(|t| t.id == trace) {
                 e.imported = false;
+                e.imported_checked = true;
             }
             Ok(())
         })

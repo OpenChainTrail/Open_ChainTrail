@@ -2032,6 +2032,12 @@ h1.mono {
   padding: 6px 10px;
 }
 
+/* Its facts have passed here since; the result is still the file's (audit LA-6). */
+.imported-trace.checked {
+  border-left-color: var(--muted);
+  background: transparent;
+}
+
 /* Findings, bookmarks and the case's activity (ADR-0036 stage 2). A finding is the
    investigator's own: the same amber edge as their notes. */
 .finding,

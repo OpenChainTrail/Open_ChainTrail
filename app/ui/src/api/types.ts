@@ -870,6 +870,9 @@ export interface CaseTraceEntry {
   request: TraceRequest | AccountTraceRequest;
   /** Came in with an imported case file and has not passed Verify facts on this computer since. */
   imported?: boolean;
+  /** Came in with an imported case file and has passed Verify facts here since: its facts were checked here, its
+   * result is the file's (audit LA-6). */
+  imported_checked?: boolean;
 }
 
 export type AnnotationTarget = "address" | "transaction";
