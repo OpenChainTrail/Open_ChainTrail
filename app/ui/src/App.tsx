@@ -7,6 +7,7 @@ import { CaseProvider } from "./components/CaseNotes";
 import { Search } from "./components/Search";
 import { Shortcuts } from "./components/Shortcuts";
 import { TaskCount, TaskStrip } from "./components/TaskStrip";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { useCurrentCase } from "./lib/cases";
 import { extractId, formatInt } from "./lib/format";
 import { storeLevel, useAdvanced } from "./lib/level";
@@ -304,7 +305,8 @@ export function App() {
         {/* Notes on addresses and transactions go into the current case; case pages provide
           their own case. */}
         <StatusContext.Provider value={status}>
-          {casePage ? page : <CaseProvider id={current?.id}>{page}</CaseProvider>}
+          {/* A page that fails to draw shows its error here; moving on to another page resets it. */}
+          <ErrorBoundary reset={href(route)}>{casePage ? page : <CaseProvider id={current?.id}>{page}</CaseProvider>}</ErrorBoundary>
         </StatusContext.Provider>
       </main>
       <TaskStrip />

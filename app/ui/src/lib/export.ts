@@ -216,8 +216,12 @@ export function plainShare(part: number | bigint, total: number | bigint): strin
   const p = typeof part === "bigint" ? part : BigInt(Math.trunc(part));
   const t = typeof total === "bigint" ? total : BigInt(Math.trunc(total));
   if (t <= 0n) return "0.000000";
-  const millionths = (p * 2_000_000n + t) / (2n * t);
-  return `${millionths / 1_000_000n}.${(millionths % 1_000_000n).toString().padStart(6, "0")}`;
+  // A negative part (the "counted twice" row) keeps its sign; the size rounds half up.
+  const neg = p < 0n;
+  const a = neg ? -p : p;
+  const millionths = (a * 2_000_000n + t) / (2n * t);
+  const text = `${millionths / 1_000_000n}.${(millionths % 1_000_000n).toString().padStart(6, "0")}`;
+  return neg && millionths > 0n ? `-${text}` : text;
 }
 
 /**

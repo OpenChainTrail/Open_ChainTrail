@@ -15,6 +15,7 @@ import { graphKey } from "../lib/shortcuts";
 import type { NodeStyleKey } from "../lib/meaning";
 import { NODE_STYLES } from "../lib/meaning";
 import { Minimap } from "./Minimap";
+import { type LayoutRequest, type LayoutResult, isLatestLayout, nextLayout, supersedeLayouts } from "./layoutWork";
 
 cytoscape.use(dagre);
 
@@ -460,14 +461,24 @@ function placeNear(cy: Core, added: cytoscape.NodeCollection, pinned: ReadonlySe
 /** Graphs with more nodes than this are laid out in a worker (dagre takes 1–2 s at 1,500+). */
 const BIG_GRAPH = 300;
 let layoutWorker: Worker | null = null;
-let layoutSeq = 0;
 
 /** The same layout as LAYOUT, computed off the main thread. Resolves to null when a newer
- * layout was requested meanwhile (its result would be stale). */
+ * layout was requested, or the graph drawn another way, meanwhile (its result would be stale).
+ * If the worker fails, the layout is made on this thread instead. */
 function layoutOffThread(cy: Core): Promise<Map<string, Position> | null> {
-  layoutWorker ??= new Worker(new URL("./layout.worker.ts", import.meta.url), { type: "module" });
-  const worker = layoutWorker;
-  const id = ++layoutSeq;
+  const id = nextLayout();
+  const onThread = (): Map<string, Position> | null => {
+    if (!isLatestLayout(id) || cy.destroyed()) return null;
+    cy.layout(LAYOUT as unknown as cytoscape.LayoutOptions).run();
+    return new Map(cy.nodes().map((n) => [n.id(), { ...n.position() }]));
+  };
+  let worker: Worker;
+  try {
+    layoutWorker ??= new Worker(new URL("./layout.worker.ts", import.meta.url), { type: "module" });
+    worker = layoutWorker;
+  } catch {
+    return Promise.resolve(onThread());
+  }
   const nodes = cy.nodes().map((n) => {
     const d = n.layoutDimensions({ nodeDimensionsIncludeLabels: true });
     return { id: n.id(), w: d.w, h: d.h };
@@ -479,18 +490,32 @@ function layoutOffThread(cy: Core): Promise<Map<string, Position> | null> {
     weight: Number(e.data("weight") ?? 1),
   }));
   return new Promise((resolve) => {
-    const on = (ev: MessageEvent<{ id: number; positions: [string, number, number][] }>) => {
-      if (ev.data.id !== id) return;
+    const done = () => {
       worker.removeEventListener("message", on);
-      resolve(id === layoutSeq ? new Map(ev.data.positions.map(([k, x, y]) => [k, { x, y }])) : null);
+      worker.removeEventListener("error", broken);
+      worker.removeEventListener("messageerror", broken);
+    };
+    const on = (ev: MessageEvent<LayoutResult>) => {
+      if (ev.data.id !== id) return;
+      done();
+      if ("error" in ev.data) resolve(onThread());
+      else resolve(isLatestLayout(id) ? new Map(ev.data.positions.map(([k, x, y]) => [k, { x, y }])) : null);
+    };
+    // The worker could not load or broke: a new one is made next time.
+    const broken = () => {
+      done();
+      if (layoutWorker === worker) layoutWorker = null;
+      resolve(onThread());
     };
     worker.addEventListener("message", on);
+    worker.addEventListener("error", broken);
+    worker.addEventListener("messageerror", broken);
     worker.postMessage({
       id,
       options: { rankDir: LAYOUT.rankDir, nodeSep: LAYOUT.nodeSep, rankSep: LAYOUT.rankSep, edgeSep: LAYOUT.edgeSep },
       nodes,
       edges,
-    });
+    } satisfies LayoutRequest);
   });
 }
 
@@ -680,6 +705,9 @@ export function GraphCanvas({
           });
           return;
         }
+        // Drawn here and now: a worker's answer still on its way is out of date.
+        supersedeLayouts();
+        setArranging(false);
         cy.layout(LAYOUT as unknown as cytoscape.LayoutOptions).run();
         finish();
       },
@@ -770,6 +798,9 @@ export function GraphCanvas({
     ) {
       // A few nodes revealed (e.g. the route to a selected lead): place them next to what is
       // already drawn and move nothing else. "Reset layout" gives the full layout again.
+      // A worker's layout still on its way was made for the graph before: not applied.
+      supersedeLayouts();
+      setArranging(false);
       added.forEach((n) => {
         const old = n.neighborhood("node").filter((m) => before.has(m.id())).first();
         if (old.nonempty()) before.set(n.id(), before.get(old.id())!);
@@ -804,6 +835,8 @@ export function GraphCanvas({
       });
       return;
     } else if (nodesChanged) {
+      supersedeLayouts();
+      setArranging(false);
       cy.layout(LAYOUT as unknown as cytoscape.LayoutOptions).run();
       pins();
       // New nodes appear from a neighbour that was already drawn.

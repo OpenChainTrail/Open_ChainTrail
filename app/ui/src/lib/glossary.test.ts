@@ -129,3 +129,13 @@ describe("terms in running text", () => {
     expect(found(leadKindExplanation({ kind: "mined" }, null, "backward", "ethereum", "Credited without a transfer"))).toContain("unexplained-credit");
   });
 });
+
+describe("glossText with characters that change length in lower case", () => {
+  it("marks the word itself (audit LU-13 c)", () => {
+    const parts = glossText("İİİ exchange is change here", ["change"]);
+    const marked = parts.filter((p) => p.id);
+    expect(marked.length).toBe(1);
+    expect(marked[0]!.text.toLowerCase()).toContain("change");
+    expect(parts.map((p) => p.text).join("")).toBe("İİİ exchange is change here");
+  });
+});

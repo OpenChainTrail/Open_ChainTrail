@@ -20,7 +20,7 @@ import tronHamas from "../../fixtures/tron_trace_hamas.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { buildDisplay, leadPath, nodeForLead } from "./graph";
 import { type Trace, assetKey, fromAccount, fromBtc, isAllocated } from "./model";
-import { LONG_GAP, days, routeLines, routeTable, rowWhat } from "./routeTable";
+import { LONG_GAP, days, routeLines, routeTable, rowWhat, serviceTransfers } from "./routeTable";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
@@ -274,5 +274,26 @@ describe("route table: what the rows say", () => {
     expect(days(86_400 * 59)).toBe("59 days");
     expect(days(86_400 * 61)).toBe("2 months");
     expect(days(86_400 * 365)).toBe("12 months");
+  });
+});
+
+describe("service transfers", () => {
+  it("list a transfer with no time last, after the dated ones, oldest first (audit LU-13 b)", () => {
+    let found = false;
+    for (const [, t] of traces) {
+      t.leads.forEach((_, i) => {
+        if (found) return;
+        const rows = serviceTransfers(t, i);
+        if (rows.length < 2) return;
+        const undatedEdge = rows[0]!.edge;
+        const changed = { ...t, graph: { ...t.graph, edges: t.graph.edges.map((e) => (e.id === undatedEdge ? { ...e, time: null } : e)) } };
+        const again = serviceTransfers(changed, i);
+        expect(again.at(-1)!.time).toBeNull();
+        const dated = again.slice(0, -1).map((r) => r.time!);
+        expect([...dated].sort((a, b) => a - b)).toEqual(dated);
+        found = true;
+      });
+    }
+    expect(found).toBe(true);
   });
 });

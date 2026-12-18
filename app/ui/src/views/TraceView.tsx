@@ -21,9 +21,10 @@ import {
   parseRoute,
   sameTrace,
 } from "../lib/route";
+import { openedTraces } from "../lib/openedTraces";
 
 /** Traces opened in this window, newest last: Back and Forward reopen them at once. */
-const recent = new Map<string, View>();
+const recent = openedTraces<View>();
 const RECENT_MAX = 6;
 
 function plural(n: number, one: string, many = `${one}s`): string {

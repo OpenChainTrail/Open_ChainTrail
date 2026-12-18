@@ -107,6 +107,23 @@ describe("story: the short answer", () => {
     expect(storyAnswer(t).named).toBeNull();
   });
 
+  it("keeps the first line on the exchanges when they lead, even with a labelled stop (audit LU-6)", () => {
+    const t = account(ethForward);
+    const total = t.seedAmount;
+    const open = t.leads.findIndex((l) => outcomeGroup(l) === "open" && l.address);
+    expect(open).toBeGreaterThanOrEqual(0);
+    // The open stop holds 2% and carries a label.
+    const leads = t.leads.map((l, i) => (i === open ? { ...l, equiv: (total * 2n) / 100n } : l));
+    const at = leads[open]!;
+    const labelled = { ...t, leads, labelsSeen: [...t.labelsSeen, { address: at.address!, entity: "Some Named Holder", category: "forfeiture" as const, claim: at.claim }] };
+    const a = storyAnswer(labelled);
+    expect(a.outcomes.some((o) => o.group === "exchange")).toBe(true);
+    expect(a.named).toBeNull();
+    expect(a.short).not.toContain("Some Named Holder");
+    const ex = a.outcomes.find((o) => o.group === "exchange")!;
+    expect(a.headline.startsWith(ex.text)).toBe(true);
+  });
+
   it("never lets an unnamed service read as an exchange, and says what a label there suggests (review 3)", () => {
     const t = btc(btcForward);
     // Every lead an end found by behaviour, with no label.

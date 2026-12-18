@@ -28,26 +28,59 @@ export function caseChanged(f: CaseFile): void {
   window.dispatchEvent(new CustomEvent<CaseFile>(FILE_EVENT, { detail: f }));
 }
 
+export interface CaseFileState {
+  file: CaseFile | null;
+  error: unknown;
+  loading: boolean;
+}
+
+/** After a failed read: a case that no longer exists is gone; any other failure keeps the case
+ * already shown (and the text being edited in it), with the error beside it. */
+export function caseReadFailed(s: CaseFileState, error: unknown): CaseFileState {
+  const gone = error instanceof ApiError && error.kind === "not_found";
+  return gone ? { file: null, error, loading: false } : { ...s, error, loading: false };
+}
+
+/** Which answer is the newest: every read and every change heard of takes a number, and a read's
+ * answer counts only if nothing was asked or heard after it was sent. */
+export class AnswerOrder {
+  private n = 0;
+  /** A read is sent: its number. */
+  ask(): number {
+    return ++this.n;
+  }
+  /** A change was heard of: reads sent before it are out of date. */
+  heard(): void {
+    this.n++;
+  }
+  current(k: number): boolean {
+    return k === this.n;
+  }
+}
+
 /**
  * A case as the service has it, kept current: reloaded when the window comes back into focus
  * (another window may have changed it) and when any view on this page changes it.
  */
 export function useCaseFile(id: string | null | undefined) {
-  const [state, setState] = useState<{ file: CaseFile | null; error: unknown; loading: boolean }>({
+  const [state, setState] = useState<CaseFileState>({
     file: null,
     error: null,
     loading: !!id,
   });
+  const order = useRef(new AnswerOrder());
   const reload = useCallback(async () => {
     if (!id) return null;
+    const k = order.current.ask();
     try {
       const f = await call("case_get", { id });
-      setState({ file: f, error: null, loading: false });
+      // An answer overtaken by a change saved meanwhile (or a later read) is not shown.
+      if (order.current.current(k)) setState({ file: f, error: null, loading: false });
       return f;
     } catch (e) {
       // A case that no longer exists is forgotten as the current one.
       if (e instanceof ApiError && e.kind === "not_found") setCurrentCase(null);
-      setState({ file: null, error: e, loading: false });
+      if (order.current.current(k)) setState((s) => caseReadFailed(s, e));
       return null;
     }
   }, [id]);
@@ -56,7 +89,9 @@ export function useCaseFile(id: string | null | undefined) {
     void reload();
     const onFile = (e: Event) => {
       const f = (e as CustomEvent<CaseFile>).detail;
-      if (f.id === id) setState({ file: f, error: null, loading: false });
+      if (f.id !== id) return;
+      order.current.heard();
+      setState({ file: f, error: null, loading: false });
     };
     const onFocus = () => void reload();
     window.addEventListener(FILE_EVENT, onFile);

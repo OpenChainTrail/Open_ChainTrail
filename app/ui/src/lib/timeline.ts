@@ -11,6 +11,7 @@
 import { type RouteEnd, type RouteRow, routeTable } from "./routeTable";
 import { duration, endName } from "./story";
 import type { Trace } from "./model";
+import { nodeForLead } from "./graph";
 
 /** A wait at least this long is written on the axis, in words. */
 export const TIMELINE_GAP_SAID = 86_400;
@@ -86,7 +87,9 @@ export function timelineLayout(t: Trace, leadIndex: number, width: number): Time
   // Lanes in the order the funds reached the points.
   const lanes: TimelineLane[] = [];
   const laneOf = new Map<string, number>();
-  const leadNode = rows.length ? rows[rows.length - 1]!.to.node : null;
+  // The lead's own point: the last point forward, the first source backward (the route table
+  // lists a backward route sources first, so its last row ends at the start).
+  const leadNode = rows.length ? (nodeForLead(t, leadIndex)?.id ?? null) : null;
   const lane = (e: RouteEnd) => {
     if (!laneOf.has(e.node)) {
       laneOf.set(e.node, lanes.length);
@@ -103,10 +106,12 @@ export function timelineLayout(t: Trace, leadIndex: number, width: number): Time
     const outs = dated.filter((r) => r.from.node === l.node).map((r) => r.time!);
     l.arrive = ins.length ? Math.min(...ins) : l.seed && start !== null ? start : null;
     l.leave = outs.length ? Math.max(...outs) : null;
-    l.end = l.node === leadNode && outs.length === 0;
+    l.end = l.node === leadNode && (forward ? outs.length === 0 : true);
     const a = l.arrive !== null ? xOf.get(l.arrive)! : l.leave !== null ? xOf.get(l.leave)! : 0;
     l.x0 = a;
-    l.x1 = l.leave !== null ? xOf.get(l.leave)! : l.end ? width : a;
+    // Forward, the end is held from its arrival on (open to the right); backward, a source's bar
+    // ends at its last transfer out.
+    l.x1 = l.leave !== null ? xOf.get(l.leave)! : l.end && forward ? width : a;
   }
   const marks = dated.map((r) => ({ row: r, x: xOf.get(r.time!)!, from: laneOf.get(r.from.node)!, to: laneOf.get(r.to.node)! }));
 

@@ -154,6 +154,8 @@ export function shareBasisPoints(part: number | bigint, total: number | bigint):
   const p = toSats(part);
   const t = toSats(total);
   if (t <= 0n) return 0n;
+  // A negative part keeps its sign; the size rounds half up.
+  if (p < 0n) return -((-p * 20_000n + t) / (2n * t));
   return (p * 20_000n + t) / (2n * t);
 }
 
@@ -166,6 +168,10 @@ export function formatShare(part: number | bigint, total: number | bigint): stri
   const t = toSats(total);
   if (t <= 0n) return "–";
   const p = toSats(part);
+  if (p < 0n) {
+    const s = formatShare(-p, t);
+    return s === "0.00%" ? s : `-${s}`;
+  }
   const bp = shareBasisPoints(p, t);
   if (bp === 0n && p > 0n) return "<0.01%";
   // Never round a part up to the whole: 23,605.965105 of 23,605.985034 is not "100.00%".
@@ -260,7 +266,8 @@ export function csvCell(v: string | number | bigint | null | undefined): string 
   let s = String(v);
   // Text starting like a formula (=, +, -, @) would run in a spreadsheet: label data comes
   // from third parties, so it is made plain text.
-  if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  // A plain decimal number ("-0.000123") cannot run, so it stays a number.
+  if (typeof v === "string" && /^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = `'${s}`;
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 

@@ -62,6 +62,15 @@ describe("extractId", () => {
   });
 });
 
+describe("negative shares", () => {
+  it("keep their sign and round the size half up", async () => {
+    const { shareBasisPoints } = await import("./format");
+    expect(shareBasisPoints(-2500n, 10000n)).toBe(-2500n);
+    expect(formatShare(-2500n, 10000n)).toBe("-25.00%");
+    expect(formatShare(-1n, 10_000_000n)).toBe("-<0.01%");
+  });
+});
+
 describe("csvCell", () => {
   it("neutralises spreadsheet formulas in text", async () => {
     const { csvCell } = await import("./format");
@@ -69,6 +78,11 @@ describe("csvCell", () => {
     expect(csvCell("@cmd")).toBe("'@cmd");
     expect(csvCell("Zürich, CH")).toBe('"Zürich, CH"');
     expect(csvCell(-5)).toBe("-5");
+    // A plain negative decimal stays a number; anything else starting with "-" is made text.
+    expect(csvCell("-0.000123")).toBe("-0.000123");
+    expect(csvCell("-12")).toBe("-12");
+    expect(csvCell("-1+2")).toBe("'-1+2");
+    expect(csvCell("=1")).toBe("'=1");
   });
 });
 
