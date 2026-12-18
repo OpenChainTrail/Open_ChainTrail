@@ -949,7 +949,7 @@ function NodeDetails({
           </a>
         )}
         {node.address && (
-          <a className="btn subtle" href={href({ page: "labels", address: node.address })}>
+          <a className="btn subtle" href={href({ page: "labels", address: node.address, chain: t.chain })}>
             Labels
           </a>
         )}

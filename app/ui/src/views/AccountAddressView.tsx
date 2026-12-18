@@ -136,7 +136,7 @@ export function AccountAddressView({ chain, address }: { chain: AccountChain; ad
             <section className="panel">
               <div className="panel-head">
                 <h2>Who owns it</h2>
-                <a className="btn subtle" href={href({ page: "labels", address: shown })}>
+                <a className="btn subtle" href={href({ page: "labels", address: shown, chain })}>
                   Add a label
                 </a>
               </div>
