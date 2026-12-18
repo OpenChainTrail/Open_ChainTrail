@@ -499,6 +499,7 @@ dependencies = [
  "ct-store",
  "ct-trace",
  "ct-verify",
+ "memchr",
  "serde",
  "serde_json",
  "tempfile",
