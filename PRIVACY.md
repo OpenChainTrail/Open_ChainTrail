@@ -50,7 +50,9 @@ Settings → *Proxy* sends every request through an HTTP, HTTPS, SOCKS5 or SOCKS
 Tor, `socks5h://127.0.0.1:9050`; socks5h lets the proxy look up host names too). It is saved in
 `settings.json`, a password in it is never shown again, and it applies when ChainTrail starts
 again. A proxy hides your internet address, not what you look up, nor that ChainTrail is asking (the
-User-Agent above). Running your own node is
+User-Agent above). If the saved proxy cannot be read or used when ChainTrail starts, nothing is
+sent until it is put right (Settings then says "Nothing is sent: the proxy in Settings cannot be
+used."); ChainTrail never connects directly instead. Running your own node is
 planned.
 
 ## Forget my data
@@ -60,13 +62,16 @@ that ChainTrail moved aside, `cache.broken-…`), empties the log file (and its 
 and clears the list of recent lookups. Your keys, the proxy and your case files are
 kept: delete a case from its page, or delete its file from the `cases` folder the app names.
 The log file holds no addresses or transaction hashes in its warnings, and is kept under 2 MiB
-with one older copy.
+with one older copy. A second copy of ChainTrail still running can write its lookups back into the
+cache after this: close every other copy of the app first.
 
 ## Case files you receive
 
 A trace in a case file imported from elsewhere is marked *Imported from another case file: not
 checked on this computer* until Verify facts passes for it on your computer: until then, what
-it shows is what the file said.
+it shows is what the file said. After that it is marked *Imported from another case file: its
+facts were checked here; its result is the file's*: the facts it read were checked, but its leads,
+amounts and ends were not made again here (run it again for that).
 
 ## Protecting what is on your computer
 

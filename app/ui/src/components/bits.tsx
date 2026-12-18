@@ -108,29 +108,31 @@ export function CategoryTag({ category }: { category: EntityCategory }) {
   );
 }
 
-/** The warning a label carries (what it does not establish), as a tag whose tooltip is the
- * warning; a screen reader reads the warning itself after the word (audit A11Y-10). */
+/** The warning a label carries (what it does not establish): a "Caution" tag that opens in place to the warning
+ * (ADR-0055 fold; never in a tooltip alone: tooltips fail on touch and with the keyboard; audit A11Y-10). Its
+ * parent must take block content (a `div`, not a `span` or `p`). */
 export function CautionTag({ label }: { label: Pick<LabelView, "caution"> }) {
   const caution = labelCaution(label);
   if (!caution) return null;
   return (
-    <span className="basis caution" title={caution}>
-      Caution<span className="sr-only sr-fixed">: {caution}</span>
-    </span>
+    <details className="fold caution-fold">
+      <summary className="basis caution">Caution</summary>
+      <div className="label-caution">{caution}</div>
+    </details>
   );
 }
 
 /** A third-party label next to an address: marked as a label (a lead, not proof). */
 export function LabelInline({ label }: { label: LabelView }) {
   return (
-    <span className="lead-meta" title={labelTooltip(label)}>
+    <div className="lead-meta" title={labelTooltip(label)}>
       <span className="basis attribution">{basisTag(label)}</span>
       <strong style={{ color: "var(--ink)" }}>{label.entity}</strong>
       <CategoryTag category={label.category} />
       <Meter confidence={label.confidence} />
       <CautionTag label={label} />
       <LabelPer label={label} />
-    </span>
+    </div>
   );
 }
 

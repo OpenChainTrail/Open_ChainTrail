@@ -90,7 +90,10 @@ export function ProxySection({ settings, onSaved }: { settings: SettingsView | n
       </p>
       {settings && (
         <p className="small" role="status">
-          {inUse ? (
+          {settings.proxy_unusable ? (
+            // Never "connects directly": a proxy that cannot be used stops every request (audit SEC-2).
+            <>Nothing is sent: the proxy in Settings cannot be used.</>
+          ) : inUse ? (
             <>
               This run sends its requests through <strong className="mono">{inUse}</strong>.
             </>

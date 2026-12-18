@@ -6,6 +6,9 @@
   --surface: #f9fbfc;
   --surface-2: #e4eaee;
   --rule: #cfd8de;
+  /* A form field's edge: 3:1 against the page and the panels (WCAG 1.4.11; audit A11Y-9).
+     --rule stays for dividers. */
+  --field-border: #7d8c98;
   --ink: #14283a;
   --muted: #5c6b78;
   --trail: #2d6e8e;
@@ -49,6 +52,7 @@
     --surface: #162533;
     --surface-2: #1d2f3f;
     --rule: #2a3e50;
+    --field-border: #5f7486;
     --ink: #dce5ec;
     --muted: #93a3b1;
     --trail: #6fb0d2;
@@ -245,7 +249,7 @@ p {
   flex: 1;
   min-width: 0;
   padding: 8px 12px;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--field-border);
   border-right: 0;
   border-radius: var(--radius-m) 0 0 var(--radius-m);
   background: var(--paper);
@@ -370,6 +374,8 @@ p {
 .nav a[aria-current="page"] {
   color: var(--ink);
   background: var(--surface-2);
+  /* An amber bar under the current page: the shade alone is too faint (audit A11Y-16). */
+  box-shadow: inset 0 -3px 0 var(--amber);
 }
 
 .status {
@@ -470,7 +476,7 @@ p {
 .field select,
 .field textarea {
   padding: 7px 10px;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-m);
   background: var(--surface);
   min-width: 0;
@@ -686,6 +692,38 @@ table.ledger tr.clickable:hover td {
 .label-caution {
   border-left: 3px solid var(--amber);
   padding-left: 8px;
+}
+
+/* A label's caution beside it, opened in place (audit A11Y-10): the tag is the summary; open,
+   the warning takes its own line under the label. */
+details.caution-fold > summary.basis.caution {
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+/* Says the tag opens: a small arrow, turned when open. */
+details.caution-fold > summary.basis.caution::after {
+  content: "▸";
+  content: "▸" / "";
+}
+
+details.caution-fold[open] > summary.basis.caution::after {
+  content: "▾";
+  content: "▾" / "";
+}
+
+details.caution-fold[open] {
+  flex-basis: 100%;
+}
+
+details.caution-fold[open] > summary {
+  margin-bottom: 4px;
+}
+
+details.caution-fold > .label-caution {
+  color: var(--ink);
+  max-width: 75ch;
+  white-space: normal;
 }
 
 .basis.attribution {
@@ -1742,9 +1780,6 @@ h1.mono {
   margin: 0;
   padding: 0;
 }
-.group-coins {
-  margin: 2px 0 6px 12px;
-}
 .group-members {
   margin: 0 0 8px 12px;
   padding: 0 0 0 8px;
@@ -1885,7 +1920,7 @@ h1.mono {
 .trace-form select {
   font: inherit;
   padding: 6px 8px;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-s);
   background: var(--surface);
   color: var(--ink);
@@ -1906,6 +1941,14 @@ h1.mono {
 .save-failed {
   color: var(--danger);
   font-weight: 600;
+}
+
+/* A failure about the user's case files is shown whole, wrapped, never cut (audit A11Y-17). */
+.save-status.save-failed {
+  white-space: normal;
+  overflow: visible;
+  max-width: 60ch;
+  overflow-wrap: anywhere;
 }
 
 .recent-list {
@@ -2030,6 +2073,12 @@ h1.mono {
   border-left: 3px solid var(--amber);
   background: var(--amber-wash);
   padding: 6px 10px;
+}
+
+/* Its facts have passed here since; the result is still the file's (audit LA-6). */
+.imported-trace.checked {
+  border-left-color: var(--muted);
+  background: transparent;
 }
 
 /* Findings, bookmarks and the case's activity (ADR-0036 stage 2). A finding is the
@@ -3074,6 +3123,10 @@ kbd {
   background: var(--surface-2);
 }
 
+.nav-more-open.current {
+  box-shadow: inset 0 -3px 0 var(--amber);
+}
+
 .nav-more-list {
   position: absolute;
   top: calc(100% + 6px);
@@ -3095,6 +3148,11 @@ kbd {
 .nav .nav-more-list a {
   display: block;
   padding: 8px 10px;
+}
+
+/* In the list the current page's bar stands at its side. */
+.nav .nav-more-list a[aria-current="page"] {
+  box-shadow: inset 3px 0 0 var(--amber);
 }
 
 .nav-more-status {
@@ -3641,10 +3699,21 @@ details.story-step-body[open] > .story-line {
   outline: none;
 }
 
-.river-choose:focus-visible .river-hit,
 .river-node.chosen .river-hit {
   stroke: var(--amber);
   stroke-width: 2;
+}
+
+/* Focus has its own look, a dashed ring, so it is never taken for the chosen end (solid amber);
+   on the chosen end the ring stays amber, dashed (audit A11Y-14). */
+.river-choose:focus-visible .river-hit {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+}
+
+.river-node.chosen.river-choose:focus-visible .river-hit {
+  stroke: var(--amber);
 }
 
 @media (max-width: 640px) {
@@ -3728,8 +3797,9 @@ details.story-step-body[open] > .story-line {
   filter: none;
 }
 
-.transit-line.dim,
-.transit-end.dim {
+/* Only the lines of the other leads are dimmed: their ends stay readable buttons, their share and
+   name at full contrast (audit A11Y-11). */
+.transit-line.dim {
   opacity: 0.3;
 }
 
@@ -3757,10 +3827,20 @@ details.story-step-body[open] > .story-line {
   stroke: transparent;
 }
 
-.transit-end:focus-visible .transit-hit,
 .transit-end[aria-pressed="true"] .transit-hit {
   stroke: var(--amber);
   stroke-width: 2;
+}
+
+/* Focus: a dashed ring of its own, never the chosen end's solid amber (audit A11Y-14). */
+.transit-end:focus-visible .transit-hit {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+}
+
+.transit-end[aria-pressed="true"]:focus-visible .transit-hit {
+  stroke: var(--amber);
 }
 
 .transit-end[aria-pressed="true"] .transit-station {
@@ -3933,7 +4013,7 @@ details.story-step-body[open] > .story-line {
 .canvas-tools select {
   margin-left: 6px;
   padding: 3px 6px;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-s);
   background: var(--surface);
   color: var(--ink);
@@ -4600,7 +4680,7 @@ details.story-step-body[open] > .story-line {
   min-width: 0;
   font-size: 1.05rem;
   padding: 12px 14px;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-m);
   background: var(--surface);
   color: inherit;

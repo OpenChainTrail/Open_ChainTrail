@@ -584,8 +584,10 @@ export interface SettingsView {
   tronscan_check?: string;
   /** The proxy saved in Settings, its password hidden (applies when ChainTrail starts). */
   proxy?: string | null;
-  /** The proxy this run uses, its password hidden (null: direct connections). */
+  /** The proxy this run uses, its password hidden (null: direct connections, unless proxy_unusable). */
   proxy_in_use?: string | null;
+  /** The saved proxy could not be read or used at start: this run sends nothing. */
+  proxy_unusable?: boolean;
 }
 
 /** What "Forget my data" removed. */
@@ -873,6 +875,9 @@ export interface CaseTraceEntry {
   request: TraceRequest | AccountTraceRequest;
   /** Came in with an imported case file and has not passed Verify facts on this computer since. */
   imported?: boolean;
+  /** Came in with an imported case file and has passed Verify facts here since: its facts were checked here, its
+   * result is the file's (audit LA-6). */
+  imported_checked?: boolean;
 }
 
 export type AnnotationTarget = "address" | "transaction";
