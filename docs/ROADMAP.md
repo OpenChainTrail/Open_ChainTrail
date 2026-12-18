@@ -624,6 +624,13 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       `Debug` for the settings, request logs name the host only, `serve --token` needs 8 characters (or
       `CT_SERVE_TOKEN`), a panic no longer poisons the server's trace list
 - [ ] Code signing (SignPath Foundation for Windows, free for open source; the owner applies)
+- [x] Installers name their publisher, "ChainTrail contributors", with a copyright line (`tauri.conf.json`); test
+      builds' installers carry the build number `<version>+<run number>` (audit REL-14, 2026-12-18). macOS stays
+      ad-hoc signed (`signingIdentity: "-"`) until code signing above
+- [ ] Narrow the desktop window's permissions to `core:event:default` (drop `core:default` from
+      `app/src-tauri/capabilities/default.json`; the UI uses only `invoke` and `listen`, the save dialog runs in
+      Rust), after a smoke test of a test build on each system: a trace with progress, Verify facts, every save
+      (audit REL-14)
 - [ ] One dagre engine for the graph (audit DEP-4, 2026-12-18): graphs up to `BIG_GRAPH` nodes are laid out by
       cytoscape-dagre's bundled dagre 3.0.0, larger ones in a worker by the installed @dagrejs/dagre 3.1.3
       (comment in `components/layout.worker.ts`); run the worker's layout on the main thread for small graphs too

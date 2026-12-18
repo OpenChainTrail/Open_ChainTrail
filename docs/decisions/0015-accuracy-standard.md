@@ -51,7 +51,9 @@ match the transaction).
 5. **Test builds are not releases.** Every push to `main` (and any branch on demand) builds
    installers as workflow downloads (`test-build.yml`). Their version is
    `<version>+test.<commit>`, which traces and reports record, so nothing made with a test
-   build can be mistaken for a release.
+   build can be mistaken for a release. Their installers carry the version
+   `<version>+<run number>` (the test-build run; an MSI reads `<version>.<run number>`), so a
+   test installer never has the release's installer version (added 2026-12-18, audit REL-14).
 
 ## Consequences
 - Verification doubles the requests for the facts it checks, so it runs on demand (CLI,
