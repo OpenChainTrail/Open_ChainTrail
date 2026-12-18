@@ -112,6 +112,10 @@ describe("account-chain links carry the chain", () => {
     expect(paramsForAccountSeed(`${H} → ${TO} (ETH)`, "ethereum", "forward", tokens)?.token).toBeUndefined();
     expect(paramsForAccountSeed(`${H} → ${TO} (USDC)`, "ethereum", "forward", tokens)).toBeNull();
     expect(paramsForAccountSeed("nope", "ethereum", "forward", tokens)).toBeNull();
+    // Two contracts under one symbol (a look-alike): the seed's own is not known, no link (audit LU-5).
+    const lookAlike = [...tokens, { symbol: "USDT", contract: "0x" + "1".repeat(40) }];
+    expect(paramsForAccountSeed(`${H} → ${TO} (USDT)`, "ethereum", "forward", lookAlike)).toBeNull();
+    expect(paramsForAccountSeed(`${H} → ${TO} (USDT)`, "ethereum", "forward", [...tokens, { symbol: "USDT", contract: USDT.toUpperCase().replace("0X", "0x") }])).toMatchObject({ token: USDT });
   });
 });
 

@@ -318,7 +318,8 @@ export function sameAccountTrace(a: AccountTraceParams, b: AccountTraceParams): 
 /**
  * Account trace parameters that start over from a seed as the report writes it
  * ("hash → address (SYMBOL)"). The token contract is not in the text: it is taken from the
- * assets the caller knows by that symbol (none for the native coin's symbol).
+ * assets the caller knows by that symbol (none for the native coin's symbol); when two contracts
+ * carry that symbol, none (no link).
  */
 export function paramsForAccountSeed(
   seed: string,
@@ -333,9 +334,11 @@ export function paramsForAccountSeed(
   const native = NATIVE[chain].symbol;
   let token: string | undefined;
   if (symbol && symbol !== native) {
-    const found = tokens.find((t) => t.symbol === symbol && t.contract);
-    if (!found) return null;
-    token = found.contract!;
+    // Symbols are not unique (look-alike tokens): with two contracts under one symbol the
+    // seed's own is not known, so no link is given (audit LU-5).
+    const contracts = new Set(tokens.filter((t) => t.symbol === symbol && t.contract).map((t) => (/^0x/i.test(t.contract!) ? t.contract!.toLowerCase() : t.contract!)));
+    if (contracts.size !== 1) return null;
+    token = tokens.find((t) => t.symbol === symbol && t.contract)!.contract!;
   }
   return { chain, hash, to, token, direction, run: true };
 }
