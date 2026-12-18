@@ -15,9 +15,19 @@ use crate::error::{Result, ServiceError};
 /// is a sweep of many customers' deposit addresses, and one mistaken hash would label them all.
 pub const MAX_BITCOIN_PAYERS: usize = 60;
 
+/// The address of twenty zero bytes on the EVM chains and on Tron: what a token contract
+/// names as the sender of newly created tokens (a mint). Nobody's wallet.
+const EVM_ZERO_ADDRESS: &str = "0x0000000000000000000000000000000000000000";
+const TRON_ZERO_ADDRESS: &str = "T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb";
+
+fn is_zero_address(a: &Address) -> bool {
+    a.as_str().eq_ignore_ascii_case(EVM_ZERO_ADDRESS) || a.as_str() == TRON_ZERO_ADDRESS
+}
+
 /// The addresses that paid `to` in an account-chain transaction: the sender of every transfer
 /// of the transaction that arrives at `to`. An exchange that pays out in batches through a
-/// contract shows here as the contract, which is where the money left from.
+/// contract shows here as the contract, which is where the money left from. Newly created
+/// tokens (a transfer "from" the zero address) have no payer: the zero address is never one.
 pub fn account_payers(tx: &AccountTx, to: &Address) -> Result<Vec<Address>> {
     if !tx.success {
         return Err(ServiceError::invalid(
@@ -25,10 +35,18 @@ pub fn account_payers(tx: &AccountTx, to: &Address) -> Result<Vec<Address>> {
         ));
     }
     let mut payers: Vec<Address> = Vec::new();
+    let mut minted = false;
     for t in tx.transfers.iter().filter(|t| &t.to == to) {
-        if &t.from != to && !payers.contains(&t.from) {
+        if is_zero_address(&t.from) {
+            minted = true;
+        } else if &t.from != to && !payers.contains(&t.from) {
             payers.push(t.from.clone());
         }
+    }
+    if payers.is_empty() && minted {
+        return Err(ServiceError::invalid(
+            "this transfer was newly created tokens (a mint), not a payment from a wallet; it cannot name an exchange",
+        ));
     }
     if payers.is_empty() {
         return Err(ServiceError::invalid(
@@ -208,6 +226,45 @@ mod tests {
         let mut failed = t.clone();
         failed.success = false;
         assert!(account_payers(&failed, &eth(9)).is_err());
+    }
+
+    /// Newly created tokens come "from" the zero address: it is never labelled an exchange.
+    #[test]
+    fn the_zero_address_is_never_a_payer() {
+        use ct_core::Chain;
+        use ct_trace::account::testing::{atx, eth, token};
+        let zero = Address::parse(Chain::Ethereum, EVM_ZERO_ADDRESS).unwrap();
+        let mint = atx(
+            1,
+            100,
+            0,
+            &eth(1),
+            1_000,
+            &[(zero.clone(), eth(9), token(50), 5_000_000)],
+        );
+        let e = account_payers(&mint, &eth(9)).unwrap_err();
+        assert!(e.to_string().contains("newly created tokens"), "{e}");
+        // A mint beside a real payment: only the real payer.
+        let both = atx(
+            1,
+            100,
+            0,
+            &eth(1),
+            1_000,
+            &[
+                (zero, eth(9), token(50), 5_000_000),
+                (eth(2), eth(9), token(50), 7_000_000),
+            ],
+        );
+        assert_eq!(account_payers(&both, &eth(9)).unwrap(), vec![eth(2)]);
+        // On a rollup and on Tron alike.
+        assert!(is_zero_address(
+            &Address::parse(Chain::Base, EVM_ZERO_ADDRESS).unwrap()
+        ));
+        assert!(is_zero_address(
+            &Address::parse(Chain::Tron, TRON_ZERO_ADDRESS).unwrap()
+        ));
+        assert!(!is_zero_address(&eth(2)));
     }
 
     #[test]

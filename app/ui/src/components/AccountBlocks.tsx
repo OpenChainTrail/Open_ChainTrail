@@ -10,6 +10,7 @@ import type { FreezeView, LabelView } from "../api/types";
 import { isEvm, knownToken } from "../lib/assets";
 import { formatShare, formatUnits, formatUtc } from "../lib/format";
 import { freezeSummaryLines } from "../lib/freezes";
+import { labelLookupRequest } from "../lib/labelLookup";
 import { categoryName, describeClaim } from "../lib/meaning";
 import { suggestedOwner } from "../lib/story";
 import { type MAsset, type MLead, type MNode, type Trace, RULE_NAMES, assetKey, isAllocated, txHref } from "../lib/model";
@@ -66,14 +67,16 @@ export function AccountRequestBlock({ trace: t, node, lead }: { trace: Trace; no
     setLabels([]);
     setCopied(false);
     setAll(false);
+    // With the trace's chain: on a rollup the same hex address can be another party's, and
+    // without the chain the lookup answers for Ethereum.
     if (address)
-      call("label_lookup", { address })
+      call("label_lookup", labelLookupRequest(address, node.chain))
         .then((ls) => live && setLabels(ls))
         .catch(() => {});
     return () => {
       live = false;
     };
-  }, [address]);
+  }, [address, node.chain]);
   if (deposits.length === 0) return null;
   const claim = describeClaim(lead.claim);
   const unknownOwner = lead.category === "unknown_service" || lead.category === null;

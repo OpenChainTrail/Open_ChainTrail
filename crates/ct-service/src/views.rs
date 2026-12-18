@@ -358,6 +358,10 @@ pub struct PackRef {
 #[derive(Debug, Clone, Deserialize)]
 pub struct LabelLookupRequest {
     pub address: String,
+    /// The chain the address is on. Needed for a rollup: one hex address is another party's
+    /// on another EVM chain, and without it a `0x` address is read as Ethereum's.
+    #[serde(default)]
+    pub chain: Option<Chain>,
 }
 
 #[derive(Debug, Clone, Serialize)]

@@ -606,7 +606,8 @@ async fn save_case_export(
     let path = path
         .into_path()
         .map_err(|e| ServiceError::internal(e.to_string()))?;
-    std::fs::write(&path, json)
+    // Through a temporary file: a file already there is replaced whole or not at all.
+    ct_service::write_export(&path, json)
         .map_err(|e| ServiceError::internal(format!("could not save {}: {e}", path.display())))?;
     Ok(Some(path.display().to_string()))
 }
@@ -635,7 +636,7 @@ async fn save_export(app: tauri::AppHandle, req: SaveRequest) -> Result<Option<S
         return Ok(None);
     };
     let path = path.into_path().map_err(|e| e.to_string())?;
-    std::fs::write(&path, &req.bytes)
+    ct_service::write_export(&path, &req.bytes)
         .map_err(|e| format!("could not save {}: {e}", path.display()))?;
     Ok(Some(path.display().to_string()))
 }
@@ -666,16 +667,8 @@ fn main() {
         ..ServiceConfig::default()
     }) {
         Ok(s) => s,
-        Err(e) => {
-            // Rare: a damaged cache or label file is worked around inside the service.
-            tracing::error!("ChainTrail could not start: {e}");
-            eprintln!(
-                "ChainTrail could not start: {e}{}",
-                log.map(|p| format!(" (details in {})", p.display()))
-                    .unwrap_or_default()
-            );
-            std::process::exit(1);
-        }
+        // Rare: a damaged cache or label file is worked around inside the service.
+        Err(e) => could_not_start(&e.to_string(), log.as_deref()),
     };
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -729,5 +722,46 @@ fn main() {
             case_import
         ])
         .run(tauri::generate_context!())
-        .expect("error while running ChainTrail");
+        .unwrap_or_else(|e| could_not_start(&e.to_string(), log.as_deref()));
+}
+
+/// The app cannot start (or its window cannot run): said in the log, on the terminal when
+/// there is one, and in a message box, because an installed app has no terminal and would
+/// otherwise just not appear. Then the program ends.
+fn could_not_start(why: &str, log: Option<&std::path::Path>) -> ! {
+    tracing::error!("ChainTrail could not start: {why}");
+    let text = could_not_start_text(why, log);
+    eprintln!("{text}");
+    rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title("ChainTrail")
+        .set_description(text)
+        .set_buttons(rfd::MessageButtons::Ok)
+        .show();
+    std::process::exit(1);
+}
+
+fn could_not_start_text(why: &str, log: Option<&std::path::Path>) -> String {
+    format!(
+        "ChainTrail could not start: {why}{}",
+        log.map(|p| format!("\n\nDetails are in {}", p.display()))
+            .unwrap_or_default()
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_start_up_message_names_the_reason_and_the_log() {
+        let text = super::could_not_start_text(
+            "no user data folder found",
+            Some(std::path::Path::new("/data/chaintrail.log")),
+        );
+        assert!(text.starts_with("ChainTrail could not start: no user data folder found"));
+        assert!(text.ends_with("Details are in /data/chaintrail.log"));
+        assert_eq!(
+            super::could_not_start_text("x", None),
+            "ChainTrail could not start: x"
+        );
+    }
 }

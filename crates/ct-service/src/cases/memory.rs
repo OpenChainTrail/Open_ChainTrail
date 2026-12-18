@@ -330,11 +330,6 @@ pub(super) fn record_text(r: &RecordRef) -> String {
     }
 }
 
-/// The number in an id like `f12`, for counters that continue after imported ids.
-fn number(id: &str) -> u32 {
-    id[1..].parse().unwrap_or(u32::MAX - 1)
-}
-
 /// Copies an exported case's findings and bookmarks into the case being imported, checked as if
 /// they were written here. Ids are kept (they point to each other and to the kept trace ids); a
 /// reference to something the exported case no longer had stays as it was, shown as gone.
@@ -371,7 +366,7 @@ pub(super) fn import_memory(case: &mut CaseFile, src: &CaseFile) -> Result<()> {
         case.next_finding = case
             .next_finding
             .max(src.next_finding)
-            .max(number(&f.id).saturating_add(1));
+            .max(super::id_number(&f.id) + 1);
     }
     for b in &src.bookmarks {
         check_bookmark_id(&b.id)?;
@@ -392,7 +387,7 @@ pub(super) fn import_memory(case: &mut CaseFile, src: &CaseFile) -> Result<()> {
         case.next_bookmark = case
             .next_bookmark
             .max(src.next_bookmark)
-            .max(number(&b.id).saturating_add(1));
+            .max(super::id_number(&b.id) + 1);
     }
     Ok(())
 }
@@ -447,8 +442,9 @@ impl CaseStore {
                     )));
                 }
                 let (title, records, text) = check_finding(c, &req, &[])?;
-                let id = format!("f{}", c.next_finding);
-                c.next_finding += 1;
+                let present = c.findings.iter().map(|f| f.id.as_str());
+                let n = super::take_number(&mut c.next_finding, present, "finding")?;
+                let id = format!("f{n}");
                 log.push(ActivityEntry::new(
                     ActivityKind::FindingAdded,
                     format!("finding:{id}"),
@@ -528,8 +524,9 @@ impl CaseStore {
                 )));
             }
             let mut b = check_bookmark(c, &req)?;
-            b.id = format!("b{}", c.next_bookmark);
-            c.next_bookmark += 1;
+            let present = c.bookmarks.iter().map(|b| b.id.as_str());
+            let n = super::take_number(&mut c.next_bookmark, present, "bookmark")?;
+            b.id = format!("b{n}");
             log.push(ActivityEntry::new(
                 ActivityKind::BookmarkAdded,
                 format!("bookmark:{}", b.id),

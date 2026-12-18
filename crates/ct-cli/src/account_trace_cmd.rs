@@ -127,7 +127,7 @@ pub async fn account_trace(
     labels: &dyn ct_core::LabelLookup,
     args: AccountTraceArgs,
     json: bool,
-) -> Result<String> {
+) -> Result<crate::trace_cmd::Traced> {
     let chain = args.chain;
     let token = args
         .token
@@ -228,27 +228,29 @@ pub async fn account_trace(
         None => None,
     };
     if let (Some(path), Some(rec)) = (&args.record, &recording) {
-        std::fs::write(path, serde_json::to_string(rec)?)?;
+        ct_service::write_export(path, serde_json::to_string(rec)?)?;
     }
     let verification = match (&recording, args.verify) {
         (Some(rec), true) => Some(crate::verify_cmd::verify_account(args.chain, rec).await?),
         _ => None,
     };
+    let verified = verification.as_ref().map(|v| v.passed());
     if json {
-        return Ok(match verification {
+        let text = match verification {
             Some(v) => serde_json::to_string_pretty(&serde_json::json!({
                 "report": report,
                 "verification": v,
             }))?,
             None => serde_json::to_string_pretty(&report)?,
-        });
+        };
+        return Ok(crate::trace_cmd::Traced { text, verified });
     }
     let mut text = render(&report, p.name())?;
     if let Some(v) = &verification {
         text.push('\n');
         text.push_str(&crate::verify_cmd::render(v)?);
     }
-    Ok(text)
+    Ok(crate::trace_cmd::Traced { text, verified })
 }
 
 fn render_lead(out: &mut String, n: usize, l: &AccountLead, r: &AccountTraceReport) -> Result<()> {
@@ -976,7 +978,10 @@ mod tests {
             as_of: None,
             verify: false,
         };
-        let text = account_trace(&p, &NoLabels, args, false).await.unwrap();
+        let text = account_trace(&p, &NoLabels, args, false)
+            .await
+            .unwrap()
+            .text;
         assert!(text.contains("Amount    5 TOK"), "{text}");
         assert!(text.contains("Funds at rest"), "{text}");
         assert!(text.contains("= 5 TOK"), "{text}");

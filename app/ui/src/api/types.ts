@@ -638,7 +638,7 @@ export interface Commands {
   btc_address: [{ address: string; pages?: number }, AddressView];
   btc_tx: [{ txid: string }, TxView];
   btc_trace: [TraceRequest, TraceView];
-  label_lookup: [{ address: string }, LabelView[]];
+  label_lookup: [{ address: string; chain?: Chain }, LabelView[]];
   label_packs: [Record<string, never>, PackView[]];
   label_add: [AddLabelRequest, LabelView[]];
   label_from_withdrawal: [WithdrawalSeedRequest, WithdrawalSeedView];

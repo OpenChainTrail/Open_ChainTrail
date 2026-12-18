@@ -183,7 +183,8 @@ enum BtcCommand {
         #[arg(long, value_name = "BLOCK")]
         as_of: Option<u64>,
         /// Then check every fact the trace read against the chain, live and independently
-        /// of the cache (raw transactions, Merkle proofs, both public sources).
+        /// of the cache (raw transactions, Merkle proofs, both public sources). The command
+        /// fails (exits non-zero) when the check does not pass.
         #[arg(long)]
         verify: bool,
     },
@@ -252,7 +253,8 @@ enum AccountCommand {
         #[arg(long, value_name = "BLOCK")]
         as_of: Option<u64>,
         /// Then check every fact the trace read against second sources, live and
-        /// independently of the cache.
+        /// independently of the cache. The command fails (exits non-zero) when the check
+        /// does not pass.
         #[arg(long)]
         verify: bool,
     },
@@ -390,6 +392,7 @@ async fn main() -> Result<()> {
                         let labels = labels_cmd::load_index(cli.labels.as_deref())?;
                         trace_cmd::btc_trace(provider, &labels, args, cli.json).await?
                     }
+                    .finish(emit)?
                 }
                 BtcCommand::Verify { recording, tip } => {
                     let rec: ct_trace::testing::Recording = serde_json::from_str(
@@ -503,10 +506,14 @@ async fn run_account(o: &Opts, chain: ct_core::Chain, cmd: AccountCommand) -> Re
                 verify,
             };
             if no_labels {
-                account_trace_cmd::account_trace(p, &ct_trace::NoLabels, args, o.json).await?
+                account_trace_cmd::account_trace(p, &ct_trace::NoLabels, args, o.json)
+                    .await?
+                    .finish(emit)?
             } else {
                 let labels = labels_cmd::load_index(o.labels.as_deref())?;
-                account_trace_cmd::account_trace(p, &labels, args, o.json).await?
+                account_trace_cmd::account_trace(p, &labels, args, o.json)
+                    .await?
+                    .finish(emit)?
             }
         }
         AccountCommand::Verify { .. } => unreachable!("handled above"),
