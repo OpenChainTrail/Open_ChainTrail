@@ -190,13 +190,19 @@ try {
       for (const o of account.bridges)
         if (o.status === "recorded" && o.deposit.withdrawal && !bridges.some((t) => t.includes("Bridge withdrawal: to Ethereum")))
           fail(`the withdrawal for ${o.deposit.recipient} is not called one`);
-      // Each arrival read on the other chain (ADR-0026) is shown with a link that continues
-      // the trace there, at the recipient, from the transaction the deposit created.
+      // Each arrival read on the other chain (ADR-0026) is shown in its lead's row, and the
+      // lead's details have a link that continues the trace there, at the recipient, from the
+      // transaction the deposit created (in the details, not the row: audit A11Y-2).
       for (const a of account.arrivals) {
         const titles = await page.$$eval(".lead-bridge [title]", (els) => els.map((e) => e.getAttribute("title") ?? ""));
         if (!bridges.some((t) => t.includes(`Arrived on`)) || !titles.some((t) => t.includes(a.tx_hash)))
           fail(`the arrival ${a.tx_hash} is not shown`);
-        const link = await page.$$eval(".lead-bridge a", (els) => els.map((e) => e.getAttribute("href") ?? ""));
+        const row = page.locator('[role="option"]').filter({ has: page.locator(`.lead-bridge [title*="${a.tx_hash}"]`) });
+        if ((await row.count()) > 0) {
+          await row.first().click();
+          await page.waitForTimeout(200);
+        }
+        const link = await page.$$eval(".details a.continue-on", (els) => els.map((e) => e.getAttribute("href") ?? ""));
         if (!link.some((h) => h.includes(`chain=${a.chain}`) && h.includes(`hash=${a.tx_hash}`) && h.includes(`to=${a.recipient.value}`)))
           fail(`no link continues the trace on ${a.chain} at ${a.recipient.value}`);
       }
@@ -476,11 +482,21 @@ try {
       const heard = (await page.locator(".canvas ~ .sr-only[aria-live]").first().textContent()) ?? "";
       if (!walked.includes(heard)) fail(`the keyboard walk announced "${heard}", not a point's spoken name`);
     }
-    // Enter on the "Continue on …" link inside a lead row follows the link (audit A11Y-2: the
-    // row's own Enter handler used to cancel it).
+    // The lead list is a valid listbox: its options hold no link or button, and nothing but
+    // options is focusable in it (audit A11Y-2).
+    const inList = await page.$$eval('[role="listbox"] a, [role="listbox"] button', (els) => els.length);
+    if (inList > 0) fail(`the lead list holds ${inList} link(s) or button(s)`);
+    // "Continue on …" sits in the chosen lead's details; Enter on it continues the trace there.
     if (account && account.arrivals.length > 0) {
       const before = page.url();
-      await page.locator(".lead-bridge a").first().focus();
+      const bridged = page.locator('[role="option"]').filter({ has: page.locator(".lead-bridge") });
+      for (let k = 0; k < (await bridged.count()); k++) {
+        await bridged.nth(k).click();
+        await page.waitForTimeout(200);
+        if ((await page.locator(".details a.continue-on").count()) > 0) break;
+      }
+      if ((await page.locator(".details a.continue-on").count()) === 0) fail("no lead with an arrival offers Continue in its details");
+      await page.locator(".details a.continue-on").first().focus();
       await page.keyboard.press("Enter");
       await page.waitForTimeout(500);
       if (page.url() === before || !account.arrivals.some((a) => page.url().includes(a.tx_hash)))

@@ -22,6 +22,13 @@ use crate::{AppService, now_secs, off_the_async_workers};
 /// Shown with Ethereum results when no Infura key is set: why older facts are not verified.
 pub const NO_INFURA_KEY: &str = "Ethereum facts are checked against Infura, which needs your free Infura key (add it in Settings): without it only the free public node checks them, which keeps receipts for about a week and sees no internal transfers or whole histories";
 
+/// What an imported trace that passed Verify facts here is: the facts were checked, the
+/// result shown is the file's, never re-made here (audit LA-6; the UI's `IMPORTED_CHECKED`).
+pub const IMPORTED_CHECKED: &str = "its facts were checked here; its result is the file's";
+
+/// A note on a saved trace's check that its case's activity log did not record (audit ER-8).
+pub const ACTIVITY_LOG_NOT_WRITTEN: &str = "This check could not be written to the case's activity log, so the case report may still show an earlier check of this trace as its latest. Verify facts again to record it.";
+
 /// The gap stated when the facts kept with a saved trace do not hold the transaction the
 /// trace starts at (none at all, or those of another trace).
 pub const FACTS_OF_ANOTHER_TRACE: &str = "the facts kept with this saved trace are not those of its result (they do not hold the transaction it starts at), so its result was not checked: run the trace again to check it";
@@ -211,8 +218,20 @@ impl AppService {
                 )
             };
             // The log and the mark wait for the case's lock: off the async workers.
-            off_the_async_workers(|| -> Result<()> {
-                self.case_store()?.log_locked(
+            let logged = off_the_async_workers(|| -> Result<bool> {
+                // An imported trace that passes: its facts were checked here, the result it
+                // shows is still the file's (audit LA-6).
+                let imported = v.passed()
+                    && self
+                        .case_store()?
+                        .get(case)
+                        .is_ok_and(|c| c.traces.iter().any(|t| &t.id == trace && t.imported));
+                let text = if imported {
+                    format!("{text} (imported trace: {IMPORTED_CHECKED})")
+                } else {
+                    text
+                };
+                let logged = self.case_store()?.log_locked(
                     case,
                     crate::cases::ActivityEntry::new(
                         crate::cases::ActivityKind::FactsVerified,
@@ -230,8 +249,12 @@ impl AppService {
                 if v.passed() {
                     self.case_store()?.mark_checked(case, trace)?;
                 }
-                Ok(())
+                Ok(logged)
             })?;
+            if !logged {
+                // The case report takes a trace's latest check from this log (audit ER-8).
+                v.notes.push(ACTIVITY_LOG_NOT_WRITTEN.into());
+            }
         }
         Ok(v)
     }
@@ -261,6 +284,7 @@ impl AppService {
             proxy_in_use: ct_providers::configured_proxy()
                 .as_deref()
                 .map(ct_providers::proxy_for_display),
+            proxy_unusable: ct_providers::configured_proxy_error().is_some(),
         }
     }
 

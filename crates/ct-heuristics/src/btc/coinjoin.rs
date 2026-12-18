@@ -289,9 +289,12 @@ pub fn change_pairs(tx: &UtxoTx, info: &CoinJoinInfo) -> Vec<ChangePair> {
             continue;
         }
         let want = (input.value - e) as i64;
+        // A participant who also takes an output of e gets back less than v as change: an
+        // output at least as large as the input is not its change (possible when e is under
+        // the tolerance).
         let hits: Vec<_> = candidates
             .iter()
-            .filter(|o| (o.value as i64 - want).abs() <= tol)
+            .filter(|o| o.value < input.value && (o.value as i64 - want).abs() <= tol)
             .collect();
         for o in &hits {
             *used.entry(o.index).or_default() += 1;

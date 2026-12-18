@@ -20,7 +20,7 @@
 import type { ElementDefinition, StylesheetJsonBlock } from "cytoscape";
 import type { AccountTraceView, TraceView } from "../api/types";
 import { CROSS_SHORT, type CrossStatus } from "./cross";
-import { formatUnitsShort, shareBasisPoints, shortId } from "./format";
+import { distinctShortIds, formatUnitsShort, shareBasisPoints } from "./format";
 import { glyphUri } from "./glyphs";
 import { NODE_STYLES, type NodeStyleKey, nodeStyleKey } from "./meaning";
 import { type MAsset, type MEdge, type MNode, type Trace, assetKey, groupByAsset, nodeAmountText, toTrace } from "./model";
@@ -434,6 +434,16 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
    * as a seed equivalent and in its own asset. */
   const onward = new Map<string, { equiv: bigint; amount: bigint; asset: MAsset | null }>();
   let shown = 0;
+  // Endpoints often share a name ("Likely service"): a short id tells them apart, longer only
+  // where two drawn under the same name would read the same (audit NUM-7).
+  const ids = distinctShortIds(
+    [...visible]
+      .filter((id) => !nodeOf.has(id) && byId.get(id)!.entity)
+      .map((id) => {
+        const n = byId.get(id)!;
+        return { key: id, id: n.address ?? n.txid ?? id, group: clip(n.label) };
+      }),
+  );
   for (const id of visible) {
     if (nodeOf.has(id)) continue;
     nodeOf.set(id, id);
@@ -453,11 +463,10 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
       group: "nodes",
       data: {
         id,
-        // Endpoints often share a name ("Likely service"): a short id tells them apart.
-        label: n.entity ? `${clip(n.label)}\n${shortId(n.address ?? n.txid ?? id, 6, 4)}\n${text}` : `${clip(n.label)}\n${text}`,
+        label: n.entity ? `${clip(n.label)}\n${ids.get(id)!}\n${text}` : `${clip(n.label)}\n${text}`,
         // What the keyboard walk says: the full name, and the marks the drawing shows only as a
         // border (basis) or a colour (kind, category), in their visible words (audit A11Y-3).
-        said: nodeSpoken(t, n, n.entity ? `${n.label}\n${shortId(n.address ?? n.txid ?? id, 6, 4)}\n${text}` : `${n.label}\n${text}`),
+        said: nodeSpoken(t, n, n.entity ? `${n.label}\n${ids.get(id)!}\n${text}` : `${n.label}\n${text}`),
         size: nodeSize(equiv, seedAmount),
         isLead: n.lead ? 1 : 0,
       },

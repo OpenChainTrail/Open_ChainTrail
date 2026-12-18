@@ -207,7 +207,16 @@ impl<P: AccountProvider> AccountProvider for CachedAccount<P> {
     }
 
     async fn account(&self, address: &Address) -> Result<AccountSummary> {
+        Ok(self.account_sourced(address).await?.0)
+    }
+
+    fn account_source(&self) -> String {
+        self.inner.account_source()
+    }
+
+    async fn account_sourced(&self, address: &Address) -> Result<(AccountSummary, String)> {
         let (chain, key) = (self.source_key(), address.as_str().to_owned());
+        let own = self.inner.account_source();
         let ttl = self.policy.volatile_ttl;
         let (c, k) = (chain.clone(), key.clone());
         if let Some(s) = self
@@ -217,15 +226,19 @@ impl<P: AccountProvider> AccountProvider for CachedAccount<P> {
             })
             .await
         {
-            return Ok(s);
+            return Ok((s, own));
         }
-        let summary = self.inner.account(address).await?;
-        let s = summary.clone();
-        self.save("account", move |store| {
-            store.put_acct_summary(&chain, &key, &s)
-        })
-        .await;
-        Ok(summary)
+        let (summary, source) = self.inner.account_sourced(address).await?;
+        // Kept only under the source asked first: another provider's answer (a fallback's)
+        // is served once and asked for again, so a cached summary always names its source.
+        if source == own {
+            let s = summary.clone();
+            self.save("account", move |store| {
+                store.put_acct_summary(&chain, &key, &s)
+            })
+            .await;
+        }
+        Ok((summary, source))
     }
 
     async fn history(

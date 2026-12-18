@@ -155,7 +155,8 @@
         "Not a service, followed: a consolidation most of whose 5 largest inputs had been unspent for over 90 days (an owner moving old coins).",
         "Not a service: a consolidation of 5 or more inputs, at least 80% of them standard CoinJoin amounts and at least 60% of the sampled ones made by CoinJoins (one user merging mixed coins).",
         "Not a service: a consolidation paying a chosen amount (exactly one of its two outputs is a multiple of 0.01 BTC) whose sampled inputs were mostly funded by one address (at least 3, and 60%, of them): one owner regathering coins.",
-        "Not a service: at least half of the input addresses carry a perpetrator's or a sanctioned person's label (that wallet's own transaction)."
+        "Not a service: at least half of the input addresses carry a perpetrator's or a sanctioned person's label (that wallet's own transaction).",
+        "Forward only: a consolidation of 20 or more input addresses (Low by shape) with a sanctioned person's labelled addresses among its inputs, but fewer than half of them, stops as Medium: that person's deposit at a service (labels on)."
       ]
     },
     {
@@ -168,7 +169,7 @@
       "name": "Mining pool payout",
       "section": "3.3",
       "thresholds": [
-        "Its sampled inputs (up to 5, the largest) are all newly mined (coinbase) outputs: High when they hold at least 50% of the input value, otherwise Medium."
+        "Its sampled inputs (up to 5, the largest) are all newly mined (coinbase) outputs, from at least 2 sampled transactions or as many as the payout has inputs: High when they hold at least 50% of the input value, otherwise Medium."
       ]
     },
     {

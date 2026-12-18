@@ -461,3 +461,71 @@ async fn a_history_of_one_block_that_may_go_on_is_not_counted_as_agreed() {
     assert_eq!(notes.len(), 1, "{:#?}", v.findings);
     assert_eq!(v.histories.mismatched + v.histories.unverified, 0);
 }
+
+/// Audit LA-5: a transaction or an address's facts that another source answered (a fallback,
+/// when the reader's first source failed) is never checked against that same source.
+#[tokio::test]
+async fn a_fact_is_never_checked_against_the_source_that_answered_it() {
+    let s = Scripted {
+        txs: chain(),
+        listed: Some(chain()),
+        activity: Some(12),
+    };
+    let mut rec = recording(Some(200), 12);
+    rec.tx_source = Some("eth-mainnet.g.alchemy.com".into());
+    rec.txs.insert(h(1), {
+        let t = transfer(1, B, A, 500, 100);
+        ct_core::AccountTx {
+            chain: Chain::Ethereum,
+            hash: h(1),
+            block: Some(ct_core::BlockRef {
+                height: 100,
+                hash: String::new(),
+                time: t.time,
+            }),
+            tx_index: 1,
+            from: addr(B),
+            to: Some(addr(A)),
+            success: true,
+            fee: 0,
+            method: None,
+            transfers: vec![t],
+            bridge_deposits: None,
+            internal_unlisted: false,
+        }
+    });
+    // Every fact answered by the reader: checked by the scripted source.
+    rec.tx_sources = Some([(h(1), "eth-mainnet.g.alchemy.com".to_string())].into());
+    rec.account_sources = Some([(A.to_string(), "eth-mainnet.g.alchemy.com".to_string())].into());
+    let v = verify(&rec, &s).await;
+    assert!(v.passed(), "{:#?} {:?}", v.findings, v.gaps);
+    // The transaction and the address answered by the scripted source itself: not verified.
+    rec.tx_sources = Some([(h(1), "scripted".to_string())].into());
+    rec.account_sources = Some([(A.to_string(), "scripted".to_string())].into());
+    let v = verify(&rec, &s).await;
+    assert_eq!(v.addresses.agreed, 0, "{:#?}", v.findings);
+    assert_eq!(v.addresses.unverified, 1, "{:#?}", v.findings);
+    let about = |subject: &str| {
+        v.findings
+            .iter()
+            .filter(|f| f.subject == subject && f.severity == Severity::Unverified)
+            .map(|f| f.detail.clone())
+            .collect::<Vec<_>>()
+    };
+    assert!(
+        about(&h(1))
+            .iter()
+            .any(|d| d
+                .contains("no source other than scripted, which gave the trace this transaction")),
+        "{:#?}",
+        v.findings
+    );
+    let a = about(A).join("; ");
+    assert!(
+        a.contains("which gave the trace these facts")
+            && a.contains("which gave the trace these counts"),
+        "{a}"
+    );
+    // The other transaction, read from a history only, is still checked.
+    assert_eq!(v.transactions.agreed, 1, "{:#?}", v.findings);
+}

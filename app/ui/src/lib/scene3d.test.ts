@@ -13,7 +13,7 @@ import ethBackward from "../../fixtures/synthetic-eth_trace_backward.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { levelViews, parseBoardView } from "./boardView";
 import { type Trace, fromAccount, fromBtc } from "./model";
-import { BITS_MOST, MAIN_ROUTES, ORBIT_BOB, ORBIT_SWAY, ORBIT_TURN, SCENE_SHAPES, bitCount, mainRoutes, orbitAt, orbitLayout, sceneGraph, timeAt, tourEnds, wayToStart } from "./scene3d";
+import { BITS_MOST, MAIN_ROUTES, ORBIT_BOB, ORBIT_SWAY, ORBIT_TURN, SCENE_SHAPES, bitCount, mainRoutes, orbitAt, orbitLayout, playMoment, sceneGraph, timeAt, tourEnds, wayToStart } from "./scene3d";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
@@ -180,5 +180,15 @@ describe("Follow the money (audit UI-10)", () => {
     expect(tourEnds(2, 2)).toBe(false);
     expect(tourEnds(2, 3)).toBe(true);
     expect(tourEnds(2, null)).toBe(true);
+  });
+});
+
+describe("Play over time", () => {
+  it("goes on from where it was paused, from the start only at the end (audit UI-10)", () => {
+    expect(playMoment(400, 0, 10_000)).toBe(400);
+    expect(playMoment(400, 5_000, 10_000)).toBe(900);
+    expect(playMoment(400, 9_000, 10_000)).toBe(1000);
+    expect(playMoment(1000, 0, 10_000)).toBe(0);
+    expect(playMoment(1000, 5_000, 10_000)).toBe(500);
   });
 });

@@ -7,9 +7,18 @@ import { verdict } from "./verification";
 
 export const IMPORTED_BADGE = "Imported from another case file: not checked on this computer";
 
+/** The mark once Verify facts has passed here: the facts were checked, but the result shown (leads, amounts,
+ * ends) is the file's, never re-made here (audit LA-6; verify.rs `IMPORTED_CHECKED`). */
+export const IMPORTED_CHECKED_BADGE = "Imported from another case file: its facts were checked here; its result is the file's";
+
 /** Whether the entry still carries the mark. */
 export function isImported(entry: Pick<CaseTraceEntry, "imported">): boolean {
   return entry.imported === true;
+}
+
+/** Whether the entry came in with an imported case file and its facts have passed here since. */
+export function isImportedChecked(entry: Pick<CaseTraceEntry, "imported" | "imported_checked">): boolean {
+  return entry.imported !== true && entry.imported_checked === true;
 }
 
 /** Whether this check takes the mark off: only a full pass, as the service decides. */

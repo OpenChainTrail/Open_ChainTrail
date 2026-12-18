@@ -490,8 +490,24 @@ impl AccountProvider for Source {
     async fn tip_height(&self) -> Result<u64> {
         Ok(TIP)
     }
-    async fn account(&self, _: &Address) -> Result<AccountSummary> {
-        Err(not_found())
+    async fn account(&self, a: &Address) -> Result<AccountSummary> {
+        if self.down {
+            return Err(ProviderError::RateLimited(self.name.into()));
+        }
+        Ok(AccountSummary {
+            address: a.clone(),
+            is_contract: false,
+            contract_name: None,
+            contract_name_source: None,
+            code_hash: None,
+            tx_count: u64::try_from(self.fee).unwrap(),
+            token_transfer_count: 0,
+            tx_count_at_least: false,
+            token_transfer_count_at_least: false,
+            balance: 0,
+            first_seen: None,
+            last_seen: None,
+        })
     }
     async fn history(
         &self,
@@ -548,4 +564,41 @@ async fn a_fallback_s_transaction_is_not_kept_under_the_first_source() {
     let (t, by) = c.tx_sourced(&hash(1)).await.unwrap();
     assert_eq!((t.fee, by.as_str()), (1, "first"));
     assert_eq!(kept(&c), Some(1));
+}
+
+/// An address's facts a fallback answered are named as its and never kept, so a cached summary
+/// is always the first source's (audit LA-5: "Verify facts" excludes the source that answered).
+#[tokio::test]
+async fn a_fallback_s_address_facts_are_named_and_not_kept() {
+    let both = |first_down: bool| {
+        let source = |name, fee, down: bool| -> Box<dyn AccountProvider> {
+            Box::new(Source { name, fee, down })
+        };
+        CachedAccount::new(
+            ct_providers::FallbackAccount::new(vec![
+                source("first", 1, first_down),
+                source("second", 2, false),
+            ]),
+            Store::open_in_memory().unwrap(),
+            CachePolicy::default(),
+        )
+    };
+    let kept = |c: &CachedAccount<ct_providers::FallbackAccount>| {
+        c.store
+            .get_acct_summary("ethereum@first", ADDR)
+            .unwrap()
+            .map(|r| r.value.tx_count)
+    };
+    let c = both(true);
+    let (s, by) = c.account_sourced(&addr(ADDR)).await.unwrap();
+    assert_eq!((s.tx_count, by.as_str()), (2, "second"));
+    assert_eq!(kept(&c), None);
+    let c = both(false);
+    let (s, by) = c.account_sourced(&addr(ADDR)).await.unwrap();
+    assert_eq!((s.tx_count, by.as_str()), (1, "first"));
+    assert_eq!(kept(&c), Some(1));
+    // Served from the cache: named as the source asked first, whose answer it is.
+    let (_, by) = c.account_sourced(&addr(ADDR)).await.unwrap();
+    assert_eq!(by, "first");
+    assert_eq!(c.account_source(), "first");
 }

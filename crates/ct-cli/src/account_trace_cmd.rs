@@ -114,14 +114,6 @@ fn units(a: &Asset, v: u128) -> String {
     )
 }
 
-fn share(part: u128, whole: u128) -> String {
-    if whole == 0 {
-        return "-".into();
-    }
-    let bps = ct_trace::account::allocate::mul_div(part, 10_000, whole);
-    format!("{}.{:02}%", bps / 100, bps % 100)
-}
-
 pub async fn account_trace(
     p: &dyn AccountProvider,
     labels: &dyn ct_core::LabelLookup,
@@ -258,7 +250,7 @@ fn render_lead(out: &mut String, n: usize, l: &AccountLead, r: &AccountTraceRepo
         out,
         "{n:>3}. {:>24} {:>8}  {}",
         units(&l.asset, l.amount),
-        share(l.seed_equivalent, r.seed_amount),
+        crate::trace_cmd::share(l.seed_equivalent, r.seed_amount),
         l.title
     )?;
     let kind = match &l.kind {
@@ -818,7 +810,7 @@ fn render(r: &AccountTraceReport, source: &str) -> Result<String> {
             "NOT FOLLOWED: {} in {} branch(es), {} of the funds",
             units(&r.seed_asset, total),
             open.len(),
-            share(total, r.seed_amount)
+            crate::trace_cmd::share(total, r.seed_amount)
         )?;
         for l in open.iter().take(5) {
             writeln!(

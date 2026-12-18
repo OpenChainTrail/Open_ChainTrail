@@ -650,6 +650,7 @@ pub async fn verify_recording_stoppable(
         histories: Tally::default(),
         findings: Vec::new(),
         gaps: Vec::new(),
+        notes: Vec::new(),
     };
 
     // The trace's tip cannot be past the chain's.

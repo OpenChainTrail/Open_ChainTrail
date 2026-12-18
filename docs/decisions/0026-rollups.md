@@ -155,3 +155,28 @@ rather than refuse ether on those chains or trace it marked as possibly incomple
   where a forward trace reaches an address that holds some.
 - A user who has not enabled a rollup network in their Alchemy app gets Alchemy's own error
   for it.
+
+**Addendum, 2026-12-18 (audit DC-3: the owner's decision, "recompute arrival links").**
+Point 8 says what "Verify facts" checks of an arrival: the rollup transaction's block, time,
+success and its own transfer or delivery event, each by the verifier's own parsing. It does not
+check the link itself, that the transaction is the one the Ethereum deposit derives: that rests
+on the reader's derivation alone (`BridgeDeposit::arrival`, `bridges.rs`). A wrong derivation
+gives a hash no transaction has (no arrival, never another one), and a wrong pairing inside one
+Ethereum transaction reaches only a delivery with the same depositor, recipient, token and
+amount, so no wrong arrival is shown today; but the link is not cross-checked by independent
+code, as every other fact of a recording is (ADR-0015).
+
+- **Decision.** The verifier recomputes the derived transaction hash from its own reading of the
+  Ethereum receipt (Infura's node, its own log parsing): for OP Stack, the source hash
+  keccak256(0 ‖ keccak256(block hash ‖ log index)) and the RLP of the type `0x7e` transaction
+  from the portal's `TransactionDeposited`, the standard bridge's deposit paired with the portal
+  event as point 8 states; for Arbitrum One ether, the RLP of the type `0x64` transaction (42161,
+  the message number, the sender, the recipient, the amount). Its own RLP and keccak code (or a
+  dependency checked under ADR-0007), not the reader's. The arrival is confirmed only when the
+  recomputed hash equals the recorded one; otherwise it is a mismatch ("wrong"), and a deposit
+  whose receipt cannot be read leaves the arrival unverified.
+- **Not yet done.** Until it is implemented (ROADMAP, Accuracy control), the arrival's link stays
+  the reader's and the verifier checks the facts of the transaction found, as point 8 says. It
+  needs saved real responses for each kind (an OP Mainnet and a Base portal deposit, a standard
+  bridge deposit, an Arbitrum ether deposit) and a mutation in the blind account reference that
+  pairs a deposit with the wrong arrival.

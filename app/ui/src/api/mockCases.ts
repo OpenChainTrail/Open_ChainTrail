@@ -148,7 +148,10 @@ export function mockLogVerification(caseId: string, trace: string, v: { findings
   const passed = wrong === 0 && unverified === 0 && v.gaps.length === 0;
   if (passed) {
     const e = s.cases[caseId].traces.find((t) => t.id === trace);
-    if (e) delete e.imported;
+    if (e?.imported) {
+      delete e.imported;
+      e.imported_checked = true;
+    }
   }
   const text =
     wrong > 0

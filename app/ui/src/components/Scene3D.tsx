@@ -16,7 +16,7 @@ import { formatAmount, formatUtc, formatUtcDate, shortId } from "../lib/format";
 import { nodeAmount } from "../lib/graph";
 import { NODE_STYLES, type NodeStyleKey } from "../lib/meaning";
 import type { Trace } from "../lib/model";
-import { type SceneGraph, type SceneShape, bitCount, mainRoutes, orbitAt, orbitLayout, sceneGraph, timeAt, tourEnds } from "../lib/scene3d";
+import { type SceneGraph, type SceneShape, bitCount, mainRoutes, orbitAt, orbitLayout, playMoment, sceneGraph, timeAt, tourEnds } from "../lib/scene3d";
 import { basisText, storyRoute } from "../lib/story";
 
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -790,6 +790,9 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
   const [moment, setMoment] = useState(1000);
   /** Follow the money: the step shown; null when the flight is not on. */
   const [tourAt, setTourAt] = useState<number | null>(null);
+  /** The slider's place when Play is pressed, read once by the play below. */
+  const momentRef = useRef(moment);
+  momentRef.current = moment;
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
 
@@ -829,14 +832,16 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
   }, [g]);
   useEffect(() => stage.current?.set({ lit, selected: selectedPoint, cut, main, paused }), [lit, selectedPoint, cut, main, paused]);
 
-  // Play over time: the slider runs from the first transfer to the last.
+  // Play over time: the slider runs from the first transfer to the last, going on from where
+  // it was paused (audit UI-10).
   useEffect(() => {
     if (!playing) return;
+    const from = momentRef.current;
     const start = performance.now();
     let raf = requestAnimationFrame(function tick(now) {
-      const f = Math.min(1, (now - start) / PLAY_MS);
-      setMoment(Math.round(f * 1000));
-      if (f >= 1) setPlaying(false);
+      const m = playMoment(from, now - start, PLAY_MS);
+      setMoment(m);
+      if (m >= 1000) setPlaying(false);
       else raf = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(raf);

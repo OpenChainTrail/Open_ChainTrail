@@ -255,16 +255,25 @@ counts above; every synthetic case that differed only as D3 now agrees.
   rest of 0, so its sum was over the seed amount as well. Both followed the text as it stood,
   so they agreed wherever both ran, and the generator never made such a round (its generic
   rounds have *e* of at least 20,000 sats).
-- **Now:** §3.3 says "The matched change never counts for more than the coin it pairs with:
-  the part is at most the part of the coin that arrived". Engine and reference take the
-  smaller of the two for each part; what the input's split remembers is unchanged. Which
-  outputs are candidates is unchanged (whether an output at least as large as its input
-  should be one at all is left to the owner).
+- **Then (2026-12-17):** §3.3 said "The matched change never counts for more than the coin it
+  pairs with: the part is at most the part of the coin that arrived". Engine and reference
+  took the smaller of the two for each part; what the input's split remembers was unchanged.
+- **Now (2026-12-18, the owner's decision on the rest of LB-1):** §3.3 also says the matches
+  are the candidates within the tolerance "and smaller than *v*" (a participant who also takes
+  an output of *e* gets back less than *v* as change). Engine (`change_pairs`) and reference
+  (`rules::coinjoin_change`) both leave an output at least as large as the input out of its
+  matches, before the "another input also matches" step, so such an output no longer blocks
+  another input's match either. The clamp above stays in both, but no part can reach it any
+  more (a match under *v* gives a part under the coin's), so it has no key or mutation of its
+  own. Again not blind: written by the session that changed the engine, from the sentence
+  written first.
 - **Covered by:** the boundary case `coinjoin-change-over-input` (`boundaries.rs`: *e* of
-  2,500, 5,000 or 9,999 sats, the match one sat under the input, equal to it, one over, or
-  the whole tolerance over), the key "CoinJoin change: larger than the coin's part decided"
-  and the mutation "CoinJoin change above the coin's part". No recording has such a round
-  (every short trace replays to its stored report).
+  2,500, 5,000 or 9,999 sats, the output one sat under the input, equal to it, one over, or
+  the whole tolerance over; only the first is a match), the key "CoinJoin change: an output at
+  least as large as the input decided" and the mutation "CoinJoin change at least as large as
+  its input" (which replace "… larger than the coin's part decided" and "CoinJoin change above
+  the coin's part"). No recording has such a round (every short trace replays to its stored
+  report).
 
 ## Interpretations
 

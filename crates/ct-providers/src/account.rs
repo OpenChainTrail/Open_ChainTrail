@@ -38,6 +38,19 @@ pub trait AccountProvider: Send + Sync {
     /// Facts about an address: contract or not, activity counts, native balance.
     async fn account(&self, address: &Address) -> Result<AccountSummary>;
 
+    /// The source a fresh [`AccountProvider::account`] asks first, named as
+    /// [`AccountProvider::name`] names it (Tron: Tronscan, which counts activity exactly).
+    fn account_source(&self) -> String {
+        self.name().to_string()
+    }
+
+    /// [`AccountProvider::account`] with the source that answered: "Verify facts" never checks
+    /// an address's facts against the source that gave them (a fallback's answer is not the
+    /// first provider's). A wrapper must pass this on, never answer with its own name.
+    async fn account_sourced(&self, address: &Address) -> Result<(AccountSummary, String)> {
+        Ok((self.account(address).await?, self.name().to_string()))
+    }
+
     /// One page of the address's history of one asset, **oldest first**: transfers of the
     /// native coin (`token: None`; top-level and internal transfers, plus the fees the address
     /// paid) or of one token contract. Pass the previous page's `next` to continue; `None`
@@ -113,6 +126,12 @@ impl<P: AccountProvider + ?Sized> AccountProvider for Box<P> {
     }
     async fn account(&self, address: &Address) -> Result<AccountSummary> {
         (**self).account(address).await
+    }
+    fn account_source(&self) -> String {
+        (**self).account_source()
+    }
+    async fn account_sourced(&self, address: &Address) -> Result<(AccountSummary, String)> {
+        (**self).account_sourced(address).await
     }
     async fn history(
         &self,
@@ -314,6 +333,14 @@ impl AccountProvider for FallbackAccount {
         try_each_account!(self, self.account_order, |p| p.account(address))
     }
 
+    fn account_source(&self) -> String {
+        self.providers[self.account_order[0]].account_source()
+    }
+
+    async fn account_sourced(&self, address: &Address) -> Result<(AccountSummary, String)> {
+        try_each_account!(self, self.account_order, |p| p.account_sourced(address))
+    }
+
     async fn history(
         &self,
         address: &Address,
@@ -407,6 +434,14 @@ impl AccountProvider for Stoppable<'_> {
 
     async fn account(&self, address: &Address) -> Result<AccountSummary> {
         self.guard(self.inner.account(address)).await
+    }
+
+    fn account_source(&self) -> String {
+        self.inner.account_source()
+    }
+
+    async fn account_sourced(&self, address: &Address) -> Result<(AccountSummary, String)> {
+        self.guard(self.inner.account_sourced(address)).await
     }
 
     async fn history(
@@ -563,6 +598,81 @@ mod tests {
         f.tip_height().await.unwrap();
         // Asked again: "not supported" says nothing about the source's health.
         assert_eq!((calls(&a), calls(&b)), (2, 2));
+    }
+
+    /// Answers `account` (an empty summary) or is unavailable.
+    struct Acct(&'static str, bool);
+
+    #[async_trait]
+    impl AccountProvider for Acct {
+        fn name(&self) -> &str {
+            self.0
+        }
+        fn chain(&self) -> Chain {
+            Chain::Tron
+        }
+        async fn tip_height(&self) -> Result<u64> {
+            Ok(1)
+        }
+        async fn account(&self, address: &Address) -> Result<AccountSummary> {
+            if !self.1 {
+                return Err(unavailable());
+            }
+            Ok(AccountSummary {
+                address: address.clone(),
+                is_contract: false,
+                contract_name: None,
+                contract_name_source: None,
+                code_hash: None,
+                tx_count: 0,
+                token_transfer_count: 0,
+                tx_count_at_least: false,
+                token_transfer_count_at_least: false,
+                balance: 0,
+                first_seen: None,
+                last_seen: None,
+            })
+        }
+        async fn history(
+            &self,
+            _: &Address,
+            _: Option<&Address>,
+            _: Option<&str>,
+        ) -> Result<HistoryPage> {
+            Ok(HistoryPage::default())
+        }
+        async fn tx(&self, _: &str) -> Result<AccountTx> {
+            Err(not_found())
+        }
+        async fn recent(&self, _: &Address, _: Option<&str>) -> Result<HistoryPage> {
+            Ok(HistoryPage::default())
+        }
+    }
+
+    /// The source that answered an address's facts is the one named, not the first provider
+    /// (audit LA-5: "Verify facts" must not check a fallback's answer against itself).
+    #[tokio::test]
+    async fn account_sourced_names_the_source_that_answered() {
+        let a = Address::parse(Chain::Tron, "TXFBqBbqJommqZf7BV8NNYzePh97UmJodJ").unwrap();
+        let f = FallbackAccount::new(vec![
+            Box::new(Acct("grid", true)),
+            Box::new(Acct("scan", true)),
+        ])
+        .with_account_order(&[1, 0]);
+        assert_eq!(f.account_source(), "scan");
+        assert_eq!(f.account_sourced(&a).await.unwrap().1, "scan");
+        let f = FallbackAccount::new(vec![
+            Box::new(Acct("grid", true)),
+            Box::new(Acct("scan", false)),
+        ])
+        .with_account_order(&[1, 0]);
+        assert_eq!(f.account_source(), "scan");
+        assert_eq!(f.account_sourced(&a).await.unwrap().1, "grid");
+        // A wrapper passes the answer's source on.
+        let stop = AtomicBool::new(false);
+        let s = Stoppable::new(&f, &stop);
+        assert_eq!(s.account_sourced(&a).await.unwrap().1, "grid");
+        assert_eq!(s.account_source(), "scan");
     }
 
     /// Fails its first `tip_height`, then answers 7.

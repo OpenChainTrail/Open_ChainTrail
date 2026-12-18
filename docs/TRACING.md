@@ -653,17 +653,17 @@ Exactly:
   value is unique) are matched. The candidates are the outputs whose value no other output
   has. The tolerance is the larger of *e* ÷ 100 (rounded down) and 10,000 sats.
 - For each input of value *v* greater than *e*, the candidates within the tolerance of *v − e*
-  (either side) are its matches. An input with exactly one match is paired with it, unless
-  another input also has that output among its matches (whether or not it was that input's
-  only one).
+  (either side) and smaller than *v* are its matches (a participant who also takes an output
+  of *e* gets back less than *v* as change, so an output at least as large as the input is not
+  its change). An input with exactly one match is paired with it, unless another input also
+  has that output among its matches (whether or not it was that input's only one).
 - Forward, the change's part is the traced coin's amount so far × the change's value ÷ the
   input's value, rounded down, kept per input as in §5 (a later part of the coin passes on
   only what it raises that by). The matched change never counts for more than the coin it
-  pairs with: the part is at most the part of the coin that arrived (a match can be larger
-  than its input when *e* is under the tolerance). The rest of the coin, rounding included, is
-  the mixer lead, and nothing goes to fees. The edge to the change is High (the match is arithmetic and
-  unique); the change and everything after it are mixed in the CoinJoin (allocations, §6),
-  since identifying it is an inference.
+  pairs with: the part is at most the part of the coin that arrived. The rest of the coin,
+  rounding included, is the mixer lead, and nothing goes to fees. The edge to the change is
+  High (the match is arithmetic and unique); the change and everything after it are mixed in
+  the CoinJoin (allocations, §6), since identifying it is an inference.
 - Backward, a traced change output passes its whole traced amount back to its participant's
   input (no split, nothing to fees), drawn as a "source" edge from that input, mixed in the
   CoinJoin; the input's address is checked as any input's (§2, exact rules); the CoinJoin's
@@ -842,7 +842,8 @@ least half of its input addresses. A few among many are that person's deposits a
 service: the trace stops there, and the lead says whose deposit it is ("deposit of … swept
 together with …") with the label's source. A sanctioned person's address swept with 20 or
 more others (Low by shape) is such a deposit too (Medium): OFAC lists persons' exchange
-deposit addresses.
+deposit addresses. This raising is forward only: a backward trace reads such a consolidation
+by its shape alone, at the shape's own level.
 
 Small fan-outs are not treated as services because launderers also spread funds over a few
 dozen mule addresses. Addresses that only receive (donation addresses, dust targets) are
@@ -2444,6 +2445,12 @@ traced funds whatever the rule, and every rule's traced part is at least its bou
 
 A path's confidence is the **lowest** confidence of any hop on it.
 
+**The stop level** (the trace's stop confidence: a label, shape or busy wallet ends a branch
+only at or above it) is Medium wherever this text says "Medium by default". The app and the
+command line always trace with Medium: neither offers a way to set another level. The field
+exists in the trace settings (`stop_confidence`) so that the blind reference tests (ADR-0035
+A.8) can try the rules at other levels; the rules for other levels are written down for them.
+
 **Amounts after mixing are allocations, not facts.** On Bitcoin (account chains below), a
 lead's amount is an on-chain fact only if the traced funds were never mixed with other funds on
 the way (forward: every input of each transaction was a coin wholly made of traced funds that
@@ -2607,6 +2614,28 @@ Each case file quotes the document and states exactly what is and is not verifie
   block holds one, since what it held afterwards cannot be replayed from transfers. TRX paid for
   a TRC-10 token at its sale (`ParticipateAssetIssueContract`) is an ordinary transfer to the
   token's issuer, which the chain requires it to be. The TRC-10 tokens themselves are not traced.
+- **Wallets that delegate their code (EIP-7702, Ethereum since May 2025) can stop a trace
+  with a data error.** An address's ether history is checked complete by its nonce: the
+  nonce rise over the window must equal the transactions it sent (ADR-0023). A wallet that
+  has signed EIP-7702 authorizations has a nonce that also rose for each of them, and an
+  authorization is not a transaction it sent (a sponsor's transaction can carry it), so the
+  count cannot close. The reader then refuses the history ("… its history would be short"),
+  and the branch ends there with that error: nothing wrong is reported, but such a wallet's
+  ether cannot be traced through. "Verify facts" counts the nonce the same way and reports a
+  gap. A rule that counts the authorizations is planned (ROADMAP); until then this is a gap,
+  as the rollups' unlisted ether is (above). Token histories are unaffected.
+- **Two internal ether transfers between the same two addresses in one Ethereum
+  transaction** can be counted twice. The reader numbers a transaction's internal transfers
+  in the order of the list it read them from: the transaction's own list for a lookup, the
+  address's history for a history page, so one transfer can carry different numbers in the
+  sender's and the recipient's history (§4 "Same transfer, two sources" says so for Tron; on
+  Ethereum it happens only here). The replay's first pass pairs an inflow with the event of
+  the same number; when the numbers differ, one inflow can take the other's event and the
+  second is then added at its own position for its whole amount (§4.5, "Matching traced
+  inflows to the history"), so the replay holds more at that address than arrived and, under
+  pro rata, part of the traced ether is reported held at an address that sent it all on. It
+  needs two internal transfers between the same pair in one transaction and another internal
+  transfer in it that does not touch the address read. Numbering histories by the transaction's own order is planned (ROADMAP).
 - **Account-chain balances the history does not show** (staking, rewards, Tether's
   destruction of frozen funds, which emits no transfer) appear as "Credited without a
   transfer" backward, or as a shortfall in the replay.
@@ -2725,9 +2754,9 @@ How the rows are made (ADR-0035 Part B): every chain fact a Bitcoin case uses wa
 - **Decision, and what an error does:** Whether an address's activity marks it as a service (§4, busy address: 1,000 transactions or token transfers, whichever is larger, for Medium, 10,000 for High). A trace that reaches a busy address ends there at an "unknown service" lead; an error lets it go on through the exchange's wallet as if it were the sender's. The same counts decide whether a wallet that always pays one address is a deposit address (§4.1: the destination busy and not a contract), which this row does not measure.
 - **Level:** Medium or above (the engine's stop level); each case's level is under Result.
 - **Question:** Do the address's counts over its whole history, as the app's reader gave them, make it busy at the stop level (`service_from_account`, as the engine calls it, after its contract check)? Not busy is an error.
-- **Cases:** One case is one address that Bitfinex's list marks as a hot wallet on Ethereum ("ETH/ERC20": ether and its tokens) or Tron ("Tron TRX/TRC10/TRC20"). The list has 135 lines: 6 are on the Bitcoin chain (measured in the Bitcoin rows above), 123 are other chains (Ethereum Classic, Polygon and others, some with addresses that look like Ethereum's); the rest are the 3 hot and 3 cold cases. Counts read 2026-12-10 through the app's own reader (Alchemy on Ethereum, Tronscan and TronGrid on Tron) and checked by "Verify facts" against another operator (Ethereum: Infura's and publicnode's nodes, whose nonce counts only the transactions an address sent; Tron: TronGrid's lists, and Tronscan's): a case is admitted only when nothing contradicts the reader, and what could not be confirmed is listed with it.
+- **Cases:** One case is one address that Bitfinex's list marks as a hot wallet on Ethereum ("ETH/ERC20": ether and its tokens) or Tron ("Tron TRX/TRC10/TRC20"). The list has 135 lines: 6 are on the Bitcoin chain (measured in the Bitcoin rows above), 123 are other chains (Ethereum Classic, Polygon and others, some with addresses that look like Ethereum's); the rest are the 3 hot and 3 cold cases. Counts read 2026-12-10 through the app's own reader (Alchemy on Ethereum, Tronscan and TronGrid on Tron) and checked by "Verify facts" against another source, never the one that gave them (Ethereum: Infura's and publicnode's nodes, whose nonce counts only the transactions an address sent; Tron: TronGrid's lists, another operator than Tronscan; Tronscan checks no address facts, and counts TronGrid gave are checked by no source): a case is admitted only when nothing contradicts the reader, and what could not be confirmed is listed with it.
 - **Truth source and its limits:** Bitfinex's own list of its wallets (`wallets.txt` in its public `pub` repository, commit of 12 December 2022), each line an address and a label with "hot" or "cold". Limits: the exchange's own statement, not audited; as of its date (an address can have been retired since, and the counts run to the date read); one exchange's practice. Independent of the rule: the rule reads only the address's counts.
-- **Result:** 0 errors of 3 (high 3). `0x77134cbc06cb00b66f4c7e623d5fdbf6777635ec` (Ethereum, "ETH/ERC20 hot wallet"): at least 10,000 transactions, at least 10,000 token transfers (read from eth-mainnet.g.alchemy.com at block 26,603,188; confirmed by mainnet.infura.io and ethereum-rpc.publicnode.com): busy, high; `0x876eabf441b2ee5b5b0554fd502a8e0600950cfa` (Ethereum, "ETH/ERC20 (old) hot wallet"): at least 10,000 transactions, at least 10,000 token transfers (read from eth-mainnet.g.alchemy.com at block 26,603,190; confirmed by mainnet.infura.io and ethereum-rpc.publicnode.com): busy, high; `TXFBqBbqJommqZf7BV8NNYzePh97UmJodJ` (Tron, "Tron TRX/TRC10/TRC20 hot wallet"): 2,540,356 transactions, 1,887,079 token transfers (read from Tronscan, or TronGrid where it fails at block 88,757,298; confirmed by api.trongrid.io (node API) and apilist.tronscanapi.com): busy, high.
+- **Result:** 0 errors of 3 (high 3). `0x77134cbc06cb00b66f4c7e623d5fdbf6777635ec` (Ethereum, "ETH/ERC20 hot wallet"): at least 10,000 transactions, at least 10,000 token transfers (read from eth-mainnet.g.alchemy.com at block 26,603,188; confirmed by mainnet.infura.io and ethereum-rpc.publicnode.com): busy, high; `0x876eabf441b2ee5b5b0554fd502a8e0600950cfa` (Ethereum, "ETH/ERC20 (old) hot wallet"): at least 10,000 transactions, at least 10,000 token transfers (read from eth-mainnet.g.alchemy.com at block 26,603,190; confirmed by mainnet.infura.io and ethereum-rpc.publicnode.com): busy, high; `TXFBqBbqJommqZf7BV8NNYzePh97UmJodJ` (Tron, "Tron TRX/TRC10/TRC20 hot wallet"): 2,540,356 transactions, 1,887,079 token transfers (read from Tronscan, or TronGrid where it fails at block 88,757,298; checked against api.trongrid.io (node API), counting TronGrid's lists (Tronscan checks no address facts), which agreed; which source answered was not recorded: had TronGrid answered (Tronscan failing), that check would have repeated its own lists): busy, high.
 - **Rate:** None printed: 3 cases, fewer than 35; 1 independent entity, fewer than 5.
 - **Entities:** 1: Bitfinex (3); one exchange.
 - **Not covered:** Other exchanges' wallets; Arbitrum, OP Mainnet and Base (the list names none); deposit addresses (the list names none); a wallet's counts at the time of a traced transfer (the rule uses the whole history to date, §4).
@@ -2737,9 +2766,9 @@ How the rows are made (ADR-0035 Part B): every chain fact a Bitcoin case uses wa
 - **Decision, and what an error does:** Whether an address's activity marks it as a service (§4, busy address: 1,000 transactions or token transfers, whichever is larger, for Medium, 10,000 for High). A trace that reaches a busy address ends there at an "unknown service" lead; an error lets it go on through the exchange's wallet as if it were the sender's. The same counts decide whether a wallet that always pays one address is a deposit address (§4.1: the destination busy and not a contract), which this row does not measure.
 - **Level:** Medium or above (the engine's stop level); each case's level is under Result.
 - **Question:** Do the address's counts over its whole history, as the app's reader gave them, make it busy at the stop level (`service_from_account`, as the engine calls it, after its contract check)? Not busy is an error.
-- **Cases:** One case is one address that Bitfinex's list marks as a cold wallet on Ethereum ("ETH/ERC20": ether and its tokens) or Tron ("Tron TRX/TRC10/TRC20"). The list has 135 lines: 6 are on the Bitcoin chain (measured in the Bitcoin rows above), 123 are other chains (Ethereum Classic, Polygon and others, some with addresses that look like Ethereum's); the rest are the 3 hot and 3 cold cases. Counts read 2026-12-10 through the app's own reader (Alchemy on Ethereum, Tronscan and TronGrid on Tron) and checked by "Verify facts" against another operator (Ethereum: Infura's and publicnode's nodes, whose nonce counts only the transactions an address sent; Tron: TronGrid's lists, and Tronscan's): a case is admitted only when nothing contradicts the reader, and what could not be confirmed is listed with it.
+- **Cases:** One case is one address that Bitfinex's list marks as a cold wallet on Ethereum ("ETH/ERC20": ether and its tokens) or Tron ("Tron TRX/TRC10/TRC20"). The list has 135 lines: 6 are on the Bitcoin chain (measured in the Bitcoin rows above), 123 are other chains (Ethereum Classic, Polygon and others, some with addresses that look like Ethereum's); the rest are the 3 hot and 3 cold cases. Counts read 2026-12-10 through the app's own reader (Alchemy on Ethereum, Tronscan and TronGrid on Tron) and checked by "Verify facts" against another source, never the one that gave them (Ethereum: Infura's and publicnode's nodes, whose nonce counts only the transactions an address sent; Tron: TronGrid's lists, another operator than Tronscan; Tronscan checks no address facts, and counts TronGrid gave are checked by no source): a case is admitted only when nothing contradicts the reader, and what could not be confirmed is listed with it.
 - **Truth source and its limits:** Bitfinex's own list of its wallets (`wallets.txt` in its public `pub` repository, commit of 12 December 2022), each line an address and a label with "hot" or "cold". Limits: the exchange's own statement, not audited; as of its date (an address can have been retired since, and the counts run to the date read); one exchange's practice. Independent of the rule: the rule reads only the address's counts.
-- **Result:** 0 errors of 3 (high 2, medium 1). `0x742d35cc6634c0532925a3b844bc454e4438f44e` (Ethereum, "ETH/ERC20 cold wallet"): at least 10,000 transactions, at least 10,000 token transfers (read from eth-mainnet.g.alchemy.com at block 26,603,189; checked against mainnet.infura.io and ethereum-rpc.publicnode.com, which noted: Unverified: activity: recorded at least 10000 transactions and at least 10000 token transfers (10,000 movements or more (busy wallet, High)); mainnet.infura.io counts 3111 sent by block 26603189, and nothing counts the transactions and token transfers it received): busy, high; `0xc61b9bb3a7a0767e3179713f3a5c7a9aedce193c` (Ethereum, "ETH/ERC20 cold wallet"): 87 transactions, at least 1,000 token transfers (read from eth-mainnet.g.alchemy.com at block 26,603,190; checked against mainnet.infura.io and ethereum-rpc.publicnode.com, which noted: Unverified: activity: recorded 87 transactions and at least 1000 token transfers (1,000 to 9,999 movements (busy wallet, Medium)); not checked: no source counts a contract's activity (its nonce counts only the contracts it created); contract name Proxy not checked: no source looks names up; gap: activity counts (the busy-wallet check): not checked (no source other than the one the trace read could list or count them)): busy, medium; `TMhJviFWiaxvqKLdng9dmsi1H5H5yTGEeu` (Tron, "Tron TRX/TRC10/TRC20 cold wallet"): 10,791 transactions, 7,209 token transfers (read from Tronscan, or TronGrid where it fails at block 88,757,375; confirmed by api.trongrid.io (node API) and apilist.tronscanapi.com): busy, high.
+- **Result:** 0 errors of 3 (high 2, medium 1). `0x742d35cc6634c0532925a3b844bc454e4438f44e` (Ethereum, "ETH/ERC20 cold wallet"): at least 10,000 transactions, at least 10,000 token transfers (read from eth-mainnet.g.alchemy.com at block 26,603,189; checked against mainnet.infura.io and ethereum-rpc.publicnode.com, which noted: Unverified: activity: recorded at least 10000 transactions and at least 10000 token transfers (10,000 movements or more (busy wallet, High)); mainnet.infura.io counts 3111 sent by block 26603189, and nothing counts the transactions and token transfers it received): busy, high; `0xc61b9bb3a7a0767e3179713f3a5c7a9aedce193c` (Ethereum, "ETH/ERC20 cold wallet"): 87 transactions, at least 1,000 token transfers (read from eth-mainnet.g.alchemy.com at block 26,603,190; checked against mainnet.infura.io and ethereum-rpc.publicnode.com, which noted: Unverified: activity: recorded 87 transactions and at least 1000 token transfers (1,000 to 9,999 movements (busy wallet, Medium)); not checked: no source counts a contract's activity (its nonce counts only the contracts it created); contract name Proxy not checked: no source looks names up; gap: activity counts (the busy-wallet check): not checked (no source other than the one the trace read could list or count them)): busy, medium; `TMhJviFWiaxvqKLdng9dmsi1H5H5yTGEeu` (Tron, "Tron TRX/TRC10/TRC20 cold wallet"): 10,791 transactions, 7,209 token transfers (read from Tronscan, or TronGrid where it fails at block 88,757,375; checked against api.trongrid.io (node API), counting TronGrid's lists (Tronscan checks no address facts), which agreed; which source answered was not recorded: had TronGrid answered (Tronscan failing), that check would have repeated its own lists): busy, high.
 - **Rate:** None printed: 3 cases, fewer than 35; 1 independent entity, fewer than 5.
 - **Entities:** 1: Bitfinex (3); one exchange.
 - **Not covered:** Other exchanges' wallets; Arbitrum, OP Mainnet and Base. A cold wallet moves rarely by design, so the rule is not expected to catch a little-used one: the row shows how often it does.

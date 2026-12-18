@@ -388,9 +388,29 @@ try {
     await a11y.locator("table.ledger thead").evaluateAll((els) => els.every((e) => e.getBoundingClientRect().height <= 1)),
     "and the headers take no room",
   );
-  const caution = a11y.locator(".basis.caution").first();
-  check(((await caution.textContent()) ?? "").startsWith("Caution: Reported to Ransomwhere"), "a label's caution is read after the word Caution");
-  check((await caution.evaluate((e) => e.getBoundingClientRect().width)) < 120, "while the tag still shows only the word");
+  // A failed save is shown whole in the top bar, wrapped, never cut (audit A11Y-17).
+  const cut = await a11y.evaluate(() => {
+    const el = document.createElement("span");
+    el.className = "save-status save-failed";
+    el.textContent = `Not saved (12:00): ${"the case file could not be written because the disk is full; ".repeat(3)}`;
+    document.querySelector(".topbar")?.appendChild(el);
+    const r = el.scrollWidth > el.clientWidth + 1;
+    el.remove();
+    return r;
+  });
+  check(!cut, "a failed save's message is shown whole");
+  // The caution opens in place from its tag, for the keyboard and touch too (audit A11Y-10, ADR-0055).
+  const fold = a11y.locator("details.caution-fold").first();
+  const caution = fold.locator("summary");
+  check(((await caution.textContent()) ?? "").trim() === "Caution", "a label's caution tag shows the word Caution");
+  check((await caution.evaluate((e) => e.getBoundingClientRect().width)) < 120, "the tag is short");
+  check(!(await fold.locator(".label-caution").isVisible()), "the caution is folded at first");
+  await caution.focus();
+  await a11y.keyboard.press("Enter");
+  check(
+    (await fold.locator(".label-caution").isVisible()) && ((await fold.locator(".label-caution").textContent()) ?? "").startsWith("Reported to Ransomwhere"),
+    "Enter on the tag opens the caution in place",
+  );
   // A limit in error (audit A11Y-12): its folded section opens, the field is marked invalid,
   // described by the message, and takes the focus; on both trace forms.
   for (const [what, to] of [

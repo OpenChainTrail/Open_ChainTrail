@@ -2265,6 +2265,9 @@ fn account_counts(s: &ct_core::AccountSummary) -> String {
     )
 }
 
+/// Tronscan's name as the reader and the verifier both give it.
+const TRONSCAN: &str = "apilist.tronscanapi.com";
+
 fn bitfinex_account_rows(c: &AccountBusyCorpus, failures: &mut Vec<String>) -> Vec<Row> {
     let mut keys: BTreeMap<String, usize> = BTreeMap::new();
     for k in c
@@ -2333,20 +2336,45 @@ fn bitfinex_account_rows(c: &AccountBusyCorpus, failures: &mut Vec<String>) -> V
                     }
                 }
             };
-            let checked = if b.notes.is_empty() {
-                format!("confirmed by {}", b.checked_by.join(" and "))
+            // On Tron only TronGrid's node API source checks an address's facts (the contract
+            // call and the counts from TronGrid's lists); Tronscan's checks none (audit LA-5).
+            let checkers: Vec<&str> = b
+                .checked_by
+                .iter()
+                .map(String::as_str)
+                .filter(|n| b.chain != ct_core::Chain::Tron || *n != TRONSCAN)
+                .collect();
+            let lists = if b.chain == ct_core::Chain::Tron {
+                ", counting TronGrid's lists (Tronscan checks no address facts)"
+            } else {
+                ""
+            };
+            // On Tron a case read before the answering source was kept does not say whether
+            // TronGrid gave the counts (Tronscan failed): then the check repeated its own lists.
+            let unrecorded = b.chain == ct_core::Chain::Tron && b.answered_by.is_none();
+            let checked = if b.notes.is_empty() && !unrecorded {
+                format!("confirmed by {}{lists}", checkers.join(" and "))
+            } else if b.notes.is_empty() {
+                format!(
+                    "checked against {}{lists}, which agreed; which source answered was not \
+                     recorded: had TronGrid answered (Tronscan failing), that check would have \
+                     repeated its own lists",
+                    checkers.join(" and ")
+                )
             } else {
                 format!(
-                    "checked against {}, which noted: {}",
-                    b.checked_by.join(" and "),
+                    "checked against {}{lists}, which noted: {}",
+                    checkers.join(" and "),
                     b.notes.join("; ")
                 )
             };
             // The reader's name is its first source; on Tron the counts come from Tronscan
-            // first (`ct_providers::tron_provider`).
-            let reader = match b.chain {
-                ct_core::Chain::Tron => "Tronscan, or TronGrid where it fails",
-                _ => b.read_from.as_str(),
+            // first (`ct_providers::tron_provider`), from TronGrid where it fails.
+            let reader = match (b.chain, b.answered_by.as_deref()) {
+                (ct_core::Chain::Tron, Some(TRONSCAN)) => "Tronscan",
+                (ct_core::Chain::Tron, Some(_)) => "TronGrid",
+                (ct_core::Chain::Tron, None) => "Tronscan, or TronGrid where it fails",
+                (_, by) => by.unwrap_or(b.read_from.as_str()),
             };
             each.push(format!(
                 "`{}` ({}, \"{}\"): {} (read from {reader} at block {}; {checked}): {verdict}",
@@ -2397,10 +2425,12 @@ fn bitfinex_account_rows(c: &AccountBusyCorpus, failures: &mut Vec<String>) -> V
                  Polygon and others, some with addresses that look like Ethereum's){}; the rest \
                  are the {} hot and {} cold cases. Counts read {} through the app's own reader \
                  (Alchemy on Ethereum, Tronscan and TronGrid on Tron) and checked by \"Verify \
-                 facts\" against another operator (Ethereum: Infura's and publicnode's nodes, \
-                 whose nonce counts only the transactions an address sent; Tron: TronGrid's \
-                 lists, and Tronscan's): a case is admitted only when nothing contradicts \
-                 the reader, and what could not be confirmed is listed with it.",
+                 facts\" against another source, never the one that gave them (Ethereum: \
+                 Infura's and publicnode's nodes, whose nonce counts only the transactions an \
+                 address sent; Tron: TronGrid's lists, another operator than Tronscan; \
+                 Tronscan checks no address facts, and counts TronGrid gave are checked by no \
+                 source): a case is admitted only when nothing contradicts the reader, and \
+                 what could not be confirmed is listed with it.",
                 c.population.len(),
                 bitcoin,
                 other_chains,

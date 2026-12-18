@@ -622,6 +622,9 @@ pub const ADDRESS_CHECKS_PER_TX: u32 = 3;
 /// A payout is "newly mined coins" at High only when the sampled (coinbase) inputs hold at
 /// least this share of its input value; otherwise Medium.
 pub const MINED_HIGH_COVERAGE_PCT: u64 = 50;
+/// A payout is "newly mined coins" only with at least this many sampled transactions, or
+/// as many as it has inputs.
+pub const MINED_MIN_SAMPLED: usize = 2;
 
 /// A consolidation paying a multiple of this (0.01 BTC) plus change pays a chosen amount:
 /// a service sweeping deposits moves everything, less the fee.
@@ -832,7 +835,8 @@ impl<'a> Tracer<'a> {
             .map(|i| i.value as u128)
             .sum();
         let pct = (covered * 100).checked_div(total).unwrap_or(0) as u64;
-        (sampled >= 2 || sampled == tx.inputs.len()).then_some((sampled, blocks, pct))
+        (sampled >= MINED_MIN_SAMPLED || sampled == tx.inputs.len())
+            .then_some((sampled, blocks, pct))
     }
 
     fn shape_of(&mut self, tx: &UtxoTx) -> TxShape {
@@ -1998,9 +2002,8 @@ impl<'a> Tracer<'a> {
                             &[out.value],
                             v,
                         );
-                        // Never more than this part of the coin: a matched output can be
-                        // larger than its input when the equal amount is under the tolerance
-                        // (TRACING.md §3.3).
+                        // Never more than this part of the coin (TRACING.md §3.3): a match
+                        // is smaller than its input, so this only guards the sum.
                         let change = inc[0].min(coin.amount);
                         mixed = coin.amount - change;
                         let matched = format!(
