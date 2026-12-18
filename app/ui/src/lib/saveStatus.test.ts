@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from "vitest";
-import { CASE_WRITES, resetSaveStatus, saveStatus, trackSave } from "./saveStatus";
+import { CASE_WRITES, LAYOUT_WRITES, resetSaveStatus, saveStatus, trackSave } from "./saveStatus";
 
 beforeEach(resetSaveStatus);
 
@@ -53,5 +53,25 @@ it("shows the failure again when the last to finish is older than it (audit LU-1
   await c;
   finishA();
   await a;
+  expect(saveStatus().state).toBe("saved");
+});
+
+it("keeps a failed note shown when only the layout is saved after it (audit UI-8)", async () => {
+  expect(LAYOUT_WRITES.has("case_set_workspace") && !LAYOUT_WRITES.has("case_annotate")).toBe(true);
+  await expect(trackSave(() => Promise.reject(new Error("disk full")))).rejects.toThrow();
+  // The graph is touched: its layout is saved.
+  await trackSave(async () => 1, false);
+  expect(saveStatus()).toMatchObject({ state: "failed", message: "disk full" });
+  // A content write that succeeds clears it.
+  await trackSave(async () => 1);
+  expect(saveStatus().state).toBe("saved");
+});
+
+it("clears a failed layout save on any later success (audit UI-8)", async () => {
+  await expect(trackSave(() => Promise.reject(new Error("busy")), false)).rejects.toThrow();
+  await trackSave(async () => 1, false);
+  expect(saveStatus().state).toBe("saved");
+  await expect(trackSave(() => Promise.reject(new Error("busy")), false)).rejects.toThrow();
+  await trackSave(async () => 1);
   expect(saveStatus().state).toBe("saved");
 });
