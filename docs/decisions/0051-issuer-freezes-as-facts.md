@@ -30,7 +30,10 @@ decision" (docs/LABEL_SOURCES.md).
    transaction and its time. An address can be listed, released and listed again, so the change
    found is a listing, not necessarily the latest: the words are "put on the list in transaction
    T on D", never "since". No event in that block: the block alone is given. Tron nodes answer
-   no historic calls, so Tron gives the current state only.
+   no historic calls, so Tron gives the current state only. On OP Mainnet the first probes fall
+   before Bedrock (block 105,235,063); Alchemy answers them from the legacy chain with a word, not
+   an error (checked 2026-12-18 on a listed USDC address, kept as a fixture: `freezes-op`), so the
+   bisection starts at block 0 there too.
 4. **Checked by a second source with its own code.** `ct_verify::account::freeze` reads the same
    list again with its own requests and parsing: on Infura's node for the chain at the same block
    (the user's Infura key, ADR-0023/0026) and, for the listing transaction, the event in its
