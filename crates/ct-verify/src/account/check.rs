@@ -1161,6 +1161,10 @@ pub async fn verify_account_recording_stoppable(
                     out.histories.mismatched += 1;
                     note(&mut out, Severity::Mismatch, &h.address, d.clone());
                 }
+                // Counted as checked, not as agreed: nothing was compared.
+                Some((Severity::Note, d)) if r.nothing_compared => {
+                    note(&mut out, Severity::Note, &h.address, d.clone());
+                }
                 Some((Severity::Note, d)) => {
                     out.histories.agreed += 1;
                     note(&mut out, Severity::Note, &h.address, d.clone());
@@ -1553,7 +1557,12 @@ struct HistoryCheck {
     listed: bool,
     /// `None`: agreed; else the severity and what is wrong or not verified.
     outcome: Option<(Severity, String)>,
+    /// Nothing of it lay in a span that could be compared: checked, but not agreed.
+    nothing_compared: bool,
 }
+
+/// The note on a history whose every row is in one block that may continue on another page.
+const NOTHING_COMPARED: &str = "nothing of this history could be compared: all it holds is one block, which may continue on another page";
 
 /// Missing movements confirmed one by one in their transaction; past this, the rest are
 /// counted (the history is wrong already).
@@ -1591,7 +1600,8 @@ async fn check_history(
     if to_block < h.first {
         return HistoryCheck {
             listed: true,
-            outcome: None,
+            outcome: Some((Severity::Note, NOTHING_COMPARED.into())),
+            nothing_compared: true,
         };
     }
     let span = Span {
@@ -1762,6 +1772,7 @@ async fn check_history(
         };
         return HistoryCheck {
             listed,
+            nothing_compared: false,
             outcome: Some(if !confirmed.is_empty() {
                 (
                     Severity::Mismatch,
@@ -1794,6 +1805,7 @@ async fn check_history(
     }
     HistoryCheck {
         listed,
+        nothing_compared: false,
         outcome: if !balance_gaps.is_empty() {
             Some((Severity::Unverified, balance_gaps.join("; ")))
         } else if !balance_notes.is_empty() && unavailable.is_empty() {

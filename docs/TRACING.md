@@ -658,8 +658,10 @@ Exactly:
   only one).
 - Forward, the change's part is the traced coin's amount so far × the change's value ÷ the
   input's value, rounded down, kept per input as in §5 (a later part of the coin passes on
-  only what it raises that by); the rest of the coin, rounding included, is the mixer lead,
-  and nothing goes to fees. The edge to the change is High (the match is arithmetic and
+  only what it raises that by). The matched change never counts for more than the coin it
+  pairs with: the part is at most the part of the coin that arrived (a match can be larger
+  than its input when *e* is under the tolerance). The rest of the coin, rounding included, is
+  the mixer lead, and nothing goes to fees. The edge to the change is High (the match is arithmetic and
   unique); the change and everything after it are mixed in the CoinJoin (allocations, §6),
   since identifying it is an inference.
 - Backward, a traced change output passes its whole traced amount back to its participant's
@@ -2366,7 +2368,8 @@ key's part of `over_allocated` (rules 7 and 8), the sums of a hop-limit lead (ru
 and of an ending lead with what was sent on, traced back and held there (rule 9), what the
 sources funded of an outflow (rule 10), a swap's sent and received sums (rules 16 and 17), a
 bridge exit's traced part (rule 23), the missing amounts placing compares (rules 27 and 28) and a
-merged unlisted-source lead's sums (rule 29); and rule 15's balance, which instead makes the key
+merged unlisted-source lead's sums (rule 29), the fee and small-branch totals, the
+total a report accounts for, and the graph's node and edge totals; and rule 15's balance, which instead makes the key
 no deposit address. Placing's signed balance arithmetic (rule 28) stops at ±(2¹²⁷ − 1). Where *W* stopped there, Split's and Apportion's rounded parts are cut, first
 to last, so that together they are at most *A* (each part at most what is left of *A* after the
 parts before it), and only what is then left is handed out as the remainder. Below 2¹²⁸ nothing

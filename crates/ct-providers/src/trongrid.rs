@@ -158,14 +158,16 @@ impl TronGrid {
 
     // ---- lists -----------------------------------------------------------------------
 
-    /// One request to a list. `range` is (min_timestamp, max_timestamp), inclusive.
+    /// One request to a list. `range` is (min_timestamp, max_timestamp), inclusive. With the
+    /// rows in the range and the fingerprint: whether the answer was full (`limit` rows before
+    /// those outside the range were dropped), which is what says more may follow.
     async fn list_page<R: DeserializeOwned + Keyed>(
         &self,
         q: &ListQuery<'_>,
         range: (Option<u64>, Option<u64>),
         limit: usize,
         fingerprint: Option<&str>,
-    ) -> Result<(Vec<R>, Option<String>)> {
+    ) -> Result<(Vec<R>, Option<String>, bool)> {
         let order = match q.dir {
             Dir::Asc => "asc",
             Dir::Desc => "desc",
@@ -201,6 +203,7 @@ impl TronGrid {
             .map(serde_json::from_value)
             .collect::<std::result::Result<Vec<R>, _>>()
             .map_err(|e| self.bad(format!("{url}: {e}")))?;
+        let full = rows.len() >= limit;
         // Never trust the range filter alone.
         rows.retain(|r: &R| {
             range.0.is_none_or(|lo| r.key() >= lo) && range.1.is_none_or(|hi| r.key() <= hi)
@@ -209,7 +212,7 @@ impl TronGrid {
             .meta
             .and_then(|m| m.fingerprint)
             .filter(|f| !f.is_empty());
-        Ok((rows, next))
+        Ok((rows, next, full))
     }
 
     /// One page of a list from timestamp `from` in `q.dir`, made complete for its last
@@ -224,13 +227,21 @@ impl TronGrid {
             Dir::Asc => (from, None),
             Dir::Desc => (None, from),
         };
-        let (mut rows, next) = self.list_page::<R>(q, range, limit, None).await?;
+        let (mut rows, next, full) = self.list_page::<R>(q, range, limit, None).await?;
         let Some(_) = next else {
             return Ok((rows, Reach::End));
         };
-        if rows.len() < limit {
+        if !full {
             // A fingerprint with a short page: nothing more follows.
             return Ok((rows, Reach::End));
+        }
+        if rows.is_empty() {
+            // A full answer, every row of it outside the range: where it goes on is unknown.
+            return Err(self.bad(format!(
+                "a full page of {} for {} with no row in the range asked",
+                q.list.path(),
+                q.address
+            )));
         }
         let last = rows.last().map(Keyed::key);
         match (last, from) {
@@ -252,10 +263,9 @@ impl TronGrid {
         let mut rows = Vec::new();
         let mut fingerprint: Option<String> = None;
         loop {
-            let (part, next) = self
+            let (part, next, full) = self
                 .list_page::<R>(q, (Some(ts), Some(ts)), LIST_LIMIT, fingerprint.as_deref())
                 .await?;
-            let n = part.len();
             rows.extend(part);
             if rows.len() > MAX_ROWS_PER_BLOCK {
                 return Err(self.bad(format!(
@@ -265,7 +275,7 @@ impl TronGrid {
                 )));
             }
             match next {
-                Some(f) if n == LIST_LIMIT => fingerprint = Some(f),
+                Some(f) if full => fingerprint = Some(f),
                 _ => return Ok(rows),
             }
         }
@@ -297,7 +307,7 @@ impl TronGrid {
             token: None,
             dir: Dir::Asc,
         };
-        let (txs, _) = self
+        let (txs, _, _) = self
             .list_page::<TxRow>(&q, (Some(lo / 1000), Some(hi / 1000)), self.limit, None)
             .await?;
         for t in &txs {
@@ -858,7 +868,7 @@ impl TronGrid {
             token: None,
             dir: Dir::Desc,
         };
-        let (rows, _) = self
+        let (rows, _, _) = self
             .list_page::<serde_json::Value>(&q, (None, None), self.limit, None)
             .await?;
         Ok((rows.len() as u64, rows.len() >= self.limit))
@@ -1216,6 +1226,9 @@ struct BlockHeaderInner {
 struct BlockRaw {
     #[serde(default)]
     number: u64,
+    /// Milliseconds.
+    #[serde(default)]
+    timestamp: Option<u64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -1441,7 +1454,7 @@ impl AccountProvider for TronGrid {
             _ => None,
         };
         let method = match (c.kind.as_str(), v.data.as_deref()) {
-            ("TriggerSmartContract", Some(d)) if d.len() >= 8 => Some(format!("0x{}", &d[..8])),
+            ("TriggerSmartContract", Some(d)) => d.get(..8).map(|m| format!("0x{m}")),
             _ => None,
         };
         let block = match info.block_number {
@@ -1453,10 +1466,16 @@ impl AccountProvider for TronGrid {
                 let id = b
                     .block_id
                     .ok_or_else(|| self.bad(format!("block {n} without an id")))?;
+                // The block's time as the transaction's info states it, else as the block's
+                // own header does: never a time the node did not give.
+                let ms = info
+                    .block_time_stamp
+                    .or(b.block_header.and_then(|h| h.raw_data.timestamp))
+                    .ok_or_else(|| self.bad(format!("{hash}: block {n} without a block time")))?;
                 Some(BlockRef {
                     height: n,
                     hash: id.to_ascii_lowercase(),
-                    time: info.block_time_stamp.unwrap_or(0) / 1000,
+                    time: ms / 1000,
                 })
             }
         };

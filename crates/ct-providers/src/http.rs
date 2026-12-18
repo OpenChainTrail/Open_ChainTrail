@@ -51,6 +51,8 @@ pub struct HttpConfig {
     /// user asked for is never replaced by direct connections. Defaults to the one set with
     /// [`set_proxy_error`].
     pub proxy_error: Option<String>,
+    /// The most bytes of a response body (decoded) that are read: past it the request fails.
+    pub max_body: usize,
 }
 
 static PROXY_ERROR: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
@@ -69,6 +71,26 @@ pub fn configured_proxy_error() -> Option<String> {
         .read()
         .unwrap_or_else(std::sync::PoisonError::into_inner)
         .clone()
+}
+
+/// The default of [`HttpConfig::max_body`]: far above any real answer (the largest are the
+/// sanctions files of about 30 MB and full history pages of a few MB), so that only a broken
+/// or hostile answer reaches it.
+pub const MAX_BODY_BYTES: usize = 256 * 1024 * 1024;
+
+/// Redirects followed for one request (reqwest's own default).
+const MAX_REDIRECTS: usize = 10;
+
+/// Whether a redirect from a request first sent to `first` may be followed to `next`: never
+/// from https to another scheme, and never to another host when `first`'s host is sent a key
+/// in a header (the client would carry the header along; only `Authorization` is removed).
+/// Other redirects are followed as before (the OFAC download address redirects).
+fn redirect_allowed(keys: &HostKeys, first: &reqwest::Url, next: &reqwest::Url) -> bool {
+    if first.scheme() == "https" && next.scheme() != "https" {
+        return false;
+    }
+    let keyed = first.host_str().is_some_and(|h| keys.has(h));
+    !keyed || first.host_str() == next.host_str()
 }
 
 static PROXY: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
@@ -190,6 +212,7 @@ impl Default for HttpConfig {
             unreachable_rest: None,
             proxy: configured_proxy(),
             proxy_error: configured_proxy_error(),
+            max_body: MAX_BODY_BYTES,
         }
     }
 }
@@ -323,9 +346,23 @@ impl HostPace {
 
 impl HttpClient {
     pub fn new(config: HttpConfig) -> Result<Self> {
+        let keys = config.keys.clone();
+        let redirects = reqwest::redirect::Policy::custom(move |attempt| {
+            if attempt.previous().len() >= MAX_REDIRECTS {
+                return attempt.error("too many redirects");
+            }
+            match attempt.previous().first() {
+                // Not followed: the redirect itself is the answer (an error by its status).
+                Some(first) if !redirect_allowed(&keys, first, attempt.url()) => attempt.stop(),
+                _ => attempt.follow(),
+            }
+        });
         let mut builder = reqwest::Client::builder()
             .user_agent(&config.user_agent)
-            .timeout(config.timeout);
+            .timeout(config.timeout)
+            .redirect(redirects)
+            // A URL can hold a key (Infura's path): never passed on as the referrer.
+            .referer(false);
         if let Some(proxy) = &config.proxy {
             let proxy = reqwest::Proxy::all(proxy).map_err(|_| ProviderError::Unavailable {
                 source_name: "http client".into(),
@@ -417,10 +454,7 @@ impl HttpClient {
                 "the token request was refused (check the client id and secret)".into(),
             ));
         }
-        resp.text().await.map_err(|e| ProviderError::Unavailable {
-            source_name: source_name.to_string(),
-            detail: with_causes(&e),
-        })
+        read_body(resp, self.config.max_body, source_name).await
     }
 
     /// GET (no body) or POST a JSON body, with the host's pacing and retries; `bearer`: a key
@@ -439,7 +473,9 @@ impl HttpClient {
             .ok_or_else(|| ProviderError::InvalidInput(format!("bad url: {url}")))?;
 
         let mut backoff = self.config.initial_backoff;
-        let mut attempt = 0;
+        // Retries so far, each kind against its own limit: after "too many requests", and
+        // after a server or network error.
+        let (mut limited_tries, mut other_tries) = (0u32, 0u32);
         // Whether any try got an answer (any status): a host that answered is not resting.
         let mut answered = false;
         loop {
@@ -477,23 +513,20 @@ impl HttpClient {
                     let status = resp.status();
                     if status.is_success() {
                         self.pace(&host, |p, _| p.succeeded()).await;
-                        return resp.text().await.map_err(|e| ProviderError::Unavailable {
-                            source_name: source_name.to_string(),
-                            detail: with_causes(&e),
-                        });
+                        return read_body(resp, self.config.max_body, source_name).await;
                     }
                     let retry_after = parse_retry_after(&resp);
                     let limited = status == StatusCode::TOO_MANY_REQUESTS;
                     if limited {
                         self.pace(&host, |p, interval| p.refused(interval)).await;
                     }
-                    let retries = if limited {
-                        self.config.max_rate_limit_retries
+                    let (tries, retries) = if limited {
+                        (limited_tries, self.config.max_rate_limit_retries)
                     } else {
-                        self.config.max_retries
+                        (other_tries, self.config.max_retries)
                     };
-                    if !(limited || status.is_server_error()) || attempt >= retries {
-                        let mut body = resp.text().await.unwrap_or_default();
+                    if !(limited || status.is_server_error()) || tries >= retries {
+                        let mut body = read_start(resp, ERROR_BODY_BYTES).await;
                         let sent = key.as_ref().map(|(_, k)| k.as_str()).or(bearer);
                         if let Some(k) = sent.filter(|k| !k.is_empty()) {
                             body = body.replace(k, "<key>");
@@ -504,26 +537,30 @@ impl HttpClient {
                         return Err(status_error(source_name, url, status, body));
                     }
                     // The host only: a URL can hold a key (Infura puts it in the path).
-                    tracing::debug!(%status, host, attempt, "retrying");
+                    tracing::debug!(%status, host, limited_tries, other_tries, "retrying");
                     // TronGrid and Tronscan say how long they refuse ("… suspended for 30 s"):
                     // wait that long once, and hold every request to the host until then,
                     // instead of trying again and again into the suspension.
                     let stated = if limited {
-                        suspended_for(&resp.text().await.unwrap_or_default())
+                        suspended_for(&read_start(resp, ERROR_BODY_BYTES).await)
                     } else {
                         None
                     };
+                    if limited {
+                        limited_tries += 1;
+                    } else {
+                        other_tries += 1;
+                    }
                     if let Some(d) = stated {
                         let until = Instant::now() + d;
                         self.pace(&host, |p, _| p.next = p.next.max(until)).await;
                         sleep(d).await;
-                        attempt += 1;
                         continue;
                     }
                     retry_after
                 }
                 Err(e) => {
-                    if attempt >= self.config.max_retries {
+                    if other_tries >= self.config.max_retries {
                         if let Some(rest) = self.config.unreachable_rest.filter(|_| !answered) {
                             self.pace(&host, |p, _| p.unanswered(Instant::now(), rest))
                                 .await;
@@ -533,13 +570,13 @@ impl HttpClient {
                             detail: with_causes(&e),
                         });
                     }
-                    tracing::debug!(error = %e, host, attempt, "retrying after network error");
+                    tracing::debug!(error = %e, host, other_tries, "retrying after network error");
+                    other_tries += 1;
                     None
                 }
             };
             sleep(retry_after.unwrap_or(backoff).min(MAX_BACKOFF)).await;
             backoff = backoff.saturating_mul(2).min(MAX_BACKOFF);
-            attempt += 1;
         }
     }
 
@@ -600,6 +637,51 @@ impl HttpClient {
         };
         sleep_until(slot).await;
     }
+}
+
+/// The most of an error answer's body that is read (300 characters of it are reported, and
+/// a stated suspension is in its first line).
+const ERROR_BODY_BYTES: usize = 64 * 1024;
+
+/// A response's body as text, read piece by piece and refused past `max` bytes (decoded), so
+/// that an endless or inflated answer cannot fill the memory. UTF-8, a byte order mark
+/// dropped (every source here answers JSON or UTF-8 XML).
+async fn read_body(mut resp: reqwest::Response, max: usize, source_name: &str) -> Result<String> {
+    let mut bytes: Vec<u8> = Vec::new();
+    loop {
+        match resp.chunk().await {
+            Ok(Some(part)) => {
+                if bytes.len().saturating_add(part.len()) > max {
+                    return Err(ProviderError::BadResponse {
+                        source_name: source_name.to_string(),
+                        detail: format!("an answer of more than {max} bytes: not read"),
+                    });
+                }
+                bytes.extend_from_slice(&part);
+            }
+            Ok(None) => break,
+            Err(e) => {
+                return Err(ProviderError::Unavailable {
+                    source_name: source_name.to_string(),
+                    detail: with_causes(&e),
+                });
+            }
+        }
+    }
+    let text = String::from_utf8_lossy(&bytes);
+    Ok(text.strip_prefix('\u{feff}').unwrap_or(&text).to_string())
+}
+
+/// The start of an error answer's body, at most about `max` bytes of it (what could be read:
+/// an error while reading ends it).
+async fn read_start(mut resp: reqwest::Response, max: usize) -> String {
+    let mut bytes: Vec<u8> = Vec::new();
+    while bytes.len() < max
+        && let Ok(Some(part)) = resp.chunk().await
+    {
+        bytes.extend_from_slice(&part[..part.len().min(max - bytes.len())]);
+    }
+    String::from_utf8_lossy(&bytes).into_owned()
 }
 
 /// Why a request to a resting host was not sent (`HttpConfig::unreachable_rest`).
@@ -807,6 +889,179 @@ mod tests {
             "{:?}",
             at[1] - at[0]
         );
+    }
+
+    /// A server on localhost that gives each connection the next of `answers` (status line,
+    /// extra header lines, body) and reports the requests it got.
+    async fn serve(
+        answers: Vec<(&'static str, String, String)>,
+    ) -> (std::net::SocketAddr, tokio::task::JoinHandle<Vec<String>>) {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = l.local_addr().unwrap();
+        let h = tokio::spawn(async move {
+            let mut got = Vec::new();
+            for (status, headers, body) in answers {
+                let (mut s, _) = l.accept().await.unwrap();
+                let mut buf = vec![0u8; 8192];
+                let n = s.read(&mut buf).await.unwrap();
+                got.push(String::from_utf8_lossy(&buf[..n]).to_string());
+                if status.is_empty() {
+                    continue; // the connection dropped without an answer
+                }
+                let resp = format!(
+                    "HTTP/1.1 {status}\r\n{headers}content-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                s.write_all(resp.as_bytes()).await.unwrap();
+            }
+            got
+        });
+        (addr, h)
+    }
+
+    fn quick() -> HttpConfig {
+        HttpConfig {
+            min_interval: Duration::ZERO,
+            initial_backoff: Duration::from_millis(1),
+            ..HttpConfig::default()
+        }
+    }
+
+    #[test]
+    fn redirects_never_take_a_key_to_another_host_or_leave_https() {
+        let url = |s: &str| reqwest::Url::parse(s).unwrap();
+        let keys = HostKeys::default();
+        keys.set("api.trongrid.io", "TRON-PRO-API-KEY", Some("k".into()));
+        let tron = url("https://api.trongrid.io/wallet/x");
+        assert!(redirect_allowed(
+            &keys,
+            &tron,
+            &url("https://api.trongrid.io/y")
+        ));
+        assert!(!redirect_allowed(
+            &keys,
+            &tron,
+            &url("https://other.example/y")
+        ));
+        assert!(!redirect_allowed(
+            &keys,
+            &tron,
+            &url("http://api.trongrid.io/y")
+        ));
+        // A host that is sent no key: followed as before, to another host too.
+        let open = url("https://unkeyed.example/sdn.xml");
+        assert!(redirect_allowed(
+            &keys,
+            &open,
+            &url("https://files.example/sdn.xml")
+        ));
+        assert!(!redirect_allowed(
+            &keys,
+            &open,
+            &url("http://files.example/sdn.xml")
+        ));
+    }
+
+    /// A keyed host that redirects to another host: the redirect is not followed, so the key's
+    /// header reaches no one else. Without a key the same redirect is followed.
+    #[tokio::test]
+    async fn a_redirect_from_a_keyed_host_to_another_is_not_followed() {
+        for keyed in [true, false] {
+            let (b, to) = serve(vec![("200 OK", String::new(), "fine".into())]).await;
+            // The same machine under another host name.
+            let location = format!("location: http://localhost:{}/x\r\n", b.port());
+            let (a, from) = serve(vec![("302 Found", location, String::new())]).await;
+            let config = quick();
+            if keyed {
+                config
+                    .keys
+                    .set("127.0.0.1", "TRON-PRO-API-KEY", Some("secret-key".into()));
+            }
+            let http = HttpClient::new(config).unwrap();
+            let got = http.get_text("t", &format!("http://{a}/x")).await;
+            assert_eq!(from.await.unwrap().len(), 1);
+            if keyed {
+                assert!(
+                    matches!(got, Err(ProviderError::Rejected { status: 302, .. })),
+                    "{got:?}"
+                );
+                // No request reached the other host.
+                tokio::time::sleep(Duration::from_millis(200)).await;
+                assert!(!to.is_finished());
+                to.abort();
+            } else {
+                assert_eq!(got.unwrap(), "fine");
+                let seen = to.await.unwrap();
+                assert!(
+                    !seen[0].to_ascii_lowercase().contains("referer"),
+                    "{seen:?}"
+                );
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn a_body_past_the_cap_is_an_error_not_a_body() {
+        let big = "x".repeat(5_000);
+        let (addr, h) = serve(vec![
+            ("200 OK", String::new(), big.clone()),
+            ("200 OK", String::new(), big.clone()),
+        ])
+        .await;
+        let http = HttpClient::new(HttpConfig {
+            max_body: 4_999,
+            ..quick()
+        })
+        .unwrap();
+        let got = http.get_text("t", &format!("http://{addr}/x")).await;
+        assert!(
+            matches!(&got, Err(ProviderError::BadResponse { detail, .. }) if detail.contains("4999")),
+            "{got:?}"
+        );
+        // At the cap it is read whole.
+        let http = HttpClient::new(HttpConfig {
+            max_body: 5_000,
+            ..quick()
+        })
+        .unwrap();
+        assert_eq!(
+            http.get_text("t", &format!("http://{addr}/x"))
+                .await
+                .unwrap(),
+            big
+        );
+        h.await.unwrap();
+    }
+
+    /// Refusals and other failures are retried against their own limits: four refusals do not
+    /// use up the retries of a dropped connection.
+    #[tokio::test]
+    async fn refusals_do_not_spend_the_retries_of_other_failures() {
+        let refused = || {
+            (
+                "429 Too Many Requests",
+                String::new(),
+                "slow down".to_string(),
+            )
+        };
+        let (addr, h) = serve(vec![
+            refused(),
+            refused(),
+            refused(),
+            refused(),
+            ("", String::new(), String::new()),
+            ("200 OK", String::new(), "fine".into()),
+        ])
+        .await;
+        let http = HttpClient::new(quick()).unwrap();
+        assert_eq!(
+            http.get_text("t", &format!("http://{addr}/x"))
+                .await
+                .unwrap(),
+            "fine"
+        );
+        assert_eq!(h.await.unwrap().len(), 6);
     }
 
     /// A one-request HTTP server on localhost that answers with the request it got.

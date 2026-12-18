@@ -155,16 +155,18 @@ pub(crate) fn hex_address(a: &Address) -> String {
 /// The `bytes` value an event's data holds as its only dynamic field at word `at` (its
 /// offset), checked to end within the data.
 pub(crate) fn dynamic_bytes(data: &[u8], at: usize) -> Option<&[u8]> {
-    let word = |i: usize| data.get(i..i + 32);
+    // Offsets and lengths are the data's own words: no sum of them may overflow.
+    let word = |i: usize| data.get(i..i.checked_add(32)?);
     let small = |w: &[u8]| -> Option<usize> {
         w[..24]
             .iter()
             .all(|b| *b == 0)
             .then(|| u64::from_be_bytes(w[24..].try_into().expect("8 bytes")) as usize)
     };
-    let offset = small(word(at * 32)?)?;
+    let offset = small(word(at.checked_mul(32)?)?)?;
     let len = small(word(offset)?)?;
-    data.get(offset + 32..offset.checked_add(32)?.checked_add(len)?)
+    let start = offset.checked_add(32)?;
+    data.get(start..start.checked_add(len)?)
 }
 
 pub(crate) fn u128_of(b: &[u8]) -> Option<u128> {
@@ -749,6 +751,29 @@ fn arbitrum_eth(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn offsets_and_lengths_near_the_largest_number_are_refused_without_overflow() {
+        let word = |n: u64| {
+            let mut w = [0u8; 32];
+            w[24..].copy_from_slice(&n.to_be_bytes());
+            w
+        };
+        // The offset word alone overflows `offset + 32`.
+        let mut data = word(0xffff_ffff_ffff_ffe0).to_vec();
+        data.extend([0u8; 32]);
+        assert_eq!(super::dynamic_bytes(&data, 0), None);
+        // A length that overflows `offset + 32 + len`.
+        let mut data = word(32).to_vec();
+        data.extend(word(u64::MAX));
+        assert_eq!(super::dynamic_bytes(&data, 0), None);
+        assert_eq!(super::dynamic_bytes(&data, usize::MAX), None);
+        // A well-formed value still reads.
+        let mut data = word(32).to_vec();
+        data.extend(word(2));
+        data.extend([7u8; 32]);
+        assert_eq!(super::dynamic_bytes(&data, 0), Some(&[7u8, 7][..]));
+    }
+
     use super::*;
 
     fn keccak(s: &str) -> String {

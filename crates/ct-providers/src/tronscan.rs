@@ -84,6 +84,14 @@ impl Tronscan {
 
     fn build_tx(&self, t: TsTx, block_hash: Option<String>) -> Result<AccountTx> {
         let hash = normalize_tx_hash(Chain::Tron, t.hash.as_deref().unwrap_or(""))?;
+        // The TRX these two move (a token sale's payment, a deployment's call value) is not
+        // decoded here: no answer, rather than one without that transfer.
+        if let Some(kind @ (PARTICIPATE_ASSET_ISSUE | CREATE_SMART_CONTRACT)) = t.contract_type {
+            return Err(ProviderError::Unsupported(format!(
+                "{}: transactions of contract type {kind}",
+                self.name
+            )));
+        }
         let data = t.contract_data.unwrap_or_default();
         let from = self.tron(data.owner_address.as_deref().unwrap_or(""))?;
         let to = match t.contract_type {
@@ -103,11 +111,20 @@ impl Tronscan {
             (Some(height), Some(h)) if height > 0 => Some(BlockRef {
                 height,
                 hash: h.to_ascii_lowercase(),
-                time: t.timestamp.unwrap_or(0) / 1000,
+                // Never a time the answer did not give.
+                time: t
+                    .timestamp
+                    .ok_or_else(|| self.bad(format!("{hash}: block {height} without a time")))?
+                    / 1000,
             }),
             _ => None,
         };
-        let success = block.is_some() && t.contract_ret.as_deref() == Some("SUCCESS");
+        // A confirmed transaction without a result is not known to have failed.
+        let success = match (&block, t.contract_ret.as_deref()) {
+            (None, _) => false,
+            (Some(_), Some(r)) => r == "SUCCESS",
+            (Some(_), None) => return Err(self.bad(format!("{hash}: no result"))),
+        };
         let (height, time) = block.as_ref().map_or((0, 0), |b| (b.height, b.time));
         let c = t.cost.unwrap_or_default();
         let fee = u128::from(c.net_fee)
@@ -116,7 +133,7 @@ impl Tronscan {
             + u128::from(c.memo_fee)
             + u128::from(c.fee);
         let method = match (t.contract_type, data.data.as_deref()) {
-            (Some(31), Some(d)) if d.len() >= 8 => Some(format!("0x{}", &d[..8])),
+            (Some(31), Some(d)) => d.get(..8).map(|m| format!("0x{m}")),
             _ => None,
         };
         let trx = Asset::native(Chain::Tron);
@@ -305,6 +322,11 @@ struct TsTrc20 {
     #[serde(rename = "type", default)]
     kind: Option<String>,
 }
+
+/// Tron's contract type numbers for `ParticipateAssetIssueContract` and
+/// `CreateSmartContract`.
+const PARTICIPATE_ASSET_ISSUE: u32 = 9;
+const CREATE_SMART_CONTRACT: u32 = 30;
 
 #[derive(Debug, Deserialize)]
 struct TsTx {
@@ -586,6 +608,56 @@ mod tests {
             swap.block.unwrap().hash,
             "000000000162a3283854264cbdde633a16b386ed1e58ebdcd06acb4d5d61ce17"
         );
+    }
+
+    const TRX_TX: &str = "78b5e1044c72e378d248dcadffa42556543ed03f18b1c38cbd1f1afddbfc9a3c";
+
+    /// The saved transactions with `alter` applied to each transaction's answer.
+    fn altered(alter: fn(&mut serde_json::Value)) -> Tronscan {
+        Tronscan::with_transport(
+            "apilist.tronscanapi.com",
+            "https://apilist.tronscanapi.com",
+            Arc::new(crate::fixtures::Altered {
+                inner: Fixtures::new("tronscan", "txs"),
+                part: "/api/transaction-info",
+                alter,
+            }),
+        )
+    }
+
+    #[tokio::test]
+    async fn a_confirmed_transaction_without_a_time_is_an_error_not_1970() {
+        let t = altered(|v| {
+            v.as_object_mut().unwrap().remove("timestamp").unwrap();
+        });
+        assert!(matches!(
+            t.tx(TRX_TX).await,
+            Err(ProviderError::BadResponse { detail, .. }) if detail.contains("without a time")
+        ));
+    }
+
+    #[tokio::test]
+    async fn a_confirmed_transaction_without_a_result_is_an_error_not_a_failure() {
+        let t = altered(|v| {
+            v.as_object_mut().unwrap().remove("contractRet").unwrap();
+        });
+        assert!(matches!(
+            t.tx(TRX_TX).await,
+            Err(ProviderError::BadResponse { detail, .. }) if detail.contains("no result")
+        ));
+    }
+
+    #[tokio::test]
+    async fn contract_types_whose_trx_is_not_decoded_are_not_answered() {
+        for t in [
+            altered(|v| v["contractType"] = 9.into()),
+            altered(|v| v["contractType"] = 30.into()),
+        ] {
+            assert!(matches!(
+                t.tx(TRX_TX).await,
+                Err(ProviderError::Unsupported(_))
+            ));
+        }
     }
 
     /// Live check against apilist.tronscanapi.com. Run with `cargo test -- --ignored`.

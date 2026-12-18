@@ -182,6 +182,18 @@ mod tests {
             (v.issuer.as_str(), v.asset.symbol.as_str()),
             ("Tether", "USDT")
         );
+        // A listing the second source does not confirm is passed on as that, not as unasked.
+        let v = view(
+            list,
+            &s,
+            7,
+            "reader",
+            Ok(("infura".into(), Second::Agrees(Some(false)))),
+        );
+        assert_eq!(
+            (v.check.as_str(), v.listing_checked),
+            ("agrees", Some(false))
+        );
         let v = view(
             list,
             &s,

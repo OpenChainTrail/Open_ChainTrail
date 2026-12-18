@@ -1998,7 +1998,10 @@ impl<'a> Tracer<'a> {
                             &[out.value],
                             v,
                         );
-                        let change = inc[0];
+                        // Never more than this part of the coin: a matched output can be
+                        // larger than its input when the equal amount is under the tolerance
+                        // (TRACING.md §3.3).
+                        let change = inc[0].min(coin.amount);
                         mixed = coin.amount - change;
                         let matched = format!(
                             "this input's change, output {} ({} sats = input − {} sats mixed {} {} sats fee), was matched by amount and followed",
@@ -2052,11 +2055,13 @@ impl<'a> Tracer<'a> {
                             },
                         );
                     }
-                    if mixed < coin.amount {
-                        // The rest is what the inferred change leaves: no lower bound either.
-                        self.sure_next = Some(0);
-                    }
                     if mixed > 0 {
+                        if mixed < coin.amount {
+                            // The rest is what the inferred change leaves: no lower bound
+                            // either. Set only here, where the lead below takes it: with
+                            // nothing left the mark would reach another coin's lead.
+                            self.sure_next = Some(0);
+                        }
                         // Each coin entering the CoinJoin gets its own edge to the transaction.
                         self.flows.push(Flow {
                             txid: stx.txid.clone(),

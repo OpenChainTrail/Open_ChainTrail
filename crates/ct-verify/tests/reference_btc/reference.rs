@@ -1635,10 +1635,19 @@ impl St<'_> {
                 (st.0 as u128).min(v)
             };
             let owed = (base * w / v) as u64;
-            let inc = owed.saturating_sub(st.1);
+            let raised = owed.saturating_sub(st.1);
+            // §3.3: "The matched change never counts for more than the coin it pairs with".
+            let inc = if self.m.cj_change_unclamped {
+                raised
+            } else {
+                raised.min(c.amount)
+            };
             let later = st.0 > c.amount;
             st.1 = st.1.max(owed);
             rest = c.amount.saturating_sub(inc);
+            if raised > c.amount {
+                self.hit("CoinJoin change: larger than the coin's part decided");
+            }
             if inc == 0 {
                 self.hit("CoinJoin change of 0 sats queued");
             }

@@ -471,3 +471,81 @@ async fn cached_facts_are_kept_apart_by_source() {
     assert_eq!(count(&c.inner.calls.account), 2);
     assert_eq!(count(&c.inner.calls.recent), 2);
 }
+
+/// One of two sources of a chain: answers every transaction with its own `fee`, or fails.
+struct Source {
+    name: &'static str,
+    fee: u128,
+    down: bool,
+}
+
+#[async_trait]
+impl AccountProvider for Source {
+    fn name(&self) -> &str {
+        self.name
+    }
+    fn chain(&self) -> Chain {
+        Chain::Ethereum
+    }
+    async fn tip_height(&self) -> Result<u64> {
+        Ok(TIP)
+    }
+    async fn account(&self, _: &Address) -> Result<AccountSummary> {
+        Err(not_found())
+    }
+    async fn history(
+        &self,
+        _: &Address,
+        _: Option<&Address>,
+        _: Option<&str>,
+    ) -> Result<HistoryPage> {
+        Err(not_found())
+    }
+    async fn tx(&self, _: &str) -> Result<AccountTx> {
+        if self.down {
+            return Err(ProviderError::RateLimited(self.name.into()));
+        }
+        let mut t = tx(1, Some(TIP - 1_000));
+        t.fee = self.fee;
+        Ok(t)
+    }
+    async fn recent(&self, _: &Address, _: Option<&str>) -> Result<HistoryPage> {
+        Err(not_found())
+    }
+}
+
+#[tokio::test]
+async fn a_fallback_s_transaction_is_not_kept_under_the_first_source() {
+    let both = |first_down: bool| {
+        let source = |name, fee, down: bool| -> Box<dyn AccountProvider> {
+            Box::new(Source { name, fee, down })
+        };
+        CachedAccount::new(
+            ct_providers::FallbackAccount::new(vec![
+                source("first", 1, first_down),
+                source("second", 2, false),
+            ]),
+            Store::open_in_memory().unwrap(),
+            CachePolicy::default(),
+        )
+    };
+    let kept = |c: &CachedAccount<ct_providers::FallbackAccount>| {
+        c.store
+            .get_acct_tx("ethereum@first", &hash(1))
+            .unwrap()
+            .map(|r| r.value.fee)
+    };
+    // The first source does not answer: the second's answer is served and named, not saved
+    // (it would be served as the first's from then on).
+    let c = both(true);
+    let (t, by) = c.tx_sourced(&hash(1)).await.unwrap();
+    assert_eq!((t.fee, by.as_str()), (2, "second"));
+    assert_eq!(kept(&c), None);
+    assert_eq!(c.tx(&hash(1)).await.unwrap().fee, 2);
+    assert_eq!(kept(&c), None);
+    // The first source's own answer is kept, as before.
+    let c = both(false);
+    let (t, by) = c.tx_sourced(&hash(1)).await.unwrap();
+    assert_eq!((t.fee, by.as_str()), (1, "first"));
+    assert_eq!(kept(&c), Some(1));
+}
