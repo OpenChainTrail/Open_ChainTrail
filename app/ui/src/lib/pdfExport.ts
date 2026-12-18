@@ -7,7 +7,8 @@ import { download } from "./export";
 import type { AnyTrace } from "./graph";
 import { toTrace } from "./model";
 import { fontFiles } from "./fonts";
-import { renderPdf } from "./pdf";
+import { renderPdf, renderPdfCounted } from "./pdf";
+import { SHORT_FITS, SHORT_PAGES, shortReport } from "./reportShort";
 import { scenePicture } from "./scenePicture";
 import { type ReportSection, type TraceContext, traceReport } from "./report";
 
@@ -24,6 +25,26 @@ export async function exportTracePdf(view: AnyTrace, ctx: TraceContext = {}, log
   // A copy in a plain ArrayBuffer, as Blob wants it.
   const result = await download(name, new Uint8Array(pdf), "application/pdf");
   await logReport(log?.case, `Report on saved trace ${log?.trace ?? ""} saved (PDF)`, result);
+  return result;
+}
+
+/** Saves the short report on one trace (ADR-0061): the answer, the route, who to ask for records
+ * and how to read it, to hand over beside the full report. Laid out with less of the route and
+ * fewer services, step by step, until it fits `SHORT_PAGES` pages. `log` as for `exportTracePdf`. */
+export async function exportShortPdf(view: AnyTrace, ctx: TraceContext = {}, log?: { case: string; trace: string }): Promise<string> {
+  const t = toTrace(view);
+  const recorded = log && !ctx.verification ? await recordedFor(log.case, log.trace) : {};
+  const when = new Date();
+  let pdf: Uint8Array = new Uint8Array();
+  for (const fit of SHORT_FITS) {
+    const made = await renderPdfCounted(shortReport(t, { ...ctx, ...recorded }, when, fit), fontFiles());
+    pdf = made.bytes;
+    if (made.pages <= SHORT_PAGES) break;
+  }
+  const seed = t.seed.split(/[^0-9a-zA-Z]+/).filter(Boolean);
+  const name = reportFileName(["chaintrail-short-report", ...(t.chain === "bitcoin" ? [] : [t.chain]), t.direction, seed[0]?.slice(0, 16) ?? "trace"], "pdf");
+  const result = await download(name, new Uint8Array(pdf), "application/pdf");
+  await logReport(log?.case, `Short report on saved trace ${log?.trace ?? ""} saved (PDF)`, result);
   return result;
 }
 

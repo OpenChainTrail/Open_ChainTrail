@@ -755,6 +755,30 @@ function Board({
         <button
           type="button"
           className="btn"
+          title="Two pages to hand over, for example to the police, beside the full report: the answer, the main route, who to ask for records and how to read it"
+          onClick={() =>
+            exporting(
+              (async () => {
+                const { exportShortPdf } = await import("../lib/pdfExport");
+                return exportShortPdf(
+                  trace,
+                  {
+                    ...report,
+                    caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
+                    annotations: caseCtx?.file.annotations ?? [],
+                    verification: verification ?? undefined,
+                  },
+                  verifyTarget?.case && verifyTarget.trace ? { case: verifyTarget.case, trace: verifyTarget.trace } : undefined,
+                );
+              })(),
+            )
+          }
+        >
+          Save short report (PDF)
+        </button>
+        <button
+          type="button"
+          className="btn"
           title="An Excel workbook: the same report as the PDF on its first sheet, then every lead, transfer, small branch and label as tables to sort and filter (amounts as exact text)"
           onClick={() =>
             exporting(

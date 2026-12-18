@@ -568,7 +568,7 @@ function withBreak(blocks: Block[]): Block[] {
   return blocks.length > 0 ? [{ kind: "pagebreak" }, ...blocks] : [];
 }
 
-function footerText(title: string, generatedAt: Date): string {
+export function footerText(title: string, generatedAt: Date): string {
   return `ChainTrail · ${title} · made ${formatUtc(generatedAt.getTime() / 1000)} · Leads are leads, not proof: inferences and labels are marked as such`;
 }
 

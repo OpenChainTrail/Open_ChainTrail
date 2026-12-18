@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+import type { AccountTraceView, TraceView } from "../api/types";
+import colonial from "../../fixtures/btc_trace_colonial.json";
+import fanin from "../../fixtures/btc_trace_fanin.json";
+import large from "../../fixtures/btc_trace_large.json";
+import silkroad from "../../fixtures/btc_trace_silkroad.json";
+import backward from "../../fixtures/btc_trace_backward.json";
+import bridge from "../../fixtures/eth_trace_bridge.json";
+import exchange10 from "../../fixtures/eth_trace_exchange10.json";
+import hamas from "../../fixtures/tron_trace_hamas.json";
+import sdny from "../../fixtures/tron_trace_sdny.json";
+import { fontFiles } from "./fonts";
+import type { AnyTrace } from "./graph";
+import { toTrace } from "./model";
+import { renderPdfCounted } from "./pdf";
+import { type Block, traceReport } from "./report";
+import { SHORT_FITS, SHORT_PAGES, shortFactsBlock, shortReport, shortRequestBlocks } from "./reportShort";
+import { outcomeGroup } from "./story";
+
+const when = new Date(Date.UTC(2026, 0, 1));
+const traces: [string, AnyTrace][] = [
+  ["colonial", colonial as unknown as TraceView],
+  ["fanin", fanin as unknown as TraceView],
+  ["large", large as unknown as TraceView],
+  ["silkroad", silkroad as unknown as TraceView],
+  ["backward", backward as unknown as TraceView],
+  ["bridge", bridge as unknown as AccountTraceView],
+  ["exchange10", exchange10 as unknown as AccountTraceView],
+  ["hamas", hamas as unknown as AccountTraceView],
+  ["sdny", sdny as unknown as AccountTraceView],
+];
+
+/** Every string a block prints. */
+function words(b: Block): string[] {
+  const out: string[] = [];
+  const walk = (v: unknown) => {
+    if (typeof v === "string") out.push(v);
+    else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object" && !(v instanceof Uint8Array)) Object.values(v).forEach(walk);
+  };
+  walk(b);
+  return out;
+}
+
+describe("the short report (ADR-0061)", () => {
+  it.each(traces)("fits two pages: %s", async (_name, view) => {
+    let pages = Infinity;
+    for (const fit of SHORT_FITS) {
+      pages = (await renderPdfCounted(shortReport(view, {}, when, fit), fontFiles())).pages;
+      if (pages <= SHORT_PAGES) break;
+    }
+    expect(pages).toBeLessThanOrEqual(SHORT_PAGES);
+  }, 60_000);
+
+  it.each(traces)("says the answer in the full report's own words: %s", (_name, view) => {
+    const full = traceReport(view, {}, when).blocks;
+    const short = shortReport(view, {}, when).blocks;
+    const same = (kind: Block["kind"]) => expect(short.filter((b) => b.kind === kind && kind !== "text")[0]).toEqual(full.filter((b) => b.kind === kind)[0]);
+    same("stats");
+    same("bars");
+    expect(short.find((b) => b.kind === "callout")).toEqual(full.find((b) => b.kind === "callout"));
+    // What the trace could not finish is said in both.
+    const warn = (bs: Block[]) => bs.filter((b) => b.kind === "text" && b.style === "warn");
+    expect(warn(short)).toEqual(warn(full).slice(0, warn(short).length));
+    expect(short.some((b) => b.kind === "graph" || b.kind === "image")).toBe(false);
+  });
+
+  it("names each service with how it is known, and points to the full report for the rest", () => {
+    const t = toTrace(hamas as unknown as AccountTraceView);
+    const services = t.leads.filter((l) => ["exchange", "service"].includes(outcomeGroup(l)));
+    expect(services.length).toBeGreaterThan(0);
+    const blocks = shortRequestBlocks(t, 1);
+    const table = blocks.find((b) => b.kind === "table");
+    if (table?.kind !== "table") throw new Error("no table");
+    expect(table.rows).toHaveLength(1);
+    expect(table.rows[0]![0]).toMatch(/label|inferred|on-chain/i);
+    expect(table.rows[0]![4]).toMatch(/\((allocated|on-chain)\)/);
+    if (services.length > 1) expect(words(blocks[blocks.length - 1]!).join(" ")).toContain("in the full report");
+  });
+
+  it("says a trace without a service has none to ask", () => {
+    const none = traces.map(([, v]) => toTrace(v)).find((t) => !t.leads.some((l) => ["exchange", "service"].includes(outcomeGroup(l))));
+    if (!none) return;
+    expect(words(shortRequestBlocks(none, 3)[1]!).join(" ")).toContain("no exchange or other service");
+  });
+
+  it("says in plain words when the facts were not checked, and what to do", () => {
+    const b = shortFactsBlock({});
+    if (b.kind !== "callout") throw new Error("no callout");
+    expect(b.tone).toBe("caution");
+    expect(b.text).toContain("Not checked");
+    expect(b.text).toContain("Verify facts");
+    const doc = shortReport(sdny as unknown as AccountTraceView, {}, when);
+    expect(doc.blocks).toContainEqual(b);
+    expect(doc.blocks.flatMap(words).join(" ")).toContain("Leads are leads, not proof");
+  });
+});
