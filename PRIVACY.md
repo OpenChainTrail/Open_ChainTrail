@@ -62,7 +62,8 @@ that ChainTrail moved aside, `cache.broken-…`), empties the log file (and its 
 and clears the list of recent lookups. Your keys, the proxy and your case files are
 kept: delete a case from its page, or delete its file from the `cases` folder the app names.
 The log file holds no addresses or transaction hashes in its warnings, and is kept under 2 MiB
-with one older copy.
+with one older copy. A second copy of ChainTrail still running can write its lookups back into the
+cache after this: close every other copy of the app first.
 
 ## Case files you receive
 
