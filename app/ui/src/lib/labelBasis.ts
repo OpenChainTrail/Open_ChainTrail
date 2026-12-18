@@ -80,7 +80,7 @@ export function labelPer(label: Pick<LabelView, "source" | "pack" | "as_of">): s
 }
 
 /** Where to report a wrong label: a prefilled issue on the project's tracker (docs/LABEL_CORRECTIONS.md). */
-export const REPORT_LABEL_BASE = "https://github.com/red8875deer/Open_ChainTrail/issues/new";
+export const REPORT_LABEL_BASE = "https://github.com/OpenChainTrail/Open_ChainTrail/issues/new";
 
 export function reportLabelHref(label: Pick<LabelView, "pack" | "entity">, address: string): string {
   const q = new URLSearchParams({

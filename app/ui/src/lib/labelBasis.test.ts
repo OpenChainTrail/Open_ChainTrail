@@ -68,6 +68,8 @@ describe("crime labels and corrections", () => {
     expect(url.searchParams.get("template")).toBe("wrong-label.yml");
     expect(url.searchParams.get("address")).toBe("1Abc");
     expect(url.searchParams.get("pack")).toBe("gs-ransomwhere");
+    // The project's repository: a report must not open issues anywhere else.
+    expect(url.origin + url.pathname).toBe("https://github.com/OpenChainTrail/Open_ChainTrail/issues/new");
   });
 
   it("never states a crime as fact, and keeps sanctions for sanctions", () => {
