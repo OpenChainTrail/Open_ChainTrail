@@ -107,9 +107,15 @@ async fn the_recorded_histories_are_whole_and_the_counts_agree() {
     assert_eq!(v.addresses.checked, 3);
     assert_eq!(v.addresses.agreed, 3);
     assert_eq!(v.transactions.agreed, 16);
-    // Only the missing tip is left.
-    assert_eq!(v.gaps.len(), 1, "{:?}", v.gaps);
+    // Only the missing tip is left, and (a recording made before they were kept) that it
+    // does not say which source answered each fact (audit LA-5).
+    assert_eq!(v.gaps.len(), 2, "{:?}", v.gaps);
     assert!(v.gaps[0].contains("no chain tip"), "{:?}", v.gaps);
+    assert!(
+        v.gaps[1].contains("does not say which source answered"),
+        "{:?}",
+        v.gaps
+    );
 }
 
 #[tokio::test]

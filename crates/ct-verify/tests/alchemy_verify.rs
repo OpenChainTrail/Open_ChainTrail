@@ -46,6 +46,9 @@ async fn traced(set: &str, hashes: &[&str]) -> AccountRecording {
     let mut rec = read_by_alchemy(set, hashes, &[]).await;
     rec.tx_source = Some("eth.blockscout.com".into());
     rec.history_source = Some("eth.blockscout.com".into());
+    // Read before the answering source of each fact was kept.
+    rec.tx_sources = None;
+    rec.account_sources = None;
     rec
 }
 

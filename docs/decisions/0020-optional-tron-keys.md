@@ -64,3 +64,43 @@ Alchemy keys.
   prior written consent". ChainTrail has no such consent; the owner chose on 2026-12-13 to
   keep Tronscan as it is for now, as a known open risk. Section 1(d) excludes the same places
   listed above (Settings asks users to check); Singapore law. Details in DATA_SOURCES.md.
+
+## Addendum (2026-12-18): which source answered each fact (audit LA-5)
+Point 5 said the independence of the checks is unchanged. It was weaker than it read: the Tron
+reader is TronGrid with Tronscan as fallback (address facts Tronscan first), and a recording
+named only the reader, so "Verify facts" could check a fallback's answer against the source
+that gave it. The owner decided (2026-12-18) that a fact confirmed only by the source that
+produced it is not independently verified.
+
+1. **Recorded per fact.** `AccountProvider::account_sourced` (beside `tx_sourced`) names the
+   source that answered; every wrapper passes it on; the cache keeps an address's facts only
+   under the source asked first, as it already did for transactions. A recording keeps the
+   answering source of each transaction (`tx_sources`) and each address (`account_sources`).
+2. **Excluded per fact.** The verifier leaves out, for each fact, the source that answered it
+   and any of its sources that reads the same service: TronGrid's node API source counts from
+   the `/v1` lists and calls `/wallet/getcontract`, exactly as TronGrid's reader does for an
+   address. A fact no other source can check is "not verified", and the finding names the
+   source that gave it.
+3. **What each source can answer today** (Tron): a transaction TronGrid gave is checked by
+   TronGrid's node API (see the open item) and Tronscan; one Tronscan gave (TronGrid failed),
+   by the node API only. An address's contract flag and counts Tronscan gave are checked by
+   TronGrid's node API and lists (Tronscan's own checks cover neither); those TronGrid gave
+   (Tronscan failed) by no source, so they are "not verified". Whole histories are read from
+   TronGrid only (Tronscan cannot page them) and checked against Tronscan, as before.
+4. **Older recordings** do not say which source answered. They are checked as before, and the
+   result states a gap saying so (a gap is printed by the accuracy gate, never a failure), so
+   the stored short-trace set keeps its recordings and reports.
+5. **The Bitfinex Tron error-rate rows** said "confirmed by api.trongrid.io (node API) and
+   apilist.tronscanapi.com". Tronscan checks no address facts; they now name TronGrid's lists
+   as the check and say that the stored cases do not record which source answered. No count,
+   error or decided case changed.
+
+**Open item for the owner (not changed here):** the trace's TronGrid reader reads transactions
+from the node API (`/wallet/gettransactionbyid`, `/wallet/gettransactioninfobyid`), the same
+service the verifier's "api.trongrid.io (node API)" source re-reads to check them. What that
+source proves from the raw bytes (the hash, the contract type, sender, receiver and amount of
+the main contract types) is independent of who served it; block, time, fee, success, events
+and internal transfers are confirmed independently only where Tronscan agrees (Tronscan does
+not read internal transfers). Treating the node API as the same service for transactions
+would make such facts "not verified" wherever Tronscan cannot confirm them, which changes the
+Tron results of the accuracy gate; it needs the owner's decision and a gate run.

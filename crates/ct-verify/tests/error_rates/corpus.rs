@@ -661,6 +661,10 @@ pub struct AccountBusyCase {
     pub summary: ct_core::AccountSummary,
     /// The reader's name and the chain tip read just before the summary.
     pub read_from: String,
+    /// The source that answered (`AccountProvider::account_sourced`): on Tron Tronscan, or
+    /// TronGrid where Tronscan failed. `None` in cases read before it was kept (audit LA-5).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub answered_by: Option<String>,
     pub tip: u64,
     /// The sources "Verify facts" checked the summary against, each of another operator, and
     /// what it noted (the address was admitted only with no finding against it).

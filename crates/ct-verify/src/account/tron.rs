@@ -422,6 +422,11 @@ fn json_matches_raw(raw: &[u8], contract: &Value) -> std::result::Result<(), Str
     Ok(())
 }
 
+/// The name [`TronNode::trongrid`] goes by. Its contract check (`/wallet/getcontract`) and
+/// activity counts (the `/v1` lists) read the same service as the trace's TronGrid reader's
+/// address facts, so they never check an address whose facts TronGrid gave (audit LA-5).
+pub const TRONGRID_NODE: &str = "api.trongrid.io (node API)";
+
 /// The TronGrid full node API. The transaction's raw bytes are checked against its id
 /// (SHA-256), and the fields a movement is made of are read against those bytes: the
 /// contract type, and for `TransferContract`, `TriggerSmartContract` and
@@ -460,12 +465,7 @@ impl TronNode {
 
     /// TronGrid, with its account lists.
     pub fn trongrid(http: HttpClient) -> Self {
-        Self::new(
-            "api.trongrid.io (node API)",
-            "https://api.trongrid.io",
-            Arc::new(http),
-        )
-        .with_lists()
+        Self::new(TRONGRID_NODE, "https://api.trongrid.io", Arc::new(http)).with_lists()
     }
 
     /// Count activity from the `/v1` account lists this host serves (TronGrid's index).
