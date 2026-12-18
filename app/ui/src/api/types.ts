@@ -579,8 +579,10 @@ export interface SettingsView {
   tronscan_check?: string;
   /** The proxy saved in Settings, its password hidden (applies when ChainTrail starts). */
   proxy?: string | null;
-  /** The proxy this run uses, its password hidden (null: direct connections). */
+  /** The proxy this run uses, its password hidden (null: direct connections, unless proxy_unusable). */
   proxy_in_use?: string | null;
+  /** The saved proxy could not be read or used at start: this run sends nothing. */
+  proxy_unusable?: boolean;
 }
 
 /** What "Forget my data" removed. */

@@ -87,6 +87,8 @@ function mockSettings() {
     proxy: mockProxy,
     // The proxy applies when the app starts: this page's run uses none.
     proxy_in_use: null,
+    // `&proxyunusable=1`: as when the saved proxy could not be used at start (audit SEC-2).
+    proxy_unusable: new URLSearchParams(window.location.search).has("proxyunusable"),
   };
 }
 

@@ -50,7 +50,9 @@ Settings → *Proxy* sends every request through an HTTP, HTTPS, SOCKS5 or SOCKS
 Tor, `socks5h://127.0.0.1:9050`; socks5h lets the proxy look up host names too). It is saved in
 `settings.json`, a password in it is never shown again, and it applies when ChainTrail starts
 again. A proxy hides your internet address, not what you look up, nor that ChainTrail is asking (the
-User-Agent above). Running your own node is
+User-Agent above). If the saved proxy cannot be read or used when ChainTrail starts, nothing is
+sent until it is put right (Settings then says "Nothing is sent: the proxy in Settings cannot be
+used."); ChainTrail never connects directly instead. Running your own node is
 planned.
 
 ## Forget my data

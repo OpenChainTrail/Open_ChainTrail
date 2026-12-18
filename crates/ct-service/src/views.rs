@@ -288,9 +288,14 @@ pub struct SettingsView {
     /// The proxy saved in Settings, its password hidden (applies when the app starts).
     #[serde(default)]
     pub proxy: Option<String>,
-    /// The proxy this run uses, its password hidden (`None`: direct connections).
+    /// The proxy this run uses, its password hidden (`None`: direct connections, unless
+    /// `proxy_unusable`).
     #[serde(default)]
     pub proxy_in_use: Option<String>,
+    /// The proxy saved in Settings could not be read or used at start: this run sends nothing
+    /// (never direct connections instead).
+    #[serde(default)]
+    pub proxy_unusable: bool,
 }
 
 /// Save (or, empty, remove) the proxy every request goes through.
