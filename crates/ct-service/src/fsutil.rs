@@ -147,6 +147,8 @@ fn held_by_another(e: &std::io::Error) -> bool {
 pub(crate) struct FileLock {
     /// Keeps the lock for as long as it is open.
     file: std::fs::File,
+    /// Read only where the lock file is removed on release (`Drop`, Unix).
+    #[cfg_attr(not(unix), allow(dead_code))]
     path: PathBuf,
 }
 
