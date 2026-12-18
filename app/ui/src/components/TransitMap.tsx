@@ -9,6 +9,7 @@ import { formatShare, formatUnits } from "../lib/format";
 import { GLYPHS } from "../lib/glyphs";
 import { NODE_STYLES } from "../lib/meaning";
 import type { Trace } from "../lib/model";
+import { endSpoken } from "../lib/spoken";
 import { TRANSIT_VERTICAL_BELOW, transitGeometry, transitLayout } from "../lib/transit";
 import { type BitTrack, FlowBits, reducedMotion } from "./FlowBits";
 import { useWidth } from "./RiverView";
@@ -78,7 +79,7 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
             </span>
           )}
         </p>
-        <button type="button" className="quiet" aria-pressed={still} onClick={() => setStill((s) => !s)}>
+        <button type="button" className={still ? "quiet pressed" : "quiet"} onClick={() => setStill((s) => !s)}>
           {still ? "Start motion" : "Stop motion"}
         </button>
         <details className="fold transit-help">
@@ -136,6 +137,8 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
             const chosen = chosenLine === k;
             const share = formatShare(l.equiv, total);
             const text = `${st.name}: ${share} of the traced amount (${amount(l.equiv)})`;
+            // Spoken with the lead's marks (basis, kind, category); the tooltip stays as it is.
+            const spoken = endSpoken(trace, st.name, l.lead, false, `${share} of the traced amount (${amount(l.equiv)})`);
             const [gx, gy] = at(s.m + side * 22, (s.lo + s.hi) / 2);
             const glyph = GLYPHS[st.style];
             const names = !vertical || drawn.gap > 62;
@@ -149,7 +152,7 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
                   role="button"
                   tabIndex={0}
                   aria-pressed={chosen}
-                  aria-label={text}
+                  aria-label={spoken}
                   onClick={() => onChooseLead(l.lead)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
@@ -174,7 +177,7 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
                 role="button"
                 tabIndex={0}
                 aria-pressed={chosen}
-                aria-label={text}
+                aria-label={spoken}
                 onClick={() => onChooseLead(l.lead)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {

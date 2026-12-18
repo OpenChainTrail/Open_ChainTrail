@@ -1,10 +1,12 @@
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useId, useRef, useState } from "react";
 import { call } from "../api/client";
 import type { SettingsView } from "../api/types";
 import { KEY_NAMES, type NeededKey, keysChanged } from "../lib/keys";
 import { privacyAnchor } from "../lib/privacy";
 import { href } from "../lib/route";
 import { ErrorBox } from "./bits";
+import { Announce } from "./Announce";
+import { useFocusLater } from "../lib/focus";
 
 const SIGN_UP: Record<NeededKey, { url: string; host: string }> = {
   alchemy: { url: "https://dashboard.alchemy.com/signup", host: "dashboard.alchemy.com" },
@@ -202,6 +204,9 @@ export function KeySetup({
   const [error, setError] = useState<unknown>(null);
   const [check, setCheck] = useState<string | null>(null);
   const name = KEY_NAMES[which];
+  // The form goes when the key is saved: the focus goes to what replaces it (audit A11Y-8).
+  const focusLater = useFocusLater();
+  const done = useRef<HTMLElement>(null);
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -212,6 +217,7 @@ export function KeySetup({
         key: key.trim(),
       });
       setKey("");
+      focusLater(() => done.current);
       setCheck((which === "alchemy" ? s.alchemy_check : s.infura_check) ?? `${name} key saved.`);
       onSaved?.(s);
       keysChanged(which);
@@ -222,46 +228,54 @@ export function KeySetup({
     }
   };
 
+  // Said once the key is saved, from a status line that was there before (audit A11Y-7).
+  const next = forCheck || which === "infura" ? "Press Verify facts again to check with it." : "Carrying on with what you asked for.";
+  const said = <Announce text={check ? `${name} key saved. ${check} ${next}` : ""} />;
   if (check)
     return (
-      <section className="key-setup key-setup-done" aria-labelledby={`${id}-h`} role="status">
-        <h3 id={`${id}-h`}>{name} key saved</h3>
-        <p className="small">
-          {check}{" "}
-          {forCheck || which === "infura" ? "Press Verify facts again to check with it." : "Carrying on with what you asked for."}
-        </p>
-      </section>
+      <>
+        <section className="key-setup key-setup-done" aria-labelledby={`${id}-h`} tabIndex={-1} ref={done}>
+          <h3 id={`${id}-h`}>{name} key saved</h3>
+          <p className="small">
+            {check} {next}
+          </p>
+        </section>
+        {said}
+      </>
     );
 
   return (
-    <section className="key-setup" aria-labelledby={`${id}-h`}>
-      <h3 id={`${id}-h`}>{title ?? `One free ${name} key, about three minutes`}</h3>
-      <p className="small">{forCheck ? FOR_CHECK[which] : UNLOCKS[which]}</p>
-      <KeyFacts which={which} />
-      <KeySteps which={which} />
-      <form onSubmit={save} className="key-setup-form">
-        <label className="field">
-          <span>{name} API key</span>
-          <input
-            className="mono"
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            value={key}
-            onChange={(e) => setKey(e.target.value)}
-            placeholder={which === "alchemy" ? "the API key of your Alchemy app" : "32 letters a-f and digits"}
-            aria-describedby={`${id}-p`}
-          />
-        </label>
-        <button className="btn primary" type="submit" disabled={busy || key.trim().length === 0}>
-          {busy ? "Trying the key…" : "Save and continue"}
-        </button>
-      </form>
-      <ErrorBox error={error} />
-      <p id={`${id}-p`} className="muted small">
-        The key stays on this computer, is sent only to {name}, and never goes into reports, exports or logs. More in{" "}
-        <a href={href({ page: "settings" })}>Settings</a>.
-      </p>
-    </section>
+    <>
+      <section className="key-setup" aria-labelledby={`${id}-h`}>
+        <h3 id={`${id}-h`}>{title ?? `One free ${name} key, about three minutes`}</h3>
+        <p className="small">{forCheck ? FOR_CHECK[which] : UNLOCKS[which]}</p>
+        <KeyFacts which={which} />
+        <KeySteps which={which} />
+        <form onSubmit={save} className="key-setup-form">
+          <label className="field">
+            <span>{name} API key</span>
+            <input
+              className="mono"
+              type="password"
+              autoComplete="off"
+              spellCheck={false}
+              value={key}
+              onChange={(e) => setKey(e.target.value)}
+              placeholder={which === "alchemy" ? "the API key of your Alchemy app" : "32 letters a-f and digits"}
+              aria-describedby={`${id}-p`}
+            />
+          </label>
+          <button className="btn primary" type="submit" disabled={busy || key.trim().length === 0}>
+            {busy ? "Trying the key…" : "Save and continue"}
+          </button>
+        </form>
+        <ErrorBox error={error} />
+        <p id={`${id}-p`} className="muted small">
+          The key stays on this computer, is sent only to {name}, and never goes into reports, exports or logs. More in{" "}
+          <a href={href({ page: "settings" })}>Settings</a>.
+        </p>
+      </section>
+      {said}
+    </>
   );
 }

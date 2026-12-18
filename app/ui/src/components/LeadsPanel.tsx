@@ -17,10 +17,12 @@ import { Amount, Basis, Meter, categoryColor } from "./bits";
 import { Term } from "./Term";
 import { useFindingDrag, useSavedTraceInCase } from "./FindingsTray";
 import { leadDragged } from "../lib/findingDrop";
+import { exactText, leadSpoken } from "../lib/spoken";
 
-/** An exact amount in words: all 8 decimals for BTC (as before), every significant one else. */
-export function exactText(t: Trace, amount: bigint, a: { symbol: string; decimals: number }): string {
-  return `${formatUnits(amount, a.decimals, t.chain === "bitcoin" ? 8 : 2)} ${a.symbol}`;
+/** React keys for the small branches: a coin or address can be listed twice (reached on two
+ * branches), so the position is part of the key; the list is never reordered in place. */
+export function smallBranchKeys(list: { txid: string; vout: number | null; address: string | null }[]): string[] {
+  return list.map((b, i) => `${i}:${b.txid}:${b.vout ?? b.address}`);
 }
 
 /** "1 hop", "3 hops": Bitcoin hops are transactions, account hops are transfers. */
@@ -66,11 +68,13 @@ function LeadRow({
       role="option"
       {...dragProps(leadDragged(trace.chain, lead, index, savedTrace))}
       aria-selected={selected}
-      aria-label={`${lead.title}: ${exactText(trace, lead.amount, lead.asset)}, ${formatShare(lead.equiv, total)}${lead.address ? `, ${shortId(lead.address)}` : ""}`}
+      aria-label={leadSpoken(trace, lead, count)}
       data-lead={index}
       tabIndex={tabbable ? 0 : -1}
       onClick={() => onSelect(index)}
       onKeyDown={(e) => {
+        // Keys on a control inside the row (the "Continue on …" link) are that control's own.
+        if (e.target !== e.currentTarget) return;
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
           onSelect(index);
@@ -529,6 +533,7 @@ function SmallBranches({ trace }: { trace: Trace }) {
   const account = trace.chain !== "bitcoin";
   const list = trace.smallBranches.filter((b) => account || b.vout !== null);
   if (list.length === 0) return null;
+  const keys = smallBranchKeys(list);
   const inSeedAsset = list.filter((b) => assetKey(b.asset) === assetKey(trace.seedAsset));
   const listed = inSeedAsset.reduce((s, b) => s + b.amount, 0n);
   return (
@@ -539,8 +544,8 @@ function SmallBranches({ trace }: { trace: Trace }) {
           : `Small branches (${list.length})`}
       </summary>
       <ul className="evidence">
-        {list.map((b) => (
-          <li key={`${b.txid}:${b.vout ?? b.address}`}>
+        {list.map((b, i) => (
+          <li key={keys[i]}>
             <Amount units={b.amount} asset={b.asset} />{" "}
             <span className="muted small">
               {b.address ? shortId(b.address) : `${shortId(b.txid)}:${b.vout}`} · hop {b.hop}

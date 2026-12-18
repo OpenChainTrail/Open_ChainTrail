@@ -213,7 +213,8 @@ try {
   await memory.getByLabel("Title").fill("Ransom moved to a deposit");
   check(await memory.getByRole("checkbox").isChecked(), "the selected lead is offered with it");
   await memory.getByRole("button", { name: /^Add the / }).click();
-  await memory.getByText(/^Added as finding f1/).waitFor({ timeout: 5000 });
+  // `.first()`: the note is also in a status line for screen readers (audit A11Y-7).
+  await memory.getByText(/^Added as finding f1/).first().waitFor({ timeout: 5000 });
   check(true, "it is added as a new finding");
 
   // The case page: the finding with its two records, written up and kept apart from the assessment.
@@ -228,6 +229,8 @@ try {
   await editor.getByLabel("Your confidence in the assessment").selectOption("moderate");
   await editor.getByRole("button", { name: "Save finding" }).click();
   await finding.getByText("Your confidence: Moderate").waitFor({ timeout: 5000 });
+  // Audit A11Y-8: the editor goes, the focus goes back to its Edit button (never to the page's start).
+  check((await page.evaluate(() => document.activeElement?.textContent ?? "")) === "Edit", "after Save finding the focus is back on Edit");
   const findingText = (await finding.textContent()) ?? "";
   check(
     findingText.includes("Observation") && findingText.includes("Assessment") && findingText.includes("yours, not computed by ChainTrail"),
@@ -251,7 +254,7 @@ try {
   const notesPanel = page.locator("section", { has: page.getByRole("heading", { name: "Case notes" }) });
   await notesPanel.getByRole("button", { name: "Earlier versions" }).click();
   await notesPanel.getByRole("button", { name: "Put this version back" }).first().click();
-  await notesPanel.getByText("Put back.").waitFor({ timeout: 5000 });
+  await notesPanel.getByText("Put back.").first().waitFor({ timeout: 5000 });
   check((await notesPanel.locator(".note-editor textarea").inputValue()) === "", "an earlier version of the case notes is put back");
   check((await notesPanel.locator(".history-list li").count()) === 2, "the replaced notes are kept as an earlier version too");
   await notesPanel.getByRole("button", { name: "Put this version back" }).first().click();
@@ -365,11 +368,16 @@ try {
   await report.getByRole("checkbox", { name: /^Method/ }).check();
   await report.getByRole("button", { name: "Close" }).click();
   check((await report.count()) === 0, "the report panel closes");
+  check((await page.evaluate(() => document.activeElement?.textContent ?? "")) === "Report…", "closing the report panel gives the focus back to its button");
 
   // A check of the saved trace's facts is recorded in the case, and the next report's check
   // reads it: in demo mode nothing is checked, so it says incomplete, never verified.
   await page.locator(".case-trace a").first().click();
   await page.waitForSelector(".saved-record", { timeout: 10000 });
+  // Audit A11Y-4, A11Y-5: the link went with the case page; the focus is in the new page's
+  // content (not back at the start of the document), and the window's title names the page.
+  check(await page.evaluate(() => !!document.activeElement && document.activeElement !== document.body && !!document.getElementById("main")?.contains(document.activeElement)), "after a link to another page the focus is in the page's content");
+  check((await page.title()) === "Saved trace · ChainTrail", "the window's title names the page");
   await page.getByRole("button", { name: "Verify facts" }).click();
   await page.waitForSelector(".verify-panel", { timeout: 10000 });
   await page.getByRole("link", { name: /^Case: Colonial/ }).first().click();
@@ -463,6 +471,13 @@ try {
   await page.waitForSelector(".verify-panel", { timeout: 10000 });
   const panel = (await page.textContent(".verify-panel")) ?? "";
   check(panel.includes("not everything could be checked") && panel.includes("demo mode"), "Verify facts shows its result, and demo mode does not pass");
+  // Audit A11Y-7: the verdict is said in one sentence from a status line that was there before;
+  // the panel itself is not a live region (it would be read whole).
+  check((await page.locator(".verify-panel").getAttribute("role")) === null, "the result panel is not a live region");
+  check(
+    await page.locator('.side .sr-only[role="status"]').evaluateAll((els) => els.some((e) => (e.textContent ?? "").startsWith("Verify facts finished: No wrong fact found"))),
+    "the verdict is said once, in a sentence",
+  );
 
   // Settings: for each key, one of the wrong shape is refused; a key is kept, shown only by
   // its end, and removed. Each key has its own section.

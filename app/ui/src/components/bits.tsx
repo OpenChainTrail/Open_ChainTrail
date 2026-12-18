@@ -108,13 +108,14 @@ export function CategoryTag({ category }: { category: EntityCategory }) {
   );
 }
 
-/** The warning a label carries (what it does not establish), as a tag whose tooltip is the warning. */
+/** The warning a label carries (what it does not establish), as a tag whose tooltip is the
+ * warning; a screen reader reads the warning itself after the word (audit A11Y-10). */
 export function CautionTag({ label }: { label: Pick<LabelView, "caution"> }) {
   const caution = labelCaution(label);
   if (!caution) return null;
   return (
     <span className="basis caution" title={caution}>
-      Caution
+      Caution<span className="sr-only sr-fixed">: {caution}</span>
     </span>
   );
 }
@@ -151,7 +152,7 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
     );
   }, [text]);
   return (
-    <button type="button" className="copy" onClick={copy} aria-label={`${label} ${text}`}>
+    <button type="button" className="copy" onClick={copy} aria-label={done ? "Copied" : `${label} ${text}`}>
       {done ? "Copied" : label}
     </button>
   );
