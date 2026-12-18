@@ -86,8 +86,7 @@ def write(pools, out_dir):
                   "bitcoin = ["]
         lines += [f"    {q(a)}," for a in sorted(pools[name])]
         lines.append("]")
-    with open(os.path.join(out_dir, "romiti-mining-pools-2019.toml"), "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    la.write_text(os.path.join(out_dir, "romiti-mining-pools-2019.toml"), "\n".join(lines) + "\n")
 
 
 def main():

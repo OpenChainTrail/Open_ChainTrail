@@ -120,5 +120,22 @@ class Notes(unittest.TestCase):
                          [("2022-06-24", "evm", "0x52908400098527886e0f7030069857d2e4169ee7", "fbi list")])
 
 
+class LabelsFolder(unittest.TestCase):
+    def test_an_out_folder_without_built_in_packs_beside_it_stops_the_run(self):
+        root = tempfile.mkdtemp()
+        saved = sys.argv
+        try:
+            out = os.path.join(root, "somewhere")
+            os.makedirs(out)
+            sys.argv = ["import_thefts.py", "no-clone", out, "--eth-rpc", "http://node"]
+            with self.assertRaises(SystemExit) as stop:
+                it.main()
+            self.assertIn(os.path.join(root, "labels"), str(stop.exception.code))
+            self.assertEqual(os.listdir(out), [])
+        finally:
+            sys.argv = saved
+            shutil.rmtree(root)
+
+
 if __name__ == "__main__":
     unittest.main()

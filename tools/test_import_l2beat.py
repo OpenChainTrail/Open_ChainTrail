@@ -81,5 +81,60 @@ class L2beat(unittest.TestCase):
             il.elements("[1, 2", 0)
 
 
+class Checks(unittest.TestCase):
+    def setUp(self):
+        self.out = tempfile.mkdtemp()
+        self.saved = (il.official.post, il.official.time.sleep, sys.argv)
+        il.official.time.sleep = lambda _s: None
+
+    def tearDown(self):
+        il.official.post, il.official.time.sleep, sys.argv = self.saved
+        shutil.rmtree(self.out)
+
+    def test_another_packs_label_excludes_an_escrow_whatever_its_case(self):
+        rows, _left, _n = il.read_clone(CLONE)
+        chain, address = rows[0][2], rows[0][3]
+        mixed = address[:2] + address[2:].upper()
+        with open(os.path.join(self.out, "other.toml"), "w", encoding="utf-8") as f:
+            f.write('# another pack\n[pack]\nid = "other"\n\n[[group]]\nentity = "X"\n'
+                    f'{chain} = ["{mixed}"]\n')
+        il.write_pack(rows, "c" * 40, "2026-12-11", self.out)  # the tool's own pack is not "another"
+        self.assertIn((chain, address), il.built_in(self.out))
+        kept, labelled = il.not_labelled(rows, self.out)
+        self.assertEqual(labelled, 1)
+        self.assertNotIn((chain, address), {(r[2], r[3]) for r in kept})
+        self.assertEqual(len(kept), len([r for r in rows if (r[2], r[3]) != (chain, address)]))
+
+    def test_a_failed_code_request_is_never_a_bare_address(self):
+        rows, _left, _n = il.read_clone(CLONE)
+        il.official.post = lambda _url, body: [{"id": x["id"], "error": {"code": -32000}} for x in body]
+        with self.assertRaises(SystemExit):
+            il.without_code(rows, "eth")
+        il.official.post = lambda _url, body: [
+            {"id": x["id"], "result": "0x" if x["id"] == 0 else "0x60"} for x in body]
+        bare = il.without_code(rows, "eth")
+        self.assertTrue(bare)
+        self.assertTrue(all((c, a) in {(r[2], r[3]) for r in rows} for c, a in bare))
+
+    def test_no_pack_without_the_chain_check(self):
+        sys.argv = ["import_l2beat.py", CLONE, self.out]
+        saved, il.MIN_PROJECTS = il.MIN_PROJECTS, 0  # the fixture has two projects
+        try:
+            with self.assertRaises(SystemExit):
+                il.main()
+        finally:
+            il.MIN_PROJECTS = saved
+        self.assertEqual(os.listdir(self.out), [])
+
+    def test_sources_show_the_bare_count_at_zero(self):
+        with open(os.path.join(self.out, "SOURCES.md"), "w", encoding="utf-8") as f:
+            f.write("# Label sources\n")
+        rows, left, _n = il.read_clone(CLONE)
+        left[il.BARE] = 0
+        il.write_sources(self.out, rows, left, "c" * 40, "2026-12-11")
+        with open(os.path.join(self.out, "SOURCES.md"), encoding="utf-8") as f:
+            self.assertIn("0 without contract code", f.read())
+
+
 if __name__ == "__main__":
     unittest.main()

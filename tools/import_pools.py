@@ -98,8 +98,7 @@ def write_pack(rows, commit, date, out_dir):
                   "bitcoin = ["]
         lines += [f"    {q(a)}," for a in sorted(set(addresses))]
         lines.append("]")
-    with open(os.path.join(out_dir, "mining-pools.toml"), "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    la.write_text(os.path.join(out_dir, "mining-pools.toml"), "\n".join(lines) + "\n")
     return len({a for _f, _n, a in rows})
 
 

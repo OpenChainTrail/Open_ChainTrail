@@ -102,6 +102,32 @@ class ForfeitureNotices(unittest.TestCase):
         with self.assertRaises(ValueError):
             fn.read_outcomes(path)
 
+    def test_an_ending_notice_leaves_its_address_to_another(self):
+        address = "TUqLjko8L29NiaZSdw1At1GhYrh715wJHt"
+        first = {"FBI": ("2026-12-13", [("tron", address, "asset 26-FBI-004588")])}
+        groups = {}
+        fn.merge(groups, first, set())
+        (old,) = groups
+        outcomes = {old: {"entity": old, "outcome": "returned", "date": "2027-01-15"}}
+        ending = {old}
+        # The FBI notice is still posted, and a US Attorney's notice names the same address.
+        later = dict(first, USAO=("2027-01-20", [("tron", address, "court case 1:27-CV-00001")]))
+        added, _ = fn.merge(groups, later, set(), ending)
+        fn.apply_outcomes(groups, outcomes)
+        self.assertEqual(added, 1)
+        self.assertNotIn(old, groups)
+        (new,) = groups
+        self.assertIn("court case 1:27-CV-00001", new)
+        self.assertEqual(groups[new]["tron"], [address])
+
+    def test_a_wrapped_address_is_joined_and_failures_counted(self):
+        text = ("OFFICIAL NOTIFICATION POSTED ON DECEMBER 13, 2026 26-FBI-004588: Tether "
+                "TUqLjko8L29NiaZSd\nw1At1GhYrh715wJHt held; 26-FBI-004590: Tether TEp7KweqqumfTE2pW6qS8xknN9ub2YBfSL")
+        passed = []
+        _posted, rows = fn.parse("FBI", text, passed)
+        self.assertEqual(rows, [("tron", "TUqLjko8L29NiaZSdw1At1GhYrh715wJHt", "asset 26-FBI-004588")])
+        self.assertEqual(passed, ["TEp7KweqqumfTE2pW6qS8xknN9ub2YBfSL"])
+
 
 if __name__ == "__main__":
     unittest.main()

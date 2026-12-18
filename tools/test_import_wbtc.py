@@ -62,5 +62,29 @@ class Wbtc(unittest.TestCase):
         self.assertEqual(iw.string("0x" + "00" * 31 + "20" + "00" * 32), "")
 
 
+class SharedHelpers(unittest.TestCase):
+    def test_keccak_pads_a_block_with_one_byte_left(self):
+        # 135 bytes leave one byte in the 136-byte block: the domain byte and the final bit
+        # share it. With SHA3's domain byte the sponge must equal hashlib's SHA3-256.
+        import hashlib
+        for n in range(0, 410):
+            msg = bytes(i % 251 for i in range(n))
+            self.assertEqual(la._sponge(msg, 0x06), hashlib.sha3_256(msg).digest(), n)
+        self.assertEqual(la.keccak256(b"").hex(),
+                         "c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470")
+
+    def test_write_text_replaces_the_file_whole(self):
+        out = tempfile.mkdtemp()
+        try:
+            path = os.path.join(out, "p.toml")
+            la.write_text(path, "old\n")
+            la.write_text(path, "new\n")
+            with open(path, encoding="utf-8") as f:
+                self.assertEqual(f.read(), "new\n")
+            self.assertEqual(os.listdir(out), ["p.toml"])  # no temporary file left
+        finally:
+            shutil.rmtree(out)
+
+
 if __name__ == "__main__":
     unittest.main()

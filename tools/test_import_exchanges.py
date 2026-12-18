@@ -234,5 +234,104 @@ class History(unittest.TestCase):
         self.assertIn("`ex-bybit`", text)
 
 
+class OkxHistory(unittest.TestCase):
+    """An OKX address the pack holds stays listed while OKX lists it, even when its balance falls
+    under the bulk-coin threshold; it ends only when the file no longer lists it (audit PY-2)."""
+
+    ADDRESS = "0x11b113383ce08e84001dc614f141ae4c27221e31"  # one USDC row, 41,144.5179
+
+    def setUp(self):
+        self.out = tempfile.mkdtemp()
+        write(os.path.join(self.out, "SOURCES.md"), "# Sources\n")
+        self.src = tempfile.mkdtemp()
+        shutil.copy(os.path.join(FIXTURES, "okx.csv"), self.src)
+        self.csv = os.path.join(self.src, "okx.csv")
+
+    def tearDown(self):
+        shutil.rmtree(self.out)
+        shutil.rmtree(self.src)
+
+    def group_of(self):
+        with open(os.path.join(self.out, "ex-okx.toml"), "rb") as f:
+            d = tomllib.load(f)
+        found = [g for g in d["group"] if self.ADDRESS in g.get("ethereum", [])]
+        self.assertEqual(len(found), 1)
+        return found[0]
+
+    def test_a_balance_under_the_threshold_does_not_end_a_listing(self):
+        ie.run(SPECS["okx"], self.out, "2026-11-01", self.src)
+        self.assertNotIn("listed_to", self.group_of())
+        write(self.csv, read(self.csv).replace(f"{self.ADDRESS},41144.517900", f"{self.ADDRESS},12.5"))
+        ie.run(SPECS["okx"], self.out, "2026-12-01", self.src)
+        g = self.group_of()
+        self.assertNotIn("listed_to", g)
+        self.assertEqual(g["listed_from"], "2026-11-01")
+        # The row gone from the file: now it ends, with the last date that listed it.
+        lines = [line for line in read(self.csv).splitlines() if self.ADDRESS not in line]
+        write(self.csv, "\n".join(lines) + "\n")
+        ie.run(SPECS["okx"], self.out, "2027-01-01", self.src)
+        self.assertEqual(self.group_of()["listed_to"], "2026-12-01")
+
+    def test_a_new_address_under_the_threshold_is_not_admitted(self):
+        write(self.csv, read(self.csv).replace(f"{self.ADDRESS},41144.517900", f"{self.ADDRESS},12.5"))
+        ie.run(SPECS["okx"], self.out, "2026-11-01", self.src)
+        self.assertNotIn(self.ADDRESS, read(os.path.join(self.out, "ex-okx.toml")))
+
+
+class Fetching(unittest.TestCase):
+    def setUp(self):
+        self.sleep = ie.time.sleep
+        ie.time.sleep = lambda _s: None
+
+    def tearDown(self):
+        ie.time.sleep = self.sleep
+
+    def test_bybit_reads_an_earlier_month_only_when_the_file_is_not_there(self):
+        import urllib.error
+        asked = []
+
+        def missing_then_found(url):
+            asked.append(url)
+            if len(asked) == 1:
+                raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+            return b"file"
+
+        self.assertEqual(ie.fetch_bybit("2026-12-17", missing_then_found), {"bybit.csv": b"file"})
+        self.assertTrue(asked[0].endswith("_202612.csv") and asked[1].endswith("_202611.csv"))
+
+        def timeout(_url):
+            raise TimeoutError("timed out")
+
+        with self.assertRaises(TimeoutError):
+            ie.fetch_bybit("2026-12-17", timeout)
+
+        def refused(url):
+            raise urllib.error.HTTPError(url, 503, "Unavailable", {}, None)
+
+        with self.assertRaises(urllib.error.HTTPError):
+            ie.fetch_bybit("2026-12-17", refused)
+
+    def test_bitstamp_refuses_a_list_longer_than_its_page_limit(self):
+        import json
+        pages = []
+
+        def always_new(_url):
+            pages.append(1)
+            return json.dumps({"last_update": 1, "wallets": {"BTC": [
+                {"address": f"a{len(pages)}", "network": "bitcoin"}]}}).encode()
+
+        with self.assertRaises(ValueError):
+            ie.fetch_bitstamp("2026-12-17", always_new)
+        self.assertEqual(len(pages), ie.BITSTAMP_MAX_PAGES)
+
+        def two_pages(url):
+            n = int(url.rsplit("=", 1)[1])
+            items = [{"address": f"a{min(n, 2)}", "network": "bitcoin"}]
+            return json.dumps({"last_update": 1, "wallets": {"BTC": items}}).encode()
+
+        got = json.loads(ie.fetch_bitstamp("2026-12-17", two_pages)["bitstamp.json"])
+        self.assertEqual(len(got["wallets"]["BTC"]), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

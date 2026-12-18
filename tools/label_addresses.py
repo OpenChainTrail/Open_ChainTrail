@@ -9,6 +9,8 @@ Run the tools with `python3 -B` so no bytecode cache is written next to them.
 """
 
 import hashlib
+import os
+import re
 
 B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 
@@ -109,9 +111,14 @@ def _keccak_f(a):
     return a
 
 
-def keccak256(data):
+def _sponge(data, domain):
+    """Keccak[512] sponge with the given domain byte (0x01 Keccak-256, 0x06 SHA3-256)."""
     rate = 136
-    data = bytearray(data) + b"\x01" + b"\x00" * ((-len(data) - 2) % rate) + b"\x80"
+    data = bytearray(data)
+    # Pad10*1: the domain byte, zeros, then the top bit of the block's last byte. When one
+    # byte is left in the block, the domain byte and the final bit share it (0x81 / 0x86).
+    data += bytes([domain]) + b"\x00" * ((-len(data) - 1) % rate)
+    data[-1] |= 0x80
     a = [[0] * 5 for _ in range(5)]
     for off in range(0, len(data), rate):
         block = data[off:off + rate]
@@ -119,6 +126,18 @@ def keccak256(data):
             a[i % 5][i // 5] ^= int.from_bytes(block[8 * i:8 * i + 8], "little")
         a = _keccak_f(a)
     return b"".join(a[i % 5][i // 5].to_bytes(8, "little") for i in range(4))
+
+
+def keccak256(data):
+    return _sponge(data, 0x01)
+
+
+def write_text(path, text):
+    """Write a file whole or not at all: a temporary file beside it, then a rename."""
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    os.replace(tmp, path)
 
 
 def eip55(body):
@@ -169,6 +188,48 @@ def classify(addr):
     return ("bitcoin", n) if n else None
 
 
+# ---- addresses a text wraps over lines ----
+
+PIECE = re.compile(r"[0-9A-Za-z]+")
+MAX_PIECES = 4  # an address wrapped over at most this many lines
+
+
+def _valid_checked(raw):
+    """The address `raw` is, by its checksum (an EVM one only in mixed case, EIP-55), or None."""
+    if raw.startswith("0x"):
+        body = raw[2:]
+        return ethereum(raw) if body != body.lower() and body != body.upper() else None
+    return classify(raw)
+
+
+def join_wrapped(text):
+    """The text with each address the list wrapped over lines joined, and the joined addresses.
+    Pieces are joined only across whitespace, only when the joined string passes its checksum
+    and no piece is a valid address on its own (so a wrong join is as unlikely as a checksum
+    collision)."""
+    pieces = list(PIECE.finditer(text))
+    out, joined, last, i = [], [], 0, 0
+    while i < len(pieces):
+        first = pieces[i].group(0)
+        if first.startswith(("0x", "bc1", "1", "3", "T")) and classify(first) is None:
+            for j in range(i + 1, min(i + MAX_PIECES, len(pieces))):
+                gap = text[pieces[j - 1].end():pieces[j].start()]
+                if not gap or not gap.isspace() or classify(pieces[j].group(0)) is not None:
+                    break
+                raw = "".join(p.group(0) for p in pieces[i:j + 1])
+                if len(raw) > 90:
+                    break
+                if _valid_checked(raw):
+                    out += [text[last:pieces[i].start()], raw]
+                    joined.append(raw)
+                    last = pieces[j].end()
+                    i = j
+                    break
+        i += 1
+    out.append(text[last:])
+    return "".join(out), joined
+
+
 def tron_to_hex(addr):
     """20-byte hex body (no prefix) of a valid Tron address."""
     b = b58check(addr)
@@ -178,6 +239,11 @@ def tron_to_hex(addr):
 def _self_test():
     assert keccak256(b"").hex() == (
         "c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470")
+    # The same sponge with SHA3's domain byte must equal hashlib's SHA3-256 at every length,
+    # including 135 (one byte left in the block: the domain byte and the final bit share it).
+    for n in (0, 1, 134, 135, 136, 137, 271, 272):
+        msg = bytes(range(256))[:n] if n <= 256 else bytes(n)
+        assert _sponge(msg, 0x06) == hashlib.sha3_256(msg).digest(), n
     # EIP-55 examples from the specification.
     for good in ("5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed",
                  "fB6916095ca1df60bB79Ce92cE3Ea74c37c5d359"):

@@ -63,5 +63,41 @@ class Attribute(unittest.TestCase):
         self.assertEqual(shared, {A})
 
 
+class Resume(unittest.TestCase):
+    """A row cut by a stop, and a height lost by an earlier run, are read again (audit PY-16)."""
+
+    def test_a_cut_row_and_a_gap_are_read_again(self):
+        import json
+        import shutil
+        import tempfile
+        d = tempfile.mkdtemp()
+        saved = (cp.get, cp.time.sleep)
+        try:
+            def row(h):
+                return json.dumps([h, f"{h:064x}", "00", [A]], separators=(",", ":"))
+
+            # 110..106 stored, 108 lost earlier, and the row of 105 cut by a stop.
+            with open(cp.blocks_path(d), "w", encoding="utf-8") as f:
+                f.write("".join(row(h) + "\n" for h in (110, 109, 107, 106)) + row(105)[:20])
+
+            def get(url):
+                if url.endswith("/tip/height"):
+                    return b"200"
+                h = int(url.rsplit("/", 1)[1])
+                return json.dumps([{"height": x, "id": f"{x:064x}",
+                                    "extras": {"coinbaseRaw": "00", "coinbaseAddresses": [A]}}
+                                   for x in range(h, max(h - 15, -1), -1)]).encode()
+
+            cp.get, cp.time.sleep = get, (lambda _s: None)
+            cp.read(d, "host", 0, 100)
+            self.assertEqual(sorted(cp.stored(d)), list(range(100, 111)))
+            with open(cp.blocks_path(d), encoding="utf-8") as f:
+                lines = f.read().splitlines()
+            self.assertEqual(len(lines), 11)  # no fragment, no height twice
+        finally:
+            cp.get, cp.time.sleep = saved
+            shutil.rmtree(d)
+
+
 if __name__ == "__main__":
     unittest.main()
