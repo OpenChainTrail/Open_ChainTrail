@@ -15,7 +15,8 @@ A pack is also the record of what the exchange listed before. An address in the 
 exchange no longer lists is kept, with `listed_to` set to the date of the pack that last had it
 (it was the exchange's own wallet while it was listed, and old transfers still went there); its
 confidence drops to medium. An address seen for the first time gets `listed_from`: the date the
-source gives for it, or else the date of this run.
+source gives for it, or else the date of this run. An address listed again after the pack saw
+it end gets the date of this run, even where the source states an earlier date for it.
 
 --from DIR   read saved files instead of the network (names: see SOURCES below); used by the tests
 --save DIR   keep what was fetched, under those names
@@ -587,8 +588,16 @@ def merge(state, previous_as_of, parsed, date):
         if key in now:
             continue  # the same address under several coins
         old = state.get(key)
-        since = (old or {}).get("listed_from") if old and not old.get("listed_to") else None
-        now[key] = {"role": r.role, "listed_from": since or r.since or date, "listed_to": None}
+        if old and old.get("listed_to"):
+            # Listed again after the pack saw it end: a new listing from this run's date, even
+            # where the exchange states an earlier creation date (Binance), so the time the
+            # pack recorded it as no longer listed is never hidden (audit PY-5).
+            listed_from = date
+        elif old:
+            listed_from = old.get("listed_from") or r.since or date
+        else:
+            listed_from = r.since or date
+        now[key] = {"role": r.role, "listed_from": listed_from, "listed_to": None}
     ended = 0
     for key, old in state.items():
         if key in now:
