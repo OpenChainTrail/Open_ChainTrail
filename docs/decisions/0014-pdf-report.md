@@ -72,3 +72,14 @@ browser download).
 - The report is text and tables, not the graph: the graph's PNG export stays the picture of
   it (the report lists every lead and path in full, which the picture cannot).
 - XLSX export (Phase 5) is not part of this decision; see ADR-0037.
+
+## Addendum (2026-12-18): pdf-lib's age (audit DEP-10)
+pdf-lib 1.17.1 and @pdf-lib/fontkit 1.1.1 have had no release since 2021. The risk is accepted for now: they
+run only in the app, only to write a PDF from our own text and the bundled fonts, and read no file or network
+data, so an unpatched parser bug has no input to meet. They stay pinned to exact versions, and `npm audit`
+(CI) names any advisory against them. If one is published, or a browser or bundler change breaks them, the
+plan is: move to a maintained fork with the same interface (such as @cantoo/pdf-lib, MIT), check its licence
+and its dependencies' by ADR-0007, then compare the reports it makes with today's (`report.test.ts`, the
+e2e report checks, and the saved PDFs read with pdftotext and pdftoppm) before shipping it, since the
+layout of a report may move. The HTML and Excel reports (ADR-0036 stage 5, ADR-0037) do not use pdf-lib and
+keep working if the PDF has to be switched off meanwhile.

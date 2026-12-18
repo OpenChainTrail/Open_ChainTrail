@@ -3,7 +3,9 @@ name: Test build
 # Installers for testing, without a release: on every push to main, and from the Actions tab
 # ("Run workflow") for any branch. They are downloads on the run's page (Artifacts), kept
 # 30 days. Each build records its version as <version>+test.<commit>, so traces and reports
-# made with it never claim to come from a release. Releases come only from release.yml,
+# made with it never claim to come from a release, and its installers carry the build number
+# <version>+<run number> (MSI version <version>.<run number>), so a test installer is never the
+# same installer version as the release's. Releases come only from release.yml,
 # once the accuracy checks pass (docs/decisions/0015-accuracy-standard.md).
 on:
   workflow_dispatch:
@@ -60,14 +62,21 @@ jobs:
           workspaces: app/src-tauri
           key: ${{ matrix.target }}
       # The same Tauri CLI as release.yml (app/ui's exact devDependency), run from the shell's folder.
+      # The installers' version gets this workflow's run number as build metadata (Tauri turns a
+      # numeric build into the MSI's fourth field, at most 65535); the app's own version, recorded
+      # in traces, is <version>+test.<commit> as above.
       - name: Build installers
         working-directory: app/src-tauri
         shell: bash
         env:
           TARGET: ${{ matrix.target }}
+          BUILD: ${{ github.run_number }}
         run: |
-          args=()
-          [ -z "$TARGET" ] || args=(--target "$TARGET")
+          [ "$BUILD" -le 65535 ] || { echo "::error::run number $BUILD is above 65535, the largest build an MSI version takes"; exit 1; }
+          version=$(node -p "require('./tauri.conf.json').version")
+          args=(--config "{\"version\":\"$version+$BUILD\"}")
+          [ -z "$TARGET" ] || args+=(--target "$TARGET")
+          echo "Installer version: $version+$BUILD"
           npm exec --no --prefix ../ui -- tauri build "${args[@]}" -- --locked
       # The app records its version in every trace: it must say it is a test build.
       - name: The build says it is a test build

@@ -204,3 +204,12 @@ describe("page titles and page changes (audit A11Y-4, A11Y-5)", () => {
     expect(pageKey(parseRoute("#/cases"))).not.toBe(pageKey(parseRoute("#/labels")));
   });
 });
+
+describe("labels links", () => {
+  it("carry the chain of the address where the link knows it (audit LA-11)", () => {
+    const a = "0x00000000000000000000000000000000000000aa";
+    expect(parseRoute(href({ page: "labels", address: a, chain: "base" }))).toEqual({ page: "labels", address: a, chain: "base" });
+    expect(parseRoute(href({ page: "labels", address: a }))).toEqual({ page: "labels", address: a });
+    expect(parseRoute(`#/labels?address=${a}&chain=polygon`)).toEqual({ page: "labels", address: a });
+  });
+});

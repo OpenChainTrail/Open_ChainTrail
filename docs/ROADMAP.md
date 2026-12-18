@@ -618,11 +618,23 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [ ] Later (ADR-0042): recorded real Ethereum examples that run without a key, marked as recordings
 - [x] Dependency and release hygiene (independent review 2026-12-13, M1/M2): serde_json and the bundled
       SQLite past their advisories (rusqlite 0.44, Rust 1.89), yanked crates replaced; a CI job runs
-      `cargo audit` on both lockfiles and `npm audit`; Dependabot for Cargo, npm and Actions; every action
+      `cargo audit` on both lockfiles (warnings denied since 2026-12-18; accepted advisories with a reason each in
+      `.cargo/audit.toml`) and `npm audit`; Dependabot for Cargo, npm and Actions; every action
       pinned to a commit hash, CI's token read-only, no build cache in the release build; a redacting
       `Debug` for the settings, request logs name the host only, `serve --token` needs 8 characters (or
       `CT_SERVE_TOKEN`), a panic no longer poisons the server's trace list
 - [ ] Code signing (SignPath Foundation for Windows, free for open source; the owner applies)
+- [x] Installers name their publisher, "ChainTrail contributors", with a copyright line (`tauri.conf.json`); test
+      builds' installers carry the build number `<version>+<run number>` (audit REL-14, 2026-12-18). macOS stays
+      ad-hoc signed (`signingIdentity: "-"`) until code signing above
+- [ ] Narrow the desktop window's permissions to `core:event:default` (drop `core:default` from
+      `app/src-tauri/capabilities/default.json`; the UI uses only `invoke` and `listen`, the save dialog runs in
+      Rust), after a smoke test of a test build on each system: a trace with progress, Verify facts, every save
+      (audit REL-14)
+- [ ] One dagre engine for the graph (audit DEP-4, 2026-12-18): graphs up to `BIG_GRAPH` nodes are laid out by
+      cytoscape-dagre's bundled dagre 3.0.0, larger ones in a worker by the installed @dagrejs/dagre 3.1.3
+      (comment in `components/layout.worker.ts`); run the worker's layout on the main thread for small graphs too
+      (a `preset` layout) and drop cytoscape-dagre, after a visual check of small graphs and the e2e positions
 - [x] Documentation for people (independent review 2026-12-13, F2, F4, F11): ARCHITECTURE.md rewritten as the
       map of the code (every crate, ct-verify and the gate, current data sources; CI checks every crate is in
       it), a two-page TRACING_SUMMARY.md, CONTRIBUTING.md, CHANGELOG.md, a pull-request template

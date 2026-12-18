@@ -83,13 +83,25 @@ enum Command {
 
 #[derive(Subcommand)]
 enum LabelsCommand {
-    /// Show every label for an address.
-    Lookup { address: String },
+    /// Show every label for an address. A 0x address is looked up on Ethereum, Arbitrum One,
+    /// OP Mainnet and Base (each answer names its chain) unless --chain names one.
+    Lookup {
+        address: String,
+        /// bitcoin, ethereum, tron, arbitrum, optimism or base. Labels are kept per chain: one
+        /// 0x address is often another party's on each EVM chain.
+        #[arg(long)]
+        chain: Option<String>,
+    },
     /// List loaded label packs with their sources and licences.
     Packs,
     /// Add your own label (stored in your user data folder, labels/user.toml).
     Add {
         address: String,
+        /// The chain the label is for: bitcoin, ethereum, tron, arbitrum, optimism or base.
+        /// Required for a 0x address (used on Ethereum and each rollup, often by different
+        /// parties); a Bitcoin or Tron address names its chain itself.
+        #[arg(long)]
+        chain: Option<String>,
         /// Who owns it, e.g. "Example Exchange".
         #[arg(long)]
         entity: String,
@@ -300,15 +312,16 @@ async fn main() -> Result<()> {
             String::new()
         }
         Command::Labels(cmd) => match cmd {
-            LabelsCommand::Lookup { address } => {
+            LabelsCommand::Lookup { address, chain } => {
                 let index = labels_cmd::load_index(cli.labels.as_deref())?;
-                labels_cmd::lookup(&index, &address, cli.json)?
+                labels_cmd::lookup(&index, &address, chain.as_deref(), cli.json)?
             }
             LabelsCommand::Packs => {
                 labels_cmd::packs(&labels_cmd::load_index(cli.labels.as_deref())?)?
             }
             LabelsCommand::Add {
                 address,
+                chain,
                 entity,
                 category,
                 confidence,
@@ -316,6 +329,7 @@ async fn main() -> Result<()> {
                 source,
             } => labels_cmd::add(labels_cmd::AddArgs {
                 address,
+                chain,
                 entity,
                 category,
                 confidence,

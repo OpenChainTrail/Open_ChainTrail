@@ -458,7 +458,8 @@ function placeNear(cy: Core, added: cytoscape.NodeCollection, pinned: ReadonlySe
   return ok;
 }
 
-/** Graphs with more nodes than this are laid out in a worker (dagre takes 1–2 s at 1,500+). */
+/** Graphs with more nodes than this are laid out in a worker (dagre takes 1–2 s at 1,500+). The
+ * worker runs another dagre build than cytoscape-dagre's bundled copy: see layout.worker.ts. */
 const BIG_GRAPH = 300;
 let layoutWorker: Worker | null = null;
 

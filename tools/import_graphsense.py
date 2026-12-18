@@ -15,6 +15,15 @@ Ethereum addresses; see tools/label_addresses.py); invalid ones are skipped and 
 Only Bitcoin, Ethereum and Tron addresses are kept. Tags and addresses a review found to be
 wrong (e.g. an exchange's Ethereum Classic wallet listed with currency ETH, or a testnet
 contract) are skipped per pack (`skip_labels`, `drop`) and listed in SOURCES.md.
+
+A tag whose currency names one chain but whose address has another chain's form (BTC or TRX
+with a 0x address) is skipped and counted (`currency_mismatch`). A USDT or USDC tag on an EVM
+address says nothing about which EVM chain holds it, while the pack files it under Ethereum:
+the tool stops on such an address unless it is already in the pack being regenerated (the
+packs as written were checked on Ethereum, SOURCES.md "Corrections") or in REVIEWED_TOKEN_TAGS.
+To review one, check on Ethereum that the address is used there by the entity named (code,
+nonce, balance, token transfers), then add it to REVIEWED_TOKEN_TAGS with what was found, or
+to the pack's `drop` with the reason (audit PY-8).
 """
 
 import fnmatch
@@ -24,6 +33,7 @@ import os
 import re
 import subprocess
 import sys
+import tomllib
 
 import yaml
 
@@ -242,18 +252,44 @@ EXCLUDED = {
 
 SUPPORTED_CURRENCIES = {"BTC", "ETH", "TRX", "USDT", "USDC"}
 
+# Currencies of one chain only: a tag of one of them on another chain's address form is wrong.
+CURRENCY_CHAIN = {"BTC": "bitcoin", "TRX": "tron"}
+
+# Tokens issued on several EVM chains: a tag of one of them on an EVM address does not say the
+# address is used on Ethereum, so each such address is reviewed once (see the module's notes).
+MULTICHAIN_TOKENS = {"USDT", "USDC"}
+
+# USDT/USDC-tagged EVM addresses reviewed on Ethereum and kept: {address (lowercase): what the
+# review found, with its date}. Addresses already in a pack when this guard came (2026-12-18)
+# count as reviewed by the 2026-11-28 review and are not repeated here.
+REVIEWED_TOKEN_TAGS = {}
+
 
 def toml_str(s):
     return json.dumps(str(s), ensure_ascii=False)
 
 
-def convert(gs_dir, spec):
+def pack_ethereum_addresses(path):
+    """The Ethereum addresses of a pack this tool wrote before (lowercase); none if it has none."""
+    try:
+        with open(path, "rb") as f:
+            d = tomllib.load(f)
+    except FileNotFoundError:
+        return set()
+    return {a.lower() for g in d.get("group", []) for a in g.get("ethereum", [])}
+
+
+def convert(gs_dir, spec, known=frozenset()):
+    """The pack's text, its address count, the skip counts, the tag pack, the drops matched and
+    the USDT/USDC-tagged EVM addresses not reviewed (neither in `known`, the addresses of the
+    pack as written now, nor in REVIEWED_TOKEN_TAGS)."""
     path = os.path.join(gs_dir, "packs", spec["file"])
     d = yaml.safe_load(open(path, encoding="utf-8"))
     tags = d.get("tags") or []
     pack_conf = CONFIDENCE.get(d.get("confidence"), "medium")
     groups = {}
-    skipped = {"unsupported": 0, "invalid": 0, "skipped_labels": 0, "dropped": 0}
+    skipped = {"unsupported": 0, "invalid": 0, "currency_mismatch": 0, "skipped_labels": 0, "dropped": 0}
+    unreviewed = []
     drop = spec.get("drop", {})
     dropped = set()  # the addresses of `drop` that a tag still names
     skip_re = re.compile(spec["skip_labels"][0]) if spec.get("skip_labels") else None
@@ -267,6 +303,9 @@ def convert(gs_dir, spec):
             skipped["invalid"] += 1
             continue
         chain, addr = parsed
+        if CURRENCY_CHAIN.get(cur, chain) != chain:
+            skipped["currency_mismatch"] += 1
+            continue
         label = t.get("label") or d.get("label") or d.get("title")
         if skip_re and skip_re.search(str(label)):
             skipped["skipped_labels"] += 1
@@ -274,6 +313,11 @@ def convert(gs_dir, spec):
         if addr in drop:
             skipped["dropped"] += 1
             dropped.add(addr)
+            continue
+        if (cur in MULTICHAIN_TOKENS and chain == "ethereum" and addr.lower() not in known
+                and addr.lower() not in REVIEWED_TOKEN_TAGS):
+            if addr not in unreviewed:
+                unreviewed.append(addr)
             continue
         abuse = t.get("abuse") or d.get("abuse")
         cat = (
@@ -347,7 +391,7 @@ def convert(gs_dir, spec):
                 lines.append(f"{chain} = [")
                 lines += [f"    {toml_str(a)}," for a in addrs[chain]]
                 lines.append("]")
-    return "\n".join(lines) + "\n", count, skipped, d, dropped
+    return "\n".join(lines) + "\n", count, skipped, d, dropped, unreviewed
 
 
 def main():
@@ -363,13 +407,17 @@ def main():
         commit = "unknown"
     rows = []
     for spec in PACKS:
-        text, count, skipped, d, dropped = convert(gs_dir, spec)
+        path = os.path.join(out_dir, spec["id"] + ".toml")
+        text, count, skipped, d, dropped, unreviewed = convert(gs_dir, spec, pack_ethereum_addresses(path))
+        if unreviewed:
+            sys.exit(f"{spec['id']}: USDT/USDC tags on EVM addresses not reviewed yet, which would be "
+                     f"labelled on Ethereum: {', '.join(unreviewed)}. Check each on Ethereum, then "
+                     "add it to REVIEWED_TOKEN_TAGS or to the pack's drop (see the tool's notes)")
         # Checked before the pack is written: a reviewed drop is an address, matched by address.
         unmatched = sorted(set(spec.get("drop", {})) - dropped)
         if unmatched or (spec.get("skip_labels") and not skipped["skipped_labels"]):
             sys.exit(f"{spec['id']}: a reviewed skip or drop no longer matches anything "
                      f"({', '.join(unmatched) or 'skip_labels'}); review it")
-        path = os.path.join(out_dir, spec["id"] + ".toml")
         if count == 0:
             if os.path.exists(path):
                 # Never left built in without its SOURCES.md row, never deleted unseen.

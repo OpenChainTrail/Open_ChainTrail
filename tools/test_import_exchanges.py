@@ -213,6 +213,23 @@ class History(unittest.TestCase):
         self.assertFalse([g for g in third["group"] if "listed_to" in g])
         self.assertEqual({g["listed_from"] for g in third["group"]}, {"2026-11-01", "2027-01-01"})
 
+    def test_a_binance_address_listed_again_starts_on_the_run_date(self):
+        # Binance states a creation date for each wallet (`since`). A wallet the pack saw end and
+        # now sees again is listed from the run's date, not from that creation date: the pack
+        # never hides the time it recorded the wallet as no longer listed (audit PY-5).
+        r = parse("binance").rows[0]
+        self.assertTrue(r.since)
+        parsed = ie.Parsed()
+        parsed.add(r.chain, r.address, r.role, since=r.since)
+        key = (r.chain, parsed.rows[0].address)
+        ended = {key: {"role": r.role, "listed_from": "2026-10-01", "listed_to": "2026-11-01"}}
+        now, _ = ie.merge(ended, "2026-12-01", parsed, "2027-01-01")
+        self.assertEqual(now[key], {"role": r.role, "listed_from": "2027-01-01", "listed_to": None})
+        # Never ended: the first date kept; new to the pack: Binance's own date.
+        listed = {key: {"role": r.role, "listed_from": "2026-10-01", "listed_to": None}}
+        self.assertEqual(ie.merge(listed, "2026-12-01", parsed, "2027-01-01")[0][key]["listed_from"], "2026-10-01")
+        self.assertEqual(ie.merge({}, None, parsed, "2027-01-01")[0][key]["listed_from"], r.since)
+
     def test_a_file_that_drops_most_addresses_is_refused(self):
         ie.run(SPECS["bybit"], self.out, "2026-11-01", self.src)
         before = read(os.path.join(self.out, "ex-bybit.toml"))

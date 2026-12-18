@@ -1,32 +1,54 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { call } from "../api/client";
-import type { AddLabelRequest, EntityCategory, LabelView, OfacUpdateView } from "../api/types";
+import type { AddLabelRequest, Chain, EntityCategory, LabelView, OfacUpdateView } from "../api/types";
 import { ErrorBox, Loading, useLoad } from "../components/bits";
 import { Why } from "../components/Why";
 import { WithdrawalSeed } from "../components/WithdrawalSeed";
+import { CHAIN_NAMES } from "../lib/assets";
 import { formatInt } from "../lib/format";
+import { chainFor, chainsForAddress, needsChainChoice } from "../lib/labelChain";
 import { CATEGORY_NAMES, CATEGORY_ORDER } from "../lib/meaning";
 import { reasons, ruleById } from "../lib/rules";
 import { LabelList } from "./AddressView";
 
-export function LabelsView({ address: initial }: { address?: string }) {
+/** Which chain an address is on: asked only for a `0x` address (Ethereum or a rollup), since
+ * labels are kept per chain and one hex address is often another party's on each (audit LA-11). */
+function ChainChoice({ address, chain, onChange, hint }: { address: string; chain: Chain; onChange: (c: Chain) => void; hint: string }) {
+  if (!needsChainChoice(address)) return null;
+  return (
+    <label className="field">
+      <span>Chain</span>
+      <select value={chain} onChange={(e) => onChange(e.target.value as Chain)}>
+        {chainsForAddress(address).map((c) => (
+          <option key={c} value={c}>
+            {CHAIN_NAMES[c]}
+          </option>
+        ))}
+      </select>
+      <span className="muted small">{hint}</span>
+    </label>
+  );
+}
+
+export function LabelsView({ address: initial, chain: initialChain }: { address?: string; chain?: Chain }) {
   const [query, setQuery] = useState(initial ?? "");
-  const [looked, setLooked] = useState<{ address: string; labels: LabelView[] } | null>(null);
+  const [queryChain, setQueryChain] = useState<Chain | undefined>(initialChain);
+  const [looked, setLooked] = useState<{ address: string; chain: Chain; labels: LabelView[] } | null>(null);
   const [lookupError, setLookupError] = useState<unknown>(null);
   const packs = useLoad(() => call("label_packs", {}), []);
 
-  const lookup = async (a: string) => {
+  const lookup = async (a: string, c: Chain) => {
     setLookupError(null);
     try {
-      setLooked({ address: a, labels: await call("label_lookup", { address: a }) });
+      setLooked({ address: a, chain: c, labels: await call("label_lookup", { address: a, chain: c }) });
     } catch (e) {
       setLooked(null);
       setLookupError(e);
     }
   };
   useEffect(() => {
-    if (initial) void lookup(initial);
-  }, [initial]);
+    if (initial) void lookup(initial, chainFor(initial, initialChain));
+  }, [initial, initialChain]);
 
   // No defaults for category and confidence: a service label at Medium or High stops every
   // later trace at that address, so it must be a choice, not a slip.
@@ -37,6 +59,7 @@ export function LabelsView({ address: initial }: { address?: string }) {
     }
   >({
     address: initial ?? "",
+    chain: initial ? chainFor(initial, initialChain) : null,
     entity: "",
     category: "",
     confidence: "",
@@ -53,16 +76,18 @@ export function LabelsView({ address: initial }: { address?: string }) {
       setAddError(new Error("Choose a category and how sure you are."));
       return;
     }
+    const chain = chainFor(form.address, form.chain);
     try {
       const labels = await call("label_add", {
         ...form,
+        chain,
         category: form.category,
         confidence: form.confidence,
         note: form.note?.trim() || null,
         source: form.source?.trim() || null,
       });
-      setAdded(`Saved. ${form.address} now has ${labels.length} label${labels.length === 1 ? "" : "s"}.`);
-      if (looked?.address === form.address) setLooked({ address: form.address, labels });
+      setAdded(`Saved. ${form.address} on ${CHAIN_NAMES[chain]} now has ${labels.length} label${labels.length === 1 ? "" : "s"}.`);
+      if (looked?.address === form.address && looked.chain === chain) setLooked({ address: form.address, chain, labels });
     } catch (err) {
       setAddError(err);
     }
@@ -101,19 +126,27 @@ export function LabelsView({ address: initial }: { address?: string }) {
             style={{ maxWidth: "none" }}
             onSubmit={(e) => {
               e.preventDefault();
-              if (query.trim()) void lookup(query.trim());
+              if (query.trim()) void lookup(query.trim(), chainFor(query, queryChain));
             }}
           >
-            <input aria-label="Address to look up" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Bitcoin, Ethereum or Tron address" spellCheck={false} />
+            <input aria-label="Address to look up" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Bitcoin, Ethereum, rollup or Tron address" spellCheck={false} />
             <button className="btn primary" type="submit">
               Look up
             </button>
           </form>
+          <div style={{ maxWidth: 360 }}>
+            <ChainChoice
+              address={query}
+              chain={chainFor(query, queryChain)}
+              onChange={setQueryChain}
+              hint="Labels are kept per chain: the same 0x address can belong to someone else on each."
+            />
+          </div>
           <ErrorBox error={lookupError} />
           {looked && (
             <div>
               <p className="mono small" style={{ marginBottom: 4 }}>
-                {looked.address}
+                {looked.address} <span className="muted">on {CHAIN_NAMES[looked.chain]}</span>
               </p>
               <LabelList labels={looked.labels} address={looked.address} />
               {looked.labels.length > 0 && <Why reasons={reasons(ruleById("label"))} />}
@@ -134,6 +167,12 @@ export function LabelsView({ address: initial }: { address?: string }) {
                 <span>Address</span>
                 <input className="mono" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} spellCheck={false} required />
               </label>
+              <ChainChoice
+                address={form.address}
+                chain={chainFor(form.address, form.chain)}
+                onChange={(c) => setForm({ ...form, chain: c })}
+                hint="The label is kept for this chain only."
+              />
               <label className="field">
                 <span>Who owns it</span>
                 <input value={form.entity} onChange={(e) => setForm({ ...form, entity: e.target.value })} placeholder="e.g. Example Exchange" required />
