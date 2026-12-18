@@ -219,6 +219,19 @@ jobs:
         with:
           toolchain: stable
           targets: ${{ matrix.target }}
+      # The release notes name the Rust toolchain each installer was built with ("stable" on
+      # the build day; it is not pinned, so this is the record of it).
+      - name: The Rust toolchain of this build (for the release notes)
+        shell: bash
+        run: |
+          mkdir -p toolchain
+          echo "${{ matrix.name }}: $(rustc -V), $(cargo -V)" | tee "toolchain/${{ matrix.artifact }}.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: toolchain-${{ matrix.artifact }}
+          if-no-files-found: error
+          retention-days: 7
+          path: toolchain/${{ matrix.artifact }}.txt
       # The same Tauri CLI and command as test-build.yml, run from the shell's folder, with the
       # committed lockfile (--locked: a lockfile out of step fails instead of being re-resolved).
       # The CLI is app/ui's exact devDependency, installed by `npm ci` from package-lock.json
@@ -321,6 +334,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: toolchain-*
+          merge-multiple: true
+          path: toolchain
       - name: SHA256SUMS of every installer, and the release notes
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -330,6 +348,9 @@ jobs:
           GATE_RUN: ${{ needs.gate.outputs.accuracy }}
         run: |
           set -euo pipefail
+          # One line per installer build: "<build>: rustc …, cargo …".
+          toolchains=$(sort toolchain/*.txt | sed 's/^/- /')
+          [ -n "$toolchains" ] || { echo "::error::No toolchain record from the builds."; exit 1; }
           api="repos/$GITHUB_REPOSITORY/releases"
           mkdir assets && cd assets
           # Every installer on the draft, read back from the release itself (what people
@@ -378,6 +399,10 @@ jobs:
           - The error rates in TRACING.md ("Measured error rates") computed from their committed
             cases with the heuristics shipped; decisions without independent ground truth say
             "not measured".
+
+          ### Built with
+          The Rust toolchain each installer was built with (the stable release on the build day):
+          $toolchains
 
           ### Checking a download
           - \`sha256sum -c SHA256SUMS --ignore-missing\` (macOS: \`shasum -a 256 -c SHA256SUMS --ignore-missing\`)
