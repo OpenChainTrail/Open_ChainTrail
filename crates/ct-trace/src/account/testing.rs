@@ -474,6 +474,18 @@ pub struct AccountRecording {
     /// or api.trongrid.io.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tx_source: Option<String>,
+    /// The source that answered each transaction the trace read (keyed by hash), named as
+    /// `AccountProvider::tx_sourced` names it: on Tron another source answers when TronGrid
+    /// fails, and "Verify facts" never checks a fact against the source that gave it. `None`
+    /// in recordings made before it was kept (audit LA-5): there `tx_source` answered, or a
+    /// fallback.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tx_sources: Option<std::collections::BTreeMap<String, String>>,
+    /// The source that answered each address's facts (keyed by address), as
+    /// `AccountProvider::account_sourced` names it (Tron: Tronscan first, TronGrid where it
+    /// fails). `None` in recordings made before it was kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account_sources: Option<std::collections::BTreeMap<String, String>>,
     /// Bridge deposits' arrivals read on the chains they went to (ADR-0026), checked there by
     /// "Verify facts".
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -517,6 +529,8 @@ impl<'a> AccountRecorder<'a> {
             inner,
             recording: Mutex::new(AccountRecording {
                 chain: Some(inner.chain()),
+                tx_sources: Some(Default::default()),
+                account_sources: Some(Default::default()),
                 ..Default::default()
             }),
         }
@@ -614,13 +628,24 @@ impl AccountProvider for AccountRecorder<'_> {
     }
 
     async fn account(&self, address: &Address) -> Result<AccountSummary, ProviderError> {
-        let s = self.inner.account(address).await?;
-        self.recording
-            .lock()
-            .unwrap()
-            .accounts
-            .insert(address.to_string(), s.clone());
-        Ok(s)
+        Ok(self.account_sourced(address).await?.0)
+    }
+
+    fn account_source(&self) -> String {
+        self.inner.account_source()
+    }
+
+    async fn account_sourced(
+        &self,
+        address: &Address,
+    ) -> Result<(AccountSummary, String), ProviderError> {
+        let (s, by) = self.inner.account_sourced(address).await?;
+        let mut r = self.recording.lock().unwrap();
+        r.accounts.insert(address.to_string(), s.clone());
+        r.account_sources
+            .get_or_insert_with(Default::default)
+            .insert(address.to_string(), by.clone());
+        Ok((s, by))
     }
 
     async fn history(
@@ -639,13 +664,17 @@ impl AccountProvider for AccountRecorder<'_> {
     }
 
     async fn tx(&self, hash: &str) -> Result<AccountTx, ProviderError> {
-        let t = self.inner.tx(hash).await?;
-        self.recording
-            .lock()
-            .unwrap()
-            .txs
-            .insert(hash.to_string(), t.clone());
-        Ok(t)
+        Ok(self.tx_sourced(hash).await?.0)
+    }
+
+    async fn tx_sourced(&self, hash: &str) -> Result<(AccountTx, String), ProviderError> {
+        let (t, by) = self.inner.tx_sourced(hash).await?;
+        let mut r = self.recording.lock().unwrap();
+        r.txs.insert(hash.to_string(), t.clone());
+        r.tx_sources
+            .get_or_insert_with(Default::default)
+            .insert(hash.to_string(), by.clone());
+        Ok((t, by))
     }
 
     async fn balance_at(&self, address: &Address, block: u64) -> Result<u128, ProviderError> {
@@ -825,6 +854,17 @@ impl AccountProvider for UpTo<'_> {
         self.inner.account(address).await
     }
 
+    fn account_source(&self) -> String {
+        self.inner.account_source()
+    }
+
+    async fn account_sourced(
+        &self,
+        address: &Address,
+    ) -> Result<(AccountSummary, String), ProviderError> {
+        self.inner.account_sourced(address).await
+    }
+
     async fn history(
         &self,
         address: &Address,
@@ -848,6 +888,10 @@ impl AccountProvider for UpTo<'_> {
 
     async fn tx(&self, hash: &str) -> Result<AccountTx, ProviderError> {
         self.inner.tx(hash).await
+    }
+
+    async fn tx_sourced(&self, hash: &str) -> Result<(AccountTx, String), ProviderError> {
+        self.inner.tx_sourced(hash).await
     }
 
     async fn recent(

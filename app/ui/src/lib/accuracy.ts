@@ -137,7 +137,8 @@ export const PLAIN: Record<string, PlainRow> = {
     cases: "The Ethereum and Tron hot wallets in the list of wallets that the exchange Bitfinex publishes.",
     outcome: (right, n) => `${right} of ${n} were recognised as a service.`,
     ifWrong: "An exchange wallet that is not recognised is followed as if it were the sender's.",
-    caveat: "One exchange and only a handful of wallets.",
+    caveat:
+      "One exchange and only a handful of wallets. The Tron wallets' activity counts were checked against TronGrid's lists only; which service gave them was not recorded.",
   },
   "busy-bitfinex-accounts-cold": {
     ask: "Does it recognise an exchange's storage (cold) wallet on Ethereum and Tron?",
@@ -145,7 +146,8 @@ export const PLAIN: Record<string, PlainRow> = {
     cases: "The Ethereum and Tron cold wallets in the list of wallets that the exchange Bitfinex publishes.",
     outcome: (right, n) => `${right} of ${n} were recognised as a service.`,
     ifWrong: "An exchange wallet that is not recognised is followed as if it were the sender's.",
-    caveat: "One exchange and only a handful of wallets; cold wallets move rarely by design.",
+    caveat:
+      "One exchange and only a handful of wallets; cold wallets move rarely by design. The Tron wallets' activity counts were checked against TronGrid's lists only; which service gave them was not recorded.",
   },
 };
 

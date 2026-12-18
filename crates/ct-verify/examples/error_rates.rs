@@ -2446,7 +2446,9 @@ impl Builder {
                     (&tron, &tron_sources)
                 };
             let tip = retry(|| reader.tip_height()).await?;
-            let summary = match retry(|| reader.account(&a)).await {
+            // With the source that answered (Tron: Tronscan, or TronGrid where it fails), so
+            // "Verify facts" never checks the counts against the source that gave them.
+            let (summary, answered_by) = match retry(|| reader.account_sourced(&a)).await {
                 Ok(s) => s,
                 Err(e) => {
                     excluded.push(Exclusion {
@@ -2459,6 +2461,10 @@ impl Builder {
             let recording = ct_trace::account::testing::AccountRecording {
                 chain: Some(chain),
                 accounts: BTreeMap::from([(a.as_str().to_string(), summary.clone())]),
+                account_sources: Some(BTreeMap::from([(
+                    a.as_str().to_string(),
+                    answered_by.clone(),
+                )])),
                 tip_height: Some(tip),
                 history_source: Some(reader.history_source()),
                 tx_source: Some(reader.name().to_string()),
@@ -2508,6 +2514,7 @@ impl Builder {
                 label: label.to_string(),
                 summary,
                 read_from: reader.name().to_string(),
+                answered_by: Some(answered_by),
                 tip,
                 checked_by: v.sources.clone(),
                 notes: v
