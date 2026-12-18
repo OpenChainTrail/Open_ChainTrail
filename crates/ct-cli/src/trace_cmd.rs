@@ -151,7 +151,7 @@ fn render_lead(out: &mut String, n: usize, l: &Lead, seed_amount: u64) -> Result
         out,
         "{n:>3}. {:>18} {:>8}  {}",
         btc(l.amount),
-        share(l.amount, seed_amount),
+        share(l.amount.into(), seed_amount.into()),
         l.title
     )?;
     let kind = match &l.kind {
@@ -233,12 +233,21 @@ fn parse_btc(s: &str) -> Result<u64> {
         .ok_or_else(|| anyhow::anyhow!("more bitcoin than exists: {s}"))
 }
 
-/// Percentage with two decimals using integer maths.
-fn share(part: u64, whole: u64) -> String {
+/// Percentage with two decimals using integer maths, rounded as the app rounds it
+/// (`formatShare` in app/ui/src/lib/format.ts): half up; a part above 0 that rounds to 0 is
+/// "<0.01%", a part under the whole that rounds to it ">99.99%".
+pub(crate) fn share(part: u128, whole: u128) -> String {
     if whole == 0 {
         return "-".into();
     }
-    let bps = (part as u128 * 10_000 / whole as u128) as u64;
+    // Half up: ⌊(⌊2·part·10,000 ÷ whole⌋ + 1) ÷ 2⌋, without overflow for any u128.
+    let bps = (ct_trace::account::allocate::mul_div(part, 20_000, whole) + 1) / 2;
+    if bps == 0 && part > 0 {
+        return "<0.01%".into();
+    }
+    if bps >= 10_000 && part < whole {
+        return ">99.99%".into();
+    }
     format!("{}.{:02}%", bps / 100, bps % 100)
 }
 
@@ -304,7 +313,7 @@ fn render(r: &TraceReport, source: &str) -> Result<String> {
             "NOT FOLLOWED: {} in {} branch(es), {} of the funds",
             btc(total),
             open.len(),
-            share(total, r.seed_amount)
+            share(total.into(), r.seed_amount.into())
         )?;
         for l in open.iter().take(SHOW_OPEN) {
             writeln!(
@@ -434,6 +443,16 @@ mod tests {
     fn shares() {
         assert_eq!(share(1, 4), "25.00%");
         assert_eq!(share(1, 3), "33.33%");
+        assert_eq!(share(2, 3), "66.67%");
         assert_eq!(share(0, 0), "-");
+        assert_eq!(share(0, 7), "0.00%");
+        assert_eq!(share(7, 7), "100.00%");
+        // The app's own examples (format.test.ts): the same trace reads the same in both.
+        assert_eq!(share(5_828_827_793, 7_499_998_307), "77.72%");
+        assert_eq!(share(1, 100_000_000), "<0.01%");
+        assert_eq!(share(99_999_999, 100_000_000), ">99.99%");
+        // Exactly half a basis point rounds up.
+        assert_eq!(share(1, 20_000), "0.01%");
+        assert_eq!(share(u128::MAX - 1, u128::MAX), ">99.99%");
     }
 }
