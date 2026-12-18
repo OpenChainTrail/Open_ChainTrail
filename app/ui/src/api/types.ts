@@ -660,7 +660,7 @@ export interface Commands {
   case_remove_finding: [{ id: string; finding: string }, CaseFile];
   case_add_bookmark: [{ id: string; name: string; target: RecordRef; note?: string }, CaseFile];
   case_remove_bookmark: [{ id: string; bookmark: string }, CaseFile];
-  case_activity: [{ id: string; subject?: string | null; limit?: number | null; skip?: number | null }, CaseActivityView];
+  case_activity: [{ id: string; subject?: string | null; limit?: number | null; skip?: number | null; kind?: ActivityKind | null }, CaseActivityView];
   case_log: [{ id: string; kind: "report_made"; text: string }, null];
   case_search: [{ query: string; case?: string | null; limit?: number | null }, CaseSearchView];
   case_set_workspace: [CaseWorkspaceRequest, CaseWorkspace];

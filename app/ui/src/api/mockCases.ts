@@ -539,7 +539,8 @@ export function mockCaseCall(name: keyof Commands, req: unknown): unknown {
     case "case_activity": {
       get(s, id);
       const subject = typeof q.subject === "string" ? q.subject : null;
-      const all = [...(s.activity?.[id] ?? [])].reverse().filter((e) => subject === null || e.subject === subject);
+      const kind = typeof q.kind === "string" ? q.kind : null;
+      const all = [...(s.activity?.[id] ?? [])].reverse().filter((e) => (subject === null || e.subject === subject) && (kind === null || e.kind === kind));
       const limit = Math.min(Math.max(Number(q.limit ?? 100), 1), 500);
       const skip = Number(q.skip ?? 0);
       return {

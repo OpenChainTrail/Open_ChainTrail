@@ -32,6 +32,31 @@ async function recordedCheck(caseId: string, trace: string): Promise<{ record: V
   }
 }
 
+/** Every recorded check of the case's traces: its "facts verified" entries about any subject,
+ * in one pass over the log (a page at a time), and the log's unreadable lines. */
+async function recordedChecks(caseId: string): Promise<{ entries: ActivityView[]; damaged: number }> {
+  let damaged = 0;
+  const entries: ActivityView[] = [];
+  for (let skip = 0; ; skip += PAGE) {
+    const page = await call("case_activity", { id: caseId, kind: "facts_verified", limit: PAGE, skip });
+    damaged = Math.max(damaged, page.damaged);
+    entries.push(...(page.entries as ActivityView[]));
+    if (page.entries.length === 0 || skip + page.entries.length >= page.total) return { entries, damaged };
+  }
+}
+
+/** Each trace's latest recorded check among the case's "facts verified" entries: what asking
+ * the log trace by trace finds (`latestVerification` over that trace's entries). */
+export function checksByTrace(traceIds: readonly string[], entries: readonly ActivityView[]): Map<string, VerificationRecord | null> {
+  const bySubject = new Map<string, ActivityView[]>();
+  for (const e of entries) {
+    const list = bySubject.get(e.subject);
+    if (list) list.push(e);
+    else bySubject.set(e.subject, [e]);
+  }
+  return new Map(traceIds.map((id) => [id, latestVerification(bySubject.get(`trace:${id}`) ?? [])]));
+}
+
 /** A saved trace's latest recorded check, for a report on that trace alone: null when none is
  * recorded, "unknown" when the log could not be read; with the log's unreadable lines. */
 export async function recordedFor(caseId: string, trace: string): Promise<{ recorded: VerificationRecord | null | "unknown"; logDamaged: number }> {
@@ -47,7 +72,7 @@ export async function recordedFor(caseId: string, trace: string): Promise<{ reco
  * be read is pointed out by the check and said in the report. */
 export async function loadCaseReportData(file: CaseFile): Promise<CaseReportData> {
   const traces: CaseTraceView[] = [];
-  const byTrace = new Map<string, VerificationRecord | null>();
+  let byTrace = new Map<string, VerificationRecord | null>();
   let damaged = 0;
   for (const e of file.traces) {
     try {
@@ -55,12 +80,17 @@ export async function loadCaseReportData(file: CaseFile): Promise<CaseReportData
     } catch {
       // Listed in the report as not readable, never left out silently.
     }
+  }
+  if (file.traces.length > 0) {
     try {
-      const r = await recordedCheck(file.id, e.id);
-      byTrace.set(e.id, r.record);
-      damaged = Math.max(damaged, r.damaged);
+      const r = await recordedChecks(file.id);
+      byTrace = checksByTrace(
+        file.traces.map((e) => e.id),
+        r.entries,
+      );
+      damaged = r.damaged;
     } catch {
-      // Not in the map: the check and the report say its verification is not known.
+      // An empty map: the check and the report say the verifications are not known.
     }
   }
   const verifications = file.traces.length > 0 && byTrace.size === 0 ? null : { byTrace, damaged };

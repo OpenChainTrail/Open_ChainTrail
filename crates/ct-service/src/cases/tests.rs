@@ -614,6 +614,7 @@ fn kinds(s: &CaseStore, id: &str) -> Vec<ActivityKind> {
         subject: None,
         limit: Some(500),
         skip: None,
+        kind: None,
     })
     .unwrap()
     .entries
@@ -716,6 +717,7 @@ async fn findings_keep_observation_and_assessment_apart_and_their_history() {
             subject: Some("finding:f1".into()),
             limit: None,
             skip: None,
+            kind: None,
         })
         .unwrap();
     assert_eq!(history.total, 2);
@@ -830,6 +832,7 @@ async fn findings_keep_observation_and_assessment_apart_and_their_history() {
             subject: None,
             limit: Some(3),
             skip: Some(1),
+            kind: None,
         })
         .unwrap();
     assert_eq!(all.entries.len(), 3);
@@ -860,6 +863,7 @@ fn notes_keep_their_earlier_versions_and_the_ui_logs_only_reports() {
             subject: Some("notes".into()),
             limit: None,
             skip: None,
+            kind: None,
         })
         .unwrap();
     assert_eq!(h.total, 2);
@@ -887,6 +891,7 @@ fn notes_keep_their_earlier_versions_and_the_ui_logs_only_reports() {
             subject: Some(subject),
             limit: None,
             skip: None,
+            kind: None,
         })
         .unwrap();
     let k: Vec<_> = h.entries.iter().map(|e| e.kind).collect();
@@ -927,10 +932,43 @@ fn notes_keep_their_earlier_versions_and_the_ui_logs_only_reports() {
             subject: None,
             limit: None,
             skip: None,
+            kind: None,
         })
         .unwrap();
     assert_eq!(all.damaged, 1);
     assert_eq!(all.entries[0].kind, ActivityKind::ReportMade);
+
+    // Entries of one kind about every subject, in one pass: the same entries, newest first, as
+    // asking subject by subject (audit PERF-12), and the same damaged count.
+    let reports = s
+        .activity(CaseActivityRequest {
+            id: c.id.clone(),
+            subject: None,
+            limit: None,
+            skip: None,
+            kind: Some(ActivityKind::ReportMade),
+        })
+        .unwrap();
+    assert_eq!(reports.damaged, 1);
+    assert!(reports.total >= 1);
+    assert!(
+        reports
+            .entries
+            .iter()
+            .all(|e| e.kind == ActivityKind::ReportMade)
+    );
+    let want: Vec<_> = all
+        .entries
+        .iter()
+        .filter(|e| e.kind == ActivityKind::ReportMade)
+        .map(|e| (e.at, e.subject.clone(), e.text.clone()))
+        .collect();
+    let got: Vec<_> = reports
+        .entries
+        .iter()
+        .map(|e| (e.at, e.subject.clone(), e.text.clone()))
+        .collect();
+    assert_eq!(got, want);
 }
 
 #[tokio::test]
@@ -1241,6 +1279,7 @@ async fn an_import_says_which_records_of_facts_it_did_not_keep() {
             subject: None,
             limit: None,
             skip: None,
+            kind: None,
         })
         .unwrap();
     let text = &log.entries[0].text;
@@ -1258,6 +1297,7 @@ async fn an_import_says_which_records_of_facts_it_did_not_keep() {
             subject: None,
             limit: None,
             skip: None,
+            kind: None,
         })
         .unwrap();
     assert!(!log.entries[0].text.contains("not kept"));
@@ -1285,6 +1325,7 @@ fn an_entry_after_a_cut_line_is_still_read() {
             subject: None,
             limit: None,
             skip: None,
+            kind: None,
         })
         .unwrap();
     assert_eq!(log.damaged, 1);
