@@ -1944,6 +1944,14 @@ h1.mono {
   font-weight: 600;
 }
 
+/* A failure about the user's case files is shown whole, wrapped, never cut (audit A11Y-17). */
+.save-status.save-failed {
+  white-space: normal;
+  overflow: visible;
+  max-width: 60ch;
+  overflow-wrap: anywhere;
+}
+
 .recent-list {
   list-style: none;
   margin: 0;

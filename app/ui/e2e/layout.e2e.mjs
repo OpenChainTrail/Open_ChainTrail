@@ -388,6 +388,17 @@ try {
     await a11y.locator("table.ledger thead").evaluateAll((els) => els.every((e) => e.getBoundingClientRect().height <= 1)),
     "and the headers take no room",
   );
+  // A failed save is shown whole in the top bar, wrapped, never cut (audit A11Y-17).
+  const cut = await a11y.evaluate(() => {
+    const el = document.createElement("span");
+    el.className = "save-status save-failed";
+    el.textContent = `Not saved (12:00): ${"the case file could not be written because the disk is full; ".repeat(3)}`;
+    document.querySelector(".topbar")?.appendChild(el);
+    const r = el.scrollWidth > el.clientWidth + 1;
+    el.remove();
+    return r;
+  });
+  check(!cut, "a failed save's message is shown whole");
   // The caution opens in place from its tag, for the keyboard and touch too (audit A11Y-10, ADR-0055).
   const fold = a11y.locator("details.caution-fold").first();
   const caution = fold.locator("summary");
