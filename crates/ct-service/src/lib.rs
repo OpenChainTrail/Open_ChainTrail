@@ -885,10 +885,7 @@ impl AppService {
 
     pub fn label_lookup(&self, req: LabelLookupRequest) -> Result<Vec<LabelView>> {
         // Labels are kept per chain: the same hex address on Base is not Ethereum's party.
-        let address = match req.chain {
-            Some(chain) => Address::parse(chain, req.address.trim())?,
-            None => Address::detect(&req.address)?,
-        };
+        let address = address_on(req.chain, &req.address)?;
         Ok(self
             .labels()
             .all(&address)
@@ -953,7 +950,7 @@ impl AppService {
 
     /// Add a label to the user's own pack and reload.
     pub fn label_add(&self, req: AddLabelRequest) -> Result<Vec<LabelView>> {
-        let address = Address::detect(&req.address)?;
+        let address = address_on(req.chain, &req.address)?;
         let dir = self
             .user_labels_dir()
             .ok_or_else(|| ServiceError::internal("no user data folder found"))?;
@@ -969,7 +966,7 @@ impl AppService {
         self.reload_labels()?;
         self.label_lookup(LabelLookupRequest {
             address: address.to_string(),
-            chain: None,
+            chain: Some(address.chain()),
         })
     }
 
@@ -1310,6 +1307,15 @@ fn normalize_seed(text: &str) -> Result<String> {
     })
 }
 
+/// An address on the chain named, or, without one, on the chain its form says (a `0x` address
+/// is Ethereum's): labels are kept per chain (audit LA-11).
+fn address_on(chain: Option<Chain>, text: &str) -> Result<Address> {
+    Ok(match chain {
+        Some(chain) => Address::parse(chain, text.trim())?,
+        None => Address::detect(text)?,
+    })
+}
+
 fn label_view(r: &LabelRecord) -> LabelView {
     LabelView {
         entity: r.entity.clone(),
@@ -1531,6 +1537,7 @@ mod tests {
         );
         s.label_add(AddLabelRequest {
             address: "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa".into(),
+            chain: None,
             entity: "Mine".into(),
             category: ct_core::EntityCategory::Exchange,
             confidence: ct_core::Confidence::Low,
@@ -2206,6 +2213,59 @@ base = ["{hex}"]
             s.label_lookup(LabelLookupRequest {
                 address: hex.into(),
                 chain: Some(Chain::Tron),
+            })
+            .is_err()
+        );
+    }
+
+    /// A label the user adds for a rollup address is stored under that chain, so a trace on
+    /// the rollup meets it and Ethereum's address of the same hex does not (audit LA-11).
+    #[test]
+    fn a_label_added_with_a_chain_is_kept_for_that_chain() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = AppService::with_provider(
+            Box::new(MemoryBitcoin::new([])),
+            ServiceConfig::in_folder(dir.path()),
+            None,
+        )
+        .unwrap();
+        let hex = "0x00000000000000000000000000000000000000bb";
+        let added = s
+            .label_add(AddLabelRequest {
+                address: hex.into(),
+                chain: Some(Chain::Base),
+                entity: "Mine on Base".into(),
+                category: ct_core::EntityCategory::Exchange,
+                confidence: ct_core::Confidence::Low,
+                note: None,
+                source: None,
+            })
+            .unwrap();
+        assert_eq!(added.len(), 1);
+        let on = |chain: Chain| {
+            s.label_lookup(LabelLookupRequest {
+                address: hex.into(),
+                chain: Some(chain),
+            })
+            .unwrap()
+            .into_iter()
+            .map(|l| l.entity)
+            .collect::<Vec<_>>()
+        };
+        assert_eq!(on(Chain::Base), ["Mine on Base"]);
+        assert!(on(Chain::Ethereum).is_empty());
+        let text = std::fs::read_to_string(dir.path().join("labels/user.toml")).unwrap();
+        assert!(text.contains("base = ["), "{text}");
+        // A chain the address cannot be on is refused, nothing written.
+        assert!(
+            s.label_add(AddLabelRequest {
+                address: hex.into(),
+                chain: Some(Chain::Bitcoin),
+                entity: "x".into(),
+                category: ct_core::EntityCategory::Exchange,
+                confidence: ct_core::Confidence::Low,
+                note: None,
+                source: None,
             })
             .is_err()
         );

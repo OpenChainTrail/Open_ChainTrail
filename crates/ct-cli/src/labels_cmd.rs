@@ -4,7 +4,7 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use ct_core::{Address, Confidence, EntityCategory};
+use ct_core::{Address, Chain, Confidence, EntityCategory};
 use ct_labels::LabelIndex;
 
 /// Built-in packs, then the user's folder, then any extra folder given on the command line.
@@ -16,23 +16,71 @@ pub fn load_index(extra: Option<&Path>) -> Result<LabelIndex> {
     Ok(index)
 }
 
-pub fn lookup(index: &LabelIndex, input: &str, json: bool) -> Result<String> {
+/// The addresses a lookup asks about: on the chain named, or, without one, on the chain the
+/// address's form says; a `0x` address then on Ethereum and every rollup, since labels are kept
+/// per chain and one hex address is often another party's on each (audit LA-11).
+fn lookup_addresses(input: &str, chain: Option<&str>) -> Result<Vec<Address>> {
+    if let Some(c) = chain {
+        return Ok(vec![Address::parse(parse_chain(c)?, input.trim())?]);
+    }
     let address = Address::detect(input)?;
-    let labels = index.all(&address);
+    if address.chain() != Chain::Ethereum {
+        return Ok(vec![address]);
+    }
+    std::iter::once(Chain::Ethereum)
+        .chain(Chain::ROLLUPS)
+        .map(|c| Ok(Address::parse(c, address.as_str())?))
+        .collect()
+}
+
+/// The address a label is added for: a `0x` address needs its chain named.
+fn add_address(input: &str, chain: Option<&str>) -> Result<Address> {
+    match chain {
+        Some(c) => Ok(Address::parse(parse_chain(c)?, input.trim())?),
+        None => {
+            let address = Address::detect(input)?;
+            if address.chain().is_evm() {
+                anyhow::bail!(
+                    "a 0x address is used on Ethereum, Arbitrum One, OP Mainnet and Base, often by \
+                     different parties: say which with --chain ethereum|arbitrum|optimism|base"
+                );
+            }
+            Ok(address)
+        }
+    }
+}
+
+fn parse_chain(s: &str) -> Result<Chain> {
+    s.parse::<Chain>()
+        .map_err(|e| anyhow::anyhow!("{e} (bitcoin, ethereum, tron, arbitrum, optimism or base)"))
+}
+
+pub fn lookup(index: &LabelIndex, input: &str, chain: Option<&str>, json: bool) -> Result<String> {
+    let addresses = lookup_addresses(input, chain)?;
     let mut out = String::new();
     if json {
-        let rows: Vec<_> = labels
+        let rows: Vec<_> = addresses
             .iter()
-            .map(|r| {
+            .flat_map(|a| index.all(a).into_iter().map(move |r| (a.chain(), r)))
+            .map(|(chain, r)| {
                 serde_json::json!({
-                    "entity": r.entity, "category": r.category, "confidence": r.confidence,
-                    "pack": r.pack_id, "source": r.source, "as_of": r.as_of, "note": r.note,
+                    "chain": chain, "entity": r.entity, "category": r.category,
+                    "confidence": r.confidence, "pack": r.pack_id, "source": r.source,
+                    "as_of": r.as_of, "note": r.note,
                 })
             })
             .collect();
         writeln!(out, "{}", serde_json::to_string_pretty(&rows)?)?;
         return Ok(out);
     }
+    for address in &addresses {
+        lookup_text(&mut out, index, address)?;
+    }
+    Ok(out)
+}
+
+fn lookup_text(out: &mut String, index: &LabelIndex, address: &Address) -> Result<()> {
+    let labels = index.all(address);
     writeln!(out, "{} address {address}", address.chain())?;
     if labels.is_empty() {
         writeln!(
@@ -67,7 +115,7 @@ pub fn lookup(index: &LabelIndex, input: &str, json: bool) -> Result<String> {
         }
         writeln!(out, "    source {}", r.source)?;
     }
-    Ok(out)
+    Ok(())
 }
 
 pub fn packs(index: &LabelIndex) -> Result<String> {
@@ -107,6 +155,7 @@ pub fn packs(index: &LabelIndex) -> Result<String> {
 
 pub struct AddArgs {
     pub address: String,
+    pub chain: Option<String>,
     pub entity: String,
     pub category: String,
     pub confidence: String,
@@ -116,7 +165,7 @@ pub struct AddArgs {
 
 /// Add a label to the user's own pack (`<data dir>/labels/user.toml`).
 pub fn add(args: AddArgs) -> Result<String> {
-    let address = Address::detect(&args.address)?;
+    let address = add_address(&args.address, args.chain.as_deref())?;
     let category: EntityCategory = parse_enum(&args.category, "category")?;
     let confidence: Confidence = parse_enum(&args.confidence, "confidence")?;
     let dir = ct_service::labels::user_labels_dir().context("no user data folder found")?;
@@ -243,4 +292,79 @@ pub async fn update_ofac(file: Option<&Path>, out: Option<&Path>) -> Result<Stri
         writeln!(msg, "Skipped invalid address: {i}")?;
     }
     Ok(msg)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const HEX: &str = "0x00000000000000000000000000000000000000aa";
+
+    fn chains(v: Vec<Address>) -> Vec<Chain> {
+        v.into_iter().map(|a| a.chain()).collect()
+    }
+
+    #[test]
+    fn a_0x_lookup_asks_every_evm_chain_unless_one_is_named() {
+        assert_eq!(
+            chains(lookup_addresses(HEX, None).unwrap()),
+            [
+                Chain::Ethereum,
+                Chain::Arbitrum,
+                Chain::Optimism,
+                Chain::Base
+            ]
+        );
+        assert_eq!(
+            chains(lookup_addresses(HEX, Some("base")).unwrap()),
+            [Chain::Base]
+        );
+        assert_eq!(
+            chains(lookup_addresses("1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", None).unwrap()),
+            [Chain::Bitcoin]
+        );
+        assert!(lookup_addresses(HEX, Some("tron")).is_err());
+        assert!(lookup_addresses(HEX, Some("polygon")).is_err());
+    }
+
+    #[test]
+    fn a_0x_label_needs_its_chain() {
+        assert!(add_address(HEX, None).is_err());
+        assert_eq!(
+            add_address(HEX, Some("optimism")).unwrap().chain(),
+            Chain::Optimism
+        );
+        assert_eq!(
+            add_address("1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", None)
+                .unwrap()
+                .chain(),
+            Chain::Bitcoin
+        );
+    }
+
+    #[test]
+    fn each_answer_names_its_chain() {
+        let dir = std::env::temp_dir().join(format!("ct-cli-labels-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("p.toml"),
+            format!(
+                "[pack]\nid = \"p\"\ntitle = \"t\"\nsource = \"s\"\nlicence = \"l\"\n\
+                 category = \"exchange\"\nconfidence = \"medium\"\n\n[[group]]\n\
+                 entity = \"Party on Base\"\nbase = [\"{HEX}\"]\n"
+            ),
+        )
+        .unwrap();
+        let mut index = LabelIndex::new();
+        index.load_dir(&dir).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        let text = lookup(&index, HEX, None, false).unwrap();
+        assert!(text.contains("base address"), "{text}");
+        assert!(text.contains("Party on Base"), "{text}");
+        assert_eq!(text.matches("No labels.").count(), 3, "{text}");
+        let json: serde_json::Value =
+            serde_json::from_str(&lookup(&index, HEX, None, true).unwrap()).unwrap();
+        assert_eq!(json[0]["chain"], "base");
+        assert_eq!(json.as_array().unwrap().len(), 1);
+    }
 }

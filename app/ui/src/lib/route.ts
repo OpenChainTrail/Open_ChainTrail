@@ -9,7 +9,7 @@
 
 import { CHAIN_NAMES, isEvm, NATIVE } from "./assets";
 import { useEffect, useState } from "react";
-import type { AccountChain, AllocationRule, Direction } from "../api/types";
+import type { AccountChain, AllocationRule, Chain, Direction } from "../api/types";
 
 export interface TraceParams {
   txid: string;
@@ -82,7 +82,8 @@ export type Route =
   | { page: "atx"; chain: AccountChain; hash: string }
   | { page: "aaddress"; chain: AccountChain; address: string }
   | { page: "atrace"; chain: AccountChain; params: AccountTraceParams | null }
-  | { page: "labels"; address?: string }
+  /** `chain`: the chain the address is on, where the link knows it (labels are kept per chain). */
+  | { page: "labels"; address?: string; chain?: Chain }
   | { page: "settings"; section?: string }
   /** The glossary; `term`: the entry to show (its id). */
   | { page: "glossary"; term?: string }
@@ -166,8 +167,14 @@ export function parseRoute(hash: string): Route {
       return parts[1] ? { page: "address", address: parts[1] } : { page: "home" };
     case "tx":
       return parts[1] ? { page: "tx", txid: parts[1] } : { page: "home" };
-    case "labels":
-      return { page: "labels", address: q.get("address") ?? undefined };
+    case "labels": {
+      const chain = q.get("chain");
+      return {
+        page: "labels",
+        address: q.get("address") ?? undefined,
+        ...(chain === "bitcoin" || isAccountChain(chain) ? { chain } : {}),
+      };
+    }
     case "settings":
       return parts[1] ? { page: "settings", section: parts[1] } : { page: "settings" };
     case "glossary":
@@ -230,7 +237,9 @@ export function href(route: Route): string {
     case "tx":
       return `#/tx/${encodeURIComponent(route.txid)}`;
     case "labels":
-      return route.address ? `#/labels?address=${encodeURIComponent(route.address)}` : "#/labels";
+      return route.address
+        ? `#/labels?address=${encodeURIComponent(route.address)}${route.chain ? `&chain=${route.chain}` : ""}`
+        : "#/labels";
     case "settings":
       return route.section ? `#/settings/${encodeURIComponent(route.section)}` : "#/settings";
     case "glossary":

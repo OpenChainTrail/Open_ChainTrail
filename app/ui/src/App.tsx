@@ -234,7 +234,7 @@ export function App() {
       page = <AccountAddressView key={`${route.chain}:${route.address}`} chain={route.chain} address={route.address} />;
       break;
     case "labels":
-      page = <LabelsView key={route.address ?? ""} address={route.address} />;
+      page = <LabelsView key={`${route.chain ?? ""}:${route.address ?? ""}`} address={route.address} chain={route.chain} />;
       break;
     case "settings":
       page = <SettingsView section={route.section} />;

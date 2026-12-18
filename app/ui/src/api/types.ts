@@ -129,6 +129,8 @@ export interface PackView {
 
 export interface AddLabelRequest {
   address: string;
+  /** The chain the label is for; a `0x` address is Ethereum's without it (audit LA-11). */
+  chain?: Chain | null;
   entity: string;
   category: EntityCategory;
   confidence: Exclude<Confidence, "certain">;

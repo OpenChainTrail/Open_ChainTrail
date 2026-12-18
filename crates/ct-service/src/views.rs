@@ -382,6 +382,11 @@ pub struct PackView {
 #[derive(Debug, Clone, Deserialize)]
 pub struct AddLabelRequest {
     pub address: String,
+    /// The chain the label is for. A `0x` address is used on Ethereum and each rollup, often by
+    /// different parties: the Labels page always sends it; without it a `0x` address is
+    /// Ethereum's, as before (audit LA-11).
+    #[serde(default)]
+    pub chain: Option<Chain>,
     pub entity: String,
     pub category: EntityCategory,
     pub confidence: Confidence,
