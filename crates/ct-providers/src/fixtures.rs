@@ -67,7 +67,7 @@ impl Fixtures {
     }
 
     fn recording() -> bool {
-        std::env::var_os("CT_RECORD_FIXTURES").is_some()
+        std::env::var("CT_RECORD_FIXTURES").is_ok_and(|v| v == "1")
     }
 
     fn file_name(&self, n: usize) -> String {

@@ -12,6 +12,7 @@
 //! the trace's start (the start is followed whatever it is).
 
 use super::*;
+use crate::court_text::{amount_matches, day_start, pdftotext_stdout, regex_addresses};
 use ct_providers::AccountProvider;
 use ct_trace::account::testing::{AccountRecorder, AccountReplay, UpTo};
 use ct_trace::account::{AccountSeed, AccountTraceConfig, trace_account};
@@ -305,40 +306,6 @@ fn moved(t: &Value) -> Option<Moved> {
             None
         },
     })
-}
-
-/// The printed amount at its printed precision: `raw` (base units of `decimals`) rounded to
-/// that many decimals equals it.
-fn amount_matches(raw: u128, decimals: u8, printed: &str) -> bool {
-    let (int, frac) = printed.split_once('.').unwrap_or((printed, ""));
-    let places = frac.len() as u32;
-    if places > decimals as u32 {
-        return false;
-    }
-    let Ok(want) = format!("{int}{frac}").parse::<u128>() else {
-        return false;
-    };
-    let unit = 10u128.pow(decimals as u32 - places);
-    // Round half up to `places` decimals.
-    (raw + unit / 2) / unit == want
-}
-
-/// Unix seconds of a UTC date's start (`YYYY-MM-DD`).
-fn day_start(date: &str) -> u64 {
-    let n: Vec<i64> = date
-        .split('-')
-        .map(|x| x.parse().expect("a date"))
-        .collect();
-    let (y, m, d) = (n[0], n[1], n[2]);
-    // Days from 1970-01-01 (Howard Hinnant's days_from_civil).
-    let y = if m <= 2 { y - 1 } else { y };
-    let era = y.div_euclid(400);
-    let yoe = y - era * 400;
-    let mp = (m + 9) % 12;
-    let doy = (153 * mp + 2) / 5 + d - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    let days = era * 146_097 + doe - 719_468;
-    (days * 86_400) as u64
 }
 
 impl Builder {
@@ -942,29 +909,5 @@ fn pdf_text(pdf: &[u8]) -> Result<String, String> {
         .arg("-")
         .output()
         .map_err(|e| format!("pdftotext: {e}"))?;
-    String::from_utf8(out.stdout).map_err(|e| e.to_string())
-}
-
-/// Every `0x` + 40 hex digits in a text, lower case.
-fn regex_addresses(text: &str) -> BTreeSet<String> {
-    let mut out = BTreeSet::new();
-    let b = text.as_bytes();
-    let mut i = 0;
-    while i + 42 <= b.len() {
-        if (b[i] == b'0') && (b[i + 1] == b'x' || b[i + 1] == b'X') {
-            let hex = &b[i + 2..i + 42];
-            let after = b.get(i + 42).copied().unwrap_or(b' ');
-            let before = if i == 0 { b' ' } else { b[i - 1] };
-            if hex.iter().all(|c| c.is_ascii_hexdigit())
-                && !after.is_ascii_hexdigit()
-                && !before.is_ascii_alphanumeric()
-            {
-                out.insert(String::from_utf8_lossy(&b[i..i + 42]).to_lowercase());
-                i += 42;
-                continue;
-            }
-        }
-        i += 1;
-    }
-    out
+    String::from_utf8(pdftotext_stdout(out)?).map_err(|e| e.to_string())
 }

@@ -4,7 +4,7 @@
 // from lib/story.ts; this file only lays them out. Answer first, details on click (ADR-0055):
 // the screen shows the short forms, and every longer sentence opens in place.
 
-import { useId } from "react";
+import { useId, useMemo } from "react";
 import { formatShare, formatUnits, formatUnitsShort, formatUtcDate } from "../lib/format";
 import { nodeForLead } from "../lib/graph";
 import { type Trace, txHref } from "../lib/model";
@@ -97,14 +97,15 @@ export function StoryView({
   const t = trace;
   const answerHead = useId();
   const routeHead = useId();
-  const answer = storyAnswer(t);
+  // Pure functions of the trace and the lead: built once for each, not at every render.
+  const answer = useMemo(() => storyAnswer(t), [t]);
   const leadIndex = chosen ?? answer.outcomes[0]?.leads[0] ?? null;
-  const story = leadIndex !== null ? storyRoute(t, leadIndex) : null;
+  const story = useMemo(() => (leadIndex !== null ? storyRoute(t, leadIndex) : null), [t, leadIndex]);
   const lead = leadIndex !== null ? t.leads[leadIndex] : undefined;
-  const node = leadIndex !== null ? nodeForLead(t, leadIndex) : undefined;
-  const next = node && lead ? nextTrace(t, node, lead) : null;
+  const node = useMemo(() => (leadIndex !== null ? nodeForLead(t, leadIndex) : undefined), [t, leadIndex]);
+  const next = useMemo(() => (node && lead ? nextTrace(t, node, lead) : null), [t, node, lead]);
   const forward = t.direction === "forward";
-  const back = backwardSummary(t);
+  const back = useMemo(() => backwardSummary(t), [t]);
 
   return (
     <div className="story-view">

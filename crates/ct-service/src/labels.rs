@@ -16,10 +16,18 @@ pub fn user_labels_dir() -> Option<PathBuf> {
 /// Built-in packs, then the user's folder, then an optional extra folder. A pack that
 /// cannot be read is skipped and reported in the returned problems (the app still starts).
 pub fn load_index(extra: Option<&Path>) -> Result<(LabelIndex, Vec<String>)> {
+    load_index_from(user_labels_dir().as_deref(), extra)
+}
+
+/// [`load_index`] with the user's folder given (`None`: none).
+pub fn load_index_from(
+    user: Option<&Path>,
+    extra: Option<&Path>,
+) -> Result<(LabelIndex, Vec<String>)> {
     let mut index = LabelIndex::with_builtin()?;
     let mut problems = Vec::new();
-    if let Some(dir) = user_labels_dir() {
-        problems.extend(index.load_dir_lenient(&dir).1);
+    if let Some(dir) = user {
+        problems.extend(index.load_dir_lenient(dir).1);
     }
     if let Some(dir) = extra {
         problems.extend(index.load_dir_lenient(dir).1);

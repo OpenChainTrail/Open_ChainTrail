@@ -5,7 +5,7 @@
 // The rows are the lines the graph highlights for the lead (lib/routeTable.ts): choosing a
 // row selects its line, and a line chosen on the graph marks its row.
 
-import { useId } from "react";
+import { useId, useMemo } from "react";
 import { CHAIN_NAMES } from "../lib/assets";
 import { CROSS_NAMES, crossLabel } from "../lib/cross";
 import { formatShare, formatUtc, shortId } from "../lib/format";
@@ -104,7 +104,8 @@ export function RouteView({
   const t = trace;
   const heading = useId();
   const dragProps = useFindingDrag();
-  const table = leadIndex !== null ? routeTable(t, leadIndex) : null;
+  // Built once per trace and lead, not at every render (a selection or a hover).
+  const table = useMemo(() => (leadIndex !== null ? routeTable(t, leadIndex) : null), [t, leadIndex]);
   const lead = leadIndex !== null ? t.leads[leadIndex] : undefined;
   const map = onChooseLead ? <TransitMap trace={t} lead={leadIndex} onChooseLead={onChooseLead} /> : null;
   if (!table || !lead) {

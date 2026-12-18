@@ -97,9 +97,20 @@ async fn golden_cases() {
             check_addresses: t.check_addresses,
             ..Default::default()
         };
-        let report = trace_bitcoin(&Replay::new(rec), &NoLabels, seed, config, &mut |_| {})
+        let replay = Replay::new(rec);
+        let report = trace_bitcoin(&replay, &NoLabels, seed, config, &mut |_| {})
             .await
             .unwrap_or_else(|e| panic!("{}: {e}", case.case.id));
+        // Every read must come from the recording: the engine turns some failed reads into a
+        // quieter result, which a missing lead error alone would not show.
+        let misses = replay.misses();
+        if !misses.is_empty() {
+            failures.push(format!(
+                "{}: reads the recording cannot answer: {}",
+                case.case.id,
+                misses.join(", ")
+            ));
+        }
         assert_eq!(
             report.accounted(),
             report.seed_amount,

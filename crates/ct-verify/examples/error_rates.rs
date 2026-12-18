@@ -29,6 +29,8 @@
 mod corpus;
 #[path = "error_rates/court_accounts.rs"]
 mod court_accounts;
+#[path = "../tests/error_rates/court_text.rs"]
+mod court_text;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write as _;
@@ -1160,7 +1162,8 @@ impl Builder {
                 .arg("-")
                 .output()
                 .map_err(|e| format!("pdftotext (poppler-utils) is needed: {e}"))?;
-            let text = String::from_utf8_lossy(&out.stdout).to_string();
+            let out = court_text::pdftotext_stdout(out).map_err(|e| format!("{}: {e}", pin.id))?;
+            let text = String::from_utf8_lossy(&out).to_string();
             let listed = attachment_a(&text, *count).map_err(|e| format!("{}: {e}", pin.id))?;
             for (dp, entry) in listed {
                 let address = Address::parse(Chain::Bitcoin, &entry)

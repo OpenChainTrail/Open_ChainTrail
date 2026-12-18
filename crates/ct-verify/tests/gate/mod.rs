@@ -44,3 +44,19 @@ pub fn bitcoin_http() -> ct_providers::HttpClient {
 pub async fn pause(http: &ct_providers::HttpClient) -> Duration {
     PAUSE.max(http.longest_rest().await)
 }
+
+/// A verification that looked at none of a recording's transactions: the verifier skipped them
+/// (a broken state, not a source's trouble: an unanswered lookup still counts as checked, as
+/// unverified). `None` when the recording holds none or at least one was checked. Kept to this
+/// weak form so that a six-hour gate cannot fail on a counting detail.
+pub fn nothing_checked(
+    name: &str,
+    recorded_txs: usize,
+    v: &ct_verify::Verification,
+) -> Option<String> {
+    (recorded_txs > 0 && v.transactions.checked == 0).then(|| {
+        format!(
+            "{name}: the recording holds {recorded_txs} transaction(s), but the verifier checked none"
+        )
+    })
+}

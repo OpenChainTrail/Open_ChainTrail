@@ -5,9 +5,7 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+mod runs;
 
 use ct_service::views::*;
 use ct_service::{AppService, ServiceConfig, ServiceError};
@@ -15,41 +13,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
-/// Running traces by the id the page gave them, with the flag that stops each. A Stop that
-/// arrives before its trace starts is kept briefly (`EARLY_STOP_KEEP`), marked `early`.
-#[derive(Default)]
-struct TraceRuns(Mutex<HashMap<String, Run>>);
-
-struct Run {
-    stop: Arc<AtomicBool>,
-    early: bool,
-    since: std::time::Instant,
-}
-
-const EARLY_STOP_KEEP: std::time::Duration = std::time::Duration::from_secs(60);
-const MAX_RUNS: usize = 1_000;
-
-/// Removes a trace from the registry when its command ends, only if the entry is its own.
-struct Registration<'a> {
-    runs: &'a TraceRuns,
-    id: Option<String>,
-    stop: Arc<AtomicBool>,
-}
-
-impl Drop for Registration<'_> {
-    fn drop(&mut self) {
-        if let Some(id) = &self.id {
-            let mut r = self
-                .runs
-                .0
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if r.get(id).is_some_and(|x| Arc::ptr_eq(&x.stop, &self.stop)) {
-                r.remove(id);
-            }
-        }
-    }
-}
+use runs::{TraceRuns, suggested_name};
 
 /// Request naming a running trace.
 #[derive(Debug, Deserialize)]
@@ -127,39 +91,9 @@ async fn btc_trace(
     req: TraceRequest,
     id: Option<String>,
 ) -> Res<TraceView> {
-    // A Stop that arrived before this command is honoured.
-    let stop = match &id {
-        Some(id) => {
-            let mut r = runs
-                .0
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            match r.get_mut(id) {
-                Some(run) if run.early => {
-                    run.early = false;
-                    run.stop.clone()
-                }
-                _ => {
-                    let stop = Arc::new(AtomicBool::new(false));
-                    r.insert(
-                        id.clone(),
-                        Run {
-                            stop: stop.clone(),
-                            early: false,
-                            since: std::time::Instant::now(),
-                        },
-                    );
-                    stop
-                }
-            }
-        }
-        None => Arc::new(AtomicBool::new(false)),
-    };
-    let _registered = Registration {
-        runs: &runs,
-        id: id.clone(),
-        stop: stop.clone(),
-    };
+    // A Stop that arrived before this command is honoured; the entry goes when it ends.
+    let registered = runs.start(id.clone());
+    let stop = registered.stop_flag();
     let mut last = std::time::Instant::now() - std::time::Duration::from_secs(1);
     let progress_id = id.clone();
     service
@@ -194,39 +128,9 @@ async fn account_trace(
     req: AccountTraceRequest,
     id: Option<String>,
 ) -> Res<AccountTraceView> {
-    // A Stop that arrived before this command is honoured.
-    let stop = match &id {
-        Some(id) => {
-            let mut r = runs
-                .0
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            match r.get_mut(id) {
-                Some(run) if run.early => {
-                    run.early = false;
-                    run.stop.clone()
-                }
-                _ => {
-                    let stop = Arc::new(AtomicBool::new(false));
-                    r.insert(
-                        id.clone(),
-                        Run {
-                            stop: stop.clone(),
-                            early: false,
-                            since: std::time::Instant::now(),
-                        },
-                    );
-                    stop
-                }
-            }
-        }
-        None => Arc::new(AtomicBool::new(false)),
-    };
-    let _registered = Registration {
-        runs: &runs,
-        id: id.clone(),
-        stop: stop.clone(),
-    };
+    // A Stop that arrived before this command is honoured; the entry goes when it ends.
+    let registered = runs.start(id.clone());
+    let stop = registered.stop_flag();
     let mut last = std::time::Instant::now() - std::time::Duration::from_secs(1);
     let progress_id = id.clone();
     service
@@ -263,38 +167,9 @@ async fn verify_trace(
     req: ct_service::views::VerifyRequest,
     id: Option<String>,
 ) -> Res<ct_service::views::VerificationView> {
-    let stop = match &id {
-        Some(id) => {
-            let mut r = runs
-                .0
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            match r.get_mut(id) {
-                Some(run) if run.early => {
-                    run.early = false;
-                    run.stop.clone()
-                }
-                _ => {
-                    let stop = Arc::new(AtomicBool::new(false));
-                    r.insert(
-                        id.clone(),
-                        Run {
-                            stop: stop.clone(),
-                            early: false,
-                            since: std::time::Instant::now(),
-                        },
-                    );
-                    stop
-                }
-            }
-        }
-        None => Arc::new(AtomicBool::new(false)),
-    };
-    let _registered = Registration {
-        runs: &runs,
-        id: id.clone(),
-        stop: stop.clone(),
-    };
+    // A Stop that arrived before this command is honoured; the entry goes when it ends.
+    let registered = runs.start(id.clone());
+    let stop = registered.stop_flag();
     let mut last = std::time::Instant::now() - std::time::Duration::from_secs(1);
     let progress_id = id.clone();
     let mut last_step = None;
@@ -384,26 +259,7 @@ async fn data_forget(app: tauri::AppHandle, req: Empty) -> Res<ct_service::views
 /// Stop a running trace: it ends early with what it found.
 #[tauri::command]
 fn trace_stop(runs: State<'_, TraceRuns>, req: TraceIdRequest) {
-    let mut r = runs
-        .0
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    r.retain(|_, run| !run.early || run.since.elapsed() < EARLY_STOP_KEEP);
-    match r.get(&req.id) {
-        Some(run) => run.stop.store(true, Ordering::Relaxed),
-        // Not started yet: remember the Stop for when it does.
-        None if req.id.len() <= 64 && r.len() < MAX_RUNS => {
-            r.insert(
-                req.id,
-                Run {
-                    stop: Arc::new(AtomicBool::new(true)),
-                    early: true,
-                    since: std::time::Instant::now(),
-                },
-            );
-        }
-        None => {}
-    }
+    runs.stop(req.id);
 }
 
 #[tauri::command]
@@ -587,11 +443,7 @@ async fn save_case_export(
         serde_json::to_vec(&bundle).map_err(|e| ServiceError::internal(e.to_string()))
     })
     .await?;
-    let name = std::path::Path::new(&req.name)
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("chaintrail-case.json")
-        .to_string();
+    let name = suggested_name(&req.name, "chaintrail-case.json");
     let mut dialog = app
         .dialog()
         .file()
@@ -600,16 +452,23 @@ async fn save_case_export(
     if let Ok(dir) = app.path().download_dir() {
         dialog = dialog.set_directory(dir);
     }
-    let Some(path) = dialog.blocking_save_file() else {
-        return Ok(None);
-    };
-    let path = path
-        .into_path()
-        .map_err(|e| ServiceError::internal(e.to_string()))?;
-    // Through a temporary file: a file already there is replaced whole or not at all.
-    ct_service::write_export(&path, json)
-        .map_err(|e| ServiceError::internal(format!("could not save {}: {e}", path.display())))?;
-    Ok(Some(path.display().to_string()))
+    // The dialog waits for the investigator, and the write for the disk: on the blocking pool,
+    // not on an async worker other commands need.
+    tauri::async_runtime::spawn_blocking(move || -> Result<Option<String>, ServiceError> {
+        let Some(path) = dialog.blocking_save_file() else {
+            return Ok(None);
+        };
+        let path = path
+            .into_path()
+            .map_err(|e| ServiceError::internal(e.to_string()))?;
+        // Through a temporary file: a file already there is replaced whole or not at all.
+        ct_service::write_export(&path, json).map_err(|e| {
+            ServiceError::internal(format!("could not save {}: {e}", path.display()))
+        })?;
+        Ok(Some(path.display().to_string()))
+    })
+    .await
+    .map_err(|e| ServiceError::internal(format!("the request stopped unexpectedly: {e}")))?
 }
 
 /// Save an export where the investigator chooses (a save dialog, opening in Downloads).
@@ -617,11 +476,7 @@ async fn save_case_export(
 #[tauri::command]
 async fn save_export(app: tauri::AppHandle, req: SaveRequest) -> Result<Option<String>, String> {
     // Only a plain file name is suggested: the dialog decides the folder.
-    let name = std::path::Path::new(&req.name)
-        .file_name()
-        .and_then(|n| n.to_str())
-        .unwrap_or("chaintrail-export")
-        .to_string();
+    let name = suggested_name(&req.name, "chaintrail-export");
     let mut dialog = app.dialog().file().set_file_name(&name);
     if let Ok(dir) = app.path().download_dir() {
         dialog = dialog.set_directory(dir);
@@ -632,13 +487,20 @@ async fn save_export(app: tauri::AppHandle, req: SaveRequest) -> Result<Option<S
     {
         dialog = dialog.add_filter(ext.to_uppercase(), &[ext]);
     }
-    let Some(path) = dialog.blocking_save_file() else {
-        return Ok(None);
-    };
-    let path = path.into_path().map_err(|e| e.to_string())?;
-    ct_service::write_export(&path, &req.bytes)
-        .map_err(|e| format!("could not save {}: {e}", path.display()))?;
-    Ok(Some(path.display().to_string()))
+    // The dialog waits for the investigator, and the write for the disk: on the blocking pool,
+    // not on an async worker other commands need.
+    let bytes = req.bytes;
+    tauri::async_runtime::spawn_blocking(move || -> Result<Option<String>, String> {
+        let Some(path) = dialog.blocking_save_file() else {
+            return Ok(None);
+        };
+        let path = path.into_path().map_err(|e| e.to_string())?;
+        ct_service::write_export(&path, &bytes)
+            .map_err(|e| format!("could not save {}: {e}", path.display()))?;
+        Ok(Some(path.display().to_string()))
+    })
+    .await
+    .map_err(|e| format!("the request stopped unexpectedly: {e}"))?
 }
 
 /// Warnings and errors go to `chaintrail.log` in the app's data folder (the window has no
