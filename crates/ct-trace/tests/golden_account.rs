@@ -21,9 +21,9 @@ struct Case {
     #[serde(default)]
     expect: Vec<Expect>,
     /// Reads the recording cannot answer today, each as [`AccountReplay::misses`] words it
-    /// (e.g. "history of <address>"). The case was recorded before the engine read these, or
-    /// the read failed live; re-recording it empties the list. Any other miss, or a listed one
-    /// that no longer happens, fails the test.
+    /// (e.g. "history of <address>"); empty in every case today. The case was recorded before
+    /// the engine read these, or the read failed live; re-recording it empties the list. Any
+    /// other miss, or a listed one that no longer happens, fails the test.
     #[serde(default)]
     known_misses: Vec<String>,
 }
@@ -56,8 +56,15 @@ struct Spec {
     min_units: Option<String>,
     #[serde(default)]
     rule: Option<AllocationRule>,
-    #[serde(default)]
+    /// Address checks (activity counts), on unless the case says otherwise: the cases are
+    /// recorded with the CLI's default, which has them on, so a replay without them reads
+    /// histories of busy wallets the recording never needed (audit TEST-2).
+    #[serde(default = "yes")]
     check_addresses: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 #[derive(Deserialize)]
