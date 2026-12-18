@@ -236,6 +236,10 @@ async fn check_set(
         };
         let v = check(&t).await;
         print_trace(&e.id, &v);
+        if let Some(f) = gate::nothing_checked(&e.id, recorded_txs(&t), &v) {
+            failures.push(f);
+            continue;
+        }
         if quota_spent(&v) {
             failures.push(format!(
                 "{}: Infura's daily quota is spent (HTTP 402): run the gate again after 00:00 UTC",
@@ -375,5 +379,13 @@ fn print_trace(id: &str, v: &Verification) {
     }
     for g in &v.gaps {
         println!("   {id}: gap: {g}");
+    }
+}
+
+/// How many transactions a short trace's recording holds.
+fn recorded_txs(t: &Trace) -> usize {
+    match t {
+        Trace::Bitcoin { recording, .. } => recording.txs.len(),
+        Trace::Account { recording, .. } => recording.txs.len(),
     }
 }
