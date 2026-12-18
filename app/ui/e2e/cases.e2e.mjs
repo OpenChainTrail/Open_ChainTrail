@@ -302,7 +302,14 @@ try {
   const html = await saved("Save as HTML");
   const htmlText = html.bytes.toString("utf8");
   check(html.name.startsWith("chaintrail-case-") && html.name.endsWith(".html") && htmlText.startsWith("<!doctype html>"), "the case saves an HTML report");
-  check(!/<script|<link|<img|<iframe|\son[a-z]+=|url\(|@import|https?:\/\//i.test(htmlText), "the HTML report holds no script, no link and nothing to load");
+  // A picture is in the file itself (the 3D scene as data), and a link goes only to a part of the same page.
+  check(
+    !/<script|<link|<iframe|\son[a-z]+=|url\(|@import|https?:\/\//i.test(htmlText) &&
+      (htmlText.match(/<img\b[^>]*>/g) ?? []).every((t) => /\ssrc="data:image\/png;base64,[A-Za-z0-9+/=]+"/.test(t)) &&
+      (htmlText.match(/\shref="[^"]*"/g) ?? []).every((t) => /^\shref="#part-\d+"$/.test(t)),
+    "the HTML report holds no script, no link out and nothing to load",
+  );
+  check(/<svg class="picture"/.test(htmlText) && /<nav class="contents"/.test(htmlText), "the HTML report draws each trace's graph and lists its parts");
   const sheet = await browser.newPage({ viewport: { width: 1100, height: 900 } });
   const asked = [];
   sheet.on("request", (r) => asked.push(r.url()));

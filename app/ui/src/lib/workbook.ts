@@ -25,6 +25,10 @@ export const WORKBOOK_GUIDE = [
   "Every amount is exact decimal text in its asset (spreadsheet numbers keep only 15 significant digits, so an amount is never stored as one). To add amounts up, convert a copy with VALUE() and keep in mind that the result is rounded. Shares and hops are numbers.",
 ];
 
+/** Said where the PDF and the HTML report have a picture. */
+export const PICTURE_ELSEWHERE =
+  "This picture is in the PDF and the HTML report. Everything it draws is in this workbook as rows: the leads, and every transfer on the Transfers sheet.";
+
 /** Columns of the report sheet: labels, then values over the rest. */
 const REPORT_WIDTHS = [26, 46, 34, 18, 18, 38];
 const SPAN = REPORT_WIDTHS.length;
@@ -50,6 +54,31 @@ export function reportSheet(doc: ReportDoc): Sheet {
           for (const g of WORKBOOK_GUIDE) line(g, "small");
           guided = true;
         }
+        break;
+      case "cover":
+        line(b.title, "title");
+        if (!guided) {
+          for (const g of WORKBOOK_GUIDE) line(g, "small");
+          guided = true;
+        }
+        line(b.subtitle, "bold");
+        for (const m of b.meta) rows.push([{ v: m.label, style: "label" }, { v: m.value, style: "wrap", span: SPAN - 1 }]);
+        break;
+      case "stats":
+        for (const x of b.items) rows.push([{ v: x.label, style: "label" }, { v: x.value, style: "bold" }, { v: x.detail, style: "small", span: SPAN - 2 }]);
+        break;
+      case "callout":
+        line(b.text, b.tone === "bad" ? "warn" : "bold");
+        break;
+      case "graph":
+      case "image":
+        // A picture does not fit a sheet's cells: the sheets hold what it draws.
+        rows.push([]);
+        line(b.title, "heading");
+        line(PICTURE_ELSEWHERE, "small");
+        break;
+      case "contents":
+        // A sheet has no pages to point to.
         break;
       case "heading":
         if (b.level <= 2 && rows.length > 0) rows.push([]);

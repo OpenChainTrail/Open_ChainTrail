@@ -1,0 +1,89 @@
+import { describe, expect, it } from "vitest";
+import type { AccountTraceView, TraceView } from "../api/types";
+import colonial from "../../fixtures/btc_trace_colonial.json";
+import sdny from "../../fixtures/tron_trace_sdny.json";
+import { exactAmount } from "./export";
+import { formatShare } from "./format";
+import { toTrace } from "./model";
+import { type Block, factsFigure, traceHeading, traceReport, withContents } from "./report";
+import { BAR_COLOURS, rgbOf } from "./reportStyle";
+import { storyAnswer } from "./story";
+
+const when = new Date(1_764_100_000_000);
+const kinds = (blocks: Block[]) => blocks.map((b) => (b.kind === "heading" ? `h:${b.text}` : b.kind));
+
+describe("how a trace report opens (ADR-0058)", () => {
+  it.each([
+    ["Bitcoin", colonial as unknown as TraceView],
+    ["Tron, backward", sdny as unknown as AccountTraceView],
+  ])("cover, key figures, the answer, the route, then the graph: %s", (_, view) => {
+    const t = toTrace(view);
+    const blocks = traceReport(view, {}, when).blocks;
+    const k = kinds(blocks);
+    expect(k.slice(0, 2)).toEqual(["cover", "stats"]);
+    const order = ["stats", "h:The answer", "callout", "bars", "h:The main route", "route", "graph", "h:What was traced"].map((x) => k.indexOf(x));
+    expect(order.every((x) => x >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    const cover = blocks[0]!;
+    if (cover.kind !== "cover") throw new Error("no cover");
+    expect(cover.subtitle).toBe(traceHeading(t));
+    expect(cover.meta.map((m) => m.label)).toEqual(["Chain", "Direction", "Traced", "Report made"]);
+    // The figures repeat what the report says below, in its own words and exact amounts.
+    const stats = blocks[1]!;
+    if (stats.kind !== "stats") throw new Error("no stats");
+    const a = storyAnswer(t);
+    const top = [...a.outcomes].sort((x, y) => (y.equiv > x.equiv ? 1 : -1))[0]!;
+    expect(stats.items.map((x) => x.label)).toEqual(["Traced amount", top.label, "Followed", "Facts"]);
+    expect(stats.items[0]!.value).toBe(exactAmount(t, t.seedAmount));
+    expect(stats.items[1]!.value).toBe(formatShare(top.equiv, a.total));
+    expect(stats.items[1]!.accent).toBe(BAR_COLOURS[top.group]);
+    expect(stats.items[2]!.value).toBe(`${t.flows.length} transfers`);
+    expect(stats.items[3]!.value).toBe("Not checked");
+    // A bar's colour is its outcome's; what was not followed has its own.
+    const bars = blocks.find((b) => b.kind === "bars");
+    if (!bars || bars.kind !== "bars") throw new Error("no bars");
+    expect(bars.rows.map((r) => r.tone)).toEqual([...a.outcomes.map((o) => o.group), ...(a.rest > 0n ? ["rest"] : [])]);
+  });
+
+  it("never calls unchecked facts checked", () => {
+    expect(factsFigure({}).value).toBe("Not checked");
+    expect(factsFigure({ recorded: null }).value).toBe("Not checked");
+    expect(factsFigure({ recorded: "unknown" }).value).toBe("Not known");
+    const record = (outcome: "passed" | "wrong" | "incomplete" | "unclear") => ({ at: 1_764_000_000, outcome, wrong: outcome === "wrong" ? 1 : 0, unverified: 0, gaps: 0 });
+    expect(factsFigure({ recorded: record("passed") })).toMatchObject({ value: "Checked", detail: expect.stringContaining("on 2025-11-24") });
+    expect(factsFigure({ recorded: record("wrong") }).value).toBe("Wrong facts");
+    expect(factsFigure({ recorded: record("incomplete") }).value).toBe("Partly checked");
+    expect(factsFigure({ recorded: record("unclear") }).value).toBe("Not clear");
+  });
+
+  it("puts the 3D picture after the graph only when one was made", () => {
+    const scene = { png: new Uint8Array([1]), width: 4, height: 2 };
+    const withScene = kinds(traceReport(colonial as unknown as TraceView, { scene }, when).blocks);
+    expect(withScene[withScene.indexOf("graph") + 1]).toBe("image");
+    expect(kinds(traceReport(colonial as unknown as TraceView, {}, when).blocks)).not.toContain("image");
+  });
+
+  it("lists a long report's parts by their place among its headings", () => {
+    const h = (level: 1 | 2, text: string): Block => ({ kind: "heading", level, text });
+    const graph = traceReport(colonial as unknown as TraceView, {}, when).blocks.find((b) => b.kind === "graph")!;
+    const blocks = [h(2, "The answer"), h(2, "The case"), { kind: "pagebreak" } as Block, h(1, "Trace t1"), graph, h(2, "Leads (2, largest first)"), h(2, "Accounting"), h(1, "Method")];
+    const out = withContents(blocks);
+    const contents = out.find((b) => b.kind === "contents");
+    if (!contents || contents.kind !== "contents") throw new Error("no contents");
+    expect(out.indexOf(contents)).toBe(1);
+    expect(contents.items).toEqual([
+      { text: "The answer", level: 1, ordinal: 0 },
+      { text: "The case", level: 1, ordinal: 1 },
+      { text: "Trace t1", level: 1, ordinal: 2 },
+      // The graph's title is heading 3.
+      { text: "Leads (2, largest first)", level: 2, ordinal: 4 },
+      { text: "Method", level: 1, ordinal: 6 },
+    ]);
+    // A short report has no list.
+    expect(withContents(blocks.slice(0, 3))).toEqual(blocks.slice(0, 3));
+  });
+
+  it("reads a colour as three parts", () => {
+    expect(rgbOf("#ff8000").map((x) => Math.round(x * 255))).toEqual([255, 128, 0]);
+  });
+});

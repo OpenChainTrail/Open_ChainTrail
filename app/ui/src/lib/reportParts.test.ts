@@ -26,7 +26,7 @@ describe("a report opens with the answer (ADR-0047)", () => {
       expect(k.indexOf("h:The answer")).toBeLessThan(k.indexOf("h:What was traced"));
       expect(k.indexOf("h:The answer")).toBeLessThan(k.indexOf("h:Accounting"));
       const a = storyAnswer(t);
-      expect(blocks).toContainEqual({ kind: "text", style: "bold", text: a.headline });
+      expect(blocks).toContainEqual({ kind: "callout", tone: "info", text: a.headline });
       const bars = blocks.find((b) => b.kind === "bars");
       expect(bars && bars.kind === "bars" && bars.rows.length).toBe(a.outcomes.length + (a.rest > 0n ? 1 : 0));
     }
