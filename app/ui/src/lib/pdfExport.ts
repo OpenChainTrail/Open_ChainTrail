@@ -2,12 +2,13 @@
 // fonts (bundled into this chunk, so the desktop app needs no file access to read them).
 
 import type { CaseFile } from "../api/types";
-import { type CaseReportData, caseReportDoc, loadCaseReportData, logReport, recordedFor, reportFileName, reportLogText } from "./caseReportData";
+import { type CaseReportData, caseReportDoc, caseScenes, loadCaseReportData, logReport, recordedFor, reportFileName, reportLogText } from "./caseReportData";
 import { download } from "./export";
 import type { AnyTrace } from "./graph";
 import { toTrace } from "./model";
 import { fontFiles } from "./fonts";
 import { renderPdf } from "./pdf";
+import { scenePicture } from "./scenePicture";
 import { type ReportSection, type TraceContext, traceReport } from "./report";
 
 /** Saves a PDF report on one trace (with its case notes when it is saved in a case). `log`:
@@ -16,7 +17,7 @@ import { type ReportSection, type TraceContext, traceReport } from "./report";
 export async function exportTracePdf(view: AnyTrace, ctx: TraceContext = {}, log?: { case: string; trace: string }): Promise<string> {
   const t = toTrace(view);
   const recorded = log && !ctx.verification ? await recordedFor(log.case, log.trace) : {};
-  const doc = traceReport(t, { ...ctx, ...recorded });
+  const doc = traceReport(t, { ...ctx, ...recorded, scene: await scenePicture(t) });
   const pdf = await renderPdf(doc, fontFiles());
   const seed = t.seed.split(/[^0-9a-zA-Z]+/).filter(Boolean);
   const name = reportFileName(["chaintrail-report", ...(t.chain === "bitcoin" ? [] : [t.chain]), t.direction, seed[0]?.slice(0, 16) ?? "trace"], "pdf");
@@ -30,7 +31,8 @@ export async function exportTracePdf(view: AnyTrace, ctx: TraceContext = {}, log
  * found. `data`: what the check before the report already read (read here when absent);
  * `sections`: the parts to print (all when absent). */
 export async function exportCasePdf(file: CaseFile, data?: CaseReportData, sections?: ReadonlySet<ReportSection>): Promise<string> {
-  const doc = caseReportDoc(file, data ?? (await loadCaseReportData(file)), sections);
+  const read = data ?? (await loadCaseReportData(file));
+  const doc = caseReportDoc(file, read, sections, new Date(), await caseScenes(read));
   const pdf = await renderPdf(doc, fontFiles());
   const result = await download(reportFileName(["chaintrail-case", file.title, file.id], "pdf"), new Uint8Array(pdf), "application/pdf");
   await logReport(file.id, reportLogText("PDF", sections), result);

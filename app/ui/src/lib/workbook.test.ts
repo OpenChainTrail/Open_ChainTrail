@@ -24,6 +24,12 @@ function texts(blocks: Block[]): string[] {
       case "heading":
       case "text":
         return [b.text];
+      case "cover":
+        return [b.title, b.subtitle, ...b.meta.flatMap((m) => [m.label, m.value])];
+      case "stats":
+        return b.items.flatMap((x) => [x.label, x.value, x.detail]);
+      case "callout":
+        return [b.text];
       case "fields":
         return b.rows.flatMap((r) => [r.label, r.value]);
       case "list":
@@ -37,6 +43,12 @@ function texts(blocks: Block[]): string[] {
       case "route":
         // A route is a table on the sheet: its title, then a row per transfer.
         return [b.title, ...b.steps.flatMap((s) => (s.link ? [s.link.amount] : []))];
+      case "graph":
+        return [b.title];
+      case "image":
+        return [b.title];
+      case "contents":
+        return [];
       case "pagebreak":
         return [];
     }

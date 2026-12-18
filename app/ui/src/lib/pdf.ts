@@ -1,5 +1,6 @@
 // Lays out a report (`report.ts`) on A4 pages as a PDF (ADR-0014), with pdf-lib and the
-// app's own typefaces (Atkinson Hyperlegible, SIL OFL 1.1) embedded.
+// app's own typefaces (Atkinson Hyperlegible, SIL OFL 1.1) embedded, in the app's colours
+// (`reportStyle.ts`, ADR-0058).
 //
 // The typefaces come split by alphabet (Latin, Latin Extended), so every character is set in
 // the first font that has it. A character neither has is never dropped: "→" and a few other
@@ -7,8 +8,26 @@
 // report says so at its end. This module is loaded only when a PDF is made.
 
 import fontkit from "@pdf-lib/fontkit";
-import { type PDFFont, type PDFPage, PDFDocument, rgb } from "pdf-lib";
+import { type PDFFont, type PDFImage, type PDFPage, PDFDocument, rgb } from "pdf-lib";
 import type { Block, ReportDoc, RouteStep } from "./report";
+import { GRAPH_FONT, type GraphPicture } from "./reportGraph";
+import {
+  AMBER as AMBER_COLOUR,
+  AMBER_TEXT,
+  AMBER_WASH,
+  BAR_COLOURS,
+  type BarTone,
+  INK as INK_COLOUR,
+  MUTED as MUTED_COLOUR,
+  NODE_COLOURS,
+  PAPER as PAPER_COLOUR,
+  RULE as RULE_COLOUR,
+  SURFACE as SURFACE_COLOUR,
+  SURFACE_2,
+  TONES,
+  TRAIL as TRAIL_COLOUR,
+  rgbOf,
+} from "./reportStyle";
 
 /** The font files, as bytes: regular, bold and monospace, each in Latin and Latin Extended. */
 export interface FontFiles {
@@ -37,20 +56,25 @@ interface Line {
   width: number;
 }
 
-const A4: [number, number] = [595.28, 841.89];
-const MARGIN = { left: 50, right: 50, top: 52, bottom: 64 };
-const WIDTH = A4[0] - MARGIN.left - MARGIN.right;
+const PORTRAIT: [number, number] = [595.28, 841.89];
+const LANDSCAPE: [number, number] = [841.89, 595.28];
+const MARGIN = { left: 46, right: 46, top: 54, bottom: 60 };
+/** A graph that would be drawn smaller than this on an upright page gets a page on its side. */
+const GRAPH_INLINE = 0.62;
 
-const INK = rgb(0.09, 0.09, 0.11);
-const MUTED = rgb(0.33, 0.33, 0.36);
-const WARN = rgb(0.62, 0.11, 0.05);
-const RULE = rgb(0.78, 0.78, 0.8);
-const HEAD_BG = rgb(0.92, 0.92, 0.94);
-const NOTE_BG = rgb(0.97, 0.95, 0.88);
-const NOTE_BAR = rgb(0.6, 0.47, 0.12);
-const BAR = rgb(0.2, 0.36, 0.62);
-const BAR_TRACK = rgb(0.9, 0.91, 0.94);
-const BOX_BG = rgb(0.97, 0.97, 0.98);
+type Colour = ReturnType<typeof rgb>;
+const c = (hex: string): Colour => rgb(...rgbOf(hex));
+const INK = c(INK_COLOUR);
+const MUTED = c(MUTED_COLOUR);
+const TRAIL = c(TRAIL_COLOUR);
+const AMBER = c(AMBER_COLOUR);
+const RULE = c(RULE_COLOUR);
+const HAIR = rgb(0.9, 0.92, 0.94);
+const PAPER = c(PAPER_COLOUR);
+const SURFACE = c(SURFACE_COLOUR);
+const ZEBRA = rgb(0.965, 0.975, 0.982);
+const BAR_TRACK = c(SURFACE_2);
+const WHITE = rgb(1, 1, 1);
 
 /** Symbols the typefaces lack, written in ASCII (the meaning stays exact). */
 const SUBSTITUTES: Record<string, string> = {
@@ -175,57 +199,101 @@ class Typesetter {
 interface Style {
   face: Face;
   size: number;
-  color: ReturnType<typeof rgb>;
+  color: Colour;
 }
 
 const STYLES = {
-  title: { face: "bold", size: 17, color: INK },
-  h1: { face: "bold", size: 13.5, color: INK },
-  h2: { face: "bold", size: 11, color: INK },
-  h3: { face: "bold", size: 9.5, color: INK },
-  normal: { face: "regular", size: 9.2, color: INK },
-  bold: { face: "bold", size: 9.2, color: INK },
+  coverTitle: { face: "bold", size: 25, color: WHITE },
+  coverSub: { face: "regular", size: 10.5, color: rgb(0.86, 0.9, 0.93) },
+  coverKicker: { face: "bold", size: 8.5, color: rgb(0.94, 0.65, 0.24) },
+  metaLabel: { face: "bold", size: 6.6, color: MUTED },
+  metaValue: { face: "bold", size: 8.4, color: INK },
+  title: { face: "bold", size: 19, color: INK },
+  h1: { face: "bold", size: 15, color: INK },
+  h2: { face: "bold", size: 12.2, color: TRAIL },
+  h3: { face: "bold", size: 10, color: INK },
+  normal: { face: "regular", size: 9.4, color: INK },
+  bold: { face: "bold", size: 9.4, color: INK },
   small: { face: "regular", size: 8, color: MUTED },
-  warn: { face: "bold", size: 9.2, color: WARN },
+  warn: { face: "bold", size: 9.4, color: c(TONES.bad.text) },
+  callout: { face: "bold", size: 10.4, color: INK },
   label: { face: "bold", size: 8.2, color: MUTED },
-  value: { face: "regular", size: 8.6, color: INK },
+  value: { face: "regular", size: 8.8, color: INK },
   valueMono: { face: "mono", size: 8, color: INK },
-  cell: { face: "regular", size: 7.8, color: INK },
+  cell: { face: "regular", size: 7.9, color: INK },
+  cellMuted: { face: "regular", size: 7.4, color: MUTED },
+  cellStrong: { face: "bold", size: 7.9, color: INK },
   cellMono: { face: "mono", size: 7.2, color: INK },
-  cellHead: { face: "bold", size: 7.8, color: INK },
-  noteTitle: { face: "bold", size: 7.8, color: NOTE_BAR },
+  cellHead: { face: "bold", size: 7.6, color: WHITE },
+  boxName: { face: "bold", size: 8.2, color: INK },
+  noteTitle: { face: "bold", size: 7.8, color: c(AMBER_TEXT) },
   note: { face: "regular", size: 9.2, color: INK },
+  statLabel: { face: "bold", size: 6.8, color: MUTED },
+  statDetail: { face: "regular", size: 7.2, color: MUTED },
   footer: { face: "regular", size: 6.8, color: MUTED },
+  running: { face: "bold", size: 7.4, color: INK },
 } satisfies Record<string, Style>;
 
-const lineHeight = (s: Style) => s.size * 1.32;
+const lineHeight = (s: Style) => s.size * 1.36;
+
+/** What a page number is until the first pass has counted the pages: as wide as a real one. */
+const NO_PAGE = "00";
 
 /** Places blocks on pages, top to bottom. */
 class Layout {
   pages: PDFPage[] = [];
+  /** The page each heading starts on (from 1), in the order of the headings. */
+  headingPages: number[] = [];
+  /** The first page opens with the cover: no running head there. */
+  covered = false;
+  /** A figure on a page of its own is being drawn: nothing moves to another page. */
+  private held = false;
+  private waiting: (() => void)[] = [];
+  /** Headings counted so far (a graph's title is one). */
+  private ordinal = 0;
   private page!: PDFPage;
   private y = 0;
+  private pw = PORTRAIT[0];
+  private ph = PORTRAIT[1];
 
   constructor(
     private pdf: PDFDocument,
     private type: Typesetter,
+    /** Heading pages from an earlier pass (the contents list prints them); null on the first. */
+    private known: number[] | null,
+    private images: Map<Uint8Array, PDFImage>,
   ) {
     this.newPage();
   }
 
-  private newPage() {
-    this.page = this.pdf.addPage(A4);
+  /** Draws the figures that wait for a page of their own, each on one. */
+  flush() {
+    const waiting = this.waiting;
+    this.waiting = [];
+    for (const draw of waiting) draw();
+  }
+
+  private get width(): number {
+    return this.pw - MARGIN.left - MARGIN.right;
+  }
+
+  private newPage(size: [number, number] = PORTRAIT) {
+    // Figures waiting for a page of their own come where the text turns the page.
+    if (size === PORTRAIT && !this.held) this.flush();
+    this.page = this.pdf.addPage(size);
     this.pages.push(this.page);
-    this.y = A4[1] - MARGIN.top;
+    [this.pw, this.ph] = size;
+    this.y = this.ph - MARGIN.top;
   }
 
   private atTop(): boolean {
-    return this.y >= A4[1] - MARGIN.top - 0.01;
+    return this.y >= this.ph - MARGIN.top - 0.01;
   }
 
   /** Room for `h` more points on this page, else a new page. */
   private ensure(h: number) {
-    if (this.y - h < MARGIN.bottom && !this.atTop()) this.newPage();
+    if (this.held) return;
+    if ((this.y - h < MARGIN.bottom && !this.atTop()) || this.pw !== PORTRAIT[0]) this.newPage();
   }
 
   private space(h: number) {
@@ -241,58 +309,94 @@ class Layout {
     }
   }
 
+  private rect(x: number, y: number, w: number, h: number, color: Colour, border?: Colour) {
+    this.page.drawRectangle({ x, y, width: w, height: h, color, ...(border ? { borderColor: border, borderWidth: 0.6 } : {}) });
+  }
+
+  private rule(y: number, color: Colour = RULE, thickness = 0.5, x = MARGIN.left, w = this.width) {
+    this.page.drawLine({ start: { x, y }, end: { x: x + w, y }, thickness, color });
+  }
+
   /** Wrapped text at `x`, `width` wide, line by line across pages. */
-  private paragraph(text: string, style: Style, x = MARGIN.left, width = WIDTH) {
+  private paragraph(text: string, style: Style, x = MARGIN.left, width = this.width) {
     const lh = lineHeight(style);
     for (const line of this.type.wrap(text, style.face, style.size, width)) {
       this.ensure(lh);
       this.y -= lh;
-      this.drawLine(line, x, this.y + lh * 0.24, style);
+      this.drawLine(line, x, this.y + lh * 0.26, style);
     }
   }
 
   block(b: Block) {
+    // After a figure on a page of its own, the text goes on upright.
+    if (this.pw !== PORTRAIT[0] && !this.held) this.newPage();
     switch (b.kind) {
+      case "cover":
+        this.cover(b.title, b.subtitle, b.meta);
+        return;
       case "title":
         this.paragraph(b.text, STYLES.title);
-        this.y -= 6;
+        this.y -= 3;
+        this.rule(this.y, AMBER, 2.2, MARGIN.left, 44);
+        this.y -= 10;
         return;
       case "heading": {
         const style = b.level === 1 ? STYLES.h1 : b.level === 2 ? STYLES.h2 : STYLES.h3;
-        this.space(b.level === 1 ? 12 : b.level === 2 ? 10 : 6);
+        this.space(b.level === 1 ? 16 : b.level === 2 ? 14 : 8);
         // Keep a heading with the start of what follows it.
-        this.ensure(lineHeight(style) * 2 + 36);
+        this.ensure(lineHeight(style) * 2 + 44);
+        this.headingPages[this.ordinal++] = this.pages.length;
         this.paragraph(b.text, style);
         if (b.level === 1) {
-          this.page.drawLine({
-            start: { x: MARGIN.left, y: this.y - 2 },
-            end: { x: MARGIN.left + WIDTH, y: this.y - 2 },
-            thickness: 0.6,
-            color: RULE,
-          });
-          this.y -= 5;
+          // A rule under the whole line, its start in the report's accent.
+          this.rule(this.y - 3, RULE, 0.8);
+          this.rule(this.y - 3, AMBER, 2.2, MARGIN.left, 44);
+          this.y -= 10;
+        } else if (b.level === 2) {
+          this.rule(this.y - 2.5, RULE, 0.6);
+          this.y -= 8;
         } else this.y -= 2;
         return;
       }
       case "text":
+        if (b.style === "warn") {
+          this.panel("", b.text, TONES.bad, STYLES.warn);
+          this.y -= 6;
+          return;
+        }
         this.paragraph(b.text, STYLES[b.style ?? "normal"]);
-        this.y -= 4;
+        this.y -= 5;
+        return;
+      case "callout":
+        this.panel("", b.text, TONES[b.tone], STYLES.callout);
+        this.y -= 8;
+        return;
+      case "stats":
+        this.stats(b.items);
+        this.y -= 10;
         return;
       case "fields":
         this.fields(b.rows);
-        this.y -= 4;
+        this.y -= 5;
         return;
       case "list":
-        for (const item of b.items) this.paragraph(`• ${item}`, b.mono ? STYLES.valueMono : STYLES.normal);
+        for (const item of b.items) {
+          const style = b.mono ? STYLES.valueMono : STYLES.normal;
+          const lh = lineHeight(style);
+          this.ensure(lh);
+          this.page.drawCircle({ x: MARGIN.left + 4, y: this.y - lh * 0.55, size: 1.5, color: AMBER });
+          this.paragraph(item, style, MARGIN.left + 12, this.width - 12);
+          this.y -= 1.5;
+        }
         this.y -= 4;
         return;
       case "table":
         this.table(b.columns, b.rows);
-        this.y -= 6;
+        this.y -= 8;
         return;
       case "note":
-        this.note(b.title, b.text);
-        this.y -= 6;
+        this.panel(b.title, b.text, TONES.caution, STYLES.note);
+        this.y -= 7;
         return;
       case "bars":
         this.bars(b.rows);
@@ -302,74 +406,220 @@ class Layout {
         this.route(b.title, b.steps, b.more);
         this.y -= 6;
         return;
+      case "graph": {
+        const ordinal = this.ordinal++;
+        // Too wide to read on an upright page: it waits for a page on its side, which comes
+        // where the text next turns the page, so no page is left half empty for it.
+        if (this.graphScale(b.picture) < GRAPH_INLINE) this.waiting.push(() => this.graph(b.title, b.picture, b.caption, ordinal, true));
+        else this.graph(b.title, b.picture, b.caption, ordinal, false);
+        return;
+      }
+      case "image":
+        this.image(b.title, b.png, b.width, b.height, b.caption);
+        return;
+      case "contents":
+        this.contents(b.items);
+        return;
       case "pagebreak":
         if (!this.atTop()) this.newPage();
         return;
     }
   }
 
-  /** One bar per outcome: its words, a bar as long as its share, the share, and its names. */
-  private bars(rows: { label: string; share: string; permille: number; detail: string }[]) {
+  /** The report's opening: a band in the app's ink across the page with what the report is
+   * and what it is about, then a strip of facts about how it was made. */
+  private cover(title: string, subtitle: string, meta: { label: string; value: string }[]) {
+    this.covered = true;
+    const inner = this.width - 70;
+    const titles = this.type.wrap(title, "bold", STYLES.coverTitle.size, inner);
+    const subs = this.type.wrap(subtitle, "regular", STYLES.coverSub.size, inner);
+    const bandH = 34 + lineHeight(STYLES.coverKicker) + titles.length * STYLES.coverTitle.size * 1.2 + 6 + subs.length * lineHeight(STYLES.coverSub) + 20;
+    const top = this.ph;
+    this.rect(0, top - bandH, this.pw, bandH, INK);
+    this.rect(0, top - bandH - 3, this.pw, 3, AMBER);
+    // The mark: a trail of three points.
+    const mx = this.pw - MARGIN.right - 46;
+    const my = top - 54;
+    const dots: [number, number, number][] = [
+      [0, 0, 4.5],
+      [20, -12, 3.5],
+      [42, -4, 6],
+    ];
+    this.page.drawLine({ start: { x: mx, y: my }, end: { x: mx + 20, y: my - 12 }, thickness: 1.4, color: rgb(0.44, 0.69, 0.82) });
+    this.page.drawLine({ start: { x: mx + 20, y: my - 12 }, end: { x: mx + 42, y: my - 4 }, thickness: 1.4, color: rgb(0.44, 0.69, 0.82) });
+    dots.forEach(([dx, dy, r], i) => this.page.drawCircle({ x: mx + dx, y: my + dy, size: r, color: i === 2 ? rgb(0.94, 0.65, 0.24) : rgb(0.44, 0.69, 0.82) }));
+    let y = top - 34;
+    y -= lineHeight(STYLES.coverKicker);
+    this.drawLine(this.type.wrap("CHAINTRAIL", "bold", STYLES.coverKicker.size, inner)[0]!, MARGIN.left, y + 3, STYLES.coverKicker);
+    for (const l of titles) {
+      y -= STYLES.coverTitle.size * 1.2;
+      this.drawLine(l, MARGIN.left, y + 5, STYLES.coverTitle);
+    }
+    y -= 6;
+    for (const l of subs) {
+      y -= lineHeight(STYLES.coverSub);
+      this.drawLine(l, MARGIN.left, y + 3, STYLES.coverSub);
+    }
+    this.y = top - bandH - 3;
+    if (meta.length > 0) {
+      const colW = this.width / meta.length;
+      const cells = meta.map((m) => ({
+        label: this.type.wrap(m.label.toUpperCase(), "bold", STYLES.metaLabel.size, colW - 10),
+        value: this.type.wrap(m.value, "bold", STYLES.metaValue.size, colW - 10).slice(0, 2),
+      }));
+      const h = 12 + lineHeight(STYLES.metaLabel) + Math.max(...cells.map((x) => x.value.length)) * lineHeight(STYLES.metaValue) + 8;
+      this.rect(0, this.y - h, this.pw, h, SURFACE);
+      this.rule(this.y - h, RULE, 0.6, 0, this.pw);
+      cells.forEach((cell, i) => {
+        const x = MARGIN.left + i * colW;
+        if (i > 0) this.page.drawLine({ start: { x: x - 6, y: this.y - 9 }, end: { x: x - 6, y: this.y - h + 9 }, thickness: 0.5, color: RULE });
+        let cy = this.y - 10 - lineHeight(STYLES.metaLabel);
+        if (cell.label[0]) this.drawLine(cell.label[0], x, cy + 2, STYLES.metaLabel);
+        for (const l of cell.value) {
+          cy -= lineHeight(STYLES.metaValue);
+          this.drawLine(l, x, cy + 2.5, STYLES.metaValue);
+        }
+      });
+      this.y -= h;
+    }
+    this.y -= 16;
+  }
+
+  /** Key figures side by side: a tile each, its accent on top, the figure large. */
+  private stats(items: { label: string; value: string; detail: string; accent: string }[]) {
+    if (items.length === 0) return;
+    const gap = 8;
+    const w = (this.width - gap * (items.length - 1)) / items.length;
+    const pad = 8;
+    const tiles = items.map((it) => {
+      // The figure as large as fits on one line, down to a size that still reads; then wrapped.
+      let size = 15;
+      while (size > 9 && this.type.width(it.value, "bold", size) > w - pad * 2) size -= 0.5;
+      const style: Style = { face: "bold", size, color: INK };
+      const details = this.type.wrap(it.detail, "regular", STYLES.statDetail.size, w - pad * 2);
+      return {
+        it,
+        style,
+        label: this.type.wrap(it.label.toUpperCase(), "bold", STYLES.statLabel.size, w - pad * 2),
+        value: this.type.wrap(it.value, "bold", size, w - pad * 2),
+        // A long list of names ends with how many lines more it had: the bars below name them all.
+        details: details.length > 4 ? [...details.slice(0, 3), ...this.type.wrap("…", "regular", STYLES.statDetail.size, w)] : details,
+      };
+    });
+    const heightOf = (t: (typeof tiles)[number]) =>
+      3 + pad - 2 + t.label.length * lineHeight(STYLES.statLabel) + 3 + t.value.length * t.style.size * 1.22 + 3 + t.details.length * lineHeight(STYLES.statDetail) + pad - 3;
+    const h = Math.max(...tiles.map(heightOf));
+    this.ensure(h);
+    const top = this.y;
+    tiles.forEach((t, i) => {
+      const x = MARGIN.left + i * (w + gap);
+      this.rect(x, top - h, w, h, PAPER, RULE);
+      this.rect(x, top - 3, w, 3, c(t.it.accent));
+      let y = top - 3 - pad + 2;
+      for (const l of t.label) {
+        y -= lineHeight(STYLES.statLabel);
+        this.drawLine(l, x + pad, y + 2, STYLES.statLabel);
+      }
+      y -= 3;
+      for (const l of t.value) {
+        y -= t.style.size * 1.22;
+        this.drawLine(l, x + pad, y + t.style.size * 0.28, t.style);
+      }
+      y -= 3;
+      for (const l of t.details) {
+        y -= lineHeight(STYLES.statDetail);
+        this.drawLine(l, x + pad, y + 2, STYLES.statDetail);
+      }
+    });
+    this.y = top - h;
+  }
+
+  /** The shares as one strip, then a row per outcome: its colour, its words, a bar as long as
+   * its share, the share, and its names. */
+  private bars(rows: { label: string; share: string; permille: number; detail: string; tone?: BarTone }[]) {
+    const colour = (r: (typeof rows)[number]) => c(BAR_COLOURS[r.tone ?? "exchange"]);
+    const sum = rows.reduce((a, r) => a + Math.max(0, r.permille), 0);
+    if (rows.length > 1 && sum > 0) {
+      this.ensure(30);
+      const h = 13;
+      let x = MARGIN.left;
+      this.rect(MARGIN.left, this.y - h, this.width, h, BAR_TRACK);
+      for (const r of rows) {
+        const w = (this.width * Math.max(0, r.permille)) / Math.max(1000, sum);
+        if (w <= 0) continue;
+        this.rect(x, this.y - h, w, h, colour(r));
+        // A hair of paper between two shares.
+        if (x > MARGIN.left) this.rect(x - 0.4, this.y - h, 0.8, h, PAPER);
+        x += w;
+      }
+      this.y -= h + 9;
+    }
+    const swatch = 12;
     const labelW = 150;
-    const barW = 230;
+    const barW = 190;
     const gap = 8;
     const lh = lineHeight(STYLES.bold);
     for (const r of rows) {
-      const labels = this.type.wrap(r.label, STYLES.bold.face, STYLES.bold.size, labelW);
-      const details = r.detail ? this.type.wrap(r.detail, STYLES.small.face, STYLES.small.size, WIDTH - labelW - gap) : [];
-      this.ensure(lh * labels.length + lineHeight(STYLES.small) * details.length + 4);
+      const labels = this.type.wrap(r.label, STYLES.bold.face, STYLES.bold.size, labelW - swatch);
+      const details = r.detail ? this.type.wrap(r.detail, STYLES.small.face, STYLES.small.size, this.width - labelW - gap) : [];
+      this.ensure(lh * labels.length + lineHeight(STYLES.small) * details.length + 5);
       this.y -= lh;
-      const base = this.y + lh * 0.24;
-      labels.forEach((l, k) => this.drawLine(l, MARGIN.left, base - k * lh, STYLES.bold));
+      const base = this.y + lh * 0.26;
+      this.rect(MARGIN.left, base - 1, 7, 7, colour(r));
+      labels.forEach((l, k) => this.drawLine(l, MARGIN.left + swatch, base - k * lh, STYLES.bold));
       const bx = MARGIN.left + labelW + gap;
-      this.page.drawRectangle({ x: bx, y: base - 1.5, width: barW, height: 9, color: BAR_TRACK });
+      this.rect(bx, base - 1, barW, 7, BAR_TRACK);
       const w = Math.max(r.permille > 0 ? 1.5 : 0, (barW * Math.min(1000, r.permille)) / 1000);
-      if (w > 0) this.page.drawRectangle({ x: bx, y: base - 1.5, width: w, height: 9, color: BAR });
-      const share = this.type.wrap(r.share, STYLES.bold.face, STYLES.bold.size, WIDTH)[0];
+      if (w > 0) this.rect(bx, base - 1, w, 7, colour(r));
+      const share = this.type.wrap(r.share, STYLES.bold.face, STYLES.bold.size, this.width)[0];
       if (share) this.drawLine(share, bx + barW + gap, base, STYLES.bold);
       this.y -= lh * (labels.length - 1);
       for (const d of details) {
         this.y -= lineHeight(STYLES.small);
-        this.drawLine(d, bx, this.y + lineHeight(STYLES.small) * 0.24, STYLES.small);
+        this.drawLine(d, bx, this.y + lineHeight(STYLES.small) * 0.26, STYLES.small);
       }
-      this.y -= 4;
+      this.y -= 5;
     }
   }
 
   /** A route, top to bottom: a box per point, an arrow per transfer with its amount, what it
    * is, when and its transaction; dashed where the step is not wholly an on-chain fact. */
   private route(title: string, steps: RouteStep[], more: number) {
-    const boxW = 300;
-    const pad = 5;
+    const boxW = 310;
+    const pad = 6;
+    const bar = 3;
     const arrowX = MARGIN.left + 22;
     const textX = arrowX + 14;
-    const nameStyle = STYLES.cellHead;
+    const nameStyle = STYLES.boxName;
     const addrStyle = STYLES.cellMono;
     this.ensure(lineHeight(STYLES.h3) * 2 + 40);
     this.paragraph(title, STYLES.h3);
-    this.y -= 4;
+    this.y -= 5;
     steps.forEach((step, i) => {
-      const names = this.type.wrap(step.point.name, nameStyle.face, nameStyle.size, boxW - pad * 2);
-      const addrs = step.point.address ? this.type.wrap(step.point.address, addrStyle.face, addrStyle.size, boxW - pad * 2) : [];
+      const names = this.type.wrap(step.point.name, nameStyle.face, nameStyle.size, boxW - pad * 2 - bar);
+      const addrs = step.point.address ? this.type.wrap(step.point.address, addrStyle.face, addrStyle.size, boxW - pad * 2 - bar) : [];
       const h = names.length * lineHeight(nameStyle) + addrs.length * lineHeight(addrStyle) + pad * 2;
       this.ensure(h);
       const top = this.y;
-      this.page.drawRectangle({ x: MARGIN.left, y: top - h, width: boxW, height: h, color: BOX_BG, borderColor: MUTED, borderWidth: 0.7 });
+      // The start in the report's ink, the end in its accent, the points between in the trail's.
+      const edge = i === 0 ? INK : i === steps.length - 1 ? AMBER : TRAIL;
+      this.rect(MARGIN.left, top - h, boxW, h, i === steps.length - 1 ? c(AMBER_WASH) : SURFACE, RULE);
+      this.rect(MARGIN.left, top - h, bar, h, edge);
       let y = top - pad;
       for (const l of names) {
         y -= lineHeight(nameStyle);
-        this.drawLine(l, MARGIN.left + pad, y + lineHeight(nameStyle) * 0.26, nameStyle);
+        this.drawLine(l, MARGIN.left + pad + bar, y + lineHeight(nameStyle) * 0.26, nameStyle);
       }
       for (const l of addrs) {
         y -= lineHeight(addrStyle);
-        this.drawLine(l, MARGIN.left + pad, y + lineHeight(addrStyle) * 0.26, { ...addrStyle, color: MUTED });
+        this.drawLine(l, MARGIN.left + pad + bar, y + lineHeight(addrStyle) * 0.26, { ...addrStyle, color: MUTED });
       }
       this.y = top - h;
       if (i === steps.length - 1) return;
       const link = step.link;
       if (!link) {
         // A gap: the next row starts from another point.
-        const gapLines = this.type.wrap("(the route goes on from another point)", STYLES.small.face, STYLES.small.size, WIDTH - (textX - MARGIN.left));
+        const gapLines = this.type.wrap("(the route goes on from another point)", STYLES.small.face, STYLES.small.size, this.width - (textX - MARGIN.left));
         const gh = Math.max(18, gapLines.length * lineHeight(STYLES.small) + 6);
         this.ensure(gh + 30);
         this.page.drawLine({ start: { x: arrowX, y: this.y }, end: { x: arrowX, y: this.y - gh }, thickness: 0.8, color: MUTED, dashArray: [1, 3] });
@@ -377,27 +627,33 @@ class Layout {
         this.y -= gh;
         return;
       }
-      const width = WIDTH - (textX - MARGIN.left);
-      const first = this.type.wrap(`${link.amount} · ${link.what} (${link.basis})`, STYLES.cell.face, STYLES.cell.size, width);
+      const width = this.width - (textX - MARGIN.left);
+      const first = this.type.wrap(`${link.amount} · ${link.what} (${link.basis})`, STYLES.cellStrong.face, STYLES.cellStrong.size, width);
       const second = this.type.wrap(`${link.when} · ${link.tx}`, STYLES.cellMono.face, STYLES.cellMono.size, width);
-      const th = first.length * lineHeight(STYLES.cell) + second.length * lineHeight(STYLES.cellMono);
+      const th = first.length * lineHeight(STYLES.cellStrong) + second.length * lineHeight(STYLES.cellMono);
       const ah = Math.max(30, th + 10);
-      this.ensure(ah + 30);
+      // An arrow stays with the box it points to.
+      const next = steps[i + 1]!;
+      const nextH =
+        this.type.wrap(next.point.name, nameStyle.face, nameStyle.size, boxW - pad * 2 - bar).length * lineHeight(nameStyle) +
+        (next.point.address ? this.type.wrap(next.point.address, addrStyle.face, addrStyle.size, boxW - pad * 2 - bar).length * lineHeight(addrStyle) : 0) +
+        pad * 2;
+      this.ensure(ah + nextH);
       const from = this.y;
       const tip = from - ah;
-      const color = link.inferred ? MUTED : INK;
+      const color = link.inferred ? MUTED : TRAIL;
       this.page.drawLine({
         start: { x: arrowX, y: from },
         end: { x: arrowX, y: tip + 5 },
-        thickness: link.inferred ? 1 : 1.3,
+        thickness: link.inferred ? 1.1 : 1.6,
         color,
         ...(link.inferred ? { dashArray: [4, 3] } : {}),
       });
-      this.page.drawSvgPath("M -3.5 -6 L 0 0 L 3.5 -6 Z", { x: arrowX, y: tip, color, borderWidth: 0 });
+      this.page.drawSvgPath("M -3.8 -6.5 L 0 0 L 3.8 -6.5 Z", { x: arrowX, y: tip, color, borderWidth: 0 });
       let ty = from - (ah - th) / 2;
       for (const l of first) {
-        ty -= lineHeight(STYLES.cell);
-        this.drawLine(l, textX, ty + lineHeight(STYLES.cell) * 0.26, STYLES.cell);
+        ty -= lineHeight(STYLES.cellStrong);
+        this.drawLine(l, textX, ty + lineHeight(STYLES.cellStrong) * 0.26, STYLES.cellStrong);
       }
       for (const l of second) {
         ty -= lineHeight(STYLES.cellMono);
@@ -411,56 +667,217 @@ class Layout {
     }
   }
 
+  /** One line of text, centred on `x`. */
+  private centred(text: string, x: number, y: number, style: Style, back = false) {
+    const line = this.type.wrap(text, style.face, style.size, 10_000)[0];
+    if (!line) return;
+    if (back) this.rect(x - line.width / 2 - 1.5, y - style.size * 0.28, line.width + 3, style.size * 1.22, PAPER);
+    this.drawLine(line, x - line.width / 2, y, style);
+  }
+
+  /** The key of a graph: each kind of point drawn, with its shape and colour. Returns its height. */
+  private graphKey(kinds: GraphPicture["kinds"], x0: number, top: number, width: number, draw: boolean): number {
+    const style = STYLES.statDetail;
+    let x = x0;
+    let y = top;
+    const row = 12;
+    for (const k of kinds) {
+      const w = 14 + this.type.width(k.name, style.face, style.size) + 12;
+      if (x + w > x0 + width && x > x0) {
+        x = x0;
+        y -= row;
+      }
+      if (draw) {
+        this.page.drawSvgPath(k.shape, { x: x + 5, y: y - 6, scale: 0.9, color: c(NODE_COLOURS[k.key]), borderWidth: 0 });
+        this.drawLine(this.type.wrap(k.name, style.face, style.size, 10_000)[0]!, x + 14, y - 8.5, style);
+      }
+      x += w;
+    }
+    return top - y + row;
+  }
+
+  /** The trace's graph, drawn as vectors. Small enough to read on an upright page, it stays in
+   * the text; a wide one gets a page of its own, turned on its side. */
+  private graphScale(p: GraphPicture): number {
+    return Math.min(0.9, (PORTRAIT[0] - MARGIN.left - MARGIN.right - 20) / p.width, 470 / p.height);
+  }
+
+  private graph(title: string, p: GraphPicture, caption: string[], ordinal: number, turned: boolean) {
+    const captionH = (w: number) => caption.reduce((a, t) => a + this.type.wrap(t, STYLES.small.face, STYLES.small.size, w).length * lineHeight(STYLES.small) + 3, 0);
+    const pad = 10;
+    const titleH = lineHeight(STYLES.h2) + 24;
+    let scale = this.graphScale(p);
+    if (turned) {
+      this.held = true;
+      this.newPage(LANDSCAPE);
+      const keyH = this.graphKey(p.kinds, 0, 0, this.width - pad * 2, false);
+      const room = this.ph - MARGIN.top - MARGIN.bottom - titleH - keyH - pad * 3 - captionH(this.width) - 8;
+      scale = Math.min(1.2, (this.width - pad * 2) / p.width, room / p.height);
+    } else {
+      // A little smaller where that keeps it on the page it would start on.
+      const fixed = titleH + pad * 3 + this.graphKey(p.kinds, 0, 0, this.width - pad * 2, false) + captionH(this.width) + 8;
+      const room = (this.y - MARGIN.bottom - fixed) / p.height;
+      if (room < scale && room >= Math.max(GRAPH_INLINE, scale * 0.72)) scale = room;
+    }
+    const keyH = this.graphKey(p.kinds, 0, 0, this.width - pad * 2, false);
+    const h = p.height * scale + pad * 3 + keyH;
+    this.space(14);
+    this.ensure(titleH + h + captionH(this.width));
+    this.headingPages[ordinal] = this.pages.length;
+    this.paragraph(title, STYLES.h2);
+    this.rule(this.y - 2.5, RULE, 0.6);
+    this.y -= 10;
+    const top = this.y;
+    this.rect(MARGIN.left, top - h, this.width, h, PAPER, RULE);
+    // Centred in its frame.
+    const ox = MARGIN.left + (this.width - p.width * scale) / 2;
+    const oy = top - pad;
+    const X = (x: number) => ox + x * scale;
+    const Y = (y: number) => oy - y * scale;
+    for (const l of p.lines) {
+      this.page.drawSvgPath(l.path, { x: ox, y: oy, scale, borderColor: TRAIL, borderWidth: l.width, borderOpacity: 0.85, ...(l.dash ? { borderDashArray: l.dash } : {}) });
+      this.page.drawSvgPath(l.head, { x: ox, y: oy, scale, color: TRAIL, borderWidth: 0 });
+    }
+    const amount: Style = { face: "regular", size: Math.max(4, GRAPH_FONT * 0.88 * scale), color: INK };
+    for (const l of p.lines) if (l.label) this.centred(l.label, X(l.lx), Y(l.ly) - amount.size * 0.3, amount, true);
+    const name: Style = { face: "bold", size: Math.max(4.2, GRAPH_FONT * scale), color: INK };
+    const rest: Style = { ...name, face: "regular" };
+    for (const n of p.points) {
+      const colour = c(NODE_COLOURS[n.key]);
+      const at = { x: X(n.x), y: Y(n.y) };
+      if (n.ring) this.page.drawSvgPath(n.shape, { ...at, scale: scale * (1 + 9 / n.size), borderColor: INK, borderWidth: 1.1, borderOpacity: 0.7 });
+      if (n.outline === "double") this.page.drawSvgPath(n.shape, { ...at, scale: scale * (1 + 7 / n.size), borderColor: colour, borderWidth: 1.1 });
+      const seed = n.key === "seed";
+      const edge = seed ? AMBER : n.lead ? INK : colour;
+      this.page.drawSvgPath(n.shape, {
+        ...at,
+        scale,
+        color: colour,
+        opacity: n.pale ? 0.3 : 1,
+        borderColor: edge,
+        borderWidth: seed || n.lead ? 2.4 : 1,
+        ...(n.outline === "dashed" ? { borderDashArray: [4, 3] } : n.outline === "dotted" ? { borderDashArray: [1.2, 2.4] } : {}),
+      });
+      n.lines.forEach((text, k) => this.centred(text, at.x, Y(n.y + n.size / 2 + 5 + (k + 1) * 14.5) + name.size * 0.3, k === 0 ? name : rest));
+    }
+    this.rule(top - h + keyH + pad * 0.8, RULE, 0.5, MARGIN.left + pad, this.width - pad * 2);
+    this.graphKey(p.kinds, MARGIN.left + pad, top - h + keyH + pad * 0.3, this.width - pad * 2, true);
+    this.y = top - h - 5;
+    for (const t of caption) {
+      this.paragraph(t, STYLES.small);
+      this.y -= 3;
+    }
+    this.y -= 6;
+    this.held = false;
+  }
+
+  /** A picture, as wide as the text and no taller than half a page. */
+  private image(title: string, png: Uint8Array, pw: number, ph: number, caption: string[]) {
+    const img = this.images.get(png);
+    if (!img || pw <= 0 || ph <= 0) return;
+    const scale = Math.min(this.width / pw, 330 / ph);
+    const w = pw * scale;
+    const h = ph * scale;
+    this.ensure(lineHeight(STYLES.h3) + h + 40);
+    this.paragraph(title, STYLES.h3);
+    this.y -= 5;
+    this.page.drawImage(img, { x: MARGIN.left + (this.width - w) / 2, y: this.y - h, width: w, height: h });
+    this.y -= h + 5;
+    for (const t of caption) {
+      this.paragraph(t, STYLES.small);
+      this.y -= 3;
+    }
+    this.y -= 6;
+  }
+
+  /** The report's parts and the page each starts on. */
+  private contents(items: { text: string; level: 1 | 2; ordinal: number }[]) {
+    const style = STYLES.normal;
+    const lh = lineHeight(style) + 2;
+    this.space(8);
+    this.ensure(lineHeight(STYLES.h2) + lh * Math.min(items.length, 4) + 20);
+    this.paragraph("Contents", STYLES.h2);
+    this.rule(this.y - 2.5, RULE, 0.6);
+    this.y -= 9;
+    for (const it of items) {
+      const indent = it.level === 2 ? 12 : 0;
+      const num = this.known ? String(this.known[it.ordinal] ?? "") : NO_PAGE;
+      const numW = this.type.width(num, "bold", style.size);
+      const lines = this.type.wrap(it.text, it.level === 1 ? "bold" : "regular", style.size, this.width - indent - numW - 24);
+      this.ensure(lh * lines.length);
+      lines.forEach((l, k) => {
+        this.y -= lh;
+        const base = this.y + lh * 0.3;
+        this.drawLine(l, MARGIN.left + indent, base, { ...style, face: it.level === 1 ? "bold" : "regular" });
+        if (k < lines.length - 1) return;
+        const from = MARGIN.left + indent + l.width + 5;
+        const to = MARGIN.left + this.width - numW - 5;
+        if (to > from) this.page.drawLine({ start: { x: from, y: base + 1 }, end: { x: to, y: base + 1 }, thickness: 0.6, color: RULE, dashArray: [0.6, 2.6] });
+        this.drawLine(this.type.wrap(num, "bold", style.size, 10_000)[0] ?? { runs: [], width: 0 }, MARGIN.left + this.width - numW, base, STYLES.bold);
+      });
+    }
+    this.y -= 8;
+  }
+
   private fields(rows: { label: string; value: string; mono?: boolean }[]) {
-    const labelW = 112;
-    const gap = 8;
+    const labelW = 118;
+    const gap = 10;
     for (const row of rows) {
       const vStyle = row.mono ? STYLES.valueMono : STYLES.value;
       const labels = this.type.wrap(row.label, STYLES.label.face, STYLES.label.size, labelW);
-      const values = this.type.wrap(row.value || "–", vStyle.face, vStyle.size, WIDTH - labelW - gap);
+      const values = this.type.wrap(row.value || "–", vStyle.face, vStyle.size, this.width - labelW - gap);
       const lh = Math.max(lineHeight(STYLES.label), lineHeight(vStyle));
       // Short rows stay on one page; long ones (a path) continue on the next.
       this.ensure(Math.min(lh * Math.max(labels.length, values.length), lh * 4));
       for (let i = 0; i < Math.max(labels.length, values.length); i += 1) {
         this.ensure(lh);
         this.y -= lh;
-        const base = this.y + lh * 0.26;
+        const base = this.y + lh * 0.28;
         const l = labels[i];
         const v = values[i];
         if (l) this.drawLine(l, MARGIN.left, base, STYLES.label);
         if (v) this.drawLine(v, MARGIN.left + labelW + gap, base, vStyle);
       }
+      this.y -= 2.5;
+      this.rule(this.y, HAIR, 0.4);
       this.y -= 1.5;
     }
   }
 
-  private table(columns: { title: string; width: number; mono?: boolean; right?: boolean }[], rows: string[][]) {
-    const pad = 3;
-    const total = columns.reduce((a, c) => a + c.width, 0);
-    const widths = columns.map((c) => (c.width / total) * WIDTH);
+  private table(columns: { title: string; width: number; mono?: boolean; right?: boolean; strong?: boolean }[], rows: string[][]) {
+    const pad = 4;
+    const total = columns.reduce((a, col) => a + col.width, 0);
+    const widths = columns.map((col) => (col.width / total) * this.width);
     const xs = widths.map((_, i) => MARGIN.left + widths.slice(0, i).reduce((a, w) => a + w, 0));
     const lh = lineHeight(STYLES.cell);
-    const cellLines = (text: string, i: number, style: Style) =>
-      this.type.wrap(text, style.face, style.size, widths[i]! - pad * 2);
-    const header = columns.map((c, i) => cellLines(c.title, i, STYLES.cellHead));
+    const cellLines = (text: string, i: number, style: Style) => this.type.wrap(text, style.face, style.size, widths[i]! - pad * 2).map((line) => ({ line, style }));
+    const header = columns.map((col, i) => cellLines(col.title, i, STYLES.cellHead));
     const headerH = Math.max(...header.map((l) => l.length)) * lh + pad * 2;
     const drawHeader = () => {
-      this.page.drawRectangle({ x: MARGIN.left, y: this.y - headerH, width: WIDTH, height: headerH, color: HEAD_BG });
+      this.rect(MARGIN.left, this.y - headerH, this.width, headerH, INK);
       header.forEach((lines, i) =>
-        lines.forEach((line, k) => this.drawLine(line, xs[i]! + pad, this.y - pad - (k + 1) * lh + lh * 0.26, STYLES.cellHead)),
+        lines.forEach(({ line }, k) => {
+          const x = columns[i]!.right ? xs[i]! + widths[i]! - pad - line.width : xs[i]! + pad;
+          this.drawLine(line, x, this.y - pad - (k + 1) * lh + lh * 0.28, STYLES.cellHead);
+        }),
       );
       this.y -= headerH;
     };
     this.ensure(headerH + lh * 3 + pad * 2);
     drawHeader();
-    for (const row of rows) {
-      const cells = columns.map((c, i) => {
-        const style = c.mono ? STYLES.cellMono : STYLES.cell;
-        return { lines: cellLines(row[i] ?? "", i, style), style, right: !!c.right };
+    rows.forEach((row, r) => {
+      const cells = columns.map((col, i) => {
+        const text = row[i] ?? "";
+        const style = col.mono ? STYLES.cellMono : STYLES.cell;
+        if (!col.strong) return { lines: cellLines(text, i, style), right: !!col.right };
+        // The name in bold, what says more about it under it, quieter.
+        const cut = text.indexOf("\n");
+        const head = cut < 0 ? text : text.slice(0, cut);
+        return { lines: [...cellLines(head, i, STYLES.cellStrong), ...(cut < 0 ? [] : cellLines(text.slice(cut + 1), i, STYLES.cellMuted))], right: !!col.right };
       });
-      const height = Math.max(1, ...cells.map((c) => c.lines.length));
+      const height = Math.max(1, ...cells.map((cell) => cell.lines.length));
       // A row that fits on a page is never split; a taller one continues on the next.
-      if (this.y - (height * lh + pad * 2) < MARGIN.bottom && height * lh + pad * 2 + headerH < A4[1] - MARGIN.top - MARGIN.bottom) {
+      if (this.y - (height * lh + pad * 2) < MARGIN.bottom && height * lh + pad * 2 + headerH < this.ph - MARGIN.top - MARGIN.bottom) {
         this.newPage();
         drawHeader();
       }
@@ -473,70 +890,76 @@ class Layout {
           fit = Math.floor((this.y - MARGIN.bottom - pad * 2) / lh);
         }
         const slice = Math.min(fit, height - done);
-        cells.forEach((c, i) => {
-          c.lines.slice(done, done + slice).forEach((line, k) => {
-            const x = c.right ? xs[i]! + widths[i]! - pad - line.width : xs[i]! + pad;
-            this.drawLine(line, x, this.y - pad - (k + 1) * lh + lh * 0.26, c.style);
+        const h = slice * lh + pad * 2;
+        // Every second row on a tint: a wide row is read along its band.
+        if (r % 2 === 1) this.rect(MARGIN.left, this.y - h, this.width, h, ZEBRA);
+        cells.forEach((cell, i) => {
+          cell.lines.slice(done, done + slice).forEach(({ line, style }, k) => {
+            const x = cell.right ? xs[i]! + widths[i]! - pad - line.width : xs[i]! + pad;
+            this.drawLine(line, x, this.y - pad - (k + 1) * lh + lh * 0.28, style);
           });
         });
-        const h = slice * lh + pad * 2;
         this.y -= h;
-        this.page.drawLine({
-          start: { x: MARGIN.left, y: this.y },
-          end: { x: MARGIN.left + WIDTH, y: this.y },
-          thickness: 0.4,
-          color: RULE,
-        });
+        this.rule(this.y, RULE, 0.4);
         done += slice;
       }
-    }
+    });
   }
 
-  private note(title: string, text: string) {
-    const bar = 3;
-    const pad = 6;
-    const inner = WIDTH - bar - pad * 2;
+  /** Words set apart on a tint with a bar at their left: the investigator's own (a note), the
+   * answer, or a warning. */
+  private panel(title: string, text: string, tone: { bar: string; wash: string; text: string }, body: Style) {
+    const bar = 3.5;
+    const pad = 8;
+    const inner = this.width - bar - pad * 2;
+    const titleStyle: Style = { ...STYLES.noteTitle, color: c(tone.text) };
     const lines: { line: Line; style: Style }[] = [
-      ...this.type.wrap(title, STYLES.noteTitle.face, STYLES.noteTitle.size, inner).map((line) => ({ line, style: STYLES.noteTitle })),
-      ...this.type.wrap(text.trimEnd() || "(empty)", STYLES.note.face, STYLES.note.size, inner).map((line) => ({ line, style: STYLES.note })),
+      ...(title ? this.type.wrap(title, titleStyle.face, titleStyle.size, inner).map((line) => ({ line, style: titleStyle })) : []),
+      ...this.type.wrap(text.trimEnd() || "(empty)", body.face, body.size, inner).map((line) => ({ line, style: body })),
     ];
-    this.ensure(Math.min(lines.length, 4) * lineHeight(STYLES.note) + pad * 2);
-    this.y -= pad / 2;
+    this.ensure(Math.min(lines.length, 4) * lineHeight(body) + pad * 2);
+    this.y -= 2;
     lines.forEach(({ line, style }, k) => {
       const lh = lineHeight(style);
       const first = k === 0;
       const last = k === lines.length - 1;
-      const h = lh + (first ? pad / 2 : 0) + (last ? pad / 2 : 0);
+      const h = lh + (first ? pad * 0.75 : 0) + (last ? pad * 0.75 : 0);
       this.ensure(h);
       const top = this.y;
-      this.page.drawRectangle({ x: MARGIN.left, y: top - h, width: WIDTH, height: h, color: NOTE_BG });
-      this.page.drawRectangle({ x: MARGIN.left, y: top - h, width: bar, height: h, color: NOTE_BAR });
-      const base = top - (first ? pad / 2 : 0) - lh + lh * 0.24;
+      this.rect(MARGIN.left, top - h, this.width, h, c(tone.wash));
+      this.rect(MARGIN.left, top - h, bar, h, c(tone.bar));
+      const base = top - (first ? pad * 0.75 : 0) - lh + lh * 0.27;
       this.drawLine(line, MARGIN.left + bar + pad, base, style);
       this.y = top - h;
     });
   }
 
-  /** Page numbers and the footer line on every page. */
-  footers(text: string) {
+  /** On every page: the running head (after the cover page), the footer line and the page number. */
+  furniture(title: string, footer: string) {
     const style = STYLES.footer;
     const lh = lineHeight(style);
+    const prev = this.page;
     this.pages.forEach((page, i) => {
-      const num = `Page ${i + 1} of ${this.pages.length}`;
-      const numW = this.type.width(num, style.face, style.size);
-      const lines = this.type.wrap(text, style.face, style.size, WIDTH - numW - 16).slice(0, 2);
-      page.drawLine({
-        start: { x: MARGIN.left, y: MARGIN.bottom - 14 },
-        end: { x: MARGIN.left + WIDTH, y: MARGIN.bottom - 14 },
-        thickness: 0.4,
-        color: RULE,
-      });
-      const prev = this.page;
+      const { width: pw, height: ph } = page.getSize();
+      const w = pw - MARGIN.left - MARGIN.right;
       this.page = page;
+      if (!(i === 0 && this.covered)) {
+        const y = ph - 30;
+        const brand = this.type.wrap("ChainTrail", "bold", STYLES.running.size, w)[0]!;
+        this.page.drawCircle({ x: MARGIN.left + 3, y: y + 2.6, size: 3, color: AMBER });
+        this.drawLine(brand, MARGIN.left + 10, y, STYLES.running);
+        const name = this.type.wrap(title, "regular", STYLES.running.size, w - brand.width - 30)[0];
+        if (name) this.drawLine(name, MARGIN.left + w - name.width, y, { ...STYLES.running, face: "regular", color: MUTED });
+        page.drawLine({ start: { x: MARGIN.left, y: y - 7 }, end: { x: MARGIN.left + w, y: y - 7 }, thickness: 0.5, color: RULE });
+      }
+      const num = `Page ${i + 1} of ${this.pages.length}`;
+      const numW = this.type.width(num, "bold", style.size);
+      const lines = this.type.wrap(footer, style.face, style.size, w - numW - 16).slice(0, 2);
+      page.drawLine({ start: { x: MARGIN.left, y: MARGIN.bottom - 14 }, end: { x: MARGIN.left + w, y: MARGIN.bottom - 14 }, thickness: 0.5, color: RULE });
       lines.forEach((line, k) => this.drawLine(line, MARGIN.left, MARGIN.bottom - 26 - k * lh, style));
-      this.drawLine(this.type.wrap(num, style.face, style.size, numW + 1)[0]!, MARGIN.left + WIDTH - numW, MARGIN.bottom - 26, style);
-      this.page = prev;
+      this.drawLine(this.type.wrap(num, "bold", style.size, numW + 1)[0]!, MARGIN.left + w - numW, MARGIN.bottom - 26, { ...style, face: "bold", color: INK });
     });
+    this.page = prev;
   }
 }
 
@@ -552,8 +975,8 @@ export async function renderPdf(doc: ReportDoc, files: FontFiles): Promise<Uint8
   return (await renderPdfCounted(doc, files)).bytes;
 }
 
-/** The report as PDF bytes, with the number of characters its note says were escaped. */
-export async function renderPdfCounted(doc: ReportDoc, files: FontFiles): Promise<{ bytes: Uint8Array; escaped: number }> {
+/** One layout of the whole report. `known`: the heading pages an earlier one found. */
+async function pass(doc: ReportDoc, files: FontFiles, known: number[] | null) {
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
   const faces = {
@@ -561,9 +984,12 @@ export async function renderPdfCounted(doc: ReportDoc, files: FontFiles): Promis
     bold: await embedPair(pdf, files.bold),
     mono: await embedPair(pdf, files.mono),
   };
+  const images = new Map<Uint8Array, PDFImage>();
+  for (const b of doc.blocks) if (b.kind === "image" && !images.has(b.png)) images.set(b.png, await pdf.embedPng(b.png));
   const type = new Typesetter(faces);
-  const layout = new Layout(pdf, type);
+  const layout = new Layout(pdf, type, known, images);
   for (const b of doc.blocks) layout.block(b);
+  layout.flush();
   const escaped = type.escaped;
   if (escaped > 0)
     layout.block({
@@ -571,7 +997,18 @@ export async function renderPdfCounted(doc: ReportDoc, files: FontFiles): Promis
       style: "small",
       text: `${escaped} character${escaped === 1 ? "" : "s"} in this report could not be shown with its fonts and ${escaped === 1 ? "is" : "are"} written as U+ followed by the character's Unicode code point (for example U+4E2D). The app and the case file keep the text exactly as written.`,
     });
-  layout.footers(doc.footer);
+  layout.furniture(doc.title, doc.footer);
+  return { pdf, escaped, headingPages: layout.headingPages };
+}
+
+/** The report as PDF bytes, with the number of characters its note says were escaped and the
+ * page each heading starts on. */
+export async function renderPdfCounted(doc: ReportDoc, files: FontFiles): Promise<{ bytes: Uint8Array; escaped: number; headingPages: number[] }> {
+  let made = await pass(doc, files, null);
+  // A contents list prints the page of each part: lay the report out once to learn them, then
+  // again with them (a page number takes the room its stand-in took, so the pages are the same).
+  if (doc.blocks.some((b) => b.kind === "contents")) made = await pass(doc, files, made.headingPages);
+  const { pdf, escaped } = made;
   pdf.setTitle(doc.title);
   pdf.setSubject("ChainTrail report: leads are leads, not proof");
   pdf.setCreator("ChainTrail");
@@ -579,5 +1016,5 @@ export async function renderPdfCounted(doc: ReportDoc, files: FontFiles): Promis
   pdf.setLanguage("en");
   pdf.setCreationDate(doc.generatedAt);
   pdf.setModificationDate(doc.generatedAt);
-  return { bytes: await pdf.save(), escaped };
+  return { bytes: await pdf.save(), escaped, headingPages: made.headingPages };
 }

@@ -16,10 +16,13 @@ import { FACT_CHECKS, NOT_A_PROMISE, factCheckLine, itemsForRules, rateText } fr
 import { bridgeExitText, cap } from "./bridge";
 import type { Annotation, CaseFile, CaseTraceView, Verification } from "../api/types";
 import { CHAIN_NAMES } from "./assets";
-import { ANSWER_GUIDE, answerBlocks, requestBlocks, routeBlocks, transferBlocks } from "./reportParts";
+import { ANSWER_GUIDE, answerBlocks, graphBlocks, requestBlocks, routeBlocks, statBlocks, transferBlocks } from "./reportParts";
+import type { GraphPicture } from "./reportGraph";
+import type { BarTone, Tone } from "./reportStyle";
 import { type CaseCheck, type CaseVerifications, CHECKED, LEVEL_NAMES, type VerificationRecord, byLevel, checkLine, verificationText } from "./caseChecks";
 import { amountBasis, exactAmount, partialNotes, settingsText } from "./export";
-import { formatInt, formatShare, formatUnits, formatUtc } from "./format";
+import { formatInt, formatShare, formatUnits, formatUtc, formatUtcDate } from "./format";
+import { AMBER, DANGER, MUTED, OK } from "./reportStyle";
 import type { AnyTrace } from "./graph";
 import { CONFIDENCE_MEANING, CONFIDENCE_NAMES, categoryName, describeClaim, leadKindName } from "./meaning";
 import { type MLead, type Trace, RULE_HELP, RULE_NAMES, assetKey, certainPart, isAllocated, itemsOf, toTrace } from "./model";
@@ -31,19 +34,33 @@ export type TextStyle = "normal" | "bold" | "small" | "warn";
 
 export type Block =
   | { kind: "title"; text: string }
+  /** The report's first lines (ADR-0058): what it is, what it is about, and a few facts about
+   * how it was made. */
+  | { kind: "cover"; title: string; subtitle: string; meta: { label: string; value: string }[] }
+  /** Key figures side by side, each with the words that say what it counts. */
+  | { kind: "stats"; items: { label: string; value: string; detail: string; accent: string }[] }
+  /** A sentence set apart in a panel: the answer, or something the reader must not miss. */
+  | { kind: "callout"; tone: Tone; text: string }
+  /** The trace's graph as a picture (`reportGraph.ts`), with what it shows said under it. */
+  | { kind: "graph"; title: string; picture: GraphPicture; caption: string[] }
+  /** A picture made on this computer (the 3D scene), as PNG bytes. */
+  | { kind: "image"; title: string; png: Uint8Array; width: number; height: number; caption: string[] }
+  /** The report's parts with their pages: `ordinal` counts the report's headings from 0. */
+  | { kind: "contents"; items: { text: string; level: 1 | 2; ordinal: number }[] }
   | { kind: "heading"; level: 1 | 2 | 3; text: string }
   | { kind: "text"; text: string; style?: TextStyle }
   | { kind: "fields"; rows: { label: string; value: string; mono?: boolean }[] }
   | { kind: "list"; items: string[]; mono?: boolean }
   | {
       kind: "table";
-      columns: { title: string; width: number; mono?: boolean; right?: boolean }[];
+      /** `strong`: a cell's first line is its name, the lines under it say more about it. */
+      columns: { title: string; width: number; mono?: boolean; right?: boolean; strong?: boolean }[];
       rows: string[][];
     }
   /** The investigator's own words: boxed, and labelled as theirs. */
   | { kind: "note"; title: string; text: string }
   /** Share bars: one per outcome, its width in thousandths of the traced amount. */
-  | { kind: "bars"; rows: { label: string; share: string; permille: number; detail: string }[] }
+  | { kind: "bars"; rows: { label: string; share: string; permille: number; detail: string; tone?: BarTone }[] }
   /** A route as boxes and arrows, top to bottom (ADR-0047); `more` rows are not drawn. */
   | { kind: "route"; title: string; steps: RouteStep[]; more: number }
   | { kind: "pagebreak" };
@@ -205,6 +222,48 @@ export interface TraceContext {
   guide?: Block[];
   /** The answer is already at the start of the report (a case report's summary). */
   answered?: boolean;
+  /** The report's cover names the trace: no heading of its own. */
+  covered?: boolean;
+  /** A picture of the trace's 3D scene, made on this computer when the report is saved. */
+  scene?: ScenePicture | null;
+}
+
+/** The 3D scene as a picture: PNG bytes and their size in pixels. */
+export interface ScenePicture {
+  png: Uint8Array;
+  width: number;
+  height: number;
+}
+
+/** The heading of a trace: its direction, its chain and where it starts. */
+export function traceHeading(t: Trace): string {
+  return `${t.direction === "forward" ? "Forward" : "Backward"} trace${t.chain !== "bitcoin" ? ` on ${CHAIN_NAMES[t.chain]}` : ""} from ${t.seed}`;
+}
+
+/** Whether the trace's facts were checked, in a few words for the key figures; the part
+ * "Verification of the facts" says it in full. */
+export function factsFigure(ctx: TraceContext): { value: string; detail: string; accent: string } {
+  const figure = (kind: "passed" | "wrong" | "incomplete" | "unverified" | "unclear" | "none" | "unknown", when: string) => {
+    switch (kind) {
+      case "passed":
+        return { value: "Checked", detail: `Every fact the trace read was checked against independent sources${when}: none was wrong.`, accent: OK };
+      case "wrong":
+        return { value: "Wrong facts", detail: `The check of its facts${when} found wrong ones: do not rely on this trace.`, accent: DANGER };
+      case "incomplete":
+      case "unverified":
+        return { value: "Partly checked", detail: `No wrong fact was found${when}, but not everything could be checked.`, accent: AMBER };
+      case "unclear":
+        return { value: "Not clear", detail: "A check is recorded, but its outcome cannot be read by this version.", accent: AMBER };
+      case "unknown":
+        return { value: "Not known", detail: "The case's activity log, where a check is recorded, could not be read.", accent: AMBER };
+      case "none":
+        return { value: "Not checked", detail: "The facts were not checked against independent sources before this report was made.", accent: MUTED };
+    }
+  };
+  if (ctx.verification) return figure(verdict(ctx.verification).kind, "");
+  if (ctx.recorded === "unknown") return figure("unknown", "");
+  if (ctx.recorded) return figure(ctx.recorded.outcome, ` on ${formatUtcDate(ctx.recorded.at)}`);
+  return figure("none", "");
 }
 
 /** One trace: what was traced, what it was made with, the accounting, every lead and its
@@ -215,16 +274,15 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   const out: Block[] = [];
   const has = (part: ReportSection) => !ctx.sections || ctx.sections.has(part);
   const amount = (a: bigint, asset = t.seedAsset) => exactAmount(t, a, asset);
-  out.push({
-    kind: "heading",
-    level: 1,
-    text: ctx.heading ?? `${t.direction === "forward" ? "Forward" : "Backward"} trace${account ? ` on ${CHAIN_NAMES[t.chain]}` : ""} from ${t.seed}`,
-  });
+  if (!ctx.covered) out.push({ kind: "heading", level: 1, text: ctx.heading ?? traceHeading(t) });
   for (const n of partialNotes(t)) out.push({ kind: "text", text: n, style: "warn" });
 
-  // The answer first, then the route that carries most of it (ADR-0047).
+  // The key figures, the answer, then the pictures: the route that carries most of the funds,
+  // the whole graph and the scene (ADR-0047, ADR-0058).
+  out.push(...statBlocks(t, factsFigure(ctx)));
   if (!ctx.answered) out.push(...answerBlocks(t));
   out.push(...routeBlocks(t));
+  out.push(...graphBlocks(t, ctx.scene ?? null));
   out.push(...(ctx.guide ?? []));
   if (has("request")) out.push(...requestBlocks(t));
 
@@ -381,7 +439,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
         kind: "table",
         columns: [
           { title: "#", width: 0.05, right: true },
-          { title: "Lead", width: 0.33 },
+          { title: "Lead", width: 0.33, strong: true },
           { title: "Amount", width: 0.22 },
           { title: "Share", width: 0.09, right: true },
           { title: "Confidence", width: 0.11 },
@@ -524,9 +582,19 @@ export function traceReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
     generatedAt,
     appVersion: t.source.view.data?.app_version ?? null,
     blocks: [
-      { kind: "title", text: `ChainTrail trace report` },
-      { kind: "text", style: "small", text: `Made ${formatUtc(generatedAt.getTime() / 1000)}.` },
-      ...traceBlocks(t, { ...ctx, guide: READING_GUIDE.map((text): Block => ({ kind: "text", text, style: "small" })) }),
+      {
+        kind: "cover",
+        title: "Trace report",
+        subtitle: ctx.heading ?? traceHeading(t),
+        meta: [
+          ...(ctx.caseTitle ? [{ label: "Case", value: ctx.caseTitle }] : []),
+          { label: "Chain", value: CHAIN_NAMES[t.chain] },
+          { label: "Direction", value: t.direction === "forward" ? "Forward" : "Backward" },
+          { label: "Traced", value: t.source.view.generated_at ? formatUtc(t.source.view.generated_at) : "not recorded" },
+          { label: "Report made", value: formatUtc(generatedAt.getTime() / 1000) },
+        ],
+      },
+      ...traceBlocks(t, { ...ctx, covered: true, guide: READING_GUIDE.map((text): Block => ({ kind: "text", text, style: "small" })) }),
       ...withBreak(accuracyBlocks([{ id: "1", view }])),
     ],
   };
@@ -726,6 +794,8 @@ export interface CaseReportOptions {
   verifications?: CaseVerifications | null;
   /** The ChainTrail that makes the report (its rules are the Method part's); null: not known. */
   appVersion?: string | null;
+  /** Pictures of the saved traces' 3D scenes, by trace id (those this computer could draw). */
+  scenes?: ReadonlyMap<string, ScenePicture>;
 }
 
 /** A report on a whole case: its notes, the investigator's findings, every saved trace as it
@@ -734,7 +804,19 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
   const title = `Case report: ${file.title}`;
   const has = (part: ReportSection) => !options.sections || options.sections.has(part);
   const left = REPORT_SECTIONS.filter((x) => !has(x.id));
-  const blocks: Block[] = [{ kind: "title", text: title }];
+  const blocks: Block[] = [
+    {
+      kind: "cover",
+      title: "Case report",
+      subtitle: file.title,
+      meta: [
+        { label: "Saved traces", value: formatInt(file.traces.length) },
+        { label: "Findings", value: formatInt(file.findings?.length ?? 0) },
+        { label: "Case started", value: formatUtc(file.created_at) },
+        { label: "Report made", value: formatUtc(generatedAt.getTime() / 1000) },
+      ],
+    },
+  ];
   // What was left out is said first: a reader must not take a shorter report for the whole.
   if (left.length > 0)
     blocks.push({
@@ -819,6 +901,7 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
         annotations: file.annotations,
         inCase: true,
         answered: true,
+        scene: options.scenes?.get(e.id) ?? null,
         sections: options.sections,
         recorded: options.verifications?.byTrace.has(e.id) ? (options.verifications.byTrace.get(e.id) ?? null) : "unknown",
         logDamaged: options.verifications?.damaged,
@@ -841,5 +924,32 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
     const accuracy = accuracyBlocks(traces.filter((x) => file.traces.some((e) => e.id === x.entry.id)).map((x) => ({ id: x.entry.id, view: x.view })));
     if (accuracy.length > 0) blocks.push({ kind: "pagebreak" }, ...accuracy);
   }
-  return { title, footer: footerText(title, generatedAt), generatedAt, appVersion: options.appVersion ?? null, blocks };
+  return { title, footer: footerText(title, generatedAt), generatedAt, appVersion: options.appVersion ?? null, blocks: withContents(blocks) };
 }
+
+/** The blocks with a contents list before "The case" (or at the end of the opening when there
+ * is no such heading): the report's parts, and the parts of its opening. A heading's place in
+ * the list is its count among the headings, which a graph's title is one of. */
+export function withContents(blocks: Block[]): Block[] {
+  const items: { text: string; level: 1 | 2; ordinal: number }[] = [];
+  let ordinal = 0;
+  let opening = true;
+  for (const b of blocks) {
+    if (b.kind === "graph") ordinal += 1;
+    if (b.kind !== "heading") continue;
+    if (b.level === 1) {
+      opening = false;
+      items.push({ text: b.text, level: 1, ordinal });
+    } else if (b.level === 2 && opening) items.push({ text: b.text, level: 1, ordinal });
+    else if (b.level === 2 && CONTENTS_PARTS.some((p) => b.text.startsWith(p))) items.push({ text: b.text, level: 2, ordinal });
+    ordinal += 1;
+  }
+  if (items.length < 4) return blocks;
+  const at = blocks.findIndex((b) => b.kind === "heading" && b.text === "The case");
+  const i = at >= 0 ? at : blocks.findIndex((b) => b.kind === "pagebreak");
+  if (i < 0) return blocks;
+  return [...blocks.slice(0, i), { kind: "contents", items }, ...blocks.slice(i)];
+}
+
+/** The parts of a trace the contents list names under it. */
+const CONTENTS_PARTS = ["The main route", "For a records request", "Leads (", "Transfers (", "Lead details and paths"];

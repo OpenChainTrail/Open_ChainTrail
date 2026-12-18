@@ -5,11 +5,14 @@
 
 import { categoryName, describeClaim, roleText } from "./meaning";
 import { exactAmount } from "./export";
-import { formatInt, formatShare, formatUtc } from "./format";
+import { formatInt, formatShare, formatUtc, formatUtcDate } from "./format";
 import { type MLead, type MRole, type Trace, isAllocated } from "./model";
 import { type RouteEnd, type RouteRow, routeTable, rowWhat, serviceTransfers } from "./routeTable";
 import { outcomeGroup, storyAnswer } from "./story";
-import type { Block, RouteStep } from "./report";
+import type { Block, RouteStep, ScenePicture } from "./report";
+import { CHAIN_NAMES } from "./assets";
+import { graphCaption, graphPicture } from "./reportGraph";
+import { BAR_COLOURS, type BarTone, INK, TRAIL } from "./reportStyle";
 
 /** Rows of a route picture; a longer route says how many more are in the transfer table. */
 export const ROUTE_STEPS = 10;
@@ -56,6 +59,7 @@ export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } |
     share: formatShare(o.equiv, a.total),
     permille: a.total > 0n ? Number((o.equiv * 1000n) / a.total) : 0,
     detail: o.names.join(", "),
+    tone: o.group as BarTone,
   }));
   if (a.rest > 0n)
     rows.push({
@@ -63,13 +67,73 @@ export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } |
       share: formatShare(a.rest, a.total),
       permille: a.total > 0n ? Number((a.rest * 1000n) / a.total) : 0,
       detail: "not followed further",
+      tone: "rest",
     });
   return [
     ...(heading ? [{ kind: "heading", ...heading } as Block] : []),
-    { kind: "text", style: "bold", text: a.headline },
+    { kind: "callout", tone: "info", text: a.headline },
     ...(rows.length > 0 ? [{ kind: "bars", rows } as Block] : []),
     ...(guide ? [{ kind: "text", style: "small", text: ANSWER_GUIDE } as Block] : []),
   ];
+}
+
+/** The key figures at the top of a trace (ADR-0058): the traced amount, the largest outcome,
+ * how much the trace followed, and whether its facts were checked (`facts`, from the report).
+ * Each repeats what a part below says in full; none is a new statement. */
+export function statBlocks(t: Trace, facts: { value: string; detail: string; accent: string }): Block[] {
+  const a = storyAnswer(t);
+  const top = [...a.outcomes].sort((x, y) => (y.equiv > x.equiv ? 1 : y.equiv < x.equiv ? -1 : 0))[0];
+  const times = t.flows.flatMap((f) => (f.time !== null ? [f.time] : []));
+  const hops = t.flows.reduce((m, f) => Math.max(m, f.hop), 0);
+  const span =
+    times.length === 0
+      ? ""
+      : formatUtcDate(Math.min(...times)) === formatUtcDate(Math.max(...times))
+        ? `, on ${formatUtcDate(times[0]!)}`
+        : `, ${formatUtcDate(Math.min(...times))} to ${formatUtcDate(Math.max(...times))}`;
+  return [
+    {
+      kind: "stats",
+      items: [
+        {
+          label: "Traced amount",
+          value: exactAmount(t, t.seedAmount),
+          detail: `${t.direction === "forward" ? "Followed forward" : "Followed backward"} on ${CHAIN_NAMES[t.chain]}`,
+          accent: INK,
+        },
+        ...(top
+          ? [{ label: top.label, value: formatShare(top.equiv, a.total), detail: top.names.join(", "), accent: BAR_COLOURS[top.group] }]
+          : []),
+        {
+          label: "Followed",
+          value: `${formatInt(t.flows.length)} transfer${t.flows.length === 1 ? "" : "s"}`,
+          detail: `${formatInt(t.leads.length)} lead${t.leads.length === 1 ? "" : "s"}, up to ${formatInt(hops)} hop${hops === 1 ? "" : "s"} from the start${span}`,
+          accent: TRAIL,
+        },
+        { label: "Facts", ...facts },
+      ],
+    },
+  ];
+}
+
+/** The pictures of the whole trace (ADR-0058): its graph, drawn as on the Graph tab, and the
+ * 3D scene where this computer could draw one. */
+export function graphBlocks(t: Trace, scene: ScenePicture | null): Block[] {
+  const picture = graphPicture(t);
+  const out: Block[] = [];
+  if (picture) {
+    out.push({ kind: "graph", title: "The flow of funds", picture, caption: graphCaption(picture, t.direction === "forward") });
+  }
+  if (scene)
+    out.push({
+      kind: "image",
+      title: "The trace in 3D",
+      ...scene,
+      caption: [
+        "The app's 3D view of the same trace at the moment the report was made: the start at the centre, each ring one step further from it. A picture only: neither a position nor a colour states anything the graph and the tables do not.",
+      ],
+    });
+  return out;
 }
 
 /** The leads whose routes are pictured: the largest, and the largest exchange or service. */
@@ -207,7 +271,7 @@ export function requestBlocks(t: Trace): Block[] {
   out.push({
     kind: "table",
     columns: [
-      { title: "Service and how it is known", width: 0.24 },
+      { title: "Service and how it is known", width: 0.24, strong: true },
       { title: "Address", width: 0.22, mono: true },
       { title: "Transaction", width: 0.24, mono: true },
       { title: "Time (UTC)", width: 0.13 },

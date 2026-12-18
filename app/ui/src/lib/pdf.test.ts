@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { fontFiles } from "./fonts";
+import { PDFDocument } from "pdf-lib";
+import type { AccountTraceView } from "../api/types";
+import sdny from "../../fixtures/tron_trace_sdny.json";
 import { renderPdfCounted } from "./pdf";
+import { type Block, traceReport } from "./report";
 
 describe("the escaped-character note", () => {
   it("counts the characters drawn as code points, once each where drawn", async () => {
@@ -20,5 +24,48 @@ describe("the escaped-character note", () => {
     };
     const { escaped } = await renderPdfCounted(doc, fontFiles());
     expect(escaped).toBe(202);
+  }, 30_000);
+});
+
+describe("pictures, pages on their side and the contents list (ADR-0058)", () => {
+  const when = new Date(Date.UTC(2026, 0, 1));
+  const load = async (blocks: Block[]) => {
+    const { bytes } = await renderPdfCounted({ title: "Test", footer: "Test", generatedAt: when, appVersion: null, blocks }, fontFiles());
+    return PDFDocument.load(bytes);
+  };
+  const upright = (p: { getSize(): { width: number; height: number } }) => p.getSize().height > p.getSize().width;
+
+  it("keeps a small graph in the text and gives a wide one a page on its side, where the text turns the page", async () => {
+    const wide = traceReport(sdny as unknown as AccountTraceView, {}, when).blocks.find((b) => b.kind === "graph")!;
+    if (wide.kind !== "graph") throw new Error("no graph");
+    // A picture narrow enough to read on an upright page.
+    const small: Block = { ...wide, picture: { ...wide.picture, width: 600, height: 300, points: wide.picture.points.slice(0, 1), lines: [] } };
+    const text: Block = { kind: "text", text: "A line of the report." };
+    const inline = await load([small, text]);
+    expect(inline.getPages().map(upright)).toEqual([true]);
+    // The wide graph waits: the text after it goes on on the first page, the graph follows on
+    // its own page, and what comes after a page break is upright again.
+    const turned = await load([text, wide, text, { kind: "pagebreak" }, text]);
+    expect(turned.getPages().map(upright)).toEqual([true, false, true]);
+    // The last thing in a report, it still gets its page.
+    expect((await load([text, wide])).getPages().map(upright)).toEqual([true, false]);
+  }, 30_000);
+
+  it("prints the page each part starts on", async () => {
+    const blocks: Block[] = [
+      { kind: "cover", title: "Case report", subtitle: "Test", meta: [{ label: "Made", value: "today" }] },
+      { kind: "contents", items: [0, 1, 2].map((ordinal) => ({ text: `Part ${ordinal}`, level: 1 as const, ordinal })) },
+      { kind: "heading", level: 1, text: "Part 0" },
+      { kind: "pagebreak" },
+      { kind: "heading", level: 1, text: "Part 1" },
+      { kind: "pagebreak" },
+      { kind: "pagebreak" },
+      { kind: "heading", level: 1, text: "Part 2" },
+    ];
+    const made = await renderPdfCounted({ title: "Test", footer: "Test", generatedAt: when, appVersion: null, blocks }, fontFiles());
+    expect((await PDFDocument.load(made.bytes)).getPageCount()).toBe(3);
+    // The list is written from a first layout of the whole report: the pages it names are
+    // the pages the parts are on in the file made.
+    expect(made.headingPages).toEqual([1, 2, 3]);
   }, 30_000);
 });
