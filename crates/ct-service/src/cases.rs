@@ -33,7 +33,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::error::{ErrorKind, Result, ServiceError};
-use crate::fsutil::{FileLock, write_atomic};
+use crate::fsutil::{FileLock, write_atomic, write_atomic_no_backup};
 use crate::views::{AccountTraceRequest, AccountTraceView, TraceRequest, TraceView};
 
 mod activity;
@@ -1095,7 +1095,8 @@ impl CaseStore {
         let json =
             serde_json::to_vec_pretty(&w).map_err(|e| ServiceError::internal(e.to_string()))?;
         let path = self.case_dir(&case.id)?.join("workspace.json");
-        write_atomic(&path, json)?;
+        write_atomic_no_backup(&path, json)?;
+        // A copy an earlier version kept.
         let _ = std::fs::remove_file(path.with_extension("json.bak"));
         Ok(w)
     }
@@ -1208,8 +1209,9 @@ impl CaseStore {
                     .case_dir(&c.id)?
                     .join("traces")
                     .join(format!("{trace}.json"));
-                write_atomic(&path, json)?;
-                // Only the newest copy of a large trace is kept.
+                // Only the newest copy of a large trace is kept (no backup copied first; one
+                // an earlier version kept is removed).
+                write_atomic_no_backup(&path, json)?;
                 let _ = std::fs::remove_file(path.with_extension("json.bak"));
             }
             Ok(())

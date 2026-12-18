@@ -234,6 +234,22 @@ async fn saved_traces_are_kept_as_produced() {
     assert_eq!(t.view, view);
     assert_eq!(t.view_state.unwrap()["lead"], 1);
     assert_eq!(t.entry.note, "asked Exchange X");
+    // Only the newest copy of a saved trace is kept: no backup (audit PERF-13), and one an
+    // earlier version left is removed at the next write.
+    let bak = s.dir().join(&c.id).join("traces").join("t1.json.bak");
+    assert!(!bak.exists());
+    std::fs::write(&bak, b"old").unwrap();
+    s.update_trace(CaseUpdateTraceRequest {
+        id: c.id.clone(),
+        trace: "t1".into(),
+        title: None,
+        note: None,
+        previous_note: None,
+        view_state: Some(json!({ "lead": 1 })),
+    })
+    .unwrap();
+    assert!(!bak.exists());
+    assert_eq!(s.trace(&c.id, "t1").unwrap().view, view);
 
     // Removed traces are gone, and their numbers are not reused.
     let c = add(&s, &c.id, &request, &view).unwrap();

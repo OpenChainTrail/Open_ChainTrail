@@ -10,6 +10,16 @@ use crate::error::{Result, ServiceError};
 /// of one: a temporary file in the same folder, synced, then renamed over it. The previous
 /// version is kept as `<name>.bak`.
 pub fn write_atomic(path: &Path, contents: impl AsRef<[u8]>) -> std::io::Result<()> {
+    replace_atomic(path, contents.as_ref(), true)
+}
+
+/// [`write_atomic`] without the `<name>.bak` copy: for large files only their newest version
+/// is kept of (a saved trace, its workspace), so the earlier one is not copied first.
+pub fn write_atomic_no_backup(path: &Path, contents: impl AsRef<[u8]>) -> std::io::Result<()> {
+    replace_atomic(path, contents.as_ref(), false)
+}
+
+fn replace_atomic(path: &Path, contents: &[u8], backup: bool) -> std::io::Result<()> {
     use std::io::Write;
     use std::sync::atomic::{AtomicU64, Ordering};
     // Unique per write, not only per process: two threads never share a temporary file.
@@ -23,12 +33,12 @@ pub fn write_atomic(path: &Path, contents: impl AsRef<[u8]>) -> std::io::Result<
     ));
     {
         let mut f = std::fs::File::create(&tmp)?;
-        if let Err(e) = f.write_all(contents.as_ref()).and_then(|_| f.sync_all()) {
+        if let Err(e) = f.write_all(contents).and_then(|_| f.sync_all()) {
             let _ = std::fs::remove_file(&tmp);
             return Err(e);
         }
     }
-    if path.exists() {
+    if backup && path.exists() {
         let _ = std::fs::copy(path, dir.join(format!("{name}.bak")));
     }
     retry_denied(|| std::fs::rename(&tmp, path)).inspect_err(|_| {
@@ -229,6 +239,22 @@ mod tests {
 
     fn is_denied(e: &Error) -> bool {
         e.kind() == ErrorKind::PermissionDenied
+    }
+
+    #[test]
+    fn a_backup_is_kept_only_when_asked() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("a.json");
+        let bak = dir.path().join("a.json.bak");
+        write_atomic(&path, b"1").unwrap();
+        write_atomic(&path, b"2").unwrap();
+        assert_eq!(std::fs::read(&bak).unwrap(), b"1");
+        std::fs::remove_file(&bak).unwrap();
+        write_atomic_no_backup(&path, b"3").unwrap();
+        assert!(!bak.exists());
+        assert_eq!(std::fs::read(&path).unwrap(), b"3");
+        let left: Vec<_> = std::fs::read_dir(dir.path()).unwrap().collect();
+        assert_eq!(left.len(), 1, "no temporary file left");
     }
 
     #[test]
