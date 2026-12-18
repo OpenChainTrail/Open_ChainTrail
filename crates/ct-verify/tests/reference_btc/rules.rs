@@ -79,6 +79,8 @@ mutations! {
     generic_per_input => "generic below 6 inputs per equal output",
     /// §3.3 CoinJoin change: only another input whose single match it is blocks an output.
     cj_change_single => "CoinJoin change blocked only by single matches",
+    /// §3.3 CoinJoin change: the change's part not held to the part of the coin that arrived.
+    cj_change_unclamped => "CoinJoin change above the coin's part",
     /// §3.4 peel step: the change more than 5 times the payment (`>` for `>=`).
     peel_ratio => "peel step above 5 times",
     /// §3.2: a Tx0 that meets a CoinJoin kind's rule gets a change guess.
