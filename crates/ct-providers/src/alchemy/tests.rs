@@ -78,7 +78,7 @@ fn eth(a: &str) -> Address {
 }
 
 fn recording() -> bool {
-    std::env::var_os("CT_RECORD_FIXTURES").is_some()
+    std::env::var("CT_RECORD_FIXTURES").is_ok_and(|v| v == "1")
 }
 
 /// The key for recording (`CT_ALCHEMY_KEY`), else a stand-in: it is sent in a header and
