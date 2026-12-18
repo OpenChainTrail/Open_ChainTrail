@@ -240,8 +240,8 @@ pub(crate) fn share(part: u128, whole: u128) -> String {
     if whole == 0 {
         return "-".into();
     }
-    // Half up: ⌊(⌊2·part·10,000 ÷ whole⌋ + 1) ÷ 2⌋, without overflow for any u128.
-    let bps = (ct_trace::account::allocate::mul_div(part, 20_000, whole) + 1) / 2;
+    // Half up: ⌈⌊2·part·10,000 ÷ whole⌋ ÷ 2⌉, without overflow for any u128.
+    let bps = ct_trace::account::allocate::mul_div(part, 20_000, whole).div_ceil(2);
     if bps == 0 && part > 0 {
         return "<0.01%".into();
     }
