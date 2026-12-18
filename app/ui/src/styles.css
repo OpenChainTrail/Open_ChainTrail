@@ -3688,10 +3688,21 @@ details.story-step-body[open] > .story-line {
   outline: none;
 }
 
-.river-choose:focus-visible .river-hit,
 .river-node.chosen .river-hit {
   stroke: var(--amber);
   stroke-width: 2;
+}
+
+/* Focus has its own look, a dashed ring, so it is never taken for the chosen end (solid amber);
+   on the chosen end the ring stays amber, dashed (audit A11Y-14). */
+.river-choose:focus-visible .river-hit {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+}
+
+.river-node.chosen.river-choose:focus-visible .river-hit {
+  stroke: var(--amber);
 }
 
 @media (max-width: 640px) {
@@ -3805,10 +3816,20 @@ details.story-step-body[open] > .story-line {
   stroke: transparent;
 }
 
-.transit-end:focus-visible .transit-hit,
 .transit-end[aria-pressed="true"] .transit-hit {
   stroke: var(--amber);
   stroke-width: 2;
+}
+
+/* Focus: a dashed ring of its own, never the chosen end's solid amber (audit A11Y-14). */
+.transit-end:focus-visible .transit-hit {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+}
+
+.transit-end[aria-pressed="true"]:focus-visible .transit-hit {
+  stroke: var(--amber);
 }
 
 .transit-end[aria-pressed="true"] .transit-station {

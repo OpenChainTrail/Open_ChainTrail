@@ -145,6 +145,10 @@ try {
   await page.keyboard.press("Enter");
   await page.waitForTimeout(200);
   check((await page.locator(`.transit-end[aria-label="${other}"]`).getAttribute("aria-pressed")) === "true", "Enter on the end of a line chooses its lead");
+  check(
+    (await page.locator(`.transit-end[aria-label="${other}"] .transit-hit`).evaluate((e) => getComputedStyle(e).strokeDasharray)) !== "none",
+    "the focused end has a dashed ring of its own (audit A11Y-14)",
+  );
   check((await page.locator(".route-table tbody tr").count()) >= 1, "the table under the map has the chosen route's transfers");
   const map = await page.locator(".transit-svg").boundingBox();
   const routePane = await page.locator(".route-layer").boundingBox();
