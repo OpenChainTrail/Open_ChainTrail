@@ -292,23 +292,53 @@ fn ts_fields(body: &str) -> BTreeSet<String> {
         .collect()
 }
 
+/// Rust types of the UI contract that types.ts does not declare by name (the UI never reads
+/// them as such, or reads them inline in another declaration). Any other Rust type without a
+/// declaration fails, so a renamed interface cannot drop out of the comparison unseen.
+const NOT_IN_TS: &[&str] = &[
+    "AccountSeed",
+    "ActivityEntry",
+    "LabelDataView",
+    "SavedTrace",
+];
+
 #[test]
 fn types_ts_mirrors_the_rust_types() {
     let ts = ts_decls(&read(TS_FILE));
     let mut problems = Vec::new();
     let mut checked = 0;
+    let mut seen = 0;
+    let mut not_declared = BTreeSet::new();
     for file in RUST_FILES {
         for (name, ty) in rust_types(&read(file)) {
+            seen += 1;
             let ts_name = RENAMED
                 .iter()
                 .find(|(f, r, _)| f == file && *r == name)
                 .map_or(name.as_str(), |(_, _, t)| t);
             let Some(decl) = ts.get(ts_name) else {
+                if NOT_IN_TS.contains(&name.as_str()) {
+                    not_declared.insert(name);
+                } else {
+                    problems.push(format!(
+                        "{name} ({file}): no declaration `{ts_name}` in types.ts (add one, \
+                         or list it in NOT_IN_TS if the UI does not read it by name)"
+                    ));
+                }
                 continue;
             };
+            if NOT_IN_TS.contains(&name.as_str()) {
+                problems.push(format!(
+                    "{name} ({file}): declared in types.ts, remove it from NOT_IN_TS"
+                ));
+            }
             match ty {
                 RustType::Struct(fields) => {
                     if !decl.interface {
+                        problems.push(format!(
+                            "{name} ({file}): a struct, but types.ts declares `{ts_name}` as a \
+                             type alias, so its fields cannot be compared (make it an interface)"
+                        ));
                         continue;
                     }
                     checked += 1;
@@ -335,10 +365,22 @@ fn types_ts_mirrors_the_rust_types() {
             }
         }
     }
+    for name in NOT_IN_TS {
+        if !not_declared.contains(*name) {
+            problems.push(format!(
+                "{name}: listed in NOT_IN_TS but not a Rust type of the contract any more"
+            ));
+        }
+    }
     assert!(
         problems.is_empty(),
         "types.ts has drifted from the Rust types:\n{}",
         problems.join("\n")
+    );
+    assert_eq!(
+        checked,
+        seen - NOT_IN_TS.len(),
+        "every Rust type but the NOT_IN_TS ones must be compared"
     );
     assert!(
         checked >= 40,
@@ -408,4 +450,25 @@ fn every_command_is_served_by_both_shells_and_typed_in_the_ui() {
         "the command tables differ:\n{}",
         problems.join("\n")
     );
+}
+
+/// The HTTP server's header names (the access token, a running trace's id) are written out in
+/// `client.ts`: a header renamed on one side only would leave every request of the browser
+/// page refused or its trace unstoppable, which mock-mode browser checks never see.
+#[test]
+fn client_ts_sends_the_servers_header_names() {
+    let serve = read("crates/ct-cli/src/serve.rs");
+    let client = read("app/ui/src/api/client.ts");
+    for constant in ["TOKEN_HEADER", "TRACE_ID_HEADER"] {
+        let prefix = format!("pub const {constant}: &str = \"");
+        let line = serve
+            .lines()
+            .find_map(|l| l.strip_prefix(prefix.as_str()))
+            .unwrap_or_else(|| panic!("{constant} not found in serve.rs"));
+        let name = &line[..line.find('"').expect("end of the header name")];
+        assert!(
+            client.contains(&format!("\"{name}\"")),
+            "client.ts does not send the header {name} ({constant} in serve.rs)"
+        );
+    }
 }

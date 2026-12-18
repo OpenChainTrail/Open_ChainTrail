@@ -101,6 +101,10 @@ pub struct CaseActivityRequest {
     /// Skip this many of the newest entries (paging back).
     #[serde(default)]
     pub skip: Option<usize>,
+    /// Only entries of this kind, about any subject (or the one given): one pass over the log
+    /// for what a case report needs of every saved trace (audit PERF-12).
+    #[serde(default)]
+    pub kind: Option<ActivityKind>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -228,6 +232,7 @@ impl CaseStore {
             .into_iter()
             .rev()
             .filter(|e| req.subject.as_ref().is_none_or(|s| &e.subject == s))
+            .filter(|e| req.kind.is_none_or(|k| e.kind == k))
             .collect();
         let limit = req.limit.unwrap_or(100).clamp(1, MAX_ACTIVITY_PAGE);
         let entries = matching

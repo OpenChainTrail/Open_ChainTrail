@@ -745,7 +745,7 @@ mod tests {
             "note": "Generated from crates/ct-trace/src/rules.rs; do not edit. Regenerate with CT_UPDATE_RULES=1 cargo test -p ct-trace rules",
             "rules": rules(),
         });
-        if std::env::var_os("CT_UPDATE_RULES").is_some() {
+        if std::env::var("CT_UPDATE_RULES").is_ok_and(|v| v == "1") {
             let text = serde_json::to_string_pretty(&want).unwrap() + "\n";
             std::fs::write(path, text).unwrap();
             return;

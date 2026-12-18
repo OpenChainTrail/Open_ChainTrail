@@ -140,7 +140,7 @@ export function LabelPer({ label }: { label: Pick<LabelView, "category" | "sourc
   return <span className="small muted">{labelPer(label)}</span>;
 }
 
-export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
+function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
   const [done, setDone] = useState(false);
   const copy = useCallback(() => {
     navigator.clipboard?.writeText(text).then(
@@ -189,7 +189,7 @@ export function Id({
 }
 
 /** Raw provider and parser messages in words an investigator can act on. */
-export function friendlyError(message: string): string {
+function friendlyError(message: string): string {
   if (/\b429\b|rate.?limit|too many requests/i.test(message)) {
     const by = /rate limited by (\S+?);/i.exec(message)?.[1];
     return `${by ? `The data source (${by})` : "The free data source"} is limiting requests right now. Wait a minute and try again: what was already fetched is kept, so the next try is faster.`;

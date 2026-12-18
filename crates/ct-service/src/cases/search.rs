@@ -386,12 +386,20 @@ fn id_like(q: &str) -> bool {
     q.len() >= MIN_ID_QUERY && q.bytes().all(|b| b.is_ascii_alphanumeric() || b == b':')
 }
 
+/// Whether `hay` holds `needle`, ASCII letters in any case. The candidates are found by the
+/// needle's first byte in either case (`memchr2`, a fast scan of a large trace file), then
+/// compared whole.
 fn contains_ascii_ci(hay: &[u8], needle: &[u8]) -> bool {
-    !needle.is_empty()
-        && hay.len() >= needle.len()
-        && hay
-            .windows(needle.len())
-            .any(|w| w.eq_ignore_ascii_case(needle))
+    let Some((&first, _)) = needle.split_first() else {
+        return false;
+    };
+    if hay.len() < needle.len() {
+        return false;
+    }
+    let last_start = hay.len() - needle.len();
+    let (lower, upper) = (first.to_ascii_lowercase(), first.to_ascii_uppercase());
+    memchr::memchr2_iter(lower, upper, &hay[..=last_start])
+        .any(|i| hay[i..i + needle.len()].eq_ignore_ascii_case(needle))
 }
 
 /// A query, matched without regard to case.
@@ -501,6 +509,46 @@ fn collapse(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The scan before `memchr` (audit PERF-3): every window compared.
+    fn contains_ascii_ci_windows(hay: &[u8], needle: &[u8]) -> bool {
+        !needle.is_empty()
+            && hay.len() >= needle.len()
+            && hay
+                .windows(needle.len())
+                .any(|w| w.eq_ignore_ascii_case(needle))
+    }
+
+    #[test]
+    fn the_fast_scan_finds_exactly_what_every_window_finds() {
+        // A small alphabet (letters in both cases, digits, punctuation, a non-ASCII byte) so
+        // that matches, near misses and overlaps are frequent.
+        const ALPHABET: &[u8] = b"aAbB0x:{\"\xc3";
+        let mut seed: u64 = 0x2545_f491_4f6c_dd1d;
+        let mut next = |n: usize| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            (seed % n as u64) as usize
+        };
+        let mut found = 0;
+        for _ in 0..20_000 {
+            let hay: Vec<u8> = (0..next(40))
+                .map(|_| ALPHABET[next(ALPHABET.len())])
+                .collect();
+            let needle: Vec<u8> = (0..next(5))
+                .map(|_| ALPHABET[next(ALPHABET.len())])
+                .collect();
+            let want = contains_ascii_ci_windows(&hay, &needle);
+            assert_eq!(contains_ascii_ci(&hay, &needle), want, "{hay:?} {needle:?}");
+            found += usize::from(want);
+        }
+        assert!(found > 1_000, "{found} matches: the inputs test too little");
+        assert!(contains_ascii_ci(b"..0xAbC", b"0XaBc"));
+        assert!(contains_ascii_ci(b"abc", b"ABC"));
+        assert!(!contains_ascii_ci(b"ab", b"abc"));
+        assert!(!contains_ascii_ci(b"abc", b""));
+    }
 
     #[test]
     fn matches_without_regard_to_case_with_context() {

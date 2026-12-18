@@ -9,7 +9,7 @@ import { verifyProgressText } from "../lib/verification";
 import { KIND_NAMES, type TaskView, runningCount, stateText, tasks } from "../lib/tasks";
 import { neighbourControl } from "../lib/focus";
 
-export function useTasks(): TaskView[] {
+function useTasks(): TaskView[] {
   return useSyncExternalStore(tasks.subscribe, tasks.list, tasks.list);
 }
 

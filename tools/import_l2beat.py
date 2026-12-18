@@ -13,7 +13,8 @@ bridged into it: funds sent there have gone to that chain. This tool takes the e
 written out with their address, of projects L2BEAT types as layer 2 or layer 3, on the chains this
 app reads. It is a third party's statement (basis `third_party`, medium confidence): the project
 itself did not publish it here. Addresses a built-in pack already labels are left to that pack,
-and with --check-chain an address that holds no code (a plain wallet) is left out.
+and an address that holds no code (a plain wallet) is left out: --check-chain is required, the
+pack is never written without the check.
 
 Bridges that are not rollups (Across, Stargate, deBridge, Celer cBridge, Relay, Circle CCTP) have
 no escrow list: for those the tool takes, from the project's `discovered.json`, the contracts
@@ -201,8 +202,20 @@ def built_in(out_dir):
     return have
 
 
+BARE = "without contract code (plain wallets)"
+
+
+def not_labelled(rows, out_dir):
+    """The rows no other built-in pack labels, and the number of addresses left to those packs."""
+    have = built_in(out_dir)
+    labelled = {(r[2], r[3]) for r in rows if (r[2], r[3]) in have}
+    return [r for r in rows if (r[2], r[3]) not in have], len(labelled)
+
+
 def without_code(rows, eth_rpc):
-    """The (chain, address) pairs that hold no contract code."""
+    """The (chain, address) pairs that hold no contract code. `official.codes` asks again for an
+    entry the node did not answer and stops the run when one stays unanswered, so only a real
+    "0x" (no code) makes an address bare, never a failed request."""
     bare = set()
     urls = dict(official.L2_RPC, ethereum=eth_rpc)
     for chain, url in urls.items():
@@ -210,7 +223,7 @@ def without_code(rows, eth_rpc):
         for i in range(0, len(on), 40):
             chunk = on[i:i + 40]
             for address, code in zip(chunk, official.codes(url, chunk)):
-                if not code or code == "0x":
+                if code == "0x":
                     bare.add((chain, address))
     return bare
 
@@ -255,8 +268,7 @@ def write_pack(rows, commit, date, out_dir):
             f"note = {official.toml_str(note)}",
             f"{chain} = [{official.toml_str(address)}]",
         ]
-    with open(os.path.join(out_dir, "l2beat-escrows.toml"), "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    la.write_text(os.path.join(out_dir, "l2beat-escrows.toml"), "\n".join(lines) + "\n")
     return len(seen)
 
 
@@ -275,7 +287,8 @@ def write_sources(out_dir, rows, left, commit, date):
         f"| `l2beat-escrows` | {len({r[0] for r in rows})} | {per_chain['ethereum']} | {per_chain['arbitrum']} | "
         f"{per_chain['optimism']} | {per_chain['base']} |",
         "",
-        "Left out: " + "; ".join(f"{n} {why}" for why, n in left.items() if n) + ".",
+        # The bare count is printed even at zero, so the text shows the chain check ran.
+        "Left out: " + "; ".join(f"{n} {why}" for why, n in left.items() if n or why == BARE) + ".",
     ]
     official.replace_section(os.path.join(out_dir, "SOURCES.md"), TOOL, "\n".join(md))
 
@@ -299,22 +312,19 @@ def main():
     if len(args) != 2:
         sys.exit(__doc__)
     clone, out_dir = args
+    if not check:
+        # The pack and SOURCES.md say every address holds contract code: never written unchecked.
+        sys.exit("L2BEAT: run with --check-chain; the pack states that every address holds contract code")
     commit, date = subprocess.run(["git", "-C", clone, "log", "-1", "--format=%H %cs"],
                                   capture_output=True, text=True, check=True).stdout.split()
     rows, left, projects = read_clone(clone)
     if projects < MIN_PROJECTS:
         sys.exit(f"L2BEAT: only {projects} projects with escrows read; has the layout changed?")
     rows += read_discovered(clone)
-    have = built_in(out_dir)
-    labelled = [r for r in rows if (r[2], r[3]) in have]
-    rows = [r for r in rows if (r[2], r[3]) not in have]
-    left["already labelled by another built-in pack"] = len({(r[2], r[3]) for r in labelled})
-    if check:
-        bare = without_code(rows, eth_rpc)
-        left["without contract code (plain wallets)"] = len(bare)
-        rows = [r for r in rows if (r[2], r[3]) not in bare]
-    else:
-        print("not checked on chain: run with --check-chain before committing the pack")
+    rows, left["already labelled by another built-in pack"] = not_labelled(rows, out_dir)
+    bare = without_code(rows, eth_rpc)
+    left[BARE] = len(bare)
+    rows = [r for r in rows if (r[2], r[3]) not in bare]
     count = write_pack(rows, commit, date, out_dir)
     write_sources(out_dir, rows, left, commit, date)
     print(f"l2beat-escrows: {count} escrows of {len({r[0] for r in rows})} projects, as of {date}")

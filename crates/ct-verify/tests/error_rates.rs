@@ -11,6 +11,9 @@
 
 #[path = "error_rates/corpus.rs"]
 mod corpus;
+// The court-accounts builder's text helpers: included for their unit tests.
+#[path = "error_rates/court_text.rs"]
+mod court_text;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;

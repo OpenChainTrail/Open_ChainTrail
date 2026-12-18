@@ -19,8 +19,6 @@ pub(crate) const WITHDRAWAL_TOPIC: &str =
 pub(crate) const DELEGATION_PREFIX: &str = "0xef0100";
 /// Every transaction uses at least this much gas: a receipt saying less has an unknown fee.
 pub(crate) const MIN_TX_GAS: u128 = 21_000;
-/// The Byzantium upgrade: receipts from here on say whether the transaction succeeded.
-pub const BYZANTIUM_BLOCK: u64 = 4_370_000;
 
 pub(crate) fn hex_u64(v: &Value) -> Option<u64> {
     let s = v.as_str()?.strip_prefix("0x")?;

@@ -14,6 +14,10 @@
 //! Each case prints what was confirmed (tallies), its notes and its stated gaps (run with
 //! `--nocapture` to see them): a gap does not fail the gate, but it must stay visible.
 
+// Only the gate's shared check of an empty verification is used here.
+#[allow(dead_code)]
+mod gate;
+
 use std::path::PathBuf;
 
 use ct_trace::account::testing::AccountRecording;
@@ -129,6 +133,10 @@ async fn check_goldens(tron_only: bool) {
             .unwrap_or_default();
         let v = verify_account_recording(&rec, &sources, 0, &mut |_| {}).await;
         print_summary(&path, &v);
+        if let Some(f) = gate::nothing_checked(&path.display().to_string(), rec.txs.len(), &v) {
+            failures.push(f);
+            continue;
+        }
         let known = v
             .findings
             .iter()

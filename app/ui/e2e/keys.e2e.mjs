@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const PORT = 4182;
+const PORT = 4184; // its own port: none of the other scripts uses it
 const BASE = `http://127.0.0.1:${PORT}`;
 
 async function waitForServer() {
@@ -91,6 +91,11 @@ try {
   await browser.close();
 } finally {
   server.kill();
+  // The preview server holds its port until it has exited: wait for that (at most 10 s), so a
+  // script run next never finds the port taken.
+  if (server.exitCode === null && server.signalCode === null) {
+    await Promise.race([new Promise((r) => server.once("exit", r)), new Promise((r) => setTimeout(r, 10_000))]);
+  }
 }
 if (failures.length) {
   console.error(`\n${failures.length} problem(s):\n- ${failures.join("\n- ")}`);

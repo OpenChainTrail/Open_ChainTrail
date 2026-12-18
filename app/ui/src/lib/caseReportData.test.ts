@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { LOG_TEXT_MAX, reportFileName, reportLogText } from "./caseReportData";
+import type { ActivityView } from "../api/types";
+import { latestVerification } from "./caseChecks";
+import { LOG_TEXT_MAX, checksByTrace, reportFileName, reportLogText } from "./caseReportData";
 import { ALL_SECTIONS, REPORT_SECTIONS, type ReportSection } from "./report";
 
 describe("a saved case report's name and log entry (ADR-0036 stage 5)", () => {
@@ -36,5 +38,36 @@ describe("a saved case report's name and log entry (ADR-0036 stage 5)", () => {
       }
     }
     expect(reportLogText("PDF", new Set())).toBe("Case report saved (PDF; 12 of the 12 parts that can be left out were left out)");
+  });
+});
+
+describe("each saved trace's latest recorded check, from one pass over the log (audit PERF-12)", () => {
+  const entry = (subject: string, at: number, data: unknown, kind: ActivityView["kind"] = "facts_verified"): ActivityView => ({
+    at,
+    kind,
+    subject,
+    text: "Facts checked",
+    restorable: false,
+    previous: null,
+    data: data as ActivityView["data"],
+  });
+  it("finds what asking trace by trace finds, with several checks per trace and damaged data", () => {
+    const pass = (at: number) => ({ passed: true, wrong: 0, unverified: 0, gaps: 0, verified_at: at });
+    const entries = [
+      entry("trace:t1", 300, pass(300)),
+      entry("trace:t2", 250, { passed: "yes" }), // unclear
+      entry("trace:t1", 200, { passed: false, wrong: 2, unverified: 0, gaps: 0, verified_at: 200 }),
+      entry("trace:t2", 100, pass(100)),
+      entry("trace:t3", 90, pass(400)), // newer by its own clock, older in the log
+      entry("trace:t3", 95, pass(95)),
+      entry("case", 80, pass(80)),
+    ];
+    const ids = ["t1", "t2", "t3", "t4"];
+    const got = checksByTrace(ids, entries);
+    for (const id of ids) expect(got.get(id)).toEqual(latestVerification(entries.filter((e) => e.subject === `trace:${id}`)));
+    expect(got.get("t1")?.outcome).toBe("passed");
+    expect(got.get("t2")?.outcome).toBe("unclear");
+    expect(got.get("t3")?.at).toBe(400);
+    expect(got.get("t4")).toBeNull();
   });
 });

@@ -59,7 +59,7 @@ jobs:
         with:
           workspaces: app/src-tauri
           key: ${{ matrix.target }}
-      # The same Tauri CLI as release.yml, run from the shell's folder.
+      # The same Tauri CLI as release.yml (app/ui's exact devDependency), run from the shell's folder.
       - name: Build installers
         working-directory: app/src-tauri
         shell: bash
@@ -68,7 +68,7 @@ jobs:
         run: |
           args=()
           [ -z "$TARGET" ] || args=(--target "$TARGET")
-          npx --yes @tauri-apps/cli@2.12.6 build "${args[@]}" -- --locked
+          npm exec --no --prefix ../ui -- tauri build "${args[@]}" -- --locked
       # The app records its version in every trace: it must say it is a test build.
       - name: The build says it is a test build
         shell: bash

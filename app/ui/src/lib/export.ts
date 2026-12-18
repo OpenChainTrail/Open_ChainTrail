@@ -71,7 +71,7 @@ export function partialNotes(view: AnyTrace): string[] {
   return notes;
 }
 
-export function baseName(t: Trace): string {
+function baseName(t: Trace): string {
   const parts = t.seed.split(/[^0-9a-zA-Z]+/).filter(Boolean);
   const seed = [parts[0]?.slice(0, 16), ...parts.slice(1).map((p) => p.slice(0, 12))].filter(Boolean).join("-");
   return t.chain === "bitcoin" ? `chaintrail-${t.direction}-${seed}` : `chaintrail-${t.chain}-${t.direction}-${seed}`;
@@ -201,14 +201,6 @@ export async function exportJson(view: AnyTrace, verification?: Verification | n
   const meta = provenance(t, await status());
   const body = { chaintrail_export: meta, ...t.source.view, ...(verification ? { verification } : {}) };
   return download(`${baseName(t)}.json`, JSON.stringify(body, null, 2), "application/json");
-}
-
-/** Sats as a plain BTC number for data tools: no digit grouping, 8 decimals. */
-export function plainBtc(sats: number): string {
-  const v = BigInt(Math.trunc(sats));
-  const neg = v < 0n;
-  const a = neg ? -v : v;
-  return `${neg ? "-" : ""}${a / 100_000_000n}.${(a % 100_000_000n).toString().padStart(8, "0")}`;
 }
 
 /** A share as a plain fraction with 6 decimals ("0.777100"), from integers only. */

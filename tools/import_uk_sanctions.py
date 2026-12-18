@@ -10,10 +10,15 @@ designation's "Other Information" ("... the following crypto wallets are owned o
 ...: (1) ETH: 0x... (2) BNB: 0x... (3) USDT: T..."). This tool reads that text:
 
 - a Tron or Bitcoin address is taken by its form and checksum;
-- an EVM address is taken for Ethereum only where the words before it, back to the previous
-  address, name Ethereum ("ETH", "Ethereum", "ERC20"). The same address under "BNB" alone is on a
-  chain the app does not read, and is counted as left out;
-- anything that looks like an address and fails its checksum stops the run.
+- an EVM address is taken for Ethereum only where the last chain the words before it name, back
+  to the previous address, is Ethereum ("ETH", "Ethereum", "ERC20"; not "Ethereum Classic"). The
+  same address under "BNB" alone is on a chain the app does not read, and is counted as left out.
+  A chain named in brackets right after an EVM address ("0x... (BSC)") is a layout no list uses
+  today: it stops the run, for a person to look;
+- an address the text wraps over two or more lines ("T...\n...") is joined, only when the joined
+  string passes its checksum and no piece does on its own;
+- anything that looks like an address and fails its checksum stops the run (a Base58 word in
+  prose is passed over, and counted, unless the words just before it name Bitcoin).
 
 A designation is the UK government's statement, so the basis is `official_act` and the category
 `sanctioned`; an individual's entry carries "Individual" in its note, as the OFAC pack does, which
@@ -32,11 +37,21 @@ PACK = "uk-sanctions"
 URL = "https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml"
 ADDRESS = re.compile(r"0x[0-9a-fA-F]{40}(?![0-9a-fA-F])|\b(?:bc1[0-9a-z]{25,70}|[13T][1-9A-HJ-NP-Za-km-z]{25,34})\b")
 ETHEREUM = re.compile(r"\b(?:ETH|Ethereum|ERC-?20)\b", re.I)
+# The chains a list may name beside an EVM address. The last one named before an address decides;
+# only an Ethereum word makes it Ethereum.
+CHAINS = (r"Ethereum\s+Classic|ETC|ETH|Ethereum|ERC-?20|BNB\s+Smart\s+Chain|BNB|BSC|BEP-?20|Polygon|MATIC|"
+          r"Arbitrum|Optimism|Avalanche|AVAX|Fantom|FTM|Tron|TRX|TRC-?20|Solana|SOL")
+CHAIN_WORD = re.compile(r"\b(?:" + CHAINS + r")\b", re.I)
+CHAIN_AFTER = re.compile(r"\s*\(\s*(?:" + CHAINS + r")\s*\)", re.I)
+BITCOIN_WORD = re.compile(r"\b(?:BTC|XBT|Bitcoin)\b", re.I)
 MIN_DESIGNATIONS = 1000  # the list has thousands; fewer means another file
 
 
-def addresses(text):
-    """((chain, address) in order, EVM addresses left out for naming no chain we read)."""
+def addresses(text, passed=None):
+    """((chain, address) in order, EVM addresses left out for naming no chain we read). Base58
+    words of an address's length that fail their checksum and are taken for prose are appended
+    to `passed` when given."""
+    text, _joined = la.join_wrapped(text)
     found, left_out, last = [], [], 0
     for m in ADDRESS.finditer(text):
         raw, before = m.group(0), text[last:m.start()]
@@ -45,7 +60,12 @@ def addresses(text):
             address = la.ethereum(raw)
             if address is None:
                 raise ValueError(f"an EVM address that fails its checksum: {raw}")
-            if ETHEREUM.search(before) or (found and found[-1][0] == "ethereum" and not before.strip(" ;,\n\t")):
+            if CHAIN_AFTER.match(text, m.end()):
+                raise ValueError(f"a chain named in brackets after {raw}: a layout this tool does not read")
+            named = CHAIN_WORD.findall(before)
+            last_named = named[-1] if named else ""
+            ethereum = bool(ETHEREUM.fullmatch(last_named)) and "classic" not in last_named.lower()
+            if ethereum or (found and found[-1][0] == "ethereum" and not before.strip(" ;,\n\t")):
                 found.append(("ethereum", address))
             else:
                 left_out.append(address)
@@ -58,9 +78,12 @@ def addresses(text):
             continue
         address = la.bitcoin(raw)
         if address is None:
-            # Base58 words of the right length occur in prose; only a "bc1" form is surely meant.
-            if raw.startswith("bc1"):
+            # Base58 words of the right length occur in prose; a "bc1" form, or one the words
+            # just before it name Bitcoin for, is surely meant.
+            if raw.startswith("bc1") or BITCOIN_WORD.search(" ".join(re.findall(r"[A-Za-z]+", before)[-3:])):
                 raise ValueError(f"a Bitcoin address that fails its checksum: {raw}")
+            if passed is not None:
+                passed.append(raw)
             continue
         found.append(("bitcoin", address))
     taken = {a for _c, a in found}
@@ -77,10 +100,10 @@ def read(path, min_designations=MIN_DESIGNATIONS):
     designations = root.findall("Designation")
     if root.tag != "Designations" or len(designations) < min_designations:
         raise ValueError(f"{len(designations)} designations: not the UK Sanctions List (format changed?)")
-    rows, left_out = [], []
+    rows, left_out, passed = [], [], []
     for d in designations:
         text = " ".join(e.text or "" for e in d.findall("OtherInformation"))
-        found, out = addresses(text)
+        found, out = addresses(text, passed)
         left_out += out
         if not found:
             continue
@@ -94,7 +117,14 @@ def read(path, min_designations=MIN_DESIGNATIONS):
             "regime": (d.findtext("RegimeName") or "").strip(),
             "designated": iso(d.findtext("DateDesignated").strip()), "addresses": found,
         })
+    report_passed(passed)
     return rows, left_out, iso(root.findtext("DateGenerated").strip())
+
+
+def report_passed(passed):
+    if passed:
+        print(f"{len(passed)} address-like word(s) failed their checksum and were passed over as prose: "
+              f"{', '.join(sorted(set(passed))[:10])}", file=sys.stderr)
 
 
 def write(rows, left_out, as_of, out_dir):
@@ -127,8 +157,7 @@ def write(rows, left_out, as_of, out_dir):
                 lines.append(f"{chain} = [")
                 lines += [f"    {q(a)}," for a in mine]
                 lines.append("]")
-    with open(os.path.join(out_dir, PACK + ".toml"), "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    la.write_text(os.path.join(out_dir, PACK + ".toml"), "\n".join(lines) + "\n")
     body = "\n".join([
         "## UK Sanctions List",
         "",

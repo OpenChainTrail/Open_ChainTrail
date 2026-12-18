@@ -310,7 +310,7 @@ export function crc32(data: Uint8Array): number {
 
 /** A ZIP archive of the files, stored as they are (1980-01-01 as every file's time, so the
  * same content gives the same bytes). */
-export function zipStored(files: [string, Uint8Array][]): Uint8Array<ArrayBuffer> {
+function zipStored(files: [string, Uint8Array][]): Uint8Array<ArrayBuffer> {
   const enc = new TextEncoder();
   const parts: Uint8Array[] = [];
   const central: Uint8Array[] = [];

@@ -575,9 +575,18 @@ mod tests {
             &[(&txid(900), 0, &addr(1), 100_010_000)],
             &[(&addr(2), 100_000_000)],
         );
+        // Kept for the process: the server outlives this function.
+        let dir = std::env::temp_dir().join(format!(
+            "ct-serve-test-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
         let service = AppService::with_provider(
             Box::new(MemoryBitcoin::new([t1])),
-            ServiceConfig::default(),
+            ServiceConfig::in_folder(&dir),
             None,
         )
         .unwrap();
@@ -729,7 +738,7 @@ mod tests {
             Box::new(MemoryBitcoin::new([t1])),
             ServiceConfig {
                 cases: Some(cases.clone()),
-                ..Default::default()
+                ..ServiceConfig::in_folder(&cases.with_extension("app"))
             },
             None,
         )

@@ -84,8 +84,7 @@ def write(rows, as_of, out_dir):
     ]
     for a, note in rows:
         lines += ["", "[[group]]", f"entity = {q('JustLend')}", f"note = {q(note)}", f"tron = [{q(a)}]"]
-    with open(os.path.join(out_dir, PACK + ".toml"), "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    la.write_text(os.path.join(out_dir, PACK + ".toml"), "\n".join(lines) + "\n")
     body = "\n".join([
         "## JustLend (Tron)",
         "",
