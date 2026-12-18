@@ -3,10 +3,13 @@ import type { AccountTraceView, ArrivalOutcome, BridgeExit, BridgeOutcome } from
 import ethBridge from "../../fixtures/eth_trace_bridge.json";
 import opWithdrawal from "../../fixtures/op_trace_withdrawal.json";
 import ethBackward from "../../fixtures/synthetic-eth_trace_backward.json";
-import { CROSS_MARKER, CROSS_MEANING, CROSS_NAMES, CROSS_ORDER, CROSS_SHORT, continueRoute, crossFacts, crossLabel, crossWhere } from "./cross";
+import { CROSS_MARKER, CROSS_MEANING, CROSS_NAMES, CROSS_ORDER, CROSS_SHORT, continueRoute, crossFacts, crossLabel } from "./cross";
 import { buildDisplay, findNodes, leadPath, leadSpine, nodeForLead } from "./graph";
 import { nodeStyleKey } from "./meaning";
 import { fromAccount } from "./model";
+
+/** A label in one line, as a test can compare it. */
+const oneLine = (s: string) => s.replaceAll("\n", " ");
 
 const bridge = ethBridge as unknown as AccountTraceView;
 const withdrawal = opWithdrawal as unknown as AccountTraceView;
@@ -51,9 +54,9 @@ describe("how far a transfer into a bridge is known to have gone", () => {
 
   it("says a chain only where it was read there", () => {
     const who = "0x85b893…813222";
-    expect(crossWhere(crossFacts({ outcome: recorded, arrival: arrived }))).toBe(`${who} on OP Mainnet`);
-    expect(crossWhere(crossFacts({ outcome: recorded, arrival: null }))).toBe(`${who} named by the bridge's record`);
-    expect(crossWhere(crossFacts({ outcome: recorded, arrival: { status: "not_delivered", chain: "arbitrum", tx_hash: "0x1", reason: "r" } }))).toBe(
+    expect(oneLine(crossLabel(crossFacts({ outcome: recorded, arrival: arrived })))).toBe(`${who} on OP Mainnet`);
+    expect(oneLine(crossLabel(crossFacts({ outcome: recorded, arrival: null })))).toBe(`${who} named by the bridge's record`);
+    expect(oneLine(crossLabel(crossFacts({ outcome: recorded, arrival: { status: "not_delivered", chain: "arbitrum", tx_hash: "0x1", reason: "r" } })))).toBe(
       `${who} not delivered on Arbitrum One`,
     );
   });

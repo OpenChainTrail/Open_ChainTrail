@@ -265,10 +265,6 @@ export function describeClaim(claim: Claim): ClaimText {
   }
 }
 
-export function claimConfidence(claim: Claim): Confidence {
-  return claim.kind === "fact" ? "certain" : claim.confidence;
-}
-
 // ---- node meaning (graph styling and legend) --------------------------------------------
 
 export type NodeStyleKey =

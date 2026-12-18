@@ -203,14 +203,6 @@ export async function exportJson(view: AnyTrace, verification?: Verification | n
   return download(`${baseName(t)}.json`, JSON.stringify(body, null, 2), "application/json");
 }
 
-/** Sats as a plain BTC number for data tools: no digit grouping, 8 decimals. */
-export function plainBtc(sats: number): string {
-  const v = BigInt(Math.trunc(sats));
-  const neg = v < 0n;
-  const a = neg ? -v : v;
-  return `${neg ? "-" : ""}${a / 100_000_000n}.${(a % 100_000_000n).toString().padStart(8, "0")}`;
-}
-
 /** A share as a plain fraction with 6 decimals ("0.777100"), from integers only. */
 export function plainShare(part: number | bigint, total: number | bigint): string {
   const p = typeof part === "bigint" ? part : BigInt(Math.trunc(part));

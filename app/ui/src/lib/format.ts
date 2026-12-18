@@ -134,13 +134,6 @@ export function formatBtc(value: number | bigint | string, minDecimals = 2): str
   return formatUnits(value, 8, minDecimals);
 }
 
-/** Same as `formatBtc` but with an explicit sign for non-zero amounts ("+0.5", "-1.2"). */
-export function formatBtcSigned(value: number | bigint | string): string {
-  const s = toSats(value);
-  const text = formatBtc(s);
-  return s > 0n ? `+${text}` : text;
-}
-
 /**
  * Parse a BTC amount typed by a person ("0.5", "1,000.25", ".001") into sats.
  * Returns null if it is not a non-negative number with at most 8 decimals.
@@ -269,15 +262,6 @@ export function csvCell(v: string | number | bigint | null | undefined): string 
   // A plain decimal number ("-0.000123") cannot run, so it stays a number.
   if (typeof v === "string" && /^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = `'${s}`;
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
-
-/**
- * Compact BTC for graph labels: 2 decimals at ≥ 1 BTC, 4 at ≥ 0.0001 BTC, otherwise every
- * significant digit. Rounds half up with integers only. 6369998561 → "63.70".
- */
-export function formatBtcShort(value: number | bigint | string): string {
-  // Small amounts keep all 8 decimals (exact sats), so "0.00000540" and "0.00000546" align.
-  return formatUnitsShort(value, 8);
 }
 
 /** A transaction id or address inside pasted text, e.g. an explorer link
