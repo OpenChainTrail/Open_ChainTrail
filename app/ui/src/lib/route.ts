@@ -94,10 +94,19 @@ export type Route =
   /** `lead`: a lead to select on opening (its index in the trace's leads). */
   | { page: "ctrace"; id: string; trace: string; lead?: number };
 
+/** A path part decoded; a malformed escape (a mangled pasted link) is kept as written. */
+function safeDecode(part: string): string {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return part;
+  }
+}
+
 export function parseRoute(hash: string): Route {
   const h = hash.replace(/^#/, "");
   const [path = "", query = ""] = h.split("?");
-  const parts = path.split("/").filter(Boolean).map(decodeURIComponent);
+  const parts = path.split("/").filter(Boolean).map(safeDecode);
   const q = new URLSearchParams(query);
   const num = (k: string) => {
     const v = q.get(k);

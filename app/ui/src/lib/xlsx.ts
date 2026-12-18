@@ -61,9 +61,8 @@ const STYLE_INDEX: Record<CellStyle, number> = {
 
 const WRAPPED = new Set<CellStyle>(["header", "wrap", "bold", "warn", "title", "heading", "small", "mono", "note", "label"]);
 
-/** Text as it can stand in XML: escaped, characters XML cannot hold written as code points,
- * and Excel's own escapes ("_x0041_") kept literal. */
-export function xmlText(s: string): string {
+/** Characters XML cannot hold written as code points ("U+0001"); the rest kept. */
+export function xmlChars(s: string): string {
   let out = "";
   for (let i = 0; i < s.length; i++) {
     const c = s.charCodeAt(i);
@@ -76,14 +75,15 @@ export function xmlText(s: string): string {
       }
     }
     const invalid = (c < 0x20 && c !== 0x09 && c !== 0x0a && c !== 0x0d) || (c >= 0xd800 && c <= 0xdfff) || c === 0xfffe || c === 0xffff;
-    if (invalid) out += `U+${c.toString(16).toUpperCase().padStart(4, "0")}`;
-    else if (c === 0x26) out += "&amp;";
-    else if (c === 0x3c) out += "&lt;";
-    else if (c === 0x3e) out += "&gt;";
-    else if (c === 0x22) out += "&quot;";
-    else if (c === 0x0d) out += "&#13;";
-    else out += s.charAt(i);
+    out += invalid ? `U+${c.toString(16).toUpperCase().padStart(4, "0")}` : s.charAt(i);
   }
+  return out;
+}
+
+/** Text as it can stand in XML: escaped, characters XML cannot hold written as code points,
+ * and Excel's own escapes ("_x0041_") kept literal. */
+export function xmlText(s: string): string {
+  const out = xmlChars(s).replace(/[&<>"\r]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "\r": "&#13;" })[c]!);
   // A literal "_x0041_" would be read back as "A".
   return out.replace(/_(x[0-9A-Fa-f]{4}_)/g, "_x005F_$1");
 }
@@ -107,7 +107,15 @@ export function columnName(i: number): string {
 
 /** A sheet name Excel accepts, unique among `taken` (which it is added to). */
 export function safeSheetName(name: string, taken: Set<string>): string {
-  const base = name.replace(/[[\]:*?/\\]/g, " ").replace(/^'+|'+$/g, "").trim().slice(0, 31) || "Sheet";
+  // The apostrophes are taken off after the cut too: a name may not end with one.
+  const base =
+    name
+      .replace(/[[\]:*?/\\]/g, " ")
+      .replace(/^'+|'+$/g, "")
+      .trim()
+      .slice(0, 31)
+      .replace(/'+$/g, "")
+      .trim() || "Sheet";
   let out = base;
   for (let k = 2; taken.has(out.toLowerCase()); k++) out = `${base.slice(0, 31 - String(k).length - 1)} ${k}`;
   taken.add(out.toLowerCase());
@@ -150,7 +158,8 @@ function sheetXml(sheet: Sheet): string {
             if (!Number.isFinite(c.v)) throw new Error(`not a finite number in ${ref}`);
             return `<c r="${ref}"${s}><v>${c.v}</v></c>`;
           }
-          const text = fitCell(c.v);
+          // Code points first, so the cut counts the characters the cell will hold.
+          const text = fitCell(xmlChars(c.v));
           if (sheet.fitRows && WRAPPED.has(style)) {
             let w = 0;
             for (let k = 0; k < span; k++) w += width(col + k);

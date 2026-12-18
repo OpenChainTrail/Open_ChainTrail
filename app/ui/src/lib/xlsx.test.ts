@@ -30,6 +30,13 @@ describe("the xlsx writer", () => {
     expect(fitCell("short")).toBe("short");
   });
 
+  it("cuts a long text with control characters to what the cell holds once written (audit LU-13 d)", () => {
+    const files = unzip(writeXlsx([{ name: "Report", rows: [["\u0001".repeat(40_000)]] }], meta), crc32);
+    const [[cell]] = sheetRows(files.get("xl/worksheets/sheet1.xml")!) as [[string]];
+    expect(cell.length).toBeLessThanOrEqual(CELL_MAX);
+    expect(cell.startsWith("U+0001U+0001")).toBe(true);
+  });
+
   it("makes sheet names Excel accepts, each once", () => {
     const taken = new Set<string>();
     expect(safeSheetName("Leads", taken)).toBe("Leads");
@@ -37,6 +44,8 @@ describe("the xlsx writer", () => {
     expect(safeSheetName("a/b:c*d?[e]", taken)).toBe("a b c d  e");
     expect(safeSheetName("x".repeat(40), taken)).toHaveLength(31);
     expect(safeSheetName("", taken)).toBe("Sheet");
+    // A name never ends with an apostrophe, also after the cut (audit LU-13 e).
+    expect(safeSheetName(`${"a".repeat(30)}'b`, taken)).toBe("a".repeat(30));
   });
 
   it("writes a valid package: every part listed, every CRC right, cells as written", () => {

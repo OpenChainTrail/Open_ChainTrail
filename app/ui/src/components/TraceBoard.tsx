@@ -57,6 +57,7 @@ import { TimelineView } from "./TimelineView";
 const Scene3D = lazy(() => import("./Scene3D"));
 import { type Saveable, SaveToCase } from "./SaveToCase";
 import { Splitter } from "./Splitter";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { Glossed } from "./Term";
 import { VerifyPanel } from "./VerifyPanel";
 
@@ -846,16 +847,18 @@ function Board({
           )}
           {view === "space" && (
             <div className="route-layer space-layer" role="tabpanel" id={`${tabs}-space-panel`} aria-labelledby={`${tabs}-space`} tabIndex={-1}>
-              <Suspense fallback={<p className="scene-loading" role="status">Opening the 3D view…</p>}>
-                <Scene3D
-                  trace={trace}
-                  lead={selectedLead}
-                  path={reportPath}
-                  selected={selection?.type === "node" ? selection.id : null}
-                  onSelect={(id) => onPick(id === null ? null : { type: "node", id })}
-                  onChooseLead={selectLead}
-                />
-              </Suspense>
+              <ErrorBoundary>
+                <Suspense fallback={<p className="scene-loading" role="status">Opening the 3D view…</p>}>
+                  <Scene3D
+                    trace={trace}
+                    lead={selectedLead}
+                    path={reportPath}
+                    selected={selection?.type === "node" ? selection.id : null}
+                    onSelect={(id) => onPick(id === null ? null : { type: "node", id })}
+                    onChooseLead={selectLead}
+                  />
+                </Suspense>
+              </ErrorBoundary>
             </div>
           )}
           {view === "timeline" && (

@@ -42,9 +42,10 @@ import {
   parseRoute,
   sameAccountTrace,
 } from "../lib/route";
+import { openedTraces } from "../lib/openedTraces";
 
 /** Traces opened in this window, newest last: Back and Forward reopen them at once. */
-const recent = new Map<string, View>();
+const recent = openedTraces<View>();
 const RECENT_MAX = 6;
 
 const RULES: AllocationRule[] = ["pro_rata", "fifo", "lifo", "libr", "poison"];
@@ -120,7 +121,10 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
       let decimals = decimalsFor(f, txRef.current);
       if (decimals === null && f.min.trim()) {
         // A link with a minimum for an unknown token: the transaction says its decimals.
+        const asked = runId.current;
         const t = await call("account_tx", { chain, hash: extractId(f.hash) }).catch(() => null);
+        // The page was left, or another trace started, while it was read: this one is not wanted.
+        if (asked !== runId.current) return;
         decimals = decimalsFor(f, t);
       }
       const req = toAccountRequest(chain, f, decimals);
