@@ -374,6 +374,8 @@ p {
 .nav a[aria-current="page"] {
   color: var(--ink);
   background: var(--surface-2);
+  /* An amber bar under the current page: the shade alone is too faint (audit A11Y-16). */
+  box-shadow: inset 0 -3px 0 var(--amber);
 }
 
 .status {
@@ -3121,6 +3123,10 @@ kbd {
   background: var(--surface-2);
 }
 
+.nav-more-open.current {
+  box-shadow: inset 0 -3px 0 var(--amber);
+}
+
 .nav-more-list {
   position: absolute;
   top: calc(100% + 6px);
@@ -3142,6 +3148,11 @@ kbd {
 .nav .nav-more-list a {
   display: block;
   padding: 8px 10px;
+}
+
+/* In the list the current page's bar stands at its side. */
+.nav .nav-more-list a[aria-current="page"] {
+  box-shadow: inset 3px 0 0 var(--amber);
 }
 
 .nav-more-status {
