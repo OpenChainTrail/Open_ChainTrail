@@ -670,7 +670,7 @@ export function methodBlocks(traces: { id: string; view: AnyTrace }[], appVersio
  * these traces used, how it did where it was tested, or that it was not measured. Every count
  * comes from the generated measurement files (lib/accuracy.ts); nothing is said about this
  * report's own leads beyond what each lead states. */
-export function accuracyBlocks(traces: { id: string; view: AnyTrace }[]): Block[] {
+function accuracyBlocks(traces: { id: string; view: AnyTrace }[]): Block[] {
   const used = rulesUsed(traces).map((u) => u.rule);
   if (used.length === 0) return [];
   const items = itemsForRules(used.map((r) => r.id));

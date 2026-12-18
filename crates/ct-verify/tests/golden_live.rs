@@ -37,6 +37,10 @@ async fn bitcoin_golden_recordings_match_the_chain() {
             serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         let v = verify_recording(&rec, rec.tip_height, &sources, 0, &mut |_| {}).await;
         print_recording(&name(&path), &v);
+        if let Some(f) = gate::nothing_checked(&name(&path), rec.txs.len(), &v) {
+            failures.push(f);
+            continue;
+        }
         if v.count(Severity::Mismatch) > 0 || !v.gaps.is_empty() {
             failures.push(format!(
                 "{}: {:#?} gaps: {:#?}",

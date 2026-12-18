@@ -34,8 +34,36 @@ struct EvidenceFile {
     account: Option<AccountRecording>,
 }
 
+/// [`EvidenceFile`] as written: the same fields in the same order, borrowing the recording
+/// rather than copying it (a large trace's record is tens of MB).
+#[derive(Serialize)]
+struct EvidenceFileRef<'a> {
+    format: &'a str,
+    version: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    bitcoin: Option<&'a Recording>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    account: Option<&'a AccountRecording>,
+}
+
 impl Evidence {
     pub fn to_file(&self) -> Vec<u8> {
+        let (bitcoin, account) = match self {
+            Evidence::Bitcoin { recording } => (Some(recording), None),
+            Evidence::Account { recording } => (None, Some(recording)),
+        };
+        serde_json::to_vec(&EvidenceFileRef {
+            format: EVIDENCE_FORMAT,
+            version: EVIDENCE_VERSION,
+            bitcoin,
+            account,
+        })
+        .unwrap_or_default()
+    }
+
+    /// The file as written before [`EvidenceFileRef`]: through an owned copy.
+    #[cfg(test)]
+    fn to_file_owned(&self) -> Vec<u8> {
         let (bitcoin, account) = match self {
             Evidence::Bitcoin { recording } => (Some(recording.clone()), None),
             Evidence::Account { recording } => (None, Some(recording.clone())),
@@ -119,6 +147,50 @@ mod tests {
         newer["version"] = serde_json::json!(EVIDENCE_VERSION + 1);
         let e = Evidence::from_file(&serde_json::to_vec(&newer).unwrap()).unwrap_err();
         assert!(e.contains("newer version"), "{e}");
+    }
+
+    /// The borrowing writer writes the same bytes as the owned layout, for both kinds, and
+    /// they read back (audit PERF-7).
+    #[test]
+    fn written_without_a_copy_byte_for_byte() {
+        let a = ct_core::Address::parse(
+            ct_core::Chain::Bitcoin,
+            "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+        )
+        .unwrap();
+        let mut recording = Recording::default();
+        recording.summaries.insert(
+            a.to_string(),
+            ct_core::AddressSummary {
+                address: a,
+                tx_count: 2,
+                received_outputs: 2,
+                received: 5_000_000_000,
+                spent_outputs: 1,
+                spent: 1,
+                unconfirmed_tx_count: 0,
+                unconfirmed_delta: 0,
+            },
+        );
+        recording.tip_height = Some(1);
+        let btc = Evidence::Bitcoin { recording };
+        assert_eq!(btc.to_file(), btc.to_file_owned());
+        assert!(matches!(
+            Evidence::from_file(&btc.to_file()),
+            Ok(Evidence::Bitcoin { .. })
+        ));
+        let account = Evidence::Account {
+            recording: AccountRecording {
+                chain: Some(ct_core::Chain::Tron),
+                tip_height: Some(7),
+                ..AccountRecording::default()
+            },
+        };
+        assert_eq!(account.to_file(), account.to_file_owned());
+        let Ok(Evidence::Account { recording }) = Evidence::from_file(&account.to_file()) else {
+            panic!("kind changed");
+        };
+        assert_eq!(recording.tip_height, Some(7));
     }
 }
 

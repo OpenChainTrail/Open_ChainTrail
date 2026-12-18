@@ -17,6 +17,84 @@ GitHub also say what the accuracy gate checked on that commit.
 - Ethereum and Tron deposit addresses that sweep into several wallets of one labelled exchange are now
   named as that exchange's deposit addresses (ADR-0053); a labelled wallet that paid the address's fee is
   shown as a hint only, never as the name.
+
+**Trace board**
+- When no label names a service the funds reached, the Story says so ("no label names them"), so it
+  never reads as "reached an exchange"; a low-confidence label there is shown as "possibly X, to be
+  confirmed", in the Story and in the records request, instead of "Owner unknown".
+- The River tab has a new look, the Stream: a night panel where small lights ride each band the way the
+  money moved, with the largest ends and their shares named above it and on the picture. Its explanations
+  are behind "How to read this". The Route tab now opens with a map of the largest routes, one line per
+  end; choosing the end of a line shows that route in the table (ADR-0056).
+- Fixed: the River drew no bands for a trace run backward (every transfer was counted as going back a
+  step); it now draws them towards the start.
+- The 3D tab is now one scene, Deep Orbit: the start is a glowing core, each step a ring around it, and
+  small lights travel every line the way the money moved. "Main routes only" thins a busy trace and
+  "Stop motion" holds it still. It replaces Skyline and Orbits (ADR-0054, after ADR-0043).
+- An overview of the whole graph in its corner while part of it is out of view: click or drag it to
+  move there ("Overview" turns it off).
+- With a case open, drag a point of the graph, a lead or a transfer of the route onto the findings tray
+  to add it to a finding (new or already there); "Add to a finding…" still does it from the keyboard.
+
+**Fixed by a review of the code**
+- Bitcoin traces: a CoinJoin change matched to a coin never counts for more than that coin (such a
+  trace could fail or give a wrong share), and a CoinJoin whose input was all change no longer gives the
+  next, unrelated lead a lower bound of zero.
+- Verify facts, Bitcoin: an unconfirmed status, the block of a spend and the chain tip pass only when
+  every source agrees; one source that failed no longer makes the tip "wrong".
+- Verify facts, Ethereum and Tron: a stopped trace keeps the chain tip it read, so it can pass; a
+  contradicted bridge arrival stays wrong when a later read fails; a history with nothing to compare is a
+  note, not "agreed"; Tron's sender, recipient and amount are checked against the hashed transaction; an
+  issuer's freeze listing the second source does not confirm is no longer stated as a fact.
+- An imported trace keeps its "imported" mark when the checked facts do not hold its start, and facts
+  saved by a newer version of the app are refused.
+- Tron: a transaction whose source gives no block time takes its block's time, never 1 January 1970;
+  the Tronscan fallback no longer drops TRX moved by contract creations and token sales, and treats a
+  missing result as an error; a full TronGrid page is read on even when one of its rows is out of range.
+- A fallback source's answer is no longer cached as the first source's; a cached Bitcoin history page
+  with a transaction missing its witness data is read again; unusual characters or malformed data in an
+  answer no longer stop a read.
+- A TronGrid or Tronscan key is never sent on to another host after a redirect; answers are read up to
+  a size limit.
+- Continuing a trace accepts any token symbol; finding an address goes on past a rollup that cannot be
+  read; a label lookup answers for the trace's chain.
+- "Label an exchange from your own withdrawal" never takes the zero address as the exchange.
+- Settings: a settings file that cannot be read is never written over (your keys stay), two changes
+  made at once are both kept, and a saved proxy that cannot be used stops requests instead of sending
+  them directly.
+- Case files: an imported case's counters are checked; removing a trace cannot leave the case pointing
+  at missing files; a cut line in the activity log no longer hides the next entry; a cases folder that
+  cannot be read, and facts records an import left out, are said; two copies of the app can no longer
+  write one case or label file at once.
+- "Forget my data" also deletes moved-aside copies of a damaged cache and empties the traces kept open
+  in the window.
+- Exports and recordings are written through a temporary file, so a failed save leaves the old file
+  whole; the desktop app shows why it could not start; `chaintrail trace --verify` exits with an error
+  when the check fails; an OFAC update with no readable address keeps the list in use.
+- Numbers: negative shares keep their sign, negative CSV amounts stay numbers, and a bridge record's
+  chain id too large for the page is no longer printed as the record's number.
+- Story, Timeline and reports: the short answer names a labelled stop only where the headline does; a
+  backward trace's Timeline and the report's route picture end at the lead's source, not the start, and
+  without gaps; the report's transfer table marks "(allocated)" by the same rule as the leads; "The N
+  largest leads" counts only those; undated service transfers are listed last; the PDF counts its
+  escaped characters right; Excel cells and sheet names are written correctly.
+- A malformed link no longer breaks the page; "Saved" shows only when the latest change was saved; a
+  failed case reload keeps the open case and its edits; "Save to case" retried after a failure uses the
+  case already made; a trace started from a link starts nothing once its page is left; layout changes
+  hold together when the browser cannot store them.
+- A part of a page that fails shows an error in place, and the rest of the window stays; the graph is
+  laid out even when its background worker fails, and an older layout never replaces a newer one; the
+  3D view gives its graphics back when closed, and its flight ends when another lead is chosen.
+- Accessibility: leads, graph points and River ends are spoken with their marks; Enter on a lead's link
+  follows it; the window title names the page and focus moves to it; trace form errors name their field;
+  status messages are announced; focus stays when an editor or row goes away; labels' cautions are read
+  with them; toggle buttons are named by what they do.
+- "Report this label as wrong" opens an issue in the project's current repository,
+  OpenChainTrail/Open_ChainTrail.
+
+## 0.5.0 (2026-12-13)
+
+**Labels**
 - Exchanges' own published reserve lists, read directly, with the date each was read; every label
   states its basis, and some carry a caution saying what the label does not establish (ADR-0044).
 - New label sets: US court-record exchange wallets and defendant property, the UK and EU sanctions
@@ -27,25 +105,10 @@ GitHub also say what the accuracy gate checked on that commit.
   statement (Ronin's alert), and a test keeps every crime label off that basis.
 
 **Trace board**
-- When no label names a service the funds reached, the Story says so ("no label names them"), so it
-  never reads as "reached an exchange"; a low-confidence label there is shown as "possibly X, to be
-  confirmed", in the Story and in the records request, instead of "Owner unknown".
 - A Story tab that says what happened in plain words, a River of the trace by share, and a Timeline of
   the chosen route (ADR-0041). The Story tab opens first at the Standard level (its tabs: ARCHITECTURE.md).
-- The River tab has a new look, the Stream: a night panel where small lights ride each band the way the
-  money moved, with the largest ends and their shares named above it and on the picture. Its explanations
-  are behind "How to read this". The Route tab now opens with a map of the largest routes, one line per
-  end; choosing the end of a line shows that route in the table (ADR-0056).
-- Fixed: the River drew no bands for a trace run backward (every transfer was counted as going back a
-  step); it now draws them towards the start.
-- The 3D tab is now one scene, Deep Orbit: the start is a glowing core, each step a ring around it, and
-  small lights travel every line the way the money moved. "Main routes only" thins a busy trace and
-  "Stop motion" holds it still. It replaces Skyline and Orbits (ADR-0054, after ADR-0043).
+- A 3D tab with two scenes, Skyline and Orbits (ADR-0043).
 - The route table or the timeline can sit under the graph (Advanced).
-- An overview of the whole graph in its corner while part of it is out of view: click or drag it to
-  move there ("Overview" turns it off).
-- With a case open, drag a point of the graph, a lead or a transfer of the route onto the findings tray
-  to add it to a finding (new or already there); "Add to a finding…" still does it from the keyboard.
 - Slimmer graph arrows; the graph keeps its zoom and pan.
 - The graph is easier to read: exchanges, services, mixers and other kinds carry a small icon (from
   their label, so still a label), dimmed names read at 4.5:1 or more, the first view fills the canvas,

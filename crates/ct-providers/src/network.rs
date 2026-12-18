@@ -69,11 +69,6 @@ impl Network {
         format!("https://{}/v2", self.alchemy_host)
     }
 
-    /// Infura's JSON-RPC endpoint (the key is sent in a header, never in the URL).
-    pub fn infura_url(&self) -> String {
-        format!("https://{}/v3", self.infura_host)
-    }
-
     /// Whether the network is a rollup whose balances are checked against its histories.
     pub fn is_rollup(&self) -> bool {
         self.chain != Chain::Ethereum

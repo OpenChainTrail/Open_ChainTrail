@@ -225,10 +225,3 @@ function mockRun<K extends TraceCommand>(name: K, req: Req<K>, onProgress: (p: T
   });
   return { result, stop: () => end() };
 }
-
-/** Listen to trace progress (desktop only). Returns an unsubscribe function. */
-export async function onTraceProgress(cb: (p: TraceProgress) => void): Promise<() => void> {
-  if (!isDesktop) return () => {};
-  const { listen } = await import("@tauri-apps/api/event");
-  return await listen<TraceProgress>("trace_progress", (e) => cb(e.payload));
-}

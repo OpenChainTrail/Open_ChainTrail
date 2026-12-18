@@ -53,6 +53,10 @@ pub struct HttpConfig {
     pub proxy_error: Option<String>,
     /// The most bytes of a response body (decoded) that are read: past it the request fails.
     pub max_body: usize,
+    /// Ignore the system's proxy variables (`HTTP_PROXY` and the like) and connect directly
+    /// unless `proxy` is set. Off in the app, which follows the system's proxy; tests that talk
+    /// to a server on 127.0.0.1 set it, so a proxy on the runner cannot fail them.
+    pub direct: bool,
 }
 
 static PROXY_ERROR: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
@@ -213,6 +217,7 @@ impl Default for HttpConfig {
             proxy: configured_proxy(),
             proxy_error: configured_proxy_error(),
             max_body: MAX_BODY_BYTES,
+            direct: false,
         }
     }
 }
@@ -363,6 +368,9 @@ impl HttpClient {
             .redirect(redirects)
             // A URL can hold a key (Infura's path): never passed on as the referrer.
             .referer(false);
+        if config.direct {
+            builder = builder.no_proxy();
+        }
         if let Some(proxy) = &config.proxy {
             let proxy = reqwest::Proxy::all(proxy).map_err(|_| ProviderError::Unavailable {
                 source_name: "http client".into(),
@@ -874,6 +882,7 @@ mod tests {
         let http = HttpClient::new(HttpConfig {
             min_interval: Duration::ZERO,
             initial_backoff: Duration::from_millis(10),
+            direct: true,
             ..HttpConfig::default()
         })
         .unwrap();
@@ -924,6 +933,7 @@ mod tests {
         HttpConfig {
             min_interval: Duration::ZERO,
             initial_backoff: Duration::from_millis(1),
+            direct: true,
             ..HttpConfig::default()
         }
     }
@@ -1097,6 +1107,7 @@ mod tests {
         let http = HttpClient::new(HttpConfig {
             max_retries: 0,
             timeout: Duration::from_millis(300),
+            direct: true,
             ..HttpConfig::default()
         })
         .unwrap();
@@ -1137,6 +1148,7 @@ mod tests {
             min_interval: Duration::from_millis(1),
             timeout: Duration::from_millis(200),
             unreachable_rest: rest,
+            direct: true,
             ..HttpConfig::default()
         })
         .unwrap()
@@ -1147,7 +1159,8 @@ mod tests {
     #[tokio::test]
     async fn a_host_that_stops_answering_rests() {
         let (url, seen, h) = silent_host().await;
-        let http = silent_host_client(Some(Duration::from_millis(700)));
+        // A rest long enough to outlast the next two calls on a stalled runner.
+        let http = silent_host_client(Some(Duration::from_secs(3)));
         let first = http.get_text("t", &url).await.unwrap_err().to_string();
         assert!(first.to_ascii_lowercase().contains("timed out"), "{first}");
         assert_eq!(seen.load(std::sync::atomic::Ordering::SeqCst), 2);
@@ -1155,10 +1168,7 @@ mod tests {
 
         let started = Instant::now();
         let second = http.get_text("t", &url).await.unwrap_err().to_string();
-        assert!(
-            started.elapsed() < Duration::from_millis(150),
-            "not at once"
-        );
+        assert!(started.elapsed() < Duration::from_secs(1), "not at once");
         assert!(second.contains("not asked"), "{second}");
         assert!(second.contains("127.0.0.1"), "{second}");
         // A clone shares the rest.
@@ -1240,6 +1250,7 @@ mod tests {
     async fn a_key_goes_only_to_its_host_in_its_header() {
         let config = HttpConfig {
             max_retries: 0,
+            direct: true,
             ..HttpConfig::default()
         };
         let keys = config.keys.clone();

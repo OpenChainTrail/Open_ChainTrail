@@ -112,10 +112,8 @@ mod tests {
         crate::AppService::with_provider(
             Box::new(provider),
             ServiceConfig {
-                settings: Some(dir.join("settings.json")),
-                cases: Some(dir.join("cases")),
                 log_file: Some(dir.join("chaintrail.log")),
-                ..ServiceConfig::default()
+                ..ServiceConfig::in_folder(dir)
             },
             None,
         )
@@ -158,11 +156,7 @@ mod tests {
         let provider = ct_trace::testing::MemoryBitcoin::new([]);
         let svc = crate::AppService::with_provider(
             Box::new(provider),
-            ServiceConfig {
-                settings: Some(dir.path().join("settings.json")),
-                cases: Some(dir.path().join("cases")),
-                ..ServiceConfig::default()
-            },
+            ServiceConfig::in_folder(dir.path()),
             Some(cache.clone()),
         )
         .unwrap();

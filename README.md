@@ -161,7 +161,7 @@ on Linux, `libwebkit2gtk-4.1-dev` and friends (see `.github/workflows/ci.yml`).
 
 ```sh
 (cd app/ui && npm ci)
-cd app/src-tauri && npx @tauri-apps/cli@2 build
+cd app/src-tauri && npm exec --no --prefix ../ui -- tauri build   # the Tauri CLI is app/ui's devDependency
 ```
 
 ## Documentation

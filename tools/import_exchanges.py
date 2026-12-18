@@ -35,6 +35,7 @@ import re
 import sys
 import time
 import tomllib
+import urllib.error
 import urllib.request
 import zipfile
 
@@ -74,19 +75,33 @@ class Row:
         self.chain, self.address, self.role, self.since = chain, address, role, since
 
 
+def _check(chain):
+    return la.bitcoin if chain == "bitcoin" else la.tron if chain == "tron" else la.ethereum
+
+
 class Parsed:
     def __init__(self):
         self.rows = []
         self.invalid = []  # (chain, raw address) that failed its checksum
         self.as_of = None  # the source's own snapshot date, if it states one
+        # Every valid (chain, address) the file still lists, also those it lists but the pack
+        # does not admit now (an OKX row under the bulk-coin threshold): an address of an
+        # earlier run found here is still listed, so it is not ended.
+        self.present = set()
 
     def add(self, chain, raw, role, since=None):
-        check = la.bitcoin if chain == "bitcoin" else la.tron if chain == "tron" else la.ethereum
-        address = check(raw)
+        address = _check(chain)(raw)
         if address is None:
             self.invalid.append((chain, raw.strip()))
         else:
             self.rows.append(Row(chain, address, role, since))
+            self.present.add((chain, address))
+
+    def listed_only(self, chain, raw):
+        """An address the file lists that is not admitted to the pack on this run."""
+        address = _check(chain)(raw)
+        if address is not None:
+            self.present.add((chain, address))
 
 
 def iso(ms):
@@ -138,10 +153,13 @@ def parse_okx(files):
         chain = OKX_NETWORKS.get(network)
         if chain is None or message.strip() != OKX_MESSAGE:
             continue  # other networks; Okcoin's addresses are signed with their own message
-        if coin in OKX_BULK_COINS and float(amount) < OKX_BULK_MIN:
-            continue
         if kind != "Non Staking":
             continue  # staking rows list validator keys, not addresses
+        if coin in OKX_BULK_COINS and float(amount) < OKX_BULK_MIN:
+            # Not admitted now, but still listed by OKX: an address the pack already holds
+            # stays current (ADR-0044 point 2: listed_to is the last file that listed it).
+            out.listed_only(chain, address)
+            continue
         out.add(chain, address, "listed wallet")
     if header is None:
         raise ValueError("OKX: no address table found")
@@ -354,15 +372,25 @@ def fetch_okx(_date):
         return {"okx.csv": z.read(names[0])}
 
 
-def fetch_bybit(date):
+# The answer that means "no file for that month": only then is the month before read. Which
+# status Bybit gives for a month not yet published has not been seen; 404 is the one taken.
+# Any other failure (a timeout, a refused connection, another status) stops the source, so a
+# passing failure never reads an older month in place of this one.
+BYBIT_NO_FILE = (404,)
+
+
+def fetch_bybit(date, get=None):
     """One file a month, `bybit_por_YYYYMM.csv`; the newest of this month and the two before."""
+    get = get or http_get
     y, m = int(date[:4]), int(date[5:7])
     last = None
     for _ in range(3):
         try:
-            return {"bybit.csv": http_get(
+            return {"bybit.csv": get(
                 f"https://api2.bybit.com/common-static/por/bybit_por_{y:04d}{m:02d}.csv")}
-        except OSError as e:
+        except urllib.error.HTTPError as e:
+            if e.code not in BYBIT_NO_FILE:
+                raise
             last = e
             time.sleep(PAUSE_SECONDS)
         y, m = (y, m - 1) if m > 1 else (y - 1, 12)
@@ -393,11 +421,16 @@ def fetch_block(_date):
     return {"block.zip": http_get("https://block.xyz" + links[0])}
 
 
-def fetch_bitstamp(_date):
-    """Paged; every page repeats `last_update`. Pages are merged into one document."""
+BITSTAMP_MAX_PAGES = 20
+
+
+def fetch_bitstamp(_date, get=None):
+    """Paged; every page repeats `last_update`. Pages are merged into one document. A last page
+    that still brings new wallets is an error, never a silently cut list."""
+    get = get or http_get
     merged, page = None, 1
     while True:
-        data = json.loads(http_get(
+        data = json.loads(get(
             f"https://www.bitstamp.net/api/v2/wallet_transparency/?perPage=100&page={page}"))
         wallets = data.get("wallets") or {}
         if merged is None:
@@ -409,8 +442,10 @@ def fetch_bitstamp(_date):
                 if w not in have:
                     have.append(w)
                     added += 1
-        if not added or page >= 20:
+        if not added:
             break
+        if page >= BITSTAMP_MAX_PAGES:
+            raise ValueError(f"Bitstamp: more than {BITSTAMP_MAX_PAGES} pages; raise the limit")
         page += 1
         time.sleep(PAUSE_SECONDS)
     return {"bitstamp.json": json.dumps(merged).encode()}
@@ -558,6 +593,9 @@ def merge(state, previous_as_of, parsed, date):
     for key, old in state.items():
         if key in now:
             continue
+        if not old.get("listed_to") and key in parsed.present:
+            now[key] = dict(old)  # still listed, though not admitted by this run's rule
+            continue
         if not old.get("listed_to"):
             ended += 1
         now[key] = dict(old, listed_to=old.get("listed_to") or previous_as_of or date)
@@ -600,8 +638,7 @@ def write_pack(spec, state, as_of, out_dir):
                 lines.append(f"{chain} = [")
                 lines += [f"    {toml_str(a)}," for a in addresses]
                 lines.append("]")
-    with open(os.path.join(out_dir, f"ex-{spec['id']}.toml"), "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    la.write_text(os.path.join(out_dir, f"ex-{spec['id']}.toml"), "\n".join(lines) + "\n")
 
 
 def replace_section(path, body):
@@ -616,8 +653,7 @@ def replace_section(path, body):
         text = head + block + rest.split(end, 1)[1]
     else:
         text = text.rstrip() + "\n\n" + block + "\n"
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(text)
+    la.write_text(path, text)
 
 
 def write_sources(out_dir):

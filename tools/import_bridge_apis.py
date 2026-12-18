@@ -3,6 +3,7 @@
 services state through their own public interfaces or documentation.
 
     python3 -B tools/import_bridge_apis.py data/labels [--only relay,meson,rhino,debridge] [--save DIR | --from DIR] [--date YYYY-MM-DD]
+        [--allow-shrink]
 
 - Relay (https://api.relay.link/chains, its documented "chains" request, no key): for each chain its
   solver addresses (the wallets that fill its orders: they receive what a user sends and pay out on
@@ -20,7 +21,10 @@ services state through their own public interfaces or documentation.
 Only Bitcoin, Ethereum, Tron, Arbitrum, OP Mainnet and Base are taken. The services change these
 addresses over time, so the packs keep history as the exchange packs do (ADR-0044 point 2): an
 address listed no more stays with the last date it was listed, at medium confidence. Basis
-`entity_published`: the statement is the service's own. One request a service. Standard library only.
+`entity_published`: the statement is the service's own. One request a service. As for the exchange
+packs, an answer that would end more than half of a pack's listed addresses at once is refused (a
+cut-off answer or a changed format looks like that); --allow-shrink overrides it after a look.
+Standard library only.
 """
 import datetime
 import html
@@ -32,6 +36,7 @@ import time
 
 import import_exchanges as ex
 import import_official as official
+import label_addresses as la  # noqa: E402
 
 TOOL = "tools/import_bridge_apis.py"
 SOLVER = "solver address (a wallet that fills the service's orders: receives what is sent in, pays out on the other chain)"
@@ -190,8 +195,7 @@ def write_pack(key, state, as_of, out_dir):
                 lines.append(f"{chain} = [")
                 lines += [f"    {q(a)}," for a in addresses]
                 lines.append("]")
-    with open(os.path.join(out_dir, key + ".toml"), "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    la.write_text(os.path.join(out_dir, key + ".toml"), "\n".join(lines) + "\n")
 
 
 def counts(out_dir, key):
@@ -221,7 +225,7 @@ def write_sources(out_dir):
     official.replace_section(os.path.join(out_dir, "SOURCES.md"), TOOL, "\n".join(body))
 
 
-def run(out_dir, date, only=None, src_dir=None, save_dir=None):
+def run(out_dir, date, only=None, src_dir=None, save_dir=None, allow_shrink=False):
     out = []
     for i, (key, src) in enumerate((k, s) for k, s in SOURCES.items() if not only or k in only):
         if src_dir:
@@ -240,6 +244,10 @@ def run(out_dir, date, only=None, src_dir=None, save_dir=None):
             raise ValueError(f"{key}: addresses that fail their checksum: {parsed.invalid[:3]}")
         state, previous = ex.read_state(os.path.join(out_dir, key + ".toml"))
         new_state, ended = ex.merge(state, previous, parsed, date)
+        current = sum(1 for s in state.values() if not s.get("listed_to"))
+        if current and ended > ex.MAX_ENDED_SHARE * current and not allow_shrink:
+            raise ValueError(f"{key}: {ended} of {current} listed addresses would end at once; "
+                             "check the source, then pass --allow-shrink")
         write_pack(key, new_state, date, out_dir)
         _as_of, per, before = counts(out_dir, key)
         out.append(f"{key}: {sum(per.values())} listed { {c: n for c, n in per.items() if n} }, {before} ended ({ended} newly)")
@@ -251,6 +259,8 @@ def main():
     argv = sys.argv[1:]
     opts = {"--only": None, "--from": None, "--save": None, "--date": None}
     args = []
+    allow_shrink = "--allow-shrink" in argv
+    argv = [a for a in argv if a != "--allow-shrink"]
     i = 0
     while i < len(argv):
         if argv[i] in opts:
@@ -263,7 +273,7 @@ def main():
     if len(args) != 1 or (only and not set(only) <= set(SOURCES)):
         sys.exit(__doc__)
     date = opts["--date"] or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
-    print("\n".join(run(args[0], date, only, opts["--from"], opts["--save"])))
+    print("\n".join(run(args[0], date, only, opts["--from"], opts["--save"], allow_shrink)))
 
 
 if __name__ == "__main__":

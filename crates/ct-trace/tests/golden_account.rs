@@ -11,7 +11,7 @@ use std::path::Path;
 use ct_core::{Address, Chain};
 use ct_trace::account::testing::{AccountRecording, AccountReplay};
 use ct_trace::account::{AccountSeed, AccountTraceConfig, AllocationRule, trace_account};
-use ct_trace::{Direction, NoLabels};
+use ct_trace::{Direction, LeadKind, NoLabels, StopReason};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -20,6 +20,12 @@ struct Case {
     trace: Spec,
     #[serde(default)]
     expect: Vec<Expect>,
+    /// Reads the recording cannot answer today, each as [`AccountReplay::misses`] words it
+    /// (e.g. "history of <address>"). The case was recorded before the engine read these, or
+    /// the read failed live; re-recording it empties the list. Any other miss, or a listed one
+    /// that no longer happens, fails the test.
+    #[serde(default)]
+    known_misses: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -72,14 +78,17 @@ struct Expect {
 #[tokio::test]
 async fn golden_account_cases() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden/account");
-    let Ok(entries) = std::fs::read_dir(&dir) else {
-        return;
-    };
+    let entries = std::fs::read_dir(&dir).expect("tests/golden/account");
     let mut cases: Vec<_> = entries
         .filter_map(|e| e.ok().map(|e| e.path()))
         .filter(|p| p.extension().is_some_and(|x| x == "toml"))
         .collect();
     cases.sort();
+    assert!(
+        cases.len() >= 4,
+        "expected at least 4 account golden cases, found {}",
+        cases.len()
+    );
     let mut failures = Vec::new();
     for path in &cases {
         let case: Case = toml::from_str(&std::fs::read_to_string(path).unwrap())
@@ -118,6 +127,39 @@ async fn golden_account_cases() {
         )
         .await
         .unwrap_or_else(|e| panic!("{}: {e}", case.case.id));
+        // Every read must come from the recording, apart from the case's listed known misses
+        // (the engine turns some failed reads into a quieter result).
+        let mut misses = replay.misses();
+        misses.sort();
+        misses.dedup();
+        for m in &misses {
+            if !case.known_misses.contains(m) {
+                failures.push(format!(
+                    "{}: reads the recording cannot answer: {m}",
+                    case.case.id
+                ));
+            }
+        }
+        for k in &case.known_misses {
+            if !misses.contains(k) {
+                failures.push(format!(
+                    "{}: known miss no longer happens, remove it from the case: {k}",
+                    case.case.id
+                ));
+            }
+        }
+        for l in &report.leads {
+            if let LeadKind::Unexplored {
+                stop: StopReason::Error(e),
+            } = &l.kind
+                && !case.known_misses.iter().any(|k| e.contains(k.as_str()))
+            {
+                failures.push(format!(
+                    "{}: a lead ends in a data error not listed as a known miss ({e})",
+                    case.case.id
+                ));
+            }
+        }
         assert_eq!(
             report.accounted(),
             report.seed_amount + report.stats.over_allocated,

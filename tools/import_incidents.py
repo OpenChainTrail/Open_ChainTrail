@@ -110,8 +110,7 @@ def write(kept, dropped, commit, date, out_dir):
                   f"source = {q(REPO + '/tree/' + commit + '/src/test/' + month)}",
                   f"note = {q('Sender of ' + tx + ' on ' + chain + ' (read from the ledger); named as the attacker in the test of this incident.')}",
                   f"{chain} = [{q(address)}]"]
-    with open(os.path.join(out_dir, PACK_ID + ".toml"), "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    la.write_text(os.path.join(out_dir, PACK_ID + ".toml"), "\n".join(lines) + "\n")
     return len(seen)
 
 

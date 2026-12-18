@@ -86,11 +86,6 @@ impl Chain {
         }
     }
 
-    /// Whether the chain uses the UTXO model (as opposed to accounts).
-    pub fn is_utxo(self) -> bool {
-        matches!(self, Chain::Bitcoin)
-    }
-
     pub fn as_str(self) -> &'static str {
         match self {
             Chain::Bitcoin => "bitcoin",

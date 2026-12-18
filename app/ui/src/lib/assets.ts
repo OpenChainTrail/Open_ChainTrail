@@ -2,7 +2,7 @@
 // targets (ct-core `Asset::well_known_tokens`). A token's symbol is whatever its contract
 // says: anyone can deploy a token called "USDT", so a symbol alone never identifies a token.
 
-import type { AccountChain, Asset, AssetView, Chain } from "../api/types";
+import type { AccountChain, Chain } from "../api/types";
 
 export interface KnownToken {
   chain: AccountChain;
@@ -46,9 +46,6 @@ export function isEvm(chain: Chain | string): boolean {
   return chain === "ethereum" || chain === "arbitrum" || chain === "optimism" || chain === "base";
 }
 
-/** Ethereum's rollups (ADR-0026). */
-export const ROLLUPS: readonly AccountChain[] = ["arbitrum", "optimism", "base"];
-
 function canonical(chain: AccountChain, a: string): string {
   return isEvm(chain) ? a.trim().toLowerCase() : a.trim();
 }
@@ -66,13 +63,10 @@ export function knownToken(chain: AccountChain, contract: string | null | undefi
 export function tokenStatus(chain: AccountChain, asset: { symbol: string; contract: string | null }): "native" | "official" | "lookalike" | "other" {
   if (!asset.contract) return "native";
   if (knownToken(chain, asset.contract)) return "official";
-  const sym = asset.symbol.trim().toUpperCase();
+  // Invisible and direction characters (zero-width, bidi controls) are dropped before comparing,
+  // so "USDT" with a hidden character is still a look-alike of USDT (audit SEC-5).
+  const sym = asset.symbol.replace(/[\p{Cc}\p{Cf}]/gu, "").trim().toUpperCase();
   return KNOWN_TOKENS.some((t) => t.chain === chain && t.symbol === sym) ? "lookalike" : "other";
-}
-
-/** A report's asset (contract as an address object) in the UI's flat form. */
-export function assetView(a: Asset): AssetView {
-  return { symbol: a.symbol, decimals: a.decimals, contract: a.contract?.value ?? null };
 }
 
 /** The same asset (native coins have no contract). */

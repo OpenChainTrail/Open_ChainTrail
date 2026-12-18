@@ -32,7 +32,7 @@ export function storeLevel(level: Level): void {
 }
 
 /** The level, kept up to date when it changes here or in another window. */
-export function useLevel(): Level {
+function useLevel(): Level {
   const [level, setLevel] = useState(loadLevel);
   useEffect(() => {
     const changed = (e: Event) => setLevel(parseLevel((e as CustomEvent<Level>).detail));

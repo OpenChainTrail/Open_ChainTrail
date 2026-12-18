@@ -4,7 +4,7 @@ import forward from "../../fixtures/btc_trace_forward.json";
 import weth from "../../fixtures/eth_trace_weth.json";
 import status from "../../fixtures/status.json";
 import { groupLeads } from "../components/LeadsPanel";
-import { leadsCsv, leadsCsvWithProvenance, partialNotes, plainBtc, plainShare, provenance } from "./export";
+import { leadsCsv, leadsCsvWithProvenance, partialNotes, plainShare, provenance } from "./export";
 
 const view = forward as unknown as TraceView;
 
@@ -41,9 +41,7 @@ describe("exports carry provenance", () => {
     expect(sats).toBe(view.report.seed_amount);
   });
 
-  it("writes amounts and shares as plain numbers", () => {
-    expect(plainBtc(6_936_902_357_000)).toBe("69369.02357000");
-    expect(plainBtc(1)).toBe("0.00000001");
+  it("writes shares as plain numbers", () => {
     expect(plainShare(1, 3)).toBe("0.333333");
     expect(plainShare(5, 5)).toBe("1.000000");
     expect(plainShare(0, 0)).toBe("0.000000");

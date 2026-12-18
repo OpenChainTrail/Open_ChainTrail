@@ -139,8 +139,7 @@ def write_pack(custodian, deposits, as_of, out_dir):
             f"note = {official.toml_str('custodianBtcDepositAddress of merchant ' + who)}",
             f"bitcoin = [{official.toml_str(address)}]",
         ]
-    with open(os.path.join(out_dir, "wbtc-custody.toml"), "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    la.write_text(os.path.join(out_dir, "wbtc-custody.toml"), "\n".join(lines) + "\n")
     return len(by_address)
 
 

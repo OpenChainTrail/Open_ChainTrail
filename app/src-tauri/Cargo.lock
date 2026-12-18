@@ -701,6 +701,7 @@ dependencies = [
  "ct-store",
  "ct-trace",
  "ct-verify",
+ "memchr",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
