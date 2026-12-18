@@ -29,6 +29,7 @@ use ct_providers::{AccountProvider, BitcoinProvider, ProviderError};
 use ct_trace::{Progress, Seed, TraceConfig};
 
 pub use error::{ErrorKind, Result, ServiceError};
+pub use fsutil::write_export;
 use views::*;
 
 /// How to build the service.
@@ -74,6 +75,9 @@ pub struct AppService {
     host_keys: ct_providers::HostKeys,
     /// The cache, for "Forget my data"; `None` without one.
     store: Option<ct_store::Store>,
+    /// Where the cache file is, or would be when it could not be opened: "Forget my data"
+    /// deletes the copies of a damaged cache moved aside beside it.
+    cache_file: Option<PathBuf>,
 }
 
 impl AppService {
@@ -83,14 +87,25 @@ impl AppService {
         ct_store::make_app_data_private();
         // The proxy saved in Settings applies to every client made from here on, so it is set
         // before the first one (a proxy changed later applies when the app starts again).
-        let proxy = settings::SettingsStore::new(settings_path(&config))
-            .load()
-            .proxy
-            .and_then(|p| ct_providers::parse_proxy(&p).ok());
-        ct_providers::set_proxy(proxy);
-        let live = ct_providers::default_bitcoin_provider()?;
+        // A saved proxy that cannot be read or used never becomes direct connections: no
+        // request is sent until it is put right, and the start page says so.
         let mut warnings = Vec::new();
+        match startup_proxy(&settings::SettingsStore::new(settings_path(&config))) {
+            Ok(proxy) => {
+                ct_providers::set_proxy(proxy);
+                ct_providers::set_proxy_error(None);
+            }
+            Err(reason) => {
+                ct_providers::set_proxy(None);
+                warnings.push(format!(
+                    "ChainTrail is not connecting to anything: {reason}. Until this is put right no lookup is sent (so none goes around a proxy you asked for)."
+                ));
+                ct_providers::set_proxy_error(Some(reason));
+            }
+        }
+        let live = ct_providers::default_bitcoin_provider()?;
         let mut store = None;
+        let mut cache_file = None;
         let (provider, cache_path): (Box<dyn BitcoinProvider>, _) = if config.no_cache {
             (Box::new(live), None)
         } else {
@@ -100,6 +115,7 @@ impl AppService {
                     ServiceError::internal("no user data folder found; choose a cache file")
                 })?,
             };
+            cache_file = Some(path.clone());
             match open_cache(&path, &mut warnings) {
                 Some(s) => {
                     store = Some(s.clone());
@@ -127,6 +143,7 @@ impl AppService {
         };
         let mut service = Self::with_provider(provider, config, cache_path)?;
         service.store = store.clone();
+        service.cache_file = cache_file;
         // Ethereum and Tron share one HTTP client (per-host request spacing, the saved keys)
         // and the cache.
         let http = service.http()?;
@@ -190,12 +207,13 @@ impl AppService {
             accounts: Vec::new(),
             labels: RwLock::new(Arc::new(index)),
             config,
-            cache_path,
             warnings: RwLock::new(problems),
             cases,
             evidence: evidence::EvidenceStore::default(),
             settings,
             store: None,
+            cache_file: cache_path.clone(),
+            cache_path,
         })
     }
 
@@ -278,8 +296,12 @@ impl AppService {
             && hex64(body)
         {
             let txid = normalize_tx_hash(Chain::Ethereum, q)?;
-            // Ethereum first, then its rollups (ADR-0026): the first that has it. A source
-            // that cannot answer (no key) leaves it on Ethereum, whose page says why.
+            // Ethereum first, then its rollups (ADR-0026): the first that has it. When
+            // Ethereum itself cannot answer (no key), it stays on Ethereum, whose page says
+            // why. When Ethereum has no such transaction and a rollup cannot be read, the
+            // other rollups are still asked; if none of them has it, the failed read is
+            // reported, not "Ethereum has no such transaction" (audit ER-13).
+            let mut failed: Vec<(Chain, ProviderError)> = Vec::new();
             for chain in [
                 Chain::Ethereum,
                 Chain::Arbitrum,
@@ -292,8 +314,20 @@ impl AppService {
                 match p.tx(&txid).await {
                     Ok(_) => return Ok(ResolveView::Transaction { txid, chain }),
                     Err(ProviderError::NotFound(_)) => continue,
-                    Err(_) => break,
+                    Err(_) if chain == Chain::Ethereum => break,
+                    Err(e) => failed.push((chain, e)),
                 }
+            }
+            if !failed.is_empty() {
+                let names: Vec<&str> = failed.iter().map(|(c, _)| c.display_name()).collect();
+                let (_, first) = failed.swap_remove(0);
+                return Err(ServiceError::new(
+                    ServiceError::from(first).kind,
+                    format!(
+                        "Ethereum has no transaction with this hash, and {} could not be asked whether it is there: try again.",
+                        names.join(" and ")
+                    ),
+                ));
             }
             return Ok(ResolveView::Transaction {
                 txid,
@@ -696,20 +730,30 @@ impl AppService {
     ) -> Result<AccountTraceView> {
         let p = self.account_provider(req.chain)?;
         let stoppable = ct_providers::account::Stoppable::new(p, stop);
-        let mut view = self.account_trace_with(&stoppable, req, progress).await?;
-        // A stopped trace still records the chain tip (the stoppable source refuses it).
-        if let Some(d) = view.data.as_mut()
-            && d.tip_height.is_none()
-        {
-            d.tip_height = p.tip_height().await.ok();
-        }
-        Ok(view)
+        // The chain tip is read from the source itself: the stoppable one refuses every
+        // request once stopped, and a stopped trace's facts need their tip too (without it
+        // "Verify facts" can never pass them).
+        self.account_trace_on(&stoppable, p, req, progress).await
     }
 
     /// Runs an account trace on a given source (the stoppable wrapper, a replay).
     pub async fn account_trace_with(
         &self,
         provider: &dyn AccountProvider,
+        req: AccountTraceRequest,
+        progress: &mut (dyn FnMut(Progress) + Send),
+    ) -> Result<AccountTraceView> {
+        self.account_trace_on(provider, provider, req, progress)
+            .await
+    }
+
+    /// The trace read from `provider`; the chain tip it is recorded at is asked of `tip`
+    /// (the same source, or the one under a stoppable wrapper). The one tip read goes into
+    /// both the result and the facts kept for it.
+    async fn account_trace_on(
+        &self,
+        provider: &dyn AccountProvider,
+        tip: &dyn AccountProvider,
         req: AccountTraceRequest,
         progress: &mut (dyn FnMut(Progress) + Send),
     ) -> Result<AccountTraceView> {
@@ -789,7 +833,7 @@ impl AppService {
         };
         let graph = ct_trace::account::graph::build(&report);
         let generated_at = now_secs();
-        let tip_height = provider.tip_height().await.ok();
+        let tip_height = tip.tip_height().await.ok();
         let mut recording = recorder.into_recording();
         // Histories read to their end hold every movement up to this block.
         recording.tip_height = req.as_of_height.or(tip_height);
@@ -816,7 +860,11 @@ impl AppService {
     }
 
     pub fn label_lookup(&self, req: LabelLookupRequest) -> Result<Vec<LabelView>> {
-        let address = Address::detect(&req.address)?;
+        // Labels are kept per chain: the same hex address on Base is not Ethereum's party.
+        let address = match req.chain {
+            Some(chain) => Address::parse(chain, req.address.trim())?,
+            None => Address::detect(&req.address)?,
+        };
         Ok(self
             .labels()
             .all(&address)
@@ -896,6 +944,7 @@ impl AppService {
         self.reload_labels()?;
         self.label_lookup(LabelLookupRequest {
             address: address.to_string(),
+            chain: None,
         })
     }
 
@@ -946,27 +995,33 @@ impl AppService {
         if req.save {
             let dir = labels::user_labels_dir()
                 .ok_or_else(|| ServiceError::internal("no user data folder found"))?;
-            for (w, a) in wallets.iter_mut().zip(&payers) {
-                if w.status == "new" {
-                    labels::add_user_label(
-                        &dir,
-                        a,
-                        &exchange,
-                        ct_core::EntityCategory::Exchange,
-                        ct_core::Confidence::Medium,
-                        Some(w.note.clone()),
-                        Some(hash.clone()),
-                    )?;
-                    saved += 1;
-                }
-            }
-            if saved > 0 {
-                self.reload_labels()?;
-                let labels = self.labels();
+            // Writing the labels waits for their lock and reloads every pack: not on a
+            // worker the other requests need (as `label_add` runs, audit ST-9).
+            saved = off_the_async_workers(|| -> Result<usize> {
+                let mut saved = 0;
                 for (w, a) in wallets.iter_mut().zip(&payers) {
-                    w.labels = labels.all(a).into_iter().map(label_view).collect();
+                    if w.status == "new" {
+                        labels::add_user_label(
+                            &dir,
+                            a,
+                            &exchange,
+                            ct_core::EntityCategory::Exchange,
+                            ct_core::Confidence::Medium,
+                            Some(w.note.clone()),
+                            Some(hash.clone()),
+                        )?;
+                        saved += 1;
+                    }
                 }
-            }
+                if saved > 0 {
+                    self.reload_labels()?;
+                    let labels = self.labels();
+                    for (w, a) in wallets.iter_mut().zip(&payers) {
+                        w.labels = labels.all(a).into_iter().map(label_view).collect();
+                    }
+                }
+                Ok(saved)
+            })?;
         }
         Ok(WithdrawalSeedView {
             chain: req.chain,
@@ -985,8 +1040,13 @@ impl AppService {
             .ok_or_else(|| ServiceError::internal("no user data folder found"))?;
         let xml = labels::download_ofac().await?;
         let path = dir.join("ofac-sdn.toml");
-        let (pack, stats) = labels::write_ofac_pack(&xml, &path)?;
-        self.reload_labels()?;
+        // Parsing the list, writing it under the labels' lock and reloading every pack: not
+        // on a worker the other requests need (audit ST-9).
+        let (pack, stats) = off_the_async_workers(|| -> Result<_> {
+            let written = labels::write_ofac_pack(&xml, &path)?;
+            self.reload_labels()?;
+            Ok(written)
+        })?;
         Ok(OfacUpdateView {
             as_of: pack.pack.as_of,
             addresses: stats.addresses,
@@ -1111,6 +1171,17 @@ impl AppService {
     }
 }
 
+/// Runs work that blocks (file locks waited for, every label pack parsed) so that the async
+/// workers go on serving other requests meanwhile: on the multi-threaded runtime both shells
+/// use, this worker's other tasks are handed over first. Elsewhere (a test's single thread,
+/// no runtime) there is nobody to hand them to, and the work simply runs.
+fn off_the_async_workers<T>(work: impl FnOnce() -> T) -> T {
+    match tokio::runtime::Handle::try_current().map(|h| h.runtime_flavor()) {
+        Ok(tokio::runtime::RuntimeFlavor::MultiThread) => tokio::task::block_in_place(work),
+        _ => work(),
+    }
+}
+
 /// Continuations keep the chain of seeds back to the first trace ("first > … > previous").
 /// Past this many, the first and the latest are kept.
 const MAX_TRAIL: usize = 12;
@@ -1137,6 +1208,9 @@ fn normalize_trail(text: &str) -> Result<String> {
     Ok(parts.join(" > "))
 }
 
+/// The longest token symbol kept in a continuation's trail, in characters.
+const MAX_SEED_SYMBOL: usize = 64;
+
 /// A chain of account-trace seeds ("hash → address (SYMBOL)", as reports write them)
 /// separated by " > ", each checked and normalised, at most `MAX_TRAIL` long.
 fn normalize_account_trail(chain: Chain, text: &str) -> Result<String> {
@@ -1154,14 +1228,18 @@ fn normalize_account_trail(chain: Chain, text: &str) -> Result<String> {
             let address = Address::parse(chain, address)?;
             Ok(match symbol {
                 None => format!("{hash} → {address}"),
+                // The symbol is the token contract's own text, as the trace wrote it in its
+                // seed (`UNI-V2`, `USD₮0`, `?` for none): kept as it is, bounded and plain.
                 Some(s) => {
                     let sym = s
                         .strip_prefix('(')
                         .and_then(|s| s.strip_suffix(')'))
+                        .map(str::trim)
                         .filter(|s| {
                             !s.is_empty()
-                                && s.len() <= 16
-                                && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '.')
+                                && s.chars().count() <= MAX_SEED_SYMBOL
+                                && !s.chars().any(char::is_control)
+                                && !labels::invisible_or_direction(s)
                         })
                         .ok_or_else(bad)?;
                     format!("{hash} → {address} ({sym})")
@@ -1264,6 +1342,22 @@ fn settings_path(config: &ServiceConfig) -> Option<PathBuf> {
         .or_else(|| Some(ct_store::app_data_dir()?.join("settings.json")))
 }
 
+/// The proxy this run uses, from the settings: `Ok(None)` for none saved. An error (its
+/// words go to the user, so they hold no address: a proxy may carry a password) when the
+/// settings cannot be read, so whether a proxy was asked for is not known, or hold a proxy
+/// that is not a proxy address. The caller then sends nothing instead of connecting directly.
+fn startup_proxy(
+    settings: &settings::SettingsStore,
+) -> std::result::Result<Option<String>, String> {
+    let saved = settings.try_load().map_err(|e| e.to_string())?;
+    match saved.proxy {
+        None => Ok(None),
+        Some(p) => ct_providers::parse_proxy(&p).map(Some).map_err(|why| {
+            format!("the proxy saved in Settings cannot be used ({why}); save it again in Settings, or remove it, then start ChainTrail again")
+        }),
+    }
+}
+
 /// Open the cache. A damaged file is moved aside (`<name>.broken-<time>`) and a new one
 /// started; if the cache still cannot be used (in use by another program, disk full), the
 /// app runs without it. Either way the problem is reported, never a failure to start.
@@ -1345,6 +1439,33 @@ pub fn date(unix: u64) -> String {
 mod tests {
     use super::*;
     use ct_core::LabelLookup;
+
+    /// A saved proxy that cannot be used, or settings that cannot be read, never mean
+    /// "connect directly" (audit SEC-2, ER-1).
+    #[test]
+    fn a_proxy_that_cannot_be_used_is_an_error_at_start_never_no_proxy() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        let store = settings::SettingsStore::new(Some(path.clone()));
+        // No settings yet, and settings without a proxy: direct, as asked.
+        assert_eq!(startup_proxy(&store), Ok(None));
+        std::fs::write(&path, r#"{"alchemy_key":"k"}"#).unwrap();
+        assert_eq!(startup_proxy(&store), Ok(None));
+        std::fs::write(&path, r#"{"proxy":"socks5h://127.0.0.1:9050"}"#).unwrap();
+        assert_eq!(
+            startup_proxy(&store),
+            Ok(Some("socks5h://127.0.0.1:9050".into()))
+        );
+        // No port: not a proxy address.
+        std::fs::write(&path, r#"{"proxy":"socks5h://me:secret@127.0.0.1"}"#).unwrap();
+        let e = startup_proxy(&store).unwrap_err();
+        assert!(e.contains("cannot be used") && e.contains("port"), "{e}");
+        assert!(!e.contains("secret"), "{e}");
+        // Settings that cannot be read may hold a proxy.
+        std::fs::write(&path, r#"{"proxy":"socks5h://127.0.0.1:9050""#).unwrap();
+        let e = startup_proxy(&store).unwrap_err();
+        assert!(e.contains("settings.json"), "{e}");
+    }
 
     fn temp_dir(name: &str) -> std::path::PathBuf {
         let nanos = std::time::SystemTime::now()
@@ -1457,6 +1578,152 @@ mod tests {
         // About 60,000 addresses: the mining-pool set of 2019 is back from its authors' CC BY release.
         let n = s.status().labelled_addresses;
         assert!(n > 50_000, "{n}");
+    }
+
+    /// An account source that cannot be read (its host is down).
+    struct Down(Chain);
+
+    #[async_trait::async_trait]
+    impl AccountProvider for Down {
+        fn name(&self) -> &str {
+            "down"
+        }
+        fn chain(&self) -> Chain {
+            self.0
+        }
+        async fn tip_height(&self) -> ct_providers::Result<u64> {
+            Err(self.down())
+        }
+        async fn account(&self, _: &Address) -> ct_providers::Result<ct_core::AccountSummary> {
+            Err(self.down())
+        }
+        async fn history(
+            &self,
+            _: &Address,
+            _: Option<&Address>,
+            _: Option<&str>,
+        ) -> ct_providers::Result<ct_core::HistoryPage> {
+            Err(self.down())
+        }
+        async fn tx(&self, _: &str) -> ct_providers::Result<ct_core::AccountTx> {
+            Err(self.down())
+        }
+        async fn recent(
+            &self,
+            _: &Address,
+            _: Option<&str>,
+        ) -> ct_providers::Result<ct_core::HistoryPage> {
+            Err(self.down())
+        }
+    }
+
+    impl Down {
+        fn down(&self) -> ProviderError {
+            ProviderError::Unavailable {
+                source_name: "down".into(),
+                detail: "no answer".into(),
+            }
+        }
+    }
+
+    /// A rollup that cannot be read does not end the search, and is not answered with
+    /// "Ethereum has no such transaction" (audit ER-13).
+    #[tokio::test]
+    async fn resolving_goes_on_past_a_rollup_that_cannot_be_read() {
+        use ct_trace::account::testing::{MemoryAccount, atx, eth, ether, hash};
+        let on = |chain: Chain, txs: Vec<ct_core::AccountTx>| {
+            let mut p = MemoryAccount::new(txs);
+            p.chain = Some(chain);
+            Box::new(p)
+        };
+        let t = atx(1, 100, 0, &eth(1), 21_000, &[(eth(1), eth(2), ether(), 5)]);
+        // Ethereum has none, Arbitrum is down, Base has it: Base.
+        let s = service()
+            .with_account_provider(on(Chain::Ethereum, vec![]))
+            .with_account_provider(Box::new(Down(Chain::Arbitrum)))
+            .with_account_provider(on(Chain::Base, vec![t.clone()]));
+        assert!(matches!(
+            s.resolve(ResolveRequest { query: hash(1) }).await.unwrap(),
+            ResolveView::Transaction {
+                chain: Chain::Base,
+                ..
+            }
+        ));
+        // None of those that answer has it: the failed read is said, with its chain.
+        let e = s
+            .resolve(ResolveRequest { query: hash(2) })
+            .await
+            .unwrap_err();
+        assert_eq!(e.kind, ErrorKind::Unavailable);
+        assert!(e.message.contains("Arbitrum One"), "{e}");
+        // Ethereum itself cannot answer: its page says why, as before.
+        let s = service()
+            .with_account_provider(Box::new(Down(Chain::Ethereum)))
+            .with_account_provider(on(Chain::Base, vec![t]));
+        assert!(matches!(
+            s.resolve(ResolveRequest { query: hash(1) }).await.unwrap(),
+            ResolveView::Transaction {
+                chain: Chain::Ethereum,
+                ..
+            }
+        ));
+    }
+
+    /// A stopped account trace keeps the chain tip in the facts it read, the same one its
+    /// result shows: without it "Verify facts" could never pass it (audit LA-3).
+    #[tokio::test]
+    async fn a_stopped_account_trace_keeps_its_tip_with_its_facts() {
+        use ct_trace::account::testing::{MemoryAccount, atx, eth, ether, hash};
+        let p = MemoryAccount::new((1..=6u32).map(|n| {
+            atx(
+                n,
+                100 + u64::from(n),
+                0,
+                &eth(n as u16),
+                21_000,
+                &[(eth(n as u16), eth(n as u16 + 1), ether(), 10u128.pow(18))],
+            )
+        }));
+        let s = service().with_account_provider(Box::new(p));
+        let stop = std::sync::atomic::AtomicBool::new(false);
+        let t = s
+            .account_trace_stoppable(
+                AccountTraceRequest {
+                    chain: Chain::Ethereum,
+                    hash: hash(1),
+                    to: eth(2).to_string(),
+                    token: None,
+                    direction: ct_trace::Direction::Forward,
+                    max_hops: None,
+                    max_addresses: None,
+                    max_history: None,
+                    min_units: Some("1".into()),
+                    rule: None,
+                    check_addresses: Some(false),
+                    share_units: None,
+                    mixed_in: None,
+                    continued_from: None,
+                    as_of_height: None,
+                },
+                // Stopped as soon as the trace reports progress.
+                &mut |_| stop.store(true, std::sync::atomic::Ordering::Relaxed),
+                &stop,
+            )
+            .await
+            .unwrap();
+        assert!(stop.load(std::sync::atomic::Ordering::Relaxed));
+        let d = t.data.as_ref().unwrap();
+        assert_eq!(d.tip_height, Some(206));
+        let evidence::Evidence::Account { recording } = s
+            .evidence
+            .get(d.evidence.as_ref().unwrap())
+            .unwrap()
+            .as_ref()
+            .clone()
+        else {
+            panic!("an account trace keeps account evidence");
+        };
+        assert_eq!(recording.tip_height, d.tip_height);
     }
 
     #[tokio::test]
@@ -1578,10 +1845,24 @@ mod tests {
                 "0x{lower} → 0x00000000000000000000000000000000000000aa (USDT) > 0x{lower} → 0x0000000000000000000000000000000000000002"
             )
         );
+        // A token's symbol is the contract's own text: whatever a trace wrote in its seed
+        // continues (audit LA-4).
+        for symbol in ["UNI-V2", "?", "USD₮0", "Wrapped Ether", "$PEPE (v2)"] {
+            let t = format!("0x{lower} → 0x0000000000000000000000000000000000000002 ({symbol})");
+            assert_eq!(normalize_account_trail(Chain::Ethereum, &t).unwrap(), t);
+        }
         for bad in [
             "nonsense".to_string(),
             format!("0x{h} → bc1qxyz"),
-            format!("0x{h} → 0x0000000000000000000000000000000000000002 (<script>)"),
+            format!("0x{h} → 0x0000000000000000000000000000000000000002 (a\u{202e}b)"),
+            format!("0x{h} → 0x0000000000000000000000000000000000000002 (a\u{200b}b)"),
+            format!("0x{h} → 0x0000000000000000000000000000000000000002 (a\u{7}b)"),
+            format!("0x{h} → 0x0000000000000000000000000000000000000002 ()"),
+            format!("0x{h} → 0x0000000000000000000000000000000000000002 USDT"),
+            format!(
+                "0x{h} → 0x0000000000000000000000000000000000000002 ({})",
+                "x".repeat(MAX_SEED_SYMBOL + 1)
+            ),
             format!("{h} → TVmYFoST9AGCoxryWJCfMSa6wB2fzkqm2d"),
         ] {
             assert!(
@@ -1776,6 +2057,89 @@ mod tests {
             .await
             .unwrap_err();
         assert_eq!(bad.kind, ErrorKind::InvalidInput);
+    }
+
+    /// Blocking work runs on either kind of runtime and with none.
+    #[test]
+    fn blocking_work_runs_whatever_the_runtime() {
+        assert_eq!(off_the_async_workers(|| 1), 1);
+        let single = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        assert_eq!(single.block_on(async { off_the_async_workers(|| 2) }), 2);
+        let multi = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
+            .build()
+            .unwrap();
+        let out = multi.block_on(async {
+            tokio::spawn(async { off_the_async_workers(|| 3) })
+                .await
+                .unwrap()
+        });
+        assert_eq!(out, 3);
+    }
+
+    /// A label is looked up on the chain the trace is on: the same hex address on a rollup
+    /// is not Ethereum's party (audit LA-11).
+    #[test]
+    fn a_label_lookup_with_a_chain_answers_for_that_chain() {
+        let dir = tempfile::tempdir().unwrap();
+        let hex = "0x00000000000000000000000000000000000000aa";
+        std::fs::write(
+            dir.path().join("two-chains.toml"),
+            format!(
+                r#"[pack]
+id = "two-chains"
+title = "One address on two chains"
+source = "test"
+licence = "test"
+category = "exchange"
+confidence = "medium"
+
+[[group]]
+entity = "Party on Ethereum"
+ethereum = ["{hex}"]
+
+[[group]]
+entity = "Party on Base"
+base = ["{hex}"]
+"#
+            ),
+        )
+        .unwrap();
+        let s = AppService::with_provider(
+            Box::new(MemoryBitcoin::new([])),
+            ServiceConfig {
+                extra_labels: Some(dir.path().to_path_buf()),
+                ..ServiceConfig::default()
+            },
+            None,
+        )
+        .unwrap();
+        let names = |chain: Option<Chain>| -> Vec<String> {
+            s.label_lookup(LabelLookupRequest {
+                address: hex.to_uppercase().replace("0X", "0x"),
+                chain,
+            })
+            .unwrap()
+            .into_iter()
+            .filter(|l| l.pack == "two-chains")
+            .map(|l| l.entity)
+            .collect()
+        };
+        assert_eq!(names(Some(Chain::Base)), ["Party on Base"]);
+        assert_eq!(names(Some(Chain::Ethereum)), ["Party on Ethereum"]);
+        // Without a chain a 0x address is Ethereum's, as before.
+        assert_eq!(names(None), ["Party on Ethereum"]);
+        assert!(names(Some(Chain::Arbitrum)).is_empty());
+        // An address that is not one of the chain named is refused.
+        assert!(
+            s.label_lookup(LabelLookupRequest {
+                address: hex.into(),
+                chain: Some(Chain::Tron),
+            })
+            .is_err()
+        );
     }
 
     #[test]

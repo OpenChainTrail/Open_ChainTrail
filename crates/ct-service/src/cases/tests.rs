@@ -1124,3 +1124,174 @@ async fn search_finds_text_and_ids_across_cases_and_says_where() {
     assert_eq!(v.cases, 1);
     assert_eq!(v.problems.len(), 1);
 }
+
+/// Counters from a file are never trusted past what an id can carry, and never wrap round
+/// to numbers in use (audit ER-4, ST-1).
+#[tokio::test]
+async fn counters_out_of_range_are_refused_and_never_wrap() {
+    let (_d, s) = store();
+    let c = create(&s, "Case");
+    let (request, view) = btc_trace().await;
+    add(&s, &c.id, &request, &view).unwrap();
+    s.save_finding(finding_req(&c.id, None, vec![])).unwrap();
+    let bundle = serde_json::to_value(s.export(&c.id).unwrap()).unwrap();
+    for field in ["next_trace", "next_finding", "next_bookmark"] {
+        for n in [u64::from(u32::MAX), 1_000_000_001] {
+            let mut bad = bundle.clone();
+            bad["case"][field] = json!(n);
+            let e = s.import(bad).unwrap_err();
+            assert!(e.message.contains("counters are out of range"), "{e}");
+        }
+    }
+    // The last number an id can carry is used once; then the case is full, and t1 is as it was.
+    let mut last = bundle.clone();
+    last["case"]["next_trace"] = json!(MAX_ID_NUMBER);
+    last["case"]["next_finding"] = json!(MAX_ID_NUMBER + 1);
+    let full = s.import(last).unwrap();
+    let t1 = std::fs::read(s.dir().join(&full.id).join("traces/t1.json")).unwrap();
+    let after = add(&s, &full.id, &request, &view).unwrap();
+    assert_eq!(after.traces[1].id, format!("t{MAX_ID_NUMBER}"));
+    let e = add(&s, &full.id, &request, &view).unwrap_err();
+    assert!(e.message.contains("used all its trace numbers"), "{e}");
+    let e = s
+        .save_finding(finding_req(&full.id, None, vec![]))
+        .unwrap_err();
+    assert!(e.message.contains("used all its finding numbers"), "{e}");
+    assert_eq!(s.get(&full.id).unwrap().traces.len(), 2);
+    assert_eq!(
+        std::fs::read(s.dir().join(&full.id).join("traces/t1.json")).unwrap(),
+        t1
+    );
+    // A case.json whose counter is out of range is reported as damaged, not used.
+    let path = s.dir().join(&c.id).join("case.json");
+    let mut v: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    v["next_trace"] = json!(u32::MAX);
+    std::fs::write(&path, serde_json::to_vec(&v).unwrap()).unwrap();
+    assert!(add(&s, &c.id, &request, &view).is_err());
+    assert!(s.list().problems.iter().any(|p| p.contains("out of range")));
+    // A counter set below the ids present never gives a number in use.
+    v["next_trace"] = json!(1);
+    std::fs::write(&path, serde_json::to_vec(&v).unwrap()).unwrap();
+    let c = add(&s, &c.id, &request, &view).unwrap();
+    assert_eq!(c.traces[1].id, "t2");
+    assert_eq!(c.next_trace, 3);
+}
+
+/// A trace's files go only after the case no longer lists it, and nothing of it stays
+/// (audit ST-5).
+#[tokio::test]
+async fn a_removal_that_cannot_be_written_keeps_the_trace() {
+    let (_d, s) = store();
+    let c = create(&s, "Case");
+    let (request, view) = btc_trace().await;
+    add(&s, &c.id, &request, &view).unwrap();
+    let traces = s.dir().join(&c.id).join("traces");
+    s.fail_next_write
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    assert!(s.remove_trace(&c.id, "t1").is_err());
+    assert_eq!(s.get(&c.id).unwrap().traces.len(), 1);
+    assert_eq!(s.trace(&c.id, "t1").unwrap().view, view);
+    s.export(&c.id).unwrap();
+    // A removal that is written leaves no file of the trace.
+    s.remove_trace(&c.id, "t1").unwrap();
+    assert_eq!(std::fs::read_dir(&traces).unwrap().count(), 0);
+    assert_eq!(kinds(&s, &c.id).last(), Some(&ActivityKind::TraceRemoved));
+}
+
+/// A record of facts that an import cannot keep is named in the import's log entry
+/// (audit ER-10); one written by a newer version likewise (ST-11).
+#[tokio::test]
+async fn an_import_says_which_records_of_facts_it_did_not_keep() {
+    let (_d, s) = store();
+    let c = create(&s, "Case");
+    let (request, view) = btc_trace().await;
+    add(&s, &c.id, &request, &view).unwrap();
+    add(&s, &c.id, &request, &view).unwrap();
+    let mut bundle = serde_json::to_value(s.export(&c.id).unwrap()).unwrap();
+    let good = crate::evidence::Evidence::Bitcoin {
+        recording: Default::default(),
+    }
+    .to_file();
+    let mut newer: Value = serde_json::from_slice(&good).unwrap();
+    newer["version"] = json!(crate::evidence::EVIDENCE_VERSION + 1);
+    bundle["evidence"] = json!({ "t1": "{ cut", "t2": newer.to_string() });
+    let imported = s.import(bundle.clone()).unwrap();
+    assert!(s.read_evidence(&imported.id, "t1").unwrap().is_none());
+    assert!(s.read_evidence(&imported.id, "t2").unwrap().is_none());
+    let log = s
+        .activity(CaseActivityRequest {
+            id: imported.id.clone(),
+            subject: None,
+            limit: None,
+            skip: None,
+        })
+        .unwrap();
+    let text = &log.entries[0].text;
+    assert!(
+        text.contains("traces t1, t2") && text.contains("not kept"),
+        "{text}"
+    );
+    // Kept evidence is not mentioned.
+    bundle["evidence"] = json!({ "t1": String::from_utf8(good).unwrap() });
+    let imported = s.import(bundle).unwrap();
+    assert!(s.read_evidence(&imported.id, "t1").unwrap().is_some());
+    let log = s
+        .activity(CaseActivityRequest {
+            id: imported.id,
+            subject: None,
+            limit: None,
+            skip: None,
+        })
+        .unwrap();
+    assert!(!log.entries[0].text.contains("not kept"));
+}
+
+/// An entry appended after a line cut short is a line of its own (audit ST-8).
+#[test]
+fn an_entry_after_a_cut_line_is_still_read() {
+    let (_d, s) = store();
+    let c = create(&s, "Case");
+    let path = s.dir().join(&c.id).join("activity.jsonl");
+    let mut text = std::fs::read(&path).unwrap();
+    text.extend_from_slice(br#"{"at":1,"kind":"case_ren"#);
+    std::fs::write(&path, text).unwrap();
+    s.update(CaseUpdateRequest {
+        id: c.id.clone(),
+        title: Some("Renamed".into()),
+        notes: None,
+        previous_notes: None,
+    })
+    .unwrap();
+    let log = s
+        .activity(CaseActivityRequest {
+            id: c.id.clone(),
+            subject: None,
+            limit: None,
+            skip: None,
+        })
+        .unwrap();
+    assert_eq!(log.damaged, 1);
+    assert_eq!(log.entries.len(), 2, "{:?}", log.entries);
+}
+
+/// A cases folder that cannot be read is said, never shown as "no cases" (audit ER-9).
+#[cfg(unix)]
+#[test]
+fn a_cases_folder_that_cannot_be_read_is_a_problem_not_an_empty_list() {
+    use std::os::unix::fs::PermissionsExt;
+    let (_d, s) = store();
+    create(&s, "Case");
+    let mode = |m| std::fs::set_permissions(s.dir(), std::fs::Permissions::from_mode(m)).unwrap();
+    mode(0o000);
+    // An administrator reads any folder: nothing to see then.
+    let refused = std::fs::read_dir(s.dir()).is_err();
+    let list = s.list();
+    mode(0o700);
+    if refused {
+        assert!(list.cases.is_empty());
+        assert_eq!(list.problems.len(), 1, "{:?}", list.problems);
+        assert!(list.problems[0].contains("could not be read"));
+    } else {
+        assert_eq!(list.cases.len(), 1);
+    }
+}

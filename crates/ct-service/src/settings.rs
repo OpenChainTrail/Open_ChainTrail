@@ -47,32 +47,86 @@ pub struct SettingsStore {
     path: Option<PathBuf>,
 }
 
+/// Top-level names of `settings.json` this version keeps. Any other name is a key of a
+/// source the app no longer uses (ADR-0023) and is dropped from the file.
+const KNOWN: [&str; 5] = [
+    "alchemy_key",
+    "infura_key",
+    "trongrid_key",
+    "tronscan_key",
+    "proxy",
+];
+
+/// One writer of the settings at a time in this process (two keys saved without waiting);
+/// the lock file beside the settings does the same between the app and the CLI.
+static WRITING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 impl SettingsStore {
     pub fn new(path: Option<PathBuf>) -> Self {
         SettingsStore { path }
     }
 
+    /// The settings, or the defaults when there are none or the file cannot be read. Only
+    /// for readers: whoever changes the settings uses [`Self::update`], which refuses to
+    /// write over a file it could not read.
     pub fn load(&self) -> Settings {
+        self.try_load().unwrap_or_default()
+    }
+
+    /// The settings: the defaults when no file exists; an error naming the file when it
+    /// exists and cannot be read or is not what this version wrote. Such a file is never
+    /// written over (it may hold keys and the proxy).
+    pub fn try_load(&self) -> Result<Settings> {
         let Some(p) = &self.path else {
-            return Settings::default();
+            return Ok(Settings::default());
         };
-        let Some(raw) = std::fs::read(p)
-            .ok()
-            .and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok())
-        else {
-            return Settings::default();
+        let unusable = |why: String| {
+            ServiceError::internal(format!(
+                "the settings file {} cannot be used ({why}); it was left as it is: repair or delete it",
+                p.display()
+            ))
         };
-        let s: Settings = serde_json::from_value(raw.clone()).unwrap_or_default();
+        let bytes = match std::fs::read(p) {
+            Ok(b) => b,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Settings::default()),
+            Err(e) => return Err(unusable(e.to_string())),
+        };
+        // The reasons name a line and column, never the file's text: it holds keys.
+        let raw: serde_json::Value = serde_json::from_slice(&bytes)
+            .map_err(|e| unusable(format!("not JSON at line {}", e.line())))?;
+        let s: Settings = serde_json::from_value(raw.clone())
+            .map_err(|_| unusable("a setting in it is not text".into()))?;
         // A key of a source the app no longer uses (ADR-0023) is not kept: the file is
         // written again without it.
-        let known = ["alchemy_key", "infura_key", "trongrid_key", "tronscan_key"];
         if raw
             .as_object()
-            .is_some_and(|o| o.keys().any(|k| !known.contains(&k.as_str())))
+            .is_some_and(|o| o.keys().any(|k| !KNOWN.contains(&k.as_str())))
         {
             let _ = self.save(&s);
         }
-        s
+        Ok(s)
+    }
+
+    /// Change the settings: read again under a lock, changed by `change`, saved. So two
+    /// changes at once never lose each other's (each reads what the other wrote), and a file
+    /// that cannot be read is refused instead of being replaced by one setting.
+    pub fn update(&self, change: impl FnOnce(&mut Settings)) -> Result<Settings> {
+        let p = self
+            .path
+            .as_ref()
+            .ok_or_else(|| ServiceError::internal("no user data folder to keep settings in"))?;
+        let _one = WRITING.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(dir) = p.parent() {
+            ct_store::create_private_dir(dir)?;
+        }
+        let _lock = crate::fsutil::FileLock::acquire(
+            p.with_extension("lock"),
+            "The settings are being changed by another ChainTrail window; try again.",
+        )?;
+        let mut s = self.try_load()?;
+        change(&mut s);
+        self.save(&s)?;
+        Ok(s)
     }
 
     pub fn save(&self, s: &Settings) -> Result<()> {
@@ -90,12 +144,23 @@ impl SettingsStore {
     }
 }
 
+/// The name of the temporary file a write of `path` goes through: unique per write, not only
+/// per process, so two saves at once never share one.
+fn temp_name(path: &Path) -> PathBuf {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    path.parent().unwrap_or(Path::new(".")).join(format!(
+        ".settings.{}.{}.tmp",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ))
+}
+
 /// Replace `path` atomically with a file only its owner can read (Linux, macOS), created
 /// so from the start; no backup copy is kept (a removed key must not linger in one).
 fn write_private(path: &Path, contents: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
-    let dir = path.parent().unwrap_or(Path::new("."));
-    let tmp = dir.join(format!(".settings.{}.tmp", std::process::id()));
+    let tmp = temp_name(path);
     let mut o = std::fs::OpenOptions::new();
     o.write(true).create(true).truncate(true);
     #[cfg(unix)]
@@ -182,5 +247,90 @@ mod tests {
         let text = std::fs::read_to_string(&path).unwrap();
         assert!(!text.contains(&old), "{text}");
         assert!(text.contains("alchemy_key"));
+    }
+
+    #[test]
+    fn a_file_holding_a_proxy_is_not_written_again_by_reading_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        let text = r#"{"alchemy_key":"k","proxy":"socks5h://127.0.0.1:9050"}"#;
+        std::fs::write(&path, text).unwrap();
+        let store = SettingsStore::new(Some(path.clone()));
+        let s = store.load();
+        assert_eq!(s.proxy.as_deref(), Some("socks5h://127.0.0.1:9050"));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), text);
+    }
+
+    #[test]
+    fn a_file_that_cannot_be_read_is_never_written_over() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        let store = SettingsStore::new(Some(path.clone()));
+        for text in [
+            // One field of another type (a newer version's, a slip of the hand).
+            r#"{"alchemy_key":5,"infura_key":"k","proxy":"socks5h://127.0.0.1:9050"}"#,
+            // An unknown name beside it: still no rewrite.
+            r#"{"alchemy_key":5,"later":"x","infura_key":"k"}"#,
+            // Not JSON at all (a cut file).
+            r#"{"alchemy_key":"SECRETKEY","infura"#,
+        ] {
+            std::fs::write(&path, text).unwrap();
+            let e = store.try_load().unwrap_err().to_string();
+            assert!(e.contains("settings.json"), "{e}");
+            assert!(!e.contains("SECRETKEY"), "{e}");
+            assert!(store.load().infura_key.is_none());
+            let e = store
+                .update(|s| s.trongrid_key = Some("t".into()))
+                .unwrap_err();
+            assert!(e.to_string().contains("left as it is"), "{e}");
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), text);
+        }
+        // No file at all is the defaults, and a change is saved.
+        std::fs::remove_file(&path).unwrap();
+        assert!(store.try_load().unwrap().proxy.is_none());
+        store.update(|s| s.proxy = Some("p".into())).unwrap();
+        assert_eq!(store.load().proxy.as_deref(), Some("p"));
+        // The lock file is removed on release where that is safe to tell (Unix); on Windows
+        // the empty file stays by design (`FileLock`'s `Drop`).
+        #[cfg(unix)]
+        assert!(!path.with_extension("lock").exists());
+    }
+
+    #[test]
+    fn changes_made_at_once_keep_each_other() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = std::sync::Arc::new(SettingsStore::new(Some(dir.path().join("settings.json"))));
+        let threads: Vec<_> = (0..4)
+            .map(|i| {
+                let store = store.clone();
+                std::thread::spawn(move || {
+                    for n in 0..10 {
+                        let v = Some(format!("{i}-{n}"));
+                        store
+                            .update(|s| match i {
+                                0 => s.alchemy_key = v,
+                                1 => s.infura_key = v,
+                                2 => s.trongrid_key = v,
+                                _ => s.tronscan_key = v,
+                            })
+                            .unwrap();
+                    }
+                })
+            })
+            .collect();
+        for t in threads {
+            t.join().unwrap();
+        }
+        let s = store.load();
+        assert_eq!(s.alchemy_key.as_deref(), Some("0-9"));
+        assert_eq!(s.infura_key.as_deref(), Some("1-9"));
+        assert_eq!(s.trongrid_key.as_deref(), Some("2-9"));
+        assert_eq!(s.tronscan_key.as_deref(), Some("3-9"));
+    }
+
+    #[test]
+    fn two_writes_never_share_a_temporary_file() {
+        let path = Path::new("settings.json");
+        assert_ne!(temp_name(path), temp_name(path));
     }
 }

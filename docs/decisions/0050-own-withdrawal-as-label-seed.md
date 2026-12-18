@@ -24,7 +24,9 @@ transaction whose paying wallet is that exchange's.
 3. **Account chains** (Ethereum, the rollups, Tron): the payers are the senders of the transfers
    that arrive at the address in that transaction (ether, internal transfers and tokens alike), so
    a batched payout names the paying contract, not the address that submitted it. A failed
-   transaction, or one with no transfer to the address, is refused.
+   transaction, or one with no transfer to the address, is refused. The zero address is never a
+   payer: a transfer from it is newly created tokens (a mint), and when nothing else paid the
+   address the transaction is refused as such.
 4. **Bitcoin**: the payers are the addresses whose coins the transaction spent, by the
    common-input rule of TRACING.md (an inference, said so on the page). Refused: a transaction
    that pays nothing to the address, a coinbase, a CoinJoin or Whirlpool Tx0 by the app's own
