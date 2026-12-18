@@ -16,12 +16,19 @@ function texts(blocks: Block[]): string[] {
       case "heading":
       case "text":
         return [b.text];
+      case "cover":
+        return [b.title, b.subtitle, ...b.meta.flatMap((m) => [m.label, m.value])];
+      case "stats":
+        return b.items.flatMap((x) => [x.label, x.value, x.detail]);
+      case "callout":
+        return [b.text];
       case "fields":
         return b.rows.flatMap((r) => [r.label, r.value]);
       case "list":
         return b.items;
       case "table":
-        return [...b.columns.map((c) => c.title), ...b.rows.flat()];
+        // A cell whose first line is its name is written as the name and what is under it.
+        return [...b.columns.map((c) => c.title), ...b.rows.flatMap((r) => r.flatMap((cell, i) => (b.columns[i]?.strong ? cell.split(/\n([\s\S]*)/).filter(Boolean) : [cell])))];
       case "note":
         return [b.title, b.text];
       case "bars":
@@ -29,6 +36,12 @@ function texts(blocks: Block[]): string[] {
       case "route":
         // The time and transaction line wraps inside the picture; the transfer table has both whole.
         return [b.title, ...b.steps.flatMap((s) => [s.point.name, s.point.address ?? "", ...(s.link ? [s.link.amount, s.link.what] : [])])];
+      case "graph":
+        return [b.title, ...b.picture.lines.map((l) => l.label), ...b.picture.points.flatMap((x) => x.lines), ...b.picture.kinds.map((k) => k.name), ...b.caption];
+      case "image":
+        return [b.title, ...b.caption];
+      case "contents":
+        return b.items.map((x) => x.text);
       case "pagebreak":
         return [];
     }
@@ -54,7 +67,7 @@ function tags(html: string): string[] {
 
 /** The only tags the report is written with, attributes included. */
 const TAG =
-  /^<(!doctype html|html lang="en"|meta (charset|http-equiv|name)="[^"<>]*"( content="[^"<>]*")?|col style="width:[0-9.]+%"|hr class="page"|\/?(html|head|title|style|body|main|footer|h[1-4]|dl|dt|ul|li|table|colgroup|thead|tbody|tr|aside)|p( class="(small|bold|warn|note-title)")?|dd( class="mono")?|ul class="mono"|th scope="col"( class="right")?|td( class="(mono|right|mono right)")?|\/(p|dd|th|td))>$/;
+  /^<(!doctype html|html lang="en"|meta (charset|http-equiv|name)="[^"<>]*"( content="[^"<>]*")?|col style="width:[0-9.]+%"|hr class="page"|\/?(html|head|title|style|body|main|footer|h[1-4]|dl|dt|ul|li|table|colgroup|thead|tbody|tr|aside|header|div|strong|span)|h[2-4] id="part-[0-9]+"|header class="cover"|div class="(band|frame)"|ul class="key"|dl class="meta"|ul class="stats"|figure class="(graph|route)"|li style="border-top-color:#[0-9a-f]{6}"|span class="(label|value|detail|more)"|p( class="(small|bold|warn|note-title|kicker|subtitle|callout (neutral|good|caution|bad|info))")?|dd( class="mono")?|ul class="mono"|th scope="col"( class="right")?|td( class="(mono|right|mono right)")?|\/(p|dd|th|td))>$/;
 
 /** The pictures' tags: SVG shapes and text, the figure around them and the bars' table. */
 const PICTURE_TAG = /^<\/?(svg|rect|text|line|path|figure|figcaption|table|td|col)( [a-zA-Z0-9-]+="[^"<>]*")*\/?>$/;
@@ -84,8 +97,10 @@ describe("the HTML report", () => {
     expect(html.trimEnd().endsWith("</html>")).toBe(true);
     const count = (re: RegExp) => html.match(re)?.length ?? 0;
     const of = (kind: Block["kind"]) => report.blocks.filter((b) => b.kind === kind).length;
-    expect(count(/<h1>/g)).toBe(of("title"));
-    expect(count(/<h[234]>/g)).toBe(of("heading"));
+    expect(count(/<h1>/g)).toBe(of("title") + of("cover"));
+    // A graph's title is a heading too; each has the id the contents list points to, once.
+    expect(count(/<h[234] id="part-\d+">/g)).toBe(of("heading") + of("graph"));
+    expect(new Set(html.match(/id="part-\d+"/g)).size).toBe(of("heading") + of("graph"));
     expect(count(/<table>/g)).toBe(of("table"));
     expect(count(/<aside>/g)).toBe(of("note"));
     expect(count(/<dl>/g)).toBe(of("fields"));
@@ -119,7 +134,7 @@ describe("the HTML report", () => {
         { kind: "pagebreak" },
       ]),
     );
-    expect(html).toContain("<h1>T</h1>\n<h2>One</h2>\n<h3>Two</h3>\n<h4>Three</h4>\n<p>plain</p>\n<p class=\"warn\">careful</p>\n<p class=\"small\">fine print</p>");
+    expect(html).toContain("<h1>T</h1>\n<h2 id=\"part-0\">One</h2>\n<h3 id=\"part-1\">Two</h3>\n<h4 id=\"part-2\">Three</h4>\n<p>plain</p>\n<p class=\"warn\">careful</p>\n<p class=\"small\">fine print</p>");
     expect(html).toContain('<colgroup><col style="width:25.00%"><col style="width:75.00%"></colgroup>');
     expect(html).toContain('<thead><tr><th scope="col">Id</th><th scope="col" class="right">Amount</th></tr></thead>');
     expect(html).toContain('<tr><td class="mono">abc</td><td class="right">1.5 BTC</td></tr>');
@@ -172,5 +187,44 @@ describe("the HTML report", () => {
     expect(html).toMatch(/white-space: pre-wrap/);
     expect(html).toMatch(/hr\.page \{ break-after: page;/);
     expect(html).toMatch(/@page \{ size: A4;/);
+  });
+});
+
+describe("pictures and the contents list (ADR-0058)", () => {
+  const hostile = `"><script>alert(1)</script>`;
+  const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
+  const html = renderHtml(
+    doc([
+      { kind: "cover", title: hostile, subtitle: hostile, meta: [{ label: hostile, value: hostile }] },
+      { kind: "stats", items: [{ label: hostile, value: hostile, detail: hostile, accent: `red" onload="x` }] },
+      { kind: "callout", tone: "info", text: hostile },
+      { kind: "heading", level: 1, text: "One" },
+      { kind: "contents", items: [{ text: hostile, level: 1, ordinal: 0 }] },
+      { kind: "image", title: hostile, png, width: 4, height: 2, caption: [hostile] },
+    ]),
+  );
+
+  it("writes a picture into the file itself and links only inside the page", () => {
+    expect(html).toContain('src="data:image/png;base64,iVBORw0KGgo="');
+    expect(html.match(/ src="/g)).toHaveLength(1);
+    expect(html.match(/ href="[^"]*"/g)).toEqual([' href="#part-0"']);
+    expect(html).toContain('<h2 id="part-0">One</h2>');
+    expect(HTML_POLICY).toContain("img-src data:");
+    expect(HTML_POLICY).not.toMatch(/https?:|\*/);
+  });
+
+  it("escapes every text of the new blocks, and takes a colour only as a colour", () => {
+    expect(html).not.toMatch(/<script|onload/);
+    expect(html).toContain('<li style="border-top-color:#5c6b78">');
+    expect(html.match(/&lt;script&gt;/g)).toHaveLength(12);
+  });
+
+  it("draws a trace's graph as shapes and text, with every word of it", () => {
+    const report = traceReport(forward as unknown as TraceView, {}, when);
+    const graph = report.blocks.find((b) => b.kind === "graph");
+    if (!graph || graph.kind !== "graph") throw new Error("no graph");
+    const out = renderHtml(report);
+    expect(out).toContain(`<svg class="picture" viewBox="0 0 ${graph.picture.width} ${graph.picture.height}"`);
+    expect(out.match(/<svg class="picture"[\s\S]*?<\/svg>/)![0]).not.toMatch(/<(script|a|image|foreignObject|use)\b| on[a-z]+=|href/);
   });
 });

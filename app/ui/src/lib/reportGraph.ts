@@ -1,0 +1,341 @@
+// The trace's graph as a picture for reports (ADR-0058): the same points, lines, groups and
+// words as the board's Graph tab (`buildDisplay`, with the tab's own default of what is too
+// small to draw), laid out left to right and handed to the report writers as plain shapes and
+// text. The PDF and the HTML file draw it as vectors, so it stays sharp at any zoom and
+// nothing is loaded. Display only: it states what the graph states, and the report's tables
+// hold every transfer whether or not it is drawn here.
+
+import { Graph, layout } from "@dagrejs/dagre";
+import { formatInt } from "./format";
+import { type AnyTrace, NODE_SHAPES, buildDisplay, defaultMinShareBp } from "./graph";
+import { NODE_STYLES, type NodeStyleKey } from "./meaning";
+import { toTrace } from "./model";
+
+/** Text sizes of the picture, in its own units (the app's graph pixels). */
+export const GRAPH_FONT = 12;
+const LINE = 14.5;
+/** About this many units per character (Atkinson Hyperlegible at `GRAPH_FONT`). */
+const CHAR = 7;
+const LABEL_CHARS = 21;
+const WIDE_LABEL_CHARS = 30;
+
+export interface GraphPoint {
+  x: number;
+  y: number;
+  /** The shape's width and height. */
+  size: number;
+  key: NodeStyleKey;
+  /** The shape's outline as an SVG path around (0, 0). */
+  shape: string;
+  /** Name, short id and amount, as on the graph; drawn centred under the shape. */
+  lines: string[];
+  /** An end of the trace (a lead): a heavier outline. */
+  lead: boolean;
+  /** How the outline is drawn: dashed for an inferred identification, dotted where the trace
+   * stopped at a limit, double for a group or funds at rest. */
+  outline: "solid" | "dashed" | "dotted" | "double";
+  /** Named from a third-party label: an outer ring. */
+  ring: boolean;
+  /** Drawn pale: funds at rest, a stop at a limit, a point on another chain not shown there. */
+  pale: boolean;
+}
+
+export interface GraphLine {
+  /** The line as an SVG path, and its arrowhead as a closed one. */
+  path: string;
+  head: string;
+  width: number;
+  /** Dash pattern: likely change, a swap or a cross-chain link; null: a plain transfer. */
+  dash: number[] | null;
+  /** The amount on the line ("" on small flows of a busy graph), and where its middle is. */
+  label: string;
+  lx: number;
+  ly: number;
+}
+
+export interface GraphPicture {
+  width: number;
+  height: number;
+  points: GraphPoint[];
+  lines: GraphLine[];
+  /** The kinds of point drawn, for the key. */
+  kinds: { key: NodeStyleKey; name: string; shape: string }[];
+  /** Which line and outline styles appear, for the key. */
+  marks: { change: boolean; swap: boolean; bridge: boolean; inferred: boolean; ring: boolean; lead: boolean };
+  /** Points of the trace: drawn one by one, standing in a group or a run, and not drawn. */
+  shown: number;
+  total: number;
+  hidden: number;
+  /** Flows under this share (basis points) of the traced amount are not drawn; 0: all are. */
+  minShareBp: number;
+}
+
+const f = (n: number) => (Math.round(n * 100) / 100).toString();
+
+function polygon(points: [number, number][]): string {
+  return `${points.map(([x, y], i) => `${i === 0 ? "M" : "L"} ${f(x)} ${f(y)}`).join(" ")} Z`;
+}
+
+function regular(n: number, r: number, turn = 0): string {
+  return polygon(Array.from({ length: n }, (_, i): [number, number] => [r * Math.cos(turn + (2 * Math.PI * i) / n), r * Math.sin(turn + (2 * Math.PI * i) / n)]));
+}
+
+function roundRect(w: number, h: number, r: number): string {
+  const x = w / 2;
+  const y = h / 2;
+  return `M ${f(-x + r)} ${f(-y)} L ${f(x - r)} ${f(-y)} Q ${f(x)} ${f(-y)} ${f(x)} ${f(-y + r)} L ${f(x)} ${f(y - r)} Q ${f(x)} ${f(y)} ${f(x - r)} ${f(y)} L ${f(-x + r)} ${f(y)} Q ${f(-x)} ${f(y)} ${f(-x)} ${f(y - r)} L ${f(-x)} ${f(-y + r)} Q ${f(-x)} ${f(-y)} ${f(-x + r)} ${f(-y)} Z`;
+}
+
+/** A kind's shape (the graph's, `NODE_SHAPES`) as an SVG path centred on (0, 0), `size` across. */
+export function shapePath(key: NodeStyleKey, size: number): string {
+  const r = size / 2;
+  switch (NODE_SHAPES[key]) {
+    case "diamond":
+      return polygon([
+        [0, -r],
+        [r, 0],
+        [0, r],
+        [-r, 0],
+      ]);
+    case "octagon":
+      return regular(8, r, Math.PI / 8);
+    case "triangle":
+      return polygon([
+        [0, -r],
+        [r, r * 0.86],
+        [-r, r * 0.86],
+      ]);
+    case "hexagon":
+      return regular(6, r);
+    case "concave-hexagon":
+      return polygon([
+        [-r, -r * 0.8],
+        [r, -r * 0.8],
+        [r * 0.6, 0],
+        [r, r * 0.8],
+        [-r, r * 0.8],
+        [-r * 0.6, 0],
+      ]);
+    case "round-pentagon":
+      return regular(5, r, -Math.PI / 2);
+    case "rhomboid":
+      return polygon([
+        [-r * 0.6, -r * 0.8],
+        [r, -r * 0.8],
+        [r * 0.6, r * 0.8],
+        [-r, r * 0.8],
+      ]);
+    case "round-tag":
+      return polygon([
+        [-r, -r * 0.7],
+        [r * 0.45, -r * 0.7],
+        [r, 0],
+        [r * 0.45, r * 0.7],
+        [-r, r * 0.7],
+      ]);
+    case "barrel":
+      return roundRect(size, size * 0.86, r * 0.55);
+    case "round-rectangle":
+      return roundRect(size, size * 0.82, r * 0.3);
+    default: {
+      // An ellipse: four curves.
+      const k = r * 0.5523;
+      return `M ${f(-r)} 0 C ${f(-r)} ${f(-k)} ${f(-k)} ${f(-r)} 0 ${f(-r)} C ${f(k)} ${f(-r)} ${f(r)} ${f(-k)} ${f(r)} 0 C ${f(r)} ${f(k)} ${f(k)} ${f(r)} 0 ${f(r)} C ${f(-k)} ${f(r)} ${f(-r)} ${f(k)} ${f(-r)} 0 Z`;
+    }
+  }
+}
+
+/** A label line cut to `n` characters a line, at spaces where it can. */
+function wrap(text: string, n: number): string[] {
+  const out: string[] = [];
+  let line = "";
+  for (const word of text.split(" ")) {
+    let w = word;
+    while (w.length > n) {
+      if (line) out.push(line);
+      line = "";
+      out.push(w.slice(0, n));
+      w = w.slice(n);
+    }
+    if (!line) line = w;
+    else if (line.length + 1 + w.length <= n) line += ` ${w}`;
+    else {
+      out.push(line);
+      line = w;
+    }
+  }
+  if (line) out.push(line);
+  return out;
+}
+
+const DASHES: Record<string, number[]> = { change: [7, 4], swap: [2, 3], bridge: [12, 4, 2, 4] };
+
+/** The points of a line, rounded at its corners. */
+function curve(p: [number, number][]): string {
+  if (p.length < 3) return p.map(([x, y], i) => `${i === 0 ? "M" : "L"} ${f(x)} ${f(y)}`).join(" ");
+  let d = `M ${f(p[0]![0])} ${f(p[0]![1])}`;
+  for (let i = 1; i < p.length - 1; i += 1) {
+    const [x, y] = p[i]!;
+    const [nx, ny] = p[i + 1]!;
+    const last = i === p.length - 2;
+    d += ` Q ${f(x)} ${f(y)} ${f(last ? nx : (x + nx) / 2)} ${f(last ? ny : (y + ny) / 2)}`;
+  }
+  return d;
+}
+
+/** Where the line from `from` towards the centre `c` meets a circle of radius `r` around `c`. */
+function onCircle(from: [number, number], c: [number, number], r: number): [number, number] {
+  const dx = from[0] - c[0];
+  const dy = from[1] - c[1];
+  const len = Math.hypot(dx, dy) || 1;
+  return [c[0] + (dx / len) * r, c[1] + (dy / len) * r];
+}
+
+/** The trace's graph, laid out; null when there is nothing to draw (no transfer followed). */
+export function graphPicture(view: AnyTrace): GraphPicture | null {
+  const t = toTrace(view);
+  const minShareBp = defaultMinShareBp(t);
+  const display = buildDisplay(t, { minShareBp, simplify: true, expanded: new Set(), keep: new Set(), keepEdges: new Set() });
+  const nodes = display.elements.filter((e) => e.group === "nodes");
+  const edges = display.elements.filter((e) => e.group === "edges" && e.data.source !== e.data.target);
+  if (nodes.length < 2 || edges.length === 0) return null;
+
+  const g = new Graph({ multigraph: true });
+  g.setGraph({ rankdir: "LR", nodesep: 14, ranksep: 64, edgesep: 12, marginx: 14, marginy: 6 });
+  g.setDefaultEdgeLabel(() => ({}));
+  const made = new Map<string, Omit<GraphPoint, "x" | "y"> & { below: number }>();
+  const sizes = new Map<string, { width: number; size: number }>();
+  for (const el of nodes) {
+    const classes = new Set(String(el.classes ?? "").split(" "));
+    const key = (Object.keys(NODE_STYLES) as NodeStyleKey[]).find((k) => classes.has(k)) ?? "address";
+    const chain = classes.has("chain");
+    const size = chain ? 30 : Math.max(22, Math.round(Number(el.data.size ?? 30) * 0.8));
+    const wide = chain || classes.has("group") || key === "transaction" || key === "remote";
+    const lines = String(el.data.label ?? "")
+      .split("\n")
+      .flatMap((l) => wrap(l, wide ? WIDE_LABEL_CHARS : LABEL_CHARS));
+    const below = 5 + lines.length * LINE;
+    const width = Math.max(size, ...lines.map((l) => l.length * CHAR)) + 6;
+    sizes.set(String(el.data.id), { width, size });
+    made.set(String(el.data.id), {
+      size,
+      key,
+      shape: chain ? roundRect(size * 1.5, size * 0.55, size * 0.27) : shapePath(key, size),
+      lines,
+      lead: classes.has("lead"),
+      outline: classes.has("inference")
+        ? "dashed"
+        : classes.has("unexplored") || classes.has("cross-not_known")
+          ? "dotted"
+          : classes.has("group") || classes.has("at_rest")
+            ? "double"
+            : "solid",
+      ring: classes.has("attribution"),
+      pale: chain || classes.has("at_rest") || classes.has("unexplored") || [...classes].some((c) => c.startsWith("cross-") && c !== "cross-delivered"),
+      below,
+    });
+  }
+  // A box holds the shape and, under it, room for the longest words of any point: every shape
+  // then sits as far above its box's middle, and a line between two of a row runs level.
+  const room = Math.max(...[...made.values()].map((m) => m.below));
+  for (const [id, s] of sizes) g.setNode(id, { width: s.width, height: s.size + room });
+  for (const el of edges) {
+    const classes = new Set(String(el.classes ?? "").split(" "));
+    const label = classes.has("minor") ? "" : String(el.data.label ?? "");
+    g.setEdge(
+      String(el.data.source),
+      String(el.data.target),
+      { weight: Number(el.data.weight ?? 1), minlen: 1, labelpos: "c", width: label ? label.length * CHAR + 8 : 0, height: label ? LINE + 2 : 0 },
+      String(el.data.id),
+    );
+  }
+  layout(g);
+
+  const points: GraphPoint[] = [];
+  const at = new Map<string, GraphPoint>();
+  for (const [id, m] of made) {
+    const n = g.node(id) as { x: number; y: number };
+    const { below: _below, ...rest } = m;
+    // The shape sits at the top of its box.
+    const p = { ...rest, x: n.x, y: n.y - room / 2 };
+    points.push(p);
+    at.set(id, p);
+  }
+  const lines: GraphLine[] = [];
+  const marks = { change: false, swap: false, bridge: false, inferred: false, ring: false, lead: false };
+  for (const el of edges) {
+    const e = g.edge({ v: String(el.data.source), w: String(el.data.target), name: String(el.data.id) }) as
+      | { points: { x: number; y: number }[]; x?: number; y?: number }
+      | undefined;
+    const from = at.get(String(el.data.source));
+    const to = at.get(String(el.data.target));
+    if (!e || !from || !to) continue;
+    const classes = new Set(String(el.classes ?? "").split(" "));
+    const width = Math.max(0.9, Math.min(7, Number(el.data.width ?? 1.25) * 0.7));
+    const head = 5 + width * 1.2;
+    // The line was laid between the boxes' middles: moved up to run between the shapes'.
+    const up = room / 2;
+    const inner = e.points.slice(1, -1).map((p): [number, number] => [p.x, p.y - up]);
+    const a: [number, number] = [from.x, from.y];
+    const b: [number, number] = [to.x, to.y];
+    const start = onCircle(inner[0] ?? b, a, from.size / 2 + 3);
+    const tip = onCircle(inner[inner.length - 1] ?? a, b, to.size / 2 + (to.ring ? 6 : 3));
+    const before = inner[inner.length - 1] ?? start;
+    const ang = Math.atan2(tip[1] - before[1], tip[0] - before[0]);
+    const base: [number, number] = [tip[0] - Math.cos(ang) * head, tip[1] - Math.sin(ang) * head];
+    const wing = head * 0.42;
+    const role = ["change", "swap", "bridge"].find((r) => classes.has(r));
+    if (role) marks[role as "change" | "swap" | "bridge"] = true;
+    const label = classes.has("minor") ? "" : String(el.data.label ?? "");
+    lines.push({
+      path: curve([start, ...inner, base]),
+      head: polygon([
+        tip,
+        [base[0] - Math.sin(ang) * wing, base[1] + Math.cos(ang) * wing],
+        [base[0] + Math.sin(ang) * wing, base[1] - Math.cos(ang) * wing],
+      ]),
+      width,
+      dash: role ? DASHES[role]! : null,
+      label,
+      lx: e.x ?? (start[0] + tip[0]) / 2,
+      ly: e.y !== undefined ? e.y - up : (start[1] + tip[1]) / 2,
+    });
+  }
+  for (const p of points) {
+    if (p.outline === "dashed") marks.inferred = true;
+    if (p.ring) marks.ring = true;
+    if (p.lead) marks.lead = true;
+  }
+  const size = g.graph() as { width?: number; height?: number };
+  const seen = new Set(points.map((p) => p.key));
+  return {
+    width: Math.ceil(size.width ?? 0),
+    height: Math.ceil(size.height ?? 0),
+    points,
+    lines,
+    kinds: (Object.keys(NODE_STYLES) as NodeStyleKey[]).filter((k) => seen.has(k)).map((key) => ({ key, name: NODE_STYLES[key].name, shape: shapePath(key, 10) })),
+    marks,
+    shown: display.shown,
+    total: display.total,
+    hidden: display.hidden + display.unlinked,
+    minShareBp,
+  };
+}
+
+/** What the picture shows and what it leaves out, in words under it. */
+export function graphCaption(p: GraphPicture, forward: boolean): string[] {
+  const out: string[] = [];
+  const grouped = p.total - p.shown - p.hidden;
+  out.push(
+    `The trace as the app's Graph tab draws it, ${forward ? "from the start on the left to where the funds went" : "from the sources on the left to the traced funds on the right"}: ${formatInt(p.shown)} of its ${formatInt(p.total)} points drawn one by one${grouped > 0 ? `, ${formatInt(grouped)} standing in a group or a run of addresses` : ""}${p.hidden > 0 ? `, ${formatInt(p.hidden)} not drawn${p.minShareBp > 0 ? ` (flows under ${p.minShareBp / 100}% of the traced amount)` : ""}` : ""}. A line is as thick as its share of the traced amount; the amount on it is the traced amount it carried. Every transfer, drawn or not, is in the Transfers table.`,
+  );
+  const marks: string[] = ["Solid line: a transfer."];
+  if (p.marks.change) marks.push("Long dashes: likely change returned to the sender (inferred).");
+  if (p.marks.swap) marks.push("Dots: a swap into another asset.");
+  if (p.marks.bridge) marks.push("Dash-dot: a cross-chain link, as the bridge's record states it.");
+  if (p.marks.lead) marks.push("Dark outline: an end of the trace (a lead).");
+  if (p.marks.inferred) marks.push("Dashed outline: identified by inference, not a fact.");
+  if (p.marks.ring) marks.push("Outer ring: named by a third-party label, a lead and not proof of ownership.");
+  out.push(marks.join(" "));
+  return out;
+}

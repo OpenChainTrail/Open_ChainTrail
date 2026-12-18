@@ -610,7 +610,7 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       `components/RiverView.tsx`, `components/FlowBits.tsx`); the Route tab opens with a map of the largest routes,
       one line per end, the end of a line choosing its lead, the table under it (`lib/transit.ts`,
       `components/TransitMap.tsx`). The lights state nothing; tests hold every line to transfers of the trace.
-- [ ] 3D view, later: the scene as a picture in reports; every point of the largest traces (the view now draws
+- [ ] 3D view, later: every point of the largest traces (the view now draws
       the 600 largest and says so); a look at WebGL in WebKitGTK on a Linux test build.
 - [x] Graph overview (minimap): while part of the graph is out of view, a small map of the whole graph sits in
       its bottom right corner (the selected lead's route in the trail colour, a frame where the view is); a
@@ -667,6 +667,10 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       Forget my data (cache, log and recent list; case files kept, with where they are); no addresses or
       hashes in log warnings, the log kept under 2 MiB with one older copy; traces from an imported case
       file marked until Verify facts passes on this computer
+- [x] Report design (owner's ask 2026-12-18; ADR-0058): a cover and four key figures, the answer in a panel with
+      share bars in each outcome's colour, the trace's graph as the Graph tab draws it in the PDF and HTML
+      reports (vectors; a wide one on a landscape page), a picture of the 3D scene where the computer can draw
+      one, clearer headings, tables and panels, a contents list in case reports. What a report states is unchanged.
 - [x] Reports for an officer or prosecutor (independent review 2026-12-13, suggestion 5; ADR-0047): trace
       and case reports open with the Story's answer and its share bars, then a picture of the main route
       (boxes and arrows, dashed where a step is inferred or allocated; vector in the PDF, inline SVG in the

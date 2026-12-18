@@ -6,7 +6,7 @@ import { call } from "../api/client";
 import type { ActivityView, CaseFile, CaseTraceView } from "../api/types";
 import { type CaseCheck, type CaseVerifications, type VerificationRecord, caseChecks, latestVerification } from "./caseChecks";
 import { ACTIVITY_EVENT } from "./memory";
-import { type CaseReportOptions, type ReportDoc, type ReportSection, REPORT_SECTIONS, caseReport } from "./report";
+import { type CaseReportOptions, type ReportDoc, type ReportSection, type ScenePicture, REPORT_SECTIONS, caseReport } from "./report";
 
 export interface CaseReportData {
   /** The saved traces that could be read (one that could not is said so in the report). */
@@ -102,9 +102,26 @@ export async function loadCaseReportData(file: CaseFile): Promise<CaseReportData
 }
 
 /** The report on the case from what was read, with the parts picked. */
-export function caseReportDoc(file: CaseFile, data: CaseReportData, sections?: ReadonlySet<ReportSection>, generatedAt = new Date()): ReportDoc {
-  const options: CaseReportOptions = { sections, checks: data.checks, verifications: data.verifications, appVersion: data.appVersion };
+export function caseReportDoc(
+  file: CaseFile,
+  data: CaseReportData,
+  sections?: ReadonlySet<ReportSection>,
+  generatedAt = new Date(),
+  scenes?: ReadonlyMap<string, ScenePicture>,
+): ReportDoc {
+  const options: CaseReportOptions = { sections, checks: data.checks, verifications: data.verifications, appVersion: data.appVersion, scenes };
   return caseReport(file, data.traces, generatedAt, options);
+}
+
+/** A picture of each saved trace's 3D scene, where this computer can draw one (ADR-0058). */
+export async function caseScenes(data: CaseReportData): Promise<Map<string, ScenePicture>> {
+  const { scenePicture } = await import("./scenePicture");
+  const out = new Map<string, ScenePicture>();
+  for (const x of data.traces) {
+    const picture = await scenePicture(x.view);
+    if (picture) out.set(x.entry.id, picture);
+  }
+  return out;
 }
 
 /** A file name from words: "chaintrail-case-exchange-hack-2026-….pdf". */

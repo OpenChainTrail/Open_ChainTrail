@@ -7,6 +7,8 @@
 // words and labels come from third parties, and neither may ever become markup.
 
 import type { Block, ReportDoc, RouteStep, TextStyle } from "./report";
+import { GRAPH_FONT, type GraphPicture } from "./reportGraph";
+import { BAR_COLOURS, type BarTone, NODE_COLOURS, TONES } from "./reportStyle";
 
 /** Text as HTML text: nothing in it can start a tag, an entity or an attribute. */
 export function escapeHtml(s: string): string {
@@ -14,59 +16,95 @@ export function escapeHtml(s: string): string {
 }
 
 /** Nothing is fetched and nothing runs: only the file's own styles apply. */
-export const HTML_POLICY = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'";
+export const HTML_POLICY = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'";
 
 // Print-like on screen and on paper; line breaks inside a text are kept (`pre-wrap`).
 const STYLE = `
-:root { color-scheme: light; }
+:root { color-scheme: light; --ink: #14283a; --muted: #5c6b78; --trail: #2d6e8e; --amber: #b5700f; --rule: #cfd8de; --surface: #f4f7f9; }
 * { box-sizing: border-box; }
-body { margin: 0; background: #f3f3f5; color: #17171c; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-main { max-width: 980px; margin: 0 auto; padding: 32px 40px 24px; background: #fff; }
-footer { max-width: 980px; margin: 0 auto; padding: 12px 40px 32px; background: #fff; color: #55555c; font-size: 12.5px; border-top: 1px solid #c7c7cc; }
-h1 { font-size: 26px; line-height: 1.25; margin: 0 0 10px; }
-h2 { font-size: 20px; margin: 30px 0 8px; padding-bottom: 4px; border-bottom: 1px solid #c7c7cc; }
-h3 { font-size: 16.5px; margin: 22px 0 6px; }
-h4 { font-size: 15px; margin: 16px 0 4px; }
+body { margin: 0; background: #e9eef1; color: var(--ink); font: 15px/1.55 "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+main { max-width: 1000px; margin: 0 auto; padding: 0 44px 28px; background: #fff; }
+footer { max-width: 1000px; margin: 0 auto; padding: 12px 44px 32px; background: #fff; color: var(--muted); font-size: 12.5px; border-top: 1px solid var(--rule); }
+header.cover { margin: 0 -44px 22px; }
+header.cover .band { background: var(--ink); color: #fff; padding: 34px 44px 26px; border-bottom: 4px solid var(--amber); }
+header.cover .kicker { margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; color: #f0a73c; }
+header.cover h1 { margin: 0 0 8px; padding: 0; border: 0; font-size: 34px; color: #fff; }
+header.cover .subtitle { margin: 0; color: #dce5ec; font-size: 15px; }
+header.cover dl.meta { display: flex; flex-wrap: wrap; gap: 0; margin: 0; padding: 12px 44px; background: var(--surface); border-bottom: 1px solid var(--rule); }
+header.cover dl.meta div { flex: 1 1 150px; padding-right: 14px; }
+header.cover dl.meta dt { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+header.cover dl.meta dd { margin: 0; font-weight: 700; font-size: 13.5px; }
+h1 { font-size: 28px; line-height: 1.2; margin: 0 0 12px; padding-top: 30px; }
+h2 { font-size: 21px; margin: 38px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); background: linear-gradient(var(--amber), var(--amber)) left bottom / 64px 3px no-repeat; }
+h3 { font-size: 17px; margin: 30px 0 10px; padding-bottom: 4px; color: var(--trail); border-bottom: 1px solid var(--rule); }
+h4 { font-size: 15px; margin: 18px 0 6px; }
 p, li, dd, dt, td, th { white-space: pre-wrap; overflow-wrap: anywhere; }
-p { margin: 0 0 8px; }
-p.small { font-size: 13px; color: #55555c; }
+p { margin: 0 0 9px; }
+p.small { font-size: 13px; color: var(--muted); }
 p.bold { font-weight: 700; }
-p.warn { font-weight: 700; color: #9e1c0d; border-left: 4px solid #9e1c0d; padding-left: 10px; }
-.mono { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace; font-size: 13px; }
-dl { display: grid; grid-template-columns: minmax(120px, 24%) 1fr; gap: 3px 14px; margin: 0 0 10px; }
-dt { color: #55555c; font-size: 13px; }
-dd { margin: 0; }
+p.warn { font-weight: 700; color: #8f2a23; background: #fbeceb; border-left: 5px solid #b4372f; padding: 10px 14px; }
+p.callout { font-weight: 700; font-size: 16.5px; line-height: 1.45; padding: 12px 16px; margin-bottom: 14px; border-left: 5px solid; }
+.mono { font-family: "Atkinson Hyperlegible Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace; font-size: 13px; }
+dl { display: grid; grid-template-columns: minmax(120px, 24%) 1fr; margin: 0 0 12px; }
+dl > dt { color: var(--muted); font-size: 13px; font-weight: 700; padding: 4px 14px 4px 0; border-bottom: 1px solid #e6ebee; }
+dl > dd { margin: 0; padding: 4px 0; border-bottom: 1px solid #e6ebee; }
 ul { margin: 0 0 10px; padding-left: 22px; }
-table { width: 100%; border-collapse: collapse; margin: 0 0 12px; table-layout: fixed; font-size: 13.5px; }
-th, td { text-align: left; vertical-align: top; padding: 5px 7px; border-bottom: 1px solid #c7c7cc; }
-th { background: #ebebef; font-size: 12.5px; }
+ul li::marker { color: var(--amber); }
+table { width: 100%; border-collapse: collapse; margin: 0 0 14px; table-layout: fixed; font-size: 13.5px; }
+th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--rule); }
+th { background: var(--ink); color: #fff; font-size: 12.5px; }
+tbody tr:nth-child(even) td { background: #f6f8fa; }
 th.right, td.right { text-align: right; }
-aside { margin: 0 0 12px; padding: 9px 12px; background: #f7f2e0; border-left: 4px solid #99781f; }
-aside p.note-title { font-size: 12.5px; font-weight: 700; color: #55555c; margin-bottom: 4px; }
+td .more { display: block; color: var(--muted); font-size: 12.5px; }
+aside { margin: 0 0 12px; padding: 9px 14px; background: #f7e7cc; border-left: 5px solid var(--amber); }
+aside p.note-title { font-size: 12.5px; font-weight: 700; color: #8f5a0b; margin-bottom: 4px; }
 aside p:last-child { margin-bottom: 0; }
-table.bars td { border-bottom: 0; padding: 3px 7px; vertical-align: middle; }
+ul.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; list-style: none; margin: 0 0 18px; padding: 0; }
+ul.stats li { border: 1px solid var(--rule); border-top: 4px solid; padding: 10px 12px; white-space: normal; }
+ul.stats .label { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+ul.stats .value { display: block; font-size: 22px; font-weight: 700; line-height: 1.25; margin: 2px 0; }
+ul.stats .detail { display: block; font-size: 12.5px; color: var(--muted); }
+svg.strip { display: block; width: 100%; height: 16px; margin: 0 0 10px; }
+table.bars td, table.bars tbody tr:nth-child(even) td { border-bottom: 0; padding: 3px 7px; vertical-align: middle; background: none; }
 table.bars td.label { font-weight: 700; }
 table.bars td.share { font-weight: 700; text-align: right; }
-table.bars td.detail { color: #55555c; font-size: 12.5px; }
-figure.route { margin: 0 0 14px; }
-figure.route figcaption { font-weight: 700; margin-bottom: 6px; }
+table.bars td.detail { color: var(--muted); font-size: 12.5px; }
+figure { margin: 0 0 16px; }
+figure figcaption { font-weight: 700; margin-bottom: 6px; }
 figure.route svg { width: 100%; max-width: 760px; height: auto; display: block; }
-hr.page { border: 0; border-top: 2px solid #c7c7cc; margin: 34px 0 0; }
+figure.graph .frame { border: 1px solid var(--rule); padding: 10px; }
+figure.graph svg.picture { width: 100%; height: auto; display: block; }
+figure.graph ul.key { display: flex; flex-wrap: wrap; gap: 4px 18px; list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid var(--rule); font-size: 12.5px; color: var(--muted); }
+figure.graph ul.key li { display: flex; align-items: center; gap: 6px; white-space: normal; }
+figure.graph p.small, figure.scene p.small { margin-top: 6px; }
+figure.scene img { display: block; width: 100%; height: auto; }
+nav.contents ol { list-style: none; margin: 0 0 14px; padding: 0; }
+nav.contents li { padding: 3px 0; border-bottom: 1px dotted var(--rule); white-space: normal; }
+nav.contents li.sub { padding-left: 18px; }
+nav.contents li.top { font-weight: 700; }
+nav.contents a { color: var(--ink); text-decoration: none; }
+nav.contents a:hover, nav.contents a:focus { text-decoration: underline; }
+hr.page { border: 0; border-top: 2px solid var(--rule); margin: 38px 0 0; }
 @media (max-width: 640px) {
   main, footer { padding-left: 16px; padding-right: 16px; }
-  dl { grid-template-columns: 1fr; gap: 0; }
-  dd { margin-bottom: 6px; }
+  header.cover { margin: 0 -16px 18px; }
+  header.cover .band, header.cover dl.meta { padding-left: 16px; padding-right: 16px; }
+  dl { grid-template-columns: 1fr; }
+  dl > dt { border-bottom: 0; padding-bottom: 0; }
 }
 @page { size: A4; margin: 16mm 15mm 18mm; }
 @media print {
   body { background: #fff; font-size: 10.5pt; }
   .mono { font-size: 8.5pt; }
   main, footer { max-width: none; padding-left: 0; padding-right: 0; }
+  header.cover { margin-left: 0; margin-right: 0; }
+  header.cover .band, th, p.warn, p.callout, aside, ul.stats li, svg { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   hr.page { break-after: page; visibility: hidden; margin: 0; }
   h2, h3, h4 { break-after: avoid; }
-  tr, aside, li { break-inside: avoid; }
+  tr, aside, li, figure { break-inside: avoid; }
   thead { display: table-header-group; }
 }
+${(Object.keys(TONES) as (keyof typeof TONES)[]).map((t) => `p.callout.${t} { background: ${TONES[t].wash}; border-left-color: ${TONES[t].bar}; }`).join("\n")}
 `;
 
 const cls = (...names: (string | false | undefined)[]) => {
@@ -76,15 +114,30 @@ const cls = (...names: (string | false | undefined)[]) => {
 
 const styleClass = (s: TextStyle | undefined) => (s && s !== "normal" ? s : undefined);
 
-function block(b: Block): string {
+/** A colour of the report's own list, never text from a trace. */
+const hex = (colour: string) => (/^#[0-9a-f]{6}$/i.test(colour) ? colour : "#5c6b78");
+
+function block(b: Block, next: () => number): string {
   switch (b.kind) {
     case "title":
       return `<h1>${escapeHtml(b.text)}</h1>`;
+    case "cover":
+      return `<header class="cover">\n<div class="band">\n<p class="kicker">CHAINTRAIL</p>\n<h1>${escapeHtml(b.title)}</h1>\n<p class="subtitle">${escapeHtml(b.subtitle)}</p>\n</div>\n<dl class="meta">\n${b.meta.map((m) => `<div><dt>${escapeHtml(m.label)}</dt><dd>${escapeHtml(m.value)}</dd></div>`).join("\n")}\n</dl>\n</header>`;
     case "heading": {
-      // The title is the page's h1; the report's levels follow it.
+      // The title is the page's h1; the report's levels follow it. The id is the contents list's target.
       const h = `h${b.level + 1}`;
-      return `<${h}>${escapeHtml(b.text)}</${h}>`;
+      return `<${h} id="part-${next()}">${escapeHtml(b.text)}</${h}>`;
     }
+    case "stats":
+      return `<ul class="stats">\n${b.items.map((x) => `<li style="border-top-color:${hex(x.accent)}"><span class="label">${escapeHtml(x.label)}</span><span class="value">${escapeHtml(x.value)}</span><span class="detail">${escapeHtml(x.detail)}</span></li>`).join("\n")}\n</ul>`;
+    case "callout":
+      return `<p class="callout ${b.tone}">${escapeHtml(b.text)}</p>`;
+    case "graph":
+      return graphSvg(b.title, b.picture, b.caption, next());
+    case "image":
+      return `<figure class="scene">\n<figcaption>${escapeHtml(b.title)}</figcaption>\n<img alt="${escapeHtml(b.title)}" width="${Math.round(b.width)}" height="${Math.round(b.height)}" src="data:image/png;base64,${base64(b.png)}">\n${b.caption.map((t) => `<p class="small">${escapeHtml(t)}</p>`).join("\n")}\n</figure>`;
+    case "contents":
+      return `<nav class="contents" aria-label="Contents">\n<h3>Contents</h3>\n<ol>\n${b.items.map((x) => `<li class="${x.level === 1 ? "top" : "sub"}"><a href="#part-${x.ordinal}">${escapeHtml(x.text)}</a></li>`).join("\n")}\n</ol>\n</nav>`;
     case "text":
       return `<p${cls(styleClass(b.style))}>${escapeHtml(b.text)}</p>`;
     case "fields":
@@ -96,7 +149,7 @@ function block(b: Block): string {
       const cols = b.columns.map((c) => `<col style="width:${((c.width / total) * 100).toFixed(2)}%">`).join("");
       const head = b.columns.map((c) => `<th scope="col"${cls(c.right && "right")}>${escapeHtml(c.title)}</th>`).join("");
       const rows = b.rows
-        .map((r) => `<tr>${r.map((cell, i) => `<td${cls(b.columns[i]?.mono && "mono", b.columns[i]?.right && "right")}>${escapeHtml(cell)}</td>`).join("")}</tr>`)
+        .map((r) => `<tr>${r.map((cell, i) => `<td${cls(b.columns[i]?.mono && "mono", b.columns[i]?.right && "right")}>${b.columns[i]?.strong ? strongCell(cell) : escapeHtml(cell)}</td>`).join("")}</tr>`)
         .join("\n");
       return `<table>\n<colgroup>${cols}</colgroup>\n<thead><tr>${head}</tr></thead>\n<tbody>\n${rows}\n</tbody>\n</table>`;
     }
@@ -108,17 +161,45 @@ function block(b: Block): string {
       return routeSvg(b.title, b.steps, b.more);
     case "pagebreak":
       return `<hr class="page">`;
+
   }
 }
 
-/** Share bars as a table, each bar a small SVG (no script, nothing loaded). */
-function barsHtml(rows: { label: string; share: string; permille: number; detail: string }[]): string {
+/** A cell whose first line is its name: bold, with the lines under it quieter. */
+function strongCell(text: string): string {
+  const cut = text.indexOf("\n");
+  return cut < 0 ? `<strong>${escapeHtml(text)}</strong>` : `<strong>${escapeHtml(text.slice(0, cut))}</strong><span class="more">${escapeHtml(text.slice(cut + 1))}</span>`;
+}
+
+function base64(bytes: Uint8Array): string {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+/** Share bars: one strip of all the shares, then a table, each bar a small SVG (no script,
+ * nothing loaded). */
+function barsHtml(rows: { label: string; share: string; permille: number; detail: string; tone?: BarTone }[]): string {
+  const colour = (r: (typeof rows)[number]) => BAR_COLOURS[r.tone ?? "exchange"];
+  const sum = rows.reduce((a, r) => a + Math.max(0, r.permille), 0);
+  let x = 0;
+  const strip =
+    rows.length > 1 && sum > 0
+      ? `<svg class="strip" viewBox="0 0 1000 16" preserveAspectRatio="none" role="img" aria-label="The shares below as one bar"><rect width="1000" height="16" fill="#e4eaee"/>${rows
+          .map((r) => {
+            const w = (Math.max(0, r.permille) * 1000) / Math.max(1000, sum);
+            const rect = `<rect x="${x.toFixed(1)}" width="${Math.max(0, w - 1).toFixed(1)}" height="16" fill="${colour(r)}"/>`;
+            x += w;
+            return rect;
+          })
+          .join("")}</svg>\n`
+      : "";
   const row = (r: (typeof rows)[number]) => {
     const w = Math.max(r.permille > 0 ? 2 : 0, (Math.min(1000, r.permille) * 240) / 1000);
-    const bar = `<svg viewBox="0 0 240 12" width="240" height="12" role="img" aria-label="${escapeHtml(r.share)}"><rect width="240" height="12" fill="#e5e7ef"/><rect width="${w.toFixed(1)}" height="12" fill="#335c9e"/></svg>`;
+    const bar = `<svg viewBox="0 0 240 12" width="240" height="12" role="img" aria-label="${escapeHtml(r.share)}"><rect width="240" height="12" fill="#e4eaee"/><rect width="${w.toFixed(1)}" height="12" fill="${colour(r)}"/></svg>`;
     return `<tr><td class="label">${escapeHtml(r.label)}</td><td>${bar}</td><td class="share">${escapeHtml(r.share)}</td><td class="detail">${escapeHtml(r.detail)}</td></tr>`;
   };
-  return `<table class="bars">\n<colgroup><col style="width:24%"><col style="width:260px"><col style="width:10%"><col></colgroup>\n<tbody>\n${rows.map(row).join("\n")}\n</tbody>\n</table>`;
+  return `${strip}<table class="bars">\n<colgroup><col style="width:24%"><col style="width:260px"><col style="width:10%"><col></colgroup>\n<tbody>\n${rows.map(row).join("\n")}\n</tbody>\n</table>`;
 }
 
 /** Text cut into lines of at most `n` characters, at spaces where it can. */
@@ -147,7 +228,7 @@ function lines(text: string, n: number): string[] {
 }
 
 const ROUTE_STYLE =
-  ".box{fill:#f7f7f9;stroke:#55555c;stroke-width:0.8}.name{font:700 12px system-ui,sans-serif;fill:#17171c}.addr{font:11px ui-monospace,Menlo,Consolas,monospace;fill:#55555c}.what{font:12px system-ui,sans-serif;fill:#17171c}.arrow{stroke:#17171c;stroke-width:1.5}.arrow.inferred{stroke:#55555c;stroke-width:1.2;stroke-dasharray:5 4}.head{fill:#17171c}.head.inferred{fill:#55555c}.gap{stroke:#55555c;stroke-dasharray:1 4}";
+  ".box{fill:#f4f7f9;stroke:#cfd8de;stroke-width:1}.box.end{fill:#f7e7cc}.edge{fill:#2d6e8e}.edge.start{fill:#14283a}.edge.end{fill:#b5700f}.name{font:700 12px system-ui,sans-serif;fill:#14283a}.addr{font:11px ui-monospace,Menlo,Consolas,monospace;fill:#5c6b78}.what{font:700 12px system-ui,sans-serif;fill:#14283a}.arrow{stroke:#2d6e8e;stroke-width:1.8}.arrow.inferred{stroke:#5c6b78;stroke-width:1.2;stroke-dasharray:5 4}.head{fill:#2d6e8e}.head.inferred{fill:#5c6b78}.gap{stroke:#5c6b78;stroke-dasharray:1 4}";
 
 /** A route as an SVG of boxes and arrows, top to bottom; dashed where a step is not wholly an
  * on-chain fact. Every piece of text is escaped. */
@@ -164,10 +245,11 @@ function routeSvg(title: string, steps: RouteStep[], more: number): string {
     const names = lines(step.point.name, 58);
     const addrs = step.point.address ? lines(step.point.address, 64) : [];
     const h = (names.length + addrs.length) * lh + 12;
-    parts.push(`<rect x="1" y="${y}" width="${boxW}" height="${h}" rx="3" class="box"/>`);
+    const end = i === steps.length - 1 ? " end" : i === 0 ? " start" : "";
+    parts.push(`<rect x="1" y="${y}" width="${boxW}" height="${h}" class="box${end === " end" ? end : ""}"/>`, `<rect x="1" y="${y}" width="4" height="${h}" class="edge${end}"/>`);
     let ty = y + 6;
-    for (const n of names) parts.push(text(9, (ty += lh) - 3, n, "name"));
-    for (const a of addrs) parts.push(text(9, (ty += lh) - 3, a, "addr"));
+    for (const n of names) parts.push(text(13, (ty += lh) - 3, n, "name"));
+    for (const a of addrs) parts.push(text(13, (ty += lh) - 3, a, "addr"));
     y += h;
     if (i === steps.length - 1) return;
     const link = step.link;
@@ -195,9 +277,52 @@ function routeSvg(title: string, steps: RouteStep[], more: number): string {
   return `<figure class="route">\n<figcaption>${escapeHtml(title)}</figcaption>\n${svg}${tail}\n</figure>`;
 }
 
+/** The trace's graph as an SVG (ADR-0058): lines, arrowheads, amounts, then points and their
+ * words. Every piece of text is escaped; paths and numbers are the picture's own. */
+function graphSvg(title: string, p: GraphPicture, caption: string[], id: number): string {
+  const n = (v: number) => (Math.round(v * 10) / 10).toString();
+  const parts: string[] = [];
+  for (const l of p.lines) {
+    parts.push(
+      `<path d="${l.path}" fill="none" stroke="#2d6e8e" stroke-opacity="0.85" stroke-width="${n(l.width)}"${l.dash ? ` stroke-dasharray="${l.dash.join(" ")}"` : ""}/>`,
+      `<path d="${l.head}" fill="#2d6e8e"/>`,
+    );
+  }
+  const size = GRAPH_FONT * 0.88;
+  for (const l of p.lines) {
+    if (!l.label) continue;
+    const w = l.label.length * size * 0.56 + 6;
+    parts.push(
+      `<rect x="${n(l.lx - w / 2)}" y="${n(l.ly - size * 0.75)}" width="${n(w)}" height="${n(size * 1.3)}" fill="#fff"/>`,
+      `<text x="${n(l.lx)}" y="${n(l.ly + size * 0.3)}" class="amount">${escapeHtml(l.label)}</text>`,
+    );
+  }
+  for (const pt of p.points) {
+    const colour = NODE_COLOURS[pt.key];
+    const at = `translate(${n(pt.x)} ${n(pt.y)})`;
+    if (pt.ring) parts.push(`<path d="${pt.shape}" transform="${at} scale(${n(1 + 9 / pt.size)})" fill="none" stroke="#14283a" stroke-opacity="0.7" stroke-width="1" vector-effect="non-scaling-stroke"/>`);
+    if (pt.outline === "double") parts.push(`<path d="${pt.shape}" transform="${at} scale(${n(1 + 7 / pt.size)})" fill="none" stroke="${colour}" stroke-width="1.1" vector-effect="non-scaling-stroke"/>`);
+    const seed = pt.key === "seed";
+    parts.push(
+      `<path d="${pt.shape}" transform="${at}" fill="${colour}" fill-opacity="${pt.pale ? 0.3 : 1}" stroke="${seed ? "#b5700f" : pt.lead ? "#14283a" : colour}" stroke-width="${seed || pt.lead ? 2.4 : 1}"${pt.outline === "dashed" ? ` stroke-dasharray="4 3"` : pt.outline === "dotted" ? ` stroke-dasharray="1.2 2.4"` : ""}/>`,
+    );
+    pt.lines.forEach((t, k) => parts.push(`<text x="${n(pt.x)}" y="${n(pt.y + pt.size / 2 + 5 + (k + 1) * 14.5 - 3)}" class="${k === 0 ? "name" : "more"}">${escapeHtml(t)}</text>`));
+  }
+  // A style in an inline SVG applies to the whole page: every rule names this picture.
+  const style = `svg.picture text{font:${GRAPH_FONT}px "Atkinson Hyperlegible Next",system-ui,sans-serif;fill:#14283a;text-anchor:middle}svg.picture text.name{font-weight:700}svg.picture text.amount{font-size:${n(size)}px}`;
+  const svg = `<svg class="picture" viewBox="0 0 ${p.width} ${p.height}" role="img" aria-label="${escapeHtml(title)}"><style>${style}</style>${parts.join("")}</svg>`;
+  const key = p.kinds
+    .map((k) => `<li><svg viewBox="-7 -7 14 14" width="14" height="14" aria-hidden="true"><path d="${k.shape}" fill="${NODE_COLOURS[k.key]}"/></svg>${escapeHtml(k.name)}</li>`)
+    .join("");
+  return `<h3 id="part-${id}">${escapeHtml(title)}</h3>\n<figure class="graph">\n<div class="frame">\n${svg}\n<ul class="key">${key}</ul>\n</div>\n${caption.map((t) => `<p class="small">${escapeHtml(t)}</p>`).join("\n")}\n</figure>`;
+}
+
 /** The report as a complete HTML document. */
 export function renderHtml(doc: ReportDoc): string {
   const made = doc.generatedAt.toISOString();
+  // Headings are numbered as the PDF counts them (a graph's title is one).
+  let part = 0;
+  const next = () => part++;
   return [
     "<!doctype html>",
     `<html lang="en">`,
@@ -212,7 +337,7 @@ export function renderHtml(doc: ReportDoc): string {
     "</head>",
     "<body>",
     "<main>",
-    ...doc.blocks.map(block),
+    ...doc.blocks.map((b) => block(b, next)),
     "</main>",
     `<footer><p>${escapeHtml(doc.footer)}</p></footer>`,
     "</body>",

@@ -55,6 +55,8 @@ interface Stage {
   set(next: Partial<StageState>): void;
   home(): void;
   flyTo(point: number): void;
+  /** The scene as it stands, with its names, drawn on a new canvas (for a report). */
+  picture(): HTMLCanvasElement | null;
   dispose(): void;
 }
 
@@ -379,6 +381,9 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
   let before = performance.now();
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
+    draw(now);
+  };
+  const draw = (now: number) => {
     const dt = Math.min(0.05, (now - before) / 1000);
     before = now;
     if (width === 0 || height === 0) return;
@@ -722,6 +727,42 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
     flyTo(point) {
       flyToPoint(point);
     },
+    picture() {
+      resize();
+      if (width === 0 || height === 0) return null;
+      // Nearer than the board's home view: a picture has no panels around it to leave room for.
+      const far = view.distance;
+      view.distance = homeView().distance * 0.78;
+      applyView();
+      // Drawn and copied in one go: the drawing buffer is kept only until the browser shows it.
+      draw(performance.now());
+      view.distance = far;
+      const out = document.createElement("canvas");
+      out.width = canvas.width;
+      out.height = canvas.height;
+      const x = out.getContext("2d");
+      if (!x) return null;
+      x.drawImage(canvas, 0, 0);
+      // The names are page text over the scene: written onto the picture where they stand.
+      const k = canvas.width / width;
+      x.font = `${11.5 * k}px ui-monospace, Menlo, Consolas, monospace`;
+      x.textAlign = "center";
+      x.textBaseline = "middle";
+      const write = (el: HTMLElement, lift: number, colour: string) => {
+        if (el.style.display === "none") return;
+        const text = el.textContent ?? "";
+        const cx = Number.parseFloat(el.style.left) * k;
+        const cy = (Number.parseFloat(el.style.top) - lift) * k;
+        const w = x.measureText(text).width + 12 * k;
+        x.fillStyle = "rgba(4, 8, 18, 0.72)";
+        x.fillRect(cx - w / 2, cy - 9 * k, w, 18 * k);
+        x.fillStyle = colour;
+        x.fillText(text, cx, cy);
+      };
+      for (const gn of guideNames) write(gn.el, -10, pal.muted);
+      for (const el of nameEls.values()) write(el, 20, pal.ink);
+      return out;
+    },
     dispose() {
       cancelAnimationFrame(raf);
       ro?.disconnect();
@@ -743,6 +784,38 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
       renderer.dispose();
     },
   };
+}
+
+/** A picture of the trace's scene for a report (ADR-0058): the whole scene from its home view,
+ * still, drawn off the page and thrown away. Null where the scene cannot be drawn (no WebGL). */
+export async function scenePng(trace: Trace, width = 1200, height = 660): Promise<{ png: Uint8Array; width: number; height: number } | null> {
+  const g = sceneGraph(trace);
+  if (g.points.length < 2) return null;
+  const host = document.createElement("div");
+  host.className = "scene";
+  host.setAttribute("aria-hidden", "true");
+  host.style.cssText = `position:fixed;inset:auto;left:-20000px;top:0;width:${width}px;height:${height}px;pointer-events:none`;
+  const canvas = document.createElement("canvas");
+  canvas.className = "scene-canvas";
+  const names = document.createElement("div");
+  names.className = "scene-names";
+  host.append(canvas, names);
+  document.body.appendChild(host);
+  let stage: Stage | null = null;
+  try {
+    stage = createStage(canvas, names, g, () => {}, { lit: null, selected: -1, cut: null, main: null, paused: true });
+    const out = stage.picture();
+    if (!out) return null;
+    const blob = await new Promise<Blob | null>((done) => out.toBlob(done, "image/png"));
+    if (!blob) return null;
+    return { png: new Uint8Array(await blob.arrayBuffer()), width: out.width, height: out.height };
+  } catch {
+    // No WebGL here: the report goes without the picture (the graph is drawn either way).
+    return null;
+  } finally {
+    stage?.dispose();
+    host.remove();
+  }
 }
 
 /** The 2D outline of a point's 3D shape, for the legend. */

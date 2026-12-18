@@ -158,7 +158,10 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `components/FoldedForm.tsx`);
   PDF reports (ADR-0014): `lib/report.ts` says what is in them (opening with `lib/reportParts.ts`, ADR-0047: the
   answer and its bars, the main route as a picture, the records request and the transfer table), `lib/pdf.ts` lays them out (pdf-lib, fonts
-  bundled by `lib/fonts.ts`), `lib/pdfExport.ts` saves them; a case report (ADR-0036 stage 5) starts from
+  bundled by `lib/fonts.ts`), in the look of ADR-0058: `lib/reportStyle.ts` the colours (the app's light theme; a colour always has its
+  words), a cover and key figures, `lib/reportGraph.ts` the trace's graph as a picture (the Graph tab's own
+  `buildDisplay`, laid out with dagre, drawn as vectors; a wide one on a landscape page), `lib/scenePicture.ts` the 3D
+  scene as a PNG where WebGL can draw it (`scenePng` in `components/Scene3D.tsx`), a contents list in case reports, `lib/pdfExport.ts` saves them; a case report (ADR-0036 stage 5) starts from
   `components/CaseReport.tsx`: the check before it (`lib/caseChecks.ts`; `lib/caseReportData.ts` reads the
   saved traces and each one's latest facts check from the activity log), the parts to print, and PDF or
   HTML (`lib/html.ts`, `lib/htmlExport.ts`: the same blocks, one file that loads and runs nothing) or Excel
