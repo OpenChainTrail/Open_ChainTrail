@@ -39,6 +39,10 @@ app (kept in `app/ui/src/lib/privacy.ts`; a test checks that this file names eve
 | Labels | only when you press "Update the OFAC list now" | sanctionslistservice.ofac.treas.gov | the US sanctions list |
 | Labels | only when you open "Report this label as wrong" | github.com, in your browser | the address and the label pack, in a public issue under your GitHub account |
 
+An Ethereum, rollup or Tron trace also asks its chain's host above for the recent activity of the
+address that made the payment the trace starts at (the look-alike address check): that address is
+then among those the host sees.
+
 Nothing else is sent: not your cases, notes, findings or labels. Links you open yourself
 (explorers, documentation) go to those sites in your browser. Each service's own privacy policy
 and terms apply to what it receives. The app identifies itself to these services as

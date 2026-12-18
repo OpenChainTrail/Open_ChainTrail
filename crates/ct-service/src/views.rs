@@ -454,7 +454,7 @@ pub struct OfacUpdateView {
 // number); every asset says its symbol and decimals.
 
 /// An asset as the UI shows it.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AssetView {
     pub symbol: String,
     pub decimals: u8,
@@ -572,6 +572,47 @@ pub struct AccountTraceView {
     pub generated_at: u64,
     #[serde(default)]
     pub data: Option<TraceData>,
+    /// The address the trace starts at looks like another address its payer dealt with
+    /// earlier (ADR-0059). `None`: no such pair among the movements read, or they could not
+    /// be read; it never means the address was shown not to be a copy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lookalike: Option<LookalikeView>,
+}
+
+/// Two addresses among one wallet's counterparties that begin and end alike (ADR-0059,
+/// TRACING.md §4.6). The shared characters and the movements are facts; `claim` is the
+/// reading "possibly address poisoning", an inference that is never above Low.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LookalikeView {
+    /// The wallet whose movements were compared.
+    pub wallet: String,
+    /// The address that appears later among the movements read.
+    pub address: String,
+    /// The address it looks like: the wallet itself or an earlier counterparty.
+    pub like: String,
+    pub like_is_wallet: bool,
+    /// Shared characters after `0x` or `T`.
+    pub shared_start: u32,
+    pub shared_end: u32,
+    /// The first movement between the wallet and `address` among those read.
+    pub first_seen: LookalikeSeenView,
+    /// The first movement between the wallet and `like`; `None` when `like` is the wallet.
+    pub like_first_seen: Option<LookalikeSeenView>,
+    /// Transfers from the wallet to `address` among the movements read, and the first.
+    pub paid: u32,
+    pub first_paid: Option<LookalikeSeenView>,
+    pub claim: ct_core::Claim,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LookalikeSeenView {
+    pub tx_hash: String,
+    pub time: u64,
+    /// `true`: the wallet received it; `false`: its history shows it leaving the wallet.
+    pub incoming: bool,
+    pub asset: AssetView,
+    #[serde(with = "ct_trace::account::report::units")]
+    pub amount: u128,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -638,6 +679,9 @@ pub struct AccountAddressView {
     pub freezes: Option<Vec<FreezeView>>,
     /// Why the freeze lists could not be read, when they could not.
     pub freezes_error: Option<String>,
+    /// Counterparties on this page that begin and end like the address itself or like an
+    /// earlier counterparty on the page (ADR-0059). Only this page is compared.
+    pub lookalikes: Vec<LookalikeView>,
 }
 
 /// One issuer's freeze list in an official token contract, as read now (ADR-0051). A fact

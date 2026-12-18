@@ -12,6 +12,7 @@
 // notice, its verification and its accounting are printed whatever is picked. The same blocks
 // are laid out as a PDF (`pdf.ts`) or written as an HTML file (`html.ts`).
 
+import { lookalikeReportLines } from "./lookalike";
 import { FACT_CHECKS, NOT_A_PROMISE, factCheckLine, itemsForRules, rateText } from "./accuracy";
 import { bridgeExitText, cap } from "./bridge";
 import type { Annotation, CaseFile, CaseTraceView, Verification } from "../api/types";
@@ -207,6 +208,22 @@ export interface TraceContext {
   answered?: boolean;
 }
 
+/** ADR-0059: the address an account trace starts at looks like another address its payer dealt
+ * with. The shared characters and the movements are facts; the reading is marked inferred. */
+export function lookalikeBlocks(t: Trace): Block[] {
+  const found = t.source.kind === "account" ? t.source.view.lookalike : null;
+  if (!found) return [];
+  const l = lookalikeReportLines(found);
+  return [
+    { kind: "heading", level: 2, text: "Look-alike address" },
+    { kind: "text", text: l.fact },
+    { kind: "fields", rows: l.addresses.map((r) => ({ ...r, mono: true })) },
+    { kind: "text", text: l.reading, style: "warn" },
+    { kind: "list", items: l.moves },
+    { kind: "text", text: l.limits, style: "small" },
+  ];
+}
+
 /** One trace: what was traced, what it was made with, the accounting, every lead and its
  * path, and the investigator's notes. */
 export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
@@ -227,6 +244,8 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   out.push(...routeBlocks(t));
   out.push(...(ctx.guide ?? []));
   if (has("request")) out.push(...requestBlocks(t));
+
+  out.push(...lookalikeBlocks(t));
 
   // What was traced.
   out.push({ kind: "heading", level: 2, text: "What was traced" });
