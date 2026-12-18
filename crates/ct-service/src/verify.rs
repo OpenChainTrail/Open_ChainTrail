@@ -17,7 +17,7 @@ use crate::views::{
     SetAlchemyKeyRequest, SetInfuraKeyRequest, SetTronKeyRequest, SettingsView, VerificationView,
     VerifyRequest,
 };
-use crate::{AppService, now_secs};
+use crate::{AppService, now_secs, off_the_async_workers};
 
 /// Shown with Ethereum results when no Infura key is set: why older facts are not verified.
 pub const NO_INFURA_KEY: &str = "Ethereum facts are checked against Infura, which needs your free Infura key (add it in Settings): without it only the free public node checks them, which keeps receipts for about a week and sees no internal transfers or whole histories";
@@ -61,17 +61,19 @@ impl AppService {
         stop: &AtomicBool,
     ) -> Result<VerificationView> {
         let evidence = match (&req.case, &req.trace, &req.evidence) {
-            (Some(case), Some(trace), _) => {
+            // Reading and parsing a saved record may take a while (a large trace, a case
+            // lock): not on a worker the other requests need (audit PERF-9).
+            (Some(case), Some(trace), _) => off_the_async_workers(|| -> Result<_> {
                 let bytes = self.case_store()?.read_evidence(case, trace)?.ok_or_else(|| {
                     ServiceError::new(
                         ErrorKind::NotFound,
                         "This saved trace has no record of the facts it read (it was saved before ChainTrail kept them, or after the app was restarted). Run it again to verify it.",
                     )
                 })?;
-                std::sync::Arc::new(Evidence::from_file(&bytes).map_err(|e| {
+                Ok(std::sync::Arc::new(Evidence::from_file(&bytes).map_err(|e| {
                     ServiceError::invalid(format!("The record of this trace's facts is damaged: {e}"))
-                })?)
-            }
+                })?))
+            })?,
             (_, _, Some(id)) => self.evidence.get(id).ok_or_else(|| {
                 ServiceError::new(
                     ErrorKind::NotFound,
@@ -83,10 +85,10 @@ impl AppService {
         // A saved trace: the facts kept with it must be those its result was made from, at
         // least the transaction it starts at (an imported case file brings both, apart).
         let fits = match (&req.case, &req.trace) {
-            (Some(case), Some(trace)) => {
+            (Some(case), Some(trace)) => off_the_async_workers(|| -> Result<bool> {
                 let saved = self.case_store()?.trace(case, trace)?;
-                evidence_fits(&evidence, &saved.request)
-            }
+                Ok(evidence_fits(&evidence, &saved.request))
+            })?,
             _ => true,
         };
         let http = self.http()?;
@@ -208,24 +210,28 @@ impl AppService {
                     v.gaps.len()
                 )
             };
-            self.case_store()?.log_locked(
-                case,
-                crate::cases::ActivityEntry::new(
-                    crate::cases::ActivityKind::FactsVerified,
-                    format!("trace:{trace}"),
-                    text,
-                )
-                .with_data(serde_json::json!({
-                    "passed": v.passed(),
-                    "wrong": wrong,
-                    "unverified": unverified,
-                    "gaps": v.gaps.len(),
-                    "verified_at": v.verified_at,
-                })),
-            );
-            if v.passed() {
-                self.case_store()?.mark_checked(case, trace)?;
-            }
+            // The log and the mark wait for the case's lock: off the async workers.
+            off_the_async_workers(|| -> Result<()> {
+                self.case_store()?.log_locked(
+                    case,
+                    crate::cases::ActivityEntry::new(
+                        crate::cases::ActivityKind::FactsVerified,
+                        format!("trace:{trace}"),
+                        text,
+                    )
+                    .with_data(serde_json::json!({
+                        "passed": v.passed(),
+                        "wrong": wrong,
+                        "unverified": unverified,
+                        "gaps": v.gaps.len(),
+                        "verified_at": v.verified_at,
+                    })),
+                );
+                if v.passed() {
+                    self.case_store()?.mark_checked(case, trace)?;
+                }
+                Ok(())
+            })?;
         }
         Ok(v)
     }
