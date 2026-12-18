@@ -242,6 +242,30 @@ coin's own is named once. No recording, short-trace report or fixture has such a
 (every short trace replays to its stored report), so none was refreshed. Re-run: the
 counts above; every synthetic case that differed only as D3 now agrees.
 
+## D4. A matched CoinJoin change larger than the coin it pairs with
+
+- **Status:** RESOLVED. Not found by the comparison: found by a code audit of the engine
+  (item LB-1), and the engine, TRACING.md and the reference were changed together. So for this
+  sentence the reference is not blind: it follows the sentence the audit's fix added.
+- **What was wrong:** with an equal amount *e* under the tolerance of 10,000 sats, an output
+  larger than an input can be that input's only match (§3.3: within the tolerance of *v − e*,
+  either side). The change's part, amount so far × change ÷ input, was then more than the part
+  of the coin that arrived. The engine subtracted it from the coin's amount (a stop in a test
+  build, a wrapped amount in a release build); the reference kept the larger change and a
+  rest of 0, so its sum was over the seed amount as well. Both followed the text as it stood,
+  so they agreed wherever both ran, and the generator never made such a round (its generic
+  rounds have *e* of at least 20,000 sats).
+- **Now:** §3.3 says "The matched change never counts for more than the coin it pairs with:
+  the part is at most the part of the coin that arrived". Engine and reference take the
+  smaller of the two for each part; what the input's split remembers is unchanged. Which
+  outputs are candidates is unchanged (whether an output at least as large as its input
+  should be one at all is left to the owner).
+- **Covered by:** the boundary case `coinjoin-change-over-input` (`boundaries.rs`: *e* of
+  2,500, 5,000 or 9,999 sats, the match one sat under the input, equal to it, one over, or
+  the whole tolerance over), the key "CoinJoin change: larger than the coin's part decided"
+  and the mutation "CoinJoin change above the coin's part". No recording has such a round
+  (every short trace replays to its stored report).
+
 ## Interpretations
 
 Places where TRACING.md left a choice; the reference takes the reading given. Those marked

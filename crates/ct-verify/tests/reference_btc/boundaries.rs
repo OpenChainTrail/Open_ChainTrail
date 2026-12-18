@@ -704,6 +704,9 @@ fn generic(w: &mut World) -> Case {
         let cfg = config_varied(w, Direction::Forward);
         return into_or_out_of(w, "generic-inputs", seed, &t, h, cfg);
     }
+    if w.rng.chance(40) {
+        return change_over_input(w, h);
+    }
     w.used.push("coinjoin-change-shared");
     // e = 1,000,000: tolerance 10,000. A's only match is O1; B's matches are O1 and O2 when
     // its offset is at most the tolerance; C is paired with O3.
@@ -751,6 +754,64 @@ fn generic(w: &mut World) -> Case {
         );
     }
     into_or_out_of(w, "coinjoin-change-shared", seed, &t, h, cfg)
+}
+
+/// §3.3 "Change in a CoinJoin" with an equal amount under the tolerance of 10,000 sats: the
+/// traced input's only match is one sat under its own value, exactly it, one over, or as far
+/// over as the tolerance reaches. Forward, the change's part is never more than the coin.
+fn change_over_input(w: &mut World, h: u64) -> Case {
+    w.used.push("coinjoin-change-over-input");
+    let tol = 10_000u64;
+    let e = w.rng.pick(&[2_500u64, 5_000, 9_999]);
+    // The match is `off` over v − e: larger than the input from e + 1.
+    let off = w.rng.pick(&[e - 1, e, e + 1, tol, tol]);
+    let v = 50_001 + 2 * w.rng.below(5_000);
+    let (seed, x) = fed(w, v, h - 1);
+    // Neither other input reaches the match (their own lie under 41,500 sats); what they
+    // match among themselves is not traced.
+    let b_v = 30_001 + 2 * w.rng.below(2_000);
+    let c_v = e + 1_001 + w.rng.below(500);
+    let b = w.source(b_v, h - 2, Src::Funded);
+    let c = w.source(c_v, h - 2, Src::Funded);
+    let mut outs: Vec<OutSpec> = (0..3)
+        .map(|_| {
+            let a = w.addr();
+            out(&a, e)
+        })
+        .collect();
+    let (o1, o2) = (w.addr(), w.addr());
+    let matched = v - e + off;
+    outs.push(out(&o1, matched));
+    // The rest less a fee of 1,000 sats: under the traced input's reach, never e.
+    outs.push(out(&o2, b_v + c_v - 2 * e - off - 1_000));
+    let n = outs.len();
+    for i in 0..n {
+        let j = w.rng.below(n as u64) as usize;
+        outs.swap(i, j);
+    }
+    let (t, _) = w.make(&[x, b, c], outs, Some(h), |_| {});
+    let mut cfg = config_varied(w, Direction::Forward);
+    cfg.min_amount = Some(1);
+    if w.rng.chance(25) {
+        cfg.direction = Direction::Backward;
+        let tx = w.txs[&t].clone();
+        let o = tx.outputs.iter().find(|o| o.value == matched).unwrap();
+        return fixed(
+            w,
+            "coinjoin-change-over-input",
+            Seed::Output {
+                txid: t,
+                vout: o.index,
+            },
+            cfg,
+        );
+    }
+    fixed(
+        w,
+        "coinjoin-change-over-input",
+        Seed::Tx { txid: seed },
+        cfg,
+    )
 }
 
 // ---- §3.2 change, §3.4 peel steps ----
