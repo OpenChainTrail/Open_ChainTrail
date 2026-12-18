@@ -6,6 +6,9 @@
   --surface: #f9fbfc;
   --surface-2: #e4eaee;
   --rule: #cfd8de;
+  /* A form field's edge: 3:1 against the page and the panels (WCAG 1.4.11; audit A11Y-9).
+     --rule stays for dividers. */
+  --field-border: #7d8c98;
   --ink: #14283a;
   --muted: #5c6b78;
   --trail: #2d6e8e;
@@ -49,6 +52,7 @@
     --surface: #162533;
     --surface-2: #1d2f3f;
     --rule: #2a3e50;
+    --field-border: #5f7486;
     --ink: #dce5ec;
     --muted: #93a3b1;
     --trail: #6fb0d2;
@@ -245,7 +249,7 @@ p {
   flex: 1;
   min-width: 0;
   padding: 8px 12px;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--field-border);
   border-right: 0;
   border-radius: var(--radius-m) 0 0 var(--radius-m);
   background: var(--paper);
@@ -470,7 +474,7 @@ p {
 .field select,
 .field textarea {
   padding: 7px 10px;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-m);
   background: var(--surface);
   min-width: 0;
@@ -1885,7 +1889,7 @@ h1.mono {
 .trace-form select {
   font: inherit;
   padding: 6px 8px;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-s);
   background: var(--surface);
   color: var(--ink);
@@ -3939,7 +3943,7 @@ details.story-step-body[open] > .story-line {
 .canvas-tools select {
   margin-left: 6px;
   padding: 3px 6px;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-s);
   background: var(--surface);
   color: var(--ink);
@@ -4606,7 +4610,7 @@ details.story-step-body[open] > .story-line {
   min-width: 0;
   font-size: 1.05rem;
   padding: 12px 14px;
-  border: 1px solid var(--rule);
+  border: 1px solid var(--field-border);
   border-radius: var(--radius-m);
   background: var(--surface);
   color: inherit;
