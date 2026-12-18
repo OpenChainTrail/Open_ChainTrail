@@ -63,7 +63,9 @@ export function knownToken(chain: AccountChain, contract: string | null | undefi
 export function tokenStatus(chain: AccountChain, asset: { symbol: string; contract: string | null }): "native" | "official" | "lookalike" | "other" {
   if (!asset.contract) return "native";
   if (knownToken(chain, asset.contract)) return "official";
-  const sym = asset.symbol.trim().toUpperCase();
+  // Invisible and direction characters (zero-width, bidi controls) are dropped before comparing,
+  // so "USDT" with a hidden character is still a look-alike of USDT (audit SEC-5).
+  const sym = asset.symbol.replace(/[\p{Cc}\p{Cf}]/gu, "").trim().toUpperCase();
   return KNOWN_TOKENS.some((t) => t.chain === chain && t.symbol === sym) ? "lookalike" : "other";
 }
 
