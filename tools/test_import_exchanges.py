@@ -56,17 +56,20 @@ class Parsers(unittest.TestCase):
         taken = {r.address.lower() for r in p.rows}
         import csv
         import io
-        for row in csv.reader(io.StringIO(text)):
-            if len(row) < 7 or row[0] == "coin":
-                continue
-            coin, kind, network, _h, address, amount, message = row[:7]
-            ours = (network in ie.OKX_NETWORKS and message.strip() == ie.OKX_MESSAGE
-                    and kind == "Non Staking"
-                    and not (coin in ie.OKX_BULK_COINS and float(amount) < ie.OKX_BULK_MIN))
-            if not ours:
-                # An address may also be listed in a row that is taken; only rows are judged.
-                continue
+        # Read off the fixture by hand (not from the importer's own constants): two rows per
+        # network and coin kept, 18 in all.
+        self.assertEqual(len(p.rows), 18)
+        for address in ("13jTtHxBPFwZkaCdm6BwJMMJkqvTpBZccw",  # BTC, Non Staking, OKX
+                        "0x08f619716db7c6245401b543e59acac1d25cb483",  # USDC above the minimum
+                        "TA98tGZaBJbkgEp7uJ7axN2LMDNcneUbss"):  # USDT-TRC20 above the minimum
             self.assertIn(address.lower(), taken)
+        for address in ("bc1qnsxwx2l93fuph34qv7s0yykhy8r602d2rey3yeq47g55t8hg3fqsacglv8",  # staking
+                        "TAmZD3sFs7vQY2XRbn7SCvwEonymFiXosv",  # TRX Native Staking
+                        "0x00038b73e7322d7f4ad657060082530193092941",  # USDC 2.42, under the minimum
+                        "T9yDAetscsguc98na99GfA77WpiRahPFB4",  # USDT-TRC20 225, under the minimum
+                        "361SutatvucBNkTBZvmNPaXThLbDm1XK5i",  # signed as Okcoin
+                        "1217WGT7RzfLP2bJ7ZAeCAVUdKYW2cEG4k2UeJdFKRLB"):  # SOL, not our network
+            self.assertNotIn(address.lower(), taken)
         okcoin = [row for row in csv.reader(io.StringIO(text))
                   if len(row) >= 7 and row[6].startswith("I am an Okcoin")]
         self.assertTrue(okcoin)
@@ -85,7 +88,13 @@ class Parsers(unittest.TestCase):
     def test_bybit_splits_addresses_and_skips_totals(self):
         p = parse("bybit")
         self.assertEqual(chains(p), {"ethereum", "tron", "arbitrum", "optimism", "base"})
+        self.assertEqual(len(p.rows), 69)
         self.assertTrue(all(r.role == "reserve wallet" for r in p.rows))
+        # A `<COIN>(ALL)` total row is never read, even one that carries an address.
+        totals = ie.parse_bybit({"bybit.csv": b"Coin,Height,Amount,Address\n"
+                                 b"A(ALL),-,1,0xf89d7b9c864f589bbF53a82105107622B35EaA40\n"
+                                 b"USDT-Ethereum(ALL),-,1,0xf89d7b9c864f589bbF53a82105107622B35EaA40\n"})
+        self.assertEqual(totals.rows, [])
         with self.assertRaises(ValueError):
             ie.parse_bybit({"bybit.csv": b"Coin,Amount\n"})
 
