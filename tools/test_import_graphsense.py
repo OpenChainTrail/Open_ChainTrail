@@ -82,6 +82,60 @@ class Main(unittest.TestCase):
         ig.main()  # no old pack: nothing to decide, the tag pack is skipped
         self.assertFalse(os.path.exists(self.pack()))
 
+    TOKEN = "0x28c6c06298d514db089934071355e5743bf21d60"
+    TRON = "TQrY8tryqsYVCYS3MFbtffiPp2ccyn4STm"
+
+    def token_pack(self, currency="USDT", address=None):
+        return PACK.replace(f'  - address: "{DROPPED}"\n  - address: "{DROPPED}"\n',
+                            f'  - address: "{address or self.TOKEN}"\n    currency: {currency}\n')
+
+    def test_a_new_usdt_tag_on_an_evm_address_stops_the_run(self):
+        # USDT and USDC run on many EVM chains: the tag does not say the address is used on
+        # Ethereum, where the pack would file it (audit PY-8).
+        ig.PACKS = [dict(file="test.yaml", id="gs-test")]
+        for currency in ("USDT", "USDC"):
+            self.write_tags(self.token_pack(currency))
+            with self.assertRaises(SystemExit) as stop:
+                ig.main()
+            self.assertIn(self.TOKEN, str(stop.exception))
+            self.assertFalse(os.path.exists(self.pack()))
+
+    def test_a_usdt_tag_already_in_the_pack_or_reviewed_is_kept(self):
+        ig.PACKS = [dict(file="test.yaml", id="gs-test")]
+        with open(self.pack(), "w", encoding="utf-8") as f:  # the pack as written before
+            f.write(f'[pack]\nid = "gs-test"\n\n[[group]]\nentity = "x"\nethereum = ["{self.TOKEN}"]\n')
+        self.write_tags(self.token_pack())
+        ig.main()
+        with open(self.pack(), encoding="utf-8") as f:
+            self.assertIn(self.TOKEN, f.read())
+        os.remove(self.pack())
+        saved = dict(ig.REVIEWED_TOKEN_TAGS)
+        ig.REVIEWED_TOKEN_TAGS[self.TOKEN] = "used on Ethereum by the exchange (test)"
+        try:
+            ig.main()
+        finally:
+            ig.REVIEWED_TOKEN_TAGS.clear()
+            ig.REVIEWED_TOKEN_TAGS.update(saved)
+        with open(self.pack(), encoding="utf-8") as f:
+            self.assertIn(self.TOKEN, f.read())
+
+    def test_a_usdt_tag_on_a_tron_address_needs_no_review(self):
+        ig.PACKS = [dict(file="test.yaml", id="gs-test")]
+        self.write_tags(self.token_pack(address=self.TRON))
+        ig.main()
+        with open(self.pack(), encoding="utf-8") as f:
+            self.assertIn(f'tron = [\n    "{self.TRON}"', f.read())
+
+    def test_a_btc_or_trx_tag_on_an_evm_address_is_skipped(self):
+        ig.PACKS = [dict(file="test.yaml", id="gs-test")]
+        for currency in ("BTC", "TRX"):
+            self.write_tags(self.token_pack(currency))
+            ig.main()
+            with open(self.pack(), encoding="utf-8") as f:
+                text = f.read()
+            self.assertIn(KEPT, text)
+            self.assertNotIn(self.TOKEN, text)
+
 
 if __name__ == "__main__":
     unittest.main()

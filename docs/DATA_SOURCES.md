@@ -510,7 +510,10 @@ original source, and every pack or source that was **not** imported (with the re
 in [`data/labels/SOURCES.md`](../data/labels/SOURCES.md). Before a pack is added, its addresses
 are checked on their chain: official contract lists with `tools/import_official.py
 --check-chain` (every address must have contract code), and GraphSense packs by the review
-recorded in `tools/import_graphsense.py` (wrong-chain and testnet entries are skipped there).
+recorded in `tools/import_graphsense.py` (wrong-chain and testnet entries are skipped there; a
+BTC or TRX tag on a 0x address is skipped; and the tool stops on a USDT or USDC tag on an EVM
+address that is neither in the pack already nor in its `REVIEWED_TOKEN_TAGS`, since such a tag
+does not say the address is used on Ethereum, until a person has checked it there).
 Confidence mapping for GraphSense data: authority / service-owned / ledger data → high,
 research ("forensic") → medium, web crawl or untrusted → low.
 
