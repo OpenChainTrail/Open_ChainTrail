@@ -653,17 +653,17 @@ Exactly:
   value is unique) are matched. The candidates are the outputs whose value no other output
   has. The tolerance is the larger of *e* ÷ 100 (rounded down) and 10,000 sats.
 - For each input of value *v* greater than *e*, the candidates within the tolerance of *v − e*
-  (either side) are its matches. An input with exactly one match is paired with it, unless
-  another input also has that output among its matches (whether or not it was that input's
-  only one).
+  (either side) and smaller than *v* are its matches (a participant who also takes an output
+  of *e* gets back less than *v* as change, so an output at least as large as the input is not
+  its change). An input with exactly one match is paired with it, unless another input also
+  has that output among its matches (whether or not it was that input's only one).
 - Forward, the change's part is the traced coin's amount so far × the change's value ÷ the
   input's value, rounded down, kept per input as in §5 (a later part of the coin passes on
   only what it raises that by). The matched change never counts for more than the coin it
-  pairs with: the part is at most the part of the coin that arrived (a match can be larger
-  than its input when *e* is under the tolerance). The rest of the coin, rounding included, is
-  the mixer lead, and nothing goes to fees. The edge to the change is High (the match is arithmetic and
-  unique); the change and everything after it are mixed in the CoinJoin (allocations, §6),
-  since identifying it is an inference.
+  pairs with: the part is at most the part of the coin that arrived. The rest of the coin,
+  rounding included, is the mixer lead, and nothing goes to fees. The edge to the change is
+  High (the match is arithmetic and unique); the change and everything after it are mixed in
+  the CoinJoin (allocations, §6), since identifying it is an inference.
 - Backward, a traced change output passes its whole traced amount back to its participant's
   input (no split, nothing to fees), drawn as a "source" edge from that input, mixed in the
   CoinJoin; the input's address is checked as any input's (§2, exact rules); the CoinJoin's
