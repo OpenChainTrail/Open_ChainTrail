@@ -116,6 +116,9 @@ jobs:
       - run: python3 -B tools/test_import_graphsense.py
       - run: python3 -B tools/test_label_addresses.py
       - run: python3 -B tools/test_check_licences.py
+      - run: python3 -B tools/test_import_romiti.py
+      - run: python3 -B tools/test_third_party_notices.py
+      - run: python3 -B tools/test_check_architecture.py
 
   desktop:
     name: desktop app (UI tests, licences, Linux build)
