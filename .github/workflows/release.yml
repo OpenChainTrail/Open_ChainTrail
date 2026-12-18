@@ -2,7 +2,8 @@ name: Release installers
 
 # Builds desktop installers for Windows, macOS (Apple Silicon and Intel) and Linux and attaches
 # them to a draft GitHub release, with SHA256SUMS and GitHub build provenance for each file.
-# Run it from the Actions tab, or push a tag like v0.1.0.
+# Run it from the Actions tab on the commit to be released. (A pushed tag like v0.1.0 starts it
+# too, but only a tag on this very commit, named for the version in tauri.conf.json, is accepted.)
 #
 # The release gate (ADR-0015, ADR-0034) comes first: nothing is built unless, on this very
 # commit, CI passed (tests on Windows, macOS and Linux, offline golden cases, licences, UI)
@@ -30,10 +31,17 @@ on:
 permissions:
   contents: write
 
+# One release run at a time: two runs would both make or fill the draft and race on SHA256SUMS.
+# The tag push that publishing makes waits here, then stops at "already published".
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   gate:
     name: release gate (CI and accuracy gate passed on this commit)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       actions: read
     outputs:
@@ -65,12 +73,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          # The newest successful run of a workflow on exactly this commit, or nothing.
+          # The newest successful run of a workflow on exactly this commit, or nothing. For CI
+          # only a push run counts: a pull-request run tests the branch merged into its base,
+          # which is not this commit (ADR-0034 point 2).
           passed() {
-            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$1/runs?head_sha=$GITHUB_SHA&status=success&per_page=1" \
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$1/runs?head_sha=$GITHUB_SHA&status=success&per_page=1$2" \
               --jq '.workflow_runs[0].html_url // empty'
           }
-          ci=$(passed ci.yml)
+          ci=$(passed ci.yml '&event=push')
           accuracy=$(passed accuracy-gate.yml)
           [ -n "$ci" ] || echo "::error::CI has not passed on $GITHUB_SHA: wait for it (or re-run it) before releasing."
           [ -n "$accuracy" ] || echo "::error::The Accuracy gate has not passed on $GITHUB_SHA: run it from the Actions tab on this commit (about six hours), then run this workflow again."
@@ -84,6 +94,7 @@ jobs:
     name: draft release
     needs: gate
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       id: ${{ steps.draft.outputs.id }}
       tag: ${{ steps.draft.outputs.tag }}
@@ -110,6 +121,18 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          # A pushed tag must be this version's tag. A tag that already exists must point at this
+          # commit: GitHub keeps an existing tag where it is, so publishing would release the
+          # commit the tag names while the installers, notes and provenance say this one.
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$tag" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not name this version ($tag, from tauri.conf.json)."
+            exit 1
+          fi
+          if tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha 2>/dev/null) \
+              && [ -n "$tagged" ] && [ "$tagged" != "$GITHUB_SHA" ]; then
+            echo "::error::Tag $tag already exists at $tagged, not at $GITHUB_SHA: delete that tag (no release is published from it) or release from $tagged."
+            exit 1
+          fi
           # This version's draft: the one with its tag, or one this workflow named for it whose
           # tag GitHub renamed to "untagged-…" (an update that left the tag out, below).
           ids=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
@@ -118,6 +141,17 @@ jobs:
             id=${ids%% *}
             if [ "$id" != "$ids" ]; then
               echo "::warning::Several draft releases for $tag ($ids): the installers go to $id (the oldest); delete the others."
+            fi
+            # A draft filled from another commit loses its files first: re-filling it would
+            # otherwise leave that commit's installers beside this one's (a build that fails, or
+            # a renamed file), all listed in SHA256SUMS under notes naming this commit.
+            # A re-run on the same commit keeps them, so a failed build can simply be re-run.
+            was=$(gh api "repos/$GITHUB_REPOSITORY/releases/$id" --jq .target_commitish)
+            if [ "$was" != "$GITHUB_SHA" ]; then
+              echo "The draft was filled from $was: removing its files before filling it from $GITHUB_SHA."
+              gh api "repos/$GITHUB_REPOSITORY/releases/$id/assets?per_page=100" --jq '.[].id' \
+                | while read -r aid; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$aid"; done
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$id" -f tag_name="$tag" -f body="$BODY" > /dev/null
             fi
             # The tag is sent again: a draft updated without it loses it (GitHub gives it an
             # "untagged-…" name, which publishing would turn into a tag).
@@ -141,75 +175,149 @@ jobs:
           echo "id=$id" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
+  # The builds run third-party code (npm install scripts, crate build scripts, the Tauri CLI),
+  # so they get no token that can write: they hand their files to the upload job, which runs
+  # none of that code and alone may write to the draft and sign the provenance.
   build:
     name: installers (${{ matrix.name }})
     needs: draft
     if: needs.draft.outputs.skip != 'true'
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
     permissions:
-      contents: write
-      id-token: write
-      attestations: write
+      contents: read
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: Windows, os: windows-latest, target: "" }
-          - { name: macOS Apple Silicon, os: macos-latest, target: aarch64-apple-darwin }
+          - { name: Windows, os: windows-latest, target: "", artifact: Windows }
+          - { name: macOS Apple Silicon, os: macos-latest, target: aarch64-apple-darwin, artifact: macOS-arm64, arch: aarch64 }
           # Intel Macs: built on the same (Apple Silicon) runner for the Intel target, as
           # Tauri's own guide does; GitHub's Intel macOS runners are being retired.
-          - { name: macOS Intel, os: macos-latest, target: x86_64-apple-darwin }
-          - { name: Linux, os: ubuntu-22.04, target: "" }
+          - { name: macOS Intel, os: macos-latest, target: x86_64-apple-darwin, artifact: macOS-x64, arch: x64 }
+          - { name: Linux, os: ubuntu-22.04, target: "", artifact: Linux }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Where the build lands
+        shell: bash
+        run: echo "OUT=app/src-tauri/target/${{ matrix.target && format('{0}/', matrix.target) || '' }}release" >> "$GITHUB_ENV"
       - name: System libraries for Tauri (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      # No build cache here (npm or cargo): the installers are built clean, so a poisoned cache
+      # cannot reach them.
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: app/ui/package-lock.json
       - run: npm ci
         working-directory: app/ui
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: stable
           targets: ${{ matrix.target }}
-      # No build cache here: the installers are built clean, so a poisoned cache cannot reach them.
-      - uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
+      # The same Tauri CLI and command as test-build.yml, run from the shell's folder, with the
+      # committed lockfile (--locked: a lockfile out of step fails instead of being re-resolved).
+      - name: Build installers
+        working-directory: app/src-tauri
+        shell: bash
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          args=()
+          [ -z "$TARGET" ] || args=(--target "$TARGET")
+          npx --yes @tauri-apps/cli@2.12.6 build "${args[@]}" -- --locked
+      # The Intel build is made on an Apple Silicon runner: check it is Intel code.
+      - name: The macOS build is for the machine it names
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          want=${{ matrix.target == 'x86_64-apple-darwin' && 'x86_64' || 'arm64' }}
+          got=$(lipo -archs "$OUT/chaintrail-app")
+          [ "$got" = "$want" ] || { echo "::error::$OUT/chaintrail-app is $got, not $want"; exit 1; }
+          echo "$OUT/chaintrail-app is $got"
+      # The app itself as an archive beside the disk image, named as the release has carried it.
+      - name: macOS app archive
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          cd "$OUT/bundle/macos"
+          app=$(ls -d *.app)
+          tar -czf "${app%.app}_${{ matrix.arch }}.app.tar.gz" "$app"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          # Run the Tauri CLI from the shell's folder, as locally: from `app` it would take
-          # `app/ui` as the frontend folder and `npm --prefix ui` would point to app/ui/ui.
-          projectPath: app/src-tauri
-          tauriScript: npx --yes @tauri-apps/cli@2.12.6
-          args: ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
-          # Upload to the one draft made above (no tagName: the action makes no release).
-          releaseId: ${{ needs.draft.outputs.id }}
-          # The app has no updater, so there is no updater file to upload.
-          includeUpdaterJson: false
+          name: installers-${{ matrix.artifact }}
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            ${{ env.OUT }}/bundle/msi/*.msi
+            ${{ env.OUT }}/bundle/nsis/*.exe
+            ${{ env.OUT }}/bundle/dmg/*.dmg
+            ${{ env.OUT }}/bundle/macos/*.app.tar.gz
+            ${{ env.OUT }}/bundle/deb/*.deb
+            ${{ env.OUT }}/bundle/rpm/*.rpm
+            ${{ env.OUT }}/bundle/appimage/*.AppImage
+
+  upload:
+    name: provenance and upload to the draft
+    needs: [draft, build]
+    if: needs.draft.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: installers-*
+          merge-multiple: true
+          path: dist
       # Provenance: a signed statement, kept by GitHub, that this file was built by this
       # workflow from this commit. Anyone can check a download with
-      # `gh attestation verify <file> --repo <owner>/<repo>` (README.md).
+      # `gh attestation verify <file> --repo <owner>/<repo>` (README.md). The macOS app
+      # archives have none: it is made for the installers only (ADR-0034).
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-path: |
-            app/src-tauri/target/**/release/bundle/msi/*.msi
-            app/src-tauri/target/**/release/bundle/nsis/*.exe
-            app/src-tauri/target/**/release/bundle/dmg/*.dmg
-            app/src-tauri/target/**/release/bundle/deb/*.deb
-            app/src-tauri/target/**/release/bundle/rpm/*.rpm
-            app/src-tauri/target/**/release/bundle/appimage/*.AppImage
+            dist/*.msi
+            dist/*.exe
+            dist/*.dmg
+            dist/*.deb
+            dist/*.rpm
+            dist/*.AppImage
+      - name: Upload every file to the draft (a file of the same name is replaced)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ID: ${{ needs.draft.outputs.id }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/releases"
+          upload=$(gh api "$api/$ID" --jq .upload_url)
+          upload=${upload%%\{*}
+          gh api "$api/$ID/assets?per_page=100" --jq '.[] | "\(.id) \(.name)"' > existing.txt
+          ls -l dist
+          for f in dist/*; do
+            name=$(basename "$f")
+            while read -r aid old; do
+              if [ "$old" = "$name" ]; then gh api -X DELETE "$api/assets/$aid"; fi
+            done < existing.txt
+            curl --fail -sS -X POST -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Content-Type: application/octet-stream" --data-binary @"$f" \
+              "$upload?name=$name" > /dev/null
+            echo "uploaded $name"
+          done
 
   finish:
     name: checksums and what was checked
-    needs: [gate, draft, build]
+    needs: [gate, draft, upload]
     if: needs.draft.outputs.skip != 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: SHA256SUMS of every installer, and the release notes
         env:
@@ -261,6 +369,10 @@ jobs:
             still read and checked inside traces), and Bitcoin address counts below what the
             verifier can bound (it checks only that a recorded count is not above both hosts');
             the golden cases cover some of these.
+          - The scenario sets (ADR-0035 A.14): chosen paths on Bitcoin, Ethereum with labels on,
+            Arbitrum, OP Mainnet, Base and Tron, replayed offline in CI and every fact checked
+            live in the same run as above. Facts only: the labels they show are their sources'
+            statements, not checked for correctness.
           - The error rates in TRACING.md ("Measured error rates") computed from their committed
             cases with the heuristics shipped; decisions without independent ground truth say
             "not measured".

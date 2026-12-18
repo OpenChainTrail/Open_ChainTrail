@@ -71,5 +71,5 @@ wrong. Never post private details about a victim or a suspect.
 ## Releases
 
 Releases follow [ADR-0034](docs/decisions/0034-release-pipeline.md): the version is bumped in every
-manifest, the live accuracy gate passes on the exact commit, and only then does the release workflow
-build the installers. What changed goes in [CHANGELOG.md](CHANGELOG.md).
+manifest (CI's `tools/check_versions.py` fails if one is missed), the live accuracy gate passes on the
+exact commit, and only then does the release workflow build the installers. What changed goes in [CHANGELOG.md](CHANGELOG.md).

@@ -15,4 +15,3 @@ workspace = true
 
 [dev-dependencies]
 ct-providers = { path = "../ct-providers" }
-serde_json = "1.0.154"
