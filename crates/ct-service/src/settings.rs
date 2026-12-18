@@ -290,6 +290,9 @@ mod tests {
         assert!(store.try_load().unwrap().proxy.is_none());
         store.update(|s| s.proxy = Some("p".into())).unwrap();
         assert_eq!(store.load().proxy.as_deref(), Some("p"));
+        // The lock file is removed on release where that is safe to tell (Unix); on Windows
+        // the empty file stays by design (`FileLock`'s `Drop`).
+        #[cfg(unix)]
         assert!(!path.with_extension("lock").exists());
     }
 
