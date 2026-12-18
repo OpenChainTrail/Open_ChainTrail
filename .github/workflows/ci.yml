@@ -149,7 +149,9 @@ jobs:
         with:
           workspaces: app/src-tauri
       - name: Desktop shell lint and build
-        run: cargo clippy --locked --manifest-path app/src-tauri/Cargo.toml -- -D warnings
+        run: cargo clippy --locked --manifest-path app/src-tauri/Cargo.toml --all-targets -- -D warnings
+      - name: Desktop shell unit tests (trace registry, suggested file names)
+        run: cargo test --locked --manifest-path app/src-tauri/Cargo.toml
       - name: Linux installer builds the way the release workflow builds it
         working-directory: app/src-tauri
         run: |
