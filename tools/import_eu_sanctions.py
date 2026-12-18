@@ -10,7 +10,8 @@ Commission; reuse allowed with the source named, CC BY 4.0 under the Commission'
 it names a wallet, it does so in a remark ("Known ... blockchain wallet addresses: ETH: 0x... BTC:
 bc1... BSC: 0x... TRX: T..."). The remarks are read exactly as `tools/import_uk_sanctions.py` reads
 the UK list's free text: Tron and Bitcoin by form and checksum, an EVM address for Ethereum only
-where the words before it name Ethereum, a broken address stops the run.
+where the words before it name Ethereum, an address wrapped over lines joined when the joined
+string passes its checksum, a broken address stops the run.
 
 Basis `official_act`, category `sanctioned`; a natural person's entry carries "Individual" in its
 note, as in the OFAC and UK packs. Standard library only.
@@ -21,6 +22,7 @@ import xml.etree.ElementTree as ET
 
 import import_official as official
 import import_uk_sanctions as uk
+import label_addresses as la  # noqa: E402
 
 TOOL = "tools/import_eu_sanctions.py"
 PACK = "eu-sanctions"
@@ -35,10 +37,10 @@ def read(path, min_entities=MIN_ENTITIES):
     entities = root.findall(NS + "sanctionEntity")
     if root.tag != NS + "export" or len(entities) < min_entities:
         raise ValueError(f"{len(entities)} entries: not the EU consolidated list (format changed?)")
-    rows, left_out = [], []
+    rows, left_out, passed = [], [], []
     for e in entities:
         text = " ".join(r.text or "" for r in e.iter(NS + "remark"))
-        found, out = uk.addresses(text)
+        found, out = uk.addresses(text, passed)
         left_out += out
         if not found:
             continue
@@ -54,6 +56,7 @@ def read(path, min_entities=MIN_ENTITIES):
             "id": ref, "name": name, "kind": kind, "programme": regulation.get("programme"),
             "designated": e.get("designationDate") or regulation.get("publicationDate"), "addresses": found,
         })
+    uk.report_passed(passed)
     return rows, left_out, root.get("generationDate")[:10]
 
 
@@ -86,8 +89,7 @@ def write(rows, left_out, as_of, out_dir):
             n[chain] += len(mine)
             if mine:
                 lines.append(f"{chain} = [" + ", ".join(q(a) for a in mine) + "]")
-    with open(os.path.join(out_dir, PACK + ".toml"), "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    la.write_text(os.path.join(out_dir, PACK + ".toml"), "\n".join(lines) + "\n")
     body = "\n".join([
         "## EU consolidated financial sanctions list",
         "",

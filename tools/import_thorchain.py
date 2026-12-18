@@ -34,6 +34,7 @@ import sys
 
 import import_exchanges as ex
 import import_official as official
+import label_addresses as la  # noqa: E402
 
 TOOL = "tools/import_thorchain.py"
 FILES = {"inbound.json": "/inbound_addresses", "vaults.json": "/vaults/asgard"}
@@ -133,8 +134,7 @@ def write_pack(state, as_of, node, out_dir, net=THORCHAIN):
                 lines.append(f"{chain} = [")
                 lines += [f"    {q(a)}," for a in addresses]
                 lines.append("]")
-    with open(os.path.join(out_dir, PACK + ".toml"), "w", encoding="utf-8") as f:
-        f.write("\n".join(lines) + "\n")
+    la.write_text(os.path.join(out_dir, PACK + ".toml"), "\n".join(lines) + "\n")
 
 
 def listed(out_dir, net):
