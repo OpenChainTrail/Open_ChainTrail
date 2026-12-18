@@ -117,3 +117,10 @@ export function verifyProgressText(p: TraceProgress): string {
   const now = checkingText(p.checking);
   return now ? `${count}; ${now}` : count;
 }
+
+/** The one sentence a screen reader hears when "Verify facts" ends (audit A11Y-7): the
+ * verdict's title, and for wrong facts its warning; the panel itself is read on request. */
+export function verifySpoken(v: Verification): string {
+  const d = verdict(v);
+  return `Verify facts finished: ${d.title}.${d.kind === "wrong" ? " Do not rely on this trace." : ""}`;
+}

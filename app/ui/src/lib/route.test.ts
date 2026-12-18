@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { continuationTrail, externalHref, href, paramsForAccountSeed, paramsForSeed, parseRoute, safeHref, sameAccountTrace, sameTrace } from "./route";
+import { continuationTrail, externalHref, href, pageKey, pageTitle, paramsForAccountSeed, paramsForSeed, parseRoute, safeHref, sameAccountTrace, sameTrace } from "./route";
 
 const T = "fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264";
 
@@ -173,5 +173,34 @@ describe("settings links", () => {
     expect(parseRoute("#/settings")).toEqual({ page: "settings" });
     expect(href({ page: "settings", section: "privacy-tron" })).toBe("#/settings/privacy-tron");
     expect(parseRoute("#/settings/privacy-tron")).toEqual({ page: "settings", section: "privacy-tron" });
+  });
+});
+
+describe("malformed links", () => {
+  it("do not throw on a broken percent escape", () => {
+    expect(() => parseRoute("#/address/%E0%A4")).not.toThrow();
+    expect(parseRoute("#/address/%E0%A4")).toEqual({ page: "address", address: "%E0%A4" });
+    expect(parseRoute("#/address/bc1q%41")).toEqual({ page: "address", address: "bc1qA" });
+  });
+});
+
+describe("page titles and page changes (audit A11Y-4, A11Y-5)", () => {
+  it("name the page, never an address, hash or case", () => {
+    expect(pageTitle(parseRoute("#/"))).toBe("ChainTrail");
+    expect(pageTitle(parseRoute("#/cases"))).toBe("Cases · ChainTrail");
+    expect(pageTitle(parseRoute("#/case/abc"))).toBe("Case · ChainTrail");
+    expect(pageTitle(parseRoute(`#/tx/${T}`))).toBe("Bitcoin transaction · ChainTrail");
+    expect(pageTitle(parseRoute(`#/tron/tx/${T}`))).toBe("Tron transaction · ChainTrail");
+    expect(pageTitle(parseRoute(`#/trace?chain=ethereum&hash=0x${T}&to=0x${"1".repeat(40)}`))).toBe("Ethereum trace · ChainTrail");
+    for (const h of [`#/tx/${T}`, "#/case/abc/trace/t1", "#/address/bc1qxyz"]) expect(pageTitle(parseRoute(h))).not.toMatch(/abc|t1|bc1|fc78/);
+  });
+
+  it("tell another page from new parameters on the same page", () => {
+    const a = parseRoute(`#/trace?txid=${T}&vout=1&dir=forward`);
+    const b = parseRoute(`#/trace?txid=${T}&vout=0&dir=backward&run=1`);
+    expect(pageKey(a)).toBe(pageKey(b));
+    expect(pageKey(parseRoute("#/glossary/lead"))).toBe(pageKey(parseRoute("#/glossary")));
+    expect(pageKey(parseRoute("#/case/a"))).not.toBe(pageKey(parseRoute("#/case/b")));
+    expect(pageKey(parseRoute("#/cases"))).not.toBe(pageKey(parseRoute("#/labels")));
   });
 });

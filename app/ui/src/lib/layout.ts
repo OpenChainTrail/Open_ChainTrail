@@ -98,7 +98,11 @@ export function splitterKey(key: string, value: number, limits: { min: number; m
 const KEY = "chaintrail-layout";
 const EVENT = "chaintrail-layout-changed";
 
+/** The layout last set in this page when storage could not keep it. */
+let held: Layout | null = null;
+
 export function loadLayout(): Layout {
+  if (held) return held;
   try {
     return parseLayout(localStorage.getItem(KEY));
   } catch {
@@ -109,10 +113,17 @@ export function loadLayout(): Layout {
 export function storeLayout(layout: Layout): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(layout));
+    held = null;
   } catch {
     /* storage unavailable: the layout lasts until the page is closed */
+    held = layout;
   }
   window.dispatchEvent(new CustomEvent<Layout>(EVENT, { detail: layout }));
+}
+
+/** Changes part of the layout, keeping the rest as last set. */
+export function patchLayout(patch: Partial<Layout>): void {
+  storeLayout({ ...loadLayout(), ...patch });
 }
 
 /** The layout, and how to change it (kept for the next trace and the next visit). */
@@ -123,5 +134,5 @@ export function useLayout(): [Layout, (patch: Partial<Layout>) => void] {
     window.addEventListener(EVENT, changed);
     return () => window.removeEventListener(EVENT, changed);
   }, []);
-  return [layout, (patch) => storeLayout({ ...loadLayout(), ...patch })];
+  return [layout, patchLayout];
 }

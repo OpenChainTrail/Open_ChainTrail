@@ -412,7 +412,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
       out.push({
         kind: "text",
         style: "small",
-        text: `The ${formatInt(leads.length - left)} largest leads, and any that reached an exchange or carry a note, are given in full below. The other ${formatInt(left)} are in the Leads table above; their full details and paths are in the Excel workbook and the JSON export of this trace.`,
+        text: `The ${formatInt(Math.min(DETAIL_LEADS, leads.length))} largest leads, and any that reached an exchange or carry a note, are given in full below. The other ${formatInt(left)} are in the Leads table above; their full details and paths are in the Excel workbook and the JSON export of this trace.`,
       });
     leads.forEach((l, i) => {
       if (!inFull(l, i)) return;

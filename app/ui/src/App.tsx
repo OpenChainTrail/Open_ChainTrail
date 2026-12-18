@@ -7,11 +7,12 @@ import { CaseProvider } from "./components/CaseNotes";
 import { Search } from "./components/Search";
 import { Shortcuts } from "./components/Shortcuts";
 import { TaskCount, TaskStrip } from "./components/TaskStrip";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { useCurrentCase } from "./lib/cases";
 import { extractId, formatInt } from "./lib/format";
 import { storeLevel, useAdvanced } from "./lib/level";
 import { addRecent, recentEntry } from "./lib/recent";
-import { go, href, useRoute } from "./lib/route";
+import { go, href, pageKey, pageTitle, useRoute } from "./lib/route";
 import { useSaveStatus } from "./lib/saveStatus";
 import { tasks } from "./lib/tasks";
 import { AccountAddressView } from "./views/AccountAddressView";
@@ -154,6 +155,24 @@ export function App() {
   }, []);
 
   useEffect(() => setSearchError(null), [route]);
+  // The window's title names the page (audit A11Y-4).
+  const title = pageTitle(route);
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
+  // Another page: when the link that was used went with the old page, the focus would fall to
+  // the start of the document; it goes to the page's content instead, and the page is named
+  // in the status line (audit A11Y-5). A page that took the focus itself keeps it.
+  const key = pageKey(route);
+  const shownKey = useRef(key);
+  const [pageSaid, setPageSaid] = useState("");
+  useEffect(() => {
+    if (shownKey.current === key) return;
+    shownKey.current = key;
+    const active = document.activeElement;
+    if (!active || active === document.body || !active.isConnected) document.getElementById("main")?.focus({ preventScroll: true });
+    setPageSaid(title);
+  }, [key, title]);
   // Closing or reloading the window stops every trace and check that is running (leaving a
   // page does not: they stay listed in the strip at the bottom, ADR-0036 stage 6).
   useEffect(() => {
@@ -304,9 +323,13 @@ export function App() {
         {/* Notes on addresses and transactions go into the current case; case pages provide
           their own case. */}
         <StatusContext.Provider value={status}>
-          {casePage ? page : <CaseProvider id={current?.id}>{page}</CaseProvider>}
+          {/* A page that fails to draw shows its error here; moving on to another page resets it. */}
+          <ErrorBoundary reset={href(route)}>{casePage ? page : <CaseProvider id={current?.id}>{page}</CaseProvider>}</ErrorBoundary>
         </StatusContext.Provider>
       </main>
+      <p className="sr-only sr-fixed" role="status">
+        {pageSaid}
+      </p>
       <TaskStrip />
     </div>
   );

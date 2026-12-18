@@ -2,7 +2,7 @@
 // addresses and transactions, and what was done in it (ADR-0036).
 
 import { IMPORTED_BADGE, isImported } from "../lib/imported";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { asServiceError, call, isDesktop } from "../api/client";
 import type { ActivityKind, Annotation, CaseFile, CaseFinding, CaseTraceEntry, CaseWorkspace, Chain } from "../api/types";
 import { Amount, Breadcrumbs, ErrorBox, Id, Loading, useLoad } from "../components/bits";
@@ -10,12 +10,14 @@ import { CaseContext, NoteEditor, caseChanged, useCaseFile } from "../components
 import { ActivitySection, BookmarkButton, BookmarksSection, EarlierVersions, FindingsSection } from "../components/CaseMemory";
 import { CaseReportPanel } from "../components/CaseReport";
 import { Term } from "../components/Term";
+import { Announce } from "../components/Announce";
 import { CHAIN_NAMES } from "../lib/assets";
 import { currentCase, rerunRoute, setCurrentCase, shortDigest } from "../lib/cases";
 import { download } from "../lib/export";
 import { formatInt, formatUtc, shortSeed } from "../lib/format";
 import { noteSubject } from "../lib/memory";
 import { type Route, go, href } from "../lib/route";
+import { neighbourControl, useFocusLater } from "../lib/focus";
 
 function itemRoute(chain: Chain, target: Annotation["target"], item: string): Route {
   if (chain === "bitcoin") return target === "address" ? { page: "address", address: item } : { page: "tx", txid: item };
@@ -89,7 +91,12 @@ function ResumeCard({ file }: { file: CaseFile }) {
                 <button
                   type="button"
                   className="linklike"
-                  onClick={() => document.getElementById(`finding-${f.id}`)?.scrollIntoView?.({ block: "start" })}
+                  onClick={() => {
+                    // The finding's heading takes the focus, then is scrolled to (audit A11Y-8).
+                    const h = document.getElementById(`finding-${f.id}`);
+                    h?.focus({ preventScroll: true });
+                    h?.scrollIntoView?.({ block: "start" });
+                  }}
                 >
                   {f.id}: {f.title}
                 </button>{" "}
@@ -123,18 +130,23 @@ export function CaseView({ id }: { id: string }) {
     );
   return (
     <CaseContext.Provider value={{ file: c.file, update: caseChanged, reload: c.reload }}>
-      <CaseBody file={c.file} reload={c.reload} />
+      <CaseBody file={c.file} reload={c.reload} readError={c.error} />
     </CaseContext.Provider>
   );
 }
 
-function CaseBody({ file, reload }: { file: CaseFile; reload: () => Promise<CaseFile | null> }) {
+function CaseBody({ file, reload, readError }: { file: CaseFile; reload: () => Promise<CaseFile | null>; readError: unknown }) {
   const [renaming, setRenaming] = useState(false);
   const [title, setTitle] = useState(file.title);
   const [error, setError] = useState<unknown>(null);
   const [exportNote, setExportNote] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [reporting, setReporting] = useState(false);
+  // Where the focus goes when a form or a panel closes (audit A11Y-8).
+  const focusLater = useFocusLater();
+  const renameButton = useRef<HTMLButtonElement>(null);
+  const reportButton = useRef<HTMLButtonElement>(null);
+  const deleteButton = useRef<HTMLButtonElement>(null);
   const act = async (f: () => Promise<CaseFile>) => {
     setError(null);
     try {
@@ -178,6 +190,8 @@ function CaseBody({ file, reload }: { file: CaseFile; reload: () => Promise<Case
   return (
     <div className="page">
       <div className="page-inner">
+        {/* A read that failed after the case was open: the case stays, with the error above it. */}
+        {readError != null && <ErrorBox error={readError} />}
         <header style={{ display: "grid", gap: 8 }}>
           <Breadcrumbs items={[{ label: "Cases", href: href({ page: "cases" }) }, { label: file.title }]} />
           {renaming ? (
@@ -186,7 +200,10 @@ function CaseBody({ file, reload }: { file: CaseFile; reload: () => Promise<Case
               style={{ alignItems: "flex-end" }}
               onSubmit={async (e) => {
                 e.preventDefault();
-                if (await act(() => call("case_update", { id: file.id, title }))) setRenaming(false);
+                if (await act(() => call("case_update", { id: file.id, title }))) {
+                  focusLater(() => renameButton.current);
+                  setRenaming(false);
+                }
               }}
             >
               <label className="field" style={{ flex: "1 1 320px" }}>
@@ -196,7 +213,14 @@ function CaseBody({ file, reload }: { file: CaseFile; reload: () => Promise<Case
               <button type="submit" className="btn primary">
                 Save
               </button>
-              <button type="button" className="btn subtle" onClick={() => setRenaming(false)}>
+              <button
+                type="button"
+                className="btn subtle"
+                onClick={() => {
+                  focusLater(() => renameButton.current);
+                  setRenaming(false);
+                }}
+              >
                 Cancel
               </button>
             </form>
@@ -206,6 +230,7 @@ function CaseBody({ file, reload }: { file: CaseFile; reload: () => Promise<Case
               <button
                 type="button"
                 className="btn subtle"
+                ref={renameButton}
                 onClick={() => {
                   setTitle(file.title);
                   setRenaming(true);
@@ -228,18 +253,16 @@ function CaseBody({ file, reload }: { file: CaseFile; reload: () => Promise<Case
               className="btn"
               title="A report to read and file (PDF or HTML): what to know before it is made, which parts go in, then the case notes, your findings and every saved trace as it was found"
               aria-expanded={reporting}
+              ref={reportButton}
               onClick={() => setReporting((r) => !r)}
             >
               Report…
             </button>
-            <button type="button" className="btn subtle" onClick={() => setDeleting(true)}>
+            <button type="button" className="btn subtle" onClick={() => setDeleting(true)} ref={deleteButton}>
               Delete case…
             </button>
-            {exportNote && (
-              <span className="small" role="status">
-                {exportNote}
-              </span>
-            )}
+            {exportNote && <span className="small">{exportNote}</span>}
+            <Announce text={exportNote} />
           </div>
           {deleting && (
             <div className="callout sanctions" role="alert">
@@ -251,7 +274,14 @@ function CaseBody({ file, reload }: { file: CaseFile; reload: () => Promise<Case
                 <button type="button" className="btn" onClick={() => void remove()}>
                   Delete for good
                 </button>
-                <button type="button" className="btn subtle" onClick={() => setDeleting(false)}>
+                <button
+                  type="button"
+                  className="btn subtle"
+                  onClick={() => {
+                    focusLater(() => deleteButton.current);
+                    setDeleting(false);
+                  }}
+                >
                   Keep it
                 </button>
               </div>
@@ -260,7 +290,15 @@ function CaseBody({ file, reload }: { file: CaseFile; reload: () => Promise<Case
           <ErrorBox error={error} />
         </header>
 
-        {reporting && <CaseReportPanel file={file} onClose={() => setReporting(false)} />}
+        {reporting && (
+          <CaseReportPanel
+            file={file}
+            onClose={() => {
+              focusLater(() => reportButton.current);
+              setReporting(false);
+            }}
+          />
+        )}
 
         <ResumeCard file={file} />
 
@@ -370,15 +408,23 @@ function Earlier({
 function SavedTraceItem({ file, entry: t, onError }: { file: CaseFile; entry: CaseTraceEntry; onError: (e: unknown) => void }) {
   const [removing, setRemoving] = useState(false);
   const rerun = rerunRoute(t, t.request);
+  // The buttons replace each other: the focus goes to the one that takes the place, and to
+  // the next saved trace when this one goes (audit A11Y-8).
+  const focusLater = useFocusLater();
+  const item = useRef<HTMLLIElement>(null);
+  const removeButton = useRef<HTMLButtonElement>(null);
+  const keepButton = useRef<HTMLButtonElement>(null);
   const remove = async () => {
+    const next = neighbourControl(item.current, "a[href]");
     try {
       caseChanged(await call("case_remove_trace", { id: file.id, trace: t.id }));
+      next?.focus();
     } catch (e) {
       onError(e);
     }
   };
   return (
-    <li className="case-trace">
+    <li className="case-trace" ref={item}>
       <div className="panel-head" style={{ marginBottom: 0 }}>
         <a href={href({ page: "ctrace", id: file.id, trace: t.id })}>
           <strong>{t.title}</strong>
@@ -424,12 +470,28 @@ function SavedTraceItem({ file, entry: t, onError }: { file: CaseFile; entry: Ca
             <button type="button" className="btn" onClick={() => void remove()}>
               Remove from the case
             </button>
-            <button type="button" className="btn subtle" onClick={() => setRemoving(false)}>
+            <button
+              type="button"
+              className="btn subtle"
+              ref={keepButton}
+              onClick={() => {
+                focusLater(() => removeButton.current);
+                setRemoving(false);
+              }}
+            >
               Keep it
             </button>
           </>
         ) : (
-          <button type="button" className="btn subtle" onClick={() => setRemoving(true)}>
+          <button
+            type="button"
+            className="btn subtle"
+            ref={removeButton}
+            onClick={() => {
+              focusLater(() => keepButton.current);
+              setRemoving(true);
+            }}
+          >
             Remove…
           </button>
         )}

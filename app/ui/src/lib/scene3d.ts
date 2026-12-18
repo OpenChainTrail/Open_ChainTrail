@@ -364,3 +364,9 @@ export function timeAt(g: SceneGraph, fraction: number): number | null {
   if (g.from === null || g.to === null) return null;
   return g.from + (g.to - g.from) * Math.min(1, Math.max(0, fraction));
 }
+
+/** Whether "Follow the money" ends: it tells the story of the lead it started for, and ends
+ * when no lead, or another one, is chosen (ADR-0043 point 5). */
+export function tourEnds(startedFor: number | null, lead: number | null): boolean {
+  return lead === null || lead !== startedFor;
+}

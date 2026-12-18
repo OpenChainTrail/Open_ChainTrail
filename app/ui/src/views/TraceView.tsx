@@ -1,7 +1,7 @@
 // The trace workspace: form, graph, leads and details.
 
 import { addRecent, recentEntry } from "../lib/recent";
-import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { TraceProgress, TraceRequest, TraceView as View } from "../api/types";
 import { startTrace } from "../api/client";
 import { Btc, ErrorBox } from "../components/bits";
@@ -10,6 +10,7 @@ import { TraceBoard, type ViewState, savedViewState } from "../components/TraceB
 import { ChainSwitch } from "../components/account";
 import { partialNotes } from "../lib/export";
 import { toTrace } from "../lib/model";
+import { type FieldError, invalidProps, showFieldError } from "../lib/formError";
 import { tasks } from "../lib/tasks";
 import { extractId, formatBtc, formatElapsed, formatInt, formatUnitsShort, looksLikeAccountAddress, looksLikeAddress, parseBtc, shortSeed } from "../lib/format";
 import {
@@ -21,9 +22,10 @@ import {
   parseRoute,
   sameTrace,
 } from "../lib/route";
+import { openedTraces } from "../lib/openedTraces";
 
 /** Traces opened in this window, newest last: Back and Forward reopen them at once. */
-const recent = new Map<string, View>();
+const recent = openedTraces<View>();
 const RECENT_MAX = 6;
 
 function plural(n: number, one: string, many = `${one}s`): string {
@@ -94,22 +96,29 @@ function fromParams(p: TraceParams | null): FormState {
   };
 }
 
-function toRequest(f: FormState): TraceRequest | string {
+export type BitcoinField = "txid" | "vout" | "to" | "minBtc" | "maxHops" | "maxTxs";
+
+/** Checks what was typed; an error names the field it is about (audit A11Y-12). */
+export function toRequest(f: FormState): TraceRequest | FieldError<BitcoinField> {
+  const bad = (field: BitcoinField, message: string): FieldError<BitcoinField> => ({ field, message });
   // Explorer links are accepted: the transaction id is taken from them.
   const txid = extractId(f.txid);
-  if (/^0[xX][0-9a-fA-F]{64}$/.test(txid)) return "That is an Ethereum transaction hash: choose Ethereum above.";
+  if (/^0[xX][0-9a-fA-F]{64}$/.test(txid)) return bad("txid", "That is an Ethereum transaction hash: choose Ethereum above.");
   if (looksLikeAccountAddress(txid) || looksLikeAccountAddress(f.to))
-    return "That is an Ethereum or Tron address: choose the chain above, then trace one of its transactions.";
+    return bad(looksLikeAccountAddress(txid) ? "txid" : "to", "That is an Ethereum or Tron address: choose the chain above, then trace one of its transactions.");
   if (!/^[0-9a-fA-F]{64}$/.test(txid))
-    return looksLikeAddress(txid)
-      ? "That is an address, not a transaction id. Look it up with the search at the top to see its transactions, then trace one of them (or put the address in “or paid to address”)."
-      : "Enter a transaction id: 64 characters, 0–9 and a–f.";
-  if (f.vout.trim() && f.to.trim()) return "Fill in either the output number or the recipient address, not both.";
-  if (f.vout.trim() && !/^\d+$/.test(f.vout.trim())) return "The output number must be a whole number (0, 1, 2…).";
-  if (f.vout.trim() && Number(f.vout.trim()) > 4_294_967_295) return "That output number is too large.";
+    return bad(
+      "txid",
+      looksLikeAddress(txid)
+        ? "That is an address, not a transaction id. Look it up with the search at the top to see its transactions, then trace one of them (or put the address in “or paid to address”)."
+        : "Enter a transaction id: 64 characters, 0–9 and a–f.",
+    );
+  if (f.vout.trim() && f.to.trim()) return bad("vout", "Fill in either the output number or the recipient address, not both.");
+  if (f.vout.trim() && !/^\d+$/.test(f.vout.trim())) return bad("vout", "The output number must be a whole number (0, 1, 2…).");
+  if (f.vout.trim() && Number(f.vout.trim()) > 4_294_967_295) return bad("vout", "That output number is too large.");
   const min = f.minBtc.trim() ? parseBtc(f.minBtc) : null;
-  if (f.minBtc.trim() && min === null) return "The minimum must be an amount in BTC, e.g. 0.01 (or 0,01).";
-  if (min !== null && min > 21_000_000n * 100_000_000n) return "The minimum is larger than all bitcoin in existence.";
+  if (f.minBtc.trim() && min === null) return bad("minBtc", "The minimum must be an amount in BTC, e.g. 0.01 (or 0,01).");
+  if (min !== null && min > 21_000_000n * 100_000_000n) return bad("minBtc", "The minimum is larger than all bitcoin in existence.");
   // Limits are checked, never changed silently.
   const limit = (s: string, name: string, max: number, d: number): number | string => {
     if (!s.trim()) return d;
@@ -118,9 +127,9 @@ function toRequest(f: FormState): TraceRequest | string {
     return n < 1 || n > max ? `${name} must be between 1 and ${max}.` : n;
   };
   const hops = limit(f.maxHops, "Max hops", 100, DEFAULT_MAX_HOPS);
-  if (typeof hops === "string") return hops;
+  if (typeof hops === "string") return bad("maxHops", hops);
   const txs = limit(f.maxTxs, "Max transactions", 5000, DEFAULT_MAX_TXS);
-  if (typeof txs === "string") return txs;
+  if (typeof txs === "string") return bad("maxTxs", txs);
   return {
     txid,
     vout: f.vout.trim() ? Number(f.vout.trim()) : null,
@@ -145,6 +154,14 @@ export function TraceView({ params }: { params: TraceParams | null }) {
   const [error, setError] = useState<unknown>(null);
   /** A problem with what was typed: shown under the form, the results stay as they were. */
   const [formError, setFormError] = useState("");
+  // The field the error is about: marked, opened and focused (audit A11Y-12).
+  const [errorField, setErrorField] = useState<BitcoinField | null>(null);
+  const fieldError = formError ? { field: errorField, message: formError } : null;
+  const errorId = useId();
+  const formEl = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (formError) showFieldError(formEl.current, { field: errorField, message: formError });
+  }, [formError, errorField]);
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState<TraceProgress | null>(null);
   /** The budget of the trace running now, for the progress line. */
@@ -162,8 +179,9 @@ export function TraceView({ params }: { params: TraceParams | null }) {
   /** `fresh`: asked for with the Trace button, so never answered from this window's memory. */
   const run = useCallback(async (f: FormState, fresh = false) => {
     const req = toRequest(f);
-    if (typeof req === "string") {
-      setFormError(req);
+    if ("message" in req) {
+      setErrorField(req.field);
+      setFormError(req.message);
       return;
     }
     setFormError("");
@@ -202,6 +220,8 @@ export function TraceView({ params }: { params: TraceParams | null }) {
     if (listed) addRecent(listed);
     const id = ++runId.current;
     setRunning(true);
+    // Said once; the box with the running counts is not a live region (audit A11Y-6).
+    setAnnounce("Trace started.");
     setEditing(false);
     setError(null);
     // Old results never stay on screen under a new request (it may fail).
@@ -365,12 +385,14 @@ export function TraceView({ params }: { params: TraceParams | null }) {
           }}
         />
       ) : (
-      <form className="trace-form" onSubmit={submit} aria-label="Trace settings">
+      <form className="trace-form" onSubmit={submit} aria-label="Trace settings" ref={formEl}>
         <ChainSwitch chain="bitcoin" />
         <label className="field">
           <span>Transaction id</span>
           <input
             name="txid"
+            data-field="txid"
+            {...invalidProps(fieldError, "txid", errorId)}
             value={form.txid}
             onChange={(e) => set("txid", e.target.value)}
             placeholder="64-character transaction id"
@@ -380,11 +402,13 @@ export function TraceView({ params }: { params: TraceParams | null }) {
         </label>
         <label className="field">
           <span>Output #</span>
-          <input className="narrow" value={form.vout} onChange={(e) => set("vout", e.target.value)} inputMode="numeric" placeholder="all" />
+          <input className="narrow" data-field="vout" {...invalidProps(fieldError, "vout", errorId)} value={form.vout} onChange={(e) => set("vout", e.target.value)} inputMode="numeric" placeholder="all" />
         </label>
         <label className="field">
           <span>or paid to address</span>
           <input
+            data-field="to"
+            {...invalidProps(fieldError, "to", errorId)}
             value={form.to}
             onChange={(e) => set("to", e.target.value)}
             placeholder="optional"
@@ -469,15 +493,15 @@ export function TraceView({ params }: { params: TraceParams | null }) {
           <div className="more">
             <label className="field">
               <span>Max hops</span>
-              <input className="narrow" value={form.maxHops} onChange={(e) => set("maxHops", e.target.value)} inputMode="numeric" />
+              <input className="narrow" data-field="maxHops" {...invalidProps(fieldError, "maxHops", errorId)} value={form.maxHops} onChange={(e) => set("maxHops", e.target.value)} inputMode="numeric" />
             </label>
             <label className="field">
               <span>Max transactions to fetch</span>
-              <input className="narrow" value={form.maxTxs} onChange={(e) => set("maxTxs", e.target.value)} inputMode="numeric" />
+              <input className="narrow" data-field="maxTxs" {...invalidProps(fieldError, "maxTxs", errorId)} value={form.maxTxs} onChange={(e) => set("maxTxs", e.target.value)} inputMode="numeric" />
             </label>
             <label className="field">
               <span>Ignore branches under (BTC)</span>
-              <input value={form.minBtc} onChange={(e) => set("minBtc", e.target.value)} placeholder="0.1% of the amount" style={{ width: "16ch" }} />
+              <input data-field="minBtc" {...invalidProps(fieldError, "minBtc", errorId)} value={form.minBtc} onChange={(e) => set("minBtc", e.target.value)} placeholder="0.1% of the amount" style={{ width: "16ch" }} />
             </label>
             <label className="check">
               <input type="checkbox" checked={form.checkAddresses} onChange={(e) => set("checkAddresses", e.target.checked)} />
@@ -490,7 +514,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
           </div>
         </details>
         {formError && (
-          <p className="form-error" role="alert">
+          <p className="form-error" role="alert" id={errorId}>
             {formError}
           </p>
         )}
@@ -522,7 +546,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
         }
         canvasRunning={
           <div className="canvas-empty">
-            <div className="progress" role="status" aria-live="polite">
+            <div className="progress">
               <div className="track" />
               <strong>Following the funds… {formatElapsed(now - started)}</strong>
               <span className="muted small">

@@ -13,7 +13,7 @@ import ethBackward from "../../fixtures/synthetic-eth_trace_backward.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { levelViews, parseBoardView } from "./boardView";
 import { type Trace, fromAccount, fromBtc } from "./model";
-import { BITS_MOST, MAIN_ROUTES, ORBIT_BOB, ORBIT_SWAY, ORBIT_TURN, SCENE_SHAPES, bitCount, mainRoutes, orbitAt, orbitLayout, sceneGraph, timeAt, wayToStart } from "./scene3d";
+import { BITS_MOST, MAIN_ROUTES, ORBIT_BOB, ORBIT_SWAY, ORBIT_TURN, SCENE_SHAPES, bitCount, mainRoutes, orbitAt, orbitLayout, sceneGraph, timeAt, tourEnds, wayToStart } from "./scene3d";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
@@ -172,5 +172,13 @@ describe("the 3D tab", () => {
     expect(parseBoardView("space")).toBe("space");
     expect(levelViews("standard")).toEqual(["story", "river", "space", "graph", "route"]);
     expect(levelViews("advanced")).toContain("space");
+  });
+});
+
+describe("Follow the money (audit UI-10)", () => {
+  it("ends when its lead is no longer the one chosen", () => {
+    expect(tourEnds(2, 2)).toBe(false);
+    expect(tourEnds(2, 3)).toBe(true);
+    expect(tourEnds(2, null)).toBe(true);
   });
 });

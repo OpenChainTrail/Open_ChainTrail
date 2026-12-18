@@ -16,7 +16,7 @@ import { formatAmount, formatUtc, formatUtcDate, shortId } from "../lib/format";
 import { nodeAmount } from "../lib/graph";
 import { NODE_STYLES, type NodeStyleKey } from "../lib/meaning";
 import type { Trace } from "../lib/model";
-import { type SceneGraph, type SceneShape, bitCount, mainRoutes, orbitAt, orbitLayout, sceneGraph, timeAt } from "../lib/scene3d";
+import { type SceneGraph, type SceneShape, bitCount, mainRoutes, orbitAt, orbitLayout, sceneGraph, timeAt, tourEnds } from "../lib/scene3d";
 import { basisText, storyRoute } from "../lib/story";
 
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -737,6 +737,9 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
       for (const gn of guideNames) gn.el.remove();
       for (const el of nameEls.values()) el.remove();
       for (const x of owned) x.dispose();
+      // Give the WebGL context back now: dispose() alone leaves it to the collector, and the
+      // browser keeps only a few at once.
+      renderer.forceContextLoss();
       renderer.dispose();
     },
   };
@@ -865,11 +868,14 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
     });
     return best;
   }, [trace]);
+  // The lead the flight tells.
+  const tourLead = useRef<number | null>(null);
   const startTour = () => {
     if (lead === null) {
       if (defaultLead < 0) return;
       onChooseLead(defaultLead);
     }
+    tourLead.current = lead ?? defaultLead;
     setTourAt(0);
   };
   const tourStep = tourAt !== null ? tourSteps[Math.min(tourAt, tourSteps.length - 1)] : undefined;
@@ -880,7 +886,7 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
   }, [tourAt, tourStep?.node, g]);
   // The flight ends when the lead it tells is no longer the one chosen.
   useEffect(() => {
-    if (lead === null) setTourAt(null);
+    if (tourEnds(tourLead.current, lead)) setTourAt(null);
   }, [lead]);
 
   const styles = useMemo(() => [...new Set(g.points.map((p) => p.style))], [g]);
@@ -908,6 +914,9 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
         ref={canvas}
         className="scene-canvas"
         tabIndex={0}
+        // It takes the arrow keys and letters itself, as the graph does (audit A11Y-15).
+        role="application"
+        aria-roledescription="3D view of the trace"
         aria-label={`3D view of the trace, the start in the middle and each step a ring around it: ${g.points.length} points. Drag or use the arrow keys to turn it, plus and minus to zoom, R to reset the view. Every lead is also listed with the results.`}
       />
       <div className="scene-names" ref={names} aria-hidden="true" />
@@ -997,7 +1006,7 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
         <button type="button" aria-pressed={mainOnly} onClick={() => setMainOnly(!mainOnly)} title="Only the largest ends of the trace, each with its way back to the start">
           Main routes only
         </button>
-        <button type="button" aria-pressed={playing} disabled={g.from === null || g.from === g.to} onClick={() => setPlaying(!playing)}>
+        <button type="button" className={playing ? "pressed" : undefined} disabled={g.from === null || g.from === g.to} onClick={() => setPlaying(!playing)}>
           {playing ? "Pause" : "Play over time"}
         </button>
         <input
@@ -1014,7 +1023,7 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
           }}
         />
         <span className="scene-when">{when}</span>
-        <button type="button" aria-pressed={paused} onClick={() => setPaused(!paused)}>
+        <button type="button" className={paused ? "pressed" : undefined} onClick={() => setPaused(!paused)}>
           {paused ? "Resume motion" : "Stop motion"}
         </button>
         <button type="button" onClick={() => stage.current?.home()}>

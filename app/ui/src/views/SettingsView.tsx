@@ -2,6 +2,7 @@ import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { call } from "../api/client";
 import type { SettingsView as Settings } from "../api/types";
 import { ErrorBox, Loading, useLoad } from "../components/bits";
+import { Announce } from "../components/Announce";
 import { KeySteps } from "../components/KeySetup";
 import { ForgetSection, ProxySection, WhoSees } from "../components/Privacy";
 
@@ -261,11 +262,8 @@ function KeySection(props: {
           )}
         </p>
       )}
-      {props.check && (
-        <p className="small" role="status">
-          {props.check}
-        </p>
-      )}
+      {props.check && <p className="small">{props.check}</p>}
+      <Announce text={props.check} />
       <form onSubmit={save} style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "end" }}>
         <label className="field" style={{ flex: "1 1 22rem" }}>
           <span>{props.set ? "Replace the key" : props.inputLabel}</span>

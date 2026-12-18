@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CANVAS_MIN,
+  loadLayout,
+  patchLayout,
   DEFAULT_LAYOUT,
   DETAILS_MAX,
   DETAILS_MIN,
@@ -65,5 +67,21 @@ describe("the board's layout (ADR-0036 stage 6)", () => {
     const details = { min: DETAILS_MIN, max: DETAILS_MAX, step: DETAILS_STEP };
     expect(splitterKey("ArrowDown", 58, details, "ArrowDown", "ArrowUp")).toBe(63);
     expect(splitterKey("ArrowUp", DETAILS_MIN, details, "ArrowDown", "ArrowUp")).toBe(DETAILS_MIN);
+  });
+});
+
+describe("a layout without storage (audit UI-13)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("keeps every change until the page is closed", () => {
+    const fail = () => {
+      throw new Error("storage unavailable");
+    };
+    vi.stubGlobal("localStorage", { getItem: fail, setItem: fail });
+    vi.stubGlobal("window", { dispatchEvent: () => true });
+    patchLayout({ details: DETAILS_MIN });
+    patchLayout({ minimap: false });
+    expect(loadLayout().details).toBe(DETAILS_MIN);
+    expect(loadLayout().minimap).toBe(false);
   });
 });

@@ -693,6 +693,14 @@ describe("a long trace's report stays short (review rerun 2026-12-13)", () => {
     expect(table?.kind === "table" && table.rows.length).toBe(t.leads.length);
   });
 
+  it("counts only the largest leads as the largest, with an exchange beyond them also in full (audit LU-13 f)", () => {
+    const base = toTrace(large as unknown as TraceView);
+    const t = { ...base, leads: base.leads.map((l, i) => (i === 14 ? { ...l, category: "exchange" as const } : l)) };
+    expect(t.leads.length).toBeGreaterThan(15);
+    const note = traceBlocks(t).find((b) => b.kind === "text" && b.text.includes("largest leads"));
+    expect(note?.kind === "text" && note.text).toMatch(new RegExp(`^The ${DETAIL_LEADS} largest leads, and any that reached an exchange`));
+  });
+
   it("keeps a long path's first and last steps and says how many are between", () => {
     const path = Array.from({ length: 40 }, (_, i) => `step ${i + 1}`);
     const text = pathText(path).split("\n");

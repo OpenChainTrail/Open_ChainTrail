@@ -47,6 +47,25 @@ describe("exports carry provenance", () => {
     expect(plainShare(1, 3)).toBe("0.333333");
     expect(plainShare(5, 5)).toBe("1.000000");
     expect(plainShare(0, 0)).toBe("0.000000");
+    expect(plainShare(-250000n, 1000000n)).toBe("-0.250000");
+    expect(plainShare(-3n, 1000000n)).toBe("-0.000003");
+    expect(plainShare(-1n, 10_000_000n)).toBe("0.000000");
+  });
+
+  it("prints the counted-twice row's share with its sign, as a plain number", () => {
+    const base = weth as unknown as AccountTraceView;
+    const seed = BigInt(base.report.seed_amount);
+    const view = {
+      ...base,
+      report: { ...base.report, stats: { ...base.report.stats, over_allocated: (seed * 3n / 1_000_000n).toString() } },
+    } as AccountTraceView;
+    const row = leadsCsv(view)
+      .trim()
+      .split("\r\n")
+      .find((r) => r.startsWith("Counted twice"));
+    expect(row).toBeDefined();
+    expect(row).toContain(",-0.000003,");
+    expect(row).not.toContain("'-");
   });
 });
 

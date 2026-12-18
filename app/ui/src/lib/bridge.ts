@@ -166,19 +166,26 @@ function chainName(d: BridgeDeposit, id: number): [string, string] | undefined {
   return [name, source];
 }
 
+/** A chain id this page holds exactly: one past 2^53 was rounded when the record was read
+ * here, so it is not printed as the record's number. */
+const exactId = (id: number): boolean => Number.isSafeInteger(id) && id >= 0;
+const TOO_LARGE = "a chain id too large to show exactly here";
+
 /** The chain a deposit's record names by id (ADR-0030), as lines. */
 function chainText(d: BridgeDeposit): string[] {
   const c = d.to_chain;
   if (!c) return [];
-  const name = chainName(d, c.id);
-  const id =
-    c.numbering === "wormhole"
+  const exact = exactId(c.id);
+  const name = exact ? chainName(d, c.id) : undefined;
+  const id = !exact
+    ? `the record names ${TOO_LARGE}`
+    : c.numbering === "wormhole"
       ? `Wormhole chain id ${c.id}, as the record names it (on-chain fact; Wormhole's own numbering, not an EIP-155 chain id)`
       : `${c.id}, as the record names it (on-chain fact)`;
   const out = [`Chain: ${id}${name ? `; ${name[0]} per ${name[1]} (an attribution)` : ""}`];
   if (c.contract) {
     out.push(
-      `Recipient and amount named by the request of ${c.contract.value}, the contract Ethereum's Bridgehub names for chain ${c.id} at that block (on-chain fact)`,
+      `Recipient and amount named by the request of ${c.contract.value}, the contract Ethereum's Bridgehub names for ${exact ? `chain ${c.id}` : "that chain"} at that block (on-chain fact)`,
     );
   }
   return out;
@@ -188,6 +195,7 @@ function chainText(d: BridgeDeposit): string[] {
 function intoChain(d: BridgeDeposit): string {
   const c = d.to_chain;
   if (!c) return "";
+  if (!exactId(c.id)) return " into a chain the record names by an id too large to show exactly here";
   const name = chainName(d, c.id);
   const chain = c.numbering === "wormhole" ? "Wormhole chain" : "chain";
   return ` into ${chain} ${c.id}${name ? ` (${name[0]})` : ""}`;

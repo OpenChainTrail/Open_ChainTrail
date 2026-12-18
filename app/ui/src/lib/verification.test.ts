@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Verification } from "../api/types";
-import { checkingText, keysAskedFor, tallies, verdict, verifyProgressText } from "./verification";
+import { checkingText, keysAskedFor, tallies, verdict, verifyProgressText, verifySpoken } from "./verification";
 
 const zero = { checked: 0, proved: 0, agreed: 0, mismatched: 0, unverified: 0 };
 const base: Verification = {
@@ -75,5 +75,14 @@ describe("the progress of a facts check", () => {
     for (const s of ["transactions", "spends", "addresses", "balances", "histories"] as const)
       expect(checkingText(s)).toMatch(/^checking /);
     expect(checkingText(null)).toBeNull();
+  });
+});
+
+describe("what a screen reader hears when Verify facts ends (audit A11Y-7)", () => {
+  it("is the verdict's title in one sentence, with the warning when a fact is wrong", () => {
+    expect(verifySpoken(base)).toBe("Verify facts finished: Every fact this trace read was checked: none is wrong.");
+    expect(verifySpoken({ ...base, gaps: ["g"] })).toBe("Verify facts finished: No wrong fact found, but not everything could be checked.");
+    const wrong = verifySpoken({ ...base, findings: [{ severity: "mismatch", subject: "t", detail: "d" }] });
+    expect(wrong).toBe("Verify facts finished: 1 fact the trace used is wrong. Do not rely on this trace.");
   });
 });

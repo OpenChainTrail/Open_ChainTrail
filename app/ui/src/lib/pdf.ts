@@ -28,6 +28,8 @@ interface Run {
   text: string;
   font: PDFFont;
   width: number;
+  /** Characters in `text` written as U+ code points. */
+  escaped: number;
 }
 
 interface Line {
@@ -64,6 +66,7 @@ const SUBSTITUTES: Record<string, string> = {
 
 /** Sets text in the embedded fonts: runs per font, wrapping, and what had to be escaped. */
 class Typesetter {
+  /** Characters drawn as U+ code points, counted where lines are drawn (never while measuring). */
   escaped = 0;
   private widths = new Map<string, Run[]>();
 
@@ -76,12 +79,14 @@ class Typesetter {
     if (cached) return cached;
     const pair = this.faces[face];
     const out: Run[] = [];
-    let current: { text: string; font: PDFFont } | null = null;
-    const push = (s: string, font: PDFFont) => {
-      if (current && current.font === font) current.text += s;
-      else {
+    let current: { text: string; font: PDFFont; escaped: number } | null = null;
+    const push = (s: string, font: PDFFont, escaped = 0) => {
+      if (current && current.font === font) {
+        current.text += s;
+        current.escaped += escaped;
+      } else {
         if (current) out.push({ ...current, width: current.font.widthOfTextAtSize(current.text, size) });
-        current = { text: s, font };
+        current = { text: s, font, escaped };
       }
     };
     for (const ch of text) {
@@ -101,10 +106,9 @@ class Typesetter {
         push(sub, pair.fonts[0]!);
         continue;
       }
-      this.escaped += 1;
-      push(`U+${cp.toString(16).toUpperCase().padStart(4, "0")}`, pair.fonts[0]!);
+      push(`U+${cp.toString(16).toUpperCase().padStart(4, "0")}`, pair.fonts[0]!, 1);
     }
-    const last = current as { text: string; font: PDFFont } | null;
+    const last = current as { text: string; font: PDFFont; escaped: number } | null;
     if (last) out.push({ ...last, width: last.font.widthOfTextAtSize(last.text, size) });
     this.widths.set(key, out);
     return out;
@@ -231,6 +235,7 @@ class Layout {
   private drawLine(line: Line, x: number, y: number, style: Style) {
     let cx = x;
     for (const r of line.runs) {
+      this.type.escaped += r.escaped;
       if (r.text.trim()) this.page.drawText(r.text, { x: cx, y, size: style.size, font: r.font, color: style.color });
       cx += r.width;
     }
@@ -544,6 +549,11 @@ async function embedPair(pdf: PDFDocument, files: [Uint8Array, Uint8Array]): Pro
 
 /** The report as PDF bytes. */
 export async function renderPdf(doc: ReportDoc, files: FontFiles): Promise<Uint8Array> {
+  return (await renderPdfCounted(doc, files)).bytes;
+}
+
+/** The report as PDF bytes, with the number of characters its note says were escaped. */
+export async function renderPdfCounted(doc: ReportDoc, files: FontFiles): Promise<{ bytes: Uint8Array; escaped: number }> {
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
   const faces = {
@@ -554,11 +564,12 @@ export async function renderPdf(doc: ReportDoc, files: FontFiles): Promise<Uint8
   const type = new Typesetter(faces);
   const layout = new Layout(pdf, type);
   for (const b of doc.blocks) layout.block(b);
-  if (type.escaped > 0)
+  const escaped = type.escaped;
+  if (escaped > 0)
     layout.block({
       kind: "text",
       style: "small",
-      text: `${type.escaped} character${type.escaped === 1 ? "" : "s"} in this report could not be shown with its fonts and ${type.escaped === 1 ? "is" : "are"} written as U+ followed by the character's Unicode code point (for example U+4E2D). The app and the case file keep the text exactly as written.`,
+      text: `${escaped} character${escaped === 1 ? "" : "s"} in this report could not be shown with its fonts and ${escaped === 1 ? "is" : "are"} written as U+ followed by the character's Unicode code point (for example U+4E2D). The app and the case file keep the text exactly as written.`,
     });
   layout.footers(doc.footer);
   pdf.setTitle(doc.title);
@@ -568,5 +579,5 @@ export async function renderPdf(doc: ReportDoc, files: FontFiles): Promise<Uint8
   pdf.setLanguage("en");
   pdf.setCreationDate(doc.generatedAt);
   pdf.setModificationDate(doc.generatedAt);
-  return pdf.save();
+  return { bytes: await pdf.save(), escaped };
 }

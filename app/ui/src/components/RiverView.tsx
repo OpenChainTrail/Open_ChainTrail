@@ -10,6 +10,7 @@ import { GLYPHS } from "../lib/glyphs";
 import { leadPath } from "../lib/graph";
 import { NODE_STYLES, leadKindName } from "../lib/meaning";
 import { type Trace, isAllocated } from "../lib/model";
+import { endSpoken } from "../lib/spoken";
 import { RIVER_MAX_ENDS, RIVER_VERTICAL_BELOW, type RiverNode, bandCentre, bandPath, riverBitCount, riverEnds, riverLayout } from "../lib/river";
 import { type BitTrack, FlowBits, reducedMotion } from "./FlowBits";
 
@@ -98,6 +99,9 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
     const kind = l ? `, ${leadKindName(l.kind).toLowerCase()}` : "";
     return `${n.name}${kind}: ${share} of the traced amount (${amount(n.value)})`;
   };
+  // The name a screen reader gives a point that chooses a lead: the lead's marks too (the
+  // tooltip above stays as it is).
+  const spoken = (n: RiverNode) => endSpoken(trace, n.name, n.lead, false, `${formatShare(n.value, total)} of the traced amount (${amount(n.value)})`);
 
   // The strip: where the traced amount ended, largest first, then fees and small branches.
   const inEnds = ends.reduce((s, e) => s + e.equiv, 0n);
@@ -107,7 +111,7 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
   return (
     <div className="river night">
       <div className="river-top">
-        <div className="river-answer" aria-label={trace.direction === "backward" ? "Where the traced amount came from" : "Where the traced amount ended"}>
+        <div className="river-answer" role="group" aria-label={trace.direction === "backward" ? "Where the traced amount came from" : "Where the traced amount ended"}>
           <div className="river-strip" aria-hidden="true">
             {ends.map((e) => (
               <span key={e.node || e.leads[0]} style={{ flexGrow: flex(e.equiv), background: color(e.style) }} />
@@ -122,6 +126,7 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
                   className="river-end"
                   aria-pressed={lead !== null && e.leads.includes(lead)}
                   title={`${e.name}: ${amount(e.equiv)}`}
+                  aria-label={endSpoken(trace, e.name, e.leads[0] ?? null, false, `${formatShare(e.equiv, total)} of the traced amount (${amount(e.equiv)})`)}
                   onClick={() => onChooseLead(e.leads[0]!)}
                 >
                   <Mark style={e.style} />
@@ -133,7 +138,7 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
           </ul>
         </div>
         <div className="river-tools">
-          <button type="button" className="quiet" aria-pressed={still} onClick={() => setStill((s) => !s)}>
+          <button type="button" className={still ? "quiet pressed" : "quiet"} onClick={() => setStill((s) => !s)}>
             {still ? "Start motion" : "Stop motion"}
           </button>
         </div>
@@ -257,7 +262,7 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
                 role="button"
                 tabIndex={0}
                 aria-pressed={chosen}
-                aria-label={describe(n)}
+                aria-label={spoken(n)}
                 onClick={() => onChooseLead(i)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {

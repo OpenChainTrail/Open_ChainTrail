@@ -298,6 +298,13 @@ try {
   // First with motion allowed, so that the checks below are known to see it.
   await page.goto(`${BASE}/?mock=1&debug=1&delay=2500${trace()}`);
   await page.waitForSelector(".progress .track", { timeout: 10000 });
+  // Audit A11Y-6: the box with the running counts and the clock is not a live region (it was
+  // read again every half second); the start is said once.
+  check((await page.locator(".progress").getAttribute("role")) === null, "the running trace's box is not a live region");
+  const heard = () => page.locator('main .sr-only[role="status"]').first().textContent();
+  const heardFirst = await heard();
+  await page.waitForTimeout(1000);
+  check(heardFirst === "Trace started." && (await heard()) === heardFirst, "the start is said once, and nothing more while it runs");
   check(await page.evaluate(() => document.getAnimations().length > 0), "without the setting, the running trace's bar sweeps");
   await page.waitForSelector(".summary-amount", { timeout: 15000 });
   check(await page.evaluate(() => window.__chaintrailCy.nodes()[0].pstyle("transition-duration").pfValue > 0), "and the graph fades its highlights");
@@ -357,8 +364,57 @@ try {
         .filter((n, i, all) => i > 0 && n > all[i - 1] + 1).length,
     }));
     check(shape.banners === 1 && shape.mains === 1 && shape.h1 === 1 && shape.skips === 0, `${to}: one banner, one main, one h1, no skipped heading level`);
+    // Each tab of the trace board too, the form folded as after a run (audit A11Y-17: the Route
+    // tab went from the page's h1 to an h3).
+    if (to === trace())
+      for (const name of await a11y.getByRole("tab").allTextContents()) {
+        await a11y.getByRole("tab", { name, exact: true }).click();
+        await a11y.waitForTimeout(400);
+        const skips = await a11y.evaluate(
+          () =>
+            [...document.querySelectorAll("h1, h2, h3, h4, h5, h6")]
+              .map((h) => Number(h.tagName[1]))
+              .filter((n, i, all) => i > 0 && n > all[i - 1] + 1).length,
+        );
+        check(skips === 0, `${to}, the ${name} tab: no skipped heading level`);
+      }
+  }
+  // A transaction's tables have column headers for screen readers, and a label's caution is
+  // read with its tag (audit A11Y-17, A11Y-10); neither shows.
+  await a11y.goto(`${BASE}/?mock=1#/tx/fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264`);
+  await a11y.locator("table.ledger").first().waitFor();
+  check((await a11y.getByRole("columnheader").count()) === 4, "the transaction's inputs and outputs tables have column headers");
+  check(
+    await a11y.locator("table.ledger thead").evaluateAll((els) => els.every((e) => e.getBoundingClientRect().height <= 1)),
+    "and the headers take no room",
+  );
+  const caution = a11y.locator(".basis.caution").first();
+  check(((await caution.textContent()) ?? "").startsWith("Caution: Reported to Ransomwhere"), "a label's caution is read after the word Caution");
+  check((await caution.evaluate((e) => e.getBoundingClientRect().width)) < 120, "while the tag still shows only the word");
+  // A limit in error (audit A11Y-12): its folded section opens, the field is marked invalid,
+  // described by the message, and takes the focus; on both trace forms.
+  for (const [what, to] of [
+    ["Bitcoin", `#/trace?txid=${TXID}&vout=1&dir=forward&hops=0&run=1`],
+    ["Ethereum", `#/trace?chain=ethereum&hash=0x${"ab".repeat(32)}&to=0x57efff6c3ef1891662c04adfd0fb92aeda736456&dir=forward&hops=0&run=1`],
+  ]) {
+    await a11y.goto(`${BASE}/?mock=1${to}`);
+    await a11y.locator(".form-error").waitFor();
+    const hops = a11y.locator('[data-field="maxHops"]');
+    const errId = await a11y.locator(".form-error").getAttribute("id");
+    check(
+      (await hops.getAttribute("aria-invalid")) === "true" &&
+        (await hops.getAttribute("aria-describedby")) === errId &&
+        (await hops.isVisible()) &&
+        (await hops.evaluate((e) => e === document.activeElement)),
+      `${what}: a limit in error is opened, marked, described by the message and focused`,
+    );
+    check((await a11y.locator('[aria-invalid="true"]').count()) === 1, `${what}: only the field in error is marked`);
   }
   await a11y.goto(`${BASE}/?mock=1#/labels`);
+  // A fresh load: after a page change inside the app the focus is already in the page's
+  // content (audit A11Y-5), so the skip link is the first stop only on a page just opened.
+  await a11y.reload();
+  await a11y.locator("h1").first().waitFor({ state: "attached" });
   await a11y.keyboard.press("Tab");
   const skip = a11y.getByRole("link", { name: "Skip to content" });
   check(await skip.evaluate((el) => el === document.activeElement), "the first Tab stop is the skip link");

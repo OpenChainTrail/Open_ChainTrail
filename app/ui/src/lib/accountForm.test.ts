@@ -29,18 +29,24 @@ describe("account trace form", () => {
     expect(r).toMatchObject({ share_units: share, mixed_in: H, continued_from: `${H} → ${TO} (USDT)` });
   });
 
-  it("says what is wrong instead of guessing", () => {
-    expect(toAccountRequest("ethereum", form({ hash: "nope" }), 6)).toMatch(/transaction hash/);
-    expect(toAccountRequest("ethereum", form({ hash: TO }), 6)).toMatch(/address, not a transaction hash/);
-    expect(toAccountRequest("tron", form({ to: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t" }), 6)).toMatch(/no 0x/);
-    expect(toAccountRequest("ethereum", form({ to: "" }), 6)).toMatch(/address the transaction paid/);
-    expect(toAccountRequest("ethereum", form({ to: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t" }), 6)).toMatch(/Ethereum address/);
-    expect(toAccountRequest("ethereum", form({ token: "USDT" }), 6)).toMatch(/contract address/);
-    expect(toAccountRequest("ethereum", form({ maxHops: "0" }), 6)).toMatch(/between 1 and 100/);
-    expect(toAccountRequest("ethereum", form({ maxAddresses: "5000" }), 6)).toMatch(/between 1 and 2,000/);
-    expect(toAccountRequest("ethereum", form({ maxHistory: "5" }), 6)).toMatch(/between 10 and 100,000/);
-    expect(toAccountRequest("ethereum", form({ min: "0.1234567" }), 6)).toMatch(/at most 6 decimals/);
-    expect(toAccountRequest("ethereum", form({ min: "1" }), null)).toMatch(/decimals are not known/);
+  it("says what is wrong instead of guessing, and in which field (audit A11Y-12)", () => {
+    const cases: [ReturnType<typeof toAccountRequest>, string, RegExp][] = [
+      [toAccountRequest("ethereum", form({ hash: "nope" }), 6), "hash", /transaction hash/],
+      [toAccountRequest("ethereum", form({ hash: TO }), 6), "hash", /address, not a transaction hash/],
+      [toAccountRequest("tron", form({ to: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t" }), 6), "hash", /no 0x/],
+      [toAccountRequest("ethereum", form({ to: "" }), 6), "to", /address the transaction paid/],
+      [toAccountRequest("ethereum", form({ to: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t" }), 6), "to", /Ethereum address/],
+      [toAccountRequest("ethereum", form({ token: "USDT" }), 6), "token", /contract address/],
+      [toAccountRequest("ethereum", form({ maxHops: "0" }), 6), "maxHops", /between 1 and 100/],
+      [toAccountRequest("ethereum", form({ maxAddresses: "5000" }), 6), "maxAddresses", /between 1 and 2,000/],
+      [toAccountRequest("ethereum", form({ maxHistory: "5" }), 6), "maxHistory", /between 10 and 100,000/],
+      [toAccountRequest("ethereum", form({ min: "0.1234567" }), 6), "min", /at most 6 decimals/],
+      [toAccountRequest("ethereum", form({ min: "1" }), null), "min", /decimals are not known/],
+    ];
+    for (const [r, field, message] of cases) {
+      expect(r).toMatchObject({ field });
+      expect("message" in r ? r.message : "").toMatch(message);
+    }
   });
 
   it("accepts Tron hashes without 0x and the native coin without a token", () => {

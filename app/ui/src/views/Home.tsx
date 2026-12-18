@@ -4,7 +4,7 @@ import type { AccountTxView, SettingsView } from "../api/types";
 import { KeySetup } from "../components/KeySetup";
 import { isEvm } from "../lib/assets";
 import { onKeysChanged } from "../lib/keys";
-import { type PrivacyArea, privacyAnchor } from "../lib/privacy";
+import { type PrivacyArea, privacyAnchor, whoSeesName } from "../lib/privacy";
 import { CHAIN_NAMES } from "../lib/assets";
 import { shortId } from "../lib/format";
 import { type RecentKind, clearRecent, formatAgo, useRecent } from "../lib/recent";
@@ -252,7 +252,7 @@ function WhoSeesLink({ area }: { area: PrivacyArea }) {
     <a
       className="readiness-who"
       href={href({ page: "settings", section: privacyAnchor(area) })}
-      aria-label="Who sees these lookups"
+      aria-label={whoSeesName(area)}
       title="Who sees these lookups"
     >
       <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">

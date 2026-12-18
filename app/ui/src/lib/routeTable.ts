@@ -266,5 +266,6 @@ export function serviceTransfers(t: Trace, leadIndex: number): RouteRow[] {
       ? table.rows.filter((r) => r.from.node === deepest.from.node)
       : table.rows.filter((r) => r.to.node === deepest.to.node);
   }
-  return [...rows].sort((a, b) => (a.time ?? 0) - (b.time ?? 0));
+  // A transfer with no time (not yet confirmed) is the newest: last.
+  return [...rows].sort((a, b) => (a.time === null ? (b.time === null ? 0 : 1) : b.time === null ? -1 : a.time - b.time));
 }

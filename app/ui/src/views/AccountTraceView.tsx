@@ -3,7 +3,7 @@
 // as for Bitcoin (components/TraceBoard), fed through the trace model.
 
 import { addRecent, recentEntry } from "../lib/recent";
-import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { call, startTrace } from "../api/client";
 import { tasks } from "../lib/tasks";
 import type {
@@ -32,7 +32,8 @@ import {
   shortSeed,
 } from "../lib/format";
 import { useAdvanced } from "../lib/level";
-import { DEFAULT_LIMITS, type FormState, customLimits, fromParams, toAccountRequest } from "../lib/accountForm";
+import { type AccountField, DEFAULT_LIMITS, type FormState, customLimits, fromParams, toAccountRequest } from "../lib/accountForm";
+import { invalidProps, showFieldError } from "../lib/formError";
 import { RULE_HELP, RULE_NAMES, toTrace, traceTokens } from "../lib/model";
 import {
   type AccountTraceParams,
@@ -42,9 +43,10 @@ import {
   parseRoute,
   sameAccountTrace,
 } from "../lib/route";
+import { openedTraces } from "../lib/openedTraces";
 
 /** Traces opened in this window, newest last: Back and Forward reopen them at once. */
-const recent = new Map<string, View>();
+const recent = openedTraces<View>();
 const RECENT_MAX = 6;
 
 const RULES: AllocationRule[] = ["pro_rata", "fifo", "lifo", "libr", "poison"];
@@ -61,6 +63,14 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
   const [error, setError] = useState<unknown>(null);
   /** A problem with what was typed: shown under the form, the results stay as they were. */
   const [formError, setFormError] = useState("");
+  // The field the error is about: marked, opened and focused (audit A11Y-12).
+  const [errorField, setErrorField] = useState<AccountField | null>(null);
+  const fieldError = formError ? { field: errorField, message: formError } : null;
+  const errorId = useId();
+  const formEl = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (formError) showFieldError(formEl.current, { field: errorField, message: formError });
+  }, [formError, errorField]);
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState<TraceProgress | null>(null);
   const [runningBudget, setRunningBudget] = useState(DEFAULT_MAX_ADDRESSES);
@@ -120,12 +130,16 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
       let decimals = decimalsFor(f, txRef.current);
       if (decimals === null && f.min.trim()) {
         // A link with a minimum for an unknown token: the transaction says its decimals.
+        const asked = runId.current;
         const t = await call("account_tx", { chain, hash: extractId(f.hash) }).catch(() => null);
+        // The page was left, or another trace started, while it was read: this one is not wanted.
+        if (asked !== runId.current) return;
         decimals = decimalsFor(f, t);
       }
       const req = toAccountRequest(chain, f, decimals);
-      if (typeof req === "string") {
-        setFormError(req);
+      if ("message" in req) {
+        setErrorField(req.field);
+        setFormError(req.message);
         return;
       }
       setFormError("");
@@ -163,6 +177,8 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
       if (listed) addRecent(listed);
       const id = ++runId.current;
       setRunning(true);
+      // Said once; the box with the running counts is not a live region (audit A11Y-6).
+      setAnnounce("Trace started.");
     setEditing(false);
       setError(null);
       setView(null);
@@ -339,12 +355,14 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
           }}
         />
       ) : (
-      <form className="trace-form" onSubmit={submit} aria-label="Trace settings">
+      <form className="trace-form" onSubmit={submit} aria-label="Trace settings" ref={formEl}>
         <ChainSwitch chain={chain} />
         <label className="field">
           <span>Transaction hash</span>
           <input
             name="hash"
+            data-field="hash"
+            {...invalidProps(fieldError, "hash", errorId)}
             value={form.hash}
             onChange={(e) => set("hash", e.target.value)}
             placeholder={isEvm(chain) ? "0x… (66 characters)" : "64-character transaction hash"}
@@ -380,6 +398,8 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         <label className="field">
           <span>Paid to address</span>
           <input
+            data-field="to"
+            {...invalidProps(fieldError, "to", errorId)}
             value={form.to}
             onChange={(e) => set("to", e.target.value)}
             placeholder="recipient"
@@ -391,6 +411,8 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         <label className="field">
           <span>Token contract</span>
           <input
+            data-field="token"
+            {...invalidProps(fieldError, "token", errorId)}
             value={form.token}
             onChange={(e) => set("token", e.target.value)}
             placeholder={`empty: ${NATIVE[chain].symbol}`}
@@ -499,19 +521,19 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
           <div className="more">
             <label className="field">
               <span>Max hops</span>
-              <input className="narrow" value={form.maxHops} onChange={(e) => set("maxHops", e.target.value)} inputMode="numeric" />
+              <input className="narrow" data-field="maxHops" {...invalidProps(fieldError, "maxHops", errorId)} value={form.maxHops} onChange={(e) => set("maxHops", e.target.value)} inputMode="numeric" />
             </label>
             <label className="field">
               <span>Max addresses (histories read)</span>
-              <input className="narrow" value={form.maxAddresses} onChange={(e) => set("maxAddresses", e.target.value)} inputMode="numeric" />
+              <input className="narrow" data-field="maxAddresses" {...invalidProps(fieldError, "maxAddresses", errorId)} value={form.maxAddresses} onChange={(e) => set("maxAddresses", e.target.value)} inputMode="numeric" />
             </label>
             <label className="field">
               <span>History limit per address</span>
-              <input className="narrow" value={form.maxHistory} onChange={(e) => set("maxHistory", e.target.value)} inputMode="numeric" />
+              <input className="narrow" data-field="maxHistory" {...invalidProps(fieldError, "maxHistory", errorId)} value={form.maxHistory} onChange={(e) => set("maxHistory", e.target.value)} inputMode="numeric" />
             </label>
             <label className="field">
               <span>Ignore branches under ({symbol})</span>
-              <input value={form.min} onChange={(e) => set("min", e.target.value)} placeholder="0.1% of the amount" style={{ width: "16ch" }} />
+              <input data-field="min" {...invalidProps(fieldError, "min", errorId)} value={form.min} onChange={(e) => set("min", e.target.value)} placeholder="0.1% of the amount" style={{ width: "16ch" }} />
             </label>
             <label className="check">
               <input type="checkbox" checked={form.checkAddresses} onChange={(e) => set("checkAddresses", e.target.checked)} />
@@ -531,7 +553,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
           </div>
         </details>
         {formError && (
-          <p className="form-error" role="alert">
+          <p className="form-error" role="alert" id={errorId}>
             {formError}
           </p>
         )}
@@ -565,7 +587,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         }
         canvasRunning={
           <div className="canvas-empty">
-            <div className="progress" role="status" aria-live="polite">
+            <div className="progress">
               <div className="track" />
               <strong>Following the funds… {formatElapsed(now - started)}</strong>
               <span className="muted small">

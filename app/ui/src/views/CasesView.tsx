@@ -3,6 +3,7 @@
 import { type FormEvent, useState } from "react";
 import { call } from "../api/client";
 import { ErrorBox, Loading, useLoad } from "../components/bits";
+import { Announce } from "../components/Announce";
 import { setCurrentCase, useCurrentCase } from "../lib/cases";
 import { formatInt, formatUtc } from "../lib/format";
 import { go, href } from "../lib/route";
@@ -153,11 +154,8 @@ export function CasesView() {
               }}
             />
           </label>
-          {importNote && (
-            <p className="small" role="status">
-              {importNote}
-            </p>
-          )}
+          {importNote && <p className="small">{importNote}</p>}
+          <Announce text={importNote} />
           <ErrorBox error={importError} />
         </section>
       </div>
