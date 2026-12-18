@@ -35,6 +35,8 @@ import { Amount, Basis, CategoryTag, Id, Meter } from "./bits";
 import { MemoryActions } from "./CaseMemory";
 import { ItemNote } from "./CaseNotes";
 import { CrossDetails } from "./CrossDetails";
+import { continueRoute } from "../lib/cross";
+import { CHAIN_NAMES } from "../lib/assets";
 import { FreezeBlock } from "./FreezeBlock";
 import { NextStepsBlock } from "./NextSteps";
 import { RequestBlock, useOnChainAmount } from "./RequestBlock";
@@ -929,6 +931,18 @@ function NodeDetails({
             {next.label}
           </a>
         )}
+        {/* A deposit into a bridge that arrived: the trace goes on there (moved here from the
+            lead's row, audit A11Y-2). */}
+        {lead &&
+          t.source.kind === "account" &&
+          (lead.bridgeExits ?? []).map((e, k) => {
+            const r = continueRoute(e, lead.mixed_in);
+            return r && e.arrival?.status === "arrived" ? (
+              <a key={`continue-${k}`} className="btn continue-on" href={href(r)} title="Start a forward trace on that chain at the recipient, with the traced part of the deposit">
+                Continue on {CHAIN_NAMES[e.arrival.chain]}
+              </a>
+            ) : null;
+          })}
         {node.address && (
           <a className="btn" href={addressHref(t, node.address)}>
             Open address

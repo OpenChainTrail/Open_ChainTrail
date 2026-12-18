@@ -476,11 +476,21 @@ try {
       const heard = (await page.locator(".canvas ~ .sr-only[aria-live]").first().textContent()) ?? "";
       if (!walked.includes(heard)) fail(`the keyboard walk announced "${heard}", not a point's spoken name`);
     }
-    // Enter on the "Continue on …" link inside a lead row follows the link (audit A11Y-2: the
-    // row's own Enter handler used to cancel it).
+    // The lead list is a valid listbox: its options hold no link or button, and nothing but
+    // options is focusable in it (audit A11Y-2).
+    const inList = await page.$$eval('[role="listbox"] a, [role="listbox"] button', (els) => els.length);
+    if (inList > 0) fail(`the lead list holds ${inList} link(s) or button(s)`);
+    // "Continue on …" sits in the chosen lead's details; Enter on it continues the trace there.
     if (account && account.arrivals.length > 0) {
       const before = page.url();
-      await page.locator(".lead-bridge a").first().focus();
+      const bridged = page.locator('[role="option"]').filter({ has: page.locator(".lead-bridge") });
+      for (let k = 0; k < (await bridged.count()); k++) {
+        await bridged.nth(k).click();
+        await page.waitForTimeout(200);
+        if ((await page.locator(".details a.continue-on").count()) > 0) break;
+      }
+      if ((await page.locator(".details a.continue-on").count()) === 0) fail("no lead with an arrival offers Continue in its details");
+      await page.locator(".details a.continue-on").first().focus();
       await page.keyboard.press("Enter");
       await page.waitForTimeout(500);
       if (page.url() === before || !account.arrivals.some((a) => page.url().includes(a.tx_hash)))

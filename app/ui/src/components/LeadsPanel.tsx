@@ -6,7 +6,6 @@
 // allocation rules), the difference is spelled out below.
 
 import type { AccountChain } from "../api/types";
-import { CHAIN_NAMES } from "../lib/assets";
 import { arrivalShort, bridgeExitText } from "../lib/bridge";
 import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useState } from "react";
 import { formatShare, formatUnits, formatUtcDate, shareBasisPoints, shortId } from "../lib/format";
@@ -73,7 +72,7 @@ function LeadRow({
       tabIndex={tabbable ? 0 : -1}
       onClick={() => onSelect(index)}
       onKeyDown={(e) => {
-        // Keys on a control inside the row (the "Continue on …" link) are that control's own.
+        // A row holds no control (audit A11Y-2); keys from anything inside are left alone.
         if (e.target !== e.currentTarget) return;
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
@@ -162,31 +161,8 @@ function LeadRow({
                 {arrivalShort(e.arrival)}
               </div>
             )}
-            {a && trace.source.kind === "account" && (
-              <div>
-                <a
-                  href={href({
-                    page: "atrace",
-                    chain: a.chain as AccountChain,
-                    params: {
-                      chain: a.chain as AccountChain,
-                      hash: a.tx_hash,
-                      to: a.recipient.value,
-                      token: a.asset.contract?.value,
-                      direction: "forward",
-                      share: e.amount < BigInt(a.amount) ? e.amount.toString() : undefined,
-                      // Not `from`: the trail names seeds on the trace's own chain.
-                      mixed: lead.mixed_in ?? undefined,
-                      run: true,
-                    },
-                  })}
-                  onClick={(ev) => ev.stopPropagation()}
-                  title="Start a forward trace on that chain at the recipient, with the traced part of the deposit"
-                >
-                  Continue on {CHAIN_NAMES[a.chain]}
-                </a>
-              </div>
-            )}
+            {/* "Continue on …" is in the lead's details, not in the row: a link inside an option
+                is not allowed in a listbox (audit A11Y-2). */}
           </div>
         );
       })}
@@ -247,11 +223,8 @@ function LeadList({
   onClear?: () => void;
   style?: CSSProperties;
 }) {
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  useEffect(() => setOpen(new Set()), [groups]);
   const all = groups.flatMap((g) => g.members);
   const selectedHere = all.some((x) => x.index === selectedLead);
-  const account = trace.chain !== "bitcoin";
   let first = true;
   const tab = (i: number) => {
     const t = selectedHere ? selectedLead === i : first;
@@ -275,10 +248,12 @@ function LeadList({
             />
           );
         }
-        // The group row stands for its largest member; the members open under it.
+        // The group row stands for its largest member; the members open under it while the
+        // group's row or one of them is chosen. No button in the list: only options belong in a
+        // listbox (audit A11Y-2).
         const head = g.members.reduce((a, b) => (b.lead.equiv > a.lead.equiv ? b : a));
         const equiv = g.members.reduce((s, x) => s + x.lead.equiv, 0n);
-        const expanded = open.has(g.key) || g.members.some((x) => x.index === selectedLead && x !== head);
+        const expanded = g.members.some((x) => x.index === selectedLead);
         return (
           <li key={g.key} className="lead-group" role="presentation">
             <ul role="presentation">
@@ -292,21 +267,6 @@ function LeadList({
                 count={g.members.length}
               />
             </ul>
-            <button
-              type="button"
-              className="linklike small group-coins"
-              aria-expanded={expanded}
-              onClick={() =>
-                setOpen((cur) => {
-                  const n = new Set(cur);
-                  if (n.has(g.key)) n.delete(g.key);
-                  else n.add(g.key);
-                  return n;
-                })
-              }
-            >
-              {expanded ? "Hide" : "Show"} the {g.members.length} {account ? "leads" : "coins"}
-            </button>
             {expanded && (
               <ul role="presentation" className="group-members">
                 {g.members.map(({ lead, index }) => (
