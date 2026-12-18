@@ -1998,9 +1998,8 @@ impl<'a> Tracer<'a> {
                             &[out.value],
                             v,
                         );
-                        // Never more than this part of the coin: a matched output can be
-                        // larger than its input when the equal amount is under the tolerance
-                        // (TRACING.md §3.3).
+                        // Never more than this part of the coin (TRACING.md §3.3): a match
+                        // is smaller than its input, so this only guards the sum.
                         let change = inc[0].min(coin.amount);
                         mixed = coin.amount - change;
                         let matched = format!(
