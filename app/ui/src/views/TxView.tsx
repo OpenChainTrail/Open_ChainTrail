@@ -22,14 +22,14 @@ function Who({ address, label, script }: { address: string | null; label: LabelV
         <span className="muted small">No address ({script ?? "unknown"} script)</span>
       )}
       {label && (
-        <span className="lead-meta" title={labelTooltip(label)}>
+        <div className="lead-meta" title={labelTooltip(label)}>
           <span className="basis attribution">{basisTag(label)}</span>
           <strong style={{ color: "var(--ink)" }}>{label.entity}</strong>
           <CategoryTag category={label.category} />
           <Meter confidence={label.confidence} />
           <CautionTag label={label} />
           <LabelPer label={label} />
-        </span>
+        </div>
       )}
     </div>
   );

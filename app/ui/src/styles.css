@@ -692,6 +692,38 @@ table.ledger tr.clickable:hover td {
   padding-left: 8px;
 }
 
+/* A label's caution beside it, opened in place (audit A11Y-10): the tag is the summary; open,
+   the warning takes its own line under the label. */
+details.caution-fold > summary.basis.caution {
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+/* Says the tag opens: a small arrow, turned when open. */
+details.caution-fold > summary.basis.caution::after {
+  content: "▸";
+  content: "▸" / "";
+}
+
+details.caution-fold[open] > summary.basis.caution::after {
+  content: "▾";
+  content: "▾" / "";
+}
+
+details.caution-fold[open] {
+  flex-basis: 100%;
+}
+
+details.caution-fold[open] > summary {
+  margin-bottom: 4px;
+}
+
+details.caution-fold > .label-caution {
+  color: var(--ink);
+  max-width: 75ch;
+  white-space: normal;
+}
+
 .basis.attribution {
   border-radius: 3px 999px 999px 3px;
   border-left-width: 4px;
