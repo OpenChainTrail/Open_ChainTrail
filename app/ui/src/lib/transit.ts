@@ -6,7 +6,7 @@
 // show every transfer.
 
 import { leadPath } from "./graph";
-import { shortId } from "./format";
+import { distinctShortIds } from "./format";
 import { type NodeStyleKey, nodeStyleKey } from "./meaning";
 import type { MNode, Trace } from "./model";
 
@@ -48,11 +48,12 @@ export interface TransitLayout {
   lanes: { lo: number; hi: number };
 }
 
-function name(n: MNode): string {
+/** The name drawn for a station: its label, or, unlabelled, the id to draw short (`id`). */
+function name(n: MNode): { label: string; id: string | null } {
   const label = n.label.split("\n")[0] ?? "";
-  if (n.address && (label === n.address || label === "")) return shortId(n.address, 6, 4);
-  if (n.txid && !n.address && (label === n.txid || label === "")) return shortId(n.txid, 6, 4);
-  return label;
+  if (n.address && (label === n.address || label === "")) return { label, id: n.address };
+  if (n.txid && !n.address && (label === n.txid || label === "")) return { label, id: n.txid };
+  return { label, id: null };
 }
 
 /** Steps from the start along the trace's direction (breadth first), for every point reached. */
@@ -142,9 +143,13 @@ export function transitLayout(t: Trace, maxLines = TRANSIT_MAX_LINES): TransitLa
     for (const id of line.stations) {
       if (stations.has(id)) continue;
       const n = byId.get(id)!;
-      stations.set(id, { id, name: name(n), style: nodeStyleKey(n), seed: n.seed, column: column(id), lane });
+      stations.set(id, { id, name: "", style: nodeStyleKey(n), seed: n.seed, column: column(id), lane });
     }
   });
+  // Unlabelled stations are named by a short id, longer only where two would read the same (audit NUM-7).
+  const named = [...stations.keys()].map((id) => ({ key: id, ...name(byId.get(id)!) }));
+  const shortIds = distinctShortIds(named.flatMap((x) => (x.id ? [{ key: x.key, id: x.id }] : [])));
+  for (const x of named) stations.get(x.key)!.name = x.id ? shortIds.get(x.key)! : x.label;
   const lanes = [...stations.values()].map((s) => s.lane);
   const drawnLeads = new Set(shown.map((x) => x.i));
   const restLeads = t.leads.filter((_, i) => !drawnLeads.has(i) && !shown.some((x) => x.node!.lead!.others.includes(i) || x.node!.lead!.index === i));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { btcParts, formatBtc, formatShare, formatUnitsShort, looksLikeAddress, parseBtc, shortId, shortSeed, csvCell, formatCount, describeMethod } from "./format";
+import { btcParts, formatBtc, formatShare, formatUnitsShort, looksLikeAddress, parseBtc, shortId, shortSeed, distinctShortIds, csvCell, formatCount, describeMethod } from "./format";
 
 describe("BTC formatting (integer maths only)", () => {
   it("formats sats exactly", () => {
@@ -228,5 +228,38 @@ describe("method names", () => {
     );
     expect(describeMethod({ ...base, basis: { kind: "signature_database", others: 1 } }).why).toContain("; 1 other name shares it");
     expect(describeMethod({ ...base, basis: { kind: "signature_database", others: 3 } }).text).toBe("probably transfer");
+  });
+});
+
+describe("distinctShortIds", () => {
+  const a = "0x1234aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabcd";
+  const b = "0x1234bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbabcd";
+  const c = "0x9999cccccccccccccccccccccccccccccccc0000";
+  it("keeps the short form when no two labels would read the same (audit NUM-7)", () => {
+    const m = distinctShortIds([
+      { key: "x", id: a, group: "Likely service" },
+      { key: "y", id: c, group: "Likely service" },
+      { key: "z", id: b, group: "Exchange" },
+    ]);
+    expect([m.get("x"), m.get("y"), m.get("z")]).toEqual([shortId(a, 6, 4), shortId(c, 6, 4), shortId(b, 6, 4)]);
+  });
+  it("lengthens only the look-alikes drawn under the same name until they differ", () => {
+    const m = distinctShortIds([
+      { key: "x", id: a, group: "Likely service" },
+      { key: "y", id: b, group: "Likely service" },
+      { key: "z", id: c, group: "Likely service" },
+    ]);
+    expect(shortId(a, 6, 4)).toBe(shortId(b, 6, 4));
+    expect(m.get("x")).not.toBe(m.get("y"));
+    expect(m.get("x")).toBe(shortId(a, 8, 6));
+    expect(m.get("z")).toBe(shortId(c, 6, 4));
+  });
+  it("gives one id the same form wherever it is drawn", () => {
+    const m = distinctShortIds([
+      { key: "x", id: a },
+      { key: "y", id: a },
+    ]);
+    expect(m.get("x")).toBe(shortId(a, 6, 4));
+    expect(m.get("y")).toBe(m.get("x"));
   });
 });
