@@ -247,6 +247,7 @@ cargo clippy --manifest-path app/src-tauri/Cargo.toml -- -D warnings
 (cd app/src-tauri && npm exec --no --prefix ../ui -- tauri build --bundles deb)   # Linux installer (the Tauri CLI is app/ui's devDependency: npm ci there first)
 # after any desktop/UI dependency change, or any change to data/labels packs (their licences are listed there; CI checks it is current):
 cargo fetch --manifest-path app/src-tauri/Cargo.toml && cargo metadata --format-version 1 --manifest-path app/src-tauri/Cargo.toml | python3 tools/third_party_notices.py --npm app/ui > app/src-tauri/THIRD_PARTY_NOTICES.md
+python3 -B tools/check_lock_agreement.py   # after a change to either Cargo.lock: the shell's lock builds ChainTrail's crates on the versions the root lock tests (CI checks it)
 ```
 Linux GUI testing: `xvfb-run` + `import -window root` screenshots; Playwright is pre-installed.
 

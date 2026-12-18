@@ -82,6 +82,8 @@ jobs:
       - run: cargo metadata --locked --format-version 1 | python3 tools/check_licences.py
       - name: Every manifest and lockfile names the same version (ADR-0034)
         run: python3 -B tools/check_versions.py
+      - name: The installers build ChainTrail's crates on the dependencies the tests ran (two lockfiles, ADR-0009)
+        run: python3 -B tools/check_lock_agreement.py && python3 -B tools/test_check_lock_agreement.py
       - name: Docs say what the code does (crates in ARCHITECTURE.md, the board's tabs per level)
         run: python3 tools/check_architecture.py
 
