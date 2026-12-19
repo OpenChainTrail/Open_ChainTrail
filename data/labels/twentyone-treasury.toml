@@ -1,0 +1,33 @@
+# Written by hand from the page named below, read once on 2026-12-19; see docs/LABEL_SOURCES.md.
+[pack]
+id = "twentyone-treasury"
+title = "Twenty One Capital: the bitcoin addresses it discloses"
+source = "https://twentyonecapital.com/reserves"
+publisher = "Twenty One Capital"
+licence = "Published by the company so that anyone can verify its holdings; only the addresses and the company's own description of them are taken (facts). The site's terms restrict republication; read once by hand and built in by the owner's decision of 2026-12-18 (ADR-0063)"
+as_of = "2026-12-19"
+description = "The Bitcoin addresses Twenty One Capital, a listed company, discloses on its reserves page as holding its own bitcoin, as the page stood on 2026-12-19 (14 addresses). A company's treasury, not an exchange: nobody else's funds are held there."
+category = "wallet_service"
+confidence = "high"
+basis = "entity_published"
+
+[[group]]
+entity = "Twenty One Capital (company treasury)"
+role = "treasury wallet, on the company's page of disclosed addresses"
+listed_from = "2026-12-19"
+bitcoin = [
+    "32ztoGoYiPCU8UnQ3ybqUqcWpSc7YoKGeu",
+    "33muLjkXciJSLbpKLdiwAYasSdJvo7Rro3",
+    "37GgrfZcywSLuBpQDf1t6aJicWzHRf2GFB",
+    "38rFtDdFpXc4y6XPbSnNd2UvveEt5Xms2E",
+    "3FsDiWdG76meMpdCLbVV4dUXhrFyaLrtxL",
+    "3HNFTegz1nSDjoq8iepW5wMxDZCcVq1VuC",
+    "3MEa4sPyGLCf2xQR5k68gUsxYSosJ6UhJh",
+    "3R2b6zwkFzQrpuccYF2nymhyrgBnjBEhZH",
+    "bc1q4uccuzje5y77tajhgguzj3dut0rjkkq6thym8u2xvqhqn4zykrlsfsyhvl",
+    "bc1q8qpfmpf6hcu3tgfvp8dgtf534rws8uhsl9vtk6p2f3r2gnqdz5sqxmty6q",
+    "bc1qp7ngy8fdevakrqd98z0j27cl6vmeemtn9tc7mrsulcg8g3g52lkq92ulqr",
+    "bc1qpzt4m58zzqgp84ktyuj5tz8g8k8ssg2g2d5eeerwhx4gxulqq5mqjzm5gc",
+    "bc1qu02a3xq593j3t8ulrjsrtswgje236qn4up57h0245c8ngp03fl8qdnaaz9",
+    "bc1qzup4k7zn9jur7a8kz0dnaernzyf60h8ez6s9cpmp23wfw5djhvusd4p0v3",
+]

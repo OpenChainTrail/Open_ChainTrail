@@ -14,7 +14,10 @@ Sets written:
   bitmex-reserves  the Bitcoin addresses of BitMEX's reserve file of 2022-11-15, as GraphSense's
                  TagPacks carry it (MIT; BitMEX's own copy is no longer served): one set per
                  address form, the few P2WPKH addresses as an ordinary group. Read from a
-                 checkout, no request: --bitmex <clone of graphsense/graphsense-tagpacks>.
+                 checkout, no request: --graphsense <clone of graphsense/graphsense-tagpacks>.
+  sextortion-spam, samourai-coinjoin-users
+                 two lists held back before and built in by the owner's decision (ADR-0063), from
+                 the same checkout and the same option.
 
 An address is never removed: OKX's file lists an address only while it holds funds, and a
 deposit address that was swept is still OKX's. Each run adds the newest file's addresses to
@@ -22,7 +25,7 @@ the set. An address any other built-in pack labels is left out (that pack says m
 
 Usage (one request for the page, one for the file, a pause between; about 110 MB):
   python3 -B tools/import_address_sets.py data/labels [--from DIR | --save DIR]
-  python3 -B tools/import_address_sets.py data/labels --bitmex <clone of graphsense/graphsense-tagpacks>
+  python3 -B tools/import_address_sets.py data/labels --graphsense <clone of graphsense/graphsense-tagpacks>
   python3 -B tools/test_import_address_sets.py
 --from DIR reads DIR/okx.csv (and DIR/okx.url, the address it came from) instead of the network.
 """
@@ -365,6 +368,114 @@ def write_bitmex(out_dir, checkout):
     return f"bitmex-reserves ({as_of}): " + ", ".join(summary)
 
 
+# Sets held back before and built in by the owner's decision of 2026-12-18 (ADR-0063), read from
+# a GraphSense checkout. Neither category ends a trace: they are shown beside it, with their source.
+GS_SETS = [
+    dict(
+        id="sextortion-spam", files=("sextortion_excello.yaml", "sextortion_talos.yaml"),
+        title="Sextortion spam: payment addresses from two published collections",
+        entity="Sextortion spam (payment address)", category="scam", confidence="medium", basis="research",
+        caution="A research dataset or a security firm's list names this address as one printed in "
+                "sextortion spam e-mails; it says nothing about who controls it.",
+        description="Addresses that sextortion spam e-mails asked their victims to pay, as collected by "
+                    "Paquet-Clouston, Romiti, Haslhofer and Charvat (Spams meet Cryptocurrencies, 2019) "
+                    "and by Cisco Talos (2018)."),
+    dict(
+        id="samourai-coinjoin-users", files=("samourai.yaml",),
+        title="Samourai Wallet CoinJoin: addresses seen in its mixes (2019)",
+        entity="Samourai Wallet CoinJoin participant", category="individual", confidence="low",
+        basis="research",
+        caution="A 2019 comparison of CoinJoin wallets lists this address as one that took part in a "
+                "Samourai Wallet mix: a user of a privacy wallet, which says nothing of any wrongdoing.",
+        description="Addresses of the transactions nopara73's WasabiVsSamourai study classed as Samourai "
+                    "Wallet CoinJoins. They belong to the wallet's users, not to a service."),
+]
+
+
+def read_gs_pack(checkout, name):
+    """(addresses, source, lastmod) of a GraphSense pack whose tags are bare Bitcoin addresses."""
+    addresses, head = [], {}
+    with open(os.path.join(checkout, "packs", name), encoding="utf-8") as f:
+        for line in f:
+            line = line.rstrip("\n")
+            if line.startswith("- address: "):
+                addresses.append(line[len("- address: "):].strip().strip("'\""))
+            elif line.strip().startswith("is_cluster_definer: ") or not line.strip() or line == "tags:":
+                continue
+            elif line.startswith(("  ", "- ")):
+                raise ValueError(f"{name}: unexpected {line!r}")
+            else:
+                key, _, value = line.partition(": ")
+                head[key] = value.strip()
+    if head.get("currency") != "BTC":
+        raise ValueError(f"{name}: not a Bitcoin pack")
+    return addresses, head["source"], head["lastmod"]
+
+
+def write_gs_set(out_dir, checkout, spec):
+    """Writes one of GS_SETS: a set per address form and file, and the pack. Returns a summary."""
+    elsewhere = bitcoin_elsewhere(out_dir, spec["id"] + ".toml")
+    sets_dir = os.path.join(out_dir, "sets")
+    os.makedirs(sets_dir, exist_ok=True)
+    taken, blocks, summary, sources, dates = set(), [], [], [], []
+    for name in spec["files"]:
+        addresses, source, lastmod = read_gs_pack(checkout, name)
+        sources.append(source)
+        dates.append(lastmod)
+        by_form, bad = {}, 0
+        for a in addresses:
+            got = bitcoin_program(a)
+            if got is None:
+                bad += 1
+            elif a not in elsewhere and got not in taken:
+                taken.add(got)
+                by_form.setdefault(got[0], set()).add(got[1])
+        # The lists are other people's collections: an address that fails its checks is left out
+        # and counted, never repaired.
+        if bad * 100 > len(addresses):
+            raise ValueError(f"{name}: {bad} of {len(addresses)} addresses fail their checks")
+        stem = name[:-len(".yaml")].replace("_", "-")
+        for form in ("p2pkh", "p2sh", "p2wpkh", "p2wsh", "p2tr"):
+            records = by_form.get(form)
+            if not records:
+                continue
+            file = f"{spec['id']}.{stem}.{form}.bin" if len(spec["files"]) > 1 else f"{spec['id']}.{form}.bin"
+            data = b"".join(sorted(records))
+            write_bytes(os.path.join(sets_dir, file), data)
+            summary.append(f"{stem} {form} {len(records)}" + (f" ({bad} invalid left out)" if bad else ""))
+            bad = 0
+            blocks += [
+                "",
+                "[[set]]",
+                f"entity = {toml_str(spec['entity'])}",
+                f"source = {toml_str(source)}",
+                'chain = "bitcoin"',
+                f'form = "{form}"',
+                f'file = "{file}"',
+                f"count = {len(records)}",
+                f'sha3_256 = "{hashlib.sha3_256(data).hexdigest()}"',
+            ]
+    lines = [
+        f"# Generated by {TOOL} from GraphSense TagPacks; do not edit.",
+        "[pack]",
+        f"id = {toml_str(spec['id'])}",
+        f"title = {toml_str(spec['title'])}",
+        f"source = {toml_str(sources[0])}",
+        'publisher = "GraphSense TagPacks (the collections\' authors are named in the description)"',
+        'licence = "MIT (GraphSense TagPacks); facts attributed to the original source"',
+        f'as_of = "{max(dates)}"',
+        f"via = {toml_str(BITMEX_VIA)}",
+        "description = " + toml_str(spec["description"] + " Read from GraphSense's TagPacks. The addresses are "
+                                    "in data/labels/sets as sorted records, one set per address form (ADR-0062)."),
+        f'category = "{spec["category"]}"',
+        f'confidence = "{spec["confidence"]}"',
+        f'basis = "{spec["basis"]}"',
+        f"caution = {toml_str(spec['caution'])}",
+    ] + blocks
+    la.write_text(os.path.join(out_dir, spec["id"] + ".toml"), "\n".join(lines) + "\n")
+    return f"{spec['id']}: " + ", ".join(summary)
+
+
 def replace_section(path, body):
     begin = f"<!-- BEGIN generated by {TOOL}; edit the tool, not this section -->"
     end = f"<!-- END generated by {TOOL} -->"
@@ -408,11 +519,15 @@ def main():
     ap.add_argument("out_dir")
     ap.add_argument("--from", dest="src", help="read DIR/okx.csv and DIR/okx.url instead of the network")
     ap.add_argument("--save", help="keep the downloaded file in DIR")
-    ap.add_argument("--bitmex", metavar="CHECKOUT",
-                    help="write the BitMEX sets from a clone of graphsense/graphsense-tagpacks, and nothing else")
+    ap.add_argument("--bitmex", "--graphsense", metavar="CHECKOUT", dest="bitmex",
+                    help="write the sets read from a clone of graphsense/graphsense-tagpacks (BitMEX, "
+                         "sextortion spam, Samourai CoinJoin users), and nothing else")
     args = ap.parse_args()
     if args.bitmex:
         print(write_bitmex(args.out_dir, args.bitmex))
+        for spec in GS_SETS:
+            print(write_gs_set(args.out_dir, args.bitmex, spec))
+        write_sources(args.out_dir)
         return
     if args.src:
         with open(os.path.join(args.src, "okx.csv"), "rb") as f:

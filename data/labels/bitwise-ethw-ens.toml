@@ -1,0 +1,24 @@
+# Written by hand from the ENS registry on Ethereum, read by contract calls on 2026-12-19; see docs/LABEL_SOURCES.md.
+[pack]
+id = "bitwise-ethw-ens"
+title = "Addresses the names 1 to 5.ethw.bitwise.eth point to"
+source = "https://app.ens.domains/1.ethw.bitwise.eth"
+publisher = "ENS registry on Ethereum (the owner of bitwise.eth)"
+licence = "Ledger data (public facts); built in by the owner's decision of 2026-12-18 (ADR-0063)"
+as_of = "2026-12-19"
+description = "The addresses the ENS names 1.ethw.bitwise.eth to 5.ethw.bitwise.eth resolved to on 2026-12-19. The names suggest the custody wallets of the Bitwise Ethereum ETF (ETHW). Whoever owns bitwise.eth set them; that the owner is Bitwise is not shown by a statement of Bitwise's own."
+category = "wallet_service"
+confidence = "low"
+basis = "ledger"
+caution = "The name bitwise.eth points here; that Bitwise owns that name is not confirmed by Bitwise itself."
+
+[[group]]
+entity = "Bitwise Ethereum ETF (ETHW), by ENS name"
+role = "address a name under ethw.bitwise.eth resolves to"
+ethereum = [
+    "0xa15c9d4af12d42c612d5a7445d76f5cc3ac92a69",
+    "0xed9258097cc80e1e6ebf2c9b132eb135c81bb4ef",
+    "0x3339aad5f1a0cc95d6dee6ddf10b444f080c7cb5",
+    "0x7716d9e70779ee3d2580dcca818521a85e59eec8",
+    "0x6f28ebf3170aa00bfdf7131a4635a04976c657ed",
+]
