@@ -10,6 +10,7 @@ mod freezes;
 mod fsutil;
 pub mod labels;
 pub mod logfile;
+mod lookalike;
 mod privacy;
 pub mod settings;
 mod verify;
@@ -728,6 +729,7 @@ impl AppService {
             },
             labels: labels.all(&address).into_iter().map(label_view).collect(),
             transfers,
+            lookalikes: lookalike::on_page(&address, &page.transfers),
             next: page.next,
             tokens,
             tokens_error,
@@ -805,6 +807,9 @@ impl AppService {
             to: Address::parse(chain, req.to.trim())?,
             token,
         };
+        // A trace that goes on from an earlier one starts in the middle of a path: the
+        // look-alike check belongs to the first one.
+        let check_lookalike = req.continued_from.is_none().then(|| seed.clone());
         let defaults = AccountTraceConfig::default();
         let config = AccountTraceConfig {
             direction: req.direction,
@@ -856,6 +861,12 @@ impl AppService {
             _ => Vec::new(),
         };
         let graph = ct_trace::account::graph::build(&report);
+        // Whether the address the trace starts at looks like one its payer dealt with before
+        // (ADR-0059); the transactions it names go into the trace's record.
+        let lookalike = match &check_lookalike {
+            Some(seed) => lookalike::at_seed(&recorder, seed, req.as_of_height).await,
+            None => None,
+        };
         let generated_at = now_secs();
         let tip_height = tip.tip_height().await.ok();
         let mut recording = recorder.into_recording();
@@ -880,6 +891,7 @@ impl AppService {
             graph,
             generated_at,
             data: Some(data),
+            lookalike,
         })
     }
 
@@ -1949,6 +1961,138 @@ mod tests {
         let long = vec![format!("{lower} → TVmYFoST9AGCoxryWJCfMSa6wB2fzkqm2d"); 30].join(" > ");
         let n = normalize_account_trail(Chain::Tron, &long).unwrap();
         assert_eq!(n.split(" > ").count(), MAX_TRAIL);
+    }
+
+    /// ADR-0059: an address that begins and ends like one the wallet paid earlier is named on
+    /// the wallet's page and on a trace that starts at it, as a fact about the characters and a
+    /// Low inference about why; the transactions named are kept with the trace's facts.
+    #[tokio::test]
+    async fn a_look_alike_address_is_named_on_the_page_and_the_trace() {
+        use ct_trace::account::testing::{MemoryAccount, atx, eth, ether, hash};
+        let a = |s: &str| Address::parse(Chain::Ethereum, s).unwrap();
+        let real = a("0xabc4567890123456789012345678901234def012");
+        let copy = a("0xabc4000000000000000000000000000000def012");
+        let txs = [
+            atx(
+                1,
+                100,
+                0,
+                &eth(1),
+                21_000,
+                &[(eth(1), real.clone(), ether(), 5_000)],
+            ),
+            atx(
+                2,
+                110,
+                0,
+                &copy,
+                21_000,
+                &[(copy.clone(), eth(1), ether(), 1)],
+            ),
+            atx(
+                3,
+                120,
+                0,
+                &eth(1),
+                21_000,
+                &[(eth(1), copy.clone(), ether(), 7_000)],
+            ),
+            atx(
+                4,
+                130,
+                0,
+                &copy,
+                21_000,
+                &[(copy.clone(), eth(9), ether(), 6_000)],
+            ),
+        ];
+        let s = service().with_account_provider(Box::new(MemoryAccount::new(txs)));
+        let page = s
+            .account_address(AccountAddressRequest {
+                chain: Chain::Ethereum,
+                address: eth(1).to_string(),
+                cursor: None,
+            })
+            .await
+            .unwrap();
+        assert_eq!(page.lookalikes.len(), 1);
+        let l = &page.lookalikes[0];
+        assert_eq!(
+            (l.address.as_str(), l.like.as_str()),
+            (copy.as_str(), real.as_str())
+        );
+        assert_eq!((l.shared_start, l.shared_end, l.paid), (4, 6, 1));
+        assert!(l.first_seen.incoming && !l.like_is_wallet);
+        assert_eq!(l.first_paid.as_ref().unwrap().tx_hash, hash(3));
+        match &l.claim {
+            ct_core::Claim::Inference {
+                heuristic,
+                confidence,
+                evidence,
+            } => {
+                assert_eq!(heuristic, "address.lookalike");
+                assert_eq!(*confidence, ct_core::Confidence::Low);
+                assert!(evidence[0].contains("first 4 and last 6 characters after \"0x\""));
+            }
+            other => panic!("{other:?}"),
+        }
+        // The other wallets' pages name nothing.
+        let other = s
+            .account_address(AccountAddressRequest {
+                chain: Chain::Ethereum,
+                address: eth(9).to_string(),
+                cursor: None,
+            })
+            .await
+            .unwrap();
+        assert!(other.lookalikes.is_empty());
+
+        let req = |tx: u32, to: &Address| AccountTraceRequest {
+            chain: Chain::Ethereum,
+            hash: hash(tx),
+            to: to.to_string(),
+            token: None,
+            direction: ct_trace::Direction::Forward,
+            max_hops: None,
+            max_addresses: None,
+            max_history: None,
+            min_units: Some("1".into()),
+            rule: None,
+            check_addresses: Some(true),
+            share_units: None,
+            mixed_in: None,
+            continued_from: None,
+            as_of_height: None,
+        };
+        let t = s.account_trace(req(3, &copy), &mut |_| {}).await.unwrap();
+        let l = t.lookalike.as_ref().expect("the start is a look-alike");
+        assert_eq!(l.wallet, eth(1).to_string());
+        assert_eq!(
+            (l.address.as_str(), l.like.as_str()),
+            (copy.as_str(), real.as_str())
+        );
+        // The payment to the earlier address and the look-alike's first appearance are in
+        // the trace's record, where "Verify facts" checks every transaction.
+        let id = t.data.as_ref().unwrap().evidence.clone().unwrap();
+        let evidence = s.evidence.get(&id).unwrap();
+        let evidence::Evidence::Account { recording } = evidence.as_ref() else {
+            panic!("an account trace")
+        };
+        for n in [1, 2, 3] {
+            assert!(recording.txs.contains_key(&hash(n)), "transaction {n}");
+        }
+        let json = serde_json::to_value(&t).unwrap();
+        let back: AccountTraceView = serde_json::from_value(json.clone()).unwrap();
+        assert_eq!(serde_json::to_value(&back).unwrap(), json);
+        // A trace that starts at the earlier address and one that goes on from another
+        // trace say nothing, and nothing is written for them.
+        let t = s.account_trace(req(1, &real), &mut |_| {}).await.unwrap();
+        assert!(t.lookalike.is_none());
+        assert!(!serde_json::to_string(&t).unwrap().contains("lookalike"));
+        let mut on = req(3, &copy);
+        on.continued_from = Some(format!("{} → {}", hash(1), eth(1)));
+        let t = s.account_trace(on, &mut |_| {}).await.unwrap();
+        assert!(t.lookalike.is_none());
     }
 
     #[tokio::test]

@@ -44,6 +44,9 @@ use ct_heuristics::btc::shape::{
     CONSOLIDATION_SERVICE_INPUTS, PEEL_CHANGE_MULTIPLE, PEEL_MAX_INPUTS,
     SPEND_INPUTS_PER_RECIPIENT,
 };
+use ct_heuristics::lookalike::{
+    LOOKALIKE_MIN_END, LOOKALIKE_MIN_SHARED_EVM, LOOKALIKE_MIN_SHARED_TRON,
+};
 use serde::Serialize;
 
 use crate::account::report::AccountTraceConfig;
@@ -53,6 +56,10 @@ use crate::btc::{
     REGATHER_FUNDED_PCT, REGATHER_MIN_FUNDED,
 };
 use crate::report::TraceConfig;
+
+/// Pages of the payer's recent activity the service reads for the look-alike check at a
+/// trace's start (`ct_service::lookalike`, which uses this constant).
+pub const SEED_LOOKALIKE_PAGES: usize = 2;
 
 /// Bitcoin traces.
 const BITCOIN: &[&str] = &["bitcoin"];
@@ -616,6 +623,39 @@ fn build() -> Vec<Rule> {
                     .into(),
             ],
             limits: "Where the credit came from: it is not in the history.".into(),
+        },
+        Rule {
+            id: "address.lookalike",
+            name: "Look-alike address",
+            chains: ACCOUNT,
+            section: "4.6",
+            detects: "Two different addresses among one wallet's counterparties (or the wallet itself and a \
+                      counterparty) begin and end with the same characters: the pattern of address poisoning, \
+                      where a copy of an address the wallet uses is put into its history to be picked by mistake."
+                .into(),
+            thresholds: vec![
+                format!(
+                    "The two share at least their last {LOOKALIKE_MIN_END} characters, and with the shared start at least \
+                     {LOOKALIKE_MIN_SHARED_EVM} characters in all on Ethereum and the rollups (counted after 0x; capital and small \
+                     letters count as the same) or {LOOKALIKE_MIN_SHARED_TRON} on Tron (counted after the T). The shared \
+                     characters are a fact."
+                ),
+                "The address that appears later among the movements read is reported against the earlier one. \
+                 Both first movements and every payment the wallet made to the later address are facts read \
+                 from the chain."
+                    .into(),
+                "That the later address was made to be mistaken for the earlier one is an inference and always \
+                 Low: shown as \"possibly\", never followed or acted on by a trace."
+                    .into(),
+                format!(
+                    "On an address's page only the movements listed are compared. On a trace, the payer's most \
+                     recent activity is read ({SEED_LOOKALIKE_PAGES} pages at most) and only the address the trace starts at is checked."
+                ),
+            ],
+            limits: "Which of the two is the copy, who made it, or that any payment was a mistake: one owner can \
+                     hold two similar addresses, and \"earlier\" is the order among the movements read, not in \
+                     the wallet's whole history. Nothing shown does not mean no look-alike exists."
+                .into(),
         },
     ]
 }

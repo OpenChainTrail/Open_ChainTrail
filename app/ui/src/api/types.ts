@@ -1483,6 +1483,42 @@ export interface AccountTraceView {
   graph: AccountGraphView;
   generated_at?: number;
   data?: TraceData | null;
+  /** The address the trace starts at looks like another address its payer dealt with earlier
+   * (ADR-0059). Missing: no such pair among the movements read, or they could not be read;
+   * never "shown not to be a copy". */
+  lookalike?: LookalikeView | null;
+}
+
+/** Two addresses among one wallet's counterparties that begin and end alike (ADR-0059). The
+ * shared characters and the movements are facts; `claim` is the reading "possibly address
+ * poisoning", an inference that is never above low. */
+export interface LookalikeView {
+  /** The wallet whose movements were compared. */
+  wallet: string;
+  /** The address that appears later among the movements read. */
+  address: string;
+  /** The address it looks like: the wallet itself or an earlier counterparty. */
+  like: string;
+  like_is_wallet: boolean;
+  /** Shared characters after `0x` or `T`. */
+  shared_start: number;
+  shared_end: number;
+  first_seen: LookalikeSeenView;
+  like_first_seen: LookalikeSeenView | null;
+  /** Transfers from the wallet to `address` among the movements read, and the first. */
+  paid: number;
+  first_paid: LookalikeSeenView | null;
+  claim: Claim;
+}
+
+export interface LookalikeSeenView {
+  tx_hash: string;
+  time: number;
+  /** The wallet received it (else its history shows it leaving the wallet). */
+  incoming: boolean;
+  asset: AssetView;
+  /** Base units (decimal string). */
+  amount: string;
 }
 
 export interface AccountAddressRequest {
@@ -1542,6 +1578,9 @@ export interface AccountAddressView {
   freezes?: FreezeView[] | null;
   /** Why the freeze lists could not be read. */
   freezes_error?: string | null;
+  /** Counterparties on this page that begin and end like the address itself or like an earlier
+   * counterparty on the page (ADR-0059). Only this page is compared. */
+  lookalikes?: LookalikeView[];
 }
 
 /** One issuer's freeze list in an official token contract, read now (ADR-0051). A fact about the

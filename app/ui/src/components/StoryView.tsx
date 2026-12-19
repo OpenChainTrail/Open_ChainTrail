@@ -12,6 +12,7 @@ import { href } from "../lib/route";
 import { type StepBasis, type StoryStep, basisText, endHeading, storyAnswer, storyRoute } from "../lib/story";
 import { Amount, Basis, Id, Meter } from "./bits";
 import { nextTrace } from "./DetailsPanel";
+import { LookalikeNotice } from "./Lookalike";
 import { BackwardSummaryBox, LookPastBox, NextStepsBlock, lookingPast } from "./NextSteps";
 import { backwardSummary } from "../lib/nextSteps";
 
@@ -106,6 +107,8 @@ export function StoryView({
   const next = useMemo(() => (node && lead ? nextTrace(t, node, lead) : null), [t, node, lead]);
   const forward = t.direction === "forward";
   const back = useMemo(() => backwardSummary(t), [t]);
+  // ADR-0059: the start looks like another address its payer dealt with (account traces).
+  const lookalike = t.source.kind === "account" ? t.source.view.lookalike : null;
 
   return (
     <div className="story-view">
@@ -121,6 +124,9 @@ export function StoryView({
             <summary>The full answer</summary>
             <p>{answer.headline}</p>
           </details>
+        )}
+        {lookalike && t.chain !== "bitcoin" && (
+          <LookalikeNotice chain={t.chain} found={lookalike} subject="The address this trace starts at" />
         )}
         {back && <BackwardSummaryBox summary={back} />}
         <ul className="story-outcomes">
