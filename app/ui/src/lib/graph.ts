@@ -25,12 +25,15 @@ import { glyphUri } from "./glyphs";
 import { NODE_STYLES, type NodeStyleKey, nodeStyleKey } from "./meaning";
 import { type MAsset, type MEdge, type MNode, type Trace, assetKey, groupByAsset, nodeAmountText, toTrace } from "./model";
 import { shortLabel } from "./names";
+import { MARK_COLOURS, type MarkColour } from "./workspace";
 import { nodeSpoken } from "./spoken";
 
 /** Any trace: the model, or a Bitcoin or account view (converted once, cached). */
 export type AnyTrace = Trace | TraceView | AccountTraceView;
 
 export interface Palette {
+  /** The investigator's marks (ADR-0073), by colour. */
+  marks?: Record<MarkColour, string>;
   ink: string;
   muted: string;
   surface: string;
@@ -263,6 +266,12 @@ export interface DisplayOptions {
   keep: ReadonlySet<string>;
   /** Report edge ids drawn whatever their size (revealed lead routes). */
   keepEdges: ReadonlySet<string>;
+  /** Points the investigator's workspace leaves out (ADR-0073: `leftOut` in lib/workspace.ts):
+   * never drawn, whatever `keep` says. */
+  leftOut?: ReadonlySet<string>;
+  /** Points whose onward branch the investigator hid: no transfer on from them is drawn (what
+   * moved on is written on them, as for flows hidden by size). */
+  cut?: ReadonlySet<string>;
 }
 
 export interface DisplayGroup {
@@ -294,6 +303,8 @@ export interface Display {
   hidden: number;
   /** Report nodes not linked to the start by any flow (cannot be drawn at any setting). */
   unlinked: number;
+  /** Report nodes the workspace leaves out (hidden by the investigator, ADR-0073). */
+  leftOut: number;
   /** Report nodes drawn individually. */
   shown: number;
   total: number;
@@ -311,8 +322,17 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
   const toward = (e: MEdge) => (fwd ? e.source : e.target);
   const share = (equiv: bigint) => Number(shareBasisPoints(equiv, seedAmount));
 
-  // 1. Hide small flows, then keep what is still connected to the seed.
-  const kept = t.graph.edges.filter((e) => share(e.equiv) >= o.minShareBp || o.keepEdges.has(e.id));
+  // 1. Hide small flows, then keep what is still connected to the seed. What the workspace
+  //    leaves out is not drawn at all, nor anything on from a point whose branch is hidden.
+  const out = o.leftOut ?? new Set<string>();
+  const cut = o.cut ?? new Set<string>();
+  const kept = t.graph.edges.filter(
+    (e) =>
+      (share(e.equiv) >= o.minShareBp || o.keepEdges.has(e.id)) &&
+      !out.has(e.source) &&
+      !out.has(e.target) &&
+      (e.source === e.target || !cut.has(toward(e))),
+  );
   const visible = new Set<string>();
   // Start points too: a trace of every output of a large batch has many small ones. Keep
   // those with a large enough flow or amount, and always at least the largest.
@@ -322,8 +342,9 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     .filter((n, i) => i === 0 || touched.has(n.id) || share(nodeEquiv(n)) >= o.minShareBp || o.keep.has(n.id))
     .map((n) => n.id);
   queue.forEach((id) => visible.add(id));
-  o.keep.forEach((id) => visible.add(id));
-  queue.push(...o.keep);
+  const keep = [...o.keep].filter((id) => !out.has(id));
+  keep.forEach((id) => visible.add(id));
+  queue.push(...keep);
   while (queue.length) {
     const id = queue.shift()!;
     for (const e of kept) {
@@ -484,7 +505,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
         size: nodeSize(equiv, seedAmount),
         isLead: n.lead ? 1 : 0,
       },
-      classes: [styleKey, n.lead ? "lead" : "", b, n.cross ? `cross-${n.cross.status}` : ""].filter(Boolean).join(" "),
+      classes: [styleKey, n.lead ? "lead" : "", b, n.cross ? `cross-${n.cross.status}` : "", cut.has(id) ? "cut" : ""].filter(Boolean).join(" "),
     });
   }
   for (const g of groups.values()) {
@@ -670,12 +691,14 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     const on = onward.get(id);
     if (!on) continue;
     const d = drawn.get(id) ?? { equiv: 0n, amount: 0n };
-    if (on.equiv - d.equiv < notable) continue;
+    // A branch the investigator hid is said whatever its size: it was there a moment ago.
+    if (on.equiv - d.equiv <= 0n || (on.equiv - d.equiv < notable && !cut.has(id))) continue;
     // In the node's own asset when it has one (always for Bitcoin), else as an equivalent.
     const text = on.asset
       ? `${formatUnitsShort(on.amount - d.amount, on.asset.decimals)} ${on.asset.symbol}`
       : `${formatUnitsShort(on.equiv - d.equiv, t.seedAsset.decimals)} ${t.seedAsset.symbol} equivalent`;
-    el.data.label = `${el.data.label}\n+${text} hidden`;
+    // A branch the investigator hid says so: it comes back from the point's menu.
+    el.data.label = `${el.data.label}\n+${text} hidden${cut.has(id) ? " by you" : ""}`;
   }
 
   // Edges inside a chain highlight as the chain's incoming edge.
@@ -692,8 +715,9 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     edgeOf,
     edgeMembers,
     groups,
-    hidden: t.graph.nodes.filter((n) => !visible.has(n.id) && linked.has(n.id)).length,
+    hidden: t.graph.nodes.filter((n) => !visible.has(n.id) && linked.has(n.id) && !out.has(n.id)).length,
     unlinked: t.graph.nodes.filter((n) => !visible.has(n.id) && !linked.has(n.id)).length,
+    leftOut: t.graph.nodes.filter((n) => !visible.has(n.id) && linked.has(n.id) && out.has(n.id)).length,
     shown,
     total: t.graph.nodes.length,
   };
@@ -927,6 +951,18 @@ export function graphStyle(p: Palette, still = false): StylesheetJsonBlock[] {
       },
     },
     { selector: "node.path", style: { "border-color": p.amber, "border-width": 4, opacity: 1, "z-index": 10 } },
+    // The investigator's marks (ADR-0073): a ring of colour behind the point, never over its own
+    // colours and borders (those say what the point is); its word is in the details and said aloud.
+    ...MARK_COLOURS.map((c) => ({
+      selector: `node.mark-${c}`,
+      style: {
+        "underlay-color": p.marks?.[c] ?? p.amber,
+        "underlay-opacity": 0.55,
+        "underlay-padding": 9,
+        "underlay-shape": "ellipse",
+        opacity: 1,
+      } as never,
+    })),
     { selector: "edge.hover", style: { opacity: 1, "line-opacity": 1, "text-opacity": 1, "z-index": 20 } },
     {
       selector: ":selected",

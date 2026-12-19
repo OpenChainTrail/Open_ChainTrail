@@ -952,6 +952,18 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       decimal; 24-hour UTC save time; "Recently opened" without repeats; a Settings gear; aligned fields and row links;
       the Route map's shared ends counted (`TransitLine.count`) and the route's lead said to be one of them;
       a browser check that every control's name holds its visible words (`story.e2e.mjs`)
+- [x] Graph workspace, stage 1 (the owner's ask of 2026-12-19, ADR-0073): one menu on every point in the Graph
+      and 3D tabs, by right-click, the Menu key or Shift+F10 (`lib/pointMenu.ts`, `components/PointMenu.tsx`):
+      highlight its route, show only its routes, hide what follows it (`leftOut` in `lib/workspace.ts`; the point
+      captioned with the amount hidden by you), pin it, open or close its group, fly to it in 3D, a mark in one
+      of four colours with its word (the person's note, never a label, never in a report or the PNG), the next
+      trace, "Add to a finding…", open or copy the address; kept with the view (history and case); undo and redo
+      of 100 steps (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y); the workspace bar above the view; one Find for both views;
+      display only (`e2e/workspace.e2e.mjs`)
+- [ ] Graph workspace, stage 2: "Follow from here", a second trace joined to the first on one board (ADR-0074)
+- [ ] Snips: a picture of the view with a caption, ordered into the report, with its fingerprint in the
+      evidence bundle (ADR-0075; the owner chose this before the first-person view)
+- [ ] A first-person view in 3D, Fly and Ride (ADR-0076)
 
 ## Later
 - Watchlists and alerts when traced funds move

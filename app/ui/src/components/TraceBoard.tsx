@@ -32,7 +32,30 @@ import {
   defaultSide,
   useLayout,
 } from "../lib/layout";
-import type { Trace } from "../lib/model";
+import { type Trace, addressHref } from "../lib/model";
+import { type MenuItem, pointMenu } from "../lib/pointMenu";
+import {
+  EMPTY_WORKSPACE,
+  MARK_COLOURS,
+  MARK_WORDS,
+  type Steps,
+  type Workspace,
+  type WorkspaceChange,
+  changed,
+  isEmptyWorkspace,
+  leftOut,
+  onwardOf,
+  parseWorkspace,
+  redo,
+  routesThrough,
+  routesTo,
+  startSteps,
+  stepTo,
+  stepWords,
+  undo,
+} from "../lib/workspace";
+import { href } from "../lib/route";
+import { shortLabel } from "../lib/names";
 import type { TraceContext } from "../lib/report";
 import { type BoardView, levelViews, loadBoardView, openingView, parseBoardView, shownView, storeBoardView } from "../lib/boardView";
 import { loadLevel, useAdvanced } from "../lib/level";
@@ -47,7 +70,8 @@ import { CaseContext, caseChanged } from "./CaseNotes";
 import { AboutSheet } from "./ReportAbout";
 import { EMPTY_ABOUT, sessionAbout, setSessionAbout } from "../lib/reportAbout";
 import { SCENE_CHOICE, SCENE_CHOICE_WHY, sceneInReports, setSceneInReports } from "../lib/scenePref";
-import { DetailsPanel } from "./DetailsPanel";
+import { DetailsPanel, nextTrace } from "./DetailsPanel";
+import { PointMenu } from "./PointMenu";
 import type { GraphControls, OpeningFit, Selection } from "./GraphCanvas";
 import { LeadsPanel } from "./LeadsPanel";
 import { Legend } from "./Legend";
@@ -79,6 +103,8 @@ export interface ViewState {
   camera?: Camera;
   /** The details of the selection were open (the Standard level shows them only once something is chosen). */
   details?: boolean;
+  /** What the investigator changed on the picture (ADR-0073); absent when nothing is. */
+  ws?: Workspace;
 }
 
 export type { BoardView };
@@ -248,6 +274,7 @@ function Board({
         // Checked: a history entry is whatever the page left in it.
         camera: parseCamera(restore.camera),
         details: restore.details === true,
+        ws: parseWorkspace(restore.ws, (id) => trace.graph.nodes.some((n) => n.id === id)) ?? EMPTY_WORKSPACE,
       };
     // Show the strongest result at once: the largest endpoint, else the largest branch.
     const first = trace.leads.findIndex((l) => l.kind.kind !== "unexplored");
@@ -260,6 +287,7 @@ function Board({
       view: openingView(loadLevel(), loadBoardView()),
       camera: null as Camera | null,
       details: false,
+      ws: EMPTY_WORKSPACE,
     };
   }
   /** Where the last export went ("Saved to …"). */
@@ -405,7 +433,22 @@ function Board({
   /** The checkbox follows the click at once; the graph follows `simplify`. */
   const [simplifyBox, setSimplifyBox] = useState(initial.simplify);
   useEffect(() => setSimplifyBox(simplify), [simplify]);
-  const [expanded, setExpanded] = useState<ReadonlySet<string>>(initial.expanded);
+  // The groups opened and the workspace (ADR-0073), as steps to undo and redo.
+  const [steps, setSteps] = useState<Steps>(() => startSteps({ ws: initial.ws, expanded: [...initial.expanded] }));
+  const ws = steps.now.ws;
+  const expandedList = steps.now.expanded;
+  const expanded = useMemo<ReadonlySet<string>>(() => new Set(expandedList), [expandedList]);
+  const setExpanded = useCallback(
+    (next: ReadonlySet<string> | ((cur: ReadonlySet<string>) => ReadonlySet<string>)) =>
+      setSteps((st) => stepTo(st, { ...st.now, expanded: [...(typeof next === "function" ? next(new Set(st.now.expanded)) : next)] })),
+    [],
+  );
+  const change = useCallback((c: WorkspaceChange) => setSteps((st) => stepTo(st, { ...st.now, ws: changed(st.now.ws, c) })), []);
+  /** A highlight given up by choosing something else: not a step of its own. */
+  const unlight = useCallback(
+    () => setSteps((st) => (st.now.ws.lit === null ? st : { ...st, now: { ...st.now, ws: { ...st.now.ws, lit: null } } })),
+    [],
+  );
   /** Where the graph is looked at (zoom and pan), kept with the rest of what is on screen. */
   const [camera, setCamera] = useState<Camera | null>(initial.camera);
   const onCamera = useCallback((c: Camera) => setCamera((cur) => (sameCamera(cur, c) ? cur : c)), []);
@@ -437,12 +480,13 @@ function Board({
         view: chosenView,
         ...(camera ? { camera } : {}),
         ...(picked ? { details: true } : {}),
+        ...(isEmptyWorkspace(ws) ? {} : { ws }),
       };
       history.replaceState({ ...((history.state as object | null) ?? {}), ui }, "", window.location.href);
       onViewStateRef.current?.(ui);
     }, 300);
     return () => clearTimeout(t);
-  }, [selectedLead, hideBp, simplify, expanded, chosenView, camera, picked]);
+  }, [selectedLead, hideBp, simplify, expanded, chosenView, camera, picked, ws]);
 
   const partial = partialNotes(trace);
   const exportRef = useRef<HTMLDetailsElement>(null);
@@ -520,6 +564,18 @@ function Board({
     revealedRef.current = r;
     return r;
   }, [trace, selectedLead, wholeRoute]);
+  // What the workspace leaves out (ADR-0073): never the chosen lead's own route, nor a point
+  // just found.
+  const kept = useMemo(() => {
+    const k = new Set<string>(found.nodes);
+    if (selectedLead !== null) for (const id of (wholeRoute === selectedLead ? routeLines(trace, selectedLead) : leadSpine(trace, selectedLead)).nodes) k.add(id);
+    return k;
+  }, [trace, selectedLead, wholeRoute, found]);
+  // Only what hides points redraws the graph: a mark or a highlight leaves it as it is.
+  const wsCut = ws.cut;
+  const wsOnly = ws.only;
+  const out = useMemo(() => leftOut(trace, { ...EMPTY_WORKSPACE, cut: wsCut, only: wsOnly }, kept), [trace, wsCut, wsOnly, kept]);
+  const cutSet = useMemo(() => new Set(ws.cut), [ws.cut]);
   const display = useMemo(
     () =>
       buildDisplay(trace, {
@@ -528,10 +584,21 @@ function Board({
         expanded,
         keep: found.nodes.size ? new Set([...revealed.nodes, ...found.nodes]) : revealed.nodes,
         keepEdges: found.edges.size ? new Set([...revealed.edges, ...found.edges]) : revealed.edges,
+        leftOut: out,
+        cut: cutSet,
       }),
-    [trace, hideBp, simplify, expanded, revealed, found],
+    [trace, hideBp, simplify, expanded, revealed, found, out, cutSet],
   );
-  const path = useMemo(() => (reportPath ? displayPath(display, reportPath) : null), [display, reportPath]);
+  // "Highlight its route" takes the place of the chosen lead's route while it is on.
+  const litPath = useMemo(() => (ws.lit !== null ? routesTo(trace, ws.lit) : null), [trace, ws.lit]);
+  const shownPath = litPath ?? reportPath;
+  const path = useMemo(() => (shownPath ? displayPath(display, shownPath) : null), [display, shownPath]);
+  // The marks of the points drawn one by one (a group or run has none of its own).
+  const drawnMarks = useMemo(() => {
+    const m: Record<string, (typeof ws.marks)[string]> = {};
+    for (const [id, c] of Object.entries(ws.marks)) if (display.nodeOf.get(id) === id) m[id] = c;
+    return m;
+  }, [ws.marks, display]);
   const focusId = useMemo(() => {
     if (selectedLead === null) return null;
     const n = nodeForLead(trace, selectedLead);
@@ -567,6 +634,8 @@ function Board({
         expanded: open,
         keep: new Set([...revealed.nodes, ...next.nodes]),
         keepEdges: new Set([...revealed.edges, ...next.edges]),
+        leftOut: leftOut(trace, ws, new Set([...kept, ...next.nodes])),
+        cut: cutSet,
       });
       const at = d.nodeOf.get(n.id);
       if (!at || !isGroupId(at)) break;
@@ -577,6 +646,7 @@ function Board({
     setPicked(true);
     setSelection({ type: "node", id: n.id });
     setViewTarget({ ids: [n.id] });
+    if (view === "space") setFlyTo({ id: n.id });
     setFindNote(matches.length > 1 ? `${i + 1} of ${matches.length}: Enter for the next` : "");
   };
 
@@ -601,6 +671,7 @@ function Board({
     setSelectedLead(i);
     setSelection(null);
     setPicked(true);
+    unlight();
   };
 
   // The selection as each view knows it: the graph by the line it draws (several transfers
@@ -643,6 +714,222 @@ function Board({
       );
     }
   };
+  // The menu of a point (ADR-0073), opened in the Graph or the 3D view.
+  type MenuAt = { id: string; at: { x: number; y: number }; in: "graph" | "space" };
+  const [menu, setMenu] = useState<(MenuAt & ReturnType<typeof menuFor>) | null>(null);
+  /** The 3D view is asked to fly to a point (a new object each time). */
+  const [flyTo, setFlyTo] = useState<{ id: string } | null>(null);
+  /** The opened group or run a drawn point comes out of, to close it again. */
+  const openedGroupOf = (id: string): string | null => {
+    for (const g of expanded) {
+      const without = new Set(expanded);
+      without.delete(g);
+      const d = buildDisplay(trace, {
+        minShareBp: hideBp,
+        simplify,
+        expanded: without,
+        keep: revealed.nodes,
+        keepEdges: revealed.edges,
+        leftOut: out,
+        cut: cutSet,
+      });
+      if (d.nodeOf.get(id) === g) return g;
+    }
+    return null;
+  };
+  function menuFor(m: MenuAt) {
+    const group = isGroupId(m.id);
+    const node = group ? undefined : trace.graph.nodes.find((n) => n.id === m.id);
+    const lead = node?.lead ? trace.leads[node.lead.index] : undefined;
+    const next = node ? nextTrace(trace, node, lead) : null;
+    const g = group ? display.groups.get(m.id) : undefined;
+    return {
+      name: node ? node.label : g ? `${formatInt(g.members.length)} ${g.kind === "chain" ? "addresses in a row" : "addresses in a group"}` : "this point",
+      menu: pointMenu({
+        view: m.in,
+        id: m.id,
+        group,
+        openedGroup: !group && m.in === "graph" ? openedGroupOf(m.id) : null,
+        pinned: m.in === "graph" && Boolean(controls.current?.pinned(m.id)),
+        hasOnward: node ? onwardOf(trace, node.id).size > 0 : false,
+        start: Boolean(node?.seed),
+        ws,
+        address: node?.address ?? null,
+        txid: node?.txid ?? null,
+        caseOpen: Boolean(caseCtx),
+        next: next ? { label: next.label, href: href(next.route), ...(next.caution ? { title: next.caution } : {}) } : null,
+        addressHref: node?.address ? addressHref(trace, node.address) : null,
+      }),
+    };
+  }
+  // Worked out once, when it opens: the menu says what was true then.
+  const openMenu = (m: MenuAt) => setMenu({ ...m, ...menuFor(m) });
+  const onMenuPick = (m: MenuAt, item: MenuItem) => {
+    const id = m.id;
+    const node = trace.graph.nodes.find((n) => n.id === id);
+    switch (item.action) {
+      case "lit":
+      case "unlit":
+        change({ kind: "lit", id: item.action === "lit" ? id : null });
+        setSaid(item.action === "lit" ? "Its routes from the start are highlighted." : "The highlight is off.");
+        break;
+      case "only": {
+        change({ kind: "only", id });
+        // A chosen lead off its routes is let go: its route would otherwise stay drawn.
+        const end = selectedLead !== null ? nodeForLead(trace, selectedLead) : undefined;
+        if (end && !routesThrough(trace, id).nodes.has(end.id)) setSelectedLead(null);
+        setSaid("Only its routes are shown. Show everything brings the rest back.");
+        break;
+      }
+      case "everything":
+        change({ kind: "clear" });
+        setSaid("Everything is shown again.");
+        break;
+      case "cut":
+      case "uncut": {
+        // A chosen lead in the branch is let go: its route would otherwise stay drawn.
+        const end = selectedLead !== null ? nodeForLead(trace, selectedLead) : undefined;
+        if (item.action === "cut" && end && onwardOf(trace, id).has(end.id)) setSelectedLead(null);
+        change({ kind: "cut", id, on: item.action === "cut" });
+        setSaid(item.action === "cut" ? "What follows it is hidden; the amount is written on it." : "What follows it is shown again.");
+        break;
+      }
+      case "pin":
+      case "unpin":
+        controls.current?.pin(id, item.action === "pin");
+        setSaid(item.action === "pin" ? "Pinned where it stands." : "Unpinned.");
+        break;
+      case "open-group":
+        expand(id);
+        break;
+      case "close-group": {
+        const g = openedGroupOf(id);
+        if (g) {
+          setExpanded((cur) => new Set([...cur].filter((x) => x !== g)));
+          setSelection(null);
+          setSaid("The group is closed again.");
+        }
+        break;
+      }
+      case "mark":
+      case "unmark":
+        change({ kind: "mark", id, colour: item.action === "mark" ? item.colour! : null });
+        setSaid(item.action === "mark" ? `Marked ${MARK_WORDS[item.colour!].toLowerCase()}.` : "The mark is removed.");
+        break;
+      case "finding":
+        // The details' own form, opened with the point chosen.
+        setSelection({ type: "node", id });
+        setPicked(true);
+        setTimeout(() => document.querySelector<HTMLButtonElement>(".details [data-act=add-finding]")?.click(), 60);
+        break;
+      case "copy": {
+        const text = node?.address ?? node?.txid ?? "";
+        if (text)
+          void navigator.clipboard?.writeText(text).then(
+            () => setSaid(node?.address ? "The address is copied." : "The transaction id is copied."),
+            () => setSaid("It could not be copied here."),
+          );
+        break;
+      }
+      case "fly":
+        setFlyTo({ id });
+        break;
+      case "trace":
+      case "address":
+        // Links: the page opens.
+        break;
+    }
+  };
+  const canUndo = steps.past.length > 0;
+  const canRedo = steps.future.length > 0;
+  const undoWords = canUndo ? stepWords(steps.past[steps.past.length - 1]!, steps.now) : "";
+  const redoWords = canRedo ? stepWords(steps.now, steps.future[0]!) : "";
+  const doUndo = () => {
+    if (!canUndo) return;
+    setSteps(undo);
+    setSaid(`Undone: ${undoWords}.`);
+  };
+  const doRedo = () => {
+    if (!canRedo) return;
+    setSteps(redo);
+    setSaid(`Done again: ${redoWords}.`);
+  };
+  // Mod+Z and Mod+Shift+Z (or Mod+Y) on the board, outside a field that has its own undo.
+  const onBoardKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k !== "z" && k !== "y") return;
+    const t = e.target as HTMLElement;
+    if (t.closest("input, textarea, select, [contenteditable=true]")) return;
+    e.preventDefault();
+    if (k === "y" || e.shiftKey) doRedo();
+    else doUndo();
+  };
+  const markCounts = MARK_COLOURS.map((c) => [c, Object.values(ws.marks).filter((x) => x === c).length] as const).filter(([, n]) => n > 0);
+  const nameOf = (id: string | null) => (id === null ? null : shortLabel(trace.graph.nodes.find((n) => n.id === id)?.label ?? "a point"));
+  const onlyName = nameOf(ws.only);
+  const litName = nameOf(ws.lit);
+  // "Find in graph", in the Graph's tools and over the 3D view (ADR-0073: one search for both).
+  const findForm = (
+    <form
+      className="find"
+      role="search"
+      aria-label={view === "space" ? "This 3D view" : "This graph"}
+      onSubmit={(e) => {
+        e.preventDefault();
+        find();
+      }}
+    >
+      <input
+        aria-label={`Find an address or transaction in this ${view === "space" ? "3D view" : "graph"}`}
+        placeholder={view === "space" ? "Find in 3D" : "Find in graph"}
+        value={findText}
+        onChange={(e) => {
+          setFindText(e.target.value);
+          setFindNote("");
+        }}
+        spellCheck={false}
+      />
+      {findNote && (
+        <span className="small muted" role="status">
+          {findNote}
+        </span>
+      )}
+    </form>
+  );
+  const workspaceBar = (canUndo || canRedo || !isEmptyWorkspace(ws)) && (
+    <div className="workspace-bar" role="group" aria-label="Your changes to the picture">
+      <button type="button" className="btn small subtle" disabled={!canUndo} onClick={doUndo} title={canUndo ? `Undo: ${undoWords}` : "Nothing to undo"}>
+        Undo
+      </button>
+      <button type="button" className="btn small subtle" disabled={!canRedo} onClick={doRedo} title={canRedo ? `Redo: ${redoWords}` : "Nothing to redo"}>
+        Redo
+      </button>
+      {onlyName && <span>Only the routes through {onlyName}</span>}
+      {ws.cut.length > 0 && (
+        <span>
+          {formatInt(ws.cut.length)} {ws.cut.length === 1 ? "branch" : "branches"} hidden
+        </span>
+      )}
+      {litName && <span>The routes to {litName} highlighted</span>}
+      {markCounts.length > 0 && (
+        <span className="workspace-marks">
+          Your marks:{" "}
+          {markCounts.map(([c, n]) => (
+            <span key={c} className="workspace-mark">
+              <span className={`mark-dot mark-${c}`} aria-hidden="true" /> {MARK_WORDS[c].toLowerCase()} {formatInt(n)}{" "}
+            </span>
+          ))}
+        </span>
+      )}
+      {(ws.cut.length > 0 || ws.only !== null || ws.lit !== null) && (
+        <button type="button" className="btn small subtle" onClick={() => change({ kind: "clear" })} title="Draw every point again and stop the highlight (your marks stay)">
+          Show everything
+        </button>
+      )}
+    </div>
+  );
+
   // Advanced level, investigator board (ADR-0041 point 9): the route table or the timeline under the graph.
   const under: UnderView | null = advanced && view === "graph" ? layout.under : null;
   const showView = (v: BoardView) => {
@@ -710,7 +997,7 @@ function Board({
     .filter((x) => x !== null)
     .join("; ");
   return (
-    <div className={`board${sideHidden ? " side-hidden" : ""}`} style={boardStyle(layout)} ref={boardRef}>
+    <div className={`board${sideHidden ? " side-hidden" : ""}`} style={boardStyle(layout)} ref={boardRef} onKeyDown={onBoardKey}>
       <div className={`canvas-wrap${under ? " has-under" : ""}`} ref={wrapRef}>
         <div className="view-bar">
         <div className="view-tabs" role="tablist" aria-label="How the trace is shown">
@@ -732,6 +1019,17 @@ function Board({
             </button>
           ))}
         </div>
+          {(view === "graph" || view === "space") && workspaceBar}
+          {view === "space" && <div className="space-find">{findForm}</div>}
+          {menu && (
+            <PointMenu
+              menu={menu.menu}
+              at={menu.at}
+              name={menu.name}
+              onPick={(item) => onMenuPick(menu, item)}
+              onClose={() => setMenu(null)}
+            />
+          )}
           <details
             className="export-menu"
             ref={exportRef}
@@ -881,7 +1179,7 @@ function Board({
             ))}
           </div>
         )}
-        {view === "graph" && !noteClosed && (display.hidden > 0 || display.unlinked > 0 || display.groups.size > 0) && (
+        {view === "graph" && !noteClosed && (display.hidden > 0 || display.unlinked > 0 || display.groups.size > 0 || display.leftOut > 0) && (
           <div className="view-note" role="status">
             <p>
               Showing {formatInt(display.shown)} of {formatInt(display.total)} {account ? "points" : "addresses"}
@@ -889,7 +1187,8 @@ function Board({
                 ` (and ${formatInt(display.total - display.shown - display.hidden - display.unlinked)} more inside groups and runs)`}
               {display.hidden > 0 &&
                 `; ${formatInt(display.hidden)} with smaller flows ${display.hidden === 1 ? "is" : "are"} hidden (slider below)`}
-              {display.unlinked > 0 && `; ${formatInt(display.unlinked)} not linked to the start`}.
+              {display.unlinked > 0 && `; ${formatInt(display.unlinked)} not linked to the start`}
+              {display.leftOut > 0 && `; ${formatInt(display.leftOut)} hidden by you`}.
               {display.groups.size > 0 && " Groups and runs of addresses open on click."} Every lead is listed with the results.
             </p>
             {display.hidden > 0 && (
@@ -931,6 +1230,8 @@ function Board({
                   minimap={layout.minimap}
                   onDragNode={caseCtx ? onDragNode : undefined}
                   onFit={setOpenFit}
+                  onMenu={(id, at) => openMenu({ id, at, in: "graph" })}
+                  marks={drawnMarks}
                 />
               </Suspense>
             </ErrorBoundary>
@@ -961,10 +1262,14 @@ function Board({
                   <Scene3D
                     trace={trace}
                     lead={selectedLead}
-                    path={reportPath}
+                    path={shownPath}
                     selected={selection?.type === "node" ? selection.id : null}
                     onSelect={(id) => onPick(id === null ? null : { type: "node", id })}
                     onChooseLead={selectLead}
+                    hidden={out}
+                    marks={ws.marks}
+                    onMenu={(id, at) => openMenu({ id, at, in: "space" })}
+                    flyTo={flyTo}
                   />
                 </Suspense>
               </ErrorBoundary>
@@ -1020,31 +1325,7 @@ function Board({
             />
             Group small branches
           </label>
-          <form
-            className="find"
-            role="search"
-            aria-label="This graph"
-            onSubmit={(e) => {
-              e.preventDefault();
-              find();
-            }}
-          >
-            <input
-              aria-label="Find an address or transaction in this graph"
-              placeholder="Find in graph"
-              value={findText}
-              onChange={(e) => {
-                setFindText(e.target.value);
-                setFindNote("");
-              }}
-              spellCheck={false}
-            />
-            {findNote && (
-              <span className="small muted" role="status">
-                {findNote}
-              </span>
-            )}
-          </form>
+          {view === "graph" && findForm}
           <label title="A small map of the whole graph in its corner, with a frame where the view is: click or drag it to move the view. It shows while part of the graph is out of view.">
             <input type="checkbox" checked={layout.minimap} onChange={(e) => setLayout({ minimap: e.target.checked })} />
             Overview
@@ -1162,6 +1443,8 @@ function Board({
             selection={detailsShown ? selection : null}
             selectedLead={selection || !detailsShown ? null : selectedLead}
             onShowRoute={view === "graph" ? () => showView("route") : undefined}
+            marks={ws.marks}
+            onUnmark={(id) => change({ kind: "mark", id, colour: null })}
             onClose={() => {
               setSelection(null);
               setSelectedLead(null);

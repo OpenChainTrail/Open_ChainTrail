@@ -8,6 +8,7 @@ import chain from "../../fixtures/btc_trace_chain.json";
 import alloutputs from "../../fixtures/btc_trace_alloutputs.json";
 import { type DisplayOptions, arrowScale, arrowWidth, buildDisplay, defaultMinShareBp, displayPath, findNodes, leadPath, leadSpine, nodeForLead, routeToNode } from "./graph";
 import { leadsCsv } from "./export";
+import { toTrace as toTraceForTest } from "./model";
 
 const views: [string, TraceView][] = [
   ["forward", forward as unknown as TraceView],
@@ -199,5 +200,37 @@ describe("arrowheads", () => {
       expect(arrowScale(w)).toBeGreaterThan(0);
     }
     expect(arrowScale(10)).toBeLessThan(arrowScale(2));
+  });
+});
+
+describe("the workspace on the drawn graph (ADR-0073)", () => {
+  const v = large as unknown as TraceView;
+  const t = toTraceForTest(v);
+  const start = t.graph.nodes.find((n) => n.seed)!;
+  const fwd = t.direction === "forward";
+  // A drawn point with transfers on from it, not the start.
+  const plain = buildDisplay(v, { ...defaults(v), simplify: false, minShareBp: 0 });
+  const middle = t.graph.nodes.find(
+    (n) => !n.seed && plain.nodeOf.get(n.id) === n.id && t.graph.edges.some((e) => (fwd ? e.source : e.target) === n.id && e.source !== e.target),
+  )!;
+
+  it("draws nothing left out, never on from a hidden branch, and says the branch is hidden by you", () => {
+    const outIds = new Set(t.graph.edges.filter((e) => (fwd ? e.source : e.target) === middle.id).map((e) => (fwd ? e.target : e.source)));
+    const d = buildDisplay(v, { ...defaults(v), simplify: false, minShareBp: 0, leftOut: outIds, cut: new Set([middle.id]) });
+    const drawn = new Set(ids(d, "nodes"));
+    for (const id of outIds) expect(drawn.has(id)).toBe(false);
+    expect(drawn.has(middle.id)).toBe(true);
+    expect(drawn.has(start.id)).toBe(true);
+    expect(d.leftOut).toBe(outIds.size);
+    const el = d.elements.find((e) => e.data.id === middle.id)!;
+    expect(String(el.data.label)).toMatch(/hidden by you$/);
+    expect(el.classes).toContain("cut");
+    // No line leaves the hidden branch's point.
+    for (const e of d.elements.filter((e) => e.group === "edges")) expect(fwd ? e.data.source : e.data.target).not.toBe(middle.id);
+  });
+
+  it("a point to keep that is left out is still not drawn", () => {
+    const d = buildDisplay(v, { ...defaults(v), keep: new Set([middle.id]), leftOut: new Set([middle.id]) });
+    expect(ids(d, "nodes")).not.toContain(middle.id);
   });
 });

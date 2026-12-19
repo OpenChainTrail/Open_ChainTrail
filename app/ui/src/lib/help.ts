@@ -23,6 +23,10 @@ export const HELP_STEPS: HelpStep[] = [
     text: "The Story tab says in plain words where the money went. Words such as “labelled”, “possibly”, “likely” and “share” tell you how sure ChainTrail is: a label is what a source says about an address, not proof of who owns it.",
   },
   {
+    title: "Shape the picture",
+    text: "On the graph, flat or in depth, right-click a point (or press the Menu key) to light its route, hide what follows it, or mark it in a colour of your own. A mark is your note, never a label, and reports leave it out. Ctrl+Z (⌘Z on a Mac) undoes a change.",
+  },
+  {
     title: "Keep it and report it",
     text: "Export, above the trace, saves a report you can hand to the police or to an exchange. Save to case keeps the trace with your notes. Only the exchange knows who owns an account there, and it usually tells only the police.",
   },

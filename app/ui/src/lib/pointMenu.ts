@@ -1,0 +1,104 @@
+// The menu on a point of the Graph or the 3D view (ADR-0073): one list of actions, in the same
+// words in both views, worked out from what the point is and what the workspace holds.
+
+import { MARK_COLOURS, MARK_WORDS, type MarkColour, type Workspace } from "./workspace";
+
+export type PointAction =
+  | "lit"
+  | "unlit"
+  | "only"
+  | "everything"
+  | "cut"
+  | "uncut"
+  | "pin"
+  | "unpin"
+  | "open-group"
+  | "close-group"
+  | "mark"
+  | "unmark"
+  | "finding"
+  | "trace"
+  | "address"
+  | "copy"
+  | "fly";
+
+export interface MenuItem {
+  action: PointAction;
+  label: string;
+  /** For "mark": the colour. */
+  colour?: MarkColour;
+  /** A radio item that is the current one (the point's mark). */
+  checked?: boolean;
+  /** A link: the item opens this page. */
+  href?: string;
+  title?: string;
+}
+
+/** Items in groups; a line is drawn between groups. */
+export type Menu = MenuItem[][];
+
+export interface MenuContext {
+  view: "graph" | "space";
+  /** The point (a report point, or in the Graph a group or run of them). */
+  id: string;
+  /** A group or a run of addresses drawn as one. */
+  group: boolean;
+  /** The Graph: the opened group or run this point is drawn out of, to close it again. */
+  openedGroup: string | null;
+  /** The Graph: the point is pinned where it stands. */
+  pinned: boolean;
+  /** Funds went on from it to another point of the trace. */
+  hasOnward: boolean;
+  /** The start of the trace. */
+  start: boolean;
+  ws: Workspace;
+  address: string | null;
+  txid: string | null;
+  /** A case is open, so the point can be added to one of its findings. */
+  caseOpen: boolean;
+  /** A trace from this point, where one can be started (the details' own button). */
+  next: { label: string; href: string; title?: string } | null;
+  /** The page of the address. */
+  addressHref: string | null;
+}
+
+export function pointMenu(c: MenuContext): Menu {
+  const menu: Menu = [];
+  if (c.group) {
+    menu.push([{ action: "open-group", label: "Open the group", title: "Draw every address it stands for" }]);
+    return menu;
+  }
+  const view: MenuItem[] = [
+    c.ws.lit === c.id
+      ? { action: "unlit", label: "Stop highlighting its route" }
+      : { action: "lit", label: "Highlight its route", title: "Every route from the start to this point, with the rest dimmed" },
+    c.ws.only === c.id
+      ? { action: "everything", label: "Show everything" }
+      : { action: "only", label: "Show only its routes", title: "The routes that reach it and the ways on from it; the rest is hidden until you show everything" },
+  ];
+  if (c.hasOnward && !c.start)
+    view.push(
+      c.ws.cut.includes(c.id)
+        ? { action: "uncut", label: "Show what follows it" }
+        : { action: "cut", label: "Hide what follows it", title: "Hide the points the funds reached after this one (the amount stays written on it)" },
+    );
+  if (c.view === "graph") view.push(c.pinned ? { action: "unpin", label: "Unpin it" } : { action: "pin", label: "Pin it here", title: "Keep it where it stands while points are opened or hidden; Lay out again frees it" });
+  if (c.view === "graph" && c.openedGroup) view.push({ action: "close-group", label: "Close its group" });
+  if (c.view === "space") view.push({ action: "fly", label: "Fly to it" });
+  menu.push(view);
+  const mark = c.ws.marks[c.id] ?? null;
+  menu.push([
+    ...MARK_COLOURS.map((colour): MenuItem => ({ action: "mark", colour, label: `Mark ${MARK_WORDS[colour].toLowerCase()}`, checked: mark === colour })),
+    ...(mark ? [{ action: "unmark" as const, label: "Remove the mark" }] : []),
+  ]);
+  const work: MenuItem[] = [];
+  if (c.next) work.push({ action: "trace", label: c.next.label, href: c.next.href, ...(c.next.title ? { title: c.next.title } : {}) });
+  if (c.caseOpen && (c.address || c.txid)) work.push({ action: "finding", label: "Add to a finding…" });
+  if (c.address && c.addressHref) work.push({ action: "address", label: "Open address", href: c.addressHref });
+  if (c.address || c.txid) work.push({ action: "copy", label: c.address ? "Copy the address" : "Copy the transaction id" });
+  if (work.length) menu.push(work);
+  return menu;
+}
+
+/** The items in the order the arrow keys go through them. */
+export const menuItems = (m: Menu): MenuItem[] => m.flat();
