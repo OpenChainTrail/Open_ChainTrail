@@ -878,6 +878,11 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       tab's "Report a vulnerability", what is in scope, what to expect), linked from the README,
       CONTRIBUTING.md and the new-issue page (`.github/ISSUE_TEMPLATE/config.yml`); the owner switches on
       private vulnerability reporting in the repository's settings
+- [x] Review 5, suggestion 8 (a user's own label): "Remove my label" under a looked-up address on the Labels
+      page (`components/OwnLabels.tsx`, `lib/ownLabels.ts`), command `label_remove` and `labels remove`
+      (`ct_service::labels::remove_user_label`: the user's own pack only, by address and name; a built-in
+      label is never changed and is reported instead); a label's name and source are one line, and a source
+      is a web address or a plain reference, never another kind of link (`javascript:`, `data:`, `file://`)
 
 ## Later
 - Watchlists and alerts when traced funds move

@@ -219,7 +219,7 @@ cargo run -p ct-cli -- eth|tron trace <hash> --to ADDR [--token CONTRACT] [--bac
 cargo run -p ct-cli -- eth|tron|arb|op|base verify <recording.json>   # cross-check a --record file (Tron: node API + Tronscan; Ethereum: CT_INFURA_KEY=… for Infura, else public node ~1 week; rollups: Infura only, key required)
 CT_RECORD_FIXTURES=1 CT_ALCHEMY_KEY=… CT_INFURA_KEY=… cargo test -p ct-verify --test <infura_verify|alchemy_verify|rollup_verify> -- --test-threads=1   # record Ethereum verifier fixtures (filed without keys)
 # record an account golden case: … trace … --no-labels --record crates/ct-trace/tests/golden/account/<case>.json
-cargo run -p ct-cli -- labels lookup <addr> [--chain C] | labels packs | labels add <addr> [--chain C] ... | labels update-ofac   # a 0x address: lookup asks every EVM chain without --chain, add needs it (labels are per chain)
+cargo run -p ct-cli -- labels lookup <addr> [--chain C] | labels packs | labels add <addr> [--chain C] ... | labels remove <addr> [--chain C] --entity NAME | labels update-ofac   # a 0x address: lookup asks every EVM chain without --chain, add needs it (labels are per chain)
 cargo run -p ct-cli -- labels from-withdrawal <chain> <hash> --to ADDR --exchange NAME [--save]   # ADR-0050: who paid the user's own withdrawal, saved as their label of that exchange (Ethereum: the Alchemy key saved in Settings)
 # regenerate built-in OFAC snapshot: labels update-ofac --file SDN.XML --out data/labels/ofac-sdn.toml
 #   then date each address from OFAC's yearly change files (download commands in the tool's first lines; needs pdftotext):

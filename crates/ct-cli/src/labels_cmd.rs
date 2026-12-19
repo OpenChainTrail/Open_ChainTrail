@@ -185,6 +185,18 @@ pub fn add(args: AddArgs) -> Result<String> {
     ))
 }
 
+/// Remove the user's own labels of an address that give it `entity` (their pack only).
+pub fn remove(address: &str, chain: Option<&str>, entity: &str) -> Result<String> {
+    let address = add_address(address, chain)?;
+    let dir = ct_service::labels::user_labels_dir().context("no user data folder found")?;
+    let n = ct_service::labels::remove_user_label(&dir, &address, entity)?;
+    Ok(format!(
+        "Removed {n} label{} \"{}\" of {address} from your labels\n",
+        if n == 1 { "" } else { "s" },
+        entity.trim()
+    ))
+}
+
 /// "My own exchange withdrawal" (ADR-0050): show, and with `save` write, the labels.
 pub async fn from_withdrawal(
     service: &ct_service::AppService,

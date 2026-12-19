@@ -125,6 +125,16 @@ enum LabelsCommand {
         #[arg(long)]
         source: Option<String>,
     },
+    /// Remove one of your own labels (your labels/user.toml only; built-in labels never change).
+    Remove {
+        address: String,
+        /// The chain of the label (required for a 0x address, as for `add`).
+        #[arg(long)]
+        chain: Option<String>,
+        /// The name your label gives the address.
+        #[arg(long)]
+        entity: String,
+    },
     /// Label an exchange's wallet from a withdrawal you made yourself: reads the transaction
     /// and shows the wallet that paid your address; with --save it becomes one of your labels.
     FromWithdrawal {
@@ -343,6 +353,11 @@ async fn main() -> Result<()> {
                 note,
                 source,
             })?,
+            LabelsCommand::Remove {
+                address,
+                chain,
+                entity,
+            } => labels_cmd::remove(&address, chain.as_deref(), &entity)?,
             LabelsCommand::FromWithdrawal {
                 chain,
                 hash,

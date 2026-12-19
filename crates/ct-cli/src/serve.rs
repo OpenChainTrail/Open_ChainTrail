@@ -576,6 +576,7 @@ async fn api(
         },
         "label_packs" => json(s.label_packs()),
         "label_add" => blocking(&state, &body, |s, r| s.label_add(r)).await,
+        "label_remove" => blocking(&state, &body, |s, r| s.label_remove(r)).await,
         "label_from_withdrawal" => match parse(&body) {
             Ok(r) => s.label_from_withdrawal(r).await.and_then(json),
             Err(e) => Err(e),

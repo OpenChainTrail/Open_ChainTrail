@@ -52,6 +52,10 @@ GitHub also say what the accuracy gate checked on that commit.
   that the site's own rule, not the exchange, joined the address to the wallet (ADR-0063 addendum).
 - SECURITY.md says how to report a vulnerability privately (the repository's Security tab, "Report a
   vulnerability"), what is in scope and what to expect.
+- Labels page: a label you added yourself can be removed again ("Remove my label" under the address you
+  looked up; `chaintrail labels remove` on the command line). Built-in labels cannot be removed: report a
+  wrong one instead. A label's name and source must now be one line, and a source a web address or a
+  plain reference.
 - `chaintrail serve` takes its access token from a file (`--token-file`) or `CT_SERVE_TOKEN`, so it need not
   show in the list of running programs; it checks that a request names this computer before it checks the
   token, for the page itself too, and closes a connection that sends half a request and stops.

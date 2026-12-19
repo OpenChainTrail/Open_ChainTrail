@@ -415,6 +415,16 @@ pub struct AddLabelRequest {
     pub source: Option<String>,
 }
 
+/// One of the user's own labels to remove: the address, its chain (as for [`AddLabelRequest`])
+/// and the name the label gives it. Only the user's own pack is changed.
+#[derive(Debug, Clone, Deserialize)]
+pub struct RemoveLabelRequest {
+    pub address: String,
+    #[serde(default)]
+    pub chain: Option<Chain>,
+    pub entity: String,
+}
+
 /// "My own exchange withdrawal" (ADR-0050): the transaction, the address it arrived at and the
 /// exchange the user withdrew from. With `save`, the wallets found become the user's labels.
 #[derive(Debug, Clone, Deserialize)]

@@ -3,6 +3,7 @@ import { call } from "../api/client";
 import type { AddLabelRequest, Chain, EntityCategory, LabelView, OfacUpdateView } from "../api/types";
 import { ErrorBox, Loading, useLoad } from "../components/bits";
 import { Why } from "../components/Why";
+import { OwnLabels } from "../components/OwnLabels";
 import { WithdrawalSeed } from "../components/WithdrawalSeed";
 import { CHAIN_NAMES } from "../lib/assets";
 import { formatInt } from "../lib/format";
@@ -149,6 +150,13 @@ export function LabelsView({ address: initial, chain: initialChain }: { address?
                 {looked.address} <span className="muted">on {CHAIN_NAMES[looked.chain]}</span>
               </p>
               <LabelList labels={looked.labels} address={looked.address} />
+              <OwnLabels
+                key={`${looked.chain}:${looked.address}`}
+                address={looked.address}
+                chain={looked.chain}
+                labels={looked.labels}
+                onChange={(labels) => setLooked({ ...looked, labels })}
+              />
               {looked.labels.length > 0 && <Why reasons={reasons(ruleById("label"))} />}
             </div>
           )}
@@ -157,7 +165,8 @@ export function LabelsView({ address: initial, chain: initialChain }: { address?
         <section className="panel" style={{ display: "grid", gap: 12 }}>
           <h2>Add your own label</h2>
           <p className="muted small">
-            Saved on this computer only, in your labels folder. Your labels win ties with built-in ones. A service label
+            Saved on this computer only, in your labels folder; look the address up above to remove one again. Your
+            labels win ties with built-in ones. A service label
             (exchange, mixer, payment service…) at Medium or High stops every later trace at this address; perpetrators'
             and individuals' wallets are followed through.
           </p>
