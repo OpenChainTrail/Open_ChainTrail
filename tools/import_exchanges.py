@@ -3,7 +3,7 @@
 
 Usage:
     python3 -B tools/import_exchanges.py data/labels [--only ID,ID] [--from DIR] [--save DIR]
-                                                     [--date YYYY-MM-DD]
+                                                     [--date YYYY-MM-DD] [--replay DIR]
 
 Each exchange below publishes the addresses of its own wallets so that anyone can check its
 reserves. The tool reads that publication from the exchange's own address (one request per
@@ -21,6 +21,16 @@ it end gets the date of this run, even where the source states an earlier date f
 --from DIR   read saved files instead of the network (names: see SOURCES below); used by the tests
 --save DIR   keep what was fetched, under those names
 --date D     the date of this run (default: today, UTC)
+--replay DIR rebuild a pack's history from the exchange's earlier files, saved in DIR as
+             `<YYYY-MM-DD>.<file>` (the date of each file, the file name of SOURCES below): each is
+             read as a run on its date, oldest first. A file dated on or before the pack's `as_of`
+             is refused, so a pack is rebuilt by removing it first. How the folders were made:
+               Bybit: `bybit_por_YYYYMM.csv` of every month from 2025-06 (the first month served; a
+                 month without a file answers 403 AccessDenied) saved as `YYYY-MM-01.bybit.csv`
+               HTX: every snapshot is a tag `por_YYYYMMDD` of the repository (git clone --bare
+                 https://github.com/huobiapi/Tool-Node.js-VerifyAddress htx.git; then for each tag,
+                 git -C htx.git show <tag>:snapshot/<the tag's CSV>, the dated file before 2023-08,
+                 huobi_por.csv after) saved as `YYYY-MM-DD.htx.csv`
 
 What is not imported, and why, is in data/labels/SOURCES.md (the section this tool writes).
 Only the standard library is used. Run with -B so no bytecode cache is written.
@@ -33,7 +43,9 @@ import io
 import json
 import os
 import re
+import shutil
 import sys
+import tempfile
 import time
 import tomllib
 import urllib.error
@@ -373,11 +385,25 @@ def fetch_okx(_date):
         return {"okx.csv": z.read(names[0])}
 
 
-# The answer that means "no file for that month": only then is the month before read. Which
-# status Bybit gives for a month not yet published has not been seen; 404 is the one taken.
-# Any other failure (a timeout, a refused connection, another status) stops the source, so a
-# passing failure never reads an older month in place of this one.
+# The answer that means "no file for that month": only then is the month before read. Bybit's
+# store answers a month it has no file for with 403 and an `AccessDenied` error document (seen
+# on 2026-12-19 for every month before 2025-06); a 404 is taken the same way. Any other failure
+# (a timeout, a refused connection, another status, a 403 without that document) stops the
+# source, so a passing failure never reads an older month in place of this one.
 BYBIT_NO_FILE = (404,)
+BYBIT_NO_FILE_403 = b"<Code>AccessDenied</Code>"
+
+
+def _bybit_no_file(e):
+    if e.code in BYBIT_NO_FILE:
+        return True
+    if e.code != 403:
+        return False
+    try:
+        body = e.read() or b""
+    except Exception:  # an error without a body
+        body = b""
+    return BYBIT_NO_FILE_403 in body
 
 
 def fetch_bybit(date, get=None):
@@ -390,7 +416,7 @@ def fetch_bybit(date, get=None):
             return {"bybit.csv": get(
                 f"https://api2.bybit.com/common-static/por/bybit_por_{y:04d}{m:02d}.csv")}
         except urllib.error.HTTPError as e:
-            if e.code not in BYBIT_NO_FILE:
+            if not _bybit_no_file(e):
                 raise
             last = e
             time.sleep(PAUSE_SECONDS)
@@ -481,15 +507,18 @@ SOURCES = [
         "read_from": "https://api2.bybit.com/common-static/por/bybit_por_YYYYMM.csv",
         "publisher": "Bybit",
         "what": "Bybit's monthly proof-of-reserves wallet file (the same wallets its auditor's "
-                "report lists)",
+                "report lists), every month from 2025-06, the first month the address serves; "
+                "each file is dated by the first day of its month",
         "fetch": fetch_bybit, "parse": parse_bybit,
     },
     {
         "id": "htx", "entity": "Huobi (HTX)", "file": "htx.csv",
         "source": "https://github.com/huobiapi/Tool-Node.js-VerifyAddress/blob/main/snapshot/huobi_por.csv",
-        "read_from": "the same file (repository licence: MIT)",
+        "read_from": "the same file, and every earlier snapshot from the repository's tags "
+                     "`por_YYYYMMDD` (repository licence: MIT)",
         "publisher": "HTX",
-        "what": "HTX's monthly proof-of-reserves snapshot; most rows carry HTX's signature",
+        "what": "HTX's monthly proof-of-reserves snapshot, from 2022-12 (each dated by its tag); "
+                "most rows carry HTX's signature",
         "fetch": fetch_htx, "parse": parse_htx,
     },
     {
@@ -695,12 +724,13 @@ def write_sources(out_dir):
     replace_section(os.path.join(out_dir, "SOURCES.md"), "\n".join(md))
 
 
-def run(spec, out_dir, date, src_dir=None, save_dir=None, allow_shrink=False):
-    """Read one source and write its pack. Returns a one-line summary."""
-    if src_dir:
+def run(spec, out_dir, date, src_dir=None, save_dir=None, allow_shrink=False, files=None):
+    """Read one source and write its pack. Returns a one-line summary. `files` gives the
+    publication itself (a replayed earlier file) in place of reading it."""
+    if files is None and src_dir:
         with open(os.path.join(src_dir, spec["file"]), "rb") as f:
             files = {spec["file"]: f.read()}
-    else:
+    elif files is None:
         files = spec["fetch"](date)
         if save_dir:
             for name, body in files.items():
@@ -727,9 +757,53 @@ def run(spec, out_dir, date, src_dir=None, save_dir=None, allow_shrink=False):
             f"({ended} newly), {len(parsed.invalid)} invalid skipped")
 
 
+REPLAY_NAME = re.compile(r"^(\d{4}-\d{2}-\d{2})\.(.+)$")
+
+
+def replay_files(replay_dir, spec):
+    """The saved earlier files of one source in a replay folder, oldest first: (date, path)."""
+    found = []
+    for name in os.listdir(replay_dir):
+        m = REPLAY_NAME.match(name)
+        if m and m.group(2) == spec["file"]:
+            found.append((m.group(1), os.path.join(replay_dir, name)))
+    return sorted(found)
+
+
+def replay(spec, out_dir, replay_dir, allow_shrink=False):
+    """Read a source's earlier files in date order, each as a run on its date (--replay), so a
+    pack records when each address was first and last listed. A file dated on or before the
+    pack's `as_of` is refused: the history is rebuilt from an empty pack, never mixed into a
+    newer one. Returns one summary line per file."""
+    found = replay_files(replay_dir, spec)
+    if not found:
+        raise ValueError(f"{spec['id']}: no `<YYYY-MM-DD>.{spec['file']}` in {replay_dir}")
+    name = f"ex-{spec['id']}.toml"
+    _state, as_of = read_state(os.path.join(out_dir, name))
+    if as_of and found[0][0] <= as_of:
+        raise ValueError(f"{spec['id']}: the pack is of {as_of}, the first file to replay of "
+                         f"{found[0][0]}; remove the pack to rebuild its history")
+    # Built aside and moved in only when every file was read: a file refused halfway leaves the
+    # pack as it was.
+    work = tempfile.mkdtemp()
+    try:
+        if os.path.exists(os.path.join(out_dir, name)):
+            shutil.copy(os.path.join(out_dir, name), work)
+        lines = []
+        for date, path in found:
+            with open(path, "rb") as f:
+                body = f.read()
+            lines.append(f"{date}: " + run(spec, work, date, allow_shrink=allow_shrink,
+                                           files={spec["file"]: body}))
+        shutil.copy(os.path.join(work, name), os.path.join(out_dir, name))
+    finally:
+        shutil.rmtree(work)
+    return lines
+
+
 def main():
     argv = sys.argv[1:]
-    opts = {"--only": None, "--from": None, "--save": None, "--date": None}
+    opts = {"--only": None, "--from": None, "--save": None, "--date": None, "--replay": None}
     flags = set()
     args = []
     i = 0
@@ -749,6 +823,19 @@ def main():
     date = opts["--date"] or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
     only = set(opts["--only"].split(",")) if opts["--only"] else None
     failed = []
+    if opts["--replay"]:
+        for spec in (s for s in SOURCES if only is None or s["id"] in only):
+            if only is None and not replay_files(opts["--replay"], spec):
+                continue  # a source with no earlier files saved
+            try:
+                print("\n".join(replay(spec, out_dir, opts["--replay"], "--allow-shrink" in flags)))
+            except ValueError as e:
+                failed.append(spec["id"])
+                print(f"ex-{spec['id']}: FAILED, replay stopped: {e}", file=sys.stderr)
+        write_sources(out_dir)
+        if failed:
+            sys.exit(f"failed: {', '.join(failed)}")
+        return
     for n, spec in enumerate(s for s in SOURCES if only is None or s["id"] in only):
         if n and not opts["--from"]:
             time.sleep(PAUSE_SECONDS)

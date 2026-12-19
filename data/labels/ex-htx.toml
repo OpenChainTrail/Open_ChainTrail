@@ -5,8 +5,8 @@ title = "Huobi (HTX): wallets the exchange publishes"
 source = "https://github.com/huobiapi/Tool-Node.js-VerifyAddress/blob/main/snapshot/huobi_por.csv"
 publisher = "HTX"
 licence = "Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts)"
-as_of = "2026-12-12"
-description = "Read from the same file (repository licence: MIT): HTX's monthly proof-of-reserves snapshot; most rows carry HTX's signature. An address no longer listed is kept with the date it was last listed (medium confidence)."
+as_of = "2026-12-01"
+description = "Read from the same file, and every earlier snapshot from the repository's tags `por_YYYYMMDD` (repository licence: MIT): HTX's monthly proof-of-reserves snapshot, from 2022-12 (each dated by its tag); most rows carry HTX's signature. An address no longer listed is kept with the date it was last listed (medium confidence)."
 category = "exchange"
 confidence = "high"
 basis = "entity_published"
@@ -14,37 +14,463 @@ basis = "entity_published"
 [[group]]
 entity = "Huobi (HTX)"
 role = "reserve wallet, signed by HTX"
-listed_from = "2026-12-12"
+listed_from = "2022-12-01"
 bitcoin = [
-    "12AxQ3mM2rwY2mwLa5qNVY65uHoQGfvSVF",
     "12qTdZHx6f77aQ74CPCZGSY47VaRwYjVD8",
     "143gLvWYUojXaWZRrxquRKpVNTkhmr415B",
-    "1AQLXAB6aXSVbRMjbhSBudLf1kcsbWSEjg",
-    "1HckjUpRGcrrRAtFaaCAUaGjsPx9oYmLaZ",
-    "1LXzGrDQqKqVBqxfGDUyhC6rTRBN5s8Sbj",
-    "3EpyhpDRu2wz5LtS4sPAmXaGozuxYWdRkN",
 ]
 ethereum = [
     "0x18709e89bd403f470088abdacebe86cc60dda12e",
-    "0x663d98059d1c77e4d185f28b36e94f11120e5826",
-    "0x6663613fbd927ce78abbf7f5ca7e2c3fe0d96d18",
-    "0x9be5b8a7314552fa47feb1355cd5b4adc7bb7516",
-    "0xdaa4393013f359fd63a133a3b893d311aba4e471",
 ]
 tron = [
     "TAuUCiH4JVNBZmDnEDZkXEUXDARdGpXTmX",
-    "TB5s4duG2LqfnkF1VgX4fWdvtYcmf1WELk",
-    "TBuzWQynfzershAsPfGjo4A9sXUfZf8wsq",
     "TCiRCBNFrL6bFKWL94yWQi5hNMGNp1Nu27",
     "TDToUxX8sH4z6moQpK3ZLAN24eupu2ivA4",
     "TF2fmSbg5HAD34KPUH7WtWCxxvgXHohzYM",
     "TGn1uvntAVntT1pG8o7qoKkbViiYfeg6Gj",
-    "THBF3NdL2qRJc19eDCrC5atW3Tdkcg4oMB",
     "THZovMcKoZaV9zzFTWteQYd2f3NEvnzxAM",
-    "TK86Qm97uM848dMk8G7xNbJB7zG1uW3h1n",
     "TRSXRWudzfzY4jH7AaMowdMNUXDkHisbcd",
-    "TWN6yGR6VzYmThSy2CmkpEASyvwV4VKRDs",
-    "TYYu2LkRMmd6mH2gCHAQpP8KRSu7CyoHgV",
     "TYh6mgoMNZTCsgpYHBz7gttEfrQmDMABub",
     "TZ1SsapyhKNWaVLca6P2qgVzkHTdk6nkXa",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "reserve wallet, signed by HTX"
+listed_from = "2023-07-01"
+bitcoin = [
+    "1LXzGrDQqKqVBqxfGDUyhC6rTRBN5s8Sbj",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "reserve wallet, signed by HTX"
+listed_from = "2023-12-01"
+tron = [
+    "TK86Qm97uM848dMk8G7xNbJB7zG1uW3h1n",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "reserve wallet, signed by HTX"
+listed_from = "2024-08-01"
+ethereum = [
+    "0x6663613fbd927ce78abbf7f5ca7e2c3fe0d96d18",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "reserve wallet, signed by HTX"
+listed_from = "2025-10-01"
+bitcoin = [
+    "1AQLXAB6aXSVbRMjbhSBudLf1kcsbWSEjg",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "reserve wallet, signed by HTX"
+listed_from = "2025-11-01"
+bitcoin = [
+    "12AxQ3mM2rwY2mwLa5qNVY65uHoQGfvSVF",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "reserve wallet, signed by HTX"
+listed_from = "2026-01-01"
+bitcoin = [
+    "1HckjUpRGcrrRAtFaaCAUaGjsPx9oYmLaZ",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "reserve wallet, signed by HTX"
+listed_from = "2026-07-01"
+bitcoin = [
+    "3EpyhpDRu2wz5LtS4sPAmXaGozuxYWdRkN",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "reserve wallet, signed by HTX"
+listed_from = "2026-08-01"
+tron = [
+    "TBuzWQynfzershAsPfGjo4A9sXUfZf8wsq",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "reserve wallet, signed by HTX"
+listed_from = "2026-09-01"
+ethereum = [
+    "0xdaa4393013f359fd63a133a3b893d311aba4e471",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "reserve wallet, signed by HTX"
+listed_from = "2026-11-01"
+ethereum = [
+    "0x663d98059d1c77e4d185f28b36e94f11120e5826",
+    "0x9be5b8a7314552fa47feb1355cd5b4adc7bb7516",
+]
+tron = [
+    "TB5s4duG2LqfnkF1VgX4fWdvtYcmf1WELk",
+    "THBF3NdL2qRJc19eDCrC5atW3Tdkcg4oMB",
+    "TWN6yGR6VzYmThSy2CmkpEASyvwV4VKRDs",
+    "TYYu2LkRMmd6mH2gCHAQpP8KRSu7CyoHgV",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "reserve wallet, signed by HTX"
+listed_from = "2026-12-01"
+ethereum = [
+    "0xdab36ab306e79355adb0a6839c9035e42053230e",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2022-12-01"
+listed_to = "2023-04-01"
+bitcoin = [
+    "1MdhTqVnUNA3isfUHS27HucJ1hNVc6Qcrz",
+]
+ethereum = [
+    "0x28ffe35688ffffd0659aee2e34778b0ae4e193ad",
+    "0xcac725bef4f114f728cbcfd744a731c2a463c3fc",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2023-05-01"
+listed_to = "2023-05-01"
+bitcoin = [
+    "1JgM3KHRdgSoF38DhF3VmkiG21mATk8WEX",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2023-07-01"
+listed_to = "2023-07-01"
+bitcoin = [
+    "1BuiWj9wPbQwNY97xU53LRPhzqNQccSquM",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2022-12-01"
+listed_to = "2023-09-01"
+ethereum = [
+    "0x07ef60deca209ea0f3f3f08c1ad21a6db5ef9d33",
+    "0x0a98fb70939162725ae66e626fe4b52cff62c2e5",
+    "0x1062a747393198f70f71ec65a582423dba7e5ab3",
+    "0x18916e1a2933cb349145a280473a5de8eb6630cb",
+    "0x34189c75cbb13bdb4f5953cda6c3045cfca84a9e",
+    "0x42dc966b7ecc3c6cc73e7bc04862859d5bddce65",
+    "0x46705dfff24256421a05d056c29e81bdc09723b8",
+    "0x5c985e89dde482efe97ea9f1950ad149eb73829b",
+    "0x6748f50f686bfbca6fe8ad62b22228b87f31ff2b",
+    "0x918800e018a0eeea672740f88a60091c7d327a79",
+    "0xab5c66752a9e8167967685f1450532fb96d5d24f",
+    "0xadb2b42f6bd96f5c65920b9ac88619dce4166f94",
+    "0xdb0e89a9b003a28a4055ef772e345e8089987bfd",
+    "0xe8d8a02601f54acb6fb69537be1f1d7cc76ccd8c",
+    "0xeee28d484628d41a82d01e21d12e2e78d69920da",
+    "0xf881bcb3705926cea9c598ab05a837cf41a833a9",
+    "0xfa4b5be3f2f84f56703c42eb22142744e95a2c58",
+    "0xfd54078badd5653571726c3370afb127351a6f26",
+    "0xfdb16996831753d5331ff813c29a93c76834a0ad",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2023-05-01"
+listed_to = "2023-09-01"
+ethereum = [
+    "0x2abc22eb9a09ebbe7b41737ccde147f586efeb6a",
+    "0xa5d7f0f7027fa8f4d1be8042e1e43bbdec36951e",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2023-06-01"
+listed_to = "2023-09-01"
+bitcoin = [
+    "14o5ywJJmLPJe8egNo7a5fSdtEgarkus33",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2023-09-01"
+listed_to = "2023-09-01"
+tron = [
+    "TDvf1dSBhR7dEskJs17HxGHheJrjXhiFyM",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2022-12-01"
+listed_to = "2023-10-01"
+bitcoin = [
+    "1L15W6b9vkxV81xW5HDtmMBycrdiettHEL",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2022-12-01"
+listed_to = "2023-11-01"
+ethereum = [
+    "0x3d655889d197125fb90dcb72e4a287a8410ed1b9",
+    "0x6b2286fc3a9265bab3f064808022aca54de4b6ce",
+    "0x9ef21be1c270aa1c3c3d750f458442397fbffcb6",
+    "0xa929022c9107643515f5c777ce9a910f0d1e490c",
+    "0xe195b82df6a797551eb1acd506e892531824af27",
+    "0xf2dbc42875e7764edbd89732a15214a9a0deb085",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2023-05-01"
+listed_to = "2023-11-01"
+ethereum = [
+    "0xb3b3cfc0facf9321532efcbb0e82afcce8bd43a4",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2023-06-01"
+listed_to = "2023-11-01"
+ethereum = [
+    "0xcee6de4290a4002de8712d16f8cfba03cb9afcf4",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2023-10-01"
+listed_to = "2023-11-01"
+tron = [
+    "TU1ZA8T2g8PvLK8BfM7N94xpmSSpyfxZoK",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2022-12-01"
+listed_to = "2024-01-01"
+ethereum = [
+    "0x0511509a39377f1c6c78db4330fbfcc16d8a602f",
+    "0x1205e4f0d2f02262e667fd72f95a68913b4f7462",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2024-07-01"
+listed_to = "2024-07-01"
+bitcoin = [
+    "12v7L9vSsWm311RSqH5qeuhe3ymTQmRLBK",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2025-04-01"
+listed_to = "2025-05-01"
+ethereum = [
+    "0xe4818f8fde0c977a01da4fa467365b8bf22b071e",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2022-12-01"
+listed_to = "2025-08-01"
+tron = [
+    "TUJGLHo3rq4EAUY1LHRhNkHPX8qmrv9WFs",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2025-02-01"
+listed_to = "2025-08-01"
+tron = [
+    "TNaRAoLUyYEV2uF7GUrzSjRQTU8v5ZJ5VR",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2022-12-01"
+listed_to = "2025-10-01"
+tron = [
+    "TKgD8Qnx9Zw3DNvG6o83PkufnMbtEXis4T",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2026-02-01"
+listed_to = "2026-03-01"
+ethereum = [
+    "0xd5eb44e88c27f972d96f58677c7ebcf581102286",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2023-12-01"
+listed_to = "2026-06-01"
+ethereum = [
+    "0xa77ff0e1c52f58363a53282624c7baa5fa91687d",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2024-04-01"
+listed_to = "2026-06-01"
+ethereum = [
+    "0xa03400e098f4421b34a3a44a1b4e571419517687",
+]
+tron = [
+    "TFTWNgDBkQ5wQoP8RXpRznnHvAVV8x5jLu",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2026-02-01"
+listed_to = "2026-06-01"
+bitcoin = [
+    "1JnrLZzvRSc7QngWvQwZjXQ43E1JaYYz2i",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2026-05-01"
+listed_to = "2026-06-01"
+ethereum = [
+    "0x598273ea2cabd9f798564877851788c5e0d5b7b9",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2026-06-01"
+listed_to = "2026-06-01"
+ethereum = [
+    "0x30741289523c2e4d2a62c7d6722686d14e723851",
+    "0x3fd039007988ee27acafbf0d3a23734ba7673048",
+]
+tron = [
+    "TCQQjfccKdMi4CnPAzmZW5TALH4HbwceVb",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2026-05-01"
+listed_to = "2026-07-01"
+ethereum = [
+    "0xdd3cb5c974601bc3974d908ea4a86020f9999e0c",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2026-07-01"
+listed_to = "2026-07-01"
+bitcoin = [
+    "346QapFZdfRzCUmegET8wnppp5isxwaz1G",
+    "372j1RQ894C2Aa8XDXVVW614iKnGkc5n4Q",
+    "38tcZr7JM3dCMDYR641sbAjJpBizRSbMUv",
+    "3GXmcjURAeknuCSBvHX5gUr9LrmbUSwW7w",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2023-12-01"
+listed_to = "2026-08-01"
+ethereum = [
+    "0x3f95d25bfb08e6cf5ba3e159e477d28852ba3f04",
+    "0x406ea8f3c6464171f3deccf6ba99748d9487cd52",
+    "0x4fb312915b779b1339388e14b6d079741ca83128",
+    "0x9ec19ce75a7557d52c32774779158f5a466e0080",
+    "0xef72cc0bb3ee2236b3b875c66a8a5d06b53adb99",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2024-01-01"
+listed_to = "2026-08-01"
+ethereum = [
+    "0x2a4bf9bbca7a91661087f52571eea36a004b83eb",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2026-05-01"
+listed_to = "2026-08-01"
+ethereum = [
+    "0xafdfd157d9361e621e476036fee62f688450692b",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+confidence = "medium"
+role = "reserve wallet, signed by HTX"
+listed_from = "2026-08-01"
+listed_to = "2026-08-01"
+ethereum = [
+    "0x1c1b34a6ba2b81d3ce5bd3c35a29da0cbab42c56",
+    "0x2f313a0bd2f885ddc4a3d990d4effccfc659c202",
+    "0x68ad2e694c6be593f5b7dda2e8f1a8915b735331",
+    "0x82d015d74670d8645b56c3f453398a3e799ee582",
 ]

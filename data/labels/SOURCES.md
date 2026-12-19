@@ -222,8 +222,8 @@ were last listed.
 |---|---:|---:|---:|---:|---:|---|---|---|
 | `ex-binance` | 108 | 111 | 47 | 84 | 0 | 2026-12-12 | https://www.binance.com/en/proof-of-reserves | https://www.binance.com/bapi/apex/v1/public/apex/market/por/address |
 | `ex-okx` | 6721 | 1440 | 2265 | 792 | 0 | 2026-12-12 | https://www.okx.com/proof-of-reserves/download | the newest snapshot linked from that page (static.okx.com, CSV in a zip) |
-| `ex-bybit` | 24 | 137 | 41 | 63 | 0 | 2026-12-12 | https://www.bybit.com/app/user/proof-of-reserve | https://api2.bybit.com/common-static/por/bybit_por_YYYYMM.csv |
-| `ex-htx` | 7 | 5 | 15 | 0 | 0 | 2026-12-12 | https://github.com/huobiapi/Tool-Node.js-VerifyAddress/blob/main/snapshot/huobi_por.csv | the same file (repository licence: MIT) |
+| `ex-bybit` | 26 | 150 | 41 | 63 | 15 | 2026-12-01 | https://www.bybit.com/app/user/proof-of-reserve | https://api2.bybit.com/common-static/por/bybit_por_YYYYMM.csv |
+| `ex-htx` | 18 | 58 | 22 | 0 | 70 | 2026-12-01 | https://github.com/huobiapi/Tool-Node.js-VerifyAddress/blob/main/snapshot/huobi_por.csv | the same file, and every earlier snapshot from the repository's tags `por_YYYYMMDD` (repository licence: MIT) |
 | `ex-swissborg` | 11 | 42 | 2 | 0 | 0 | 2026-12-12 | https://github.com/SwissBorg/pub/blob/main/swissborg-wallets.csv | the same file |
 | `ex-bitstamp` | 0 | 10 | 1 | 0 | 0 | 2026-12-12 | https://www.bitstamp.net/api/v2/wallet_transparency/ | the same API, all pages |
 | `ex-kraken` | 1 | 0 | 0 | 0 | 0 | 2026-12-13 | https://www.kraken.com/kbtc/whitepaper | the same page |
@@ -547,7 +547,7 @@ addresses are, and the addresses are in `data/labels/sets` as sorted fixed-width
 | `sextortion-spam` | bitcoin (p2pkh) | 12500 | 2021-11-15 | https://github.com/MatteoRomiti/Sextortion_Spam_Bitcoin |
 | `sextortion-spam` | bitcoin (p2sh) | 21 | 2021-11-15 | https://github.com/MatteoRomiti/Sextortion_Spam_Bitcoin |
 | `sextortion-spam` | bitcoin (p2pkh) | 49980 | 2021-11-15 | https://blog.talosintelligence.com/2018/10/anatomy-of-sextortion-scam.html |
-| `walletexplorer-wallets` | bitcoin (p2pkh) | 1382864 | 2026-12-18 | https://www.walletexplorer.com/wallet/Huobi.com/addresses |
+| `walletexplorer-wallets` | bitcoin (p2pkh) | 1382858 | 2026-12-18 | https://www.walletexplorer.com/wallet/Huobi.com/addresses |
 | `walletexplorer-wallets` | bitcoin (p2pkh) | 1650289 | 2026-12-18 | https://www.walletexplorer.com/wallet/Bittrex.com/addresses |
 | `walletexplorer-wallets` | bitcoin (p2pkh) | 324042 | 2026-12-18 | https://www.walletexplorer.com/wallet/Luno.com/addresses |
 | `walletexplorer-wallets` | bitcoin (p2sh) | 841108 | 2026-12-18 | https://www.walletexplorer.com/wallet/Luno.com/addresses |

@@ -30,12 +30,15 @@ Sets written:
 
 An address is never removed: OKX's file lists an address only while it holds funds, and a
 deposit address that was swept is still OKX's. Each run adds the newest file's addresses to
-the set. An address any other built-in pack labels is left out (that pack says more about it).
+the set. An address any other built-in pack labels is left out (that pack says more about it);
+--prune applies that rule again when a pack later lists an address a set holds (an exchange's
+own file read back in time, say), so no address is in a set and a pack's list at once.
 
 Usage (one request for the page, one for the file, a pause between; about 110 MB):
   python3 -B tools/import_address_sets.py data/labels [--from DIR | --save DIR]
   python3 -B tools/import_address_sets.py data/labels --graphsense <clone of graphsense/graphsense-tagpacks>
   python3 -B tools/import_address_sets.py data/labels --walletexplorer DIR [--fetch]   # ~380 requests, ~2 GB, ~4 h, resumable
+  python3 -B tools/import_address_sets.py data/labels --prune   # after a pack lists an address a set holds
   python3 -B tools/test_import_address_sets.py
 --from DIR reads DIR/okx.csv (and DIR/okx.url, the address it came from) instead of the network.
 """
@@ -815,6 +818,96 @@ def write_sources(out_dir):
         replace_section(path, "\n".join(md))
 
 
+def listed_programs(out_dir):
+    """{(chain, form, program)} of every address a built-in pack lists in its groups (form None
+    off Bitcoin): what no set may hold as well (ADR-0062: an address is in a list or a set)."""
+    found = set()
+    for name in sorted(os.listdir(out_dir)):
+        if not name.endswith(".toml"):
+            continue
+        with open(os.path.join(out_dir, name), "rb") as f:
+            d = tomllib.load(f)
+        for g in d.get("group", []):
+            for a in g.get("bitcoin", []):
+                got = bitcoin_program(a)
+                if got:
+                    found.add(("bitcoin", got[0], got[1]))
+            for a in g.get("ethereum", []):
+                found.add(("ethereum", None, bytes.fromhex(a[2:].lower())))
+            for a in g.get("tron", []):
+                found.add(("tron", None, bytes.fromhex(la.tron_to_hex(a))))
+    return found
+
+
+def _set_block_replace(text, file, key, value):
+    """`key = value` in the [[set]] block that names `file`; the block must have the key."""
+    start = text.index(f'file = "{file}"')
+    head, block = text[:start], text[start:]
+    nxt = block.find("\n[[")
+    body, tail = (block, "") if nxt < 0 else (block[:nxt], block[nxt:])
+    body, n = re.subn(rf"(?m)^{key} = .*$", lambda _m: f"{key} = {value}", body, count=1)
+    if n != 1:
+        raise ValueError(f"{file}: no {key} line in its set")
+    return head + body + tail
+
+
+def prune_sets(out_dir):
+    """Drops from every built-in set the addresses a pack lists in its own groups, the rule each
+    set was built by (an address another pack labels is left to that pack), applied again after a
+    pack grew. A set's file, count, SHA3-256 and sample are rewritten, and a pack description's
+    total where it states one. A sample left empty stops the run: rebuild that set from its
+    source. Returns one line per set changed."""
+    listed = listed_programs(out_dir)
+    changed = []
+    for name in sorted(os.listdir(out_dir)):
+        if not name.endswith(".toml"):
+            continue
+        path = os.path.join(out_dir, name)
+        with open(path, "rb") as f:
+            d = tomllib.load(f)
+        if not d.get("set"):
+            continue
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+        before = sum(s["count"] for s in d["set"])
+        removed_here = 0
+        for s in d["set"]:
+            chain, form = s["chain"], s.get("form")
+            width = s.get("key_bytes") or (32 if form in ("p2wsh", "p2tr") else RECORD)
+            drop = {prog[:width] for c, fm, prog in listed if c == chain and fm == form}
+            file = os.path.join(out_dir, "sets", s["file"])
+            with open(file, "rb") as f:
+                data = f.read()
+            keys = [data[i:i + width] for i in range(0, len(data), width)]
+            kept = [k for k in keys if k not in drop]
+            if len(kept) == len(keys):
+                continue
+            new = b"".join(kept)
+
+            def key_of(a):
+                if chain == "bitcoin":
+                    return bitcoin_program(a)[1][:width]
+                if chain == "tron":
+                    return bytes.fromhex(la.tron_to_hex(a))[:width]
+                return bytes.fromhex(a[2:].lower())[:width]
+
+            sample = [a for a in s.get("sample", []) if key_of(a) not in drop]
+            if s.get("sample") and not sample:
+                raise ValueError(f"{s['file']}: every sample address is listed by a pack; rebuild the set")
+            write_bytes(file, new)
+            text = _set_block_replace(text, s["file"], "count", str(len(kept)))
+            text = _set_block_replace(text, s["file"], "sha3_256", f'"{hashlib.sha3_256(new).hexdigest()}"')
+            if "sample" in s:
+                text = _set_block_replace(text, s["file"], "sample",
+                                          "[" + ", ".join(toml_str(a) for a in sample) + "]")
+            removed_here += len(keys) - len(kept)
+            changed.append(f"{s['file']}: {len(keys) - len(kept)} listed by a pack, {len(kept)} left")
+        if removed_here:
+            text = text.replace(f"{before:,} addresses", f"{before - removed_here:,} addresses", 1)
+            la.write_text(path, text)
+    return changed
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("out_dir")
@@ -827,7 +920,14 @@ def main():
                     help="write the walletexplorer-wallets sets from DIR/<wallet>.csv, and nothing else")
     ap.add_argument("--fetch", action="store_true",
                     help="with --walletexplorer: first download each wallet's CSV export into DIR")
+    ap.add_argument("--prune", action="store_true",
+                    help="drop from every set the addresses a pack now lists itself (after a pack "
+                         "grew), and nothing else")
     args = ap.parse_args()
+    if args.prune:
+        print("\n".join(prune_sets(args.out_dir)) or "no set holds an address a pack lists")
+        write_sources(args.out_dir)
+        return
     if args.walletexplorer:
         if args.fetch:
             fetch_walletexplorer(args.walletexplorer)

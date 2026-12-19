@@ -2,6 +2,7 @@
 """Tests of tools/import_exchanges.py on trimmed copies of the exchanges' real files
 (tools/fixtures/exchanges). Run: python3 -B tools/test_import_exchanges.py"""
 
+import io
 import os
 import shutil
 import sys
@@ -260,6 +261,66 @@ class History(unittest.TestCase):
         self.assertIn("`ex-bybit`", text)
 
 
+class Replay(unittest.TestCase):
+    """--replay: a pack's history rebuilt from the exchange's earlier files, oldest first."""
+
+    def setUp(self):
+        self.out = tempfile.mkdtemp()
+        write(os.path.join(self.out, "SOURCES.md"), "# Sources\n")
+        self.dir = tempfile.mkdtemp()
+        lines = read(os.path.join(FIXTURES, "bybit.csv")).splitlines()
+        self.dropped = [line for line in lines if "-TRX," in line][0]
+        # Newest last: the second file lists one Tron row less, the third has it back.
+        write(os.path.join(self.dir, "2025-06-01.bybit.csv"), "\n".join(lines) + "\n")
+        write(os.path.join(self.dir, "2025-07-01.bybit.csv"),
+              "\n".join(line for line in lines if line != self.dropped) + "\n")
+        write(os.path.join(self.dir, "2025-08-01.bybit.csv"), "\n".join(lines) + "\n")
+        write(os.path.join(self.dir, "2025-08-01.okx.csv"), "not Bybit's\n")  # another source
+
+    def tearDown(self):
+        shutil.rmtree(self.out)
+        shutil.rmtree(self.dir)
+
+    def pack(self):
+        with open(os.path.join(self.out, "ex-bybit.toml"), "rb") as f:
+            return tomllib.load(f)
+
+    def test_files_are_read_oldest_first_each_on_its_date(self):
+        self.assertEqual([d for d, _ in ie.replay_files(self.dir, SPECS["bybit"])],
+                         ["2025-06-01", "2025-07-01", "2025-08-01"])
+        lines = ie.replay(SPECS["bybit"], self.out, self.dir)
+        self.assertEqual(len(lines), 3)
+        self.assertTrue(lines[1].startswith("2025-07-01: ex-bybit:") and "1 newly" not in lines[0])
+        d = self.pack()
+        self.assertEqual(d["pack"]["as_of"], "2025-08-01")
+        # Ended in July, listed again in August: a new listing from then; the rest since June.
+        self.assertEqual({g["listed_from"] for g in d["group"]}, {"2025-06-01", "2025-08-01"})
+        self.assertFalse([g for g in d["group"] if "listed_to" in g])
+
+    def test_an_address_last_listed_in_an_earlier_file_ends_on_that_files_date(self):
+        os.remove(os.path.join(self.dir, "2025-08-01.bybit.csv"))
+        ie.replay(SPECS["bybit"], self.out, self.dir)
+        ended = [g for g in self.pack()["group"] if "listed_to" in g]
+        self.assertTrue(ended)
+        for g in ended:
+            self.assertEqual((g["listed_from"], g["listed_to"], g["confidence"]),
+                             ("2025-06-01", "2025-06-01", "medium"))
+
+    def test_a_pack_newer_than_the_files_is_refused(self):
+        ie.run(SPECS["bybit"], self.out, "2026-12-01", FIXTURES)
+        before = read(os.path.join(self.out, "ex-bybit.toml"))
+        with self.assertRaises(ValueError):
+            ie.replay(SPECS["bybit"], self.out, self.dir)
+        self.assertEqual(read(os.path.join(self.out, "ex-bybit.toml")), before)
+
+    def test_a_file_refused_halfway_leaves_no_pack(self):
+        write(os.path.join(self.dir, "2025-07-01.bybit.csv"),
+              read(os.path.join(FIXTURES, "bybit.csv")).replace("0x", "0y"))
+        with self.assertRaises(ValueError):
+            ie.replay(SPECS["bybit"], self.out, self.dir)
+        self.assertFalse(os.path.exists(os.path.join(self.out, "ex-bybit.toml")))
+
+
 class OkxHistory(unittest.TestCase):
     """An OKX address the pack holds stays listed while OKX lists it, even when its balance falls
     under the bulk-coin threshold; it ends only when the file no longer lists it (audit PY-2)."""
@@ -324,6 +385,26 @@ class Fetching(unittest.TestCase):
 
         self.assertEqual(ie.fetch_bybit("2026-12-17", missing_then_found), {"bybit.csv": b"file"})
         self.assertTrue(asked[0].endswith("_202612.csv") and asked[1].endswith("_202611.csv"))
+
+        # Bybit's store answers a month it has no file for with 403 and an AccessDenied document.
+        asked.clear()
+        denied = (b'<?xml version="1.0" encoding="UTF-8"?>\n<Error><Code>AccessDenied</Code>'
+                  b'<Message>Access Denied</Message></Error>')
+
+        def not_published_yet(url):
+            asked.append(url)
+            if len(asked) == 1:
+                raise urllib.error.HTTPError(url, 403, "Forbidden", {}, io.BytesIO(denied))
+            return b"file"
+
+        self.assertEqual(ie.fetch_bybit("2027-01-03", not_published_yet), {"bybit.csv": b"file"})
+        self.assertTrue(asked[1].endswith("_202612.csv"))
+
+        def forbidden(url):
+            raise urllib.error.HTTPError(url, 403, "Forbidden", {}, io.BytesIO(b"blocked"))
+
+        with self.assertRaises(urllib.error.HTTPError):
+            ie.fetch_bybit("2026-12-17", forbidden)
 
         def timeout(_url):
             raise TimeoutError("timed out")
