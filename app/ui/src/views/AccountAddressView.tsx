@@ -1,16 +1,18 @@
 // An Ethereum or Tron address: what it is (contract or not, verified name), its labels, its
 // activity counts and native balance, and its movements newest first (paged), each traceable.
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { call } from "../api/client";
 import type { AccountChain, AddressTransferView, TokenBalanceView } from "../api/types";
 import { AccountWho, AssetTag, OtherEvmChains, transferKindHelp, transferKindName } from "../components/account";
 import { SourceLine } from "../components/Advanced";
 import { Amount, ErrorBox, Id, Loading, useLoad } from "../components/bits";
 import { FreezeLists } from "../components/FreezeLists";
+import { LookalikeNotice } from "../components/Lookalike";
 import { Why } from "../components/Why";
 import { CHAIN_NAMES, tokenStatus } from "../lib/assets";
 import { formatCount, formatUtc, shortId } from "../lib/format";
+import { lookalikeMarks } from "../lib/lookalike";
 import { href } from "../lib/route";
 import { reasons, ruleById } from "../lib/rules";
 import { LabelList } from "./AddressView";
@@ -118,6 +120,8 @@ export function AccountAddressView({ chain, address }: { chain: AccountChain; ad
     }
   };
   const rows = data ? [...data.transfers, ...older] : [];
+  // ADR-0059: counterparties of the first page that begin and end like another one, or like this address.
+  const marks = useMemo(() => lookalikeMarks(data?.lookalikes), [data]);
   const shown = data?.address ?? address;
   return (
     <div className="page">
@@ -202,6 +206,13 @@ export function AccountAddressView({ chain, address }: { chain: AccountChain; ad
               <TokenBalances chain={chain} tokens={data.tokens} error={data.tokens_error} />
               <FreezeLists freezes={data.freezes} error={data.freezes_error} />
             </section>
+            {(data.lookalikes ?? []).map((l) => (
+              <LookalikeNotice
+                key={l.address}
+                chain={chain}
+                found={l}
+              />
+            ))}
             <section className="panel">
               <div className="panel-head">
                 <h2>Activity</h2>
@@ -235,6 +246,11 @@ export function AccountAddressView({ chain, address }: { chain: AccountChain; ad
                         <td>
                           <span className="small muted">{t.direction === "in" ? "from " : t.direction === "out" ? "to " : "itself "}</span>
                           {t.direction !== "self" && <AccountWho chain={chain} address={t.counterparty} label={t.counterparty_label} short />}
+                          {t.direction !== "self" && marks.has(t.counterparty) && (
+                            <span className="tag alike-tag" title={`${marks.get(t.counterparty)}: the two begin and end with the same characters (see above)`}>
+                              look-alike
+                            </span>
+                          )}
                         </td>
                         <td>
                           <span className="small" title={transferKindHelp(chain, t.kind)}>

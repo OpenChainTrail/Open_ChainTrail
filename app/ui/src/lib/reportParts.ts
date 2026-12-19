@@ -155,7 +155,7 @@ function point(e: RouteEnd): RouteStep["point"] {
 
 /** A lead's route as boxes and arrows: start, each hop, the end. Where two rows do not join
  * (the funds took more than one way), the picture shows a gap. */
-export function routeSteps(t: Trace, leadIndex: number): { steps: RouteStep[]; more: number } | null {
+export function routeSteps(t: Trace, leadIndex: number, max = ROUTE_STEPS): { steps: RouteStep[]; more: number } | null {
   const table = routeTable(t, leadIndex);
   if (!table || table.rows.length === 0) return null;
   // Transfers between the same two points in the same asset are one arrow: the funds took
@@ -169,7 +169,7 @@ export function routeSteps(t: Trace, leadIndex: number): { steps: RouteStep[]; m
     groups.set(key, [...(groups.get(key) ?? []), r]);
   }
   const all = [...groups.values()];
-  const shown = all.slice(0, ROUTE_STEPS);
+  const shown = all.slice(0, max);
   const steps: RouteStep[] = [];
   let at: string | null = null;
   for (const rows of shown) {
@@ -199,7 +199,7 @@ export function routeSteps(t: Trace, leadIndex: number): { steps: RouteStep[]; m
     steps.push({ point: point(r.to), link: null });
     at = r.to.node;
   }
-  return { steps, more: all.slice(ROUTE_STEPS).reduce((s, g) => s + g.length, 0) };
+  return { steps, more: all.slice(max).reduce((s, g) => s + g.length, 0) };
 }
 
 /** A picture of the main route(s). */

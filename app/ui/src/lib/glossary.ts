@@ -566,6 +566,19 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     words: ["address poisoning", "dust"],
   },
   {
+    id: "lookalike",
+    term: "Look-alike address",
+    group: "account",
+    short: "An address that begins and ends with the same characters as another address a wallet deals with. That the characters match is a fact; that it is a copy made to be picked by mistake (address poisoning) is possible, never certain.",
+    long: [
+      "Wallets and explorers often show only the start and the end of an address, so a copy that matches both passes for the real one in a list of past payments.",
+      "The app names such pairs on an address’s page and at the start of an Ethereum or Tron trace. It does not say which of the two is the copy or that a payment was a mistake, and showing nothing does not mean there is no look-alike.",
+    ],
+    rules: ["address.lookalike"],
+    see: ["dust", "inference"],
+    words: ["look-alike address", "look-alike addresses"],
+  },
+  {
     id: "unlisted-ether",
     term: "Ether the data source does not list",
     group: "account",

@@ -61,7 +61,10 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `ct-service/src/freezes.rs`, UI `lib/freezes.ts` and `components/FreezeLists.tsx`; a fact, never a label, ADR-0051)
 - `crates/ct-store` – SQLite cache wrapping any provider (`CachedBitcoin`, `CachedAccount`)
 - `crates/ct-heuristics` – pure heuristics (CoinJoin, change, shape, services, clusters; `btc/deposit.rs` the Bitcoin
-  deposit-forwarding rule on one history page, ADR-0045: pages kept in `Recording::histories`, checked by the verifier)
+  deposit-forwarding rule on one history page, ADR-0045: pages kept in `Recording::histories`, checked by the verifier;
+  `lookalike.rs` look-alike addresses among one wallet's counterparties, ADR-0059: the shared characters a fact, "possibly
+  address poisoning" always Low; shown by `ct-service/src/lookalike.rs` on the address page and at an account trace's
+  start, beside the report, never in it; UI `lib/lookalike.ts`, `components/Lookalike.tsx`)
 - `crates/ct-trace` – trace engine + `testing` module (in-memory provider, tx builders); `account/unlisted.rs`
   places ether Arbitrum/OP Mainnet histories do not list by the balance at blocks (ADR-0026 point 9; balances
   recorded in `AccountRecording::balances`, checked by the verifier on Infura); `rules.rs` is the list of rules
@@ -161,7 +164,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   bundled by `lib/fonts.ts`), in the look of ADR-0058: `lib/reportStyle.ts` the colours (the app's light theme; a colour always has its
   words), a cover and key figures, `lib/reportGraph.ts` the trace's graph as a picture (the Graph tab's own
   `buildDisplay`, laid out with dagre, drawn as vectors; a wide one on a landscape page), `lib/scenePicture.ts` the 3D
-  scene as a PNG where WebGL can draw it (`scenePng` in `components/Scene3D.tsx`), a contents list in case reports, `lib/pdfExport.ts` saves them; a case report (ADR-0036 stage 5) starts from
+  scene as a PNG where WebGL can draw it (`scenePng` in `components/Scene3D.tsx`), a contents list in case reports, `lib/pdfExport.ts` saves them; the short report (ADR-0061), `lib/reportShort.ts`: a trace on two pages
+  in the full report's own blocks and words, laid out with less (`SHORT_FITS`) until it fits; it states nothing the full report does not; a case report (ADR-0036 stage 5) starts from
   `components/CaseReport.tsx`: the check before it (`lib/caseChecks.ts`; `lib/caseReportData.ts` reads the
   saved traces and each one's latest facts check from the activity log), the parts to print, and PDF or
   HTML (`lib/html.ts`, `lib/htmlExport.ts`: the same blocks, one file that loads and runs nothing) or Excel

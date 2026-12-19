@@ -1003,7 +1003,7 @@ async function pass(doc: ReportDoc, files: FontFiles, known: number[] | null) {
 
 /** The report as PDF bytes, with the number of characters its note says were escaped and the
  * page each heading starts on. */
-export async function renderPdfCounted(doc: ReportDoc, files: FontFiles): Promise<{ bytes: Uint8Array; escaped: number; headingPages: number[] }> {
+export async function renderPdfCounted(doc: ReportDoc, files: FontFiles): Promise<{ bytes: Uint8Array; escaped: number; headingPages: number[]; pages: number }> {
   let made = await pass(doc, files, null);
   // A contents list prints the page of each part: lay the report out once to learn them, then
   // again with them (a page number takes the room its stand-in took, so the pages are the same).
@@ -1016,5 +1016,5 @@ export async function renderPdfCounted(doc: ReportDoc, files: FontFiles): Promis
   pdf.setLanguage("en");
   pdf.setCreationDate(doc.generatedAt);
   pdf.setModificationDate(doc.generatedAt);
-  return { bytes: await pdf.save(), escaped, headingPages: made.headingPages };
+  return { bytes: await pdf.save(), escaped, headingPages: made.headingPages, pages: pdf.getPageCount() };
 }

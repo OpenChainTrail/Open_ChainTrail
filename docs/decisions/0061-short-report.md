@@ -1,0 +1,50 @@
+# 0061: A short report beside the full one
+
+**Status:** Proposed (2026-12-18). Adds to ADR-0014 (PDF reports), ADR-0047 (the answer first) and
+ADR-0058 (report design).
+
+## Context
+The independent review of 2026-12-18 had a first-time user save a report on two small traces: 24
+pages. Its verdict: a police officer could work from it, but a victim will hand over two pages more
+readily than twenty-four, and the warning that the facts were not checked was not in plain words. It
+asked for a short report for the police: the answer, the route, the records table and how to read it.
+The owner approved it (package F of the review plan).
+
+The full report is long because it is complete: every lead with its basis and path, every transfer,
+the rules, the facts check, the limits. None of that may be lost, so the short report cannot replace
+it.
+
+## Decision
+1. **"Save short report (PDF)"** in a trace's Export menu, beside "Save report (PDF)". One trace, two
+   pages (`SHORT_PAGES`). The full report is unchanged.
+2. **What it holds, in this order:** the cover; what the trace could not finish (the same warnings,
+   which no report leaves out); the four key figures; the answer with its share bars; the route to the
+   largest exchange or service the trace reached (the one a records request goes to; without one, the
+   largest lead); "Who to ask for records", one row per service with how it is known, its address, the
+   first transfer into it, the time and the traced amount with its basis; "How to read this".
+3. **Nothing new is stated.** The blocks are the full report's own (`statBlocks`, `answerBlocks`,
+   `routeSteps`, the same sentence per service as its records table), so a label is still called a
+   label, an inferred service inferred, an allocated amount allocated. Where the short report shows
+   less (fewer route steps, one transfer per service, fewer services) it says how much more the full
+   report holds. A test compares the shared blocks of both reports on every recorded trace.
+4. **The facts check in plain words.** A panel answers "Were the facts checked?" with the key figure's
+   own verdict, and says what to do: not checked, press "Verify facts" and save again; wrong facts,
+   run the trace again before handing anything over. No button in the menu: the check is one click
+   away on the same board, and a report that waits for a live check of several minutes would not be
+   the quick export it is.
+5. **Fitting two pages.** `SHORT_FITS` lists how many route steps and services to show, roomiest
+   first; the export lays the report out with each in turn and keeps the first that fits. A test lays
+   out every recorded trace and requires two pages at most.
+6. **PDF only, one trace only.** It is a page to print and hand over. HTML and Excel carry the full
+   report; a case with several traces has the case report, whose parts can be left out.
+7. **A look-alike address at the start** (ADR-0059) is a caution the short report keeps: the fact, both
+   addresses in full, the inferred reading and what it does not establish. Only its list of movements
+   is left to the full report.
+8. No pictures of the graph or the scene: a wide graph takes a page of its own (ADR-0058).
+
+## Consequences
+- No new block kind, so the three writers (ADR-0037) are untouched.
+- A reader of only the short report sees one route and the first transfer per service. Its last
+  paragraph says so and asks to hand over both reports.
+- Not done: a short report on a whole case; a choice of which route it pictures (it follows the
+  largest service; the lead details on screen show any other).

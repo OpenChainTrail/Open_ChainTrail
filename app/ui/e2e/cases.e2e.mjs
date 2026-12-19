@@ -151,6 +151,12 @@ try {
   const tracePdf = await pdfOf("Save report (PDF)");
   check(tracePdf.name.endsWith(".pdf") && tracePdf.bytes.subarray(0, 5).toString() === "%PDF-", "a saved trace saves a PDF report");
   check(tracePdf.doc.getPageCount() >= 2 && tracePdf.doc.getTitle() === "Trace report", "the trace report has its pages and title");
+  // The short report (ADR-0061): the same trace on two pages at most.
+  const shortPdf = await pdfOf("Save short report (PDF)");
+  check(
+    shortPdf.name.startsWith("chaintrail-short-report") && shortPdf.doc.getPageCount() <= 2 && shortPdf.doc.getTitle() === "Short trace report",
+    "a saved trace saves a short report of two pages at most",
+  );
   // The same report as an Excel workbook (ADR-0037): stored, so its XML reads in the bytes.
   const traceXlsx = await saved("Save report (Excel)");
   const traceXml = traceXlsx.bytes.toString("utf8");

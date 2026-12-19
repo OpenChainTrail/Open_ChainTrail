@@ -1,0 +1,177 @@
+// The short report (ADR-0061): a trace on two pages, to hand over (to the police, a bank, a
+// lawyer) beside the full report. It holds the answer, the route that matters most, who to ask
+// for records, and how to read it. Every sentence and figure is the full report's own
+// (`reportParts.ts`, `report.ts`): the short report leaves things out and says so, and it
+// states nothing the full report does not. Made of the block kinds the writers already know.
+
+import { CHAIN_NAMES } from "./assets";
+import { exactAmount, partialNotes } from "./export";
+import { formatInt, formatShare, formatUtc } from "./format";
+import type { AnyTrace } from "./graph";
+import { categoryName, describeClaim } from "./meaning";
+import { type MLead, type Trace, isAllocated, toTrace } from "./model";
+import { type Block, type ReportDoc, type TraceContext, factsFigure, footerText, lookalikeBlocks, traceHeading } from "./report";
+import { answerBlocks, routeSteps, statBlocks } from "./reportParts";
+import type { Tone } from "./reportStyle";
+import { serviceTransfers } from "./routeTable";
+import { outcomeGroup } from "./story";
+
+/** The pages the short report is laid out to fit. */
+export const SHORT_PAGES = 2;
+
+/** How much of the route and how many services a short report shows. */
+export interface ShortFit {
+  steps: number;
+  services: number;
+}
+
+/** From the roomiest to the tightest: the PDF is laid out with the first that fits
+ * `SHORT_PAGES` pages (`exportShortPdf`). */
+export const SHORT_FITS: ShortFit[] = [
+  { steps: 6, services: 6 },
+  { steps: 4, services: 4 },
+  { steps: 3, services: 3 },
+  { steps: 2, services: 2 },
+  { steps: 2, services: 1 },
+  { steps: 1, services: 1 },
+];
+
+function byEquivDesc(a: MLead, b: MLead): number {
+  return b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0;
+}
+
+function isService(l: MLead): boolean {
+  const g = outcomeGroup(l);
+  return g === "exchange" || g === "service";
+}
+
+/** The lead whose route the short report pictures: the largest exchange or service, the one a
+ * records request would go to; without one, the largest lead. */
+export function shortRouteLead(t: Trace): number | null {
+  const order = t.leads.map((l, i) => ({ l, i })).sort((a, b) => byEquivDesc(a.l, b.l));
+  return (order.find((x) => isService(x.l)) ?? order[0])?.i ?? null;
+}
+
+/** Whether the facts were checked, in plain words, with what to do before handing it over. */
+export function shortFactsBlock(ctx: TraceContext): Block {
+  const f = factsFigure(ctx);
+  const said: Record<string, { tone: Tone; then: string }> = {
+    Checked: { tone: "good", then: "" },
+    "Wrong facts": { tone: "bad", then: " Run the trace again in ChainTrail before handing anything over." },
+    "Partly checked": { tone: "caution", then: " The full report lists what could not be checked." },
+    "Not checked": {
+      tone: "caution",
+      then: " Before handing this over, open the trace in ChainTrail, press “Verify facts” and save the report again: it then says how the check came out.",
+    },
+  };
+  const s = said[f.value] ?? { tone: "caution" as Tone, then: " Run “Verify facts” in ChainTrail and save the report again." };
+  return { kind: "callout", tone: s.tone, text: `Were the facts checked? ${f.value}. ${f.detail}${s.then}` };
+}
+
+/** Who to ask for records: one row for each exchange or service the trace reached, the largest
+ * first, with the first transfer into it; the full report lists every transfer. */
+export function shortRequestBlocks(t: Trace, services: number): Block[] {
+  const leads = t.leads
+    .map((l, i) => ({ l, i }))
+    .filter((x) => isService(x.l))
+    .sort((a, b) => byEquivDesc(a.l, b.l));
+  const out: Block[] = [{ kind: "heading", level: 2, text: "Who to ask for records" }];
+  if (leads.length === 0) {
+    out.push({ kind: "text", text: "The trace reached no exchange or other service that could be asked for records." });
+    return out;
+  }
+  out.push({
+    kind: "text",
+    style: "small",
+    text: `An exchange or service can say who holds the account behind an address, usually only to the police or a court. How each is known is stated: a label is a third party's statement and an inferred service is a guess from behaviour, so confirm who runs it before a request is sent.${t.direction === "backward" ? " In a backward trace these are the services the funds came from." : ""}`,
+  });
+  const rows = leads.slice(0, services).map(({ l, i }) => {
+    const c = describeClaim(l.claim);
+    const unknown = l.category === "unknown_service" || l.category === null;
+    const who = `${l.title}${l.category ? `\n${categoryName(l.category)}` : ""}\n${c.kind}${unknown ? "; owner not named: identify it first" : ""}`;
+    const into = serviceTransfers(t, i);
+    const first = into[0];
+    const txid = first?.txid ?? l.txid ?? "";
+    const time = first ? first.time : l.first_time;
+    return [
+      who,
+      l.address ?? first?.to.address ?? "",
+      `${txid}${into.length > 1 ? `\nand ${formatInt(into.length - 1)} more in the full report` : ""}`,
+      time !== null && time !== undefined ? formatUtc(time) : "not known",
+      `${exactAmount(t, l.amount, l.asset)} (${isAllocated(t, l) ? "allocated" : "on-chain"})\n${formatShare(l.equiv, t.seedAmount)} of the traced amount`,
+    ];
+  });
+  out.push({
+    kind: "table",
+    columns: [
+      { title: "Service and how it is known", width: 0.24, strong: true },
+      { title: "Address", width: 0.22, mono: true },
+      { title: "First transaction", width: 0.24, mono: true },
+      { title: "Time (UTC)", width: 0.12 },
+      { title: "Traced amount", width: 0.18 },
+    ],
+    rows,
+  });
+  if (leads.length > services)
+    out.push({
+      kind: "text",
+      style: "small",
+      text: `${formatInt(leads.length - services)} smaller service${leads.length - services === 1 ? " is" : "s are"} in the full report.`,
+    });
+  return out;
+}
+
+/** Said at the end: what the short report is and is not. */
+export const SHORT_GUIDE = [
+  "Leads are leads, not proof. A name on an address is a label from a third-party source or an inference from behaviour, as stated beside it, never a fact read from the blockchain. Transactions, addresses, times and amounts marked on-chain are facts anyone can look up; an amount marked allocated is a share under the trace's rule, where the traced funds were mixed with other funds.",
+  "This is the short version. The full report from the same trace (Export, “Save report (PDF)”) holds every lead and transfer, the graph, the rules behind each inference, the check of the facts and what the trace could not follow. Hand both over where you can.",
+];
+
+/** The short report on one trace. */
+export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt = new Date(), fit: ShortFit = SHORT_FITS[0]!): ReportDoc {
+  const t = toTrace(view);
+  const title = "Short trace report";
+  const blocks: Block[] = [
+    {
+      kind: "cover",
+      title,
+      subtitle: ctx.heading ?? traceHeading(t),
+      meta: [
+        ...(ctx.caseTitle ? [{ label: "Case", value: ctx.caseTitle }] : []),
+        { label: "Chain", value: CHAIN_NAMES[t.chain] },
+        { label: "Direction", value: t.direction === "forward" ? "Forward" : "Backward" },
+        { label: "Traced", value: t.source.view.generated_at ? formatUtc(t.source.view.generated_at) : "not recorded" },
+        { label: "Report made", value: formatUtc(generatedAt.getTime() / 1000) },
+      ],
+    },
+  ];
+  // Warnings are in no part: what the trace could not finish is said first, as in the full report.
+  for (const n of partialNotes(t)) blocks.push({ kind: "text", text: n, style: "warn" });
+  blocks.push(...statBlocks(t, factsFigure(ctx)));
+  blocks.push(...answerBlocks(t));
+  const lead = shortRouteLead(t);
+  const route = lead !== null ? routeSteps(t, lead, fit.steps) : null;
+  if (lead !== null && route) {
+    const l = t.leads[lead]!;
+    blocks.push({ kind: "heading", level: 2, text: "The main route" });
+    blocks.push({
+      kind: "route",
+      title: `Route ${t.direction === "backward" ? "from" : "to"} the lead “${l.title}” (${formatShare(l.equiv, t.seedAmount)} of the traced amount)`,
+      steps: route.steps,
+      more: route.more,
+    });
+    blocks.push({
+      kind: "text",
+      style: "small",
+      text: "Solid arrow: the transfer and its amount are on-chain facts. Dashed arrow: something in it is not: an inferred step, a swap or cross-chain link, or an allocated amount.",
+    });
+  }
+  blocks.push(...shortRequestBlocks(t, fit.services));
+  // A look-alike address at the start (ADR-0059) is a caution a reader must not miss: the fact,
+  // both addresses, the inferred reading and its limits; the list of movements is in the full report.
+  blocks.push(...lookalikeBlocks(t).filter((b) => b.kind !== "list"));
+  blocks.push({ kind: "heading", level: 2, text: "How to read this" });
+  blocks.push(shortFactsBlock(ctx));
+  for (const text of SHORT_GUIDE) blocks.push({ kind: "text", style: "small", text });
+  return { title, footer: footerText(title, generatedAt), generatedAt, appVersion: t.source.view.data?.app_version ?? null, blocks };
+}

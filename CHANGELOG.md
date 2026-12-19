@@ -6,6 +6,20 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ## Unreleased (on main)
 
+**Reports**
+- Reports have a cover, four key figures, the answer in a panel with coloured share bars, the trace's
+  graph as a picture (and the 3D scene where the computer can draw it), clearer headings and tables, and
+  a contents list in case reports (ADR-0058). What a report says is unchanged.
+- "Save short report (PDF)" in the Export menu: the same trace on two pages to hand over, for example to
+  the police, beside the full report: the answer, the main route, who to ask for records and whether
+  the facts were checked (ADR-0061).
+
+**Look-alike addresses (address poisoning)**
+- An address that begins and ends like one a wallet already deals with is now named: on the wallet's
+  address page, and at the start of an Ethereum, rollup or Tron trace (in the Story and in reports). Both
+  addresses are printed in full with the matching characters set apart. That the characters match is a
+  fact; "possibly address poisoning" is marked as inferred, low confidence (ADR-0059).
+
 **Less text on screen**
 - The Story opens with a short answer and one line per step; the longer sentences, what each step's
   amount rests on and what the trace does and does not establish open with a click (ADR-0055). The side

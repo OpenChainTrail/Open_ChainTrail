@@ -216,6 +216,7 @@ const HEURISTIC_NAMES: Record<string, string> = {
   "account.contract": "a contract check (funds sent to a contract are pooled)",
   "account.deposit_address": "the deposit-address pattern (everything forwarded to one service wallet)",
   "account.unexplained_credit": "the address's history (a credit without a transfer)",
+  "address.lookalike": "the look-alike address check (two addresses that begin and end alike)",
   "service.tx_shape": "transaction shape (service behaviour)",
   "label.same_wallet": "a label on the same wallet",
 };

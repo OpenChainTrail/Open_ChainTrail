@@ -230,6 +230,24 @@ try {
   await acct.locator(".story-headline").waitFor();
   check(/reached addresses labelled or detected as exchanges/.test(await acct.locator(".story-headline").textContent()), "an exchange reached is the headline, named as labelled or detected");
 
+  // ---- A look-alike address at the start of an account trace (ADR-0059) -------------------------
+  const alike = await fresh();
+  await alike.goto(
+    `${BASE}/?mock=1#/trace?chain=ethereum&hash=0xd4fb772dab980fe6d6d59e2f414e7b499cddd8616e6edb272316fc8e57a73635&to=0x57efff6c3ef1891662c04adfd0fb92aeda736456&token=0xdac17f958d2ee523a2206206994597c13d831ec7&dir=forward&run=1`,
+  );
+  const notice = alike.locator(".callout.lookalike");
+  await notice.waitFor();
+  const noticeText = await notice.textContent();
+  check(/First 4 and last 7 characters match/.test(noticeText), "the look-alike notice states the shared characters");
+  check(/Possibly a copy of an address this wallet used earlier \(address poisoning\)/.test(noticeText) && (await notice.locator(".basis.inference").count()) === 1, "its reading is marked inferred and worded “possibly”");
+  check(!/tricked|scam|no look-alike (was )?found/i.test(noticeText), "it never says the user was tricked, nor that no look-alike was found");
+  const strong = await notice.locator(".alike").first().locator("strong").allTextContents();
+  check(strong.join("|") === "57ef|a736456", "the two addresses are printed in full with the shared start and end set apart");
+  if (process.env.CT_E2E_PDF_DIR) await alike.screenshot({ path: join(process.env.CT_E2E_PDF_DIR, "lookalike-story.png") });
+  await notice.locator("summary", { hasText: "Details" }).first().click();
+  check(/Not shown: which one is the copy/.test(await notice.textContent()), "what it does not establish opens in place");
+  if (process.env.CT_E2E_PDF_DIR) await alike.screenshot({ path: join(process.env.CT_E2E_PDF_DIR, "lookalike-story-open.png") });
+
   check(errors.length === 0, `no console errors${errors.length ? `: ${errors.slice(0, 2).join(" | ")}` : ""}`);
   await browser.close();
 } finally {

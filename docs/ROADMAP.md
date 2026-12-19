@@ -122,6 +122,8 @@ Dates are not committed; quality is.
       addresses (Kraken 6,504, Gemini 102) of 108 transactions that also spend a government filing's address and a
       tracing table's address for the same exchange; Medium, worded as the project's match with a caution
       (built in 2026-12-16 by the owner's approval); the rerunnable tool `tools/import_cospend.py` not yet written
+- [x] Coinbase's cbBTC custody wallets (`coinbase-cbbtc-reserves`, 44) and the Bitwise Bitcoin ETF's wallets
+      (`bitwise-bitb`, 65), from Internet Archive copies of the companies' own pages (2026-12-18, the owner's decision)
 - [x] Cash App's and Block's reserve wallets (`ex-block`, `tools/import_exchanges.py`): the 117 Bitcoin addresses
       behind Block's quarterly proof of reserves, decoded from its signed proof transactions and checked on the chain
 - [x] Deposit addresses in US civil court orders (govinfo.gov court opinions; ADR-0044 addendum of 2026-12-14):
@@ -674,6 +676,9 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       share bars in each outcome's colour, the trace's graph as the Graph tab draws it in the PDF and HTML
       reports (vectors; a wide one on a landscape page), a picture of the 3D scene where the computer can draw
       one, clearer headings, tables and panels, a contents list in case reports. What a report states is unchanged.
+- [x] Short report (review 2026-12-18, package F; ADR-0061): "Save short report (PDF)" in the Export menu, a trace on
+  two pages to hand to the police beside the full report: key figures, the answer, the route to the largest service,
+  who to ask for records, whether the facts were checked and what to do if not (`lib/reportShort.ts`).
 - [x] Reports for an officer or prosecutor (independent review 2026-12-13, suggestion 5; ADR-0047): trace
       and case reports open with the Story's answer and its share bars, then a picture of the main route
       (boxes and arrows, dashed where a step is inferred or allocated; vector in the PDF, inline SVG in the
@@ -749,6 +754,13 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       folder made in the data folder is owner-only (`ct_store::owner_only`, `create_private_dir_new`);
       PRIVACY.md says what a browser keeps; `court-redacted-addresses.toml` states `derived` ("Our match"),
       and an `official_act` label reads "Official record", not "Official list"
+- [x] Look-alike addresses named (address poisoning, ADR-0059, TRACING.md §4.6): an address among a wallet's
+      counterparties that begins and ends like the wallet or like an earlier counterparty is named on the
+      address page and at the start of an Ethereum, rollup or Tron trace (Story, reports), both addresses in
+      full with the shared characters set apart; the characters and movements are facts, "possibly address
+      poisoning" a Low inference with its rule and glossary word; display only, the trace report unchanged;
+      the transactions named are kept in the evidence and checked by "Verify facts"; thresholds set on the
+      affidavit address's real page (3 of its 11 dust senders named, the rest copy too few characters)
 
 ## Later
 - Watchlists and alerts when traced funds move
