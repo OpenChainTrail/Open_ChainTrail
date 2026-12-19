@@ -38,6 +38,8 @@ GitHub also say what the accuracy gate checked on that commit.
   transaction page shows its id once; a Tron USDT payment says it is probably a token transfer and that the
   contract is Tether's own; times on the recall line, the save indicator and the recent list are in UTC; the
   police advice no longer assumes every trace is about a theft.
+- Reopening a trace after ChainTrail was restarted no longer runs it again on its own: the page says the result is
+  no longer held and offers "Trace again".
 - HitBTC is named at 194,824 Bitcoin addresses that WalletExplorer.com puts in its two HitBTC wallets, so the
   WannaCry trace's largest end now reads "HitBTC". Medium, with WalletExplorer named as the source and a caution
   that the site's own rule, not the exchange, joined the address to the wallet (ADR-0063 addendum).

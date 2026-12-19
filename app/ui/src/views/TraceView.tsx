@@ -3,10 +3,10 @@
 import { addRecent, recentEntry } from "../lib/recent";
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { TraceProgress, TraceRequest, TraceView as View } from "../api/types";
-import { call, startTrace } from "../api/client";
+import { call, isMock, startTrace } from "../api/client";
 import { Btc, ErrorBox } from "../components/bits";
-import { FoldedForm } from "../components/FoldedForm";
-import { waitNote } from "../lib/formFold";
+import { FoldedForm, RetraceAsk } from "../components/FoldedForm";
+import { asksBeforeRetrace, waitNote } from "../lib/formFold";
 import { TraceBoard, type ViewState, savedViewState } from "../components/TraceBoard";
 import { ChainSwitch } from "../components/account";
 import { partialNotes } from "../lib/export";
@@ -152,6 +152,8 @@ export function TraceView({ params }: { params: TraceParams | null }) {
   const [view, setView] = useState<View | null>(null);
   /** When the result on screen was traced, if it is shown from memory; else null. */
   const [shownAgain, setShownAgain] = useState<number | null>(null);
+  /** A reopened trace whose result is no longer held waits for "Trace again" (review 5, m9). */
+  const [askAgain, setAskAgain] = useState(false);
   /** The request that made the trace on screen (to save it into a case). */
   const [shownRequest, setShownRequest] = useState<TraceRequest | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -230,6 +232,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
     // Old results never stay on screen under a new request (it may fail).
     setView(null);
       setShownAgain(null);
+      setAskAgain(false);
     setProgress(null);
     setStarted(Date.now());
     setRunningTxs(req.max_txs ?? DEFAULT_MAX_TXS);
@@ -257,6 +260,12 @@ export function TraceView({ params }: { params: TraceParams | null }) {
           v = earlier;
           again = true;
         }
+      }
+      if (!v && !fresh && !tasks.find(work) && asksBeforeRetrace(restore !== null, false, isMock)) {
+        // Shown here before, and its result is no longer held: asked first (review 5, m9).
+        setAskAgain(true);
+        setAnnounce("This trace was shown here before; its result is no longer held. Press Trace again to read it anew.");
+        return;
       }
       if (!v) {
         // Started here, or joined where the same trace is already running.
@@ -393,6 +402,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
       <p className="sr-only" role="status" aria-live="polite">
         {announce}
       </p>
+      {askAgain && !running && <RetraceAsk onRun={() => void run(form, true)} />}
       {trace && !running && !editing && !formError ? (
         <FoldedForm
           facts={{ chain: "Bitcoin", direction: form.direction, id: form.txid.trim(), to: form.to.trim() || null, vout: form.vout.trim() ? Number(form.vout.trim()) : null, amount: `${formatUnitsShort(trace.seedAmount, trace.seedAsset.decimals)} ${trace.seedAsset.symbol}` }}

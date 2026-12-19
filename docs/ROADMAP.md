@@ -844,6 +844,9 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       not known; "Shown as traced at", "Saved" and the recent list in UTC; "Report the theft" only "if these
       funds were stolen or taken in a scam"; an unnamed service says how the police may find its name; an end at
       the start is not "0 transfers to this end"; "checked 1 address"
+- [x] Review 5, m9: a trace link opened again (Back, a reload) whose result neither the window nor the app holds
+      any more (a restart, a partial result) asks "Trace again" instead of reading everything anew unasked
+      (`asksBeforeRetrace`, `RetraceAsk`); a link followed for the first time still runs at once
 
 ## Later
 - Watchlists and alerts when traced funds move

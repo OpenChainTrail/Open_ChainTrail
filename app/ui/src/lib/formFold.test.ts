@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { foldSummary } from "./formFold";
+import { asksBeforeRetrace, foldSummary, RETRACE_ASK } from "./formFold";
 import { shownAgainNote, waitNote } from "./formFold";
 
 describe("folded trace form", () => {
@@ -30,6 +30,17 @@ describe("a trace shown again", () => {
     expect(same).toMatch(/^Shown as traced at 15:12 UTC\./);
     expect(same).toContain("Nothing was read again");
     expect(shownAgainNote(at, new Date(at * 1000 + 3 * 86_400_000))).toMatch(/^Shown as traced at 2026-12-18 15:12 UTC\./);
+  });
+});
+
+describe("a trace link opened again (review 5, m9)", () => {
+  it("asks before reading everything anew, only where it was shown before and is no longer held", () => {
+    expect(asksBeforeRetrace(true, false, false)).toBe(true);
+    // Followed for the first time, still held, or the demo's recorded traces: no question.
+    expect(asksBeforeRetrace(false, false, false)).toBe(false);
+    expect(asksBeforeRetrace(true, true, false)).toBe(false);
+    expect(asksBeforeRetrace(true, false, true)).toBe(false);
+    expect(RETRACE_ASK).toContain("nothing has been read yet");
   });
 });
 

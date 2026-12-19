@@ -55,3 +55,19 @@ export function waitNote(chain: "bitcoin" | "ethereum" | "rollup" | "tron"): str
         : "A trace here often takes a minute or two";
   return `${usual}; one through very busy addresses takes longer. You can open other pages meanwhile: the trace goes on and stays listed at the bottom of the window.`;
 }
+
+/**
+ * Whether a trace link opened again asks before reading everything anew (review 5, m9: after a
+ * restart, reopening a link ran a 90-second Tron trace again unasked). It asks when the trace was
+ * shown in this history entry before (Back, Forward, a reload) and neither this window nor the
+ * app holds its result now (the app was restarted, or the result was partial and not kept). A
+ * link followed for the first time (a "Trace…" button) runs at once, and so do the demo's
+ * recorded traces, which hold nothing and answer at once.
+ */
+export function asksBeforeRetrace(shownHere: boolean, held: boolean, demo: boolean): boolean {
+  return shownHere && !held && !demo;
+}
+
+/** Said where a reopened trace waits to be traced again. */
+export const RETRACE_ASK =
+  "This trace was shown here before, but its result is no longer held (ChainTrail was restarted since, or the result was not complete), so nothing has been read yet. Tracing it again reads everything anew and can take as long as the first time.";
