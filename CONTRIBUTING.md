@@ -32,8 +32,9 @@ cargo test --workspace                       # offline, about 6 minutes cold
 ```
 
 Run the app in a browser on recorded data, with no network: `(cd app/ui && npm run dev)`, then open
-`http://localhost:5173/?mock=1`. With live data: `cargo run -p ct-cli -- serve --port 7979 --token
-devtoken` and open `http://localhost:5173/#token=devtoken`. Ethereum needs a free Alchemy key
+`http://localhost:5173/?mock=1`. With live data: `CT_SERVE_TOKEN=devtoken cargo run -p ct-cli --
+serve --port 7979` and open `http://localhost:5173/#token=devtoken` (`--token-file PATH` reads the
+token from a file; `--token VALUE` shows it in the process list). Ethereum needs a free Alchemy key
 (`CT_ALCHEMY_KEY`); Bitcoin and Tron need none.
 
 Tests marked `#[ignore]` call live APIs: `cargo test --workspace -- --ignored`. Please run them

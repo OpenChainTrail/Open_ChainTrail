@@ -868,6 +868,12 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       another number of outputs); the one left, "pays out more than its inputs", no real transaction can
       reach alone. `header.rs` says what it does not check (the difficulty the chain required at that
       height); CONTRIBUTING.md says how to plant bugs with a mutation tool
+- [x] Review 5, suggestion 8 (the local server): `chaintrail serve` takes its token from `--token-file` or
+      `CT_SERVE_TOKEN` as well as `--token` (whose help says the process list shows it), 8 to 256 letters,
+      digits, `-` or `_` (`serve::choose_token`); the Host is checked first, for the page's files too
+      (`this_computer_only`), so a rebinding page cannot tell a right token from a wrong one; a connection
+      must send a request's headers within 15 s (`serve_connections`, hyper's header-read limit: half-sent
+      requests were held open); the three long commands register through one `Registration::new`
 
 ## Later
 - Watchlists and alerts when traced funds move

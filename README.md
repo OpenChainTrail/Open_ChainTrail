@@ -104,6 +104,8 @@ cargo run --release -p ct-cli -- serve
 ```
 
 Only your computer can connect, and the link contains an access token made afresh at each start.
+To choose the token yourself, put it in a file and pass `--token-file PATH` (or set `CT_SERVE_TOKEN`);
+`--token VALUE` works too, but every user of the computer can read it in the process list.
 To look around without any network use, open `http://127.0.0.1:7878/?mock=1` instead:
 recorded traces, clearly marked as demo data.
 

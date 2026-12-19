@@ -254,7 +254,7 @@ cargo run -p ct-cli -- labels from-withdrawal <chain> <hash> --to ADDR --exchang
 #   --eth-rpc URL and --rpc CHAIN=URL where publicnode is not reachable, and --only ID,ID to check just new packs)
 cargo run -p ct-service --example synthetic_ui_fixtures -- app/ui/fixtures   # synthetic Ethereum/Tron UI fixtures
 CT_UPDATE_RULES=1 cargo test -p ct-trace rules   # regenerate app/ui/src/lib/rules.json from ct_trace::rules
-cargo run -p ct-cli -- serve --port 7979 --token devtoken   # API + built UI for browser testing
+CT_SERVE_TOKEN=devtoken cargo run -p ct-cli -- serve --port 7979   # API + built UI for browser testing (or --token-file PATH; --token VALUE shows in the process list; 8-256 of A-Z a-z 0-9 - _)
 CT_RECORD_FIXTURES=1 CT_ALCHEMY_KEY=… cargo test -p ct-providers alchemy   # record the reader's fixtures (filed without keys)
 (cd app/ui && npm ci && npm run licences && npm run lint && npm test && npm run build)
 (cd app/ui && npm run e2e)            # graph, case-file, report (PDF, HTML, Excel), glossary, layout, accuracy and 3D browser checks on recorded traces (after build)

@@ -434,6 +434,8 @@ dependencies = [
  "ct-trace",
  "ct-verify",
  "getrandom 0.4.3",
+ "hyper",
+ "hyper-util",
  "serde",
  "serde_json",
  "tokio",
