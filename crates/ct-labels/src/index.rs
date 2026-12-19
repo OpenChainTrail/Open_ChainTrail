@@ -3,6 +3,7 @@
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::path::Path;
+use std::sync::Arc;
 
 use ct_core::{Address, Claim, Confidence, EntityCategory, Label, LabelLookup};
 
@@ -106,7 +107,10 @@ pub fn sha3_hex(bytes: &[u8]) -> String {
 #[derive(Debug, Default, Clone, PartialEq)]
 pub struct LabelIndex {
     packs: Vec<PackSummary>,
-    by_address: HashMap<Address, Vec<LabelRecord>>,
+    /// Each address with the labels of the groups that list it. A group's label is kept once
+    /// and shared by all of its addresses (its `address` is a placeholder, filled in at
+    /// lookup): an address costs itself and a pointer, not a copy of the group's words.
+    by_address: HashMap<Address, Vec<Arc<LabelRecord>>>,
     /// Large address lists of built-in packs, searched in place (ADR-0062).
     sets: Vec<IndexedSet>,
 }
@@ -237,7 +241,7 @@ impl LabelIndex {
         digest: String,
         file: Option<String>,
     ) -> Result<usize, LabelError> {
-        let labels = pack.labels()?;
+        let groups = pack.group_addresses()?;
         let id = pack.pack.id.clone();
         if self.packs.iter().any(|p| p.meta.id == id) {
             self.packs.retain(|p| p.meta.id != id);
@@ -248,27 +252,16 @@ impl LabelIndex {
             self.sets.retain(|s| s.label.pack_id != id);
         }
         let sets = self.read_sets(&pack, origin)?;
-        let count = labels.len() + sets.iter().map(IndexedSet::count).sum::<usize>();
+        let mut count = sets.iter().map(IndexedSet::count).sum::<usize>();
         self.sets.extend(sets);
-        for l in labels {
-            let record = LabelRecord {
-                address: l.address.clone(),
-                entity: l.entity,
-                category: l.category,
-                confidence: l.confidence,
-                source: l.source,
-                note: l.note,
-                pack_id: id.clone(),
-                as_of: pack.pack.as_of.clone(),
-                basis: l.basis,
-                role: l.role,
-                listed_from: l.listed_from,
-                listed_to: l.listed_to,
-                caution: l.caution,
-            };
-            let list = self.by_address.entry(l.address).or_default();
-            if !list.contains(&record) {
-                list.push(record);
+        for (group, addresses) in groups {
+            let record = Arc::new(group_label(&pack, group));
+            count += addresses.len();
+            for address in addresses {
+                let list = self.by_address.entry(address).or_default();
+                if !list.iter().any(|r| **r == *record) {
+                    list.push(Arc::clone(&record));
+                }
             }
         }
         self.packs.push(PackSummary {
@@ -386,7 +379,16 @@ impl LabelIndex {
         let mut v: Vec<Cow<'_, LabelRecord>> = self
             .by_address
             .get(address)
-            .map(|l| l.iter().map(Cow::Borrowed).collect())
+            .map(|l| {
+                l.iter()
+                    .map(|r| {
+                        Cow::Owned(LabelRecord {
+                            address: address.clone(),
+                            ..LabelRecord::clone(r)
+                        })
+                    })
+                    .collect()
+            })
             .unwrap_or_default();
         for set in &self.sets {
             if set.holds(address) {
@@ -429,6 +431,26 @@ impl LabelIndex {
 
     pub fn is_empty(&self) -> bool {
         self.by_address.is_empty() && self.sets.is_empty()
+    }
+}
+
+/// The label every address of a group carries (its address is filled in at lookup).
+fn group_label(pack: &PackFile, g: &crate::pack::Group) -> LabelRecord {
+    LabelRecord {
+        // A placeholder, replaced by the address asked about.
+        address: Address::bitcoin_p2pkh([0; 20]),
+        entity: g.entity.clone(),
+        category: g.category.unwrap_or(pack.pack.category),
+        confidence: g.confidence.unwrap_or(pack.pack.confidence),
+        source: g.source.clone().unwrap_or_else(|| pack.pack.source.clone()),
+        note: g.note.clone(),
+        pack_id: pack.pack.id.clone(),
+        as_of: pack.pack.as_of.clone(),
+        basis: g.basis.or(pack.pack.basis),
+        role: g.role.clone(),
+        listed_from: g.listed_from.clone(),
+        listed_to: g.listed_to.clone(),
+        caution: g.caution.clone().or_else(|| pack.pack.caution.clone()),
     }
 }
 
@@ -667,6 +689,42 @@ bitcoin = ["1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"]
 
     /// The built-in index is parsed once and cloned: a copy equals a fresh parse, and a pack
     /// added over a copy (one with a built-in id replacing it) leaves the next copy untouched.
+    #[test]
+    fn a_groups_label_is_kept_once_for_all_its_addresses() {
+        // Memory (engineering review F4): the words of a group are not copied per address.
+        let index = LabelIndex::parse_builtin().unwrap();
+        let shared = index
+            .by_address
+            .values()
+            .flatten()
+            .filter(|r| Arc::strong_count(r) > 1)
+            .count();
+        let records = index.by_address.values().map(Vec::len).sum::<usize>();
+        assert!(shared * 2 > records, "{shared} of {records} records shared");
+        // Each lookup still gives the address asked about, with its group's words.
+        let mut text =
+            String::from("[pack]\nid = \"two\"\ntitle = \"t\"\nsource = \"https://example.org\"\n");
+        text += "licence = \"CC0\"\ncategory = \"exchange\"\nconfidence = \"high\"\n\n";
+        text += "[[group]]\nentity = \"X\"\nnote = \"n\"\nbitcoin = [\"1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa\", \"1ETWkyQUY9nRpVMyGwha4vRhwKgMbomMQe\"]\n";
+        let mut small = LabelIndex::new();
+        assert_eq!(small.add_pack_text(&text, "two.toml", "user").unwrap(), 2);
+        for raw in [
+            "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+            "1ETWkyQUY9nRpVMyGwha4vRhwKgMbomMQe",
+        ] {
+            let address = Address::parse(Chain::Bitcoin, raw).unwrap();
+            let found = small.all(&address);
+            assert_eq!(found.len(), 1);
+            assert_eq!(found[0].address, address);
+            assert_eq!(
+                (found[0].entity.as_str(), found[0].note.as_deref()),
+                ("X", Some("n"))
+            );
+        }
+        let list = small.by_address.values().next().unwrap();
+        assert_eq!(Arc::strong_count(&list[0]), 2);
+    }
+
     #[test]
     fn built_in_index_is_parsed_once_and_cloned_unchanged() {
         let fresh = LabelIndex::parse_builtin().unwrap();

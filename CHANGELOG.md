@@ -19,6 +19,9 @@ GitHub also say what the accuracy gate checked on that commit.
 - A Bitcoin address page no longer stops at the 50 newest transactions: "Show older transactions" goes back to
   the first one, and "Only payments out" leaves the ones that spent from the address.
 - Fewer text sizes: the app's texts now use six sizes, and the smallest are a little larger.
+- The app needs less memory: about a third of what it used when idle (the local server, measured here
+  three seconds after start: about 100 MB instead of about 350 MB), because a label list's words are now
+  kept once for all of its addresses instead of once for each address.
 - HitBTC is named at 194,824 Bitcoin addresses that WalletExplorer.com puts in its two HitBTC wallets, so the
   WannaCry trace's largest end now reads "HitBTC". Medium, with WalletExplorer named as the source and a caution
   that the site's own rule, not the exchange, joined the address to the wallet (ADR-0063 addendum).

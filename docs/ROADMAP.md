@@ -815,6 +815,9 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       takes by chain (`verifyPace`);
       the stylesheet's text sizes are six steps, `--text-xs` to `--text-xxl` (29 sizes before, the smallest
       texts raised)
+- [x] Review 5, suggestion 12 (idle memory): a label group's record is kept once and shared by all of its
+      addresses (`LabelIndex::by_address` holds `Arc<LabelRecord>`, the address filled in at lookup;
+      `PackFile::group_addresses`): the idle local server measured about 100 MB instead of about 350 MB
 
 ## Later
 - Watchlists and alerts when traced funds move
