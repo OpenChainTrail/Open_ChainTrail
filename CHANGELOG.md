@@ -6,6 +6,13 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ## Unreleased (on main)
 
+**Labels**
+- OKX's customer deposit addresses are built in: 544,641 addresses on Tron and Ethereum that OKX's own
+  reserve file lists as its own. A trace that reaches one now ends at "OKX" on the exchange's own statement
+  (ADR-0062).
+- BitMEX's reserve file of 2022 is built in: 336,206 Bitcoin addresses BitMEX published as its own, most
+  of them customer deposit addresses. It was held back before only for its size.
+
 **Evidence bundle**
 - "Save evidence bundle (ZIP)" in a trace's Export menu saves one file to hand over: the PDF report, the
   result, every fact the trace read, a list of every request the app sent for it (time, host and the

@@ -535,10 +535,11 @@ NOT_USED = [
     ("Bitfinex `wallets.txt` (github.com/bitfinexcom/pub)",
      "unchanged since 2022-12-12; already imported, with corrections, as `gs-bitfinex-reserves`"),
     ("BitMEX reserve files (public.bitmex.com/data/porl)",
-     "hundreds of thousands of Bitcoin addresses: too large for a built-in pack; planned as a "
-     "separate download with the full OKX list (ADR-0044)"),
+     "no longer served; its file of 2022-11-15 is built in as the address sets of "
+     "`bitmex-reserves`, from GraphSense's copy (`tools/import_address_sets.py`, ADR-0062)"),
     ("OKX rows holding under 10,000 USDT-TRC20 or USDC",
-     "about 488,000 customer deposit addresses: the same separate download"),
+     "customer deposit addresses: built in as the address sets of `okx-deposits` "
+     "(`tools/import_address_sets.py`, ADR-0062)"),
     ("KuCoin, Bitget, CoinEx, MEXC, Gate proof-of-reserves pages",
      "the address lists sit behind a login, a browser check or an undocumented request; no "
      "public file found (2026-12-12)"),

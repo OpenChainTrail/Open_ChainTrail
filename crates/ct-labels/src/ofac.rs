@@ -202,6 +202,7 @@ pub fn pack_from_sdn_xml(xml: &str) -> Result<(PackFile, OfacStats), LabelError>
             caution: None,
         },
         groups,
+        sets: Vec::new(),
     };
     Ok((pack, stats))
 }

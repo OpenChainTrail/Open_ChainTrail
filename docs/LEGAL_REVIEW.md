@@ -97,6 +97,8 @@ Research on `main` at 1ce0ec1. This is a risk review, not legal advice. Points m
 - **Fine:** Infura (credentials "for your use only"; you supply your own), TronGrid (no reselling of keys; you don't), PublicNode (explicitly allows automated use and reuse of data), GitHub Actions (testing use is allowed; runs stay under 6 hours).
 - **Low risk, unclear:** Sourcify (no terms found; add a credit), the exchanges' reserve pages (bot protection hid their terms; the files are published for public checking and fetched once per run), and the THORChain, Maya, Relay, Meson, rhino.fi and JustLend endpoints (not read; one or two requests each).
 
+- **Added 2026-12-18 (ADR-0062): OKX's customer deposit addresses are built in** (`okx-deposits`, 544,641 addresses). Same file and same basis as `ex-okx` (the exchange's own reserve file, read from its public download). What is new is the kind of address: one OKX gives a customer to pay into. The label names OKX only, on OKX's own signed statement, and says nothing of the customer; an address is not a name. Low risk, worth one line to the lawyer with the other label questions.
+
 ## Where a lawyer is worth it
 - Wording of the disclaimer and of the crime and terrorist-financing labels. Canadian defamation law (Ontario's anti-SLAPP rules help, but don't prevent a claim) and the US are the likely forums.
 - Whether to keep crowdsourced crime labels (Ransomwhere, ponzi) built in at all.

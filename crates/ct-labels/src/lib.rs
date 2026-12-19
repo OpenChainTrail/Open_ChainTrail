@@ -11,10 +11,10 @@ mod index;
 pub mod ofac;
 pub mod pack;
 
-pub use builtin::builtin_packs;
+pub use builtin::{builtin_packs, builtin_sets};
 pub use error::LabelError;
 pub use index::{LabelIndex, LabelRecord, PackSummary, sha3_hex};
-pub use pack::{Basis, Group, PackFile, PackMeta};
+pub use pack::{AddressSet, Basis, Group, PackFile, PackMeta, SET_RECORD};
 
 /// Pack id used for labels the user adds themselves.
 pub const USER_PACK_ID: &str = "user";

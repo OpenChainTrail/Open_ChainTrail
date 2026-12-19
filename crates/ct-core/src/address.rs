@@ -166,6 +166,50 @@ impl Address {
         &self.value
     }
 
+    /// For Bitcoin addresses, the bytes the address stands for, with its kind: the 20-byte hash
+    /// of a P2PKH or P2SH address, or a SegWit address's program (20 or 32 bytes). `None` for
+    /// other chains and for SegWit forms that are not standard today.
+    pub fn bitcoin_program(&self) -> Option<(BitcoinAddressKind, Vec<u8>)> {
+        let kind = self.bitcoin_kind()?;
+        let program = match kind {
+            BitcoinAddressKind::P2pkh | BitcoinAddressKind::P2sh => {
+                let payload = bs58::decode(&self.value).with_check(None).into_vec().ok()?;
+                payload.get(1..)?.to_vec()
+            }
+            BitcoinAddressKind::OtherSegwit => return None,
+            _ => bech32::segwit::decode(&self.value).ok()?.2,
+        };
+        Some((kind, program))
+    }
+
+    /// The Bitcoin address of a kind and its bytes ([`Self::bitcoin_program`] the other way).
+    /// `None` when the bytes are not the kind's length.
+    pub fn bitcoin_from_program(kind: BitcoinAddressKind, program: &[u8]) -> Option<Self> {
+        let value = match (kind, program.len()) {
+            (BitcoinAddressKind::P2pkh, 20) | (BitcoinAddressKind::P2sh, 20) => {
+                let version = if kind == BitcoinAddressKind::P2pkh {
+                    BTC_P2PKH_VERSION
+                } else {
+                    BTC_P2SH_VERSION
+                };
+                let mut payload = vec![version];
+                payload.extend_from_slice(program);
+                bs58::encode(payload).with_check().into_string()
+            }
+            (BitcoinAddressKind::P2wpkh, 20) | (BitcoinAddressKind::P2wsh, 32) => {
+                bech32::segwit::encode_v0(bech32::hrp::BC, program).ok()?
+            }
+            (BitcoinAddressKind::P2tr, 32) => {
+                bech32::segwit::encode_v1(bech32::hrp::BC, program).ok()?
+            }
+            _ => return None,
+        };
+        Some(Address {
+            chain: Chain::Bitcoin,
+            value,
+        })
+    }
+
     /// For Bitcoin addresses, the address encoding (which implies the script type).
     pub fn bitcoin_kind(&self) -> Option<BitcoinAddressKind> {
         if self.chain != Chain::Bitcoin {
@@ -355,6 +399,48 @@ mod tests {
         let a = Address::bitcoin_p2pkh(hash);
         assert_eq!(a.as_str(), "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa");
         assert_eq!(Address::parse(Chain::Bitcoin, a.as_str()).unwrap(), a);
+    }
+
+    #[test]
+    fn bitcoin_programs_both_ways() {
+        for (text, kind, len) in [
+            (
+                "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+                BitcoinAddressKind::P2pkh,
+                20,
+            ),
+            (
+                "3BMEXbSSrK2K7cRgqxrtqUWfxowBBrW1BE",
+                BitcoinAddressKind::P2sh,
+                20,
+            ),
+            (
+                "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4",
+                BitcoinAddressKind::P2wpkh,
+                20,
+            ),
+            (
+                "bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qccfmv3",
+                BitcoinAddressKind::P2wsh,
+                32,
+            ),
+            (
+                "bc1p5cyxnuxmeuwuvkwfem96lqzszd02n6xdcjrs20cac6yqjjwudpxqkedrcr",
+                BitcoinAddressKind::P2tr,
+                32,
+            ),
+        ] {
+            let a = Address::parse(Chain::Bitcoin, text).unwrap();
+            let (k, program) = a.bitcoin_program().unwrap();
+            assert_eq!((k, program.len()), (kind, len), "{text}");
+            assert_eq!(Address::bitcoin_from_program(k, &program).unwrap(), a);
+            assert!(Address::bitcoin_from_program(k, &program[1..]).is_none());
+        }
+        let eth = Address::parse(
+            Chain::Ethereum,
+            "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+        );
+        assert!(eth.unwrap().bitcoin_program().is_none());
     }
 
     #[test]

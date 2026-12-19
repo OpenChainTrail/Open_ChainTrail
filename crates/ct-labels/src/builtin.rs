@@ -7,6 +7,13 @@ pub fn builtin_packs() -> &'static [(&'static str, &'static str)] {
 
 const BUILTIN: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/builtin_packs.rs"));
 
+/// `(file name, contents)` of every built-in address set, `data/labels/sets/*.bin` (ADR-0062).
+pub fn builtin_sets() -> &'static [(&'static str, &'static [u8])] {
+    BUILTIN_SETS
+}
+
+const BUILTIN_SETS: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/builtin_sets.rs"));
+
 #[cfg(test)]
 mod tests {
     use super::*;

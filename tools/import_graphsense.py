@@ -228,7 +228,7 @@ EXCLUDED = {
     "hacks.yaml": "forum and gist sources (web crawl); quality not yet reviewed",
     "exchange-wallets-swissborg.yaml": "taken from a third-party analytics site",
     "BITB_etf.yaml": "news report about a third party",
-    "exchange-wallets-bitmex_*.yaml": "336k addresses; too large to embed for now (planned: separate download)",
+    "exchange-wallets-bitmex_*.yaml": "336k addresses: built in as the address sets of `bitmex-reserves` by tools/import_address_sets.py (ADR-0062)",
     "samourai.yaml": "36k CoinJoin participant addresses; CoinJoin transactions are detected by heuristics instead",
     "sextortion_*.yaml": "70k addresses; licence of the original IOC lists not yet reviewed",
     "etherscamdb_tagpack.yaml": "CryptoScamDB data (cryptoscamdb.org, CryptoScamDB/blacklist) has no licence or terms; single user reports",
