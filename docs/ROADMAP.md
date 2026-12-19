@@ -908,6 +908,11 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       each have a test (targets at the edges of their encoding, the longer forms of a length refused for a
       number the shorter holds, inputs past what the bytes can hold, a witness flag other than 1, what a
       coinbase is, every script type at the edges of its rule with BIP 173/350 vectors)
+- [x] Review 5, suggestion 9, the account verifier's comparison of one transaction
+      (`compare` in `ct-verify/src/account/check.rs`): 13 of 24 planted bugs survived (time, position and
+      a position not given, sender, the fee a history records and its payer, a failed transaction's
+      movement and a deposit's mint, the token of a transfer, a move made twice, the sender's fee and the
+      blocks a history covers, moves of nothing); each now has its test in `tests/account_compare.rs`
 - [x] Review 5, engineering F10: `docs/HOW_A_TRACE_FLOWS.md`, a trace from the button to its leads in
       five files, for a person new to the code; first in CONTRIBUTING.md's reading list
 

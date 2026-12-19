@@ -70,7 +70,8 @@ GitHub also say what the accuracy gate checked on that commit.
   release gate is blocked by a provider's limit or by the account that holds the keys.
 - For contributors: "Verify facts" for Bitcoin is tested on every fact it compares, in both directions
   (the review planted two bugs there that no test caught; two sweeps by hand found 42 more, each now
-  caught, or removed where the code could not matter).
+  caught, or removed where the code could not matter), and so is its comparison of an Ethereum or Tron
+  transaction (13 more found and caught).
 
 **Labels**
 - OKX's customer deposit addresses are built in: 544,641 addresses on Tron and Ethereum that OKX's own
