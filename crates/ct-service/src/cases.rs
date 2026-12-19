@@ -36,7 +36,7 @@ use ct_trace::Direction;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::error::{ErrorKind, Result, ServiceError};
+use crate::error::{ErrorKind, Result, ServiceError, short_reason};
 use crate::fsutil::{FileLock, write_atomic, write_atomic_no_backup};
 use crate::views::{AccountTraceRequest, AccountTraceView, TraceRequest, TraceView};
 
@@ -575,11 +575,16 @@ fn not_found(id: &str) -> ServiceError {
 
 fn read_json<T: serde::de::DeserializeOwned>(path: &Path, format: &str) -> Result<T> {
     let bytes = std::fs::read(path)?;
-    let value: Value = serde_json::from_slice(&bytes)
-        .map_err(|e| ServiceError::internal(format!("{} is damaged ({e})", path.display())))?;
+    let damaged = |e: serde_json::Error| {
+        ServiceError::internal(format!(
+            "{} is damaged ({})",
+            path.display(),
+            short_reason(e)
+        ))
+    };
+    let value: Value = serde_json::from_slice(&bytes).map_err(damaged)?;
     check_format(&value, format, &path.display().to_string())?;
-    T::deserialize(&value)
-        .map_err(|e| ServiceError::internal(format!("{} is damaged ({e})", path.display())))
+    T::deserialize(&value).map_err(damaged)
 }
 
 /// What the page says of a saved trace that cannot be opened, with what the user can do.
@@ -623,7 +628,8 @@ fn check_format(value: &Value, format: &str, name: &str) -> Result<()> {
 fn summarize(id: String, kind: TraceKind, request: &Value, view: &Value) -> Result<CaseTraceEntry> {
     let bad = |what: &str, e: serde_json::Error| {
         ServiceError::invalid(format!(
-            "its {what} cannot be read as a ChainTrail trace's ({e})"
+            "its {what} cannot be read as a ChainTrail trace's ({})",
+            short_reason(e)
         ))
     };
     if let Some(what) = integrity::damage(view) {
@@ -1196,13 +1202,13 @@ impl CaseStore {
         let damaged = |what: String| ServiceError::invalid(damaged_trace_text(trace, &what));
         let bytes = std::fs::read(&path)?;
         let value: Value = serde_json::from_slice(&bytes)
-            .map_err(|e| damaged(format!("it is not a readable file: {e}")))?;
+            .map_err(|e| damaged(format!("it is not a readable file: {}", short_reason(e))))?;
         if value.get("format").and_then(Value::as_str) != Some(TRACE_FORMAT) {
             return Err(damaged("it is not a saved trace".into()));
         }
         // A newer version's file keeps its own words: update ChainTrail to open it.
         check_format(&value, TRACE_FORMAT, &format!("The saved trace {trace}"))?;
-        let saved = SavedTrace::deserialize(&value).map_err(|e| damaged(e.to_string()))?;
+        let saved = SavedTrace::deserialize(&value).map_err(|e| damaged(short_reason(e)))?;
         if let Some(what) = integrity::damage(&saved.view) {
             return Err(damaged(what.to_string()));
         }
@@ -1552,8 +1558,9 @@ impl CaseStore {
     /// trace and note is checked as if it were saved here.
     pub fn import(&self, bundle: Value) -> Result<CaseFile> {
         check_format(&bundle, EXPORT_FORMAT, "This file")?;
-        let export = CaseExport::deserialize(&bundle)
-            .map_err(|e| ServiceError::invalid(format!("This case file is damaged: {e}")))?;
+        let export = CaseExport::deserialize(&bundle).map_err(|e| {
+            ServiceError::invalid(format!("This case file is damaged: {}", short_reason(e)))
+        })?;
         let src = export.case;
         if !counters_in_range(&src) {
             return Err(ServiceError::invalid(

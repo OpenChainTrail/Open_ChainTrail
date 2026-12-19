@@ -381,7 +381,13 @@ async fn serve_connections(
 
 fn parse<T: DeserializeOwned>(body: &Bytes) -> Result<T, ServiceError> {
     let body: &[u8] = if body.is_empty() { b"{}" } else { body };
-    serde_json::from_slice(body).map_err(|e| ServiceError::invalid(format!("bad request: {e}")))
+    // The parser's words are cut: they hold the value it could not read, whole.
+    serde_json::from_slice(body).map_err(|e| {
+        ServiceError::invalid(format!(
+            "bad request: {}",
+            ct_service::error::short_reason(e)
+        ))
+    })
 }
 
 fn json<T: serde::Serialize>(v: T) -> Result<Value, ServiceError> {
@@ -789,6 +795,30 @@ mod tests {
         assert_eq!(status_of(&addr, page(&addr)).await, 200);
         assert_eq!(status_of(&addr, api(&addr, "wrong-token")).await, 401);
         assert_eq!(status_of(&addr, api(&addr, &token)).await, 200);
+    }
+
+    /// The parser's message names the value it could not read, whole: what is sent back is
+    /// cut to a few hundred characters (a 1 MiB value made a 1 MiB error before).
+    #[test]
+    fn a_bad_request_s_error_is_short() {
+        #[derive(Debug, serde::Deserialize)]
+        struct Numbered {
+            #[allow(dead_code)]
+            n: u32,
+        }
+        let body = format!(r#"{{"n":"{}"}}"#, "A".repeat(1 << 20));
+        let e = parse::<Numbered>(&Bytes::from(body)).unwrap_err();
+        assert!(
+            e.message.starts_with("bad request: invalid type: string"),
+            "{}",
+            e.message
+        );
+        assert!(
+            e.message.ends_with("expected u32 at line 1 column 1048583"),
+            "{}",
+            e.message
+        );
+        assert!(e.message.len() < 260, "{} bytes", e.message.len());
     }
 
     /// A connection that sends half a request's headers and stops is closed (review 5,

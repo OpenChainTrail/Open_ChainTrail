@@ -87,7 +87,7 @@ impl Evidence {
             format: String,
             version: u32,
         }
-        let head: Head = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+        let head: Head = serde_json::from_slice(bytes).map_err(crate::error::short_reason)?;
         if head.format != EVIDENCE_FORMAT {
             return Err(format!("not an evidence file ({})", head.format));
         }
@@ -97,7 +97,7 @@ impl Evidence {
                 head.version
             ));
         }
-        let f: EvidenceFile = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
+        let f: EvidenceFile = serde_json::from_slice(bytes).map_err(crate::error::short_reason)?;
         match (f.bitcoin, f.account) {
             (Some(recording), None) => Ok(Evidence::Bitcoin { recording }),
             (None, Some(recording)) => Ok(Evidence::Account { recording }),
