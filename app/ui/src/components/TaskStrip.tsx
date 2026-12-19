@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { formatElapsed, formatInt } from "../lib/format";
 import { verifyProgressText } from "../lib/verification";
+import { traceTaskText } from "../lib/progress";
 import { KIND_NAMES, type TaskView, runningCount, stateText, tasks } from "../lib/tasks";
 import { neighbourControl } from "../lib/focus";
 
@@ -37,7 +38,7 @@ function progressText(t: TaskView): string {
   const p = t.progress;
   if (!p) return "starting";
   if (t.kind === "verify") return verifyProgressText(p);
-  return `${formatInt(p.txs_examined)} read, ${formatInt(p.leads)} lead${p.leads === 1 ? "" : "s"} so far`;
+  return traceTaskText(p);
 }
 
 export function TaskStrip() {

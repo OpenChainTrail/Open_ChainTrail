@@ -4,7 +4,8 @@
 // - mock (`?mock=1`): answers from recorded fixtures, for demos and UI tests.
 
 import { CASE_WRITES, LAYOUT_WRITES, trackSave } from "../lib/saveStatus";
-import type { Commands, ServiceError, TraceProgress } from "./types";
+import type { AccountTraceRequest, Commands, Reading, ServiceError, TraceProgress } from "./types";
+import { NATIVE } from "../lib/assets";
 
 type Req<K extends keyof Commands> = Commands[K][0];
 type Res<K extends keyof Commands> = Commands[K][1];
@@ -198,6 +199,10 @@ export function startTrace<K extends TraceCommand>(
   return { result, stop };
 }
 
+function mockReading(req: AccountTraceRequest, spent: number): Reading {
+  return { kind: "history", address: req.to, asset: req.token || NATIVE[req.chain].symbol, page: Math.floor(spent / 700) + 1 };
+}
+
 /** Demo mode: the recorded answer, at once, or after `&delay=<ms>` in the address so that a
  * long trace's progress and Stop can be tried (and checked in a browser) without a network.
  * Stop ends the wait; the answer is still the whole recording, which cannot be cut short. */
@@ -217,6 +222,8 @@ function mockRun<K extends TraceCommand>(name: K, req: Req<K>, onProgress: (p: T
         pending: Math.max(1, Math.floor((ms - spent) / 100)),
         leads: Math.floor(spent / 500),
         ...(name === "verify_trace" ? { checking: spent < ms / 2 ? "transactions" : "addresses" } : {}),
+        // An account trace says what it reads: the start's history, a page every 0.7 s.
+        ...(name === "account_trace" ? { reading: mockReading(req as AccountTraceRequest, spent) } : {}),
       });
   }, 100);
   const result = waited.then(() => {

@@ -72,6 +72,9 @@ GitHub also say what the accuracy gate checked on that commit.
   (the review planted two bugs there that no test caught; two sweeps by hand found 42 more, each now
   caught, or removed where the code could not matter), and so is its comparison of an Ethereum or Tron
   transaction (13 more found and caught).
+- A running Ethereum, rollup or Tron trace now says what it is reading while it reads it: whose history and
+  which page of it, which transaction, which address it checks. A slow answer from the free Tron source no
+  longer looks like a hang. The strip of running work at the bottom says the same in short.
 
 **Labels**
 - OKX's customer deposit addresses are built in: 544,641 addresses on Tron and Ethereum that OKX's own

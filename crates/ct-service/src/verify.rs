@@ -179,6 +179,7 @@ impl AppService {
                 pending: p.total.saturating_sub(p.done),
                 leads: 0,
                 checking: Some(p.step),
+                reading: None,
             })
         };
         let verified_at = now_secs();

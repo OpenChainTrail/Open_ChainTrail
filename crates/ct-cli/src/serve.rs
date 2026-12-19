@@ -483,19 +483,15 @@ async fn api(
                     .unwrap_or_else(PoisonError::into_inner)
                     .get(&r.id)
                     .cloned();
-                Ok(
-                    match run.and_then(|run| {
-                        *run.progress.lock().unwrap_or_else(PoisonError::into_inner)
-                    }) {
-                        Some(p) => serde_json::json!({
-                            "txs_examined": p.txs_examined,
-                            "pending": p.pending,
-                            "leads": p.leads,
-                            "checking": p.checking,
-                        }),
-                        None => Value::Null,
-                    },
-                )
+                match run.and_then(|run| {
+                    run.progress
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .clone()
+                }) {
+                    Some(p) => json(ct_service::views::TraceProgress::new(None, &p)),
+                    None => Ok(Value::Null),
+                }
             }
             Err(e) => Err(e),
         },

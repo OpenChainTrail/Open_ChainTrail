@@ -672,16 +672,30 @@ export interface PackRef {
 }
 
 /** Progress of a running trace (desktop "trace_progress" events; `trace_progress` command
- * in the browser). */
+ * in the browser). `ct_service::views::TraceProgress`. */
 export interface TraceProgress {
   /** Desktop events: the trace they belong to. */
   id?: string | null;
+  /** Bitcoin: transactions examined; account chains: address histories read (the one being
+   * read counts); a facts check: facts checked. */
   txs_examined: number;
   pending: number;
   leads: number;
   /** "Verify facts" only: the kind of fact being checked now (`ct_trace::CheckStep`). */
   checking?: CheckStep | null;
+  /** Account traces: what is being read now (`ct_trace::Reading`), told as each request
+   * starts. */
+  reading?: Reading | null;
 }
+
+/** What a running account trace is reading now: the request that has started and not yet
+ * answered. A history's pages count from 1. */
+export type Reading =
+  | { kind: "history"; address: string; asset: string; page: number }
+  | { kind: "transaction"; hash: string }
+  | { kind: "address"; address: string }
+  | { kind: "balances"; address: string }
+  | { kind: "finishing" };
 
 /** The kind of fact "Verify facts" is checking. */
 export type CheckStep = "transactions" | "spends" | "addresses" | "balances" | "histories";

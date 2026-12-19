@@ -30,7 +30,7 @@ use super::report::{
 use super::unlisted;
 use crate::btc::{label_evidence, label_title, sanctioned_individual};
 use crate::labels::LabelLookup;
-use crate::report::{Direction, LabelSeen, LeadKind, Progress, StopReason};
+use crate::report::{Direction, LabelSeen, LeadKind, Progress, Reading, StopReason};
 
 /// An address and an asset (`None`: the native coin; else the token contract).
 type Key = (Address, Option<Address>);
@@ -339,6 +339,10 @@ type IntoBridge = (String, Address, u32, bool, u128, u128);
 pub struct AccountTracer<'a> {
     provider: &'a dyn AccountProvider,
     labels: &'a dyn LabelLookup,
+    /// Told what is read as each request starts ([`Reading`]), and the counts.
+    progress: &'a mut (dyn FnMut(Progress) + Send),
+    /// The last [`Reading`] told, repeated with new counts until the next request.
+    reading: Option<Reading>,
     config: AccountTraceConfig,
     min_amount: u128,
     start: Option<Address>,
@@ -463,6 +467,11 @@ pub async fn trace_account(
     let mut t = AccountTracer {
         provider,
         labels,
+        progress,
+        // The first progress, once the seed is read, names it: the last request.
+        reading: Some(Reading::Transaction {
+            hash: seed.tx_hash.clone(),
+        }),
         min_amount,
         start: (config.direction == Direction::Forward).then(|| seed.to.clone()),
         seed_into: (seed.token.clone(), Vec::new()),
@@ -536,7 +545,7 @@ pub async fn trace_account(
             }
         }
     }
-    t.run(progress).await;
+    t.run().await;
     t.finish();
     if t.config.direction == Direction::Forward {
         t.bridge_exits().await;
@@ -591,9 +600,12 @@ pub async fn deposit_probe(
     token: Option<&Address>,
     config: AccountTraceConfig,
 ) -> DepositProbe {
+    let mut quiet = |_: Progress| {};
     let mut t = AccountTracer {
         provider,
         labels,
+        progress: &mut quiet,
+        reading: None,
         min_amount: 1,
         start: None,
         seed_into: (token.cloned(), Vec::new()),
@@ -724,7 +736,7 @@ impl<'a> AccountTracer<'a> {
         }
     }
 
-    async fn run(&mut self, progress: &mut (dyn FnMut(Progress) + Send)) {
+    async fn run(&mut self) {
         let replay_budget = self
             .config
             .max_addresses
@@ -738,16 +750,7 @@ impl<'a> AccountTracer<'a> {
                 .max_by_key(|k| self.keys[*k].pending)
                 .cloned();
             let Some(key) = next else { break };
-            progress(Progress {
-                txs_examined: self.stats.histories,
-                pending: self
-                    .order
-                    .iter()
-                    .filter(|k| self.keys[*k].pending > 0)
-                    .count(),
-                leads: self.leads.len(),
-                checking: None,
-            });
+            self.tell(None);
             self.keys.get_mut(&key).expect("known").pending = 0;
             if self.replays >= replay_budget {
                 self.stats.budget_exhausted = true;
@@ -760,6 +763,26 @@ impl<'a> AccountTracer<'a> {
                 Direction::Backward => self.backward(&key).await,
             }
         }
+    }
+
+    /// Tells the page the counts, and what is read now: `Some` as a request starts (it stays
+    /// the reading until the next one), `None` to repeat the last with new counts.
+    fn tell(&mut self, reading: Option<Reading>) {
+        if reading.is_some() {
+            self.reading = reading;
+        }
+        let p = Progress {
+            txs_examined: self.stats.histories,
+            pending: self
+                .order
+                .iter()
+                .filter(|k| self.keys[*k].pending > 0)
+                .count(),
+            leads: self.leads.len(),
+            checking: None,
+            reading: self.reading.clone(),
+        };
+        (self.progress)(p);
     }
 
     // ---- lookups --------------------------------------------------------------------------
@@ -780,6 +803,9 @@ impl<'a> AccountTracer<'a> {
             return Ok(None);
         }
         self.stats.addresses_checked += 1;
+        self.tell(Some(Reading::Address {
+            address: a.as_str().to_string(),
+        }));
         let r = self.provider.account(a).await.map_err(|e| e.to_string());
         self.summaries.insert(a.clone(), r.clone());
         r.map(Some)
@@ -790,6 +816,9 @@ impl<'a> AccountTracer<'a> {
             return Ok(t.clone());
         }
         self.stats.requests += 1;
+        self.tell(Some(Reading::Transaction {
+            hash: hash.to_string(),
+        }));
         let t = self.provider.tx(hash).await?;
         self.txs.insert(hash.to_string(), t.clone());
         Ok(t)
@@ -806,8 +835,20 @@ impl<'a> AccountTracer<'a> {
         // Cursors already used: a source that hands one out twice would page forever.
         let mut seen = std::collections::HashSet::new();
         self.stats.histories += 1;
+        let asset = match (self.keys.get(key).and_then(|s| s.asset.as_ref()), token) {
+            (Some(a), _) => a.symbol.clone(),
+            (None, Some(t)) => t.as_str().to_string(),
+            (None, None) => self.native_symbol().to_string(),
+        };
+        let mut page_no = 0u32;
         loop {
             self.stats.requests += 1;
+            page_no += 1;
+            self.tell(Some(Reading::History {
+                address: address.as_str().to_string(),
+                asset: asset.clone(),
+                page: page_no,
+            }));
             let page = self
                 .provider
                 .history(address, token.as_ref(), cursor.as_deref())
@@ -934,6 +975,9 @@ impl<'a> AccountTracer<'a> {
             return r.as_ref().ok().map(|s| s.is_contract);
         }
         self.stats.requests += 1;
+        self.tell(Some(Reading::Address {
+            address: a.as_str().to_string(),
+        }));
         let r = self.provider.account(a).await.map_err(|e| e.to_string());
         self.placement_facts.insert(a.clone(), r.clone());
         r.ok().map(|s| s.is_contract)
@@ -1004,6 +1048,9 @@ impl<'a> AccountTracer<'a> {
                 },
             })
             .collect();
+        self.tell(Some(Reading::Balances {
+            address: key.0.as_str().to_string(),
+        }));
         let state = self.keys.get_mut(key).expect("known");
         let pieces = state.unlisted.clone();
         let mut balances = std::mem::take(&mut state.balances);
@@ -1790,6 +1837,11 @@ impl<'a> AccountTracer<'a> {
     /// Who first sent the address native coin (one page of its native history).
     async fn first_native_funder(&mut self, address: &Address) -> Option<Address> {
         self.stats.requests += 1;
+        self.tell(Some(Reading::History {
+            address: address.as_str().to_string(),
+            asset: self.native_symbol().to_string(),
+            page: 1,
+        }));
         let page = self.provider.history(address, None, None).await.ok()?;
         let as_of = self.config.as_of_height;
         page.transfers

@@ -3738,3 +3738,119 @@ async fn a_labelled_fee_payer_is_a_hint_not_a_name() {
         "{ev:?}"
     );
 }
+
+/// A running trace says what it reads as each request starts: the seed transaction first (once
+/// it is read: a trace stopped at its first progress has its seed), then each page of each
+/// history in turn, so a page can show "reading the history of …, page 3"
+/// while a slow request runs instead of a count that stays at 0 (review 5).
+#[tokio::test]
+async fn progress_names_each_request_as_it_starts() {
+    use ct_trace::{Progress, Reading};
+    let mut txs = vec![victim_pays()];
+    // 25 earlier payments into the start address: its history is three pages of ten.
+    for k in 0..25u32 {
+        txs.push(atx(
+            100 + k,
+            50 + k as u64,
+            0,
+            &eth(20),
+            0,
+            &[(eth(20), eth(2), tok(), 1_000)],
+        ));
+    }
+    txs.push(atx(
+        2,
+        101,
+        0,
+        &eth(2),
+        0,
+        &[(eth(2), eth(3), tok(), 100_000_000)],
+    ));
+    let p = MemoryAccount::new(txs).with_page(10);
+    let mut seen: Vec<Progress> = Vec::new();
+    let r = trace_account(&p, &NoLabels, seed_to(2, 1), fwd(), &mut |p| seen.push(p))
+        .await
+        .expect("trace runs");
+    assert!(!r.leads.is_empty());
+    assert_eq!(
+        seen[0].reading,
+        Some(Reading::Transaction { hash: hash(1) }),
+        "the seed transaction is read first: {seen:#?}"
+    );
+    // Every event names what is read (after the first request there always is one).
+    assert!(seen.iter().all(|p| p.reading.is_some()), "{seen:#?}");
+    let pages = |a: u16| -> Vec<u32> {
+        let mut out = Vec::new();
+        for p in &seen {
+            if let Some(Reading::History {
+                address,
+                asset,
+                page,
+            }) = &p.reading
+                && *address == eth(a).as_str()
+                && out.last() != Some(page)
+            {
+                assert_eq!(asset, "TOK");
+                out.push(*page);
+            }
+        }
+        out
+    };
+    assert_eq!(pages(2), vec![1, 2, 3], "{seen:#?}");
+    assert_eq!(pages(3), vec![1], "{seen:#?}");
+    // The start address's history is read before the next address's.
+    let first_at = |a: u16| {
+        seen.iter().position(|p| {
+            matches!(&p.reading, Some(Reading::History { address, .. }) if *address == eth(a).as_str())
+        })
+    };
+    assert!(first_at(2) < first_at(3));
+    // The counts only go up, and count the history being read.
+    assert!(
+        seen.windows(2)
+            .all(|w| w[0].txs_examined <= w[1].txs_examined && w[0].leads <= w[1].leads),
+        "{seen:#?}"
+    );
+    let at_page = |a: u16, n: u32| {
+        seen.iter()
+            .find(|p| {
+                matches!(&p.reading, Some(Reading::History { address, page, .. })
+                    if *address == eth(a).as_str() && *page == n)
+            })
+            .expect("that page")
+            .txs_examined
+    };
+    assert_eq!(at_page(2, 1), 1);
+    assert_eq!(at_page(2, 3), 1);
+    assert_eq!(at_page(3, 1), 2);
+}
+
+/// An address check (its facts) is said as such while it runs.
+#[tokio::test]
+async fn progress_names_an_address_check() {
+    use ct_trace::Reading;
+    let p = MemoryAccount::new([
+        victim_pays(),
+        atx(
+            2,
+            101,
+            0,
+            &eth(2),
+            0,
+            &[(eth(2), eth(3), tok(), 100_000_000)],
+        ),
+    ])
+    .with_activity(&eth(3), 50_000, 80_000);
+    let mut readings = Vec::new();
+    trace_account(&p, &NoLabels, seed_to(2, 1), fwd(), &mut |p| {
+        readings.push(p.reading)
+    })
+    .await
+    .expect("trace runs");
+    assert!(
+        readings.contains(&Some(Reading::Address {
+            address: eth(3).as_str().to_string()
+        })),
+        "{readings:#?}"
+    );
+}
