@@ -102,7 +102,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   regenerates `romiti-mining-pools-2019.toml` (the authors' CC BY 4.0 Zenodo release; never the unlicensed GitHub copy); `tools/import_thorchain.py`
   regenerates `thorchain.toml` and `mayachain.toml` (vault addresses and routers from a node of each network, earlier vaults kept
   with their dates); `tools/import_bridge_apis.py` regenerates `relay.toml`, `meson.toml`, `rhino.toml` and `debridge.toml` (addresses the services state through
-  their own interfaces or documentation; the place for the next such service); `tools/import_justlend.py` regenerates `justlend.toml` (Tron lending markets from the protocol's own directory); `tools/import_uk_sanctions.py`
+  their own interfaces or documentation; the place for the next such service); `tools/import_justlend.py` regenerates `justlend.toml` (Tron lending markets from the protocol's own directory); `tools/import_address_sets.py` adds to the address sets (ADR-0062: lists too long for a pack file, a pack's `[[set]]` naming a file of sorted 20-byte records in `data/labels/sets`, compiled in by `build.rs` and searched in place by `LabelIndex`; `okx-deposits`, OKX's customer deposit addresses, never removes; `--bitmex <GraphSense checkout>` writes `bitmex-reserves`, Bitcoin sets of one address form each); `tools/import_uk_sanctions.py`
   regenerates `uk-sanctions.toml` (addresses in the free text of UK designations); `tools/import_ofac_dates.py` gives each
   address of `ofac-sdn.toml` its `listed_from`, the day OFAC's yearly change file first prints it (run after `labels update-ofac`); `tools/import_eu_sanctions.py`
   the same for the EU's consolidated list (`eu-sanctions.toml`); `tools/import_forfeiture_notices.py` adds to
@@ -147,7 +147,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   the board's Route tab (`lib/routeTable.ts`, `components/RouteView.tsx`: a lead's route as a table, sharing
   the graph's selection) and cross-chain links (`lib/cross.ts`: status from a lead's bridge records, drawn
   by `lib/model.ts` and `lib/graph.ts`, details in `components/CrossDetails.tsx`) are ADR-0036 stage 4c;
-  the board's Story tab (`lib/story.ts`, `components/StoryView.tsx`, ADR-0041: the trace in plain words, its headline by ADR-0062 (`headlinePoints`: the largest end first), first
+  the board's Story tab (`lib/story.ts`, `components/StoryView.tsx`, ADR-0041: the trace in plain words, its headline by ADR-0064 (`headlinePoints`: the largest end first), first
   at the Standard level, which shows <!-- tabs:standard -->Story, River, 3D, Graph and Route<!-- /tabs --> (`levelViews`, ADR-0048); `lib/boardView.ts` remembers the tab chosen; the River tab, `lib/river.ts` + `components/RiverView.tsx`, the trace as bands by share, drawn as the Stream (ADR-0056: the night panel `.night`, bits on the bands by `components/FlowBits.tsx`, the ends strip `riverEnds`); the Route tab's map of the largest routes above its table, `lib/transit.ts` + `components/TransitMap.tsx` (ADR-0056: a line is a lead's own way, its end chooses the lead; the lights state nothing); the Timeline tab,
   `lib/timeline.ts` + `components/TimelineView.tsx`, the chosen route on a time axis; at Advanced either can sit
   under the graph, `Layout.under` in `lib/layout.ts`; the 3D tab at both levels, ADR-0043 and ADR-0054: `lib/scene3d.ts` the
@@ -228,8 +228,11 @@ cargo run -p ct-cli -- labels from-withdrawal <chain> <hash> --to ADDR --exchang
 # regenerate the THORChain and Maya packs (live, two requests each; run often, vaults change every few days): python3 -B tools/import_thorchain.py data/labels [--network thorchain|maya] [--node URL]
 # regenerate the Relay, Meson, rhino.fi and deBridge packs (live, one request each): python3 -B tools/import_bridge_apis.py data/labels [--only relay,meson,rhino,debridge]
 # regenerate the UK sanctions pack: curl -L -o UK.xml https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml && python3 -B tools/import_uk_sanctions.py UK.xml data/labels
-# regenerate the EU sanctions pack: curl -L -o eu.xml "https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw" && python3 -B tools/import_eu_sanctions.py eu.xml data/labels
+# regenerate the EU sanctions pack (2026-12-19: the download redirected to EU Login; see docs/LABEL_SOURCES.md for the check by the acts): curl -L -o eu.xml "https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw" && python3 -B tools/import_eu_sanctions.py eu.xml data/labels
 # add this week's official forfeiture notices (live, eight PDFs with a pause; needs pdftotext): python3 -B tools/import_forfeiture_notices.py data/labels --eth-rpc URL [--save DIR | --from DIR]
+# add the newest OKX file's deposit addresses to the built-in set (live, two requests, about 110 MB; before a release, not more often: each run adds about 11 MB to the repository):
+#   python3 -B tools/import_address_sets.py data/labels [--save DIR | --from DIR] && python3 -B tools/test_import_address_sets.py
+#   python3 -B tools/import_address_sets.py data/labels --bitmex <clone of graphsense/graphsense-tagpacks>   # BitMEX's 2022 reserve file, no request
 # regenerate the JustLend pack (live, one request; or give a saved contracts.json): python3 -B tools/import_justlend.py data/labels [contracts.json]
 # regenerate the mining-pool pack (payout addresses no other pack labels): python3 -B tools/import_pools.py <clone of bitcoin-data/mining-pools> data/labels
 # mining pools read from the chain (live, ~65,000 requests to mempool.space at a pause, resumable; parts may run apart and be joined):

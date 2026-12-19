@@ -1,4 +1,4 @@
-# 0062: The headline names the main end
+# 0064: The headline names the main end
 
 **Status:** Accepted (2026-12-18: the owner started package B of the plan for independent review 4,
 "headlines that name the main end", with a decision record; the points below are that record).

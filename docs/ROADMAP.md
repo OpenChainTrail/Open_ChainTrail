@@ -133,9 +133,15 @@ Dates are not committed; quality is.
       39 more wait as candidates at Low
 - [ ] Labels, next stages (ADR-0044 point 6; sources in `docs/LABEL_SOURCES.md`): official acts beyond OFAC and
       an OFAC refresh, the court-record reader, incident packs from open datasets; a label update channel
-      (scheduled regeneration, signed set, fetched by the app); large sets as a separate download with a measured
-      deposit-address rule; an entity register; time-aware endpoint decisions for ended listings
-- [ ] Large packs as optional downloads (BitMEX 336k addresses, sextortion IOCs after licence review)
+      (scheduled regeneration, signed set, fetched by the app); an entity register; time-aware endpoint decisions for ended listings
+- [x] Large lists built in, not optional downloads (ADR-0062, the owner's decision of 2026-12-18): a pack may hold
+      address sets, sorted 20-byte records compiled in and searched in place; OKX's customer deposit addresses
+      are the first (`okx-deposits`: 528,090 on Tron, 16,551 on Ethereum, from its file of 2026-12-03;
+      `tools/import_address_sets.py`, which only ever adds)
+- [x] Address sets for Bitcoin (one address form per set) and BitMEX's reserve file of 2022-11-15 built in
+      (`bitmex-reserves`: 306,707 P2SH, 29,496 P2WSH, from GraphSense's copy, `import_address_sets.py --bitmex`)
+- [ ] The sextortion IOCs (about 70,000 addresses) wait for the licence review; the owner decides on the sets
+      held for evidence or licence reasons (`docs/LABEL_SOURCES.md`)
 
 ## Phase 3: Desktop app
 - [x] Shared service layer (`ct-service`) and local browser mode (`chaintrail serve`, token-protected)
@@ -766,7 +772,7 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       facts check (time, host, HTTP status, SHA-256 of the answer; never a request's address) and a SHA-256 of
       each file; the bundle's fingerprint is shown, is in the file name and goes into the case's activity log;
       its README says a checksum shows the files were not changed, never that the trace is right
-- [x] Review 4, suggestion 1 (ADR-0062): the headline names the main end. `headlinePoints` in `lib/story.ts`:
+- [x] Review 4, suggestion 1 (ADR-0064): the headline names the main end. `headlinePoints` in `lib/story.ts`:
       the largest group leads, a labelled stop is said with it only when it is at least half of that group
       (inside "not followed" where the trace stopped there), exchanges or a labelled stop elsewhere are a
       second sentence from `SECOND_SHARE` (10%), a backward trace not traced to a source opens with what the

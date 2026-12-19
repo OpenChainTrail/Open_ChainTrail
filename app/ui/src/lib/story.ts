@@ -39,7 +39,7 @@ export interface Outcome {
 }
 
 export interface StoryAnswer {
-  /** The whole answer in sentences (ADR-0062): the largest group first, whatever it is; a
+  /** The whole answer in sentences (ADR-0064): the largest group first, whatever it is; a
    * labelled stop inside it when that is most of it; then a second point when exchanges or a
    * labelled stop hold a real share elsewhere. A backward trace that was mostly not traced to
    * a source opens with what the funds passed through. Reports print it whole. */
@@ -303,7 +303,7 @@ export function storyAnswer(t: Trace): StoryAnswer {
  * low-confidence label was the headline of a trace whose 79% end stood two lines lower). */
 export const SECOND_SHARE = 10n;
 
-/** What the headline says, in order, each point in its full and its short form (ADR-0062).
+/** What the headline says, in order, each point in its full and its short form (ADR-0064).
  *
  * 1. The first point is the largest group of ends, whatever it is: never a smaller one because
  *    it is better news.

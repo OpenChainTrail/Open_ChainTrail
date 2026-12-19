@@ -60,7 +60,7 @@ describe("story: the short answer", () => {
     expect(inLeads + a.rest).toBe(inLeads > t.seedAmount ? inLeads : t.seedAmount);
     // Largest first, and the headline is a group's own sentence.
     for (let k = 1; k < a.outcomes.length; k++) expect(a.outcomes[k - 1]!.equiv >= a.outcomes[k]!.equiv).toBe(true);
-    // The first thing the headline says of an end is the largest group's sentence (ADR-0062);
+    // The first thing the headline says of an end is the largest group's sentence (ADR-0064);
     // only what a backward trace passed through may stand before it.
     const main = a.outcomes[0]!;
     const lead = a.named !== null && a.headline.includes(main.text) === false ? a.named : main.text;
@@ -74,7 +74,7 @@ describe("story: the short answer", () => {
     for (const share of a.short.match(/[<>]?[\d.,]+%/g) ?? []) expect(a.headline).toContain(share);
   });
 
-  it("leads with the largest end, never a smaller one that reads better (ADR-0062, review 4)", () => {
+  it("leads with the largest end, never a smaller one that reads better (ADR-0064, review 4)", () => {
     // 88% at services no label names, under 1% at exchanges: the services are the answer.
     const a = storyAnswer(btc(btcAllOutputs));
     expect(a.outcomes[0]!.group).toBe("service");
@@ -164,7 +164,7 @@ describe("story: the short answer", () => {
     for (const s of route.steps) expect(s.line).toMatch(/→|^Stayed at /);
   });
 
-  it("says a labelled stop with the limit it lies in (review rerun M3, ADR-0062), as a label", () => {
+  it("says a labelled stop with the limit it lies in (review rerun M3, ADR-0064), as a label", () => {
     const t = btc(btcForward);
     const at = t.leads[0]!;
     const labelled = { ...t, labelsSeen: [...t.labelsSeen, { address: at.address!, entity: "FBI Subject Address", category: "forfeiture" as const, claim: at.claim }] };

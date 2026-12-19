@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Tests of tools/import_address_sets.py on a real excerpt of OKX's proof-of-reserves file of
+2026-12-03 (tools/fixtures/address_sets/okx.csv: the first lines of its totals, its header and
+a few rows of each kind).
+Run: python3 -B tools/test_import_address_sets.py"""
+
+import hashlib
+import os
+import sys
+import tempfile
+import tomllib
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import import_address_sets as sets  # noqa: E402
+import label_addresses as la  # noqa: E402
+
+with open(os.path.join(HERE, "fixtures", "address_sets", "okx.csv"), "rb") as _f:
+    DATA = _f.read()
+URL = "https://static.okx.com/cdn/okx/por/chain/por_csv_2026120300_V1.zip"
+
+
+def records(path):
+    with open(path, "rb") as f:
+        data = f.read()
+    return [data[i:i + 20] for i in range(0, len(data), 20)]
+
+
+class OkxDeposits(unittest.TestCase):
+    def test_only_the_small_signed_rows_of_the_two_coins(self):
+        found, bad = sets.parse_okx(DATA)
+        self.assertEqual(bad, [])
+        self.assertEqual(len(found["tron"]), 6)
+        self.assertEqual(len(found["ethereum"]), 4)
+        self.assertIn(bytes.fromhex(la.tron_to_hex("T9yD1b8rsiQQ4CxKAbacNnkEiK3VRRtdAv")), found["tron"])
+        # A large row is a wallet (ex-okx has it); TRX and ether rows are not these coins;
+        # Okcoin signs its own rows.
+        self.assertNotIn(bytes.fromhex(la.tron_to_hex("TANDVH7dktzZNWu3NxHd1qzWyJrc3Ai66o")), found["tron"])
+        self.assertNotIn(bytes.fromhex(la.tron_to_hex("T9yViTH9SkW5EZMpx7kQoQKiWSEeUu4xvo")), found["tron"])
+        self.assertNotIn(bytes.fromhex("003a8958094564a24ae6fd4faf2032f28838a85e"), found["ethereum"])
+        self.assertNotIn(bytes.fromhex("08f619716db7c6245401b543e59acac1d25cb483"), found["ethereum"])
+        self.assertNotIn(bytes.fromhex("000b011a46c25f4ad21520f5070b0eb652fdad57"), found["ethereum"])
+
+    def test_a_changed_file_or_a_wrong_address_stops_the_run(self):
+        with self.assertRaises(ValueError):
+            sets.parse_okx(DATA.replace(b"coin,Type,Network", b"coin,Kind,Network"))
+        with self.assertRaises(ValueError):
+            sets.parse_okx(b"coin,amount\nUSDC,1\n")
+        _, bad = sets.parse_okx(DATA.replace(b"T9yD1b8rsiQQ4CxKAbacNnkEiK3VRRtdAv", b"T9yD1b8rsiQQ4CxKAbacNnkEiK3VRRtdAw"))
+        self.assertEqual(bad, ["T9yD1b8rsiQQ4CxKAbacNnkEiK3VRRtdAw"])
+        with tempfile.TemporaryDirectory() as out:
+            with self.assertRaises(ValueError):
+                sets.write_okx(out, DATA.replace(b"T9yD1b8rsiQQ4CxKAbacNnkEiK3VRRtdAv", b"T9yD1b8rsiQQ4CxKAbacNnkEiK3VRRtdAw"), URL)
+            self.assertEqual(os.listdir(os.path.join(out, "sets")) if os.path.exists(os.path.join(out, "sets")) else [], [])
+
+    def test_sets_are_sorted_stated_and_never_shrink(self):
+        with tempfile.TemporaryDirectory() as out:
+            # Another pack already labels one of the addresses: it is left to that pack.
+            with open(os.path.join(out, "other.toml"), "w", encoding="utf-8") as f:
+                f.write('[pack]\nid = "other"\n[[group]]\nentity = "X"\n'
+                        'tron = ["T9yDAetscsguc98na99GfA77WpiRahPFB4"]\n'
+                        'ethereum = ["0x0010213664496c8e4f92f22888d4037f535c0076"]\n')
+            line = sets.write_okx(out, DATA, URL)
+            self.assertEqual(line, "okx-deposits (2026-12-03): tron 5 (+5), ethereum 3 (+3)")
+            with open(os.path.join(out, "okx-deposits.toml"), "rb") as f:
+                pack = tomllib.load(f)
+            self.assertEqual(pack["pack"]["as_of"], "2026-12-03")
+            self.assertEqual(pack["pack"]["basis"], "entity_published")
+            self.assertNotIn("group", pack)
+            self.assertEqual([s["chain"] for s in pack["set"]], ["tron", "ethereum"])
+            for s in pack["set"]:
+                path = os.path.join(out, "sets", s["file"])
+                recs = records(path)
+                self.assertEqual(len(recs), s["count"])
+                self.assertEqual(recs, sorted(set(recs)))
+                with open(path, "rb") as f:
+                    self.assertEqual(hashlib.sha3_256(f.read()).hexdigest(), s["sha3_256"])
+                self.assertIn("customer deposit address", s["role"])
+            tron = records(os.path.join(out, "sets", "okx-deposits.tron.bin"))
+            self.assertNotIn(bytes.fromhex(la.tron_to_hex("T9yDAetscsguc98na99GfA77WpiRahPFB4")), tron)
+
+            # Next month's file lists fewer of them (the swept ones are gone) and a new one:
+            # nothing is removed, the new one is added, the date moves on.
+            later = DATA.replace(b"USDT-TRC20,Non Staking,TRON,88517595,T9yD1b8rsiQQ4CxKAbacNnkEiK3VRRtdAv,182.660000,I am an OKX address\n", b"")
+            later = later.replace(b"TANDVH7dktzZNWu3NxHd1qzWyJrc3Ai66o,18490.290000", b"TANDVH7dktzZNWu3NxHd1qzWyJrc3Ai66o,90.000000")
+            self.assertNotEqual(later, DATA)
+            line = sets.write_okx(out, later, URL.replace("2026120300", "2027010200"))
+            self.assertEqual(line, "okx-deposits (2027-01-02): tron 6 (+1), ethereum 3 (+0)")
+            again = records(os.path.join(out, "sets", "okx-deposits.tron.bin"))
+            self.assertTrue(set(tron) < set(again))
+
+    def test_bitmex_sets_by_address_form(self):
+        p2sh = ["3BMEXbSSrK2K7cRgqxrtqUWfxowBBrW1BE", "3BMEX95VgAacEZRJksocYrPzJ328pcSFXG",
+                "3BitMEXjLgKQHNMUsnmdbiVb462EP8jxi5"]
+        p2wsh = "bc1qmexvw97zhh6w4d6cfdczsgmtxzafa9xjtkg0gxvvkyu4ewqzy65qnuyu8p"
+        p2wpkh = "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4"
+        self.assertEqual(sets.bitcoin_program(p2sh[0])[0], "p2sh")
+        self.assertEqual(len(sets.bitcoin_program(p2sh[0])[1]), 20)
+        self.assertEqual((sets.bitcoin_program(p2wsh)[0], len(sets.bitcoin_program(p2wsh)[1])), ("p2wsh", 32))
+        self.assertEqual(sets.bitcoin_program(p2wpkh)[0], "p2wpkh")
+        self.assertEqual(sets.bitcoin_program(p2wpkh)[1].hex(), "751e76e8199196d454941c45d1b3a323f1433bd6")
+        self.assertIsNone(sets.bitcoin_program(p2sh[0][:-1] + "F"))
+        head = ("title: Bitmex reserve wallets\nlabel: bitmex reserve wallet\n"
+                "source: https://example.org/data/porl/20221115-reserves-1.yaml\nlastmod: 2022-11-16\ntags:\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            out, gs = os.path.join(tmp, "labels"), os.path.join(tmp, "gs")
+            os.makedirs(out)
+            os.makedirs(os.path.join(gs, "packs"))
+            for i, part in enumerate(([p2sh[0], p2sh[1], p2wsh], [p2sh[2], p2wpkh, p2sh[0]])):
+                with open(os.path.join(gs, "packs", f"exchange-wallets-bitmex_{i}.yaml"), "w") as f:
+                    f.write(head + "".join(f"- address: {a}\n" for a in part))
+            # An address another pack labels is left to that pack.
+            with open(os.path.join(out, "other.toml"), "w", encoding="utf-8") as f:
+                f.write(f'[pack]\nid = "other"\n[[group]]\nentity = "X"\nbitcoin = ["{p2sh[1]}"]\n')
+            line = sets.write_bitmex(out, gs)
+            self.assertEqual(line, "bitmex-reserves (2022-11-15): p2sh 2, p2wsh 1, p2wpkh 1 (group)")
+            with open(os.path.join(out, "bitmex-reserves.toml"), "rb") as f:
+                pack = tomllib.load(f)
+            self.assertIn("GraphSense", pack["pack"]["via"])
+            self.assertEqual([(s["form"], s["count"]) for s in pack["set"]], [("p2sh", 2), ("p2wsh", 1)])
+            self.assertEqual(pack["group"][0]["bitcoin"], [p2wpkh])
+            for s in pack["set"]:
+                with open(os.path.join(out, "sets", s["file"]), "rb") as f:
+                    data = f.read()
+                width = 32 if s["form"] == "p2wsh" else 20
+                self.assertEqual(len(data), width * s["count"])
+                self.assertEqual(hashlib.sha3_256(data).hexdigest(), s["sha3_256"])
+            # A tag with fields of its own is not skipped silently.
+            with open(os.path.join(gs, "packs", "exchange-wallets-bitmex_2.yaml"), "w") as f:
+                f.write(head + f"- address: {p2sh[0]}\n  label: something else\n")
+            with self.assertRaises(ValueError):
+                sets.write_bitmex(out, gs)
+
+    def test_the_newest_link_and_its_date(self):
+        self.assertEqual(sets.snapshot_date(URL), "2026-12-03")
+        with self.assertRaises(ValueError):
+            sets.snapshot_date("https://example.org/file.zip")
+
+
+if __name__ == "__main__":
+    unittest.main()
