@@ -5,8 +5,8 @@
 // model (lib/model.ts).
 
 import { type CSSProperties, type KeyboardEvent, type ReactNode, Suspense, lazy, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
-import { isMock, startTrace } from "../api/client";
-import type { TraceProgress, Verification, VerifyRequest } from "../api/types";
+import { call, isMock, startTrace } from "../api/client";
+import type { CaseAbout, TraceProgress, Verification, VerifyRequest } from "../api/types";
 import { exportCsv, exportJson, exportPng, partialNotes } from "../lib/export";
 import { buildDisplay, defaultMinShareBp, displayPath, findNodes, isGroupId, leadPath, leadSpine, nodeForLead, routeToNode } from "../lib/graph";
 import { CHAIN_NAMES } from "../lib/assets";
@@ -43,7 +43,9 @@ import { DataRecord } from "./Advanced";
 import { ErrorBox } from "./bits";
 import { drag, nodeDragged, targetAt } from "../lib/findingDrop";
 import { FindingsTray, useSavedTraceInCase } from "./FindingsTray";
-import { CaseContext } from "./CaseNotes";
+import { CaseContext, caseChanged } from "./CaseNotes";
+import { AboutSheet } from "./ReportAbout";
+import { EMPTY_ABOUT, sessionAbout, setSessionAbout } from "../lib/reportAbout";
 import { DetailsPanel } from "./DetailsPanel";
 import { type GraphControls, GraphCanvas, type Selection } from "./GraphCanvas";
 import { LeadsPanel } from "./LeadsPanel";
@@ -409,6 +411,20 @@ function Board({
 
   const partial = partialNotes(trace);
   const exportRef = useRef<HTMLDetailsElement>(null);
+  // The details for a report's first page (ADR-0068): the case's, for a trace saved in the case
+  // on screen; otherwise this window's, kept until ChainTrail closes.
+  const aboutCase = savedTrace && caseCtx ? caseCtx.file : null;
+  const [windowAbout, setWindowAbout] = useState<CaseAbout>(sessionAbout);
+  const about: CaseAbout | null = aboutCase ? (aboutCase.about ?? null) : windowAbout;
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const keepAbout = async (a: CaseAbout) => {
+    if (aboutCase) {
+      caseChanged(await call("case_update", { id: aboutCase.id, about: a }));
+    } else {
+      setSessionAbout(a);
+      setWindowAbout(sessionAbout());
+    }
+  };
   // The Export menu closes on a click anywhere else, as a menu does.
   useEffect(() => {
     const close = (e: PointerEvent) => {
@@ -443,6 +459,7 @@ function Board({
             caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
             annotations: caseCtx?.file.annotations ?? [],
             verification: verification ?? undefined,
+            about,
           },
           verifyTarget?.case && verifyTarget.trace ? { case: verifyTarget.case, trace: verifyTarget.trace } : undefined,
         );
@@ -750,6 +767,14 @@ function Board({
               Export <span aria-hidden="true">▾</span>
             </summary>
             <div className="export-items" role="group" aria-label="Export" onClick={() => exportRef.current?.removeAttribute("open")}>
+        <button
+          type="button"
+          className="btn"
+          title="A name, a police reference, your own address and what happened, printed on the first page of the reports (PDF, Excel and the evidence bundle's). Kept on this computer only"
+          onClick={() => setAboutOpen(true)}
+        >
+          {about && Object.values(about).some((x) => x.trim()) ? "Details for page one (given)…" : "Details for page one…"}
+        </button>
         <button type="button" className="btn" title={PDF_TITLE} onClick={savePdf}>
           Save report (PDF)
         </button>
@@ -768,6 +793,7 @@ function Board({
                     caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
                     annotations: caseCtx?.file.annotations ?? [],
                     verification: verification ?? undefined,
+                    about,
                   },
                   verifyTarget?.case && verifyTarget.trace ? { case: verifyTarget.case, trace: verifyTarget.trace } : undefined,
                 );
@@ -792,6 +818,7 @@ function Board({
                     caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
                     annotations: caseCtx?.file.annotations ?? [],
                     verification: verification ?? undefined,
+                    about,
                   },
                   verifyTarget?.case && verifyTarget.trace ? { case: verifyTarget.case, trace: verifyTarget.trace } : undefined,
                 );
@@ -821,6 +848,7 @@ function Board({
                     ...report,
                     caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
                     annotations: caseCtx?.file.annotations ?? [],
+                    about,
                   },
                   verification,
                   target,
@@ -845,6 +873,15 @@ function Board({
         </button>
             </div>
           </details>
+          {aboutOpen && (
+            <AboutSheet
+              initial={about ?? EMPTY_ABOUT}
+              inCase={!!aboutCase}
+              save={keepAbout}
+              onClose={() => setAboutOpen(false)}
+              opener={exportRef.current?.querySelector("summary") ?? null}
+            />
+          )}
         </div>
         {partial.length > 0 && (
           <div className="partial-banner" role="alert">

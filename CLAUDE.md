@@ -176,7 +176,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   HTML (`lib/html.ts`, `lib/htmlExport.ts`: the same blocks, one file that loads and runs nothing) or Excel
   (`lib/workbook.ts` the sheets, `lib/xlsx.ts` our own writer, `lib/xlsxExport.ts`; the report sheet, then leads,
   transfers, small branches and labels as tables, amounts as exact text, ADR-0037; a new block kind needs all
-  three writers); ADR-0036 stage 6: traces and facts checks start through `lib/tasks.ts`
+  three writers); "Details for page one" (ADR-0068 point 9): `lib/reportAbout.ts` the blocks after every report's
+  cover, `components/ReportAbout.tsx` the form (the Export menu's sheet, the case report's step 3), kept in
+  `CaseFile::about` (`case.json` version 3 only when given) or, outside a case, until the app closes; ADR-0036 stage 6: traces and facts checks start through `lib/tasks.ts`
   and go on when their page is left, listed on every page by `components/TaskStrip.tsx` (a new kind of
   long work goes through it too, never around it); the board's bars `components/Splitter.tsx` with the
   remembered layout `lib/layout.ts`; the graph's overview `lib/minimap.ts` + `components/Minimap.tsx` (display only);

@@ -54,14 +54,21 @@ pub const WORKSPACE_FORMAT: &str = "chaintrail-case-workspace";
 /// Version of saved trace and workspace files. A file with a higher version was written by a
 /// newer ChainTrail and is not read (or changed).
 pub const FORMAT_VERSION: u32 = 1;
-/// Version of `case.json` and of exports: 2 added findings and bookmarks (ADR-0036). An older
-/// ChainTrail would drop them when it rewrote the case, so it refuses the file instead.
-pub const CASE_VERSION: u32 = 2;
+/// Version of `case.json` and of exports: 2 added findings and bookmarks (ADR-0036), 3 the
+/// details for a report's first page (`CaseFile::about`, ADR-0068). An older ChainTrail would
+/// drop them when it rewrote the case, so it refuses the file instead. A case is written with
+/// the lowest version that holds what it has ([`written_version`]): one without those details
+/// stays version 2, which the ChainTrail before them still opens.
+pub const CASE_VERSION: u32 = 3;
 
 /// Longest case or trace title (characters).
 pub const MAX_TITLE: usize = 200;
 /// Longest case notes (characters).
 pub const MAX_CASE_NOTES: usize = 200_000;
+/// Longest line of the details for a report's first page (characters).
+pub const MAX_ABOUT_LINE: usize = 300;
+/// Longest "what happened" of those details (characters).
+pub const MAX_ABOUT_TEXT: usize = 5_000;
 /// Longest note on a saved trace (characters).
 pub const MAX_TRACE_NOTE: usize = 50_000;
 /// Longest note on an address or transaction (characters).
@@ -112,10 +119,62 @@ pub struct CaseFile {
     pub next_bookmark: u32,
     #[serde(default)]
     pub bookmarks: Vec<Bookmark>,
+    /// The details the person making a report gives for its first page (review 5, m7): kept
+    /// here only, never sent anywhere; printed as their own words, never as a finding.
+    #[serde(default, skip_serializing_if = "CaseAbout::is_empty")]
+    pub about: CaseAbout,
 }
 
 fn one() -> u32 {
     1
+}
+
+/// What the person making a report says about it, for its first page (ADR-0068): every field
+/// optional, plain text, as they give it. ChainTrail checks none of it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CaseAbout {
+    /// The name of the person the report is for or from (the victim, the complainant).
+    #[serde(default)]
+    pub name: String,
+    /// A police or case reference.
+    #[serde(default)]
+    pub reference: String,
+    /// Their own address the funds left from, as they give it.
+    #[serde(default)]
+    pub own_address: String,
+    /// What happened, in their words.
+    #[serde(default)]
+    pub what_happened: String,
+}
+
+impl CaseAbout {
+    pub fn is_empty(&self) -> bool {
+        self.name.trim().is_empty()
+            && self.reference.trim().is_empty()
+            && self.own_address.trim().is_empty()
+            && self.what_happened.trim().is_empty()
+    }
+
+    /// Each field checked as plain text of its length, without spaces at its ends.
+    fn checked(&self) -> Result<CaseAbout> {
+        let line = |what: &str, s: &str| check_text(what, s.trim(), MAX_ABOUT_LINE, false);
+        Ok(CaseAbout {
+            name: line("name", &self.name)?,
+            reference: line("reference", &self.reference)?,
+            own_address: line("own address", &self.own_address)?,
+            what_happened: check_text(
+                "account of what happened",
+                self.what_happened.trim(),
+                MAX_ABOUT_TEXT,
+                true,
+            )?,
+        })
+    }
+}
+
+/// The version a case is written with: the lowest that holds what it has (see [`CASE_VERSION`]).
+pub fn written_version(case: &CaseFile) -> u32 {
+    if case.about.is_empty() { 2 } else { 3 }
 }
 
 /// A saved trace as the case lists it: enough to tell traces apart without opening them.
@@ -261,6 +320,9 @@ pub struct CaseUpdateRequest {
     pub notes: Option<String>,
     #[serde(default)]
     pub previous_notes: Option<String>,
+    /// The details for a report's first page, all of them (empty fields clear them).
+    #[serde(default)]
+    pub about: Option<CaseAbout>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -722,7 +784,7 @@ impl CaseStore {
 
     fn write(&self, case: &mut CaseFile) -> Result<()> {
         case.updated_at = now().max(case.updated_at);
-        case.version = CASE_VERSION;
+        case.version = written_version(case);
         let path = self.case_dir(&case.id)?.join("case.json");
         #[cfg(test)]
         if self
@@ -873,6 +935,7 @@ impl CaseStore {
             findings: Vec::new(),
             next_bookmark: 1,
             bookmarks: Vec::new(),
+            about: CaseAbout::default(),
         };
         if let Err(e) = self.write(&mut case) {
             let _ = std::fs::remove_dir_all(self.dir.join(&case.id));
@@ -908,7 +971,19 @@ impl CaseStore {
             .previous_notes
             .as_deref()
             .map(|n| n.replace("\r\n", "\n").replace('\r', "\n"));
+        let about = req.about.as_ref().map(CaseAbout::checked).transpose()?;
         self.change(&req.id, |c, log| {
+            // Said in the log without the details themselves: they stay in the case file only.
+            if let Some(a) = about
+                && a != c.about
+            {
+                c.about = a;
+                log.push(ActivityEntry::new(
+                    ActivityKind::ReportDetailsChanged,
+                    "about",
+                    "Details for the report's first page changed",
+                ));
+            }
             if let Some(n) = notes {
                 if previous.as_ref().is_some_and(|p| *p != c.notes) {
                     return Err(conflict("case notes"));
@@ -1373,7 +1448,7 @@ impl CaseStore {
         );
         Ok(CaseExport {
             format: EXPORT_FORMAT.into(),
-            version: CASE_VERSION,
+            version: written_version(&case),
             exported_at: now(),
             app_version: crate::app_version(),
             case,
@@ -1418,6 +1493,8 @@ impl CaseStore {
             findings: Vec::new(),
             next_bookmark: 1,
             bookmarks: Vec::new(),
+            // The case's own details come with it, checked as if typed here.
+            about: src.about.checked()?,
         };
         let mut files = Vec::new();
         // Traces whose record of facts could not be kept (damaged, or a newer version's).

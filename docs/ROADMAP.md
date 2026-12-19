@@ -832,6 +832,10 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [x] Review 5, m2: "Verify facts" says how many facts there are before the first is checked (both verifiers
       report the count before their first request), counts up, and from the first fact on says the time left at
       the check's own pace (`verifyLeftText`, "about a minute left at the pace so far")
+- [x] Review 5, m7 (ADR-0068 point 9): "Details for page one" (a name, a reference, the victim's own address,
+      what happened) in a trace's Export menu and step 3 of a case's "Report…", printed after the cover of every
+      report (`lib/reportAbout.ts`, `components/ReportAbout.tsx`); kept in `case.json` (`CaseFile::about`,
+      version 3 only for a case that holds them) or, outside a case, until the app closes; never sent anywhere
 
 ## Later
 - Watchlists and alerts when traced funds move

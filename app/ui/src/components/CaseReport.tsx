@@ -3,14 +3,17 @@
 // points out and lists; it never stops the report or leaves anything out of it.
 
 import { useEffect, useId, useRef, useState } from "react";
-import { asServiceError } from "../api/client";
-import type { CaseFile } from "../api/types";
+import { asServiceError, call } from "../api/client";
+import type { CaseAbout, CaseFile } from "../api/types";
 import { type CaseCheck, CHECKED, LEVEL_NAMES, byLevel } from "../lib/caseChecks";
 import { loadCaseReportData } from "../lib/caseReportData";
 import { formatInt } from "../lib/format";
 import { ALL_SECTIONS, ALWAYS_IN_REPORT, REPORT_SECTIONS, type ReportSection } from "../lib/report";
+import { EMPTY_ABOUT, sameAbout } from "../lib/reportAbout";
 import { href } from "../lib/route";
 import { ErrorBox, useLoad } from "./bits";
+import { caseChanged } from "./CaseNotes";
+import { AboutFields, aboutKeptText } from "./ReportAbout";
 
 const SECTIONS_KEY = "chaintrail-report-parts";
 
@@ -67,6 +70,8 @@ export function CaseReportPanel({ file, onClose }: { file: CaseFile; onClose: ()
   const data = useLoad(() => loadCaseReportData(file), [file, again]);
   const [picked, setPicked] = useState<Set<ReportSection>>(rememberedSections);
   const [note, setNote] = useState("");
+  // The details for the report's first page (ADR-0068), kept in the case file when it is saved.
+  const [about, setAbout] = useState<CaseAbout>(file.about ?? EMPTY_ABOUT);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const panel = useRef<HTMLElement>(null);
@@ -89,15 +94,21 @@ export function CaseReportPanel({ file, onClose }: { file: CaseFile; onClose: ()
     try {
       // All parts: the report need not say that any was left out.
       const sections = picked.size === ALL_SECTIONS.size ? undefined : picked;
+      // Changed details are kept in the case first, so the report and the case say the same.
+      let f = file;
+      if (!sameAbout(about, file.about)) {
+        f = await call("case_update", { id: file.id, about });
+        caseChanged(f);
+      }
       if (format === "pdf") {
         const { exportCasePdf } = await import("../lib/pdfExport");
-        setNote(await exportCasePdf(file, data.data, sections));
+        setNote(await exportCasePdf(f, data.data, sections));
       } else if (format === "html") {
         const { exportCaseHtml } = await import("../lib/htmlExport");
-        setNote(await exportCaseHtml(file, data.data, sections));
+        setNote(await exportCaseHtml(f, data.data, sections));
       } else {
         const { exportCaseXlsx } = await import("../lib/xlsxExport");
-        setNote(await exportCaseXlsx(file, data.data, sections));
+        setNote(await exportCaseXlsx(f, data.data, sections));
       }
     } catch (e) {
       setNote("");
@@ -205,8 +216,19 @@ export function CaseReportPanel({ file, onClose }: { file: CaseFile; onClose: ()
         </p>
       </fieldset>
 
+      <fieldset className="report-step report-about">
+        <legend>
+          <h3>3. Details for page one</h3>
+        </legend>
+        <p className="muted small">
+          Optional: who the report is for, a police reference, the victim's own address and what happened, printed on the report's
+          first page. {aboutKeptText(true)}
+        </p>
+        <AboutFields value={about} onChange={setAbout} disabled={busy} />
+      </fieldset>
+
       <div className="report-step">
-        <h3>3. Save it</h3>
+        <h3>4. Save it</h3>
         <div className="actions">
           <button type="button" className="btn primary" disabled={busy || !data.data} onClick={() => void save("pdf")}>
             Save as PDF

@@ -348,6 +348,17 @@ export function mockCaseCall(name: keyof Commands, req: unknown): unknown {
           if (q.notes !== c.notes) log({ kind: "case_notes_changed", subject: "notes", text: "Case notes changed", previous: c.notes });
           c.notes = q.notes;
         }
+        if (q.about && typeof q.about === "object") {
+          const a = q.about as Record<string, unknown>;
+          const text = (k: string) => (typeof a[k] === "string" ? (a[k] as string).trim() : "");
+          const about = { name: text("name"), reference: text("reference"), own_address: text("own_address"), what_happened: text("what_happened") };
+          const empty = !Object.values(about).some(Boolean);
+          if (JSON.stringify(about) !== JSON.stringify(c.about ?? { name: "", reference: "", own_address: "", what_happened: "" })) {
+            log({ kind: "report_details_changed", subject: "about", text: "Details for the report's first page changed" });
+            if (empty) delete c.about;
+            else c.about = about;
+          }
+        }
         if (typeof q.title === "string" && q.title.trim() && q.title.trim() !== c.title) {
           log({ kind: "case_renamed", subject: "case", text: `Case renamed from “${c.title}” to “${q.title.trim()}”`, previous: c.title });
           c.title = q.title.trim();

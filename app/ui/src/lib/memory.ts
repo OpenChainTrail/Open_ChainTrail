@@ -111,7 +111,7 @@ export const ACTIVITY_GROUPS: { name: string; kinds: ActivityKind[] }[] = [
     name: "Findings and bookmarks",
     kinds: ["finding_added", "finding_changed", "finding_removed", "bookmark_added", "bookmark_removed"],
   },
-  { name: "Case", kinds: ["case_created", "case_imported", "case_renamed", "case_exported", "report_made", "other"] },
+  { name: "Case", kinds: ["case_created", "case_imported", "case_renamed", "case_exported", "report_made", "report_details_changed", "other"] },
 ];
 
 /** A finding read from the log (the version an edit replaced), if it has the expected shape. */

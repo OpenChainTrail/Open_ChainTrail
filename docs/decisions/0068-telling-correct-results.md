@@ -73,6 +73,18 @@ All of it is display only: no rule of TRACING.md, no lead, amount, label or clai
    chosen last is still kept at the Advanced level, where an investigator works on the graph; at
    the Standard level a newly run trace always starts with its answer. A trace's own kept screen
    state (history, a case) still wins.
+9. **Details for page one** (review 5, m7: "the report does not say who the victim is"). The person
+   making a report may give a name (victim or complainant), a reference, their own address the
+   funds left from and what happened, in "Details for page one…" of a trace's Export menu or step
+   3 of a case's "Report…". Every report (full, short, case; PDF, HTML, Excel, and the bundle's PDF)
+   prints them right after its cover as "About this report", in the person's words, with the line
+   that ChainTrail checked none of it and that the trace does not rest on it. In a case they are
+   kept in `case.json` (`CaseFile::about`), and the activity log says only that they changed,
+   never what they are; for a trace outside a case they are kept until ChainTrail closes, and go
+   with it into a case that has none when it is saved. They are never sent anywhere. `case.json`
+   becomes version 3 only for a case that holds them (`written_version`): an older ChainTrail would
+   drop them when it rewrote the case, so it refuses such a case; every other case stays version 2
+   and still opens there.
 
 ## Consequences
 - The recorded demo traces read differently; their tests (`story.test.ts`, `names.test.ts`) state

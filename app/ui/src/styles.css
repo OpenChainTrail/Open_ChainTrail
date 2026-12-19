@@ -5130,3 +5130,16 @@ details.story-step-body[open] > .story-line {
   font-weight: 600;
   color: var(--amber-text);
 }
+
+/* ---- details for a report's first page (ADR-0068) ------------------------------------------ */
+.about-fields {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0 12px;
+}
+.about-sheet {
+  width: min(560px, 100%);
+}
+.report-about .about-fields {
+  max-width: 560px;
+}

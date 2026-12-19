@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { call } from "../api/client";
 import type { AccountTraceRequest, AccountTraceView, CaseFile, CaseSummary, TraceKind, TraceRequest, TraceView } from "../api/types";
 import { setCurrentCase, useCurrentCase } from "../lib/cases";
+import { aboutEmpty, sessionAbout } from "../lib/reportAbout";
 import { formatUtcDate } from "../lib/format";
 import { href } from "../lib/route";
 import { ErrorBox } from "./bits";
@@ -126,7 +127,11 @@ export function SaveToCase({ save }: { save: Saveable }) {
           setChoice(c.id);
         },
       );
-      caseChanged(file);
+      // Details given for the reports while the trace was outside a case go with it into a case
+      // that has none (ADR-0068); a case's own details are never replaced from here.
+      const kept = sessionAbout();
+      const withAbout = !aboutEmpty(kept) && aboutEmpty(file.about) ? await call("case_update", { id, about: kept }).catch(() => file) : file;
+      caseChanged(withAbout);
       // Saved traces are appended.
       const added = file.traces[file.traces.length - 1]!;
       setCurrentCase({ id, title: caseTitle });

@@ -31,6 +31,9 @@ GitHub also say what the accuracy gate checked on that commit.
   the screen and the report; a new trace opens on the Story (ADR-0068).
 - "Verify facts" tells you how long: it says how many facts there are to check as it starts, counts them, and
   after the first one says about how long is left at the pace so far.
+- Reports can say who they are for: "Details for page one…" in a trace's Export menu, and a step in a case's
+  "Report…", take a name, a police reference, the victim's own address and what happened, printed on the first
+  page of every report as your own words. They stay on this computer, in the case file.
 - HitBTC is named at 194,824 Bitcoin addresses that WalletExplorer.com puts in its two HitBTC wallets, so the
   WannaCry trace's largest end now reads "HitBTC". Medium, with WalletExplorer named as the source and a caution
   that the site's own rule, not the exchange, joined the address to the wallet (ADR-0063 addendum).

@@ -16,7 +16,8 @@ import { busyStartNote, busyStartReportLines } from "./busyStart";
 import { lookalikeReportLines } from "./lookalike";
 import { FACT_CHECKS, NOT_A_PROMISE, factCheckLine, itemsForRules, rateText } from "./accuracy";
 import { bridgeExitText, cap } from "./bridge";
-import type { Annotation, CaseFile, CaseTraceView, Verification } from "../api/types";
+import type { Annotation, CaseAbout, CaseFile, CaseTraceView, Verification } from "../api/types";
+import { aboutBlocks } from "./reportAbout";
 import { CHAIN_NAMES } from "./assets";
 import { ANSWER_GUIDE, answerBlocks, graphBlocks, requestBlocks, routeBlocks, statBlocks, transferBlocks } from "./reportParts";
 import type { GraphPicture } from "./reportGraph";
@@ -228,6 +229,8 @@ export interface TraceContext {
   covered?: boolean;
   /** A picture of the trace's 3D scene, made on this computer when the report is saved. */
   scene?: ScenePicture | null;
+  /** The details the person making the report gave for its first page (ADR-0068). */
+  about?: CaseAbout | null;
 }
 
 /** The 3D scene as a picture: PNG bytes and their size in pixels. */
@@ -630,6 +633,7 @@ export function traceReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
           { label: "Report made", value: formatUtc(generatedAt.getTime() / 1000) },
         ],
       },
+      ...aboutBlocks(ctx.about),
       ...traceBlocks(t, { ...ctx, covered: true, guide: READING_GUIDE.map((text): Block => ({ kind: "text", text, style: "small" })) }),
       ...withBreak(accuracyBlocks([{ id: "1", view }])),
     ],
@@ -860,6 +864,8 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
       style: "bold",
       text: `Left out of this report by the investigator's choice: ${left.map((x) => x.name).join("; ")}. ${ALWAYS_IN_REPORT}`,
     });
+  // The details the person making the report gave (ADR-0068): on its first page.
+  blocks.push(...aboutBlocks(file.about));
   // The answer of every saved trace first, before the case's details (ADR-0047).
   const answers: Block[] = [];
   for (const e of file.traces) {

@@ -11,6 +11,7 @@ import type { AnyTrace } from "./graph";
 import { categoryName, describeClaim } from "./meaning";
 import { type MLead, type Trace, isAllocated, toTrace } from "./model";
 import { type Block, type ReportDoc, type TraceContext, busyStartBlocks, factsFigure, footerText, lookalikeBlocks, traceHeading } from "./report";
+import { aboutBlocks } from "./reportAbout";
 import { answerBlocks, routeSteps, statBlocks } from "./reportParts";
 import type { Tone } from "./reportStyle";
 import { serviceTransfers } from "./routeTable";
@@ -144,6 +145,8 @@ export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
         { label: "Report made", value: formatUtc(generatedAt.getTime() / 1000) },
       ],
     },
+    // The details the person making the report gave, as in the full report (ADR-0068).
+    ...aboutBlocks(ctx.about),
   ];
   // Warnings are in no part: what the trace could not finish is said first, as in the full report.
   for (const n of partialNotes(t)) blocks.push({ kind: "text", text: n, style: "warn" });

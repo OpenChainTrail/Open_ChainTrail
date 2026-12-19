@@ -37,6 +37,8 @@ pub enum ActivityKind {
     BookmarkRemoved,
     FactsVerified,
     ReportMade,
+    /// The details for a report's first page (`CaseFile::about`) changed.
+    ReportDetailsChanged,
     /// Written by a newer ChainTrail.
     #[serde(other)]
     Other,
