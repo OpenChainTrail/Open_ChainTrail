@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex};
 use anyhow::{Context, Result};
 use axum::Router;
 use axum::body::Bytes;
-use axum::extract::{Path, State};
+use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
@@ -31,8 +31,13 @@ pub const MIN_TOKEN_CHARS: usize = 8;
 /// Names a running trace so the page can ask for its progress or stop it.
 pub const TRACE_ID_HEADER: &str = "x-chaintrail-trace-id";
 
-/// Largest request body: a case export with several large traces.
+/// Largest request body of the two commands that send a whole result: a trace saved into a
+/// case, a case file imported (several large traces).
 const MAX_BODY: usize = 256 * 1024 * 1024;
+/// The commands [`MAX_BODY`] is for.
+const LARGE_COMMANDS: [&str; 2] = ["case_add_trace", "case_import"];
+/// Largest request body of every other command (a note, a finding, a remembered layout).
+const MAX_SMALL_BODY: usize = 8 * 1024 * 1024;
 
 /// A trace in progress: its latest progress, and the flag that stops it.
 struct TraceRun {
@@ -111,11 +116,21 @@ pub fn router(service: AppService, token: String, ui_dir: Option<PathBuf>) -> Ro
         token,
         traces: Mutex::new(HashMap::new()),
     });
-    // Saving a large trace into a case, or importing a case, sends the whole result (axum's
-    // default limit is 2 MiB).
-    let api = Router::new()
-        .route("/api/{command}", post(api))
-        .layer(axum::extract::DefaultBodyLimit::max(MAX_BODY))
+    // Saving a large trace into a case, or importing a case, sends the whole result: only
+    // those two may send a large body. Who is asking is checked before any body is read
+    // (`guard`), so a page or program without the token cannot make the server hold one.
+    let mut api = Router::new().route(
+        "/api/{command}",
+        post(api).layer(axum::extract::DefaultBodyLimit::max(MAX_SMALL_BODY)),
+    );
+    for command in LARGE_COMMANDS {
+        api = api.route(
+            &format!("/api/{command}"),
+            post(self::api).layer(axum::extract::DefaultBodyLimit::max(MAX_BODY)),
+        );
+    }
+    let api = api
+        .layer(axum::middleware::from_fn_with_state(state.clone(), guard))
         .with_state(state);
     let app = match ui_dir {
         Some(dir) => {
@@ -208,6 +223,9 @@ pub async fn run(
         eprintln!("No UI folder found; build it with `npm run build` in app/ui or pass --ui DIR.");
     }
     eprintln!("Only this computer can connect. Press Ctrl+C to stop.");
+    eprintln!(
+        "Your browser keeps the pages you open here in its history: use a private window if that matters."
+    );
     axum::serve(listener, app)
         .with_graceful_shutdown(async {
             let _ = tokio::signal::ctrl_c().await;
@@ -246,12 +264,14 @@ where
     .map_err(|e| ServiceError::internal(format!("the request stopped unexpectedly: {e}")))?
 }
 
-async fn api(
+/// Who may use the API, decided from the headers alone, before the request's body is read:
+/// the token, and a `Host` that names this computer.
+async fn guard(
     State(state): State<Arc<AppState>>,
-    Path(command): Path<String>,
-    headers: HeaderMap,
-    body: Bytes,
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
 ) -> Response {
+    let headers = req.headers();
     let authorised = headers
         .get(TOKEN_HEADER)
         .and_then(|v| v.to_str().ok())
@@ -259,13 +279,39 @@ async fn api(
     if !authorised {
         return (StatusCode::UNAUTHORIZED, "missing or wrong token").into_response();
     }
-    if !local_host(&headers) {
+    if !local_host(headers) {
         return (
             StatusCode::FORBIDDEN,
             "only this computer may use ChainTrail",
         )
             .into_response();
     }
+    // A body announced larger than its command may send is refused before it is read (the
+    // routes' own limits stop one that announces no length).
+    let command = req.uri().path().rsplit('/').next().unwrap_or("");
+    let limit = if LARGE_COMMANDS.contains(&command) {
+        MAX_BODY
+    } else {
+        MAX_SMALL_BODY
+    };
+    let announced = headers
+        .get(axum::http::header::CONTENT_LENGTH)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.parse::<u64>().ok());
+    if announced.is_some_and(|n| n > limit as u64) {
+        return (StatusCode::PAYLOAD_TOO_LARGE, "the request is too large").into_response();
+    }
+    next.run(req).await
+}
+
+async fn api(
+    State(state): State<Arc<AppState>>,
+    uri: axum::http::Uri,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    // The last part of the path (the two large commands have routes of their own).
+    let command = uri.path().rsplit('/').next().unwrap_or("").to_owned();
     let s = &state.service;
     let result = match command.as_str() {
         "status" => json(s.status()),
@@ -634,6 +680,66 @@ mod tests {
         let (base, _) = start().await;
         assert_eq!(post(&base, "status", None, "").await.0, 401);
         assert_eq!(post(&base, "status", Some("wrong"), "").await.0, 401);
+    }
+
+    /// The answer to a request whose headers announce `length` bytes of body of which none
+    /// is sent: what the server decides before it reads a body.
+    async fn answer_before_the_body(
+        base: &str,
+        cmd: &str,
+        token: Option<&str>,
+        length: usize,
+    ) -> u16 {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let host = base.trim_start_matches("http://");
+        let mut s = tokio::net::TcpStream::connect(host).await.unwrap();
+        let auth = token
+            .map(|t| format!("{TOKEN_HEADER}: {t}\r\n"))
+            .unwrap_or_default();
+        let req = format!(
+            "POST /api/{cmd} HTTP/1.1\r\nHost: {host}\r\nContent-Type: application/json\r\n{auth}Content-Length: {length}\r\n\r\n"
+        );
+        s.write_all(req.as_bytes()).await.unwrap();
+        let mut head = [0u8; 12];
+        tokio::time::timeout(std::time::Duration::from_secs(10), s.read_exact(&mut head))
+            .await
+            .unwrap_or_else(|_| {
+                panic!("{cmd} ({length} bytes announced) was not answered before its body")
+            })
+            .unwrap();
+        std::str::from_utf8(&head[9..12]).unwrap().parse().unwrap()
+    }
+
+    /// Without the token no body is read: the refusal comes before a single byte of a large
+    /// body is sent, for every command (review 4, security M1: unauthenticated 200 MB posts
+    /// were read whole). With it, only the two commands that send a whole result may send
+    /// a large one.
+    #[tokio::test]
+    async fn the_token_is_checked_before_the_body_is_read() {
+        let (base, token) = start().await;
+        for cmd in ["status", "case_import", "case_add_trace"] {
+            assert_eq!(
+                answer_before_the_body(&base, cmd, None, 200_000_000).await,
+                401
+            );
+            assert_eq!(
+                answer_before_the_body(&base, cmd, Some("wrong-token"), 200_000_000).await,
+                401
+            );
+        }
+        // Too large for an ordinary command: refused from its announced length.
+        assert_eq!(
+            answer_before_the_body(&base, "case_create", Some(&token), MAX_SMALL_BODY + 1).await,
+            413
+        );
+        assert_eq!(
+            answer_before_the_body(&base, "case_import", Some(&token), MAX_BODY + 1).await,
+            413
+        );
+        // The large commands still answer under their own routes.
+        let (status, body) = post(&base, "case_import", Some(&token), "{}").await;
+        assert_eq!(status, 400, "{body}");
+        assert!(body.contains("invalid_input"), "{body}");
     }
 
     #[tokio::test]

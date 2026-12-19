@@ -228,6 +228,9 @@ impl Store {
         if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
             create_private_dir(dir)?;
         }
+        // The database file is created owner-only; SQLite gives its journal and WAL files
+        // the database's mode.
+        owner_only(std::fs::OpenOptions::new().append(true).create(true)).open(path)?;
         let conn = Connection::open(path)?;
         // Another process (CLI and app) may hold the write lock briefly.
         conn.busy_timeout(Duration::from_secs(5))?;
@@ -723,6 +726,26 @@ pub fn make_app_data_private() -> Option<PathBuf> {
         let _ = set_private(&dir);
     }
     Some(dir)
+}
+
+/// Make these options create a file readable and writable by its owner only (0600 on Unix;
+/// on Windows a file in the user's profile is closed to other users by default). Every file
+/// ChainTrail creates in its data folder is opened through this, so a case folder copied or
+/// moved elsewhere is not open to others either.
+pub fn owner_only(options: &mut std::fs::OpenOptions) -> &mut std::fs::OpenOptions {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    options
+}
+
+/// Create one folder (its parent exists), readable by its owner only. Fails with
+/// `AlreadyExists` when it is there, like `std::fs::create_dir`.
+pub fn create_private_dir_new(dir: &Path) -> std::io::Result<()> {
+    std::fs::create_dir(dir)?;
+    set_private(dir)
 }
 
 #[cfg(unix)]

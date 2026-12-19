@@ -7,8 +7,8 @@ account, no analytics, no telemetry, no crash reports, no update checks.
 
 - Your case files, notes, findings, bookmarks, activity log, saved traces and their evidence,
   your own labels and the cache of chain data, in the app's data folder. On Linux and macOS the
-  app makes that folder, and each folder it creates in it, readable by your user account only,
-  and the log file too; on Windows it sits in your own profile.
+  app makes that folder, and each folder and file it creates in it, readable by your user account
+  only; on Windows it sits in your own profile.
 - Your API keys (Alchemy, Infura, TronGrid, Tronscan), in `settings.json` in the same folder.
   A key is sent only to its own provider; it is never shown back in the app, written to logs,
   or put in an export or report.
@@ -86,6 +86,16 @@ amounts and ends were not made again here (run it again for that).
 Case files, the cache and the log are ordinary files in the app's data folder. Full-disk
 encryption (FileVault on macOS, BitLocker on Windows, LUKS on Linux) protects them if the
 computer is lost or stolen.
+
+## ChainTrail in a browser
+
+The desktop app keeps no browsing history. Started with `chaintrail serve`, ChainTrail is a page
+in your own browser, and the browser keeps its own record: each lookup is part of the page's
+address (a transaction hash, an address), so it goes into the browser's history, and into synced
+history where browser sync is on. The list of recent lookups and the title of the case you are in
+are kept in the browser's storage for that local address. *Forget my data* clears that list, but
+it cannot clear the browser's history: clear it in the browser, or use a private window. For
+sensitive work, use the desktop app.
 
 ## Personal data in the label packs
 

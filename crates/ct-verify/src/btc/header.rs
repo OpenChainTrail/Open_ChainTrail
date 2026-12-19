@@ -127,6 +127,33 @@ mod tests {
         assert_eq!(root, h.merkle_root);
     }
 
+    /// A position that does not fit the branch (more bits than the branch has levels) is
+    /// refused: the branch would otherwise prove the transaction at a place in the block
+    /// it does not have (review 4: this check could be removed with no test failing).
+    #[test]
+    fn a_position_past_the_end_of_the_branch_is_refused() {
+        let txid = "4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b";
+        // No branch: a block of one transaction, at position 0 only.
+        assert!(merkle_root(txid, &[], 0).is_ok());
+        for pos in [1, 2, u64::MAX] {
+            let e = merkle_root(txid, &[], pos).unwrap_err();
+            assert!(e.contains("past the end"), "{e}");
+        }
+        // One level: positions 0 and 1, and they lead to different roots.
+        let branch = [txid.to_string()];
+        let left = merkle_root(txid, &branch, 0).unwrap();
+        let right = merkle_root(txid, &branch, 1).unwrap();
+        assert_eq!(left, right, "the same hash on both sides");
+        let other = ["00".repeat(32)];
+        assert_ne!(
+            merkle_root(txid, &other, 0).unwrap(),
+            merkle_root(txid, &other, 1).unwrap()
+        );
+        for pos in [2, 3, 4, 1 << 40] {
+            assert!(merkle_root(txid, &branch, pos).is_err(), "position {pos}");
+        }
+    }
+
     #[test]
     fn a_changed_header_fails_its_proof_of_work() {
         let mut b = hex::decode(GENESIS).unwrap();

@@ -1375,3 +1375,61 @@ fn an_activity_entry_not_written_is_reported() {
     // No such case: nothing to lock.
     assert!(!s.log_locked("no-such-case", entry()));
 }
+
+/// Every file and folder the app creates for a case, the user's labels and the cache is
+/// readable by its owner only, so a case folder copied elsewhere is not open to others
+/// (review 4, security M4; PRIVACY.md says so).
+#[cfg(unix)]
+#[tokio::test]
+async fn everything_created_is_owner_only() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("app");
+    let s = AppService::with_provider(
+        Box::new(MemoryBitcoin::new([])),
+        ServiceConfig::in_folder(&root),
+        None,
+    )
+    .unwrap();
+    let (request, view) = btc_trace().await;
+    let case = s
+        .case_create(CaseCreateRequest {
+            title: "Case".into(),
+            notes: None,
+        })
+        .unwrap();
+    s.case_add_trace(CaseAddTraceRequest {
+        id: case.id.clone(),
+        kind: TraceKind::Bitcoin,
+        request,
+        view,
+        view_state: None,
+        title: None,
+        note: None,
+    })
+    .unwrap();
+    s.label_add(
+        serde_json::from_value(json!({
+            "address": addr(1).to_string(), "entity": "Mine", "category": "exchange", "confidence": "high"
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    ct_store::Store::open(&root.join("cache.sqlite")).unwrap();
+    let mut seen = 0;
+    let mut todo = vec![root.clone()];
+    while let Some(d) = todo.pop() {
+        for e in std::fs::read_dir(&d).unwrap() {
+            let e = e.unwrap();
+            let meta = e.metadata().unwrap();
+            let mode = meta.permissions().mode() & 0o777;
+            assert_eq!(mode & 0o077, 0, "{} is {mode:o}", e.path().display());
+            seen += 1;
+            if meta.is_dir() {
+                todo.push(e.path());
+            }
+        }
+    }
+    // The case folder, its file, log and trace, the labels folder and file, the cache.
+    assert!(seen >= 8, "{seen}");
+}

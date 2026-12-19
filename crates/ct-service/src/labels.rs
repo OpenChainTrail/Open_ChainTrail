@@ -88,7 +88,7 @@ pub fn add_user_label(
             }
         }
     }
-    std::fs::create_dir_all(dir)?;
+    ct_store::create_private_dir(dir)?;
     let path = dir.join(format!("{USER_PACK_ID}.toml"));
     let _lock = lock_labels(&path)?;
     let mut pack = match std::fs::read_to_string(&path) {
@@ -156,7 +156,7 @@ pub fn write_ofac_pack(xml: &str, out: &Path) -> Result<(PackFile, OfacStats)> {
         ));
     }
     if let Some(parent) = out.parent() {
-        std::fs::create_dir_all(parent)?;
+        ct_store::create_private_dir(parent)?;
     }
     // Under the same lock as label edits: two updates at once never interleave.
     let _lock = lock_labels(out)?;

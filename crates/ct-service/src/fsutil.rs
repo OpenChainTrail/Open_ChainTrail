@@ -32,7 +32,13 @@ fn replace_atomic(path: &Path, contents: &[u8], backup: bool) -> std::io::Result
         NEXT.fetch_add(1, Ordering::Relaxed)
     ));
     {
-        let mut f = std::fs::File::create(&tmp)?;
+        let mut f = ct_store::owner_only(
+            std::fs::OpenOptions::new()
+                .write(true)
+                .create(true)
+                .truncate(true),
+        )
+        .open(&tmp)?;
         if let Err(e) = f.write_all(contents).and_then(|_| f.sync_all()) {
             let _ = std::fs::remove_file(&tmp);
             return Err(e);
@@ -173,11 +179,13 @@ impl FileLock {
             // A lock file just removed can still be on its way out on Windows: opening it is
             // then refused for a moment (`retry_denied`).
             let file = retry_denied(|| {
-                std::fs::OpenOptions::new()
-                    .write(true)
-                    .create(true)
-                    .truncate(false)
-                    .open(&lock)
+                ct_store::owner_only(
+                    std::fs::OpenOptions::new()
+                        .write(true)
+                        .create(true)
+                        .truncate(false),
+                )
+                .open(&lock)
             })?;
             match file.try_lock() {
                 // The file locked must still be the one at the path: its last holder may

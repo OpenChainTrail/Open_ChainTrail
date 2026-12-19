@@ -36,7 +36,7 @@ pub const FACTS_OF_ANOTHER_TRACE: &str = "the facts kept with this saved trace a
 /// Whether the facts kept with a saved trace hold the transaction its request starts at. It
 /// does not show that the result was made from these facts, only rules out an empty record
 /// and another trace's.
-fn evidence_fits(evidence: &Evidence, request: &serde_json::Value) -> bool {
+pub(crate) fn evidence_fits(evidence: &Evidence, request: &serde_json::Value) -> bool {
     let bare = |id: &str| {
         let id = id.trim();
         id.strip_prefix("0x")
@@ -55,6 +55,50 @@ fn evidence_fits(evidence: &Evidence, request: &serde_json::Value) -> bool {
         Evidence::Bitcoin { recording } => holds("txid", &mut recording.txs.keys()),
         Evidence::Account { recording } => holds("hash", &mut recording.txs.keys()),
     }
+}
+
+/// The activity log's sentence for a check of a saved trace's facts. `before_saving`: the
+/// check ran on the trace before it was saved into the case (the same facts are kept with it).
+pub(crate) fn facts_checked_text(
+    trace: &str,
+    t: &crate::evidence::CheckTally,
+    before_saving: bool,
+) -> String {
+    let what = if before_saving {
+        format!("Facts of saved trace {trace} checked before it was saved")
+    } else {
+        format!("Facts of saved trace {trace} checked")
+    };
+    if t.wrong > 0 {
+        format!("{what}: {} wrong (do not rely on it)", t.wrong)
+    } else if t.passed {
+        format!("{what}: all verified, none wrong")
+    } else {
+        format!(
+            "{what}: none wrong, but not everything could be checked ({} not verified, {} kinds of fact not checked yet)",
+            t.unverified, t.gaps
+        )
+    }
+}
+
+/// The "facts verified" entry the case report reads a trace's latest check from.
+pub(crate) fn facts_checked_entry(
+    trace: &str,
+    text: String,
+    t: &crate::evidence::CheckTally,
+) -> crate::cases::ActivityEntry {
+    crate::cases::ActivityEntry::new(
+        crate::cases::ActivityKind::FactsVerified,
+        format!("trace:{trace}"),
+        text,
+    )
+    .with_data(serde_json::json!({
+        "passed": t.passed,
+        "wrong": t.wrong,
+        "unverified": t.unverified,
+        "gaps": t.gaps,
+        "verified_at": t.verified_at,
+    }))
 }
 
 impl AppService {
@@ -233,20 +277,22 @@ impl AppService {
             // not what this trace shows.
             v.gaps.push(FACTS_OF_ANOTHER_TRACE.into());
         }
+        let tally = crate::evidence::CheckTally {
+            passed: v.passed(),
+            wrong: v.count(ct_verify::Severity::Mismatch),
+            unverified: v.count(ct_verify::Severity::Unverified),
+            gaps: v.gaps.len(),
+            verified_at: v.verified_at,
+        };
+        // A trace of this run: its check is kept with its facts, and goes into the case's
+        // activity log when the trace is saved (a check before "Save to case" must not be
+        // lost to the case report).
+        if let (None, Some(id)) = (&req.case, &req.evidence) {
+            self.evidence.set_check(id, tally);
+        }
         // A saved trace's verification goes into its case's activity log (ADR-0036).
         if let (Some(case), Some(trace)) = (&req.case, &req.trace) {
-            let wrong = v.count(ct_verify::Severity::Mismatch);
-            let unverified = v.count(ct_verify::Severity::Unverified);
-            let text = if wrong > 0 {
-                format!("Facts of saved trace {trace} checked: {wrong} wrong (do not rely on it)")
-            } else if v.passed() {
-                format!("Facts of saved trace {trace} checked: all verified, none wrong")
-            } else {
-                format!(
-                    "Facts of saved trace {trace} checked: none wrong, but not everything could be checked ({unverified} not verified, {} kinds of fact not checked yet)",
-                    v.gaps.len()
-                )
-            };
+            let text = facts_checked_text(trace, &tally, false);
             // The log and the mark wait for the case's lock: off the async workers.
             let logged = off_the_async_workers(|| -> Result<bool> {
                 // An imported trace that passes: its facts were checked here, the result it
@@ -261,21 +307,9 @@ impl AppService {
                 } else {
                     text
                 };
-                let logged = self.case_store()?.log_locked(
-                    case,
-                    crate::cases::ActivityEntry::new(
-                        crate::cases::ActivityKind::FactsVerified,
-                        format!("trace:{trace}"),
-                        text,
-                    )
-                    .with_data(serde_json::json!({
-                        "passed": v.passed(),
-                        "wrong": wrong,
-                        "unverified": unverified,
-                        "gaps": v.gaps.len(),
-                        "verified_at": v.verified_at,
-                    })),
-                );
+                let logged = self
+                    .case_store()?
+                    .log_locked(case, facts_checked_entry(trace, text, &tally));
                 if v.passed() {
                     self.case_store()?.mark_checked(case, trace)?;
                 }
@@ -648,6 +682,67 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
+    }
+
+    /// "Verify facts" before "Save to case" (the natural order): the case's activity log
+    /// records that check for the saved trace, with the time it ran, so the case report
+    /// does not print a verified trace as not verified (review 4, M3).
+    #[tokio::test]
+    async fn a_check_made_before_saving_is_recorded_in_the_case() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = service(dir.path());
+        let t = trace(&s).await;
+        let id = t.data.as_ref().unwrap().evidence.clone().unwrap();
+        let tally = crate::evidence::CheckTally {
+            passed: true,
+            wrong: 0,
+            unverified: 0,
+            gaps: 0,
+            verified_at: 1_700_000_000,
+        };
+        s.evidence.set_check(&id, tally);
+        let case = s
+            .case_create(CaseCreateRequest {
+                title: "Case".into(),
+                notes: None,
+            })
+            .unwrap();
+        let save = |view: &crate::views::TraceView| {
+            s.case_add_trace(CaseAddTraceRequest {
+                id: case.id.clone(),
+                kind: TraceKind::Bitcoin,
+                request: serde_json::json!({"txid": txid(1), "vout": 0, "direction": "forward"}),
+                view: serde_json::to_value(view).unwrap(),
+                view_state: None,
+                title: None,
+                note: None,
+            })
+            .unwrap()
+        };
+        let checks = |trace: &str| {
+            s.case_activity(crate::cases::CaseActivityRequest {
+                id: case.id.clone(),
+                kind: Some(crate::cases::ActivityKind::FactsVerified),
+                subject: Some(format!("trace:{trace}")),
+                limit: None,
+                skip: None,
+            })
+            .unwrap()
+            .entries
+        };
+        let saved = save(&t);
+        let first = saved.traces[0].id.clone();
+        let entries = checks(&first);
+        assert_eq!(entries.len(), 1, "{entries:?}");
+        assert!(entries[0].text.contains("checked before it was saved"));
+        let data = entries[0].data.as_ref().unwrap();
+        assert_eq!(data["passed"], true);
+        assert_eq!(data["wrong"], 0);
+        assert_eq!(data["verified_at"], 1_700_000_000u64);
+        // The same trace run again and saved without a check: nothing recorded for it.
+        let again = trace(&s).await;
+        let unchecked = save(&again);
+        assert!(checks(&unchecked.traces[1].id).is_empty());
     }
 
     /// The facts kept with a saved trace must hold its seed: an empty record, or another

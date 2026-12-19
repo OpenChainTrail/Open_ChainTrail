@@ -79,7 +79,10 @@ mod tests {
                 let sender = pack.pack.id == "court-exchange-wallets"
                     && role.contains("read from the ledger")
                     && !role.starts_with("deposit address");
-                if inferred || sender {
+                // The pack of addresses whose documents redact them: every match is ours
+                // (independent review of 2026-12-18).
+                let redacted = pack.pack.id == "court-redacted-addresses";
+                if inferred || sender || redacted {
                     assert_eq!(
                         label.basis,
                         Some(crate::Basis::Derived),
@@ -98,7 +101,7 @@ mod tests {
                 }
             }
         }
-        assert!(derived >= 77, "{derived}");
+        assert!(derived >= 82, "{derived}");
     }
 
     /// Labels taken from court records say what a filing says and no more, so each carries a

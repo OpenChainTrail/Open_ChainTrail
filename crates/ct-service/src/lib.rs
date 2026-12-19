@@ -1161,11 +1161,17 @@ impl AppService {
     /// Save a trace (its request and the result as shown) into a case, with the facts it
     /// read when this run still holds them (so it can be verified later).
     pub fn case_add_trace(&self, req: cases::CaseAddTraceRequest) -> Result<cases::CaseFile> {
-        let evidence = req.view["data"]["evidence"]
+        let held = req.view["data"]["evidence"]
             .as_str()
-            .and_then(|id| self.evidence.get(id))
-            .map(|e| e.to_file());
-        self.case_store()?.add_trace_with(req, evidence)
+            .and_then(|id| Some((self.evidence.get(id)?, self.evidence.check(id))));
+        // A check made before saving is recorded with the trace, when the facts checked are
+        // those of the trace being saved (at least its starting transaction).
+        let checked = held
+            .as_ref()
+            .filter(|(e, _)| verify::evidence_fits(e, &req.request))
+            .and_then(|(_, check)| *check);
+        let evidence = held.map(|(e, _)| e.to_file());
+        self.case_store()?.add_trace_with(req, evidence, checked)
     }
 
     pub fn case_trace(&self, req: cases::CaseTraceRequest) -> Result<cases::CaseTraceView> {

@@ -163,11 +163,13 @@ impl CaseStore {
                 .map_err(|e| ServiceError::internal(e.to_string()))?;
             buf.push(b'\n');
         }
-        let mut f = std::fs::OpenOptions::new()
-            .create(true)
-            .read(true)
-            .append(true)
-            .open(&path)?;
+        let mut f = ct_store::owner_only(
+            std::fs::OpenOptions::new()
+                .create(true)
+                .read(true)
+                .append(true),
+        )
+        .open(&path)?;
         // A last line cut short (the power went while it was written) is closed first, so
         // the new entry is a line of its own and only the cut one counts as damaged.
         if !ends_with_newline(&mut f)? {
