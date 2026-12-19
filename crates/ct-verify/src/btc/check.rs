@@ -1238,6 +1238,86 @@ mod tests {
         assert_eq!(out.spends.unverified, 1);
     }
 
+    /// What the trace's data says of one output's spend against what every source says now
+    /// (review 5: these outcomes could each be changed with no test failing).
+    #[tokio::test]
+    async fn spent_and_unspent_are_compared_both_ways() {
+        let spend_in = |height: Option<u64>| OutputSpend {
+            spent: true,
+            spending_txid: Some("s".into()),
+            spending_vin: Some(0),
+            block: height.map(|height| BlockRef {
+                height,
+                hash: String::new(),
+                time: 0,
+            }),
+        };
+        let unspent = OutputSpend {
+            spent: false,
+            spending_txid: None,
+            spending_vin: None,
+            block: None,
+        };
+        let recording = |claimed: OutputSpend| {
+            let mut rec = Recording::default();
+            rec.outspends.insert("t".into(), vec![claimed]);
+            rec
+        };
+        let now = |spent: bool, block_height: Option<u64>| Fixed {
+            spend: Some(Spend {
+                spent,
+                txid: spent.then(|| "s".to_string()),
+                vin: spent.then_some(0),
+                block_height,
+            }),
+            ..fixed("a")
+        };
+        let only = |o: &Verification| {
+            o.findings
+                .iter()
+                .map(|f| (f.severity, f.detail.clone()))
+                .collect::<Vec<_>>()
+        };
+
+        // Spent in a block in the trace's data, unspent on chain: wrong.
+        let out = verify(&recording(spend_in(Some(100))), None, &[&now(false, None)]).await;
+        assert_eq!(
+            only(&out),
+            [(
+                Severity::Mismatch,
+                "spent in the trace's data, unspent on chain".to_string()
+            )]
+        );
+        // Spent unconfirmed in the trace's data, dropped since: a note, not wrong.
+        let out = verify(&recording(spend_in(None)), None, &[&now(false, None)]).await;
+        assert_eq!(out.spends.agreed, 1);
+        assert_eq!(only(&out)[0].0, Severity::Note);
+
+        // Unspent in the trace's data, spent on chain: wrong only TIP_MARGIN_BLOCKS or more
+        // before the trace's tip, open within them, a note after it.
+        let tip = 1_000;
+        let rec = recording(unspent.clone());
+        let at = |h| now(true, Some(h));
+        let out = verify(&rec, Some(tip), &[&at(tip - TIP_MARGIN_BLOCKS)]).await;
+        assert_eq!(out.spends.mismatched, 1, "{:?}", out.findings);
+        assert!(out.findings[0].detail.contains("before its tip"));
+        let out = verify(&rec, Some(tip), &[&at(tip - TIP_MARGIN_BLOCKS + 1)]).await;
+        assert_eq!(out.spends.unverified, 1, "{:?}", out.findings);
+        let out = verify(&rec, Some(tip), &[&at(tip + 1)]).await;
+        assert_eq!((out.spends.agreed, out.spends.mismatched), (1, 0));
+
+        // A source listing another number of outputs than the trace read checks none of them.
+        let mut rec = recording(unspent.clone());
+        rec.outspends.get_mut("t").unwrap().push(unspent.clone());
+        let out = verify(&rec, None, &[&now(false, None)]).await;
+        assert_eq!(out.spends.unverified, 2, "{:?}", out.findings);
+        assert!(
+            out.findings[0]
+                .detail
+                .contains("lists 1 outputs, the trace's data 2")
+        );
+    }
+
     #[tokio::test]
     async fn the_count_of_facts_is_said_before_the_first_is_checked() {
         let mut rec = Recording::default();
@@ -1277,6 +1357,87 @@ mod tests {
 
     fn h(s: &str) -> Vec<u8> {
         hex::decode(s).unwrap()
+    }
+
+    /// The genesis block's coinbase transaction, as the chain holds it.
+    const GENESIS_COINBASE: &str = "01000000010000000000000000000000000000000000000000000000000000000000000000ffffffff4d04ffff001d0104455468652054696d65732030332f4a616e2f32303039204368616e63656c6c6f72206f6e206272696e6b206f66207365636f6e64206261696c6f757420666f722062616e6b73ffffffff0100f2052a01000000434104678afdb0fe5548271967f1a67130b7105cd6a828e03909a67962e0ea1f61deb649f6bc3f4cef38c4f35504e51ec112de5c384df7ba0b8d578a4c702b6bf11d5fac00000000";
+
+    /// A coinbase transaction as a trace's data holds it: new coins, no previous output, no fee.
+    fn genesis_coinbase(r: &RawTx) -> UtxoTx {
+        UtxoTx {
+            chain: ct_core::Chain::Bitcoin,
+            txid: r.txid.clone(),
+            block: None,
+            version: 1,
+            locktime: 0,
+            inputs: vec![ct_core::TxInput {
+                prev_txid: None,
+                prev_vout: u32::MAX,
+                address: None,
+                value: 0,
+                script_type: None,
+                is_coinbase: true,
+                sequence: u32::MAX,
+                witness_script: None,
+            }],
+            outputs: vec![ct_core::TxOutput {
+                index: 0,
+                address: None,
+                value: 5_000_000_000,
+                script_type: ScriptType::P2pk,
+                script_pubkey: hex::encode(&r.outputs[0].script),
+            }],
+            fee: 0,
+            vsize: u32::try_from(r.vsize()).unwrap(),
+        }
+    }
+
+    /// A coinbase in the trace's data must be one on the chain too: no previous output, no
+    /// value in, and no fee (review 5: each of these checks could be removed with no test
+    /// failing, as the recorded test traces hold no coinbase).
+    #[tokio::test]
+    async fn a_coinbase_is_compared_as_one() {
+        let r = raw::parse(&h(GENESIS_COINBASE)).unwrap();
+        assert_eq!(
+            r.txid,
+            "4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b"
+        );
+        assert!(r.is_coinbase());
+        let sources: [&dyn ProofSource; 0] = [];
+        let mut v = Verifier {
+            sources: &sources,
+            raw: HashMap::new(),
+            headers: HashMap::new(),
+            at_height: HashMap::new(),
+            findings: Vec::new(),
+        };
+        let (wrong, unchecked) = v.compare(&genesis_coinbase(&r), &r).await;
+        assert!(
+            wrong.is_empty() && unchecked.is_empty(),
+            "{wrong:?} {unchecked:?}"
+        );
+        type Change = fn(&mut UtxoTx);
+        let cases: [(Change, &str); 4] = [
+            (
+                |t| t.inputs[0].prev_txid = Some("00".repeat(32)),
+                "input 0: a coinbase input with a previous output",
+            ),
+            (
+                |t| t.inputs[0].value = 1,
+                "input 0: a coinbase input with a previous output",
+            ),
+            (|t| t.fee = 1, "fee 1 on a coinbase transaction"),
+            (
+                |t| t.inputs[0].is_coinbase = false,
+                "input 0: coinbase false (chain: true)",
+            ),
+        ];
+        for (change, said) in cases {
+            let mut t = genesis_coinbase(&r);
+            change(&mut t);
+            let (wrong, _) = v.compare(&t, &r).await;
+            assert_eq!(wrong, [said], "{said}");
+        }
     }
 
     /// Input 0 of 00dd2ec84d80db26df41a6b58979966fa03f6797fa890f6a543981fdf7ac9bc3 (block

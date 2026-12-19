@@ -89,6 +89,176 @@ async fn changed_amounts_addresses_and_fees_are_caught() {
     assert_eq!(v.transactions.mismatched, 1);
 }
 
+/// A fee one satoshi off is wrong in either direction: a trace that under-states a fee must
+/// fail as surely as one that over-states it (review 5, engineering F3: `==` loosened to `>=`
+/// survived every test). Only the fee is changed, so nothing else can catch it.
+#[tokio::test]
+async fn a_fee_one_satoshi_off_either_way_is_caught() {
+    for delta in [-1i64, 1] {
+        let mut rec = colonial();
+        let t = rec.txs.get_mut(HOP_1).unwrap();
+        let chain = t.fee;
+        t.fee = t.fee.checked_add_signed(delta).unwrap();
+        let v = verify(&rec, None).await;
+        assert!(!v.passed(), "a fee {delta:+} sat passed");
+        let wrong = mismatch_on(&v, HOP_1);
+        assert_eq!(
+            wrong,
+            [format!(
+                "fee {} sats (chain: {chain})",
+                chain as i64 + delta
+            )],
+            "{:#?}",
+            v.findings
+        );
+        assert_eq!(v.transactions.mismatched, 1);
+    }
+}
+
+/// Each field the verifier compares with the chain's bytes, changed alone, is reported wrong
+/// on its own transaction, with what the chain says (review 5: a sweep of planted bugs found
+/// each of these comparisons could be removed with no test failing).
+#[tokio::test]
+async fn each_compared_field_changed_alone_is_caught() {
+    type Change = fn(&mut ct_core::UtxoTx);
+    let cases: [(&str, &str, Change); 12] = [
+        (HOP_1, "version 3 (chain: 2)", |t| t.version += 1),
+        (HOP_1, "locktime 1 (chain: 0)", |t| t.locktime += 1),
+        (HOP_1, "size 209 vB (chain: 208 vB)", |t| t.vsize += 1),
+        (HOP_1, "1 outputs (chain: 2)", |t| {
+            t.outputs.pop();
+        }),
+        (HOP_1, "output 0 is numbered 7", |t| t.outputs[0].index = 7),
+        (HOP_1, "output 0: script type P2pkh (chain: P2wpkh)", |t| {
+            t.outputs[0].script_type = ct_core::ScriptType::P2pkh
+        }),
+        (HOP_1, "output 0: a different script", |t| {
+            t.outputs[0].script_pubkey = t.outputs[1].script_pubkey.clone()
+        }),
+        (HOP_1, "1 inputs (chain: 2)", |t| {
+            t.inputs.pop();
+        }),
+        (HOP_1, "input 0: coinbase true (chain: false)", |t| {
+            t.inputs[0].is_coinbase = true
+        }),
+        (
+            HOP_1,
+            "input 0: sequence 4294967294 (chain: 4294967295)",
+            |t| t.inputs[0].sequence -= 1,
+        ),
+        (
+            HOP_1,
+            "input 0 spends 915fb4f0a030937f2c1d2210996e8eb32b5a41b331965c7ec78961923775bd62:1 (chain: 915fb4f0a030937f2c1d2210996e8eb32b5a41b331965c7ec78961923775bd62:0)",
+            |t| t.inputs[0].prev_vout += 1,
+        ),
+        // The seed spends a P2PKH output: there is no witness, so no witness script.
+        (SEED, "input 0: no witness script on chain", |t| {
+            t.inputs[0].witness_script = Some("OP_TRUE".into())
+        }),
+    ];
+    for (subject, said, change) in cases {
+        let mut rec = colonial();
+        change(rec.txs.get_mut(subject).unwrap());
+        let v = verify(&rec, None).await;
+        assert!(!v.passed(), "{said}: passed");
+        let wrong = mismatch_on(&v, subject).join(" | ");
+        assert!(wrong.contains(said), "{said}: {wrong}");
+    }
+}
+
+/// A transaction kept under another transaction's id is wrong, whatever its own data says.
+#[tokio::test]
+async fn a_transaction_under_another_id_is_caught() {
+    let mut rec = colonial();
+    let t = rec.txs.remove(HOP_1).unwrap();
+    let elsewhere = "1".repeat(64);
+    rec.txs.insert(elsewhere.clone(), t);
+    let v = verify(&rec, None).await;
+    assert!(!v.passed());
+    assert_eq!(
+        mismatch_on(&v, &elsewhere),
+        [format!(
+            "recorded under {elsewhere} but its data is for {HOP_1}"
+        )]
+    );
+}
+
+/// A spend that every source names is proved only by the spending transaction's own bytes:
+/// sources that agree with the trace on a spender whose input spends something else are
+/// contradicted by that input (here the seed's output 1, said to be spent by the first hop's
+/// input 0, which spends another output).
+#[tokio::test]
+async fn a_spend_the_spenders_bytes_contradict_is_caught() {
+    let f = Fixtures::open("colonial");
+    let outspends = format!("/tx/{SEED}/outspends");
+    let moved = move |url: &str, body: String| {
+        if url.ends_with(&outspends) {
+            body.replace(r#""vin":1"#, r#""vin":0"#)
+        } else {
+            body
+        }
+    };
+    let lying: Arc<dyn Transport> = Arc::new(Altered {
+        inner: f,
+        change: Box::new(moved),
+    });
+    let mut rec = colonial();
+    rec.outspends.get_mut(SEED).unwrap()[1].spending_vin = Some(0);
+    let (a, b) = sources(lying.clone(), lying);
+    let v = verify_with(&rec, None, &a, &b).await;
+    assert!(!v.passed());
+    assert_eq!(
+        mismatch_on(&v, &format!("{SEED}:1")),
+        [format!("{HOP_1} input 0 does not spend {SEED}:1")],
+        "{:#?}",
+        v.findings
+    );
+}
+
+const GENESIS_HEADER: &str = "0100000000000000000000000000000000000000000000000000000000000000000000003ba3edfd7a7b12b27ac72c3e67768f617fc81bc3888a51323a9fb8aa4b1e5e4a29ab5f49ffff001d1dac2b7c";
+
+/// Serves the genesis block's header, whichever block is asked for; the rest as saved.
+struct GenesisHeaders(Arc<Fixtures>);
+
+#[async_trait::async_trait]
+impl Transport for GenesisHeaders {
+    async fn get_text(&self, source_name: &str, url: &str) -> ct_providers::Result<String> {
+        if url.ends_with("/header") {
+            return Ok(GENESIS_HEADER.into());
+        }
+        self.0.get_text(source_name, url).await
+    }
+
+    async fn post_json_text(
+        &self,
+        source_name: &str,
+        url: &str,
+        body: &str,
+    ) -> ct_providers::Result<String> {
+        self.0.post_json_text(source_name, url, body).await
+    }
+}
+
+/// A source that serves a real header, with real proof of work, of another block than the one
+/// asked for is not believed: the header must hash to the block the trace names.
+#[tokio::test]
+async fn a_header_of_another_block_is_not_used() {
+    let other: Arc<dyn Transport> = Arc::new(GenesisHeaders(Fixtures::open("colonial")));
+    let (a, b) = sources(other.clone(), other);
+    let v = verify_with(&colonial(), None, &a, &b).await;
+    // Nothing is proved, and nothing is called wrong: the trace's data is not.
+    assert_eq!(v.count(Severity::Mismatch), 0, "{:#?}", v.findings);
+    assert_eq!(v.transactions.proved, 0, "{:?}", v.transactions);
+    assert!(
+        v.findings.iter().any(|f| f.severity == Severity::Unverified
+            && f.detail.contains(
+                "served header 000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f"
+            )),
+        "{:#?}",
+        v.findings
+    );
+}
+
 #[tokio::test]
 async fn a_changed_block_is_caught() {
     let mut rec = colonial();

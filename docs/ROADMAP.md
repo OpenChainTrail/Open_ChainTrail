@@ -859,6 +859,15 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [x] Review 5, m10 (ADR-0068 point 11): at the Standard level a new finding is "What happened, in your words"
       with the case's saved traces to attach, "All fields" for the analyst's form (`lib/findingForm.ts`); such a
       finding is shown and printed as the writer's account, not as an investigator's summary of the records
+- [x] Review 5, suggestion 9 (the verifier's untested checks): a header whose target is easier than
+      Bitcoin allows is refused (`a_header_easier_than_bitcoin_allows_is_refused`), a fee one satoshi off
+      either way is wrong; a hand sweep of planted bugs in `ct-verify/src/btc/check.rs` found 21 more
+      comparisons removable with every test passing, each now has its test (every field compared with the
+      chain's bytes, a coinbase, a header of another block, a spender whose input spends something else, a
+      transaction kept under another id, spent and unspent both ways with the tip margin, a source listing
+      another number of outputs); the one left, "pays out more than its inputs", no real transaction can
+      reach alone. `header.rs` says what it does not check (the difficulty the chain required at that
+      height); CONTRIBUTING.md says how to plant bugs with a mutation tool
 
 ## Later
 - Watchlists and alerts when traced funds move

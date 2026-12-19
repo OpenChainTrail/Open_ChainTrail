@@ -1,6 +1,11 @@
 //! Block headers and Merkle proofs: a transaction is in a block if its Merkle branch leads to
 //! the root in the block's header, and the header is real if its hash meets the
 //! proof-of-work target it states (no easier than Bitcoin's minimum difficulty).
+//!
+//! What this does not check: that the stated target is the one the chain required at that
+//! height (that needs the headers of the whole retarget period). A header made at any
+//! difficulty between the minimum and the real one would pass here; what stops it is the
+//! next step, every source naming that block at that height (`check.rs`, `block_at`).
 
 use super::raw::{display_hex, from_display_hex, sha256d};
 
@@ -160,6 +165,33 @@ mod tests {
         b[79] ^= 1; // another nonce
         assert!(parse(&b).is_err());
         assert!(parse(&b[..79]).is_err());
+    }
+
+    /// A header that meets the target it states is still refused when that target is easier
+    /// than Bitcoin's minimum difficulty: otherwise anyone could make a "proof of work" for a
+    /// made-up block in a moment (review 5, engineering F3: removing the check failed no test).
+    #[test]
+    fn a_header_easier_than_bitcoin_allows_is_refused() {
+        // bits 0x207fffff (the regression-test networks' target: about every second hash
+        // meets it) and 0x2000ffff (one in 256), with a nonce found here that meets each.
+        for bits in [0x207f_ffffu32, 0x2000_ffff] {
+            let mut b = hex::decode(GENESIS).unwrap();
+            b[72..76].copy_from_slice(&bits.to_le_bytes());
+            let goal = target(bits).unwrap();
+            let nonce = (0u32..100_000)
+                .find(|n| {
+                    b[76..80].copy_from_slice(&n.to_le_bytes());
+                    let mut v = sha256d(&b);
+                    v.reverse();
+                    v <= goal
+                })
+                .expect("a nonce that meets the easy target");
+            b[76..80].copy_from_slice(&nonce.to_le_bytes());
+            let e = parse(&b).unwrap_err();
+            assert!(e.contains("easier than Bitcoin allows"), "{bits:08x}: {e}");
+        }
+        // The easiest allowed target itself is accepted (the genesis block states it).
+        assert!(parse(&hex::decode(GENESIS).unwrap()).is_ok());
     }
 
     #[test]

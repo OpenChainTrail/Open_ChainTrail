@@ -62,6 +62,12 @@ sparingly; the free services we use are shared by everyone.
 - Clearer wording in the app for someone who has never used a block explorer.
 - Reading one of the blind reference implementations (`crates/ct-verify/tests/reference_*`) against
   TRACING.md and reporting where they disagree. A person's review here is especially valuable.
+- Planting bugs in the fact checker and seeing whether a test fails. A check that can be removed with
+  every test still passing is a gap: add the test that fails without it. A mutation tool does this
+  at scale, e.g. `cargo install cargo-mutants` then
+  `cargo mutants -p ct-verify --file crates/ct-verify/src/btc/check.rs -- --lib --test btc_verify`;
+  worth a run on `crates/ct-verify/src` every month or so (23 such gaps were found there by hand in
+  December 2026).
 
 ## Reporting a wrong label or a wrong result
 
