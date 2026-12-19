@@ -798,6 +798,12 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       Export menu; the Route table's, the keys' and the case report dialog's long explanations are folds;
       Settings' "Version" asks api.github.com for the latest published version only on its button
       (`ct-service/src/update.rs`, command `update_check`; in the privacy list, PRIVACY.md and the README)
+- [x] Review 5 (2026-12-19), suggestions 2 and 3 (ADR-0066): a forward Ethereum or Tron trace whose start
+      address is itself a busy wallet says so first (`AccountTraceView::busy_start` from the summary the trace
+      read, `ct-service/src/busy_start.rs`; words `lib/busyStart.ts`, `components/BusyStart.tsx`; in the full
+      and the short report before the answer), the engine unchanged; a history past the trace's limit is worded
+      as a limit, not a data error to retry (`historyLimit` in `lib/meaning.ts`); "Look one step past the
+      sweep" is no longer offered at a busy wallet on those chains
 
 ## Later
 - Watchlists and alerts when traced funds move

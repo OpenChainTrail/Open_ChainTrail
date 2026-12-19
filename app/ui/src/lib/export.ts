@@ -9,7 +9,7 @@ import { call, isDesktop } from "../api/client";
 import type { StatusView, Verification } from "../api/types";
 import { csvCell, formatShare, formatUnits, formatUtc, plainUnits } from "./format";
 import type { AnyTrace } from "./graph";
-import { categoryName, describeClaim, leadKindName } from "./meaning";
+import { categoryName, describeClaim, historyLimit, leadKindName } from "./meaning";
 import {
   type MAsset,
   type MBridgeExit,
@@ -63,7 +63,13 @@ export function partialNotes(view: AnyTrace): string[] {
     notes.push(
       `PARTIAL RESULTS: the trace was stopped early; ${stopped.length} branch${stopped.length === 1 ? "" : "es"} (${exact(t, sum(stopped))}, ${formatShare(sum(stopped), t.seedAmount)} of the traced amount) were still open.`,
     );
-  const errors = open("error");
+  // A history past the trace's limit is a limit, not a failed read: a retry gives the same.
+  const busy = open("error").filter((l) => l.kind.kind === "unexplored" && historyLimit(l.kind.stop) !== null);
+  if (busy.length > 0)
+    notes.push(
+      `INCOMPLETE: ${busy.length} branch${busy.length === 1 ? "" : "es"} (${exact(t, sum(busy))}) stop${busy.length === 1 ? "s" : ""} at an address with more movements than this trace reads, so the funds were not followed through it; tracing again with the same settings gives the same result.`,
+    );
+  const errors = open("error").filter((l) => !busy.includes(l));
   if (errors.length > 0)
     notes.push(
       `INCOMPLETE: ${errors.length} branch${errors.length === 1 ? "" : "es"} (${exact(t, sum(errors))}) could not be followed because of data errors; trace again to retry them.`,

@@ -230,6 +230,25 @@ try {
   await acct.locator(".story-headline").waitFor();
   check(/reached addresses labelled or detected as exchanges/.test(await acct.locator(".story-headline").textContent()), "an exchange reached is the headline, named as labelled or detected");
 
+  // ---- The address paid is itself a busy wallet (ADR-0066) -------------------------------------
+  const busy = await fresh();
+  await busy.goto(`${BASE}/?mock=1&busy=1#/`);
+  await busy.locator("a.example", { hasText: "Tron: a USDT (TRC-20) payment followed onward" }).click();
+  const busyNote = busy.locator(".callout.busy-start");
+  await busyNote.waitFor();
+  const busyText = await busyNote.textContent();
+  check(/behaves like a service's busy wallet \(inferred\)/.test(busyText), "a busy wallet at the start is said as an inference");
+  check(/2,002 transactions/.test(busyText) && /this address and this payment/.test(busyText), "with the counts and what to report");
+  check(
+    await busy.evaluate(() => {
+      const note = document.querySelector(".callout.busy-start");
+      const head = document.querySelector(".story-headline");
+      return !!note && !!head && !!(note.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING);
+    }),
+    "it stands before the headline",
+  );
+  if (process.env.CT_E2E_PDF_DIR) await busy.screenshot({ path: join(process.env.CT_E2E_PDF_DIR, "busy-start-story.png") });
+
   // ---- A look-alike address at the start of an account trace (ADR-0059) -------------------------
   const alike = await fresh();
   await alike.goto(

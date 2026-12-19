@@ -1533,6 +1533,19 @@ export interface AccountTraceView {
    * (ADR-0059). Missing: no such pair among the movements read, or they could not be read;
    * never "shown not to be a copy". */
   lookalike?: LookalikeView | null;
+  /** The address a forward trace starts at has a busy wallet's activity (ADR-0066): said
+   * beside the trace, it changes no lead. Missing: not busy by the trace's rule, a contract,
+   * a backward trace, or the address was not checked. */
+  busy_start?: BusyStartView | null;
+}
+
+/** The start of a forward account trace whose activity counts meet the trace's busy-wallet
+ * rule (ADR-0066). The counts are the source's; `claim` is the reading, an inference. */
+export interface BusyStartView {
+  address: string;
+  tx_count: number;
+  token_transfer_count: number;
+  claim: Claim;
 }
 
 /** Two addresses among one wallet's counterparties that begin and end alike (ADR-0059). The

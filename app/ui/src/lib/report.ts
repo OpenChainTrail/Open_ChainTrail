@@ -12,6 +12,7 @@
 // notice, its verification and its accounting are printed whatever is picked. The same blocks
 // are laid out as a PDF (`pdf.ts`) or written as an HTML file (`html.ts`).
 
+import { busyStartNote, busyStartReportLines } from "./busyStart";
 import { lookalikeReportLines } from "./lookalike";
 import { FACT_CHECKS, NOT_A_PROMISE, factCheckLine, itemsForRules, rateText } from "./accuracy";
 import { bridgeExitText, cap } from "./bridge";
@@ -283,6 +284,21 @@ export function lookalikeBlocks(t: Trace): Block[] {
   ];
 }
 
+/** ADR-0066: the address a forward account trace starts at is itself a busy wallet. The
+ * counts are the source's; the reading is marked inferred. Printed before the answer. */
+export function busyStartBlocks(t: Trace): Block[] {
+  const n = busyStartNote(t);
+  if (!n) return [];
+  const l = busyStartReportLines(n);
+  return [
+    { kind: "heading", level: 2, text: "The address paid is a busy wallet" },
+    { kind: "text", text: l.reading, style: "warn" },
+    { kind: "text", text: l.means },
+    { kind: "fields", rows: [{ label: "Address", value: n.found.address, mono: true }] },
+    { kind: "text", text: l.basis, style: "small" },
+  ];
+}
+
 /** One trace: what was traced, what it was made with, the accounting, every lead and its
  * path, and the investigator's notes. */
 export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
@@ -297,6 +313,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   // The key figures, the answer, then the pictures: the route that carries most of the funds,
   // the whole graph and the scene (ADR-0047, ADR-0058).
   out.push(...statBlocks(t, factsFigure(ctx)));
+  out.push(...busyStartBlocks(t));
   if (!ctx.answered) out.push(...answerBlocks(t));
   out.push(...routeBlocks(t));
   out.push(...graphBlocks(t, ctx.scene ?? null));
