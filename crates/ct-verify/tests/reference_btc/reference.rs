@@ -1997,9 +1997,18 @@ impl St<'_> {
         };
         let kind_of = |mm: &Muts| format!("{:?}", rules::kind(tx, mm));
         let real_kind = kind_of(&m);
-        let kinds: [Alt; 8] = [
+        let kinds: [Alt; 11] = [
             ("WabiSabi: 25 input addresses decided", |a| {
                 a.wabisabi_addrs ^= true
+            }),
+            ("Whirlpool: 2 input addresses decided", |a| {
+                a.whirlpool_one_address ^= true
+            }),
+            ("chip split: 2 input addresses decided", |a| {
+                a.chip_one_address ^= true
+            }),
+            ("generic: 2 input addresses decided", |a| {
+                a.generic_one_address ^= true
             }),
             ("WabiSabi: exactly 90% distinct decided", |a| {
                 a.wabisabi_distinct ^= true

@@ -71,6 +71,12 @@ mutations! {
     wabisabi_distinct => "WabiSabi above 90% distinct",
     /// §3.3 Whirlpool-style: the outputs' places not compared.
     whirlpool_places => "Whirlpool without distinct outputs",
+    /// §3.3 Whirlpool-style: inputs from 1 address enough (1 for 2).
+    whirlpool_one_address => "Whirlpool from one input address",
+    /// §3.3 chip split: inputs from 1 address enough (1 for 2).
+    chip_one_address => "chip split from one input address",
+    /// §3.3 generic: inputs from 1 address enough (1 for 2).
+    generic_one_address => "generic from one input address",
     /// §3.3 chip split: at most two other outputs (2 for 1).
     chip_others => "chip split with two other outputs",
     /// §3.3 chip split: another output at e ÷ 10 allowed (`<=` for `<`).
@@ -252,7 +258,7 @@ pub fn coinjoin(tx: &UtxoTx, m: &Muts) -> Option<Cj> {
     if (5..=8).contains(&n_in)
         && n_out == n_in
         && count == n_out
-        && din >= 2
+        && din >= if m.whirlpool_one_address { 1 } else { 2 }
         && (m.whirlpool_places || distinct_places(outs.iter().copied()) == n_out)
     {
         return Some(Cj {
@@ -295,7 +301,7 @@ pub fn coinjoin(tx: &UtxoTx, m: &Muts) -> Option<Cj> {
                 o.value < e / 10
             }
         })
-        && din >= 2
+        && din >= if m.chip_one_address { 1 } else { 2 }
         && distinct_places(e_outs()) * 10 >= count * 9
     {
         return Some(Cj {
@@ -320,7 +326,7 @@ pub fn coinjoin(tx: &UtxoTx, m: &Muts) -> Option<Cj> {
         } else {
             n_in <= 6 * count
         }
-        && din >= 2
+        && din >= if m.generic_one_address { 1 } else { 2 }
         && n_out <= 2 * mixed + 1
         && e_places >= 3
         && e_places * 10 >= count * 9

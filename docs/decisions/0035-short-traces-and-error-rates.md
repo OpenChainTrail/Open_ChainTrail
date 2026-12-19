@@ -296,9 +296,10 @@ under Consequences.
   the reference's `DISAGREEMENTS.md`; a second reviewer looked for what the comparison could not
   see, and each gap became a decisive case and a mutation.
   - `tests/reference_btc.rs` (+ `reference_btc/`): the 161 Bitcoin recordings and 3,200 generated
-    graphs in CI (10,000 checked once) equal the engine's reports; 47 mutations, each caught by a
-    difference, include every threshold of the one-owner rules, the CoinJoin kinds, peel steps,
-    change and channel closes at, just under and just over it.
+    graphs in CI (10,000 checked once) equal the engine's reports; 56 mutations, each caught by a
+    difference, include every threshold of the one-owner rules, the CoinJoin kinds (their
+    "inputs from 2+ addresses" too, since 2026-12-19), peel steps, change and channel closes at,
+    just under and just over it.
   - `tests/reference_account.rs` (+ `reference_account/`): the 80 Ethereum and Tron recordings
     and 5,532 graphs in CI (110,022 checked once), 18-decimal amounts past 2^64 included, equal
     the engine's; 19 mutations, each caught by a difference.
