@@ -1362,6 +1362,106 @@ mod tests {
         );
     }
 
+    fn tag(o: &Outcome) -> &'static str {
+        match o {
+            Outcome::Proved => "proved",
+            Outcome::Agreed => "agreed",
+            Outcome::Wrong(_) => "wrong",
+            Outcome::Unchecked(_) => "unchecked",
+        }
+    }
+
+    /// The tip margin at its edges, in all four places it decides: a transaction the trace
+    /// read unconfirmed that is in a block now, and an output it read unspent that is spent
+    /// now, each against a recorded tip and against the highest block the recording read.
+    /// 3 blocks under the tip is wrong; 2 under may have happened while the trace ran, so it
+    /// is never wrong (a false alarm in "Verify facts" and the release gate). Written with the
+    /// numbers, not the constant: dropping the margin in any one place, or changing it,
+    /// fails here (removing it from the first place once failed no test).
+    #[tokio::test]
+    async fn the_tip_margin_is_three_blocks_in_every_place_it_decides() {
+        let tip = 1_000u64;
+        let exact = Tips {
+            exact: Some(tip),
+            floor: None,
+        };
+        let floor = Tips {
+            exact: None,
+            floor: Some(tip),
+        };
+
+        // Unconfirmed in the trace's data, in block `h` now.
+        let mined = |h: u64| Fixed {
+            tx_block: Some(Some((h, "b".to_string()))),
+            ..fixed("a")
+        };
+        for (tips, name) in [(exact, "recorded tip"), (floor, "highest block read")] {
+            let got = [
+                tag(&unconfirmed(&[&mined(996)], tips).await),
+                tag(&unconfirmed(&[&mined(997)], tips).await),
+                tag(&unconfirmed(&[&mined(998)], tips).await),
+                tag(&unconfirmed(&[&mined(1_000)], tips).await),
+                tag(&unconfirmed(&[&mined(1_001)], tips).await),
+            ];
+            assert_eq!(
+                got,
+                ["wrong", "wrong", "agreed", "agreed", "agreed"],
+                "confirmed since, against the {name}"
+            );
+        }
+
+        // Unspent in the trace's data, spent in block `h` now.
+        let unspent = OutputSpend {
+            spent: false,
+            spending_txid: None,
+            spending_vin: None,
+            block: None,
+        };
+        let spend = async |h: u64, tips: Tips| {
+            let mut v = Verifier {
+                sources: &[],
+                raw: HashMap::new(),
+                headers: HashMap::new(),
+                at_height: HashMap::new(),
+                findings: Vec::new(),
+            };
+            let now = Spend {
+                spent: true,
+                txid: Some("s".into()),
+                vin: Some(0),
+                block_height: Some(h),
+            };
+            tag(&v
+                .check_spend("t", 0, &unspent, &now, &BTreeMap::new(), tips)
+                .await)
+        };
+        let got = [
+            spend(996, exact).await,
+            spend(997, exact).await,
+            spend(998, exact).await,
+            spend(1_000, exact).await,
+            spend(1_001, exact).await,
+        ];
+        assert_eq!(
+            got,
+            ["wrong", "wrong", "unchecked", "unchecked", "agreed"],
+            "spent since, against the recorded tip"
+        );
+        // Without a recorded tip a later spend cannot be placed: open, never agreed.
+        let got = [
+            spend(996, floor).await,
+            spend(997, floor).await,
+            spend(998, floor).await,
+            spend(1_000, floor).await,
+            spend(1_001, floor).await,
+        ];
+        assert_eq!(
+            got,
+            ["wrong", "wrong", "unchecked", "unchecked", "unchecked"],
+            "spent since, against the highest block read"
+        );
+    }
+
     #[tokio::test]
     async fn the_count_of_facts_is_said_before_the_first_is_checked() {
         let mut rec = Recording::default();
