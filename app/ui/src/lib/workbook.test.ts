@@ -7,7 +7,7 @@ import { caseChecks } from "./caseChecks";
 import { leadsTable, provenance } from "./export";
 import { toTrace } from "./model";
 import { type Block, ALL_SECTIONS, type ReportSection, traceReport } from "./report";
-import { WORKBOOK_GUIDE, caseWorkbook, reportSheet, traceWorkbook } from "./workbook";
+import { WORKBOOK_GUIDE, caseWorkbook, reportSheet, summaryBlocks, traceWorkbook } from "./workbook";
 import { crc32, writeXlsx } from "./xlsx";
 import { sheetRows, unzip } from "./xlsxRead.test-util";
 
@@ -70,23 +70,30 @@ describe("a trace's workbook", () => {
     ["Ethereum", eth],
     ["a cross-chain Ethereum trace", crossChain],
   ] as const) {
-    it(`holds the whole report and every lead, transfer and label of ${name}`, () => {
+    it(`holds the report's answer and key figures, and every lead, transfer and label of ${name}`, () => {
       const t = toTrace(view);
       const meta = provenance(t, null, when);
       const { doc, sheets } = traceWorkbook(t, {}, meta, when);
       const book = readBack(sheets);
       expect([...book.keys()]).toEqual(["Report", "Leads", "Small branches", "Transfers", "Labels"]);
-      // The report sheet says all the report says, in its order.
+      // The report sheet says the report's answer and key figures in the report's words and
+      // order (review 5, m8); the prose is the PDF's and the HTML report's.
       const shown = cellTexts(book.get("Report")!);
-      const said = texts(doc.blocks);
+      const summary = summaryBlocks(doc.blocks);
+      expect(summary.map((b) => b.kind)).toEqual(expect.arrayContaining(["cover", "stats", "callout", "bars"]));
       let at = 0;
-      for (const s of said) {
+      for (const s of texts(summary)) {
         const k = shown.indexOf(s, at);
         expect(k, `report text missing or out of order: ${s.slice(0, 80)}`).toBeGreaterThanOrEqual(0);
         at = k;
       }
+      expect(shown).not.toContain("Record: what this trace was made with");
+      expect(shown).not.toContain("Accounting");
       for (const g of WORKBOOK_GUIDE) expect(shown).toContain(g);
       expect(shown).toContain(doc.footer);
+      // Its title row stays in view.
+      expect(sheets[0]!.freeze).toBe(1);
+      expect(unzip(writeXlsx(sheets, { title: "t", created: when }), crc32).get("xl/worksheets/sheet1.xml")).toContain('<pane ySplit="1" topLeftCell="A2"');
       // The leads: the CSV's columns and cells, amounts exact text, shares and hops numbers.
       const table = leadsTable(t, meta);
       const leads = book.get("Leads")!;
@@ -144,14 +151,33 @@ describe("a trace's workbook", () => {
     expect(longest).toBeGreaterThan(15);
   });
 
-  it("marks the investigator's notes as theirs, as the PDF does", () => {
+  it("leaves the investigator's notes to the PDF and the HTML report, and says so", () => {
     const t = toTrace(btc);
     const ctx = { caseTitle: "C", caseNotes: "My note on the case", traceNote: "My note on the trace" };
     const { sheets } = traceWorkbook(t, ctx, provenance(t, null, when), when);
     const shown = cellTexts(readBack(sheets).get("Report")!);
-    expect(shown).toContain("My note on the case");
-    expect(shown.some((s) => s.startsWith("Investigator's note"))).toBe(true);
+    expect(shown).not.toContain("My note on the case");
+    expect(shown.some((s) => s.includes("the method and the notes) is in the PDF and the HTML report"))).toBe(true);
     expect(texts(traceReport(t, ctx, when).blocks)).toContain("My note on the case");
+  });
+
+  it("keeps a trace's warnings with its key figures", () => {
+    const blocks: Block[] = [
+      { kind: "cover", title: "Trace report", subtitle: "s", meta: [] },
+      { kind: "text", style: "warn", text: "Partial: stopped early" },
+      { kind: "stats", items: [] },
+      { kind: "heading", level: 2, text: "The address paid is a busy wallet" },
+      { kind: "text", style: "warn", text: "Busy wallet" },
+      { kind: "text", text: "What it means, at length" },
+      { kind: "heading", level: 2, text: "The answer" },
+      { kind: "callout", tone: "info", text: "Headline" },
+      { kind: "text", style: "small", text: "How to read the bars" },
+      { kind: "heading", level: 2, text: "Accounting" },
+      { kind: "text", style: "warn", text: "A warning deep in the report" },
+      { kind: "heading", level: 1, text: "Method: the rules" },
+      { kind: "text", text: "Prose" },
+    ];
+    expect(summaryBlocks(blocks)).toEqual([blocks[0], blocks[1], blocks[2], blocks[3], blocks[4], blocks[6], blocks[7], blocks[8]]);
   });
 });
 
@@ -231,9 +257,10 @@ describe("a case's workbook", () => {
       const sections = new Set([...ALL_SECTIONS].filter((x) => !parts.includes(x)));
       return readBack(caseWorkbook(file, data, sections, when).sheets);
     };
-    expect(cellTexts(readBack(caseWorkbook(file, data, undefined, when).sheets).get("Report")!)).toContain("Secret case note");
+    expect(cellTexts(readBack(caseWorkbook(file, data, undefined, when).sheets).get("Report")!).some((s) => s.startsWith("Left out of this report"))).toBe(false);
     const noNotes = without("notes");
     expect([...noNotes.values()].flatMap(cellTexts).some((s) => s.includes("Secret case note"))).toBe(false);
+    expect(cellTexts(noNotes.get("Report")!).some((s) => s.startsWith("Left out of this report by the investigator's choice: Case notes."))).toBe(true);
     expect([...without("leads").keys()]).toEqual(["Report", "Transfers", "Labels"]);
     expect([...without("transfers").keys()]).toEqual(["Report", "Leads", "Small branches", "Labels"]);
     expect([...without("lead_details").keys()]).toEqual(["Report", "Leads", "Small branches", "Transfers", "Labels"]);

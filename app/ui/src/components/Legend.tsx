@@ -193,7 +193,7 @@ export function Legend({ trace }: { trace: Trace }) {
           </span>
         </li>
         <li>
-          <span aria-hidden="true" className="mono" style={{ fontSize: "0.7rem", width: 16 }}>
+          <span aria-hidden="true" className="mono" style={{ fontSize: "var(--text-xs)", width: 16 }}>
             +
           </span>
           {account ? '"+1.2 ETH hidden"' : '"+1.2 BTC hidden"'}: funds moving on through flows hidden by the slider

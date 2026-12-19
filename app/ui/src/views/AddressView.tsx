@@ -18,7 +18,7 @@ export function LabelList({ labels, address }: { labels: LabelView[]; address?: 
     <ul className="leads">
       {labels.map((l, i) => (
         <li key={i} style={{ display: "grid", gap: 4, padding: "8px 0" }}>
-          <div className="lead-meta" style={{ color: "var(--ink)", fontSize: "0.95rem" }}>
+          <div className="lead-meta" style={{ color: "var(--ink)", fontSize: "var(--text-m)" }}>
             <strong>{l.entity}</strong>
             <CategoryTag category={l.category} />
             <Meter confidence={l.confidence} />
@@ -97,7 +97,7 @@ export function AddressView({ address }: { address: string }) {
       <div className="page-inner">
         <header style={{ display: "grid", gap: 6 }}>
           <p className="muted small">Bitcoin address</p>
-          <h1 className="mono" style={{ fontSize: "1.3rem" }}>
+          <h1 className="mono" style={{ fontSize: "var(--text-xl)" }}>
             {address}
           </h1>
         </header>
@@ -174,9 +174,10 @@ export function AddressView({ address }: { address: string }) {
                       <td className="num">
                         <Btc sats={t.net} signed />
                       </td>
-                      <td className="num row-actions">
+                      <td className="num">
                         {/* Both directions on every row: a payment in can be followed on or
                             back; a payment out can be followed to its recipients or back. */}
+                        <div className="row-actions">
                         {t.net > 0 ? (
                           <>
                             <a
@@ -212,6 +213,7 @@ export function AddressView({ address }: { address: string }) {
                             </a>
                           </>
                         )}
+                        </div>
                       </td>
                     </tr>
                   ))}

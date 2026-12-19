@@ -57,7 +57,8 @@ export async function exportShortPdf(view: AnyTrace, ctx: TraceContext = {}, log
 
 /** Saves a PDF report on a whole case: its notes and findings, and every saved trace as it was
  * found. `data`: what the check before the report already read (read here when absent);
- * `sections`: the parts to print (all when absent). */
+ * `sections`: the parts to print (all when absent). A 3D picture of each trace only when
+ * reports are to carry it (`caseScenes` reads `sceneInReports`). */
 export async function exportCasePdf(file: CaseFile, data?: CaseReportData, sections?: ReadonlySet<ReportSection>): Promise<string> {
   const read = data ?? (await loadCaseReportData(file));
   const doc = caseReportDoc(file, read, sections, new Date(), await caseScenes(read));

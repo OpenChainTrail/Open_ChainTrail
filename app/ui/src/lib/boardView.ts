@@ -41,9 +41,11 @@ export function openingView(level: Level, chosen: BoardView | null): BoardView {
   return level === "advanced" ? (chosen ?? "graph") : "story";
 }
 
-/** The views a level shows, in the order of their tabs. */
-export const STANDARD_VIEWS: readonly BoardView[] = ["story", "river", "space", "graph", "route"];
-export const ADVANCED_VIEWS: readonly BoardView[] = ["story", "river", "space", "graph", "route", "timeline"];
+/** The views a level shows, in the order of their tabs: the answer, then the views to work in,
+ * then the pictures (review 5, m2: River and 3D sat ahead of the graph and told less on a large
+ * trace). */
+export const STANDARD_VIEWS: readonly BoardView[] = ["story", "graph", "route", "river", "space"];
+export const ADVANCED_VIEWS: readonly BoardView[] = ["story", "graph", "route", "river", "space", "timeline"];
 
 export function levelViews(level: Level): readonly BoardView[] {
   return level === "advanced" ? ADVANCED_VIEWS : STANDARD_VIEWS;

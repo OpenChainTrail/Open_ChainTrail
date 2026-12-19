@@ -46,6 +46,21 @@ const traces: [string, Trace][] = [
 ];
 
 describe("transit map (ADR-0056)", () => {
+  it.each(traces)("%s: a line's share is its end point's, and says how many leads are in it", (_, t) => {
+    const forward = t.direction === "forward";
+    const byId = new Map(t.graph.nodes.map((n) => [n.id, n]));
+    for (const line of transitLayout(t).lines) {
+      const at = byId.get(line.stations[forward ? line.stations.length - 1 : 0]!)!.lead!;
+      const own = t.leads[line.lead]!.equiv;
+      // Review 5: two coins at one address read as "16.90%" on the map and "10.00%" below.
+      expect(line.leads).toBe(at.equiv > own ? at.others.length + 1 : 1);
+      expect(line.equiv).toBe(at.equiv > own ? at.equiv : own);
+    }
+  });
+  it("counts the two coins at rest at one address of the large fan-out", () => {
+    expect(transitLayout(btc(btcLarge)).lines.some((l) => l.leads === 2)).toBe(true);
+  });
+
   it.each(traces)("%s: each line is one lead's own way between the start and its end", (_, t) => {
     const l = transitLayout(t);
     expect(l.lines.length).toBeLessThanOrEqual(TRANSIT_MAX_LINES);

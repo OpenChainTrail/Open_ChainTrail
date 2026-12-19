@@ -143,7 +143,7 @@ export const REPORT_SECTIONS: { id: ReportSection; name: string; what: string }[
     name: "How accurate the method is",
     what: "How the facts are checked, and how the rules this report used did where they were tested (counts from ChainTrail's own measurements)",
   },
-  { id: "packs", name: "Label pack digests", what: "One line per trace naming every label pack it was made with and the start of each pack's digest" },
+  { id: "packs", name: "Label pack digests", what: "An appendix table of every label pack the traces were made with and the start of each pack's digest" },
 ];
 
 export const ALL_SECTIONS: ReadonlySet<ReportSection> = new Set(REPORT_SECTIONS.map((s) => s.id));
@@ -383,7 +383,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
           : []),
         {
           label: "Label data",
-          value: `${formatInt(d.labels.packs.length)} packs, ${formatInt(d.labels.labelled_addresses)} labelled addresses${d.labels.packs.length > 0 && has("packs") ? ` (each is named at the end${ctx.inCase ? " of this trace" : ""})` : ""}`,
+          value: `${formatInt(d.labels.packs.length)} packs, ${formatInt(d.labels.labelled_addresses)} labelled addresses${d.labels.packs.length > 0 && has("packs") ? ` (each is named in the appendix at the end)` : ""}`,
         },
         { label: "Label data SHA3-256", value: d.labels.digest, mono: true },
       ],
@@ -591,21 +591,68 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
     out.push(...traceNotes);
   }
 
-  // The label packs, last, as one line: the record above has their combined digest, and
-  // only the labels that matched (above) bear on the trace.
-  // A one-trace report says where they are in one line (review 5, m8: half a page of digests
-  // meant nothing to a police reader); a case report lists them, a part that can be left out.
-  if (has("packs") && d && d.labels.packs.length > 0) {
-    out.push({ kind: "heading", level: 2, text: "Label pack digests" });
+  // The label packs. A one-trace report says them in one line here (review 5, m8: half a page of
+  // digests meant nothing to a police reader); each pack's id and the start of its digest are a
+  // table in the report's appendix (`packAppendix`, review 5, m7), the one place a case report
+  // lists them. The record above has their combined digest, and only the labels that matched
+  // (above) bear on the trace.
+  if (has("packs") && d && d.labels.packs.length > 0 && !ctx.inCase) {
+    out.push({ kind: "heading", level: 2, text: "Label packs" });
     out.push({
       kind: "text",
       style: "small",
-      text: ctx.inCase
-        ? `Made with ${formatInt(d.labels.packs.length)} label packs (pack id, first 12 characters of its file's SHA3-256): ${d.labels.packs.map((p) => `${p.id} ${p.digest.slice(0, 12)}`).join("; ")}. The full digests are in the case file and the trace's export; the label data digest in the record is over every pack's id and digest.`
-        : `Made with ${formatInt(d.labels.packs.length)} label packs. Each pack's id and SHA3-256 digest is in the trace's JSON export and its evidence bundle; the label data digest in the record above is over every pack's id and digest.`,
+      text: `Made with ${formatInt(d.labels.packs.length)} label pack${d.labels.packs.length === 1 ? "" : "s"}, listed in the appendix with the start of each pack's SHA3-256 digest. Each pack's full digest is in the trace's JSON export and its evidence bundle; the label data digest in the record above is over every pack's id and digest.`,
     });
   }
   return out;
+}
+
+/** Characters of a pack's digest printed in the appendix. */
+export const PACK_DIGEST_CHARS = 16;
+
+/** The label packs the traces were made with, as a table at the report's end (review 5, m7: it
+ * was a paragraph of ids and digests after each trace). One row a pack and digest; in a case
+ * report, the traces made with it. */
+export function packAppendix(traces: { id: string; view: AnyTrace }[], single: boolean): Block[] {
+  const rows = new Map<string, { id: string; digest: string; traces: string[] }>();
+  for (const x of traces) {
+    const d = toTrace(x.view).source.view.data;
+    for (const p of d?.labels.packs ?? []) {
+      const key = `${p.id} ${p.digest}`;
+      const row = rows.get(key) ?? { id: p.id, digest: p.digest, traces: [] };
+      if (!row.traces.includes(x.id)) row.traces.push(x.id);
+      rows.set(key, row);
+    }
+  }
+  if (rows.size === 0) return [];
+  const sorted = [...rows.values()].sort((a, b) => a.id.localeCompare(b.id) || a.digest.localeCompare(b.digest));
+  const all = traces.length;
+  return [
+    { kind: "heading", level: 1, text: "Appendix: label pack digests" },
+    {
+      kind: "text",
+      style: "small",
+      text: `${sorted.length === 1 ? "The label pack" : `The ${formatInt(sorted.length)} label packs`} ${single ? "the trace was" : "the traces were"} made with: each pack's id and the first ${PACK_DIGEST_CHARS} characters of its file's SHA3-256. ${single ? "The full digests are in the trace's JSON export and its evidence bundle" : "The full digests are in the case file and each trace's export"}; the label data digest in each trace's record is over every pack's id and digest. Only the labels that matched, listed with each trace, bear on it.`,
+    },
+    {
+      kind: "table",
+      columns: single
+        ? [
+            { title: "Label pack", width: 0.55, mono: true },
+            { title: "SHA3-256 (start)", width: 0.45, mono: true },
+          ]
+        : [
+            { title: "Label pack", width: 0.42, mono: true },
+            { title: "SHA3-256 (start)", width: 0.33, mono: true },
+            { title: "Traces", width: 0.25 },
+          ],
+      rows: sorted.map((r) => [
+        r.id,
+        r.digest.slice(0, PACK_DIGEST_CHARS),
+        ...(single ? [] : [r.traces.length === all ? "all" : r.traces.join(", ")]),
+      ]),
+    },
+  ];
 }
 
 function withBreak(blocks: Block[]): Block[] {
@@ -641,6 +688,7 @@ export function traceReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
       ...aboutBlocks(ctx.about),
       ...traceBlocks(t, { ...ctx, covered: true, guide: READING_GUIDE.map((text): Block => ({ kind: "text", text, style: "small" })) }),
       ...withBreak(accuracyBlocks([{ id: "1", view }])),
+      ...(!ctx.sections || ctx.sections.has("packs") ? withBreak(packAppendix([{ id: "1", view }], true)) : []),
     ],
   };
 }
@@ -975,6 +1023,8 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
     const accuracy = accuracyBlocks(traces.filter((x) => file.traces.some((e) => e.id === x.entry.id)).map((x) => ({ id: x.entry.id, view: x.view })));
     if (accuracy.length > 0) blocks.push({ kind: "pagebreak" }, ...accuracy);
   }
+  if (has("packs"))
+    blocks.push(...withBreak(packAppendix(traces.filter((x) => file.traces.some((e) => e.id === x.entry.id)).map((x) => ({ id: x.entry.id, view: x.view })), false)));
   return { title, footer: footerText(title, generatedAt), generatedAt, appVersion: options.appVersion ?? null, blocks: withContents(blocks) };
 }
 

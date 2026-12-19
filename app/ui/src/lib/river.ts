@@ -8,6 +8,7 @@
 // column (or loop to the same point) are not drawn as bands and are counted in `skipped`.
 
 import { shortId } from "./format";
+import { leadSpine } from "./graph";
 import { type NodeStyleKey, nodeStyleKey } from "./meaning";
 import type { MNode, Trace } from "./model";
 import { traceNames } from "./names";
@@ -21,6 +22,29 @@ export const RIVER_MAX_PER_COLUMN = 8;
  * largest); the others join their column's group, named as "N other endings" when it holds
  * nothing else. Beyond about ten ends the bands cross too often to follow. */
 export const RIVER_MAX_ENDS = 10;
+/** "Main routes only" keeps this many of the largest ends, each with its main way back to the
+ * start (as the 3D view's, `MAIN_ROUTES` in lib/scene3d.ts). */
+export const RIVER_MAIN_ROUTES = 8;
+/** A trace with more points than this opens the River and the 3D view on "Main routes only"
+ * (review 5, m2: on a 270-address trace both were a tangle that told less than the table). */
+export const MAIN_ROUTES_FROM = 60;
+
+/** Whether a trace is large enough to open the River and the 3D view on its main routes. */
+export function opensOnMainRoutes(t: Trace): boolean {
+  return t.graph.nodes.length > MAIN_ROUTES_FROM;
+}
+
+/** "Main routes only": the points on the main way (each lead's spine, lib/graph.ts) from the
+ * start to the `count` largest leads, and the start itself. */
+export function mainRouteNodes(t: Trace, count = RIVER_MAIN_ROUTES): Set<string> {
+  const keep = new Set<string>(t.graph.nodes.filter((n) => n.seed).map((n) => n.id));
+  const largest = t.leads
+    .map((l, i) => ({ l, i }))
+    .sort((a, b) => (b.l.equiv > a.l.equiv ? 1 : b.l.equiv < a.l.equiv ? -1 : a.i - b.i))
+    .slice(0, count);
+  for (const { i } of largest) for (const id of leadSpine(t, i).nodes) keep.add(id);
+  return keep;
+}
 
 export interface RiverNode {
   /** A graph node id, or `other:<column>` for a column's smaller flows. */
@@ -68,6 +92,8 @@ export interface RiverLayout {
 export interface RiverSize {
   width: number;
   height: number;
+  /** "Main routes only": the points drawn (the start is always); the rest of the trace is left out. */
+  only?: ReadonlySet<string> | null;
   nodeWidth?: number;
   gap?: number;
   /** The thinnest band drawn, so a tiny flow can still be seen and chosen. */
@@ -92,7 +118,8 @@ export function riverLayout(t: Trace, size: RiverSize): RiverLayout {
   const minBand = size.minBand ?? 1.5;
   const total = t.seedAmount > 0n ? t.seedAmount : 1n;
   const backward = t.direction === "backward";
-  const nodes = t.graph.nodes;
+  const only = size.only ?? null;
+  const nodes = only ? t.graph.nodes.filter((n) => n.seed || only.has(n.id)) : t.graph.nodes;
   const maxHop = Math.max(0, ...nodes.map((n) => n.hop));
   // Forward: the start on the left, later hops to the right. Backward: the start on the right,
   // so the money still flows left to right, from where it came from to where it was traced.

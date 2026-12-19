@@ -20,7 +20,20 @@ import tronHamas from "../../fixtures/tron_trace_hamas.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { type Trace, fromAccount, fromBtc } from "./model";
 import { levelViews, parseBoardView, shownView } from "./boardView";
-import { RIVER_BITS_MOST, RIVER_MAX_ENDS, RIVER_MAX_PER_COLUMN, bandCentre, bandPath, riverBitCount, riverEnds, riverLayout } from "./river";
+import {
+  MAIN_ROUTES_FROM,
+  RIVER_BITS_MOST,
+  RIVER_MAIN_ROUTES,
+  RIVER_MAX_ENDS,
+  RIVER_MAX_PER_COLUMN,
+  bandCentre,
+  bandPath,
+  mainRouteNodes,
+  opensOnMainRoutes,
+  riverBitCount,
+  riverEnds,
+  riverLayout,
+} from "./river";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
@@ -117,9 +130,9 @@ describe("board views", () => {
     expect(parseBoardView("sankey")).toBeNull();
   });
 
-  it("shows only the story, the river and the 3D view at the Standard level, keeping an Advanced choice for later", () => {
-    expect(levelViews("standard")).toEqual(["story", "river", "space", "graph", "route"]);
-    expect(levelViews("advanced")).toEqual(["story", "river", "space", "graph", "route", "timeline"]);
+  it("orders the tabs Story, Graph, Route, River, 3D (review 5, m2), keeping an Advanced choice for later", () => {
+    expect(levelViews("standard")).toEqual(["story", "graph", "route", "river", "space"]);
+    expect(levelViews("advanced")).toEqual(["story", "graph", "route", "river", "space", "timeline"]);
     expect(shownView("standard", "graph")).toBe("graph");
     expect(shownView("standard", "timeline")).toBe("story");
     expect(shownView("standard", "river")).toBe("river");
@@ -162,5 +175,34 @@ describe("the Stream (ADR-0056)", () => {
       expect(c.at(-1)![1]).toBeCloseTo(b.y1 + b.h / 2);
       for (let i = 1; i < c.length; i++) expect(c[i]![0]).toBeGreaterThanOrEqual(c[i - 1]![0]);
     }
+  });
+});
+
+describe("main routes only (review 5, m2)", () => {
+  it("a large trace opens on its main routes, a small one on every point", () => {
+    expect(btc(btcLarge).graph.nodes.length).toBeGreaterThan(MAIN_ROUTES_FROM);
+    expect(opensOnMainRoutes(btc(btcLarge))).toBe(true);
+    expect(opensOnMainRoutes(btc(btcForward))).toBe(false);
+  });
+  it.each(traces)("%s: the start and the largest leads' ends are kept, and only they and their ways are drawn", (_, t) => {
+    const only = mainRouteNodes(t);
+    for (const n of t.graph.nodes.filter((x) => x.seed)) expect(only.has(n.id)).toBe(true);
+    const largest = t.leads
+      .map((l, i) => ({ l, i }))
+      .sort((a, b) => (b.l.equiv > a.l.equiv ? 1 : b.l.equiv < a.l.equiv ? -1 : a.i - b.i))
+      .slice(0, RIVER_MAIN_ROUTES);
+    for (const { i } of largest) {
+      const end = t.graph.nodes.find((n) => n.lead && (n.lead.index === i || n.lead.others.includes(i)));
+      if (end) expect(only.has(end.id)).toBe(true);
+    }
+    const r = riverLayout(t, { width: 900, height: 500, only });
+    for (const n of r.nodes) for (const m of n.members) expect(only.has(m)).toBe(true);
+  });
+  it("draws fewer points than the whole river on the large trace", () => {
+    const t = btc(btcLarge);
+    const all = riverLayout(t, { width: 900, height: 500 });
+    const main = riverLayout(t, { width: 900, height: 500, only: mainRouteNodes(t) });
+    const members = (r: typeof all) => r.nodes.reduce((k, n) => k + n.members.length, 0);
+    expect(members(main)).toBeLessThan(members(all));
   });
 });

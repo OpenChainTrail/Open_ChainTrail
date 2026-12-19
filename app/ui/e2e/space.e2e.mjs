@@ -21,6 +21,8 @@ const SOFTWARE_GL = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "
 
 async function waitForServer() {
   for (let i = 0; i < 100; i++) {
+    // A server left on the port (another run's) would answer for this one: stop instead.
+    if (server.exitCode !== null) throw new Error(`vite preview could not start on port ${PORT} (is it taken?)`);
     try {
       if ((await fetch(BASE)).ok) return;
     } catch {
@@ -31,7 +33,8 @@ async function waitForServer() {
   throw new Error("vite preview did not start");
 }
 
-const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], {
+// Node runs vite itself (not through npx and a shell), so killing it stops the server and frees the port.
+const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], {
   cwd: root,
   stdio: "ignore",
 });
@@ -67,10 +70,28 @@ try {
   check((await colours()) > 40, "the scene is drawn");
   check((await page.locator(".scene-guide", { hasText: /^Step 1$/ }).count()) === 1, "each ring is named by its step from the start");
   check((await page.locator(".scene-legend li").count()) >= 3, "a legend says what the shapes, lines and bits mean");
+  // Review 5, m1: the legend is one line until opened, as the Graph's; a name's amount is never cut.
+  check((await page.locator(".scene-key").evaluate((d) => d.open)) === false, "the legend is closed until opened");
+  const nameBoxes = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll(".scene-name:not(.scene-guide)")]
+        .filter((e) => e.style.display !== "none")
+        .map((e) => {
+          const r = e.getBoundingClientRect();
+          const sum = e.querySelector(".scene-name-amount");
+          return { l: r.left, t: r.top, r: r.right, b: r.bottom, cut: sum ? sum.getBoundingClientRect().right > r.right + 0.5 : false, text: e.textContent ?? "" };
+        }),
+    );
+  const shownNames = await nameBoxes();
+  check(shownNames.length >= 2 && shownNames.every((n) => !n.cut && !/…$/.test(n.text)), "every amount in a name is drawn whole");
+  check(
+    shownNames.every((a, i) => shownNames.every((b, j) => i === j || a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t)),
+    "no name is drawn over another",
+  );
   check(/BTC/.test((await page.locator(".scene-name:not(.scene-guide)").first().textContent()) ?? ""), "names carry the amount");
   const underBoxes = () =>
     page.evaluate(() => {
-      const boxes = [...document.querySelectorAll(".scene-top, .scene-hint, .scene-note, .scene-tour, .scene-bar")].map((e) => e.getBoundingClientRect());
+      const boxes = [...document.querySelectorAll(".scene-top, .scene-note, .scene-tour, .scene-bar")].map((e) => e.getBoundingClientRect());
       return [...document.querySelectorAll(".scene-name")]
         .filter((e) => e.style.display !== "none")
         .map((e) => e.getBoundingClientRect())
@@ -81,6 +102,10 @@ try {
   await page.setViewportSize({ width: 1024, height: 768 });
   await page.waitForTimeout(600);
   check((await underBoxes()) === 0, "nor at 1024 by 768, where the legend takes more of the picture");
+  await page.locator(".scene-key summary").click();
+  await page.waitForTimeout(300);
+  check((await underBoxes()) === 0, "nor with the legend open");
+  await page.locator(".scene-key summary").click();
   await page.setViewportSize(wide);
   await page.waitForTimeout(300);
 
@@ -99,11 +124,11 @@ try {
   // button says what it does next instead of also being "pressed".
   check((await page.getByRole("application", { name: /3D view of the trace/ }).count()) === 1, "the 3D canvas is an application with its keys in its name");
   check((await page.getByRole("button", { name: "Resume motion" }).getAttribute("aria-pressed")) === null, "Resume motion is not also marked pressed");
-  // A point under its name: the name stands just above its point.
+  // A point under its name: the name stands just above its point (or just under it, `.below`).
   const picked = await page.evaluate(() => {
     const el = [...document.querySelectorAll(".scene-name:not(.scene-guide)")].find((e) => e.style.display !== "none" && !/^Start/.test(e.textContent ?? ""));
     const r = el.getBoundingClientRect();
-    return { text: el.textContent, x: r.left + r.width / 2, y: r.bottom + 14 };
+    return { text: el.textContent, x: r.left + r.width / 2, y: el.classList.contains("below") ? r.top - 16 : r.bottom + 16 };
   });
   await page.mouse.click(picked.x, picked.y);
   await page.waitForTimeout(300);

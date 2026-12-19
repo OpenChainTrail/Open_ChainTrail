@@ -47,6 +47,30 @@ GitHub also say what the accuracy gate checked on that commit.
   read (it stops at 60, the “Max addresses” limit)") instead of "budget 60, 1 branch queued".
 - "New finding" asks, at the Standard level, only what happened in your words and which saved trace to attach;
   "All fields" opens the analyst's form. Reports print such a finding as your account, not as an analyst's summary.
+- Larger, calmer text: body text is 15 px, nothing is smaller than 13 px, and addresses and amounts are no
+  longer drawn smaller than the words around them (ADR-0067).
+- The graph opens at a size you can read: the whole graph when its names stay between 11 and 14 px, else the
+  start and the main route (on a long route, its first part), with a line saying which and "Show the whole
+  graph". The start is no longer off the edge in a narrow window, and the overview box moves off the points.
+- At the Standard level the details of a lead open when you choose one; until then the list of results has the
+  whole panel. The accounting and what the trace read are one line until opened.
+- Buttons such as Copy, the glossary words and the arrow that hides the results panel are easier to hit (at
+  least 24 px), and screen readers and voice control name each lead, River end and Route-map end by what it
+  shows.
+- The trace's tabs are in the order you use them: Story, Graph, Route, River, 3D. On a large trace the River and
+  the 3D view open on the main routes, with a line saying how many points are shown and a button for all of
+  them. "Stop motion" is remembered for every view and the next trace, and the Route map starts still.
+- The 3D view never cuts an amount short (a long name is cut instead), its names no longer sit on other points or
+  on each other, and its legend is one line until opened.
+- A look-up that fails on the start page is said right under the box. In a narrow window or at 200% zoom the top
+  bar's search is a "Search" button that opens it, and Settings has its own gear in the top bar.
+- Reports: a route is no longer split across two pages; the label pack digests are a table at the end; the PDF
+  says on its cover that the HTML report is the one for screen readers, and the HTML report's headings are in
+  order. The Excel workbook's first sheet is now the answer and the key figures, with its title row kept in view;
+  the full text stays in the PDF and HTML report.
+- Long token amounts show their digits past the sixth decimal faint; "Recently opened" lists each trace once; the
+  trace form's fields and the address page's row links line up. Where several coins or leads end at one point, the
+  Route map says how many its share covers, and the route under it says its lead is one of them.
 - HitBTC is named at 194,824 Bitcoin addresses that WalletExplorer.com puts in its two HitBTC wallets, so the
   WannaCry trace's largest end now reads "HitBTC". Medium, with WalletExplorer named as the source and a caution
   that the site's own rule, not the exchange, joined the address to the wallet (ADR-0063 addendum).

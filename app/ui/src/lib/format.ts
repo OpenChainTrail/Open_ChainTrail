@@ -199,6 +199,12 @@ export function formatUtc(seconds: number | null | undefined, fallback = "–"):
   );
 }
 
+/** Unix seconds → "05:58 UTC": the time of day as every other time in the app, 24-hour UTC. */
+export function formatUtcTime(seconds: number): string {
+  const d = new Date(seconds * 1000);
+  return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())} UTC`;
+}
+
 /** Unix seconds → "2021-05-08" (UTC). */
 export function formatUtcDate(seconds: number | null | undefined, fallback = "–"): string {
   if (seconds === null || seconds === undefined) return fallback;

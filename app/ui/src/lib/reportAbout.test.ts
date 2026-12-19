@@ -7,7 +7,7 @@ import { renderPdfCounted } from "./pdf";
 import { type Block, caseReport, traceReport } from "./report";
 import { ABOUT_GUIDE, EMPTY_ABOUT, aboutBlocks, aboutEmpty, sameAbout, sessionAbout, setSessionAbout } from "./reportAbout";
 import { SHORT_FITS, SHORT_PAGES, shortReport } from "./reportShort";
-import { reportSheet } from "./workbook";
+import { summarySheet } from "./workbook";
 
 const when = new Date(Date.UTC(2026, 0, 1));
 const view = colonial as unknown as TraceView;
@@ -74,7 +74,10 @@ describe("details for a report's first page (review 5, m7; ADR-0068)", () => {
   it("are printed by every writer: PDF, HTML and Excel", async () => {
     const doc = traceReport(view, { about }, when);
     expect(renderHtml(doc)).toContain("CR-2026-0042");
-    expect(JSON.stringify(reportSheet(doc).rows)).toContain("bc1qexampleownaddress");
+    // The Excel report sheet keeps only the answer and key figures (ADR-0067), and these details.
+    const sheet = JSON.stringify(summarySheet(doc).rows);
+    expect(sheet).toContain("bc1qexampleownaddress");
+    expect(sheet).toContain(about.what_happened);
     const pdf = await renderPdfCounted(doc, fontFiles());
     expect(pdf.pages).toBeGreaterThan(0);
   }, 60_000);

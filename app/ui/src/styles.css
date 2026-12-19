@@ -39,15 +39,17 @@
   --n-address: #71899b;
 
   --font: "Atkinson Hyperlegible Next", system-ui, sans-serif;
-  /* One type scale (review 5: 27 text sizes on a trace screen). Body text is 15 px; text in a
-     rule here takes one of these steps, never a size of its own. Headings on the start page and
-     the 3D scene's floating names keep theirs. */
-  --text-xs: 0.78rem;
-  --text-s: 0.85rem;
-  --text-m: 0.92rem;
-  --text-l: 1rem;
-  --text-xl: 1.05rem;
-  --text-xxl: 1.1rem;
+  /* One type scale (review 5: 27 text sizes on a trace screen, body text at 13.6 px; ADR-0067).
+     Body text is 15 px (--text-m); nothing is smaller than 13 px, and an address or amount in
+     the mono face is drawn at the size of the text around it (no smaller "em" of its own). Text
+     in a rule here takes one of these six steps, never a size of its own (styles.test.ts checks
+     it); the start page's headings and the 3D scene's floating names keep theirs. */
+  --text-xs: 0.8125rem; /* 13 px: marks, chips, captions, a figure's own note */
+  --text-s: 0.875rem; /* 14 px: secondary lines (a lead's meta, notes, helper text) */
+  --text-m: 0.9375rem; /* 15 px: body text */
+  --text-l: 1.0625rem; /* 17 px: subheadings, a panel's title, a sentence that leads */
+  --text-xl: 1.25rem; /* 20 px: section headings */
+  --text-xxl: 1.625rem; /* 26 px: a page's heading, the Story's answer, the traced amount */
   --mono: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
   --radius-s: 4px;
   --radius-m: 8px;
@@ -143,7 +145,7 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font);
-  font-size: 15px;
+  font-size: var(--text-m);
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
@@ -188,12 +190,12 @@ h3 {
 }
 
 h1 {
-  font-size: 1.6rem;
+  font-size: var(--text-xxl);
   letter-spacing: -0.01em;
 }
 
 h2 {
-  font-size: var(--text-xxl);
+  font-size: var(--text-xl);
 }
 
 h3 {
@@ -206,7 +208,6 @@ p {
 
 .mono {
   font-family: var(--mono);
-  font-size: 0.92em;
   overflow-wrap: anywhere;
 }
 
@@ -272,7 +273,7 @@ p {
   align-items: center;
   gap: 10px;
   font-weight: 700;
-  font-size: var(--text-xl);
+  font-size: var(--text-l);
   color: var(--ink);
   text-decoration: none;
   white-space: nowrap;
@@ -320,6 +321,36 @@ p {
   display: flex;
   min-width: min(300px, 100%);
   max-width: 760px;
+}
+
+/* The button that stands for the box in a narrow window (review 5, m9). */
+.search-open {
+  display: none;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 860px) {
+  .topbar .search-box {
+    flex: none;
+    min-width: 0;
+  }
+  .search-open {
+    display: inline-flex;
+  }
+  .topbar .search-box:not(.expanded) .search,
+  .topbar .search-box:not(.expanded) .search-results {
+    display: none;
+  }
+  /* Pressed, the box takes a line of its own under the bar. */
+  .topbar .search-box.expanded {
+    order: 10;
+    flex: 1 1 100%;
+    gap: 8px;
+  }
+  .search-box.expanded .search-open {
+    display: none;
+  }
 }
 
 .search-results {
@@ -670,7 +701,7 @@ table.ledger tr.clickable:hover td {
 
 .btc .unit {
   margin-left: 0.3em;
-  font-size: 0.8em;
+  font-size: var(--text-xs);
   color: var(--muted);
 }
 
@@ -858,6 +889,12 @@ details.caution-fold > .label-caution {
 
 .trace-form .field input.narrow {
   width: 7ch;
+}
+
+/* A field in a smaller face is as tall as the fields beside it (review 5: its label stood 2 px
+   off the others'). */
+.trace-form .field input {
+  line-height: calc(var(--text-m) * 1.5);
 }
 
 .trace-form details {
@@ -1055,6 +1092,8 @@ details.caution-fold > .label-caution {
   min-height: 0;
   background: var(--surface);
   border-left: 1px solid var(--rule);
+  /* Rows inside lay out by the panel's own width, not the window's (it can be dragged). */
+  container: results / inline-size;
 }
 
 .side-scroll {
@@ -1065,8 +1104,12 @@ details.caution-fold > .label-caution {
   align-content: start;
 }
 
+.summary-amount .unit {
+  font-size: var(--text-l);
+}
+
 .summary-amount {
-  font-size: 1.5rem;
+  font-size: var(--text-xxl);
   font-weight: 700;
   line-height: 1.1;
 }
@@ -1213,7 +1256,7 @@ details.caution-fold > .label-caution {
 }
 
 .home .lede {
-  font-size: var(--text-xxl);
+  font-size: var(--text-l);
   color: var(--muted);
   max-width: 60ch;
 }
@@ -1365,7 +1408,7 @@ table.ledger a:hover,
   border: 0;
   background: none;
   color: var(--muted);
-  font-size: var(--text-xxl);
+  font-size: var(--text-xl);
   line-height: 1;
   padding: 2px 6px;
   border-radius: var(--radius-s);
@@ -1432,6 +1475,31 @@ table.ledger a:hover,
 .exposure-share {
   min-width: 4.5em;
   text-align: right;
+}
+/* "· 2 leads" is one piece: it never breaks over lines (review 5, m10). */
+.exposure-name > .muted {
+  white-space: nowrap;
+}
+/* A narrow panel (1024 px windows): the name has its own line, the amount and share the next. */
+@container results (max-width: 520px) {
+  .exposure-row {
+    grid-template-columns: auto 1fr auto;
+    row-gap: 0;
+  }
+  .exposure-row > .exposure-name {
+    grid-column: 2 / 4;
+  }
+  .exposure-row > .exposure-amount {
+    grid-column: 2;
+    justify-self: end;
+  }
+}
+
+/* Standard level: the accounting and what the trace read, behind one line (ADR-0067). */
+.more-fold-body {
+  display: grid;
+  gap: 14px;
+  margin-top: 10px;
 }
 
 /* The details of what is selected have their own area above the list: both scroll on
@@ -1834,6 +1902,12 @@ h1.mono {
 
 .row-actions {
   white-space: nowrap;
+}
+
+/* In a table row the buttons' words stand on the row's line (review 5): the cell's padding,
+   less the buttons' own border and padding. */
+td > .row-actions {
+  margin-top: -5px;
 }
 
 .form-error {
@@ -2472,7 +2546,6 @@ h1.mono {
 }
 .rule-id {
   font-family: var(--mono);
-  font-size: 0.92em;
   color: var(--ink);
 }
 
@@ -2629,6 +2702,29 @@ h1.mono {
   visibility: hidden;
 }
 
+/* The opening view showed the start and the main route only (ADR-0067): said in one line, in
+   the band the view keeps clear above the graph. */
+.fit-note {
+  position: absolute;
+  top: 3px;
+  left: 12px;
+  z-index: 3;
+  max-width: calc(100% - 24px);
+  padding: 2px 10px;
+  font-size: var(--text-s);
+  line-height: 1.3;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+}
+/* 24 px to press, the note's line kept: the padding reaches over the note's own. */
+.fit-note .linklike {
+  min-height: 24px;
+  padding-block: 3px;
+  margin-block: -3px;
+}
+
 .route-layer {
   position: absolute;
   inset: 0;
@@ -2645,7 +2741,7 @@ h1.mono {
 
 .route-view h3 {
   margin: 0;
-  font-size: var(--text-xl);
+  font-size: var(--text-l);
   overflow-wrap: anywhere;
 }
 
@@ -2960,7 +3056,8 @@ table.route-table tr.route-cross td {
 .board-rail {
   display: flex;
   flex-direction: column;
-  width: 14px;
+  /* The hide arrow is a 24 px target (review 5, m6). */
+  width: 24px;
   min-height: 0;
   background: var(--surface);
   border-left: 1px solid var(--rule);
@@ -3175,6 +3272,19 @@ kbd {
   text-align: center;
   white-space: nowrap;
 }
+.settings-open {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+}
+.settings-open[aria-current="page"] {
+  color: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--amber);
+}
 .shortcuts-open {
   width: 34px;
   height: 34px;
@@ -3279,7 +3389,7 @@ kbd {
 }
 
 .story-headline {
-  font-size: 1.7rem;
+  font-size: var(--text-xxl);
   font-weight: 700;
   line-height: 1.2;
   max-width: 36ch;
@@ -3288,7 +3398,7 @@ kbd {
 
 .story-sub {
   color: var(--muted);
-  font-size: var(--text-xl);
+  font-size: var(--text-l);
 }
 
 /* A fold: longer words that open in place (ADR-0055, answer first, details on click). */
@@ -3347,7 +3457,7 @@ li.story-outcome-rest {
 
 .story-share {
   font-weight: 700;
-  font-size: var(--text-xl);
+  font-size: var(--text-l);
   font-variant-numeric: tabular-nums;
 }
 
@@ -3521,7 +3631,7 @@ details.story-step-body[open] > .story-line {
 }
 
 .story-end-amount {
-  font-size: var(--text-xxl);
+  font-size: var(--text-l);
 }
 
 .story-knowledge {
@@ -3745,6 +3855,19 @@ details.story-step-body[open] > .story-line {
 
 .river-help {
   grid-column: 1 / -1;
+}
+
+.river-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.river-main-note {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: var(--text-s);
 }
 
 .river details.fold > summary {
@@ -4060,7 +4183,7 @@ details.story-step-body[open] > .story-line {
 }
 
 .timeline-name {
-  font-size: 12.5px;
+  font-size: var(--text-xs);
   fill: var(--ink);
 }
 
@@ -4069,7 +4192,7 @@ details.story-step-body[open] > .story-line {
 }
 
 .timeline-held {
-  font-size: 11.5px;
+  font-size: var(--text-xs);
   fill: var(--muted);
 }
 
@@ -4119,13 +4242,13 @@ details.story-step-body[open] > .story-line {
 }
 
 .timeline-gap-text {
-  font-size: 11.5px;
+  font-size: var(--text-xs);
   fill: var(--muted);
   font-style: italic;
 }
 
 .timeline-date {
-  font-size: 11.5px;
+  font-size: var(--text-xs);
   fill: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -4218,7 +4341,7 @@ details.story-step-body[open] > .story-line {
 }
 .acc-row h3 {
   margin: 0;
-  font-size: var(--text-xl);
+  font-size: var(--text-l);
 }
 .acc-row h3 a {
   color: inherit;
@@ -4469,21 +4592,28 @@ details.story-step-body[open] > .story-line {
   pointer-events: none;
 }
 
+/* Placed by its top left corner over or under its point (Scene3D's `NAME_H`: 17 + 2 + 2 px high). */
 .scene-name {
   position: absolute;
-  transform: translate(-50%, -150%);
-  max-width: 260px;
   padding: 1px 6px;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--mono);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
+  line-height: 17px;
   letter-spacing: 0.03em;
   color: var(--ink);
   background: color-mix(in srgb, var(--surface) 78%, transparent);
   border: 1px solid var(--rule);
   border-left: 2px solid var(--trail);
+}
+
+/* A long name is cut short; the amount after it never is (review 5, m1). */
+.scene-name-who {
+  display: inline-block;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
 }
 
 .scene-name.hot {
@@ -4497,13 +4627,12 @@ details.story-step-body[open] > .story-line {
   background: none;
   border: 0;
   color: var(--muted);
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   letter-spacing: 0.18em;
   text-transform: uppercase;
 }
 
 .scene-top,
-.scene-hint,
 .scene-note,
 .scene-tour,
 .scene-bar {
@@ -4553,8 +4682,11 @@ details.story-step-body[open] > .story-line {
   top: 12px;
   display: grid;
   gap: 8px;
-  padding: 8px 10px;
-  max-width: min(260px, 60%);
+  padding: 4px 10px;
+  max-width: min(300px, 60%);
+  /* Open, never taller than the picture above the tools: a long legend scrolls. */
+  max-height: calc(100% - 110px);
+  overflow-y: auto;
 }
 
 .scene-legend {
@@ -4590,13 +4722,19 @@ details.story-step-body[open] > .story-line {
   color: var(--muted);
 }
 
+/* The legend's line; open, the legend and how to move the scene. */
+.scene-key summary {
+  min-height: 24px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.scene-key[open] summary {
+  margin-bottom: 6px;
+}
+
 .scene-hint {
-  left: 12px;
-  /* Clear of the tools when they wrap to two rows. */
-  bottom: 118px;
-  max-width: 320px;
-  margin: 0;
-  padding: 6px 10px;
+  margin: 8px 0 0;
   color: var(--muted);
   font-size: var(--text-xs);
 }
@@ -4700,8 +4838,7 @@ details.story-step-body[open] > .story-line {
 }
 
 @media (max-width: 760px) {
-  .scene-top,
-  .scene-hint {
+  .scene-top {
     display: none;
   }
 }
@@ -4784,7 +4921,7 @@ details.story-step-body[open] > .story-line {
 .hero-search input {
   flex: 1;
   min-width: 0;
-  font-size: var(--text-xl);
+  font-size: var(--text-l);
   padding: 12px 14px;
   border: 1px solid var(--field-border);
   border-radius: var(--radius-m);
@@ -4898,6 +5035,19 @@ details.story-step-body[open] > .story-line {
 }
 .minimap[hidden] {
   display: none;
+}
+/* Off the graph's points (lib/minimap.ts overviewPlace): the top corner when a point is under
+   the bottom one, else faint over them, solid again under the pointer. */
+.minimap.top-right {
+  top: 12px;
+  bottom: auto;
+}
+.minimap.faint {
+  opacity: 0.35;
+  transition: opacity 0.15s;
+}
+.minimap.faint:hover {
+  opacity: 1;
 }
 .minimap canvas {
   display: block;
@@ -5221,4 +5371,36 @@ details.story-step-body[open] > .story-line {
 }
 .report-scene {
   margin-top: 8px;
+}
+
+/* ---- click targets ----------------------------------------------------------------------- */
+/* At least 24 px high (review 5, m6; WCAG 2.2 2.5.8): Copy beside an address, a word that opens
+   its meaning, a link-like button, the line that opens a fold. Made by padding, never by bigger
+   text. A word inside a sentence keeps the sentence's line: its padding reaches over the gap
+   between lines instead of widening it. */
+.copy {
+  min-height: 24px;
+  padding-block: 2px;
+}
+.term {
+  min-height: 24px;
+  padding-block: 2px;
+  margin-block: -2px;
+}
+.linklike {
+  min-height: 24px;
+  padding-block: 2px;
+}
+summary {
+  min-height: 24px;
+}
+/* A link set in a line of text (an address, a transaction, "About this test"): padding on an
+   inline box reaches over the gap between lines without moving them. */
+a.mono,
+.acc-tested a {
+  padding-block: 3px;
+}
+.note-close {
+  min-width: 24px;
+  min-height: 24px;
 }

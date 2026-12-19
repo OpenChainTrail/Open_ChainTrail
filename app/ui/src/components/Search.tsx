@@ -10,6 +10,7 @@ import { call } from "../api/client";
 import { ErrorBox } from "./bits";
 import type { CaseSearchView, SearchHit } from "../api/types";
 import { CHAIN_NAMES } from "../lib/assets";
+import { isKeyRequired } from "../lib/keys";
 import { shortId } from "../lib/format";
 import { go } from "../lib/route";
 import { FIELD_NAMES, MIN_SEARCH, groupHits, hitRoute, lookupId } from "../lib/search";
@@ -30,6 +31,10 @@ export function Search({ onLookup, hero = false, error = null }: { onLookup: (qu
   const [query, setQuery] = useState("");
   const [empty, setEmpty] = useState(false);
   const [open, setOpen] = useState(false);
+  // In a narrow window (or at 200 % zoom) the box is a button until pressed (review 5, m9): it
+  // then takes a line of its own under the bar. In a wide window this changes nothing.
+  const [expanded, setExpanded] = useState(false);
+  const focusOnOpen = useRef(false);
   const [active, setActive] = useState(0);
   const [found, setFound] = useState<{ q: string; view: CaseSearchView | null; error: string | null } | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -40,6 +45,8 @@ export function Search({ onLookup, hero = false, error = null }: { onLookup: (qu
     const onKey = (e: globalThis.KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
         e.preventDefault();
+        focusOnOpen.current = true;
+        setExpanded(true);
         input.current?.focus();
         input.current?.select();
         setOpen(true);
@@ -48,6 +55,14 @@ export function Search({ onLookup, hero = false, error = null }: { onLookup: (qu
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+
+  // Opened by its button: the focus goes into the box once it is shown.
+  useEffect(() => {
+    if (!expanded || !focusOnOpen.current) return;
+    focusOnOpen.current = false;
+    input.current?.focus();
+    input.current?.select();
+  }, [expanded]);
 
   // The cases, searched once typing pauses.
   const q = query.trim();
@@ -100,6 +115,7 @@ export function Search({ onLookup, hero = false, error = null }: { onLookup: (qu
     } else if (e.key === "Escape") {
       if (open) e.preventDefault();
       setOpen(false);
+      if (!shown && !query) setExpanded(false);
     }
   };
   const optionId = (i: number) => `${listId}-o${i}`;
@@ -118,8 +134,41 @@ export function Search({ onLookup, hero = false, error = null }: { onLookup: (qu
     onClick: () => choose(options[i]),
   });
 
+  // The big box's messages are tied to it (review 5, m4): nothing typed, or the look-up's error
+  // under the box (a key it needs is set up there instead, which is no error of the box's).
+  const errorId = `${listId}-error`;
+  const failed = hero && !!error && !isKeyRequired(error);
+  const described = [hero && empty ? `${listId}-empty` : null, failed ? errorId : null].filter(Boolean).join(" ") || undefined;
   const box = (
-    <div className="search-box">
+    <div
+      className={`search-box${expanded ? " expanded" : ""}`}
+      onBlur={
+        hero
+          ? undefined
+          : (e) => {
+              // Left empty, the box folds back to its button (in a narrow window).
+              if (!query && !e.currentTarget.contains(e.relatedTarget as Node | null)) setExpanded(false);
+            }
+      }
+    >
+      {/* The start page's big box is always open; the top bar's is a button in a narrow window. */}
+      {!hero && (
+        <button
+          type="button"
+          className="search-open quiet"
+          aria-expanded={expanded}
+          onClick={() => {
+            focusOnOpen.current = true;
+            setExpanded((x) => !x);
+          }}
+        >
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <circle cx="6.5" cy="6.5" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+            <path d="M10 10 14.5 14.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+          </svg>
+          Search
+        </button>
+      )}
       <form className={hero ? "search hero-search" : "search"} onSubmit={submit} role="search" aria-label="Addresses, transactions and cases">
         <input
           ref={input}
@@ -141,7 +190,8 @@ export function Search({ onLookup, hero = false, error = null }: { onLookup: (qu
           onBlur={() => setOpen(false)}
           onKeyDown={onKeyDown}
           placeholder={hero ? "Transaction id or address" : `Address, transaction id or case search (${isMac ? "⌘K" : "Ctrl+K"})`}
-          aria-describedby={hero && empty ? `${listId}-empty` : undefined}
+          aria-invalid={failed ? true : undefined}
+          aria-describedby={described}
           spellCheck={false}
           autoComplete="off"
         />
@@ -187,7 +237,7 @@ export function Search({ onLookup, hero = false, error = null }: { onLookup: (qu
           {EMPTY_LOOKUP}
         </p>
       )}
-      {!!error && <ErrorBox error={error} />}
+      {!!error && <ErrorBox error={error} id={errorId} />}
       <p className="muted small search-hero-hint">Words also find what you wrote in your cases on this computer ({isMac ? "⌘K" : "Ctrl+K"} from any page).</p>
     </div>
   );

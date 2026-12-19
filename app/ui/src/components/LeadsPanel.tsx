@@ -7,7 +7,7 @@
 
 import type { AccountChain } from "../api/types";
 import { arrivalShort, bridgeExitText } from "../lib/bridge";
-import { type CSSProperties, type KeyboardEvent, useEffect, useMemo, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 import { formatShare, formatUnits, formatUtcDate, shareBasisPoints, shortId } from "../lib/format";
 import { categoryName, leadKindName } from "../lib/meaning";
 import { type MLead, type Trace, RULE_NAMES, allocationTag, assetKey, certainPart, isAllocated, isCertain } from "../lib/model";
@@ -16,7 +16,8 @@ import { Amount, Basis, Meter, categoryColor } from "./bits";
 import { Term } from "./Term";
 import { useFindingDrag, useSavedTraceInCase } from "./FindingsTray";
 import { leadDragged } from "../lib/findingDrop";
-import { exactText, leadSpoken } from "../lib/spoken";
+import { exactText } from "../lib/spoken";
+import { useAdvanced } from "../lib/level";
 
 /** React keys for the small branches: a coin or address can be listed twice (reached on two
  * branches), so the position is part of the key; the list is never reordered in place. */
@@ -67,7 +68,9 @@ function LeadRow({
       role="option"
       {...dragProps(leadDragged(trace.chain, lead, index, savedTrace))}
       aria-selected={selected}
-      aria-label={leadSpoken(trace, lead, count)}
+      // Named by what it shows (review 5, m5: an aria-label read differently from the row's
+      // words fails people using voice control): the name, the amount and share, and the marks
+      // (kind, confidence, how it is known) all stand in the row as words.
       data-lead={index}
       tabIndex={tabbable ? 0 : -1}
       onClick={() => onSelect(index)}
@@ -490,6 +493,7 @@ function PassedThrough({ trace }: { trace: Trace }) {
  * say whether a small branch was already mixed (a new trace could then show an allocation as
  * an on-chain fact). */
 function SmallBranches({ trace }: { trace: Trace }) {
+  const [opened, setOpened] = useState(false);
   const account = trace.chain !== "bitcoin";
   const list = trace.smallBranches.filter((b) => account || b.vout !== null);
   if (list.length === 0) return null;
@@ -497,12 +501,15 @@ function SmallBranches({ trace }: { trace: Trace }) {
   const inSeedAsset = list.filter((b) => assetKey(b.asset) === assetKey(trace.seedAsset));
   const listed = inSeedAsset.reduce((s, b) => s + b.amount, 0n);
   return (
-    <details className="small-branches">
+    // The list is drawn once opened: a large trace has hundreds of small branches, each a
+    // link, and none of them is any use folded away (review 5: 356 clickable things).
+    <details className="small-branches" onToggle={(e) => setOpened((o) => o || e.currentTarget.open)}>
       <summary className="small">
         {inSeedAsset.length === list.length && listed < trace.belowThreshold
           ? `The ${list.length} largest small branches (${formatShare(listed, trace.belowThreshold)} of their amount)`
           : `Small branches (${list.length})`}
       </summary>
+      {opened && (
       <ul className="evidence">
         {list.map((b, i) => (
           <li key={keys[i]}>
@@ -536,6 +543,7 @@ function SmallBranches({ trace }: { trace: Trace }) {
           </li>
         ))}
       </ul>
+      )}
       {account && (
         <p className="small muted">
           To follow one of these, open its transaction and trace that transfer. Whether it was already mixed with other
@@ -674,6 +682,29 @@ export function LeadsPanel({
   const account = t.chain !== "bitcoin";
   const btc = t.source.kind === "bitcoin" ? t.source.view.report : null;
   const acct = t.source.kind === "account" ? t.source.view.report : null;
+  // "What the trace read" opens by itself when a limit or a failed check changed the result.
+  const readOpen = btc
+    ? btc.stats.budget_exhausted ||
+      (btc.stats.address_checks_failed ?? 0) > 0 ||
+      (btc.stats.address_checks_skipped ?? 0) > 0 ||
+      (btc.stats.start_input_checks_failed ?? 0) > 0
+    : acct
+      ? acct.stats.budget_exhausted || acct.stats.shortfalls > 0 || (acct.stats.unlisted_placed ?? 0) > 0
+      : false;
+  // Review 5 (M5, ADR-0067): at the Standard level the accounting and the record of what was
+  // read are one line until opened (the summary above already gives fees and small branches);
+  // the Advanced level lists them as before.
+  const advanced = useAdvanced();
+  // A function, not a component: what it wraps keeps its state when the panel draws again.
+  const more = (children: ReactNode) =>
+    advanced ? (
+      children
+    ) : (
+      <details className="fold more-fold" open={readOpen}>
+        <summary>How it adds up, and what the trace read</summary>
+        <div className="more-fold-body">{children}</div>
+      </details>
+    );
 
   return (
     <>
@@ -780,16 +811,17 @@ export function LeadsPanel({
         </section>
       )}
 
+      {more(
+      <>
       <Accounting trace={t} />
 
       {t.labelsSeen.length > 0 && (
         <section aria-label="Labelled addresses passed through">
           <details className="fold">
-          <summary>
-            <Term id="passed-through">Labelled addresses passed through</Term> ({t.labelsSeen.length})
-          </summary>
+          {/* No button inside the line that opens the fold (review 5, m5): the word's meaning is inside. */}
+          <summary>Labelled addresses passed through ({t.labelsSeen.length})</summary>
           <p className="muted small" style={{ marginBottom: 6 }}>
-            The trace went on past these: wallets of perpetrators and individuals are followed through, and other labels
+            <Term id="passed-through">Passed through</Term>: the trace went on past these. Wallets of perpetrators and individuals are followed through, and other labels
             here were too weak to stop it.
           </p>
           <ul className="leads">
@@ -808,15 +840,7 @@ export function LeadsPanel({
       {/* What the trace read: one line until opened, open already when a limit or a failed
           check changed the result. */}
       {btc && (
-        <details
-          className="fold"
-          open={
-            btc.stats.budget_exhausted ||
-            (btc.stats.address_checks_failed ?? 0) > 0 ||
-            (btc.stats.address_checks_skipped ?? 0) > 0 ||
-            (btc.stats.start_input_checks_failed ?? 0) > 0
-          }
-        >
+        <details className="fold" open={readOpen}>
         <summary>What the trace read</summary>
         <p className="muted small">
           Examined {btc.stats.txs_examined} transaction{btc.stats.txs_examined === 1 ? "" : "s"} and checked {btc.stats.addresses_checked} address{btc.stats.addresses_checked === 1 ? "" : "es"}.
@@ -831,7 +855,7 @@ export function LeadsPanel({
         </details>
       )}
       {acct && (
-        <details className="fold" open={acct.stats.budget_exhausted || acct.stats.shortfalls > 0 || (acct.stats.unlisted_placed ?? 0) > 0}>
+        <details className="fold" open={readOpen}>
         <summary>What the trace read</summary>
         <p className="muted small">
           Read the histories of {acct.stats.histories} address{acct.stats.histories === 1 ? "" : "es"} ({acct.stats.requests}{" "}
@@ -844,6 +868,8 @@ export function LeadsPanel({
             ` At ${acct.stats.unlisted_placed} address${acct.stats.unlisted_placed === 1 ? "" : "es"}, ether the data source does not list (paid by contracts) was placed by the address's balance at blocks: ${forward ? "what is not traced funds counts as other funds there." : "what the traced funds took from it ends there, since who paid it is not listed."}`}
         </p>
         </details>
+      )}
+      </>,
       )}
     </>
   );

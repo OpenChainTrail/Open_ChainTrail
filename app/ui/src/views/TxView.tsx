@@ -63,7 +63,7 @@ export function TxView({ txid }: { txid: string }) {
           <p className="muted small">Bitcoin transaction</p>
           {/* The id once, in full, with its Copy beside it (review 5: it was printed again below). */}
           <div className="page-id">
-            <h1 className="mono" style={{ fontSize: "1.1rem" }}>
+            <h1 className="mono" style={{ fontSize: "var(--text-l)" }}>
               {txid}
             </h1>
             <CopyButton text={txid} />

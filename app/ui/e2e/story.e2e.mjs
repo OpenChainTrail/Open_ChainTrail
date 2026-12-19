@@ -20,6 +20,8 @@ const trace = (hops = 6) => `#/trace?txid=${TXID}&vout=1&dir=forward&hops=${hops
 
 async function waitForServer() {
   for (let i = 0; i < 100; i++) {
+    // A server left on the port (another run's) would answer for this one: stop instead.
+    if (server.exitCode !== null) throw new Error(`vite preview could not start on port ${PORT} (is it taken?)`);
     try {
       if ((await fetch(BASE)).ok) return;
     } catch {
@@ -30,7 +32,8 @@ async function waitForServer() {
   throw new Error("vite preview did not start");
 }
 
-const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], {
+// Node runs vite itself (not through npx and a shell), so killing it stops the server and frees the port.
+const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], {
   cwd: root,
   stdio: "ignore",
 });
@@ -124,7 +127,9 @@ try {
   await page.locator(".river-help summary").click();
   check(/decoration/.test(await page.locator(".river-help").innerText()), "the fold says the lights state nothing");
   check((await page.locator(".river .flow-bits").count()) === 1, "bits ride the river's bands");
-  const stop = page.locator(".river-tools button");
+  // Review 5, m2: the River can show its main routes only; a small trace opens on all its points.
+  check((await page.getByRole("button", { name: "Main routes only" }).getAttribute("aria-pressed")) === "false", "a small trace's River opens on every point, with Main routes only to press");
+  const stop = page.locator(".river-tools button", { hasText: /motion/ });
   await stop.click();
   // The button's name says what it does next (no aria-pressed: a pressed "Start motion" contradicts itself, audit A11Y-13).
   check((await stop.getAttribute("aria-pressed")) === null && /Start motion/.test(await stop.innerText()) && /\bpressed\b/.test((await stop.getAttribute("class")) ?? ""), "the motion can be stopped");
@@ -155,18 +160,24 @@ try {
   const routePane = await page.locator(".route-layer").boundingBox();
   check(map && routePane && map.width <= routePane.width + 1, "the map fits the width of its pane");
 
-  // ---- The Standard level: story, river, 3D, graph and route (ADR-0041 point 10, ADR-0043, ADR-0048) -----
-  check((await page.getByRole("tab").count()) === 5, "the Standard level shows five tabs: Story, River, 3D, Graph and Route");
+  // ---- The Standard level: story, graph, route, river and 3D (ADR-0041 point 10, ADR-0043, ADR-0048; review 5, m2) -----
+  check((await page.getByRole("tab").count()) === 5, "the Standard level shows five tabs: Story, Graph, Route, River and 3D");
+  check(
+    (await page.getByRole("tab").allTextContents()).join(",") === "Story,Graph,Route,River,3D",
+    "the tabs are in the order Story, Graph, Route, River, 3D",
+  );
   check((await page.getByRole("tab", { name: "Timeline", exact: true }).count()) === 0, "the timeline stays an Advanced view");
   await tab("Story").click();
   check((await page.locator(".story-end .btn", { hasText: "Route table" }).count()) === 1, "the story offers the Route table at the Standard level");
   check((await page.locator(".story-end .next-steps").count()) === 1, "the story's end says what can be done now");
   await page.keyboard.press("ArrowRight");
-  check((await tab("River").getAttribute("aria-selected")) === "true", "ArrowRight moves from Story to River");
+  check((await tab("Graph").getAttribute("aria-selected")) === "true", "ArrowRight moves from Story to Graph");
   await page.keyboard.press("Home");
   check((await tab("Story").getAttribute("aria-selected")) === "true", "Home moves back to the story");
   await page.keyboard.press("End");
-  check((await tab("Route").getAttribute("aria-selected")) === "true", "End moves to the last tab");
+  check((await tab("3D").getAttribute("aria-selected")) === "true", "End moves to the last tab");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft");
   check((await tab("Graph").getAttribute("aria-selected")) === "true", "ArrowLeft moves back to the graph");
   await noDangling(page, "on the Graph tab");
@@ -298,6 +309,65 @@ try {
     }
     await p.close();
   }
+  // ---- Names begin with what is shown (review 5, m5; as axe's "label-content-name-mismatch") ----
+  // Every control named by an aria-label carries its visible words in that name, so a voice
+  // control user can say what they see; and no fold's line holds a button.
+  {
+    const p = await fresh();
+    const mismatched = () =>
+      p.evaluate(() => {
+        const norm = (s) => s.toLowerCase().replace(/…/g, " ").replace(/\s+/g, " ").trim();
+        const words = (e) => {
+          const parts = [];
+          const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+          for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+            const el = n.parentElement;
+            if (el?.closest("[aria-hidden='true'], .sr-only, title")) continue;
+            parts.push(n.textContent ?? "");
+          }
+          return norm(parts.join(" "));
+        };
+        const controls = "button, a[href], summary, [role=button], [role=link], [role=option], [role=tab], [role=menuitem], [role=checkbox], [role=radio], [role=switch]";
+        const out = [];
+        for (const e of document.querySelectorAll("[aria-label]")) {
+          if (!e.matches(controls) || !e.getClientRects().length) continue;
+          const seen = words(e);
+          if (!seen) continue;
+          const name = norm(e.getAttribute("aria-label") ?? "");
+          // Every visible piece, in the order drawn, is in the name.
+          let at = 0;
+          const ok = seen.split(/ (?=\S)/).every((w) => {
+            const k = name.indexOf(w, at);
+            if (k < 0) return false;
+            at = k + w.length;
+            return true;
+          });
+          if (!ok) out.push(`${e.tagName.toLowerCase()} “${seen.slice(0, 40)}” named “${name.slice(0, 60)}”`);
+        }
+        for (const s of document.querySelectorAll("summary")) if (s.querySelector("button, a[href]")) out.push(`a button inside the line of a fold: “${(s.textContent ?? "").slice(0, 40)}”`);
+        return out;
+      });
+    for (const [what, url] of [
+      ["Bitcoin forward", trace()],
+      ["Tron backward", "#/trace?chain=tron&hash=80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6&to=TVmYFoST9AGCoxryWJCfMSa6wB2fzkqm2d&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&dir=backward&hops=3&addrs=20&run=1"],
+    ]) {
+      for (const level of ["standard", "advanced"]) {
+        await p.goto(`${BASE}/?mock=1${url}`);
+        await p.evaluate((l) => localStorage.setItem("chaintrail-level", l), level);
+        await p.reload();
+        await p.locator(".summary-amount").waitFor({ timeout: 20000 });
+        const bad = [];
+        for (const name of level === "advanced" ? ["Story", "Graph", "Route", "River", "Timeline"] : ["Story", "Graph", "Route", "River"]) {
+          await p.getByRole("tab", { name, exact: true }).click();
+          await p.waitForTimeout(500);
+          bad.push(...(await mismatched()).map((x) => `${name}: ${x}`));
+        }
+        check(bad.length === 0, `${what}, ${level}: every control's name holds its visible words, and no fold's line holds a button${bad.length ? `: ${bad.slice(0, 4).join(" | ")}` : ""}`);
+      }
+    }
+    await p.close();
+  }
+
   check(errors.length === 0, `no console errors${errors.length ? `: ${errors.slice(0, 2).join(" | ")}` : ""}`);
   await browser.close();
 } finally {

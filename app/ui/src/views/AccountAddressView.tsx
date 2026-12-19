@@ -128,7 +128,7 @@ export function AccountAddressView({ chain, address }: { chain: AccountChain; ad
       <div className="page-inner">
         <header style={{ display: "grid", gap: 6 }}>
           <p className="muted small">{CHAIN_NAMES[chain]} address</p>
-          <h1 className="mono" style={{ fontSize: "1.3rem", overflowWrap: "anywhere" }}>
+          <h1 className="mono" style={{ fontSize: "var(--text-xl)", overflowWrap: "anywhere" }}>
             {shown}
           </h1>
           <OtherEvmChains chain={chain} address={shown} />

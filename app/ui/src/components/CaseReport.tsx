@@ -261,7 +261,7 @@ export function CaseReportPanel({ file, onClose }: { file: CaseFile; onClose: ()
             type="button"
             className="btn"
             disabled={busy || !data.data}
-            title="An Excel workbook: the same report on its first sheet, then the leads, transfers, small branches and labels of every saved trace as tables (amounts as exact text)"
+            title="An Excel workbook: the report's answer and key figures on its first sheet, then the leads, transfers, small branches and labels of every saved trace as tables (amounts as exact text)"
             onClick={() => void save("xlsx")}
           >
             Save as Excel
@@ -273,9 +273,10 @@ export function CaseReportPanel({ file, onClose }: { file: CaseFile; onClose: ()
           )}
         </div>
         <p className="muted small" style={{ margin: 0 }}>
-          All three say the same. The PDF has its page numbers and the "leads are not proof" line on every page; the HTML file is
-          one page that can be searched, and prints with page breaks between traces; the Excel workbook has the report on its first
-          sheet and the traces' leads, transfers and labels as tables to sort and filter.
+          The PDF and the HTML file say the same. The PDF has its page numbers and the "leads are not proof" line on every page;
+          the HTML file is one page that can be searched, read aloud by a screen reader with its headings and tables, and prints
+          with page breaks between traces. The Excel workbook has the answer and key figures on its first sheet and the traces'
+          leads, transfers and labels as tables to sort and filter.
         </p>
         <ErrorBox error={error} />
       </div>

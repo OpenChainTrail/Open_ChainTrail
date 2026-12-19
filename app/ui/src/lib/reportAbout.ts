@@ -37,6 +37,9 @@ export const ABOUT_FIELDS: { key: keyof CaseAbout; label: string; hint: string }
 ];
 
 /** Said under the details in every report. */
+/** The heading of the details on a report's first page (kept on the Excel report sheet too). */
+export const ABOUT_HEADING = "About this report";
+
 export const ABOUT_GUIDE =
   "Given by the person who made this report, in their own words. ChainTrail did not check any of it; the trace below does not rest on it.";
 
@@ -58,7 +61,7 @@ export function aboutBlocks(a: CaseAbout | null | undefined): Block[] {
     value: t[f.key],
     ...(f.key === "own_address" ? { mono: true } : {}),
   }));
-  const out: Block[] = [{ kind: "heading", level: 2, text: "About this report" }];
+  const out: Block[] = [{ kind: "heading", level: 2, text: ABOUT_HEADING }];
   if (rows.length > 0) out.push({ kind: "fields", rows });
   if (t.what_happened) out.push({ kind: "note", title: "What happened, in the words of the person who made this report", text: t.what_happened });
   out.push({ kind: "text", style: "small", text: ABOUT_GUIDE });

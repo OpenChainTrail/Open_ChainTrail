@@ -21,6 +21,8 @@ const trace = (hops = 6) => `#/trace?txid=${TXID}&vout=1&dir=forward&hops=${hops
 
 async function waitForServer() {
   for (let i = 0; i < 100; i++) {
+    // A server left on the port (another run's) would answer for this one: stop instead.
+    if (server.exitCode !== null) throw new Error(`vite preview could not start on port ${PORT} (is it taken?)`);
     try {
       if ((await fetch(BASE)).ok) return;
     } catch {
@@ -31,7 +33,8 @@ async function waitForServer() {
   throw new Error("vite preview did not start");
 }
 
-const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], {
+// Node runs vite itself (not through npx and a shell), so killing it stops the server and frees the port.
+const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], {
   cwd: root,
   stdio: "ignore",
 });
@@ -72,13 +75,24 @@ try {
   const settled = async () => {
     for (let i = 0; i < 40 && (await graph()).moving; i++) await page.waitForTimeout(50);
   };
+  // The opening view is worked out once the graph's chunk has loaded and the canvas has its size
+  // (ADR-0067: again on a resize until the view is moved): wait until the view stays put.
+  const steady = async () => {
+    let last = await graph();
+    for (let same = 0, i = 0; same < 5 && i < 60; i++) {
+      await page.waitForTimeout(100);
+      const now = await graph();
+      same = now.moving || moved(last, now) ? 0 : same + 1;
+      last = now;
+    }
+  };
 
   // ---- The results panel: its width, hidden or shown, the share of its details ----------------
   await page.goto(`${BASE}/?mock=1&debug=1${trace()}`);
   await page.waitForSelector(".summary-amount", { timeout: 15000 });
   // The graph is a chunk of its own, loaded when the board first shows: it can come after the summary.
   await page.waitForFunction(() => window.__chaintrailCy?.nodes().length > 0);
-  await settled();
+  await steady();
 
   // ---- The graph's zoom and pan are kept with the trace (Back, Forward, the page opened again) ----
   const opening = await graph();
@@ -358,7 +372,12 @@ try {
   for (const to of ["#/", "#/cases", "#/labels", "#/glossary", "#/settings", trace()]) {
     await a11y.goto(`${BASE}/?mock=1${to}`);
     await a11y.locator("h1").first().waitFor({ state: "attached" });
-    if (to === trace()) await a11y.locator(".details h2").first().waitFor();
+    if (to === trace()) {
+      // At the Standard level a lead's details open once it is chosen (ADR-0067 point 4): choose
+      // one, so its headings are checked too.
+      await a11y.locator("li[data-lead]").first().click();
+      await a11y.locator(".details h2").first().waitFor();
+    }
     const shape = await a11y.evaluate(() => ({
       banners: document.querySelectorAll("body > #root header.app-header").length,
       mains: document.querySelectorAll("main").length,

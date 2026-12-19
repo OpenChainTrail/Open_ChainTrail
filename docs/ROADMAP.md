@@ -929,6 +929,29 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [x] Review 5, engineering F6 (the UI part): the Cytoscape graph is a chunk of its own (`lazy` in
       `components/TraceBoard.tsx`, in an error boundary as the 3D view is), loaded when a trace board first
       shows: the main chunk 1,469.7 kB → 951.4 kB (gzip 463.6 → 294.6 kB), the graph's 518.1 kB apart
+- [x] Review 5, visual design (designer's M4, M5, m5, m6, m10; ADR-0067): one type scale of six steps, 13 to
+      26 px with 15 px body text, mono at the size of the text around it (`styles.test.ts` holds it); the graph
+      opens with captions between 11 and 14 px, the whole graph or the start and the main route with one line
+      saying so (`openingView` in `components/GraphCanvas.tsx`), worked out again on a resize until the view is
+      moved; the overview box off the points or faint, not drawn on a small canvas (`overviewPlace` in
+      `lib/minimap.ts`); at the Standard level the details open once something is chosen (`ViewState.details`)
+      and the accounting and what the trace read are one fold; small branches drawn once opened; 24 px targets;
+      a lead's row named by its own words, River and Route-map ends named from their share and name; no button
+      in a fold's line; the results summary in two lines in a narrow panel
+- [x] Review 5, visual design (designer's m2, m3; ADR-0067 points 8 and 9): the tabs in the order Story, Graph,
+      Route, River, 3D (`levelViews`); River and 3D open on "Main routes only" on a trace of more than 60 points
+      (`opensOnMainRoutes`, `mainRouteNodes` in `lib/river.ts`; the River's own button and line); the motion
+      choice kept for every view and the next trace (`lib/motion.ts`), the Route map still until asked
+- [x] Review 5, visual design (designer's m1, m4, m7, m8, m9, m10 and polish; ADR-0067 points 10 to 13): 3D names
+      with the amount always whole, placed clear of other points and names, the legend one closed line; the start
+      page's look-up error under its box (`aria-describedby`); the top bar's search a button under 860 px; the demo
+      line on one row at 1024 px; PDF routes kept on one page with their key, the 3D picture only when chosen (the one
+      choice of `lib/scenePref.ts`), label pack digests an appendix table (`packAppendix`), the cover naming the HTML report for
+      screen readers (pdf-lib cannot tag); HTML headings never skip a level; the Excel report sheet the answer and key
+      figures with its title row frozen (`summaryBlocks`, `Sheet.freeze`); 18-decimal amounts faint past the sixth
+      decimal; 24-hour UTC save time; "Recently opened" without repeats; a Settings gear; aligned fields and row links;
+      the Route map's shared ends counted (`TransitLine.count`) and the route's lead said to be one of them;
+      a browser check that every control's name holds its visible words (`story.e2e.mjs`)
 
 ## Later
 - Watchlists and alerts when traced funds move

@@ -80,7 +80,7 @@ export function AccountTxView({ chain, hash }: { chain: AccountChain; hash: stri
           <p className="muted small">{CHAIN_NAMES[chain]} transaction</p>
           {/* The id once, in full, with its Copy beside it (review 5: it was printed three times). */}
           <div className="page-id">
-            <h1 className="mono" style={{ fontSize: "1.1rem", overflowWrap: "anywhere" }}>
+            <h1 className="mono" style={{ fontSize: "var(--text-l)", overflowWrap: "anywhere" }}>
               {hash}
             </h1>
             <CopyButton text={hash} />

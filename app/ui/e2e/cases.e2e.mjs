@@ -22,6 +22,8 @@ const TRACE = `txid=${TXID}&vout=1&dir=forward&hops=6`;
 
 async function waitForServer() {
   for (let i = 0; i < 100; i++) {
+    // A server left on the port (another run's) would answer for this one: stop instead.
+    if (server.exitCode !== null) throw new Error(`vite preview could not start on port ${PORT} (is it taken?)`);
     try {
       if ((await fetch(BASE)).ok) return;
     } catch {
@@ -32,7 +34,8 @@ async function waitForServer() {
   throw new Error("vite preview did not start");
 }
 
-const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], {
+// Node runs vite itself (not through npx and a shell), so killing it stops the server and frees the port.
+const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], {
   cwd: root,
   stdio: "ignore",
 });
@@ -343,7 +346,7 @@ try {
   const html = await saved("Save as HTML");
   const htmlText = html.bytes.toString("utf8");
   check(html.name.startsWith("chaintrail-case-") && html.name.endsWith(".html") && htmlText.startsWith("<!doctype html>"), "the case saves an HTML report");
-  // A picture is in the file itself (the 3D scene as data), and a link goes only to a part of the same page.
+  // A picture would be in the file itself (the 3D scene as data), and a link goes only to a part of the same page.
   check(
     !/<script|<link|<iframe|\son[a-z]+=|url\(|@import|https?:\/\//i.test(htmlText) &&
       (htmlText.match(/<img\b[^>]*>/g) ?? []).every((t) => /\ssrc="data:image\/png;base64,[A-Za-z0-9+/=]+"/.test(t)) &&
@@ -529,8 +532,13 @@ try {
 
   // Settings: for each key, one of the wrong shape is refused; a key is kept, shown only by
   // its end, and removed. Each key has its own section.
+  // Review 5: Settings has its own gear in the top bar too.
+  check(
+    (await page.locator(".topbar > a.settings-open").getAttribute("href")) === "#/settings" && (await page.locator(".topbar > a.settings-open").textContent()) === "Settings",
+    "a gear in the top bar opens Settings",
+  );
   await page.getByRole("button", { name: "More", exact: true }).click();
-  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings", exact: true }).click();
   await page.waitForSelector("text=Alchemy key", { timeout: 10000 });
   for (const k of [
     { id: "alchemy-key", label: "Alchemy API key", shape: "20 to 64 letters", good: "alch_ABCDEFGHIJKLMNOPQRSTUV9876", end: "9876", name: "Alchemy" },

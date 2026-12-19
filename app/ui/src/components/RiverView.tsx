@@ -11,8 +11,20 @@ import { leadPath } from "../lib/graph";
 import { NODE_STYLES, leadKindName } from "../lib/meaning";
 import { type Trace, isAllocated } from "../lib/model";
 import { endSpoken } from "../lib/spoken";
-import { RIVER_MAX_ENDS, RIVER_VERTICAL_BELOW, type RiverNode, bandCentre, bandPath, riverBitCount, riverEnds, riverLayout } from "../lib/river";
-import { type BitTrack, FlowBits, reducedMotion } from "./FlowBits";
+import {
+  RIVER_MAX_ENDS,
+  RIVER_VERTICAL_BELOW,
+  type RiverNode,
+  bandCentre,
+  bandPath,
+  mainRouteNodes,
+  opensOnMainRoutes,
+  riverBitCount,
+  riverEnds,
+  riverLayout,
+} from "../lib/river";
+import { useMotion } from "../lib/motion";
+import { type BitTrack, FlowBits } from "./FlowBits";
 
 /** Room for the names beside the points: left of the first column, right of the last. */
 const LEFT_ROOM = 190;
@@ -45,13 +57,16 @@ export function useWidth(fallback: number) {
 
 export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: number | null; onChooseLead: (i: number) => void }) {
   const [box, width] = useWidth(900);
-  const [still, setStill] = useState(reducedMotion);
+  const [still, setStill] = useMotion();
+  // A large trace opens on its main routes (review 5, m2); the button shows every point.
+  const [mainOnly, setMainOnly] = useState(() => opensOnMainRoutes(trace));
+  const only = useMemo(() => (mainOnly ? mainRouteNodes(trace) : null), [trace, mainOnly]);
   const vertical = width < RIVER_VERTICAL_BELOW;
-  const perColumn = countPerColumn(trace);
+  const perColumn = countPerColumn(trace, only);
   // Along the money's way and across it: left to right in a wide pane, top to bottom in a narrow one.
   const main = vertical ? Math.max(320, 130 * Math.max(perColumn.length - 1, 1)) : Math.max(width - LEFT_ROOM - RIGHT_ROOM, 240);
   const cross = vertical ? Math.max(width - 2 * SIDE, 200) : Math.max(340, Math.min(640, 70 * Math.max(...perColumn)));
-  const river = useMemo(() => riverLayout(trace, { width: main, height: cross, nodeWidth: NODE_WIDTH }), [trace, main, cross]);
+  const river = useMemo(() => riverLayout(trace, { width: main, height: cross, nodeWidth: NODE_WIDTH, only }), [trace, main, cross, only]);
   const path = useMemo(() => (lead === null ? null : leadPath(trace, lead)), [trace, lead]);
   const ends = useMemo(() => riverEnds(trace, river), [trace, river]);
   const total = trace.seedAmount;
@@ -101,7 +116,8 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
   };
   // The name a screen reader gives a point that chooses a lead: the lead's marks too (the
   // tooltip above stays as it is).
-  const spoken = (n: RiverNode) => endSpoken(trace, n.name, n.lead, false, `${formatShare(n.value, total)} of the traced amount (${amount(n.value)})`);
+  // It starts with the share drawn beside the point (review 5, m5).
+  const spoken = (n: RiverNode, share: string, value: bigint) => endSpoken(trace, share, n.name, n.lead, false, amount(value));
 
   // The strip: where the traced amount ended, largest first, then fees and small branches.
   const inEnds = ends.reduce((s, e) => s + e.equiv, 0n);
@@ -126,7 +142,7 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
                   className="river-end"
                   aria-pressed={lead !== null && e.leads.includes(lead)}
                   title={`${e.name}: ${amount(e.equiv)}`}
-                  aria-label={endSpoken(trace, e.name, e.leads[0] ?? null, false, `${formatShare(e.equiv, total)} of the traced amount (${amount(e.equiv)})`)}
+                  aria-label={endSpoken(trace, formatShare(e.equiv, total), e.name, e.leads[0] ?? null, false, amount(e.equiv))}
                   onClick={() => onChooseLead(e.leads[0]!)}
                 >
                   <Mark style={e.style} />
@@ -138,10 +154,24 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
           </ul>
         </div>
         <div className="river-tools">
-          <button type="button" className={still ? "quiet pressed" : "quiet"} onClick={() => setStill((s) => !s)}>
+          <button
+            type="button"
+            className={mainOnly ? "quiet pressed" : "quiet"}
+            aria-pressed={mainOnly}
+            onClick={() => setMainOnly(!mainOnly)}
+            title="Only the largest ends of the trace, each with its main way from the start"
+          >
+            Main routes only
+          </button>
+          <button type="button" className={still ? "quiet pressed" : "quiet"} onClick={() => setStill(!still)}>
             {still ? "Start motion" : "Stop motion"}
           </button>
         </div>
+        {only && (
+          <p className="river-main-note" role="status">
+            Showing the main routes: {only.size} of {trace.graph.nodes.length} points. Every lead is listed with the results.
+          </p>
+        )}
         <details className="fold river-help">
           <summary>How to read this</summary>
           <ul>
@@ -262,7 +292,7 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
                 role="button"
                 tabIndex={0}
                 aria-pressed={chosen}
-                aria-label={spoken(n)}
+                aria-label={spoken(n, share, n.lead !== null && ended !== undefined ? ended : n.value)}
                 onClick={() => onChooseLead(i)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -323,9 +353,9 @@ function clip(s: string, n: number) {
   return s.length > n ? `${s.slice(0, Math.max(n - 1, 0))}…` : s;
 }
 
-/** How many points each step has (at most nine counted), one entry per step. */
-function countPerColumn(t: Trace): number[] {
+/** How many points each step has (at most nine counted), one entry per step; `only` the points drawn. */
+function countPerColumn(t: Trace, only: ReadonlySet<string> | null): number[] {
   const c = new Map<number, number>();
-  for (const n of t.graph.nodes) c.set(n.hop, (c.get(n.hop) ?? 0) + 1);
+  for (const n of t.graph.nodes) if (!only || n.seed || only.has(n.id)) c.set(n.hop, (c.get(n.hop) ?? 0) + 1);
   return [...c.values()].map((v) => Math.min(v, 9));
 }

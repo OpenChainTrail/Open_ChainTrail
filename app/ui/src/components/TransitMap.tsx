@@ -4,14 +4,15 @@
 // a button that chooses its lead; the chosen lead's line is lit and the others are dimmed. The
 // table under the map has every transfer of the chosen route.
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { formatShare, formatUnits } from "../lib/format";
 import { GLYPHS } from "../lib/glyphs";
 import { NODE_STYLES } from "../lib/meaning";
 import type { Trace } from "../lib/model";
 import { endSpoken } from "../lib/spoken";
 import { TRANSIT_VERTICAL_BELOW, transitGeometry, transitLayout } from "../lib/transit";
-import { type BitTrack, FlowBits, reducedMotion } from "./FlowBits";
+import { type BitTrack, FlowBits } from "./FlowBits";
+import { useMotion } from "../lib/motion";
 import { useWidth } from "./RiverView";
 
 /** Room before the first station and after the last, for the names. */
@@ -20,6 +21,15 @@ const END_ROOM = 210;
 const ROW_ROOM = 64;
 const EDGE = 28;
 const CHAR = 7;
+/** Room an end's words take beside the outermost stations, at the type scale's sizes (review 5:
+ * with 15 px text the names of the last column ran past the map's edge): the glyph before the
+ * words, a character of the share (mono, --text-m) and of the name (--text-s), and a margin. */
+const LABEL_LEAD = 40;
+const SHARE_CHAR = 9.6;
+const NAME_CHAR = 8;
+const NAME_MAX = 18;
+/** The shortest stretch the lines get across the map before the ends' words go on two lines. */
+const MIN_MAIN = 200;
 
 function clip(s: string, n: number) {
   return s.length > n ? `${s.slice(0, Math.max(n - 1, 0))}…` : s;
@@ -27,21 +37,49 @@ function clip(s: string, n: number) {
 
 export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: number | null; onChooseLead: (i: number) => void }) {
   const [box, width] = useWidth(900);
-  const [still, setStill] = useState(reducedMotion);
+  // The table under the map is the Route tab's main content: still until motion is asked for (review 5, m3).
+  const [still, setStill] = useMotion(true);
   const layout = useMemo(() => transitLayout(trace), [trace]);
   const vertical = width < TRANSIT_VERTICAL_BELOW;
   const backward = trace.direction === "backward";
   const lanes = layout.lanes.hi - layout.lanes.lo + 1;
+  const total = trace.seedAmount;
+  // An end's share, and when several leads end there, how many it covers (review 5: the route
+  // below gives the chosen lead's own share).
+  const endShare = (l: (typeof layout.lines)[number]) => {
+    const share = formatShare(l.equiv, total);
+    const together = l.leads > 1 ? `${l.leads} ${trace.chain === "bitcoin" ? "coins" : "leads"}` : null;
+    return { share, together, shown: together ? `${share}, ${together}` : share };
+  };
+  // Room for the words of the ends in the outermost column, so none runs past the map's edge:
+  // share and name on one line; where that leaves the lines too little of the width, on two
+  // (the name under the share), the name shortened only if even that does not fit.
+  const outer = backward ? 0 : layout.columns - 1;
+  const roomFor = (stacked: boolean, nameMax: number) =>
+    Math.max(
+      0,
+      ...layout.lines.map((l) => {
+        const st = layout.stations.get(l.stations[backward ? 0 : l.stations.length - 1]!);
+        if (!st || st.column !== outer) return 0;
+        const share = endShare(l).shown.length * SHARE_CHAR;
+        const name = Math.min(nameMax, st.name.length) * NAME_CHAR;
+        return Math.ceil(LABEL_LEAD + (stacked ? Math.max(share, name) : share + 2 * NAME_CHAR + name) + 8);
+      }),
+    );
+  const fits = (room: number) => width - START_ROOM - room >= MIN_MAIN;
+  const stacked = !vertical && !fits(Math.max(END_ROOM, roomFor(false, NAME_MAX)));
+  let nameMax = NAME_MAX;
+  while (stacked && nameMax > 8 && !fits(roomFor(true, nameMax))) nameMax--;
+  const endRoom = stacked ? roomFor(true, nameMax) : Math.max(END_ROOM, roomFor(false, NAME_MAX));
   // Backward the ends are where the money came from: their names stand before the first station.
-  const before = vertical ? ROW_ROOM : backward ? END_ROOM : START_ROOM;
-  const after = vertical ? ROW_ROOM : backward ? START_ROOM : END_ROOM;
+  const before = vertical ? ROW_ROOM : backward ? endRoom : START_ROOM;
+  const after = vertical ? ROW_ROOM : backward ? START_ROOM : endRoom;
   const main = vertical ? Math.max(300, 110 * Math.max(layout.columns - 1, 1)) : Math.max(width - before - after, 200);
   const cross = vertical ? Math.max(width - 2 * EDGE, 160) : Math.max(120, Math.min(520, lanes * 64));
   const drawn = useMemo(() => transitGeometry(layout, { main, cross }), [layout, main, cross]);
   const svgWidth = width;
   const svgHeight = vertical ? main + before + after : cross + 2 * EDGE;
   const at = (m: number, c: number): [number, number] => (vertical ? [EDGE + c, before + m] : [before + m, EDGE + c]);
-  const total = trace.seedAmount;
   const asset = trace.seedAsset;
   const amount = (v: bigint) => `${formatUnits(v, asset.decimals)} ${asset.symbol}`;
   const chosenLine = layout.lines.findIndex((l) => l.lead === lead || (lead !== null && trace.graph.nodes.find((n) => n.id === l.stations[backward ? 0 : l.stations.length - 1])?.lead?.others.includes(lead)));
@@ -79,7 +117,7 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
             </span>
           )}
         </p>
-        <button type="button" className={still ? "quiet pressed" : "quiet"} onClick={() => setStill((s) => !s)}>
+        <button type="button" className={still ? "quiet pressed" : "quiet"} onClick={() => setStill(!still)}>
           {still ? "Start motion" : "Stop motion"}
         </button>
         <details className="fold transit-help">
@@ -135,12 +173,10 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
               );
             const l = layout.lines[k]!;
             const chosen = chosenLine === k;
-            const share = formatShare(l.equiv, total);
-            // Where several leads end at one point, the share is theirs together, and says so.
-            const what = `${share} of the traced amount (${amount(l.equiv)})${l.leads > 1 ? `, ${l.leads} leads together` : ""}`;
-            const text = `${st.name}: ${what}`;
+            const { share, together, shown } = endShare(l);
+            const text = `${st.name}: ${share} of the traced amount (${amount(l.equiv)}${together ? `, ${together} together` : ""})`;
             // Spoken with the lead's marks (basis, kind, category); the tooltip stays as it is.
-            const spoken = endSpoken(trace, st.name, l.lead, false, what);
+            const spoken = endSpoken(trace, share, st.name, l.lead, false, amount(l.equiv) + (together ? `, ${together} together` : ""), shown);
             const [gx, gy] = at(s.m + side * 22, (s.lo + s.hi) / 2);
             const glyph = GLYPHS[st.style];
             const names = !vertical || drawn.gap > 62;
@@ -167,7 +203,7 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
                   <rect className="transit-hit" x={x - 6} y={y - 6} width={w + 12} height={h + 12} />
                   {pill}
                   <text className="transit-label" x={tx} y={ty} dy={vertical ? "0.35em" : 0} textAnchor={vertical ? "end" : "middle"}>
-                    <tspan className="transit-share">{share}</tspan>
+                    <tspan className="transit-share">{shown}</tspan>
                   </text>
                 </g>
               );
@@ -196,7 +232,7 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
                 </g>
                 {vertical ? (
                   <text className="transit-label" x={gx} y={gy + side * 24} textAnchor="middle" dy="0.35em">
-                    <tspan className="transit-share">{share}</tspan>
+                    <tspan className="transit-share">{shown}</tspan>
                     {names && (
                       <tspan x={gx} dy={side * 16} className="transit-name">
                         {clip(st.name, Math.floor((drawn.gap - 6) / CHAR))}
@@ -204,9 +240,15 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
                     )}
                   </text>
                 ) : (
-                  <text className="transit-label" x={gx + side * 16} y={gy} dy="0.35em" textAnchor={backward ? "end" : "start"}>
-                    <tspan className="transit-share">{share}</tspan>
-                    <tspan className="transit-name">{`  ${clip(st.name, 18)}`}</tspan>
+                  <text className="transit-label" x={gx + side * 16} y={gy} dy={stacked ? "-0.3em" : "0.35em"} textAnchor={backward ? "end" : "start"}>
+                    <tspan className="transit-share">{shown}</tspan>
+                    {stacked ? (
+                      <tspan x={gx + side * 16} dy="1.25em" className="transit-name">
+                        {clip(st.name, nameMax)}
+                      </tspan>
+                    ) : (
+                      <tspan className="transit-name">{`  ${clip(st.name, NAME_MAX)}`}</tspan>
+                    )}
                   </text>
                 )}
               </g>
