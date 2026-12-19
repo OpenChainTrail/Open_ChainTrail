@@ -28,6 +28,8 @@ export interface FormState {
   asOf?: number;
   /** One step past a sweep (route `look`). */
   look?: boolean;
+  /** Traced on through a service (route `through`, ADR-0077). */
+  through?: boolean;
   /** Limits came with a link: a new transaction starts from the defaults again. */
   linkLimits?: boolean;
 }
@@ -57,6 +59,7 @@ export function fromParams(p: AccountTraceParams | null): FormState {
     from: p?.from,
     asOf: p?.asOf,
     look: p?.look,
+    through: p?.through,
     linkLimits:
       p !== null &&
       ((p.maxHops ?? DEFAULT_MAX_HOPS) !== DEFAULT_MAX_HOPS ||

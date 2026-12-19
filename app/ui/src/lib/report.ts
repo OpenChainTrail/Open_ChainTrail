@@ -22,6 +22,7 @@ import { aboutBlocks } from "./reportAbout";
 import { CHAIN_NAMES } from "./assets";
 import { ANSWER_GUIDE, answerBlocks, graphBlocks, listingBlocks, requestBlocks, routeBlocks, routeLeads, statBlocks, transferBlocks } from "./reportParts";
 import { startLabelText } from "./labelNotes";
+import { type PastService, pastServiceNote } from "./nextSteps";
 import type { GraphPicture } from "./reportGraph";
 import type { BarTone, Tone } from "./reportStyle";
 import { type CaseCheck, type CaseVerifications, CHECKED, LEVEL_NAMES, type VerificationRecord, byLevel, checkLine, verificationText } from "./caseChecks";
@@ -243,6 +244,9 @@ export interface TraceContext {
   covered?: boolean;
   /** A picture of the trace's 3D scene, made on this computer when the report is saved. */
   scene?: ScenePicture | null;
+  /** The trace is past a service (ADR-0077): said first, and no records request goes to whoever
+   * the service paid. */
+  past?: PastService;
   /** The details the person making the report gave for its first page (ADR-0068). */
   about?: CaseAbout | null;
   /** The traces the person followed on from points of this one on its board (ADR-0074), each
@@ -348,6 +352,12 @@ export function factsFigure(ctx: TraceContext): { value: string; detail: string;
   return figure("none", "");
 }
 
+/** ADR-0077: a trace past a service says so before its answer. */
+export function pastServiceBlocks(t: Trace, past: PastService): Block[] {
+  const n = pastServiceNote(t, past);
+  return n ? [{ kind: "callout", tone: "caution", text: `${n.title} ${n.text}` }] : [];
+}
+
 /** ADR-0059: the address an account trace starts at looks like another address its payer dealt
  * with. The shared characters and the movements are facts; the reading is marked inferred. */
 export function lookalikeBlocks(t: Trace): Block[] {
@@ -389,6 +399,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   const amount = (a: bigint, asset = t.seedAsset) => exactAmount(t, a, asset);
   if (!ctx.covered) out.push({ kind: "heading", level: 1, text: ctx.heading ?? traceHeading(t) });
   for (const n of partialNotes(t)) out.push({ kind: "text", text: n, style: "warn" });
+  out.push(...pastServiceBlocks(t, ctx.past ?? null));
 
   // The key figures, the answer, then the pictures: the route that carries most of the funds,
   // the whole graph and the scene (ADR-0047, ADR-0058).
@@ -404,7 +415,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   out.push(...graphBlocks(t, ctx.scene ?? null));
   out.push(...placed.space.flatMap((p) => pictureBlocks(p, `${partName}: the 3D view`)));
   out.push(...(ctx.guide ?? []));
-  if (has("request")) out.push(...requestBlocks(t));
+  if (has("request") && ctx.past !== "service") out.push(...requestBlocks(t));
 
   out.push(...lookalikeBlocks(t));
 

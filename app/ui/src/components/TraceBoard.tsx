@@ -74,6 +74,7 @@ import { AboutSheet } from "./ReportAbout";
 import { EMPTY_ABOUT, sessionAbout, setSessionAbout } from "../lib/reportAbout";
 import { SCENE_CHOICE, SCENE_CHOICE_WHY, sceneInReports, setSceneInReports } from "../lib/scenePref";
 import { DetailsPanel, type FollowHooks, type Next, nextTrace } from "./DetailsPanel";
+import { pastService } from "./NextSteps";
 import { type FollowKept, FollowedSection, parseFollows, showFollowed, useFollows } from "./Follows";
 import { joinedId, leadOrigin, originOf } from "../lib/join";
 import { isFollowRoute } from "../lib/follow";
@@ -509,6 +510,7 @@ function Board({
           trace,
           {
             ...report,
+            past: report?.past ?? pastService(),
             caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
             annotations: caseCtx?.file.annotations ?? [],
             verification: verification ?? undefined,
@@ -1257,6 +1259,7 @@ function Board({
                   trace,
                   {
                     ...report,
+                    past: report?.past ?? pastService(),
                     caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
                     annotations: caseCtx?.file.annotations ?? [],
                     verification: verification ?? undefined,
@@ -1298,6 +1301,7 @@ function Board({
                   trace,
                   {
                     ...report,
+                    past: report?.past ?? pastService(),
                     caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
                     annotations: caseCtx?.file.annotations ?? [],
                     verification: verification ?? undefined,
@@ -1330,6 +1334,7 @@ function Board({
                   trace,
                   {
                     ...report,
+                    past: report?.past ?? pastService(),
                     caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
                     annotations: caseCtx?.file.annotations ?? [],
                     about,

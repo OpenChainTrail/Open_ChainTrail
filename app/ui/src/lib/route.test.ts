@@ -217,3 +217,21 @@ describe("labels links", () => {
     expect(parseRoute(`#/labels?address=${a}&chain=polygon`)).toEqual({ page: "labels", address: a });
   });
 });
+
+describe("traces past a service (ADR-0077)", () => {
+  it("a look past a sweep and a trace through a service keep their marks in the link", () => {
+    const btc = { page: "trace" as const, params: { txid: "a".repeat(64), to: "1BoatSLRHtKNngkdXEeobR76b53LETtpyT", direction: "forward" as const, maxHops: 1, look: true, through: true } };
+    const back = parseRoute(href(btc));
+    expect(back.page === "trace" && back.params?.look && back.params.through && back.params.maxHops).toBe(1);
+    expect(href(btc)).toContain("via=service");
+    const acc = {
+      page: "atrace" as const,
+      chain: "tron" as const,
+      params: { chain: "tron" as const, hash: "b".repeat(64), to: "TWzSiPtNaievW4n7ibFNkVK2ZSPkKBqchq", direction: "forward" as const, through: true },
+    };
+    const a = parseRoute(href(acc));
+    expect(a.page === "atrace" && a.params?.through && !a.params.look).toBe(true);
+    const plain = parseRoute(href({ ...btc, params: { ...btc.params, look: undefined, through: undefined } }));
+    expect(plain.page === "trace" && (plain.params?.look ?? plain.params?.through)).toBeFalsy();
+  });
+});

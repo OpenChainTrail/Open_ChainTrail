@@ -119,6 +119,20 @@ export function days(seconds: number): string {
   return d < 1 ? "less than a day" : d === 1 ? "1 day" : d < 60 ? `${d} days` : `${Math.round(d / 30.4)} months`;
 }
 
+/** A length of time in plain words, from minutes to months. */
+export function duration(seconds: number): string {
+  if (seconds < 60) return "under a minute";
+  if (seconds < 3600) {
+    const m = Math.round(seconds / 60);
+    return m === 1 ? "1 minute" : `${m} minutes`;
+  }
+  if (seconds < 86_400) {
+    const h = Math.round(seconds / 3600);
+    return h === 1 ? "1 hour" : `${h} hours`;
+  }
+  return days(seconds);
+}
+
 /** Bitcoin lines do not carry where their funds were mixed; the report's flows do. */
 function mixedIn(t: Trace, e: MEdge, to: MNode | undefined): string | null {
   if (t.chain !== "bitcoin") return e.mixed_in;

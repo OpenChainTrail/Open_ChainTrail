@@ -6,12 +6,17 @@
 // Also here: the one sentence said when the paid address is a busy collection wallet, whether a
 // lead may offer "Look one step past the sweep", what that short trace found, and, for backward
 // traces, the main sources and the addresses the funds passed through.
+//
+// Past a service (ADR-0077) every payment is the service's own, made from many customers'
+// pooled funds: a trace taken on through a service, or one step past a deposit address's sweep,
+// never says that these funds reached whoever the service paid, and never asks anyone there to
+// hold them.
 
 import { crossFacts } from "./cross";
 import { formatShare, formatUnitsShort, formatUtc, shortId } from "./format";
 import { CRIME_CATEGORIES, categoryName, historyLimit } from "./meaning";
 import { type MLead, type Trace, isAllocated } from "./model";
-import { serviceTransfers } from "./routeTable";
+import { duration, serviceTransfers } from "./routeTable";
 
 /** The kinds of end, for the advice. */
 export type EndingKind =
@@ -49,14 +54,28 @@ export interface NextSteps {
 
 /** Of those, the ones whose address collects from many people. */
 const BUSY = new Set(["service.busy_address", "service.busy_wallet"]);
-/** Of those, the ones a short trace past the sweep can help with. */
-const SWEEP = new Set([
-  "service.busy_address",
-  "service.busy_wallet",
-  "service.deposit_address",
-  "account.deposit_address",
-  "service.tx_shape",
-]);
+/** Where a trace is past a service (ADR-0077): "sweep", one step past a deposit address's
+ * sweep ("Look one step past the sweep"); "service", taken on through a service ("Trace onward
+ * through this service", or onward from such a trace). Null: neither. */
+export type PastService = "sweep" | "service" | null;
+
+/** The route's flags for it: a look past a sweep wins (it is also through the service). */
+export function pastServiceOf(p: { look?: boolean; through?: boolean } | null | undefined): PastService {
+  return p?.look ? "sweep" : p?.through ? "service" : null;
+}
+
+/** The rules that find a deposit address the service sweeps (ADR-0077: the only places a look
+ * one step past the sweep can name anyone). A busy wallet is not one of them: its next payment is
+ * the service's own, made from pooled funds, never a sweep of this deposit. */
+const SWEPT = new Set(["service.deposit_address", "account.deposit_address"]);
+
+/** Whether the trace stopped at a sweep of deposits: a deposit address, or a consolidation of
+ * many addresses (never a batch payout, which pays the service's customers). */
+export function stoppedAtSweep(l: MLead): boolean {
+  if (l.claim.kind !== "inference") return false;
+  if (SWEPT.has(l.claim.heuristic)) return true;
+  return l.claim.heuristic === "service.tx_shape" && l.claim.evidence.some((e) => e.startsWith("consolidation of"));
+}
 
 function heuristic(l: MLead): string | null {
   return l.claim.kind === "inference" ? l.claim.heuristic : null;
@@ -92,17 +111,73 @@ export function busyWalletNote(l: MLead, forward = true): string | null {
     : "The address the funds came from looks like a busy service wallet: it pays very many people, so whose account sent them is only in the service's own records.";
 }
 
-/** Whether a lead offers "Look one step past the sweep". */
+/** Whether a lead offers "Look one step past the sweep": a forward trace stopped at an unnamed
+ * deposit address or at a sweep of deposits (ADR-0077). Never at a busy wallet: the next payment
+ * of a hot wallet is the service's own, so following it would name whoever the service paid
+ * (an outside review saw a swap service's later payment to Bittrex reported as these funds
+ * reaching Bittrex, with a request to hold them). */
 export function offersLookPast(t: Trace, l: MLead): boolean {
-  const h = heuristic(l);
   // Unnamed only: a lead already tied to a labelled exchange has its name.
   const unnamed = l.category === null || l.category === "unknown_service";
-  // On Ethereum and Tron a short trace from a busy wallet has to read that wallet's whole
-  // history, which is past the trace's limit or spreads the funds over everything it paid:
-  // it cannot name anyone, so it is not offered there (ADR-0066). A deposit address's sweep
-  // is short to read, and a Bitcoin coin is followed by its own spend however busy the wallet.
-  if (t.chain !== "bitcoin" && h === "service.busy_wallet") return false;
-  return t.direction === "forward" && l.kind.kind === "endpoint" && unnamed && !!h && SWEEP.has(h);
+  return t.direction === "forward" && l.kind.kind === "endpoint" && unnamed && stoppedAtSweep(l);
+}
+
+/** The address the trace starts at (the seed's recipient), where the graph says. */
+export function startAddress(t: Trace): string | null {
+  return t.graph.nodes.find((n) => n.seed && n.address)?.address ?? null;
+}
+
+/** When the seed transfer was made, where the report says. */
+function seedTime(t: Trace): number | null {
+  if (t.source.kind === "bitcoin") {
+    const times = t.source.view.report.seed_outputs.flatMap((o) => (o.time != null ? [o.time] : []));
+    return times.length > 0 ? Math.min(...times) : null;
+  }
+  const r = t.source.view.report;
+  return r.seed_time ?? t.graph.edges.find((e) => e.role.role === "seed")?.time ?? null;
+}
+
+/** How long after the payment into the deposit address its sweep was made (the first step of a
+ * look past the sweep), in seconds; null where a time is not known. */
+export function sweepGap(t: Trace): number | null {
+  const start = seedTime(t);
+  const firsts = t.flows.filter((f) => f.hop === 1 && f.time !== null).map((f) => f.time!);
+  if (start === null || firsts.length === 0) return null;
+  return Math.max(0, Math.min(...firsts) - start);
+}
+
+/** "3 hours after it arrived", or nothing where a time is not known. */
+function gapWords(t: Trace): string {
+  const g = sweepGap(t);
+  return g === null ? "" : ` ${duration(g)} after it arrived`;
+}
+
+/** The first steps at an end past a service (ADR-0077), or null where the usual ones stand. */
+function pastServiceSteps(t: Trace, l: MLead, kind: EndingKind, past: PastService, police: string): string[] | null {
+  if (!past || t.direction !== "forward") return null;
+  if (kind === "limit" || kind === "stopped" || kind === "origin") return null;
+  const name = l.title;
+  const labelled = l.claim.kind === "attribution";
+  // One step past a sweep: the wallet the deposit address was swept into is the service's own,
+  // so its label likely names the service that runs the deposit address.
+  if (past === "sweep" && l.hops <= 1 && (kind === "exchange_named" || kind === "exchange_likely")) {
+    const who = kind === "exchange_likely" ? (/^Likely (.+?) \(/.exec(name)?.[1] ?? "the exchange") : name;
+    const deposit = startAddress(t);
+    return [
+      `The deposit address${deposit ? ` ${deposit}` : ""} was swept${gapWords(t)} into this address, ${labelled ? "labelled" : "found to be"} ${who}: ${who} likely runs that deposit address. Contact ${who}'s compliance or law-enforcement team and ask whose account the payment into it was credited to.`,
+      police + " The police can ask the exchange who holds the account.",
+      `${labelled ? "The name is a label" : "The name is inferred"} and the deposit address is ${who}'s only by its sweep: a lead, not proof.`,
+    ];
+  }
+  const what =
+    kind === "at_rest"
+      ? "it shows money the service sent here, not that these funds are at this address"
+      : `it shows where the service sent money, not that these funds went to ${kind === "service_likely" || kind === "contract" ? "this address" : name}`;
+  return [
+    `This trace went on past a service, which pools many customers' funds: the payment here was the service's own, made from that pool, so ${what}.`,
+    "Ask the service first: its own records show what happened to the deposit. " + police,
+    ...(labelled ? [`“${name}” is a label: a lead, not proof.`] : []),
+  ];
 }
 
 function amountText(t: Trace, l: MLead): string {
@@ -138,14 +213,20 @@ function details(t: Trace, l: MLead, index: number): Detail[] {
   return out;
 }
 
-/** What a victim can do at this end, in plain words. */
-export function nextSteps(t: Trace, l: MLead): NextSteps {
+/** What a victim can do at this end, in plain words. `past`: the trace is past a service
+ * (ADR-0077), so its ends are the service's own payments, never these funds' deposits. */
+export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSteps {
   const kind = endingKind(l);
   const forward = t.direction === "forward";
   const name = l.title;
   const steps: string[] = [];
   // Not every trace is about a theft (a sanction, a ransom, a seizure): said for the reader whose it is (review 5).
   const police = "If these funds were stolen or taken in a scam, report it to the police and give them a report of this trace (the Export menu above the trace, then PDF) with the details below.";
+  const beyond = pastServiceSteps(t, l, kind, past, police);
+  if (beyond) {
+    const give = details(t, l, t.leads.indexOf(l));
+    return { kind, steps: beyond, busyNote: null, give, lookPast: false };
+  }
   switch (kind) {
     case "exchange_named":
       if (forward) {
@@ -196,8 +277,8 @@ export function nextSteps(t: Trace, l: MLead): NextSteps {
         police,
         "The police may be able to find out which service this is: commercial analytics firms they work with hold names that free sources do not, and the service's own records say whose account was credited.",
       );
-      if (offersLookPast(t, l))
-        steps.push("You can also look one step past the sweep: a short new trace from here that may reach a labelled exchange.");
+      if (!past && offersLookPast(t, l))
+        steps.push("You can also look one step past the sweep: a short new trace of where this deposit address was swept, which may reach an address labelled as an exchange.");
       break;
     case "mixer":
       steps.push(
@@ -261,32 +342,54 @@ export function nextSteps(t: Trace, l: MLead): NextSteps {
       );
       break;
   }
-  return { kind, steps, busyNote: busyWalletNote(l, forward), give: kind === "origin" || kind === "limit" ? [] : details(t, l, t.leads.indexOf(l)), lookPast: offersLookPast(t, l) };
+  const look = !past && offersLookPast(t, l);
+  return { kind, steps, busyNote: busyWalletNote(l, forward), give: kind === "origin" || kind === "limit" ? [] : details(t, l, t.leads.indexOf(l)), lookPast: look };
 }
 
-/** What "Look one step past the sweep" found: a labelled exchange or not. A lead, never a fact. */
+/** What "Look one step past the sweep" found: whether the wallet the deposit address was swept
+ * into is labelled as an exchange (ADR-0077). A lead, never a fact. */
 export interface LookPastResult {
   reached: boolean;
   text: string;
-  /** The exchanges reached, largest first (indexes into `Trace.leads`). */
+  /** The exchanges the sweep went into, largest first (indexes into `Trace.leads`). */
   leads: number[];
 }
 
+const byEquiv = (t: Trace) => (a: number, b: number) => {
+  const x = t.leads[a]!.equiv;
+  const y = t.leads[b]!.equiv;
+  return y > x ? 1 : y < x ? -1 : 0;
+};
+
 export function lookPastResult(t: Trace): LookPastResult {
-  const leads = t.leads
-    .map((l, i) => [l, i] as const)
-    .filter(([l]) => l.kind.kind === "endpoint" && l.category === "exchange" && l.claim.kind === "attribution")
-    .sort(([a], [b]) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0))
-    .map(([, i]) => i);
+  const exchange = (l: MLead) => l.kind.kind === "endpoint" && l.category === "exchange" && l.claim.kind === "attribution";
+  const indexes = t.leads.map((_, i) => i);
+  // Only the sweep's own recipient (one step) can name the service; past it, a payment is the
+  // service's own (a look made before ADR-0077 went two steps).
+  const leads = indexes.filter((i) => exchange(t.leads[i]!) && t.leads[i]!.hops <= 1).sort(byEquiv(t));
+  const later = indexes.filter((i) => exchange(t.leads[i]!) && t.leads[i]!.hops > 1).sort(byEquiv(t));
+  const deposit = startAddress(t);
+  const from = deposit ? `The payment into the deposit address ${shortId(deposit, 8, 6)}` : "The payment into the deposit address";
+  const laterNames = [...new Set(later.map((i) => t.leads[i]!.title))];
+  const past =
+    laterNames.length > 0
+      ? ` Past that wallet the service's own payments reached ${laterNames.length === 1 ? "an address" : "addresses"} labelled ${laterNames.join(", ")}: made from pooled funds, they do not show where these funds went.`
+      : "";
   if (leads.length === 0) {
     // The short trace took no step: its start has more movements than it reads.
     const busy = t.leads.some((l) => l.kind.kind === "unexplored" && historyLimit(l.kind.stop) !== null);
+    if (busy)
+      return {
+        reached: false,
+        leads,
+        text: "This wallet is too busy for a short look past it: it has more movements than the trace reads, so no step was taken and trying again gives the same result. The service stays unnamed here; the police or the service's records may still identify it.",
+      };
+    const into = [...new Set(t.flows.filter((f) => f.hop === 1 && f.to).map((f) => f.to!))];
+    const where = into.length === 1 ? ` into ${shortId(into[0]!, 8, 6)}, which no label names` : into.length > 1 ? " into addresses no label names" : "";
     return {
       reached: false,
       leads,
-      text: busy
-        ? "This wallet is too busy for a short look past it: it has more movements than the trace reads, so no step was taken and trying again gives the same result. The service stays unnamed here; the police or the service's records may still identify it."
-        : "One step past the sweep, no labelled exchange was reached. The service stays unnamed here; the police or the service's records may still identify it.",
+      text: `${from} was swept${gapWords(t)}${where}. No labelled exchange took the sweep, so the service stays unnamed here; the police or the service's records may still identify it.${past}`,
     };
   }
   const names = [...new Set(leads.map((i) => t.leads[i]!.title))];
@@ -297,8 +400,20 @@ export function lookPastResult(t: Trace): LookPastResult {
   return {
     reached: true,
     leads,
-    text: `One step past the sweep, ${share} of what this short trace followed reached ${names.length === 1 ? "an address" : "addresses"} labelled ${names.join(", ")}. A service pools many customers' funds, so this is a lead to give the exchange and the police, not proof that these are your funds.`,
+    text: `${from} was swept${gapWords(t)} into ${names.length === 1 ? "an address" : "addresses"} labelled ${names.join(", ")} (${share} of what this short trace followed), so ${names.length === 1 ? "that exchange" : "one of them"} likely runs the deposit address: ask whose account it was credited to. A label and an inference: a lead, not proof that these are your funds.${past}`,
   };
+}
+
+/** Said first on a trace taken on through a service (ADR-0077): on its Story and in its reports. */
+export const THROUGH_SERVICE_TEXT =
+  "From the service on, each payment is the service's own, made from many customers' pooled funds. The ends below show where the service sent money, not where these funds went: a lead at most. The service's own records say what happened to the deposit; ask the service first.";
+
+/** The heading and words said first on a trace past a service, or null. */
+export function pastServiceNote(t: Trace, past: PastService): { title: string; text: string } | null {
+  if (!past || t.direction !== "forward") return null;
+  return past === "sweep"
+    ? { title: "One step past the sweep.", text: lookPastResult(t).text }
+    : { title: "Traced on past a service.", text: THROUGH_SERVICE_TEXT };
 }
 
 /** One address in the backward summary. */

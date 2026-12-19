@@ -40,7 +40,7 @@ import { CrossDetails } from "./CrossDetails";
 import { continueRoute } from "../lib/cross";
 import { CHAIN_NAMES } from "../lib/assets";
 import { FreezeBlock } from "./FreezeBlock";
-import { NextStepsBlock } from "./NextSteps";
+import { NextStepsBlock, pastService } from "./NextSteps";
 import { RequestBlock, useOnChainAmount } from "./RequestBlock";
 import type { Selection } from "./GraphCanvas";
 import { Glossed, Term } from "./Term";
@@ -123,7 +123,19 @@ export interface FollowHooks {
  * funds this trace followed there (not the whole output or transfer) and keeps any earlier
  * mixing, so its amounts stay comparable with this one. */
 export function nextTrace(t: Trace, node: MNode, lead: MLead | undefined): Next | null {
-  return t.source.kind === "bitcoin" ? nextBitcoin(t, node, lead) : nextAccount(t, node, lead);
+  const n = t.source.kind === "bitcoin" ? nextBitcoin(t, node, lead) : nextAccount(t, node, lead);
+  // Onward from a trace past a service, the trace is still past it (ADR-0077).
+  return pastService() !== null ? throughService(n) : n;
+}
+
+/** The same continuation, marked as taken on through a service (ADR-0077): its story says that
+ * every end is the service's own payment, and asks no one there to hold funds. */
+function throughService(n: Next | null): Next | null {
+  if (!n) return n;
+  const r = n.route;
+  if (r.page === "trace" && r.params?.direction === "forward") return { ...n, route: { ...r, params: { ...r.params, through: true } } };
+  if (r.page === "atrace" && r.params?.direction === "forward") return { ...n, route: { ...r, params: { ...r.params, through: true } } };
+  return n;
 }
 
 function nextBitcoin(t: Trace, node: MNode, lead: MLead | undefined): Next | null {
@@ -160,6 +172,11 @@ function nextBitcoin(t: Trace, node: MNode, lead: MLead | undefined): Next | nul
       // that transaction), with that deposit's own mixing, not the lead's total.
       const deposits = new Map<string, bigint>();
       for (const f of t.flows) if (f.to === node.address) deposits.set(f.txid, (deposits.get(f.txid) ?? 0n) + f.amount);
+      // Paid by the start itself (a trace of all a payment's outputs): the seed transaction is
+      // the deposit, with what the trace followed of its outputs there.
+      if (deposits.size === 0)
+        for (const o of r.seed_outputs)
+          if (o.address?.value === node.address) deposits.set(o.txid, (deposits.get(o.txid) ?? 0n) + BigInt(o.traced || o.amount));
       const [txid, share] = [...deposits].sort((a, b) => (b[1] > a[1] ? 1 : b[1] < a[1] ? -1 : 0))[0] ?? [];
       if (!txid || !share) return null;
       const flows = t.flows.filter((f) => f.txid === txid && f.to === node.address);
@@ -184,6 +201,7 @@ function nextBitcoin(t: Trace, node: MNode, lead: MLead | undefined): Next | nul
             // That deposit's own mixing; the service's own spends then mix (the engine marks it).
             mixed: flows.find((f) => f.mixed_in)?.mixed_in ?? undefined,
             from: continuationTrail(r),
+            through: true,
             run: true,
           },
         },
@@ -287,6 +305,8 @@ function nextAccount(t: Trace, node: MNode, lead: MLead | undefined): Next | nul
         }
       : null;
   const next = (n: Omit<Next, "route"> & { route: Route | null }): Next | null => (n.route ? { ...n, route: n.route } : null);
+  // Through a service: every payment past it is the service's own (ADR-0077).
+  const through = (r: Route | null): Route | null => (r?.page === "atrace" && r.params ? { ...r, params: { ...r.params, through: true } } : r);
   if (node.kind === "swap" || !node.address || !node.asset) return null;
   const a = node.asset;
   const same = (f: { asset: { contract: string | null } }) => assetKey(f.asset) === assetKey(a);
@@ -337,7 +357,7 @@ function nextAccount(t: Trace, node: MNode, lead: MLead | undefined): Next | nul
           (others > 0
             ? ` This follows the largest deposit (transaction ${shortId(txid)}); the ${others} other${others === 1 ? "" : "s"} would be separate traces.`
             : ""),
-        route: seed(txid, node.address, a.contract, share, t.flows.find((f) => f.txid === txid && f.to === node.address && f.mixed_in)?.mixed_in ?? null, "forward"),
+        route: through(seed(txid, node.address, a.contract, share, t.flows.find((f) => f.txid === txid && f.to === node.address && f.mixed_in)?.mixed_in ?? null, "forward")),
       });
     }
   }
@@ -891,6 +911,8 @@ function NodeDetails({
   if (node.cross) return <CrossDetails trace={t} node={node} onClose={onClose} />;
   // Several leads can end at one address: show the chosen one, and list the others.
   const here = node.lead ? [node.lead.index, ...node.lead.others] : [];
+  // ADR-0077: a trace past a service, from the page's address.
+  const past = pastService();
   const leadIndex = selectedLead !== null && here.includes(selectedLead) ? selectedLead : here[0];
   const lead = leadIndex !== undefined ? t.leads[leadIndex] : undefined;
   const otherLeads = here.filter((i) => i !== leadIndex);
@@ -1064,15 +1086,20 @@ function NodeDetails({
         </details>
       )}
       {/* What the investigator sends out comes next, before the explanations. */}
+      {/* Past a service the ends are the service's own payments (ADR-0077): no records or freeze
+          request goes to whoever it paid. One step past a sweep keeps the records request: it
+          names the deposit address the sweep came from. */}
       {lead &&
         lead.kind.kind === "endpoint" &&
         lead.category !== "mixer" &&
+        past !== "service" &&
         (btcView && btcNode && leadIndex !== undefined ? (
           <RequestBlock view={btcView} node={btcNode} lead={btcView.report.leads[leadIndex]!} />
         ) : account ? (
           <AccountRequestBlock trace={t} node={node} lead={lead} />
         ) : null)}
       {here.some((i) => t.leads[i]?.kind.kind === "at_rest") &&
+        past === null &&
         (btcView && btcNode ? (
           <FreezeBlock view={btcView} node={btcNode} leads={here.map((i) => btcView.report.leads[i]!).filter(Boolean)} />
         ) : account ? (

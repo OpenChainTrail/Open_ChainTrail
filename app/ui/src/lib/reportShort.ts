@@ -10,7 +10,7 @@ import { formatInt, formatShare, formatUtc } from "./format";
 import type { AnyTrace } from "./graph";
 import { categoryName, describeClaim } from "./meaning";
 import { type MLead, type Trace, isAllocated, toTrace } from "./model";
-import { type Block, type ReportDoc, type TraceContext, busyStartBlocks, factsFigure, footerText, lookalikeBlocks, traceHeading } from "./report";
+import { type Block, type ReportDoc, type TraceContext, busyStartBlocks, factsFigure, footerText, lookalikeBlocks, pastServiceBlocks, traceHeading } from "./report";
 import { aboutBlocks } from "./reportAbout";
 import { answerBlocks, listingBlocks, routeSteps, statBlocks } from "./reportParts";
 import type { Tone } from "./reportStyle";
@@ -150,6 +150,7 @@ export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
   ];
   // Warnings are in no part: what the trace could not finish is said first, as in the full report.
   for (const n of partialNotes(t)) blocks.push({ kind: "text", text: n, style: "warn" });
+  blocks.push(...pastServiceBlocks(t, ctx.past ?? null));
   blocks.push(...statBlocks(t, factsFigure(ctx)));
   // ADR-0066: a busy wallet at the start is the first thing a reader must know; the basis line
   // is in the full report.
@@ -190,7 +191,7 @@ export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
       text: "Solid arrow: the transfer and its amount are on-chain facts. Dashed arrow: something in it is not: an inferred step, a swap or cross-chain link, or an allocated amount.",
     });
   }
-  blocks.push(...shortRequestBlocks(t, fit.services));
+  if (ctx.past !== "service") blocks.push(...shortRequestBlocks(t, fit.services));
   // A look-alike address at the start (ADR-0059) is a caution a reader must not miss: the fact,
   // both addresses, the inferred reading and its limits; the list of movements is in the full report.
   blocks.push(...lookalikeBlocks(t).filter((b) => b.kind !== "list"));
