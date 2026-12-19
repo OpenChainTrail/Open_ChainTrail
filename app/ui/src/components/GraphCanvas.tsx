@@ -38,6 +38,9 @@ export interface GraphControls {
   fit: () => void;
   relayout: () => void;
   png: () => string;
+  /** A snip (ADR-0075): the part of the graph in the window as it is drawn now (the route lit,
+   * the selection), without the investigator's marks or a hover; and the points in it. */
+  snap: () => { png: string; points: string[] } | null;
   focus: (id: string) => boolean;
   /** A point kept where it stands while points are opened or hidden (dragged, or "Pin it here"); "Lay out again" frees it. */
   pinned: (id: string) => boolean;
@@ -924,6 +927,34 @@ export function GraphCanvas({
               n.addClass(`mark-${markOf.get(n.id())}`);
             });
             sel.select();
+          });
+        }
+      },
+      snap: () => {
+        if (cy.elements().empty()) return null;
+        const hover = cy.elements(".hover");
+        const marked = cy.nodes().filter((n) => MARK_COLOURS.some((c) => n.hasClass(`mark-${c}`)));
+        const markOf = new Map(marked.map((n) => [n.id(), MARK_COLOURS.find((c) => n.hasClass(`mark-${c}`))!]));
+        const ext = cy.extent();
+        const points = cy
+          .nodes(":visible")
+          .filter((n) => {
+            const p = n.position();
+            return p.x >= ext.x1 && p.x <= ext.x2 && p.y >= ext.y1 && p.y <= ext.y2;
+          })
+          .map((n) => n.id());
+        cy.batch(() => {
+          hover.removeClass("hover");
+          marked.removeClass(MARK_CLASSES);
+        });
+        try {
+          return { png: cy.png({ full: false, scale: 2, bg: readPalette().surface }), points };
+        } finally {
+          cy.batch(() => {
+            hover.addClass("hover");
+            marked.forEach((n) => {
+              n.addClass(`mark-${markOf.get(n.id())}`);
+            });
           });
         }
       },

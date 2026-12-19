@@ -92,6 +92,13 @@ const Scene3D = lazy(() => import("./Scene3D"));
  * shows: the start page and the other pages do not wait for it (review 5, engineering F6). */
 const GraphCanvas = lazy(() => import("./GraphCanvas").then((m) => ({ default: m.GraphCanvas })));
 import { type Saveable, SaveToCase } from "./SaveToCase";
+import { BoardPictures, captureView, snipUnavailable, useBoardPictures } from "./Snips";
+import { type SnipDraft, SnipSheet } from "./SnipSheet";
+import type { SceneSnap } from "./Scene3D";
+import type { PictureCrop } from "../api/types";
+import { MAX_POINTS, type NewPicture, snipShows } from "../lib/snips";
+import { croppedPng } from "../lib/svgPicture";
+import { boardPictures } from "../lib/reportPictures";
 import { Splitter } from "./Splitter";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { Glossed } from "./Term";
@@ -450,6 +457,15 @@ function Board({
   const [windowAbout, setWindowAbout] = useState<CaseAbout>(sessionAbout);
   const about: CaseAbout | null = aboutCase ? (aboutCase.about ?? null) : windowAbout;
   const [aboutOpen, setAboutOpen] = useState(false);
+  // Snips (ADR-0075): the picture waiting for Keep or Discard, the board's tray, what was said.
+  const pictures = useBoardPictures(trace, savedTrace, caseCtx);
+  const sceneSnap = useRef<SceneSnap | null>(null);
+  const snipButton = useRef<HTMLButtonElement>(null);
+  const [snip, setSnip] = useState<(SnipDraft & { rec: NewPicture }) | null>(null);
+  const [snipNote, setSnipNote] = useState("");
+  const [picturesOpen, setPicturesOpen] = useState(false);
+  /** The report's pictures, read when a report is made. */
+  const reportPictures = () => boardPictures(pictures, fl.parts);
   const [scene, setScene] = useState(sceneInReports);
   // The evidence bundle's two choices (ADR-0072): off each time, never remembered.
   const [withAnswers, setWithAnswers] = useState(false);
@@ -497,7 +513,7 @@ function Board({
             annotations: caseCtx?.file.annotations ?? [],
             verification: verification ?? undefined,
             about,
-            followed: fl.parts,
+            ...(await reportPictures()),
           },
           verifyTarget?.case && verifyTarget.trace ? { case: verifyTarget.case, trace: verifyTarget.trace } : undefined,
         );
@@ -936,11 +952,77 @@ function Board({
     setSaid(`Done again: ${redoWords}.`);
   };
   // Mod+Z and Mod+Shift+Z (or Mod+Y) on the board, outside a field that has its own undo.
+  // A snip of the tab in view (ADR-0075): the picture, and the record its caption is written from.
+  const takeSnip = async () => {
+    setSnipNote("");
+    const got = await captureView({ view, graph: controls.current, scene: sceneSnap.current, panel: document.getElementById(`${tabs}-${view}-panel`) });
+    if (typeof got === "string") {
+      setSnipNote(got);
+      return;
+    }
+    let lead: number | null = null;
+    let follow: number | null = null;
+    let of = trace;
+    if (view === "graph" || view === "space") {
+      if (selectedLead !== null && selectedLead < bt.leads.length) {
+        const o = leadOrigin(board, selectedLead);
+        const ft = o.n > 1 ? fl.trace(o.n) : null;
+        if (o.n === 1) lead = o.index;
+        else if (ft) {
+          lead = o.index;
+          follow = o.n;
+          of = ft;
+        }
+      }
+    } else lead = firstLead;
+    const hidden = view === "graph" || view === "space" ? out.size : 0;
+    const takenAt = Math.floor(Date.now() / 1000);
+    const shows = snipShows({ view, trace: of, lead, follow, hidden });
+    setSnip({
+      png: got.png,
+      width: got.width,
+      height: got.height,
+      shows,
+      takenAt,
+      rec: {
+        kind: "view",
+        ...(savedTrace ? { trace: savedTrace } : {}),
+        view,
+        ...(lead !== null ? { lead } : {}),
+        ...(follow !== null ? { follow } : {}),
+        points: got.points.slice(0, MAX_POINTS),
+        shows,
+        words: "",
+        taken_at: takenAt,
+      },
+    });
+  };
+  const keepSnip = async (words: string, crop: PictureCrop | null): Promise<string | null> => {
+    if (!snip) return null;
+    let data = snip.png;
+    if (crop) {
+      const part = await croppedPng(snip.png, "png", crop).catch(() => null);
+      if (!part) return "The part could not be cut from the picture.";
+      data = part.png;
+    }
+    const problem = await pictures.add({ ...snip.rec, words: words.trim() }, data);
+    if (!problem)
+      setSnipNote(`Picture kept (${pictures.list.length + 1} of this trace). The reports place it by what it shows; Export ▸ “Your pictures” lists them in order.`);
+    return problem;
+  };
   const onBoardKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const k = e.key.toLowerCase();
-    if (k !== "z" && k !== "y") return;
     const t = e.target as HTMLElement;
+    if (k === "s" && e.shiftKey) {
+      if (t.closest("input, textarea, select, [contenteditable=true]")) return;
+      e.preventDefault();
+      const why = snipUnavailable(view);
+      if (why) setSnipNote(why);
+      else void takeSnip();
+      return;
+    }
+    if (k !== "z" && k !== "y") return;
     if (t.closest("input, textarea, select, [contenteditable=true]")) return;
     e.preventDefault();
     if (k === "y" || e.shiftKey) doRedo();
@@ -1101,6 +1183,26 @@ function Board({
             </button>
           ))}
         </div>
+          <button
+            type="button"
+            ref={snipButton}
+            className="btn snip-btn"
+            data-act="snip"
+            aria-disabled={snipUnavailable(view) ? true : undefined}
+            title={snipUnavailable(view) ?? "Take a picture of this view as it is now, for the reports (Ctrl+Shift+S, ⌘⇧S on a Mac)"}
+            onClick={() => {
+              const why = snipUnavailable(view);
+              if (why) setSnipNote(why);
+              else void takeSnip();
+            }}
+          >
+            Snip
+          </button>
+          {snipNote && (
+            <span className="snip-note small" role="status">
+              {snipNote}
+            </span>
+          )}
           {(view === "graph" || view === "space") && workspaceBar}
           {view === "space" && <div className="space-find">{findForm}</div>}
           {menu && (
@@ -1129,6 +1231,15 @@ function Board({
         <button
           type="button"
           className="btn"
+          data-act="your-pictures"
+          title="The pictures you took of this trace's views (Snip), in the order the reports print them: put them in another order, leave one out, crop or remove one"
+          onClick={() => setPicturesOpen(true)}
+        >
+          Your pictures ({formatInt(pictures.list.length)})…
+        </button>
+        <button
+          type="button"
+          className="btn"
           title="A name, a police reference, your own address and what happened, printed on the first page of the reports (PDF, Excel and the evidence bundle's). Kept on this computer only"
           onClick={() => setAboutOpen(true)}
         >
@@ -1150,7 +1261,7 @@ function Board({
                     annotations: caseCtx?.file.annotations ?? [],
                     verification: verification ?? undefined,
                     about,
-                    followed: fl.parts,
+                    ...(await reportPictures()),
                   },
                   verifyTarget?.case && verifyTarget.trace ? { case: verifyTarget.case, trace: verifyTarget.trace } : undefined,
                 );
@@ -1191,7 +1302,7 @@ function Board({
                     annotations: caseCtx?.file.annotations ?? [],
                     verification: verification ?? undefined,
                     about,
-                    followed: fl.parts,
+                    ...(await reportPictures()),
                   },
                   verifyTarget?.case && verifyTarget.trace ? { case: verifyTarget.case, trace: verifyTarget.trace } : undefined,
                 );
@@ -1222,6 +1333,8 @@ function Board({
                     caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
                     annotations: caseCtx?.file.annotations ?? [],
                     about,
+                    // The bundle is the trace's own (ADR-0074): its pictures, without the followed traces.
+                    pictures: (await reportPictures()).pictures,
                   },
                   verification,
                   target,
@@ -1263,6 +1376,24 @@ function Board({
         </button>
             </div>
           </details>
+          {snip && (
+            <SnipSheet
+              draft={snip}
+              where={pictures.where}
+              onKeep={keepSnip}
+              onClose={() => setSnip(null)}
+              opener={snipButton.current}
+            />
+          )}
+          {picturesOpen && (
+            <BoardPictures
+              source={pictures}
+              trace={trace}
+              followed={fl.parts.map((f) => ({ n: f.n, trace: f.trace }))}
+              onClose={() => setPicturesOpen(false)}
+              opener={exportRef.current?.querySelector("summary") ?? null}
+            />
+          )}
           {aboutOpen && (
             <AboutSheet
               initial={about ?? EMPTY_ABOUT}
@@ -1373,6 +1504,7 @@ function Board({
                     marks={ws.marks}
                     onMenu={(id, at) => openMenu({ id, at, in: "space" })}
                     flyTo={flyTo}
+                    snapRef={sceneSnap}
                   />
                 </Suspense>
               </ErrorBoundary>

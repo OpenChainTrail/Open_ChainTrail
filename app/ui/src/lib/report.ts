@@ -16,10 +16,11 @@ import { busyStartNote, busyStartReportLines } from "./busyStart";
 import { lookalikeReportLines } from "./lookalike";
 import { FACT_CHECKS, NOT_A_PROMISE, factCheckLine, itemsForRules, rateText } from "./accuracy";
 import { bridgeExitText, cap } from "./bridge";
-import type { Annotation, CaseAbout, CaseFile, CaseTraceView, Verification } from "../api/types";
+import type { Annotation, CaseAbout, CaseFile, CasePicture, CaseTraceView, PictureFormat, Verification } from "../api/types";
+import { OWN_GUIDE, OWN_HEADING, SUPPLIED_GUIDE, SUPPLIED_HEADING, inOrder, pictureCaption, pictureTitle, placeInTrace } from "./snips";
 import { aboutBlocks } from "./reportAbout";
 import { CHAIN_NAMES } from "./assets";
-import { ANSWER_GUIDE, answerBlocks, graphBlocks, listingBlocks, requestBlocks, routeBlocks, statBlocks, transferBlocks } from "./reportParts";
+import { ANSWER_GUIDE, answerBlocks, graphBlocks, listingBlocks, requestBlocks, routeBlocks, routeLeads, statBlocks, transferBlocks } from "./reportParts";
 import { startLabelText } from "./labelNotes";
 import type { GraphPicture } from "./reportGraph";
 import type { BarTone, Tone } from "./reportStyle";
@@ -48,8 +49,19 @@ export type Block =
   | { kind: "callout"; tone: Tone; text: string }
   /** The trace's graph as a picture (`reportGraph.ts`), with what it shows said under it. */
   | { kind: "graph"; title: string; picture: GraphPicture; caption: string[] }
-  /** A picture made on this computer (the 3D scene), as PNG bytes. */
-  | { kind: "image"; title: string; png: Uint8Array; width: number; height: number; caption: string[] }
+  /** A picture made on this computer (the 3D scene, a snip) or supplied by the investigator, as
+   * PNG bytes (`png`; JPEG where `format` says so). A snip or supplied picture carries its record
+   * (`picture`), which the Excel workbook lists (ADR-0075). */
+  | {
+      kind: "image";
+      title: string;
+      png: Uint8Array;
+      format?: PictureFormat;
+      width: number;
+      height: number;
+      caption: string[];
+      picture?: { id: string; part: string; shows: string; taken: string; words: string; sha256: string; supplied: boolean; cropped: boolean };
+    }
   /** The report's parts with their pages: `ordinal` counts the report's headings from 0. */
   | { kind: "contents"; items: { text: string; level: 1 | 2; ordinal: number }[] }
   | { kind: "heading"; level: 1 | 2 | 3; text: string }
@@ -236,6 +248,43 @@ export interface TraceContext {
   /** The traces the person followed on from points of this one on its board (ADR-0074), each
    * printed after it as a part of its own. */
   followed?: FollowedPart[];
+  /** The investigator's pictures of this trace (ADR-0075), placed by what they show. */
+  pictures?: ReportPicture[];
+}
+
+/** A picture as a report prints it: its record and its file as read (the part a crop keeps). */
+export interface ReportPicture extends CasePicture {
+  /** Null when the file is gone or no longer gives its fingerprint (`problem` says which). */
+  image: { bytes: Uint8Array; format: PictureFormat; width: number; height: number } | null;
+  /** The file as taken (the evidence bundle holds it); null with `image`. */
+  original?: Uint8Array | null;
+  problem: string | null;
+}
+
+/** A picture's blocks: the picture with its caption, or why it is left out. */
+export function pictureBlocks(p: ReportPicture, part: string): Block[] {
+  if (!p.image) return [{ kind: "text", style: "warn", text: `${pictureTitle(p)}: ${p.problem ?? "its file could not be read"}` }];
+  return [
+    {
+      kind: "image",
+      title: pictureTitle(p),
+      png: p.image.bytes,
+      format: p.image.format,
+      width: p.image.width,
+      height: p.image.height,
+      caption: pictureCaption(p),
+      picture: {
+        id: p.id,
+        part,
+        shows: p.kind === "supplied" ? "Supplied by the person making this report" : p.shows,
+        taken: p.kind === "supplied" ? "" : formatUtc(p.taken_at),
+        words: p.words,
+        sha256: p.sha256,
+        supplied: p.kind === "supplied",
+        cropped: Boolean(p.crop),
+      },
+    },
+  ];
 }
 
 /** A trace followed on from a point of the trace a report is on (ADR-0074). */
@@ -247,6 +296,8 @@ export interface FollowedPart {
   trace: Trace;
   /** Its own "Verify facts", if it was run. */
   verification?: Verification;
+  /** The investigator's pictures of its leads (ADR-0075). */
+  pictures?: ReportPicture[];
 }
 
 /** The heading of a followed trace's part: whose step it was is never left for a reader to guess. */
@@ -345,8 +396,13 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   out.push(...busyStartBlocks(t));
   if (!ctx.answered) out.push(...answerBlocks(t));
   out.push(...listingBlocks(t));
-  out.push(...routeBlocks(t));
+  // The investigator's pictures, by what they show (ADR-0075): a main route's after it, the 3D
+  // view's after the scene, a lead's in its details, the rest under "Your pictures".
+  const placed = placeInTrace(ctx.pictures ?? [], t, routeLeads(t), has("lead_details"));
+  const partName = ctx.heading ?? traceHeading(t);
+  out.push(...routeBlocks(t, (i) => (placed.main.get(i) ?? []).flatMap((p) => pictureBlocks(p, `${partName}: the main route`))));
   out.push(...graphBlocks(t, ctx.scene ?? null));
+  out.push(...placed.space.flatMap((p) => pictureBlocks(p, `${partName}: the 3D view`)));
   out.push(...(ctx.guide ?? []));
   if (has("request")) out.push(...requestBlocks(t));
 
@@ -532,7 +588,8 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
     // reached an exchange; the rest are in the Leads table above, and in full in the Excel
     // workbook and the JSON export.
     const noted = (l: (typeof leads)[number]) => notes.some((a) => a.chain === t.chain && a.target === "address" && a.item === l.address);
-    const inFull = (l: (typeof leads)[number], i: number) => i < DETAIL_LEADS || noted(l) || l.category === "exchange";
+    const pictured = (l: (typeof leads)[number]) => placed.lead.has(t.leads.indexOf(l));
+    const inFull = (l: (typeof leads)[number], i: number) => i < DETAIL_LEADS || noted(l) || l.category === "exchange" || pictured(l);
     const left = leads.filter((l, i) => !inFull(l, i)).length;
     if (left > 0)
       out.push({
@@ -577,6 +634,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
       });
       for (const a of notes.filter((a) => a.chain === t.chain && a.target === "address" && a.item === l.address))
         out.push({ kind: "note", title: noteTitle(a), text: a.note });
+      for (const p of placed.lead.get(t.leads.indexOf(l)) ?? []) out.push(...pictureBlocks(p, `${partName}: lead ${i + 1}`));
     });
   }
 
@@ -605,6 +663,12 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
           : `${describeClaim(s.claim).kind}`,
       ]),
     });
+  }
+
+  if (placed.own.length > 0) {
+    out.push({ kind: "heading", level: 2, text: OWN_HEADING });
+    out.push({ kind: "text", style: "small", text: OWN_GUIDE });
+    out.push(...placed.own.flatMap((p) => pictureBlocks(p, `${partName}: ${OWN_HEADING}`)));
   }
 
   // The investigator's notes.
@@ -729,6 +793,7 @@ export function traceReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
           sections: ctx.sections,
           verification: f.verification,
           inCase: ctx.inCase,
+          pictures: f.pictures,
         }),
       ]),
       ...withBreak(accuracyBlocks(all)),
@@ -937,6 +1002,24 @@ export interface CaseReportOptions {
   appVersion?: string | null;
   /** Pictures of the saved traces' 3D scenes, by trace id (those this computer could draw). */
   scenes?: ReadonlyMap<string, ScenePicture>;
+  /** The case's pictures (ADR-0075): snips, each printed in its trace's part, and the supplied
+   * ones, in a part of their own. Left-out ones are not given. */
+  pictures?: ReportPicture[];
+}
+
+/** The case report's part with the pictures the investigator supplied, in their order. */
+export function suppliedBlocks(pictures: readonly ReportPicture[]): Block[] {
+  const supplied = inOrder(
+    pictures.filter((p) => p.kind === "supplied" && !p.left_out),
+    null,
+  );
+  if (supplied.length === 0) return [];
+  return [
+    { kind: "pagebreak" },
+    { kind: "heading", level: 1, text: SUPPLIED_HEADING },
+    { kind: "text", style: "small", text: SUPPLIED_GUIDE },
+    ...supplied.flatMap((p) => pictureBlocks(p, SUPPLIED_HEADING)),
+  ];
 }
 
 /** A report on a whole case: its notes, the investigator's findings, every saved trace as it
@@ -1048,9 +1131,11 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
         sections: options.sections,
         recorded: options.verifications?.byTrace.has(e.id) ? (options.verifications.byTrace.get(e.id) ?? null) : "unknown",
         logDamaged: options.verifications?.damaged,
+        pictures: (options.pictures ?? []).filter((p) => p.trace === e.id),
       }),
     );
   }
+  blocks.push(...suppliedBlocks(options.pictures ?? []));
   if (has("item_notes") && file.annotations.length > 0) {
     blocks.push({ kind: "pagebreak" }, { kind: "heading", level: 1, text: "Notes on addresses and transactions" });
     for (const a of file.annotations)

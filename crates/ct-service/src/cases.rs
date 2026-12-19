@@ -18,6 +18,10 @@
 //!
 //! `case.json` also holds the findings and bookmarks (ADR-0036, `memory`).
 //!
+//! - `pictures/<picture id>.png` (or `.jpg`): a snip of a saved trace's view, or a picture the
+//!   investigator supplied, listed in `case.json` with its fingerprint (ADR-0075, `pictures`).
+//!   Written once; checked against its fingerprint whenever it is read.
+//!
 //! Every change holds the case's lock file, so two windows (or the app and `chaintrail serve`)
 //! never lose each other's changes. An edit of a note says what text it replaces and is
 //! refused when that text changed meanwhile ([`ErrorKind::Conflict`]): nothing is overwritten
@@ -39,9 +43,11 @@ use crate::views::{AccountTraceRequest, AccountTraceView, TraceRequest, TraceVie
 mod activity;
 mod integrity;
 mod memory;
+mod pictures;
 mod search;
 pub use activity::*;
 pub use memory::*;
+pub use pictures::*;
 pub use search::*;
 
 /// `format` of `case.json`.
@@ -59,8 +65,9 @@ pub const FORMAT_VERSION: u32 = 1;
 /// details for a report's first page (`CaseFile::about`, ADR-0068). An older ChainTrail would
 /// drop them when it rewrote the case, so it refuses the file instead. A case is written with
 /// the lowest version that holds what it has ([`written_version`]): one without those details
-/// stays version 2, which the ChainTrail before them still opens.
-pub const CASE_VERSION: u32 = 3;
+/// stays version 2, which the ChainTrail before them still opens. 4 added pictures
+/// (`CaseFile::pictures`, ADR-0075).
+pub const CASE_VERSION: u32 = 4;
 
 /// Longest case or trace title (characters).
 pub const MAX_TITLE: usize = 200;
@@ -124,6 +131,13 @@ pub struct CaseFile {
     /// here only, never sent anywhere; printed as their own words, never as a finding.
     #[serde(default, skip_serializing_if = "CaseAbout::is_empty")]
     pub about: CaseAbout,
+    /// Number of the next picture (`p<n>`); never reused.
+    #[serde(default = "one")]
+    pub next_picture: u32,
+    /// Snips of the saved traces' views and pictures the investigator supplied (ADR-0075), in
+    /// the order they were kept.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pictures: Vec<CasePicture>,
 }
 
 fn one() -> u32 {
@@ -175,7 +189,13 @@ impl CaseAbout {
 
 /// The version a case is written with: the lowest that holds what it has (see [`CASE_VERSION`]).
 pub fn written_version(case: &CaseFile) -> u32 {
-    if case.about.is_empty() { 2 } else { 3 }
+    if !case.pictures.is_empty() {
+        4
+    } else if !case.about.is_empty() {
+        3
+    } else {
+        2
+    }
 }
 
 /// A saved trace as the case lists it: enough to tell traces apart without opening them.
@@ -271,6 +291,9 @@ pub struct CaseExport {
     /// were kept have none.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub evidence: std::collections::BTreeMap<String, String>,
+    /// Each picture's file, by picture id, base64 (ADR-0075).
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub pictures: std::collections::BTreeMap<String, String>,
 }
 
 /// A case as the list of cases shows it.
@@ -533,9 +556,14 @@ pub(crate) fn take_number<'a>(
 /// A case's counters are at most one past the highest id: anything above is not a counter
 /// this app wrote (a damaged or made-up file).
 fn counters_in_range(case: &CaseFile) -> bool {
-    [case.next_trace, case.next_finding, case.next_bookmark]
-        .iter()
-        .all(|n| *n <= MAX_ID_NUMBER + 1)
+    [
+        case.next_trace,
+        case.next_finding,
+        case.next_bookmark,
+        case.next_picture,
+    ]
+    .iter()
+    .all(|n| *n <= MAX_ID_NUMBER + 1)
 }
 
 fn not_found(id: &str) -> ServiceError {
@@ -953,6 +981,8 @@ impl CaseStore {
             next_bookmark: 1,
             bookmarks: Vec::new(),
             about: CaseAbout::default(),
+            next_picture: 1,
+            pictures: Vec::new(),
         };
         if let Err(e) = self.write(&mut case) {
             let _ = std::fs::remove_dir_all(self.dir.join(&case.id));
@@ -1362,21 +1392,37 @@ impl CaseStore {
             ));
         };
         let gone = case.traces.remove(at);
+        // Its pictures go with it: they show a trace the case no longer has (ADR-0075).
+        let (pictures, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut case.pictures)
+            .into_iter()
+            .partition(|p| p.trace.as_deref() == Some(trace.as_str()));
+        case.pictures = kept;
         self.write(&mut case)?;
         let dir = self.case_dir(&case.id)?.join("traces");
         // With the copies kept of their earlier versions: a removed trace leaves nothing.
         for name in ["json", "json.bak", "evidence.json", "evidence.json.bak"] {
             let _ = std::fs::remove_file(dir.join(format!("{trace}.{name}")));
         }
-        self.log_after(
-            &case.id,
-            &[ActivityEntry::new(
+        self.remove_picture_files(&case.id, &pictures);
+        let mut log = vec![
+            ActivityEntry::new(
                 ActivityKind::TraceRemoved,
                 format!("trace:{trace}"),
                 format!("Saved trace {trace} removed: {}", gone.title),
             )
-            .with_previous(&gone)],
-        );
+            .with_previous(&gone),
+        ];
+        for p in &pictures {
+            log.push(
+                ActivityEntry::new(
+                    ActivityKind::PictureRemoved,
+                    format!("picture:{}", p.id),
+                    format!("Picture {} of saved trace {trace} removed with it", p.id),
+                )
+                .with_previous(p),
+            );
+        }
+        self.log_after(&case.id, &log);
         Ok(case)
     }
 
@@ -1474,6 +1520,14 @@ impl CaseStore {
                 evidence.insert(t.id.clone(), text);
             }
         }
+        // A picture whose file is gone or changed goes without it: the importing ChainTrail
+        // then leaves it out and says so, as this one does.
+        let mut pictures = std::collections::BTreeMap::new();
+        for p in &case.pictures {
+            if let Ok(bytes) = self.read_picture(id, p) {
+                pictures.insert(p.id.clone(), crate::answers::base64(&bytes));
+            }
+        }
         self.log_after(
             id,
             &[ActivityEntry::new(
@@ -1490,6 +1544,7 @@ impl CaseStore {
             case,
             traces,
             evidence,
+            pictures,
         })
     }
 
@@ -1509,9 +1564,10 @@ impl CaseStore {
             || src.annotations.len() > MAX_ANNOTATIONS
             || src.findings.len() > MAX_FINDINGS
             || src.bookmarks.len() > MAX_BOOKMARKS
+            || src.pictures.len() > MAX_PICTURES
         {
             return Err(ServiceError::invalid(
-                "This case file holds too many traces, notes, findings or bookmarks.",
+                "This case file holds too many traces, notes, findings, bookmarks or pictures.",
             ));
         }
         let mut case = CaseFile {
@@ -1531,6 +1587,8 @@ impl CaseStore {
             bookmarks: Vec::new(),
             // The case's own details come with it, checked as if typed here.
             about: src.about.checked()?,
+            next_picture: 1,
+            pictures: Vec::new(),
         };
         let mut files = Vec::new();
         // Traces whose record of facts could not be kept (damaged, or a newer version's).
@@ -1599,6 +1657,22 @@ impl CaseStore {
             });
         }
         memory::import_memory(&mut case, &src)?;
+        // Pictures whose file does not give their fingerprint are not kept (ADR-0075).
+        let mut picture_files = Vec::new();
+        let mut dropped_pictures: Vec<String> = Vec::new();
+        for p in &src.pictures {
+            match pictures::import_picture(&case, p, export.pictures.get(&p.id))? {
+                Some((q, bytes)) => {
+                    case.pictures.push(q.clone());
+                    picture_files.push((q, bytes));
+                }
+                None => dropped_pictures.push(p.id.clone()),
+            }
+            case.next_picture = case
+                .next_picture
+                .max(src.next_picture)
+                .max(id_number(&p.id) + 1);
+        }
         case.id = self.new_folder()?;
         let written = (|| -> Result<()> {
             let dir = self.dir.join(&case.id).join("traces");
@@ -1611,6 +1685,7 @@ impl CaseStore {
                     write_atomic(&dir.join(format!("{}.evidence.json", f.id)), ev)?;
                 }
             }
+            self.write_picture_files(&case.id, &picture_files)?;
             // Last: the case appears in the list only once all its traces are written.
             self.write(&mut case)
         })();
@@ -1624,7 +1699,7 @@ impl CaseStore {
                 ActivityKind::CaseImported,
                 "case",
                 format!(
-                    "Case imported from a case file exported {} (ChainTrail {}){}",
+                    "Case imported from a case file exported {} (ChainTrail {}){}{}",
                     ct_core::time::format_utc(export.exported_at),
                     export
                         .app_version
@@ -1632,7 +1707,8 @@ impl CaseStore {
                         .filter(|c| !c.is_control())
                         .take(40)
                         .collect::<String>(),
-                    dropped_evidence_note(&dropped)
+                    dropped_evidence_note(&dropped),
+                    dropped_pictures_note(&dropped_pictures)
                 ),
             )],
         );
@@ -1649,6 +1725,20 @@ fn dropped_evidence_note(dropped: &[String]) -> String {
         ),
         many => format!(
             "; the records of facts of traces {} were damaged or written by a newer ChainTrail and were not kept: run them again to check them",
+            many.join(", ")
+        ),
+    }
+}
+
+/// What the import's log entry says of pictures not kept.
+fn dropped_pictures_note(dropped: &[String]) -> String {
+    match dropped {
+        [] => String::new(),
+        [one] => format!(
+            "; picture {one} was not kept: its file was missing or did not give its fingerprint"
+        ),
+        many => format!(
+            "; pictures {} were not kept: their files were missing or did not give their fingerprints",
             many.join(", ")
         ),
     }

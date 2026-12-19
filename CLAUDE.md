@@ -196,7 +196,13 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `lib/join.ts` the board's one graph from the first trace and the traces followed from its leads' points (ids
   `t2~…`, dotted, `traceMark`), `components/Follows.tsx` holds them (`useFollows`, `ViewState.follows`) and draws each
   one's section, `lib/follow.ts` their requests as their own pages make them, `lib/factCheck.ts` "Verify facts" for
-  any trace on a board; reports take them as `TraceContext.followed` (`e2e/follow.e2e.mjs`); the "?" sheet `components/Shortcuts.tsx` prints the help `lib/help.ts` (plain steps, no numbers), then lists `lib/shortcuts.ts`
+  any trace on a board; reports take them as `TraceContext.followed` (`e2e/follow.e2e.mjs`); snips (ADR-0075):
+  `lib/snips.ts` a picture's record, caption, placement and order (pure) and those kept until the app closes,
+  `lib/pictureSource.ts` the same calls in a case (`ct-service/src/cases/pictures.rs`, `case.json` version 4
+  only with pictures, the fingerprint checked on every read) or outside one, `lib/svgPicture.ts` a drawn view
+  as a PNG, `lib/reportPictures.ts` read for a report (`TraceContext.pictures`, an `image` block with
+  `picture`), `components/Snips.tsx` Snip on the board, `SnipSheet.tsx`, `PictureTray.tsx`, `CasePictures.tsx`
+  the case page's part with pictures the person supplies (`e2e/snips.e2e.mjs`); the "?" sheet `components/Shortcuts.tsx` prints the help `lib/help.ts` (plain steps, no numbers), then lists `lib/shortcuts.ts`
   (a new key handler needs its line there; no bare character key outside the control that owns it);
   the Accuracy page `views/AccuracyView.tsx` with `lib/accuracy.ts` (plain wording per measured row; its
   numbers only from the generated `lib/errorRates.json` and `lib/factChecks.json`, ADR-0040; a new

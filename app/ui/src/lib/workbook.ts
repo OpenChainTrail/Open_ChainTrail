@@ -251,6 +251,35 @@ function dataSheet(name: string, t: Table): Sheet {
 /** Columns written as numbers. */
 const NUMERIC = new Set(["hops", "hop", "share_of_traced", "output"]);
 
+/** Said in the Pictures sheet's last column: a sheet holds no picture. */
+export const PICTURE_IN_REPORTS = "In the PDF and HTML reports, at this place";
+
+/** The investigator's pictures (ADR-0075) in the order the report prints them, each with the
+ * part it is in, its caption, their words and its fingerprint; null when the report has none. */
+export function picturesSheet(doc: ReportDoc): Sheet | null {
+  const rows: Cell[][] = [];
+  for (const b of doc.blocks)
+    if (b.kind === "image" && b.picture) {
+      const x = b.picture;
+      rows.push([
+        x.id,
+        x.part,
+        x.supplied ? "supplied by the person making this report" : "taken in ChainTrail",
+        x.shows,
+        x.taken,
+        x.words,
+        x.cropped ? "a part of the picture as taken" : "",
+        x.sha256,
+        PICTURE_IN_REPORTS,
+      ]);
+    }
+  if (rows.length === 0) return null;
+  return dataSheet("Pictures", {
+    header: ["picture", "part", "made", "what_it_shows", "taken_utc", "words_of_the_person_making_the_report", "cropped", "sha256_as_taken", "where"],
+    rows,
+  });
+}
+
 /** Every transfer the trace followed, in the order the trace has them. */
 export function transfersTable(view: AnyTrace): Table {
   const t = toTrace(view);
@@ -367,7 +396,8 @@ export function traceWorkbook(
     { id: followed.length > 0 ? "1" : null, trace: t, meta },
     ...followed.map((f) => ({ id: String(f.n), trace: f.trace, meta: followedMeta.get(f.n) ?? meta })),
   ];
-  return { doc, sheets: [summarySheet(doc), ...dataSheets(data, () => true)] };
+  const pictures = picturesSheet(doc);
+  return { doc, sheets: [summarySheet(doc), ...dataSheets(data, () => true), ...(pictures ? [pictures] : [])] };
 }
 
 /** The workbook on a case: its report with the parts picked, then the data of every saved
@@ -387,5 +417,6 @@ export function caseWorkbook(
     traces.push({ id: e.id, trace: t, meta: provenance(t, null, generatedAt) });
   }
   const has = (s: ReportSection) => !sections || sections.has(s);
-  return { doc, sheets: [summarySheet(doc), ...dataSheets(traces, has)] };
+  const pictures = picturesSheet(doc);
+  return { doc, sheets: [summarySheet(doc), ...dataSheets(traces, has), ...(pictures ? [pictures] : [])] };
 }

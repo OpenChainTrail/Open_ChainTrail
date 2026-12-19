@@ -60,6 +60,8 @@ export async function exportBundle(
     check: verification ? { at: verification.verified_at, requests: verification.requests ?? null } : null,
     answers,
     timestamp: !!choices.timestamp,
+    // The pictures the report prints, each file as taken (ADR-0075).
+    pictures: [...(ctx.pictures ?? []), ...(ctx.followed ?? []).flatMap((f) => f.pictures ?? [])].flatMap((p) => (p.original ? [{ p, bytes: p.original }] : [])),
   };
   const { files, fingerprint } = bundleFiles(parts);
   // The timestamp is made from the fingerprint, so after the checksums and outside them: one

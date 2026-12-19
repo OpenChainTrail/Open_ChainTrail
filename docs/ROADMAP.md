@@ -1011,8 +1011,15 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       "Verify its facts", "Save to case", Close), at most 8 on a board, kept with the view and recalled on
       opening; reports print each as a part of its own after the first trace, the short report names them
       (`lib/join.ts`, `components/Follows.tsx`, `e2e/follow.e2e.mjs`)
-- [ ] Snips: a picture of the view with a caption, ordered into the report, with its fingerprint in the
-      evidence bundle (ADR-0075; the owner chose this before the first-person view)
+- [x] Snips: a picture of the view with a caption, ordered into the report, with its fingerprint in the
+      evidence bundle (ADR-0075; the owner chose this before the first-person view): Snip and Ctrl+Shift+S on
+      the Graph, 3D, River, Route map and Timeline; the sheet (crop, the app's caption, the person's words);
+      kept in the case (`cases/pictures.rs`, `case.json` version 4 only with pictures) or until the app closes;
+      placed after the main route, with the 3D picture, in a lead's details or under "Your pictures"; the tray
+      (Export ▸ "Your pictures…" and the case page) to reorder, leave out, crop or remove; pictures supplied by
+      the person (paste, drop, "Add a picture…") in a part of their own; PDF, HTML, the Excel "Pictures" sheet,
+      the short report's line, `pictures/` and `pictures.csv` in the evidence bundle (`lib/snips.ts`,
+      `components/Snips.tsx`, `e2e/snips.e2e.mjs`)
 - [ ] A first-person view in 3D, Fly and Ride (ADR-0076)
 
 ## Later

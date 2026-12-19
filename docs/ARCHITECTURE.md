@@ -158,7 +158,9 @@ never in the disposable cache ([ADR-0013](decisions/0013-case-files.md)). `case.
 notes, a summary of each saved trace, findings and bookmarks; `traces/t<n>.json` each saved trace as the
 engine returned it, with what it was made with (app version, data source, chain tip, and a hash of every
 label pack). A saved trace is never re-run in place. `workspace.json` remembers what was on screen, and
-`activity.jsonl` is the case's append-only log (ADR-0036).
+`activity.jsonl` is the case's append-only log (ADR-0036). `pictures/p<n>.png` (or `.jpg`) are the
+investigator's snips and supplied pictures, each listed in `case.json` with its SHA-256, checked every time
+it is read ([ADR-0075](decisions/0075-snips.md)).
 
 ## Networking
 

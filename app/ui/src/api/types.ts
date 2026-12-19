@@ -801,6 +801,11 @@ export interface Commands {
   case_remove_finding: [{ id: string; finding: string }, CaseFile];
   case_add_bookmark: [{ id: string; name: string; target: RecordRef; note?: string }, CaseFile];
   case_remove_bookmark: [{ id: string; bookmark: string }, CaseFile];
+  case_picture_add: [CasePictureAddRequest, CaseFile];
+  case_picture_update: [CasePictureUpdateRequest, CaseFile];
+  case_pictures_order: [CasePicturesOrderRequest, CaseFile];
+  case_picture_remove: [CasePictureIdRequest, CaseFile];
+  case_picture_image: [CasePictureIdRequest, PictureImageView];
   case_activity: [{ id: string; subject?: string | null; limit?: number | null; skip?: number | null; kind?: ActivityKind | null }, CaseActivityView];
   case_log: [{ id: string; kind: "report_made"; text: string }, null];
   case_search: [{ query: string; case?: string | null; limit?: number | null }, CaseSearchView];
@@ -846,6 +851,107 @@ export interface CaseFile {
   bookmarks: Bookmark[];
   /** The details for a report's first page (ADR-0068); absent when none was given. */
   about?: CaseAbout;
+  /** Number of the next picture (`p<n>`); never reused. */
+  next_picture?: number;
+  /** Snips of the saved traces' views and pictures the investigator supplied (ADR-0075);
+   * absent when there are none. */
+  pictures?: CasePicture[];
+}
+
+// ---- pictures (crates/ct-service/src/cases/pictures.rs, ADR-0075) ---------------------
+
+export type PictureKind = "view" | "supplied";
+export type PictureFormat = "png" | "jpeg";
+
+/** The part of a picture shown and printed, in its own pixels. */
+export interface PictureCrop {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** A picture as the case lists it. */
+export interface CasePicture {
+  /** `p1`, `p2`, …: never reused in a case. */
+  id: string;
+  kind: PictureKind;
+  /** The saved trace a snip is of. */
+  trace?: string;
+  /** The tab it was taken of (a `BoardView`). */
+  view?: string;
+  /** The lead chosen when it was taken: its index in the trace's leads (or the followed
+   * trace's, with `follow`). */
+  lead?: number;
+  /** The lead is one of a trace followed on from a point (ADR-0074): its number. */
+  follow?: number;
+  /** The points in view, by their ids on the board's graph. */
+  points?: string[];
+  /** The app's caption, written from the record when it was taken ("" for a supplied one). */
+  shows: string;
+  /** The investigator's own words. */
+  words: string;
+  taken_at: number;
+  format: PictureFormat;
+  width: number;
+  height: number;
+  bytes: number;
+  /** SHA-256 of the file, lowercase hex. */
+  sha256: string;
+  left_out?: boolean;
+  crop?: PictureCrop;
+  /** Moved by the investigator to "Your pictures". */
+  own?: boolean;
+  /** The investigator's place for it in its part (1 first). */
+  place?: number;
+}
+
+export interface CasePictureAddRequest {
+  id: string;
+  kind: PictureKind;
+  trace?: string | null;
+  view?: string | null;
+  lead?: number | null;
+  follow?: number | null;
+  points?: string[];
+  shows?: string;
+  words?: string;
+  taken_at?: number | null;
+  /** The file, base64. */
+  data: string;
+}
+
+export interface CasePictureUpdateRequest {
+  id: string;
+  picture: string;
+  words?: string | null;
+  previous_words?: string | null;
+  left_out?: boolean | null;
+  crop?: PictureCrop | null;
+  /** Shows the whole picture again. */
+  whole?: boolean;
+  own?: boolean | null;
+}
+
+export interface CasePicturesOrderRequest {
+  id: string;
+  pictures: string[];
+}
+
+export interface CasePictureIdRequest {
+  id: string;
+  picture: string;
+}
+
+/** A picture's file, handed out only while its bytes give its fingerprint. */
+export interface PictureImageView {
+  picture: string;
+  format: PictureFormat;
+  sha256: string;
+  /** Base64; null when it could not be read or no longer gives its fingerprint. */
+  data: string | null;
+  /** Why it is null, in words. */
+  problem: string | null;
 }
 
 /** What the person making a report says about it, for its first page (mirrors
@@ -928,6 +1034,9 @@ export type ActivityKind =
   | "facts_verified"
   | "report_made"
   | "report_details_changed"
+  | "picture_added"
+  | "picture_changed"
+  | "picture_removed"
   | "other";
 
 /** One entry of a case's activity log. */
@@ -1137,6 +1246,8 @@ export interface CaseExport {
   traces: unknown[];
   /** The facts each saved trace read (evidence files' text, by trace id). */
   evidence?: Record<string, string>;
+  /** Each picture's file, base64, by picture id (ADR-0075). */
+  pictures?: Record<string, string>;
 }
 
 // ---- Ethereum and Tron (account chains, ADR-0012) -------------------------------------

@@ -1036,7 +1036,8 @@ async function pass(doc: ReportDoc, files: FontFiles, known: number[] | null) {
     mono: await embedPair(pdf, files.mono),
   };
   const images = new Map<Uint8Array, PDFImage>();
-  for (const b of doc.blocks) if (b.kind === "image" && !images.has(b.png)) images.set(b.png, await pdf.embedPng(b.png));
+  for (const b of doc.blocks)
+    if (b.kind === "image" && !images.has(b.png)) images.set(b.png, b.format === "jpeg" ? await pdf.embedJpg(b.png) : await pdf.embedPng(b.png));
   const type = new Typesetter(faces);
   const layout = new Layout(pdf, type, known, images);
   doc.blocks.forEach((b, i) => layout.block(b, doc.blocks[i + 1], doc.blocks[i + 2]));

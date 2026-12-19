@@ -5,7 +5,7 @@
 // What the checksums show is stated in the bundle's own README, and nowhere more than this:
 // that the files are the ones the bundle was made with. Never that the trace is right.
 
-import type { CalendarAnswerView, RequestList, TraceAnswersView } from "../api/types";
+import type { CalendarAnswerView, CasePicture, RequestList, TraceAnswersView } from "../api/types";
 import { csvCell, formatInt } from "./format";
 import { attestations, bytesHex, commitment, hexBytes, otsFile, readCalendarAnswer } from "./ots";
 import { sha256Hex } from "./sha256";
@@ -67,6 +67,34 @@ export interface BundleParts {
   /** A timestamp of the fingerprint was chosen: its files are added after the checksums, from
    * them ([`timestampFiles`]). */
   timestamp?: boolean;
+  /** The investigator's pictures the report prints (ADR-0075), each file as it was taken. */
+  pictures?: { p: CasePicture; bytes: Uint8Array }[];
+}
+
+/** The table of the bundle's pictures. */
+export const PICTURES_CSV = "pictures.csv";
+
+/** A picture's file in the bundle: `pictures/p3.png`. */
+export function pictureFileName(p: CasePicture): string {
+  return `pictures/${p.id}.${p.format === "jpeg" ? "jpg" : "png"}`;
+}
+
+/** Each picture's file, what it shows, when it was taken, the investigator's words, its crop and
+ * its fingerprint. */
+export function picturesCsv(list: { p: CasePicture }[]): string {
+  const rows = [["file", "picture", "made", "what_it_shows", "taken_utc", "words_of_the_person_making_the_report", "crop_x_y_width_height", "sha256"]];
+  for (const { p } of list)
+    rows.push([
+      pictureFileName(p),
+      p.id,
+      p.kind === "supplied" ? "supplied by the person making the report" : "taken in ChainTrail",
+      p.kind === "supplied" ? "" : p.shows,
+      p.kind === "supplied" ? "" : new Date(p.taken_at * 1000).toISOString().replace(/\.\d+Z$/, "Z"),
+      p.words,
+      p.crop ? `${p.crop.x} ${p.crop.y} ${p.crop.width} ${p.crop.height}` : "",
+      p.sha256,
+    ]);
+  return rows.map((r) => r.map(csvCell).join(",")).join("\r\n") + "\r\n";
 }
 
 /** Base64 (RFC 4648) to bytes. */
@@ -210,6 +238,14 @@ export function bundleReadme(p: BundleParts): string {
   if (p.traceRequests) lines.push(...requestsLine("requests-trace.csv", "while the trace ran", p.traceRequests));
   if (p.check?.requests) lines.push(...requestsLine("requests-check.csv", `for the "Verify facts" check of ${iso(new Date(p.check.at * 1000))}`, p.check.requests));
   if (p.answers) lines.push(...answersLines(p.answers));
+  if (p.pictures && p.pictures.length > 0)
+    lines.push(
+      `  pictures/, ${PICTURES_CSV}`,
+      `      The ${p.pictures.length} picture${p.pictures.length === 1 ? "" : "s"} the report prints, each file as it was taken or added, named by its`,
+      "      id; the table says what each shows (the app's caption, or the words of the person who",
+      "      supplied it), when it was taken, the words of the person making the report, the part a",
+      "      crop shows, and its SHA-256, the same as the report prints under it.",
+    );
   lines.push(`  ${SUMS_NAME}`, "      The SHA-256 of every file above.");
   if (p.timestamp)
     lines.push(
@@ -299,6 +335,10 @@ export function bundleFiles(p: BundleParts): { files: [string, Uint8Array][]; fi
   if (p.answers && p.answers.answers.length > 0) {
     for (const a of p.answers.answers) files.push([answerFileName(a), a.bytes]);
     files.push([ANSWERS_CSV, enc.encode(answersCsv(p.answers.answers))]);
+  }
+  if (p.pictures && p.pictures.length > 0) {
+    for (const x of p.pictures) files.push([pictureFileName(x.p), x.bytes]);
+    files.push([PICTURES_CSV, enc.encode("\uFEFF" + picturesCsv(p.pictures))]);
   }
   // The format `sha256sum -c` reads: the hash, two spaces, the name; one line per file.
   const sums = enc.encode(files.map(([name, data]) => `${sha256Hex(data)}  ${name}\n`).join(""));
