@@ -157,7 +157,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `lib/timeline.ts` + `components/TimelineView.tsx`, the chosen route on a time axis; at Advanced either can sit
   under the graph, `Layout.under` in `lib/layout.ts`; the 3D tab at both levels, ADR-0043 and ADR-0054: `lib/scene3d.ts` the
   Deep Orbit layout, its motion and "Main routes only" as pure functions, `components/Scene3D.tsx` draws them with three.js,
-  loaded when the tab opens; display only, neither a position nor the motion states anything the 2D views do not);
+  loaded when the tab opens; display only, neither a position nor the motion states anything the 2D views do not; Orbit, Fly
+  and Ride, ADR-0076: `lib/firstPerson.ts` the moves, their limits, a ride's stops from the Route tab's rows and its card, pure,
+  drawn by the stage's `setMode`/`rideTo`, checked by `e2e/fp.e2e.mjs`);
   River and 3D open on "Main routes only" on a trace of more than 60 points (`opensOnMainRoutes`, `mainRouteNodes` in
   `lib/river.ts`) and the "Stop motion" choice is kept for every view and the next trace (`lib/motion.ts`; the Route map
   starts still), ADR-0067;

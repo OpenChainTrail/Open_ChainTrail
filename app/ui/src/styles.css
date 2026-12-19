@@ -4850,6 +4850,174 @@ details.story-step-body[open] > .story-line {
   max-width: 60ch;
 }
 
+/* Orbit, Fly and Ride (ADR-0076): the mode switch, the ride's card, the map and the compass,
+   and the thumb sticks on a touch screen. They stand above the tools (`--bar-h`, set by Scene3D). */
+.scene-modes {
+  display: inline-flex;
+}
+
+.scene-modes button + button {
+  margin-left: -1px;
+}
+
+.fp-note p {
+  margin: 0;
+}
+
+.fp-note p + p {
+  margin-top: 6px;
+}
+
+.fp-card .fp-where,
+.fp-card .fp-name,
+.fp-card .fp-label,
+.fp-card .fp-amount {
+  margin: 0;
+}
+
+.fp-card .fp-name {
+  margin-top: 2px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fp-card .fp-label {
+  margin-top: 4px;
+  font-size: var(--text-xs);
+}
+
+.fp-card .fp-amount {
+  margin-top: 6px;
+}
+
+.fp-hud {
+  position: absolute;
+  right: 12px;
+  bottom: calc(var(--bar-h, 66px) + 10px);
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.fp-hud[hidden] {
+  display: none;
+}
+
+.fp-map,
+.fp-compass {
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  border: 1px solid var(--rule);
+  backdrop-filter: blur(8px);
+}
+
+.fp-map {
+  width: 132px;
+  height: 132px;
+}
+
+.fp-compass {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+}
+
+/* The needle turns about the dial's middle (29 px down: 6 px from its top edge, 23 px into it);
+   its back half is the dial's dot. */
+.fp-compass::after {
+  content: "";
+  position: absolute;
+  left: 25px;
+  top: 25px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.fp-needle {
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  margin-left: -6px;
+  border-right: 6px solid transparent;
+  border-left: 6px solid transparent;
+  border-bottom: 21px solid var(--amber);
+  transform-origin: 6px 23px;
+  transform: rotate(var(--turn, 0rad));
+}
+
+.fp-compass-box {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.fp-compass-word {
+  padding: 0 4px;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+
+.fp-stick {
+  position: absolute;
+  bottom: calc(var(--bar-h, 66px) + 10px);
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 120px;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  touch-action: none;
+}
+
+.fp-stick-move {
+  left: 16px;
+}
+
+.fp-stick-look {
+  right: 16px;
+}
+
+.fp-knob {
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--amber);
+  border-radius: 50%;
+  background: var(--amber-wash);
+  grid-area: 1 / 1;
+}
+
+.fp-stick-word {
+  grid-area: 1 / 1;
+  align-self: end;
+  margin-bottom: 6px;
+  font-size: var(--text-xs);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+/* Flying on a touch screen the sticks take the bottom corners: the map and the compass go to
+   the top left, where the legend was (it comes back in Orbit). */
+.scene.coarse[data-mode="fly"] .scene-top {
+  display: none;
+}
+
+.scene.coarse[data-mode="fly"] .fp-hud {
+  left: 12px;
+  right: auto;
+  top: 12px;
+  bottom: auto;
+  justify-items: start;
+}
+
+.scene.coarse .fp-note {
+  max-width: calc(100% - 170px);
+}
+
 @media (max-width: 760px) {
   .scene-top {
     display: none;

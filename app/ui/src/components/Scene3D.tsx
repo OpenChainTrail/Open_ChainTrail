@@ -5,6 +5,11 @@
 // money", the Story view's own sentences) and plays the trace in the order it happened. Loaded
 // only when the 3D tab is opened (its own chunk).
 //
+// Orbit, Fly and Ride (ADR-0076): the same scene seen from outside (turned around its middle),
+// flown through like a game (lib/firstPerson.ts: the speed capped, the horizon level), or ridden
+// along the chosen lead's route from the start to its end, a card at each stop saying what the
+// Route tab says of that point.
+//
 // Display only: neither a position nor the motion states anything the 2D views do not state.
 // Solid lines are transfers, dashed lines are change (our inference) or cross-chain links, as
 // `SceneLine.dashed` says. The scene is a night sky in the dark theme and ink on the page in the
@@ -12,7 +17,7 @@
 // palette's, set on `.scene` in styles.css.
 
 import { traceMark } from "../lib/join";
-import { type MutableRefObject, useEffect, useMemo, useRef, useState } from "react";
+import { type MutableRefObject, type PointerEvent as ReactPointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { formatAmount, formatUtc, formatUtcDate, shortId } from "../lib/format";
 import { NODE_STYLES, type NodeStyleKey } from "../lib/meaning";
@@ -23,6 +28,27 @@ import { onThemeChange, useTheme } from "../lib/theme";
 import { useMotion } from "../lib/motion";
 import { opensOnMainRoutes } from "../lib/river";
 import { MARK_COLOURS, MARK_WORDS, type MarkColour } from "../lib/workspace";
+import {
+  type Eye,
+  type FlyInput,
+  LOOK_PER_PX,
+  PITCH_LIMIT,
+  RIDE_MS,
+  SCENE_MODES,
+  type SceneMode,
+  compassAngle,
+  compassWords,
+  drawnSimpler,
+  eyeBetween,
+  eyeLooking,
+  flyStep,
+  lookVector,
+  mapPlace,
+  rideCard,
+  rideEye,
+  rideStops,
+  wrap,
+} from "../lib/firstPerson";
 
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
@@ -75,8 +101,30 @@ interface Stage {
   /** A snip (ADR-0075): the scene from where the camera is now, with its names, without the
    * investigator's marks; and the points in view. */
   snap(): { canvas: HTMLCanvasElement; points: number[] } | null;
+  /** How the camera moves (ADR-0076): around the middle, flying, or riding a route. */
+  setMode(mode: SceneMode): void;
+  /** A ride's stops, as points of the scene (-1: a point the scene leaves out). */
+  setRide(points: number[]): void;
+  /** Ride on (or back) to this stop. */
+  rideTo(stop: number): void;
+  /** A touch stick moved (Fly on a touch screen): each from −1 to 1, 0 when let go. */
+  stick(which: "move" | "look", x: number, y: number): void;
   dispose(): void;
 }
+
+/** The first-person views' parts over the picture, and what their keys ask of the board. */
+interface FirstPersonHud {
+  compass: HTMLElement | null;
+  map: HTMLCanvasElement | null;
+  /** Esc while flying or riding: back to Orbit. */
+  leave(): void;
+  /** Space (on) or Shift+Space and Backspace (back) on a ride. */
+  step(by: 1 | -1): void;
+}
+const NO_HUD: FirstPersonHud = { compass: null, map: null, leave: () => {}, step: () => {} };
+
+/** The keys Fly holds while pressed, by where they are on the keyboard (W A S D on any layout). */
+const FLY_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End"]);
 
 interface Palette {
   ink: string;
@@ -165,6 +213,7 @@ function createStage(
   onPick: (point: number | null) => void,
   first: StageState,
   openMenu: (point: number, at: { x: number; y: number }) => void = () => {},
+  hud: FirstPersonHud = NO_HUD,
 ): Stage {
   const still = reducedMotion();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -187,6 +236,9 @@ function createStage(
   const pos = new Float32Array(n * 3);
   const pulse = new Float32Array(n);
   let clock = 0;
+  /** Where the rings' slow turning stands: it stands still while flying or riding, so the
+   * points stay where the eye left them. */
+  let place = 0;
   let pal = scenePalette(canvas);
   const glow = own(glowTexture());
   /** What glows at night (added light); by day the same things are drawn as plain colour. */
@@ -403,6 +455,94 @@ function createStage(
     return Math.min(homeView().distance, d / Math.min(1, camera.aspect));
   };
 
+  // ---- first person (ADR-0076): Fly and Ride ----
+  let mode: SceneMode = "orbit";
+  let eye: Eye = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0 };
+  /** The eye going from one place to another: on a ride, to a point, or back to the start. */
+  let glide: { from: Eye; to: Eye; start: number; ms: number } | null = null;
+  const pressed = new Set<string>();
+  const sticks = { move: { x: 0, y: 0 }, look: { x: 0, y: 0 } };
+  let ridePoints: number[] = [];
+  let rideStop = -1;
+  const seedPoint = g.points.findIndex((p) => p.node.seed);
+  const clampPitch = (p: number) => Math.max(-PITCH_LIMIT, Math.min(PITCH_LIMIT, p));
+  /** The eye where an orbit view puts the camera. */
+  const eyeOfView = (w: View): Eye => {
+    const s = Math.sin(w.tilt);
+    return eyeLooking({ x: w.target.x + w.distance * s * Math.sin(w.around), y: w.target.y + w.distance * Math.cos(w.tilt), z: w.target.z + w.distance * s * Math.cos(w.around) }, w.target);
+  };
+  /** Where a point stands now, worked out (the frame's copy is made only when it is drawn). */
+  const standing = (k: number) => {
+    const at = { x: 0, y: 0, z: 0 };
+    orbitAt(orbit, g, k, place, at);
+    return at;
+  };
+  const applyEye = () => {
+    const d = lookVector(eye);
+    camera.position.set(eye.x, eye.y, eye.z);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(eye.x + d.x, eye.y + d.y, eye.z + d.z);
+  };
+  const glideTo = (to: Eye, ms: number) => {
+    glide = { from: { ...eye }, to, start: performance.now(), ms: still ? 0 : ms };
+  };
+  /** How far back from a point the eye stops: near enough to see it and its lines. */
+  const stopGap = () => Math.max(16 * big, orbit.gap * 1.8);
+  /** Near a point, looking at it from the side the eye comes from. */
+  const eyeNear = (k: number): Eye => {
+    const p = standing(k);
+    const at = new THREE.Vector3(p.x, p.y, p.z);
+    const back = new THREE.Vector3(eye.x, eye.y, eye.z).sub(at);
+    back.multiplyScalar(stopGap() / (back.length() || 1)).add(at);
+    back.y += stopGap() * 0.25;
+    return eyeLooking(back, at);
+  };
+  /** Where the eye stops on the ride at stop `s`: behind the point, looking along the route. */
+  const rideEyeAt = (s: number): Eye | null => {
+    const k = ridePoints[s] ?? -1;
+    if (k < 0) return null;
+    const next = ridePoints.slice(s + 1).find((j) => j >= 0);
+    const before = ridePoints.slice(0, s).reverse().find((j) => j >= 0);
+    // Far enough back that the point's own body and rings do not fill the picture.
+    const body = g.points[k]!.radius * big * (g.points[k]!.node.seed ? 11 : 7);
+    return rideEye(standing(k), next !== undefined ? standing(next) : null, before !== undefined ? standing(before) : null, Math.max(stopGap(), body));
+  };
+  const flyInput = (): FlyInput => {
+    const on = (...codes: string[]) => (codes.some((x) => pressed.has(x)) ? 1 : 0);
+    return {
+      forward: on("KeyW", "ArrowUp") - on("KeyS", "ArrowDown") - sticks.move.y,
+      side: on("KeyD") - on("KeyA") + sticks.move.x,
+      up: on("KeyE", "PageUp") - on("KeyQ", "PageDown"),
+      turn: on("ArrowRight") - on("ArrowLeft") + sticks.look.x,
+      look: on("Home") - on("End") - sticks.look.y,
+      fast: pressed.has("ShiftLeft") || pressed.has("ShiftRight"),
+    };
+  };
+  const letGo = () => {
+    pressed.clear();
+    sticks.move = { x: 0, y: 0 };
+    sticks.look = { x: 0, y: 0 };
+  };
+  const setMode = (next: SceneMode) => {
+    if (next === mode) return;
+    // From where the orbit camera is (the view is where it is drawn from, mid-flight too).
+    if (mode === "orbit") eye = eyeOfView(view);
+    flight = null;
+    glide = null;
+    letGo();
+    if (next === "orbit") {
+      // Turn again around a place just ahead of the eye: the picture does not jump.
+      const d = lookVector(eye);
+      const ahead = Math.max(30, homeView().distance * 0.5);
+      view.target.set(eye.x + d.x * ahead, eye.y + d.y * ahead, eye.z + d.z * ahead);
+      view.distance = ahead;
+      view.tilt = Math.acos(Math.max(-1, Math.min(1, -d.y)));
+      view.around = Math.atan2(-d.x, -d.z);
+      follow = -1;
+    }
+    mode = next;
+  };
+
   const colours = () => {
     pal = scenePalette(canvas);
     ground.set(pal.surface);
@@ -463,13 +603,15 @@ function createStage(
     if (width === 0 || height === 0) return;
     const moving = !still && !state.paused;
     if (moving) clock += dt;
+    if (moving && mode === "orbit") place += dt;
+    const fp = mode !== "orbit";
     amber.set(pal.amber);
     trail.set(pal.trail);
     const lit = state.lit;
 
     for (let k = 0; k < n; k++) {
       const p = g.points[k]!;
-      orbitAt(orbit, g, k, clock, at);
+      orbitAt(orbit, g, k, place, at);
       pos[k * 3] = at.x;
       pos[k * 3 + 1] = at.y;
       pos[k * 3 + 2] = at.z;
@@ -478,6 +620,11 @@ function createStage(
       const on = shown(k);
       m.visible = halo.visible = on;
       if (!on) continue;
+      // Flying through a large trace, far points are drawn simpler (no ring, no glow): the
+      // picture keeps up.
+      const simple = fp && drawnSimpler(Math.hypot(at.x - eye.x, at.y - eye.y, at.z - eye.z), reach, n);
+      halo.visible = !simple;
+      for (const child of m.children) child.visible = !simple;
       const bright = !lit || lit.points.has(k);
       const hot = k === state.selected || k === hovered;
       const size = p.radius * big;
@@ -577,7 +724,14 @@ function createStage(
     bitGeo.getAttribute("aColor").needsUpdate = true;
     bitMat.uniforms.uPx!.value = (height * renderer.getPixelRatio()) / (2 * Math.tan((camera.fov * Math.PI) / 360));
 
-    if (flight) {
+    if (fp) {
+      if (glide) {
+        const x = glide.ms ? Math.min(1, (now - glide.start) / glide.ms) : 1;
+        eye = eyeBetween(glide.from, glide.to, ease(x));
+        if (x >= 1) glide = null;
+      } else if (mode === "fly") eye = flyStep(eye, flyInput(), dt, reach);
+      applyEye();
+    } else if (flight) {
       if (follow >= 0) pointAt(follow, flight.to.target);
       const x = flight.ms ? Math.min(1, (now - flight.start) / flight.ms) : 1;
       const k = ease(x);
@@ -587,7 +741,7 @@ function createStage(
       view.distance = flight.from.distance + (flight.to.distance - flight.from.distance) * k;
       if (x >= 1) flight = null;
     } else if (follow >= 0) pointAt(follow, view.target);
-    applyView();
+    if (!fp) applyView();
     camera.updateMatrixWorld();
     renderer.render(scene, camera);
 
@@ -623,10 +777,10 @@ function createStage(
     const overDot = (k: number, l: number, t: number, r: number, b: number) => dots.some(([j, x, y, reach]) => j !== k && x + reach > l && x - reach < r && y + reach > t && y - reach < b);
     // The boxes drawn over the picture (legend, hints, the tour, tools): no name goes under them.
     const box = names.getBoundingClientRect();
-    const covers = [...(names.parentElement?.querySelectorAll(".scene-top, .scene-note, .scene-tour, .scene-bar") ?? [])].map((e) => {
-      const r = e.getBoundingClientRect();
-      return { l: r.left - box.left - 4, r: r.right - box.left + 4, t: r.top - box.top - 4, b: r.bottom - box.top + 4 };
-    });
+    const covers = [...(names.parentElement?.querySelectorAll(".scene-top, .scene-note, .scene-tour, .scene-bar, .fp-hud, .fp-stick") ?? [])]
+      .map((e) => e.getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0)
+      .map((r) => ({ l: r.left - box.left - 4, r: r.right - box.left + 4, t: r.top - box.top - 4, b: r.bottom - box.top + 4 }));
     // A name is drawn above its point (`NAME_H` high), or under it (`.below`) where above would
     // cover another point, another name or a box.
     const underCover = (l: number, t: number, r: number, b: number) => covers.some((q) => r > q.l && l < q.r && b > q.t && t < q.b);
@@ -672,8 +826,9 @@ function createStage(
       }
     }
     // A ring's name stands on the side of the ring nearest the viewer, never over a point's name.
+    const around = fp ? Math.atan2(camera.position.x, camera.position.z) : view.around;
     for (const gn of guideNames) {
-      v.set(Math.sin(view.around) * orbit.ring[gn.step]!, -gn.step * orbit.drop, Math.cos(view.around) * orbit.ring[gn.step]!).project(camera);
+      v.set(Math.sin(around) * orbit.ring[gn.step]!, -gn.step * orbit.drop, Math.cos(around) * orbit.ring[gn.step]!).project(camera);
       const gx = ((v.x + 1) / 2) * width;
       const gy = ((1 - v.y) / 2) * height + 10;
       const show = v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && !underCover(gx - 30, gy - 10, gx + 30, gy + 10) && free(-1, gx - 30, gy - 9, gx + 30, gy + 9);
@@ -683,6 +838,79 @@ function createStage(
         gn.el.style.top = `${gy}px`;
       }
     }
+
+    // Flying or riding: the compass to the start and the map of the whole trace.
+    if (fp) {
+      if (hud.compass && seedPoint >= 0) {
+        const turn = compassAngle(eye, pointAt(seedPoint, v));
+        hud.compass.style.setProperty("--turn", `${turn.toFixed(3)}rad`);
+        const words = compassWords(turn);
+        if (hud.compass.dataset.words !== words) {
+          hud.compass.dataset.words = words;
+          hud.compass.setAttribute("aria-label", `Compass: the start is ${words}`);
+        }
+      }
+      if (hud.map && (mapFrame++ % 3 === 0 || glide)) drawMap(hud.map);
+    }
+  };
+
+  // ---- the map of the whole trace, seen from above (flying or riding) ----
+  let mapFrame = 0;
+  const drawMap = (m: HTMLCanvasElement) => {
+    const size = m.clientWidth;
+    if (!size) return;
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    if (m.width !== Math.round(size * ratio)) m.width = m.height = Math.round(size * ratio);
+    const x = m.getContext("2d");
+    if (!x) return;
+    x.setTransform(ratio, 0, 0, ratio, 0, 0);
+    x.clearRect(0, 0, size, size);
+    const spot = (k: number) => mapPlace(pos[k * 3]!, pos[k * 3 + 2]!, reach, size);
+    x.globalAlpha = 0.4;
+    x.strokeStyle = pal.trail;
+    x.lineWidth = 1;
+    x.beginPath();
+    x.arc(size / 2, size / 2, size / 2.3, 0, Math.PI * 2);
+    x.stroke();
+    x.globalAlpha = 1;
+    const lit = state.lit;
+    if (lit) {
+      x.strokeStyle = pal.amber;
+      x.lineWidth = 1.5;
+      x.beginPath();
+      for (const i of lit.lines) {
+        if (!lineShown(i)) continue;
+        const l = g.lines[i]!;
+        const p = spot(l.source);
+        const q = spot(l.target);
+        x.moveTo(p.x, p.y);
+        x.lineTo(q.x, q.y);
+      }
+      x.stroke();
+    }
+    for (let k = 0; k < n; k++) {
+      if (!shown(k)) continue;
+      const p = spot(k);
+      const r = g.points[k]!.node.seed ? 2.6 : lit?.points.has(k) ? 1.8 : 1.2;
+      x.fillStyle = lit?.points.has(k) ? pal.amber : pal.nodes[g.points[k]!.style];
+      x.fillRect(p.x - r, p.y - r, 2 * r, 2 * r);
+    }
+    // The eye: a triangle pointing the way it looks, kept on the map's edge when outside it.
+    const e = mapPlace(eye.x, eye.z, reach, size);
+    const ex = Math.max(6, Math.min(size - 6, e.x));
+    const ey = Math.max(6, Math.min(size - 6, e.y));
+    const dx = -Math.sin(eye.yaw);
+    const dz = -Math.cos(eye.yaw);
+    x.beginPath();
+    x.moveTo(ex + dx * 7, ey + dz * 7);
+    x.lineTo(ex - dx * 4 - dz * 4.5, ey - dz * 4 + dx * 4.5);
+    x.lineTo(ex - dx * 4 + dz * 4.5, ey - dz * 4 - dx * 4.5);
+    x.closePath();
+    x.fillStyle = pal.ink;
+    x.strokeStyle = pal.surface;
+    x.lineWidth = 1.5;
+    x.stroke();
+    x.fill();
   };
 
   // ---- input ----
@@ -717,8 +945,9 @@ function createStage(
   const onDown = (e: PointerEvent) => {
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, e);
-    drag = { x: e.clientX, y: e.clientY, moved: 0, pan: e.button === 2 || e.shiftKey };
+    drag = { x: e.clientX, y: e.clientY, moved: 0, pan: mode === "orbit" && (e.button === 2 || e.shiftKey) };
     flight = null;
+    if (mode === "fly") glide = null;
     held = false;
     clearTimeout(hold);
     if (e.pointerType === "touch" && pointers.size === 1) {
@@ -742,7 +971,11 @@ function createStage(
       if (pointers.size === 2) {
         const [p, q] = [...pointers.values()];
         const gap = Math.hypot(p!.clientX - q!.clientX, p!.clientY - q!.clientY);
-        if (pinch && gap) view.distance = Math.max(12, Math.min(far(), (view.distance * pinch) / gap));
+        if (pinch && gap) {
+          if (mode === "orbit") view.distance = Math.max(12, Math.min(far(), (view.distance * pinch) / gap));
+          // Flying, fingers apart move the eye ahead.
+          else if (mode === "fly") ahead((gap - pinch) * 0.004 * reach);
+        }
         pinch = gap;
         drag.moved += 10;
         return;
@@ -752,7 +985,11 @@ function createStage(
       drag.x = e.clientX;
       drag.y = e.clientY;
       drag.moved += Math.abs(dx) + Math.abs(dy);
-      if (drag.pan) {
+      if (mode !== "orbit") {
+        // Drag the scene to look around: the horizon stays level.
+        eye = { ...eye, yaw: wrap(eye.yaw + dx * LOOK_PER_PX), pitch: clampPitch(eye.pitch + dy * LOOK_PER_PX) };
+        if (glide) glide = { ...glide, to: { ...glide.to, yaw: wrap(glide.to.yaw + dx * LOOK_PER_PX), pitch: clampPitch(glide.to.pitch + dy * LOOK_PER_PX) } };
+      } else if (drag.pan) {
         follow = -1;
         const k = view.distance * 0.0016;
         camera.updateMatrix();
@@ -795,6 +1032,11 @@ function createStage(
     hovered = -1;
     canvas.classList.remove("pick");
   };
+  /** Flying: the eye moves this far along the way it looks (back where negative), kept near the scene. */
+  const ahead = (by: number) => {
+    const d = lookVector(eye);
+    eye = flyStep({ ...eye, x: eye.x + d.x * by, y: eye.y + d.y * by, z: eye.z + d.z * by }, { forward: 0, side: 0, up: 0, turn: 0, look: 0, fast: false }, 0, reach);
+  };
   const onMenu = (e: Event) => e.preventDefault();
   const flyToPoint = (k: number, ms = 1000) => {
     follow = k;
@@ -804,17 +1046,73 @@ function createStage(
     follow = -1;
     fly(homeView());
   };
+  /** To a point: the orbit camera turns around it; flying, the eye goes near it. */
+  const toPoint = (k: number) => {
+    if (mode === "orbit") flyToPoint(k);
+    else glideTo(eyeNear(k), RIDE_MS * 0.6);
+  };
   const onDouble = (e: MouseEvent) => {
     const h = pick(e, 16);
-    if (h >= 0) flyToPoint(h);
+    if (h >= 0 && mode !== "ride") toPoint(h);
   };
   const onWheel = (e: WheelEvent) => {
     e.preventDefault();
     flight = null;
+    if (mode === "fly") {
+      glide = null;
+      const by = Math.max(-1, Math.min(1, e.deltaY * (e.deltaMode ? 30 : 1) * 0.01));
+      ahead(-by * 0.06 * reach);
+      return;
+    }
+    if (mode === "ride") return;
     view.distance = Math.max(12, Math.min(far(), view.distance * Math.exp(e.deltaY * (e.deltaMode ? 30 : 1) * 0.0012)));
+  };
+  /** Flying and riding: the keys of the first-person views; true where the key was theirs. */
+  const firstPersonKey = (e: KeyboardEvent): boolean => {
+    const k = e.key;
+    if (k === "Escape") {
+      hud.leave();
+      return true;
+    }
+    if ((k === "ContextMenu" || (k === "F10" && e.shiftKey)) && state.selected >= 0) {
+      const at = placeOf(state.selected);
+      if (at) openMenu(state.selected, at);
+      return true;
+    }
+    if (mode === "ride") {
+      if (k === " " || k === "Spacebar") hud.step(e.shiftKey ? -1 : 1);
+      else if (k === "Backspace") hud.step(-1);
+      else if (k === "r" || k === "R") {
+        const back = rideEyeAt(rideStop);
+        if (back) glideTo(back, RIDE_MS / 2);
+      } else return false;
+      return true;
+    }
+    if (k === "r" || k === "R") glideTo(eyeOfView(homeView()), RIDE_MS);
+    else if ((k === "f" || k === "F") && state.selected >= 0) toPoint(state.selected);
+    else if (FLY_KEYS.has(e.code)) {
+      pressed.add(e.code);
+      glide = null;
+    } else if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
+      pressed.add(e.code);
+      return false;
+    } else return false;
+    return true;
+  };
+  const onKeyUp = (e: KeyboardEvent) => {
+    pressed.delete(e.code);
+    // A Shift let go elsewhere (another window) is let go here too.
+    if (!e.shiftKey) {
+      pressed.delete("ShiftLeft");
+      pressed.delete("ShiftRight");
+    }
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (mode !== "orbit") {
+      if (firstPersonKey(e)) e.preventDefault();
+      return;
+    }
     const k = e.key;
     if (k === "ArrowLeft") view.around -= 0.12;
     else if (k === "ArrowRight") view.around += 0.12;
@@ -855,6 +1153,8 @@ function createStage(
   canvas.addEventListener("dblclick", onDouble);
   canvas.addEventListener("wheel", onWheel, { passive: false });
   canvas.addEventListener("keydown", onKey);
+  canvas.addEventListener("keyup", onKeyUp);
+  canvas.addEventListener("blur", letGo);
 
   let sized = false;
   const resize = () => {
@@ -928,9 +1228,30 @@ function createStage(
       Object.assign(state, next);
     },
     recolour: () => colours(),
-    home: goHome,
+    home() {
+      if (mode === "orbit") goHome();
+      else if (mode === "fly") glideTo(eyeOfView(homeView()), RIDE_MS);
+      else {
+        const back = rideEyeAt(rideStop);
+        if (back) glideTo(back, RIDE_MS / 2);
+      }
+    },
     flyTo(point) {
-      flyToPoint(point);
+      toPoint(point);
+    },
+    setMode,
+    setRide(points) {
+      ridePoints = points;
+      rideStop = -1;
+    },
+    rideTo(stop) {
+      rideStop = stop;
+      const to = rideEyeAt(stop);
+      if (to) glideTo(to, RIDE_MS);
+    },
+    stick(which, x, y) {
+      sticks[which] = { x, y };
+      if (x || y) glide = null;
     },
     placeOf: (point) => placeOf(point),
     picture() {
@@ -967,6 +1288,8 @@ function createStage(
       canvas.removeEventListener("dblclick", onDouble);
       canvas.removeEventListener("wheel", onWheel);
       canvas.removeEventListener("keydown", onKey);
+      canvas.removeEventListener("keyup", onKeyUp);
+      canvas.removeEventListener("blur", letGo);
       for (const gn of guideNames) gn.el.remove();
       for (const el of nameEls.values()) el.remove();
       for (const x of owned) x.dispose();
@@ -1048,6 +1371,60 @@ function ShapeMark({ shape, colour }: { shape: SceneShape; colour: string }) {
   );
 }
 
+/** The end of a route in a line: its kind, unless its title already starts with it ("Not
+ * followed: hop limit reached"). */
+function endTitle(end: { kind: string; title: string }): string {
+  return end.title.startsWith(end.kind) ? end.title : `${end.kind}: ${end.title}`;
+}
+
+/** A thumb stick for flying on a touch screen: the knob follows the thumb within the pad, and
+ * lets go when the thumb does. The keys do the same (the sticks are for touch only). */
+function Stick({ which, onMove }: { which: "move" | "look"; onMove: (which: "move" | "look", x: number, y: number) => void }) {
+  const [at, setAt] = useState({ x: 0, y: 0 });
+  const finger = useRef<number | null>(null);
+  const move = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const half = r.width / 2 || 1;
+    let x = (e.clientX - r.left - half) / half;
+    let y = (e.clientY - r.top - half) / half;
+    const len = Math.hypot(x, y);
+    if (len > 1) {
+      x /= len;
+      y /= len;
+    }
+    setAt({ x, y });
+    onMove(which, x, y);
+  };
+  const end = () => {
+    finger.current = null;
+    setAt({ x: 0, y: 0 });
+    onMove(which, 0, 0);
+  };
+  return (
+    <div
+      className={`fp-stick fp-stick-${which}`}
+      aria-hidden="true"
+      onPointerDown={(e) => {
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // A pointer the browser no longer counts as down: the stick still follows its moves.
+        }
+        finger.current = e.pointerId;
+        move(e);
+      }}
+      onPointerMove={(e) => {
+        if (finger.current === e.pointerId) move(e);
+      }}
+      onPointerUp={end}
+      onPointerCancel={end}
+    >
+      <span className="fp-knob" style={{ transform: `translate(${at.x * 60}%, ${at.y * 60}%)` }} />
+      <span className="fp-stick-word">{which === "move" ? "Move" : "Look"}</span>
+    </div>
+  );
+}
+
 export interface Scene3DProps {
   trace: Trace;
   /** The chosen lead and its route (ids of the graph), lit in the scene. */
@@ -1093,6 +1470,20 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
   onSelectRef.current = onSelect;
   const onMenuRef = useRef(onMenu);
   onMenuRef.current = onMenu;
+  /** How the camera moves (ADR-0076): Orbit, Fly or Ride. */
+  const [mode, setMode] = useState<SceneMode>("orbit");
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+  /** The ride's stop shown. */
+  const [rideAt, setRideAt] = useState(0);
+  const compass = useRef<HTMLDivElement>(null);
+  const map = useRef<HTMLCanvasElement>(null);
+  const sceneBox = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  /** A touch screen: Fly offers two thumb sticks. */
+  const [coarse] = useState(() => window.matchMedia?.("(pointer: coarse)").matches ?? false);
+  /** What the first-person keys ask of the board, kept current for the scene. */
+  const firstPerson = useRef<{ leave(): void; step(by: 1 | -1): void }>({ leave: () => {}, step: () => {} });
   const gone = useMemo(() => {
     if (!hidden || hidden.size === 0) return null;
     const out = new Set<number>();
@@ -1139,7 +1530,10 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
         (k) => onSelectRef.current(k === null ? null : g.points[k]!.id),
         { lit, selected: selectedPoint, cut, main, paused, gone, flags },
         (k, at) => onMenuRef.current?.(g.points[k]!.id, at),
+        { compass: compass.current, map: map.current, leave: () => firstPerson.current.leave(), step: (by) => firstPerson.current.step(by) },
       );
+      // Built again (a trace followed on joins the board's graph): still flying or riding.
+      stage.current.setMode(modeRef.current);
     } catch {
       // No WebGL here (an old graphics driver, or it is switched off): say so, draw nothing.
       setFailed(true);
@@ -1199,7 +1593,7 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
       steps.push({ text: `${s.rest ? `${s.rest} ` : ""}${s.text}${s.time !== null ? ` (${formatUtcDate(s.time)})` : ""}`, basis: basisText(s.basis), node: far });
     }
     const endNode = trace.graph.nodes.find((x) => x.lead && (x.lead.index === route.lead || x.lead.others.includes(route.lead)))?.id ?? null;
-    steps.push({ text: `${route.end.kind}: ${route.end.title}. ${route.end.meaning}`, basis: `${route.end.claimKind}: ${route.end.claimText}`, node: endNode });
+    steps.push({ text: `${endTitle(route.end)}. ${route.end.meaning}`, basis: `${route.end.claimKind}: ${route.end.claimText}`, node: endNode });
     return steps;
   }, [route, trace]);
   const defaultLead = useMemo(() => {
@@ -1235,6 +1629,47 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
     if (tourEnds(tourLead.current, lead)) setTourAt(null);
   }, [lead]);
 
+  // Orbit, Fly and Ride (ADR-0076). A ride is the chosen lead's route, from the start of the
+  // trace to the lead's end: the lead the board has chosen, else the largest end (as above).
+  const stops = useMemo(() => (mode === "ride" && lead !== null ? rideStops(trace, lead) : null), [mode, trace, lead]);
+  const changeMode = (next: SceneMode) => {
+    if (next === "ride" && lead === null) {
+      if (defaultLead < 0) return;
+      onChooseLead(defaultLead);
+    }
+    setTourAt(null);
+    setRideAt(0);
+    setMode(next);
+    // The keys go to the scene at once.
+    canvas.current?.focus();
+  };
+  const goStop = (i: number) => {
+    if (!stops) return;
+    const at = Math.max(0, Math.min(stops.length - 1, i));
+    setRideAt(at);
+    stage.current?.rideTo(at);
+  };
+  firstPerson.current = { leave: () => changeMode("orbit"), step: (by) => goStop(rideAt + by) };
+  useEffect(() => stage.current?.setMode(mode), [mode]);
+  // A ride begins at the start; another lead chosen on the way begins its own.
+  useEffect(() => {
+    if (!stops) return;
+    stage.current?.setRide(stops.map((s) => g.index.get(s.node) ?? -1));
+    setRideAt(0);
+    stage.current?.rideTo(0);
+  }, [stops, g]);
+  const card = stops ? rideCard(trace, stops, rideAt) : null;
+  const lastStop = stops ? stops.length - 1 : 0;
+  // The map and the compass stand above the tools, however many lines the tools take.
+  useEffect(() => {
+    const b = bar.current;
+    const box = sceneBox.current;
+    if (!b || !box || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => box.style.setProperty("--bar-h", `${b.offsetHeight + 12}px`));
+    ro.observe(b);
+    return () => ro.disconnect();
+  }, []);
+
   const styles = useMemo(() => [...new Set(g.points.map((p) => p.style))], [g]);
   const dashedKinds = useMemo(() => {
     const change = g.lines.some((l) => l.edge.role.role === "change");
@@ -1245,7 +1680,22 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
       .join(" or ");
   }, [g]);
   const when = cut === null ? "whole trace" : formatUtc(cut);
-  const hint = "Each ring is one step further from the start. Bits travel the way the money moved. Drag to turn, scroll or pinch to zoom, click a point for its details.";
+  const hint = "Each ring is one step further from the start. Bits travel the way the money moved. Drag to turn, scroll or pinch to zoom, click a point for its details. Fly and Ride take you into the scene.";
+  const flyHint = coarse
+    ? "Flying: the left thumb moves, the right one looks around. Orbit takes you back out."
+    : "Flying: W A S D or the arrow keys move, Q and E go down and up, Shift is faster, drag to look around. Esc takes you back out.";
+  const leftNote =
+    g.left > 0
+      ? `Showing the ${g.points.length} points that carried the most; ${g.left} smaller ones are left out here. Every lead is listed with the results.`
+      : mainOnly
+        ? `Showing the main routes: ${routes.size} of ${g.points.length} points. Every lead is listed with the results.`
+        : null;
+  const canvasLabel =
+    mode === "fly"
+      ? `3D view of the trace, flying through it: ${g.points.length} points. W A S D or the arrow keys move, Q and E go down and up, Shift is faster, Home and End look up and down, R goes back to where the flight began, F flies to the selected point, Escape goes back to turning the scene. Every lead is also listed with the results.`
+      : mode === "ride"
+        ? "3D view of the trace, riding the chosen lead's route from the start to its end. Space goes to the next stop, Shift and Space or Backspace to the one before, R back to the stop, Escape leaves the ride. The card beside the view says what each stop is."
+        : `3D view of the trace, the start in the middle and each step a ring around it: ${g.points.length} points. Drag or use the arrow keys to turn it, plus and minus to zoom, R to reset the view. Every lead is also listed with the results.`;
 
   if (failed)
     return (
@@ -1258,7 +1708,7 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
     );
 
   return (
-    <div className="scene" data-scene="orbit">
+    <div className={coarse ? "scene coarse" : "scene"} data-scene="orbit" data-mode={mode} ref={sceneBox}>
       <canvas
         ref={canvas}
         className="scene-canvas"
@@ -1266,7 +1716,7 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
         // It takes the arrow keys and letters itself, as the graph does (audit A11Y-15).
         role="application"
         aria-roledescription="3D view of the trace"
-        aria-label={`3D view of the trace, the start in the middle and each step a ring around it: ${g.points.length} points. Drag or use the arrow keys to turn it, plus and minus to zoom, R to reset the view. Every lead is also listed with the results.`}
+        aria-label={canvasLabel}
       />
       <div className="scene-names" ref={names} aria-hidden="true" />
       <div className="scene-top">
@@ -1316,15 +1766,83 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
         <p className="scene-hint">{hint}</p>
         </details>
       </div>
-      {g.left > 0 && tourAt === null && (
-        <p className="scene-note" role="status">
-          Showing the {g.points.length} points that carried the most; {g.left} smaller ones are left out here. Every lead is listed with the results.
-        </p>
+      {mode === "fly" ? (
+        <div className="scene-note fp-note" role="status">
+          <p>{flyHint}</p>
+          {leftNote && <p>{leftNote}</p>}
+        </div>
+      ) : (
+        mode === "orbit" &&
+        leftNote &&
+        tourAt === null && (
+          <p className="scene-note" role="status">
+            {leftNote}
+          </p>
+        )
       )}
-      {mainOnly && g.left === 0 && tourAt === null && (
-        <p className="scene-note" role="status">
-          Showing the main routes: {routes.size} of {g.points.length} points. Every lead is listed with the results.
-        </p>
+      {mode === "ride" && (
+        <div className="scene-tour fp-card" role="status" aria-live="polite" data-act="ride-card">
+          {card ? (
+            <>
+              <p className="fp-where">
+                <strong>{card.where}</strong>
+                {card.hop && <span className="muted"> · {card.hop}</span>}
+              </p>
+              <p className="fp-name">
+                {card.name}
+                {card.shortAddress && <span className="muted"> · {card.shortAddress}</span>}
+              </p>
+              {card.label && <p className="fp-label">{card.label}</p>}
+              <p className="fp-amount">
+                {rideAt === 0 ? "Traced from here: " : "Still followed: "}
+                <strong>{card.amount}</strong>
+                {card.share && <span className="muted"> · {card.share}</span>}
+              </p>
+              {card.basis && (
+                <p className="scene-basis">
+                  <span className={card.allocated ? "tag-allocated" : "route-fact"}>{card.basis}</span>
+                  {card.atLeast && ` · at least ${card.atLeast} whatever the rule`}
+                </p>
+              )}
+              {rideAt === lastStop && route && (
+                <p className="scene-basis">
+                  {endTitle(route.end)}. {route.end.meaning}
+                </p>
+              )}
+            </>
+          ) : (
+            <p>{lead === null ? "Choose a lead in the list to ride its route." : "This lead has no route to ride: it ends where the trace starts."}</p>
+          )}
+          <div className="scene-tour-row">
+            <button type="button" disabled={!card || rideAt === 0} onClick={() => goStop(rideAt - 1)}>
+              Back
+            </button>
+            <button type="button" disabled={!card || rideAt >= lastStop} onClick={() => goStop(rideAt + 1)}>
+              Next stop
+            </button>
+            <span className="scene-gap" />
+            <button type="button" onClick={() => changeMode("orbit")}>
+              Leave the ride
+            </button>
+          </div>
+        </div>
+      )}
+      <div className="fp-hud" hidden={mode === "orbit"}>
+        <canvas ref={map} className="fp-map" role="img" aria-label="Map of the whole trace seen from above: the triangle is you, the lit lines are the chosen lead's route." />
+        <div className="fp-compass-box">
+          <div ref={compass} className="fp-compass" role="img" aria-label="Compass to the start">
+            <span className="fp-needle" aria-hidden="true" />
+          </div>
+          <span className="fp-compass-word" aria-hidden="true">
+            To the start
+          </span>
+        </div>
+      </div>
+      {coarse && mode === "fly" && (
+        <>
+          <Stick which="move" onMove={(w, x, y) => stage.current?.stick(w, x, y)} />
+          <Stick which="look" onMove={(w, x, y) => stage.current?.stick(w, x, y)} />
+        </>
       )}
       {tourStep && tourAt !== null && (
         <div className="scene-tour" role="status" aria-live="polite">
@@ -1352,10 +1870,19 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
           </div>
         </div>
       )}
-      <div className="scene-bar" role="toolbar" aria-label="3D view tools">
-        <button type="button" className="scene-go" aria-pressed={tourAt !== null} disabled={trace.leads.length === 0} onClick={() => (tourAt !== null ? setTourAt(null) : startTour())}>
-          Follow the money
-        </button>
+      <div className="scene-bar" role="toolbar" aria-label="3D view tools" ref={bar}>
+        <div className="scene-modes" role="group" aria-label="How to move through the scene">
+          {SCENE_MODES.map((m) => (
+            <button key={m.mode} type="button" aria-pressed={mode === m.mode} title={m.title} disabled={m.mode === "ride" && trace.leads.length === 0} onClick={() => changeMode(m.mode)}>
+              {m.name}
+            </button>
+          ))}
+        </div>
+        {mode === "orbit" && (
+          <button type="button" className="scene-go" aria-pressed={tourAt !== null} disabled={trace.leads.length === 0} onClick={() => (tourAt !== null ? setTourAt(null) : startTour())}>
+            Follow the money
+          </button>
+        )}
         <button type="button" aria-pressed={mainOnly} onClick={() => setMainOnly(!mainOnly)} title="Only the largest ends of the trace, each with its way back to the start">
           Main routes only
         </button>
@@ -1379,7 +1906,7 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
         <button type="button" className={paused ? "pressed" : undefined} onClick={() => setPaused(!paused)}>
           {paused ? "Resume motion" : "Stop motion"}
         </button>
-        <button type="button" onClick={() => stage.current?.home()}>
+        <button type="button" onClick={() => stage.current?.home()} title={mode === "ride" ? "Back to the view of this stop" : mode === "fly" ? "Back to where the flight began" : undefined}>
           Reset view
         </button>
       </div>

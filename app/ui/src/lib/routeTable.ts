@@ -18,6 +18,7 @@ import {
   type MNode,
   type MRole,
   type Trace,
+  allocationTag,
   certainPart,
   isAllocated,
   isCertain,
@@ -36,6 +37,20 @@ export type AmountBasis =
   | "allocation";
 
 /** One end of a transfer: a point of the graph. */
+/** How a row's amount is known, in words (the Route tab, a ride's card). */
+export function basisWords(t: Trace, basis: AmountBasis): string {
+  switch (basis) {
+    case "fact":
+      return "On-chain fact";
+    case "fact_any_rule":
+      return "On-chain fact whatever the rule";
+    case "allocation": {
+      const tag = allocationTag(t);
+      return tag.charAt(0).toUpperCase() + tag.slice(1);
+    }
+  }
+}
+
 export interface RouteEnd {
   node: string;
   kind: MNode["kind"];

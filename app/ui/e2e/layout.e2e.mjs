@@ -202,7 +202,7 @@ try {
   const opener = page.getByRole("button", { name: "Help", exact: true });
   await opener.click();
   await sheet.waitFor();
-  check((await sheet.locator("section h3").allTextContents()).join("|").startsWith("Anywhere|Search box|Trace graph|Trace board|3D view|Bars between panels|Case notes"), "the top bar opens the list of shortcuts, by where they act");
+  check((await sheet.locator("section h3").allTextContents()).join("|").startsWith("Anywhere|Search box|Trace graph|Trace board|3D view|3D view, flying|3D view, riding|Bars between panels|Case notes"), "the top bar opens the list of shortcuts, by where they act");
   check((await sheet.locator(".help-start li").count()) >= 3 && (await sheet.getByRole("link", { name: "Glossary" }).count()) === 1, "above them, how to trace a payment in a few steps, with the glossary one click away");
   check(await sheet.evaluate((e) => e.contains(document.activeElement)), "the focus goes into it");
   await page.keyboard.press("Tab");

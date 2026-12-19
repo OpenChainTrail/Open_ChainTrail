@@ -74,6 +74,31 @@ export const SHORTCUTS: ShortcutGroup[] = [
     ],
   },
   {
+    where: "3D view, flying",
+    when: "After “Fly” under the 3D picture, with the picture in focus. W A S D are the keys in those places, whatever the keyboard's letters.",
+    items: [
+      { keys: [["W"], ["↑"]], does: "Flies ahead; S or ↓ flies back." },
+      { keys: [["A"], ["D"]], does: "Moves to the left or the right, level." },
+      { keys: [["←"], ["→"]], does: "Turns to the left or the right." },
+      { keys: [["Q"], ["E"]], does: "Goes down or up; Page Down and Page Up do the same." },
+      { keys: [["Home"], ["End"]], does: "Looks up or down (never over the top)." },
+      { keys: [["Shift"]], does: "Held with the others: faster, up to a fixed top speed." },
+      { keys: [["F"]], does: "Flies to the point that is selected." },
+      { keys: [["R"]], does: "Back to where the flight began." },
+      { keys: [["Esc"]], does: "Back to Orbit, turning the scene from outside." },
+    ],
+  },
+  {
+    where: "3D view, riding",
+    when: "After “Ride” under the 3D picture, with the picture in focus.",
+    items: [
+      { keys: [["Space"]], does: "On to the next stop of the chosen lead's route." },
+      { keys: [["Shift", "Space"], ["Backspace"]], does: "Back to the stop before." },
+      { keys: [["R"]], does: "Back to the view of this stop, after looking around." },
+      { keys: [["Esc"]], does: "Leaves the ride." },
+    ],
+  },
+  {
     where: "Bars between panels",
     when: "With a bar in focus (Tab to it): the one beside the results panel, the one under the details, or (Advanced) the one above the view under the graph.",
     items: [

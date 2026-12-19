@@ -26,6 +26,12 @@ GitHub also say what the accuracy gate checked on that commit.
   order to rearrange, crop or leave out. On the case page you can also add a picture from elsewhere, such as
   an exchange's reply; it is printed in a part of its own, marked as supplied by you. Each picture's
   fingerprint is checked when it is read and goes into the evidence bundle (ADR-0075).
+- The 3D view has three ways to move: Orbit (as before), Fly and Ride. Fly takes you into the scene like a
+  game: W A S D or the arrow keys, Shift for faster, drag to look around, two thumb sticks on a touch screen.
+  Ride follows the chosen lead from the start to its end, stopping at each point with a card that says what
+  the Route tab says: the amount still followed, its share, how it is known, and any label as a label. A small
+  map and a compass to the start go with you. The speed is capped and the horizon stays level, and with
+  "reduce motion" a ride jumps from stop to stop (ADR-0076).
 
 **Fixed after the fifth independent review**
 - When the address you paid on Ethereum or Tron is itself a very busy wallet, the Story and the reports now
