@@ -184,6 +184,8 @@ export interface UpdateView {
   latest: string | null;
   /** `YYYY-MM-DD`, when known. */
   published: string | null;
+  /** The releases page marks it a pre-release (every release so far, ADR-0034). */
+  prerelease: boolean;
   newer: boolean;
   /** The releases page. */
   page: string;

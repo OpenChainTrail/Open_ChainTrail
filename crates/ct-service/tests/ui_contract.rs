@@ -32,6 +32,7 @@ const RUST_FILES: &[&str] = &[
     "crates/ct-service/src/cases/activity.rs",
     "crates/ct-service/src/cases/search.rs",
     "crates/ct-service/src/evidence.rs",
+    "crates/ct-service/src/update.rs",
     "crates/ct-trace/src/report.rs",
     "crates/ct-trace/src/graph.rs",
     "crates/ct-trace/src/account/report.rs",

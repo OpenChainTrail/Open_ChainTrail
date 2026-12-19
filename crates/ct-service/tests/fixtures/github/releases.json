@@ -1,0 +1,86 @@
+[
+  {
+    "url": "https://api.github.com/repos/OpenChainTrail/Open_ChainTrail/releases/270000003",
+    "assets_url": "https://api.github.com/repos/OpenChainTrail/Open_ChainTrail/releases/270000003/assets",
+    "upload_url": "https://uploads.github.com/repos/OpenChainTrail/Open_ChainTrail/releases/270000003/assets{?name,label}",
+    "html_url": "https://github.com/OpenChainTrail/Open_ChainTrail/releases/tag/v0.5.0",
+    "id": 270000003,
+    "node_id": "RE_kwDOexample0003",
+    "tag_name": "v0.5.0",
+    "target_commitish": "main",
+    "name": "ChainTrail v0.5.0",
+    "draft": false,
+    "immutable": false,
+    "prerelease": true,
+    "created_at": "2026-12-13T09:12:40Z",
+    "updated_at": "2026-12-13T18:40:02Z",
+    "published_at": "2026-12-13T18:40:02Z",
+    "assets": [
+      {
+        "name": "SHA256SUMS",
+        "content_type": "text/plain",
+        "state": "uploaded",
+        "size": 612
+      }
+    ],
+    "tarball_url": "https://api.github.com/repos/OpenChainTrail/Open_ChainTrail/tarball/v0.5.0",
+    "zipball_url": "https://api.github.com/repos/OpenChainTrail/Open_ChainTrail/zipball/v0.5.0",
+    "body": "Early release. The installers are not code-signed yet."
+  },
+  {
+    "url": "https://api.github.com/repos/OpenChainTrail/Open_ChainTrail/releases/270000002",
+    "assets_url": "https://api.github.com/repos/OpenChainTrail/Open_ChainTrail/releases/270000002/assets",
+    "upload_url": "https://uploads.github.com/repos/OpenChainTrail/Open_ChainTrail/releases/270000002/assets{?name,label}",
+    "html_url": "https://github.com/OpenChainTrail/Open_ChainTrail/releases/tag/v0.4.0",
+    "id": 270000002,
+    "node_id": "RE_kwDOexample0002",
+    "tag_name": "v0.4.0",
+    "target_commitish": "main",
+    "name": "ChainTrail v0.4.0",
+    "draft": false,
+    "immutable": false,
+    "prerelease": true,
+    "created_at": "2026-12-12T08:01:13Z",
+    "updated_at": "2026-12-12T16:22:51Z",
+    "published_at": "2026-12-12T16:22:51Z",
+    "assets": [
+      {
+        "name": "SHA256SUMS",
+        "content_type": "text/plain",
+        "state": "uploaded",
+        "size": 612
+      }
+    ],
+    "tarball_url": "https://api.github.com/repos/OpenChainTrail/Open_ChainTrail/tarball/v0.4.0",
+    "zipball_url": "https://api.github.com/repos/OpenChainTrail/Open_ChainTrail/zipball/v0.4.0",
+    "body": "Early release. The installers are not code-signed yet."
+  },
+  {
+    "url": "https://api.github.com/repos/OpenChainTrail/Open_ChainTrail/releases/270000001",
+    "assets_url": "https://api.github.com/repos/OpenChainTrail/Open_ChainTrail/releases/270000001/assets",
+    "upload_url": "https://uploads.github.com/repos/OpenChainTrail/Open_ChainTrail/releases/270000001/assets{?name,label}",
+    "html_url": "https://github.com/OpenChainTrail/Open_ChainTrail/releases/tag/v0.3.0",
+    "id": 270000001,
+    "node_id": "RE_kwDOexample0001",
+    "tag_name": "v0.3.0",
+    "target_commitish": "main",
+    "name": "ChainTrail v0.3.0",
+    "draft": false,
+    "immutable": false,
+    "prerelease": true,
+    "created_at": "2026-11-30T10:30:00Z",
+    "updated_at": "2026-11-30T19:05:44Z",
+    "published_at": "2026-11-30T19:05:44Z",
+    "assets": [
+      {
+        "name": "SHA256SUMS",
+        "content_type": "text/plain",
+        "state": "uploaded",
+        "size": 612
+      }
+    ],
+    "tarball_url": "https://api.github.com/repos/OpenChainTrail/Open_ChainTrail/tarball/v0.3.0",
+    "zipball_url": "https://api.github.com/repos/OpenChainTrail/Open_ChainTrail/zipball/v0.3.0",
+    "body": "Early release. The installers are not code-signed yet."
+  }
+]
