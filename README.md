@@ -3,7 +3,7 @@
 **Free, open-source cryptocurrency tracing.** Follow funds forwards and backwards across
 Bitcoin, Ethereum, Tron and the Ethereum rollups Arbitrum One, OP Mainnet and Base, see where
 they end up (exchanges, mixers, bridges, DeFi protocols, sanctioned wallets), and get a list
-of leads instead of a wall of wallet IDs.
+of leads. 
 
 > Status: early development. Releases from 0.4 on are made through the accuracy gate described
 > under *Use it*. Bitcoin, Ethereum and Tron tracing (and, new in 0.4, Arbitrum One, OP
