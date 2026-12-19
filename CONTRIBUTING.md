@@ -6,7 +6,8 @@ to the services where funds end. It must stay accurate, free to run and honest a
 ## Before you start
 
 Read these, in this order:
-1. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the map of the code.
+1. [docs/HOW_A_TRACE_FLOWS.md](docs/HOW_A_TRACE_FLOWS.md): one page, a trace from the button to its
+   leads in five files; then [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), the map of all the code.
 2. [docs/TRACING_SUMMARY.md](docs/TRACING_SUMMARY.md): how tracing works, in two pages. The exact
    rules are in [docs/TRACING.md](docs/TRACING.md).
 3. [docs/ROADMAP.md](docs/ROADMAP.md): what is done and what is next.

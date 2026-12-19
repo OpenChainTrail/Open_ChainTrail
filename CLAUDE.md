@@ -6,7 +6,8 @@ next session can continue without re-deriving context.
 
 ## Read first
 - `docs/ROADMAP.md` – what is done, what is next (tick boxes as you finish items)
-- `docs/ARCHITECTURE.md` – crates and data model
+- `docs/ARCHITECTURE.md` – crates and data model (`docs/HOW_A_TRACE_FLOWS.md` is the one-page way in for a
+  person: keep its file and function names true when they move)
 - `docs/TRACING.md` – heuristics and confidence rules (code must follow it)
 - `docs/DATA_SOURCES.md` – free APIs, limits, what is not allowed (no scraping)
 - `docs/decisions/` – ADRs; add a new one for any significant decision

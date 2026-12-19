@@ -902,6 +902,8 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       the one account holding the keys (ADR-0034 addendum: re-run after the day's credits, another
       account's keys as the secrets, Blockstream's keyed endpoint; a gate run on the owner's computer is
       not accepted without a new ADR); the README gives Windows users the hash check too
+- [x] Review 5, engineering F10: `docs/HOW_A_TRACE_FLOWS.md`, a trace from the button to its leads in
+      five files, for a person new to the code; first in CONTRIBUTING.md's reading list
 
 ## Later
 - Watchlists and alerts when traced funds move

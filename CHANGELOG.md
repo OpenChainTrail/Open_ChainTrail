@@ -65,6 +65,7 @@ GitHub also say what the accuracy gate checked on that commit.
   sentence, with the program's message folded away for a bug report.
 - The command-line program is now called `chaintrail`, as its help says (it was built as `ct-cli`), and a
   release build of it is smaller. The README shows how to check a download on Windows too.
+- For contributors: a one-page way into the code, `docs/HOW_A_TRACE_FLOWS.md` (a trace in five files).
 - For contributors: the UI's lint runs every correctness rule of oxlint; ADR-0034 says what to do when the
   release gate is blocked by a provider's limit or by the account that holds the keys.
 - For contributors: "Verify facts" for Bitcoin is tested on every fact it compares, in both directions
