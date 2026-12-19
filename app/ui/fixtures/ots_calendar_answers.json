@@ -1,0 +1,8 @@
+{
+  "about": "Two OpenTimestamps calendars' answers to POST /digest, recorded 2026-12-19T17:16Z for the ADR-0072 tests. The digest sent was 32 random bytes, not a hash of anything.",
+  "digest": "01271ea11d223f8109447b333c6072fb6969c000a65f76902ea0bbd757d211f6",
+  "answers": {
+    "https://a.pool.opentimestamps.org": "8AijPz2Tmygs1AjwEJH88V3T15H9K3SoIPIM48AI8SAdStd5bti/0KSOi3Rje7wyiwv6xaH9h+6D8t2avZF1twjxIK1ohAsgtemf9xQuPi+r2UhEVeao7kG35nPDzddqysbkCPEEaya72/AILPA899p/jLUAg9/jDS75DI4uLWh0dHBzOi8vYWxpY2UuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZw==",
+    "https://b.pool.opentimestamps.org": "8AhbysxLOeJ7IwjwELssFQ+BYByOHTpzV5O3H4AI8CAaOS+h9DVSZzABQyMbbrKM0NWEXagPlYR8Bfbvsh/3aAjwIC7ql+m4urHbrnTzT0LwXolcL7am878nsHWi/UKNO+GnCPEEaya73/AIf8zxPVV8TUAAg9/jDS75DI4sK2h0dHBzOi8vYm9iLmJ0Yy5jYWxlbmRhci5vcGVudGltZXN0YW1wcy5vcmc="
+  }
+}

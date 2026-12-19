@@ -340,6 +340,72 @@ pub struct EvidenceTextView {
     pub text: Option<String>,
 }
 
+/// Ask for the answers as received that name these transactions, of a trace of this run
+/// (ADR-0072): the evidence bundle's "Include the answers as received".
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct TraceAnswersRequest {
+    /// The trace's evidence id ([`TraceData::evidence`]).
+    pub evidence: String,
+    /// Transaction ids (with or without `0x`; any case).
+    #[serde(default)]
+    pub txs: Vec<String>,
+}
+
+/// The answers held for a trace that name the transactions asked for (ADR-0072).
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct TraceAnswersView {
+    /// The trace's answers are held. `false`: a trace of an earlier run, from a case file, or
+    /// older than the newest four of this run; none are written anywhere.
+    pub held: bool,
+    pub answers: Vec<AnswerView>,
+    /// Answers the trace read but did not keep: too large, or past the limit in all.
+    pub not_kept: u64,
+    /// Answers not kept because they held a key, or answered a key's token request.
+    pub withheld: u64,
+}
+
+/// One answer as received.
+#[derive(Debug, Clone, Serialize)]
+pub struct AnswerView {
+    /// SHA-256 of the bytes, lowercase hex: the hash the request list holds for it.
+    pub sha256: String,
+    /// The host that sent it.
+    pub host: String,
+    /// The bytes, base64 (RFC 4648).
+    pub base64: String,
+    /// The transactions asked for that the answer names (lowercase hex, no `0x`).
+    pub names: Vec<String>,
+}
+
+/// Send one SHA-256 digest to the public OpenTimestamps calendars (ADR-0072), only on the
+/// user's press.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct TimestampRequest {
+    /// 64 hex digits: a hash of the bundle's fingerprint with a random value, never the
+    /// fingerprint itself.
+    pub digest: String,
+}
+
+/// What each calendar answered.
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct TimestampView {
+    pub calendars: Vec<CalendarAnswerView>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct CalendarAnswerView {
+    /// The calendar's address, as the `.ots` file names it.
+    pub calendar: String,
+    /// The answer's bytes, base64: a timestamp of the digest sent, still to be read by the UI.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub answer: Option<String>,
+    /// Why there is no answer.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    /// When the answer came (Unix seconds).
+    pub at: u64,
+}
+
 /// The outcome of a verification (as `ct_verify` gives it).
 pub type VerificationView = ct_verify::Verification;
 

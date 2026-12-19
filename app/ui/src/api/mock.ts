@@ -295,6 +295,14 @@ export async function mockCall<K extends keyof Commands>(
     case "trace_evidence":
       // Demo mode keeps no record of what a trace read.
       return { text: null };
+    case "trace_answers":
+      // Nor the answers as received.
+      return { held: false, answers: [], not_kept: 0, withheld: 0 };
+    case "timestamp_digest":
+      // Demo data: nothing is sent to any calendar.
+      return {
+        calendars: [{ calendar: "https://a.pool.opentimestamps.org", error: "demo mode sends nothing", at: Math.floor(Date.now() / 1000) }],
+      };
     case "settings_get":
       return mockSettings();
     case "settings_set_infura_key": {

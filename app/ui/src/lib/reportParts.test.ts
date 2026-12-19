@@ -8,7 +8,8 @@ import ethBack from "../../fixtures/synthetic-eth_trace_backward.json";
 import tronBack from "../../fixtures/synthetic-tron_trace_backward.json";
 import { isAllocated, isCertain, toTrace } from "./model";
 import { type Block, traceBlocks, traceReport } from "./report";
-import { ROUTE_STEPS, TRANSFER_ROWS, answerBlocks, requestBlocks, routeLeads, routeSteps, transferBlocks } from "./reportParts";
+import { ROUTE_STEPS, TRANSFER_ROWS, answerBlocks, mainRouteTxids, requestBlocks, routeLeads, routeSteps, transferBlocks } from "./reportParts";
+import { routeTable } from "./routeTable";
 import { storyAnswer } from "./story";
 
 const btc = toTrace(forward as unknown as TraceView);
@@ -149,5 +150,20 @@ describe("the transfer table", () => {
     expect(table.rows.length).toBe(Math.min(btc.flows.length, TRANSFER_ROWS));
     const hops = table.rows.map((r) => Number(r[0]));
     expect([...hops].sort((a, b) => a - b)).toEqual(hops);
+  });
+});
+
+describe("the main route's transactions (ADR-0072)", () => {
+  it("are the start's and every transfer of the pictured routes, as answers name them", () => {
+    for (const t of [btc, back, eth, cross]) {
+      const txs = mainRouteTxids(t);
+      expect(txs.length).toBeGreaterThan(0);
+      for (const id of txs) expect(id).toMatch(/^[0-9a-f]{64}$/);
+      expect(new Set(txs).size).toBe(txs.length);
+      const seed = /(?:0x)?([0-9a-fA-F]{64})/.exec(t.seed)?.[1]?.toLowerCase();
+      expect(txs[0]).toBe(seed);
+      for (const i of routeLeads(t))
+        for (const r of routeTable(t, i)?.rows ?? []) expect(txs).toContain(r.txid.replace(/^0x/, "").toLowerCase());
+    }
   });
 });

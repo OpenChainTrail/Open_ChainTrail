@@ -2,14 +2,16 @@
 // read and the request lists, and saves them as one ZIP with a checksum of each file. Loaded
 // only when a bundle is made (it brings the PDF writer).
 
-import { call } from "../api/client";
-import type { Verification, VerifyRequest } from "../api/types";
-import { type BundleParts, bundleFiles, groupedFingerprint } from "./bundle";
+import { asServiceError, call } from "../api/client";
+import type { CalendarAnswerView, Verification, VerifyRequest } from "../api/types";
+import { type BundleAnswers, type BundleParts, bundleAnswers, bundleFiles, groupedFingerprint, timestampFiles } from "./bundle";
 import { logReport } from "./caseReportData";
 import { download, exportBaseName, jsonExportText, leadsCsvWithProvenance, provenance, status } from "./export";
 import type { AnyTrace } from "./graph";
 import { toTrace } from "./model";
+import { commitment, bytesHex, hexBytes } from "./ots";
 import { traceReportPdf } from "./pdfExport";
+import { mainRouteTxids } from "./reportParts";
 import type { TraceContext } from "./report";
 import { zipStored } from "./xlsx";
 
@@ -18,6 +20,9 @@ import { zipStored } from "./xlsx";
  * `target`: where the facts the trace read are kept (this run's record, or the saved trace);
  * `log`: the case and saved trace, to note the bundle and its fingerprint in the case's
  * activity. `verification`: the facts check run on this trace in this session, if any.
+ * `choices` (ADR-0072, both off unless the user ticks them): `answers` adds the answers as
+ * received for the main route's transactions; `timestamp` sends one hash to the OpenTimestamps
+ * calendars and adds the proof.
  */
 export async function exportBundle(
   view: AnyTrace,
@@ -25,6 +30,7 @@ export async function exportBundle(
   verification: Verification | null,
   target: VerifyRequest | null,
   log?: { case: string; trace: string },
+  choices: { answers?: boolean; timestamp?: boolean } = {},
 ): Promise<string> {
   const t = toTrace(view);
   const made = new Date();
@@ -32,6 +38,16 @@ export async function exportBundle(
   const meta = provenance(t, s, made);
   // No record kept (or it cannot be read): the bundle is made without it and says so.
   const facts = target ? await call("trace_evidence", target).then((e) => e.text, () => null) : null;
+  const traceRequests = t.source.view.data?.requests ?? null;
+  let answers: BundleAnswers | null = null;
+  if (choices.answers) {
+    const txs = mainRouteTxids(t);
+    const evidence = t.source.view.data?.evidence ?? "";
+    const got = evidence
+      ? await call("trace_answers", { evidence, txs }).catch(() => null)
+      : null;
+    answers = bundleAnswers(got ?? { held: false, answers: [], not_kept: 0, withheld: 0 }, txs, traceRequests);
+  }
   const parts: BundleParts = {
     app: `ChainTrail${meta.app_version ? ` ${meta.app_version}` : ""}`,
     subject: meta.settings,
@@ -40,13 +56,42 @@ export async function exportBundle(
     json: jsonExportText(t, verification, s, made),
     leads: leadsCsvWithProvenance(t, meta),
     facts,
-    traceRequests: t.source.view.data?.requests ?? null,
+    traceRequests,
     check: verification ? { at: verification.verified_at, requests: verification.requests ?? null } : null,
+    answers,
+    timestamp: !!choices.timestamp,
   };
   const { files, fingerprint } = bundleFiles(parts);
+  // The timestamp is made from the fingerprint, so after the checksums and outside them: one
+  // hash of the fingerprint with 16 random bytes goes out, never the fingerprint (ADR-0072).
+  let stamped = "";
+  if (choices.timestamp) {
+    const nonce = crypto.getRandomValues(new Uint8Array(16));
+    const asked = new Date();
+    const digest = bytesHex(commitment(hexBytes(fingerprint), nonce));
+    let calendars: CalendarAnswerView[] | null = null;
+    let failure: string | null = null;
+    try {
+      calendars = (await call("timestamp_digest", { digest })).calendars;
+    } catch (e) {
+      failure = asServiceError(e).message;
+    }
+    const ts = timestampFiles(fingerprint, nonce, calendars, asked, failure);
+    files.push(...ts.files);
+    stamped = ts.summary;
+  }
   const name = `${exportBaseName(t)}-evidence-${fingerprint.slice(0, 16)}.zip`;
   const result = await download(name, zipStored(files), "application/zip");
-  await logReport(log?.case, `Evidence bundle of saved trace ${log?.trace ?? ""} made, fingerprint ${fingerprint}`, result);
+  const included = [answers?.answers.length ? `${answers.answers.length} answers as received` : "", stamped ? stamped.replace(/\.$/, "") : ""].filter(Boolean);
+  await logReport(
+    log?.case,
+    `Evidence bundle of saved trace ${log?.trace ?? ""} made, fingerprint ${fingerprint}${included.length ? `; ${included.join("; ")}` : ""}`,
+    result,
+  );
   if (result.startsWith("Not saved")) return result;
-  return `${result} Bundle fingerprint: ${groupedFingerprint(fingerprint)}. Note it somewhere else: it shows later that the files were not changed, never that the trace is right.`;
+  const extra = [
+    answers ? (answers.answers.length > 0 ? `With ${answers.answers.length} answer${answers.answers.length === 1 ? "" : "s"} as received.` : "No answers as received could be included: the README says why.") : "",
+    stamped,
+  ].filter(Boolean);
+  return `${result} Bundle fingerprint: ${groupedFingerprint(fingerprint)}. Note it somewhere else: it shows later that the files were not changed, never that the trace is right.${extra.length ? ` ${extra.join(" ")}` : ""}`;
 }

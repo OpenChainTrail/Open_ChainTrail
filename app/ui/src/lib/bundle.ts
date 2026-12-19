@@ -5,12 +5,43 @@
 // What the checksums show is stated in the bundle's own README, and nowhere more than this:
 // that the files are the ones the bundle was made with. Never that the trace is right.
 
-import type { RequestList } from "../api/types";
+import type { CalendarAnswerView, RequestList, TraceAnswersView } from "../api/types";
 import { csvCell, formatInt } from "./format";
+import { attestations, bytesHex, commitment, hexBytes, otsFile, readCalendarAnswer } from "./ots";
 import { sha256Hex } from "./sha256";
 
 /** The file whose SHA-256 is the bundle's fingerprint. */
 export const SUMS_NAME = "SHA256SUMS";
+/** The OpenTimestamps proof of [`SUMS_NAME`] (ADR-0072): `ots verify SHA256SUMS.ots`. */
+export const OTS_NAME = `${SUMS_NAME}.ots`;
+/** What the timestamp's calendars answered, in words. */
+export const TIMESTAMP_NAME = "TIMESTAMP.txt";
+/** The table of the answers as received. */
+export const ANSWERS_CSV = "answers.csv";
+
+/** One answer as received, as the bundle holds it (ADR-0072). */
+export interface BundleAnswer {
+  sha256: string;
+  host: string;
+  bytes: Uint8Array;
+  /** The main route's transactions it names. */
+  names: string[];
+}
+
+/** The answers as received for the main route's transactions, when the user chose them. */
+export interface BundleAnswers {
+  /** The trace's answers are still held (only the newest four traces of this app run). */
+  held: boolean;
+  answers: BundleAnswer[];
+  /** The main route's transactions asked for. */
+  txs: string[];
+  /** Answers of the trace not kept: too large, or past the limit in all. */
+  notKept: number;
+  /** Answers of the trace not kept because they held a key or answered a token request. */
+  withheld: number;
+  /** Answers handed out whose bytes did not hash to a request of the list: left out. */
+  unmatched: number;
+}
 
 /** The parts of a bundle; a part that is not held is `null` and the README says why. */
 export interface BundleParts {
@@ -31,6 +62,104 @@ export interface BundleParts {
   traceRequests: RequestList | null;
   /** The requests of the facts check included, and when it ran (Unix seconds). */
   check: { at: number; requests: RequestList | null } | null;
+  /** The answers as received, when chosen (ADR-0072); absent or null: not chosen. */
+  answers?: BundleAnswers | null;
+  /** A timestamp of the fingerprint was chosen: its files are added after the checksums, from
+   * them ([`timestampFiles`]). */
+  timestamp?: boolean;
+}
+
+/** Base64 (RFC 4648) to bytes. */
+export function fromBase64(text: string): Uint8Array {
+  const bin = atob(text);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/** The answers the service handed out, kept only where their bytes hash to the SHA-256 the
+ * request list holds: so each file's name, its line in SHA256SUMS and its request agree. */
+export function bundleAnswers(view: TraceAnswersView, txs: string[], requests: RequestList | null): BundleAnswers {
+  const listed = new Set((requests?.requests ?? []).map((r) => r.sha256).filter((h): h is string => !!h));
+  const answers: BundleAnswer[] = [];
+  const seen = new Set<string>();
+  let unmatched = 0;
+  for (const a of view.answers) {
+    const bytes = fromBase64(a.base64);
+    const hash = sha256Hex(bytes);
+    if (hash !== a.sha256 || !listed.has(hash)) {
+      unmatched++;
+      continue;
+    }
+    if (seen.has(hash)) continue;
+    seen.add(hash);
+    answers.push({ sha256: hash, host: a.host, bytes, names: a.names });
+  }
+  return { held: view.held, answers, txs, notKept: view.not_kept, withheld: view.withheld, unmatched };
+}
+
+/** What an answer's bytes are, by their first look: JSON, other text, or neither. */
+function answerExt(bytes: Uint8Array): "json" | "txt" | "bin" {
+  let text: string;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return "bin";
+  }
+  try {
+    JSON.parse(text);
+    return "json";
+  } catch {
+    return "txt";
+  }
+}
+
+/** An answer's file in the bundle: named by its SHA-256. */
+export function answerFileName(a: BundleAnswer): string {
+  return `answers/${a.sha256}.${answerExt(a.bytes)}`;
+}
+
+/** The answers as a table: which host sent each file and which transactions it names. */
+export function answersCsv(answers: BundleAnswer[]): string {
+  const rows = answers.map((a) => [a.sha256, a.host, answerFileName(a), String(a.bytes.length), a.names.join(" ")].map(csvCell).join(","));
+  return ["answer_sha256,host,file,answer_bytes,transactions_named", ...rows].join("\r\n") + "\r\n";
+}
+
+function answersLines(a: BundleAnswers): string[] {
+  if (a.answers.length === 0) return [];
+  const hosts = [...new Set(a.answers.map((x) => x.host))].sort();
+  return [
+    "  answers/",
+    `      The answers as received for the main route's ${formatInt(a.txs.length)} transaction${a.txs.length === 1 ? "" : "s"}: ${formatInt(a.answers.length)} file${a.answers.length === 1 ? "" : "s"} from ${hosts.join(", ")}.`,
+    "      Each file is the bytes a data source sent, as they came; its name is their SHA-256,",
+    "      the hash requests-trace.csv lists for the request that brought it. Only answers that",
+    "      name one of those transactions are here; the others are listed by their hash alone.",
+    `  ${ANSWERS_CSV}`,
+    "      One row per answer: its SHA-256, the host, the file and the transactions it names.",
+  ];
+}
+
+function answersMissing(a: BundleAnswers): string[] {
+  const out: string[] = [];
+  if (!a.held)
+    out.push(
+      "answers/: you chose to include the answers as received, but they are no longer held for this trace. ChainTrail keeps them in memory only, for the newest four traces of this run of the app, never in a case file. Trace it again to include them.",
+    );
+  else if (a.answers.length === 0)
+    out.push(
+      "answers/: no answer naming the main route's transactions was read over the network for this trace (data the local cache already held sent no request).",
+    );
+  if (a.notKept > 0)
+    out.push(
+      `answers/: ${formatInt(a.notKept)} answer${a.notKept === 1 ? " this trace read was" : "s this trace read were"} too large to keep as received (over 4 MB, or past 64 MB for the trace); ${a.notKept === 1 ? "it is" : "they are"} listed by hash alone.`,
+    );
+  if (a.withheld > 0)
+    out.push(
+      `answers/: ${formatInt(a.withheld)} answer${a.withheld === 1 ? " was" : "s were"} left out because ${a.withheld === 1 ? "it" : "they"} held an API key or answered a key's request for a token; never kept.`,
+    );
+  if (a.unmatched > 0)
+    out.push(`answers/: ${formatInt(a.unmatched)} answer${a.unmatched === 1 ? " was" : "s were"} left out because ${a.unmatched === 1 ? "its" : "their"} bytes did not hash to a request of the list.`);
+  return out;
 }
 
 /** A request list as CSV: one row per request, in the order the answers came. */
@@ -80,13 +209,22 @@ export function bundleReadme(p: BundleParts): string {
     lines.push("  facts.json", "      Every fact the trace read from its data source (transactions, address histories,", "      address checks): the record that \"Verify facts\" checks against independent sources.");
   if (p.traceRequests) lines.push(...requestsLine("requests-trace.csv", "while the trace ran", p.traceRequests));
   if (p.check?.requests) lines.push(...requestsLine("requests-check.csv", `for the "Verify facts" check of ${iso(new Date(p.check.at * 1000))}`, p.check.requests));
+  if (p.answers) lines.push(...answersLines(p.answers));
   lines.push(`  ${SUMS_NAME}`, "      The SHA-256 of every file above.");
+  if (p.timestamp)
+    lines.push(
+      `  ${OTS_NAME}, ${TIMESTAMP_NAME}`,
+      `      You chose to timestamp the fingerprint. ${TIMESTAMP_NAME} says what the OpenTimestamps`,
+      `      calendars answered; ${OTS_NAME}, when one answered, is the standard OpenTimestamps proof`,
+      `      of ${SUMS_NAME}. Both are made from ${SUMS_NAME}, after it, so neither is listed in it.`,
+    );
   const missing: string[] = [];
   if (p.facts === null)
     missing.push("facts.json: the facts this trace read are no longer held (a trace saved before ChainTrail kept them, or made in an earlier run of the app and not saved in a case).");
   if (!p.traceRequests) missing.push("requests-trace.csv: this trace was made before ChainTrail kept a list of its requests.");
   if (!p.check) missing.push("requests-check.csv: no \"Verify facts\" check of this trace was run in this session before the bundle was made. trace.json then holds no check either.");
   else if (!p.check.requests) missing.push("requests-check.csv: the facts check included did not keep a list of its requests.");
+  if (p.answers) missing.push(...answersMissing(p.answers));
   if (missing.length > 0) lines.push("", "Not in this bundle", "------------------", ...missing.map((m) => `  ${m}`));
   lines.push(
     "",
@@ -107,14 +245,36 @@ export function bundleReadme(p: BundleParts): string {
     "  - That the trace is right. A checksum says a file was not changed; it says nothing about",
     "    what the file states. Leads are leads, not proof: anything inferred or taken from a",
     "    label is marked as such in the report.",
-    "  - Who made the bundle, or when. The times are this computer's clock. Nothing here is",
-    "    signed or time-stamped by a third party, and anyone can make a new bundle with new",
-    "    checksums: the fingerprint proves something only against a note of it made elsewhere.",
-    "  - What was asked. The request lists name the host and the answer's SHA-256, never the",
-    "    address of a request (an API key can be part of one). The answers themselves are not",
-    "    kept as received; what the trace took from them is in facts.json. An answer's SHA-256",
-    "    can be compared with the same answer obtained again from that host, where the host",
-    "    still gives the same bytes.",
+    ...(p.timestamp
+      ? [
+          "  - Who made the bundle. The times are this computer's clock. Nothing here is signed,",
+          `    and anyone can make a new bundle with new checksums. ${OTS_NAME}, once its calendar's`,
+          "    Bitcoin transaction is in a block, shows that SHA256SUMS existed no later than that",
+          "    block: not who made it, and nothing about what the files state. Until then it is a",
+          `    calendar's promise; ${TIMESTAMP_NAME} says how to complete and check it.`,
+        ]
+      : [
+          "  - Who made the bundle, or when. The times are this computer's clock. Nothing here is",
+          "    signed or time-stamped by a third party, and anyone can make a new bundle with new",
+          "    checksums: the fingerprint proves something only against a note of it made elsewhere.",
+        ]),
+    ...(p.answers && p.answers.answers.length > 0
+      ? [
+          "  - What was asked. The request lists name the host and the answer's SHA-256, never the",
+          "    address of a request (an API key can be part of one). The answers in answers/ are the",
+          "    bytes as received, for the main route's transactions only; what the trace took from",
+          "    every answer is in facts.json. An answer shows what a host sent, not that it is true:",
+          "    \"Verify facts\" checks the facts against other sources. An answer's SHA-256 can be",
+          "    compared with the same answer obtained again from that host, where the host still",
+          "    gives the same bytes.",
+        ]
+      : [
+          "  - What was asked. The request lists name the host and the answer's SHA-256, never the",
+          "    address of a request (an API key can be part of one). The answers themselves are not",
+          "    kept as received; what the trace took from them is in facts.json. An answer's SHA-256",
+          "    can be compared with the same answer obtained again from that host, where the host",
+          "    still gives the same bytes.",
+        ]),
     "  - Requests that were never sent. Data the app already held in its local cache was read",
     "    from there and is not in the list of requests.",
     "",
@@ -136,6 +296,10 @@ export function bundleFiles(p: BundleParts): { files: [string, Uint8Array][]; fi
   if (p.facts !== null) files.push(["facts.json", enc.encode(p.facts)]);
   if (p.traceRequests) files.push(["requests-trace.csv", enc.encode(requestsCsv(p.traceRequests))]);
   if (p.check?.requests) files.push(["requests-check.csv", enc.encode(requestsCsv(p.check.requests))]);
+  if (p.answers && p.answers.answers.length > 0) {
+    for (const a of p.answers.answers) files.push([answerFileName(a), a.bytes]);
+    files.push([ANSWERS_CSV, enc.encode(answersCsv(p.answers.answers))]);
+  }
   // The format `sha256sum -c` reads: the hash, two spaces, the name; one line per file.
   const sums = enc.encode(files.map(([name, data]) => `${sha256Hex(data)}  ${name}\n`).join(""));
   files.push([SUMS_NAME, sums]);
@@ -145,4 +309,90 @@ export function bundleFiles(p: BundleParts): { files: [string, Uint8Array][]; fi
 /** A fingerprint in groups of eight, as it is shown and read aloud to compare. */
 export function groupedFingerprint(fp: string): string {
   return fp.match(/.{1,8}/g)?.join(" ") ?? fp;
+}
+
+/** The timestamp's files, made from the fingerprint after the checksums (ADR-0072): the `.ots`
+ * proof when a calendar's answer reads as a timestamp of the digest sent, and always the words
+ * of what happened. `nonce`: the random bytes hashed with the fingerprint before sending. */
+export function timestampFiles(
+  fingerprint: string,
+  nonce: Uint8Array,
+  calendars: CalendarAnswerView[] | null,
+  asked: Date,
+  failure: string | null = null,
+): { files: [string, Uint8Array][]; answered: string[]; summary: string } {
+  const iso = (d: Date) => d.toISOString().replace(/\.\d+Z$/, "Z");
+  const fp = hexBytes(fingerprint);
+  const sent = commitment(fp, nonce);
+  const good: Uint8Array[] = [];
+  const answered: string[] = [];
+  const rows: string[] = [];
+  for (const c of calendars ?? []) {
+    const when = iso(new Date(c.at * 1000));
+    if (!c.answer) {
+      rows.push(`  ${c.calendar}: no answer (${c.error ?? "none given"}), ${when}`);
+      continue;
+    }
+    try {
+      const bytes = fromBase64(c.answer);
+      const stamp = readCalendarAnswer(bytes, sent);
+      const pending = attestations(stamp)
+        .map((a) => (a.attestation.kind === "pending" ? `pending at ${a.attestation.uri}` : `in Bitcoin block ${a.attestation.height}`))
+        .join("; ");
+      good.push(bytes);
+      answered.push(c.calendar);
+      rows.push(`  ${c.calendar}: answered ${when}, ${pending}`);
+    } catch (e) {
+      rows.push(`  ${c.calendar}: an answer that is not a timestamp of the digest sent (${e instanceof Error ? e.message : String(e)}): not used`);
+    }
+  }
+  const files: [string, Uint8Array][] = [];
+  if (good.length > 0) files.push([OTS_NAME, otsFile(fp, nonce, good)]);
+  const lines = [
+    "Timestamp of this bundle's fingerprint (OpenTimestamps)",
+    "=======================================================",
+    "",
+    `Fingerprint: ${fingerprint}`,
+    `             (the SHA-256 of ${SUMS_NAME})`,
+    `Asked:       ${iso(asked)} (this computer's clock)`,
+    `Sent:        ${bytesHex(sent)}`,
+    "             the SHA-256 of the fingerprint followed by 16 random bytes, so the calendars",
+    `             never saw the fingerprint; the random bytes are in ${OTS_NAME}.`,
+    "",
+    "Calendars",
+    "---------",
+    ...(rows.length > 0 ? rows : [`  none asked: ${failure ?? "the request did not go out"}`]),
+    "",
+  ];
+  if (good.length > 0)
+    lines.push(
+      "What to do with it",
+      "------------------",
+      `  ${OTS_NAME} is a standard OpenTimestamps proof of ${SUMS_NAME}. A calendar's answer is`,
+      "  pending at first: the calendar promises to put the digest into a Bitcoin transaction,",
+      "  which it does within hours. After that, with the OpenTimestamps client",
+      "  (https://opentimestamps.org), in this folder:",
+      `    ots upgrade ${OTS_NAME}   asks the calendar named above for the rest of the proof`,
+      `    ots verify ${OTS_NAME}    checks it against the Bitcoin block (needs a Bitcoin node,`,
+      "                                or use the website's verifier)",
+      `  Once verified, it shows that ${SUMS_NAME}, and so every file it lists with its SHA-256,`,
+      "  existed no later than that block's time. It does not show who made the bundle, or",
+      "  anything about what the files state: leads are leads, not proof.",
+      "",
+    );
+  else
+    lines.push(
+      "No timestamp",
+      "------------",
+      "  No calendar's answer could be used, so this bundle holds no proof of time. The",
+      "  fingerprint still shows, against a note of it made elsewhere, that the files were not",
+      "  changed after that note.",
+      "",
+    );
+  files.push([TIMESTAMP_NAME, new TextEncoder().encode(lines.join("\r\n"))]);
+  const summary =
+    good.length > 0
+      ? `Timestamp asked of ${answered.length} calendar${answered.length === 1 ? "" : "s"}: pending, completed later with "ots upgrade ${OTS_NAME}".`
+      : "Timestamp: no calendar's answer could be used; the bundle holds no proof of time.";
+  return { files, answered, summary };
 }

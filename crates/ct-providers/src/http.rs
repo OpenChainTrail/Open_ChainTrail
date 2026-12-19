@@ -466,7 +466,54 @@ impl HttpClient {
             .ok()
             .and_then(|u| u.host_str().map(str::to_string))
             .unwrap_or_default();
-        read_body(resp, self.config.max_body, source_name, &host, true).await
+        // A token request's answer holds a token: never kept as received (ADR-0072).
+        read_body(resp, self.config.max_body, source_name, &host, true, None).await
+    }
+
+    /// POST `body` once as bytes and read the answer's bytes, at most `max` of them: a
+    /// timestamp calendar's request (ADR-0072), sent only on the user's press. No retry and
+    /// no pacing (one request per press); an error says the status and the answer's start.
+    pub async fn post_bytes(
+        &self,
+        source_name: &str,
+        url: &str,
+        body: Vec<u8>,
+        accept: &str,
+        max: usize,
+    ) -> Result<Vec<u8>> {
+        self.proxy_usable(source_name)?;
+        let unavailable = |e: reqwest::Error| ProviderError::Unavailable {
+            source_name: source_name.to_string(),
+            detail: with_causes(&e),
+        };
+        let mut resp = self
+            .inner
+            .post(url)
+            .header(reqwest::header::ACCEPT, accept)
+            .header(
+                reqwest::header::CONTENT_TYPE,
+                "application/x-www-form-urlencoded",
+            )
+            .body(body)
+            .send()
+            .await
+            .map_err(unavailable)?;
+        let status = resp.status();
+        if !status.is_success() {
+            let text = read_start(resp, ERROR_BODY_BYTES).await;
+            return Err(status_error(source_name, url, status, text));
+        }
+        let mut bytes: Vec<u8> = Vec::new();
+        while let Some(part) = resp.chunk().await.map_err(unavailable)? {
+            if bytes.len().saturating_add(part.len()) > max {
+                return Err(ProviderError::BadResponse {
+                    source_name: source_name.to_string(),
+                    detail: format!("an answer of more than {max} bytes: not read"),
+                });
+            }
+            bytes.extend_from_slice(&part);
+        }
+        Ok(bytes)
     }
 
     /// GET (no body) or POST a JSON body, with the host's pacing and retries; `bearer`: a key
@@ -525,12 +572,21 @@ impl HttpClient {
                     let status = resp.status();
                     if status.is_success() {
                         self.pace(&host, |p, _| p.succeeded()).await;
+                        // An answer holding a key this request sent is never kept as received
+                        // (ADR-0072); its hash is still listed.
+                        let sent: Vec<&str> = key
+                            .as_ref()
+                            .map(|(_, k)| k.as_str())
+                            .into_iter()
+                            .chain(bearer)
+                            .collect();
                         return read_body(
                             resp,
                             self.config.max_body,
                             source_name,
                             &host,
                             body.is_some(),
+                            Some(&sent),
                         )
                         .await;
                     }
@@ -676,6 +732,7 @@ async fn read_body(
     source_name: &str,
     host: &str,
     post: bool,
+    secrets: crate::requests::Secrets<'_>,
 ) -> Result<String> {
     let status = resp.status().as_u16();
     let mut bytes: Vec<u8> = Vec::new();
@@ -701,7 +758,7 @@ async fn read_body(
             }
         }
     }
-    crate::requests::note(host, post, status, Some(&bytes));
+    crate::requests::note_answer(host, post, status, Some(&bytes), secrets);
     let text = String::from_utf8_lossy(&bytes);
     Ok(text.strip_prefix('\u{feff}').unwrap_or(&text).to_string())
 }
@@ -1134,6 +1191,97 @@ mod tests {
             s.write_all(resp.as_bytes()).await.unwrap();
         });
         (format!("http://{addr}/x"), h)
+    }
+
+    /// A timestamp calendar's request: the bytes sent as they are, the answer's bytes back,
+    /// never past the limit; a failure is an error, not an answer (ADR-0072).
+    #[tokio::test]
+    async fn bytes_are_posted_once_and_read_within_the_limit() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let http = HttpClient::new(quick()).unwrap();
+        // A server that reads the whole request (headers, then the body by its length) and
+        // answers with its body.
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/digest", l.local_addr().unwrap());
+        let h = tokio::spawn(async move {
+            let (mut s, _) = l.accept().await.unwrap();
+            let mut got = Vec::new();
+            let mut buf = [0u8; 4096];
+            loop {
+                let n = s.read(&mut buf).await.unwrap();
+                got.extend_from_slice(&buf[..n]);
+                let text = String::from_utf8_lossy(&got).to_ascii_lowercase();
+                if let Some(end) = text.find("\r\n\r\n") {
+                    let len: usize = text
+                        .lines()
+                        .find_map(|l| l.strip_prefix("content-length: "))
+                        .and_then(|v| v.trim().parse().ok())
+                        .unwrap_or(0);
+                    if got.len() >= end + 4 + len || n == 0 {
+                        let body = got[end + 4..].to_vec();
+                        let head = format!(
+                            "HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+                            body.len()
+                        );
+                        s.write_all(head.as_bytes()).await.unwrap();
+                        s.write_all(&body).await.unwrap();
+                        return text[..end].to_string();
+                    }
+                }
+            }
+        });
+        let got = http
+            .post_bytes("t", &url, vec![1, 2, 0xfe], "application/x-test", 4096)
+            .await
+            .unwrap();
+        let head = h.await.unwrap();
+        assert_eq!(got, [1, 2, 0xfe]);
+        assert!(head.starts_with("post /digest"), "{head}");
+        assert!(head.contains("accept: application/x-test"), "{head}");
+        let (url, h) = echo_once("200 OK").await;
+        let big = http.post_bytes("t", &url, vec![0; 64], "a/b", 16).await;
+        let _ = h.await;
+        assert!(
+            matches!(big, Err(ProviderError::BadResponse { .. })),
+            "{big:?}"
+        );
+        let (url, h) = echo_once("503 Service Unavailable").await;
+        assert!(
+            http.post_bytes("t", &url, vec![0], "a/b", 4096)
+                .await
+                .is_err()
+        );
+        h.await.unwrap();
+    }
+
+    /// An answer that holds the key the request was sent with is listed by its hash and never
+    /// kept as received; one without is kept (ADR-0072).
+    #[tokio::test]
+    async fn an_answer_holding_the_key_sent_is_not_kept() {
+        let config = quick();
+        config.keys.set(
+            "127.0.0.1",
+            "TRON-PRO-API-KEY",
+            Some("secret-key-42".into()),
+        );
+        let http = HttpClient::new(config).unwrap();
+        let log = crate::requests::RequestLog::keeping_answers();
+        let (url, h) = echo_once("200 OK").await;
+        let echoed = crate::requests::with_request_log(&log, http.get_text("t", &url))
+            .await
+            .unwrap();
+        h.await.unwrap();
+        assert!(echoed.contains("secret-key-42"));
+        let (b, from) = serve(vec![("200 OK", String::new(), "plain".into())]).await;
+        crate::requests::with_request_log(&log, http.get_text("t", &format!("http://{b}/y")))
+            .await
+            .unwrap();
+        from.await.unwrap();
+        assert_eq!(log.list().requests.len(), 2);
+        let kept = log.take_answers().unwrap();
+        assert_eq!(kept.withheld, 1);
+        assert_eq!(kept.answers.len(), 1);
+        assert_eq!(kept.answers[0].body, b"plain");
     }
 
     /// A host that accepts the connection and never answers: the error says it timed out, not

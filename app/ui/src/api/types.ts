@@ -582,6 +582,50 @@ export interface EvidenceTextView {
   text: string | null;
 }
 
+/** Ask for the answers as received that name these transactions (ADR-0072). */
+export interface TraceAnswersRequest {
+  evidence: string;
+  txs: string[];
+}
+
+/** The answers held for a trace that name the transactions asked for (ADR-0072). `held`
+ * false: a trace of an earlier run, from a case file, or older than the newest four. */
+export interface TraceAnswersView {
+  held: boolean;
+  answers: AnswerView[];
+  /** Read but not kept: too large, or past the limit in all. */
+  not_kept: number;
+  /** Not kept because they held a key, or answered a key's token request. */
+  withheld: number;
+}
+
+/** One answer as received: its SHA-256 is the hash the request list holds for it. */
+export interface AnswerView {
+  sha256: string;
+  host: string;
+  /** The bytes, base64. */
+  base64: string;
+  /** The transactions asked for that it names (lowercase hex, no 0x). */
+  names: string[];
+}
+
+/** One SHA-256 digest (64 hex digits) for the OpenTimestamps calendars (ADR-0072). */
+export interface TimestampRequest {
+  digest: string;
+}
+
+export interface TimestampView {
+  calendars: CalendarAnswerView[];
+}
+
+/** A calendar's answer (base64) or why there is none; `at` in Unix seconds. */
+export interface CalendarAnswerView {
+  calendar: string;
+  answer?: string;
+  error?: string;
+  at: number;
+}
+
 // ---- verification (crates/ct-verify, ADR-0015/0016) ------------------------------------
 
 /** Wrong: the data the trace used is not what the chain says. Not verified: no source could
@@ -766,6 +810,8 @@ export interface Commands {
   case_import: [{ bundle: unknown }, CaseFile];
   verify_trace: [VerifyRequest, Verification];
   trace_evidence: [VerifyRequest, EvidenceTextView];
+  trace_answers: [TraceAnswersRequest, TraceAnswersView];
+  timestamp_digest: [TimestampRequest, TimestampView];
   settings_get: [Record<string, never>, SettingsView];
   settings_set_alchemy_key: [{ key: string }, SettingsView];
   settings_set_infura_key: [{ key: string }, SettingsView];

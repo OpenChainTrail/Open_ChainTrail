@@ -177,6 +177,22 @@ export function routeLeads(t: Trace): number[] {
   return picked.slice(0, ROUTES);
 }
 
+/** The transactions of the routes the reports picture ([`routeLeads`]), the start's first: what
+ * the evidence bundle's "answers as received" are for (ADR-0072). Lowercase, without `0x`. */
+export function mainRouteTxids(t: Trace): string[] {
+  const out = new Set<string>();
+  const add = (id: string | null | undefined) => {
+    const hex = id?.trim().replace(/^0x/i, "").toLowerCase();
+    if (hex && /^[0-9a-f]{64}$/.test(hex)) out.add(hex);
+  };
+  add(/(?:0x)?([0-9a-fA-F]{64})/.exec(t.seed)?.[1]);
+  for (const i of routeLeads(t)) {
+    for (const r of routeTable(t, i)?.rows ?? []) add(r.txid);
+    add(t.leads[i]?.txid);
+  }
+  return [...out];
+}
+
 function point(e: RouteEnd): RouteStep["point"] {
   return { name: e.seed ? `Start: ${e.name}` : e.name, address: e.address && e.address !== e.name ? e.address : null };
 }

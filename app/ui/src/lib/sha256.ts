@@ -59,3 +59,11 @@ export function sha256Hex(data: Uint8Array): string {
   for (let at = 0; at < tail.length; at += 64) block(tail, at);
   return Array.from(h, (x) => x.toString(16).padStart(8, "0")).join("");
 }
+
+/** SHA-256 of `data`, as its 32 bytes. */
+export function sha256(data: Uint8Array): Uint8Array {
+  const hex = sha256Hex(data);
+  const out = new Uint8Array(32);
+  for (let i = 0; i < 32; i++) out[i] = parseInt(hex.slice(2 * i, 2 * i + 2), 16);
+  return out;
+}

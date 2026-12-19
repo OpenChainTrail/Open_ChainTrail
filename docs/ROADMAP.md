@@ -983,6 +983,17 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [x] Review 5, investigator's polish (the search box): the start page already has one box (review 5's
       first-time user); the top bar's box now empties when another page opens, unless it has the focus
       (`page` of `components/Search.tsx`, from the route's address)
+- [x] Review 5, investigator finding 9 (ADR-0072): the evidence bundle's two choices, off by default. The
+      answers as received for the main route's transactions (`RequestLog::keeping_answers` in
+      `ct_providers::requests`, never one holding a key sent or a token's answer; `ct-service/src/answers.rs`
+      holds those naming the report's transactions for the newest four traces, in memory; command
+      `trace_answers` drops any holding a saved key; UI `bundleAnswers` in `lib/bundle.ts` keeps a file only
+      where its bytes hash to a listed request, `mainRouteTxids` in `lib/reportParts.ts`). A timestamp of the
+      fingerprint: one hash of it with 16 random bytes to two OpenTimestamps calendars
+      (`ct-service/src/timestamp.rs`, command `timestamp_digest`, `HttpClient::post_bytes`), answers read
+      strictly and written as a standard `.ots` file by our own writer (`lib/ots.ts`, tested on two recorded
+      answers, `fixtures/ots_calendar_answers.json`), with `TIMESTAMP.txt`; hosts in `lib/privacy.ts`,
+      PRIVACY.md and the README; the calendars' terms are an open item in `docs/LEGAL_REVIEW.md`
 
 ## Later
 - Watchlists and alerts when traced funds move
