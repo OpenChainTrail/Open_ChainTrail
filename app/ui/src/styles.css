@@ -3800,6 +3800,19 @@ details.story-step-body[open] > .story-line {
   grid-column: 1 / -1;
 }
 
+.river-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.river-main-note {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
 .river details.fold > summary {
   cursor: pointer;
   color: var(--trail);

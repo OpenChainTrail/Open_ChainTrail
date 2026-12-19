@@ -109,8 +109,8 @@ there only, ADR-0009).
 
 **`app/ui`** is the React, TypeScript and Cytoscape interface. `src/api/types.ts` mirrors `views.rs`.
 `lib/model.ts` turns Bitcoin and account traces into one model that every view and export uses. The
-trace board shows it in tabs: at the Standard level <!-- tabs:standard -->Story, River, 3D, Graph and Route<!-- /tabs -->; at the Advanced
-level <!-- tabs:advanced -->Story, River, 3D, Graph, Route and Timeline<!-- /tabs --> (`levelViews` in `lib/boardView.ts`). Reports come out as PDF, HTML or Excel from the same blocks (`lib/report.ts`
+trace board shows it in tabs: at the Standard level <!-- tabs:standard -->Story, Graph, Route, River and 3D<!-- /tabs -->; at the Advanced
+level <!-- tabs:advanced -->Story, Graph, Route, River, 3D and Timeline<!-- /tabs --> (`levelViews` in `lib/boardView.ts`). Reports come out as PDF, HTML or Excel from the same blocks (`lib/report.ts`
 and its writers). `?mock=1` runs the UI on recorded fixtures with no network.
 
 ## Data model

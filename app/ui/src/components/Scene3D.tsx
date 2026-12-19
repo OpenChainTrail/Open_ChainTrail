@@ -19,6 +19,8 @@ import type { Trace } from "../lib/model";
 import { type SceneGraph, type SceneShape, bitCount, mainRoutes, orbitAt, orbitLayout, playMoment, sceneGraph, timeAt, tourEnds } from "../lib/scene3d";
 import { basisText, storyRoute } from "../lib/story";
 import { onThemeChange, useTheme } from "../lib/theme";
+import { useMotion } from "../lib/motion";
+import { opensOnMainRoutes } from "../lib/river";
 
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
@@ -896,8 +898,9 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
   const names = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage | null>(null);
   const [failed, setFailed] = useState(false);
-  const [mainOnly, setMainOnly] = useState(false);
-  const [paused, setPaused] = useState(reducedMotion);
+  // A large trace opens on its main routes (review 5, m2); the motion as it was left (m3).
+  const [mainOnly, setMainOnly] = useState(() => opensOnMainRoutes(trace));
+  const [paused, setPaused] = useMotion();
   const [playing, setPlaying] = useState(false);
   /** How far through the trace's time the scene shows, 0 to 1000; 1000 is the whole trace. */
   const [moment, setMoment] = useState(1000);

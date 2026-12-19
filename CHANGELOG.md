@@ -57,6 +57,9 @@ GitHub also say what the accuracy gate checked on that commit.
 - Buttons such as Copy, the glossary words and the arrow that hides the results panel are easier to hit (at
   least 24 px), and screen readers and voice control name each lead, River end and Route-map end by what it
   shows.
+- The trace's tabs are in the order you use them: Story, Graph, Route, River, 3D. On a large trace the River and
+  the 3D view open on the main routes, with a line saying how many points are shown and a button for all of
+  them. "Stop motion" is remembered for every view and the next trace, and the Route map starts still.
 - HitBTC is named at 194,824 Bitcoin addresses that WalletExplorer.com puts in its two HitBTC wallets, so the
   WannaCry trace's largest end now reads "HitBTC". Medium, with WalletExplorer named as the source and a caution
   that the site's own rule, not the exchange, joined the address to the wallet (ADR-0063 addendum).

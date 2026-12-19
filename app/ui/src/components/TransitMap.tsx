@@ -4,14 +4,15 @@
 // a button that chooses its lead; the chosen lead's line is lit and the others are dimmed. The
 // table under the map has every transfer of the chosen route.
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { formatShare, formatUnits } from "../lib/format";
 import { GLYPHS } from "../lib/glyphs";
 import { NODE_STYLES } from "../lib/meaning";
 import type { Trace } from "../lib/model";
 import { endSpoken } from "../lib/spoken";
 import { TRANSIT_VERTICAL_BELOW, transitGeometry, transitLayout } from "../lib/transit";
-import { type BitTrack, FlowBits, reducedMotion } from "./FlowBits";
+import { type BitTrack, FlowBits } from "./FlowBits";
+import { useMotion } from "../lib/motion";
 import { useWidth } from "./RiverView";
 
 /** Room before the first station and after the last, for the names. */
@@ -27,7 +28,8 @@ function clip(s: string, n: number) {
 
 export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: number | null; onChooseLead: (i: number) => void }) {
   const [box, width] = useWidth(900);
-  const [still, setStill] = useState(reducedMotion);
+  // The table under the map is the Route tab's main content: still until motion is asked for (review 5, m3).
+  const [still, setStill] = useMotion(true);
   const layout = useMemo(() => transitLayout(trace), [trace]);
   const vertical = width < TRANSIT_VERTICAL_BELOW;
   const backward = trace.direction === "backward";
@@ -79,7 +81,7 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
             </span>
           )}
         </p>
-        <button type="button" className={still ? "quiet pressed" : "quiet"} onClick={() => setStill((s) => !s)}>
+        <button type="button" className={still ? "quiet pressed" : "quiet"} onClick={() => setStill(!still)}>
           {still ? "Start motion" : "Stop motion"}
         </button>
         <details className="fold transit-help">

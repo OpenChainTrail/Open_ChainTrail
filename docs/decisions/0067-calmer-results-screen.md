@@ -65,6 +65,16 @@ to best in class, but a results screen that is small, dense and uneven:
    Route map is named starting with its share and name as drawn, then its marks and amount
    (`endSpoken`). No fold's line holds a button ("Labelled addresses passed through" puts its
    glossary word inside the fold).
+8. **The tabs in the order an investigator uses them**: Story, Graph, Route, River, 3D (Timeline
+   last at Advanced; `levelViews` in `lib/boardView.ts`): the answer, then the evidence, then the
+   pictures. On a trace of more than 60 points the River and the 3D view open on "Main routes only"
+   (the eight largest ends, each with its own way from the start: `opensOnMainRoutes`,
+   `mainRouteNodes` in `lib/river.ts`), with a line saying how many points are shown and a button
+   for all of them; the River had no such button before.
+9. **Motion as it was left** (`lib/motion.ts`): "Stop motion" in the River, the Route map or the 3D
+   view is kept for the others and for the next trace. The Route map, whose table is the tab's
+   main content, starts still until motion is asked for. With the system's "reduce motion" on,
+   every view starts still whatever was chosen.
 
 ## Consequences
 - More of the screen is plain text at a readable size; some panels are longer and scroll more.

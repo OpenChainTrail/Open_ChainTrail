@@ -102,6 +102,17 @@ function traceKey(t: Trace): number {
   return k;
 }
 
+/** Each view's tab: its name and what it shows. */
+const TAB_NAMES: Record<BoardView, string> = { story: "Story", river: "River", space: "3D", graph: "Graph", route: "Route", timeline: "Timeline" };
+const TAB_TITLES: Record<BoardView, string | undefined> = {
+  story: "The trace in plain words: where the funds ended up, and how they got there step by step",
+  river: "The money river: bands as wide as the share of the traced amount they carry",
+  space: "The trace in 3D: the start in the middle, a ring for each step",
+  graph: undefined,
+  route: "The selected lead's route as a table: every transfer in order, with how each amount is known",
+  timeline: "When the money moved on the selected lead's route: how long it sat at each point",
+};
+
 const PDF_TITLE = "A report to read and file: what was traced, what it was made with, every lead with its basis and path, and your notes";
 
 export function TraceBoard(props: {
@@ -703,85 +714,23 @@ function Board({
       <div className={`canvas-wrap${under ? " has-under" : ""}`} ref={wrapRef}>
         <div className="view-bar">
         <div className="view-tabs" role="tablist" aria-label="How the trace is shown">
-          <button
-            type="button"
-            role="tab"
-            id={`${tabs}-story`}
-            aria-selected={view === "story"}
-            aria-controls={view === "story" ? `${tabs}-story-panel` : undefined}
-            tabIndex={view === "story" ? 0 : -1}
-            title="The trace in plain words: where the funds ended up, and how they got there step by step"
-            onClick={() => showView("story")}
-            onKeyDown={onTabKey}
-          >
-            Story
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id={`${tabs}-river`}
-            aria-selected={view === "river"}
-            aria-controls={view === "river" ? `${tabs}-river-panel` : undefined}
-            tabIndex={view === "river" ? 0 : -1}
-            title="The money river: bands as wide as the share of the traced amount they carry"
-            onClick={() => showView("river")}
-            onKeyDown={onTabKey}
-          >
-            River
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id={`${tabs}-space`}
-            aria-selected={view === "space"}
-            aria-controls={view === "space" ? `${tabs}-space-panel` : undefined}
-            tabIndex={view === "space" ? 0 : -1}
-            title="The trace in 3D: the start in the middle, a ring for each step"
-            onClick={() => showView("space")}
-            onKeyDown={onTabKey}
-          >
-            3D
-          </button>
-          <button
-              type="button"
-              role="tab"
-              id={`${tabs}-graph`}
-              aria-selected={view === "graph"}
-              aria-controls={`${tabs}-graph-panel`}
-              tabIndex={view === "graph" ? 0 : -1}
-              onClick={() => showView("graph")}
-              onKeyDown={onTabKey}
-            >
-              Graph
-            </button>
+          {/* In the order of `levelViews` (review 5, m2: Story, Graph, Route, River, 3D). */}
+          {views.map((v) => (
             <button
+              key={v}
               type="button"
               role="tab"
-              id={`${tabs}-route`}
-              aria-selected={view === "route"}
-              aria-controls={view === "route" ? `${tabs}-route-panel` : undefined}
-              tabIndex={view === "route" ? 0 : -1}
-              title="The selected lead's route as a table: every transfer in order, with how each amount is known"
-              onClick={() => showView("route")}
+              id={`${tabs}-${v}`}
+              aria-selected={view === v}
+              aria-controls={v === "graph" ? `${tabs}-graph-panel` : view === v ? `${tabs}-${v}-panel` : undefined}
+              tabIndex={view === v ? 0 : -1}
+              title={TAB_TITLES[v]}
+              onClick={() => showView(v)}
               onKeyDown={onTabKey}
             >
-              Route
+              {TAB_NAMES[v]}
             </button>
-          {advanced && (
-            <button
-              type="button"
-              role="tab"
-              id={`${tabs}-timeline`}
-              aria-selected={view === "timeline"}
-              aria-controls={view === "timeline" ? `${tabs}-timeline-panel` : undefined}
-              tabIndex={view === "timeline" ? 0 : -1}
-              title="When the money moved on the selected lead's route: how long it sat at each point"
-              onClick={() => showView("timeline")}
-              onKeyDown={onTabKey}
-            >
-              Timeline
-            </button>
-          )}
+          ))}
         </div>
           <details
             className="export-menu"

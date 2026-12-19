@@ -155,18 +155,24 @@ try {
   const routePane = await page.locator(".route-layer").boundingBox();
   check(map && routePane && map.width <= routePane.width + 1, "the map fits the width of its pane");
 
-  // ---- The Standard level: story, river, 3D, graph and route (ADR-0041 point 10, ADR-0043, ADR-0048) -----
-  check((await page.getByRole("tab").count()) === 5, "the Standard level shows five tabs: Story, River, 3D, Graph and Route");
+  // ---- The Standard level: story, graph, route, river and 3D (ADR-0041 point 10, ADR-0043, ADR-0048; review 5, m2) -----
+  check((await page.getByRole("tab").count()) === 5, "the Standard level shows five tabs: Story, Graph, Route, River and 3D");
+  check(
+    (await page.getByRole("tab").allTextContents()).join(",") === "Story,Graph,Route,River,3D",
+    "the tabs are in the order Story, Graph, Route, River, 3D",
+  );
   check((await page.getByRole("tab", { name: "Timeline", exact: true }).count()) === 0, "the timeline stays an Advanced view");
   await tab("Story").click();
   check((await page.locator(".story-end .btn", { hasText: "Route table" }).count()) === 1, "the story offers the Route table at the Standard level");
   check((await page.locator(".story-end .next-steps").count()) === 1, "the story's end says what can be done now");
   await page.keyboard.press("ArrowRight");
-  check((await tab("River").getAttribute("aria-selected")) === "true", "ArrowRight moves from Story to River");
+  check((await tab("Graph").getAttribute("aria-selected")) === "true", "ArrowRight moves from Story to Graph");
   await page.keyboard.press("Home");
   check((await tab("Story").getAttribute("aria-selected")) === "true", "Home moves back to the story");
   await page.keyboard.press("End");
-  check((await tab("Route").getAttribute("aria-selected")) === "true", "End moves to the last tab");
+  check((await tab("3D").getAttribute("aria-selected")) === "true", "End moves to the last tab");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft");
   check((await tab("Graph").getAttribute("aria-selected")) === "true", "ArrowLeft moves back to the graph");
   await noDangling(page, "on the Graph tab");

@@ -938,6 +938,10 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       and the accounting and what the trace read are one fold; small branches drawn once opened; 24 px targets;
       a lead's row named by its own words, River and Route-map ends named from their share and name; no button
       in a fold's line; the results summary in two lines in a narrow panel
+- [x] Review 5, visual design (designer's m2, m3; ADR-0067 points 8 and 9): the tabs in the order Story, Graph,
+      Route, River, 3D (`levelViews`); River and 3D open on "Main routes only" on a trace of more than 60 points
+      (`opensOnMainRoutes`, `mainRouteNodes` in `lib/river.ts`; the River's own button and line); the motion
+      choice kept for every view and the next trace (`lib/motion.ts`), the Route map still until asked
 
 ## Later
 - Watchlists and alerts when traced funds move
