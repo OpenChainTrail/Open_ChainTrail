@@ -157,6 +157,14 @@ export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
   blocks.push(...answerBlocks(t));
   // Sanctions labels' listing dates, as in the full report (review 5, finding 8).
   blocks.push(...listingBlocks(t));
+  // The traces followed on from it are in the full report only (ADR-0074): said, never left out unsaid.
+  const followed = ctx.followed ?? [];
+  if (followed.length > 0)
+    blocks.push({
+      kind: "text",
+      style: "bold",
+      text: `The person making this report followed ${formatInt(followed.length)} more trace${followed.length === 1 ? "" : "s"} on from points of this one (${followed.map((f) => `trace ${f.n} from ${f.from}`).join("; ")}). Each is its own result, not part of this answer; the full report has them.`,
+    });
   const lead = shortRouteLead(t);
   const route = lead !== null ? routeSteps(t, lead, fit.steps) : null;
   if (lead !== null && route) {

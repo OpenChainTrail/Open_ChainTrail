@@ -192,7 +192,11 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   (records only, the keyboard way is "Add to a finding…"); the graph workspace (ADR-0073): `lib/pointMenu.ts` +
   `components/PointMenu.tsx` the menu on every point of the Graph and 3D tabs, `lib/workspace.ts` what the person
   hides, lights and marks (`leftOut`, `routesTo`; marks are their notes, never labels, never in a report or the PNG)
-  and its undo steps, kept in `ViewState.ws` (checked by `e2e/workspace.e2e.mjs`); the "?" sheet `components/Shortcuts.tsx` prints the help `lib/help.ts` (plain steps, no numbers), then lists `lib/shortcuts.ts`
+  and its undo steps, kept in `ViewState.ws` (checked by `e2e/workspace.e2e.mjs`); "Follow from here" (ADR-0074):
+  `lib/join.ts` the board's one graph from the first trace and the traces followed from its leads' points (ids
+  `t2~…`, dotted, `traceMark`), `components/Follows.tsx` holds them (`useFollows`, `ViewState.follows`) and draws each
+  one's section, `lib/follow.ts` their requests as their own pages make them, `lib/factCheck.ts` "Verify facts" for
+  any trace on a board; reports take them as `TraceContext.followed` (`e2e/follow.e2e.mjs`); the "?" sheet `components/Shortcuts.tsx` prints the help `lib/help.ts` (plain steps, no numbers), then lists `lib/shortcuts.ts`
   (a new key handler needs its line there; no bare character key outside the control that owns it);
   the Accuracy page `views/AccuracyView.tsx` with `lib/accuracy.ts` (plain wording per measured row; its
   numbers only from the generated `lib/errorRates.json` and `lib/factChecks.json`, ADR-0040; a new

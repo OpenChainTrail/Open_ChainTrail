@@ -78,7 +78,8 @@ export interface SceneLine {
   share: number;
   time: number | null;
   /** Drawn dashed: not a transfer read from the chain as it stands (change is our inference; a
-   * cross-chain link is a bridge's record, not a transfer of this chain). */
+   * cross-chain link is a bridge's record, not a transfer of this chain), or one of a trace the
+   * person followed on from a point (ADR-0074). */
   dashed: boolean;
 }
 
@@ -182,7 +183,7 @@ export function sceneGraph(t: Trace, maxPoints = SCENE_MAX_POINTS): SceneGraph {
       target: b,
       share: share(e.equiv, t.seedAmount),
       time: e.time,
-      dashed: e.role.role === "change" || e.role.role === "bridge",
+      dashed: e.role.role === "change" || e.role.role === "bridge" || e.followed !== undefined,
     });
   });
 

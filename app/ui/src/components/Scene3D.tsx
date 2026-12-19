@@ -11,6 +11,7 @@
 // light one (`Palette.night`, set by `.scene` in styles.css); its night colours are the dark
 // palette's, set on `.scene` in styles.css.
 
+import { traceMark } from "../lib/join";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { formatAmount, formatUtc, formatUtcDate, shortId } from "../lib/format";
@@ -126,7 +127,9 @@ function pointName(g: SceneGraph, k: number): string {
   const n = g.points[k]!.node;
   if (n.seed) return "Start";
   const name = n.entity ?? n.lead?.title ?? n.label;
-  return name.split(":")[0] || (n.address ? shortId(n.address) : n.label);
+  const own = name.split(":")[0] || (n.address ? shortId(n.address) : n.label);
+  // A point of a trace the person followed on (ADR-0074) carries that trace's number.
+  return n.followed !== undefined ? `${traceMark(n.followed)} ${own}` : own;
 }
 
 /** A soft round glow, white in the middle: tinted per point. */
@@ -1192,7 +1195,10 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
   const dashedKinds = useMemo(() => {
     const change = g.lines.some((l) => l.edge.role.role === "change");
     const bridge = g.lines.some((l) => l.edge.role.role === "bridge");
-    return [change ? "change (inferred)" : null, bridge ? "a cross-chain link" : null].filter((x) => x !== null).join(" or ");
+    const followed = g.lines.some((l) => l.edge.followed !== undefined);
+    return [change ? "change (inferred)" : null, bridge ? "a cross-chain link" : null, followed ? "a trace you followed on from a point" : null]
+      .filter((x) => x !== null)
+      .join(" or ");
   }, [g]);
   const when = cut === null ? "whole trace" : formatUtc(cut);
   const hint = "Each ring is one step further from the start. Bits travel the way the money moved. Drag to turn, scroll or pinch to zoom, click a point for its details.";

@@ -24,7 +24,7 @@ export const HELP_STEPS: HelpStep[] = [
   },
   {
     title: "Shape the picture",
-    text: "On the graph, flat or in depth, right-click a point (or hold it on a touch screen) to light its route, hide what follows it, or mark it in a colour of your own. A mark is your note, never a label, and reports leave it out. Ctrl+Z (⌘Z on a Mac) undoes a change.",
+    text: "On the graph, flat or in depth, right-click a point (or hold it on a touch screen) to light its route, hide what follows it, mark it in a colour of your own (your note, never a label), or follow the trace on from where it stopped. Ctrl+Z (⌘Z on a Mac) undoes a change.",
   },
   {
     title: "Keep it and report it",

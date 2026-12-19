@@ -1,0 +1,118 @@
+// "Verify facts" (ADR-0016) for one trace on a board: every fact the trace read, checked against
+// independent sources. The check goes on when its page is left (ADR-0036 stage 6): it is listed
+// in the strip at the bottom of the window, and coming back joins it or finds how it ended. A
+// board checks its first trace with it, and each trace followed from it (ADR-0074) with its own.
+
+import { useEffect, useRef, useState } from "react";
+import { isMock, startTrace } from "../api/client";
+import type { TraceProgress, Verification, VerifyRequest } from "../api/types";
+import { CHAIN_NAMES } from "./assets";
+import { shortId } from "./format";
+import type { Trace } from "./model";
+import { type Task, tasks } from "./tasks";
+import { verdict, verifyLeftText, verifySpoken } from "./verification";
+
+export interface FactCheck {
+  /** What is checked: the trace's kept evidence (null: it has none to check). */
+  target: VerifyRequest | null;
+  verification: Verification | null;
+  /** While it runs: its progress, the time left at its pace so far, and Stop. */
+  verifying: { progress: TraceProgress | null; left: string | null; stop: () => void } | null;
+  error: unknown;
+  start: () => void;
+}
+
+/** What the check of a trace is: a saved trace's own target, else the evidence it kept. */
+export function checkTarget(trace: Trace, given?: VerifyRequest | null): VerifyRequest | null {
+  return (
+    given ??
+    (trace.source.view.data?.evidence
+      ? { evidence: trace.source.view.data.evidence }
+      : // Demo mode: recorded traces predate kept evidence; the demo answer says nothing was checked.
+        isMock
+        ? { evidence: "demo" }
+        : null)
+  );
+}
+
+/** The strip's name for the check: the demo's target is the same for every trace, so the trace
+ * itself is part of it. The trace's own page makes the same key, so both show one check. */
+export function checkKeyOf(trace: Trace, target: VerifyRequest | null): string | null {
+  return target ? `verify_trace:${JSON.stringify(target)}:${trace.chain}:${trace.direction}:${trace.seed}` : null;
+}
+
+export function useFactCheck(
+  trace: Trace,
+  given: VerifyRequest | null | undefined,
+  on: { said?: (text: string) => void; verified?: (v: Verification) => void } = {},
+): FactCheck {
+  const target = checkTarget(trace, given);
+  const key = checkKeyOf(trace, target);
+  const [verification, setVerification] = useState<Verification | null>(null);
+  const [verifying, setVerifying] = useState<FactCheck["verifying"]>(null);
+  const [error, setError] = useState<unknown>(null);
+  const watching = useRef<(() => void) | null>(null);
+  const onRef = useRef(on);
+  onRef.current = on;
+  const follow = (t: Task<Verification>) => {
+    const left = (p: TraceProgress | null) => (p ? verifyLeftText(p, Date.now() - t.started) : null);
+    const first = t.progress();
+    setVerifying({ progress: first, left: left(first), stop: t.stop });
+    onRef.current.said?.("Checking the facts started.");
+    const unwatch = t.watch((p) => setVerifying((v) => (v ? { ...v, progress: p, left: left(p) } : v)));
+    watching.current = unwatch;
+    // Only the page still showing this check takes its outcome.
+    const mine = () => watching.current === unwatch;
+    t.result.then(
+      (v) => {
+        if (!mine()) return;
+        setVerification(v);
+        setVerifying(null);
+        onRef.current.said?.(verifySpoken(v));
+        onRef.current.verified?.(v);
+      },
+      (e: unknown) => {
+        if (!mine()) return;
+        setError(e);
+        setVerifying(null);
+        onRef.current.said?.("The check of the facts did not finish; the reason is shown.");
+      },
+    );
+  };
+  const start = () => {
+    if (!target || !key || verifying) return;
+    setError(null);
+    try {
+      follow(
+        tasks.start<Verification>({
+          key,
+          kind: "verify",
+          title: `Facts of ${trace.direction === "backward" ? "backward" : "forward"} from ${shortId(trace.seed)}, ${CHAIN_NAMES[trace.chain]}`,
+          href: window.location.hash || "#/",
+          run: (onProgress) => startTrace("verify_trace", target, onProgress),
+          // The verdict says it where the check was stopped: it is then not a full check.
+          summary: (v) => verdict(v).title,
+        }),
+      );
+    } catch (e) {
+      // As many traces or checks as may run at once are running.
+      setError(e);
+    }
+  };
+  useEffect(() => {
+    if (!key) return;
+    const kept = tasks.take<Verification>(key);
+    if (kept && "error" in kept) setError(kept.error);
+    else if (kept) setVerification(kept.value);
+    else {
+      const running = tasks.find<Verification>(key);
+      if (running) follow(running);
+    }
+    return () => {
+      watching.current?.();
+      watching.current = null;
+    };
+    // Once per trace (the board is keyed by it).
+  }, [key]);
+  return { target, verification, verifying, error, start };
+}

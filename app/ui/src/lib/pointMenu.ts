@@ -19,6 +19,8 @@ export type PointAction =
   | "note"
   | "finding"
   | "trace"
+  | "follow"
+  | "show-follow"
   | "address"
   | "copy"
   | "fly";
@@ -63,6 +65,9 @@ export interface MenuContext {
   next: { label: string; href: string; title?: string } | null;
   /** The page of the address. */
   addressHref: string | null;
+  /** "Follow from here" (ADR-0074): at an end or a stopped point whose next trace can be drawn
+   * on this board; `followed` is the number of the trace already followed from it. */
+  follow?: { followed: number | null; full: boolean } | null;
 }
 
 export function pointMenu(c: MenuContext): Menu {
@@ -98,7 +103,17 @@ export function pointMenu(c: MenuContext): Menu {
       : []),
   ]);
   const work: MenuItem[] = [];
-  if (c.next) work.push({ action: "trace", label: c.next.label, href: c.next.href, ...(c.next.title ? { title: c.next.title } : {}) });
+  if (c.next && c.follow) {
+    if (c.follow.followed !== null)
+      work.push({ action: "show-follow", label: `Show trace ${c.follow.followed}, followed from it`, title: "Its own leads, apart from this trace's, in the results panel" });
+    else if (!c.follow.full)
+      work.push({
+        action: "follow",
+        label: "Follow from here",
+        title: `${c.next.label} and draw it on from this point, as a trace of its own with its own leads and facts check${c.next.title ? `. ${c.next.title}` : ""}`,
+      });
+  }
+  if (c.next) work.push({ action: "trace", label: c.follow ? `${c.next.label}, on its own page` : c.next.label, href: c.next.href, ...(c.next.title ? { title: c.next.title } : {}) });
   if (c.caseOpen && (c.address || c.txid)) work.push({ action: "finding", label: "Add to a finding…" });
   if (c.address && c.addressHref) work.push({ action: "address", label: "Open address", href: c.addressHref });
   if (c.address || c.txid) work.push({ action: "copy", label: c.address ? "Copy the address" : "Copy the transaction id" });

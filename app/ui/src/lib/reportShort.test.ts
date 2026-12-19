@@ -45,6 +45,14 @@ function words(b: Block): string[] {
 }
 
 describe("the short report (ADR-0061)", () => {
+  it("names the traces followed from it and says the full report has them, never folding them into its answer (ADR-0074)", () => {
+    const t = toTrace(colonial as unknown as TraceView);
+    const doc = shortReport(t, { followed: [{ n: 2, from: "bc1qex…mple", trace: toTrace(large as unknown as TraceView) }] });
+    const said = doc.blocks.filter((b) => b.kind === "text").map((b) => (b.kind === "text" ? b.text : ""));
+    expect(said.some((x) => x.includes("trace 2 from bc1qex…mple") && x.includes("not part of this answer; the full report has them"))).toBe(true);
+    expect(shortReport(t).blocks.length).toBe(doc.blocks.length - 1);
+  });
+
   it.each(traces)("fits two pages: %s", async (_name, view) => {
     let pages = Infinity;
     for (const fit of SHORT_FITS) {

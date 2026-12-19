@@ -201,6 +201,25 @@ describe("a trace report", () => {
   });
 });
 
+describe("a trace report with traces followed from it (ADR-0074)", () => {
+  it("prints each followed trace after the first as a part of its own, the person's step, and says so on the cover", async () => {
+    const { followedHeading, traceReport } = await import("./report");
+    const t = toTrace(forward as unknown as TraceView);
+    const second = toTrace(large as unknown as TraceView);
+    const plain = traceReport(t);
+    const doc = traceReport(t, { followed: [{ n: 2, from: "bc1qex…mple", trace: second }] });
+    const cover = doc.blocks[0];
+    expect(cover?.kind === "cover" && cover.meta.some((m) => m.value.startsWith("1 trace followed on from its points by the person making this report"))).toBe(true);
+    const headings = doc.blocks.filter((b) => b.kind === "heading" && b.level === 1).map((b) => (b.kind === "heading" ? b.text : ""));
+    expect(headings).toContain(followedHeading({ n: 2, from: "bc1qex…mple" }));
+    expect(followedHeading({ n: 2, from: "x" })).toBe("Trace 2: followed from x by the person making this report");
+    // The first trace's part is as it was, and comes first.
+    const at = doc.blocks.findIndex((b) => b.kind === "heading" && b.text === followedHeading({ n: 2, from: "bc1qex…mple" }));
+    expect(at).toBeGreaterThan(plain.blocks.findIndex((b) => b.kind === "heading" && b.text === "What was traced"));
+    expect(doc.blocks.slice(1, at - 1)).toEqual(plain.blocks.slice(1, at - 1));
+  });
+});
+
 describe("a case report", () => {
   const entry = (id: string, view: TraceView | AccountTraceView) => {
     const t = toTrace(view);

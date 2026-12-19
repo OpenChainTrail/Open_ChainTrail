@@ -104,7 +104,20 @@ function shortAmounts(xs: { asset: { symbol: string; decimals: number; contract:
     .join(" + ");
 }
 
-type Next = { route: Route; label: string; caution?: string };
+export type Next = { route: Route; label: string; caution?: string };
+
+/** "Follow from here" on a card (ADR-0074): what the board followed, and how to follow more.
+ * Ids are the points' own ids in the trace the card is of. */
+export interface FollowHooks {
+  /** The number of the trace already followed from this point, if any. */
+  here: (id: string) => number | null;
+  /** As many traces are followed on this board as it takes. */
+  full: boolean;
+  /** `leadIndex`: the lead of the card, the one the next trace is worked out for. */
+  start: (id: string, next: Next, leadIndex: number | null) => void;
+  /** Brings that followed trace's section into view. */
+  show: (n: number) => void;
+}
 
 /** Where to continue the trace from a node. The new trace follows only the share of the
  * funds this trace followed there (not the whole output or transfer) and keeps any earlier
@@ -447,6 +460,7 @@ function DetailsBody({
   onShowRoute,
   marks,
   onUnmark,
+  follow,
 }: {
   trace: Trace;
   display: Display | null;
@@ -459,6 +473,8 @@ function DetailsBody({
   /** The investigator's marks (ADR-0073), said on the point's card. */
   marks?: Readonly<Record<string, MarkColour>>;
   onUnmark?: (id: string) => void;
+  /** The board can draw the next trace on from a point (ADR-0074). */
+  follow?: FollowHooks;
 }) {
   const t = trace;
 
@@ -545,6 +561,7 @@ function DetailsBody({
       onShowRoute={onShowRoute}
       marks={marks}
       onUnmark={onUnmark}
+      follow={follow}
     />
   );
 }
@@ -855,6 +872,7 @@ function NodeDetails({
   onShowRoute,
   marks,
   onUnmark,
+  follow,
 }: {
   trace: Trace;
   selection: Selection;
@@ -863,6 +881,7 @@ function NodeDetails({
   onShowRoute?: () => void;
   marks?: Readonly<Record<string, MarkColour>>;
   onUnmark?: (id: string) => void;
+  follow?: FollowHooks;
 }) {
   const t = trace;
   const node =
@@ -901,6 +920,10 @@ function NodeDetails({
   const spend = lead ? foundBySpend(t, lead) : null;
   const seen = t.labelsSeen.find((l) => l.address === node.address);
   const next = nextTrace(t, node, lead);
+  // "Follow from here" (ADR-0074): at an end or a stopped point, never at a point on the way
+  // (the trace already goes on from there).
+  const followedHere = follow && lead ? follow.here(node.id) : null;
+  const canFollow = Boolean(next && lead && follow && followedHere === null && !follow.full);
   // Same address drawn in another asset (account chains, after a swap).
   const twins = account && node.address ? t.graph.nodes.filter((n) => n.address === node.address && n.id !== node.id) : [];
   // The chosen lead's own title: several leads can end at one address (one per sweep, say),
@@ -963,11 +986,31 @@ function NodeDetails({
       )}
       {/* A sanctions label's listing dates beside the traced transfers' dates here (review 5). */}
       {node.address && <ListingNotice trace={t} addresses={[node.address]} />}
+      {/* A trace the person followed on from this point (ADR-0074): its own result, apart. */}
+      {followedHere !== null && (
+        <p className="small followed-line">
+          Followed on by you: trace {followedHere}, with its own leads.{" "}
+          <button type="button" className="linklike" onClick={() => follow?.show(followedHere)}>
+            Show them
+          </button>
+        </p>
+      )}
       {/* Actions first: the card scrolls, and these are what an investigator does next. */}
       <div className="actions">
+        {next && canFollow && (
+          <button
+            type="button"
+            className="btn primary"
+            data-act="follow"
+            onClick={() => follow?.start(node.id, next, leadIndex ?? null)}
+            title={`${next.label} and draw it on from this point on this graph, as a trace of its own: its own leads, amounts and facts check, apart from this one's`}
+          >
+            Follow from here
+          </button>
+        )}
         {next && (
           <a className="btn" href={href(next.route)} title={next.caution}>
-            {next.label}
+            {canFollow || followedHere !== null ? `${next.label}, on its own page` : next.label}
           </a>
         )}
         {/* A deposit into a bridge that arrived: the trace goes on there (moved here from the
