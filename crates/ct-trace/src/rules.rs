@@ -14,6 +14,7 @@
 
 use std::sync::LazyLock;
 
+use ct_core::Confidence;
 use ct_core::claim::{HIGH_SCORE, MEDIUM_SCORE};
 use ct_heuristics::account::{
     ACCOUNT_SERVICE_HIGH, ACCOUNT_SERVICE_MEDIUM, DEPOSIT_HIGH_SENDERS, DEPOSIT_HIGH_SWEEPS,
@@ -129,19 +130,19 @@ fn pct(p: f64) -> String {
     s.trim_end_matches('0').trim_end_matches('.').to_string()
 }
 
+/// Every rule, in the order the UI lists them: what every trace rests on, the ways Bitcoin
+/// funds are followed, the services a trace stops at, then amounts and the account chains.
 fn build() -> Vec<Rule> {
     let stop = TraceConfig::default().stop_confidence;
-    let pools = WHIRLPOOL_POOLS
-        .iter()
-        .map(|p| btc(*p))
-        .collect::<Vec<_>>()
-        .join(", ");
-    let fees = TX0_FEE_DIVISORS
-        .iter()
-        .map(|d| format!("{}%", pct(100.0 / *d as f64)))
-        .collect::<Vec<_>>();
-    let coordinator_end = ct_core::time::format_utc(TX0_COORDINATOR_END);
-    let coordinator_end = &coordinator_end[..10];
+    let mut rules = foundations(stop);
+    rules.extend(bitcoin_paths());
+    rules.extend(services());
+    rules.extend(amounts_and_accounts());
+    rules
+}
+
+/// On-chain facts and address labels.
+fn foundations(stop: Confidence) -> Vec<Rule> {
     vec![
         Rule {
             id: "fact",
@@ -189,6 +190,23 @@ fn build() -> Vec<Rule> {
                      and a lead to follow up."
                 .into(),
         },
+    ]
+}
+
+/// Bitcoin's change, peel chains and mixes.
+fn bitcoin_paths() -> Vec<Rule> {
+    let pools = WHIRLPOOL_POOLS
+        .iter()
+        .map(|p| btc(*p))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let fees = TX0_FEE_DIVISORS
+        .iter()
+        .map(|d| format!("{}%", pct(100.0 / *d as f64)))
+        .collect::<Vec<_>>();
+    let coordinator_end = ct_core::time::format_utc(TX0_COORDINATOR_END);
+    let coordinator_end = &coordinator_end[..10];
+    vec![
         Rule {
             id: "change",
             name: "Change detection",
@@ -319,6 +337,12 @@ fn build() -> Vec<Rule> {
                      at the mix itself), nor whose wallet it is."
                 .into(),
         },
+    ]
+}
+
+/// Services told by their behaviour or a wallet's labels, and unconfirmed routes.
+fn services() -> Vec<Rule> {
+    vec![
         Rule {
             id: "service.busy_address",
             name: "Busy address",
@@ -509,6 +533,13 @@ fn build() -> Vec<Rule> {
                      and the amounts and where they went with it."
                 .into(),
         },
+    ]
+}
+
+/// Allocation after mixing, and what only the account chains have: swaps, deposit
+/// addresses, contracts, unexplained credits and look-alike addresses.
+fn amounts_and_accounts() -> Vec<Rule> {
+    vec![
         Rule {
             id: "allocation",
             name: "Allocation after mixing",
