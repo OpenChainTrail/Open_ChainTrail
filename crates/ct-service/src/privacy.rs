@@ -20,8 +20,9 @@ impl AppService {
     }
 
     /// Forget my data: every cached lookup (addresses, transactions, histories) and the log
-    /// file are removed. Case files, settings and the user's own labels are kept; the answer
-    /// says where the cases are, so they can be deleted on purpose.
+    /// file are removed. Case files, settings and the user's own labels are kept, and Settings
+    /// says so for each (`components/Privacy.tsx`, PRIVACY.md); the answer says where the cases
+    /// are, so they can be deleted on purpose.
     pub fn data_forget(&self) -> Result<ForgetView> {
         // Traces held to be shown again are lookups too, and so are the answers held as
         // received for evidence bundles (ADR-0072).

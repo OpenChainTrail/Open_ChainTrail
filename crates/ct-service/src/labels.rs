@@ -35,8 +35,20 @@ pub fn load_index_from(
     Ok((index, problems))
 }
 
-use crate::fsutil::FileLock;
 pub use crate::fsutil::write_atomic;
+use crate::fsutil::{FileLock, write_atomic_no_backup};
+
+/// Writes the user's own pack whole (atomically, under [`lock_labels`]) and keeps no `.bak`
+/// copy of the version before: a label the user removed must not stay on disk beside the
+/// pack. A copy an earlier version of ChainTrail left there goes too.
+fn write_user_pack(path: &Path, pack: &PackFile) -> Result<()> {
+    write_atomic_no_backup(path, pack.to_toml())?;
+    match std::fs::remove_file(path.with_extension("toml.bak")) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e.into()),
+    }
+}
 
 /// Holds `<path>.lock` while a label file is read, changed and written, so two writers (two
 /// windows, the app and the CLI) never lose each other's labels.
@@ -137,7 +149,7 @@ pub fn add_user_label(
     group.push(address);
     pack.groups.push(group);
     pack.labels()?; // validate before writing
-    write_atomic(&path, pack.to_toml())?;
+    write_user_pack(&path, &pack)?;
     Ok(path)
 }
 
@@ -172,7 +184,7 @@ pub fn remove_user_label(dir: &Path, address: &Address, entity: &str) -> Result<
     // A group left without an address says nothing any more.
     pack.groups.retain(|g| g.addresses().next().is_some());
     pack.labels()?; // validate before writing
-    write_atomic(&path, pack.to_toml())?;
+    write_user_pack(&path, &pack)?;
     Ok(removed)
 }
 
@@ -428,5 +440,74 @@ mod tests {
         remove_user_label(dir.path(), &b, "Hand written").unwrap();
         let empty = PackFile::parse(&std::fs::read_to_string(&path).unwrap(), "user").unwrap();
         assert!(empty.groups.is_empty());
+    }
+
+    /// A removed label is gone from the disk: the user's pack is written without a `.bak` copy
+    /// of its earlier version (which held the label), and a copy an earlier version of the app
+    /// left beside it is deleted at the next change.
+    #[test]
+    fn a_removed_label_leaves_no_copy_behind() {
+        let dir = tempfile::tempdir().unwrap();
+        let a = Address::parse(Chain::Bitcoin, "1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2").unwrap();
+        let b = Address::parse(Chain::Bitcoin, "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy").unwrap();
+        let add = |address: &Address, entity: &str| {
+            add_user_label(
+                dir.path(),
+                address,
+                entity,
+                EntityCategory::Exchange,
+                Confidence::Medium,
+                Some("seen in the suspect's chat".into()),
+                None,
+            )
+            .unwrap()
+        };
+        let files = || {
+            let mut names: Vec<String> = std::fs::read_dir(dir.path())
+                .unwrap()
+                .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+                .collect();
+            names.sort();
+            names
+        };
+        // Everything the label wrote, in every file in the folder.
+        let anywhere = |text: &str| {
+            std::fs::read_dir(dir.path()).unwrap().any(|e| {
+                std::fs::read(e.unwrap().path())
+                    .is_ok_and(|b| String::from_utf8_lossy(&b).contains(text))
+            })
+        };
+        let path = add(&a, "Under investigation");
+        add(&b, "Example");
+        assert!(
+            !files().iter().any(|f| f.ends_with(".bak")),
+            "{:?}",
+            files()
+        );
+        remove_user_label(dir.path(), &a, "Under investigation").unwrap();
+        assert!(!anywhere("Under investigation"), "{:?}", files());
+        assert!(!anywhere(a.as_str()), "{:?}", files());
+        assert!(
+            !files().iter().any(|f| f.ends_with(".bak")),
+            "{:?}",
+            files()
+        );
+
+        // A copy an earlier version wrote, holding a label since removed, goes at the next
+        // change, an addition as well as a removal.
+        let bak = path.with_extension("toml.bak");
+        std::fs::write(&bak, "entity = \"Under investigation\"").unwrap();
+        add(&a, "Another name");
+        assert!(!bak.exists());
+        std::fs::write(&bak, "entity = \"Under investigation\"").unwrap();
+        remove_user_label(dir.path(), &a, "Another name").unwrap();
+        assert!(!bak.exists() && !anywhere("Under investigation"));
+        // The labels kept are all there.
+        let left = PackFile::parse(&std::fs::read_to_string(&path).unwrap(), "user")
+            .unwrap()
+            .labels()
+            .unwrap();
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].entity, "Example");
     }
 }

@@ -139,7 +139,7 @@ export function ProxySection({ settings, onSaved }: { settings: SettingsView | n
   );
 }
 
-/** Forget my data: the cache, the log, the recent list and the traces this window keeps open; case files are kept. */
+/** Forget my data: the cache, the log, the recent list and the traces this window keeps open; case files and the user's own labels are kept. */
 export function ForgetSection() {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -165,7 +165,7 @@ export function ForgetSection() {
       <h2 id="forget">Forget my data</h2>
       <p className="small" style={{ maxWidth: "75ch" }}>
         Deletes what ChainTrail keeps on its own: the cache of everything read from the chains, the log file, and the
-        list of recent lookups. Your API keys, the proxy and your case files are kept.
+        list of recent lookups. Your API keys, the proxy, your case files and your own labels are kept.
       </p>
       {!asking && (
         <div>
@@ -203,7 +203,7 @@ export function ForgetSection() {
               in <span className="mono">{done.cases_folder}</span>
             </>
           ) : null}
-          : delete a case from its page, or that folder yourself.
+          : delete a case from its page, or that folder yourself. Your own labels are kept too: remove one on the Labels page.
         </p>
       )}
     </section>

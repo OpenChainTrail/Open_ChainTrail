@@ -79,8 +79,9 @@ planned.
 
 Settings → *Forget my data* deletes the cache of chain data (with any copy of a damaged cache
 that ChainTrail moved aside, `cache.broken-…`), empties the log file (and its one older copy),
-and clears the list of recent lookups and the answers held in memory for evidence bundles. Your keys, the proxy and your case files are
-kept: delete a case from its page, or delete its file from the `cases` folder the app names.
+and clears the list of recent lookups and the answers held in memory for evidence bundles. Your keys, the proxy, your case files and
+your own labels are kept: delete a case from its page, or delete its file from the `cases` folder the app names, and remove one of
+your labels on the Labels page. A label you remove is gone from the disk: your labels file is written without a backup copy.
 The log file holds no addresses or transaction hashes in its warnings, and is kept under 2 MiB
 with one older copy. A second copy of ChainTrail still running can write its lookups back into the
 cache after this: close every other copy of the app first.
