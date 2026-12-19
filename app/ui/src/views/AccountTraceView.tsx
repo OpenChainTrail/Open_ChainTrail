@@ -434,7 +434,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
             placeholder="recipient"
             spellCheck={false}
             autoComplete="off"
-            style={{ width: "22ch", fontFamily: "var(--mono)", fontSize: "0.85rem" }}
+            style={{ width: "22ch", fontFamily: "var(--mono)", fontSize: "var(--text-s)" }}
           />
         </label>
         <label className="field">
@@ -447,7 +447,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
             placeholder={`empty: ${NATIVE[chain].symbol}`}
             spellCheck={false}
             autoComplete="off"
-            style={{ width: "18ch", fontFamily: "var(--mono)", fontSize: "0.85rem" }}
+            style={{ width: "18ch", fontFamily: "var(--mono)", fontSize: "var(--text-s)" }}
           />
         </label>
         <div className="field">

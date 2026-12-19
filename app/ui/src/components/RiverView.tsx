@@ -101,7 +101,8 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
   };
   // The name a screen reader gives a point that chooses a lead: the lead's marks too (the
   // tooltip above stays as it is).
-  const spoken = (n: RiverNode) => endSpoken(trace, n.name, n.lead, false, `${formatShare(n.value, total)} of the traced amount (${amount(n.value)})`);
+  // It starts with the share drawn beside the point (review 5, m5).
+  const spoken = (n: RiverNode, share: string, value: bigint) => endSpoken(trace, share, n.name, n.lead, false, amount(value));
 
   // The strip: where the traced amount ended, largest first, then fees and small branches.
   const inEnds = ends.reduce((s, e) => s + e.equiv, 0n);
@@ -126,7 +127,7 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
                   className="river-end"
                   aria-pressed={lead !== null && e.leads.includes(lead)}
                   title={`${e.name}: ${amount(e.equiv)}`}
-                  aria-label={endSpoken(trace, e.name, e.leads[0] ?? null, false, `${formatShare(e.equiv, total)} of the traced amount (${amount(e.equiv)})`)}
+                  aria-label={endSpoken(trace, formatShare(e.equiv, total), e.name, e.leads[0] ?? null, false, amount(e.equiv))}
                   onClick={() => onChooseLead(e.leads[0]!)}
                 >
                   <Mark style={e.style} />
@@ -262,7 +263,7 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
                 role="button"
                 tabIndex={0}
                 aria-pressed={chosen}
-                aria-label={spoken(n)}
+                aria-label={spoken(n, share, n.lead !== null && ended !== undefined ? ended : n.value)}
                 onClick={() => onChooseLead(i)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {

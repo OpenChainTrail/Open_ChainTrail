@@ -441,7 +441,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
             onChange={(e) => set("to", e.target.value)}
             placeholder="optional"
             spellCheck={false}
-            style={{ width: "22ch", fontFamily: "var(--mono)", fontSize: "0.85rem" }}
+            style={{ width: "22ch", fontFamily: "var(--mono)", fontSize: "var(--text-s)" }}
           />
         </label>
         <div className="field">

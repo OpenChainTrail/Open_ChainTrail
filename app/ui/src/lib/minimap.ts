@@ -81,3 +81,25 @@ export function panToCentre(zoom: number, x: number, y: number, width: number, h
 export function partlyOutOfView(graph: Box, extent: Box, slack = 0): boolean {
   return graph.x1 < extent.x1 - slack || graph.y1 < extent.y1 - slack || graph.x2 > extent.x2 + slack || graph.y2 > extent.y2 + slack;
 }
+
+/** The overview's box on the canvas, its padding and border included, and its gap to the edges. */
+export const MINIMAP_BOX = { w: MINIMAP_WIDTH + 8, h: MINIMAP_HEIGHT + 8, inset: 12 };
+/** On a canvas smaller than this (a narrow window, 200% zoom) the overview is not drawn: it
+ * would cover too much of the graph (review 5, m9). Fit and Start still find everything. */
+export const MINIMAP_MIN_CANVAS = { w: 560, h: 340 };
+
+/** Where the overview sits on the canvas. */
+export type OverviewPlace = "bottom-right" | "top-right" | "faint";
+
+/** Where the overview goes so that it covers no point of the graph (review 5, M4: it sat on
+ * points): the bottom right corner, else the top right one, both measured against the points'
+ * boxes on screen (captions included); if both have a point under them it stays at the bottom
+ * right and is drawn faint, solid again under the pointer. */
+export function overviewPlace(points: Box[], width: number, height: number, box = MINIMAP_BOX): OverviewPlace {
+  const free = (b: Box) => !points.some((p) => p.x1 < b.x2 && b.x1 < p.x2 && p.y1 < b.y2 && b.y1 < p.y2);
+  const x2 = width - box.inset;
+  const x1 = x2 - box.w;
+  if (free({ x1, x2, y1: height - box.inset - box.h, y2: height - box.inset })) return "bottom-right";
+  if (free({ x1, x2, y1: box.inset, y2: box.inset + box.h })) return "top-right";
+  return "faint";
+}

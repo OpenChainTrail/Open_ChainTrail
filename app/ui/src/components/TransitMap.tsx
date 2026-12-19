@@ -140,7 +140,7 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
             const what = `${share} of the traced amount (${amount(l.equiv)})${l.leads > 1 ? `, ${l.leads} leads together` : ""}`;
             const text = `${st.name}: ${what}`;
             // Spoken with the lead's marks (basis, kind, category); the tooltip stays as it is.
-            const spoken = endSpoken(trace, st.name, l.lead, false, what);
+            const spoken = endSpoken(trace, share, st.name, l.lead, false, `${amount(l.equiv)}${l.leads > 1 ? `, ${l.leads} leads together` : ""}`);
             const [gx, gy] = at(s.m + side * 22, (s.lo + s.hi) / 2);
             const glyph = GLYPHS[st.style];
             const names = !vertical || drawn.gap > 62;

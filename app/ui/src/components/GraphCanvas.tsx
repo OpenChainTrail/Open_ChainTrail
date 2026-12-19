@@ -29,17 +29,20 @@ export interface GraphControls {
   focus: (id: string) => boolean;
 }
 
-/** Below this zoom the labels (12–13px) render under ~10px; never open smaller than this.
- * "Fit" can still show the whole graph as an overview. */
-const MIN_READABLE_ZOOM = 0.8;
-/** Small graphs fill the canvas up to this zoom (review rerun 2026-12-13: at 1.15 a small
- * trace filled about a fifth of it); above it, text would outgrow the rest of the page. */
-const MAX_FIT_ZOOM = 1.6;
+/** A point's caption is drawn at this size in the graph's own units (lib/graph.ts). */
+const CAPTION_PX = 13;
+/** The views the app works out (opening, a lead chosen, F) keep captions between 11 and 14 px
+ * on screen (review 5, M4: they ranged from 9.6 to 20.8 px; ADR-0067). Below the lower bound a
+ * view shows less of the graph instead; "Fit" can still show the whole graph as an overview. */
+const MIN_READABLE_ZOOM = 11 / CAPTION_PX;
+/** Small graphs fill the canvas up to this zoom; above it, captions would outgrow the page's text. */
+const MAX_FIT_ZOOM = 14 / CAPTION_PX;
 /** "Fit" shows even the largest graph whole (as an overview: labels are not readable). */
 const MIN_OVERVIEW_ZOOM = CAMERA_MIN_ZOOM;
 /** Above this many nodes the view is not adjusted to avoid cutting nodes (cost). */
 const UNCUT_MAX_NODES = 1500;
-/** Room around the graph; more at the top (notice) and bottom (toolbar, legend). */
+/** Room around the graph; more at the bottom (the legend's button). A view never puts a
+ * caption closer to the canvas's edge than this. */
 const PAD = { top: 28, bottom: 60, left: 48, right: 48 };
 const MOVE_MS = 350;
 /** Edge amounts on lines steeper than this (30°) are drawn level. */
@@ -83,6 +86,52 @@ function readPalette(): Palette {
 }
 
 type Eles = Pick<cytoscape.Collection, "boundingBox" | "empty" | "nonempty">;
+
+/** What the opening view shows: the whole graph, or, when the whole graph would only fit with
+ * captions too small to read, the start and the main route (the selected lead's). */
+export type OpeningFit = "whole" | "main";
+
+/** The opening view (review 5, M4). The whole graph, captions included, with a margin, if
+ * that keeps them readable; else the start and the main route at a readable size; and if
+ * even that is longer than the canvas, the start with as much of the route as fits. */
+function openingView(cy: Core): OpeningFit {
+  const all = cy.elements();
+  if (all.empty()) return "whole";
+  const w = Math.max(cy.width() - PAD.left - PAD.right, 100);
+  const h = Math.max(cy.height() - PAD.top - PAD.bottom, 100);
+  const fitOf = (b: { w: number; h: number }) => Math.min(w / Math.max(b.w, 1), h / Math.max(b.h, 1));
+  if (fitOf(all.boundingBox()) >= MIN_READABLE_ZOOM) {
+    view(cy, all, null, false);
+    return "whole";
+  }
+  const seed = cy.nodes(".seed");
+  const main = seed.union(cy.elements(".path"));
+  if (seed.empty()) {
+    view(cy, main.nonempty() ? main : all, null, false);
+    return "main";
+  }
+  const mb = main.boundingBox();
+  const zoom = Math.max(MIN_READABLE_ZOOM, Math.min(MAX_FIT_ZOOM, fitOf(mb)));
+  if (fitOf(mb) >= MIN_READABLE_ZOOM) {
+    view(cy, main, seed, false);
+    return "main";
+  }
+  // From the start: it sits at the edge it starts from (the left going forward, the right
+  // going back), the route reaching across the canvas from there.
+  const sb = seed.boundingBox();
+  const halfW = w / 2 / zoom;
+  const halfH = h / 2 / zoom;
+  const fromLeft = (sb.x1 + sb.x2) / 2 <= (mb.x1 + mb.x2) / 2;
+  const cx = fromLeft ? sb.x1 + halfW : sb.x2 - halfW;
+  // Down the page: the route's middle, unless that would cut the start.
+  const mid = (mb.y1 + mb.y2) / 2;
+  const lo = sb.y2 - halfH;
+  const hi = sb.y1 + halfH;
+  const cyy = lo > hi ? (sb.y1 + sb.y2) / 2 : Math.min(hi, Math.max(lo, mid));
+  cy.stop(true);
+  cy.viewport({ zoom, pan: { x: PAD.left + w / 2 - zoom * cx, y: PAD.top + h / 2 - zoom * cyy } });
+  return "main";
+}
 
 /**
  * Show `eles` as large as fits, but never smaller than readable (unless `overview`). If they
@@ -554,6 +603,7 @@ export function GraphCanvas({
   onCamera,
   minimap = true,
   onDragNode,
+  onFit,
 }: {
   display: Display;
   /** Displayed ids on the selected lead's path. */
@@ -579,6 +629,9 @@ export function GraphCanvas({
    * At the end, true means it was dropped on something that takes it (the findings tray):
    * it then goes back where it was instead of staying where it was let go. */
   onDragNode?: (id: string, phase: "move" | "end", at: { x: number; y: number } | null) => boolean;
+  /** Told what the view shows while it is the opening view ("main": the start and the main
+   * route only, to keep the text readable), and null once anything else moves it. */
+  onFit?: (fit: OpeningFit | null) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const cyRef = useRef<Core | null>(null);
@@ -600,6 +653,25 @@ export function GraphCanvas({
   onCameraRef.current = onCamera;
   const onDragRef = useRef(onDragNode);
   onDragRef.current = onDragNode;
+  const onFitRef = useRef(onFit);
+  onFitRef.current = onFit;
+  /** The opening view is still to be worked out (once the graph is laid out and its main route marked). */
+  const needOpening = useRef(false);
+  /** The graph's first layout is done (a large graph's comes from a worker, later). */
+  const laidOut = useRef(false);
+  /** The view on screen is the opening view: it is worked out again if the canvas changes size. */
+  const atOpening = useRef(false);
+  const openUp = (cy: Core) => {
+    needOpening.current = false;
+    atOpening.current = true;
+    onFitRef.current?.(openingView(cy));
+  };
+  /** Any other view: the opening's note no longer applies. */
+  const leftOpening = () => {
+    if (!atOpening.current) return;
+    atOpening.current = false;
+    onFitRef.current?.(null);
+  };
   /** The graph, once created (the overview draws it). */
   const [cyNow, setCyNow] = useState<Core | null>(null);
   /** Opens the graph where it was left, if it was kept; false if there is nothing to restore. */
@@ -670,9 +742,25 @@ export function GraphCanvas({
       routeAroundNodes(cy);
     });
     // The canvas changes size with the strips around it (notice, tools), not only the window.
-    const ro = new ResizeObserver(() => cy.resize());
+    let reopen: ReturnType<typeof setTimeout> | undefined;
+    const ro = new ResizeObserver(() => {
+      cy.resize();
+      // Still at the opening view (nothing moved it): worked out again for the new size, so
+      // nothing is cut by a strip that came or went around the canvas.
+      clearTimeout(reopen);
+      reopen = setTimeout(() => {
+        if (cyRef.current === cy && atOpening.current && cy.width() > 0 && cy.height() > 0) openUp(cy);
+      }, 120);
+    });
     ro.observe(host.current);
-    cy.on("destroy", () => ro.disconnect());
+    cy.on("destroy", () => {
+      ro.disconnect();
+      clearTimeout(reopen);
+    });
+    // The investigator moving the view themselves (wheel, drag): it is no longer the opening view.
+    const moved = () => leftOpening();
+    host.current.addEventListener("wheel", moved, { passive: true });
+    cy.on("dragpan", moved);
     cyRef.current = cy;
     setCyNow(cy);
     if (new URLSearchParams(window.location.search).has("debug")) {
@@ -683,13 +771,17 @@ export function GraphCanvas({
     const focus = () => (focusRef.current ? cy.getElementById(focusRef.current) : cy.nodes(".seed"));
     controls.current = {
       // The whole graph, however small: labels too small to read are left out.
-      fit: () => view(cy, cy.elements(), null, true, true),
+      fit: () => {
+        leftOpening();
+        view(cy, cy.elements(), null, true, true);
+      },
       relayout: () => {
         pinned.current.clear();
         cy.nodes().stop(true, true);
         const before = new Map(cy.nodes().map((n) => [n.id(), { ...n.position() }]));
         const finish = () => {
           routeAroundNodes(cy);
+          leftOpening();
           const path = cy.elements(".path");
           view(cy, path.nonempty() ? path : cy.elements(), focus(), true);
           glide(cy, before);
@@ -745,6 +837,7 @@ export function GraphCanvas({
       focus: (id: string) => {
         const el = cy.getElementById(id);
         if (el.empty()) return false;
+        leftOpening();
         view(cy, el, el, true);
         return true;
       },
@@ -763,6 +856,8 @@ export function GraphCanvas({
       .join("|");
     const first = nodeSet.current === "";
     const nodesChanged = ids !== nodeSet.current;
+    // The first drawing opens on the opening view, unless the graph opens where it was left.
+    if (first && nodesChanged && !openCamera.current) needOpening.current = true;
     nodeSet.current = ids;
     const before = new Map(cy.nodes().map((n) => [n.id(), { ...n.position() }]));
     const want = new Map(display.elements.map((e) => [String(e.data.id), e]));
@@ -830,10 +925,15 @@ export function GraphCanvas({
           pins();
         });
         routeAroundNodes(cy);
+        laidOut.current = true;
         const onPath = cy.elements(".path");
         const focus = focusRef.current ? cy.getElementById(focusRef.current) : cy.nodes(".seed");
         if (first && restoreCamera(cy)) holdView.current = false;
-        else view(cy, onPath.nonempty() ? onPath : cy.elements(), focus, !first);
+        else if (needOpening.current) openUp(cy);
+        else {
+          leftOpening();
+          view(cy, onPath.nonempty() ? onPath : cy.elements(), focus, !first);
+        }
         if (!first) glide(cy, from);
         setArranging(false);
       });
@@ -850,8 +950,13 @@ export function GraphCanvas({
         if (old.nonempty()) before.set(n.id(), before.get(old.id())!);
       });
       if (!first) glideFrom.current = before;
+      laidOut.current = true;
       const focus = focusRef.current ? cy.getElementById(focusRef.current) : cy.nodes(".seed");
-      if (!(first && restoreCamera(cy))) view(cy, cy.elements(), focus, !first);
+      // The first view waits for the main route to be marked (the effect below).
+      if (!(first && restoreCamera(cy)) && !needOpening.current) {
+        leftOpening();
+        view(cy, cy.elements(), focus, !first);
+      }
     }
     // Re-route only when lines were added or removed (labels changing alone keep their place).
     if (structure) routeAroundNodes(cy);
@@ -906,11 +1011,17 @@ export function GraphCanvas({
         el.addClass(on ? "path" : "dim");
       });
     });
+    // The opening view, once the graph is laid out and its main route marked.
+    if (needOpening.current) {
+      if (laidOut.current) openUp(cy);
+      return;
+    }
     // Opening where the graph was left: the selected lead's path is not brought into view then
     // (choosing a lead afterwards brings it into view as usual).
     const held = holdView.current;
     if (held && !openCamera.current) holdView.current = false;
     if (path && !held) {
+      leftOpening();
       const eles = cy.elements(".path");
       const focus = focusId ? cy.getElementById(focusId) : null;
       view(cy, eles.nonempty() ? eles : cy.elements(), focus, true);
@@ -925,7 +1036,10 @@ export function GraphCanvas({
     shownTarget.current = viewTarget;
     let eles = cy.collection();
     for (const id of viewTarget.ids) eles = eles.union(cy.getElementById(id));
-    if (eles.nonempty()) view(cy, eles, eles.first(), true);
+    if (eles.nonempty()) {
+      leftOpening();
+      view(cy, eles, eles.first(), true);
+    }
   }, [display, viewTarget]);
 
   // Reflect the selection.

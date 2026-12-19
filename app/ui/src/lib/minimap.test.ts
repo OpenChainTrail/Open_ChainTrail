@@ -54,3 +54,24 @@ describe("minimap", () => {
     expect(partlyOutOfView(graph, { x1: 5, y1: 0, x2: 1000, y2: 200 }, 10)).toBe(false);
   });
 });
+
+import { MINIMAP_BOX, overviewPlace } from "./minimap";
+
+describe("where the overview sits (review 5, M4)", () => {
+  const W = 900;
+  const H = 600;
+  const at = (x1: number, y1: number, x2: number, y2: number) => ({ x1, y1, x2, y2 });
+  it("takes the bottom right corner when no point is there", () => {
+    expect(overviewPlace([at(10, 10, 200, 80)], W, H)).toBe("bottom-right");
+  });
+  it("moves to the top right corner when a point is under the bottom one", () => {
+    expect(overviewPlace([at(W - 100, H - 60, W - 40, H - 20)], W, H)).toBe("top-right");
+  });
+  it("is drawn faint when both right corners have a point", () => {
+    expect(overviewPlace([at(W - 100, H - 60, W - 40, H - 20), at(W - 80, 20, W - 30, 50)], W, H)).toBe("faint");
+  });
+  it("counts a point just beside the box as clear", () => {
+    const left = W - MINIMAP_BOX.inset - MINIMAP_BOX.w;
+    expect(overviewPlace([at(left - 50, H - 60, left - 1, H - 20)], W, H)).toBe("bottom-right");
+  });
+});

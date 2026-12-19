@@ -929,6 +929,15 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [x] Review 5, engineering F6 (the UI part): the Cytoscape graph is a chunk of its own (`lazy` in
       `components/TraceBoard.tsx`, in an error boundary as the 3D view is), loaded when a trace board first
       shows: the main chunk 1,469.7 kB → 951.4 kB (gzip 463.6 → 294.6 kB), the graph's 518.1 kB apart
+- [x] Review 5, visual design (designer's M4, M5, m5, m6, m10; ADR-0067): one type scale of six steps, 13 to
+      26 px with 15 px body text, mono at the size of the text around it (`styles.test.ts` holds it); the graph
+      opens with captions between 11 and 14 px, the whole graph or the start and the main route with one line
+      saying so (`openingView` in `components/GraphCanvas.tsx`), worked out again on a resize until the view is
+      moved; the overview box off the points or faint, not drawn on a small canvas (`overviewPlace` in
+      `lib/minimap.ts`); at the Standard level the details open once something is chosen (`ViewState.details`)
+      and the accounting and what the trace read are one fold; small branches drawn once opened; 24 px targets;
+      a lead's row named by its own words, River and Route-map ends named from their share and name; no button
+      in a fold's line; the results summary in two lines in a narrow panel
 
 ## Later
 - Watchlists and alerts when traced funds move

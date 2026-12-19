@@ -1,11 +1,12 @@
-// What a screen reader says for a lead or a point of a picture (audit A11Y-1, A11Y-3). An
-// aria-label replaces what is on screen, so it must carry the same marks the row shows: the
-// kind of end, the category, the confidence, how we know it (the basis badge's own word:
-// "On-chain fact", "Inferred", "Label") and, after mixing or a swap, the allocation tag. The
-// words are the visible ones, so a label or an inference is never read out as a fact.
+// What a screen reader says for a point of a picture (audit A11Y-1, A11Y-3). An aria-label
+// replaces what is on screen, so it must carry the same marks a lead's row shows: the kind of
+// end, the category, the confidence, how we know it (the basis badge's own word: "On-chain
+// fact", "Inferred", "Label") and, after mixing or a swap, the allocation tag. The words are the
+// visible ones, so a label or an inference is never read out as a fact. A lead's row in the
+// results has no aria-label: its own words are its name (review 5, m5), marks included.
 
 import type { Claim } from "../api/types";
-import { formatShare, formatUnits, shortId } from "./format";
+import { formatUnits } from "./format";
 import { CONFIDENCE_NAMES, categoryName, describeClaim, leadKindName } from "./meaning";
 import { type MLead, type MNode, type Trace, allocationTag, certainPart, isAllocated, isCertain } from "./model";
 
@@ -33,14 +34,6 @@ export function leadMarks(t: Trace, lead: MLead): string[] {
   return marks;
 }
 
-/** The accessible name of a lead row: title, amount, share, address, then its marks.
- * `count`: the row stands for this many leads at one address (the amount is their total). */
-export function leadSpoken(t: Trace, lead: MLead, count?: number): string {
-  const many = count !== undefined ? `, ${count} ${t.chain === "bitcoin" ? "coins" : "leads"}, total` : "";
-  const where = lead.address ? `, ${shortId(lead.address)}` : "";
-  return `${lead.title}${many}: ${exactText(t, lead.amount, lead.asset)}, ${formatShare(lead.equiv, t.seedAmount)}${where}; ${leadMarks(t, lead).join(", ")}`;
-}
-
 /** The marks spoken after the name of a point of a picture: its lead's marks, or "Label" for
  * a labelled point where no lead ends; nothing for a plain address. */
 export function pointMarks(t: Trace, leadIndex: number | null | undefined, labelled: boolean): string[] {
@@ -56,8 +49,10 @@ export function nodeSpoken(t: Trace, n: Pick<MNode, "entity" | "lead">, drawn: s
   return marks.length ? `${text}; ${marks.join(", ")}` : text;
 }
 
-/** An end of a route (River, Transit map) in words: name, marks, share and amount. */
-export function endSpoken(t: Trace, name: string, leadIndex: number | null, labelled: boolean, rest: string): string {
+/** An end of a route (River, Transit map) in words. It starts with what the picture shows of
+ * the end, its share and then its name (review 5, m5: people using voice control say what they
+ * see, so the spoken name begins with it), then the lead's marks and the amount. */
+export function endSpoken(t: Trace, share: string, name: string, leadIndex: number | null, labelled: boolean, amount: string): string {
   const marks = pointMarks(t, leadIndex, labelled);
-  return `${name}${marks.length ? ` (${marks.join(", ")})` : ""}: ${rest}`;
+  return `${share} ${name}${marks.length ? ` (${marks.join(", ")})` : ""}: ${share} of the traced amount, ${amount}`;
 }

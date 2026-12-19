@@ -76,6 +76,8 @@ export function Meter({ confidence, term = false }: { confidence: Confidence; te
         ))}
       </i>
       {term ? <Term id="confidence">{CONFIDENCE_NAMES[confidence]}</Term> : CONFIDENCE_NAMES[confidence]}
+      {/* Read out as "Medium confidence": a row named by its own words says what the blocks mean. */}
+      <span className="sr-only"> confidence</span>
     </span>
   );
 }

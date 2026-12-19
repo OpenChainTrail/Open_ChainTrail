@@ -61,3 +61,28 @@ describe("graph contrast (review rerun 2026-12-13)", () => {
   });
 
 });
+
+// Review 5 (M5, ADR-0067): one type scale of six steps, body text 15 px, nothing under 13 px; a
+// rule takes a step, never a size of its own (the start page's heading and the 3D scene's
+// floating names keep theirs).
+describe("one type scale", () => {
+  const css = source.replace(/\/\*[\s\S]*?\*\//g, "");
+  const steps = Object.fromEntries([...css.matchAll(/--text-(xs|s|m|l|xl|xxl):\s*([\d.]+)rem/g)].map((m) => [m[1]!, Number(m[2]) * 16]));
+  it("has six steps, from 13 px, with 15 px for body text", () => {
+    expect(Object.keys(steps)).toEqual(["xs", "s", "m", "l", "xl", "xxl"]);
+    const px = Object.values(steps);
+    expect([...px].sort((a, b) => a - b)).toEqual(px);
+    expect(steps.xs).toBeGreaterThanOrEqual(13);
+    expect(steps.m).toBe(15);
+    expect(/body \{[^}]*font-size: var\(--text-m\)/.test(css)).toBe(true);
+  });
+  it("sizes every text with a step", () => {
+    const own = [...css.matchAll(/([^{}]+)\{[^}]*?font-size:\s*([^;]+);/g)]
+      .filter((m) => !m[2]!.trim().startsWith("var(--text-") && m[2]!.trim() !== "inherit")
+      .map((m) => `${m[1]!.trim()}: ${m[2]!.trim()}`);
+    expect(own).toEqual([".home h1: 2.3rem", ".scene-name: 0.75rem", ".scene-name.scene-guide: 0.75rem"]);
+  });
+  it("draws an address or an amount in the mono face at the size of the text around it", () => {
+    expect(/\.mono \{[^}]*font-size/.test(css)).toBe(false);
+  });
+});

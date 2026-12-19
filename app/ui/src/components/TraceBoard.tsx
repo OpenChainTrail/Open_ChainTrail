@@ -48,7 +48,7 @@ import { AboutSheet } from "./ReportAbout";
 import { EMPTY_ABOUT, sessionAbout, setSessionAbout } from "../lib/reportAbout";
 import { SCENE_CHOICE, SCENE_CHOICE_WHY, sceneInReports, setSceneInReports } from "../lib/scenePref";
 import { DetailsPanel } from "./DetailsPanel";
-import type { GraphControls, Selection } from "./GraphCanvas";
+import type { GraphControls, OpeningFit, Selection } from "./GraphCanvas";
 import { LeadsPanel } from "./LeadsPanel";
 import { Legend } from "./Legend";
 import { RouteView } from "./RouteView";
@@ -77,6 +77,8 @@ export interface ViewState {
   view?: BoardView;
   /** Where the graph was looked at: zoom and pan (absent before it was kept, or not yet drawn: the opening view). */
   camera?: Camera;
+  /** The details of the selection were open (the Standard level shows them only once something is chosen). */
+  details?: boolean;
 }
 
 export type { BoardView };
@@ -215,9 +217,10 @@ function Board({
   const initial = useMemo(() => {
     const opened = openingState();
     if (focusLead !== null && focusLead !== undefined && focusLead < trace.leads.length) {
-      // A link to a lead opens on that lead, not where the graph was left.
+      // A link to a lead opens on that lead, not where the graph was left, with its details.
       opened.lead = focusLead;
       opened.camera = null;
+      opened.details = true;
     }
     return opened;
     // Once per trace (the board is keyed by it).
@@ -233,6 +236,7 @@ function Board({
         view: parseBoardView(restore.view) ?? ("graph" as const),
         // Checked: a history entry is whatever the page left in it.
         camera: parseCamera(restore.camera),
+        details: restore.details === true,
       };
     // Show the strongest result at once: the largest endpoint, else the largest branch.
     const first = trace.leads.findIndex((l) => l.kind.kind !== "unexplored");
@@ -244,6 +248,7 @@ function Board({
       // The story at the Standard level; at Advanced the view chosen last, else the graph (ADR-0068).
       view: openingView(loadLevel(), loadBoardView()),
       camera: null as Camera | null,
+      details: false,
     };
   }
   /** Where the last export went ("Saved to …"). */
@@ -346,6 +351,10 @@ function Board({
   /** The details of the selection take the whole side panel (the list is hidden). */
   const [detailsFull, setDetailsFull] = useState(false);
   const [selectedLead, setSelectedLead] = useState<number | null>(initial.lead);
+  // Review 5 (M5, ADR-0067): at the Standard level the details of what is selected open only
+  // once the investigator chooses something; until then the list of results has the whole
+  // panel (the Story already tells the chosen lead's story). The Advanced level always has them.
+  const [picked, setPicked] = useState(initial.details);
   // What is selected: a point or a line of the graph. A line chosen in the route table is
   // named by its own id even when the graph draws it combined with others.
   const [selection, setSelection] = useState<Selection>(null);
@@ -354,6 +363,7 @@ function Board({
   const tabs = useId();
   const underId = useId();
   const advanced = useAdvanced();
+  const detailsShown = advanced || picked;
   const views = levelViews(advanced ? "advanced" : "standard");
   const view = shownView(advanced ? "advanced" : "standard", chosenView);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -400,18 +410,28 @@ function Board({
   const [findNote, setFindNote] = useState("");
   const findIndex = useRef<{ q: string; i: number }>({ q: "", i: 0 });
   const controls = useRef<GraphControls | null>(null);
+  /** The graph's opening view showed only the start and the main route (to keep its text readable). */
+  const [openFit, setOpenFit] = useState<OpeningFit | null>(null);
 
   const onViewStateRef = useRef(onViewState);
   onViewStateRef.current = onViewState;
   // Keep what is on screen in this trace's history entry, for Back and Forward.
   useEffect(() => {
     const t = setTimeout(() => {
-      const ui: ViewState = { lead: selectedLead, hideBp, simplify, expanded: [...expanded], view: chosenView, ...(camera ? { camera } : {}) };
+      const ui: ViewState = {
+        lead: selectedLead,
+        hideBp,
+        simplify,
+        expanded: [...expanded],
+        view: chosenView,
+        ...(camera ? { camera } : {}),
+        ...(picked ? { details: true } : {}),
+      };
       history.replaceState({ ...((history.state as object | null) ?? {}), ui }, "", window.location.href);
       onViewStateRef.current?.(ui);
     }, 300);
     return () => clearTimeout(t);
-  }, [selectedLead, hideBp, simplify, expanded, chosenView, camera]);
+  }, [selectedLead, hideBp, simplify, expanded, chosenView, camera, picked]);
 
   const partial = partialNotes(trace);
   const exportRef = useRef<HTMLDetailsElement>(null);
@@ -543,6 +563,7 @@ function Board({
     }
     if (open.size !== expanded.size) setExpanded(open);
     setFound(next);
+    setPicked(true);
     setSelection({ type: "node", id: n.id });
     setViewTarget({ ids: [n.id] });
     setFindNote(matches.length > 1 ? `${i + 1} of ${matches.length}: Enter for the next` : "");
@@ -553,6 +574,7 @@ function Board({
     const seed = trace.graph.nodes.find((n) => n.seed);
     const id = seed ? (display.nodeOf.get(seed.id) ?? seed.id) : null;
     if (!id) return;
+    setPicked(true);
     setSelection({ type: "node", id });
     controls.current?.focus(id);
   };
@@ -567,6 +589,7 @@ function Board({
     }
     setSelectedLead(i);
     setSelection(null);
+    setPicked(true);
   };
 
   // The selection as each view knows it: the graph by the line it draws (several transfers
@@ -581,6 +604,7 @@ function Board({
   }, [selection, display, trace]);
   // A transfer chosen in the Route table or the timeline.
   const selectEdge = (edge: string) => {
+    setPicked(true);
     setSelection({ type: "edge", id: edge });
     // A line the graph is hiding (a flow under the "Hide flows under" share): draw this lead's
     // routes in full, so the line is there on going back to the graph.
@@ -589,6 +613,7 @@ function Board({
   // A point or a line chosen in the graph or the 3D view: the lead that ends there is chosen with it.
   const onPick = (s: Selection) => {
     setSelection(s);
+    if (s) setPicked(true);
     if (s?.type === "node" && !isGroupId(s.id)) {
       const n = trace.graph.nodes.find((x) => x.id === s.id);
       // The point a cross-chain link leads to: the lead at its bridge stays chosen.
@@ -667,7 +692,7 @@ function Board({
   const sideNow = layout.side ?? defaultSide(window.innerWidth);
   // Hidden, the bar says what is waiting in the panel.
   const waiting = [
-    selection || selectedLead !== null ? "details of what is selected" : null,
+    detailsShown && (selection || selectedLead !== null) ? "details of what is selected" : null,
     `${formatInt(trace.leads.length)} lead${trace.leads.length === 1 ? "" : "s"}`,
     verifying ? "the facts are being checked" : checked ? "the result of the check of the facts" : null,
   ]
@@ -956,9 +981,18 @@ function Board({
                   onCamera={onCamera}
                   minimap={layout.minimap}
                   onDragNode={caseCtx ? onDragNode : undefined}
+                  onFit={setOpenFit}
                 />
               </Suspense>
             </ErrorBoundary>
+            {openFit === "main" && (
+              <p className="fit-note" role="status">
+                The start and the main route, at a size to read.{" "}
+                <button type="button" className="linklike" onClick={() => controls.current?.fit()}>
+                  Show the whole graph
+                </button>
+              </p>
+            )}
             <Legend trace={trace} />
           </div>
           {view === "story" && (
@@ -1176,13 +1210,14 @@ function Board({
             trace={trace}
             display={display}
             onExpand={expand}
-            selection={selection}
-            selectedLead={selection ? null : selectedLead}
+            selection={detailsShown ? selection : null}
+            selectedLead={selection || !detailsShown ? null : selectedLead}
             onShowRoute={view === "graph" ? () => showView("route") : undefined}
             onClose={() => {
               setSelection(null);
               setSelectedLead(null);
               setDetailsFull(false);
+              setPicked(false);
               // Keep keyboard users in place: back to the graph (or the route table).
               document.querySelector<HTMLElement>(view === "route" ? ".route-scroll" : view === "story" ? ".story-layer" : view === "river" ? ".river-layer" : view === "timeline" ? ".timeline-layer" : view === "space" ? ".scene-canvas" : ".canvas")?.focus();
             }}
