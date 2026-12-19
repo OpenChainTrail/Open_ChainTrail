@@ -15,6 +15,7 @@ import { formatUtc, plainUnits } from "./format";
 import type { AnyTrace } from "./graph";
 import { CONFIDENCE_NAMES, categoryName, describeClaim } from "./meaning";
 import { type Trace, toTrace } from "./model";
+import { ABOUT_HEADING } from "./reportAbout";
 import { flowRoleText } from "./reportParts";
 import { type Block, type ReportDoc, type ReportSection, type TraceContext, traceReport } from "./report";
 import type { Cell, CellStyle, Sheet } from "./xlsx";
@@ -43,15 +44,17 @@ const TEXT_STYLE: Record<NonNullable<Extract<Block, { kind: "text" }>["style"]>,
 /** Parts of a trace's opening whose warning the report sheet keeps (ADR-0066's busy start). */
 const OPENING_PARTS = /^The address paid is a busy wallet$/;
 
-/** The blocks of the report sheet (review 5, m8): the cover, what was left out, and for each
- * trace its warnings, key figures and answer, in the report's own words and order. Everything
+/** The blocks of the report sheet (review 5, m8): the cover, what was left out, the details the
+ * person making the report gave for its first page (ADR-0068 point 9), and for each trace its
+ * warnings, key figures and answer, in the report's own words and order. Everything
  * else is prose for the PDF and the HTML report, or rows on the data sheets. */
 export function summaryBlocks(blocks: Block[]): Block[] {
   const out: Block[] = [];
   // Headings wait until something under them is kept.
   let pending: Block[] = [];
-  /** Where the blocks are: a trace's opening (before its first part), the answers, or elsewhere. */
-  let at: "opening" | "answer" | "other" = "opening";
+  /** Where the blocks are: a trace's opening (before its first part), the answers, the person's
+   * own details for the first page (ADR-0068 point 9), or elsewhere. */
+  let at: "opening" | "answer" | "about" | "other" = "opening";
   const keep = (b: Block) => {
     out.push(...pending, b);
     pending = [];
@@ -66,6 +69,9 @@ export function summaryBlocks(blocks: Block[]): Block[] {
         if (b.level === 1) {
           pending = [b];
           at = "opening";
+        } else if (b.level === 2 && b.text === ABOUT_HEADING) {
+          pending = [...pending, b];
+          at = "about";
         } else if (b.level === 2 && at === "opening" && OPENING_PARTS.test(b.text)) pending = [...pending, b];
         else if (b.level === 2 && /^The answers?\b/.test(b.text)) {
           pending = [...pending, b];
@@ -80,8 +86,13 @@ export function summaryBlocks(blocks: Block[]): Block[] {
       case "bars":
         if (at !== "other") keep(b);
         break;
+      case "fields":
+      case "note":
+        if (at === "about") keep(b);
+        break;
       case "text":
         if (b.style === "bold" && b.text.startsWith("Left out of this report")) keep(b);
+        else if (at === "about") keep(b);
         else if (at !== "other" && (b.style === "warn" || (at === "answer" && b.style === "small"))) keep(b);
         break;
       default:
