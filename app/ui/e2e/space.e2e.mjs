@@ -21,6 +21,8 @@ const SOFTWARE_GL = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "
 
 async function waitForServer() {
   for (let i = 0; i < 100; i++) {
+    // A server left on the port (another run's) would answer for this one: stop instead.
+    if (server.exitCode !== null) throw new Error(`vite preview could not start on port ${PORT} (is it taken?)`);
     try {
       if ((await fetch(BASE)).ok) return;
     } catch {
@@ -31,7 +33,8 @@ async function waitForServer() {
   throw new Error("vite preview did not start");
 }
 
-const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], {
+// Node runs vite itself (not through npx and a shell), so killing it stops the server and frees the port.
+const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], {
   cwd: root,
   stdio: "ignore",
 });
