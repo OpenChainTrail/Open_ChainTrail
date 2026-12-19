@@ -144,6 +144,8 @@ try {
   await page.getByRole("radio", { name: "Light", exact: true }).check();
   check((await theme()) === "light" && (await paper()) === lightPaper, "choosing Light turns it light again");
   await page.goto(`${BASE}/?mock=1#/trace?txid=fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264&vout=1&dir=forward&hops=6&run=1`);
+  // At the Standard level a trace opens on its Story (ADR-0068): choose River again.
+  await page.getByRole("tab", { name: "River", exact: true }).click();
   await page.locator(".river.night").waitFor();
   check((await night()) === "" && (await page.evaluate(() => getComputedStyle(document.querySelector(".river-layer")).backgroundColor)) !== "rgb(4, 8, 18)", "and River is drawn on the page's colours in the light theme");
   await page.goto(`${BASE}/?mock=1#/settings`);
