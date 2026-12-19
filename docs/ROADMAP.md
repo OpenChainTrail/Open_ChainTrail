@@ -982,6 +982,18 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       strictly and written as a standard `.ots` file by our own writer (`lib/ots.ts`, tested on two recorded
       answers, `fixtures/ots_calendar_answers.json`), with `TIMESTAMP.txt`; hosts in `lib/privacy.ts`,
       PRIVACY.md and the README; the calendars' terms read in `docs/LEGAL_REVIEW.md` (free to use, no account)
+- [x] Review 5, suggestion 12 (maintainability): the giant engine and verifier functions broken up into
+      steps, each a function or method with a one- or two-line doc comment, while the golden recordings,
+      the short traces, both blind references and the error rates held them steady (no stored report,
+      golden file or JSON changed). Bitcoin `forward` 752 lines → 29 (`btc/forward.rs`, longest step 99),
+      `backward` 599 → 28 (`btc/backward.rs`, longest 93), `trace_bitcoin` 340 → 93; the account engine's
+      `replay_forward` 321 → 41 and `backward` 298 → 6 (longest step 103); `rules::build` 530 → 8 (four
+      lists, longest 194); `verify_account_recording_stoppable` 644 → 74 (`AccountRun`, longest step 103),
+      its `compare` 286 → 16 and `check_history` 234 → 90; the Bitcoin `verify_recording_stoppable` 249 →
+      142; `graph::build` 209 → 18 (`Builder` steps, longest 87). Functions over 300 lines in the crates'
+      own code (tests, references and examples apart): 6 → 0; over 200: 19 → 8 (providers' readers and
+      bridge decoders, the CLI's bridge-exit text, two verifier readers); in all of `crates/`, over 300:
+      14 → 8, all in tests, the blind references and examples
 - [x] Graph workspace, stage 1 (the owner's ask of 2026-12-19, ADR-0073): one menu on every point in the Graph
       and 3D tabs, by right-click, the Menu key or Shift+F10 (`lib/pointMenu.ts`, `components/PointMenu.tsx`):
       highlight its route, show only its routes, hide what follows it (`leftOut` in `lib/workspace.ts`; the point

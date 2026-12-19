@@ -1852,6 +1852,8 @@ impl<'a> AccountTracer<'a> {
             .map(|t| t.from)
     }
 
+    /// Replay the key's history with its traced inflows coloured: each outflow's traced part
+    /// is sent on, what is still held becomes its funds at rest.
     async fn replay_forward(&mut self, key: &Key) {
         let asset = self.key_asset(key);
         let history = self.keys[key].history.clone().unwrap_or_default();
@@ -1862,48 +1864,51 @@ impl<'a> AccountTracer<'a> {
             .filter(|c| c.hop < max_hops)
             .cloned()
             .collect();
-        // The replayed timeline: history events, traced inflows coloured. An inflow the
-        // history does not show (it should) is added where it happened.
-        let mut timeline: Vec<(ChainPosition, Event, Option<usize>)> = Vec::new();
+        let timeline = self.forward_timeline(key, &history, &colours);
+        let events: Vec<Event> = timeline.iter().map(|(_, e, _)| *e).collect();
+        let alloc = allocate(&events, colours.len(), self.config.rule);
+        // What each outflow (and the end) carries of sure traced funds, whatever the rule.
+        let bounds = sure_bounds(&events, &colours);
+        if alloc.shortfall > 0 {
+            self.stats.shortfalls += 1;
+        }
+        let equivs = Equivalents::new(&colours, &alloc);
+        let carried = self
+            .emit_outflows(
+                key, &asset, &history, &colours, &timeline, &alloc, &bounds, &equivs,
+            )
+            .await;
+        // Sent on beyond what the outflows now carry: a correction that cannot be taken back.
+        let over = sat_sum(self.keys[key].emitted.iter().map(|(spot, (_, sent_e))| {
+            sent_e.saturating_sub(carried.get(spot).copied().unwrap_or(0))
+        }));
+        self.set_over(key, over);
+        // What is still held.
+        let rest_amount = sat_sum(alloc.end.iter().map(|(_, a)| *a));
+        let rest_equiv = sat_sum((0..colours.len()).map(|ci| equivs.of(ci, usize::MAX)));
+        let rest_certain = bounds.last().copied().unwrap_or(0).min(rest_amount);
+        self.set_rest(
+            key,
+            &asset,
+            (rest_amount, rest_equiv, rest_certain),
+            &colours,
+            &alloc,
+        );
+    }
+
+    /// The replayed timeline: history events, traced inflows coloured, in chain order. An
+    /// inflow the history does not show (it should) is added where it happened.
+    fn forward_timeline(
+        &self,
+        key: &Key,
+        history: &[HEvent],
+        colours: &[Colour],
+    ) -> Vec<TimelineEntry> {
+        let mut timeline: Vec<TimelineEntry> = Vec::new();
         // The transaction of each inflow entry (empty for outflows: they name their event).
         let mut inflow_tx: Vec<String> = Vec::new();
         let mut placed = vec![false; colours.len()];
-        // Which history event each traced inflow is.
-        let mut taken = vec![false; history.len()];
-        let mut event_of: Vec<Option<usize>> = vec![None; colours.len()];
-        for exact in [true, false] {
-            for (ci, c) in colours.iter().enumerate() {
-                if event_of[ci].is_some() {
-                    continue;
-                }
-                let found = if exact {
-                    history.iter().enumerate().position(|(i, e)| {
-                        let HKind::In(from) = &e.kind else {
-                            return false;
-                        };
-                        !taken[i]
-                            && same_transfer(
-                                (&c.pos, &c.tx_hash, c.from.as_ref()),
-                                (&e.pos, &e.tx_hash, Some(from)),
-                            )
-                    })
-                } else {
-                    find_event(
-                        &history,
-                        true,
-                        &c.tx_hash,
-                        &c.pos,
-                        c.from.as_ref(),
-                        c.amount,
-                        &taken,
-                    )
-                };
-                if let Some(i) = found {
-                    event_of[ci] = Some(i);
-                    taken[i] = true;
-                }
-            }
-        }
+        let event_of = inflow_events(history, colours);
         for (hi, e) in history.iter().enumerate() {
             match &e.kind {
                 HKind::In(_) => {
@@ -1980,7 +1985,7 @@ impl<'a> AccountTracer<'a> {
                 ));
                 inflow_tx.push(c.tx_hash.clone());
                 let rest = c.transfer.saturating_sub(c.amount);
-                if unlisted_key && rest > 0 && !in_history(&history, c) {
+                if unlisted_key && rest > 0 && !in_history(history, c) {
                     timeline.push((
                         c.pos,
                         Event::In {
@@ -1993,110 +1998,24 @@ impl<'a> AccountTracer<'a> {
                 }
             }
         }
-        // Route order: a traced inflow reached this address after every transaction its route
-        // went through before the one it arrived by, so it comes after this address's own
-        // movements in them (the last of them in the history). On Ethereum it always does;
-        // on Tron a block's inflows otherwise come first, and traced funds could pay for a
-        // transaction they already went through (TRACING.md §4.5, "Route order").
-        let after: Vec<Option<usize>> = colours
-            .iter()
-            .map(|c| {
-                history
-                    .iter()
-                    .rposition(|e| e.tx_hash != c.tx_hash && c.path.contains(&e.tx_hash))
-            })
-            .collect();
-        // In the history's chain order (stable: within one position history order is kept;
-        // added inflows come after). Each entry's transaction and kind: from its history
-        // event, or for an added inflow, from its colour; a traced inflow that must come
-        // after a movement of its route comes right after it.
         let tron = self.provider.chain() == ct_core::Chain::Tron;
-        let mut order: Vec<usize> = (0..timeline.len()).collect();
-        {
-            let at = |hi: usize| {
-                let e = &history[hi];
-                chain_order(tron, &e.pos, rank(&e.kind), &e.tx_hash)
-            };
-            let key_of = |i: usize| {
-                let (pos, e, hist) = &timeline[i];
-                let own = match (hist, e) {
-                    (Some(hi), _) => (at(*hi), 0u8),
-                    (None, _) => (chain_order(tron, pos, 0, inflow_tx[i].as_str()), 0u8),
-                };
-                match e {
-                    Event::In {
-                        colour: Some(ci), ..
-                    } => match after[*ci] {
-                        Some(hi) => own.max((at(hi), 1)),
-                        None => own,
-                    },
-                    _ => own,
-                }
-            };
-            order.sort_by(|a, b| key_of(*a).cmp(&key_of(*b)));
-        }
-        let timeline: Vec<(ChainPosition, Event, Option<usize>)> =
-            order.into_iter().map(|i| timeline[i]).collect();
-        let events: Vec<Event> = timeline.iter().map(|(_, e, _)| *e).collect();
-        let alloc = allocate(&events, colours.len(), self.config.rule);
-        // What each outflow (and the end) carries of sure traced funds, whatever the rule.
-        let bounds = lower_bounds(
-            &events
-                .iter()
-                .map(|e| match *e {
-                    Event::In {
-                        amount,
-                        colour: Some(ci),
-                    } => {
-                        let sure = colours[ci].certain.min(amount);
-                        Bound::In {
-                            sure,
-                            other: amount - sure,
-                        }
-                    }
-                    Event::In {
-                        amount,
-                        colour: None,
-                    } => Bound::In {
-                        sure: 0,
-                        other: amount,
-                    },
-                    Event::Out { amount } => Bound::Out { amount },
-                })
-                .collect::<Vec<_>>(),
-        );
-        if alloc.shortfall > 0 {
-            self.stats.shortfalls += 1;
-        }
-        // Seed equivalents follow each colour's amounts.
-        let mut equiv_parts: Vec<Vec<u128>> = Vec::new();
-        let mut where_parts: Vec<Vec<usize>> = Vec::new();
-        for (ci, c) in colours.iter().enumerate() {
-            let mut weights = Vec::new();
-            let mut at = Vec::new();
-            for (i, p) in alloc.parts.iter().enumerate() {
-                if let Some((_, a)) = p.iter().find(|(k, _)| *k == ci) {
-                    weights.push(*a);
-                    at.push(i);
-                }
-            }
-            weights.push(
-                alloc
-                    .end
-                    .iter()
-                    .find(|(k, _)| *k == ci)
-                    .map_or(0, |(_, a)| *a),
-            );
-            at.push(usize::MAX);
-            equiv_parts.push(apportion(c.equiv, &weights));
-            where_parts.push(at);
-        }
-        let equiv_of = |ci: usize, event: usize| -> u128 {
-            where_parts[ci]
-                .iter()
-                .position(|e| *e == event)
-                .map_or(0, |j| equiv_parts[ci][j])
-        };
+        in_route_order(tron, history, colours, timeline, &inflow_tx)
+    }
+
+    /// Follows each outflow's traced part not sent on yet (a fee's is counted as fees).
+    /// Returns the seed equivalent each outflow carries in this replay.
+    #[allow(clippy::too_many_arguments)]
+    async fn emit_outflows(
+        &mut self,
+        key: &Key,
+        asset: &Asset,
+        history: &[HEvent],
+        colours: &[Colour],
+        timeline: &[TimelineEntry],
+        alloc: &super::allocate::Allocation,
+        bounds: &[u128],
+        equivs: &Equivalents,
+    ) -> HashMap<Spot, u128> {
         // The seed equivalent each outflow carries in this replay (none: 0).
         let mut carried: HashMap<Spot, u128> = HashMap::new();
         for (i, (pos, _, hist)) in timeline.iter().enumerate() {
@@ -2105,7 +2024,7 @@ impl<'a> AccountTracer<'a> {
                 continue;
             }
             let amount = sat_sum(alloc.parts[i].iter().map(|(_, a)| *a));
-            let equiv = sat_sum(alloc.parts[i].iter().map(|(c, _)| equiv_of(*c, i)));
+            let equiv = sat_sum(alloc.parts[i].iter().map(|(c, _)| equivs.of(*c, i)));
             let side = match &history[*hi].kind {
                 HKind::Out(to) => Some(to.clone()),
                 _ => None,
@@ -2150,28 +2069,13 @@ impl<'a> AccountTracer<'a> {
             match &event.kind {
                 HKind::Fee => self.stats.fees = self.stats.fees.saturating_add(de),
                 HKind::Out(to) => {
-                    self.emit_out(key, &asset, &event, to, (da, de, dc), &main, mixed_at)
+                    self.emit_out(key, asset, &event, to, (da, de, dc), &main, mixed_at)
                         .await
                 }
                 HKind::In(_) => {}
             }
         }
-        // Sent on beyond what the outflows now carry: a correction that cannot be taken back.
-        let over = sat_sum(self.keys[key].emitted.iter().map(|(spot, (_, sent_e))| {
-            sent_e.saturating_sub(carried.get(spot).copied().unwrap_or(0))
-        }));
-        self.set_over(key, over);
-        // What is still held.
-        let rest_amount = sat_sum(alloc.end.iter().map(|(_, a)| *a));
-        let rest_equiv = sat_sum((0..colours.len()).map(|ci| equiv_of(ci, usize::MAX)));
-        let rest_certain = bounds.last().copied().unwrap_or(0).min(rest_amount);
-        self.set_rest(
-            key,
-            &asset,
-            (rest_amount, rest_equiv, rest_certain),
-            &colours,
-            &alloc,
-        );
+        carried
     }
 
     /// The key's part of `over_allocated` is now `over`.
@@ -2429,13 +2333,24 @@ impl<'a> AccountTracer<'a> {
 
     // ---- backward -------------------------------------------------------------------------
 
+    /// One key going back: it ends here, or its traced outflows are traced to the inflows
+    /// that funded them.
     async fn backward(&mut self, key: &Key) {
+        if self.backward_ends_here(key).await {
+            return;
+        }
+        self.replay_backward(key);
+    }
+
+    /// Whether the key ends here going back (a swap's other side traced first): at its end,
+    /// at the hop limit, or where its history cannot be read or replayed.
+    async fn backward_ends_here(&mut self, key: &Key) -> bool {
         if self.keys[key].swap {
             self.backward_swap(key).await;
         }
         if self.keys[key].terminal.is_some() {
             self.terminate(key, Terminate::Absorb);
-            return;
+            return true;
         }
         if !self.keys[key].decided {
             self.keys.get_mut(key).expect("known").decided = true;
@@ -2452,280 +2367,236 @@ impl<'a> AccountTracer<'a> {
                     self.backward_swap(key).await;
                 }
                 self.terminate(key, end);
-                return;
+                return true;
             }
         }
         let max_hops = self.config.max_hops;
         if self.keys[key].targets.values().all(|c| c.hop >= max_hops) {
             self.terminate(key, Terminate::Unexplored(StopReason::HopLimit));
-            return;
+            return true;
         }
         let named = self.labelled_followed(key);
         if !self.ensure_history(key, named).await {
-            return;
+            return true;
         }
         if let Some(why) = self.unaddressed_stop(key) {
             self.terminate(key, Terminate::Unexplored(StopReason::Unlisted(why)));
-            return;
+            return true;
         }
         // Backward every inflow counts: unlisted ether is placed by the balance where it
         // arrived, or the trace stops here.
         if let Some(why) = self.place_unlisted(key).await {
             self.terminate(key, Terminate::Unexplored(StopReason::Unlisted(why)));
-            return;
+            return true;
         }
+        false
+    }
+
+    /// The key's history replayed with every inflow its own colour, and each traced outflow
+    /// (target) not traced back yet split over the inflows that funded it.
+    fn replay_backward(&mut self, key: &Key) {
         let asset = self.key_asset(key);
         let history = self.keys[key].history.clone().unwrap_or_default();
         let mut others = self.keys[key].other_unlisted.clone();
         others.sort_by_key(|u| u.to_block);
-        // Every inflow is its own colour; the replay splits each outflow by where it came
-        // from. The history's inflows come first, then the unlisted ether placed by balance,
-        // each after everything in the last block it arrived by (nothing it could be
-        // confused with is in its blocks).
-        let inflows: Vec<usize> = history
-            .iter()
-            .enumerate()
-            .filter(|(_, e)| matches!(e.kind, HKind::In(_)))
-            .map(|(i, _)| i)
-            .collect();
-        let colour_of: HashMap<usize, usize> =
-            inflows.iter().enumerate().map(|(c, i)| (*i, c)).collect();
-        let mut events: Vec<Event> = Vec::with_capacity(history.len() + others.len());
-        // The event of each history entry.
-        let mut event_of: Vec<usize> = Vec::with_capacity(history.len());
-        let mut next = 0;
-        let unlisted_in = |o: usize| Event::In {
-            amount: others[o].amount,
-            colour: Some(inflows.len() + o),
-        };
-        for (i, e) in history.iter().enumerate() {
-            while next < others.len() && others[next].to_block < e.pos.block_height {
-                events.push(unlisted_in(next));
-                next += 1;
-            }
-            event_of.push(events.len());
-            events.push(match e.kind {
-                HKind::In(_) => Event::In {
-                    amount: e.amount,
-                    colour: colour_of.get(&i).copied(),
-                },
-                _ => Event::Out { amount: e.amount },
-            });
-        }
-        events.extend((next..others.len()).map(unlisted_in));
-        let colours = inflows.len() + others.len();
-        let alloc = allocate(&events, colours, self.config.rule);
-        // Per source inflow (lazily): the least of each outflow that came from it, whatever
-        // the rule.
-        let mut from_source: HashMap<usize, Vec<u128>> = HashMap::new();
-        let mut least_from = |c: usize, ei: usize| -> u128 {
-            from_source
-                .entry(c)
-                .or_insert_with(|| source_bounds(&events, c))[ei]
-        };
+        let mut r = BackwardReplay::new(history, others, self.config.rule);
+        let max_hops = self.config.max_hops;
         let targets: Vec<Colour> = self.keys[key].targets.values().cloned().collect();
         for target in targets {
             if target.hop >= max_hops {
                 continue;
             }
-            let found = find_event(
-                &history,
-                false,
-                &target.tx_hash,
-                &target.pos,
-                target.from.as_ref(),
-                0,
-                &[],
-            );
-            // A traced outflow carries at most its transfer (its seed equivalent is traced
-            // back in full).
-            let cap = |a: u128| found.map_or(a, |ei| a.min(history[ei].amount));
-            let spot = (target.pos, target.tx_hash.clone(), target.from.clone());
-            let (done_a, done_e) = self.keys[key]
-                .emitted
-                .get(&spot)
-                .copied()
-                .unwrap_or_default();
-            let (da, de) = (
-                cap(target.amount).saturating_sub(cap(done_a)),
-                target.equiv.saturating_sub(done_e),
-            );
-            if da == 0 && de == 0 {
-                continue;
-            }
-            let done_c = self.keys[key]
-                .emitted_certain
-                .get(&spot)
-                .copied()
-                .unwrap_or_default();
-            let dc = cap(target.certain).saturating_sub(done_c).min(da);
-            let st = self.keys.get_mut(key).expect("known");
-            st.emitted
-                .insert(spot.clone(), (target.amount, target.equiv));
-            st.emitted_certain.insert(spot, done_c + dc);
-            let Some(ei) = found else {
-                self.unexplained(
-                    key,
-                    &asset,
-                    &target,
-                    da,
-                    de,
-                    "the transfer is not in the sender's history",
-                );
-                continue;
-            };
-            // Route order: what this address received in a transaction the route went through
-            // after this outflow cannot have paid for it (on Tron a block's inflows otherwise
-            // come first): those inflows are replayed right after it, for this outflow only
-            // (TRACING.md §4.5, "Route order").
-            let later: Vec<usize> = (0..ei)
-                .filter(|i| {
-                    let e = &history[*i];
-                    matches!(e.kind, HKind::In(_))
-                        && e.tx_hash != target.tx_hash
-                        && target.path.contains(&e.tx_hash)
-                })
-                .map(|i| event_of[i])
-                .collect();
-            let (parts, rule_mixed, leasts) = if later.is_empty() {
-                let parts = alloc.parts[event_of[ei]].clone();
-                let leasts: Vec<u128> = parts
-                    .iter()
-                    .map(|(c, _)| least_from(*c, event_of[ei]))
-                    .collect();
-                (parts, alloc.mixed[event_of[ei]], leasts)
-            } else {
-                let mut order: Vec<usize> =
-                    (0..events.len()).filter(|i| !later.contains(i)).collect();
-                let at = order
-                    .iter()
-                    .position(|i| *i == event_of[ei])
-                    .expect("the outflow is kept");
-                order.splice(at + 1..at + 1, later.iter().copied());
-                let moved: Vec<Event> = order.iter().map(|i| events[*i]).collect();
-                let a = allocate(&moved, colours, self.config.rule);
-                let leasts: Vec<u128> = a.parts[at]
-                    .iter()
-                    .map(|(c, _)| source_bounds(&moved, *c)[at])
-                    .collect();
-                (a.parts[at].clone(), a.mixed[at], leasts)
-            };
-            let funded = sat_sum(parts.iter().map(|(_, a)| *a));
-            let out_amount = history[ei].amount;
-            // Part of the outflow came from credits the history does not show.
-            let mut weights: Vec<u128> = parts.iter().map(|(_, a)| *a).collect();
-            weights.push(out_amount.saturating_sub(funded));
-            // Amounts are parts of the outflow (none more than its source put in); seed
-            // equivalents are shared in the same proportions.
-            let amounts = split(da, &weights);
-            let equivs = apportion(de, &weights);
-            let mixed = rule_mixed || parts.len() > 1;
-            for (j, (c, _)) in parts.iter().enumerate() {
-                if amounts[j] == 0 && equivs[j] == 0 {
-                    continue;
-                }
-                // Of the sure part of the outflow, at least what the source must have paid
-                // into it beyond the rest of the outflow came from this source.
-                let certain = dc
-                    .saturating_add(leasts[j])
-                    .saturating_sub(out_amount)
-                    .min(amounts[j]);
-                // Several sources, a credit, or more from this source than every rule puts
-                // there: the part is the rule's allocation, not a fact (TRACING.md §5).
-                let mixed_at = target.mixed_at.clone().or_else(|| {
-                    (mixed || certain < amounts[j]).then(|| history[ei].tx_hash.clone())
-                });
-                if let Some(u) = c.checked_sub(inflows.len()) {
-                    // Below the threshold: counted, not listed (it has no transfer to list).
-                    if equivs[j] < self.min_amount {
-                        self.stats.below_threshold =
-                            self.stats.below_threshold.saturating_add(equivs[j]);
-                        continue;
-                    }
-                    let lead = UnlistedLead {
-                        piece: &others[u],
-                        amount: amounts[j],
-                        equiv: equivs[j],
-                        certain,
-                        mixed_at,
-                    };
-                    self.unlisted_source(key, &asset, &target, lead);
-                    continue;
-                }
-                let e = &history[inflows[*c]];
-                let HKind::In(from) = &e.kind else { continue };
-                let hop = target.hop + 1;
-                let mut path = target.path.clone();
-                if path.last() != Some(&e.tx_hash) {
-                    path.push(e.tx_hash.clone());
-                }
-                if equivs[j] < self.min_amount {
-                    self.stats.below_threshold =
-                        self.stats.below_threshold.saturating_add(equivs[j]);
-                    self.small.push(AccountSmallBranch {
-                        tx_hash: e.tx_hash.clone(),
-                        from: from.clone(),
-                        to: key.0.clone(),
-                        asset: asset.clone(),
-                        amount: amounts[j],
-                        seed_equivalent: equivs[j],
-                        hop,
-                        mixed_in: mixed_at.clone(),
-                    });
-                    continue;
-                }
-                self.push_flow(
-                    AccountFlow {
-                        tx_hash: e.tx_hash.clone(),
-                        hop,
-                        time: Some(e.time),
-                        from: from.clone(),
-                        to: key.0.clone(),
-                        asset: asset.clone(),
-                        amount: amounts[j],
-                        transfer_amount: e.amount,
-                        seed_equivalent: equivs[j],
-                        certain,
-                        role: AccountFlowRole::Source,
-                        note: None,
-                        mixed_in: mixed_at.clone(),
-                        swap: None,
-                    },
-                    e.pos.index,
-                    false,
-                );
-                self.add_target(
-                    (from.clone(), key.1.clone()),
-                    &asset,
-                    Colour {
-                        pos: e.pos,
-                        tx_hash: e.tx_hash.clone(),
-                        from: Some(key.0.clone()),
-                        time: Some(e.time),
-                        amount: amounts[j],
-                        equiv: equivs[j],
-                        certain,
-                        hop,
-                        path,
-                        mixed_at,
-                        transfer: e.amount,
-                        lookup: false,
-                    },
-                );
-            }
-            let k = parts.len();
-            if amounts[k] > 0 || equivs[k] > 0 {
-                self.stats.shortfalls += 1;
-                self.unexplained(
-                    key,
-                    &asset,
-                    &target,
-                    amounts[k],
-                    equivs[k],
-                    "credited without a transfer the history shows (rewards, withdrawals or other credits)",
-                );
-            }
+            self.trace_target_back(key, &asset, &mut r, &target);
         }
+    }
+
+    /// One traced outflow: the part not traced back yet, credited to the inflows that funded
+    /// it (and to credits the history does not show).
+    fn trace_target_back(
+        &mut self,
+        key: &Key,
+        asset: &Asset,
+        r: &mut BackwardReplay,
+        target: &Colour,
+    ) {
+        let found = find_event(
+            &r.history,
+            false,
+            &target.tx_hash,
+            &target.pos,
+            target.from.as_ref(),
+            0,
+            &[],
+        );
+        // A traced outflow carries at most its transfer (its seed equivalent is traced back
+        // in full).
+        let cap = |a: u128| found.map_or(a, |ei| a.min(r.history[ei].amount));
+        let spot = (target.pos, target.tx_hash.clone(), target.from.clone());
+        let (done_a, done_e) = self.keys[key]
+            .emitted
+            .get(&spot)
+            .copied()
+            .unwrap_or_default();
+        let (da, de) = (
+            cap(target.amount).saturating_sub(cap(done_a)),
+            target.equiv.saturating_sub(done_e),
+        );
+        if da == 0 && de == 0 {
+            return;
+        }
+        let done_c = self.keys[key]
+            .emitted_certain
+            .get(&spot)
+            .copied()
+            .unwrap_or_default();
+        let dc = cap(target.certain).saturating_sub(done_c).min(da);
+        let st = self.keys.get_mut(key).expect("known");
+        st.emitted
+            .insert(spot.clone(), (target.amount, target.equiv));
+        st.emitted_certain.insert(spot, done_c + dc);
+        let Some(ei) = found else {
+            self.unexplained(
+                key,
+                asset,
+                target,
+                da,
+                de,
+                "the transfer is not in the sender's history",
+            );
+            return;
+        };
+        let (parts, rule_mixed, leasts) = r.funding(ei, target);
+        let funded = sat_sum(parts.iter().map(|(_, a)| *a));
+        let out_amount = r.history[ei].amount;
+        // Part of the outflow came from credits the history does not show.
+        let mut weights: Vec<u128> = parts.iter().map(|(_, a)| *a).collect();
+        weights.push(out_amount.saturating_sub(funded));
+        // Amounts are parts of the outflow (none more than its source put in); seed
+        // equivalents are shared in the same proportions.
+        let amounts = split(da, &weights);
+        let equivs = apportion(de, &weights);
+        let mixed = rule_mixed || parts.len() > 1;
+        for (j, (c, _)) in parts.iter().enumerate() {
+            if amounts[j] == 0 && equivs[j] == 0 {
+                continue;
+            }
+            // Of the sure part of the outflow, at least what the source must have paid into
+            // it beyond the rest of the outflow came from this source.
+            let certain = dc
+                .saturating_add(leasts[j])
+                .saturating_sub(out_amount)
+                .min(amounts[j]);
+            // Several sources, a credit, or more from this source than every rule puts there:
+            // the part is the rule's allocation, not a fact (TRACING.md §5).
+            let mixed_at = target
+                .mixed_at
+                .clone()
+                .or_else(|| (mixed || certain < amounts[j]).then(|| r.history[ei].tx_hash.clone()));
+            let part = (amounts[j], equivs[j], certain);
+            self.credit_source(key, asset, r, target, *c, part, mixed_at);
+        }
+        let k = parts.len();
+        if amounts[k] > 0 || equivs[k] > 0 {
+            self.stats.shortfalls += 1;
+            self.unexplained(
+                key,
+                asset,
+                target,
+                amounts[k],
+                equivs[k],
+                "credited without a transfer the history shows (rewards, withdrawals or other credits)",
+            );
+        }
+    }
+
+    /// The part of a traced outflow that came from source colour `c`: a small branch, an
+    /// unlisted source, or a flow from the inflow's sender, who becomes a target.
+    #[allow(clippy::too_many_arguments)]
+    fn credit_source(
+        &mut self,
+        key: &Key,
+        asset: &Asset,
+        r: &BackwardReplay,
+        target: &Colour,
+        c: usize,
+        (amount, equiv, certain): (u128, u128, u128),
+        mixed_at: Option<String>,
+    ) {
+        if let Some(u) = c.checked_sub(r.inflows.len()) {
+            // Below the threshold: counted, not listed (it has no transfer to list).
+            if equiv < self.min_amount {
+                self.stats.below_threshold = self.stats.below_threshold.saturating_add(equiv);
+                return;
+            }
+            let lead = UnlistedLead {
+                piece: &r.others[u],
+                amount,
+                equiv,
+                certain,
+                mixed_at,
+            };
+            self.unlisted_source(key, asset, target, lead);
+            return;
+        }
+        let e = &r.history[r.inflows[c]];
+        let HKind::In(from) = &e.kind else { return };
+        let hop = target.hop + 1;
+        let mut path = target.path.clone();
+        if path.last() != Some(&e.tx_hash) {
+            path.push(e.tx_hash.clone());
+        }
+        if equiv < self.min_amount {
+            self.stats.below_threshold = self.stats.below_threshold.saturating_add(equiv);
+            self.small.push(AccountSmallBranch {
+                tx_hash: e.tx_hash.clone(),
+                from: from.clone(),
+                to: key.0.clone(),
+                asset: asset.clone(),
+                amount,
+                seed_equivalent: equiv,
+                hop,
+                mixed_in: mixed_at.clone(),
+            });
+            return;
+        }
+        self.push_flow(
+            AccountFlow {
+                tx_hash: e.tx_hash.clone(),
+                hop,
+                time: Some(e.time),
+                from: from.clone(),
+                to: key.0.clone(),
+                asset: asset.clone(),
+                amount,
+                transfer_amount: e.amount,
+                seed_equivalent: equiv,
+                certain,
+                role: AccountFlowRole::Source,
+                note: None,
+                mixed_in: mixed_at.clone(),
+                swap: None,
+            },
+            e.pos.index,
+            false,
+        );
+        self.add_target(
+            (from.clone(), key.1.clone()),
+            asset,
+            Colour {
+                pos: e.pos,
+                tx_hash: e.tx_hash.clone(),
+                from: Some(key.0.clone()),
+                time: Some(e.time),
+                amount,
+                equiv,
+                certain,
+                hop,
+                path,
+                mixed_at,
+                transfer: e.amount,
+                lookup: false,
+            },
+        );
     }
 
     /// The address's facts if it is a contract that may swap, in both directions: a contract
@@ -3136,6 +3007,300 @@ fn source_bounds(events: &[Event], c: usize) -> Vec<u128> {
             })
             .collect::<Vec<_>>(),
     )
+}
+
+/// One entry of a forward replay's timeline: where it happened, the event, and the history
+/// event it is (none for an inflow: inflows are split by colour).
+type TimelineEntry = (ChainPosition, Event, Option<usize>);
+
+/// Which history event each traced inflow is: first by the same transfer, then by the
+/// same transaction, sender and at least the amount (each event at most once).
+fn inflow_events(history: &[HEvent], colours: &[Colour]) -> Vec<Option<usize>> {
+    let mut taken = vec![false; history.len()];
+    let mut event_of: Vec<Option<usize>> = vec![None; colours.len()];
+    for exact in [true, false] {
+        for (ci, c) in colours.iter().enumerate() {
+            if event_of[ci].is_some() {
+                continue;
+            }
+            let found = if exact {
+                history.iter().enumerate().position(|(i, e)| {
+                    let HKind::In(from) = &e.kind else {
+                        return false;
+                    };
+                    !taken[i]
+                        && same_transfer(
+                            (&c.pos, &c.tx_hash, c.from.as_ref()),
+                            (&e.pos, &e.tx_hash, Some(from)),
+                        )
+                })
+            } else {
+                find_event(
+                    history,
+                    true,
+                    &c.tx_hash,
+                    &c.pos,
+                    c.from.as_ref(),
+                    c.amount,
+                    &taken,
+                )
+            };
+            if let Some(i) = found {
+                event_of[ci] = Some(i);
+                taken[i] = true;
+            }
+        }
+    }
+    event_of
+}
+
+/// The timeline in the history's chain order (stable: within one position history order is
+/// kept; added inflows come after). Each entry's transaction and kind: from its history
+/// event, or for an added inflow, from its colour; a traced inflow that must come after a
+/// movement of its route comes right after it.
+fn in_route_order(
+    tron: bool,
+    history: &[HEvent],
+    colours: &[Colour],
+    timeline: Vec<TimelineEntry>,
+    inflow_tx: &[String],
+) -> Vec<TimelineEntry> {
+    // Route order: a traced inflow reached this address after every transaction its route
+    // went through before the one it arrived by, so it comes after this address's own
+    // movements in them (the last of them in the history). On Ethereum it always does; on
+    // Tron a block's inflows otherwise come first, and traced funds could pay for a
+    // transaction they already went through (TRACING.md §4.5, "Route order").
+    let after: Vec<Option<usize>> = colours
+        .iter()
+        .map(|c| {
+            history
+                .iter()
+                .rposition(|e| e.tx_hash != c.tx_hash && c.path.contains(&e.tx_hash))
+        })
+        .collect();
+    let mut order: Vec<usize> = (0..timeline.len()).collect();
+    {
+        let at = |hi: usize| {
+            let e = &history[hi];
+            chain_order(tron, &e.pos, rank(&e.kind), &e.tx_hash)
+        };
+        let key_of = |i: usize| {
+            let (pos, e, hist) = &timeline[i];
+            let own = match (hist, e) {
+                (Some(hi), _) => (at(*hi), 0u8),
+                (None, _) => (chain_order(tron, pos, 0, inflow_tx[i].as_str()), 0u8),
+            };
+            match e {
+                Event::In {
+                    colour: Some(ci), ..
+                } => match after[*ci] {
+                    Some(hi) => own.max((at(hi), 1)),
+                    None => own,
+                },
+                _ => own,
+            }
+        };
+        order.sort_by(|a, b| key_of(*a).cmp(&key_of(*b)));
+    }
+    order.into_iter().map(|i| timeline[i]).collect()
+}
+
+/// What each outflow (and the end) carries of sure traced funds, whatever the rule.
+fn sure_bounds(events: &[Event], colours: &[Colour]) -> Vec<u128> {
+    lower_bounds(
+        &events
+            .iter()
+            .map(|e| match *e {
+                Event::In {
+                    amount,
+                    colour: Some(ci),
+                } => {
+                    let sure = colours[ci].certain.min(amount);
+                    Bound::In {
+                        sure,
+                        other: amount - sure,
+                    }
+                }
+                Event::In {
+                    amount,
+                    colour: None,
+                } => Bound::In {
+                    sure: 0,
+                    other: amount,
+                },
+                Event::Out { amount } => Bound::Out { amount },
+            })
+            .collect::<Vec<_>>(),
+    )
+}
+
+/// Seed equivalents follow each colour's amounts: each colour's equivalent shared over the
+/// events its amount went to, and the end.
+struct Equivalents {
+    parts: Vec<Vec<u128>>,
+    /// The event of each part (`usize::MAX`: the end).
+    at: Vec<Vec<usize>>,
+}
+
+impl Equivalents {
+    /// Each colour's seed equivalent shared as the rule shared its amount.
+    fn new(colours: &[Colour], alloc: &super::allocate::Allocation) -> Self {
+        let mut parts: Vec<Vec<u128>> = Vec::new();
+        let mut where_parts: Vec<Vec<usize>> = Vec::new();
+        for (ci, c) in colours.iter().enumerate() {
+            let mut weights = Vec::new();
+            let mut at = Vec::new();
+            for (i, p) in alloc.parts.iter().enumerate() {
+                if let Some((_, a)) = p.iter().find(|(k, _)| *k == ci) {
+                    weights.push(*a);
+                    at.push(i);
+                }
+            }
+            weights.push(
+                alloc
+                    .end
+                    .iter()
+                    .find(|(k, _)| *k == ci)
+                    .map_or(0, |(_, a)| *a),
+            );
+            at.push(usize::MAX);
+            parts.push(apportion(c.equiv, &weights));
+            where_parts.push(at);
+        }
+        Equivalents {
+            parts,
+            at: where_parts,
+        }
+    }
+
+    /// The seed equivalent colour `ci` carries at `event` (`usize::MAX`: what is held).
+    fn of(&self, ci: usize, event: usize) -> u128 {
+        self.at[ci]
+            .iter()
+            .position(|e| *e == event)
+            .map_or(0, |j| self.parts[ci][j])
+    }
+}
+
+/// A backward replay of one key's history: every inflow its own colour (the history's
+/// inflows, then the unlisted ether placed by balance), and what the rule allocated.
+struct BackwardReplay {
+    history: Vec<HEvent>,
+    /// Unlisted ether placed by balance, by the last block it arrived by.
+    others: Vec<UnlistedNative>,
+    /// The history entry of each inflow colour (the unlisted pieces' colours follow).
+    inflows: Vec<usize>,
+    events: Vec<Event>,
+    /// The event of each history entry.
+    event_of: Vec<usize>,
+    colours: usize,
+    rule: AllocationRule,
+    alloc: super::allocate::Allocation,
+    /// Per source inflow (worked out when first asked): the least of each outflow that came
+    /// from it, whatever the rule.
+    from_source: HashMap<usize, Vec<u128>>,
+}
+
+impl BackwardReplay {
+    /// The history's events, with the unlisted pieces placed among them, and their
+    /// allocation under `rule`.
+    fn new(history: Vec<HEvent>, others: Vec<UnlistedNative>, rule: AllocationRule) -> Self {
+        // Every inflow is its own colour; the replay splits each outflow by where it came
+        // from. The history's inflows come first, then the unlisted ether placed by balance,
+        // each after everything in the last block it arrived by (nothing it could be
+        // confused with is in its blocks).
+        let inflows: Vec<usize> = history
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| matches!(e.kind, HKind::In(_)))
+            .map(|(i, _)| i)
+            .collect();
+        let colour_of: HashMap<usize, usize> =
+            inflows.iter().enumerate().map(|(c, i)| (*i, c)).collect();
+        let mut events: Vec<Event> = Vec::with_capacity(history.len() + others.len());
+        let mut event_of: Vec<usize> = Vec::with_capacity(history.len());
+        let mut next = 0;
+        let unlisted_in = |o: usize| Event::In {
+            amount: others[o].amount,
+            colour: Some(inflows.len() + o),
+        };
+        for (i, e) in history.iter().enumerate() {
+            while next < others.len() && others[next].to_block < e.pos.block_height {
+                events.push(unlisted_in(next));
+                next += 1;
+            }
+            event_of.push(events.len());
+            events.push(match e.kind {
+                HKind::In(_) => Event::In {
+                    amount: e.amount,
+                    colour: colour_of.get(&i).copied(),
+                },
+                _ => Event::Out { amount: e.amount },
+            });
+        }
+        events.extend((next..others.len()).map(unlisted_in));
+        let colours = inflows.len() + others.len();
+        let alloc = allocate(&events, colours, rule);
+        BackwardReplay {
+            history,
+            others,
+            inflows,
+            events,
+            event_of,
+            colours,
+            rule,
+            alloc,
+            from_source: HashMap::new(),
+        }
+    }
+
+    /// The least of event `ei` that came from source colour `c`, whatever the rule.
+    fn least_from(&mut self, c: usize, ei: usize) -> u128 {
+        let events = &self.events;
+        self.from_source
+            .entry(c)
+            .or_insert_with(|| source_bounds(events, c))[ei]
+    }
+
+    /// What funded history event `ei`, the target's outflow: its parts by source colour,
+    /// whether the rule mixed them, and the least each source put in whatever the rule.
+    fn funding(&mut self, ei: usize, target: &Colour) -> (Vec<(usize, u128)>, bool, Vec<u128>) {
+        // Route order: what this address received in a transaction the route went through
+        // after this outflow cannot have paid for it (on Tron a block's inflows otherwise
+        // come first): those inflows are replayed right after it, for this outflow only
+        // (TRACING.md §4.5, "Route order").
+        let later: Vec<usize> = (0..ei)
+            .filter(|i| {
+                let e = &self.history[*i];
+                matches!(e.kind, HKind::In(_))
+                    && e.tx_hash != target.tx_hash
+                    && target.path.contains(&e.tx_hash)
+            })
+            .map(|i| self.event_of[i])
+            .collect();
+        if later.is_empty() {
+            let at = self.event_of[ei];
+            let parts = self.alloc.parts[at].clone();
+            let leasts: Vec<u128> = parts.iter().map(|(c, _)| self.least_from(*c, at)).collect();
+            (parts, self.alloc.mixed[at], leasts)
+        } else {
+            let mut order: Vec<usize> = (0..self.events.len())
+                .filter(|i| !later.contains(i))
+                .collect();
+            let at = order
+                .iter()
+                .position(|i| *i == self.event_of[ei])
+                .expect("the outflow is kept");
+            order.splice(at + 1..at + 1, later.iter().copied());
+            let moved: Vec<Event> = order.iter().map(|i| self.events[*i]).collect();
+            let a = allocate(&moved, self.colours, self.rule);
+            let leasts: Vec<u128> = a.parts[at]
+                .iter()
+                .map(|(c, _)| source_bounds(&moved, *c)[at])
+                .collect();
+            (a.parts[at].clone(), a.mixed[at], leasts)
+        }
+    }
 }
 
 /// The part of one traced payment that came from one piece of unlisted ether.
