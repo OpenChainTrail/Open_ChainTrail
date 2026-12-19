@@ -58,9 +58,12 @@ to best in class, but a results screen that is small, dense and uneven:
    trace read" was). The list of small branches is drawn only once its fold is opened (a large
    trace has hundreds, each a link). On the SDNY demo at the Standard level the clickable things
    counted on the page went from 343 to 73 and the text sizes from 17 to 6.
-6. **Targets of at least 24 px** (WCAG 2.2, 2.5.8): Copy, a glossary word, a link-like button, a
-   fold's line, a note's close button, and the results panel's hide arrow (its bar is 24 px wide).
-   By padding, never bigger text; a word inside a sentence keeps the sentence's line height.
+6. **Targets of at least 24 px** (WCAG 2.2, 2.5.8): Copy, a glossary word, a link-like button,
+   every fold's line (`summary`), a note's close button, an address or transaction link, the Why
+   box's "About this test", and the results panel's hide arrow (its bar is 24 px wide). By
+   padding, never bigger text; a word inside a sentence keeps the sentence's line height. On the
+   three traces measured (SDNY, Exchange 10, Colonial; both levels) no button, link or fold line
+   is under 24 px high.
 7. **Names begin with what is shown.** A lead's row has no aria-label: its own words name it, and
    they carry its marks (the confidence is read "Medium confidence"). An end in the River or the
    Route map is named starting with its share and name as drawn, then its marks and amount

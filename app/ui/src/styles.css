@@ -2718,9 +2718,11 @@ td > .row-actions {
   border: 1px solid var(--rule);
   border-radius: 999px;
 }
+/* 24 px to press, the note's line kept: the padding reaches over the note's own. */
 .fit-note .linklike {
-  min-height: 0;
-  padding-block: 0;
+  min-height: 24px;
+  padding-block: 3px;
+  margin-block: -3px;
 }
 
 .route-layer {
@@ -5389,13 +5391,14 @@ details.story-step-body[open] > .story-line {
   min-height: 24px;
   padding-block: 2px;
 }
-details.fold > summary,
-.legend summary,
-.small-branches summary,
-.why > summary,
-.technical > summary,
-.glossary-rules > summary {
+summary {
   min-height: 24px;
+}
+/* A link set in a line of text (an address, a transaction, "About this test"): padding on an
+   inline box reaches over the gap between lines without moving them. */
+a.mono,
+.acc-tested a {
+  padding-block: 3px;
 }
 .note-close {
   min-width: 24px;
