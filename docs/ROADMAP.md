@@ -743,6 +743,13 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       the address and transaction pages (a label keeps its name, category, confidence, basis and caution;
       "Who says so", evidence lists and how-to notes open in place)
 - [ ] Later (ADR-0055): the 3D view's overlays (left to the Deep Orbit work)
+- [x] Look-alike addresses named (address poisoning, ADR-0059, TRACING.md §4.6): an address among a wallet's
+      counterparties that begins and ends like the wallet or like an earlier counterparty is named on the
+      address page and at the start of an Ethereum, rollup or Tron trace (Story, reports), both addresses in
+      full with the shared characters set apart; the characters and movements are facts, "possibly address
+      poisoning" a Low inference with its rule and glossary word; display only, the trace report unchanged;
+      the transactions named are kept in the evidence and checked by "Verify facts"; thresholds set on the
+      affidavit address's real page (3 of its 11 dust senders named, the rest copy too few characters)
 
 ## Later
 - Watchlists and alerts when traced funds move

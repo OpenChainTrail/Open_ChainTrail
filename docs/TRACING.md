@@ -2261,6 +2261,58 @@ leads not followed.
   takes the part's mixing point if it had none (its claim then becomes the allocation inference
   of §6).
 
+### 4.6 Look-alike addresses (address poisoning)
+
+Address poisoning puts a copy of an address a wallet uses into that wallet's history: an address
+made to begin and end with the same characters sends it a tiny amount or a worthless token, and
+the owner, copying "the address I paid last time" from the history, picks the copy. The check
+(`ct_heuristics::lookalike`, ADR-0059) names such pairs. It changes no trace: no amount, lead or
+stop depends on it.
+
+- **What is compared.** Addresses of one form, after the part every address starts with: the 40
+  hex digits of an Ethereum or rollup address after `0x`, without regard to capitals (they are
+  only a checksum); a Tron address after its `T`, exactly. Bitcoin addresses are not compared.
+- **Look-alikes.** Two different addresses that share at least their last `LOOKALIKE_MIN_END`
+  (4) characters and, start and end together, at least `LOOKALIKE_MIN_SHARED_EVM` (7) on
+  Ethereum and the rollups or `LOOKALIKE_MIN_SHARED_TRON` (4) on Tron. The numbers of shared
+  characters are reported as counted. This is a **fact**: anyone can read the two addresses.
+  Hex digits are cheap to match and four of them agree by chance about once in 65,000 pairs, so
+  Ethereum asks for seven; a Tron address has 58 values a character and ends in a checksum, so
+  copies there match the end and little else.
+- **The page the Tron numbers were set on.** The address a 2025 seizure affidavit calls Target
+  Property 36 (golden case, §7; the UI's recorded page) paid two addresses in USDT and within
+  minutes received a few sun or a worthless token from eleven others. Three are named: the two
+  that sent a worthless "USDT" of the payment's own digits share the first character and the
+  last six with the address just paid, one more the last four. Six share only the last three
+  and two fewer: they are not named, since three characters agree by chance about once in
+  195,000 pairs and a busy wallet's page holds tens of thousands of pairs.
+- **Among one wallet's movements.** The transfers read for a wallet are put in chain order
+  (block, position of the transaction, position of the transfer) and each counterparty takes the
+  place of its first movement. A counterparty that looks like the wallet itself is reported
+  against the wallet; otherwise one that looks like a counterparty with an earlier place is
+  reported against the earliest such one. Each later address is reported once. With it come, as
+  facts read from the chain: the first movement of each of the two (transaction, time,
+  direction, asset, amount) and how many transfers the history shows from the wallet to the later
+  address, with the first.
+- **The reading.** "Possibly address poisoning: the later address may be a copy made to be
+  mistaken for the earlier one, so a payment to it may have been meant for the earlier one" is an
+  **inference** (`address.lookalike`) and always Low, the level the app words as "possibly". Its
+  evidence is the shared characters and the two dates. No confidence is added for dust amounts,
+  for unofficial tokens or for the direction of the first movement: a token contract can write a
+  transfer "from" a wallet that never signed it, so direction does not tell bait from payment.
+- **Where it is shown.** On an address's page, for the movements listed on that page only. On an
+  account trace that does not continue an earlier one, for the address the trace starts at: when
+  one address paid it in the starting transaction, up to `SEED_LOOKALIKE_PAGES` (2) pages of that
+  payer's most recent activity are read (not past the block the trace is taken as of) and the
+  start is reported if it is the later address of a pair. The transactions the report names are
+  read through the trace's recorder, so they are kept with the facts the trace read and checked
+  by "Verify facts" like every other transaction. If any of these reads fails nothing is shown.
+- **What it does not establish.** Which of the two is the copy (the order is the order among the
+  movements read: with only the later part of a history read, the copy can come first), who made
+  it, or that a payment was a mistake; one owner can hold two similar addresses. Nothing shown
+  never means no look-alike exists: a busy payer's two pages may not reach back far enough, and
+  transfers that move nothing (a common bait on Ethereum) are not listed by the reader at all.
+
 ## 5. Allocation in mixed wallets
 
 When traced funds land in a wallet that also holds other money, which outgoing payments

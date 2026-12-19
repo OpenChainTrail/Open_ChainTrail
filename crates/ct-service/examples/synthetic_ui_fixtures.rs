@@ -301,8 +301,25 @@ fn ethereum() -> MemoryAccount {
     let (usdt, ether) = (usdt_eth(), Asset::native(Chain::Ethereum));
     let a = |n: &str| eth(n);
     let gas = 3 * MILLI_ETH / 10;
+    // The address the victim paid before, which the scammer's address begins and ends like
+    // (ADR-0059: the forward traces from the seed name the look-alike).
+    let real = {
+        let s = a("s").to_string();
+        let middle = hex_of("the address the victim meant", 20);
+        Address::parse(
+            Chain::Ethereum,
+            &format!("{}{}{}", &s[..6], &middle[4..34], &s[36..]),
+        )
+        .expect("valid")
+    };
     let mut txs = vec![
         // --- before the seed: what the victim held, and the scammer's other funds -----------
+        c.token(
+            "v-to-real",
+            -300,
+            (a("v"), real, usdt.clone(), 1_500 * USD),
+            gas,
+        ),
         c.native(
             "x-to-v",
             -400,

@@ -271,6 +271,22 @@
       "thresholds": [
         "Medium. Staking withdrawals, rewards and some bridge or contract credits do not appear as transfers in an address's history."
       ]
+    },
+    {
+      "chains": [
+        "account"
+      ],
+      "detects": "Two different addresses among one wallet's counterparties (or the wallet itself and a counterparty) begin and end with the same characters: the pattern of address poisoning, where a copy of an address the wallet uses is put into its history to be picked by mistake.",
+      "id": "address.lookalike",
+      "limits": "Which of the two is the copy, who made it, or that any payment was a mistake: one owner can hold two similar addresses, and \"earlier\" is the order among the movements read, not in the wallet's whole history. Nothing shown does not mean no look-alike exists.",
+      "name": "Look-alike address",
+      "section": "4.6",
+      "thresholds": [
+        "The two share at least their last 4 characters, and with the shared start at least 7 characters in all on Ethereum and the rollups (counted after 0x; capital and small letters count as the same) or 4 on Tron (counted after the T). The shared characters are a fact.",
+        "The address that appears later among the movements read is reported against the earlier one. Both first movements and every payment the wallet made to the later address are facts read from the chain.",
+        "That the later address was made to be mistaken for the earlier one is an inference and always Low: shown as \"possibly\", never followed or acted on by a trace.",
+        "On an address's page only the movements listed are compared. On a trace, the payer's most recent activity is read (2 pages at most) and only the address the trace starts at is checked."
+      ]
     }
   ]
 }

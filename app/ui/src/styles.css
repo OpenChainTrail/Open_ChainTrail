@@ -4879,3 +4879,57 @@ details.story-step-body[open] > .story-line {
 .tray-note.tray-error {
   border-left-color: var(--danger);
 }
+
+/* A look-alike address (ADR-0059): both addresses in full, what they share strong and what
+   differs plain, so the difference is where the eye lands. */
+.callout.lookalike {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+}
+.callout.lookalike h3 {
+  font-size: 0.95rem;
+}
+.alike-pair {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.alike-pair > div {
+  display: grid;
+  grid-template-columns: 5.5em 1fr;
+  gap: 8px;
+  align-items: baseline;
+}
+.alike-pair dt {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.alike-pair dd {
+  margin: 0;
+}
+.alike {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  text-decoration: none;
+}
+.alike:hover {
+  text-decoration: underline;
+}
+.alike strong {
+  font-weight: 700;
+  background: color-mix(in srgb, var(--amber) 30%, transparent);
+  border-radius: 2px;
+}
+.alike-lead,
+.alike-middle {
+  color: var(--muted);
+}
+.alike-tag {
+  margin-left: 6px;
+  border: 1px dashed var(--amber);
+  background: var(--amber-wash);
+}
+.lookalike-reading .meter {
+  margin-right: 4px;
+}

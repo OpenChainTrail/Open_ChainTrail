@@ -37,7 +37,10 @@ it.
    out every recorded trace and requires two pages at most.
 6. **PDF only, one trace only.** It is a page to print and hand over. HTML and Excel carry the full
    report; a case with several traces has the case report, whose parts can be left out.
-7. No pictures of the graph or the scene: a wide graph takes a page of its own (ADR-0058).
+7. **A look-alike address at the start** (ADR-0059) is a caution the short report keeps: the fact, both
+   addresses in full, the inferred reading and what it does not establish. Only its list of movements
+   is left to the full report.
+8. No pictures of the graph or the scene: a wide graph takes a page of its own (ADR-0058).
 
 ## Consequences
 - No new block kind, so the three writers (ADR-0037) are untouched.

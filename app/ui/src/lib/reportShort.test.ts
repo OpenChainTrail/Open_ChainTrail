@@ -8,6 +8,7 @@ import backward from "../../fixtures/btc_trace_backward.json";
 import bridge from "../../fixtures/eth_trace_bridge.json";
 import exchange10 from "../../fixtures/eth_trace_exchange10.json";
 import hamas from "../../fixtures/tron_trace_hamas.json";
+import poison from "../../fixtures/synthetic-eth_trace_forward_poison.json";
 import sdny from "../../fixtures/tron_trace_sdny.json";
 import { fontFiles } from "./fonts";
 import type { AnyTrace } from "./graph";
@@ -28,6 +29,7 @@ const traces: [string, AnyTrace][] = [
   ["exchange10", exchange10 as unknown as AccountTraceView],
   ["hamas", hamas as unknown as AccountTraceView],
   ["sdny", sdny as unknown as AccountTraceView],
+  ["poison", poison as unknown as AccountTraceView],
 ];
 
 /** Every string a block prints. */
@@ -76,6 +78,15 @@ describe("the short report (ADR-0061)", () => {
     expect(table.rows[0]![0]).toMatch(/label|inferred|on-chain/i);
     expect(table.rows[0]![4]).toMatch(/\((allocated|on-chain)\)/);
     if (services.length > 1) expect(words(blocks[blocks.length - 1]!).join(" ")).toContain("in the full report");
+  });
+
+  it("keeps the look-alike caution of the full report, without its list of movements (ADR-0059)", () => {
+    const full = traceReport(poison as unknown as AccountTraceView, {}, when).blocks;
+    const short = shortReport(poison as unknown as AccountTraceView, {}, when).blocks;
+    const at = full.findIndex((b) => b.kind === "heading" && b.text === "Look-alike address");
+    const part = full.slice(at, at + 6).filter((b) => b.kind !== "list");
+    if (at < 0) return expect(short.some((b) => b.kind === "heading" && b.text === "Look-alike address")).toBe(false);
+    for (const b of part) expect(short).toContainEqual(b);
   });
 
   it("says a trace without a service has none to ask", () => {

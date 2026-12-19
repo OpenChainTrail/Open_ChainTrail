@@ -10,7 +10,7 @@ import { formatInt, formatShare, formatUtc } from "./format";
 import type { AnyTrace } from "./graph";
 import { categoryName, describeClaim } from "./meaning";
 import { type MLead, type Trace, isAllocated, toTrace } from "./model";
-import { type Block, type ReportDoc, type TraceContext, factsFigure, footerText, traceHeading } from "./report";
+import { type Block, type ReportDoc, type TraceContext, factsFigure, footerText, lookalikeBlocks, traceHeading } from "./report";
 import { answerBlocks, routeSteps, statBlocks } from "./reportParts";
 import type { Tone } from "./reportStyle";
 import { serviceTransfers } from "./routeTable";
@@ -32,6 +32,8 @@ export const SHORT_FITS: ShortFit[] = [
   { steps: 4, services: 4 },
   { steps: 3, services: 3 },
   { steps: 2, services: 2 },
+  { steps: 2, services: 1 },
+  { steps: 1, services: 1 },
 ];
 
 function byEquivDesc(a: MLead, b: MLead): number {
@@ -165,6 +167,9 @@ export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
     });
   }
   blocks.push(...shortRequestBlocks(t, fit.services));
+  // A look-alike address at the start (ADR-0059) is a caution a reader must not miss: the fact,
+  // both addresses, the inferred reading and its limits; the list of movements is in the full report.
+  blocks.push(...lookalikeBlocks(t).filter((b) => b.kind !== "list"));
   blocks.push({ kind: "heading", level: 2, text: "How to read this" });
   blocks.push(shortFactsBlock(ctx));
   for (const text of SHORT_GUIDE) blocks.push({ kind: "text", style: "small", text });
