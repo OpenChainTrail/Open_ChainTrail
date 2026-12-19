@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import type { TraceProgress } from "../api/types";
+import { readingNow, readingShort, readingText, traceTaskText } from "./progress";
+
+const TRON = "THQKidZhq1FTFPHTXEBKCt1gFYdKbaCb7u";
+const HASH = "80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6";
+
+function progress(p: Partial<TraceProgress>): TraceProgress {
+  return { txs_examined: 0, pending: 0, leads: 0, ...p };
+}
+
+describe("what a running account trace is reading", () => {
+  it("names the address, the asset and the page of a history", () => {
+    const t = readingText({ kind: "history", address: TRON, asset: "USDT", page: 3 });
+    expect(t).toBe("Reading the history of THQKidZh…baCb7u (USDT), page 3");
+  });
+  it("shortens a token known only by its contract", () => {
+    const t = readingText({
+      kind: "history",
+      address: "0x" + "ab".repeat(20),
+      asset: "0x" + "cd".repeat(20),
+      page: 1,
+    });
+    expect(t).toContain("(token 0xcdcdcd…cdcdcd), page 1");
+  });
+  it("names a transaction, an address check, balances and the last lookups", () => {
+    expect(readingText({ kind: "transaction", hash: HASH })).toBe("Reading transaction 80505904…2d0ec6");
+    expect(readingText({ kind: "address", address: TRON })).toBe("Checking how busy THQKidZh…baCb7u is");
+    expect(readingText({ kind: "balances", address: TRON })).toContain("balance of THQKidZh…baCb7u");
+    expect(readingText({ kind: "finishing" })).toMatch(/^Almost done/);
+  });
+  it("says nothing without a reading (Bitcoin, before the first answer, a facts check)", () => {
+    expect(readingNow(null)).toBeNull();
+    expect(readingNow(progress({ txs_examined: 5 }))).toBeNull();
+    expect(readingNow(progress({ checking: "transactions", reading: null }))).toBeNull();
+    expect(readingNow(progress({ reading: { kind: "history", address: TRON, asset: "TRX", page: 12 } }))).toBe(
+      "Reading the history of THQKidZh…baCb7u (TRX), page 12",
+    );
+  });
+  it("has a short form for the strip of running work", () => {
+    expect(readingShort({ kind: "history", address: TRON, asset: "USDT", page: 12 })).toBe("history of THQKidZh…baCb7u, page 12");
+    expect(readingShort({ kind: "finishing" })).toBe("last lookups");
+  });
+});
+
+describe("a running trace in the strip", () => {
+  it("leads with what is being read when the trace says it", () => {
+    const t = traceTaskText(
+      progress({ txs_examined: 3, leads: 1, reading: { kind: "history", address: TRON, asset: "USDT", page: 2 } }),
+    );
+    expect(t).toBe("history of THQKidZh…baCb7u, page 2 · 3 read, 1 lead so far");
+  });
+  it("keeps the counts alone without it (Bitcoin), as before", () => {
+    expect(traceTaskText(progress({ txs_examined: 12, leads: 2 }))).toBe("12 read, 2 leads so far");
+  });
+});

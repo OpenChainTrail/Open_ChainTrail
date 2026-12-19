@@ -7,9 +7,10 @@
 
 mod runs;
 
+use ct_service::progress::{PROGRESS_EVERY, ProgressPump};
 use ct_service::views::*;
 use ct_service::{AppService, ServiceConfig, ServiceError};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use tauri::{Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
@@ -25,17 +26,13 @@ struct TraceIdRequest {
 #[derive(Debug, Default, Deserialize)]
 struct Empty {}
 
-/// Payload of the `trace_progress` event.
-#[derive(Debug, Clone, Serialize)]
-struct TraceProgress {
-    /// The trace this belongs to (a page may have started a newer one).
-    id: Option<String>,
-    txs_examined: u32,
-    pending: usize,
-    leads: usize,
-    /// "Verify facts" only: the kind of fact checked now.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    checking: Option<ct_trace::CheckStep>,
+/// Sends a running trace's progress to the page as `trace_progress` events (`TraceProgress`,
+/// with the trace's id): the latest at most every `PROGRESS_EVERY`, also while a slow request
+/// runs. Stops when dropped, at the end of the command.
+fn progress_events(app: tauri::AppHandle) -> ProgressPump {
+    ProgressPump::start(PROGRESS_EVERY, move |p: TraceProgress| {
+        let _ = app.emit("trace_progress", p);
+    })
 }
 
 type Res<T> = Result<T, ServiceError>;
@@ -94,27 +91,11 @@ async fn btc_trace(
     // A Stop that arrived before this command is honoured; the entry goes when it ends.
     let registered = runs.start(id.clone());
     let stop = registered.stop_flag();
-    let mut last = std::time::Instant::now() - std::time::Duration::from_secs(1);
-    let progress_id = id.clone();
+    let events = progress_events(app);
     service
         .btc_trace_stoppable(
             req,
-            &mut |p: ct_trace::Progress| {
-                // At most ~10 events per second.
-                if last.elapsed() >= std::time::Duration::from_millis(100) {
-                    last = std::time::Instant::now();
-                    let _ = app.emit(
-                        "trace_progress",
-                        TraceProgress {
-                            id: progress_id.clone(),
-                            txs_examined: p.txs_examined,
-                            pending: p.pending,
-                            leads: p.leads,
-                            checking: p.checking,
-                        },
-                    );
-                }
-            },
+            &mut |p: ct_trace::Progress| events.put(TraceProgress::new(id.clone(), &p)),
             &stop,
         )
         .await
@@ -147,27 +128,11 @@ async fn account_trace(
     // A Stop that arrived before this command is honoured; the entry goes when it ends.
     let registered = runs.start(id.clone());
     let stop = registered.stop_flag();
-    let mut last = std::time::Instant::now() - std::time::Duration::from_secs(1);
-    let progress_id = id.clone();
+    let events = progress_events(app);
     service
         .account_trace_stoppable(
             req,
-            &mut |p: ct_trace::Progress| {
-                // At most ~10 events per second.
-                if last.elapsed() >= std::time::Duration::from_millis(100) {
-                    last = std::time::Instant::now();
-                    let _ = app.emit(
-                        "trace_progress",
-                        TraceProgress {
-                            id: progress_id.clone(),
-                            txs_examined: p.txs_examined,
-                            pending: p.pending,
-                            leads: p.leads,
-                            checking: p.checking,
-                        },
-                    );
-                }
-            },
+            &mut |p: ct_trace::Progress| events.put(TraceProgress::new(id.clone(), &p)),
             &stop,
         )
         .await
@@ -186,31 +151,13 @@ async fn verify_trace(
     // A Stop that arrived before this command is honoured; the entry goes when it ends.
     let registered = runs.start(id.clone());
     let stop = registered.stop_flag();
-    let mut last = std::time::Instant::now() - std::time::Duration::from_secs(1);
-    let progress_id = id.clone();
-    let mut last_step = None;
+    // The kind of fact checked now reaches the page with the latest count, within
+    // `PROGRESS_EVERY`: the page says what it waits on.
+    let events = progress_events(app);
     service
         .verify_trace(
             req,
-            &mut |p: ct_trace::Progress| {
-                // A new kind of fact is always sent: the page says what it waits on.
-                if last.elapsed() >= std::time::Duration::from_millis(100)
-                    || p.checking != last_step
-                {
-                    last = std::time::Instant::now();
-                    last_step = p.checking;
-                    let _ = app.emit(
-                        "trace_progress",
-                        TraceProgress {
-                            id: progress_id.clone(),
-                            txs_examined: p.txs_examined,
-                            pending: p.pending,
-                            leads: p.leads,
-                            checking: p.checking,
-                        },
-                    );
-                }
-            },
+            &mut |p: ct_trace::Progress| events.put(TraceProgress::new(id.clone(), &p)),
             &stop,
         )
         .await

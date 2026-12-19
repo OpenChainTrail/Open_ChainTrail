@@ -302,13 +302,42 @@ impl TraceReport {
 }
 
 /// Progress snapshot for UIs.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Progress {
     pub txs_examined: u32,
     pub pending: usize,
     pub leads: usize,
     /// "Verify facts" only: the kind of fact being checked now (`None` in a trace).
     pub checking: Option<CheckStep>,
+    /// Account traces: what is being read now, sent as each request starts, so a page can
+    /// show it while a slow request runs (a busy address's history takes many pages; review
+    /// 5: a count that stays at 0 looks like a hang). `None` in Bitcoin traces and checks.
+    pub reading: Option<Reading>,
+}
+
+/// What a running account trace is reading now: the request that has started and not yet
+/// answered.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Reading {
+    /// One page of an address's history of an asset, counted from 1 within this reading of
+    /// it.
+    History {
+        address: String,
+        /// The asset's symbol, as the trace knows it.
+        asset: String,
+        page: u32,
+    },
+    /// One transaction: the seed's, a swap's or a bridge deposit's.
+    Transaction { hash: String },
+    /// An address's facts: whether it is a contract, how many transactions it has.
+    Address { address: String },
+    /// An address's native balance at some blocks (to place ether its history does not list,
+    /// ADR-0026).
+    Balances { address: String },
+    /// The trace is done; the last lookups for its result run (bridge arrivals on other
+    /// chains, the look-alike check of the start address).
+    Finishing,
 }
 
 /// The kind of fact "Verify facts" is checking, so a page can say what it waits on: one

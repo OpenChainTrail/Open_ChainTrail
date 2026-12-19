@@ -915,6 +915,17 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       blocks a history covers, moves of nothing); each now has its test in `tests/account_compare.rs`
 - [x] Review 5, engineering F10: `docs/HOW_A_TRACE_FLOWS.md`, a trace from the button to its leads in
       five files, for a person new to the code; first in CONTRIBUTING.md's reading list
+- [x] Review 5, first-time user m1 and engineering F5 (a Tron trace's count stayed at 0 for half a
+      minute): a running account trace tells what it reads as each request starts (`ct_trace::Reading` in
+      `Progress::reading`: a page of a history, a transaction, an address check, balances, then the last
+      lookups); both shells send it as `views::TraceProgress` (in the UI contract), the desktop shell through
+      `ct_service::progress::ProgressPump` (the latest every 100 ms, also while a slow request runs); the
+      line under "Following the funds…" and the strip's words from `lib/progress.ts` (`readingNow`,
+      `traceTaskText`); the CLI's progress line too; `ct-verify`'s `tests/replay_time.rs` replays the five
+      largest recordings of each engine in CI and fails past 5 s (0.45 s measured)
+- [x] Review 5, engineering F6 (the UI part): the Cytoscape graph is a chunk of its own (`lazy` in
+      `components/TraceBoard.tsx`, in an error boundary as the 3D view is), loaded when a trace board first
+      shows: the main chunk 1,469.7 kB → 951.4 kB (gzip 463.6 → 294.6 kB), the graph's 518.1 kB apart
 
 ## Later
 - Watchlists and alerts when traced funds move

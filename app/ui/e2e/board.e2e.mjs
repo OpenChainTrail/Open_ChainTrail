@@ -72,6 +72,8 @@ try {
     await page.mouse.up();
   };
   const settled = async () => {
+    // The graph is a chunk of its own, loaded when the board first shows: it can come after the summary.
+    await page.waitForFunction(() => window.__chaintrailCy?.nodes().length > 0);
     for (let i = 0; i < 60 && (await graph()).moving; i++) await page.waitForTimeout(50);
     await page.waitForTimeout(150);
   };

@@ -267,6 +267,40 @@ pub struct VerifyRequest {
     pub trace: Option<String>,
 }
 
+/// Progress of a running trace or facts check, as both shells send it: the desktop app in its
+/// `trace_progress` events, `chaintrail serve` as the answer of its `trace_progress` command.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct TraceProgress {
+    /// Desktop events: the trace they belong to (a page may have started a newer one). The
+    /// HTTP answer has none: the page asked by id.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    /// Bitcoin: transactions examined; account chains: address histories read (the one being
+    /// read counts); a facts check: facts checked.
+    pub txs_examined: u32,
+    pub pending: usize,
+    pub leads: usize,
+    /// "Verify facts" only: the kind of fact checked now.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub checking: Option<ct_trace::CheckStep>,
+    /// Account traces: what is being read now.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reading: Option<ct_trace::Reading>,
+}
+
+impl TraceProgress {
+    pub fn new(id: Option<String>, p: &ct_trace::Progress) -> Self {
+        TraceProgress {
+            id,
+            txs_examined: p.txs_examined,
+            pending: p.pending,
+            leads: p.leads,
+            checking: p.checking,
+            reading: p.reading.clone(),
+        }
+    }
+}
+
 /// The facts kept for a trace, as the text of its evidence file (ADR-0060). `None`: none are
 /// kept (a trace saved before ChainTrail kept them, or of an earlier run of the app).
 #[derive(Debug, Clone, Serialize)]

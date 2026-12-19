@@ -165,9 +165,10 @@ pub async fn account_trace(
     let mut progress = |pr: ct_trace::Progress| {
         if show_progress {
             let mut e = std::io::stderr().lock();
+            let now = reading_text(pr.reading.as_ref());
             let _ = write!(
                 e,
-                "\r  read {} address histories · {} addresses queued · {} leads   ",
+                "\r  read {} address histories · {} addresses queued · {} leads{now:<44}",
                 pr.txs_examined, pr.pending, pr.leads
             );
             let _ = e.flush();
@@ -900,11 +901,54 @@ fn render(r: &AccountTraceReport, source: &str) -> Result<String> {
     Ok(out)
 }
 
+/// What the trace is reading now, for the progress line: " · reading T1abcdef…wxyz's history,
+/// page 3".
+fn reading_text(r: Option<&ct_trace::Reading>) -> String {
+    use ct_trace::Reading;
+    let short = |id: &str| match (
+        id.get(..8),
+        id.len().checked_sub(4).and_then(|n| id.get(n..)),
+    ) {
+        (Some(head), Some(tail)) if id.len() > 14 => format!("{head}…{tail}"),
+        _ => id.to_string(),
+    };
+    match r {
+        None => String::new(),
+        Some(Reading::History { address, page, .. }) => {
+            format!(" · reading {}'s history, page {page}", short(address))
+        }
+        Some(Reading::Transaction { hash }) => format!(" · reading transaction {}", short(hash)),
+        Some(Reading::Address { address }) => format!(" · checking {}", short(address)),
+        Some(Reading::Balances { address }) => format!(" · reading {}'s balances", short(address)),
+        Some(Reading::Finishing) => " · last lookups".to_string(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use ct_trace::NoLabels;
     use ct_trace::account::testing::{MemoryAccount, atx, eth, hash, token};
+
+    #[test]
+    fn the_progress_line_says_what_is_read() {
+        use ct_trace::Reading;
+        assert_eq!(
+            reading_text(Some(&Reading::History {
+                address: "THQKidZhq1FTFPHTXEBKCt1gFYdKbaCb7u".into(),
+                asset: "USDT".into(),
+                page: 3,
+            })),
+            " · reading THQKidZh…Cb7u's history, page 3"
+        );
+        assert_eq!(
+            reading_text(Some(&Reading::Address {
+                address: "short".into()
+            })),
+            " · checking short"
+        );
+        assert_eq!(reading_text(None), "");
+    }
 
     #[test]
     fn amounts_parse_exactly() {

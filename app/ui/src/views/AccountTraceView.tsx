@@ -33,6 +33,7 @@ import {
   shortSeed,
 } from "../lib/format";
 import { useAdvanced } from "../lib/level";
+import { readingNow } from "../lib/progress";
 import { type AccountField, DEFAULT_LIMITS, type FormState, customLimits, fromParams, toAccountRequest } from "../lib/accountForm";
 import { invalidProps, showFieldError } from "../lib/formError";
 import { RULE_HELP, RULE_NAMES, toTrace, traceTokens } from "../lib/model";
@@ -618,6 +619,11 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
             <div className="progress">
               <div className="track" />
               <strong>Following the funds… {formatElapsed(now - started)}</strong>
+              {readingNow(progress) && (
+                <span className="small" data-reading={progress?.reading?.kind}>
+                  {readingNow(progress)}
+                </span>
+              )}
               <span className="muted small">
                 {runningText(
                   "account",

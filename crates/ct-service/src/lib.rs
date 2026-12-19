@@ -13,6 +13,7 @@ pub mod labels;
 pub mod logfile;
 mod lookalike;
 mod privacy;
+pub mod progress;
 pub mod recent;
 pub mod settings;
 pub mod update;
@@ -940,6 +941,15 @@ impl AppService {
         // Every label looked up is kept with the recording: a replay reads them from it.
         let recorded_labels = recorder.labels(labels.as_ref());
         let mut report = trace_account(&recorder, &recorded_labels, seed, config, progress).await?;
+        // The last lookups (bridge arrivals, the look-alike check) are said as such: the page
+        // would otherwise go on showing the trace's last request.
+        progress(Progress {
+            txs_examined: report.stats.histories,
+            pending: 0,
+            leads: report.leads.len(),
+            checking: None,
+            reading: Some(ct_trace::Reading::Finishing),
+        });
         // Each deposit a bridge recorded, looked up on the chain it went to (ADR-0026), and each
         // withdrawal from a rollup on Ethereum (ADR-0027).
         let arrivals = match &self.arrivals {
@@ -2181,6 +2191,87 @@ mod tests {
         let long = vec![format!("{lower} → TVmYFoST9AGCoxryWJCfMSa6wB2fzkqm2d"); 30].join(" > ");
         let n = normalize_account_trail(Chain::Tron, &long).unwrap();
         assert_eq!(n.split(" > ").count(), MAX_TRAIL);
+    }
+
+    /// A running account trace tells what it reads as each request starts, and that the last
+    /// lookups for its result run once the trace itself is done (review 5: a Tron trace's page
+    /// looked frozen). The page receives it as `TraceProgress`, without empty fields.
+    #[tokio::test]
+    async fn an_account_trace_tells_what_it_reads() {
+        use ct_trace::Reading;
+        use ct_trace::account::testing::{MemoryAccount, atx, eth, ether, hash};
+        let txs = [
+            atx(
+                1,
+                100,
+                0,
+                &eth(1),
+                21_000,
+                &[(eth(1), eth(2), ether(), 5_000)],
+            ),
+            atx(2, 110, 0, &eth(2), 0, &[(eth(2), eth(3), ether(), 5_000)]),
+        ];
+        let s = service().with_account_provider(Box::new(MemoryAccount::new(txs)));
+        let mut seen = Vec::new();
+        let view = s
+            .account_trace(
+                AccountTraceRequest {
+                    chain: Chain::Ethereum,
+                    hash: hash(1),
+                    to: eth(2).to_string(),
+                    token: None,
+                    direction: ct_trace::Direction::Forward,
+                    max_hops: None,
+                    max_addresses: None,
+                    max_history: None,
+                    min_units: Some("1".into()),
+                    rule: None,
+                    check_addresses: Some(true),
+                    share_units: None,
+                    mixed_in: None,
+                    continued_from: None,
+                    as_of_height: None,
+                },
+                &mut |p| seen.push(p),
+            )
+            .await
+            .unwrap();
+        assert!(!view.report.leads.is_empty());
+        assert_eq!(
+            seen.first().and_then(|p| p.reading.clone()),
+            Some(Reading::Transaction { hash: hash(1) })
+        );
+        assert!(seen.iter().any(|p| matches!(
+            &p.reading,
+            Some(Reading::History { address, asset, page: 1 })
+                if *address == eth(2).as_str() && asset == "ETH"
+        )));
+        let last = seen.last().unwrap();
+        assert_eq!(last.reading, Some(Reading::Finishing));
+        assert_eq!((last.pending, last.leads), (0, 1));
+
+        let json =
+            serde_json::to_value(views::TraceProgress::new(Some("t1".into()), last)).unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!({
+                "id": "t1",
+                "txs_examined": last.txs_examined,
+                "pending": 0,
+                "leads": 1,
+                "reading": { "kind": "finishing" },
+            })
+        );
+        let reading = seen
+            .iter()
+            .find(|p| matches!(p.reading, Some(Reading::History { .. })))
+            .unwrap();
+        let json = serde_json::to_value(views::TraceProgress::new(None, reading)).unwrap();
+        assert_eq!(
+            json["reading"],
+            serde_json::json!({ "kind": "history", "address": eth(2).as_str(), "asset": "ETH", "page": 1 })
+        );
+        assert!(json.get("id").is_none() && json.get("checking").is_none());
     }
 
     /// ADR-0059: an address that begins and ends like one the wallet paid earlier is named on

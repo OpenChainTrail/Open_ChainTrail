@@ -48,7 +48,7 @@ import { AboutSheet } from "./ReportAbout";
 import { EMPTY_ABOUT, sessionAbout, setSessionAbout } from "../lib/reportAbout";
 import { SCENE_CHOICE, SCENE_CHOICE_WHY, sceneInReports, setSceneInReports } from "../lib/scenePref";
 import { DetailsPanel } from "./DetailsPanel";
-import { type GraphControls, GraphCanvas, type Selection } from "./GraphCanvas";
+import type { GraphControls, Selection } from "./GraphCanvas";
 import { LeadsPanel } from "./LeadsPanel";
 import { Legend } from "./Legend";
 import { RouteView } from "./RouteView";
@@ -58,6 +58,9 @@ import { TimelineView } from "./TimelineView";
 
 // The 3D view brings three.js with it: loaded when its tab is first opened (ADR-0043).
 const Scene3D = lazy(() => import("./Scene3D"));
+/** The graph (Cytoscape and its layout) is a chunk of its own, loaded when a trace board first
+ * shows: the start page and the other pages do not wait for it (review 5, engineering F6). */
+const GraphCanvas = lazy(() => import("./GraphCanvas").then((m) => ({ default: m.GraphCanvas })));
 import { type Saveable, SaveToCase } from "./SaveToCase";
 import { Splitter } from "./Splitter";
 import { ErrorBoundary } from "./ErrorBoundary";
@@ -936,21 +939,26 @@ function Board({
             aria-hidden={view !== "graph"}
             data-off={view !== "graph" ? "" : undefined}
           >
-            <GraphCanvas
-              display={display}
-              path={path}
-              focusId={focusId}
-              viewTarget={viewTarget}
-              selected={graphSelection}
-              onSelect={onPick}
-              controls={controls}
-              busy={busy}
-              onOpen={expand}
-              camera={initial.camera}
-              onCamera={onCamera}
-              minimap={layout.minimap}
-              onDragNode={caseCtx ? onDragNode : undefined}
-            />
+            {/* Its code failing to load shows here, the other tabs stay usable. */}
+            <ErrorBoundary>
+              <Suspense fallback={<p className="scene-loading" role="status">Opening the graph…</p>}>
+                <GraphCanvas
+                  display={display}
+                  path={path}
+                  focusId={focusId}
+                  viewTarget={viewTarget}
+                  selected={graphSelection}
+                  onSelect={onPick}
+                  controls={controls}
+                  busy={busy}
+                  onOpen={expand}
+                  camera={initial.camera}
+                  onCamera={onCamera}
+                  minimap={layout.minimap}
+                  onDragNode={caseCtx ? onDragNode : undefined}
+                />
+              </Suspense>
+            </ErrorBoundary>
             <Legend trace={trace} />
           </div>
           {view === "story" && (
