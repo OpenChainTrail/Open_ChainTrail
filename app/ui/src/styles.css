@@ -3411,6 +3411,30 @@ li.story-outcome-rest {
   min-width: 0;
 }
 
+/* The other ways to the same end (review 5): a dashed number, each way its own list. */
+.story-others .story-num {
+  border-style: dashed;
+}
+
+.story-others > details {
+  padding-top: 4px;
+  min-width: 0;
+}
+
+.story-way {
+  margin-top: 8px;
+}
+
+.story-way-line {
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
+/* A labelled stop's bar in the short answer: the label's category beside its colour. */
+.story-outcome-tag {
+  margin-right: 8px;
+}
+
 .story-text {
   overflow-wrap: anywhere;
 }

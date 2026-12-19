@@ -818,6 +818,17 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [x] Review 5, suggestion 12 (idle memory): a label group's record is kept once and shared by all of its
       addresses (`LabelIndex::by_address` holds `Arc<LabelRecord>`, the address filled in at lookup;
       `PackFile::group_addresses`): the idle local server measured about 100 MB instead of about 350 MB
+- [x] Review 5, suggestion 6 and designer M1/M2 (ADR-0068): the Colonial headline leads with the labelled
+      address most of "not followed" stopped at, "In all, 99.92% was not followed further" after it, and that
+      stop is its own bar in its label's colour (Story and reports); SDNY's backward headline names the
+      labelled defendant address it passed through first; the services group says its parts in the results
+      panel's terms; court captions by their first words and same-named points with their short address in
+      the Story's lines, graph captions, Route table, river and map (`lib/names.ts`); one way per numbered
+      list in the Story, other ways folded (`routeWays`); the start of the graph and 3D captioned with the
+      traced amount (`startAmount`), a report's "up to N hops" counted as a lead's are (`traceHops`), a
+      service found by its sweep says when the funds arrived and when the sweep was (`foundBySpend`), the
+      Route map and heading say where several leads end at one address; a new trace opens on the Story at
+      the Standard level (`openingView`)
 
 ## Later
 - Watchlists and alerts when traced funds move

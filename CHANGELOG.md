@@ -22,6 +22,13 @@ GitHub also say what the accuracy gate checked on that commit.
 - The app needs less memory: about a third of what it used when idle (the local server, measured here
   three seconds after start: about 100 MB instead of about 350 MB), because a label list's words are now
   kept once for all of its addresses instead of once for each address.
+- Results read the way they are: where most of what was not followed stopped at a labelled address (the
+  Colonial Pipeline example), the answer now starts with that address, and its bar has the label's colour; a
+  backward trace names the labelled address it passed through first (the SDNY example); two points with one
+  label get their short addresses ("Defendant property 0x8bb6…1fc5 → Defendant property 0x742b…4ca9"), and long
+  court captions are shortened in lines (in full on click); the Story tells each way the funds took to an end
+  as its own list; the start of the graph and 3D shows the traced amount; hop counts and shares agree between
+  the screen and the report; a new trace opens on the Story (ADR-0068).
 - HitBTC is named at 194,824 Bitcoin addresses that WalletExplorer.com puts in its two HitBTC wallets, so the
   WannaCry trace's largest end now reads "HitBTC". Medium, with WalletExplorer named as the source and a caution
   that the site's own rule, not the exchange, joined the address to the wallet (ADR-0063 addendum).

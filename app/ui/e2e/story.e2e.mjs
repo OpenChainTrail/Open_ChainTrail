@@ -2,7 +2,8 @@
 // Browser checks of the story view (ADR-0041) in mock mode (no network): at the Standard level a
 // trace opens on the Story tab, which gives the short answer, the route to the chosen end step by
 // step with how each step is known, the end with what to do next, and what the trace does not
-// establish; the tabs move with the keyboard; the view chosen last opens the next trace; the
+// establish; the tabs move with the keyboard; a new trace opens on the Story at the Standard level and on the view
+// chosen last at Advanced; the
 // Advanced level opens on the graph, where the timeline or route table can sit under it; an exchange reached leads the short answer. Run after
 // `npm run build`:  node e2e/story.e2e.mjs
 
@@ -172,9 +173,9 @@ try {
   await tab("River").click();
   await page.goto(`${BASE}/?mock=1${trace(5)}`);
   await page.reload();
-  await tab("River").waitFor();
+  await tab("Story").waitFor();
   await page.waitForTimeout(300);
-  check((await tab("River").getAttribute("aria-selected")) === "true", "the view chosen last opens the next trace");
+  check((await tab("Story").getAttribute("aria-selected")) === "true", "at the Standard level a new trace opens on the Story, whatever tab was chosen last (ADR-0068)");
 
   // ---- The Advanced level opens on the graph ----------------------------------------------------
   const adv = await fresh();
@@ -221,6 +222,12 @@ try {
   await adv.waitForTimeout(500);
   check((await adv.locator(".under-pane .route-scroll").count()) === 1, "the choice is kept for the next visit");
   await noDangling(adv, "at the Advanced level, with a pane under the graph");
+  await adv.getByRole("tab", { name: "Route", exact: true }).click();
+  await adv.goto(`${BASE}/?mock=1${trace(5)}`);
+  await adv.reload();
+  await adv.getByRole("tab", { name: "Route", exact: true }).waitFor();
+  await adv.waitForTimeout(300);
+  check((await adv.getByRole("tab", { name: "Route", exact: true }).getAttribute("aria-selected")) === "true", "at the Advanced level the view chosen last opens the next trace");
 
   // ---- An account trace that reaches an exchange: the short answer leads with it ---------------
   const acct = await fresh();

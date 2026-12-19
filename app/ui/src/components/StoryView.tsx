@@ -12,7 +12,8 @@ import { nodeForLead } from "../lib/graph";
 import { type Trace, txHref } from "../lib/model";
 import { href } from "../lib/route";
 import { type StepBasis, type StoryStep, basisText, endHeading, sharesNote, storyAnswer, storyRoute } from "../lib/story";
-import { Amount, Basis, Id, Meter } from "./bits";
+import { categoryName } from "../lib/meaning";
+import { Amount, Basis, Id, Meter, categoryColor } from "./bits";
 import { nextTrace } from "./DetailsPanel";
 import { LookalikeNotice } from "./Lookalike";
 import {
@@ -151,7 +152,7 @@ export function StoryView({
           {answer.outcomes.map((o) => {
             const on = leadIndex !== null && o.leads.includes(leadIndex);
             return (
-              <li key={o.group}>
+              <li key={o.key}>
                 <button
                   type="button"
                   className={`story-outcome${on ? " on" : ""}`}
@@ -161,6 +162,14 @@ export function StoryView({
                 >
                   <span className="story-share">{formatShare(o.equiv, answer.total)}</span>
                   <span className="story-outcome-text">
+                    {o.named?.category && (
+                      // The labelled stop the headline leads with, in its label's colour; the
+                      // words beside it say what the colour stands for (ADR-0068).
+                      <span className="tag story-outcome-tag">
+                        <span className="swatch" style={{ background: categoryColor(o.named.category) }} />
+                        Label: {categoryName(o.named.category)}
+                      </span>
+                    )}
                     <strong>{o.label}</strong>
                     <span className="muted small story-outcome-names" title={o.names.join("; ")}>
                       {" · "}
@@ -191,6 +200,35 @@ export function StoryView({
               {story.steps.map((s, i) => (
                 <Step key={s.rows[0]!.edge} trace={t} step={s} index={i} />
               ))}
+              {story.others.length > 0 && (
+                // The other ways to the same end, each its own list, folded (review 5: two
+                // routes told as one list read as dates jumping back and forth).
+                <li className="story-step story-others">
+                  <span className="story-num" aria-hidden="true">
+                    +
+                  </span>
+                  <details className="fold">
+                    <summary>
+                      {story.others.length === 1 ? "Another route to this end" : `${story.others.length} other routes to this end`}{" "}
+                      <span className="muted">
+                        ({story.others.reduce((n, w) => n + w.transfers, 0)} transfer{story.others.reduce((n, w) => n + w.transfers, 0) === 1 ? "" : "s"})
+                      </span>
+                    </summary>
+                    {story.others.map((w, k) => (
+                      <section key={w.steps[0]?.rows[0]?.edge ?? k} className="story-way" aria-label={`Route ${k + 2}: ${w.line}`}>
+                        <p className="small story-way-line">
+                          Route {k + 2}: {w.line}
+                        </p>
+                        <ol className="story-steps">
+                          {w.steps.map((s, i) => (
+                            <Step key={s.rows[0]!.edge} trace={t} step={s} index={i} />
+                          ))}
+                        </ol>
+                      </section>
+                    ))}
+                  </details>
+                </li>
+              )}
               <li className="story-step story-end">
                 <span className="story-num" aria-hidden="true">
                   <svg width="14" height="14" viewBox="0 0 14 14">

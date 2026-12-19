@@ -8,6 +8,7 @@ import { toTrace } from "./model";
 import { type Block, factsFigure, traceHeading, traceReport, withContents } from "./report";
 import { BAR_COLOURS, rgbOf } from "./reportStyle";
 import { storyAnswer } from "./story";
+import { outcomeTone } from "./reportParts";
 
 const when = new Date(1_764_100_000_000);
 const kinds = (blocks: Block[]) => blocks.map((b) => (b.kind === "heading" ? `h:${b.text}` : b.kind));
@@ -36,13 +37,14 @@ describe("how a trace report opens (ADR-0058)", () => {
     expect(stats.items.map((x) => x.label)).toEqual(["Traced amount", top.label, "Followed", "Facts"]);
     expect(stats.items[0]!.value).toBe(exactAmount(t, t.seedAmount));
     expect(stats.items[1]!.value).toBe(formatShare(top.equiv, a.total));
-    expect(stats.items[1]!.accent).toBe(BAR_COLOURS[top.group]);
+    expect(stats.items[1]!.accent).toBe(BAR_COLOURS[outcomeTone(top)]);
     expect(stats.items[2]!.value).toBe(`${t.flows.length} transfers`);
     expect(stats.items[3]!.value).toBe("Not checked");
     // A bar's colour is its outcome's; what was not followed has its own.
     const bars = blocks.find((b) => b.kind === "bars");
     if (!bars || bars.kind !== "bars") throw new Error("no bars");
-    expect(bars.rows.map((r) => r.tone)).toEqual([...a.outcomes.map((o) => o.group), ...(a.rest > 0n ? ["rest"] : [])]);
+    // A labelled stop the headline leads with is its own bar, in its label's colour (ADR-0068).
+    expect(bars.rows.map((r) => r.tone)).toEqual([...a.outcomes.map(outcomeTone), ...(a.rest > 0n ? ["rest"] : [])]);
   });
 
   it("never calls unchecked facts checked", () => {

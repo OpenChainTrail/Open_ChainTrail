@@ -27,7 +27,7 @@ import { formatInt, formatShare, formatUnits, formatUtc, formatUtcDate } from ".
 import { AMBER, DANGER, MUTED, OK } from "./reportStyle";
 import type { AnyTrace } from "./graph";
 import { CONFIDENCE_MEANING, CONFIDENCE_NAMES, categoryName, describeClaim, leadKindName } from "./meaning";
-import { type MLead, type Trace, RULE_HELP, RULE_NAMES, assetKey, certainPart, isAllocated, itemsOf, toTrace } from "./model";
+import { type MLead, type Trace, RULE_HELP, RULE_NAMES, assetKey, certainPart, foundBySpend, isAllocated, itemsOf, toTrace } from "./model";
 import { CONFIDENCE_NAMES as FINDING_CONFIDENCE, recordLine } from "./memory";
 import { type Rule, claimRule, edgeReasons, leadReasons, ruleById, rulesVersionNote, sectionText } from "./rules";
 import { SEVERITY_NAMES, VERIFICATION_GUIDE, tallies, verdict, whenAndWhere } from "./verification";
@@ -528,7 +528,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
           { label: "How it is known", value: `${c.kind}. ${c.headline}` },
           ...(c.evidence.length > 0 ? [{ label: "Evidence", value: c.evidence.map((e) => `- ${e}`).join("\n") }] : []),
           ...(c.url ? [{ label: "Source", value: `${c.url}${c.asOf ? ` (as of ${c.asOf})` : ""}` }] : []),
-          ...(l.first_time !== null ? [{ label: "First seen", value: formatUtc(l.first_time) }] : []),
+          ...leadWhen(t, l),
           { label: "Hops", value: String(l.hops) },
           ...(l.txid ? [{ label: "Transaction", value: l.vout !== null && l.vout !== undefined ? `${l.txid}:${l.vout}` : l.txid, mono: true }] : []),
           ...(l.mixed_in ? [{ label: "Mixed in", value: l.mixed_in, mono: true }] : []),
@@ -989,3 +989,20 @@ export function withContents(blocks: Block[]): Block[] {
 
 /** The parts of a trace the contents list names under it. */
 const CONTENTS_PARTS = ["The main route", "For a records request", "Leads (", "Transfers (", "Lead details and paths"];
+
+/** When a lead was reached, in the report's fields. A Bitcoin service found by the transaction
+ * that moved the funds on from its address says both: when the funds arrived, and that
+ * transaction with its time (ADR-0068: "First seen" was the sweep's time, hours after the
+ * deposit). */
+function leadWhen(t: Trace, l: MLead): { label: string; value: string }[] {
+  const spend = foundBySpend(t, l);
+  if (spend)
+    return [
+      ...(spend.arrived !== null ? [{ label: "Funds arrived", value: formatUtc(spend.arrived) }] : []),
+      {
+        label: "Found by",
+        value: `transaction ${spend.txid}${spend.time !== null ? ` (${formatUtc(spend.time)})` : ""}, which moved the funds on from the address and shows it is a service; it is the last of the hops below`,
+      },
+    ];
+  return l.first_time !== null ? [{ label: "First seen", value: formatUtc(l.first_time) }] : [];
+}

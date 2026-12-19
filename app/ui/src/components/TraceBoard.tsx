@@ -235,7 +235,7 @@ function Board({
       simplify: true,
       expanded: new Set<string>(),
       lead: first >= 0 ? first : trace.leads.length > 0 ? 0 : null,
-      // The view chosen last, else the story at the Standard level and the graph at Advanced (ADR-0041).
+      // The story at the Standard level; at Advanced the view chosen last, else the graph (ADR-0068).
       view: openingView(loadLevel(), loadBoardView()),
       camera: null as Camera | null,
     };

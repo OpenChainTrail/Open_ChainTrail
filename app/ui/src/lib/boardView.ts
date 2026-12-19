@@ -1,8 +1,9 @@
 // Which view of a trace the board opens on (ADR-0041): the story, the money river, the 3D view
 // ("space", ADR-0043), the graph, the route table or the timeline.
-// The last one chosen is kept in this window's local storage for the next trace; before any
-// choice, the Standard level opens on the story and the Advanced level on the graph. A trace's
-// own kept screen state (`ViewState.view`) wins over both. The Standard level shows the story,
+// A new trace opens on the story at the Standard level, whatever tab was chosen last (ADR-0068:
+// review 5 saw a victim's second trace open on the Route tab left from the first). At the
+// Advanced level the last one chosen is kept in this window's local storage for the next trace,
+// else the graph. A trace's own kept screen state (`ViewState.view`) wins over both. The Standard level shows the story,
 // the money river, the 3D view, the graph and the route table (the owner's choices, ADR-0041
 // point 10, ADR-0043 and ADR-0048, which adds the graph and the route); the timeline is
 // Advanced only: chosen at Advanced it is kept, and shown again when Advanced is switched back
@@ -34,9 +35,10 @@ export function storeBoardView(v: BoardView): void {
   }
 }
 
-/** The view a trace opens on when it has no kept screen state of its own. */
+/** The view a trace opens on when it has no kept screen state of its own: the story at the
+ * Standard level; at Advanced the view chosen last, else the graph. */
 export function openingView(level: Level, chosen: BoardView | null): BoardView {
-  return chosen ?? (level === "advanced" ? "graph" : "story");
+  return level === "advanced" ? (chosen ?? "graph") : "story";
 }
 
 /** The views a level shows, in the order of their tabs. */

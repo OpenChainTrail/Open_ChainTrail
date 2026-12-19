@@ -10,6 +10,7 @@
 import { shortId } from "./format";
 import { type NodeStyleKey, nodeStyleKey } from "./meaning";
 import type { MNode, Trace } from "./model";
+import { traceNames } from "./names";
 
 /** Points carrying less than this share of the traced amount (basis points) join their
  * column's "smaller flows" point. */
@@ -75,15 +76,17 @@ export interface RiverSize {
 
 const max = (a: bigint, b: bigint) => (a > b ? a : b);
 
-function name(n: MNode): string {
+function name(n: MNode, names: Map<string, string>): string {
   const label = n.label.split("\n")[0] ?? "";
   if (n.address && (label === n.address || label === "")) return shortId(n.address, 8, 6);
   if (n.txid && !n.address && (label === n.txid || label === "")) return shortId(n.txid, 8, 6);
-  return label;
+  // A court caption's first words; the short address where bands would read the same (ADR-0068).
+  return n.address ? (names.get(n.id) ?? label) : label;
 }
 
 /** Lay the trace out as a river in a box of the given size. */
 export function riverLayout(t: Trace, size: RiverSize): RiverLayout {
+  const names = traceNames(t);
   const nodeWidth = size.nodeWidth ?? 12;
   const gap = size.gap ?? 14;
   const minBand = size.minBand ?? 1.5;
@@ -154,7 +157,7 @@ export function riverLayout(t: Trace, size: RiverSize): RiverLayout {
         id,
         column: column(n),
         members: [],
-        name: own.has(n.id) ? name(n) : "Smaller flows",
+        name: own.has(n.id) ? name(n, names) : "Smaller flows",
         style: own.has(n.id) ? nodeStyleKey(n) : "other",
         lead: null,
         value: 0n,

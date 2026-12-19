@@ -20,6 +20,7 @@ import {
   allocationTag,
   assetKey,
   certainPart,
+  foundBySpend,
   groupByAsset,
   isAllocated,
   isCertain,
@@ -876,6 +877,7 @@ function NodeDetails({
         })()
       : 0n;
   const partRoute = lead !== undefined && lead.hops > 0 && routeEquiv > 0n && routeEquiv * 100n < lead.equiv * 99n;
+  const spend = lead ? foundBySpend(t, lead) : null;
   const seen = t.labelsSeen.find((l) => l.address === node.address);
   const next = nextTrace(t, node, lead);
   // Same address drawn in another asset (account chains, after a swap).
@@ -1039,13 +1041,20 @@ function NodeDetails({
               "At the start of the trace"
             ) : (
               <>
-                Reached after{" "}
+                {spend ? "Found after" : "Reached after"}{" "}
                 <Term id="hop">
                   {lead.hops} hop{lead.hops === 1 ? "" : "s"}
                 </Term>
               </>
             )}
-            {lead.first_time !== null ? `, first on ${formatUtc(lead.first_time)}` : ""}.
+            {spend
+              ? // The last hop is the transaction that moved the funds on and showed a service
+                // (ADR-0068): when it was, and when the funds arrived, each said as what it is.
+                `: the funds arrived${spend.arrived !== null ? ` on ${formatUtc(spend.arrived)}` : ""}, and transaction ${shortId(spend.txid)}${spend.time !== null ? ` on ${formatUtc(spend.time)}` : ""} moved them on and shows it is a service`
+              : lead.first_time !== null
+                ? `, first on ${formatUtc(lead.first_time)}`
+                : ""}
+            .
           </p>
           {partRoute && (
             <p className="small muted">
