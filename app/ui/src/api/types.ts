@@ -512,6 +512,28 @@ export interface TraceView {
   generated_at?: number;
   /** What the trace was made with (absent in old recordings and saved traces). */
   data?: TraceData | null;
+  /** What the label data says of the start and of sanctions labels' dates, beside the report
+   * (views.rs `LabelNotesView`). Missing: nothing to say, or a trace made before. */
+  label_notes?: LabelNotesView | null;
+}
+
+/** What the label data a trace used says about its points beyond its record (review 5,
+ * investigator findings 6 and 8). Display only: the report is unchanged. */
+export interface LabelNotesView {
+  /** The label of an address the trace starts at, where the record has none: a label, never a
+   * finding. */
+  start: LabelSeen[];
+  /** For each sanctions label the trace shows, the dates its source lists the address. */
+  listings: ListingView[];
+}
+
+/** The dates a label's source lists an address (a sanctions designation date, as its pack records it). */
+export interface ListingView {
+  address: string;
+  entity: string;
+  pack: string;
+  listed_from: string | null;
+  listed_to: string | null;
 }
 
 /** What a trace was made with, so it can be checked and repeated (views.rs `TraceData`). */
@@ -1574,6 +1596,8 @@ export interface AccountTraceView {
    * beside the trace, it changes no lead. Missing: not busy by the trace's rule, a contract,
    * a backward trace, or the address was not checked. */
   busy_start?: BusyStartView | null;
+  /** As `TraceView.label_notes`. */
+  label_notes?: LabelNotesView | null;
 }
 
 /** The start of a forward account trace whose activity counts meet the trace's busy-wallet

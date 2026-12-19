@@ -18,6 +18,7 @@ import { useFindingDrag, useSavedTraceInCase } from "./FindingsTray";
 import { leadDragged } from "../lib/findingDrop";
 import { exactText } from "../lib/spoken";
 import { useAdvanced } from "../lib/level";
+import { ListingNotice } from "./LabelNotes";
 
 /** React keys for the small branches: a coin or address can be listed twice (reached on two
  * branches), so the position is part of the key; the list is never reordered in place. */
@@ -463,6 +464,7 @@ function PassedThrough({ trace }: { trace: Trace }) {
           ). The trace followed the funds on through them; dealing with these addresses may be prohibited.
         </p>
       )}
+      {sanctioned.length > 0 && <ListingNotice trace={trace} addresses={sanctioned.map((x) => x.l.address)} />}
       {/* One line until opened (ADR-0055); a sanctions list on the way is said above it. */}
       <details className="fold">
       <summary>

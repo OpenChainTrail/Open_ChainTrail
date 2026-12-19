@@ -222,6 +222,38 @@ pub struct TraceView {
     /// What the trace was made with (`None` in traces saved before it was recorded).
     #[serde(default)]
     pub data: Option<TraceData>,
+    /// What the label data says of the start and of the sanctions labels' dates, beside the
+    /// report ([`LabelNotesView`]). `None`: nothing to say, or a trace made before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label_notes: Option<LabelNotesView>,
+}
+
+/// What the label data a trace used says about its points beyond what the trace's record
+/// carries, read when the trace ended (review 5, investigator findings 6 and 8). Display
+/// only: the report, its leads and what they state are unchanged.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct LabelNotesView {
+    /// The label of an address the trace starts at, where the record has none for it: the
+    /// engine never looks up a backward trace's start (it traces back from the payer). A
+    /// label, with its claim: never a finding.
+    #[serde(default)]
+    pub start: Vec<ct_trace::LabelSeen>,
+    /// For each sanctions label the trace shows, the dates its source lists the address
+    /// from and to (ADR-0044), where the label data has them.
+    #[serde(default)]
+    pub listings: Vec<ListingView>,
+}
+
+/// The dates a label's source lists an address (a sanctions list's designation date, as the
+/// pack records it).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ListingView {
+    pub address: String,
+    pub entity: String,
+    /// The pack the label comes from.
+    pub pack: String,
+    pub listed_from: Option<String>,
+    pub listed_to: Option<String>,
 }
 
 /// What a trace was made with, so it can be checked and repeated: the app, the data source,
@@ -642,6 +674,9 @@ pub struct AccountTraceView {
     /// contract, a backward trace, or the address was not checked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub busy_start: Option<BusyStartView>,
+    /// As [`TraceView::label_notes`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label_notes: Option<LabelNotesView>,
 }
 
 /// The start address of a forward account trace, when its activity counts meet the trace's

@@ -968,6 +968,14 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       alone, agreeing with the trace's band, is "counted differently, nothing changed" (`activity_bands` in
       `ct-verify/src/account/check.rs`), and a note's heading is "Note", no longer "Changed since"
       (`SEVERITY_NAMES` in `lib/verification.ts`; `Severity::Note` says it is not a fault)
+- [x] Review 5, investigator findings 6 and 8: beside a trace's report, the service notes what the label data
+      it used says of its start (a backward trace's start, which the engine never looks up) and the listing
+      dates of its sanctions labels (`ct-service/src/label_notes.rs`, `TraceView`/`AccountTraceView::label_notes`;
+      display only, no report or recording changes); the UI names the start by its label in the graph, the
+      Story, the route pictures and the reports ("Start address" in "What was traced"), and sets each listing
+      against the dates of the traced transfers there, as two dates (`lib/labelNotes.ts`,
+      `components/LabelNotes.tsx`; the Story, a point's details, the sanctions note, "Sanctions lists: the
+      dates" in the full and short reports)
 
 ## Later
 - Watchlists and alerts when traced funds move

@@ -110,6 +110,13 @@ GitHub also say what the accuracy gate checked on that commit.
 - "Verify facts" no longer calls two sources that count different things "Changed since": where the trace's
   source counted an address's sent and received transactions and the second source counts only those it sent,
   the finding says "counted differently, nothing changed". Such findings are now headed "Note".
+- A trace back from a labelled address now names it: tracing back from a Tornado Cash deposit, the Story,
+  the graph, the route picture and the reports call the start "Tornado Cash: 100 ETH" (a label, with its pack
+  and confidence) instead of its bare address.
+- Where a trace shows a sanctions label, it now says the date the list names the address from (and until, where
+  it stopped), and whether the traced transfers at that address were made before or after that date, worded as
+  two dates: "made on 2022-04-04 (UTC, read from the chain): 10 days before the listing date". In the Story,
+  the details of that point, the sanctions note in the results panel, and the full and short reports.
 
 **Labels**
 - 38 million more Bitcoin addresses are named: every wallet WalletExplorer.com names, with all of its addresses,

@@ -12,6 +12,7 @@ import { type Outcome, outcomeGroup, storyAnswer } from "./story";
 import type { Block, RouteStep, ScenePicture } from "./report";
 import { CHAIN_NAMES } from "./assets";
 import { graphCaption, graphPicture } from "./reportGraph";
+import { LISTING_GUIDE, listingNotes, listingSentence } from "./labelNotes";
 import { BAR_COLOURS, type BarTone, INK, TRAIL } from "./reportStyle";
 
 /** Rows of a route picture; a longer route says how many more are in the transfer table. */
@@ -74,6 +75,18 @@ export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } |
     { kind: "callout", tone: "info", text: a.headline },
     ...(rows.length > 0 ? [{ kind: "bars", rows } as Block] : []),
     ...(guide ? [{ kind: "text", style: "small", text: ANSWER_GUIDE } as Block] : []),
+  ];
+}
+
+/** The listing dates of the trace's sanctions labels beside the traced transfers' dates there
+ * (review 5, investigator finding 8): a statement about two dates, never a legal finding. */
+export function listingBlocks(t: Trace): Block[] {
+  const notes = listingNotes(t);
+  if (notes.length === 0) return [];
+  return [
+    { kind: "heading", level: 2, text: "Sanctions lists: the dates" },
+    ...notes.map((n): Block => ({ kind: "text", text: listingSentence(n) })),
+    { kind: "text", style: "small", text: LISTING_GUIDE },
   ];
 }
 

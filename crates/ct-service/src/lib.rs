@@ -9,6 +9,7 @@ pub mod error;
 pub mod evidence;
 mod freezes;
 mod fsutil;
+mod label_notes;
 pub mod labels;
 pub mod logfile;
 mod lookalike;
@@ -646,11 +647,15 @@ impl AppService {
             evidence: Some(evidence),
             requests: None,
         };
+        // What the label data says of the start and of the sanctions labels' dates (review
+        // 5, findings 6 and 8): beside the report, never in it.
+        let label_notes = label_notes::bitcoin(&labels, &report);
         Ok(TraceView {
             report,
             graph,
             generated_at,
             data: Some(data),
+            label_notes,
         })
     }
 
@@ -989,6 +994,7 @@ impl AppService {
             evidence: Some(evidence),
             requests: None,
         };
+        let label_notes = label_notes::account(&labels, &report);
         Ok(AccountTraceView {
             report,
             graph,
@@ -996,6 +1002,7 @@ impl AppService {
             data: Some(data),
             lookalike,
             busy_start,
+            label_notes,
         })
     }
 
