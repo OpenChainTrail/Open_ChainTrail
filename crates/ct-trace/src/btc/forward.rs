@@ -34,6 +34,7 @@ struct ForwardWork {
 }
 
 impl ForwardWork {
+    /// Nothing queued yet.
     fn new() -> Self {
         ForwardWork {
             pending: Queue::new(|c| c.amount),
@@ -120,6 +121,8 @@ impl Step<'_> {
 }
 
 impl Tracer<'_> {
+    /// Follow the seed coins forward, largest first, until every branch has ended; coins
+    /// held at the hop limit are followed again when a shorter route reached them.
     pub(super) async fn forward(
         &mut self,
         seeds: Vec<Coin>,

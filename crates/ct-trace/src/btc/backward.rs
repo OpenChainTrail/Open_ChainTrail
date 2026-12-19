@@ -27,6 +27,7 @@ struct BackwardWork {
 }
 
 impl BackwardWork {
+    /// Nothing queued yet.
     fn new() -> Self {
         BackwardWork {
             pending: Queue::new(|s| s.amount()),
@@ -86,6 +87,8 @@ struct Back<'s> {
 }
 
 impl Tracer<'_> {
+    /// Trace the seed's funds back, largest first, until every branch has ended; sources
+    /// held at the hop limit are read again when a shorter route reached them.
     pub(super) async fn backward(
         &mut self,
         seeds: Vec<Source>,

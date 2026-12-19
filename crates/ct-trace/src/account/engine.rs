@@ -1852,6 +1852,8 @@ impl<'a> AccountTracer<'a> {
             .map(|t| t.from)
     }
 
+    /// Replay the key's history with its traced inflows coloured: each outflow's traced part
+    /// is sent on, what is still held becomes its funds at rest.
     async fn replay_forward(&mut self, key: &Key) {
         let asset = self.key_asset(key);
         let history = self.keys[key].history.clone().unwrap_or_default();
@@ -2331,6 +2333,8 @@ impl<'a> AccountTracer<'a> {
 
     // ---- backward -------------------------------------------------------------------------
 
+    /// One key going back: it ends here, or its traced outflows are traced to the inflows
+    /// that funded them.
     async fn backward(&mut self, key: &Key) {
         if self.backward_ends_here(key).await {
             return;
@@ -3139,6 +3143,7 @@ struct Equivalents {
 }
 
 impl Equivalents {
+    /// Each colour's seed equivalent shared as the rule shared its amount.
     fn new(colours: &[Colour], alloc: &super::allocate::Allocation) -> Self {
         let mut parts: Vec<Vec<u128>> = Vec::new();
         let mut where_parts: Vec<Vec<usize>> = Vec::new();
@@ -3197,6 +3202,8 @@ struct BackwardReplay {
 }
 
 impl BackwardReplay {
+    /// The history's events, with the unlisted pieces placed among them, and their
+    /// allocation under `rule`.
     fn new(history: Vec<HEvent>, others: Vec<UnlistedNative>, rule: AllocationRule) -> Self {
         // Every inflow is its own colour; the replay splits each outflow by where it came
         // from. The history's inflows come first, then the unlisted ether placed by balance,
