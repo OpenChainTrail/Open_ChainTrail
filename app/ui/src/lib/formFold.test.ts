@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { asksBeforeRetrace, foldSummary, RETRACE_ASK } from "./formFold";
-import { shownAgainNote, waitNote } from "./formFold";
+import { runningText, shownAgainNote, waitNote } from "./formFold";
 
 describe("folded trace form", () => {
   it("says the direction, the seed, what was paid and the chain", () => {
@@ -53,5 +53,29 @@ describe("a running trace", () => {
       expect(n).toContain("the trace goes on");
     }
     expect(waitNote("tron")).toContain("a few minutes");
+  });
+});
+
+describe("runningText", () => {
+  it("says what the trace waits on before the first count, without the word budget", () => {
+    const first = runningText("account", { read: 0, waiting: 1, leads: 0 }, 60);
+    expect(first).toMatch(/^Reading the first address's history/);
+    expect(first).toMatch(/a minute or more/);
+    expect(runningText("account", null, 60)).toBe(first);
+    expect(runningText("bitcoin", null, 2000)).toMatch(/^Reading the first transaction/);
+    for (const t of [first, runningText("bitcoin", { read: 5, waiting: 2, leads: 1 }, 2000)]) expect(t).not.toMatch(/budget|queued/);
+  });
+
+  it("names the limit as the form names it", () => {
+    expect(runningText("account", { read: 3, waiting: 2, leads: 1 }, 60)).toBe(
+      "3 addresses read (it stops at 60, the “Max addresses” limit), 2 more waiting, 1 lead so far.",
+    );
+    expect(runningText("account", { read: 1, waiting: 0, leads: 0 }, 60)).toBe(
+      "1 address read (it stops at 60, the “Max addresses” limit), none waiting, 0 leads so far.",
+    );
+    expect(runningText("bitcoin", { read: 1200, waiting: 1, leads: 3 }, 2000)).toBe(
+      "1,200 transactions read (it stops at 2,000, the “Max transactions to fetch” limit; steps along a peel chain are extra), 1 branch waiting, 3 leads so far.",
+    );
+    expect(runningText("bitcoin", { read: 1, waiting: 0, leads: 0 }, 2000)).toMatch(/^1 transaction read .* no branch waiting/);
   });
 });

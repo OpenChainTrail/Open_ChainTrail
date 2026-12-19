@@ -18,7 +18,7 @@ import { ChainSwitch } from "../components/account";
 import { Amount, ErrorBox } from "../components/bits";
 import { isKeyRequired, onKeysChanged } from "../lib/keys";
 import { FoldedForm, RetraceAsk } from "../components/FoldedForm";
-import { asksBeforeRetrace, waitNote } from "../lib/formFold";
+import { asksBeforeRetrace, runningText, waitNote } from "../lib/formFold";
 import { TraceBoard, type ViewState, savedViewState } from "../components/TraceBoard";
 import { CHAIN_NAMES, isEvm, knownDecimals, NATIVE, sameAsset } from "../lib/assets";
 import { partialNotes } from "../lib/export";
@@ -619,9 +619,11 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
               <div className="track" />
               <strong>Following the funds… {formatElapsed(now - started)}</strong>
               <span className="muted small">
-                {progress
-                  ? `${plural(progress.txs_examined, "address history", "address histories")} read (budget ${formatInt(runningBudget)}), ${plural(progress.pending, "branch", "branches")} queued, ${plural(progress.leads, "lead")} so far`
-                  : "Starting… An address's whole history of the asset is read, so busy addresses take longer."}
+                {runningText(
+                  "account",
+                  progress && { read: progress.txs_examined, waiting: progress.pending, leads: progress.leads },
+                  runningBudget,
+                )}
               </span>
               <span className="small">{waitNote(chain === "tron" ? "tron" : chain === "ethereum" ? "ethereum" : "rollup")}</span>
               {pace !== null && left !== null && left > 0 && (

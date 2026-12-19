@@ -56,6 +56,35 @@ export function waitNote(chain: "bitcoin" | "ethereum" | "rollup" | "tron"): str
   return `${usual}; one through very busy addresses takes longer. You can open other pages meanwhile: the trace goes on and stays listed at the bottom of the window.`;
 }
 
+/** What a running trace has done so far, as its page says it under the clock. */
+export interface RunningCounts {
+  /** Transactions read (Bitcoin) or address histories read (Ethereum, Tron, the rollups). */
+  read: number;
+  /** Branches still waiting to be followed. */
+  waiting: number;
+  leads: number;
+}
+
+const count = (n: number, one: string, many: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+
+/**
+ * The line under a running trace's clock (review 5, m1: "0 address histories read (budget 60),
+ * 1 branch queued" stood still for 30 seconds and "budget" meant nothing to a first-time user).
+ * Before the first count it says what the trace waits on; after, the counts in plain words with
+ * the limit named as the form names it.
+ */
+export function runningText(kind: "bitcoin" | "account", c: RunningCounts | null, limit: number): string {
+  const max = limit.toLocaleString("en-US");
+  if (kind === "account") {
+    if (!c || c.read === 0)
+      return "Reading the first address's history. It comes from the free source page by page, so at a busy address this first step alone can take a minute or more.";
+    return `${count(c.read, "address", "addresses")} read (it stops at ${max}, the “Max addresses” limit), ${c.waiting === 0 ? "none" : `${c.waiting.toLocaleString("en-US")} more`} waiting, ${count(c.leads, "lead", "leads")} so far.`;
+  }
+  if (!c || c.read === 0)
+    return "Reading the first transaction. Transactions are kept on this computer once fetched, so repeat traces are much faster.";
+  return `${count(c.read, "transaction", "transactions")} read (it stops at ${max}, the “Max transactions to fetch” limit; steps along a peel chain are extra), ${c.waiting === 0 ? "no branch" : count(c.waiting, "branch", "branches")} waiting, ${count(c.leads, "lead", "leads")} so far.`;
+}
+
 /**
  * Whether a trace link opened again asks before reading everything anew (review 5, m9: after a
  * restart, reopening a link ran a 90-second Tron trace again unasked). It asks when the trace was

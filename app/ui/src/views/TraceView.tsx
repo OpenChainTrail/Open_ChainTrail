@@ -6,7 +6,7 @@ import type { TraceProgress, TraceRequest, TraceView as View } from "../api/type
 import { call, isMock, startTrace } from "../api/client";
 import { Btc, ErrorBox } from "../components/bits";
 import { FoldedForm, RetraceAsk } from "../components/FoldedForm";
-import { asksBeforeRetrace, waitNote } from "../lib/formFold";
+import { asksBeforeRetrace, runningText, waitNote } from "../lib/formFold";
 import { TraceBoard, type ViewState, savedViewState } from "../components/TraceBoard";
 import { ChainSwitch } from "../components/account";
 import { partialNotes } from "../lib/export";
@@ -578,9 +578,11 @@ export function TraceView({ params }: { params: TraceParams | null }) {
               <div className="track" />
               <strong>Following the funds… {formatElapsed(now - started)}</strong>
               <span className="muted small">
-                {progress
-                  ? `${plural(progress.txs_examined, "transaction")} examined (budget ${formatInt(runningTxs)}; peel-chain steps are extra), ${plural(progress.pending, "branch", "branches")} queued, ${plural(progress.leads, "lead")} so far`
-                  : "Starting… Transactions are kept on this computer once fetched, so repeat traces are much faster."}
+                {runningText(
+                  "bitcoin",
+                  progress && { read: progress.txs_examined, waiting: progress.pending, leads: progress.leads },
+                  runningTxs,
+                )}
               </span>
               <span className="small">{waitNote("bitcoin")}</span>
               {pace !== null && (

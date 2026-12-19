@@ -43,6 +43,8 @@ GitHub also say what the accuracy gate checked on that commit.
 - "Save to case…" opens as a form over the page, with its Save button always in view.
 - Shorter reports for a police reader: the 3D picture is added only when you choose it, a one-trace report names
   its label packs in one line instead of half a page, and the Export menu offers the two-page short report first.
+- A running trace says what it is waiting on before its first count, and its counts in plain words ("3 addresses
+  read (it stops at 60, the “Max addresses” limit)") instead of "budget 60, 1 branch queued".
 - HitBTC is named at 194,824 Bitcoin addresses that WalletExplorer.com puts in its two HitBTC wallets, so the
   WannaCry trace's largest end now reads "HitBTC". Medium, with WalletExplorer named as the source and a caution
   that the site's own rule, not the exchange, joined the address to the wallet (ADR-0063 addendum).

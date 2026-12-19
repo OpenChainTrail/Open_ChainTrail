@@ -853,6 +853,9 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [x] Review 5, m8 (ADR-0068 point 10): the 3D picture is in reports only when chosen (`lib/scenePref.ts`; the
       Export menu and the case report's parts); a one-trace report says the label packs in one line (each pack's
       digest in the JSON export and the bundle); the Export menu offers the short report first, "for the police"
+- [x] Review 5, m1: a running trace's line says what it waits on before the first count ("Reading the first
+      address's history… page by page") and then the counts in plain words, the limit named as the form names it
+      ("it stops at 60, the “Max addresses” limit"), never "budget" or "queued" (`runningText` in `lib/formFold.ts`)
 
 ## Later
 - Watchlists and alerts when traced funds move
