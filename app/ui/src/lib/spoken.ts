@@ -52,7 +52,15 @@ export function nodeSpoken(t: Trace, n: Pick<MNode, "entity" | "lead">, drawn: s
 /** An end of a route (River, Transit map) in words. It starts with what the picture shows of
  * the end, its share and then its name (review 5, m5: people using voice control say what they
  * see, so the spoken name begins with it), then the lead's marks and the amount. */
-export function endSpoken(t: Trace, share: string, name: string, leadIndex: number | null, labelled: boolean, amount: string): string {
+export function endSpoken(
+  t: Trace,
+  share: string,
+  name: string,
+  leadIndex: number | null,
+  labelled: boolean,
+  amount: string,
+  shown: string = share,
+): string {
   const marks = pointMarks(t, leadIndex, labelled);
-  return `${share} ${name}${marks.length ? ` (${marks.join(", ")})` : ""}: ${share} of the traced amount, ${amount}`;
+  return `${shown} ${name}${marks.length ? ` (${marks.join(", ")})` : ""}: ${share} of the traced amount, ${amount}`;
 }

@@ -34,8 +34,9 @@ export interface TransitLine {
   style: NodeStyleKey;
   /** What ended at the line's end point: every lead there together (`leads` of them). */
   equiv: bigint;
-  /** How many leads end at that point (review 5: the map said 16.90% for a point where two
-   * leads end, the Route heading 10.00% for the chosen one; both are right and now say so). */
+  /** How many leads end at that point and are in `equiv` (review 5: the map said 16.90% for a
+   * point where two leads end, the Route heading 10.00% for the chosen one; both are right and
+   * now say so). */
   leads: number;
   /** Graph node ids in the order the money moved. */
   stations: string[];
@@ -134,10 +135,12 @@ export function transitLayout(t: Trace, maxLines = TRANSIT_MAX_LINES): TransitLa
       stations.reverse();
       edges.reverse();
     }
-    const equiv = node!.lead!.equiv > l.equiv ? node!.lead!.equiv : l.equiv;
+    const together = node!.lead!.equiv > l.equiv;
+    const equiv = together ? node!.lead!.equiv : l.equiv;
+    const leads = together ? 1 + node!.lead!.others.length : 1;
     const share = largest > 0n ? Number((equiv * 10_000n) / largest) / 10_000 : 1;
     const width = Math.max(TRANSIT_LINE_MIN, Math.min(TRANSIT_LINE_MAX, TRANSIT_LINE_MIN + (TRANSIT_LINE_MAX - TRANSIT_LINE_MIN) * Math.sqrt(share)));
-    lines.push({ lead: i, style: nodeStyleKey(node!), equiv, leads: 1 + node!.lead!.others.length, stations, edges, width });
+    lines.push({ lead: i, style: nodeStyleKey(node!), equiv, leads, stations, edges, width });
   }
   // Lanes: the largest line runs straight; each further line keeps the lane of the stations it
   // shares and takes a new lane, alternately on each side, for its own.

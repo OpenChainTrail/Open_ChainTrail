@@ -950,6 +950,7 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       screen readers (pdf-lib cannot tag); HTML headings never skip a level; the Excel report sheet the answer and key
       figures with its title row frozen (`summaryBlocks`, `Sheet.freeze`); 18-decimal amounts faint past the sixth
       decimal; 24-hour UTC save time; "Recently opened" without repeats; a Settings gear; aligned fields and row links;
+      the Route map's shared ends counted (`TransitLine.count`) and the route's lead said to be one of them;
       a browser check that every control's name holds its visible words (`story.e2e.mjs`)
 
 ## Later

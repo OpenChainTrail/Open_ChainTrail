@@ -134,7 +134,7 @@ export function RouteView({
   const transfers = table.rows.filter((r) => !r.cross).length;
   // A service found by the transaction that moved funds on from it: its last hop is not a row.
   const spend = foundBySpend(t, lead);
-  // Other leads at the same point: the map names their share together (ADR-0068).
+  // Other leads at the same point: the map names their share together (ADR-0067, ADR-0068).
   const together = (() => {
     const n = t.graph.nodes.find((x) => x.lead && (x.lead.index === leadIndex || x.lead.others.includes(leadIndex!)));
     return n?.lead && n.lead.others.length > 0 ? { count: n.lead.others.length + 1, equiv: n.lead.equiv } : null;
@@ -150,7 +150,15 @@ export function RouteView({
       <div className="route-head">
         <h3 id={heading}>Route to: {lead.title}</h3>
         <p className="small">
-          <Amount units={lead.amount} asset={lead.asset} /> <span className="muted">{formatShare(lead.equiv, t.seedAmount)}</span>{" "}
+          <Amount units={lead.amount} asset={lead.asset} /> <span className="muted">{formatShare(lead.equiv, t.seedAmount)}</span>
+          {/* Beside its own share, so the map's larger one for the point does not read as a contradiction. */}
+          {together && (
+            <span className="muted">
+              {" "}
+              (one of {together.count} {account ? "leads" : "coins"} that end here, {formatShare(together.equiv, t.seedAmount)} together, as the map above
+              says)
+            </span>
+          )}{" "}
           {forward ? "reached it" : "came from it"}
           {lead.hops > 0 ? (
             <>
@@ -169,12 +177,6 @@ export function RouteView({
             </>
           ) : (
             " at the start of the trace"
-          )}
-          {together && (
-            <>
-              {" "}
-              ({together.count} leads end at this address: {formatShare(together.equiv, t.seedAmount)} together, as the map above says)
-            </>
           )}
           . {transfers === 1 ? "1 transfer" : `${transfers} transfers`} on the way
           {table.span !== null && table.span > 0 ? `, over ${days(table.span)}` : ""}.

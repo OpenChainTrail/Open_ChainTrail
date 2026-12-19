@@ -112,7 +112,11 @@ to best in class, but a results screen that is small, dense and uneven:
     sixth faint (every digit still there); the case-save time is 24-hour UTC as every other time;
     "Recently opened" lists a thing once however its link was written; Settings has a gear in the
     top bar (also under More); fields and row buttons stand on the same line as the words beside
-    them. The slashed zero stays in running text: both zero forms of the app's typeface are
+    them. Where several leads end at one point, the Route map's end gives their share together and
+    says so ("16.90%, 2 coins"), and the route below says its lead is one of them ("one of 2 coins
+    here, 16.90% together"), so the map and the table no longer read as two answers; the map gives
+    its outermost ends' words the room they take at the type scale's sizes, on two lines where the
+    map is narrow, so none runs past its edge. The slashed zero stays in running text: both zero forms of the app's typeface are
     slashed and it has no feature to switch them, so only another typeface would change it.
 
 ## Consequences

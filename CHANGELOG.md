@@ -50,8 +50,8 @@ GitHub also say what the accuracy gate checked on that commit.
 - Larger, calmer text: body text is 15 px, nothing is smaller than 13 px, and addresses and amounts are no
   longer drawn smaller than the words around them (ADR-0067).
 - The graph opens at a size you can read: the whole graph when its names stay between 11 and 14 px, else the
-  start and the main route, with a line saying so and "Show the whole graph". The start is no longer off the
-  edge in a narrow window, nothing is cut at the pane's edge, and the overview box moves off the points.
+  start and the main route (on a long route, its first part), with a line saying which and "Show the whole
+  graph". The start is no longer off the edge in a narrow window, and the overview box moves off the points.
 - At the Standard level the details of a lead open when you choose one; until then the list of results has the
   whole panel. The accounting and what the trace read are one line until opened.
 - Buttons such as Copy, the glossary words and the arrow that hides the results panel are easier to hit (at
@@ -69,7 +69,8 @@ GitHub also say what the accuracy gate checked on that commit.
   order. The Excel workbook's first sheet is now the answer and the key figures, with its title row kept in view;
   the full text stays in the PDF and HTML report.
 - Long token amounts show their digits past the sixth decimal faint; "Recently opened" lists each trace once; the
-  trace form's fields and the address page's row links line up.
+  trace form's fields and the address page's row links line up. Where several coins or leads end at one point, the
+  Route map says how many its share covers, and the route under it says its lead is one of them.
 - HitBTC is named at 194,824 Bitcoin addresses that WalletExplorer.com puts in its two HitBTC wallets, so the
   WannaCry trace's largest end now reads "HitBTC". Medium, with WalletExplorer named as the source and a caution
   that the site's own rule, not the exchange, joined the address to the wallet (ADR-0063 addendum).
