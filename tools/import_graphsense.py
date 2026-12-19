@@ -98,6 +98,14 @@ DEFI_REVIEW = {
         for a in ("0xf30cf8d373d78d7964a2f7793b730bf7ae0970a8", "0x312a8e33d78d3ab79e62971e86e5e8c9c5e28d64")}),
 }
 
+# Etherscan's public name tags as GraphSense crawled them in 2021 (ADR-0063).
+ETHERSCAN = dict(
+    basis="third_party", confidence="low",
+    licence="MIT (GraphSense TagPacks); the tags are Etherscan's, whose terms of service restrict reuse "
+    "of its content (built in by the owner's decision, ADR-0063)",
+    caution="Etherscan, a block explorer, showed this name tag in 2021; Etherscan does not say how "
+    "it knows, and the name may be out of date.")
+
 # Reviewed packs. Optional keys: entity (fixed entity name; the GraphSense label becomes
 # the note), category / confidence (overrides), label_category (per-label override),
 # title, description_note (appended to the pack description), basis (who stands behind the
@@ -186,6 +194,33 @@ PACKS = [
          basis="official_act", confidence="medium",
          caution="A 2020 US civil forfeiture complaint names this address; an allegation, not a "
          "judgment, and it is not a sanctions list."),
+    # Built in by the owner's decision of 2026-12-18 (ADR-0063): sets held back before for their
+    # evidence or their source's terms. Each says where it comes from; none above Medium, and the
+    # crawled ones Low, so they are shown beside a trace and never end one.
+    dict(file="walletexplorer.yaml", id="gs-walletexplorer", basis="third_party", confidence="medium",
+         title="WalletExplorer.com wallet names (2016)",
+         description_note="WalletExplorer.com's author named these wallets from his own test deposits "
+         "and withdrawals; the names have not been updated since 2016.",
+         caution="WalletExplorer.com, a third party, named this wallet in or before 2016 from its "
+         "author's own test payments; the service itself has not confirmed it."),
+    dict(file="hacks.yaml", id="gs-hacks", basis="third_party", confidence="low",
+         caution="Forum posts and public notes name this address in a hack of a service, as the "
+         "service's wallet or the thief's; not verified."),
+    dict(file="etherscamdb_tagpack.yaml", id="gs-cryptoscamdb", basis="third_party", confidence="low",
+         category="scam",
+         licence="MIT (GraphSense TagPacks); CryptoScamDB (cryptoscamdb.org) states no licence for its data",
+         caution="Reported to CryptoScamDB by a member of the public as a scam or phishing address; "
+         "a single report, not verified."),
+    dict(file="etherscan-label-word-cloud.yaml", id="gs-etherscan-labels", **ETHERSCAN),
+    dict(file="etherscan-wordcloud-exchange.yaml", id="gs-etherscan-exchanges", **ETHERSCAN),
+    dict(file="etherscan-wordcloud-gambling.yaml", id="gs-etherscan-gambling", **ETHERSCAN),
+    dict(file="etherscan-wordcloud-market.yaml", id="gs-etherscan-markets", **ETHERSCAN),
+    dict(file="etherscan-wordcloud-miner.yaml", id="gs-etherscan-miners", **ETHERSCAN),
+    dict(file="etherscan-wordcloud-mixing_service.yaml", id="gs-etherscan-mixers", **ETHERSCAN),
+    dict(file="defi-fraud-masterthesis.yaml", id="gs-defi-fraud-thesis", basis="research", confidence="low",
+         category="scam",
+         caution="A 2022 master's thesis lists this address as fraudulent, mostly after Etherscan's "
+         "public tags; not verified."),
     # DeFi protocol contracts (published research dataset and official documentation).
     dict(file="defi-protocols-csh.yaml", id="gs-defi-protocols", basis="research",
          skip_labels=(r"^dydx_.*42$|^instadapp_polygon[-_]",
@@ -219,19 +254,13 @@ EXCLUDED = {
     "lazarus.yaml": "a copy of OFAC's list: every address is in our own import of it, which follows delistings",
     "miners.yaml": "the original dataset (MatteoRomiti/Deep_Dive_BTC_Mining_Pools) has no licence; mining-pools.toml (MIT) is used instead",
     "miners_additional.yaml": "the original dataset (MatteoRomiti/Deep_Dive_BTC_Mining_Pools) has no licence; mining-pools.toml (MIT) is used instead",
-    "etherscan-label-word-cloud.yaml": "derived from Etherscan labels; Etherscan's terms forbid reuse",
-    "etherscan-wordcloud-*.yaml": "derived from Etherscan labels; Etherscan's terms forbid reuse",
-    "defi-fraud-masterthesis.yaml": "mostly derived from Etherscan labels",
     "richest_addresses.yaml": "third-party rich list (bitinfocharts), not the entity's own data",
     "chaininfo.yaml": "third-party rich list, not the entity's own data",
-    "walletexplorer.yaml": "third-party explorer attributions; terms not yet reviewed",
-    "hacks.yaml": "forum and gist sources (web crawl); quality not yet reviewed",
     "exchange-wallets-swissborg.yaml": "taken from a third-party analytics site",
     "BITB_etf.yaml": "news report about a third party",
     "exchange-wallets-bitmex_*.yaml": "336k addresses: built in as the address sets of `bitmex-reserves` by tools/import_address_sets.py (ADR-0062)",
-    "samourai.yaml": "36k CoinJoin participant addresses; CoinJoin transactions are detected by heuristics instead",
-    "sextortion_*.yaml": "70k addresses; licence of the original IOC lists not yet reviewed",
-    "etherscamdb_tagpack.yaml": "CryptoScamDB data (cryptoscamdb.org, CryptoScamDB/blacklist) has no licence or terms; single user reports",
+    "samourai.yaml": "36k addresses: built in as the address sets of `samourai-coinjoin-users` by tools/import_address_sets.py (ADR-0063)",
+    "sextortion_*.yaml": "71k addresses: built in as the address sets of `sextortion-spam` by tools/import_address_sets.py (ADR-0063)",
     "usdt_blacklist.yaml": "a freeze by the issuer says nothing about the owner (no matching category; would stop traces); planned as a flag from Tether contract events",
     "aidecisions_ofac.yaml": "superseded by our own import of the official OFAC list",
     "ofac.yaml": "superseded by our own import of the official OFAC list",

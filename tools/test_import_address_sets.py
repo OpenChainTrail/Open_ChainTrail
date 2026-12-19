@@ -132,6 +132,33 @@ class OkxDeposits(unittest.TestCase):
             with self.assertRaises(ValueError):
                 sets.write_bitmex(out, gs)
 
+    def test_held_sets_from_a_graphsense_checkout(self):
+        legacy = ["16Sg7k6eZaQ9WZifokXMZnUEDdDRo6dyiu", "1KD6jtQ96HD5GmGuiuBDA71J3qHiT1F9XP"]
+        spec = dict(id="sextortion-spam", files=("a_one.yaml", "b_two.yaml"), title="T", entity="E",
+                    category="scam", confidence="medium", basis="research", caution="C", description="D.")
+        head = "title: X\ncurrency: BTC\nlastmod: 2021-11-15\nsource: https://example.org/{}\ntags:\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            out, gs = os.path.join(tmp, "labels"), os.path.join(tmp, "gs")
+            os.makedirs(out)
+            os.makedirs(os.path.join(gs, "packs"))
+            with open(os.path.join(gs, "packs", "a_one.yaml"), "w") as f:
+                f.write(head.format("a") + f"- address: {legacy[0]}\n  is_cluster_definer: false\n")
+            # The second list repeats the first's address: it is labelled once.
+            with open(os.path.join(gs, "packs", "b_two.yaml"), "w") as f:
+                f.write(head.format("b") + "".join(f"- address: {a}\n" for a in legacy))
+            line = sets.write_gs_set(out, gs, spec)
+            self.assertEqual(line, "sextortion-spam: a-one p2pkh 1, b-two p2pkh 1")
+            with open(os.path.join(out, "sextortion-spam.toml"), "rb") as f:
+                pack = tomllib.load(f)
+            self.assertEqual(pack["pack"]["caution"], "C")
+            self.assertEqual([(s["source"], s["count"]) for s in pack["set"]],
+                             [("https://example.org/a", 1), ("https://example.org/b", 1)])
+            # A tag with a label of its own is not read as a bare address.
+            with open(os.path.join(gs, "packs", "a_one.yaml"), "a") as f:
+                f.write(f"- address: {legacy[1]}\n  label: other\n")
+            with self.assertRaises(ValueError):
+                sets.write_gs_set(out, gs, spec)
+
     def test_the_newest_link_and_its_date(self):
         self.assertEqual(sets.snapshot_date(URL), "2026-12-03")
         with self.assertRaises(ValueError):

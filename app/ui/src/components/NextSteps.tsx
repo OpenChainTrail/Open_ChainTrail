@@ -12,7 +12,7 @@ import { nextTrace } from "./DetailsPanel";
  * sweep, then where the swept funds went), marked so its story says what it found. */
 const LOOK_PAST_HOPS = 2;
 
-function lookPastRoute(t: Trace, node: MNode | undefined, lead: MLead): Route | null {
+export function lookPastRoute(t: Trace, node: MNode | undefined, lead: MLead): Route | null {
   if (!node || !nextSteps(t, lead).lookPast) return null;
   const next = nextTrace(t, node, lead);
   if (!next) return null;
@@ -22,9 +22,25 @@ function lookPastRoute(t: Trace, node: MNode | undefined, lead: MLead): Route | 
   return null;
 }
 
-export function NextStepsBlock({ trace, lead, node }: { trace: Trace; lead: MLead; node: MNode | undefined }) {
+/** What the button does: the tooltip, and the short line under the button in the Story. */
+export const LOOK_PAST_HINT =
+  "A short new trace from the deposit: the service's sweep and one step after it. It may reach an address labelled as an exchange; a lead, never proof.";
+export const LOOK_PAST_SHORT = "A short check of where this service sent the funds next. It may reach a labelled exchange.";
+
+/** `lookShown`: the page already shows the "Look one step past the sweep" button beside this block. */
+export function NextStepsBlock({
+  trace,
+  lead,
+  node,
+  lookShown,
+}: {
+  trace: Trace;
+  lead: MLead;
+  node: MNode | undefined;
+  lookShown?: boolean;
+}) {
   const n = nextSteps(trace, lead);
-  const look = lookPastRoute(trace, node, lead);
+  const look = lookShown ? null : lookPastRoute(trace, node, lead);
   const [copied, setCopied] = useState(false);
   const copy = () => {
     const text = [...n.steps, "", ...n.give.map((d) => `${d.label}: ${d.value}`)].join("\n");
@@ -65,7 +81,7 @@ export function NextStepsBlock({ trace, lead, node }: { trace: Trace; lead: MLea
           <a
             className="btn"
             href={href(look)}
-            title="A short new trace from the deposit: the service's sweep and one step after it. It may reach an address labelled as an exchange; a lead, never proof."
+            title={LOOK_PAST_HINT}
           >
             Look one step past the sweep
           </a>
