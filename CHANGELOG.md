@@ -59,6 +59,10 @@ GitHub also say what the accuracy gate checked on that commit.
 - `chaintrail serve` takes its access token from a file (`--token-file`) or `CT_SERVE_TOKEN`, so it need not
   show in the list of running programs; it checks that a request names this computer before it checks the
   token, for the page itself too, and closes a connection that sends half a request and stops.
+- A saved trace whose file was damaged or changed outside ChainTrail now says so in plain words when it is
+  opened, saved or imported, with what to do (run it again, or remove it from the case), instead of a
+  program error; the rest of the case opens as before. A part of a page that cannot be drawn says so in a
+  sentence, with the program's message folded away for a bug report.
 - For contributors: "Verify facts" for Bitcoin is tested on every fact it compares, in both directions
   (the review planted two bugs there that no test caught; a sweep by hand found 21 more, each now caught).
 

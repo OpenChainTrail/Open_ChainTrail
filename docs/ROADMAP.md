@@ -883,6 +883,14 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       (`ct_service::labels::remove_user_label`: the user's own pack only, by address and name; a built-in
       label is never changed and is reported instead); a label's name and source are one line, and a source
       is a web address or a plain reference, never another kind of link (`javascript:`, `data:`, `file://`)
+- [x] Review 5, suggestion 8 (a damaged or changed saved trace): a trace's result is checked for parts
+      that do not hang together (`ct-service/src/cases/integrity.rs`: every link joins two points the graph
+      holds, a point's lead is one of the trace's) when it is saved, imported and opened; a damaged file is
+      refused in plain words with what to do (run it again, or remove it; the rest of the case opens), an
+      import says nothing was imported and which trace, a damaged record of facts says so in "Verify facts"
+      (`unreadable_record`); a saved trace the page still cannot draw says so with "Run again with current
+      data" and "Back to the case" (`ErrorBoundary`'s `what`/`after`, `DamagedWays` in
+      `views/CaseTraceView.tsx`), the program's own message folded away for a bug report
 
 ## Later
 - Watchlists and alerts when traced funds move

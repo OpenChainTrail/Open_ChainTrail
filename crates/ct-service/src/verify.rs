@@ -131,7 +131,7 @@ impl AppService {
         let text = bytes
             .map(String::from_utf8)
             .transpose()
-            .map_err(|_| ServiceError::invalid("The record of this trace's facts is damaged"))?;
+            .map_err(|_| unreadable_record("it is not text"))?;
         Ok(crate::views::EvidenceTextView { text })
     }
 
@@ -151,9 +151,9 @@ impl AppService {
                         "This saved trace has no record of the facts it read (it was saved before ChainTrail kept them, or after the app was restarted). Run it again to verify it.",
                     )
                 })?;
-                Ok(std::sync::Arc::new(Evidence::from_file(&bytes).map_err(|e| {
-                    ServiceError::invalid(format!("The record of this trace's facts is damaged: {e}"))
-                })?))
+                Ok(std::sync::Arc::new(
+                    Evidence::from_file(&bytes).map_err(|e| unreadable_record(&e))?,
+                ))
             })?,
             (_, _, Some(id)) => self.evidence.get(id).ok_or_else(|| {
                 ServiceError::new(
@@ -526,6 +526,18 @@ enum TronKey {
 /// `wss://mainnet.infura.io/ws/v3/<key>`), of which only the key is kept. Only an address on
 /// the provider's own `domain` with the key after `marker` is taken apart; anything else is
 /// kept as typed, so the key check refuses it with its own message.
+/// A kept record of facts that cannot be read, in words that say what it means and what to do
+/// (review 5, security m4): never the reader's message alone.
+fn unreadable_record(why: &str) -> ServiceError {
+    ServiceError::invalid(if why.starts_with(crate::evidence::NEWER_RECORD) {
+        format!("The record of the facts this trace read was {why}.")
+    } else {
+        format!(
+            "The record of the facts this trace read is damaged or was changed outside ChainTrail ({why}), so its facts cannot be checked from it. Run the trace again and verify the new run; the saved result is not changed."
+        )
+    })
+}
+
 fn key_from_paste<'a>(pasted: &'a str, domain: &str, marker: &str) -> &'a str {
     let t = pasted.trim();
     let Some((scheme, rest)) = t.split_once("://") else {
@@ -584,6 +596,27 @@ mod tests {
             None,
         )
         .unwrap()
+    }
+
+    #[test]
+    fn an_unreadable_record_says_what_to_do() {
+        let e =
+            Evidence::from_file(b"{\"format\":\"chaintrail-evidence\",\"version\":1,").unwrap_err();
+        let m = unreadable_record(&e).message;
+        assert!(
+            m.starts_with("The record of the facts this trace read is damaged or was changed outside ChainTrail (")
+                && m.ends_with("Run the trace again and verify the new run; the saved result is not changed."),
+            "{m}"
+        );
+        let newer = format!(
+            r#"{{"format":"{}","version":999}}"#,
+            crate::evidence::EVIDENCE_FORMAT
+        );
+        let m = unreadable_record(&Evidence::from_file(newer.as_bytes()).unwrap_err()).message;
+        assert_eq!(
+            m,
+            "The record of the facts this trace read was written by a newer version of ChainTrail (format version 999); update ChainTrail to read it."
+        );
     }
 
     #[test]
