@@ -144,6 +144,9 @@ Dates are not committed; quality is.
       2026-12-18): WalletExplorer's names, Etherscan's 2021 tags, scam, hack and sextortion reports, Samourai
       CoinJoin participants, the unconfirmed court-order deposits, Bitwise ETHW, River, Twenty One Capital,
       OSS Directory's project contracts (`tools/import_oss_directory.py`)
+- [x] WalletExplorer's HitBTC wallets with all their addresses (`walletexplorer-wallets`, 194,824, Medium, third
+      party; ADR-0063 addendum of 2026-12-19, after the fifth review found WannaCry's largest end unnamed;
+      `import_address_sets.py --walletexplorer`)
 - [ ] Still to find a route for: the full wbtc.network list, Tronscan's tags
 
 ## Phase 3: Desktop app

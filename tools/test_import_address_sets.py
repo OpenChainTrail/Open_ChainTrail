@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Tests of tools/import_address_sets.py on a real excerpt of OKX's proof-of-reserves file of
 2026-12-03 (tools/fixtures/address_sets/okx.csv: the first lines of its totals, its header and
-a few rows of each kind).
+a few rows of each kind), and on real excerpts of WalletExplorer.com's CSV exports of HitBTC's two
+wallets of 2026-12-18 (tools/fixtures/address_sets/walletexplorer: each export's first lines, and in
+the larger one two later P2SH rows and the row of the WannaCry trace's end).
 Run: python3 -B tools/test_import_address_sets.py"""
 
 import hashlib
@@ -158,6 +160,59 @@ class OkxDeposits(unittest.TestCase):
                 f.write(f"- address: {legacy[1]}\n  label: other\n")
             with self.assertRaises(ValueError):
                 sets.write_gs_set(out, gs, spec)
+
+    def test_walletexplorer_wallets_by_wallet_and_form(self):
+        fixtures = os.path.join(HERE, "fixtures", "address_sets", "walletexplorer")
+        with open(os.path.join(fixtures, "HitBtc.com.csv"), encoding="utf-8") as f:
+            text = f.read()
+        addresses, wallet_id, block, date = sets.parse_walletexplorer(text, "HitBtc.com")
+        self.assertEqual((wallet_id, block, date), ("000029d0149cb5ce", 980709, "2026-12-18"))
+        self.assertIn("1ETWkyQUY9nRpVMyGwha4vRhwKgMbomMQe", addresses)
+        # The export of another wallet, or a changed layout, stops the run.
+        with self.assertRaises(ValueError):
+            sets.parse_walletexplorer(text, "HitBtc.com-old")
+        with self.assertRaises(ValueError):
+            sets.parse_walletexplorer(text.replace("incoming txs", "txs"), "HitBtc.com")
+        with tempfile.TemporaryDirectory() as tmp:
+            out, src = os.path.join(tmp, "labels"), os.path.join(tmp, "we")
+            os.makedirs(out)
+            os.makedirs(src)
+            for name in os.listdir(fixtures):
+                with open(os.path.join(fixtures, name), encoding="utf-8") as f, \
+                        open(os.path.join(src, name), "w", encoding="utf-8") as g:
+                    g.write(f.read())
+            # A seed another pack names is left to that pack.
+            with open(os.path.join(out, "gs-walletexplorer.toml"), "w", encoding="utf-8") as f:
+                f.write('[pack]\nid = "gs-walletexplorer"\n\n[[group]]\nentity = "HitBtc.com"\n'
+                        'bitcoin = ["19n49Jd8qN5zoKCoQhNMBbTZ3KPa5q7peD"]\n')
+            line = sets.write_walletexplorer(out, src)
+            self.assertEqual(line, "walletexplorer-wallets: HitBtc.com p2pkh 5, HitBtc.com p2sh 3, "
+                                   "HitBtc.com-old p2pkh 3")
+            with open(os.path.join(out, "walletexplorer-wallets.toml"), "rb") as f:
+                pack = tomllib.load(f)
+            meta = pack["pack"]
+            self.assertEqual((meta["category"], meta["confidence"], meta["basis"]),
+                             ("exchange", "medium", "third_party"))
+            self.assertIn("a third party", meta["caution"])
+            self.assertEqual(meta["as_of"], "2026-12-18")
+            self.assertEqual([(s["entity"], s["form"], s["count"], s["source"]) for s in pack["set"]], [
+                ("HitBTC", "p2pkh", 5, "https://www.walletexplorer.com/wallet/HitBtc.com/addresses"),
+                ("HitBTC", "p2sh", 3, "https://www.walletexplorer.com/wallet/HitBtc.com/addresses"),
+                ("HitBTC", "p2pkh", 3, "https://www.walletexplorer.com/wallet/HitBtc.com-old/addresses"),
+            ])
+            for s in pack["set"]:
+                with open(os.path.join(out, "sets", s["file"]), "rb") as f:
+                    data = f.read()
+                got = records(os.path.join(out, "sets", s["file"]))
+                self.assertEqual(got, sorted(got))
+                self.assertEqual(hashlib.sha3_256(data).hexdigest(), s["sha3_256"])
+            end = sets.bitcoin_program("1ETWkyQUY9nRpVMyGwha4vRhwKgMbomMQe")[1]
+            self.assertIn(end, records(os.path.join(out, "sets", pack["set"][0]["file"])))
+            # An address that fails its checks means a changed export: nothing is guessed.
+            with open(os.path.join(src, "HitBtc.com.csv"), "a", encoding="utf-8") as f:
+                f.write("1ETWkyQUY9nRpVMyGwha4vRhwKgMbomMQf,0,1,1\n")
+            with self.assertRaises(ValueError):
+                sets.write_walletexplorer(out, src)
 
     def test_the_newest_link_and_its_date(self):
         self.assertEqual(sets.snapshot_date(URL), "2026-12-03")
