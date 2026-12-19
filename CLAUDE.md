@@ -66,7 +66,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `lookalike.rs` look-alike addresses among one wallet's counterparties, ADR-0059: the shared characters a fact, "possibly
   address poisoning" always Low; shown by `ct-service/src/lookalike.rs` on the address page and at an account trace's
   start, beside the report, never in it; UI `lib/lookalike.ts`, `components/Lookalike.tsx`)
-- `crates/ct-trace` – trace engine + `testing` module (in-memory provider, tx builders); `account/unlisted.rs`
+- `crates/ct-trace` – trace engine + `testing` module (in-memory provider, tx builders); the Bitcoin engine `btc.rs`, its
+  forward walk in `btc/forward.rs` and backward one in `btc/backward.rs`, each step a method; `account/unlisted.rs`
   places ether Arbitrum/OP Mainnet histories do not list by the balance at blocks (ADR-0026 point 9; balances
   recorded in `AccountRecording::balances`, checked by the verifier on Infura); `rules.rs` is the list of rules
   behind every verdict, thresholds from the constants (ADR-0036 stage 4; UI `components/Why.tsx`,

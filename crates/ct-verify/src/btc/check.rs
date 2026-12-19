@@ -663,30 +663,7 @@ pub async fn verify_recording_stoppable(
 
     // The trace's tip cannot be past the chain's.
     if let Some(tip) = trace_tip {
-        let mut heights = Vec::new();
-        let mut silent = Vec::new();
-        for s in sources {
-            match s.tip_height().await {
-                Ok(t) => heights.push(t),
-                Err(_) => silent.push(s.name()),
-            }
-        }
-        // Wrong only on every source's word: one host down and the other a block behind
-        // contradicts nothing.
-        if !heights.is_empty() && heights.iter().all(|t| *t < tip) {
-            if silent.is_empty() {
-                v.note(
-                    Severity::Mismatch,
-                    "chain tip",
-                    format!("the trace recorded tip {tip}, above every source's ({heights:?})"),
-                );
-            } else {
-                out.gaps.push(format!(
-                    "the chain tip could not be compared: {} did not answer",
-                    silent.join(", ")
-                ));
-            }
-        }
+        v.compare_tip(tip, &mut out.gaps).await;
     }
 
     let mut stopped = false;
@@ -717,9 +694,102 @@ pub async fn verify_recording_stoppable(
             stopped = true;
             break;
         }
+        v.check_outspends(&mut out.spends, txid, claimed, &rec.txs, tips)
+            .await;
+        done += 1;
+        progress(Progress {
+            done,
+            total,
+            step: CheckStep::Spends,
+        });
+    }
+
+    for (address, s) in &rec.summaries {
+        if stopped || stop.load(Ordering::Relaxed) {
+            stopped = true;
+            break;
+        }
+        let outcome = counts_outcome(sources, address, s).await;
+        record(&mut out.addresses, &mut v, address.clone(), outcome);
+        done += 1;
+        progress(Progress {
+            done,
+            total,
+            step: CheckStep::Addresses,
+        });
+    }
+
+    // History pages (the deposit-forwarding rule, TRACING.md §3.3a): each transaction on a
+    // page proved like any other, and the page complete: every source lists the same
+    // transactions of the address between the page's oldest and newest blocks.
+    for (address, page) in &rec.histories {
+        if stopped || stop.load(Ordering::Relaxed) {
+            stopped = true;
+            break;
+        }
+        v.check_page_txs(&mut out.transactions, address, page, &rec.txs, tips)
+            .await;
+        let outcome = page_complete(sources, address, page, trace_tip).await;
+        record(&mut out.histories, &mut v, address.clone(), outcome);
+        done += 1;
+        progress(Progress {
+            done,
+            total,
+            step: CheckStep::Histories,
+        });
+    }
+
+    out.findings = v.findings;
+    out.findings.sort_by_key(|f| f.severity);
+    if stopped {
+        out.gaps.push(format!(
+            "stopped by the user after {done} of {total} transactions, spend lists and addresses"
+        ));
+    }
+    out
+}
+
+impl Verifier<'_> {
+    /// The trace's tip cannot be past the chain's: wrong only on every source's word (one
+    /// host down and the other a block behind contradicts nothing).
+    async fn compare_tip(&mut self, tip: u64, gaps: &mut Vec<String>) {
+        let mut heights = Vec::new();
+        let mut silent = Vec::new();
+        for s in self.sources {
+            match s.tip_height().await {
+                Ok(t) => heights.push(t),
+                Err(_) => silent.push(s.name()),
+            }
+        }
+        if !heights.is_empty() && heights.iter().all(|t| *t < tip) {
+            if silent.is_empty() {
+                self.note(
+                    Severity::Mismatch,
+                    "chain tip",
+                    format!("the trace recorded tip {tip}, above every source's ({heights:?})"),
+                );
+            } else {
+                gaps.push(format!(
+                    "the chain tip could not be compared: {} did not answer",
+                    silent.join(", ")
+                ));
+            }
+        }
+    }
+
+    /// Where each output of `txid` went, as the trace recorded it, against every source's
+    /// list of its spends: one outcome per output, recorded in `tally`.
+    async fn check_outspends(
+        &mut self,
+        tally: &mut Tally,
+        txid: &str,
+        claimed: &[OutputSpend],
+        recorded: &BTreeMap<String, UtxoTx>,
+        tips: Tips,
+    ) {
         let mut now: Vec<Vec<Spend>> = Vec::new();
         let mut failed = None;
-        for s in sources {
+        for s in self.sources {
             match s.outspends(txid).await {
                 Ok(x) if x.len() == claimed.len() => now.push(x),
                 Ok(x) => {
@@ -750,77 +820,26 @@ pub async fn verify_recording_stoppable(
                     // The block decides "wrong" below: not on one source's word.
                     Outcome::Unchecked("the sources disagree on the block of the spend".into())
                 } else if let Some(n) = views.first().map(|n| (*n).clone()) {
-                    v.check_spend(txid, vout, c, &n, &rec.txs, tips).await
+                    self.check_spend(txid, vout, c, &n, recorded, tips).await
                 } else {
                     Outcome::Unchecked("spend status: no source to ask".into())
                 }
             };
-            record(&mut out.spends, &mut v, subject, outcome);
+            record(tally, self, subject, outcome);
         }
-        done += 1;
-        progress(Progress {
-            done,
-            total,
-            step: CheckStep::Spends,
-        });
     }
 
-    for (address, s) in &rec.summaries {
-        if stopped || stop.load(Ordering::Relaxed) {
-            stopped = true;
-            break;
-        }
-        let mut now = Vec::new();
-        let mut failed = None;
-        for src in sources {
-            match src.address_counts(address).await {
-                Ok(c) => now.push((src.name().to_string(), c)),
-                Err(e) => failed = Some(e.to_string()),
-            }
-        }
-        let above = |c: &super::source::Counts| {
-            s.tx_count > c.tx_count
-                || s.received_outputs > c.funded_txo_count
-                || s.spent_outputs > c.spent_txo_count
-        };
-        let outcome = match failed {
-            Some(e) => Outcome::Unchecked(format!("activity counts: {e}")),
-            None if now.iter().all(|(_, c)| above(c)) => Outcome::Wrong(format!(
-                "recorded {} transactions, {} outputs received, {} spent: more than the chain has now ({})",
-                s.tx_count,
-                s.received_outputs,
-                s.spent_outputs,
-                now.iter()
-                    .map(|(n, c)| format!(
-                        "{n}: {}, {}, {}",
-                        c.tx_count, c.funded_txo_count, c.spent_txo_count
-                    ))
-                    .collect::<Vec<_>>()
-                    .join("; ")
-            )),
-            None if now.iter().any(|(_, c)| above(c)) => {
-                Outcome::Unchecked("the sources disagree on its activity counts".into())
-            }
-            None => Outcome::Agreed,
-        };
-        record(&mut out.addresses, &mut v, address.clone(), outcome);
-        done += 1;
-        progress(Progress {
-            done,
-            total,
-            step: CheckStep::Addresses,
-        });
-    }
-
-    // History pages (the deposit-forwarding rule, TRACING.md §3.3a): each transaction on a
-    // page proved like any other, and the page complete: every source lists the same
-    // transactions of the address between the page's oldest and newest blocks.
-    for (address, page) in &rec.histories {
-        if stopped || stop.load(Ordering::Relaxed) {
-            stopped = true;
-            break;
-        }
-        for t in page.iter().filter(|t| !rec.txs.contains_key(&t.txid)) {
+    /// The transactions on an address's history page that the trace did not read otherwise:
+    /// each must involve the address, and is proved like any other.
+    async fn check_page_txs(
+        &mut self,
+        tally: &mut Tally,
+        address: &str,
+        page: &[UtxoTx],
+        recorded: &BTreeMap<String, UtxoTx>,
+        tips: Tips,
+    ) {
+        for t in page.iter().filter(|t| !recorded.contains_key(&t.txid)) {
             let touches = t
                 .inputs
                 .iter()
@@ -832,28 +851,53 @@ pub async fn verify_recording_stoppable(
                     "on {address}'s history page but does not involve it"
                 ))
             } else {
-                v.check_tx(t, tips).await
+                self.check_tx(t, tips).await
             };
-            record(&mut out.transactions, &mut v, t.txid.clone(), o);
+            record(tally, self, t.txid.clone(), o);
         }
-        let outcome = page_complete(sources, address, page, trace_tip).await;
-        record(&mut out.histories, &mut v, address.clone(), outcome);
-        done += 1;
-        progress(Progress {
-            done,
-            total,
-            step: CheckStep::Histories,
-        });
     }
+}
 
-    out.findings = v.findings;
-    out.findings.sort_by_key(|f| f.severity);
-    if stopped {
-        out.gaps.push(format!(
-            "stopped by the user after {done} of {total} transactions, spend lists and addresses"
-        ));
+/// An address's recorded activity counts against every source's now: they only grow, so
+/// counts above every source's are wrong.
+async fn counts_outcome(
+    sources: &[&dyn ProofSource],
+    address: &str,
+    s: &ct_core::AddressSummary,
+) -> Outcome {
+    let mut now = Vec::new();
+    let mut failed = None;
+    for src in sources {
+        match src.address_counts(address).await {
+            Ok(c) => now.push((src.name().to_string(), c)),
+            Err(e) => failed = Some(e.to_string()),
+        }
     }
-    out
+    let above = |c: &super::source::Counts| {
+        s.tx_count > c.tx_count
+            || s.received_outputs > c.funded_txo_count
+            || s.spent_outputs > c.spent_txo_count
+    };
+    match failed {
+        Some(e) => Outcome::Unchecked(format!("activity counts: {e}")),
+        None if now.iter().all(|(_, c)| above(c)) => Outcome::Wrong(format!(
+            "recorded {} transactions, {} outputs received, {} spent: more than the chain has now ({})",
+            s.tx_count,
+            s.received_outputs,
+            s.spent_outputs,
+            now.iter()
+                .map(|(n, c)| format!(
+                    "{n}: {}, {}, {}",
+                    c.tx_count, c.funded_txo_count, c.spent_txo_count
+                ))
+                .collect::<Vec<_>>()
+                .join("; ")
+        )),
+        None if now.iter().any(|(_, c)| above(c)) => {
+            Outcome::Unchecked("the sources disagree on its activity counts".into())
+        }
+        None => Outcome::Agreed,
+    }
 }
 
 /// Pages of a source's history read at most to reach a recorded page's oldest block (the

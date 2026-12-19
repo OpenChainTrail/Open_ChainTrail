@@ -68,10 +68,11 @@ transaction shapes (sweeps, batch payouts), busy wallets, deposit addresses, clu
 scored inference with its evidence. Thresholds are named constants next to their tests, and must match
 TRACING.md.
 
-**`ct-trace`** runs traces. `btc.rs` is the Bitcoin engine, `account/` the Ethereum, rollup and Tron
-engine (allocation rules, replaying an address's history in order, swaps, bridges, rollup arrivals and
-withdrawals). It produces a report and a graph, and keeps the invariant that leads, fees and
-below-threshold amounts add up to the seed amount. `rules.rs` describes the rule behind every verdict
+**`ct-trace`** runs traces. `btc.rs` is the Bitcoin engine (its forward walk in `btc/forward.rs`, the
+backward one in `btc/backward.rs`), `account/` the Ethereum, rollup and Tron engine (allocation rules,
+replaying an address's history in order, swaps, bridges, rollup arrivals and withdrawals). It produces a
+report and a graph, and keeps the invariant that leads, fees and below-threshold amounts add up to the
+seed amount. `rules.rs` describes the rule behind every verdict
 (generated into the UI's `lib/rules.json` for "Why am I seeing this?"). `testing` has an in-memory
 provider and transaction builders; `tests/golden` holds recorded public cases.
 

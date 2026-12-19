@@ -11,22 +11,25 @@ use std::collections::{BinaryHeap, HashMap, HashSet};
 use ct_core::{
     Address, AddressSummary, Claim, Confidence, EntityCategory, Label, OutputSpend, UtxoTx,
 };
-use ct_heuristics::btc::coinjoin::{change_pairs, is_standard_denomination};
+use ct_heuristics::btc::coinjoin::is_standard_denomination;
 use ct_heuristics::btc::deposit::{DEPOSIT_MIN_TXS, page_used};
 use ct_heuristics::btc::dormancy::SAMPLE_INPUTS;
-use ct_heuristics::btc::lightning::channel_close;
+use ct_heuristics::btc::lightning::ChannelClose;
 use ct_heuristics::btc::{
-    DepositForwarding, Dormancy, TxShape, classify, deposit_forwarding, detect_change, dormancy,
-    is_peel_step, service_from_summary,
+    DepositForwarding, Dormancy, TxShape, classify, deposit_forwarding, dormancy,
+    service_from_summary,
 };
 use ct_providers::{BitcoinProvider, ProviderError};
 use serde::{Deserialize, Serialize};
 
 use crate::labels::LabelLookup;
 use crate::report::{
-    Direction, Flow, FlowRole, LabelSeen, Lead, LeadKind, Progress, SMALL_BRANCHES_LISTED,
-    SeedOutput, SmallBranch, StopReason, TraceConfig, TraceReport, TraceStats,
+    Direction, Flow, LabelSeen, Lead, LeadKind, Progress, SMALL_BRANCHES_LISTED, SeedOutput,
+    SmallBranch, StopReason, TraceConfig, TraceReport, TraceStats,
 };
+
+mod backward;
+mod forward;
 
 /// Where a trace starts.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -56,8 +59,6 @@ impl Seed {
     }
 }
 
-/// Run a trace. Fails only if the seed itself cannot be loaded; later failures become
-/// "unexplored" leads.
 /// Branches under 0.1% of the traced amount are not followed, and none under 1,000 sats,
 /// except for tiny traces (under 100,000 sats), where the floor is 1% of the amount.
 pub fn default_min_amount(seed_amount: u64) -> u64 {
@@ -69,6 +70,8 @@ pub fn default_min_amount(seed_amount: u64) -> u64 {
     (seed_amount / 1_000).max(floor)
 }
 
+/// Run a trace. Fails only if the seed itself cannot be loaded; later failures become
+/// "unexplored" leads.
 pub async fn trace_bitcoin(
     provider: &dyn BitcoinProvider,
     labels: &dyn LabelLookup,
@@ -76,54 +79,118 @@ pub async fn trace_bitcoin(
     config: TraceConfig,
     progress: &mut (dyn FnMut(Progress) + Send),
 ) -> Result<TraceReport, ProviderError> {
-    let mut t = Tracer {
-        provider,
-        labels,
-        config: config.clone(),
-        txs: HashMap::new(),
-        spends: HashMap::new(),
-        summaries: HashMap::new(),
-        deposits: HashMap::new(),
-        failed_checks: HashMap::new(),
-        budget_branches: 0,
-        pure: HashSet::new(),
-        verdicts: HashMap::new(),
-        sample_failed: None,
-        shapes: HashMap::new(),
-        samples: HashMap::new(),
-        leads: Vec::new(),
-        lead_index: HashMap::new(),
-        flows: Vec::new(),
-        labels_seen: Vec::new(),
-        stats: TraceStats::default(),
-        via: None,
-        mixed_in: None,
-        sure: None,
-        sure_next: None,
-        whole_tx_seed: matches!(seed, Seed::Tx { .. }),
-        small: Vec::new(),
-        start_addresses: HashSet::new(),
-        split: Splits::default(),
-    };
+    let mut t = Tracer::new(provider, labels, &seed, config.clone());
     let seed_tx = t.tx(seed.txid()).await?;
-    if let Some(h) = config.as_of_height {
-        match &seed_tx.block {
-            Some(b) if b.height <= h => {}
-            Some(b) => {
-                return Err(ProviderError::InvalidInput(format!(
-                    "transaction {} is in block {}, after block {h}: it did not exist yet",
-                    seed_tx.txid, b.height
-                )));
+    existed_by(&seed_tx, config.as_of_height)?;
+    let seed_outputs = seed_outputs(&seed, &seed_tx)?;
+    let full_amount: u64 = match (config.direction, &seed) {
+        (Direction::Backward, Seed::Tx { .. }) => seed_tx.total_out(),
+        _ => seed_outputs.iter().map(|(_, _, v)| v).sum(),
+    };
+    let seed_amount = share_to_follow(config.seed_share, full_amount)?;
+    // Following only a share of the seed: the rest of it is other funds, so amounts are
+    // allocations from the start (named by the earlier trace's mixing if known).
+    let carried_mixing = config
+        .mixed_in
+        .clone()
+        .or_else(|| (seed_amount < full_amount).then(|| seed_tx.txid.clone()));
+    let traced_values = traced_values(&seed_outputs, seed_amount, full_amount);
+    let min_amount = config
+        .min_amount
+        .unwrap_or_else(|| default_min_amount(seed_amount));
+    if min_amount > seed_amount {
+        return Err(ProviderError::InvalidInput(format!(
+            "the minimum branch size ({min_amount} sats) is larger than the amount traced ({seed_amount} sats): nothing would be followed"
+        )));
+    }
+    let seed_list: Vec<SeedOutput> = seed_outputs
+        .iter()
+        .zip(traced_values.iter())
+        .map(|((vout, address, amount), traced)| SeedOutput {
+            txid: seed_tx.txid.clone(),
+            vout: *vout,
+            address: address.clone(),
+            amount: *amount,
+            time: block_time(&seed_tx),
+            traced: *traced,
+        })
+        .collect();
+
+    t.note_start(&seed_tx, &seed_outputs);
+    match config.direction {
+        Direction::Forward => {
+            if carried_mixing.is_none() {
+                for (vout, _, _) in &seed_outputs {
+                    t.pure.insert(format!("{}:{vout}", seed_tx.txid));
+                }
             }
-            None => {
-                return Err(ProviderError::InvalidInput(format!(
-                    "transaction {} is not confirmed: it is not in the chain as of block {h}",
-                    seed_tx.txid
-                )));
-            }
+            let coins = forward_seeds(&seed_tx, seed_outputs, &traced_values, &carried_mixing);
+            t.forward(coins, min_amount, progress).await;
+        }
+        Direction::Backward => {
+            let source = backward_seed(
+                &seed,
+                &seed_tx,
+                &seed_outputs,
+                &traced_values,
+                seed_amount,
+                &carried_mixing,
+            );
+            t.backward(vec![source], min_amount, progress).await;
         }
     }
-    let seed_outputs: Vec<(u32, Option<Address>, u64)> = match &seed {
+
+    let mut leads = std::mem::take(&mut t.leads);
+    settle_certain(&mut leads);
+    mark_unconfirmed(&mut leads, &t.txs);
+    note_mixing_elsewhere(&mut leads, carried_mixing.as_ref());
+    leads.sort_by(|a, b| b.amount.cmp(&a.amount).then(a.hops.cmp(&b.hops)));
+    Ok(TraceReport {
+        direction: config.direction,
+        seed: seed.describe(),
+        seed_amount,
+        seed_outputs: seed_list,
+        allocation: "pro_rata".into(),
+        min_amount,
+        config,
+        leads,
+        flows: merge_flows(t.flows),
+        labels_seen: t.labels_seen,
+        stats: t.stats,
+        small_branches: {
+            let mut b = t.small;
+            b.sort_by(|x, y| y.amount.cmp(&x.amount).then(x.hop.cmp(&y.hop)));
+            b.truncate(SMALL_BRANCHES_LISTED);
+            b
+        },
+    })
+}
+
+/// The seed's traced outputs: index, address and value.
+type SeedOutputs = Vec<(u32, Option<Address>, u64)>;
+
+/// A trace as of a block starts from a transaction that was in the chain by then.
+fn existed_by(seed_tx: &UtxoTx, as_of_height: Option<u64>) -> Result<(), ProviderError> {
+    let Some(h) = as_of_height else {
+        return Ok(());
+    };
+    match &seed_tx.block {
+        Some(b) if b.height <= h => Ok(()),
+        Some(b) => Err(ProviderError::InvalidInput(format!(
+            "transaction {} is in block {}, after block {h}: it did not exist yet",
+            seed_tx.txid, b.height
+        ))),
+        None => Err(ProviderError::InvalidInput(format!(
+            "transaction {} is not confirmed: it is not in the chain as of block {h}",
+            seed_tx.txid
+        ))),
+    }
+}
+
+/// The outputs the seed names: the chosen output, those paying the address, or every
+/// spendable output with a value for a whole transaction.
+fn seed_outputs(seed: &Seed, seed_tx: &UtxoTx) -> Result<SeedOutputs, ProviderError> {
+    Ok(match seed {
         Seed::Output { vout, .. } => {
             let o = seed_tx
                 .outputs
@@ -159,162 +226,115 @@ pub async fn trace_bitcoin(
             .filter(|o| o.script_type.is_spendable() && o.value > 0)
             .map(|o| (o.index, o.address.clone(), o.value))
             .collect(),
-    };
-    let full_amount: u64 = match (config.direction, &seed) {
-        (Direction::Backward, Seed::Tx { .. }) => seed_tx.total_out(),
-        _ => seed_outputs.iter().map(|(_, _, v)| v).sum(),
-    };
+    })
+}
+
+/// The amount to follow: the whole seed, or the share an earlier trace continues with.
+fn share_to_follow(seed_share: Option<u64>, full_amount: u64) -> Result<u64, ProviderError> {
     // Continuing an earlier trace: only its share of the seed is followed. A share larger
     // than the seed means the continuation was set up wrongly: say so, never clip silently.
-    if config.seed_share == Some(0) {
+    if seed_share == Some(0) {
         return Err(ProviderError::InvalidInput(
             "the share to follow is 0 sats: there is nothing to trace".into(),
         ));
     }
-    if let Some(share) = config.seed_share
+    if let Some(share) = seed_share
         && share > full_amount
     {
         return Err(ProviderError::InvalidInput(format!(
             "the share to follow ({share} sats) is larger than the start ({full_amount} sats)"
         )));
     }
-    let seed_amount = config.seed_share.unwrap_or(full_amount);
-    // Following only a share of the seed: the rest of it is other funds, so amounts are
-    // allocations from the start (named by the earlier trace's mixing if known).
-    let carried_mixing = config
-        .mixed_in
-        .clone()
-        .or_else(|| (seed_amount < full_amount).then(|| seed_tx.txid.clone()));
-    // The seed outputs' traced amounts: their values, scaled to the share (remainder to the
-    // first so they add up exactly).
-    let traced_values: Vec<u64> = {
-        let mut v: Vec<u64> = seed_outputs
-            .iter()
-            .map(|(_, _, value)| {
-                (*value as u128 * seed_amount as u128 / full_amount.max(1) as u128) as u64
-            })
-            .collect();
-        let rest = seed_amount.saturating_sub(v.iter().sum::<u64>());
-        if let Some(first) = v.first_mut() {
-            *first += rest;
-        }
-        v
-    };
-    let min_amount = config
-        .min_amount
-        .unwrap_or_else(|| default_min_amount(seed_amount));
-    if min_amount > seed_amount {
-        return Err(ProviderError::InvalidInput(format!(
-            "the minimum branch size ({min_amount} sats) is larger than the amount traced ({seed_amount} sats): nothing would be followed"
-        )));
-    }
-    let seed_list: Vec<SeedOutput> = seed_outputs
+    Ok(seed_share.unwrap_or(full_amount))
+}
+
+/// The seed outputs' traced amounts: their values, scaled to the share (remainder to the
+/// first so they add up exactly).
+fn traced_values(seed_outputs: &SeedOutputs, seed_amount: u64, full_amount: u64) -> Vec<u64> {
+    let mut v: Vec<u64> = seed_outputs
         .iter()
-        .zip(traced_values.iter())
-        .map(|((vout, address, amount), traced)| SeedOutput {
-            txid: seed_tx.txid.clone(),
-            vout: *vout,
-            address: address.clone(),
-            amount: *amount,
-            time: block_time(&seed_tx),
-            traced: *traced,
+        .map(|(_, _, value)| {
+            (*value as u128 * seed_amount as u128 / full_amount.max(1) as u128) as u64
         })
         .collect();
+    let rest = seed_amount.saturating_sub(v.iter().sum::<u64>());
+    if let Some(first) = v.first_mut() {
+        *first += rest;
+    }
+    v
+}
 
-    // A label on the start address is reported too (it never stops the trace there).
-    // Forward from a whole transaction, its outputs are checked as endpoints instead.
-    // The start's own addresses are never endpoints: the chosen output's address, or for a
-    // whole transaction the sender's (its input addresses: change back to them is theirs).
-    t.start_addresses = if t.whole_tx_seed {
-        seed_tx
-            .inputs
+/// Forward: one coin per seed output, with its traced amount.
+fn forward_seeds(
+    seed_tx: &UtxoTx,
+    seed_outputs: SeedOutputs,
+    traced_values: &[u64],
+    carried_mixing: &Option<String>,
+) -> Vec<Coin> {
+    seed_outputs
+        .into_iter()
+        .zip(traced_values.iter())
+        .map(|((vout, address, _), traced)| Coin {
+            txid: seed_tx.txid.clone(),
+            vout,
+            address,
+            amount: *traced,
+            hop: 0,
+            depth: 0,
+            on_chain: false,
+            time: block_time(seed_tx),
+            path: vec![seed_tx.txid.clone()],
+            mixed_at: carried_mixing.clone(),
+            // A continuation carries no bound from the earlier trace.
+            certain: if carried_mixing.is_none() { *traced } else { 0 },
+        })
+        .collect()
+}
+
+/// Backward: the seed transaction as the first source, its traced outputs as receivers.
+fn backward_seed(
+    seed: &Seed,
+    seed_tx: &UtxoTx,
+    seed_outputs: &SeedOutputs,
+    traced_values: &[u64],
+    seed_amount: u64,
+    carried_mixing: &Option<String>,
+) -> Source {
+    // A whole transaction is traced back as one receiver: the transaction itself.
+    let receivers = match seed {
+        Seed::Tx { .. } => vec![Receiver {
+            address: None,
+            coin: Some(seed_tx.txid.clone()),
+            amount: seed_amount,
+        }],
+        _ => seed_outputs
             .iter()
-            .filter_map(|i| i.address.clone())
-            .collect()
-    } else {
-        seed_outputs
-            .iter()
-            .filter_map(|(_, a, _)| a.clone())
-            .collect()
+            .zip(traced_values.iter())
+            .map(|((vout, address, _), traced)| Receiver {
+                address: address.clone(),
+                coin: Some(format!("{}:{vout}", seed_tx.txid)),
+                amount: *traced,
+            })
+            .collect(),
     };
-    let start_outputs: &[(u32, Option<Address>, u64)] =
-        if t.whole_tx_seed && config.direction == Direction::Forward {
-            &[]
-        } else {
-            &seed_outputs
-        };
-    for (_, address, _) in start_outputs {
-        if let Some(a) = address
-            && let Some(l) = labels.lookup(a)
-        {
-            t.saw_label(l);
-        }
+    Source {
+        txid: seed_tx.txid.clone(),
+        hop: 0,
+        depth: 0,
+        on_chain: false,
+        receivers,
+        path: vec![seed_tx.txid.clone()],
+        mixed_at: carried_mixing.clone(),
     }
-    match config.direction {
-        Direction::Forward => {
-            if carried_mixing.is_none() {
-                for (vout, _, _) in &seed_outputs {
-                    t.pure.insert(format!("{}:{vout}", seed_tx.txid));
-                }
-            }
-            let coins = seed_outputs
-                .into_iter()
-                .zip(traced_values.iter())
-                .map(|((vout, address, _), traced)| Coin {
-                    txid: seed_tx.txid.clone(),
-                    vout,
-                    address,
-                    amount: *traced,
-                    hop: 0,
-                    depth: 0,
-                    on_chain: false,
-                    time: block_time(&seed_tx),
-                    path: vec![seed_tx.txid.clone()],
-                    mixed_at: carried_mixing.clone(),
-                    // A continuation carries no bound from the earlier trace.
-                    certain: if carried_mixing.is_none() { *traced } else { 0 },
-                })
-                .collect();
-            t.forward(coins, min_amount, progress).await;
-        }
-        Direction::Backward => {
-            // A whole transaction is traced back as one receiver: the transaction itself.
-            let receivers = match &seed {
-                Seed::Tx { .. } => vec![Receiver {
-                    address: None,
-                    coin: Some(seed_tx.txid.clone()),
-                    amount: seed_amount,
-                }],
-                _ => seed_outputs
-                    .iter()
-                    .zip(traced_values.iter())
-                    .map(|((vout, address, _), traced)| Receiver {
-                        address: address.clone(),
-                        coin: Some(format!("{}:{vout}", seed_tx.txid)),
-                        amount: *traced,
-                    })
-                    .collect(),
-            };
-            let source = Source {
-                txid: seed_tx.txid.clone(),
-                hop: 0,
-                depth: 0,
-                on_chain: false,
-                receivers,
-                path: vec![seed_tx.txid.clone()],
-                mixed_at: carried_mixing.clone(),
-            };
-            t.backward(vec![source], min_amount, progress).await;
-        }
-    }
+}
 
-    let mut leads = std::mem::take(&mut t.leads);
-    for l in &mut leads {
+/// Mixed only with funds too small to have replaced any of it (dust): the whole amount is
+/// traced funds whatever the allocation, an on-chain fact after all (§5, §6). Only funds at
+/// rest and branches not followed, whose claim is about the amount alone; identifications
+/// keep their own claim.
+fn settle_certain(leads: &mut [Lead]) {
+    for l in leads {
         l.certain = l.certain.min(l.amount);
-        // Mixed only with funds too small to have replaced any of it (dust): the whole amount
-        // is traced funds whatever the allocation, an on-chain fact after all (§5, §6). Only
-        // funds at rest and branches not followed, whose claim is about the amount alone;
-        // identifications keep their own claim.
         if l.amount > 0
             && l.certain == l.amount
             && matches!(l.kind, LeadKind::AtRest | LeadKind::Unexplored { .. })
@@ -324,15 +344,17 @@ pub async fn trace_bitcoin(
             l.confidence = Confidence::Certain;
         }
     }
-    // A route through a transaction that is not confirmed yet can still disappear (replaced
-    // or dropped): such leads are at most Medium and say so.
-    let unconfirmed: HashSet<&str> = t
-        .txs
+}
+
+/// A route through a transaction that is not confirmed yet can still disappear (replaced or
+/// dropped): such leads are at most Medium and say so.
+fn mark_unconfirmed(leads: &mut [Lead], txs: &HashMap<String, UtxoTx>) {
+    let unconfirmed: HashSet<&str> = txs
         .values()
         .filter(|x| x.block.is_none())
         .map(|x| x.txid.as_str())
         .collect();
-    for l in &mut leads {
+    for l in leads {
         let Some(u) = l.path.iter().find(|p| unconfirmed.contains(p.as_str())) else {
             continue;
         };
@@ -375,39 +397,22 @@ pub async fn trace_bitcoin(
             .min(l.claim.confidence())
             .min(Confidence::Medium);
     }
-    // A lead reached by several routes: if the mixing happened on another route than the
-    // one shown (the shortest), say so, so its transaction is not looked for on this path.
-    for l in &mut leads {
+}
+
+/// A lead reached by several routes: if the mixing happened on another route than the one
+/// shown (the shortest), say so, so its transaction is not looked for on this path.
+fn note_mixing_elsewhere(leads: &mut [Lead], carried_mixing: Option<&String>) {
+    for l in leads {
         if let (Some(m), Claim::Inference { evidence, .. }) = (&l.mixed_in, &mut l.claim)
             && !l.path.contains(m)
             && l.txid.as_deref() != Some(m.as_str())
-            && carried_mixing.as_ref() != Some(m)
+            && carried_mixing != Some(m)
         {
             evidence.push(format!(
                 "transaction {m} is on another route that also reaches this lead, not on the route shown"
             ));
         }
     }
-    leads.sort_by(|a, b| b.amount.cmp(&a.amount).then(a.hops.cmp(&b.hops)));
-    Ok(TraceReport {
-        direction: config.direction,
-        seed: seed.describe(),
-        seed_amount,
-        seed_outputs: seed_list,
-        allocation: "pro_rata".into(),
-        min_amount,
-        config,
-        leads,
-        flows: merge_flows(t.flows),
-        labels_seen: t.labels_seen,
-        stats: t.stats,
-        small_branches: {
-            let mut b = t.small;
-            b.sort_by(|x, y| y.amount.cmp(&x.amount).then(x.hop.cmp(&y.hop)));
-            b.truncate(SMALL_BRANCHES_LISTED);
-            b
-        },
-    })
 }
 
 /// A traced amount sitting in one transaction output (forward).
@@ -702,6 +707,24 @@ pub(crate) fn label_evidence(label: &Label) -> String {
     }
 }
 
+/// The note on an ordinary transaction's transfers: a Lightning channel close (amounts after
+/// it are allocations), else what the service checks noted, else its shape when it has one.
+fn allocation_note(
+    channel: Option<ChannelClose>,
+    dormant_note: Option<String>,
+    shape: &TxShape,
+) -> Option<String> {
+    channel
+        .map(|c| {
+            format!(
+                "{}: the channel's balances can include payments made off-chain, so amounts after it are allocations",
+                c.describe()
+            )
+        })
+        .or(dormant_note)
+        .or_else(|| (shape != &TxShape::Simple).then(|| shape.describe()))
+}
+
 fn block_time(tx: &UtxoTx) -> Option<u64> {
     tx.block.as_ref().map(|b| b.time)
 }
@@ -765,6 +788,79 @@ impl<T> Queue<T> {
 }
 
 impl<'a> Tracer<'a> {
+    /// A tracer with nothing read yet.
+    fn new(
+        provider: &'a dyn BitcoinProvider,
+        labels: &'a dyn LabelLookup,
+        seed: &Seed,
+        config: TraceConfig,
+    ) -> Self {
+        Tracer {
+            provider,
+            labels,
+            config,
+            txs: HashMap::new(),
+            spends: HashMap::new(),
+            summaries: HashMap::new(),
+            deposits: HashMap::new(),
+            failed_checks: HashMap::new(),
+            budget_branches: 0,
+            pure: HashSet::new(),
+            verdicts: HashMap::new(),
+            sample_failed: None,
+            shapes: HashMap::new(),
+            samples: HashMap::new(),
+            leads: Vec::new(),
+            lead_index: HashMap::new(),
+            flows: Vec::new(),
+            labels_seen: Vec::new(),
+            stats: TraceStats::default(),
+            via: None,
+            mixed_in: None,
+            sure: None,
+            sure_next: None,
+            whole_tx_seed: matches!(seed, Seed::Tx { .. }),
+            small: Vec::new(),
+            start_addresses: HashSet::new(),
+            split: Splits::default(),
+        }
+    }
+
+    /// The start's own addresses, which are never endpoints, and the labels on the start
+    /// outputs' addresses, which are reported.
+    fn note_start(&mut self, seed_tx: &UtxoTx, seed_outputs: &SeedOutputs) {
+        // A label on the start address is reported too (it never stops the trace there).
+        // Forward from a whole transaction, its outputs are checked as endpoints instead.
+        // The start's own addresses are never endpoints: the chosen output's address, or for
+        // a whole transaction the sender's (its input addresses: change back to them is
+        // theirs).
+        self.start_addresses = if self.whole_tx_seed {
+            seed_tx
+                .inputs
+                .iter()
+                .filter_map(|i| i.address.clone())
+                .collect()
+        } else {
+            seed_outputs
+                .iter()
+                .filter_map(|(_, a, _)| a.clone())
+                .collect()
+        };
+        let start_outputs: &[(u32, Option<Address>, u64)] =
+            if self.whole_tx_seed && self.config.direction == Direction::Forward {
+                &[]
+            } else {
+                seed_outputs
+            };
+        for (_, address, _) in start_outputs {
+            if let Some(a) = address
+                && let Some(l) = self.labels.lookup(a)
+            {
+                self.saw_label(l);
+            }
+        }
+    }
+
     async fn tx(&mut self, txid: &str) -> Result<UtxoTx, ProviderError> {
         if let Some(tx) = self.txs.get(txid) {
             return Ok(tx.clone());
@@ -1643,1406 +1739,6 @@ impl<'a> Tracer<'a> {
             Claim::Fact,
             path,
         );
-    }
-
-    async fn forward(
-        &mut self,
-        seeds: Vec<Coin>,
-        min_amount: u64,
-        progress: &mut (dyn FnMut(Progress) + Send),
-    ) {
-        let mut pending: Queue<Coin> = Queue::new(|c| c.amount);
-        // Fewest hops seen for each coin, with that route: a coin reached again by a longer
-        // route keeps its shortest one (hops and path always agree).
-        let mut best: HashMap<String, (u32, u32, Vec<String>)> = HashMap::new();
-        let push = |pending: &mut Queue<Coin>,
-                    best: &mut HashMap<String, (u32, u32, Vec<String>)>,
-                    mut c: Coin| {
-            let key = format!("{}:{}", c.txid, c.vout);
-            match best.get(&key) {
-                Some((h, d, p)) if *h <= c.hop => {
-                    c.hop = *h;
-                    c.depth = *d;
-                    c.path = p.clone();
-                }
-                _ => {
-                    best.insert(key.clone(), (c.hop, c.depth, c.path.clone()));
-                }
-            }
-            match pending.get_mut(&key) {
-                Some(e) => {
-                    e.amount += c.amount;
-                    e.certain = (e.certain + c.certain).min(e.amount);
-                    if e.mixed_at.is_none() {
-                        e.mixed_at = c.mixed_at.clone();
-                    }
-                    if c.hop < e.hop {
-                        e.hop = c.hop;
-                        e.depth = c.depth;
-                        e.path = c.path;
-                    }
-                    pending.requeue(&key);
-                }
-                None => {
-                    pending.insert(key, c);
-                }
-            }
-        };
-        for c in seeds {
-            push(&mut pending, &mut best, c);
-        }
-
-        let mut deferred: Vec<Coin> = Vec::new();
-        // Coins already followed. A transaction with several traced inputs is processed once
-        // per input, so a coin can be reached again after it was followed: the later part
-        // goes the same way, whatever its size (it is not a separate small branch).
-        let mut followed: HashSet<String> = HashSet::new();
-        loop {
-            while let Some(coin) = pending.pop() {
-                self.via = coin.address.clone();
-                self.mixed_in = coin.mixed_at.clone();
-                self.sure = Some((coin.amount, coin.certain.min(coin.amount)));
-                progress(Progress {
-                    txs_examined: self.stats.txs_examined,
-                    pending: pending.len(),
-                    leads: self.leads.len(),
-                    checking: None,
-                    reading: None,
-                });
-                let coin_key = format!("{}:{}", coin.txid, coin.vout);
-                if coin.amount < min_amount && !followed.contains(&coin_key) {
-                    // A small amount reaching an address already known as an endpoint still
-                    // belongs to it (e.g. a test payment before the main deposit). Only what is
-                    // already known is used: no extra lookups for small amounts.
-                    if !self.exempt(&coin)
-                        && let Some(addr) = coin.address.clone()
-                        && let Some((title, category, claim)) = self.known_endpoint(&addr)
-                    {
-                        self.add_lead(
-                            LeadKind::Endpoint,
-                            title,
-                            Some(category),
-                            Some(addr),
-                            Some(coin.txid.clone()),
-                            None,
-                            coin.amount,
-                            coin.time,
-                            coin.hop,
-                            claim,
-                            &coin.path,
-                        );
-                        continue;
-                    }
-                    self.stats.below_threshold += coin.amount;
-                    self.small.push(SmallBranch {
-                        txid: coin.txid.clone(),
-                        vout: Some(coin.vout),
-                        address: coin.address.clone(),
-                        amount: coin.amount,
-                        hop: coin.hop,
-                        mixed_in: coin.mixed_at.clone(),
-                    });
-                    continue;
-                }
-                followed.insert(coin_key);
-                // Budget used up: no more requests for this coin unless where it went is
-                // already known; labels and earlier checks still apply. A coin at the hop
-                // limit is not followed either way: it is reported as that, not as budget.
-                if self.budget_used() >= self.config.max_txs
-                    && coin.depth < self.config.max_hops
-                    && !(coin.on_chain && self.stats.chain_txs < self.chain_cap())
-                {
-                    let known = self
-                        .spends
-                        .get(&coin.txid)
-                        .and_then(|s| s.get(coin.vout as usize))
-                        .is_some_and(|s| {
-                            !s.spent
-                                || s.spending_txid
-                                    .as_ref()
-                                    .is_some_and(|t| self.txs.contains_key(t))
-                        });
-                    if !known {
-                        if !self.exempt(&coin)
-                            && let Some(addr) = coin.address.clone()
-                            && let Some((title, category, claim)) = self.known_endpoint(&addr)
-                        {
-                            self.add_lead(
-                                LeadKind::Endpoint,
-                                title,
-                                Some(category),
-                                Some(addr),
-                                Some(coin.txid.clone()),
-                                None,
-                                coin.amount,
-                                coin.time,
-                                coin.hop,
-                                claim,
-                                &coin.path,
-                            );
-                        } else {
-                            self.unexplored(
-                                StopReason::Budget,
-                                coin.address.clone(),
-                                &coin.txid,
-                                Some(coin.vout),
-                                coin.amount,
-                                coin.time,
-                                coin.hop,
-                                &coin.path,
-                            );
-                        }
-                        continue;
-                    }
-                }
-                // Endpoint at the address holding the coin (not for the seed itself: the user
-                // chose to trace from there).
-                if !self.exempt(&coin)
-                    && let Some(addr) = coin.address.clone()
-                {
-                    match self.endpoint_for(&addr).await {
-                        Ok(Some((title, category, claim))) => {
-                            self.add_lead(
-                                LeadKind::Endpoint,
-                                title,
-                                Some(category),
-                                Some(addr),
-                                Some(coin.txid.clone()),
-                                None,
-                                coin.amount,
-                                coin.time,
-                                coin.hop,
-                                claim,
-                                &coin.path,
-                            );
-                            continue;
-                        }
-                        Ok(None) => {}
-                        Err(stop) => {
-                            self.unexplored(
-                                stop,
-                                coin.address.clone(),
-                                &coin.txid,
-                                Some(coin.vout),
-                                coin.amount,
-                                coin.time,
-                                coin.hop,
-                                &coin.path,
-                            );
-                            continue;
-                        }
-                    }
-                }
-                let spend = match self.outspend(&coin.txid, coin.vout).await {
-                    Ok(s) => s,
-                    Err(e) => {
-                        self.unexplored(
-                            stop_reason(&e, ""),
-                            coin.address.clone(),
-                            &coin.txid,
-                            Some(coin.vout),
-                            coin.amount,
-                            coin.time,
-                            coin.hop,
-                            &coin.path,
-                        );
-                        continue;
-                    }
-                };
-                if spend.spent && spend.spending_txid.is_none() {
-                    // Spent, but the source did not say by what: not "at rest".
-                    self.unexplored(
-                        StopReason::Error(
-                            "the data source reports this coin spent without the spending transaction"
-                                .into(),
-                        ),
-                        coin.address.clone(),
-                        &coin.txid,
-                        Some(coin.vout),
-                        coin.amount,
-                        coin.time,
-                        coin.hop,
-                        &coin.path,
-                    );
-                    continue;
-                }
-                let Some(spending_txid) = spend.spending_txid.clone().filter(|_| spend.spent)
-                else {
-                    // Unconfirmed: the transaction can still be replaced or dropped.
-                    let (title, claim) = if coin.time.is_none() {
-                        (
-                            "Funds at rest (unconfirmed)",
-                            Claim::Inference {
-                                heuristic: "unconfirmed".into(),
-                                confidence: Confidence::Medium,
-                                evidence: vec![format!(
-                                    "transaction {} is not confirmed yet: it can still be replaced or dropped, so the funds may not end up here",
-                                    coin.txid
-                                )],
-                            },
-                        )
-                    } else {
-                        ("Funds at rest (unspent)", Claim::Fact)
-                    };
-                    let title = match self.config.as_of_height {
-                        Some(h) => format!("Funds at rest (unspent as of block {h})"),
-                        None => title.to_string(),
-                    };
-                    self.add_lead(
-                        LeadKind::AtRest,
-                        title,
-                        None,
-                        coin.address.clone(),
-                        Some(coin.txid.clone()),
-                        Some(coin.vout),
-                        coin.amount,
-                        coin.time,
-                        coin.hop,
-                        claim,
-                        &coin.path,
-                    );
-                    continue;
-                };
-                if coin.depth >= self.config.max_hops {
-                    // Decided at the end: a shorter route to this coin may still turn up.
-                    deferred.push(coin);
-                    continue;
-                }
-                let chain_step = self.chain_step(&coin, &spending_txid);
-                if !chain_step && !self.budget_left(&spending_txid) {
-                    self.unexplored(
-                        StopReason::Budget,
-                        coin.address.clone(),
-                        &coin.txid,
-                        Some(coin.vout),
-                        coin.amount,
-                        coin.time,
-                        coin.hop,
-                        &coin.path,
-                    );
-                    continue;
-                }
-                let stx = match self.tx(&spending_txid).await {
-                    Ok(t) if chain_step => {
-                        self.stats.chain_txs += 1;
-                        t
-                    }
-                    Ok(t) => t,
-                    Err(e) => {
-                        self.unexplored(
-                            stop_reason(&e, ""),
-                            coin.address.clone(),
-                            &coin.txid,
-                            Some(coin.vout),
-                            coin.amount,
-                            coin.time,
-                            coin.hop,
-                            &coin.path,
-                        );
-                        continue;
-                    }
-                };
-                let mut path = coin.path.clone();
-                path.push(stx.txid.clone());
-                let time = block_time(&stx);
-                let hop = coin.hop + 1;
-
-                // Data that cannot be right (paying out more than came in) is a data error,
-                // never allocated (the arithmetic would wrap).
-                if inconsistent(&stx) {
-                    self.unexplored(
-                        StopReason::Error(format!(
-                            "transaction {} pays out more than its inputs: inconsistent data",
-                            stx.txid
-                        )),
-                        coin.address.clone(),
-                        &coin.txid,
-                        Some(coin.vout),
-                        coin.amount,
-                        coin.time,
-                        coin.hop,
-                        &coin.path,
-                    );
-                    continue;
-                }
-                let shape = self.shape_of(&stx);
-                if let TxShape::CoinJoin(info) = &shape {
-                    let mut evidence = info.evidence.clone();
-                    let title = match self.name_mixer(&stx) {
-                        Some(l) => {
-                            evidence.push(format!(
-                                "{} in this transaction: {}",
-                                l.address,
-                                label_evidence(&l)
-                            ));
-                            format!("Likely mixed in {}: {}", l.entity, info.kind.label())
-                        }
-                        None => format!("Likely mixed in {}", info.kind.label()),
-                    };
-                    // This input's change, if the amounts identify it (JoinMarket-style
-                    // rounds), leaves the CoinJoin unmixed and is followed; only the rest
-                    // entered the mix.
-                    let pair = stx
-                        .inputs
-                        .iter()
-                        .position(|i| {
-                            i.prev_txid.as_deref() == Some(coin.txid.as_str())
-                                && i.prev_vout == coin.vout
-                        })
-                        .and_then(|k| change_pairs(&stx, info).into_iter().find(|p| p.input == k));
-                    let mut mixed = coin.amount;
-                    if let Some(p) = pair
-                        && let Some(out) = stx.outputs.iter().find(|o| o.index == p.output)
-                    {
-                        // This input's traced amount so far × change ÷ input, rounded down
-                        // (`Splits`): later parts of the coin pass on only the increase.
-                        let v = stx.inputs[p.input].value as u128;
-                        let (inc, _, _) = self.split.add(
-                            &format!("{}#{}", stx.txid, p.input),
-                            coin.amount,
-                            &[out.value],
-                            v,
-                        );
-                        // Never more than this part of the coin (TRACING.md §3.3): a match
-                        // is smaller than its input, so this only guards the sum.
-                        let change = inc[0].min(coin.amount);
-                        mixed = coin.amount - change;
-                        let matched = format!(
-                            "this input's change, output {} ({} sats = input − {} sats mixed {} {} sats fee), was matched by amount and followed",
-                            out.index,
-                            out.value,
-                            info.equal_value,
-                            if p.delta >= 0 { "+" } else { "−" },
-                            p.delta.unsigned_abs()
-                        );
-                        evidence.push(matched.clone());
-                        // The change amount is arithmetic, but identifying it is an inference:
-                        // from here on amounts are not on-chain facts.
-                        let after = coin.mixed_at.clone().or_else(|| Some(stx.txid.clone()));
-                        self.flows.push(Flow {
-                            txid: stx.txid.clone(),
-                            hop,
-                            time,
-                            from: coin.address.clone(),
-                            to: out.address.clone(),
-                            from_coin: Some(format!("{}:{}", coin.txid, coin.vout)),
-                            to_coin: Some(format!("{}:{}", stx.txid, out.index)),
-                            amount: change,
-                            role: FlowRole::Change {
-                                confidence: Confidence::High,
-                                evidence: vec![matched],
-                            },
-                            peel: false,
-                            note: Some(format!(
-                                "change of this input in a CoinJoin, matched by amount ({})",
-                                info.kind.label()
-                            )),
-                            mixed_in: after.clone(),
-                        });
-                        push(
-                            &mut pending,
-                            &mut best,
-                            Coin {
-                                txid: stx.txid.clone(),
-                                vout: out.index,
-                                address: out.address.clone(),
-                                amount: change,
-                                hop,
-                                depth: coin.depth + 1,
-                                on_chain: false,
-                                time,
-                                path: path.clone(),
-                                mixed_at: after,
-                                // Identifying the change is an inference: no lower bound
-                                // (TRACING.md §5).
-                                certain: 0,
-                            },
-                        );
-                    }
-                    if mixed > 0 {
-                        if mixed < coin.amount {
-                            // The rest is what the inferred change leaves: no lower bound
-                            // either. Set only here, where the lead below takes it: with
-                            // nothing left the mark would reach another coin's lead.
-                            self.sure_next = Some(0);
-                        }
-                        // Each coin entering the CoinJoin gets its own edge to the transaction.
-                        self.flows.push(Flow {
-                            txid: stx.txid.clone(),
-                            hop,
-                            time,
-                            from: coin.address.clone(),
-                            to: None,
-                            from_coin: Some(format!("{}:{}", coin.txid, coin.vout)),
-                            to_coin: Some(stx.txid.clone()),
-                            amount: mixed,
-                            role: FlowRole::Payment,
-                            peel: false,
-                            note: Some(shape.describe()),
-                            mixed_in: self.mixed_in.clone(),
-                        });
-                        self.add_lead(
-                            LeadKind::Endpoint,
-                            title,
-                            Some(EntityCategory::Mixer),
-                            None,
-                            Some(stx.txid.clone()),
-                            None,
-                            mixed,
-                            time,
-                            hop,
-                            Claim::Inference {
-                                heuristic: "coinjoin".into(),
-                                confidence: info.confidence,
-                                evidence,
-                            },
-                            &path,
-                        );
-                    }
-                    continue;
-                }
-                // Not for the seed coin: the user chose to trace from there (a scammer's address
-                // that sweeps many victims' payments is not a service).
-                let (service, dormant_note) =
-                    match self.verdict(&stx, &shape, self.exempt(&coin)).await {
-                        Ok(v) => v,
-                        Err(stop) => {
-                            self.unexplored(
-                                stop,
-                                coin.address.clone(),
-                                &coin.txid,
-                                Some(coin.vout),
-                                coin.amount,
-                                coin.time,
-                                coin.hop,
-                                &coin.path,
-                            );
-                            continue;
-                        }
-                    };
-                if let Some(conf) = service {
-                    // The deposit address itself may be listed (a sanctioned person's or a
-                    // perpetrator's account at the service): the lead says whose it is.
-                    let holder = coin
-                        .address
-                        .as_ref()
-                        .and_then(|a| self.labels.lookup(a))
-                        .filter(|l| {
-                            (!l.category.is_endpoint() || sanctioned_individual(l))
-                                && l.claim.confidence() >= self.config.stop_confidence
-                        });
-                    let what = match &shape {
-                        TxShape::Consolidation {
-                            distinct_inputs, ..
-                        } => format!(
-                            "deposit{} swept together with {} other addresses",
-                            holder
-                                .as_ref()
-                                .map(|l| format!(" of {}", label_title(l)))
-                                .unwrap_or_default(),
-                            distinct_inputs.saturating_sub(1)
-                        ),
-                        _ => format!("wallet paid out in a {}", shape.describe()),
-                    };
-                    let holder_evidence = holder.map(|l| {
-                        let e = format!(
-                            "the deposit address {} is listed as {}: {}",
-                            l.address,
-                            label_title(&l),
-                            label_evidence(&l)
-                        );
-                        self.saw_label(l);
-                        e
-                    });
-                    let consolidation = matches!(shape, TxShape::Consolidation { .. });
-                    let (title, category, mut claim) = match self.name_service(&stx, consolidation)
-                    {
-                        Some(n) => {
-                            let mut evidence = vec![shape.describe()];
-                            evidence.extend(n.evidence);
-                            (
-                                format!("Likely {}: {what}", label_title(&n.label)),
-                                n.label.category,
-                                Claim::Inference {
-                                    heuristic: "label.same_wallet".into(),
-                                    // Both the shape and the label must hold.
-                                    confidence: n.confidence.min(conf),
-                                    evidence,
-                                },
-                            )
-                        }
-                        None => (
-                            format!("Likely service: {what}"),
-                            EntityCategory::UnknownService,
-                            Claim::Inference {
-                                heuristic: "service.tx_shape".into(),
-                                confidence: conf,
-                                evidence: vec![shape.describe()],
-                            },
-                        ),
-                    };
-                    if let (Some(e), Claim::Inference { evidence, .. }) =
-                        (holder_evidence, &mut claim)
-                    {
-                        evidence.push(e);
-                    }
-                    self.add_lead(
-                        LeadKind::Endpoint,
-                        title,
-                        Some(category),
-                        coin.address.clone(),
-                        Some(stx.txid.clone()),
-                        None,
-                        coin.amount,
-                        time,
-                        hop,
-                        claim,
-                        &path,
-                    );
-                    continue;
-                }
-
-                // Ordinary transaction: allocate pro-rata to outputs. If any input is not traced
-                // funds, the outputs' traced amounts are pro-rata shares from here on.
-                let total_in = stx.total_in().max(1) as u128;
-                // Mixed here unless every input is a coin wholly of traced, never-mixed funds
-                // (an input reached only by a small or cut share is mostly other funds).
-                let mixes = stx.inputs.iter().any(|i| match &i.prev_txid {
-                    Some(t) => !self.pure.contains(&format!("{t}:{}", i.prev_vout)),
-                    None => true,
-                });
-                // A Lightning channel close pays out balances that can include off-chain
-                // payments: from here on amounts are allocations, like after mixing.
-                let channel = channel_close(&stx);
-                let mixed_at = coin
-                    .mixed_at
-                    .clone()
-                    .or_else(|| (mixes || channel.is_some()).then(|| stx.txid.clone()));
-                self.mixed_in = mixed_at.clone();
-                if mixed_at.is_none() {
-                    for o in &stx.outputs {
-                        self.pure.insert(format!("{}:{}", stx.txid, o.index));
-                    }
-                }
-                let change = detect_change(&stx);
-                let peel = is_peel_step(&stx, change.as_ref());
-                if peel {
-                    self.stats.peel_steps += 1;
-                }
-                let note = channel
-                    .map(|c| {
-                        format!(
-                            "{}: the channel's balances can include payments made off-chain, so amounts after it are allocations",
-                            c.describe()
-                        )
-                    })
-                    .or(dormant_note)
-                    .or_else(|| (shape != TxShape::Simple).then(|| shape.describe()));
-                // Pro-rata shares of everything traced into this transaction so far, rounded
-                // down (`Splits`): a transaction whose inputs are all traced passes on exactly
-                // its outputs' values; rounding and the fee's share are counted as fees.
-                let spendable: Vec<_> = stx
-                    .outputs
-                    .iter()
-                    .filter(|o| o.script_type.is_spendable())
-                    .collect();
-                let weights: Vec<u64> = spendable.iter().map(|o| o.value).collect();
-                let (shares, lost_before, lost_now) =
-                    self.split.add(&stx.txid, coin.amount, &weights, total_in);
-                // The lower bound (TRACING.md §5): none past a channel close, whose balances
-                // can include payments made off-chain.
-                let mut sures = self.split.add_sure(
-                    &stx.txid,
-                    coin.certain.min(coin.amount),
-                    &weights,
-                    total_in,
-                );
-                if channel.is_some() {
-                    sures.iter_mut().for_each(|s| *s = 0);
-                }
-                // A Whirlpool Tx0: the premix outputs go on into mixes (one mixer lead for
-                // all of them); the change and the coordinator fee are followed as usual.
-                // A weaker (Medium) Tx0 reading is followed instead: if the premix outputs
-                // do enter Whirlpool, the mix itself is recognised one hop later.
-                let tx0 = match &shape {
-                    TxShape::WhirlpoolTx0(info) if info.confidence == Confidence::High => {
-                        Some(info.clone())
-                    }
-                    _ => None,
-                };
-                let mut premix = 0u64;
-                let mut premix_sure = 0u64;
-                for ((o, share), sure) in spendable.into_iter().zip(shares).zip(sures) {
-                    if share == 0 {
-                        continue;
-                    }
-                    if tx0.as_ref().is_some_and(|i| o.value == i.premix_value) {
-                        premix += share;
-                        premix_sure += sure;
-                        continue;
-                    }
-                    let role = match &change {
-                        Some(c) if c.output == o.index && c.confidence.followable() => {
-                            FlowRole::Change {
-                                confidence: c.confidence,
-                                evidence: c.evidence.clone(),
-                            }
-                        }
-                        _ => FlowRole::Payment,
-                    };
-                    let along_chain = matches!(role, FlowRole::Change { .. });
-                    self.flows.push(Flow {
-                        txid: stx.txid.clone(),
-                        hop,
-                        time,
-                        from: coin.address.clone(),
-                        to: o.address.clone(),
-                        from_coin: Some(format!("{}:{}", coin.txid, coin.vout)),
-                        to_coin: Some(format!("{}:{}", stx.txid, o.index)),
-                        amount: share,
-                        role,
-                        peel,
-                        note: note.clone(),
-                        mixed_in: self.mixed_in.clone(),
-                    });
-                    push(
-                        &mut pending,
-                        &mut best,
-                        Coin {
-                            txid: stx.txid.clone(),
-                            vout: o.index,
-                            address: o.address.clone(),
-                            amount: share,
-                            hop,
-                            depth: coin.depth + u32::from(!(peel && along_chain)),
-                            on_chain: peel && along_chain,
-                            time,
-                            path: path.clone(),
-                            mixed_at: mixed_at.clone(),
-                            certain: sure.min(share),
-                        },
-                    );
-                }
-                if let Some(info) = tx0
-                    && premix > 0
-                {
-                    self.sure_next = Some(premix_sure.min(premix));
-                    self.flows.push(Flow {
-                        txid: stx.txid.clone(),
-                        hop,
-                        time,
-                        from: coin.address.clone(),
-                        to: None,
-                        from_coin: Some(format!("{}:{}", coin.txid, coin.vout)),
-                        to_coin: Some(stx.txid.clone()),
-                        amount: premix,
-                        role: FlowRole::Payment,
-                        peel: false,
-                        note: Some(shape.describe()),
-                        mixed_in: self.mixed_in.clone(),
-                    });
-                    self.add_lead(
-                        LeadKind::Endpoint,
-                        format!(
-                            "Likely entering Whirlpool: {} premix outputs ({} BTC pool)",
-                            info.premix_count,
-                            ct_core::Amount::new(info.pool as u128, 8)
-                        ),
-                        Some(EntityCategory::Mixer),
-                        None,
-                        Some(stx.txid.clone()),
-                        None,
-                        premix,
-                        time,
-                        hop,
-                        Claim::Inference {
-                            heuristic: "coinjoin.whirlpool_tx0".into(),
-                            confidence: info.confidence,
-                            evidence: info.evidence,
-                        },
-                        &path,
-                    );
-                }
-                self.stats.fees = self.stats.fees - lost_before + lost_now;
-            }
-            // Coins stopped at the hop limit that were later reached by a shorter route are
-            // followed by that route; the rest are "not followed".
-            let mut again = false;
-            for c in std::mem::take(&mut deferred) {
-                let key = format!("{}:{}", c.txid, c.vout);
-                if best
-                    .get(&key)
-                    .is_some_and(|(h, d, _)| *h < c.hop && *d < self.config.max_hops)
-                {
-                    push(&mut pending, &mut best, c);
-                    again = true;
-                } else {
-                    self.via = c.address.clone();
-                    self.mixed_in = c.mixed_at.clone();
-                    self.sure = Some((c.amount, c.certain.min(c.amount)));
-                    self.unexplored(
-                        StopReason::HopLimit,
-                        c.address.clone(),
-                        &c.txid,
-                        Some(c.vout),
-                        c.amount,
-                        c.time,
-                        c.hop,
-                        &c.path,
-                    );
-                }
-            }
-            if !again {
-                break;
-            }
-        }
-    }
-
-    /// One "not followed" lead per traced output of a source.
-    fn unexplored_receivers(&mut self, stop: StopReason, src: &Source) {
-        for r in &src.receivers {
-            self.via = r.address.clone();
-            self.unexplored(
-                stop.clone(),
-                r.address.clone(),
-                &src.txid,
-                r.vout(),
-                r.amount,
-                None,
-                src.hop,
-                &src.path,
-            );
-        }
-    }
-
-    /// Funds that came out of a transaction as a whole (a CoinJoin, a service payout): one
-    /// edge from the transaction to each traced output it funded.
-    fn flows_from_tx(
-        &mut self,
-        tx: &UtxoTx,
-        src: &Source,
-        time: Option<u64>,
-        note: Option<String>,
-    ) {
-        for r in &src.receivers {
-            if r.coin.as_deref() == Some(tx.txid.as_str()) {
-                continue; // the receiver is this transaction itself
-            }
-            self.flows.push(Flow {
-                txid: tx.txid.clone(),
-                hop: src.hop,
-                time,
-                from: None,
-                to: r.address.clone(),
-                from_coin: Some(tx.txid.clone()),
-                to_coin: r.coin.clone(),
-                amount: r.amount,
-                role: FlowRole::Source,
-                peel: false,
-                note: note.clone(),
-                mixed_in: self.mixed_in.clone(),
-            });
-        }
-    }
-
-    async fn backward(
-        &mut self,
-        seeds: Vec<Source>,
-        min_amount: u64,
-        progress: &mut (dyn FnMut(Progress) + Send),
-    ) {
-        let mut pending: Queue<Source> = Queue::new(|s| s.amount());
-        // Fewest hops seen for each transaction, with that route and its counted hops.
-        let mut best: HashMap<String, (u32, u32, Vec<String>)> = HashMap::new();
-        let push = |pending: &mut Queue<Source>,
-                    best: &mut HashMap<String, (u32, u32, Vec<String>)>,
-                    mut s: Source| {
-            match best.get(&s.txid) {
-                Some((h, d, p)) if *h <= s.hop => {
-                    s.hop = *h;
-                    s.depth = *d;
-                    s.path = p.clone();
-                }
-                _ => {
-                    best.insert(s.txid.clone(), (s.hop, s.depth, s.path.clone()));
-                }
-            }
-            match pending.get_mut(&s.txid) {
-                Some(e) => {
-                    for r in s.receivers {
-                        match e
-                            .receivers
-                            .iter_mut()
-                            .find(|x| x.coin == r.coin && x.address == r.address)
-                        {
-                            Some(x) => x.amount += r.amount,
-                            None => e.receivers.push(r),
-                        }
-                    }
-                    if e.mixed_at.is_none() {
-                        e.mixed_at = s.mixed_at.clone();
-                    }
-                    if s.hop < e.hop {
-                        e.hop = s.hop;
-                        e.depth = s.depth;
-                        e.path = s.path;
-                    }
-                    pending.requeue(&s.txid);
-                }
-                None => {
-                    pending.insert(s.txid.clone(), s);
-                }
-            }
-        };
-        for s in seeds {
-            push(&mut pending, &mut best, s);
-        }
-
-        let mut deferred: Vec<Source> = Vec::new();
-        loop {
-            while let Some(src) = pending.pop() {
-                self.mixed_in = src.mixed_at.clone();
-                self.via = largest_receiver_address(&src.receivers);
-                progress(Progress {
-                    txs_examined: self.stats.txs_examined,
-                    pending: pending.len(),
-                    leads: self.leads.len(),
-                    checking: None,
-                    reading: None,
-                });
-                let amount = src.amount();
-                if amount < min_amount {
-                    self.stats.below_threshold += amount;
-                    for r in &src.receivers {
-                        self.small.push(SmallBranch {
-                            txid: src.txid.clone(),
-                            vout: r.vout(),
-                            address: r.address.clone(),
-                            amount: r.amount,
-                            hop: src.hop,
-                            mixed_in: src.mixed_at.clone(),
-                        });
-                    }
-                    continue;
-                }
-                // Same limit as forward: funds are shown up to `max_hops` transactions away
-                // (peel-chain steps along the change not counted).
-                if src.depth >= self.config.max_hops {
-                    // Decided at the end: a shorter route to this transaction may still turn up.
-                    deferred.push(src);
-                    continue;
-                }
-                let chain_step = src.on_chain
-                    && !self.txs.contains_key(&src.txid)
-                    && self.stats.chain_txs < self.chain_cap();
-                if !chain_step && !self.budget_left(&src.txid) {
-                    self.unexplored_receivers(StopReason::Budget, &src);
-                    continue;
-                }
-                let tx = match self.tx(&src.txid).await {
-                    Ok(t) if chain_step => {
-                        self.stats.chain_txs += 1;
-                        t
-                    }
-                    Ok(t) => t,
-                    Err(e) => {
-                        self.unexplored_receivers(stop_reason(&e, ""), &src);
-                        continue;
-                    }
-                };
-                let time = block_time(&tx);
-                if inconsistent(&tx) {
-                    self.unexplored_receivers(
-                        StopReason::Error(format!(
-                            "transaction {} pays out more than its inputs: inconsistent data",
-                            tx.txid
-                        )),
-                        &src,
-                    );
-                    continue;
-                }
-                let shape = self.shape_of(&tx);
-                match &shape {
-                    TxShape::Coinbase => {
-                        let height = tx
-                            .block
-                            .as_ref()
-                            .map(|b| b.height.to_string())
-                            .unwrap_or_default();
-                        for r in &src.receivers {
-                            self.via = r.address.clone();
-                            self.add_lead(
-                                LeadKind::Mined,
-                                format!("Newly mined coins (block {height})"),
-                                None,
-                                r.address.clone(),
-                                Some(tx.txid.clone()),
-                                r.vout(),
-                                r.amount,
-                                time,
-                                src.hop,
-                                Claim::Fact,
-                                &src.path,
-                            );
-                        }
-                        continue;
-                    }
-                    TxShape::CoinJoin(info) => {
-                        let mut evidence = info.evidence.clone();
-                        let title = match self.name_mixer(&tx) {
-                            Some(l) => {
-                                evidence.push(format!(
-                                    "{} in this transaction: {}",
-                                    l.address,
-                                    label_evidence(&l)
-                                ));
-                                format!("Likely came out of {}: {}", l.entity, info.kind.label())
-                            }
-                            None => format!("Likely came out of {}", info.kind.label()),
-                        };
-                        // A traced output that is a participant's change (matched by amount)
-                        // came from that participant's input, not out of the mix: trace that
-                        // input back. The rest came out of the CoinJoin.
-                        let pairs = change_pairs(&tx, info);
-                        let mut rest = src.clone();
-                        rest.receivers.clear();
-                        for r in &src.receivers {
-                            let pair = r.vout().and_then(|v| pairs.iter().find(|p| p.output == v));
-                            let Some((p, input)) = pair.map(|p| (p, &tx.inputs[p.input])) else {
-                                rest.receivers.push(r.clone());
-                                continue;
-                            };
-                            let Some(prev_txid) = input.prev_txid.clone() else {
-                                rest.receivers.push(r.clone());
-                                continue;
-                            };
-                            let after = src.mixed_at.clone().or_else(|| Some(tx.txid.clone()));
-                            self.flows.push(Flow {
-                                txid: tx.txid.clone(),
-                                hop: src.hop,
-                                time,
-                                from: input.address.clone(),
-                                to: r.address.clone(),
-                                from_coin: Some(format!("{prev_txid}:{}", input.prev_vout)),
-                                to_coin: r.coin.clone(),
-                                amount: r.amount,
-                                role: FlowRole::Source,
-                                peel: false,
-                                note: Some(format!(
-                                    "change of this input in a CoinJoin, matched by amount (input − {} sats mixed {} {} sats fee)",
-                                    info.equal_value,
-                                    if p.delta >= 0 { "+" } else { "−" },
-                                    p.delta.unsigned_abs()
-                                )),
-                                mixed_in: after.clone(),
-                            });
-                            let mut path = src.path.clone();
-                            path.push(prev_txid.clone());
-                            // The participant's input may itself be an endpoint (an exchange
-                            // paying into the round): checked like any other input.
-                            if let Some(addr) = input.address.clone()
-                                && !self.start_addresses.contains(&addr)
-                            {
-                                self.via = Some(addr.clone());
-                                self.mixed_in = after.clone();
-                                let checked = if r.amount >= min_amount {
-                                    self.endpoint_for(&addr).await
-                                } else {
-                                    Ok(self.known_endpoint(&addr))
-                                };
-                                match checked {
-                                    Ok(Some((title, category, claim))) => {
-                                        self.add_lead(
-                                            LeadKind::Endpoint,
-                                            title,
-                                            Some(category),
-                                            Some(addr),
-                                            Some(prev_txid.clone()),
-                                            None,
-                                            r.amount,
-                                            time,
-                                            src.hop + 1,
-                                            claim,
-                                            &path,
-                                        );
-                                        continue;
-                                    }
-                                    Err(stop) => {
-                                        self.unexplored(
-                                            stop,
-                                            input.address.clone(),
-                                            &prev_txid,
-                                            Some(input.prev_vout),
-                                            r.amount,
-                                            time,
-                                            src.hop + 1,
-                                            &path,
-                                        );
-                                        continue;
-                                    }
-                                    Ok(None) => {}
-                                }
-                            }
-                            push(
-                                &mut pending,
-                                &mut best,
-                                Source {
-                                    txid: prev_txid.clone(),
-                                    hop: src.hop + 1,
-                                    depth: src.depth + 1,
-                                    on_chain: false,
-                                    receivers: vec![Receiver {
-                                        address: input.address.clone(),
-                                        coin: Some(format!("{prev_txid}:{}", input.prev_vout)),
-                                        amount: r.amount,
-                                    }],
-                                    path,
-                                    mixed_at: after,
-                                },
-                            );
-                        }
-                        // What came out of the mix keeps the branch's own mixing: only the
-                        // changes' routes are inferences from here on. It is drawn next to the
-                        // largest traced output that came out of the mix (as any lead at a
-                        // transaction is), not at a participant's input checked above.
-                        self.mixed_in = src.mixed_at.clone();
-                        self.via = largest_receiver_address(&rest.receivers);
-                        let mixed: u64 = rest.receivers.iter().map(|r| r.amount).sum();
-                        if mixed > 0 {
-                            self.flows_from_tx(&tx, &rest, time, Some(shape.describe()));
-                            self.add_lead(
-                                LeadKind::Endpoint,
-                                title,
-                                Some(EntityCategory::Mixer),
-                                None,
-                                Some(tx.txid.clone()),
-                                None,
-                                mixed,
-                                time,
-                                src.hop,
-                                Claim::Inference {
-                                    heuristic: "coinjoin".into(),
-                                    confidence: info.confidence,
-                                    evidence,
-                                },
-                                &src.path,
-                            );
-                        }
-                        continue;
-                    }
-                    _ => {}
-                }
-                // Not for the seed transaction: the user chose to trace back from there.
-                // A service payout stops even at the start transaction (that is where the funds
-                // came from); a consolidation at the start does not: the user traces back from its
-                // output, and its inputs are where the funds came from.
-                let at_start_consolidation =
-                    src.hop == 0 && matches!(shape, TxShape::Consolidation { .. });
-                self.sample_failed = None;
-                let verdict = self.service_shape(&tx, &shape).await;
-                // A consolidation at the start is followed back whatever its inputs' age or
-                // origin: a sample that could not be read does not stop it (the report says
-                // what could not be checked, below).
-                let unchecked = self.sample_failed.take();
-                if let Some(stop) = &unchecked
-                    && !at_start_consolidation
-                {
-                    self.unexplored_receivers(stop.clone(), &src);
-                    continue;
-                }
-                // Perpetrators' labelled addresses as at least half the inputs: their own
-                // wallet (a few among many are customers of a service).
-                let perpetrator = if verdict.0.is_some() && !at_start_consolidation {
-                    self.perpetrator_inputs(&tx).filter(|(_, n, d)| n * 2 >= *d)
-                } else {
-                    None
-                };
-                let (service, dormant_note) = match (verdict, perpetrator) {
-                    ((Some(_), note), _) if at_start_consolidation => (
-                        None,
-                        note.or_else(|| {
-                            Some(format!(
-                                "{}: followed back through its inputs because the trace starts here",
-                                shape.describe()
-                            ))
-                        }),
-                    ),
-                    ((Some(_), _), Some((l, n, d))) => {
-                        let note = format!(
-                            "{}: {n} of its {d} input addresses are labelled {} ({}), so this is that wallet's own transaction, not a service; followed back",
-                            shape.describe(),
-                            l.entity,
-                            l.category.as_str()
-                        );
-                        self.saw_label(l);
-                        (None, Some(note))
-                    }
-                    (v, _) => v,
-                };
-                let dormant_note = match &unchecked {
-                    Some(stop) => self.unchecked_at_start(dormant_note, stop, &shape),
-                    None => dormant_note,
-                };
-                if let Some(conf) = service {
-                    // Funds left a service wallet (withdrawal batch or swept hot wallet). The
-                    // whole transaction is the service's: drawn as the transaction, not as one
-                    // of its input addresses.
-                    let what = format!("funds sent in a {}", shape.describe());
-                    // A payout of newly mined coins is a mining pool paying its miners: the
-                    // funds come from mining, not from deposits.
-                    let mined = if matches!(shape, TxShape::BatchPayout { .. }) {
-                        self.mined_inputs(&tx).await
-                    } else {
-                        None
-                    };
-                    let (title, category, claim) = match (mined, self.name_service(&tx, false)) {
-                        (Some((sampled, blocks, pct)), named) => {
-                            let mut evidence = vec![
-                                shape.describe(),
-                                format!(
-                                    "all {sampled} sampled inputs are newly mined coins (coinbase outputs of block{} {}); they hold {pct}% of the input value",
-                                    if blocks.len() == 1 { "" } else { "s" },
-                                    blocks.join(", ")
-                                ),
-                            ];
-                            // Most of the value must be seen to be mined for High.
-                            let confidence = if pct >= MINED_HIGH_COVERAGE_PCT {
-                                Confidence::High
-                            } else {
-                                evidence.push(format!(
-                                    "the other {}% of the input value was not checked",
-                                    100 - pct
-                                ));
-                                Confidence::Medium
-                            };
-                            let name = named.map(|x| {
-                                evidence.extend(x.evidence);
-                                label_title(&x.label)
-                            });
-                            (
-                                format!(
-                                    "Likely mining pool payout{}: newly mined coins",
-                                    name.map(|n| format!(" ({n})")).unwrap_or_default()
-                                ),
-                                EntityCategory::MiningPool,
-                                Claim::Inference {
-                                    heuristic: "service.mining_payout".into(),
-                                    confidence,
-                                    evidence,
-                                },
-                            )
-                        }
-                        (None, Some(n)) => {
-                            let mut evidence = vec![shape.describe()];
-                            evidence.extend(n.evidence);
-                            (
-                                format!("Likely {}: {what}", label_title(&n.label)),
-                                n.label.category,
-                                Claim::Inference {
-                                    heuristic: "label.same_wallet".into(),
-                                    confidence: n.confidence.min(conf),
-                                    evidence,
-                                },
-                            )
-                        }
-                        (None, None) => (
-                            format!("Likely service: {what}"),
-                            EntityCategory::UnknownService,
-                            Claim::Inference {
-                                heuristic: "service.tx_shape".into(),
-                                confidence: conf,
-                                evidence: vec![shape.describe()],
-                            },
-                        ),
-                    };
-                    self.flows_from_tx(&tx, &src, time, Some(shape.describe()));
-                    self.add_lead(
-                        LeadKind::Endpoint,
-                        title,
-                        Some(category),
-                        None,
-                        Some(tx.txid.clone()),
-                        None,
-                        amount,
-                        time,
-                        src.hop,
-                        claim,
-                        &src.path,
-                    );
-                    continue;
-                }
-
-                // Allocate each traced output's amount pro-rata to the inputs, one edge per
-                // input and output (rounding counted with fees). If the inputs also paid
-                // outputs that are not traced, the inputs' shares are pro-rata from here on.
-                let total_in = tx.total_in().max(1) as u128;
-                // Mixed here if the inputs also paid an output that is not traced (fees are not
-                // other people's funds; a whole transaction traced back is all traced).
-                let whole = src
-                    .receivers
-                    .iter()
-                    .any(|r| r.coin.as_deref() == Some(tx.txid.as_str()));
-                let channel = channel_close(&tx);
-                let untraced_output = !whole
-                    && tx
-                        .outputs
-                        .iter()
-                        .filter(|o| o.value > 0 && o.script_type.is_spendable())
-                        .any(|o| {
-                            let coin = format!("{}:{}", tx.txid, o.index);
-                            !src.receivers
-                                .iter()
-                                .any(|r| r.coin.as_deref() == Some(coin.as_str()))
-                        });
-                let mixed_at = src
-                    .mixed_at
-                    .clone()
-                    .or_else(|| (untraced_output || channel.is_some()).then(|| tx.txid.clone()));
-                self.mixed_in = mixed_at.clone();
-                // A peel-chain step whose traced outputs are all its change: going back through
-                // it stays on the chain, so the step uses neither a hop nor the transaction
-                // budget (as forward: a peel chain is one flow, however long).
-                let change = detect_change(&tx);
-                let along_chain = is_peel_step(&tx, change.as_ref())
-                    && change
-                        .as_ref()
-                        .is_some_and(|c| src.receivers.iter().all(|r| r.vout() == Some(c.output)));
-                if along_chain {
-                    self.stats.peel_steps += 1;
-                }
-                let mut per_input = vec![0u64; tx.inputs.len()];
-                let note = channel
-                    .map(|c| {
-                        format!(
-                            "{}: the channel's balances can include payments made off-chain, so amounts after it are allocations",
-                            c.describe()
-                        )
-                    })
-                    .or(dormant_note)
-                    .or_else(|| (shape != TxShape::Simple).then(|| shape.describe()));
-                let weights: Vec<u64> = tx.inputs.iter().map(|i| i.value).collect();
-                for r in &src.receivers {
-                    // The amount traced into the transaction so far, over all its traced
-                    // outputs, split pro rata over the inputs and rounded down (`Splits`, one
-                    // per transaction, §5); each output is credited with what it raised each
-                    // input's part by. The rounding is counted with fees, so no input is
-                    // credited with more than it held.
-                    let (shares, lost_before, lost_now) =
-                        self.split.add(&tx.txid, r.amount, &weights, total_in);
-                    self.stats.fees = self.stats.fees - lost_before + lost_now;
-                    for (k, input) in tx.inputs.iter().enumerate() {
-                        let share = shares[k];
-                        if share == 0 {
-                            continue;
-                        }
-                        let Some(prev_txid) = &input.prev_txid else {
-                            continue;
-                        };
-                        self.flows.push(Flow {
-                            txid: tx.txid.clone(),
-                            hop: src.hop,
-                            time,
-                            from: input.address.clone(),
-                            to: r.address.clone(),
-                            from_coin: Some(format!("{prev_txid}:{}", input.prev_vout)),
-                            to_coin: r.coin.clone(),
-                            amount: share,
-                            role: FlowRole::Source,
-                            peel: along_chain,
-                            note: note.clone(),
-                            mixed_in: self.mixed_in.clone(),
-                        });
-                        per_input[k] += share;
-                    }
-                }
-                for (k, input) in tx.inputs.iter().enumerate() {
-                    let share = per_input[k];
-                    if share == 0 {
-                        continue;
-                    }
-                    let Some(prev_txid) = input.prev_txid.clone() else {
-                        continue;
-                    };
-                    let mut path = src.path.clone();
-                    path.push(prev_txid.clone());
-                    self.via = input.address.clone();
-                    // Small shares use only what is already known (no lookups for them).
-                    let endpoint = match input.address.clone() {
-                        // The start's own address (change back to it) is never an endpoint.
-                        Some(addr) if self.start_addresses.contains(&addr) => None,
-                        Some(addr) if share >= min_amount => match self.endpoint_for(&addr).await {
-                            Ok(e) => e.map(|e| (addr, e)),
-                            Err(stop) => {
-                                self.unexplored(
-                                    stop,
-                                    input.address.clone(),
-                                    &prev_txid,
-                                    Some(input.prev_vout),
-                                    share,
-                                    time,
-                                    src.hop + 1,
-                                    &path,
-                                );
-                                continue;
-                            }
-                        },
-                        Some(addr) => self.known_endpoint(&addr).map(|e| (addr, e)),
-                        None => None,
-                    };
-                    if let Some((addr, (title, category, claim))) = endpoint {
-                        self.add_lead(
-                            LeadKind::Endpoint,
-                            title,
-                            Some(category),
-                            Some(addr),
-                            Some(prev_txid),
-                            None,
-                            share,
-                            time,
-                            src.hop + 1,
-                            claim,
-                            &path,
-                        );
-                        continue;
-                    }
-                    push(
-                        &mut pending,
-                        &mut best,
-                        Source {
-                            txid: prev_txid.clone(),
-                            hop: src.hop + 1,
-                            depth: src.depth + u32::from(!along_chain),
-                            on_chain: along_chain,
-                            receivers: vec![Receiver {
-                                address: input.address.clone(),
-                                coin: Some(format!("{prev_txid}:{}", input.prev_vout)),
-                                amount: share,
-                            }],
-                            path,
-                            mixed_at: mixed_at.clone(),
-                        },
-                    );
-                }
-            }
-            // Sources stopped at the hop limit that were later reached by a shorter route are
-            // followed by that route; the rest are "not followed".
-            let mut again = false;
-            for src in std::mem::take(&mut deferred) {
-                if best
-                    .get(&src.txid)
-                    .is_some_and(|(h, d, _)| *h < src.hop && *d < self.config.max_hops)
-                {
-                    push(&mut pending, &mut best, src);
-                    again = true;
-                } else {
-                    self.mixed_in = src.mixed_at.clone();
-                    self.unexplored_receivers(StopReason::HopLimit, &src);
-                }
-            }
-            if !again {
-                break;
-            }
-        }
     }
 }
 
