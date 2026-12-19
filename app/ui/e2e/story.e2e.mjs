@@ -248,6 +248,30 @@ try {
   check(/Not shown: which one is the copy/.test(await notice.textContent()), "what it does not establish opens in place");
   if (process.env.CT_E2E_PDF_DIR) await alike.screenshot({ path: join(process.env.CT_E2E_PDF_DIR, "lookalike-story-open.png") });
 
+  // At an end that is a service found by behaviour and not named, "Look one step past the
+  // sweep" is the Story's main button, shown without opening anything (review 4, ADR-0048).
+  {
+    const p = await fresh();
+    await p.goto(
+      `${BASE}/?mock=1#/trace?txid=f4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16&vout=0&dir=forward&run=1`,
+    );
+    await p.waitForSelector("button.story-outcome", { timeout: 20000 });
+    const ends = p.locator("button.story-outcome");
+    const look = p.locator(".story-actions a.primary", { hasText: "Look one step past the sweep" });
+    let shown = false;
+    for (let i = 0; i < (await ends.count()) && !shown; i++) {
+      await ends.nth(i).click();
+      shown = (await look.count()) === 1 && (await look.isVisible());
+    }
+    check(shown, "an unnamed service end shows “Look one step past the sweep” as the main button");
+    if (shown) {
+      const link = (await look.getAttribute("href")) ?? "";
+      check(/look=sweep/.test(link) && /hops=2/.test(link), "the button starts the short two-hop trace marked look=sweep");
+      check((await p.locator(".story-actions a.primary").count()) === 1, "one main button at the end");
+      check((await p.locator(".story-view a", { hasText: "Look one step past the sweep" }).count()) === 1, "the Story shows the button once");
+    }
+    await p.close();
+  }
   check(errors.length === 0, `no console errors${errors.length ? `: ${errors.slice(0, 2).join(" | ")}` : ""}`);
   await browser.close();
 } finally {

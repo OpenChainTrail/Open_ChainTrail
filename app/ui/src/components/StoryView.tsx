@@ -13,7 +13,15 @@ import { type StepBasis, type StoryStep, basisText, endHeading, storyAnswer, sto
 import { Amount, Basis, Id, Meter } from "./bits";
 import { nextTrace } from "./DetailsPanel";
 import { LookalikeNotice } from "./Lookalike";
-import { BackwardSummaryBox, LookPastBox, NextStepsBlock, lookingPast } from "./NextSteps";
+import {
+  BackwardSummaryBox,
+  LOOK_PAST_HINT,
+  LOOK_PAST_SHORT,
+  LookPastBox,
+  NextStepsBlock,
+  lookPastRoute,
+  lookingPast,
+} from "./NextSteps";
 import { backwardSummary } from "../lib/nextSteps";
 
 function StepBadge({ basis }: { basis: StepBasis }) {
@@ -105,6 +113,9 @@ export function StoryView({
   const lead = leadIndex !== null ? t.leads[leadIndex] : undefined;
   const node = useMemo(() => (leadIndex !== null ? nodeForLead(t, leadIndex) : undefined), [t, leadIndex]);
   const next = useMemo(() => (node && lead ? nextTrace(t, node, lead) : null), [t, node, lead]);
+  // At an unnamed service the short look past its sweep is the main thing to try (it may name
+  // an exchange); following everything onward stays beside it.
+  const look = useMemo(() => (lead ? lookPastRoute(t, node, lead) : null), [t, node, lead]);
   const forward = t.direction === "forward";
   const back = useMemo(() => backwardSummary(t), [t]);
   // ADR-0059: the start looks like another address its payer dealt with (account traces).
@@ -193,8 +204,13 @@ export function StoryView({
                     <Meter confidence={story.end.confidence} term />
                   </div>
                   <div className="story-actions">
+                    {look && (
+                      <a className="btn primary" href={href(look)} title={LOOK_PAST_HINT}>
+                        Look one step past the sweep
+                      </a>
+                    )}
                     {next && (
-                      <a className="btn primary" href={href(next.route)} title={next.caution}>
+                      <a className={look ? "btn" : "btn primary"} href={href(next.route)} title={next.caution}>
                         {next.label}
                       </a>
                     )}
@@ -204,10 +220,11 @@ export function StoryView({
                       </button>
                     )}
                   </div>
+                  {look && <p className="small muted story-look">{LOOK_PAST_SHORT}</p>}
                   <details className="fold">
                     <summary>What this end means and what you can do</summary>
                     <p>{story.end.meaning}</p>
-                    <NextStepsBlock trace={t} lead={lead} node={node} />
+                    <NextStepsBlock trace={t} lead={lead} node={node} lookShown={!!look} />
                   </details>
                 </div>
               </li>
