@@ -1,0 +1,95 @@
+name: Mutation testing
+
+# Plants small bugs, one at a time, in the inference rules (ct-heuristics) and the trace engines
+# (ct-trace's Bitcoin and account engines), and runs the tests of the crate each bug is in
+# (cargo-mutants). A mutant no test notices ("missed") is a condition no test guards: either
+# a test is missing, or the code does nothing. Weekly and from the Actions tab ("Run
+# workflow"), never on a push or a pull request: it takes hours, and a survivor is something to
+# read, not a failed check. Each part's results are kept 30 days as an artifact (`mutants.out`:
+# missed.txt, caught.txt, timeout.txt, unviable.txt and a log per mutant); the run's summary
+# lists the missed ones. Only the mutated crate's own tests run, so a mutant listed as missed
+# may still be caught elsewhere (the trace engine's tests, the blind reference comparison in
+# ct-verify): plant it by hand and run those before adding a test.
+on:
+  schedule:
+    - cron: "23 2 * * 0" # Sundays, 02:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutants
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  # Smaller, faster rebuilds: one per mutant.
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_PROFILE_TEST_DEBUG: 0
+
+jobs:
+  mutants:
+    name: cargo mutants (${{ matrix.part.name }}, part ${{ matrix.part.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - { name: heuristics, id: heuristics-0, shard: 0/2, args: "-p ct-heuristics" }
+          - { name: heuristics, id: heuristics-1, shard: 1/2, args: "-p ct-heuristics" }
+          - { name: Bitcoin engine, id: btc-0, shard: 0/3, args: "-p ct-trace -f crates/ct-trace/src/btc.rs -f 'crates/ct-trace/src/btc/*.rs'" }
+          - { name: Bitcoin engine, id: btc-1, shard: 1/3, args: "-p ct-trace -f crates/ct-trace/src/btc.rs -f 'crates/ct-trace/src/btc/*.rs'" }
+          - { name: Bitcoin engine, id: btc-2, shard: 2/3, args: "-p ct-trace -f crates/ct-trace/src/btc.rs -f 'crates/ct-trace/src/btc/*.rs'" }
+          - { name: account engine, id: account-0, shard: 0/4, args: "-p ct-trace -f 'crates/ct-trace/src/account/*.rs' -e crates/ct-trace/src/account/testing.rs" }
+          - { name: account engine, id: account-1, shard: 1/4, args: "-p ct-trace -f 'crates/ct-trace/src/account/*.rs' -e crates/ct-trace/src/account/testing.rs" }
+          - { name: account engine, id: account-2, shard: 2/4, args: "-p ct-trace -f 'crates/ct-trace/src/account/*.rs' -e crates/ct-trace/src/account/testing.rs" }
+          - { name: account engine, id: account-3, shard: 3/4, args: "-p ct-trace -f 'crates/ct-trace/src/account/*.rs' -e crates/ct-trace/src/account/testing.rs" }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - name: Install cargo-mutants
+        run: cargo install cargo-mutants --locked --version 25.0.1
+      # In place: the checkout is mutated and restored, one mutant at a time, so the label
+      # sets (hundreds of MB) are never copied. Exit 2 (missed mutants) and 3 (timeouts) are
+      # results to read; anything else (the tests failing before any mutation, a usage error)
+      # fails the job.
+      - name: Mutants (${{ matrix.part.args }}, shard ${{ matrix.part.shard }})
+        shell: bash
+        run: |
+          set -uo pipefail
+          code=0
+          # The part's arguments are split by the shell; its globs are quoted for cargo-mutants.
+          cargo mutants --in-place ${{ matrix.part.args }} --shard ${{ matrix.part.shard }} \
+            --timeout-multiplier 3 || code=$?
+          echo "cargo mutants exited with $code"
+          case $code in 0|2|3) ;; *) exit "$code" ;; esac
+      - name: Summary
+        if: always()
+        shell: bash
+        run: |
+          out=mutants.out
+          count() { if [ -f "$out/$1" ]; then grep -c . "$out/$1" || true; else echo 0; fi; }
+          {
+            echo "### ${{ matrix.part.name }}, part ${{ matrix.part.shard }}"
+            echo
+            echo "caught $(count caught.txt), missed $(count missed.txt), timed out $(count timeout.txt), unviable $(count unviable.txt)"
+            if [ -s "$out/missed.txt" ]; then
+              echo
+              echo '```'
+              cat "$out/missed.txt"
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: mutants-${{ matrix.part.id }}
+          path: mutants.out
+          retention-days: 30
+          if-no-files-found: warn

@@ -58,6 +58,9 @@ is kept up to date:
    - nothing is downloaded or installed, and no link is opened for the user;
    - an answer that cannot be read is an error, never "you are up to date"; a tag this version
      cannot read is never announced as newer; "no release published" is said as such.
+   - (2026-12-19, ADR-0079 point 4) the request is for the release list, not "the latest
+     release", which leaves out pre-releases (every release is one, ADR-0034); the newest
+     published version counts, pre-release or not, and the answer says when it is one.
 
 ## Consequences
 - The owner's choice allowed the check "when the user opens Settings or asks". Only the button

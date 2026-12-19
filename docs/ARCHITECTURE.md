@@ -183,3 +183,5 @@ it is read ([ADR-0075](decisions/0075-snips.md)).
   re-read live from second sources. No release without it.
 - **CI** on every push: fmt, clippy with warnings as errors, all offline tests on three systems, the UI's
   tests and browser checks, licence and advisory checks.
+- **Mutation testing** (`.github/workflows/mutants.yml`, ADR-0079): cargo-mutants on the heuristics and the trace engines every
+  Sunday and by hand, never on a pull request; the mutants no test caught are the run's artifact, to read.

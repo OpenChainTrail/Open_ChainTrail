@@ -69,7 +69,8 @@ sparingly; the free services we use are shared by everyone.
   at scale, e.g. `cargo install cargo-mutants` then
   `cargo mutants -p ct-verify --file crates/ct-verify/src/btc/check.rs -- --lib --test btc_verify`;
   worth a run on `crates/ct-verify/src` every month or so (23 such gaps were found there by hand in
-  December 2026).
+  December 2026). The heuristics and the trace engines get one every week
+  (`.github/workflows/mutants.yml`): reading its missed mutants is a good first contribution too.
 
 ## Reporting a security problem
 
