@@ -670,7 +670,12 @@ mod tests {
     /// Every heuristic id the engines write.
     fn emitted() -> BTreeSet<String> {
         let mut ids = BTreeSet::new();
-        for src in [include_str!("btc.rs"), include_str!("account/engine.rs")] {
+        for src in [
+            include_str!("btc.rs"),
+            include_str!("btc/forward.rs"),
+            include_str!("btc/backward.rs"),
+            include_str!("account/engine.rs"),
+        ] {
             for part in src.split("heuristic: ").skip(1) {
                 if let Some(rest) = part.strip_prefix('"') {
                     ids.insert(rest[..rest.find('"').unwrap()].to_string());
