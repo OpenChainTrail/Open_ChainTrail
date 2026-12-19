@@ -29,7 +29,7 @@
 //! arbitrum = ["0x…"]                     # also optimism = […], base = […] (ADR-0026)
 //! ```
 
-use ct_core::{Address, Chain, Confidence, EntityCategory};
+use ct_core::{Address, BitcoinAddressKind, Chain, Confidence, EntityCategory};
 use serde::{Deserialize, Serialize};
 
 use crate::error::LabelError;
@@ -77,6 +77,9 @@ pub struct PackFile {
     pub pack: PackMeta,
     #[serde(default, rename = "group", skip_serializing_if = "Vec::is_empty")]
     pub groups: Vec<Group>,
+    /// Large address lists kept as binary files (built-in packs only).
+    #[serde(default, rename = "set", skip_serializing_if = "Vec::is_empty")]
+    pub sets: Vec<AddressSet>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -150,6 +153,71 @@ pub struct Group {
     pub optimism: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub base: Vec<String>,
+}
+
+/// A large list of addresses under one description, kept outside the pack file as a file of
+/// fixed-width binary records (ADR-0062): the pack says what the addresses are, the file holds
+/// them sorted, and a lookup is a binary search, so half a million addresses cost neither
+/// start-up time nor memory beyond their bytes.
+///
+/// ```toml
+/// [[set]]
+/// entity = "OKX"
+/// role = "customer deposit address"
+/// chain = "tron"
+/// file = "okx-deposits.tron.bin"   # in data/labels/sets
+/// count = 528113
+/// sha3_256 = "…"                    # of the file
+/// ```
+///
+/// The records of an Ethereum, rollup or Tron set are the 20 bytes of each address (a Tron
+/// address's after its `41` prefix), ascending, each once. A Bitcoin set holds addresses of
+/// one `form`, each as the bytes it stands for: 20 for `p2pkh`, `p2sh` and `p2wpkh`, 32 for
+/// `p2wsh` and `p2tr`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AddressSet {
+    pub entity: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub category: Option<EntityCategory>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub confidence: Option<Confidence>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub listed_from: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub listed_to: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caution: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub basis: Option<Basis>,
+    pub chain: Chain,
+    /// Bitcoin only, and required there: the one address form the set holds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub form: Option<BitcoinAddressKind>,
+    /// The file's name in the built-in sets folder.
+    pub file: String,
+    /// Addresses in the file.
+    pub count: usize,
+    /// SHA3-256 of the file, lowercase hex: the pack's own digest then covers the addresses.
+    pub sha3_256: String,
+}
+
+/// Bytes of one record of an account-chain address set.
+pub const SET_RECORD: usize = 20;
+
+impl AddressSet {
+    /// Bytes of one record: 32 for the Bitcoin forms that are a 32-byte program, else 20.
+    pub fn record(&self) -> usize {
+        match self.form {
+            Some(BitcoinAddressKind::P2wsh | BitcoinAddressKind::P2tr) => 32,
+            _ => SET_RECORD,
+        }
+    }
 }
 
 impl Group {
@@ -251,6 +319,34 @@ impl PackFile {
                 .any(|g| g.confidence == Some(Confidence::Certain))
         {
             return Err(self.invalid("labels are attributions and cannot be 'certain'"));
+        }
+        for set in &self.sets {
+            if set.entity.trim().is_empty() {
+                return Err(self.invalid("address set with empty entity"));
+            }
+            if set.confidence == Some(Confidence::Certain) {
+                return Err(self.invalid("labels are attributions and cannot be 'certain'"));
+            }
+            let form_ok = match (set.chain, set.form) {
+                (Chain::Bitcoin, Some(BitcoinAddressKind::OtherSegwit))
+                | (Chain::Bitcoin, None) => false,
+                (Chain::Bitcoin, Some(_)) => true,
+                (_, form) => form.is_none(),
+            };
+            if !form_ok {
+                return Err(self.invalid(format!(
+                    "address set {:?}: a Bitcoin set states its form (p2pkh, p2sh, p2wpkh, p2wsh or p2tr), another chain's states none",
+                    set.file
+                )));
+            }
+            for date in [&set.listed_from, &set.listed_to].into_iter().flatten() {
+                if !is_iso_date(date) {
+                    return Err(self.invalid(format!(
+                        "address set {:?}: {date:?} is not a date (YYYY-MM-DD)",
+                        set.file
+                    )));
+                }
+            }
         }
         for g in &self.groups {
             for date in [&g.listed_from, &g.listed_to].into_iter().flatten() {

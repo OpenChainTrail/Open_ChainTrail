@@ -446,7 +446,11 @@ impl AppService {
             chain: Chain::Bitcoin,
             balance: summary.balance() as u64,
             more: (transactions.len() as u64) < summary.tx_count,
-            labels: labels.all(&address).into_iter().map(label_view).collect(),
+            labels: labels
+                .all(&address)
+                .into_iter()
+                .map(|r| label_view(&r))
+                .collect(),
             summary,
             transactions,
         })
@@ -457,8 +461,9 @@ impl AppService {
         let tx = self.provider.tx(&txid).await?;
         let spends = self.provider.outspends(&txid).await?;
         let labels = self.labels();
-        let label_of =
-            |a: Option<&Address>| a.and_then(|a| labels.all(a).into_iter().next().map(label_view));
+        let label_of = |a: Option<&Address>| {
+            a.and_then(|a| labels.all(a).into_iter().next().map(|r| label_view(&r)))
+        };
         let shape = classify(&tx);
         let change = detect_change(&tx);
         let peel = is_peel_step(&tx, change.as_ref());
@@ -636,7 +641,7 @@ impl AppService {
             _ => None,
         };
         let labels = self.labels();
-        let label_of = |a: &Address| labels.all(a).into_iter().next().map(label_view);
+        let label_of = |a: &Address| labels.all(a).into_iter().next().map(|r| label_view(&r));
         Ok(AccountTxView {
             chain: tx.chain,
             hash: tx.hash.clone(),
@@ -721,7 +726,11 @@ impl AppService {
                     time: t.time,
                     direction: direction.to_string(),
                     counterparty: counterparty.to_string(),
-                    counterparty_label: labels.all(counterparty).into_iter().next().map(label_view),
+                    counterparty_label: labels
+                        .all(counterparty)
+                        .into_iter()
+                        .next()
+                        .map(|r| label_view(&r)),
                     kind: t.kind,
                     asset: AssetView::from(&t.asset),
                     amount: t.amount.raw,
@@ -744,7 +753,11 @@ impl AppService {
                 first_seen: summary.first_seen,
                 last_seen: summary.last_seen,
             },
-            labels: labels.all(&address).into_iter().map(label_view).collect(),
+            labels: labels
+                .all(&address)
+                .into_iter()
+                .map(|r| label_view(&r))
+                .collect(),
             transfers,
             lookalikes: lookalike::on_page(&address, &page.transfers),
             next: page.next,
@@ -937,7 +950,7 @@ impl AppService {
             .labels()
             .all(&address)
             .into_iter()
-            .map(label_view)
+            .map(|r| label_view(&r))
             .collect())
     }
 
@@ -1044,7 +1057,8 @@ impl AppService {
         let mut wallets: Vec<SeedWalletView> = payers
             .iter()
             .map(|a| {
-                let have: Vec<LabelView> = labels.all(a).into_iter().map(label_view).collect();
+                let have: Vec<LabelView> =
+                    labels.all(a).into_iter().map(|r| label_view(&r)).collect();
                 let status = withdrawal::status(have.iter().map(|l| l.entity.as_str()), &exchange);
                 SeedWalletView {
                     address: a.to_string(),
@@ -1087,7 +1101,7 @@ impl AppService {
                     self.reload_labels()?;
                     let labels = self.labels();
                     for (w, a) in wallets.iter_mut().zip(&payers) {
-                        w.labels = labels.all(a).into_iter().map(label_view).collect();
+                        w.labels = labels.all(a).into_iter().map(|r| label_view(&r)).collect();
                     }
                 }
                 Ok(saved)

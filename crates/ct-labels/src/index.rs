@@ -1,5 +1,6 @@
 //! In-memory label index.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -7,7 +8,7 @@ use ct_core::{Address, Claim, Confidence, EntityCategory, Label, LabelLookup};
 
 use crate::USER_PACK_ID;
 use crate::error::LabelError;
-use crate::pack::{Basis, PackFile, PackMeta};
+use crate::pack::{AddressSet, Basis, PackFile, PackMeta};
 
 /// A label with the pack it came from.
 #[derive(Debug, Clone, PartialEq)]
@@ -106,6 +107,81 @@ pub fn sha3_hex(bytes: &[u8]) -> String {
 pub struct LabelIndex {
     packs: Vec<PackSummary>,
     by_address: HashMap<Address, Vec<LabelRecord>>,
+    /// Large address lists of built-in packs, searched in place (ADR-0062).
+    sets: Vec<IndexedSet>,
+}
+
+/// One address set of a pack: what its addresses are, and the sorted records.
+#[derive(Debug, Clone, PartialEq)]
+struct IndexedSet {
+    chain: ct_core::Chain,
+    /// The one Bitcoin address form the set holds; `None` on the account chains.
+    form: Option<ct_core::BitcoinAddressKind>,
+    /// Bytes of one record.
+    record: usize,
+    /// The label of every address in the set; its `address` is a placeholder.
+    label: LabelRecord,
+    records: &'static [u8],
+}
+
+impl IndexedSet {
+    fn count(&self) -> usize {
+        self.records.len() / self.record
+    }
+
+    /// The `i`-th record.
+    fn at(&self, i: usize) -> &'static [u8] {
+        &self.records[i * self.record..(i + 1) * self.record]
+    }
+
+    fn holds(&self, address: &Address) -> bool {
+        if address.chain() != self.chain {
+            return false;
+        }
+        let Some(key) = self.key(address) else {
+            return false;
+        };
+        let (mut lo, mut hi) = (0, self.count());
+        while lo < hi {
+            let mid = lo + (hi - lo) / 2;
+            match self.at(mid).cmp(&key[..]) {
+                std::cmp::Ordering::Less => lo = mid + 1,
+                std::cmp::Ordering::Greater => hi = mid,
+                std::cmp::Ordering::Equal => return true,
+            }
+        }
+        false
+    }
+
+    /// An address as this set's record: an account address's 20 bytes, or the bytes a Bitcoin
+    /// address of the set's form stands for. `None` for an address the set cannot hold.
+    fn key(&self, address: &Address) -> Option<Vec<u8>> {
+        let key = match self.form {
+            Some(form) => {
+                let (kind, program) = address.bitcoin_program()?;
+                (kind == form).then_some(program)?
+            }
+            None => {
+                let hex = address.account_hex()?;
+                (0..hex.len() / 2)
+                    .map(|i| u8::from_str_radix(hex.get(i * 2..i * 2 + 2)?, 16).ok())
+                    .collect::<Option<Vec<u8>>>()?
+            }
+        };
+        (key.len() == self.record).then_some(key)
+    }
+
+    /// The address of the `i`-th record.
+    #[cfg(test)]
+    fn address(&self, i: usize) -> Address {
+        let record = self.at(i);
+        let hex: String = record.iter().map(|b| format!("{b:02x}")).collect();
+        match (self.form, self.chain) {
+            (Some(form), _) => Address::bitcoin_from_program(form, record).unwrap(),
+            (None, ct_core::Chain::Tron) => Address::tron_from_hex(&format!("41{hex}")).unwrap(),
+            (None, chain) => Address::parse(chain, &format!("0x{hex}")).unwrap(),
+        }
+    }
 }
 
 impl LabelIndex {
@@ -169,8 +245,11 @@ impl LabelIndex {
                 list.retain(|r| r.pack_id != id);
             }
             self.by_address.retain(|_, list| !list.is_empty());
+            self.sets.retain(|s| s.label.pack_id != id);
         }
-        let count = labels.len();
+        let sets = self.read_sets(&pack, origin)?;
+        let count = labels.len() + sets.iter().map(IndexedSet::count).sum::<usize>();
+        self.sets.extend(sets);
         for l in labels {
             let record = LabelRecord {
                 address: l.address.clone(),
@@ -200,6 +279,47 @@ impl LabelIndex {
             digest,
         });
         Ok(count)
+    }
+
+    /// A pack's address sets, each with its built-in file. Only built-in packs have them: a
+    /// pack of the user's names a file this program does not hold.
+    fn read_sets(&self, pack: &PackFile, origin: &str) -> Result<Vec<IndexedSet>, LabelError> {
+        let invalid = |detail: String| LabelError::Invalid {
+            pack: pack.pack.id.clone(),
+            detail,
+        };
+        let mut out = Vec::new();
+        for set in &pack.sets {
+            if origin != "built-in" {
+                return Err(invalid(
+                    "address sets ([[set]]) are for built-in packs only: list the addresses in a [[group]]".into(),
+                ));
+            }
+            let records = crate::builtin_sets()
+                .iter()
+                .find(|(name, _)| *name == set.file)
+                .map(|(_, bytes)| *bytes)
+                .ok_or_else(|| {
+                    invalid(format!("address set file {:?} is not built in", set.file))
+                })?;
+            let record = set.record();
+            if records.len() != set.count * record {
+                return Err(invalid(format!(
+                    "address set {:?} holds {} bytes, not {} records of {record}",
+                    set.file,
+                    records.len(),
+                    set.count
+                )));
+            }
+            out.push(IndexedSet {
+                chain: set.chain,
+                form: set.form,
+                record,
+                label: set_label(pack, set),
+                records,
+            });
+        }
+        Ok(out)
     }
 
     /// Load every `*.toml` pack in `dir` (sorted by file name). A missing folder is fine.
@@ -262,12 +382,20 @@ impl LabelIndex {
     }
 
     /// Every label for `address`, best first.
-    pub fn all(&self, address: &Address) -> Vec<&LabelRecord> {
-        let mut v: Vec<&LabelRecord> = self
+    pub fn all(&self, address: &Address) -> Vec<Cow<'_, LabelRecord>> {
+        let mut v: Vec<Cow<'_, LabelRecord>> = self
             .by_address
             .get(address)
-            .map(|l| l.iter().collect())
+            .map(|l| l.iter().map(Cow::Borrowed).collect())
             .unwrap_or_default();
+        for set in &self.sets {
+            if set.holds(address) {
+                v.push(Cow::Owned(LabelRecord {
+                    address: address.clone(),
+                    ..set.label.clone()
+                }));
+            }
+        }
         v.sort_by_key(|r| rank(r));
         v
     }
@@ -288,13 +416,42 @@ impl LabelIndex {
         sha3_hex(lines.concat().as_bytes())
     }
 
-    /// Number of labelled addresses.
+    /// Number of labelled addresses (an address in a set and in a group counts twice; the
+    /// built-in packs hold none, a test keeps it so).
     pub fn len(&self) -> usize {
-        self.by_address.len()
+        self.by_address.len() + self.set_addresses()
+    }
+
+    /// Addresses held in address sets.
+    fn set_addresses(&self) -> usize {
+        self.sets.iter().map(IndexedSet::count).sum()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.by_address.is_empty()
+        self.by_address.is_empty() && self.sets.is_empty()
+    }
+}
+
+/// The label every address of a set carries (its address is filled in at lookup).
+fn set_label(pack: &PackFile, set: &AddressSet) -> LabelRecord {
+    LabelRecord {
+        // A placeholder, replaced by the address asked about.
+        address: Address::bitcoin_p2pkh([0; 20]),
+        entity: set.entity.clone(),
+        category: set.category.unwrap_or(pack.pack.category),
+        confidence: set.confidence.unwrap_or(pack.pack.confidence),
+        source: set
+            .source
+            .clone()
+            .unwrap_or_else(|| pack.pack.source.clone()),
+        note: set.note.clone(),
+        pack_id: pack.pack.id.clone(),
+        as_of: pack.pack.as_of.clone(),
+        basis: set.basis.or(pack.pack.basis),
+        role: set.role.clone(),
+        listed_from: set.listed_from.clone(),
+        listed_to: set.listed_to.clone(),
+        caution: set.caution.clone().or_else(|| pack.pack.caution.clone()),
     }
 }
 
@@ -319,6 +476,153 @@ impl LabelLookup for LabelIndex {
 mod tests {
     use super::*;
     use ct_core::Chain;
+
+    /// The built-in address sets (ADR-0062): each file is what its pack states (count and
+    /// SHA3-256), its records ascend without a repeat, and every address in one is found with
+    /// the set's label, on its own chain only.
+    #[test]
+    fn built_in_address_sets_are_sound_and_found() {
+        let index = LabelIndex::with_builtin().unwrap();
+        assert!(
+            !index.sets.is_empty(),
+            "the OKX deposit addresses are built in"
+        );
+        for (name, text) in crate::builtin_packs() {
+            let pack = PackFile::parse(text, name).unwrap();
+            for set in &pack.sets {
+                let (_, bytes) = crate::builtin_sets()
+                    .iter()
+                    .find(|(n, _)| *n == set.file)
+                    .unwrap_or_else(|| panic!("{} is built in", set.file));
+                let record = set.record();
+                assert_eq!(bytes.len(), set.count * record, "{}", set.file);
+                assert_eq!(sha3_hex(bytes), set.sha3_256, "{}", set.file);
+                let ascending = bytes
+                    .chunks_exact(record)
+                    .zip(bytes.chunks_exact(record).skip(1))
+                    .all(|(a, b)| a < b);
+                assert!(ascending, "{}: sorted, each address once", set.file);
+            }
+        }
+        // Every file is named by a set: none is shipped unused.
+        for (file, _) in crate::builtin_sets() {
+            assert!(
+                index.sets.iter().any(|s| crate::builtin_sets()
+                    .iter()
+                    .any(|(n, b)| n == file && std::ptr::eq(*b, s.records))),
+                "{file} belongs to a pack"
+            );
+        }
+        for set in &index.sets {
+            let n = set.count();
+            // The first, the last and some between: each is found, as itself.
+            for i in [0, 1, n / 3, n / 2, n - 2, n - 1] {
+                let address = set.address(i);
+                let found = index.all(&address);
+                let own: Vec<_> = found
+                    .iter()
+                    .filter(|r| r.pack_id == set.label.pack_id)
+                    .collect();
+                assert_eq!(own.len(), 1, "{address}");
+                assert_eq!(own[0].address, address);
+                assert_eq!(own[0].entity, set.label.entity);
+                assert_eq!(index.lookup(&address).unwrap().address, address);
+                // The same 20 bytes on another chain are another address.
+                if let Some(other) = address.on(Chain::Base).filter(|_| set.chain != Chain::Base) {
+                    assert!(
+                        index
+                            .all(&other)
+                            .iter()
+                            .all(|r| r.pack_id != set.label.pack_id)
+                    );
+                }
+            }
+            // The same bytes as another form of address are another address: no set of that
+            // form holds them unless it lists them itself.
+            if set.form == Some(ct_core::BitcoinAddressKind::P2sh) {
+                let as_p2pkh =
+                    Address::bitcoin_from_program(ct_core::BitcoinAddressKind::P2pkh, set.at(0))
+                        .unwrap();
+                assert!(!set.holds(&as_p2pkh));
+            }
+            // An address beside one of the set's is not in it.
+            let mut near = set.at(0).to_vec();
+            near[set.record - 1] ^= 1;
+            let listed = (0..3.min(n)).any(|i| set.at(i) == near);
+            let hex: String = near.iter().map(|b| format!("{b:02x}")).collect();
+            let address = match (set.form, set.chain) {
+                (Some(form), _) => Address::bitcoin_from_program(form, &near).unwrap(),
+                (None, Chain::Tron) => Address::tron_from_hex(&format!("41{hex}")).unwrap(),
+                (None, chain) => Address::parse(chain, &format!("0x{hex}")).unwrap(),
+            };
+            assert_eq!(set.holds(&address), listed);
+        }
+        // No address is both in a set and in a pack's own list: the count of labelled
+        // addresses counts each once, and no two packs word the same address differently.
+        for address in index.by_address.keys() {
+            assert!(
+                index.sets.iter().all(|s| !s.holds(address)),
+                "{address} is in an address set and in a pack's list"
+            );
+        }
+        assert_eq!(index.len(), index.by_address.len() + index.set_addresses());
+    }
+
+    /// An address set is a built-in pack's: a pack of the user's that names one is refused,
+    /// and replacing a pack by id takes its sets with it.
+    #[test]
+    fn address_sets_are_for_built_in_packs() {
+        let text = r#"
+[pack]
+id = "mine"
+title = "t"
+source = "https://example.org"
+licence = "CC0"
+category = "exchange"
+confidence = "high"
+
+[[set]]
+entity = "X"
+chain = "tron"
+file = "okx-deposits.tron.bin"
+count = 1
+sha3_256 = ""
+"#;
+        let mut index = LabelIndex::new();
+        let e = index.add_pack_text(text, "mine.toml", "/somewhere/mine.toml");
+        assert!(e.unwrap_err().to_string().contains("built-in packs only"));
+        // Built in, the count must be the file's.
+        let e = index.add_pack_text(text, "mine.toml", "built-in");
+        assert!(e.unwrap_err().to_string().contains("records"));
+        // A Bitcoin set states its one form; another chain's states none.
+        let bitcoin = text.replace("chain = \"tron\"", "chain = \"bitcoin\"");
+        assert!(PackFile::parse(&bitcoin, "mine.toml").is_err());
+        let formed = bitcoin.replace("count = 1", "form = \"p2wsh\"\ncount = 1");
+        assert_eq!(
+            PackFile::parse(&formed, "mine.toml").unwrap().sets[0].record(),
+            32
+        );
+        let tron_formed = text.replace("count = 1", "form = \"p2sh\"\ncount = 1");
+        assert!(PackFile::parse(&tron_formed, "mine.toml").is_err());
+
+        let mut index = LabelIndex::with_builtin().unwrap();
+        let before = index.len();
+        let held: usize = index
+            .sets
+            .iter()
+            .filter(|s| s.label.pack_id == "okx-deposits")
+            .map(IndexedSet::count)
+            .sum();
+        let sets = index.set_addresses();
+        let replacement = text.replace("id = \"mine\"", "id = \"okx-deposits\"");
+        let replacement = replacement.split("[[set]]").next().unwrap().to_string();
+        index
+            .add_pack_text(&replacement, "okx-deposits.toml", "built-in")
+            .unwrap();
+        assert!(held > 0);
+        assert_eq!(index.set_addresses(), sets - held);
+        assert_eq!(index.len(), before - held);
+    }
 
     fn pack(id: &str, entity: &str, category: &str, confidence: &str) -> PackFile {
         PackFile::parse(

@@ -14,7 +14,7 @@ pub mod time;
 pub mod transfer;
 pub mod utxo;
 
-pub use address::{Address, AddressError};
+pub use address::{Address, AddressError, BitcoinAddressKind};
 pub use amount::Amount;
 pub use asset::{Asset, FreezeList, FreezeListing, FreezeState};
 pub use bridge::{

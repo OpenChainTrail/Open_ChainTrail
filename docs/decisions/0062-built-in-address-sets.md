@@ -1,0 +1,60 @@
+# 0062: Large address lists are built in, as address sets
+
+**Status:** Accepted (2026-12-18). The owner's decisions of that day: "I want it shipped with the
+program", "All addres should be built into the program", "Even old labels as well if they are not".
+
+## Context
+Two published lists were held back only for their size: OKX's customer deposit addresses (about
+half a million; the rows of its monthly proof-of-reserves file that `ex-okx` leaves out) and
+BitMEX's reserve file (about 336,000 Bitcoin addresses). ADR-0044 and the ROADMAP planned them as
+optional downloads. The research report on other open tracing tools offered the OKX list that way,
+and the owner chose otherwise: a user should have every label the project holds without doing
+anything, and a download is one more step and one more host.
+
+The size is the problem to solve. A pack file is TOML parsed into a map at start: half a million
+entries would take seconds to parse and hundreds of megabytes, and the index is copied each time
+the user's labels are reloaded.
+
+## Decision
+1. **No optional downloads.** A label list the project is allowed to ship is built in. This settles
+   the ROADMAP item "Large packs as optional downloads" and the "large sets as a separate download"
+   part of ADR-0044 point 6.
+2. **Address sets.** A pack may hold `[[set]]` entries beside its groups (`ct_labels::AddressSet`).
+   A set says what its addresses are (entity, role, category, confidence, basis, dates, like a group),
+   names a chain and a file in `data/labels/sets`, and states the file's record count and SHA3-256.
+   The file holds each address as its 20 bytes (a Tron address's after the `41` prefix), ascending,
+   each once. A Bitcoin set states one `form` and holds the bytes each address of that form stands
+   for: 20 for `p2pkh`, `p2sh` and `p2wpkh`, 32 for `p2wsh` and `p2tr`. The same bytes in another
+   form are another address, so a lookup asks only the sets of the address's own form. It is compiled into the program as it is; a lookup is a binary search in those bytes.
+   Nothing is parsed at start and nothing is copied.
+3. **The pack's digest covers the addresses**: it is the digest of the pack file, which states each
+   set's SHA3-256. A trace's record of the label data it used therefore still pins every address.
+4. **Built-in packs only.** A pack of the user's that names a set is refused with words that say to
+   list the addresses in a group.
+5. **OKX's deposit addresses** (`okx-deposits`, `tools/import_address_sets.py`): the rows of OKX's
+   file signed "I am an OKX address" that hold under 10,000 USDT on Tron or USDC on Ethereum.
+   544,641 addresses from the file of 2026-12-03 (528,090 Tron, 16,551 Ethereum), 10.9 MB. Labelled
+   "OKX", exchange, high, `entity_published`: OKX states each is its own. The role says what the row
+   is: an address OKX lists as its own with a small balance, a customer deposit address as a rule.
+   The label does not say which customer: only OKX can.
+6. **Never removed.** OKX's file lists an address only while it holds funds; a deposit address that
+   was swept is still OKX's. Each run of the tool adds the newest file's addresses to the set.
+7. **BitMEX's reserve file** (`bitmex-reserves`, the same tool with `--bitmex`): the addresses of
+   BitMEX's file of 2022-11-15, held back until now only for its size. BitMEX no longer serves the
+   file, so it is read from GraphSense's TagPacks (MIT, credited in the pack's `via`), which name
+   BitMEX's file as their source. 306,707 P2SH and 29,496 P2WSH addresses as two sets (7.1 MB), the
+   three P2WPKH addresses as a group. Labelled "BitMEX", exchange, high, `entity_published`. The
+   list ends in 2022: an address BitMEX made later is not in it, and the pack says so.
+8. **One label per address.** An address another built-in pack labels is left out of a set, and a
+   test keeps it so: the count of labelled addresses counts each once, and no two packs word the
+   same address differently.
+
+## Consequences
+- The installers grow by about 18 MB (OKX 10.9, BitMEX 7.1), and the repository by that much for each monthly refresh of
+  the set (the records are hashes and do not compress). Refresh it when a release is prepared, not
+  more often.
+- A trace on Tron or Ethereum that reaches one of these addresses ends there, at "OKX", on OKX's own
+  statement. Before, it ended there only where the deposit-address rule (ADR-0053) found it.
+- The short-trace set and the measured error rates replay with the labels recorded in them and do
+  not change.
+- Label lookups return owned or borrowed records (`Cow`), since a set's record is made when asked.
