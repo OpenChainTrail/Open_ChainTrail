@@ -868,7 +868,7 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       another number of outputs); the one left, "pays out more than its inputs", no real transaction can
       reach alone. `header.rs` says what it does not check (the difficulty the chain required at that
       height); CONTRIBUTING.md says how to plant bugs with a mutation tool
-- [x] Review 5, suggestion 8 (the local server): `chaintrail serve` takes its token from `--token-file` or
+- [x] Review 5, suggestion 8 (the local server; ADR-0070 for the whole batch): `chaintrail serve` takes its token from `--token-file` or
       `CT_SERVE_TOKEN` as well as `--token` (whose help says the process list shows it), 8 to 256 letters,
       digits, `-` or `_` (`serve::choose_token`); the Host is checked first, for the page's files too
       (`this_computer_only`), so a rebinding page cannot tell a right token from a wrong one; a connection
@@ -883,7 +883,7 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       (`ct_service::labels::remove_user_label`: the user's own pack only, by address and name; a built-in
       label is never changed and is reported instead); a label's name and source are one line, and a source
       is a web address or a plain reference, never another kind of link (`javascript:`, `data:`, `file://`)
-- [x] Review 5, suggestion 8 (a damaged or changed saved trace): a trace's result is checked for parts
+- [x] Review 5, suggestion 8 (a damaged or changed saved trace, ADR-0070): a trace's result is checked for parts
       that do not hang together (`ct-service/src/cases/integrity.rs`: every link joins two points the graph
       holds, a point's lead is one of the trace's) when it is saved, imported and opened; a damaged file is
       refused in plain words with what to do (run it again, or remove it; the rest of the case opens), an
