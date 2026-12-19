@@ -1,0 +1,71 @@
+# Written by hand from the page named below (an Internet Archive copy); see docs/LABEL_SOURCES.md.
+[pack]
+id = "coinbase-cbbtc-reserves"
+title = "Coinbase: bitcoin reserve addresses behind cbBTC"
+source = "https://web.archive.org/web/20261012142232/https://www.coinbase.com/cbBTC/proof-of-reserves"
+publisher = "Coinbase"
+licence = "Published by the company so that anyone can verify its reserves; only the addresses and the company's own description of them are taken (facts). Read once from the Internet Archive's copy of the page; built in by the owner's decision of 2026-12-18 (docs/LABEL_SOURCES.md)"
+as_of = "2026-10-12"
+description = "The Bitcoin addresses Coinbase lists on its cbBTC proof-of-reserves page as holding the bitcoin behind the cbBTC token, as the page stood on 2026-10-12 (44 addresses, 95,082.61334071 BTC by the page's own figures). Custody wallets, not the exchange's deposit or payout wallets: Coinbase publishes no list of those. A snapshot: later changes to the page are not in it."
+category = "exchange"
+confidence = "high"
+basis = "entity_published"
+
+[[group]]
+entity = "Coinbase"
+role = "custody wallet holding the bitcoin behind cbBTC, on Coinbase's proof-of-reserves page"
+listed_from = "2026-10-12"
+bitcoin = [
+    "bc1qwfkngwsl3n2yrnttsmv3q849arwjlxzay34v7e",
+    "bc1qfszruqaal85d88qvgx25e2ttq7zf6ze6kpc5h7",
+    "bc1q9e83uh7etgzmfrmjd389p7yjv5etsa6k3dq808",
+    "bc1qsefydr2r5ysjep7z4zelvz0ulmj29vlvarraqg",
+    "bc1qt8cewcxp50ywvwperagdr9xgn9zw8up9dq35j8",
+    "bc1q26umumjl7ha0acmyx5h64sdjqc4hnlg040yz6a",
+    "bc1qxhue44m9hw6gkf7szn6pk907lmaevnrptu923c",
+    "bc1q059cgrlumrmzd3jat4wmlz7ng3jcg9wc6j04ak",
+    "bc1q8lx6xnvasdthhh07fvd9py55t3gftpz6ujztl2",
+    "bc1qm4kfqrzzkjsvvqm95qsvx7g4rfumfaqrr4t6z7",
+    "bc1qy43uuskm60v805ey8up2gh5kw23exp2gqrht0v",
+    "bc1qepvxyw6wfr3jrsmh7t2xmyyqmmtvtwandnlrry",
+    "bc1q2z2kfsq70tygeegpk8vqgaepwc3tvj59xyu0ge",
+    "bc1q7m6whydduwncrtuy6p6jmu9yejghqer2du9rl4",
+    "bc1q8xmrw58we56y4hegw9q6548ua8a05n9u2cdrqv",
+    "bc1q0kcvhdhajd0vd8p66ssc8crg97ahf7x2c2zn5r",
+    "bc1qgf263kwygczp5v06umslgpdq9qcswv3ewesxfe",
+    "bc1qv4ex9zyhcs385mqzc9whrnhjjmw2xqhhy3dah2",
+    "bc1qv7pjljug2y3zvahdu025e4mcq6f5m6cn0w9rt4",
+    "bc1qyyfjmtl9s8s6wn3llt2ltzze978l5szfj7hr79",
+    "bc1qdvp374duyd755p8wkk0qg4tphwq5qyjavjmj5p",
+    "bc1qfm0gdkd483hfhuu78xy3chx0wdll5kqysgu070",
+    "bc1qhhh607cyqc8hza9dzxy2lqtze4md8yzttcuama",
+    "bc1qu5twxzks0qzzdklysvysunvd6srj7n3gcgkgu5",
+    "bc1q35mpmu5ueq6g7yz2y7pxyau2xczz5nujqjdfg6",
+    "bc1qksjja8l90jd95zzk05jme857ejs5rx6hmn5mdd",
+    "bc1q4j5m5a8jvm8hhpfm9mk3t22eq2e6twuynlk5p5",
+    "bc1q833au4seakl479uxhffvg3ymq9zcvn0m7scnts",
+    "bc1qcc9t3raepdkr0kjgnk94m0vd7wrfug8vpkdgh6",
+    "bc1q5lcesvszrlt9rcxawxu2m50vnan43c000lmyuu",
+    "bc1qupmktle0fctwa4xsanrwwqzxxa5pjef943e220",
+    "bc1qlmqufhte3lc2uypt3f63xv4xlccfkrld2qkkc5",
+    "bc1qagudh93sljgqu69ehrd3q4fnhfvz85cjrsh7jl",
+    "bc1qkq2ykxhf8rwsev53s0ue69l8dpldx7q0g5szuk",
+    "bc1qd38acwh6pc44tpuz3me77d8pjtf3qvgmvkqg9z",
+    "bc1q99jztuwgtcmxen0mpvjj23sjcjwp4d7eey5u3x",
+]
+
+[[group]]
+entity = "Coinbase"
+role = "listed on Coinbase's cbBTC proof-of-reserves page with a balance of a few hundred satoshi"
+note = "Listed by Coinbase among the reserve addresses; each held under 700 satoshi on 2026-10-12."
+listed_from = "2026-10-12"
+bitcoin = [
+    "1HyzPvCHzwGGYAfYgSrYvSLYhTBNgmZYnp",
+    "1MJLWCneHUgswuysdygkAAuHTzN5nzWUxs",
+    "1CtCVztmq8gKJtPpcSPhkUqujpshygCU3X",
+    "12REWGeFkYw5bouibpXndu2oRLjrd6d3mh",
+    "13gARQQzhejPDmkeUNqPjRvZTAaedsieEp",
+    "1JNoPvhh79LKvwu1JfaQk7AuiZZsJ7CYUd",
+    "16MBo1VsD5yTX1fiPzQ4xaJUoKNHL2i4jn",
+    "1AwJJECEXzn439gERjD6S1wKSTD4qF2V6N",
+]

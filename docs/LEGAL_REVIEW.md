@@ -101,6 +101,7 @@ Research on `main` at 1ce0ec1. This is a risk review, not legal advice. Points m
 - Wording of the disclaimer and of the crime and terrorist-financing labels. Canadian defamation law (Ontario's anti-SLAPP rules help, but don't prevent a claim) and the US are the likely forums.
 - Whether to keep crowdsourced crime labels (Ransomwhere, ponzi) built in at all.
 - Tronscan, if they refuse consent or don't answer.
+- The Coinbase cbBTC and Bitwise BITB reserve addresses (built in 2026-12-18 from Internet Archive copies, the owner's decision): Bitwise's terms forbid copying its site content and Coinbase's were not readable; the addresses are facts the companies published for public checking.
 
 ## Suggested order of fixes
 1. Tronscan: opt-in, docs corrected, consent email sent.

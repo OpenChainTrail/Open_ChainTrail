@@ -1,0 +1,84 @@
+# Written by hand from the page named below (an Internet Archive copy); see docs/LABEL_SOURCES.md.
+[pack]
+id = "bitwise-bitb"
+title = "Bitwise Bitcoin ETF (BITB): the fund's bitcoin addresses"
+source = "https://web.archive.org/web/20261110041401/https://bitbetf.com/"
+publisher = "Bitwise"
+licence = "Published by the company so that anyone can verify its reserves; only the addresses and the company's own description of them are taken (facts). Read once from the Internet Archive's copy of the page; built in by the owner's decision of 2026-12-18 (docs/LABEL_SOURCES.md)"
+as_of = "2026-11-10"
+description = "The Bitcoin addresses Bitwise lists on the fund's page as holding the bitcoin of its spot Bitcoin ETF (BITB), as the page stood on 2026-11-10 (65 addresses, 37,066.94564065 BTC by the page's own figures). A fund's custody wallets, not an exchange's. A snapshot: later changes to the page are not in it."
+category = "wallet_service"
+confidence = "high"
+basis = "entity_published"
+
+[[group]]
+entity = "Bitwise Bitcoin ETF (BITB)"
+role = "custody wallet holding the fund's bitcoin, on Bitwise's fund page"
+listed_from = "2026-11-10"
+bitcoin = [
+    "bc1qzculrus53vszftujqztm4c8lpe00sutplajkr8",
+    "bc1qa22k86rjrvveylkluqvqcwg7smxfs3kjjalk0f",
+    "bc1qqdrcrthxpz070tayd6mg6f2mgz57rm3lktyywe",
+    "bc1qwvu8wun26v6053tkkm26ktmm9fn3knu6kaxwhd",
+    "bc1q2tmq3n68784f9rd29ung4446u9p2ngqzgyuma9",
+    "bc1qwurc3p5tq0956skcp6wsm3hc9uap62qtjjhqpu",
+    "bc1q9sn9fqurrsf37z73kvtv8tvh8c72xxnht7fvl0",
+    "bc1qse5e2de8d928v7rne9hna7rxy67w0x0a8r5697",
+    "bc1q5re92xvrl5cuy4mhf0pfwhs60wcrg36csmvvet",
+    "bc1qkv4jg0ear9ve5ljwyqtjwyyx7xj89syuuq3h6t",
+    "bc1q526630j9hmd2la9hw8xmhrx2njmkelhn63cehf",
+    "bc1qslp29dc48hh5ssr6lm4uc7gmafm30rl33d7ur3",
+    "bc1q4yltkx4gyxquuapu0ffka67u0z0j8ydm67ts0n",
+    "bc1qekdxm8eqnjrhsl0pkfnsl3r7hnpus02flfqw86",
+    "bc1qm3qnm8zsgj7q0pvfxgynjsgdn9u4pgl6fm9tn5",
+    "bc1q5g6z2sjs4wzcegpg5f80v2hghd4xrg4g27cafc",
+    "bc1q0x6mm7jmrg08x465cwxde4lvu60fzc4a6pq2kd",
+    "bc1qalcwea9td0gcl6e7ulmnfg7dcqhd5yhf4gr7mu",
+    "bc1qp3e2q36v2d369e83swxe775jw3xhtgztjdw4ev",
+    "bc1qy0gk0prldtxj432call82t7hz4xpmp6m8vxty7",
+    "bc1qrfav7x4j5uppdtgch8l72mekhkrjdmnkdnxc0z",
+    "bc1qlrtwhw90rv7sgxna7qhxskdaujkaryep486fd0",
+    "bc1qmjzynwnw3wpjfwvc7anvyldxst8y0zadtj5dxv",
+    "bc1qzefarl25cwltml5dzeyc659dhsdhsk87q70qh4",
+    "bc1qvz9vg8pafrnztkkrxapshvz584jvuqkl0udav7",
+    "bc1qrmlf2x4kwn2dmmyar0fezten35djg2etpcd6mn",
+    "bc1qkxq20jqzg04ntvxx7903ezkce0aax33kc4q6zv",
+    "bc1qddctjaw0v5zac96vtvj443c4dfq66ksnu7gnpe",
+    "bc1q8qmqlrhlmwf9w43azj2fachhzhs9kl04r74nt5",
+    "bc1qdhxthtw3mlwvn3vzf3x303sw3hlahnv25fuhxc",
+    "bc1qvmyretpc8aezp5xl7spz3pctx7nfyutp93vet2",
+    "bc1qdf4g0sl8gzyemmsmyc9x4tv4ue2yuwg0grs97a",
+    "bc1qldlzmssl4nlqrg8c0z3gfa8juujmqeakv072at",
+    "bc1qgd03nxu7cv9rq3ektp80z075vjglamc06k4pvc",
+    "bc1q455c026szlpmmcnvjnhzz50xsvl6ddyfpyd202",
+    "bc1qw33ln83tqqjka8y6md0a6znqwn6yfl0j7fzt8c",
+    "bc1qlah0v7u7nkcxlskhe0f5r4ctryzw4kftmu8gah",
+    "bc1qv8v3nq83c5j5mg74ra8dzyezpchcamlqll9uh9",
+    "bc1qcpv37krhav648tqc2vcew5s0xx598hk3yzmutd",
+    "bc1qr47xza5284dd476wtvaljm66rx2jdehzmfdra5",
+    "bc1qs3njm2cnmj4s2nuk444vm9cfyxs8ktzqzsx2qh",
+    "bc1q6nuvufsgxcdugwdrvvr0h9fzgsndxe30tmmcpv",
+    "bc1qdufwk2phq57mz45dtkmyd69x3q98dz5j8wcrjt",
+    "bc1q9nutn3pd7phjc0fe597qk52h5a6m7zluvw2twe",
+    "bc1qur3vuejkd4m7y7589l4g4zpa0vgpvzwlz609em",
+    "bc1q8m07d3llshupfgf6r5vdsmlkke4qq3tcwu2nzp",
+    "bc1q0n89axqxpmc8gj5f3ya4lgq7flpwdetkycqkmt",
+    "bc1q4gkvkdx5xd4vf6vh4llxhhddxhpm4g8s20kec4",
+    "bc1q7xwvr9t6xrjzcg5pkrcylf7mlvmrtuj65kwg29",
+    "bc1q62ygc4c3tmqnkmk9j43pa22w55eq75mvl5glg6",
+    "bc1qtjfj8d7896g4njzt6pcrj6y0hud75s7ndz33v5",
+    "bc1qw0906urz23vc25tnd73g756u90t7taru20lpz4",
+    "bc1q3af6awqccvjvyj5nevfctzu628z9zrhe4rcj4x",
+    "bc1q8xx4efxhpupyz73r20nha9ukxmhfzw5j7akpdj",
+    "bc1qyxenx325978f6daxr72ecu5wf854zdj6m37fx4",
+    "bc1qzx4u76hlhju0nyz4uj72j72sl2cac8jykkq329",
+    "bc1qhexw57dqc3npfk43tg5zzncn8nn4gtrg2d3mua",
+    "bc1qm80g33s2sfmuzt7a5wzg3et2qunggeakl3ngsx",
+    "bc1q7ufcwktvc2y4tj9zlt6cyjpaf3ewmvxzhruspg",
+    "bc1q46hqur0rz9c6r983wkxttevsjsgt7dhhzqsrk3",
+    "bc1qcuk9s29mqrxjv33zfxn96vkt5x4v7jzcn9mjce",
+    "bc1qdmalkt80m78am0mu9zsjjuf6nzjrsf87lw2jqm",
+    "bc1q97gkpezgaf2xcaamdlq7wc5xn645nlmp3dv6h9",
+    "bc1q4dxy47x4m8edx3skk2q9kvg3mawdjyzma20wmy",
+    "bc1qu97pnw3arh9gslvt84r3h8rzv2q7ssaevaq5ay",
+]
