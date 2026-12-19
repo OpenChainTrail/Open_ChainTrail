@@ -343,7 +343,7 @@ try {
   const html = await saved("Save as HTML");
   const htmlText = html.bytes.toString("utf8");
   check(html.name.startsWith("chaintrail-case-") && html.name.endsWith(".html") && htmlText.startsWith("<!doctype html>"), "the case saves an HTML report");
-  // A picture is in the file itself (the 3D scene as data), and a link goes only to a part of the same page.
+  // A picture would be in the file itself (the 3D scene as data), and a link goes only to a part of the same page.
   check(
     !/<script|<link|<iframe|\son[a-z]+=|url\(|@import|https?:\/\//i.test(htmlText) &&
       (htmlText.match(/<img\b[^>]*>/g) ?? []).every((t) => /\ssrc="data:image\/png;base64,[A-Za-z0-9+/=]+"/.test(t)) &&
@@ -529,8 +529,13 @@ try {
 
   // Settings: for each key, one of the wrong shape is refused; a key is kept, shown only by
   // its end, and removed. Each key has its own section.
+  // Review 5: Settings has its own gear in the top bar too.
+  check(
+    (await page.locator(".topbar > a.settings-open").getAttribute("href")) === "#/settings" && (await page.locator(".topbar > a.settings-open").textContent()) === "Settings",
+    "a gear in the top bar opens Settings",
+  );
   await page.getByRole("button", { name: "More", exact: true }).click();
-  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings", exact: true }).click();
   await page.waitForSelector("text=Alchemy key", { timeout: 10000 });
   for (const k of [
     { id: "alchemy-key", label: "Alchemy API key", shape: "20 to 64 letters", good: "alch_ABCDEFGHIJKLMNOPQRSTUV9876", end: "9876", name: "Alchemy" },

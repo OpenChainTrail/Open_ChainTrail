@@ -124,7 +124,9 @@ try {
   await page.locator(".river-help summary").click();
   check(/decoration/.test(await page.locator(".river-help").innerText()), "the fold says the lights state nothing");
   check((await page.locator(".river .flow-bits").count()) === 1, "bits ride the river's bands");
-  const stop = page.locator(".river-tools button");
+  // Review 5, m2: the River can show its main routes only; a small trace opens on all its points.
+  check((await page.getByRole("button", { name: "Main routes only" }).getAttribute("aria-pressed")) === "false", "a small trace's River opens on every point, with Main routes only to press");
+  const stop = page.locator(".river-tools button", { hasText: /motion/ });
   await stop.click();
   // The button's name says what it does next (no aria-pressed: a pressed "Start motion" contradicts itself, audit A11Y-13).
   check((await stop.getAttribute("aria-pressed")) === null && /Start motion/.test(await stop.innerText()) && /\bpressed\b/.test((await stop.getAttribute("class")) ?? ""), "the motion can be stopped");
@@ -304,6 +306,65 @@ try {
     }
     await p.close();
   }
+  // ---- Names begin with what is shown (review 5, m5; as axe's "label-content-name-mismatch") ----
+  // Every control named by an aria-label carries its visible words in that name, so a voice
+  // control user can say what they see; and no fold's line holds a button.
+  {
+    const p = await fresh();
+    const mismatched = () =>
+      p.evaluate(() => {
+        const norm = (s) => s.toLowerCase().replace(/…/g, " ").replace(/\s+/g, " ").trim();
+        const words = (e) => {
+          const parts = [];
+          const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+          for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+            const el = n.parentElement;
+            if (el?.closest("[aria-hidden='true'], .sr-only, title")) continue;
+            parts.push(n.textContent ?? "");
+          }
+          return norm(parts.join(" "));
+        };
+        const controls = "button, a[href], summary, [role=button], [role=link], [role=option], [role=tab], [role=menuitem], [role=checkbox], [role=radio], [role=switch]";
+        const out = [];
+        for (const e of document.querySelectorAll("[aria-label]")) {
+          if (!e.matches(controls) || !e.getClientRects().length) continue;
+          const seen = words(e);
+          if (!seen) continue;
+          const name = norm(e.getAttribute("aria-label") ?? "");
+          // Every visible piece, in the order drawn, is in the name.
+          let at = 0;
+          const ok = seen.split(/ (?=\S)/).every((w) => {
+            const k = name.indexOf(w, at);
+            if (k < 0) return false;
+            at = k + w.length;
+            return true;
+          });
+          if (!ok) out.push(`${e.tagName.toLowerCase()} “${seen.slice(0, 40)}” named “${name.slice(0, 60)}”`);
+        }
+        for (const s of document.querySelectorAll("summary")) if (s.querySelector("button, a[href]")) out.push(`a button inside the line of a fold: “${(s.textContent ?? "").slice(0, 40)}”`);
+        return out;
+      });
+    for (const [what, url] of [
+      ["Bitcoin forward", trace()],
+      ["Tron backward", "#/trace?chain=tron&hash=80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6&to=TVmYFoST9AGCoxryWJCfMSa6wB2fzkqm2d&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&dir=backward&hops=3&addrs=20&run=1"],
+    ]) {
+      for (const level of ["standard", "advanced"]) {
+        await p.goto(`${BASE}/?mock=1${url}`);
+        await p.evaluate((l) => localStorage.setItem("chaintrail-level", l), level);
+        await p.reload();
+        await p.locator(".summary-amount").waitFor({ timeout: 20000 });
+        const bad = [];
+        for (const name of level === "advanced" ? ["Story", "Graph", "Route", "River", "Timeline"] : ["Story", "Graph", "Route", "River"]) {
+          await p.getByRole("tab", { name, exact: true }).click();
+          await p.waitForTimeout(500);
+          bad.push(...(await mismatched()).map((x) => `${name}: ${x}`));
+        }
+        check(bad.length === 0, `${what}, ${level}: every control's name holds its visible words, and no fold's line holds a button${bad.length ? `: ${bad.slice(0, 4).join(" | ")}` : ""}`);
+      }
+    }
+    await p.close();
+  }
+
   check(errors.length === 0, `no console errors${errors.length ? `: ${errors.slice(0, 2).join(" | ")}` : ""}`);
   await browser.close();
 } finally {

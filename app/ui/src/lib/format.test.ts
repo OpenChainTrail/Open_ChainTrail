@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { btcParts, formatBtc, formatShare, formatUnitsShort, looksLikeAddress, parseBtc, shortId, shortSeed, distinctShortIds, csvCell, formatCount, describeMethod } from "./format";
+import { btcParts, formatBtc, formatShare, formatUnitsShort, looksLikeAddress, parseBtc, shortId, shortSeed, distinctShortIds, csvCell, formatCount, describeMethod, formatUtcTime } from "./format";
 
 describe("BTC formatting (integer maths only)", () => {
   it("formats sats exactly", () => {
@@ -261,5 +261,12 @@ describe("distinctShortIds", () => {
     ]);
     expect(m.get("x")).toBe(shortId(a, 6, 4));
     expect(m.get("y")).toBe(m.get("x"));
+  });
+});
+
+describe("formatUtcTime", () => {
+  it("says a time of day as 24-hour UTC, as every other time in the app", () => {
+    expect(formatUtcTime(Date.UTC(2026, 11, 19, 17, 5) / 1000)).toBe("17:05 UTC");
+    expect(formatUtcTime(Date.UTC(2026, 11, 19, 5, 58) / 1000)).toBe("05:58 UTC");
   });
 });

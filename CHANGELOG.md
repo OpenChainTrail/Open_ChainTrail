@@ -60,6 +60,16 @@ GitHub also say what the accuracy gate checked on that commit.
 - The trace's tabs are in the order you use them: Story, Graph, Route, River, 3D. On a large trace the River and
   the 3D view open on the main routes, with a line saying how many points are shown and a button for all of
   them. "Stop motion" is remembered for every view and the next trace, and the Route map starts still.
+- The 3D view never cuts an amount short (a long name is cut instead), its names no longer sit on other points or
+  on each other, and its legend is one line until opened.
+- A look-up that fails on the start page is said right under the box. In a narrow window or at 200% zoom the top
+  bar's search is a "Search" button that opens it, and Settings has its own gear in the top bar.
+- Reports: a route is no longer split across two pages; the label pack digests are a table at the end; the PDF
+  says on its cover that the HTML report is the one for screen readers, and the HTML report's headings are in
+  order. The Excel workbook's first sheet is now the answer and the key figures, with its title row kept in view;
+  the full text stays in the PDF and HTML report.
+- Long token amounts show their digits past the sixth decimal faint; "Recently opened" lists each trace once; the
+  trace form's fields and the address page's row links line up.
 - HitBTC is named at 194,824 Bitcoin addresses that WalletExplorer.com puts in its two HitBTC wallets, so the
   WannaCry trace's largest end now reads "HitBTC". Medium, with WalletExplorer named as the source and a caution
   that the site's own rule, not the exchange, joined the address to the wallet (ADR-0063 addendum).

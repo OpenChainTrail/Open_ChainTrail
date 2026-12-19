@@ -36,8 +36,12 @@ export function Btc({ sats, unit = true, signed = false }: { sats: number; unit?
 /**
  * An amount of any asset from base units (a decimal string for wei): exact, grouped, every
  * significant decimal. For assets with up to 8 decimals the trailing zeros are shown faint
- * (as for BTC), so amounts line up.
+ * (as for BTC), so amounts line up; for assets with more (ether's 18), the decimals past the
+ * sixth are shown faint (review 5): every digit is there, the first ones read first.
  */
+/** Decimals shown at full strength in an amount of an asset with more than 8 decimals. */
+export const FINE_AFTER = 6;
+
 export function Amount({
   units,
   asset,
@@ -53,12 +57,14 @@ export function Amount({
   const negative = p.sign === "-";
   const positive = !negative && (p.whole !== "0" || /[1-9]/.test(p.decimals));
   const cls = signed ? (positive ? "btc pos" : negative ? "btc neg" : "btc") : "btc";
+  const cut = asset.decimals > 8 ? FINE_AFTER : p.decimals.length;
   return (
     <span className={cls}>
       {signed && positive ? "+" : ""}
       {p.sign}
       {p.whole}
-      {p.decimals ? `.${p.decimals}` : ""}
+      {p.decimals ? `.${p.decimals.slice(0, cut)}` : ""}
+      {p.decimals.length > cut && <span className="zeros">{p.decimals.slice(cut)}</span>}
       {asset.decimals <= 8 && <span className="zeros">{p.zeros}</span>}
       {unit && <span className="unit">{asset.symbol}</span>}
     </span>
@@ -207,14 +213,15 @@ function friendlyError(message: string): string {
   return message;
 }
 
-export function ErrorBox({ error }: { error: unknown }) {
+/** `id`: for the field the message is about to name it as its description (`aria-describedby`). */
+export function ErrorBox({ error, id }: { error: unknown; id?: string }) {
   if (!error) return null;
   // A missing key is not a dead end: its setup is shown here, and the page carries on once the
   // key is saved (ADR-0042; `useLoad` and the trace pages listen for it).
   if (isKeyRequired(error)) return <KeySetup which="alchemy" />;
   const message = friendlyError(error instanceof ApiError || error instanceof Error ? error.message : String(error));
   return (
-    <div className="error" role="alert">
+    <div className="error" role="alert" id={id}>
       {message}
     </div>
   );

@@ -942,6 +942,15 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       Route, River, 3D (`levelViews`); River and 3D open on "Main routes only" on a trace of more than 60 points
       (`opensOnMainRoutes`, `mainRouteNodes` in `lib/river.ts`; the River's own button and line); the motion
       choice kept for every view and the next trace (`lib/motion.ts`), the Route map still until asked
+- [x] Review 5, visual design (designer's m1, m4, m7, m8, m9, m10 and polish; ADR-0067 points 10 to 13): 3D names
+      with the amount always whole, placed clear of other points and names, the legend one closed line; the start
+      page's look-up error under its box (`aria-describedby`); the top bar's search a button under 860 px; the demo
+      line on one row at 1024 px; PDF routes kept on one page with their key, the 3D picture only when chosen (the one
+      choice of `lib/scenePref.ts`), label pack digests an appendix table (`packAppendix`), the cover naming the HTML report for
+      screen readers (pdf-lib cannot tag); HTML headings never skip a level; the Excel report sheet the answer and key
+      figures with its title row frozen (`summaryBlocks`, `Sheet.freeze`); 18-decimal amounts faint past the sixth
+      decimal; 24-hour UTC save time; "Recently opened" without repeats; a Settings gear; aligned fields and row links;
+      a browser check that every control's name holds its visible words (`story.e2e.mjs`)
 
 ## Later
 - Watchlists and alerts when traced funds move

@@ -323,6 +323,36 @@ p {
   max-width: 760px;
 }
 
+/* The button that stands for the box in a narrow window (review 5, m9). */
+.search-open {
+  display: none;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 860px) {
+  .topbar .search-box {
+    flex: none;
+    min-width: 0;
+  }
+  .search-open {
+    display: inline-flex;
+  }
+  .topbar .search-box:not(.expanded) .search,
+  .topbar .search-box:not(.expanded) .search-results {
+    display: none;
+  }
+  /* Pressed, the box takes a line of its own under the bar. */
+  .topbar .search-box.expanded {
+    order: 10;
+    flex: 1 1 100%;
+    gap: 8px;
+  }
+  .search-box.expanded .search-open {
+    display: none;
+  }
+}
+
 .search-results {
   position: absolute;
   top: calc(100% + 4px);
@@ -859,6 +889,12 @@ details.caution-fold > .label-caution {
 
 .trace-form .field input.narrow {
   width: 7ch;
+}
+
+/* A field in a smaller face is as tall as the fields beside it (review 5: its label stood 2 px
+   off the others'). */
+.trace-form .field input {
+  line-height: calc(var(--text-m) * 1.5);
 }
 
 .trace-form details {
@@ -1866,6 +1902,12 @@ h1.mono {
 
 .row-actions {
   white-space: nowrap;
+}
+
+/* In a table row the buttons' words stand on the row's line (review 5): the cell's padding,
+   less the buttons' own border and padding. */
+td > .row-actions {
+  margin-top: -5px;
 }
 
 .form-error {
@@ -3228,6 +3270,19 @@ kbd {
   text-align: center;
   white-space: nowrap;
 }
+.settings-open {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+}
+.settings-open[aria-current="page"] {
+  color: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--amber);
+}
 .shortcuts-open {
   width: 34px;
   height: 34px;
@@ -4535,21 +4590,28 @@ details.story-step-body[open] > .story-line {
   pointer-events: none;
 }
 
+/* Placed by its top left corner over or under its point (Scene3D's `NAME_H`: 17 + 2 + 2 px high). */
 .scene-name {
   position: absolute;
-  transform: translate(-50%, -150%);
-  max-width: 260px;
   padding: 1px 6px;
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--mono);
   font-size: 0.75rem;
+  line-height: 17px;
   letter-spacing: 0.03em;
   color: var(--ink);
   background: color-mix(in srgb, var(--surface) 78%, transparent);
   border: 1px solid var(--rule);
   border-left: 2px solid var(--trail);
+}
+
+/* A long name is cut short; the amount after it never is (review 5, m1). */
+.scene-name-who {
+  display: inline-block;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
 }
 
 .scene-name.hot {
@@ -4569,7 +4631,6 @@ details.story-step-body[open] > .story-line {
 }
 
 .scene-top,
-.scene-hint,
 .scene-note,
 .scene-tour,
 .scene-bar {
@@ -4619,8 +4680,11 @@ details.story-step-body[open] > .story-line {
   top: 12px;
   display: grid;
   gap: 8px;
-  padding: 8px 10px;
-  max-width: min(260px, 60%);
+  padding: 4px 10px;
+  max-width: min(300px, 60%);
+  /* Open, never taller than the picture above the tools: a long legend scrolls. */
+  max-height: calc(100% - 110px);
+  overflow-y: auto;
 }
 
 .scene-legend {
@@ -4656,13 +4720,19 @@ details.story-step-body[open] > .story-line {
   color: var(--muted);
 }
 
+/* The legend's line; open, the legend and how to move the scene. */
+.scene-key summary {
+  min-height: 24px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.scene-key[open] summary {
+  margin-bottom: 6px;
+}
+
 .scene-hint {
-  left: 12px;
-  /* Clear of the tools when they wrap to two rows. */
-  bottom: 118px;
-  max-width: 320px;
-  margin: 0;
-  padding: 6px 10px;
+  margin: 8px 0 0;
   color: var(--muted);
   font-size: var(--text-xs);
 }
@@ -4766,8 +4836,7 @@ details.story-step-body[open] > .story-line {
 }
 
 @media (max-width: 760px) {
-  .scene-top,
-  .scene-hint {
+  .scene-top {
     display: none;
   }
 }

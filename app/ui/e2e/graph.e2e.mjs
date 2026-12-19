@@ -19,11 +19,12 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = 4179;
 const BASE = `http://127.0.0.1:${PORT}`;
 
-/** Readable: labels are 12–13px, so the opening zoom must keep them near 10px. */
-const MIN_ZOOM = 0.79;
+/** Readable (ADR-0067 point 2): captions are drawn at 13 px, and every view the app works out
+ * keeps them between 11 and 14 px on screen (a little allowance for rounding). */
+const MIN_ZOOM = 11 / 13 - 0.005;
 /** The first view's share of the canvas, and the zoom a small graph may open at (GraphCanvas). */
 const MIN_FILL = 0.5;
-const MAX_FIT_ZOOM = 1.6;
+const MAX_FIT_ZOOM = 14 / 13;
 /** Overlapping labels tolerated per trace (rotated-label boxes are approximate). */
 const MAX_LABEL_OVERLAPS = 1;
 
@@ -117,6 +118,11 @@ function measure() {
   const focus = window.__chaintrailFocus?.();
   const lead = focus && cy.getElementById(focus).nonempty() ? cy.getElementById(focus) : cy.nodes(".path.lead").first();
   const leadInView = lead.empty() ? null : hit(lead.boundingBox({ includeLabels: true }), ext);
+  // The start: the opening view always keeps it on screen (review 5, M4: at 1024 px it was off the edge).
+  const seed = cy.nodes(".seed");
+  const seedInView = seed.empty() ? null : hit(seed.boundingBox({ includeLabels: false }), ext);
+  // What the view says it shows when it is not the whole graph (ADR-0067 point 2).
+  const note = document.querySelector(".fit-note")?.textContent ?? null;
   const pos = {};
   cy.nodes().forEach((n) => {
     pos[n.id()] = n.position();
@@ -124,7 +130,7 @@ function measure() {
   // How much of the canvas the drawn graph takes, across or down (whichever is more).
   const all = cy.elements().renderedBoundingBox({ includeLabels: true });
   const fill = Math.max(Math.min(all.w, cy.width()) / cy.width(), Math.min(all.h, cy.height()) / cy.height());
-  return { zoom: cy.zoom(), nodes: nodes.length, nodeOverlaps, labelOverlaps, leadInView, pos, fill };
+  return { zoom: cy.zoom(), nodes: nodes.length, nodeOverlaps, labelOverlaps, leadInView, seedInView, note, pos, fill };
 }
 
 async function waitForServer() {
@@ -166,12 +172,17 @@ try {
     await page.waitForTimeout(900);
     const m = await page.evaluate(measure);
     if (m.zoom < MIN_ZOOM) fail(`opens at zoom ${m.zoom.toFixed(2)} (labels too small to read)`);
+    if (m.zoom > MAX_FIT_ZOOM + 0.005) fail(`opens at zoom ${m.zoom.toFixed(2)} (captions over 14 px)`);
+    if (m.seedInView === false) fail("the start is off screen");
+    // Not the whole graph: one line says so, and says whether the whole main route is shown.
+    if (m.note === null && m.fill >= 0.999) fail("the graph is cut at the canvas edge and nothing says so");
     // The first view uses the canvas (review rerun 2026-12-13: small traces filled a fifth of
     // it): at least half of it across or down, unless the graph is already at the largest zoom.
     if (m.fill < MIN_FILL && m.zoom < MAX_FIT_ZOOM - 0.05) fail(`the graph opens on ${Math.round(m.fill * 100)}% of the canvas at zoom ${m.zoom.toFixed(2)}`);
     if (m.nodeOverlaps.length) fail(`overlapping nodes: ${m.nodeOverlaps.slice(0, 3).join("; ")}`);
     if (m.labelOverlaps.length > MAX_LABEL_OVERLAPS) fail(`${m.labelOverlaps.length} overlapping labels: ${m.labelOverlaps.slice(0, 3).join("; ")}`);
-    if (m.leadInView === false) fail("the selected lead is off screen");
+    // The selected lead is on screen, unless the view says it shows only the first part of its route.
+    if (m.leadInView === false && !/first part of the main route/.test(m.note ?? "")) fail("the selected lead is off screen");
     if (account) {
       // Every lead is listed (the branches not followed open on request), each amount with
       // its asset, and every swap is drawn as its own node.
@@ -453,7 +464,19 @@ try {
     }
     // What a screen reader says (audit A11Y-1, A11Y-3): a lead's name and a point's announcement
     // carry how it is known, in the badge's own words, so a label is never read out as a fact.
-    const options = await page.$$eval('[role="option"]', (els) => els.map((e) => e.getAttribute("aria-label") ?? ""));
+    // A row is named by its own words (review 5, m5): its text as read out, hidden parts left out.
+    const options = await page.$$eval('[role="option"]', (els) =>
+      els.map((e) => {
+        if (e.getAttribute("aria-label")) return e.getAttribute("aria-label");
+        const said = [];
+        const walk = (n) => {
+          if (n.nodeType === Node.TEXT_NODE) said.push(n.textContent ?? "");
+          else if (n.nodeType === Node.ELEMENT_NODE && n.getAttribute("aria-hidden") !== "true") n.childNodes.forEach(walk);
+        };
+        walk(e);
+        return said.join(" ").replace(/\s+/g, " ").trim();
+      }),
+    );
     const plain = options.filter((o) => !/On-chain fact|Inferred|Label/.test(o));
     if (options.length === 0 || plain.length > 0) fail(`a lead's name does not say how it is known: ${plain[0] ?? "no leads"}`);
     const unspoken = await page.evaluate(() => {

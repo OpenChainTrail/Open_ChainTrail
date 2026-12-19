@@ -9,7 +9,7 @@ import { Shortcuts } from "./components/Shortcuts";
 import { TaskCount, TaskStrip } from "./components/TaskStrip";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { useCurrentCase } from "./lib/cases";
-import { extractId, formatInt, formatUtc } from "./lib/format";
+import { extractId, formatInt, formatUtcTime } from "./lib/format";
 import { storeLevel, useAdvanced } from "./lib/level";
 import { addRecent, recentEntry } from "./lib/recent";
 import { go, href, pageKey, pageTitle, useRoute } from "./lib/route";
@@ -48,8 +48,8 @@ function Logo() {
 function SaveIndicator() {
   const s = useSaveStatus();
   if (s.state === "idle") return null;
-  // In UTC, as every other time in the app (review 5: "Saved 05:58 AM").
-  const time = (at: number) => formatUtc(at / 1000).slice(11);
+  // 24-hour UTC, as every other time in the app (review 5: "Saved 05:58 AM" was local and 12-hour).
+  const time = (at: number) => formatUtcTime(at / 1000);
   return (
     <span
       className={`save-status save-${s.state}`}
@@ -147,7 +147,9 @@ function skipToMain(e: MouseEvent<HTMLAnchorElement>) {
 
 export function App() {
   const route = useRoute();
-  const [searchError, setSearchError] = useState<unknown>(null);
+  // Which box the failed look-up came from: the start page's own box shows it under itself
+  // (review 5, m4); the top bar's shows it at the top of the page, under the bar.
+  const [searchError, setSearchError] = useState<{ error: unknown; from: "top" | "home" } | null>(null);
   const [status, setStatus] = useState<StatusView | null>(null);
   const current = useCurrentCase();
 
@@ -190,7 +192,7 @@ export function App() {
   // Only the latest look-up answers: a slow answer to an earlier one is dropped (review rerun
   // 2026-12-13: a typo's "no transaction has this id" showed on the next attempt).
   const lookups = useRef(0);
-  const lookup = async (text: string) => {
+  const lookup = async (text: string, from: "top" | "home" = "top") => {
     // Explorer links are accepted: the transaction id or address is taken from them.
     const q = extractId(text);
     const mine = ++lookups.current;
@@ -207,14 +209,14 @@ export function App() {
       else if (r.chain === "bitcoin") go({ page: "address", address: r.address });
       else go({ page: "aaddress", chain: r.chain, address: r.address });
     } catch (err) {
-      if (mine === lookups.current) setSearchError(err);
+      if (mine === lookups.current) setSearchError({ error: err, from });
     }
   };
 
   let page;
   switch (route.page) {
     case "home":
-      page = <Home onLookup={(q) => void lookup(q)} lookupError={searchError} />;
+      page = <Home onLookup={(q) => void lookup(q, "home")} lookupError={searchError?.from === "home" ? searchError.error : null} />;
       break;
     case "address":
       page = <AddressView key={route.address} address={route.address} />;
@@ -266,8 +268,9 @@ export function App() {
       <header className="app-header">
         {isMock && (
           <p className="mock-banner" role="note">
-            Demo data, no network: recorded Bitcoin traces and recorded court cases on Ethereum and Tron; other Ethereum
-            and Tron answers are made-up examples. Any transaction id shows a recorded trace.
+            {/* One line at 1024 px (review 5, m10). */}
+            Demo, no network: recorded traces and court cases; other Ethereum and Tron answers are made up, and any id
+            shows a recorded trace.
           </p>
         )}
         {(status?.warnings?.length ?? 0) > 0 && (
@@ -303,6 +306,25 @@ export function App() {
           </nav>
           <LevelSwitch />
           <Shortcuts />
+          {/* Settings, where the keys and the theme are, one click away (review 5; also under More). */}
+          <a
+            className="btn subtle settings-open"
+            href={href({ page: "settings" })}
+            aria-current={route.page === "settings" ? "page" : undefined}
+            title="Settings: keys, appearance, privacy and updates"
+          >
+            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+              <path
+                d="M8.6 1.5h2.8l.4 2.3 1.6.7 1.9-1.4 2 2-1.4 1.9.7 1.6 2.3.4v2.8l-2.3.4-.7 1.6 1.4 1.9-2 2-1.9-1.4-1.6.7-.4 2.3H8.6l-.4-2.3-1.6-.7-1.9 1.4-2-2 1.4-1.9-.7-1.6-2.3-.4V8.6l2.3-.4.7-1.6-1.4-1.9 2-2 1.9 1.4 1.6-.7z"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+              />
+              <circle cx="10" cy="10" r="2.8" fill="none" stroke="currentColor" strokeWidth="1.5" />
+            </svg>
+            <span className="sr-only">Settings</span>
+          </a>
           {current && (
             <a
               className="current-case"
@@ -317,9 +339,9 @@ export function App() {
         </div>
       </header>
       <main id="main" className="app-main" tabIndex={-1}>
-        {searchError && route.page !== "home" ? (
+        {searchError?.from === "top" && route.page !== "home" ? (
           <div className="search-error">
-            <ErrorBox error={searchError} />
+            <ErrorBox error={searchError.error} />
           </div>
         ) : null}
         {/* Notes on addresses and transactions go into the current case; case pages provide

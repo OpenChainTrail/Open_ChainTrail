@@ -28,6 +28,8 @@ const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 
 const PLAY_MS = 14_000;
 /** Names shown without being pointed at: the start, and the points that carried the most. */
 const NAMED = 9;
+/** A name's height over the picture (`.scene-name`: a 17 px line, padding and border). */
+const NAME_H = 21;
 /** Pieces a curved line is drawn in, and the points of a bit's tail. */
 const PIECES = 12;
 const TAIL = 3;
@@ -312,21 +314,37 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
     if (p.style === "exchange" || p.style === "sanctioned" || p.style === "crime" || p.style === "mixer") named.add(k);
   });
   const nameEls = new Map<number, HTMLElement>();
-  const nameText = (k: number) => {
-    const p = g.points[k]!;
-    const amount = p.amount;
-    return amount > 0n && p.node.asset ? `${pointName(g, k)} · ${formatAmount(amount, p.node.asset)}` : pointName(g, k);
-  };
+  // A name and its amount: a long name is cut short, the amount never is (review 5, m1).
   const nameEl = (k: number) => {
     let el = nameEls.get(k);
     if (!el) {
       el = document.createElement("div");
       el.className = "scene-name";
-      el.textContent = nameText(k);
+      const who = document.createElement("span");
+      who.className = "scene-name-who";
+      who.textContent = pointName(g, k);
+      el.appendChild(who);
+      const p = g.points[k]!;
+      // The start's is the traced amount (ADR-0068), as on the graph.
+      const amount = p.amount;
+      if (amount > 0n && p.node.asset) {
+        const sum = document.createElement("span");
+        sum.className = "scene-name-amount";
+        sum.textContent = ` · ${formatAmount(amount, p.node.asset)}`;
+        el.appendChild(sum);
+      }
       names.appendChild(el);
       nameEls.set(k, el);
     }
     return el;
+  };
+  /** A name's drawn width, measured once. */
+  const nameWidth = (el: HTMLElement) => {
+    if (!el.dataset.w) {
+      el.style.display = "block";
+      el.dataset.w = String(el.offsetWidth || 14 + (el.textContent ?? "").length * 7.6);
+    }
+    return Number(el.dataset.w);
   };
 
   // ---- camera: turns freely in every direction, around a point it looks at ----
@@ -558,41 +576,70 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
       el.classList.remove("hot");
     }
     const order = (k: number) => (k === hovered ? -3 : k === state.selected ? -2 : g.points[k]!.node.seed ? -1 : (rank.get(k) ?? 0));
-    const placed: [number, number, number][] = [];
+    /** Boxes already taken by a name: left, top, right, bottom. */
+    const placed: [number, number, number, number][] = [];
+    // The points whose names may be drawn, where they are on screen, and how far their glow reaches:
+    // a name is not drawn over one of them (the start's glow is the largest).
+    const pxPerUnit = height / (2 * Math.tan((camera.fov * Math.PI) / 360));
+    /** How far a point's body reaches on screen, in px (its shape is about 1.2 of its size across). */
+    const bodyPx = (k: number) => {
+      pointAt(k, v);
+      const d = Math.max(v.distanceTo(camera.position), 1e-3);
+      return Math.max(g.points[k]!.node.seed ? 14 : 8, (1.2 * g.points[k]!.radius * big * pxPerUnit) / d);
+    };
+    const dots: [number, number, number, number][] = [];
+    for (const k of want) {
+      const reach = bodyPx(k);
+      pointAt(k, v).project(camera);
+      if (v.z < 1 && shown(k)) dots.push([k, ((v.x + 1) / 2) * width, ((1 - v.y) / 2) * height, reach]);
+    }
+    const overDot = (k: number, l: number, t: number, r: number, b: number) => dots.some(([j, x, y, reach]) => j !== k && x + reach > l && x - reach < r && y + reach > t && y - reach < b);
     // The boxes drawn over the picture (legend, hints, the tour, tools): no name goes under them.
     const box = names.getBoundingClientRect();
-    const covers = [...(names.parentElement?.querySelectorAll(".scene-top, .scene-hint, .scene-note, .scene-tour, .scene-bar") ?? [])].map((e) => {
+    const covers = [...(names.parentElement?.querySelectorAll(".scene-top, .scene-note, .scene-tour, .scene-bar") ?? [])].map((e) => {
       const r = e.getBoundingClientRect();
       return { l: r.left - box.left - 4, r: r.right - box.left + 4, t: r.top - box.top - 4, b: r.bottom - box.top + 4 };
     });
-    // A name is drawn above its point (`.scene-name`: translate(-50%, -150%), about 20 px high).
-    const underCover = (x: number, y: number, w: number, above: boolean) => {
-      const top = above ? y - 30 : y - 10;
-      return covers.some((q) => x + w / 2 > q.l && x - w / 2 < q.r && top + 20 > q.t && top < q.b);
-    };
+    // A name is drawn above its point (`NAME_H` high), or under it (`.below`) where above would
+    // cover another point, another name or a box.
+    const underCover = (l: number, t: number, r: number, b: number) => covers.some((q) => r > q.l && l < q.r && b > q.t && t < q.b);
+    const free = (k: number, l: number, t: number, r: number, b: number) =>
+      !placed.some((q) => l < q[2] + 4 && r > q[0] - 4 && t < q[3] + 2 && b > q[1] - 2) && !overDot(k, l, t, r, b);
     for (const k of [...want].sort((x, y) => order(x) - order(y))) {
       const el = nameEl(k);
       pointAt(k, v).project(camera);
-      let show = v.z < 1 && shown(k) && (!lit || lit.points.has(k) || k === hovered || k === state.selected) && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02;
+      const visible = v.z < 1 && shown(k) && (!lit || lit.points.has(k) || k === hovered || k === state.selected) && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02;
       const x = ((v.x + 1) / 2) * width;
-      const y = ((1 - v.y) / 2) * height - 6;
-      const w = Number(el.dataset.w ?? (el.dataset.w = String(Math.min(260, 14 + (el.textContent ?? "").length * 6.6))));
-      if (show) for (const q of placed) if (Math.abs(q[0] - x) < (q[2] + w) / 2 + 4 && Math.abs(q[1] - y) < 24) show = false;
-      if (show && underCover(x, y, w, true)) show = false;
+      const py = ((1 - v.y) / 2) * height;
+      const w = nameWidth(el);
+      const l = x - w / 2;
+      const r = x + w / 2;
+      // Above: the box ends a little over the point's body; below: it starts a little under it.
+      const body = visible ? bodyPx(k) : 0;
+      const aboveTop = py - body - 6 - NAME_H;
+      const belowTop = py + body + 6;
+      let at: number | null = null;
+      const aboveFree = visible && !underCover(l, aboveTop, r, aboveTop + NAME_H);
+      if (aboveFree && free(k, l, aboveTop, r, aboveTop + NAME_H)) at = aboveTop;
+      else if (visible && !underCover(l, belowTop, r, belowTop + NAME_H) && free(k, l, belowTop, r, belowTop + NAME_H)) at = belowTop;
+      // The chosen or pointed-at point is always named, above it, whatever point it covers.
+      else if (aboveFree && (k === state.selected || k === hovered)) at = aboveTop;
+      const show = at !== null;
       el.style.display = show ? "block" : "none";
       el.classList.toggle("hot", show && (k === state.selected || k === hovered));
-      if (show) {
-        placed.push([x, y, w]);
-        el.style.left = `${x}px`;
-        el.style.top = `${y}px`;
+      el.classList.toggle("below", at === belowTop);
+      if (at !== null) {
+        placed.push([l, at, r, at + NAME_H]);
+        el.style.left = `${l}px`;
+        el.style.top = `${at}px`;
       }
     }
-    // A ring's name stands on the side of the ring nearest the viewer.
+    // A ring's name stands on the side of the ring nearest the viewer, never over a point's name.
     for (const gn of guideNames) {
       v.set(Math.sin(view.around) * orbit.ring[gn.step]!, -gn.step * orbit.drop, Math.cos(view.around) * orbit.ring[gn.step]!).project(camera);
       const gx = ((v.x + 1) / 2) * width;
       const gy = ((1 - v.y) / 2) * height + 10;
-      const show = v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && !underCover(gx, gy, 60, false);
+      const show = v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && !underCover(gx - 30, gy - 10, gx + 30, gy + 10) && free(-1, gx - 30, gy - 9, gx + 30, gy + 9);
       gn.el.style.display = show ? "block" : "none";
       if (show) {
         gn.el.style.left = `${gx}px`;
@@ -789,19 +836,20 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
       x.font = `${11.5 * k}px ui-monospace, Menlo, Consolas, monospace`;
       x.textAlign = "center";
       x.textBaseline = "middle";
-      const write = (el: HTMLElement, lift: number, colour: string) => {
+      /** `dx`, `dy`: from the element's left and top to the middle of its text. */
+      const write = (el: HTMLElement, dx: number, dy: number, colour: string) => {
         if (el.style.display === "none") return;
         const text = el.textContent ?? "";
-        const cx = Number.parseFloat(el.style.left) * k;
-        const cy = (Number.parseFloat(el.style.top) - lift) * k;
+        const cx = (Number.parseFloat(el.style.left) + dx) * k;
+        const cy = (Number.parseFloat(el.style.top) + dy) * k;
         const w = x.measureText(text).width + 12 * k;
         x.fillStyle = `rgba(${Math.round(ground.r * 255)}, ${Math.round(ground.g * 255)}, ${Math.round(ground.b * 255)}, 0.72)`;
         x.fillRect(cx - w / 2, cy - 9 * k, w, 18 * k);
         x.fillStyle = colour;
         x.fillText(text, cx, cy);
       };
-      for (const gn of guideNames) write(gn.el, -10, pal.muted);
-      for (const el of nameEls.values()) write(el, 20, pal.ink);
+      for (const gn of guideNames) write(gn.el, 0, 10, pal.muted);
+      for (const el of nameEls.values()) write(el, Number(el.dataset.w ?? 0) / 2, NAME_H / 2, pal.ink);
       return out;
     },
     dispose() {
@@ -857,6 +905,22 @@ export async function scenePng(trace: Trace, width = 1200, height = 660): Promis
   } finally {
     stage?.dispose();
     host.remove();
+  }
+}
+
+const KEY_OPEN = "chaintrail-scene-legend";
+function keyOpen(): boolean {
+  try {
+    return window.localStorage.getItem(KEY_OPEN) === "1";
+  } catch {
+    return false;
+  }
+}
+function rememberKey(open: boolean) {
+  try {
+    window.localStorage.setItem(KEY_OPEN, open ? "1" : "0");
+  } catch {
+    // Storage blocked: the legend opens closed next time.
   }
 }
 
@@ -1045,6 +1109,9 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
       />
       <div className="scene-names" ref={names} aria-hidden="true" />
       <div className="scene-top">
+        {/* Closed until opened, as the Graph's legend (review 5, m1): the scene has the room. */}
+        <details className="scene-key" open={keyOpen()} onToggle={(e) => rememberKey((e.currentTarget as HTMLDetailsElement).open)}>
+        <summary>Legend</summary>
         <ul className="scene-legend" aria-label="What the shapes mean">
           {styles.map((s: NodeStyleKey) => (
             <li key={s}>
@@ -1085,6 +1152,8 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
           )}
           <li className="scene-legend-note">The turning and the glow are only motion: they say nothing about time or risk.</li>
         </ul>
+        <p className="scene-hint">{hint}</p>
+        </details>
       </div>
       {g.left > 0 && tourAt === null && (
         <p className="scene-note" role="status">
@@ -1122,7 +1191,6 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
           </div>
         </div>
       )}
-      <p className="scene-hint">{hint}</p>
       <div className="scene-bar" role="toolbar" aria-label="3D view tools">
         <button type="button" className="scene-go" aria-pressed={tourAt !== null} disabled={trace.leads.length === 0} onClick={() => (tourAt !== null ? setTourAt(null) : startTour())}>
           Follow the money

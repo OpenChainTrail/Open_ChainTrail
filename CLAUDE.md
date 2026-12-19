@@ -174,15 +174,15 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   bundled by `lib/fonts.ts`), in the look of ADR-0058: `lib/reportStyle.ts` the colours (the app's light theme; a colour always has its
   words), a cover and key figures, `lib/reportGraph.ts` the trace's graph as a picture (the Graph tab's own
   `buildDisplay`, laid out with dagre, drawn as vectors; a wide one on a landscape page), `lib/scenePicture.ts` the 3D
-  scene as a PNG where WebGL can draw it (`scenePng` in `components/Scene3D.tsx`; only when chosen, `lib/scenePref.ts`, ADR-0068), a contents list in case reports, `lib/pdfExport.ts` saves them; the short report (ADR-0061), `lib/reportShort.ts`: a trace on two pages
+  scene as a PNG where WebGL can draw it (`scenePng` in `components/Scene3D.tsx`; only when chosen, `lib/scenePref.ts`, ADR-0068), the label pack digests as an appendix table (`packAppendix`, ADR-0067; a one-trace report also says its packs in one line), a contents list in case reports, `lib/pdfExport.ts` saves them; the short report (ADR-0061), `lib/reportShort.ts`: a trace on two pages
   in the full report's own blocks and words, laid out with less (`SHORT_FITS`) until it fits; it states nothing the full report does not; a case report (ADR-0036 stage 5) starts from
   `components/CaseReport.tsx`: the check before it (`lib/caseChecks.ts`; `lib/caseReportData.ts` reads the
   saved traces and each one's latest facts check from the activity log), the parts to print, and PDF or
   HTML (`lib/html.ts`, `lib/htmlExport.ts`: the same blocks, one file that loads and runs nothing) or Excel
-  (`lib/workbook.ts` the sheets, `lib/xlsx.ts` our own writer, `lib/xlsxExport.ts`; the report sheet, then leads,
-  transfers, small branches and labels as tables, amounts as exact text, ADR-0037; a new block kind needs all
-  three writers); "Details for page one" (ADR-0068 point 9): `lib/reportAbout.ts` the blocks after every report's
-  cover, `components/ReportAbout.tsx` the form (the Export menu's sheet, the case report's step 3), kept in
+  (`lib/workbook.ts` the sheets, `lib/xlsx.ts` our own writer, `lib/xlsxExport.ts`; the report sheet holds the
+  answer and key figures (`summaryBlocks`, ADR-0067), then leads, transfers, small branches and labels as tables,
+  amounts as exact text, ADR-0037; a new block kind needs all three writers); "Details for page one" (ADR-0068 point 9): `lib/reportAbout.ts` the blocks after every report's
+  cover (the Excel report sheet's too), `components/ReportAbout.tsx` the form (the Export menu's sheet, the case report's step 3), kept in
   `CaseFile::about` (`case.json` version 3 only when given) or, outside a case, until the app closes; ADR-0036 stage 6: traces and facts checks start through `lib/tasks.ts`
   and go on when their page is left, listed on every page by `components/TaskStrip.tsx` (a new kind of
   long work goes through it too, never around it); the board's bars `components/Splitter.tsx` with the

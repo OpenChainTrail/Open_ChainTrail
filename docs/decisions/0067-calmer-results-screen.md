@@ -38,7 +38,8 @@ to best in class, but a results screen that is small, dense and uneven:
    - else the start at the edge it starts from (left going forward, right going back) with as
      much of the route as fits.
    When it is not the whole graph, one line says so over the graph: "The start and the main route,
-   at a size to read. Show the whole graph". The opening view is worked out again when the canvas
+   at a size to read. Show the whole graph", or, in the last case, "The start and the first part
+   of the main route, …". The opening view is worked out again when the canvas
    changes size, until anything else moves the view. "Fit" still shows the whole graph however
    small, as an overview; the investigator's own wheel zoom keeps its range.
 3. **The overview box stays off the points** (`lib/minimap.ts`, `overviewPlace`): the bottom right
@@ -75,6 +76,44 @@ to best in class, but a results screen that is small, dense and uneven:
    view is kept for the others and for the next trace. The Route map, whose table is the tab's
    main content, starts still until motion is asked for. With the system's "reduce motion" on,
    every view starts still whatever was chosen.
+10. **The 3D view's names** (`components/Scene3D.tsx`): a name and its amount are two parts, and
+    only the name is cut short; an amount is always drawn whole. A name stands above its point,
+    clear of the point's drawn body; where that would cover another point or name it stands
+    under it, and where both would, it is not drawn (the chosen or pointed-at point is always
+    named). The legend and how to move the scene are one closed "Legend" line, as on the Graph
+    tab (its state remembered).
+11. **An error where it arose.** A failed look-up from the start page's box is said under the box,
+    which is marked invalid and described by the message; the top bar's search keeps its line
+    under the bar. In a window under 860 px (a narrow window, 200 % zoom) the top bar's search is
+    a "Search" button that opens the box on a line of its own; Escape or leaving it empty closes it.
+12. **Reports.**
+    - A route in a PDF is kept on one page with its heading and the key under it, when it fits on
+      a page at all.
+    - The 3D picture goes in only when asked for. This replaces ADR-0058's picture in every
+      report: it states nothing the graph does not and took half a page of a formal report. The
+      choice is ADR-0068 point 10's, made on another branch at the same time and kept as the one
+      switch when the two were merged: "Add a picture of the 3D view to reports" in a trace's
+      Export menu and under a case report's parts (`lib/scenePref.ts`), off until chosen and
+      remembered on this computer, for the PDF and the HTML report alike.
+    - The label pack digests are an appendix table at the report's end (pack, the first 16
+      characters of its SHA3-256, and in a case report the traces made with it), not a paragraph
+      after each trace. A one-trace report still says in one line, after its notes, how many packs
+      it was made with (ADR-0068 point 10); a case report names them in the appendix only.
+    - pdf-lib writes no structure tags, so the PDF cannot be tagged here; the cover says so and
+      names the HTML report, which has the same content with real headings and tables. The HTML
+      report's headings never skip a level (an h2 before the first trace looks as an h3 did).
+    - The Excel workbook's first sheet holds the report's answer and key figures (cover, what was
+      left out, the details for page one of ADR-0068 point 9, each trace's warnings, key figures
+      and answer, in the report's words), its title
+      row kept in view; the prose stays in the PDF and the HTML report. This replaces ADR-0037's
+      whole report on the first sheet (141 rows of prose, 31 printed pages); the data sheets are
+      as they were.
+13. **Smaller things.** An amount of an asset with more than 8 decimals shows its decimals past the
+    sixth faint (every digit still there); the case-save time is 24-hour UTC as every other time;
+    "Recently opened" lists a thing once however its link was written; Settings has a gear in the
+    top bar (also under More); fields and row buttons stand on the same line as the words beside
+    them. The slashed zero stays in running text: both zero forms of the app's typeface are
+    slashed and it has no feature to switch them, so only another typeface would change it.
 
 ## Consequences
 - More of the screen is plain text at a readable size; some panels are longer and scroll more.
@@ -84,4 +123,7 @@ to best in class, but a results screen that is small, dense and uneven:
   the line over it and "Fit" give the whole picture in one press.
 - The browser checks assert the new opening (zoom between 11/13 and 14/13, the start in view, the
   line when only the main route is shown) instead of the old floor of 0.8 and ceiling of 1.6.
-- Display only: nothing here changes a trace, a lead, a verdict or what a report states.
+- A reader of the Excel workbook alone no longer has the method, the lead details or the notes:
+  the first sheet says they are in the PDF and the HTML report.
+- Display only: nothing here changes a trace, a lead, a verdict or what a report states (the
+  reports state the same things, laid out differently; the 3D picture stated nothing).

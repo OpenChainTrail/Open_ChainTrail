@@ -174,9 +174,10 @@ export function AddressView({ address }: { address: string }) {
                       <td className="num">
                         <Btc sats={t.net} signed />
                       </td>
-                      <td className="num row-actions">
+                      <td className="num">
                         {/* Both directions on every row: a payment in can be followed on or
                             back; a payment out can be followed to its recipients or back. */}
+                        <div className="row-actions">
                         {t.net > 0 ? (
                           <>
                             <a
@@ -212,6 +213,7 @@ export function AddressView({ address }: { address: string }) {
                             </a>
                           </>
                         )}
+                        </div>
                       </td>
                     </tr>
                   ))}

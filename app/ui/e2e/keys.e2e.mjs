@@ -65,6 +65,24 @@ try {
   });
   check(inView, "the opened setup is scrolled into view");
 
+  // Review 5, m4: a look-up that fails is said under the start page's box, tied to it.
+  await page.fill("#hero-search", "nonsense");
+  await page.locator("#hero-search").press("Enter");
+  await page.locator(".search-hero .error").waitFor();
+  const tied = await page.evaluate(() => {
+    const input = document.getElementById("hero-search");
+    const msg = document.querySelector(".search-hero .error");
+    const a = input?.getBoundingClientRect();
+    const b = msg?.getBoundingClientRect();
+    return {
+      described: !!msg && input?.getAttribute("aria-describedby") === msg.id && input?.getAttribute("aria-invalid") === "true",
+      under: !!a && !!b && b.top >= a.bottom && b.top - a.bottom < 24,
+      banner: document.querySelectorAll(".app-main > .search-error").length,
+    };
+  });
+  check(tied.described, "the message describes the box, which is marked invalid");
+  check(tied.under && tied.banner === 0, "the message is right under the box, not at the top of the page");
+
   // A trace that needs the key: its setup where the trace stopped, then the trace by itself.
   await page.goto(`${BASE}/?mock=1&nokey=1${example}`);
   await page.waitForSelector(".key-setup");

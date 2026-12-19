@@ -88,8 +88,9 @@ function readPalette(): Palette {
 type Eles = Pick<cytoscape.Collection, "boundingBox" | "empty" | "nonempty">;
 
 /** What the opening view shows: the whole graph, or, when the whole graph would only fit with
- * captions too small to read, the start and the main route (the selected lead's). */
-export type OpeningFit = "whole" | "main";
+ * captions too small to read, the start and the main route (the selected lead's), or, when even
+ * that is longer than the canvas, the start and the first part of the main route. */
+export type OpeningFit = "whole" | "main" | "start";
 
 /** The opening view (review 5, M4). The whole graph, captions included, with a margin, if
  * that keeps them readable; else the start and the main route at a readable size; and if
@@ -130,7 +131,7 @@ function openingView(cy: Core): OpeningFit {
   const cyy = lo > hi ? (sb.y1 + sb.y2) / 2 : Math.min(hi, Math.max(lo, mid));
   cy.stop(true);
   cy.viewport({ zoom, pan: { x: PAD.left + w / 2 - zoom * cx, y: PAD.top + h / 2 - zoom * cyy } });
-  return "main";
+  return "start";
 }
 
 /**
@@ -630,7 +631,8 @@ export function GraphCanvas({
    * it then goes back where it was instead of staying where it was let go. */
   onDragNode?: (id: string, phase: "move" | "end", at: { x: number; y: number } | null) => boolean;
   /** Told what the view shows while it is the opening view ("main": the start and the main
-   * route only, to keep the text readable), and null once anything else moves it. */
+   * route only, to keep the text readable; "start": the start and the first part of that
+   * route), and null once anything else moves it. */
   onFit?: (fit: OpeningFit | null) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);

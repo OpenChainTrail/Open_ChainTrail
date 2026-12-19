@@ -63,9 +63,16 @@ export function recentEntry(route: Route): Omit<RecentItem, "at"> | null {
   }
 }
 
-/** The list with `item` first (an earlier entry for the same link replaced), at most `max`. */
+/** Whether two entries are the same thing to the reader: the same link, or the same kind,
+ * chain and words (a trace's link written two ways, from the address bar and from its form,
+ * showed twice: review 5). */
+function same(a: RecentItem, b: RecentItem): boolean {
+  return a.href === b.href || (a.kind === b.kind && a.chain === b.chain && a.label === b.label);
+}
+
+/** The list with `item` first (an earlier entry for the same thing replaced), at most `max`. */
 export function withRecent(list: RecentItem[], item: RecentItem, max = RECENT_MAX): RecentItem[] {
-  return [item, ...list.filter((r) => r.href !== item.href)].slice(0, max);
+  return [item, ...list.filter((r) => !same(r, item))].slice(0, max);
 }
 
 function valid(x: unknown): x is RecentItem {
@@ -84,7 +91,8 @@ function valid(x: unknown): x is RecentItem {
 export function loadRecent(): RecentItem[] {
   try {
     const v: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    return Array.isArray(v) ? v.filter(valid).slice(0, RECENT_MAX) : [];
+    // A list kept before the rule above loses its repeats: the newest of each stays.
+    return Array.isArray(v) ? v.filter(valid).filter((r, i, all) => all.findIndex((x) => same(x, r)) === i).slice(0, RECENT_MAX) : [];
   } catch {
     return [];
   }

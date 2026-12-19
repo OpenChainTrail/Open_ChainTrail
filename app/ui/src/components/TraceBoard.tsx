@@ -797,7 +797,7 @@ function Board({
         <button
           type="button"
           className="btn"
-          title="An Excel workbook: the same report as the PDF on its first sheet, then every lead, transfer, small branch and label as tables to sort and filter (amounts as exact text)"
+          title="An Excel workbook: the report's answer and key figures on its first sheet, then every lead, transfer, small branch and label as tables to sort and filter (amounts as exact text)"
           onClick={() =>
             exporting(
               (async () => {
@@ -934,9 +934,9 @@ function Board({
                 />
               </Suspense>
             </ErrorBoundary>
-            {openFit === "main" && (
+            {(openFit === "main" || openFit === "start") && (
               <p className="fit-note" role="status">
-                The start and the main route, at a size to read.{" "}
+                {openFit === "main" ? "The start and the main route" : "The start and the first part of the main route"}, at a size to read.{" "}
                 <button type="button" className="linklike" onClick={() => controls.current?.fit()}>
                   Show the whole graph
                 </button>
