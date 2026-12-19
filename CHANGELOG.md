@@ -19,6 +19,13 @@ GitHub also say what the accuracy gate checked on that commit.
   trace of its own, listed under the first one's leads with its own leads, "Verify its facts" and "Save to
   case"; Close takes it off again. The PDF and Excel reports print each followed trace after the first, as
   your step (ADR-0074).
+- Snip (beside the tabs, or Ctrl+Shift+S) keeps a picture of the Graph, 3D, River, Route map or Timeline as
+  you have shaped it, with a caption the app writes from what is chosen and your own words. The reports put
+  each one where it belongs: after the main route, with the 3D picture, in a lead's details, or under "Your
+  pictures", along the route and then by time. Export ▸ "Your pictures" and the case page list them in that
+  order to rearrange, crop or leave out. On the case page you can also add a picture from elsewhere, such as
+  an exchange's reply; it is printed in a part of its own, marked as supplied by you. Each picture's
+  fingerprint is checked when it is read and goes into the evidence bundle (ADR-0075).
 
 **Fixed after the fifth independent review**
 - When the address you paid on Ethereum or Tron is itself a very busy wallet, the Story and the reports now

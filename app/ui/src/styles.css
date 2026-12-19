@@ -5547,3 +5547,139 @@ a.mono,
 .space-find .find input {
   width: 100%;
 }
+
+/* ---- snips and the picture tray (ADR-0075) ------------------------------------------------- */
+.snip-btn {
+  flex: none;
+  align-self: center;
+  min-height: 28px;
+  margin: 4px 0 0 6px;
+}
+.snip-btn[aria-disabled="true"] {
+  opacity: 0.6;
+}
+.snip-note {
+  align-self: center;
+  max-width: 22rem;
+  padding: 4px 6px 0;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.warn {
+  color: var(--danger);
+}
+.snip-sheet,
+.pictures-sheet {
+  width: min(760px, 100%);
+}
+.snip-sheet form {
+  display: grid;
+  gap: 10px;
+}
+/* The picture with the area to keep dragged out on it. */
+.crop-picker {
+  position: relative;
+  max-width: 100%;
+  margin: 0 auto;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.crop-picker img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.crop-area {
+  position: absolute;
+  border: 2px solid var(--trail);
+  box-shadow: 0 0 0 9999px color-mix(in srgb, var(--ink) 35%, transparent);
+  pointer-events: none;
+}
+.snip-caption {
+  margin: 0;
+  font-weight: 600;
+}
+.supplied-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 45vh;
+  margin: 0 auto;
+  border: 1px solid var(--rule);
+}
+.picture-tray {
+  display: grid;
+  gap: 14px;
+}
+.tray-part h4 {
+  margin: 0 0 6px;
+  font-size: var(--text-s);
+  color: var(--muted);
+  font-weight: 600;
+}
+.tray-part ol {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tray-item {
+  display: grid;
+  grid-template-columns: minmax(96px, 180px) 1fr;
+  gap: 12px;
+  padding: 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+}
+.tray-item[draggable="true"] {
+  cursor: grab;
+}
+.tray-thumb {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+.tray-thumb img {
+  display: block;
+  width: 100%;
+}
+.tray-thumb-wait {
+  aspect-ratio: 16 / 9;
+}
+.tray-text {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.tray-caption {
+  margin: 0;
+  font-size: var(--text-s);
+  overflow-wrap: anywhere;
+}
+.tray-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tray-crop {
+  display: grid;
+  gap: 6px;
+}
+/* A picture dragged from elsewhere over the case's pictures. */
+.case-pictures.drop-over {
+  outline: 2px dashed var(--trail);
+  outline-offset: -4px;
+}
+@media (max-width: 560px) {
+  .tray-item {
+    grid-template-columns: 1fr;
+  }
+}

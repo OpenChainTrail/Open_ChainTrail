@@ -28,7 +28,7 @@ export const HELP_STEPS: HelpStep[] = [
   },
   {
     title: "Keep it and report it",
-    text: "Export, above the trace, saves a report you can hand to the police or to an exchange. Save to case keeps the trace with your notes. Only the exchange knows who owns an account there, and it usually tells only the police.",
+    text: "Export, above the trace, saves a report you can hand to the police or to an exchange; Snip adds a picture of the view to it. Save to case keeps the trace with your notes. Only the exchange knows who owns an account there, and it usually tells only the police.",
   },
 ];
 

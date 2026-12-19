@@ -13,7 +13,7 @@
     "lint": "oxlint --deny-warnings --report-unused-disable-directives src e2e",
     "test": "vitest run",
     "licences": "node scripts/check-licences.mjs",
-    "e2e": "node e2e/graph.e2e.mjs && node e2e/cases.e2e.mjs && node e2e/glossary.e2e.mjs && node e2e/layout.e2e.mjs && node e2e/story.e2e.mjs && node e2e/accuracy.e2e.mjs && node e2e/keys.e2e.mjs && node e2e/space.e2e.mjs && node e2e/privacy.e2e.mjs && node e2e/board.e2e.mjs && node e2e/workspace.e2e.mjs && node e2e/follow.e2e.mjs"
+    "e2e": "node e2e/graph.e2e.mjs && node e2e/cases.e2e.mjs && node e2e/glossary.e2e.mjs && node e2e/layout.e2e.mjs && node e2e/story.e2e.mjs && node e2e/accuracy.e2e.mjs && node e2e/keys.e2e.mjs && node e2e/space.e2e.mjs && node e2e/privacy.e2e.mjs && node e2e/board.e2e.mjs && node e2e/workspace.e2e.mjs && node e2e/follow.e2e.mjs && node e2e/snips.e2e.mjs"
   },
   "dependencies": {
     "@dagrejs/dagre": "3.1.3",

@@ -8,6 +8,7 @@ import type { ActivityKind, Annotation, CaseFile, CaseFinding, CaseTraceEntry, C
 import { Amount, Breadcrumbs, ErrorBox, Id, Loading, useLoad } from "../components/bits";
 import { CaseContext, NoteEditor, caseChanged, useCaseFile } from "../components/CaseNotes";
 import { ActivitySection, BookmarkButton, BookmarksSection, EarlierVersions, FindingsSection } from "../components/CaseMemory";
+import { CasePictures } from "../components/CasePictures";
 import { CaseReportPanel } from "../components/CaseReport";
 import { Term } from "../components/Term";
 import { Announce } from "../components/Announce";
@@ -344,6 +345,8 @@ function CaseBody({ file, reload, readError }: { file: CaseFile; reload: () => P
           )}
         </section>
 
+        <CasePictures file={file} />
+
         <section className="panel" style={{ display: "grid", gap: 12 }}>
           <div className="panel-head" style={{ marginBottom: 0 }}>
             <h2>Notes on addresses and transactions</h2>
@@ -408,6 +411,7 @@ function Earlier({
 function SavedTraceItem({ file, entry: t, onError }: { file: CaseFile; entry: CaseTraceEntry; onError: (e: unknown) => void }) {
   const [removing, setRemoving] = useState(false);
   const rerun = rerunRoute(t, t.request);
+  const pictures = (file.pictures ?? []).filter((p) => p.trace === t.id).length;
   // The buttons replace each other: the focus goes to the one that takes the place, and to
   // the next saved trace when this one goes (audit A11Y-8).
   const focusLater = useFocusLater();
@@ -472,6 +476,11 @@ function SavedTraceItem({ file, entry: t, onError }: { file: CaseFile; entry: Ca
         <BookmarkButton file={file} target={{ kind: "trace", trace: t.id }} name={t.title} />
         {removing ? (
           <>
+            {pictures > 0 && (
+              <span className="small warn" role="note">
+                Its {pictures === 1 ? "picture goes" : `${formatInt(pictures)} pictures go`} with it.
+              </span>
+            )}
             <button type="button" className="btn" onClick={() => void remove()}>
               Remove from the case
             </button>

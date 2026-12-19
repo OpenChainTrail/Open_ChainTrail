@@ -150,7 +150,7 @@ function block(b: Block, next: () => number, h: Heading): string {
     case "graph":
       return graphSvg(b.title, b.picture, b.caption, next(), h(2));
     case "image":
-      return `<figure class="scene">\n<figcaption>${escapeHtml(b.title)}</figcaption>\n<img alt="${escapeHtml(b.title)}" width="${Math.round(b.width)}" height="${Math.round(b.height)}" src="data:image/png;base64,${base64(b.png)}">\n${b.caption.map((t) => `<p class="small">${escapeHtml(t)}</p>`).join("\n")}\n</figure>`;
+      return `<figure class="scene">\n<figcaption>${escapeHtml(b.title)}</figcaption>\n<img alt="${escapeHtml(b.title)}" width="${Math.round(b.width)}" height="${Math.round(b.height)}" src="data:${b.format === "jpeg" ? "image/jpeg" : "image/png"};base64,${base64(b.png)}">\n${b.caption.map((t) => `<p class="small">${escapeHtml(t)}</p>`).join("\n")}\n</figure>`;
     case "contents":
       return `<nav class="contents" aria-label="Contents">\n${h(2).open}>Contents${h(2).close}\n<ol>\n${b.items.map((x) => `<li class="${x.level === 1 ? "top" : "sub"}"><a href="#part-${x.ordinal}">${escapeHtml(x.text)}</a></li>`).join("\n")}\n</ol>\n</nav>`;
     case "text":

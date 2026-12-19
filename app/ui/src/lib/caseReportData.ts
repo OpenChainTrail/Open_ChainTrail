@@ -7,7 +7,9 @@ import { call } from "../api/client";
 import type { ActivityView, CaseFile, CaseTraceView } from "../api/types";
 import { type CaseCheck, type CaseVerifications, type VerificationRecord, caseChecks, latestVerification } from "./caseChecks";
 import { ACTIVITY_EVENT } from "./memory";
-import { type CaseReportOptions, type ReportDoc, type ReportSection, type ScenePicture, REPORT_SECTIONS, caseReport } from "./report";
+import { type CaseReportOptions, type ReportDoc, type ReportPicture, type ReportSection, type ScenePicture, REPORT_SECTIONS, caseReport } from "./report";
+import { caseSource } from "./pictureSource";
+import { loadReportPictures } from "./reportPictures";
 
 export interface CaseReportData {
   /** The saved traces that could be read (one that could not is said so in the report). */
@@ -17,6 +19,8 @@ export interface CaseReportData {
   checks: CaseCheck[];
   /** The ChainTrail that is running (the report's Method prints its rules); null: not read. */
   appVersion: string | null;
+  /** The case's pictures, read and checked against their fingerprints (ADR-0075). */
+  pictures?: ReportPicture[];
 }
 
 const PAGE = 500;
@@ -99,7 +103,8 @@ export async function loadCaseReportData(file: CaseFile): Promise<CaseReportData
     (s) => s.version,
     () => null,
   );
-  return { traces, verifications, checks: caseChecks(file, traces, verifications), appVersion };
+  const pictures = (file.pictures ?? []).length > 0 ? await loadReportPictures(caseSource(file, null, () => {})) : [];
+  return { traces, verifications, checks: caseChecks(file, traces, verifications), appVersion, pictures };
 }
 
 /** The report on the case from what was read, with the parts picked. */
@@ -110,7 +115,7 @@ export function caseReportDoc(
   generatedAt = new Date(),
   scenes?: ReadonlyMap<string, ScenePicture>,
 ): ReportDoc {
-  const options: CaseReportOptions = { sections, checks: data.checks, verifications: data.verifications, appVersion: data.appVersion, scenes };
+  const options: CaseReportOptions = { sections, checks: data.checks, verifications: data.verifications, appVersion: data.appVersion, scenes, pictures: data.pictures };
   return caseReport(file, data.traces, generatedAt, options);
 }
 

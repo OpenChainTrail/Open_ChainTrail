@@ -1591,3 +1591,267 @@ fn details_for_a_report_stay_in_the_case_file_and_raise_its_version_only_when_gi
     let file: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
     assert!(file.get("about").is_none());
 }
+
+/// A PNG's signature and IHDR chunk, then `fill` bytes (the header check reads only those).
+fn png(w: u32, h: u32, fill: u8) -> Vec<u8> {
+    let mut v = vec![0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13];
+    v.extend_from_slice(b"IHDR");
+    v.extend_from_slice(&w.to_be_bytes());
+    v.extend_from_slice(&h.to_be_bytes());
+    v.extend_from_slice(&[8, 6, 0, 0, 0, fill, fill, fill, fill]);
+    v
+}
+
+fn snip(case: &str, trace: &str, lead: Option<usize>, bytes: &[u8]) -> CasePictureAddRequest {
+    CasePictureAddRequest {
+        id: case.into(),
+        kind: PictureKind::View,
+        trace: Some(trace.into()),
+        view: Some("graph".into()),
+        lead,
+        follow: None,
+        points: vec!["a:1x".into(), "a:1x".into(), "t2~a:2x".into()],
+        shows: "Graph, lead 1 (an address at rest, 99.9% of the traced amount)".into(),
+        words: "  The route I mean  ".into(),
+        taken_at: None,
+        data: crate::answers::base64(bytes),
+    }
+}
+
+#[tokio::test]
+async fn pictures_are_kept_with_their_fingerprint_and_go_with_their_trace() {
+    let (_d, s) = store();
+    let (request, view) = btc_trace().await;
+    let c = create(&s, "Pictures");
+    let c = add(&s, &c.id, &request, &view).unwrap();
+    assert_eq!(c.version, 2, "no pictures: still version 2");
+    let bytes = png(40, 30, 7);
+    let c = s.add_picture(snip(&c.id, "t1", Some(0), &bytes)).unwrap();
+    assert_eq!(c.version, 4);
+    let p = &c.pictures[0];
+    assert_eq!((p.id.as_str(), p.width, p.height), ("p1", 40, 30));
+    assert_eq!(p.format, PictureFormat::Png);
+    assert_eq!(p.words, "The route I mean");
+    assert_eq!(p.points, ["a:1x", "t2~a:2x"], "points listed once");
+    assert_eq!(p.sha256, ct_providers::requests::sha256_hex(&bytes));
+    let file = s.dir().join(&c.id).join("pictures").join("p1.png");
+    assert_eq!(std::fs::read(&file).unwrap(), bytes);
+    let got = s
+        .picture_image(CasePictureIdRequest {
+            id: c.id.clone(),
+            picture: "p1".into(),
+        })
+        .unwrap();
+    assert_eq!(
+        got.data.as_deref(),
+        Some(crate::answers::base64(&bytes).as_str())
+    );
+
+    // Refused: a lead the trace does not have, a view that is not a tab, no caption, not a
+    // picture, a supplied one without words, a time to come.
+    let leads = c.traces[0].leads;
+    for bad in [
+        snip(&c.id, "t1", Some(leads), &bytes),
+        CasePictureAddRequest {
+            view: Some("map".into()),
+            ..snip(&c.id, "t1", None, &bytes)
+        },
+        CasePictureAddRequest {
+            shows: " ".into(),
+            ..snip(&c.id, "t1", None, &bytes)
+        },
+        CasePictureAddRequest {
+            data: crate::answers::base64(b"GIF89a-not-a-png-picture"),
+            ..snip(&c.id, "t1", None, &bytes)
+        },
+        CasePictureAddRequest {
+            taken_at: Some(now() + 3_600),
+            ..snip(&c.id, "t1", None, &bytes)
+        },
+        snip(&c.id, "t9", None, &bytes),
+        CasePictureAddRequest {
+            kind: PictureKind::Supplied,
+            trace: None,
+            view: None,
+            lead: None,
+            points: vec![],
+            shows: String::new(),
+            words: " ".into(),
+            ..snip(&c.id, "t1", None, &bytes)
+        },
+    ] {
+        assert!(s.add_picture(bad).is_err());
+    }
+    assert_eq!(
+        s.get(&c.id).unwrap().pictures.len(),
+        1,
+        "nothing kept by a refusal"
+    );
+
+    // A supplied picture: only the investigator's words.
+    let jpeg = [
+        0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x02, 0x00, 0x03, 0x01, 0x01, 0x11, 0x00,
+        0xff, 0xd9,
+    ];
+    let c = s
+        .add_picture(CasePictureAddRequest {
+            id: c.id.clone(),
+            kind: PictureKind::Supplied,
+            trace: None,
+            view: None,
+            lead: None,
+            follow: None,
+            points: vec![],
+            shows: String::new(),
+            words: "The exchange's reply of 3 March".into(),
+            taken_at: None,
+            data: crate::answers::base64(&jpeg),
+        })
+        .unwrap();
+    assert_eq!(c.pictures[1].format, PictureFormat::Jpeg);
+    assert!(s.dir().join(&c.id).join("pictures").join("p2.jpg").exists());
+
+    // Words, crop, part and printing change; the file never does.
+    let upd = |req: CasePictureUpdateRequest| s.update_picture(req);
+    let base = CasePictureUpdateRequest {
+        id: c.id.clone(),
+        picture: "p1".into(),
+        words: None,
+        previous_words: None,
+        left_out: None,
+        crop: None,
+        whole: false,
+        own: None,
+    };
+    let c = upd(CasePictureUpdateRequest {
+        words: Some("Better words".into()),
+        previous_words: Some("The route I mean".into()),
+        crop: Some(PictureCrop {
+            x: 4,
+            y: 4,
+            width: 20,
+            height: 20,
+        }),
+        own: Some(true),
+        left_out: Some(true),
+        ..base.clone()
+    })
+    .unwrap();
+    let p = &c.pictures[0];
+    assert!(p.own && p.left_out && p.crop.is_some() && p.words == "Better words");
+    assert_eq!(std::fs::read(&file).unwrap(), bytes, "the file is as taken");
+    assert!(matches!(
+        upd(CasePictureUpdateRequest { words: Some("x".into()), previous_words: Some("stale".into()), ..base.clone() }),
+        Err(e) if e.kind == ErrorKind::Conflict
+    ));
+    assert!(
+        upd(CasePictureUpdateRequest {
+            crop: Some(PictureCrop {
+                x: 30,
+                y: 0,
+                width: 20,
+                height: 20
+            }),
+            ..base.clone()
+        })
+        .is_err()
+    );
+    assert!(
+        upd(CasePictureUpdateRequest {
+            picture: "p2".into(),
+            own: Some(true),
+            ..base.clone()
+        })
+        .is_err()
+    );
+    let c = upd(CasePictureUpdateRequest {
+        whole: true,
+        ..base.clone()
+    })
+    .unwrap();
+    assert!(c.pictures[0].crop.is_none());
+
+    // The investigator's order.
+    let c = s
+        .add_picture(snip(&c.id, "t1", Some(0), &png(10, 10, 1)))
+        .unwrap();
+    let c = s
+        .order_pictures(CasePicturesOrderRequest {
+            id: c.id.clone(),
+            pictures: vec!["p3".into(), "p1".into()],
+        })
+        .unwrap();
+    assert_eq!(c.pictures[2].place, Some(1));
+    assert_eq!(c.pictures[0].place, Some(2));
+    assert!(
+        s.order_pictures(CasePicturesOrderRequest {
+            id: c.id.clone(),
+            pictures: vec!["p3".into(), "p3".into()]
+        })
+        .is_err()
+    );
+
+    // A changed file is never handed out.
+    std::fs::write(&file, png(40, 30, 8)).unwrap();
+    let got = s
+        .picture_image(CasePictureIdRequest {
+            id: c.id.clone(),
+            picture: "p1".into(),
+        })
+        .unwrap();
+    assert!(got.data.is_none() && got.problem.unwrap().contains("changed after it was taken"));
+    std::fs::write(&file, &bytes).unwrap();
+
+    // Exported and imported with their files; one whose file was changed is not kept.
+    let mut bundle = serde_json::to_value(s.export(&c.id).unwrap()).unwrap();
+    assert_eq!(bundle["version"], json!(4));
+    assert_eq!(
+        bundle["pictures"]["p1"],
+        json!(crate::answers::base64(&bytes))
+    );
+    bundle["pictures"]["p3"] = json!(crate::answers::base64(&png(10, 10, 2)));
+    let (_d2, other) = store();
+    let imported = other.import(bundle).unwrap();
+    let ids: Vec<_> = imported.pictures.iter().map(|p| p.id.as_str()).collect();
+    assert_eq!(ids, ["p1", "p2"]);
+    assert_eq!(imported.next_picture, 4, "numbers are never given again");
+    let back = other
+        .picture_image(CasePictureIdRequest {
+            id: imported.id.clone(),
+            picture: "p1".into(),
+        })
+        .unwrap();
+    assert_eq!(
+        back.data.as_deref(),
+        Some(crate::answers::base64(&bytes).as_str())
+    );
+    let log = other
+        .activity(CaseActivityRequest {
+            id: imported.id.clone(),
+            subject: None,
+            limit: Some(5),
+            skip: None,
+            kind: None,
+        })
+        .unwrap();
+    assert!(
+        log.entries[0].text.contains("picture p3 was not kept"),
+        "{}",
+        log.entries[0].text
+    );
+
+    // Removing the trace takes its snips with it; the supplied picture stays.
+    let c = s.remove_trace(&c.id, "t1").unwrap();
+    let ids: Vec<_> = c.pictures.iter().map(|p| p.id.as_str()).collect();
+    assert_eq!(ids, ["p2"]);
+    assert!(!file.exists());
+    assert!(kinds(&s, &c.id).contains(&ActivityKind::PictureRemoved));
+    let c = s
+        .remove_picture(CasePictureIdRequest {
+            id: c.id.clone(),
+            picture: "p2".into(),
+        })
+        .unwrap();
+    assert!(c.pictures.is_empty() && c.version == 2);
+    assert!(!s.dir().join(&c.id).join("pictures").join("p2.jpg").exists());
+}

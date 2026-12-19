@@ -12,7 +12,7 @@
 // palette's, set on `.scene` in styles.css.
 
 import { traceMark } from "../lib/join";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type MutableRefObject, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { formatAmount, formatUtc, formatUtcDate, shortId } from "../lib/format";
 import { NODE_STYLES, type NodeStyleKey } from "../lib/meaning";
@@ -72,6 +72,9 @@ interface Stage {
   placeOf(point: number): { x: number; y: number } | null;
   /** The scene as it stands, with its names, drawn on a new canvas (for a report). */
   picture(): HTMLCanvasElement | null;
+  /** A snip (ADR-0075): the scene from where the camera is now, with its names, without the
+   * investigator's marks; and the points in view. */
+  snap(): { canvas: HTMLCanvasElement; points: number[] } | null;
   dispose(): void;
 }
 
@@ -878,6 +881,48 @@ function createStage(
   resize();
   raf = requestAnimationFrame(frame);
 
+  /** The scene drawn now and copied with its names onto a canvas; `asIs` keeps the camera where
+   * it is (a snip), otherwise nearer than the board's home view (a report's picture). */
+  const pictureNow = (asIs: boolean): HTMLCanvasElement | null => {
+    resize();
+    if (width === 0 || height === 0) return null;
+    // Nearer than the board's home view: a picture has no panels around it to leave room for.
+    const far = view.distance;
+    if (!asIs) {
+      view.distance = homeView().distance * 0.78;
+      applyView();
+    }
+    // Drawn and copied in one go: the drawing buffer is kept only until the browser shows it.
+    draw(performance.now());
+    view.distance = far;
+    const out = document.createElement("canvas");
+    out.width = canvas.width;
+    out.height = canvas.height;
+    const x = out.getContext("2d");
+    if (!x) return null;
+    x.drawImage(canvas, 0, 0);
+    // The names are page text over the scene: written onto the picture where they stand.
+    const k = canvas.width / width;
+    x.font = `${11.5 * k}px ui-monospace, Menlo, Consolas, monospace`;
+    x.textAlign = "center";
+    x.textBaseline = "middle";
+    /** `dx`, `dy`: from the element's left and top to the middle of its text. */
+    const write = (el: HTMLElement, dx: number, dy: number, colour: string) => {
+      if (el.style.display === "none") return;
+      const text = el.textContent ?? "";
+      const cx = (Number.parseFloat(el.style.left) + dx) * k;
+      const cy = (Number.parseFloat(el.style.top) + dy) * k;
+      const w = x.measureText(text).width + 12 * k;
+      x.fillStyle = `rgba(${Math.round(ground.r * 255)}, ${Math.round(ground.g * 255)}, ${Math.round(ground.b * 255)}, 0.72)`;
+      x.fillRect(cx - w / 2, cy - 9 * k, w, 18 * k);
+      x.fillStyle = colour;
+      x.fillText(text, cx, cy);
+    };
+    for (const gn of guideNames) write(gn.el, 0, 10, pal.muted);
+    for (const el of nameEls.values()) write(el, Number(el.dataset.w ?? 0) / 2, NAME_H / 2, pal.ink);
+    return out;
+  };
+
   return {
     set(next) {
       Object.assign(state, next);
@@ -889,41 +934,25 @@ function createStage(
     },
     placeOf: (point) => placeOf(point),
     picture() {
-      resize();
-      if (width === 0 || height === 0) return null;
-      // Nearer than the board's home view: a picture has no panels around it to leave room for.
-      const far = view.distance;
-      view.distance = homeView().distance * 0.78;
-      applyView();
-      // Drawn and copied in one go: the drawing buffer is kept only until the browser shows it.
-      draw(performance.now());
-      view.distance = far;
-      const out = document.createElement("canvas");
-      out.width = canvas.width;
-      out.height = canvas.height;
-      const x = out.getContext("2d");
-      if (!x) return null;
-      x.drawImage(canvas, 0, 0);
-      // The names are page text over the scene: written onto the picture where they stand.
-      const k = canvas.width / width;
-      x.font = `${11.5 * k}px ui-monospace, Menlo, Consolas, monospace`;
-      x.textAlign = "center";
-      x.textBaseline = "middle";
-      /** `dx`, `dy`: from the element's left and top to the middle of its text. */
-      const write = (el: HTMLElement, dx: number, dy: number, colour: string) => {
-        if (el.style.display === "none") return;
-        const text = el.textContent ?? "";
-        const cx = (Number.parseFloat(el.style.left) + dx) * k;
-        const cy = (Number.parseFloat(el.style.top) + dy) * k;
-        const w = x.measureText(text).width + 12 * k;
-        x.fillStyle = `rgba(${Math.round(ground.r * 255)}, ${Math.round(ground.g * 255)}, ${Math.round(ground.b * 255)}, 0.72)`;
-        x.fillRect(cx - w / 2, cy - 9 * k, w, 18 * k);
-        x.fillStyle = colour;
-        x.fillText(text, cx, cy);
-      };
-      for (const gn of guideNames) write(gn.el, 0, 10, pal.muted);
-      for (const el of nameEls.values()) write(el, Number(el.dataset.w ?? 0) / 2, NAME_H / 2, pal.ink);
-      return out;
+      return pictureNow(false);
+    },
+    snap() {
+      const flags = state.flags;
+      state.flags = null;
+      try {
+        const out = pictureNow(true);
+        if (!out) return null;
+        const points: number[] = [];
+        const r = canvas.getBoundingClientRect();
+        g.points.forEach((_, k) => {
+          if (state.gone?.has(k)) return;
+          const at = placeOf(k);
+          if (at && at.x >= r.left && at.x <= r.right && at.y >= r.top && at.y <= r.bottom) points.push(k);
+        });
+        return { canvas: out, points };
+      } finally {
+        state.flags = flags;
+      }
     },
     dispose() {
       cancelAnimationFrame(raf);
@@ -1036,9 +1065,14 @@ export interface Scene3DProps {
   onMenu?: (node: string, at: { x: number; y: number }) => void;
   /** Fly to this point (a new object each time it is asked). */
   flyTo?: { id: string } | null;
+  /** Set to the way to take a snip of the scene as it is now (ADR-0075). */
+  snapRef?: MutableRefObject<SceneSnap | null>;
 }
 
-export default function Scene3D({ trace, lead, path, selected, onSelect, onChooseLead, hidden, marks, onMenu, flyTo }: Scene3DProps) {
+/** A snip of the scene: the picture and the points in view, by the graph's ids. */
+export type SceneSnap = () => { canvas: HTMLCanvasElement; points: string[] } | null;
+
+export default function Scene3D({ trace, lead, path, selected, onSelect, onChooseLead, hidden, marks, onMenu, flyTo, snapRef }: Scene3DProps) {
   const g = useMemo(() => sceneGraph(trace), [trace]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const names = useRef<HTMLDivElement>(null);
@@ -1119,6 +1153,16 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g]);
   useEffect(() => stage.current?.set({ lit, selected: selectedPoint, cut, main, paused, gone, flags }), [lit, selectedPoint, cut, main, paused, gone, flags]);
+  useEffect(() => {
+    if (!snapRef) return;
+    snapRef.current = () => {
+      const s = stage.current?.snap();
+      return s ? { canvas: s.canvas, points: s.points.map((k) => g.points[k]!.id) } : null;
+    };
+    return () => {
+      snapRef.current = null;
+    };
+  }, [g, snapRef]);
   // "Fly to it" from the point's menu.
   useEffect(() => {
     if (!flyTo) return;

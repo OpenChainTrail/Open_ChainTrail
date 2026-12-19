@@ -165,6 +165,14 @@ export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
       style: "bold",
       text: `The person making this report followed ${formatInt(followed.length)} more trace${followed.length === 1 ? "" : "s"} on from points of this one (${followed.map((f) => `trace ${f.n} from ${f.from}`).join("; ")}). Each is its own result, not part of this answer; the full report has them.`,
     });
+  // The investigator's pictures are in the full report only (ADR-0075): said in one line.
+  const pictures = [...(ctx.pictures ?? []), ...followed.flatMap((f) => f.pictures ?? [])].filter((p) => !p.left_out).length;
+  if (pictures > 0)
+    blocks.push({
+      kind: "text",
+      style: "small",
+      text: `The full report has ${formatInt(pictures)} picture${pictures === 1 ? "" : "s"} of this trace's views taken by the person making this report, each with what it shows and its fingerprint.`,
+    });
   const lead = shortRouteLead(t);
   const route = lead !== null ? routeSteps(t, lead, fit.steps) : null;
   if (lead !== null && route) {

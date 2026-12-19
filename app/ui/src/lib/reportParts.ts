@@ -247,12 +247,16 @@ export function routeSteps(t: Trace, leadIndex: number, max = ROUTE_STEPS): { st
 }
 
 /** A picture of the main route(s). */
-export function routeBlocks(t: Trace): Block[] {
+export function routeBlocks(t: Trace, after: (lead: number) => Block[] = () => []): Block[] {
   const out: Block[] = [];
   for (const i of routeLeads(t)) {
     const r = routeSteps(t, i);
     const l = t.leads[i]!;
-    if (!r) continue;
+    // The investigator's pictures of this route (ADR-0075) come after it, or here when it is not drawn.
+    if (!r) {
+      out.push(...after(i));
+      continue;
+    }
     if (out.length === 0) out.push({ kind: "heading", level: 2, text: "The main route" });
     out.push({
       kind: "route",
@@ -260,6 +264,7 @@ export function routeBlocks(t: Trace): Block[] {
       steps: r.steps,
       more: r.more,
     });
+    out.push(...after(i));
   }
   if (out.length > 0)
     out.push({

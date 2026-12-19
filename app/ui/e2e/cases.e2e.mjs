@@ -473,7 +473,7 @@ try {
   const bundlePath = join(tmpdir(), `chaintrail-e2e-${process.pid}.json`);
   await writeFile(bundlePath, exported.bytes);
   await page.getByRole("link", { name: "Cases", exact: true }).first().click();
-  await page.locator('input[type="file"]').setInputFiles(bundlePath);
+  await page.getByLabel("Case file (.json)").setInputFiles(bundlePath);
   await page.waitForSelector(".case-trace .imported-trace", { timeout: 10000 });
   check(
     ((await page.locator(".case-trace .imported-trace").first().textContent()) ?? "").includes("Imported from another case file: not checked on this computer"),

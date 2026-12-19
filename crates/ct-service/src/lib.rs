@@ -1401,6 +1401,38 @@ impl AppService {
         self.case_store()?.remove_bookmark(req)
     }
 
+    /// Keep a picture in a case: a snip of a saved trace's view, or one the investigator
+    /// supplied (ADR-0075).
+    pub fn case_picture_add(&self, req: cases::CasePictureAddRequest) -> Result<cases::CaseFile> {
+        self.case_store()?.add_picture(req)
+    }
+
+    pub fn case_picture_update(
+        &self,
+        req: cases::CasePictureUpdateRequest,
+    ) -> Result<cases::CaseFile> {
+        self.case_store()?.update_picture(req)
+    }
+
+    pub fn case_pictures_order(
+        &self,
+        req: cases::CasePicturesOrderRequest,
+    ) -> Result<cases::CaseFile> {
+        self.case_store()?.order_pictures(req)
+    }
+
+    pub fn case_picture_remove(&self, req: cases::CasePictureIdRequest) -> Result<cases::CaseFile> {
+        self.case_store()?.remove_picture(req)
+    }
+
+    /// A picture's file, handed out only while it gives its fingerprint.
+    pub fn case_picture_image(
+        &self,
+        req: cases::CasePictureIdRequest,
+    ) -> Result<cases::PictureImageView> {
+        self.case_store()?.picture_image(req)
+    }
+
     pub fn case_activity(
         &self,
         req: cases::CaseActivityRequest,

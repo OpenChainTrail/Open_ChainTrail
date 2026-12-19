@@ -298,8 +298,10 @@ use ct_service::cases::{
     CaseActivityRequest, CaseActivityView, CaseAddTraceRequest, CaseAnnotateRequest,
     CaseBookmarkIdRequest, CaseBookmarkRequest, CaseCreateRequest, CaseExport, CaseFile,
     CaseFindingIdRequest, CaseFindingRequest, CaseIdRequest, CaseImportRequest, CaseListView,
-    CaseLogRequest, CaseSearchRequest, CaseSearchView, CaseTraceRequest, CaseTraceView,
+    CaseLogRequest, CasePictureAddRequest, CasePictureIdRequest, CasePictureUpdateRequest,
+    CasePicturesOrderRequest, CaseSearchRequest, CaseSearchView, CaseTraceRequest, CaseTraceView,
     CaseUpdateRequest, CaseUpdateTraceRequest, CaseWorkspace, CaseWorkspaceRequest,
+    PictureImageView,
 };
 
 #[tauri::command]
@@ -382,6 +384,41 @@ async fn case_add_bookmark(app: tauri::AppHandle, req: CaseBookmarkRequest) -> R
 #[tauri::command]
 async fn case_remove_bookmark(app: tauri::AppHandle, req: CaseBookmarkIdRequest) -> Res<CaseFile> {
     blocking(app, move |s| s.case_remove_bookmark(req)).await
+}
+
+// A case's pictures (ADR-0075).
+#[tauri::command]
+async fn case_picture_add(app: tauri::AppHandle, req: CasePictureAddRequest) -> Res<CaseFile> {
+    blocking(app, move |s| s.case_picture_add(req)).await
+}
+
+#[tauri::command]
+async fn case_picture_update(
+    app: tauri::AppHandle,
+    req: CasePictureUpdateRequest,
+) -> Res<CaseFile> {
+    blocking(app, move |s| s.case_picture_update(req)).await
+}
+
+#[tauri::command]
+async fn case_pictures_order(
+    app: tauri::AppHandle,
+    req: CasePicturesOrderRequest,
+) -> Res<CaseFile> {
+    blocking(app, move |s| s.case_pictures_order(req)).await
+}
+
+#[tauri::command]
+async fn case_picture_remove(app: tauri::AppHandle, req: CasePictureIdRequest) -> Res<CaseFile> {
+    blocking(app, move |s| s.case_picture_remove(req)).await
+}
+
+#[tauri::command]
+async fn case_picture_image(
+    app: tauri::AppHandle,
+    req: CasePictureIdRequest,
+) -> Res<PictureImageView> {
+    blocking(app, move |s| s.case_picture_image(req)).await
 }
 
 #[tauri::command]
@@ -585,6 +622,11 @@ fn main() {
             case_remove_finding,
             case_add_bookmark,
             case_remove_bookmark,
+            case_picture_add,
+            case_picture_update,
+            case_pictures_order,
+            case_picture_remove,
+            case_picture_image,
             case_activity,
             case_search,
             case_log,

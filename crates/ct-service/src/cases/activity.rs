@@ -39,6 +39,11 @@ pub enum ActivityKind {
     ReportMade,
     /// The details for a report's first page (`CaseFile::about`) changed.
     ReportDetailsChanged,
+    /// A picture kept in the case (ADR-0075).
+    PictureAdded,
+    /// A picture's words, crop, part or place changed, or whether it is printed.
+    PictureChanged,
+    PictureRemoved,
     /// Written by a newer ChainTrail.
     #[serde(other)]
     Other,
@@ -50,7 +55,7 @@ pub struct ActivityEntry {
     pub at: u64,
     pub kind: ActivityKind,
     /// What it is about: `case`, `notes`, `trace:t1`, `note:<chain>:<address|transaction>:<item>`,
-    /// `finding:f1`, `bookmark:b1`.
+    /// `finding:f1`, `bookmark:b1`, `picture:p1`, `pictures`.
     pub subject: String,
     /// The action in words.
     pub text: String,

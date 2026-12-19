@@ -10,6 +10,7 @@ import type {
   CaseTraceEntry,
   CaseFinding,
   CaseFindingRequest,
+  CasePicture,
   CaseWorkspace,
   Chain,
   Commands,
@@ -24,6 +25,8 @@ import { normalizeItem } from "../lib/cases";
 import { shortSeed } from "../lib/format";
 import { recordText, sameRecord } from "../lib/memory";
 import { snippet } from "../lib/search";
+import { sha256Hex } from "../lib/sha256";
+import { MAX_BYTES, MAX_SIDE, MAX_WORDS, fromBase64, pictureHeader, toBase64 } from "../lib/snips";
 
 interface Saved {
   kind: TraceKind;
@@ -73,6 +76,43 @@ function save(s: Store): void {
     /* storage full or unavailable: kept in memory */
   }
 }
+
+/** Picture files, one storage entry each (a full storage keeps them in memory only). */
+const PICTURE_KEY = "chaintrail-mock-picture:";
+const pictureFiles = new Map<string, string>();
+
+function putPicture(key: string, data: string): void {
+  pictureFiles.set(key, data);
+  try {
+    sessionStorage.setItem(PICTURE_KEY + key, data);
+  } catch {
+    /* kept in memory */
+  }
+}
+
+function readPicture(key: string): string | null {
+  return pictureFiles.get(key) ?? sessionStorage.getItem(PICTURE_KEY + key);
+}
+
+function dropPicture(key: string): void {
+  pictureFiles.delete(key);
+  try {
+    sessionStorage.removeItem(PICTURE_KEY + key);
+  } catch {
+    /* gone from memory */
+  }
+}
+
+/** `case.json`'s version: 4 with pictures, 3 with report details, else 2 (cases.rs). */
+function versionOf(c: CaseFile): number {
+  return (c.pictures ?? []).length > 0 ? 4 : c.about ? 3 : 2;
+}
+
+function pictureText(p: CasePicture): string {
+  return p.kind === "view" && p.trace ? `picture ${p.id} of saved trace ${p.trace}` : `supplied picture ${p.id}`;
+}
+
+const capital = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 
 const now = () => Math.floor(Date.now() / 1000);
 const fail = (kind: string, message: string) => {
@@ -292,6 +332,7 @@ export function mockCaseCall(name: keyof Commands, req: unknown): unknown {
     const entries: Omit<Entry, "at">[] = [];
     f(c, (e) => entries.push(e));
     c.updated_at = now();
+    c.version = versionOf(c);
     s.cases[id] = c;
     save(s);
     append(s, id, entries);
@@ -440,6 +481,11 @@ export function mockCaseCall(name: keyof Commands, req: unknown): unknown {
         log({ kind: "trace_removed", subject: `trace:${gone!.id}`, text: `Saved trace ${gone!.id} removed: ${gone!.title}`, previous: gone });
         c.traces = c.traces.filter((t) => t.id !== q.trace);
         delete s.traces[`${id}/${String(q.trace)}`];
+        for (const p of (c.pictures ?? []).filter((x) => x.trace === q.trace)) {
+          log({ kind: "picture_removed", subject: `picture:${p.id}`, text: `${capital(pictureText(p))} removed with its trace`, previous: p });
+          dropPicture(`${id}/${p.id}`);
+        }
+        c.pictures = (c.pictures ?? []).filter((x) => x.trace !== q.trace);
       });
     case "case_annotate":
       return change((c, log) => {
@@ -477,6 +523,10 @@ export function mockCaseCall(name: keyof Commands, req: unknown): unknown {
         app_version: "mock",
         case: c,
         traces: c.traces.map((t) => ({ format: "chaintrail-case-trace", version: 1, id: t.id, ...s.traces[`${id}/${t.id}`] })),
+        pictures: Object.fromEntries((c.pictures ?? []).flatMap((p) => {
+          const data = readPicture(`${id}/${p.id}`);
+          return data ? [[p.id, data]] : [];
+        })),
       };
     }
     case "case_import": {
@@ -499,9 +549,32 @@ export function mockCaseCall(name: keyof Commands, req: unknown): unknown {
       out.next_finding = num(out.findings.map((f) => f.id), b.case!.next_finding);
       out.bookmarks = b.case!.bookmarks ?? [];
       out.next_bookmark = num(out.bookmarks.map((x) => x.id), b.case!.next_bookmark);
+      // A picture whose bytes do not give its fingerprint is not kept (cases.rs `import`).
+      const files = (q.bundle as { pictures?: Record<string, string> }).pictures ?? {};
+      const dropped: string[] = [];
+      out.pictures = [];
+      for (const p of b.case!.pictures ?? []) {
+        const data = files[p.id];
+        let ok = false;
+        try {
+          ok = !!data && sha256Hex(fromBase64(data)) === p.sha256;
+        } catch {
+          ok = false;
+        }
+        if (!ok) {
+          dropped.push(p.id);
+          continue;
+        }
+        out.pictures.push(p);
+        putPicture(`${c.id}/${p.id}`, data!);
+      }
+      out.next_picture = num(out.pictures.map((p) => p.id), b.case!.next_picture);
+      if (out.pictures.length === 0) delete out.pictures;
+      out.version = versionOf(out);
       s.cases[c.id] = out;
       save(s);
-      append(s, c.id, [{ kind: "case_imported", subject: "case", text: `Case imported from a file: ${out.title}` }]);
+      const note = dropped.length > 0 ? `; picture${dropped.length === 1 ? "" : "s"} ${dropped.join(", ")} not kept: the file did not give the fingerprint recorded` : "";
+      append(s, c.id, [{ kind: "case_imported", subject: "case", text: `Case imported from a file: ${out.title}${note}` }]);
       return out;
     }
     case "case_save_finding": {
@@ -573,6 +646,108 @@ export function mockCaseCall(name: keyof Commands, req: unknown): unknown {
     }
     case "case_search":
       return searchCases(s, String(q.query ?? ""), typeof q.case === "string" ? q.case : null, Math.min(Math.max(Number(q.limit ?? 50), 1), 200));
+    case "case_picture_add": {
+      const data = fromBase64(String(q.data ?? ""));
+      const head = pictureHeader(data);
+      if (!head) fail("invalid_input", "This is not a PNG or JPEG picture.");
+      if (data.length > MAX_BYTES || head!.width > MAX_SIDE || head!.height > MAX_SIDE) fail("invalid_input", "This picture is too large to keep.");
+      const words = String(q.words ?? "").trim();
+      if (words.length > MAX_WORDS) fail("invalid_input", "The words on the picture are too long.");
+      const kind = q.kind as CasePicture["kind"];
+      return change((c, log) => {
+        const p: CasePicture = {
+          id: `p${c.next_picture ?? 1}`,
+          kind,
+          shows: "",
+          words,
+          taken_at: Math.min(Number(q.taken_at ?? now()), now()),
+          ...head!,
+          bytes: data.length,
+          sha256: sha256Hex(data),
+        };
+        if (kind === "supplied") {
+          if (q.trace || q.view || q.lead !== null || (q.points as unknown[] | undefined)?.length || String(q.shows ?? "").trim())
+            fail("invalid_input", "A supplied picture has only your words; it is not a snip of a trace.");
+          if (!words) fail("invalid_input", "Say what the picture shows, in your words.");
+        } else {
+          if (!c.traces.some((t) => t.id === q.trace)) fail("not_found", `The case has no saved trace ${String(q.trace)}.`);
+          p.trace = String(q.trace);
+          p.view = q.view as CasePicture["view"];
+          if (typeof q.lead === "number") p.lead = q.lead;
+          if (typeof q.follow === "number") p.follow = q.follow;
+          const points = [...new Set((q.points as string[] | undefined) ?? [])];
+          if (points.length > 0) p.points = points;
+          p.shows = String(q.shows ?? "").trim();
+          if (!p.shows) fail("invalid_input", "Say what the picture shows.");
+        }
+        c.next_picture = (c.next_picture ?? 1) + 1;
+        putPicture(`${id}/${p.id}`, toBase64(data));
+        log({ kind: "picture_added", subject: `picture:${p.id}`, text: `${capital(pictureText(p))} kept (${p.width} × ${p.height}, SHA-256 ${p.sha256})` });
+        c.pictures = [...(c.pictures ?? []), p];
+      });
+    }
+    case "case_picture_update":
+      return change((c, log) => {
+        const at = (c.pictures ?? []).findIndex((p) => p.id === q.picture);
+        if (at < 0) fail("not_found", `The case has no picture ${String(q.picture)}.`);
+        const old = c.pictures![at]!;
+        const p: CasePicture = { ...old };
+        if (typeof q.words === "string") {
+          if (typeof q.previous_words === "string" && q.previous_words !== old.words) conflict("words on the picture");
+          p.words = q.words.trim();
+          if (p.kind === "supplied" && !p.words) fail("invalid_input", "Say what the picture shows, in your words.");
+        }
+        if (typeof q.left_out === "boolean") {
+          if (q.left_out) p.left_out = true;
+          else delete p.left_out;
+        }
+        if (q.whole) delete p.crop;
+        else if (q.crop) p.crop = q.crop as CasePicture["crop"];
+        if (typeof q.own === "boolean") {
+          if (q.own && p.kind === "supplied") fail("invalid_input", "A supplied picture has its own part of the report.");
+          if (q.own !== Boolean(old.own)) {
+            if (q.own) p.own = true;
+            else delete p.own;
+            delete p.place;
+          }
+        }
+        if (JSON.stringify(p) === JSON.stringify(old)) return;
+        c.pictures![at] = p;
+        log({ kind: "picture_changed", subject: `picture:${old.id}`, text: `${capital(pictureText(old))} changed`, previous: old });
+      });
+    case "case_pictures_order":
+      return change((c, log) => {
+        const ids = (q.pictures as string[]) ?? [];
+        let changed = false;
+        ids.forEach((pid, i) => {
+          const p = (c.pictures ?? []).find((x) => x.id === pid);
+          if (!p) fail("not_found", `The case has no picture ${pid}.`);
+          if (p!.place !== i + 1) {
+            p!.place = i + 1;
+            changed = true;
+          }
+        });
+        if (changed) log({ kind: "picture_changed", subject: "pictures", text: `Pictures put in your order: ${ids.join(", ")}` });
+      });
+    case "case_picture_remove":
+      return change((c, log) => {
+        const p = (c.pictures ?? []).find((x) => x.id === q.picture);
+        if (!p) fail("not_found", `The case has no picture ${String(q.picture)}.`);
+        log({ kind: "picture_removed", subject: `picture:${p!.id}`, text: `${capital(pictureText(p!))} removed`, previous: p });
+        c.pictures = c.pictures!.filter((x) => x.id !== p!.id);
+        if (c.pictures.length === 0) delete c.pictures;
+        dropPicture(`${id}/${p!.id}`);
+      });
+    case "case_picture_image": {
+      const c = get(s, id);
+      const p = (c.pictures ?? []).find((x) => x.id === q.picture);
+      if (!p) fail("not_found", `The case has no picture ${String(q.picture)}.`);
+      const data = readPicture(`${id}/${p!.id}`);
+      let problem: string | null = null;
+      if (!data) problem = "Its file is missing.";
+      else if (sha256Hex(fromBase64(data)) !== p!.sha256) problem = "Its file changed after it was taken: left out.";
+      return { picture: p!.id, format: p!.format, sha256: p!.sha256, data: problem ? null : data, problem };
+    }
     case "case_log": {
       get(s, id);
       if (q.kind !== "report_made") fail("invalid_input", "The app logs only reports it made.");

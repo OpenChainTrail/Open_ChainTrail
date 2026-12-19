@@ -6,6 +6,8 @@ import { call } from "../api/client";
 import type { AccountTraceRequest, AccountTraceView, CaseFile, CaseSummary, TraceKind, TraceRequest, TraceView } from "../api/types";
 import { setCurrentCase, useCurrentCase } from "../lib/cases";
 import { aboutEmpty, sessionAbout } from "../lib/reportAbout";
+import { type HeldPicture, restoreHeld, takeHeld, toBase64, traceKey } from "../lib/snips";
+import { toTrace } from "../lib/model";
 import { formatUtcDate } from "../lib/format";
 import { href } from "../lib/route";
 import { ErrorBox } from "./bits";
@@ -24,6 +26,38 @@ export interface Saveable {
 }
 
 export const NEW = "__new__";
+
+/** The pictures kept in this window for a trace, moved into the case it was just saved in as
+ * that saved trace's (their time, words, crop and part kept). One that could not be moved stays
+ * in this window. The case as the last change left it. */
+export async function movePictures(file: CaseFile, trace: string, key: string): Promise<CaseFile> {
+  let last = file;
+  const failed: HeldPicture[] = [];
+  for (const p of takeHeld(key)) {
+    try {
+      last = await call("case_picture_add", {
+        id: file.id,
+        kind: "view",
+        trace,
+        view: p.view ?? null,
+        lead: p.lead ?? null,
+        follow: p.follow ?? null,
+        points: p.points ?? [],
+        shows: p.shows,
+        words: p.words,
+        taken_at: p.taken_at,
+        data: toBase64(p.data),
+      });
+      const added = (last.pictures ?? [])[(last.pictures ?? []).length - 1];
+      if (added && (p.crop || p.left_out || p.own))
+        last = await call("case_picture_update", { id: file.id, picture: added.id, crop: p.crop ?? null, left_out: p.left_out ?? null, own: p.own ?? null });
+    } catch {
+      failed.push(p);
+    }
+  }
+  if (failed.length > 0) restoreHeld(key, failed);
+  return last;
+}
 
 /**
  * Saves into the case chosen, making it first when the choice is a new case. A case made here
@@ -140,9 +174,11 @@ export function SaveToCase({ save }: { save: Saveable }) {
       // that has none (ADR-0068); a case's own details are never replaced from here.
       const kept = sessionAbout();
       const withAbout = !aboutEmpty(kept) && aboutEmpty(file.about) ? await call("case_update", { id, about: kept }).catch(() => file) : file;
-      caseChanged(withAbout);
       // Saved traces are appended.
       const added = file.traces[file.traces.length - 1]!;
+      // The pictures taken of it in this window go with it (ADR-0075); a followed trace saved
+      // from its section has none of its own (they stay with the board's first trace).
+      caseChanged(save.viewState === null ? withAbout : await movePictures(withAbout, added.id, traceKey(toTrace(save.view))));
       setCurrentCase({ id, title: caseTitle });
       setDone({ id, title: caseTitle, trace: added.id });
       setOpen(false);
