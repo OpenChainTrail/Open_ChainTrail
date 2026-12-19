@@ -1020,7 +1020,13 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       the person (paste, drop, "Add a picture…") in a part of their own; PDF, HTML, the Excel "Pictures" sheet,
       the short report's line, `pictures/` and `pictures.csv` in the evidence bundle (`lib/snips.ts`,
       `components/Snips.tsx`, `e2e/snips.e2e.mjs`)
-- [ ] A first-person view in 3D, Fly and Ride (ADR-0076)
+- [x] A first-person view in 3D, Fly and Ride (ADR-0076): a switch under the 3D picture (Orbit, Fly, Ride); Fly
+      by W A S D or the arrow keys, Q and E, Home and End, Shift faster, a drag to look, thumb sticks on a touch
+      screen; Ride along the chosen lead's route from the start to its end (Space, Backspace, Esc), each stop's
+      card from the Route tab's row (amount still followed, share, how it is known, a label as a label); a map
+      of the whole trace and a compass to the start; speed capped, level horizon, no bobbing, the rings still,
+      reduce motion jumps from stop to stop, far points simpler past 150 points (`lib/firstPerson.ts`,
+      `components/Scene3D.tsx`, `e2e/fp.e2e.mjs`)
 
 ## Later
 - Watchlists and alerts when traced funds move

@@ -9,9 +9,9 @@ import { useId, useMemo } from "react";
 import { CHAIN_NAMES } from "../lib/assets";
 import { CROSS_NAMES, crossLabel } from "../lib/cross";
 import { formatShare, formatUtc, shortId } from "../lib/format";
-import { type Trace, RULE_NAMES, addressHref, allocationTag, assetKey, foundBySpend, txHref } from "../lib/model";
+import { type Trace, RULE_NAMES, addressHref, assetKey, foundBySpend, txHref } from "../lib/model";
 import { shortLabel } from "../lib/names";
-import { type RouteEnd, type RouteRow, LONG_GAP, days, routeTable, rowWhat } from "../lib/routeTable";
+import { type RouteEnd, type RouteRow, LONG_GAP, basisWords, days, routeTable, rowWhat } from "../lib/routeTable";
 import { Amount, Id } from "./bits";
 import { CrossMark } from "./CrossDetails";
 import { useFindingDrag } from "./FindingsTray";
@@ -56,20 +56,6 @@ function End({ trace, end }: { trace: Trace; end: RouteEnd }) {
       )}
     </>
   );
-}
-
-/** How a row's amount is known, in words. */
-function basisText(t: Trace, r: RouteRow): string {
-  switch (r.basis) {
-    case "fact":
-      return "On-chain fact";
-    case "fact_any_rule":
-      return "On-chain fact whatever the rule";
-    case "allocation": {
-      const tag = allocationTag(t);
-      return tag.charAt(0).toUpperCase() + tag.slice(1);
-    }
-  }
 }
 
 function When({ trace, row }: { trace: Trace; row: RouteRow }) {
@@ -313,7 +299,7 @@ export function RouteView({
                       </div>
                     </td>
                     <td>
-                      <span className={r.basis === "allocation" ? "tag-allocated" : "route-fact"}>{basisText(t, r)}</span>
+                      <span className={r.basis === "allocation" ? "tag-allocated" : "route-fact"}>{basisWords(t, r.basis)}</span>
                       {r.certain !== null && (
                         <div className="small muted">
                           at least <Amount units={r.certain} asset={r.asset} /> whatever the rule
