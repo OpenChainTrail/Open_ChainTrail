@@ -5,8 +5,8 @@
 // model (lib/model.ts).
 
 import { type CSSProperties, type KeyboardEvent, type ReactNode, Suspense, lazy, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
-import { isMock, startTrace } from "../api/client";
-import type { TraceProgress, Verification, VerifyRequest } from "../api/types";
+import { call, isMock, startTrace } from "../api/client";
+import type { CaseAbout, TraceProgress, Verification, VerifyRequest } from "../api/types";
 import { exportCsv, exportJson, exportPng, partialNotes } from "../lib/export";
 import { buildDisplay, defaultMinShareBp, displayPath, findNodes, isGroupId, leadPath, leadSpine, nodeForLead, routeToNode } from "../lib/graph";
 import { CHAIN_NAMES } from "../lib/assets";
@@ -38,12 +38,15 @@ import { type BoardView, levelViews, loadBoardView, openingView, parseBoardView,
 import { loadLevel, useAdvanced } from "../lib/level";
 import { routeLines } from "../lib/routeTable";
 import { type Task, tasks } from "../lib/tasks";
-import { verdict, verifyProgressText, verifySpoken, verifyPace } from "../lib/verification";
+import { verdict, verifyLeftText, verifyProgressText, verifySpoken, verifyPace } from "../lib/verification";
 import { DataRecord } from "./Advanced";
 import { ErrorBox } from "./bits";
 import { drag, nodeDragged, targetAt } from "../lib/findingDrop";
 import { FindingsTray, useSavedTraceInCase } from "./FindingsTray";
-import { CaseContext } from "./CaseNotes";
+import { CaseContext, caseChanged } from "./CaseNotes";
+import { AboutSheet } from "./ReportAbout";
+import { EMPTY_ABOUT, sessionAbout, setSessionAbout } from "../lib/reportAbout";
+import { SCENE_CHOICE, SCENE_CHOICE_WHY, sceneInReports, setSceneInReports } from "../lib/scenePref";
 import { DetailsPanel } from "./DetailsPanel";
 import { type GraphControls, GraphCanvas, type Selection } from "./GraphCanvas";
 import { LeadsPanel } from "./LeadsPanel";
@@ -235,7 +238,7 @@ function Board({
       simplify: true,
       expanded: new Set<string>(),
       lead: first >= 0 ? first : trace.leads.length > 0 ? 0 : null,
-      // The view chosen last, else the story at the Standard level and the graph at Advanced (ADR-0041).
+      // The story at the Standard level; at Advanced the view chosen last, else the graph (ADR-0068).
       view: openingView(loadLevel(), loadBoardView()),
       camera: null as Camera | null,
     };
@@ -255,7 +258,8 @@ function Board({
         ? { evidence: "demo" }
         : null);
   const [verification, setVerification] = useState<Verification | null>(null);
-  const [verifying, setVerifying] = useState<{ progress: TraceProgress | null; stop: () => void } | null>(null);
+  // `left`: the time left at the check's pace so far, worked out as each report comes.
+  const [verifying, setVerifying] = useState<{ progress: TraceProgress | null; left: string | null; stop: () => void } | null>(null);
   const [verifyError, setVerifyError] = useState<unknown>(null);
   // The check goes on when this page is left (ADR-0036 stage 6): it is listed in the strip at
   // the bottom of the window, and coming back joins it or finds how it ended. The demo's
@@ -269,9 +273,11 @@ function Board({
     if (checking) verifyRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [checking]);
   const follow = (t: Task<Verification>) => {
-    setVerifying({ progress: t.progress(), stop: t.stop });
+    const left = (p: TraceProgress | null) => (p ? verifyLeftText(p, Date.now() - t.started) : null);
+    const first = t.progress();
+    setVerifying({ progress: first, left: left(first), stop: t.stop });
     setSaid("Checking the facts started.");
-    const unwatch = t.watch((p) => setVerifying((v) => (v ? { ...v, progress: p } : v)));
+    const unwatch = t.watch((p) => setVerifying((v) => (v ? { ...v, progress: p, left: left(p) } : v)));
     watching.current = unwatch;
     // Only the page still showing this check takes its outcome.
     const mine = () => watching.current === unwatch;
@@ -406,6 +412,21 @@ function Board({
 
   const partial = partialNotes(trace);
   const exportRef = useRef<HTMLDetailsElement>(null);
+  // The details for a report's first page (ADR-0068): the case's, for a trace saved in the case
+  // on screen; otherwise this window's, kept until ChainTrail closes.
+  const aboutCase = savedTrace && caseCtx ? caseCtx.file : null;
+  const [windowAbout, setWindowAbout] = useState<CaseAbout>(sessionAbout);
+  const about: CaseAbout | null = aboutCase ? (aboutCase.about ?? null) : windowAbout;
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [scene, setScene] = useState(sceneInReports);
+  const keepAbout = async (a: CaseAbout) => {
+    if (aboutCase) {
+      caseChanged(await call("case_update", { id: aboutCase.id, about: a }));
+    } else {
+      setSessionAbout(a);
+      setWindowAbout(sessionAbout());
+    }
+  };
   // The Export menu closes on a click anywhere else, as a menu does.
   useEffect(() => {
     const close = (e: PointerEvent) => {
@@ -440,6 +461,7 @@ function Board({
             caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
             annotations: caseCtx?.file.annotations ?? [],
             verification: verification ?? undefined,
+            about,
           },
           verifyTarget?.case && verifyTarget.trace ? { case: verifyTarget.case, trace: verifyTarget.trace } : undefined,
         );
@@ -747,13 +769,18 @@ function Board({
               Export <span aria-hidden="true">▾</span>
             </summary>
             <div className="export-items" role="group" aria-label="Export" onClick={() => exportRef.current?.removeAttribute("open")}>
-        <button type="button" className="btn" title={PDF_TITLE} onClick={savePdf}>
-          Save report (PDF)
+        <button
+          type="button"
+          className="btn"
+          title="A name, a police reference, your own address and what happened, printed on the first page of the reports (PDF, Excel and the evidence bundle's). Kept on this computer only"
+          onClick={() => setAboutOpen(true)}
+        >
+          {about && Object.values(about).some((x) => x.trim()) ? "Details for page one (given)…" : "Details for page one…"}
         </button>
         <button
           type="button"
           className="btn"
-          title="Two pages to hand over, for example to the police, beside the full report: the answer, the main route, who to ask for records and how to read it"
+          title="For the police: two pages to hand over, beside the full report: the answer, the main route, who to ask for records and how to read it"
           onClick={() =>
             exporting(
               (async () => {
@@ -765,6 +792,7 @@ function Board({
                     caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
                     annotations: caseCtx?.file.annotations ?? [],
                     verification: verification ?? undefined,
+                    about,
                   },
                   verifyTarget?.case && verifyTarget.trace ? { case: verifyTarget.case, trace: verifyTarget.trace } : undefined,
                 );
@@ -774,6 +802,21 @@ function Board({
         >
           Save short report (PDF)
         </button>
+        <button type="button" className="btn" title={PDF_TITLE} onClick={savePdf}>
+          Save report (PDF)
+        </button>
+        {/* Review 5, m8: the 3D picture said nothing to a police reader; in reports only when chosen. */}
+        <label className="export-check" title={SCENE_CHOICE_WHY} onClick={(e) => e.stopPropagation()}>
+          <input
+            type="checkbox"
+            checked={scene}
+            onChange={(e) => {
+              setSceneInReports(e.target.checked);
+              setScene(e.target.checked);
+            }}
+          />
+          {SCENE_CHOICE}
+        </label>
         <button
           type="button"
           className="btn"
@@ -789,6 +832,7 @@ function Board({
                     caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
                     annotations: caseCtx?.file.annotations ?? [],
                     verification: verification ?? undefined,
+                    about,
                   },
                   verifyTarget?.case && verifyTarget.trace ? { case: verifyTarget.case, trace: verifyTarget.trace } : undefined,
                 );
@@ -818,6 +862,7 @@ function Board({
                     ...report,
                     caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
                     annotations: caseCtx?.file.annotations ?? [],
+                    about,
                   },
                   verification,
                   target,
@@ -842,6 +887,15 @@ function Board({
         </button>
             </div>
           </details>
+          {aboutOpen && (
+            <AboutSheet
+              initial={about ?? EMPTY_ABOUT}
+              inCase={!!aboutCase}
+              save={keepAbout}
+              onClose={() => setAboutOpen(false)}
+              opener={exportRef.current?.querySelector("summary") ?? null}
+            />
+          )}
         </div>
         {partial.length > 0 && (
           <div className="partial-banner" role="alert">
@@ -1204,7 +1258,8 @@ function Board({
             <div className="verify-progress small" ref={verifyRef}>
               <span>
                 Checking every fact this trace read against independent sources
-                {verifying.progress ? `: ${verifyProgressText(verifying.progress)}` : "…"} ({verifyPace(trace.chain)})
+                {verifying.progress ? `: ${verifyProgressText(verifying.progress)}` : "…"}
+                {verifying.left ? `; ${verifying.left}` : ""} ({verifyPace(trace.chain)})
               </span>
               <button type="button" className="btn small" onClick={verifying.stop}>
                 Stop

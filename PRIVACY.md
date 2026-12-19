@@ -6,6 +6,8 @@ account, no analytics, no telemetry, no crash reports, no update checks.
 ## What stays on your computer
 
 - Your case files, notes, findings, bookmarks, activity log, saved traces and their evidence,
+  the details you give for a report's first page (a name, a reference, your own address, what
+  happened: in the case file, or for a trace outside a case only until the app closes),
   your own labels and the cache of chain data, in the app's data folder. On Linux and macOS the
   app makes that folder, and each folder and file it creates in it, readable by your user account
   only; on Windows it sits in your own profile.

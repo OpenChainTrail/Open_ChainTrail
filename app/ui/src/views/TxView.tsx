@@ -3,7 +3,7 @@ import { basisTag, labelTooltip } from "../lib/labelBasis";
 import { call } from "../api/client";
 import type { LabelView } from "../api/types";
 import { SourceLine } from "../components/Advanced";
-import { Btc, CategoryTag, CautionTag, ErrorBox, Id, LabelPer, Loading, Meter, useLoad } from "../components/bits";
+import { Btc, CategoryTag, CautionTag, CopyButton, ErrorBox, LabelPer, Loading, Meter, useLoad } from "../components/bits";
 import { Term } from "../components/Term";
 import { Why } from "../components/Why";
 import { formatInt, formatUtc, shortId } from "../lib/format";
@@ -61,9 +61,13 @@ export function TxView({ txid }: { txid: string }) {
       <div className="page-inner">
         <header style={{ display: "grid", gap: 6 }}>
           <p className="muted small">Bitcoin transaction</p>
-          <h1 className="mono" style={{ fontSize: "1.1rem" }}>
-            {txid}
-          </h1>
+          {/* The id once, in full, with its Copy beside it (review 5: it was printed again below). */}
+          <div className="page-id">
+            <h1 className="mono" style={{ fontSize: "1.1rem" }}>
+              {txid}
+            </h1>
+            <CopyButton text={txid} />
+          </div>
         </header>
         {loading && <Loading what="Loading transaction…" />}
         <ErrorBox error={error} />
@@ -76,7 +80,6 @@ export function TxView({ txid }: { txid: string }) {
               <a className="btn" href={href({ page: "trace", params: { txid: tx.txid, direction: "backward", run: true } })}>
                 Trace where it came from
               </a>
-              <Id value={tx.txid} short />
             </div>
             <section className="panel">
               <dl className="facts">

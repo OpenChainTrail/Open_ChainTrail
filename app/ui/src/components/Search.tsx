@@ -1,4 +1,5 @@
-// The top bar's search (ADR-0036 stage 3). Ctrl+K (⌘K) goes to it from anywhere. An address
+// The search (ADR-0036 stage 3): in the top bar, and on the start page as its one big box in
+// place of the top bar's (review 5: two boxes there did the same thing). Ctrl+K (⌘K) goes to it from anywhere. An address
 // or transaction id is looked up on its chain, as before; any text of two characters or more
 // is also searched for in the cases on this computer, and each match names its case, where
 // in the case it is, and its chain. Arrow keys move through the matches, Enter opens one,
@@ -6,6 +7,7 @@
 
 import { type FormEvent, type KeyboardEvent, type MouseEvent, useEffect, useId, useRef, useState } from "react";
 import { call } from "../api/client";
+import { ErrorBox } from "./bits";
 import type { CaseSearchView, SearchHit } from "../api/types";
 import { CHAIN_NAMES } from "../lib/assets";
 import { shortId } from "../lib/format";
@@ -21,8 +23,12 @@ type Option = { kind: "lookup"; id: string } | { kind: "hit"; hit: SearchHit };
 
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
-export function Search({ onLookup }: { onLookup: (query: string) => void }) {
+/** Said beside the big box when it is pressed with nothing in it. */
+export const EMPTY_LOOKUP = "Paste a transaction id or an address first.";
+
+export function Search({ onLookup, hero = false, error = null }: { onLookup: (query: string) => void; hero?: boolean; error?: unknown }) {
   const [query, setQuery] = useState("");
+  const [empty, setEmpty] = useState(false);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [found, setFound] = useState<{ q: string; view: CaseSearchView | null; error: string | null } | null>(null);
@@ -77,7 +83,12 @@ export function Search({ onLookup }: { onLookup: (query: string) => void }) {
   };
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!q) return;
+    if (!q) {
+      // Said beside the box, which keeps the focus (review 5: an empty "Look it up" did nothing).
+      setEmpty(true);
+      input.current?.focus();
+      return;
+    }
     // Enter: the highlighted match; with none listed (yet), a look-up as before.
     choose(shown ? options[at] : undefined);
   };
@@ -107,11 +118,12 @@ export function Search({ onLookup }: { onLookup: (query: string) => void }) {
     onClick: () => choose(options[i]),
   });
 
-  return (
+  const box = (
     <div className="search-box">
-      <form className="search" onSubmit={submit} role="search" aria-label="Addresses, transactions and cases">
+      <form className={hero ? "search hero-search" : "search"} onSubmit={submit} role="search" aria-label="Addresses, transactions and cases">
         <input
           ref={input}
+          id={hero ? "hero-search" : undefined}
           aria-label="Search"
           role="combobox"
           aria-expanded={shown && options.length > 0}
@@ -121,18 +133,20 @@ export function Search({ onLookup }: { onLookup: (query: string) => void }) {
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
+            setEmpty(false);
             setActive(0);
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}
           onBlur={() => setOpen(false)}
           onKeyDown={onKeyDown}
-          placeholder={`Address, transaction id or case search (${isMac ? "⌘K" : "Ctrl+K"})`}
+          placeholder={hero ? "Transaction id or address" : `Address, transaction id or case search (${isMac ? "⌘K" : "Ctrl+K"})`}
+          aria-describedby={hero && empty ? `${listId}-empty` : undefined}
           spellCheck={false}
           autoComplete="off"
         />
         <button className="btn primary" type="submit">
-          Look up
+          {hero ? "Look it up" : "Look up"}
         </button>
       </form>
       {shown && (
@@ -161,6 +175,20 @@ export function Search({ onLookup }: { onLookup: (query: string) => void }) {
           <SearchNote q={q} current={current} hasLookup={!!id} />
         </div>
       )}
+    </div>
+  );
+  if (!hero) return box;
+  // The big box says beside itself what went wrong: nothing typed, or what the look-up found.
+  return (
+    <div className="search-hero">
+      {box}
+      {empty && (
+        <p id={`${listId}-empty`} className="search-hero-note" role="status">
+          {EMPTY_LOOKUP}
+        </p>
+      )}
+      {!!error && <ErrorBox error={error} />}
+      <p className="muted small search-hero-hint">Words also find what you wrote in your cases on this computer ({isMac ? "⌘K" : "Ctrl+K"} from any page).</p>
     </div>
   );
 }

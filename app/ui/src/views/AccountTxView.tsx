@@ -5,9 +5,10 @@ import { call } from "../api/client";
 import type { AccountChain, AccountTxView as View, TransferView } from "../api/types";
 import { AccountWho, AssetTag, OtherEvmChains, transferKindHelp, transferKindName } from "../components/account";
 import { SourceLine } from "../components/Advanced";
-import { Amount, ErrorBox, Id, Loading, useLoad } from "../components/bits";
+import { Amount, CopyButton, ErrorBox, Loading, useLoad } from "../components/bits";
 import { CHAIN_NAMES, sameAsset } from "../lib/assets";
 import { describeMethod, formatAmount, formatInt, formatUtc, shortId } from "../lib/format";
+import { calledText, standardMethod } from "../lib/methods";
 import { href } from "../lib/route";
 import { useAdvanced } from "../lib/level";
 
@@ -77,18 +78,19 @@ export function AccountTxView({ chain, hash }: { chain: AccountChain; hash: stri
       <div className="page-inner">
         <header style={{ display: "grid", gap: 6 }}>
           <p className="muted small">{CHAIN_NAMES[chain]} transaction</p>
-          <h1 className="mono" style={{ fontSize: "1.1rem", overflowWrap: "anywhere" }}>
-            {hash}
-          </h1>
+          {/* The id once, in full, with its Copy beside it (review 5: it was printed three times). */}
+          <div className="page-id">
+            <h1 className="mono" style={{ fontSize: "1.1rem", overflowWrap: "anywhere" }}>
+              {hash}
+            </h1>
+            <CopyButton text={hash} />
+          </div>
           <OtherEvmChains chain={chain} hash={hash} />
         </header>
         {loading && <Loading what="Loading transaction…" />}
         <ErrorBox error={error} />
         {tx && (
           <>
-            <div className="actions">
-              <Id value={tx.hash} short />
-            </div>
             <section className="panel">
               <dl className="facts">
                 <div className="fact">
@@ -133,6 +135,12 @@ export function AccountTxView({ chain, hash }: { chain: AccountChain; hash: stri
                           : {method.why}
                         </span>}
                       </>
+                    ) : tx.method && standardMethod(tx.method) ? (
+                      // No source name (Tron has none): the token standard's own method ids.
+                      <span>
+                        {standardMethod(tx.method)}
+                        {advanced && <span className="muted small mono"> ({tx.method})</span>}
+                      </span>
                     ) : tx.method && !advanced ? (
                       // Standard level: no raw method id (Advanced shows it).
                       <span>a contract call, not named</span>
@@ -167,12 +175,7 @@ export function AccountTxView({ chain, hash }: { chain: AccountChain; hash: stri
                   <h2>{tx.method ? "Called" : "To"}</h2>
                 </div>
                 <AccountWho chain={chain} address={tx.to} label={tx.to_label} />
-                {tx.method && (
-                  <p className="small muted" style={{ marginTop: 6 }}>
-                    Called {method || advanced ? <span className="mono">{method?.text ?? tx.method}</span> : "a function"}; value moved is in the
-                    transfers below.
-                  </p>
-                )}
+                {tx.method && <p className="small muted" style={{ marginTop: 6 }}>{calledText(chain, tx, method?.text ?? null, advanced)}</p>}
               </section>
             </div>
             {gave.length > 0 && got.length > 0 && (
@@ -268,9 +271,7 @@ export function AccountTxView({ chain, hash }: { chain: AccountChain; hash: stri
                 </details>
               )}
             </section>
-            <p className="small muted">
-              <Id value={tx.hash} copy /> {tx.block && <span>· block hash {shortId(tx.block.hash)}</span>}
-            </p>
+            {tx.block && <p className="small muted">Block hash {shortId(tx.block.hash)}</p>}
             <SourceLine chain={chain} loaded={tx} />
           </>
         )}

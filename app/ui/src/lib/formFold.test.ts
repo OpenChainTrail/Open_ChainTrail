@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { foldSummary } from "./formFold";
-import { shownAgainNote, waitNote } from "./formFold";
+import { asksBeforeRetrace, foldSummary, RETRACE_ASK } from "./formFold";
+import { runningText, shownAgainNote, waitNote } from "./formFold";
 
 describe("folded trace form", () => {
   it("says the direction, the seed, what was paid and the chain", () => {
@@ -26,10 +26,21 @@ describe("a trace shown again", () => {
   it("says when it was traced and that nothing was read again", () => {
     const at = Date.UTC(2026, 11, 18, 15, 12) / 1000;
     const same = shownAgainNote(at, new Date(at * 1000 + 60_000));
-    expect(same).toMatch(/^Shown as traced at \d{1,2}[:.]12/);
+    // In UTC, as every other time in the app (review 5).
+    expect(same).toMatch(/^Shown as traced at 15:12 UTC\./);
     expect(same).toContain("Nothing was read again");
-    expect(same).not.toContain(" on ");
-    expect(shownAgainNote(at, new Date(at * 1000 + 3 * 86_400_000))).toMatch(/ on .*2026/);
+    expect(shownAgainNote(at, new Date(at * 1000 + 3 * 86_400_000))).toMatch(/^Shown as traced at 2026-12-18 15:12 UTC\./);
+  });
+});
+
+describe("a trace link opened again (review 5, m9)", () => {
+  it("asks before reading everything anew, only where it was shown before and is no longer held", () => {
+    expect(asksBeforeRetrace(true, false, false)).toBe(true);
+    // Followed for the first time, still held, or the demo's recorded traces: no question.
+    expect(asksBeforeRetrace(false, false, false)).toBe(false);
+    expect(asksBeforeRetrace(true, true, false)).toBe(false);
+    expect(asksBeforeRetrace(true, false, true)).toBe(false);
+    expect(RETRACE_ASK).toContain("nothing has been read yet");
   });
 });
 
@@ -42,5 +53,29 @@ describe("a running trace", () => {
       expect(n).toContain("the trace goes on");
     }
     expect(waitNote("tron")).toContain("a few minutes");
+  });
+});
+
+describe("runningText", () => {
+  it("says what the trace waits on before the first count, without the word budget", () => {
+    const first = runningText("account", { read: 0, waiting: 1, leads: 0 }, 60);
+    expect(first).toMatch(/^Reading the first address's history/);
+    expect(first).toMatch(/a minute or more/);
+    expect(runningText("account", null, 60)).toBe(first);
+    expect(runningText("bitcoin", null, 2000)).toMatch(/^Reading the first transaction/);
+    for (const t of [first, runningText("bitcoin", { read: 5, waiting: 2, leads: 1 }, 2000)]) expect(t).not.toMatch(/budget|queued/);
+  });
+
+  it("names the limit as the form names it", () => {
+    expect(runningText("account", { read: 3, waiting: 2, leads: 1 }, 60)).toBe(
+      "3 addresses read (it stops at 60, the “Max addresses” limit), 2 more waiting, 1 lead so far.",
+    );
+    expect(runningText("account", { read: 1, waiting: 0, leads: 0 }, 60)).toBe(
+      "1 address read (it stops at 60, the “Max addresses” limit), none waiting, 0 leads so far.",
+    );
+    expect(runningText("bitcoin", { read: 1200, waiting: 1, leads: 3 }, 2000)).toBe(
+      "1,200 transactions read (it stops at 2,000, the “Max transactions to fetch” limit; steps along a peel chain are extra), 1 branch waiting, 3 leads so far.",
+    );
+    expect(runningText("bitcoin", { read: 1, waiting: 0, leads: 0 }, 2000)).toMatch(/^1 transaction read .* no branch waiting/);
   });
 });

@@ -2,6 +2,7 @@
 // report and for the report itself: the saved traces that can be read, and what the case's
 // activity log records of the checks of their facts.
 
+import { sceneInReports } from "./scenePref";
 import { call } from "../api/client";
 import type { ActivityView, CaseFile, CaseTraceView } from "../api/types";
 import { type CaseCheck, type CaseVerifications, type VerificationRecord, caseChecks, latestVerification } from "./caseChecks";
@@ -113,10 +114,12 @@ export function caseReportDoc(
   return caseReport(file, data.traces, generatedAt, options);
 }
 
-/** A picture of each saved trace's 3D scene, where this computer can draw one (ADR-0058). */
+/** A picture of each saved trace's 3D scene, where this computer can draw one (ADR-0058), when
+ * reports are to carry it (`sceneInReports`, ADR-0068). */
 export async function caseScenes(data: CaseReportData): Promise<Map<string, ScenePicture>> {
-  const { scenePicture } = await import("./scenePicture");
   const out = new Map<string, ScenePicture>();
+  if (!sceneInReports()) return out;
+  const { scenePicture } = await import("./scenePicture");
   for (const x of data.traces) {
     const picture = await scenePicture(x.view);
     if (picture) out.set(x.entry.id, picture);

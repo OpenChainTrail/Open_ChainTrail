@@ -1,6 +1,6 @@
 // The trace form folded to one editable line after a run (lib/formFold.ts says the words).
 
-import { type FoldFacts, foldSummary, shownAgainNote } from "../lib/formFold";
+import { RETRACE_ASK, type FoldFacts, foldSummary, shownAgainNote } from "../lib/formFold";
 
 export function FoldedForm({
   facts,
@@ -27,6 +27,20 @@ export function FoldedForm({
           </button>
         </p>
       )}
+    </div>
+  );
+}
+
+/** A reopened trace whose result is no longer held: asked, never read again unasked (review 5, m9). */
+export function RetraceAsk({ onRun }: { onRun: () => void }) {
+  return (
+    <div className="callout retrace-ask" role="status">
+      <p>{RETRACE_ASK}</p>
+      <div className="actions">
+        <button type="button" className="btn primary" onClick={onRun}>
+          Trace again
+        </button>
+      </div>
     </div>
   );
 }

@@ -14,7 +14,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { formatAmount, formatUtc, formatUtcDate, shortId } from "../lib/format";
-import { nodeAmount } from "../lib/graph";
 import { NODE_STYLES, type NodeStyleKey } from "../lib/meaning";
 import type { Trace } from "../lib/model";
 import { type SceneGraph, type SceneShape, bitCount, mainRoutes, orbitAt, orbitLayout, playMoment, sceneGraph, timeAt, tourEnds } from "../lib/scene3d";
@@ -313,7 +312,7 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
   const nameEls = new Map<number, HTMLElement>();
   const nameText = (k: number) => {
     const p = g.points[k]!;
-    const amount = nodeAmount(p.node);
+    const amount = p.amount;
     return amount > 0n && p.node.asset ? `${pointName(g, k)} · ${formatAmount(amount, p.node.asset)}` : pointName(g, k);
   };
   const nameEl = (k: number) => {

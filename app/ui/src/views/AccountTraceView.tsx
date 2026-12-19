@@ -4,7 +4,7 @@
 
 import { addRecent, recentEntry } from "../lib/recent";
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { call, startTrace } from "../api/client";
+import { call, isMock, startTrace } from "../api/client";
 import { tasks } from "../lib/tasks";
 import type {
   AccountChain,
@@ -17,8 +17,8 @@ import type {
 import { ChainSwitch } from "../components/account";
 import { Amount, ErrorBox } from "../components/bits";
 import { isKeyRequired, onKeysChanged } from "../lib/keys";
-import { FoldedForm } from "../components/FoldedForm";
-import { waitNote } from "../lib/formFold";
+import { FoldedForm, RetraceAsk } from "../components/FoldedForm";
+import { asksBeforeRetrace, runningText, waitNote } from "../lib/formFold";
 import { TraceBoard, type ViewState, savedViewState } from "../components/TraceBoard";
 import { CHAIN_NAMES, isEvm, knownDecimals, NATIVE, sameAsset } from "../lib/assets";
 import { partialNotes } from "../lib/export";
@@ -61,6 +61,8 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
   const [view, setView] = useState<View | null>(null);
   /** When the result on screen was traced, if it is shown from memory; else null. */
   const [shownAgain, setShownAgain] = useState<number | null>(null);
+  /** A reopened trace whose result is no longer held waits for "Trace again" (review 5, m9). */
+  const [askAgain, setAskAgain] = useState(false);
   /** The request that made the trace on screen (to save it into a case). */
   const [shownRequest, setShownRequest] = useState<AccountTraceRequest | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -186,6 +188,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
       setError(null);
       setView(null);
       setShownAgain(null);
+      setAskAgain(false);
       setProgress(null);
       setStarted(Date.now());
       setRunningBudget(req.max_addresses ?? DEFAULT_MAX_ADDRESSES);
@@ -213,6 +216,12 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
             v = earlier;
             again = true;
           }
+        }
+        if (!v && !fresh && !tasks.find(work) && asksBeforeRetrace(restoreState !== null, false, isMock)) {
+          // Shown here before, and its result is no longer held: asked first (review 5, m9).
+          setAskAgain(true);
+          setAnnounce("This trace was shown here before; its result is no longer held. Press Trace again to read it anew.");
+          return;
         }
         if (!v) {
           // Started here, or joined where the same trace is already running.
@@ -363,6 +372,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
       <p className="sr-only" role="status" aria-live="polite">
         {announce}
       </p>
+      {askAgain && !running && <RetraceAsk onRun={() => void run(form, true)} />}
       {trace && !running && !editing && !formError ? (
         <FoldedForm
           facts={{ chain: CHAIN_NAMES[chain], direction: form.direction, id: form.hash.trim(), to: form.to.trim() || null, amount: `${formatUnitsShort(trace.seedAmount, trace.seedAsset.decimals)} ${trace.seedAsset.symbol}` }}
@@ -609,9 +619,11 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
               <div className="track" />
               <strong>Following the funds… {formatElapsed(now - started)}</strong>
               <span className="muted small">
-                {progress
-                  ? `${plural(progress.txs_examined, "address history", "address histories")} read (budget ${formatInt(runningBudget)}), ${plural(progress.pending, "branch", "branches")} queued, ${plural(progress.leads, "lead")} so far`
-                  : "Starting… An address's whole history of the asset is read, so busy addresses take longer."}
+                {runningText(
+                  "account",
+                  progress && { read: progress.txs_examined, waiting: progress.pending, leads: progress.leads },
+                  runningBudget,
+                )}
               </span>
               <span className="small">{waitNote(chain === "tron" ? "tron" : chain === "ethereum" ? "ethereum" : "rollup")}</span>
               {pace !== null && left !== null && left > 0 && (

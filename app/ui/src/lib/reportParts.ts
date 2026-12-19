@@ -3,12 +3,12 @@
 // Built only from what the trace says (`storyAnswer`, `routeTable`, the flows), in the same
 // words as the Story and Route tabs; nothing here decides anything the trace does not.
 
-import { categoryName, describeClaim, roleText } from "./meaning";
+import { CRIME_CATEGORIES, categoryName, describeClaim, roleText } from "./meaning";
 import { exactAmount } from "./export";
 import { formatInt, formatShare, formatUtc, formatUtcDate } from "./format";
-import { type MLead, type MRole, type Trace, isAllocated } from "./model";
+import { type MLead, type MRole, type Trace, isAllocated, traceHops } from "./model";
 import { type RouteEnd, type RouteRow, routeTable, rowWhat, serviceTransfers } from "./routeTable";
-import { outcomeGroup, storyAnswer } from "./story";
+import { type Outcome, outcomeGroup, storyAnswer } from "./story";
 import type { Block, RouteStep, ScenePicture } from "./report";
 import { CHAIN_NAMES } from "./assets";
 import { graphCaption, graphPicture } from "./reportGraph";
@@ -58,8 +58,8 @@ export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } |
     label: o.label,
     share: formatShare(o.equiv, a.total),
     permille: a.total > 0n ? Number((o.equiv * 1000n) / a.total) : 0,
-    detail: o.names.join(", "),
-    tone: o.group as BarTone,
+    detail: o.named ? `${categoryName(o.named.category)} (a label, not a finding)` : o.names.join(", "),
+    tone: outcomeTone(o),
   }));
   if (a.rest > 0n)
     rows.push({
@@ -77,6 +77,19 @@ export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } |
   ];
 }
 
+/** An outcome's bar colour: its group's; a labelled stop the headline leads with (ADR-0068)
+ * takes its label's kind, in the colours the bars already use, and its words say it is a label. */
+export function outcomeTone(o: Outcome): BarTone {
+  return o.named ? labelTone(o.named.category) : o.group;
+}
+
+function labelTone(c: MLead["category"]): BarTone {
+  if (c === "exchange") return "exchange";
+  if (c === "mixer") return "mixer";
+  if (c === "sanctioned" || (c && CRIME_CATEGORIES.has(c))) return "flagged";
+  return "service";
+}
+
 /** The key figures at the top of a trace (ADR-0058): the traced amount, the largest outcome,
  * how much the trace followed, and whether its facts were checked (`facts`, from the report).
  * Each repeats what a part below says in full; none is a new statement. */
@@ -84,7 +97,9 @@ export function statBlocks(t: Trace, facts: { value: string; detail: string; acc
   const a = storyAnswer(t);
   const top = [...a.outcomes].sort((x, y) => (y.equiv > x.equiv ? 1 : y.equiv < x.equiv ? -1 : 0))[0];
   const times = t.flows.flatMap((f) => (f.time !== null ? [f.time] : []));
-  const hops = t.flows.reduce((m, f) => Math.max(m, f.hop), 0);
+  // Counted as a lead's hops are (review 5: the cover said "up to 1 hop" of a lead its details
+  // said was 2 hops away, the second the sweep that showed it is a service).
+  const hops = traceHops(t);
   const span =
     times.length === 0
       ? ""
@@ -102,7 +117,7 @@ export function statBlocks(t: Trace, facts: { value: string; detail: string; acc
           accent: INK,
         },
         ...(top
-          ? [{ label: top.label, value: formatShare(top.equiv, a.total), detail: top.names.join(", "), accent: BAR_COLOURS[top.group] }]
+          ? [{ label: top.label, value: formatShare(top.equiv, a.total), detail: top.names.join(", "), accent: BAR_COLOURS[outcomeTone(top)] }]
           : []),
         {
           label: "Followed",

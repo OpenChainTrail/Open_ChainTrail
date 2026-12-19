@@ -10,6 +10,7 @@
 import type { CrossStatus } from "./cross";
 import { leadPath, nodeForLead } from "./graph";
 import { CONFIDENCE_NAMES } from "./meaning";
+import { traceNames } from "./names";
 import {
   type MAsset,
   type MCrossRef,
@@ -40,6 +41,9 @@ export interface RouteEnd {
   kind: MNode["kind"];
   /** The point's name on the graph (a label, a lead's title, a short id), in one line. */
   name: string;
+  /** The same for a line with little room (`traceNames`): a court caption's first words, and
+   * the short address where another point of the trace has the same name (review 5). */
+  line: string;
   /** An address of the trace's chain, when the point is one. */
   address: string | null;
   /** Where the trace starts. */
@@ -107,11 +111,13 @@ function mixedIn(t: Trace, e: MEdge, to: MNode | undefined): string | null {
   return t.flows.find((f) => f.txid === e.txid && f.to === address && !!f.mixed_in)?.mixed_in ?? null;
 }
 
-function end(n: MNode | undefined, id: string): RouteEnd {
+function end(n: MNode | undefined, id: string, names: Map<string, string>): RouteEnd {
+  const name = (n?.label ?? id).replace(/\n/g, " ");
   return {
     node: id,
     kind: n?.kind ?? "address",
-    name: (n?.label ?? id).replace(/\n/g, " "),
+    name,
+    line: names.get(id) ?? name,
     address: n?.address ?? null,
     seed: n?.seed ?? false,
   };
@@ -125,6 +131,7 @@ export function routeTable(t: Trace, leadIndex: number): RouteTable | null {
   const forward = t.direction === "forward";
   const path = leadPath(t, leadIndex);
   const byId = new Map(t.graph.nodes.map((n) => [n.id, n]));
+  const names = traceNames(t);
   const edges = t.graph.edges.filter(
     (e) =>
       path.edges.has(e.id) ||
@@ -155,8 +162,8 @@ export function routeTable(t: Trace, leadIndex: number): RouteTable | null {
         hop: e.hop,
         time: e.time,
         txid: e.txid,
-        from: end(from, e.source),
-        to: end(to, e.target),
+        from: end(from, e.source, names),
+        to: end(to, e.target, names),
         asset: e.asset,
         amount: e.amount,
         equiv: e.equiv,
@@ -177,8 +184,8 @@ export function routeTable(t: Trace, leadIndex: number): RouteTable | null {
       hop: e.hop,
       time: e.time,
       txid: e.txid,
-      from: end(from, e.source),
-      to: end(to, e.target),
+      from: end(from, e.source, names),
+      to: end(to, e.target, names),
       asset: e.asset,
       amount: e.amount,
       equiv: e.equiv,

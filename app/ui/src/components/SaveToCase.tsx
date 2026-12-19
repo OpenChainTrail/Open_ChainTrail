@@ -5,10 +5,12 @@ import { useEffect, useRef, useState } from "react";
 import { call } from "../api/client";
 import type { AccountTraceRequest, AccountTraceView, CaseFile, CaseSummary, TraceKind, TraceRequest, TraceView } from "../api/types";
 import { setCurrentCase, useCurrentCase } from "../lib/cases";
+import { aboutEmpty, sessionAbout } from "../lib/reportAbout";
 import { formatUtcDate } from "../lib/format";
 import { href } from "../lib/route";
 import { ErrorBox } from "./bits";
 import { caseChanged } from "./CaseNotes";
+import { FormSheet } from "./Sheet";
 import { savedViewState } from "./TraceBoard";
 
 /** What a trace page knows about the trace on screen, to save it. */
@@ -53,11 +55,10 @@ export function SaveToCase({ save }: { save: Saveable }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [done, setDone] = useState<{ id: string; title: string; trace: string } | null>(null);
-  const panel = useRef<HTMLDivElement>(null);
-  // The panel opens under the exports: bring it into view.
-  useEffect(() => {
-    if (open) panel.current?.scrollIntoView?.({ block: "nearest" });
-  }, [open]);
+  // The form opens over the page (review 5: in the results panel its Save button was below the
+  // edge of the window); the focus comes back to this button.
+  const opener = useRef<HTMLButtonElement>(null);
+  const caseSelect = useRef<HTMLSelectElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -67,6 +68,8 @@ export function SaveToCase({ save }: { save: Saveable }) {
         setCases(l.cases);
         const known = current && l.cases.some((c) => c.id === current.id);
         setChoice(known ? current!.id : l.cases[0]?.id ?? NEW);
+        // The first choice of the form, once it can be made (it is disabled while the list loads).
+        requestAnimationFrame(() => caseSelect.current?.focus());
       },
       (e) => {
         setCases([]);
@@ -78,19 +81,23 @@ export function SaveToCase({ save }: { save: Saveable }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  const button = (
+    <button
+      type="button"
+      className="btn"
+      ref={opener}
+      onClick={() => {
+        setDone(null);
+        setOpen(true);
+      }}
+    >
+      Save to case…
+    </button>
+  );
   if (!open)
     return (
       <>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => {
-            setDone(null);
-            setOpen(true);
-          }}
-        >
-          Save to case…
-        </button>
+        {button}
         {done && (
           <p className="small saved-note" role="status" style={{ flexBasis: "100%" }}>
             Saved in case <a href={href({ page: "case", id: done.id })}>{done.title}</a>.{" "}
@@ -126,7 +133,11 @@ export function SaveToCase({ save }: { save: Saveable }) {
           setChoice(c.id);
         },
       );
-      caseChanged(file);
+      // Details given for the reports while the trace was outside a case go with it into a case
+      // that has none (ADR-0068); a case's own details are never replaced from here.
+      const kept = sessionAbout();
+      const withAbout = !aboutEmpty(kept) && aboutEmpty(file.about) ? await call("case_update", { id, about: kept }).catch(() => file) : file;
+      caseChanged(withAbout);
       // Saved traces are appended.
       const added = file.traces[file.traces.length - 1]!;
       setCurrentCase({ id, title: caseTitle });
@@ -142,41 +153,52 @@ export function SaveToCase({ save }: { save: Saveable }) {
   };
 
   return (
-    <div className="save-to-case" role="group" aria-label="Save to case" ref={panel}>
-      <p className="small muted">
-        The case keeps this trace as it is now (with its settings, the chain height and the label data used), so it
-        can be reopened, checked and run again later. It is kept on this computer only.
-      </p>
-      <label className="field">
-        <span>Case</span>
-        <select value={choice} onChange={(e) => setChoice(e.target.value)} disabled={cases === null}>
-          {cases?.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.title} ({c.traces} trace{c.traces === 1 ? "" : "s"})
-            </option>
-          ))}
-          <option value={NEW}>New case…</option>
-        </select>
-      </label>
-      {choice === NEW && (
-        <label className="field">
-          <span>Name of the new case</span>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={`Investigation ${formatUtcDate(Date.now() / 1000)}`} maxLength={200} />
-        </label>
-      )}
-      <label className="field">
-        <span>Note on this trace (optional)</span>
-        <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
-      </label>
-      <div className="actions">
-        <button type="button" className="btn primary" disabled={busy || cases === null} onClick={() => void submit()}>
-          {busy ? "Saving…" : "Save"}
-        </button>
-        <button type="button" className="btn subtle" onClick={() => setOpen(false)}>
-          Cancel
-        </button>
-      </div>
-      <ErrorBox error={error} />
-    </div>
+    <>
+      {button}
+      <FormSheet title="Save to case" onClose={() => setOpen(false)} opener={opener.current} className="save-sheet">
+        <form
+          className="save-to-case"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!busy && cases !== null) void submit();
+          }}
+        >
+          <p className="small muted">
+            The case keeps this trace as it is now (with its settings, the chain height and the label data used), so it
+            can be reopened, checked and run again later. It is kept on this computer only.
+          </p>
+          <label className="field">
+            <span>Case</span>
+            <select ref={caseSelect} value={choice} onChange={(e) => setChoice(e.target.value)} disabled={cases === null}>
+              {cases?.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title} ({c.traces} trace{c.traces === 1 ? "" : "s"})
+                </option>
+              ))}
+              <option value={NEW}>New case…</option>
+            </select>
+          </label>
+          {choice === NEW && (
+            <label className="field">
+              <span>Name of the new case</span>
+              <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={`Investigation ${formatUtcDate(Date.now() / 1000)}`} maxLength={200} />
+            </label>
+          )}
+          <label className="field">
+            <span>Note on this trace (optional)</span>
+            <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
+          </label>
+          <div className="actions">
+            <button type="submit" className="btn primary" disabled={busy || cases === null}>
+              {busy ? "Saving…" : "Save"}
+            </button>
+            <button type="button" className="btn subtle" onClick={() => setOpen(false)}>
+              Cancel
+            </button>
+          </div>
+          <ErrorBox error={error} />
+        </form>
+      </FormSheet>
+    </>
   );
 }

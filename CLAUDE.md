@@ -122,9 +122,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   (DEX, bridge, mixer contracts, the rollups' own bridge contracts; USDT issuer from the ledger); `tools/label_addresses.py` is
   their shared address checks (EIP-55, Base58Check)
 - `crates/ct-service` – `AppService`: every UI command; `views.rs` is the UI contract; `busy_start.rs` says when a forward account trace's start address is itself a busy wallet (ADR-0066: from the summary the trace read, an inference under the trace's own rule, no lead changed; UI `lib/busyStart.ts`, `components/BusyStart.tsx`, first in the Story and the reports; `historyLimit` in `lib/meaning.ts` words a history past the trace's limit as a limit); `cases.rs` keeps
-  case files (ADR-0013) in `<app data>/cases`, with findings and bookmarks in `cases/memory.rs`, the
+  case files (ADR-0013) in `<app data>/cases`, with findings and bookmarks in `cases/memory.rs` (the finding form's simple way at Standard, "What happened, in your words", `lib/findingForm.ts`, ADR-0068), the
   activity log in `cases/activity.rs` and search across cases in `cases/search.rs` (ADR-0036; UI
-  `components/CaseMemory.tsx`, `lib/memory.ts`, `components/Search.tsx`, `lib/search.ts`); `evidence.rs` keeps what each trace read (and where it was saved, so a check run after "Save to case" is logged in that case too), `recent.rs` the last finished traces in memory so a reopened link shows its result with "Trace again" instead of running again (commands `*_trace_recall`), and `verify.rs`
+  `components/CaseMemory.tsx`, `lib/memory.ts`, `components/Search.tsx`, `lib/search.ts`); `evidence.rs` keeps what each trace read (and where it was saved, so a check run after "Save to case" is logged in that case too), `recent.rs` the last finished traces in memory so a reopened link shows its result with "Trace again" instead of running again (commands `*_trace_recall`; where neither holds it any more, after a restart, the page asks before tracing again, `asksBeforeRetrace` in `lib/formFold.ts`), and `verify.rs`
   runs "Verify facts" (ADR-0016); every request a trace or a check sends is noted by the shared HTTP client (`ct_providers::requests`: time, host, SHA-256 of the answer, never a URL) and kept in `TraceData::requests` / `Verification::requests` for the evidence bundle (ADR-0060: UI `lib/bundle.ts` what is in the ZIP and its README, `lib/bundleExport.ts`, `lib/sha256.ts`; `trace_evidence` hands out the evidence file's text); `withdrawal.rs` the rules of "Label an exchange from your own withdrawal" (ADR-0050: who paid the user's address in a transaction; UI `components/WithdrawalSeed.tsx`, `lib/withdrawalSeed.ts`; the label goes to the user's own pack, never over a source's label); `settings.rs` keeps the Alchemy and Infura keys (asked for in place where a page needs them, ADR-0042: UI
   `components/KeySetup.tsx`, `lib/keys.ts`; a pasted endpoint address gives its key, `key_from_paste` in `verify.rs`) and the optional TronGrid
   and Tronscan keys (ADR-0020; sent in a header by the shared HTTP client, `ct_providers::HostKeys`)
@@ -150,7 +150,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   the graph's selection) and cross-chain links (`lib/cross.ts`: status from a lead's bridge records, drawn
   by `lib/model.ts` and `lib/graph.ts`, details in `components/CrossDetails.tsx`) are ADR-0036 stage 4c;
   the board's Story tab (`lib/story.ts`, `components/StoryView.tsx`, ADR-0041: the trace in plain words, its headline by ADR-0064 (`headlinePoints`: the largest end first), first
-  at the Standard level, which shows <!-- tabs:standard -->Story, River, 3D, Graph and Route<!-- /tabs --> (`levelViews`, ADR-0048); `lib/boardView.ts` remembers the tab chosen; the River tab, `lib/river.ts` + `components/RiverView.tsx`, the trace as bands by share, drawn as the Stream (ADR-0056: the night panel `.night`, bits on the bands by `components/FlowBits.tsx`, the ends strip `riverEnds`); the Route tab's map of the largest routes above its table, `lib/transit.ts` + `components/TransitMap.tsx` (ADR-0056: a line is a lead's own way, its end chooses the lead; the lights state nothing); the Timeline tab,
+  at the Standard level, which shows <!-- tabs:standard -->Story, River, 3D, Graph and Route<!-- /tabs --> (`levelViews`, ADR-0048); `lib/boardView.ts` remembers the tab chosen at Advanced (a new trace opens on the Story at Standard, ADR-0068); `lib/names.ts` names points in lines (a court caption's first words, the short address where two points read the same; ADR-0068), and the Story tells a route one way per list (`routeWays` in `lib/story.ts`); the River tab, `lib/river.ts` + `components/RiverView.tsx`, the trace as bands by share, drawn as the Stream (ADR-0056: the night panel `.night`, bits on the bands by `components/FlowBits.tsx`, the ends strip `riverEnds`); the Route tab's map of the largest routes above its table, `lib/transit.ts` + `components/TransitMap.tsx` (ADR-0056: a line is a lead's own way, its end chooses the lead; the lights state nothing); the Timeline tab,
   `lib/timeline.ts` + `components/TimelineView.tsx`, the chosen route on a time axis; at Advanced either can sit
   under the graph, `Layout.under` in `lib/layout.ts`; the 3D tab at both levels, ADR-0043 and ADR-0054: `lib/scene3d.ts` the
   Deep Orbit layout, its motion and "Main routes only" as pure functions, `components/Scene3D.tsx` draws them with three.js,
@@ -169,14 +169,16 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   bundled by `lib/fonts.ts`), in the look of ADR-0058: `lib/reportStyle.ts` the colours (the app's light theme; a colour always has its
   words), a cover and key figures, `lib/reportGraph.ts` the trace's graph as a picture (the Graph tab's own
   `buildDisplay`, laid out with dagre, drawn as vectors; a wide one on a landscape page), `lib/scenePicture.ts` the 3D
-  scene as a PNG where WebGL can draw it (`scenePng` in `components/Scene3D.tsx`), a contents list in case reports, `lib/pdfExport.ts` saves them; the short report (ADR-0061), `lib/reportShort.ts`: a trace on two pages
+  scene as a PNG where WebGL can draw it (`scenePng` in `components/Scene3D.tsx`; only when chosen, `lib/scenePref.ts`, ADR-0068), a contents list in case reports, `lib/pdfExport.ts` saves them; the short report (ADR-0061), `lib/reportShort.ts`: a trace on two pages
   in the full report's own blocks and words, laid out with less (`SHORT_FITS`) until it fits; it states nothing the full report does not; a case report (ADR-0036 stage 5) starts from
   `components/CaseReport.tsx`: the check before it (`lib/caseChecks.ts`; `lib/caseReportData.ts` reads the
   saved traces and each one's latest facts check from the activity log), the parts to print, and PDF or
   HTML (`lib/html.ts`, `lib/htmlExport.ts`: the same blocks, one file that loads and runs nothing) or Excel
   (`lib/workbook.ts` the sheets, `lib/xlsx.ts` our own writer, `lib/xlsxExport.ts`; the report sheet, then leads,
   transfers, small branches and labels as tables, amounts as exact text, ADR-0037; a new block kind needs all
-  three writers); ADR-0036 stage 6: traces and facts checks start through `lib/tasks.ts`
+  three writers); "Details for page one" (ADR-0068 point 9): `lib/reportAbout.ts` the blocks after every report's
+  cover, `components/ReportAbout.tsx` the form (the Export menu's sheet, the case report's step 3), kept in
+  `CaseFile::about` (`case.json` version 3 only when given) or, outside a case, until the app closes; ADR-0036 stage 6: traces and facts checks start through `lib/tasks.ts`
   and go on when their page is left, listed on every page by `components/TaskStrip.tsx` (a new kind of
   long work goes through it too, never around it); the board's bars `components/Splitter.tsx` with the
   remembered layout `lib/layout.ts`; the graph's overview `lib/minimap.ts` + `components/Minimap.tsx` (display only);

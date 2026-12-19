@@ -639,6 +639,13 @@ pub async fn verify_recording_stoppable(
         floor,
     };
     let mut done = 0;
+    // Said before the first request: how many facts there are to check, so a page can
+    // count up from the start (review 5: a check that took 85 s showed no count at first).
+    progress(Progress {
+        done,
+        total,
+        step: CheckStep::Transactions,
+    });
     let mut out = Verification {
         chain: ct_core::Chain::Bitcoin,
         sources: sources.iter().map(|s| s.name().to_string()).collect(),
@@ -1229,6 +1236,24 @@ mod tests {
         // No source at all is nothing checked, not a panic.
         let out = verify(&rec, None, &[]).await;
         assert_eq!(out.spends.unverified, 1);
+    }
+
+    #[tokio::test]
+    async fn the_count_of_facts_is_said_before_the_first_is_checked() {
+        let mut rec = Recording::default();
+        let unspent = OutputSpend {
+            spent: false,
+            spending_txid: None,
+            spending_vin: None,
+            block: None,
+        };
+        rec.outspends.insert("t".into(), vec![unspent]);
+        let mut seen = Vec::new();
+        verify_recording(&rec, None, &[&fixed("a")], 0, &mut |p| {
+            seen.push((p.done, p.total))
+        })
+        .await;
+        assert_eq!(seen, [(0, 1), (1, 1)]);
     }
 
     #[tokio::test]

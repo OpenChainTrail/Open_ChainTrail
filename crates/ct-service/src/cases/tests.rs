@@ -81,6 +81,7 @@ fn create_list_and_edit_notes() {
             title: None,
             notes: Some("Victim: A\r\nReported 2026-11-01".into()),
             previous_notes: Some(String::new()),
+            about: None,
         })
         .unwrap();
     assert_eq!(c.notes, "Victim: A\nReported 2026-11-01");
@@ -92,6 +93,7 @@ fn create_list_and_edit_notes() {
             title: None,
             notes: Some("overwrite".into()),
             previous_notes: Some(String::new()),
+            about: None,
         })
         .unwrap_err();
     assert_eq!(e.kind, ErrorKind::Conflict);
@@ -115,6 +117,7 @@ fn create_list_and_edit_notes() {
             title: None,
             notes: Some("bell \u{7} and \u{202E}reversed".into()),
             previous_notes: None,
+            about: None,
         })
         .unwrap_err();
     assert_eq!(e.kind, ErrorKind::InvalidInput);
@@ -124,6 +127,7 @@ fn create_list_and_edit_notes() {
         title: Some("پرونده\u{200C}ها".into()),
         notes: None,
         previous_notes: None,
+        about: None,
     })
     .unwrap();
 }
@@ -352,6 +356,7 @@ async fn export_and_import() {
         title: None,
         notes: Some("notes".into()),
         previous_notes: None,
+        about: None,
     })
     .unwrap();
     let (request, view) = btc_trace().await;
@@ -449,6 +454,7 @@ fn damaged_and_newer_cases_are_reported_not_hidden() {
             title: Some("x".into()),
             notes: None,
             previous_notes: None,
+            about: None,
         })
         .is_err()
     );
@@ -655,7 +661,8 @@ async fn findings_keep_observation_and_assessment_apart_and_their_history() {
         .unwrap();
     let f = &case.findings[0];
     assert_eq!(f.id, "f1");
-    assert_eq!(case.version, CASE_VERSION);
+    // Findings are version 2's; 3 only with details for a report (`written_version`).
+    assert_eq!(case.version, 2);
     assert_eq!(
         f.records[1],
         RecordRef::Transaction {
@@ -854,6 +861,7 @@ fn notes_keep_their_earlier_versions_and_the_ui_logs_only_reports() {
             title: None,
             notes: Some(text.into()),
             previous_notes: None,
+            about: None,
         })
         .unwrap()
     };
@@ -1002,7 +1010,7 @@ async fn findings_and_bookmarks_travel_with_an_export() {
     .unwrap();
     s.remove_trace(&c.id, "t1").unwrap();
     let bundle = serde_json::to_value(s.export(&c.id).unwrap()).unwrap();
-    assert_eq!(bundle["version"], json!(CASE_VERSION));
+    assert_eq!(bundle["version"], json!(2));
 
     let (_d2, other) = store();
     let imported = other.import(bundle.clone()).unwrap();
@@ -1096,6 +1104,7 @@ async fn search_finds_text_and_ids_across_cases_and_says_where() {
         title: None,
         notes: Some("Binance answered on 3 May.".into()),
         previous_notes: None,
+        about: None,
     })
     .unwrap();
 
@@ -1320,6 +1329,7 @@ fn an_entry_after_a_cut_line_is_still_read() {
         title: Some("Renamed".into()),
         notes: None,
         previous_notes: None,
+        about: None,
     })
     .unwrap();
     let log = s
@@ -1432,4 +1442,78 @@ async fn everything_created_is_owner_only() {
     }
     // The case folder, its file, log and trace, the labels folder and file, the cache.
     assert!(seen >= 8, "{seen}");
+}
+
+#[test]
+fn details_for_a_report_stay_in_the_case_file_and_raise_its_version_only_when_given() {
+    let (_d, s) = store();
+    let c = create(&s, "Theft");
+    assert_eq!(c.version, 2);
+    let about = CaseAbout {
+        name: "  A. Person ".into(),
+        reference: "REF-2026-0042".into(),
+        own_address: "bc1qexample".into(),
+        what_happened: "Sent to a fake exchange.\r\nNever came back.".into(),
+    };
+    let update = |about: CaseAbout| {
+        s.update(CaseUpdateRequest {
+            id: c.id.clone(),
+            title: None,
+            notes: None,
+            previous_notes: None,
+            about: Some(about),
+        })
+    };
+    let changed = update(about.clone()).unwrap();
+    assert_eq!(changed.about.name, "A. Person");
+    assert_eq!(
+        changed.about.what_happened,
+        "Sent to a fake exchange.\nNever came back."
+    );
+    assert_eq!(changed.version, 3);
+    let path = s.dir().join(&c.id).join("case.json");
+    let file: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    assert_eq!(file["about"]["reference"], json!("REF-2026-0042"));
+    // The log says that they changed, never what they are.
+    let log = s
+        .activity(CaseActivityRequest {
+            id: c.id.clone(),
+            subject: None,
+            limit: Some(10),
+            skip: None,
+            kind: None,
+        })
+        .unwrap();
+    let entry = &log.entries[0];
+    assert_eq!(entry.kind, ActivityKind::ReportDetailsChanged);
+    let logged = serde_json::to_string(&log.entries).unwrap();
+    assert!(
+        !logged.contains("Person")
+            && !logged.contains("REF-2026")
+            && !logged.contains("bc1qexample")
+    );
+    // The same again changes nothing and logs nothing.
+    update(changed.about.clone()).unwrap();
+    assert_eq!(
+        kinds(&s, &c.id)
+            .iter()
+            .filter(|k| **k == ActivityKind::ReportDetailsChanged)
+            .count(),
+        1
+    );
+    // They go with an export and come back with an import.
+    let bundle = serde_json::to_value(s.export(&c.id).unwrap()).unwrap();
+    assert_eq!(bundle["version"], json!(3));
+    let (_d2, other) = store();
+    assert_eq!(other.import(bundle).unwrap().about, changed.about);
+    // A line break in a one-line field is refused; cleared, the case is version 2 again.
+    let bad = CaseAbout {
+        reference: "two\nlines".into(),
+        ..CaseAbout::default()
+    };
+    assert!(update(bad).is_err());
+    let cleared = update(CaseAbout::default()).unwrap();
+    assert!(cleared.about.is_empty() && cleared.version == 2);
+    let file: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    assert!(file.get("about").is_none());
 }

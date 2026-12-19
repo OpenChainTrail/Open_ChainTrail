@@ -1,7 +1,7 @@
 // The trace form folds to one line once a trace has run (review gaps, stage 5): the answer and
 // the canvas get the screen; the line says what was traced and opens the form again.
 
-import { shortId } from "./format";
+import { formatUtc, formatUtcDate, shortId } from "./format";
 
 export interface FoldFacts {
   /** "Bitcoin", "Tron", … */
@@ -34,11 +34,11 @@ export function foldSummary(f: FoldFacts): string {
  * `tracedAt` is the result's `generated_at`, in seconds.
  */
 export function shownAgainNote(tracedAt: number, now: Date = new Date()): string {
-  const d = new Date(tracedAt * 1000);
-  const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  const sameDay = d.toDateString() === now.toDateString();
-  const day = sameDay ? "" : ` on ${d.toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}`;
-  return `Shown as traced at ${time}${day}. Nothing was read again; newer movements are not in it.`;
+  // In UTC, as every other time in the app (review 5: "5:56 AM" stood beside UTC times).
+  const full = formatUtc(tracedAt);
+  const sameDay = formatUtcDate(tracedAt) === formatUtcDate(now.getTime() / 1000);
+  const when = sameDay ? full.slice(11) : full;
+  return `Shown as traced at ${when}. Nothing was read again; newer movements are not in it.`;
 }
 
 /**
@@ -55,3 +55,48 @@ export function waitNote(chain: "bitcoin" | "ethereum" | "rollup" | "tron"): str
         : "A trace here often takes a minute or two";
   return `${usual}; one through very busy addresses takes longer. You can open other pages meanwhile: the trace goes on and stays listed at the bottom of the window.`;
 }
+
+/** What a running trace has done so far, as its page says it under the clock. */
+export interface RunningCounts {
+  /** Transactions read (Bitcoin) or address histories read (Ethereum, Tron, the rollups). */
+  read: number;
+  /** Branches still waiting to be followed. */
+  waiting: number;
+  leads: number;
+}
+
+const count = (n: number, one: string, many: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+
+/**
+ * The line under a running trace's clock (review 5, m1: "0 address histories read (budget 60),
+ * 1 branch queued" stood still for 30 seconds and "budget" meant nothing to a first-time user).
+ * Before the first count it says what the trace waits on; after, the counts in plain words with
+ * the limit named as the form names it.
+ */
+export function runningText(kind: "bitcoin" | "account", c: RunningCounts | null, limit: number): string {
+  const max = limit.toLocaleString("en-US");
+  if (kind === "account") {
+    if (!c || c.read === 0)
+      return "Reading the first address's history. It comes from the free source page by page, so at a busy address this first step alone can take a minute or more.";
+    return `${count(c.read, "address", "addresses")} read (it stops at ${max}, the “Max addresses” limit), ${c.waiting === 0 ? "none" : `${c.waiting.toLocaleString("en-US")} more`} waiting, ${count(c.leads, "lead", "leads")} so far.`;
+  }
+  if (!c || c.read === 0)
+    return "Reading the first transaction. Transactions are kept on this computer once fetched, so repeat traces are much faster.";
+  return `${count(c.read, "transaction", "transactions")} read (it stops at ${max}, the “Max transactions to fetch” limit; steps along a peel chain are extra), ${c.waiting === 0 ? "no branch" : count(c.waiting, "branch", "branches")} waiting, ${count(c.leads, "lead", "leads")} so far.`;
+}
+
+/**
+ * Whether a trace link opened again asks before reading everything anew (review 5, m9: after a
+ * restart, reopening a link ran a 90-second Tron trace again unasked). It asks when the trace was
+ * shown in this history entry before (Back, Forward, a reload) and neither this window nor the
+ * app holds its result now (the app was restarted, or the result was partial and not kept). A
+ * link followed for the first time (a "Trace…" button) runs at once, and so do the demo's
+ * recorded traces, which hold nothing and answer at once.
+ */
+export function asksBeforeRetrace(shownHere: boolean, held: boolean, demo: boolean): boolean {
+  return shownHere && !held && !demo;
+}
+
+/** Said where a reopened trace waits to be traced again. */
+export const RETRACE_ASK =
+  "This trace was shown here before, but its result is no longer held (ChainTrail was restarted since, or the result was not complete), so nothing has been read yet. Tracing it again reads everything anew and can take as long as the first time.";

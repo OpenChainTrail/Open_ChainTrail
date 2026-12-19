@@ -9,7 +9,7 @@ import { Shortcuts } from "./components/Shortcuts";
 import { TaskCount, TaskStrip } from "./components/TaskStrip";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { useCurrentCase } from "./lib/cases";
-import { extractId, formatInt } from "./lib/format";
+import { extractId, formatInt, formatUtc } from "./lib/format";
 import { storeLevel, useAdvanced } from "./lib/level";
 import { addRecent, recentEntry } from "./lib/recent";
 import { go, href, pageKey, pageTitle, useRoute } from "./lib/route";
@@ -48,7 +48,8 @@ function Logo() {
 function SaveIndicator() {
   const s = useSaveStatus();
   if (s.state === "idle") return null;
-  const time = (at: number) => new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  // In UTC, as every other time in the app (review 5: "Saved 05:58 AM").
+  const time = (at: number) => formatUtc(at / 1000).slice(11);
   return (
     <span
       className={`save-status save-${s.state}`}
@@ -213,7 +214,7 @@ export function App() {
   let page;
   switch (route.page) {
     case "home":
-      page = <Home onLookup={(q) => void lookup(q)} />;
+      page = <Home onLookup={(q) => void lookup(q)} lookupError={searchError} />;
       break;
     case "address":
       page = <AddressView key={route.address} address={route.address} />;
@@ -283,7 +284,8 @@ export function App() {
             <Logo />
             ChainTrail
           </a>
-          <Search onLookup={(q) => void lookup(q)} />
+          {/* The start page's big box is its search: one box there, not two (review 5). */}
+          {route.page === "home" ? <span className="topbar-fill" aria-hidden="true" /> : <Search onLookup={(q) => void lookup(q)} />}
           <nav className="nav" aria-label="Main">
             <a
               href={href({ page: "trace", params: null })}
@@ -315,7 +317,7 @@ export function App() {
         </div>
       </header>
       <main id="main" className="app-main" tabIndex={-1}>
-        {searchError ? (
+        {searchError && route.page !== "home" ? (
           <div className="search-error">
             <ErrorBox error={searchError} />
           </div>

@@ -9,6 +9,7 @@ import { leadPath } from "./graph";
 import { distinctShortIds } from "./format";
 import { type NodeStyleKey, nodeStyleKey } from "./meaning";
 import type { MNode, Trace } from "./model";
+import { traceNames } from "./names";
 
 /** At most this many lines; the other leads are counted under the map. */
 export const TRANSIT_MAX_LINES = 7;
@@ -31,7 +32,11 @@ export interface TransitStation {
 export interface TransitLine {
   lead: number;
   style: NodeStyleKey;
+  /** What ended at the line's end point: every lead there together (`leads` of them). */
   equiv: bigint;
+  /** How many leads end at that point (review 5: the map said 16.90% for a point where two
+   * leads end, the Route heading 10.00% for the chosen one; both are right and now say so). */
+  leads: number;
   /** Graph node ids in the order the money moved. */
   stations: string[];
   /** Graph edge ids between them. */
@@ -49,11 +54,12 @@ export interface TransitLayout {
 }
 
 /** The name drawn for a station: its label, or, unlabelled, the id to draw short (`id`). */
-function name(n: MNode): { label: string; id: string | null } {
+function name(n: MNode, names: Map<string, string>): { label: string; id: string | null } {
   const label = n.label.split("\n")[0] ?? "";
   if (n.address && (label === n.address || label === "")) return { label, id: n.address };
   if (n.txid && !n.address && (label === n.txid || label === "")) return { label, id: n.txid };
-  return { label, id: null };
+  // A court caption's first words; the short address where stations would read the same (ADR-0068).
+  return { label: n.address ? (names.get(n.id) ?? label) : label, id: null };
 }
 
 /** Steps from the start along the trace's direction (breadth first), for every point reached. */
@@ -131,7 +137,7 @@ export function transitLayout(t: Trace, maxLines = TRANSIT_MAX_LINES): TransitLa
     const equiv = node!.lead!.equiv > l.equiv ? node!.lead!.equiv : l.equiv;
     const share = largest > 0n ? Number((equiv * 10_000n) / largest) / 10_000 : 1;
     const width = Math.max(TRANSIT_LINE_MIN, Math.min(TRANSIT_LINE_MAX, TRANSIT_LINE_MIN + (TRANSIT_LINE_MAX - TRANSIT_LINE_MIN) * Math.sqrt(share)));
-    lines.push({ lead: i, style: nodeStyleKey(node!), equiv, stations, edges, width });
+    lines.push({ lead: i, style: nodeStyleKey(node!), equiv, leads: 1 + node!.lead!.others.length, stations, edges, width });
   }
   // Lanes: the largest line runs straight; each further line keeps the lane of the stations it
   // shares and takes a new lane, alternately on each side, for its own.
@@ -147,7 +153,8 @@ export function transitLayout(t: Trace, maxLines = TRANSIT_MAX_LINES): TransitLa
     }
   });
   // Unlabelled stations are named by a short id, longer only where two would read the same (audit NUM-7).
-  const named = [...stations.keys()].map((id) => ({ key: id, ...name(byId.get(id)!) }));
+  const names = traceNames(t);
+  const named = [...stations.keys()].map((id) => ({ key: id, ...name(byId.get(id)!, names) }));
   const shortIds = distinctShortIds(named.flatMap((x) => (x.id ? [{ key: x.key, id: x.id }] : [])));
   for (const x of named) stations.get(x.key)!.name = x.id ? shortIds.get(x.key)! : x.label;
   const lanes = [...stations.values()].map((s) => s.lane);

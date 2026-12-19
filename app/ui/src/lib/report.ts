@@ -16,7 +16,8 @@ import { busyStartNote, busyStartReportLines } from "./busyStart";
 import { lookalikeReportLines } from "./lookalike";
 import { FACT_CHECKS, NOT_A_PROMISE, factCheckLine, itemsForRules, rateText } from "./accuracy";
 import { bridgeExitText, cap } from "./bridge";
-import type { Annotation, CaseFile, CaseTraceView, Verification } from "../api/types";
+import type { Annotation, CaseAbout, CaseFile, CaseTraceView, Verification } from "../api/types";
+import { aboutBlocks } from "./reportAbout";
 import { CHAIN_NAMES } from "./assets";
 import { ANSWER_GUIDE, answerBlocks, graphBlocks, requestBlocks, routeBlocks, statBlocks, transferBlocks } from "./reportParts";
 import type { GraphPicture } from "./reportGraph";
@@ -27,8 +28,9 @@ import { formatInt, formatShare, formatUnits, formatUtc, formatUtcDate } from ".
 import { AMBER, DANGER, MUTED, OK } from "./reportStyle";
 import type { AnyTrace } from "./graph";
 import { CONFIDENCE_MEANING, CONFIDENCE_NAMES, categoryName, describeClaim, leadKindName } from "./meaning";
-import { type MLead, type Trace, RULE_HELP, RULE_NAMES, assetKey, certainPart, isAllocated, itemsOf, toTrace } from "./model";
+import { type MLead, type Trace, RULE_HELP, RULE_NAMES, assetKey, certainPart, foundBySpend, isAllocated, itemsOf, toTrace } from "./model";
 import { CONFIDENCE_NAMES as FINDING_CONFIDENCE, recordLine } from "./memory";
+import { SIMPLE_REPORT_TITLE, writtenSimply } from "./findingForm";
 import { type Rule, claimRule, edgeReasons, leadReasons, ruleById, rulesVersionNote, sectionText } from "./rules";
 import { SEVERITY_NAMES, VERIFICATION_GUIDE, tallies, verdict, whenAndWhere } from "./verification";
 
@@ -228,6 +230,8 @@ export interface TraceContext {
   covered?: boolean;
   /** A picture of the trace's 3D scene, made on this computer when the report is saved. */
   scene?: ScenePicture | null;
+  /** The details the person making the report gave for its first page (ADR-0068). */
+  about?: CaseAbout | null;
 }
 
 /** The 3D scene as a picture: PNG bytes and their size in pixels. */
@@ -528,7 +532,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
           { label: "How it is known", value: `${c.kind}. ${c.headline}` },
           ...(c.evidence.length > 0 ? [{ label: "Evidence", value: c.evidence.map((e) => `- ${e}`).join("\n") }] : []),
           ...(c.url ? [{ label: "Source", value: `${c.url}${c.asOf ? ` (as of ${c.asOf})` : ""}` }] : []),
-          ...(l.first_time !== null ? [{ label: "First seen", value: formatUtc(l.first_time) }] : []),
+          ...leadWhen(t, l),
           { label: "Hops", value: String(l.hops) },
           ...(l.txid ? [{ label: "Transaction", value: l.vout !== null && l.vout !== undefined ? `${l.txid}:${l.vout}` : l.txid, mono: true }] : []),
           ...(l.mixed_in ? [{ label: "Mixed in", value: l.mixed_in, mono: true }] : []),
@@ -589,12 +593,16 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
 
   // The label packs, last, as one line: the record above has their combined digest, and
   // only the labels that matched (above) bear on the trace.
+  // A one-trace report says where they are in one line (review 5, m8: half a page of digests
+  // meant nothing to a police reader); a case report lists them, a part that can be left out.
   if (has("packs") && d && d.labels.packs.length > 0) {
     out.push({ kind: "heading", level: 2, text: "Label pack digests" });
     out.push({
       kind: "text",
       style: "small",
-      text: `Made with ${formatInt(d.labels.packs.length)} label packs (pack id, first 12 characters of its file's SHA3-256): ${d.labels.packs.map((p) => `${p.id} ${p.digest.slice(0, 12)}`).join("; ")}. The full digests are in the case file and the trace's export; the label data digest in the record is over every pack's id and digest.`,
+      text: ctx.inCase
+        ? `Made with ${formatInt(d.labels.packs.length)} label packs (pack id, first 12 characters of its file's SHA3-256): ${d.labels.packs.map((p) => `${p.id} ${p.digest.slice(0, 12)}`).join("; ")}. The full digests are in the case file and the trace's export; the label data digest in the record is over every pack's id and digest.`
+        : `Made with ${formatInt(d.labels.packs.length)} label packs. Each pack's id and SHA3-256 digest is in the trace's JSON export and its evidence bundle; the label data digest in the record above is over every pack's id and digest.`,
     });
   }
   return out;
@@ -630,6 +638,7 @@ export function traceReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
           { label: "Report made", value: formatUtc(generatedAt.getTime() / 1000) },
         ],
       },
+      ...aboutBlocks(ctx.about),
       ...traceBlocks(t, { ...ctx, covered: true, guide: READING_GUIDE.map((text): Block => ({ kind: "text", text, style: "small" })) }),
       ...withBreak(accuracyBlocks([{ id: "1", view }])),
     ],
@@ -664,7 +673,11 @@ export function findingBlocks(file: CaseFile): Block[] {
       },
     );
     if (f.observation.trim())
-      out.push({ kind: "note", title: "Observation: the investigator's summary of the records below", text: f.observation });
+      out.push({
+        kind: "note",
+        title: writtenSimply(f) ? SIMPLE_REPORT_TITLE : "Observation: the investigator's summary of the records below",
+        text: f.observation,
+      });
     out.push({ kind: "text", style: "bold", text: "Records it rests on" });
     out.push(
       f.records.length === 0
@@ -860,6 +873,8 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
       style: "bold",
       text: `Left out of this report by the investigator's choice: ${left.map((x) => x.name).join("; ")}. ${ALWAYS_IN_REPORT}`,
     });
+  // The details the person making the report gave (ADR-0068): on its first page.
+  blocks.push(...aboutBlocks(file.about));
   // The answer of every saved trace first, before the case's details (ADR-0047).
   const answers: Block[] = [];
   for (const e of file.traces) {
@@ -989,3 +1004,20 @@ export function withContents(blocks: Block[]): Block[] {
 
 /** The parts of a trace the contents list names under it. */
 const CONTENTS_PARTS = ["The main route", "For a records request", "Leads (", "Transfers (", "Lead details and paths"];
+
+/** When a lead was reached, in the report's fields. A Bitcoin service found by the transaction
+ * that moved the funds on from its address says both: when the funds arrived, and that
+ * transaction with its time (ADR-0068: "First seen" was the sweep's time, hours after the
+ * deposit). */
+function leadWhen(t: Trace, l: MLead): { label: string; value: string }[] {
+  const spend = foundBySpend(t, l);
+  if (spend)
+    return [
+      ...(spend.arrived !== null ? [{ label: "Funds arrived", value: formatUtc(spend.arrived) }] : []),
+      {
+        label: "Found by",
+        value: `transaction ${spend.txid}${spend.time !== null ? ` (${formatUtc(spend.time)})` : ""}, which moved the funds on from the address and shows it is a service; it is the last of the hops below`,
+      },
+    ];
+  return l.first_time !== null ? [{ label: "First seen", value: formatUtc(l.first_time) }] : [];
+}

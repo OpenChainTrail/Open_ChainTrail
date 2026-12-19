@@ -186,9 +186,7 @@ export function AccountAddressView({ chain, address }: { chain: AccountChain; ad
                 <div className="fact">
                   <dt>Active</dt>
                   <dd className="small">
-                    {data.summary.first_seen || data.summary.last_seen
-                      ? `${formatUtc(data.summary.first_seen, "?")} to ${formatUtc(data.summary.last_seen, "?")}`
-                      : "not known"}
+                    {activeText(data.summary.first_seen, data.summary.last_seen)}
                   </dd>
                 </div>
               </dl>
@@ -293,4 +291,12 @@ export function AccountAddressView({ chain, address }: { chain: AccountChain; ad
       </div>
     </div>
   );
+}
+
+/** When an address was active, in words where an end is not known (review 5: "… to ?"). */
+export function activeText(first: number | null, last: number | null): string {
+  if (first && last) return first === last ? `once, ${formatUtc(first)}` : `${formatUtc(first)} to ${formatUtc(last)}`;
+  if (first) return `from ${formatUtc(first)}; its latest activity is not known`;
+  if (last) return `until ${formatUtc(last)}; its first activity is not known`;
+  return "not known";
 }

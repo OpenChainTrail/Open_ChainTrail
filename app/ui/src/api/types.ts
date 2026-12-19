@@ -753,6 +753,17 @@ export interface CaseFile {
   findings: CaseFinding[];
   next_bookmark: number;
   bookmarks: Bookmark[];
+  /** The details for a report's first page (ADR-0068); absent when none was given. */
+  about?: CaseAbout;
+}
+
+/** What the person making a report says about it, for its first page (mirrors
+ * `cases::CaseAbout`): as they give it, kept in the case file only; ChainTrail checks none of it. */
+export interface CaseAbout {
+  name: string;
+  reference: string;
+  own_address: string;
+  what_happened: string;
 }
 
 /** What a finding or bookmark points to (mirrors `cases::RecordRef`). */
@@ -825,6 +836,7 @@ export type ActivityKind =
   | "bookmark_removed"
   | "facts_verified"
   | "report_made"
+  | "report_details_changed"
   | "other";
 
 /** One entry of a case's activity log. */
@@ -962,6 +974,8 @@ export interface CaseUpdateRequest {
   notes?: string | null;
   /** The notes the editor started from: refused (`conflict`) if the stored notes differ. */
   previous_notes?: string | null;
+  /** The details for a report's first page, all of them (empty fields clear them). */
+  about?: CaseAbout | null;
 }
 
 export interface CaseAddTraceRequest {

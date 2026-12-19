@@ -1017,3 +1017,22 @@ export function txHref(t: Trace, txid: string): string {
 export function addressHref(t: Trace, address: string): string {
   return t.chain === "bitcoin" ? href({ page: "address", address }) : href({ page: "aaddress", chain: t.chain, address });
 }
+
+/** A Bitcoin service found forward by the transaction that moved funds on from its address (a
+ * sweep of deposits, a payout): that transaction is the lead's last hop, its `txid` and its
+ * `first_time`, but not a transfer of the route; the funds reached the address before it. Then
+ * when they arrived (the earliest traced transfer into the address). Null for any other lead.
+ * Display only: review 5 saw "reached it after 2 hops, 1 transfer on the way" and "First seen
+ * 12:03" for a deposit made at 02:25, and read them as contradictions. */
+export function foundBySpend(t: Trace, l: MLead): { txid: string; time: number | null; arrived: number | null } | null {
+  if (t.chain !== "bitcoin" || t.direction !== "forward" || l.kind.kind !== "endpoint" || !l.txid || !l.address) return null;
+  const into = t.flows.filter((f) => f.to === l.address);
+  if (into.length === 0 || into.some((f) => f.txid === l.txid)) return null;
+  const times = into.flatMap((f) => (f.time !== null ? [f.time] : []));
+  return { txid: l.txid, time: l.first_time, arrived: times.length > 0 ? Math.min(...times) : null };
+}
+
+/** How far a trace went, counted as a lead's hops are: the most of any lead or transfer. */
+export function traceHops(t: Trace): number {
+  return Math.max(0, ...t.flows.map((f) => f.hop), ...t.leads.map((l) => l.hops));
+}

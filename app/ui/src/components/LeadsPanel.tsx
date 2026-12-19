@@ -819,12 +819,12 @@ export function LeadsPanel({
         >
         <summary>What the trace read</summary>
         <p className="muted small">
-          Examined {btc.stats.txs_examined} transactions and checked {btc.stats.addresses_checked} addresses.
+          Examined {btc.stats.txs_examined} transaction{btc.stats.txs_examined === 1 ? "" : "s"} and checked {btc.stats.addresses_checked} address{btc.stats.addresses_checked === 1 ? "" : "es"}.
           {btc.stats.budget_exhausted && " The transaction budget ran out; raise it to go further."}
           {(btc.stats.address_checks_failed ?? 0) > 0 &&
             ` ${btc.stats.address_checks_failed} address check${btc.stats.address_checks_failed === 1 ? "" : "s"} failed (data source error): those branches are listed as not followed; try again later.`}
           {(btc.stats.address_checks_skipped ?? 0) > 0 &&
-            ` ${btc.stats.address_checks_skipped} address checks were skipped (their budget was used up): only labels were used there.`}
+            ` ${btc.stats.address_checks_skipped} address check${btc.stats.address_checks_skipped === 1 ? " was" : "s were"} skipped (their budget was used up): only labels were used there.`}
           {(btc.stats.start_input_checks_failed ?? 0) > 0 &&
             ` At the start, the inputs of ${btc.stats.start_input_checks_failed} transaction${btc.stats.start_input_checks_failed === 1 ? "" : "s"} could not all be checked (age, CoinJoin origin, funders): followed anyway, since nothing at the start is a service stop; the edge's note says what could not be checked.`}
         </p>
@@ -835,7 +835,7 @@ export function LeadsPanel({
         <summary>What the trace read</summary>
         <p className="muted small">
           Read the histories of {acct.stats.histories} address{acct.stats.histories === 1 ? "" : "es"} ({acct.stats.requests}{" "}
-          requests) and checked {acct.stats.addresses_checked} addresses
+          request{acct.stats.requests === 1 ? "" : "s"}) and checked {acct.stats.addresses_checked} address{acct.stats.addresses_checked === 1 ? "" : "es"}
           {acct.stats.swaps > 0 ? `; ${acct.stats.swaps} swap${acct.stats.swaps === 1 ? "" : "s"} decoded` : ""}.
           {acct.stats.budget_exhausted && " The address budget ran out; raise “Max addresses” to go further."}
           {acct.stats.shortfalls > 0 &&

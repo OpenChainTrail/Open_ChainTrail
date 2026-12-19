@@ -55,5 +55,6 @@ describe("recent items", () => {
     expect(formatAgo(now - 5 * 60_000, now)).toBe("5 min ago");
     expect(formatAgo(now - 3 * 3_600_000, now)).toBe("3 h ago");
     expect(formatAgo(now - 30 * 3_600_000, now)).toBe("yesterday");
+    expect(formatAgo(Date.UTC(2026, 11, 1, 23, 30), Date.UTC(2026, 11, 19))).toBe("2026-12-01");
   });
 });

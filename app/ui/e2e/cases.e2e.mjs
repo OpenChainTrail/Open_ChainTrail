@@ -223,7 +223,9 @@ try {
     ((await report.locator(".report-checks").textContent()) ?? "").includes("nothing is left out because of it"),
     "the check says the report can still be made, with nothing left out",
   );
-  check((await report.getByRole("checkbox").count()) === 12 && (await report.getByRole("checkbox", { checked: true }).count()) === 12, "every part of the report is in to begin with");
+  // The parts only: the 3D picture is a choice of its own, off unless chosen (ADR-0068).
+  check((await report.locator(".report-part").getByRole("checkbox").count()) === 12 && (await report.locator(".report-part").getByRole("checkbox", { checked: true }).count()) === 12, "every part of the report is in to begin with");
+  check(!(await report.locator(".report-scene").getByRole("checkbox").isChecked()), "the 3D picture is not in a report unless chosen");
   const casePdf = await pdfOf("Save as PDF");
   check(casePdf.name.startsWith("chaintrail-case-") && casePdf.doc.getPageCount() >= 3, "the case saves a PDF report with every trace");
   check(casePdf.doc.getTitle() === "Case report: Colonial Pipeline ransom", "the case report is titled with the case");

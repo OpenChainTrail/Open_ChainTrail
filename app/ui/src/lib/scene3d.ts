@@ -9,7 +9,7 @@
 // the start alone stands at step 0.
 
 import { shareBasisPoints } from "./format";
-import { nodeEquiv } from "./graph";
+import { nodeEquiv, startAmount } from "./graph";
 import { type NodeStyleKey, nodeStyleKey } from "./meaning";
 import type { MEdge, MNode, Trace } from "./model";
 
@@ -60,6 +60,8 @@ export interface ScenePoint {
   parentLine: number;
   /** Share of the traced amount that passed through or ended here, 0 to 1. */
   share: number;
+  /** The amount its name says, in its own asset (`startAmount`: the start says the traced amount). */
+  amount: bigint;
   style: NodeStyleKey;
   shape: SceneShape;
   radius: number;
@@ -191,6 +193,7 @@ export function sceneGraph(t: Trace, maxPoints = SCENE_MAX_POINTS): SceneGraph {
     return {
       id: n.id,
       node: n,
+      amount: startAmount(t, n),
       step: step[i]!,
       parent: parent[i]! >= 0 ? renumber.get(parent[i]!)! : -1,
       parentLine: parentEdge[i]! >= 0 ? (lineOf.get(parentEdge[i]!) ?? -1) : -1,

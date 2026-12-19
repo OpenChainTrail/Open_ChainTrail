@@ -24,6 +24,7 @@ import { distinctShortIds, formatUnitsShort, shareBasisPoints } from "./format";
 import { glyphUri } from "./glyphs";
 import { NODE_STYLES, type NodeStyleKey, nodeStyleKey } from "./meaning";
 import { type MAsset, type MEdge, type MNode, type Trace, assetKey, groupByAsset, nodeAmountText, toTrace } from "./model";
+import { shortLabel } from "./names";
 import { nodeSpoken } from "./spoken";
 
 /** Any trace: the model, or a Bitcoin or account view (converted once, cached). */
@@ -143,6 +144,16 @@ export function nodeEquiv(n: MNode): bigint {
 /** The same in the node's own asset (for its label). */
 export function nodeAmount(n: MNode): bigint {
   return max(n.leadAmount, n.amountIn, n.amountOut);
+}
+
+/** A point's amount for its caption: the start of the trace received the traced amount, so it
+ * is captioned with it (review 5: the start read "1,995.64 USDT" where everything else said
+ * 2,000: what moved on from it is less by the small branches and fees, which the accounting
+ * lists). Any other point: `nodeAmount`. */
+export function startAmount(t: Trace, n: MNode): bigint {
+  const amount = nodeAmount(n);
+  if (!n.seed || !n.asset || assetKey(n.asset) !== assetKey(t.seedAsset)) return amount;
+  return max(amount, t.seedAmount);
 }
 
 /** "1.20 ETH", or "1.20 ETH + 300.00 USDT" for transfers in several assets. Bitcoin lines
@@ -454,16 +465,19 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     // including outputs too small to follow.
     const whole = n.seed && n.kind === "transaction";
     const equiv = whole ? seedAmount : nodeEquiv(n);
-    const amount = whole ? seedAmount : nodeAmount(n);
+    const amount = whole ? seedAmount : startAmount(t, n);
     if (!whole)
       onward.set(id, { equiv: fwd ? n.equivOut : n.equivIn, amount: fwd ? n.amountOut : n.amountIn, asset: n.asset });
     shown++;
     const text = nodeAmountText(n, amount);
+    // A court caption is its first words on the graph, the whole caption in the details
+    // (ADR-0068); the short id under it tells points with one name apart.
+    const name = clip(shortLabel(n.label));
     elements.push({
       group: "nodes",
       data: {
         id,
-        label: n.entity ? `${clip(n.label)}\n${ids.get(id)!}\n${text}` : `${clip(n.label)}\n${text}`,
+        label: n.entity ? `${name}\n${ids.get(id)!}\n${text}` : `${name}\n${text}`,
         // What the keyboard walk says: the full name, and the marks the drawing shows only as a
         // border (basis) or a colour (kind, category), in their visible words (audit A11Y-3).
         said: nodeSpoken(t, n, n.entity ? `${n.label}\n${ids.get(id)!}\n${text}` : `${n.label}\n${text}`),

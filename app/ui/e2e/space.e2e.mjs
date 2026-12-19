@@ -152,10 +152,11 @@ try {
   await page.waitForTimeout(200);
   check((await page.locator(".scene-name.hot").count()) === 0, "Esc clears the selection");
 
-  // The tab chosen is kept for the next trace.
+  // The tab shown is kept when the same trace is opened again (a reload keeps the screen; a new
+  // trace opens on the Story at the Standard level, ADR-0068).
   await page.reload();
   await page.locator(".scene-canvas").waitFor();
-  check((await scene.getAttribute("data-scene")) === "orbit", "the 3D tab opens the next trace");
+  check((await scene.getAttribute("data-scene")) === "orbit", "the 3D tab is kept when the same trace is opened again");
   check(errors.length === 0, `no errors in the page${errors.length ? `: ${errors.join(" | ")}` : ""}`);
   await browser.close();
 

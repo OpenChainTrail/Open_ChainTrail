@@ -2152,6 +2152,20 @@ h1.mono {
   gap: 4px;
 }
 
+/* The simple way's saved traces to attach (review 5, m10). */
+.finding-attach {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.finding-attach legend {
+  padding: 0;
+  margin-bottom: 2px;
+}
+
 .finding-editor textarea {
   width: 100%;
   resize: vertical;
@@ -3409,6 +3423,30 @@ li.story-outcome-rest {
   gap: 6px;
   padding-top: 4px;
   min-width: 0;
+}
+
+/* The other ways to the same end (review 5): a dashed number, each way its own list. */
+.story-others .story-num {
+  border-style: dashed;
+}
+
+.story-others > details {
+  padding-top: 4px;
+  min-width: 0;
+}
+
+.story-way {
+  margin-top: 8px;
+}
+
+.story-way-line {
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
+/* A labelled stop's bar in the short answer: the label's category beside its colour. */
+.story-outcome-tag {
+  margin-right: 8px;
 }
 
 .story-text {
@@ -5105,4 +5143,82 @@ details.story-step-body[open] > .story-line {
 .update-newer {
   font-weight: 600;
   color: var(--amber-text);
+}
+
+/* ---- details for a report's first page (ADR-0068) ------------------------------------------ */
+.about-fields {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0 12px;
+}
+/* A form over the page (components/Sheet.tsx): narrower than the help sheet. */
+.form-sheet {
+  width: min(560px, 100%);
+}
+.form-sheet .save-to-case {
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.report-about .about-fields {
+  max-width: 560px;
+}
+
+/* The start page's one search (review 5): the big box, what went wrong said under it. */
+.topbar-fill {
+  flex: 1;
+}
+.search-hero {
+  display: grid;
+  gap: 8px;
+  max-width: 760px;
+}
+.search-hero .search-box {
+  max-width: none;
+}
+.hero-search .btn {
+  border-radius: var(--radius-m);
+}
+.search-hero-note {
+  margin: 0;
+  color: var(--danger);
+}
+.search-hero-hint {
+  margin: 0;
+}
+
+/* A transaction page's id: once, in full, its Copy beside it (review 5). */
+.page-id {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.page-id h1 {
+  margin: 0;
+  min-width: 0;
+}
+
+/* The choice of a 3D picture in reports (ADR-0068 point 10): an item of the Export menu, and a
+   line under the case report's parts. */
+.export-check,
+.report-scene {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: var(--text-s);
+  cursor: pointer;
+}
+.export-check {
+  padding: 4px 8px;
+  max-width: 260px;
+}
+.export-check input,
+.report-scene input {
+  margin-top: 3px;
+  flex: none;
+}
+.report-scene {
+  margin-top: 8px;
 }

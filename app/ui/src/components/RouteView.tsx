@@ -9,7 +9,8 @@ import { useId, useMemo } from "react";
 import { CHAIN_NAMES } from "../lib/assets";
 import { CROSS_NAMES, crossLabel } from "../lib/cross";
 import { formatShare, formatUtc, shortId } from "../lib/format";
-import { type Trace, RULE_NAMES, addressHref, allocationTag, assetKey, txHref } from "../lib/model";
+import { type Trace, RULE_NAMES, addressHref, allocationTag, assetKey, foundBySpend, txHref } from "../lib/model";
+import { shortLabel } from "../lib/names";
 import { type RouteEnd, type RouteRow, LONG_GAP, days, routeTable, rowWhat } from "../lib/routeTable";
 import { Amount, Id } from "./bits";
 import { CrossMark } from "./CrossDetails";
@@ -31,9 +32,16 @@ function End({ trace, end }: { trace: Trace; end: RouteEnd }) {
   }
   // An unlabelled address is named by its own short form: the linked id says it once.
   const plain = end.address !== null && end.name === shortId(end.address, 8, 6);
+  // A court caption by its first words (ADR-0068): the row's short id tells points apart, and
+  // the whole caption is in the details when the row is chosen.
+  const short = shortLabel(end.name);
   return (
     <>
-      {!plain && <span className="route-name">{end.name}</span>}
+      {!plain && (
+        <span className="route-name" title={short !== end.name ? end.name : undefined}>
+          {short}
+        </span>
+      )}
       {end.address && (
         <>
           {!plain && " "}
@@ -124,6 +132,13 @@ export function RouteView({
   const account = t.chain !== "bitcoin";
   const forward = t.direction === "forward";
   const transfers = table.rows.filter((r) => !r.cross).length;
+  // A service found by the transaction that moved funds on from it: its last hop is not a row.
+  const spend = foundBySpend(t, lead);
+  // Other leads at the same point: the map names their share together (ADR-0068).
+  const together = (() => {
+    const n = t.graph.nodes.find((x) => x.lead && (x.lead.index === leadIndex || x.lead.others.includes(leadIndex!)));
+    return n?.lead && n.lead.others.length > 0 ? { count: n.lead.others.length + 1, equiv: n.lead.equiv } : null;
+  })();
   const first = table.allocatedFrom !== null ? table.rows[table.allocatedFrom]! : null;
   const start = lead.path[0];
   // One chain unless a cross-chain link is on the route: then each row says its chain.
@@ -144,9 +159,22 @@ export function RouteView({
               <Term id="hop">
                 {lead.hops} hop{lead.hops === 1 ? "" : "s"}
               </Term>
+              {spend && (
+                <>
+                  {" "}
+                  (the last is transaction <Id value={spend.txid} short href={txHref(t, spend.txid)} copy={false} />, which moved the funds on from
+                  it and shows it is a service; it is not a row of the table)
+                </>
+              )}
             </>
           ) : (
             " at the start of the trace"
+          )}
+          {together && (
+            <>
+              {" "}
+              ({together.count} leads end at this address: {formatShare(together.equiv, t.seedAmount)} together, as the map above says)
+            </>
           )}
           . {transfers === 1 ? "1 transfer" : `${transfers} transfers`} on the way
           {table.span !== null && table.span > 0 ? `, over ${days(table.span)}` : ""}.

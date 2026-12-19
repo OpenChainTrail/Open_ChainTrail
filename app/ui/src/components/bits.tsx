@@ -142,7 +142,7 @@ export function LabelPer({ label }: { label: Pick<LabelView, "category" | "sourc
   return <span className="small muted">{labelPer(label)}</span>;
 }
 
-function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
+export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
   const [done, setDone] = useState(false);
   const copy = useCallback(() => {
     navigator.clipboard?.writeText(text).then(

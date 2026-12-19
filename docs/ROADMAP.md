@@ -818,6 +818,47 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [x] Review 5, suggestion 12 (idle memory): a label group's record is kept once and shared by all of its
       addresses (`LabelIndex::by_address` holds `Arc<LabelRecord>`, the address filled in at lookup;
       `PackFile::group_addresses`): the idle local server measured about 100 MB instead of about 350 MB
+- [x] Review 5, suggestion 6 and designer M1/M2 (ADR-0068): the Colonial headline leads with the labelled
+      address most of "not followed" stopped at, "In all, 99.92% was not followed further" after it, and that
+      stop is its own bar in its label's colour (Story and reports); SDNY's backward headline names the
+      labelled defendant address it passed through first; the services group says its parts in the results
+      panel's terms; court captions by their first words and same-named points with their short address in
+      the Story's lines, graph captions, Route table, river and map (`lib/names.ts`); one way per numbered
+      list in the Story, other ways folded (`routeWays`); the start of the graph and 3D captioned with the
+      traced amount (`startAmount`), a report's "up to N hops" counted as a lead's are (`traceHops`), a
+      service found by its sweep says when the funds arrived and when the sweep was (`foundBySpend`), the
+      Route map and heading say where several leads end at one address; a new trace opens on the Story at
+      the Standard level (`openingView`)
+- [x] Review 5, m2: "Verify facts" says how many facts there are before the first is checked (both verifiers
+      report the count before their first request), counts up, and from the first fact on says the time left at
+      the check's own pace (`verifyLeftText`, "about a minute left at the pace so far")
+- [x] Review 5, m7 (ADR-0068 point 9): "Details for page one" (a name, a reference, the victim's own address,
+      what happened) in a trace's Export menu and step 3 of a case's "Report…", printed after the cover of every
+      report (`lib/reportAbout.ts`, `components/ReportAbout.tsx`); kept in `case.json` (`CaseFile::about`,
+      version 3 only for a case that holds them) or, outside a case, until the app closes; never sent anywhere
+- [x] Review 5, first-time user's polish: the start page has one search, its big box (the top bar's is not shown
+      there), which says "Paste a transaction id or an address first" when pressed empty and its look-up's error
+      under itself; a transaction page prints its id once, with Copy; a Tron token payment's method is "probably
+      transfer: a token payment" by the standard's method id, and the called contract is named where it is an
+      issuer's own (`lib/methods.ts`), otherwise by the name it gives itself; "Active … to ?" says which end is
+      not known; "Shown as traced at", "Saved" and the recent list in UTC; "Report the theft" only "if these
+      funds were stolen or taken in a scam"; an unnamed service says how the police may find its name; an end at
+      the start is not "0 transfers to this end"; "checked 1 address"
+- [x] Review 5, m9: a trace link opened again (Back, a reload) whose result neither the window nor the app holds
+      any more (a restart, a partial result) asks "Trace again" instead of reading everything anew unasked
+      (`asksBeforeRetrace`, `RetraceAsk`); a link followed for the first time still runs at once
+- [x] Review 5, m3: "Save to case…" opens its form over the page (`components/Sheet.tsx`, the help sheet's look:
+      focus in, Tab kept inside, Escape, focus back), not below the fold of the results panel; Save to case,
+      the PDF and Verify facts stay first in that panel (review 4 and 5), the other formats in the Export menu
+- [x] Review 5, m8 (ADR-0068 point 10): the 3D picture is in reports only when chosen (`lib/scenePref.ts`; the
+      Export menu and the case report's parts); a one-trace report says the label packs in one line (each pack's
+      digest in the JSON export and the bundle); the Export menu offers the short report first, "for the police"
+- [x] Review 5, m1: a running trace's line says what it waits on before the first count ("Reading the first
+      address's history… page by page") and then the counts in plain words, the limit named as the form names it
+      ("it stops at 60, the “Max addresses” limit"), never "budget" or "queued" (`runningText` in `lib/formFold.ts`)
+- [x] Review 5, m10 (ADR-0068 point 11): at the Standard level a new finding is "What happened, in your words"
+      with the case's saved traces to attach, "All fields" for the analyst's form (`lib/findingForm.ts`); such a
+      finding is shown and printed as the writer's account, not as an investigator's summary of the records
 
 ## Later
 - Watchlists and alerts when traced funds move

@@ -22,6 +22,31 @@ GitHub also say what the accuracy gate checked on that commit.
 - The app needs less memory: about a third of what it used when idle (the local server, measured here
   three seconds after start: about 100 MB instead of about 350 MB), because a label list's words are now
   kept once for all of its addresses instead of once for each address.
+- Results read the way they are: where most of what was not followed stopped at a labelled address (the
+  Colonial Pipeline example), the answer now starts with that address, and its bar has the label's colour; a
+  backward trace names the labelled address it passed through first (the SDNY example); two points with one
+  label get their short addresses ("Defendant property 0x8bb6…1fc5 → Defendant property 0x742b…4ca9"), and long
+  court captions are shortened in lines (in full on click); the Story tells each way the funds took to an end
+  as its own list; the start of the graph and 3D shows the traced amount; hop counts and shares agree between
+  the screen and the report; a new trace opens on the Story (ADR-0068).
+- "Verify facts" tells you how long: it says how many facts there are to check as it starts, counts them, and
+  after the first one says about how long is left at the pace so far.
+- Reports can say who they are for: "Details for page one…" in a trace's Export menu, and a step in a case's
+  "Report…", take a name, a police reference, the victim's own address and what happened, printed on the first
+  page of every report as your own words. They stay on this computer, in the case file.
+- The start page has one search box, which tells you beside it when it is empty or what it could not find; a
+  transaction page shows its id once; a Tron USDT payment says it is probably a token transfer and that the
+  contract is Tether's own; times on the recall line, the save indicator and the recent list are in UTC; the
+  police advice no longer assumes every trace is about a theft.
+- Reopening a trace after ChainTrail was restarted no longer runs it again on its own: the page says the result is
+  no longer held and offers "Trace again".
+- "Save to case…" opens as a form over the page, with its Save button always in view.
+- Shorter reports for a police reader: the 3D picture is added only when you choose it, a one-trace report names
+  its label packs in one line instead of half a page, and the Export menu offers the two-page short report first.
+- A running trace says what it is waiting on before its first count, and its counts in plain words ("3 addresses
+  read (it stops at 60, the “Max addresses” limit)") instead of "budget 60, 1 branch queued".
+- "New finding" asks, at the Standard level, only what happened in your words and which saved trace to attach;
+  "All fields" opens the analyst's form. Reports print such a finding as your account, not as an analyst's summary.
 - HitBTC is named at 194,824 Bitcoin addresses that WalletExplorer.com puts in its two HitBTC wallets, so the
   WannaCry trace's largest end now reads "HitBTC". Medium, with WalletExplorer named as the source and a caution
   that the site's own rule, not the exchange, joined the address to the wallet (ADR-0063 addendum).
