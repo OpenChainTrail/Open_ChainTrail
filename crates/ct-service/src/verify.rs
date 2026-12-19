@@ -289,6 +289,11 @@ impl AppService {
         // lost to the case report).
         if let (None, Some(id)) = (&req.case, &req.evidence) {
             self.evidence.set_check(id, tally);
+            // Already saved in this run: the check belongs in that case's log now, or the
+            // case report would call a trace just verified "not verified" (review 5).
+            if !off_the_async_workers(|| self.record_check_where_saved(id, &tally)) {
+                v.notes.push(ACTIVITY_LOG_NOT_WRITTEN.into());
+            }
         }
         // A saved trace's verification goes into its case's activity log (ADR-0036).
         if let (Some(case), Some(trace)) = (&req.case, &req.trace) {
@@ -321,6 +326,32 @@ impl AppService {
             }
         }
         Ok(v)
+    }
+
+    /// Records a check of a held trace's facts in every case the trace was saved into during
+    /// this run (a saved trace that was removed since is skipped). `false`: a case's activity
+    /// log could not be written.
+    pub(crate) fn record_check_where_saved(
+        &self,
+        evidence: &str,
+        tally: &crate::evidence::CheckTally,
+    ) -> bool {
+        let mut all = true;
+        for (case, trace) in self.evidence.saved(evidence) {
+            let Ok(store) = self.case_store() else {
+                return false;
+            };
+            // The trace may have been removed from the case, or the case deleted.
+            if !store
+                .get(&case)
+                .is_ok_and(|c| c.traces.iter().any(|t| t.id == trace))
+            {
+                continue;
+            }
+            let text = facts_checked_text(&trace, tally, false);
+            all &= store.log_locked(&case, facts_checked_entry(&trace, text, tally));
+        }
+        all
     }
 
     /// Ethereum read from Alchemy with this key from now on (`None`: no key, so none).
@@ -743,6 +774,139 @@ mod tests {
         let again = trace(&s).await;
         let unchecked = save(&again);
         assert!(checks(&unchecked.traces[1].id).is_empty());
+    }
+
+    /// The Bitcoin address page goes on past its newest transactions (review 5): `after`
+    /// continues from the last row shown, and `more` ends with the history.
+    #[tokio::test]
+    async fn a_bitcoin_address_pages_back_to_its_first_transaction() {
+        use crate::views::AddressRequest;
+        let dir = tempfile::tempdir().unwrap();
+        // 60 payments to one address, one a block.
+        let txs: Vec<_> = (1..=60u32)
+            .map(|i| {
+                tx(
+                    &txid(i),
+                    100 + u64::from(i),
+                    &[(&txid(900 + i), 0, &addr(1), 1_010_000)],
+                    &[(&addr(2), 1_000_000)],
+                )
+            })
+            .collect();
+        let s = AppService::with_provider(
+            Box::new(MemoryBitcoin::new(txs)),
+            ServiceConfig::in_folder(dir.path()),
+            None,
+        )
+        .unwrap();
+        let page = |after: Option<String>| {
+            s.btc_address(AddressRequest {
+                address: addr(2).to_string(),
+                pages: 2,
+                after,
+            })
+        };
+        let first = page(None).await.unwrap();
+        assert_eq!(first.transactions.len(), 50);
+        let mut seen: Vec<String> = first.transactions.iter().map(|t| t.txid.clone()).collect();
+        let second = page(seen.last().cloned()).await.unwrap();
+        assert_eq!(second.transactions.len(), 10);
+        assert!(!second.more, "an empty page ended the history");
+        seen.extend(second.transactions.iter().map(|t| t.txid.clone()));
+        let mut all = seen.clone();
+        all.sort();
+        all.dedup();
+        assert_eq!(all.len(), 60, "every transaction once");
+        // Past the oldest: nothing, and nothing more.
+        let past = page(seen.last().cloned()).await.unwrap();
+        assert!(past.transactions.is_empty() && !past.more);
+        // Two full pages further back: older ones may be left.
+        let full = s
+            .btc_address(AddressRequest {
+                address: addr(2).to_string(),
+                pages: 1,
+                after: Some(first.transactions[0].txid.clone()),
+            })
+            .await
+            .unwrap();
+        assert_eq!(full.transactions.len(), 25);
+        assert!(full.more);
+        // Not a transaction id: refused, never read as "from the newest".
+        assert!(page(Some("older".into())).await.is_err());
+    }
+
+    /// "Save to case", then "Verify facts" on the same page (review 5, M2): the check is
+    /// recorded for the saved trace in that case; a trace removed since is left alone.
+    #[tokio::test]
+    async fn a_check_made_after_saving_is_recorded_in_the_case() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = service(dir.path());
+        let t = trace(&s).await;
+        let id = t.data.as_ref().unwrap().evidence.clone().unwrap();
+        let case = s
+            .case_create(CaseCreateRequest {
+                title: "Case".into(),
+                notes: None,
+            })
+            .unwrap();
+        let saved = s
+            .case_add_trace(CaseAddTraceRequest {
+                id: case.id.clone(),
+                kind: TraceKind::Bitcoin,
+                request: serde_json::json!({"txid": txid(1), "vout": 0, "direction": "forward"}),
+                view: serde_json::to_value(&t).unwrap(),
+                view_state: None,
+                title: None,
+                note: None,
+            })
+            .unwrap();
+        let trace_id = saved.traces[0].id.clone();
+        let checks = || {
+            s.case_activity(crate::cases::CaseActivityRequest {
+                id: case.id.clone(),
+                kind: Some(crate::cases::ActivityKind::FactsVerified),
+                subject: Some(format!("trace:{trace_id}")),
+                limit: None,
+                skip: None,
+            })
+            .unwrap()
+            .entries
+        };
+        assert!(checks().is_empty());
+        assert_eq!(
+            s.evidence.saved(&id),
+            vec![(case.id.clone(), trace_id.clone())]
+        );
+        let tally = crate::evidence::CheckTally {
+            passed: true,
+            wrong: 0,
+            unverified: 0,
+            gaps: 0,
+            verified_at: 1_700_000_500,
+        };
+        assert!(s.record_check_where_saved(&id, &tally));
+        let entries = checks();
+        assert_eq!(entries.len(), 1, "{entries:?}");
+        assert!(
+            entries[0]
+                .text
+                .contains("checked: all verified, none wrong")
+        );
+        assert!(!entries[0].text.contains("before it was saved"));
+        assert_eq!(
+            entries[0].data.as_ref().unwrap()["verified_at"],
+            1_700_000_500u64
+        );
+        // Removed from the case: a later check writes nothing there and is no failure.
+        s.case_remove_trace(crate::cases::CaseTraceRequest {
+            id: case.id.clone(),
+            trace: trace_id.clone(),
+        })
+        .unwrap();
+        assert!(s.record_check_where_saved(&id, &tally));
+        assert_eq!(checks().len(), 1);
+        // A trace never saved: nothing to record.
+        assert!(s.record_check_where_saved("e0-0", &tally));
     }
 
     /// The facts kept with a saved trace must hold its seed: an empty record, or another

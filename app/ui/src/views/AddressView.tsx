@@ -1,8 +1,10 @@
+import { useEffect, useState } from "react";
 import { call } from "../api/client";
-import type { LabelView } from "../api/types";
+import type { LabelView, TxBrief } from "../api/types";
 import { SourceLine } from "../components/Advanced";
 import { Btc, CategoryTag, ErrorBox, Id, Loading, Meter, useLoad } from "../components/bits";
 import { Why } from "../components/Why";
+import { listNote, mergeRows, shownRows } from "../lib/addressPage";
 import { formatInt, formatUtc, shortId } from "../lib/format";
 import { basisTag, labelCaution, labelStatement, reportLabelHref } from "../lib/labelBasis";
 import { externalHref, href } from "../lib/route";
@@ -61,6 +63,35 @@ export function LabelList({ labels, address }: { labels: LabelView[]; address?: 
 
 export function AddressView({ address }: { address: string }) {
   const { data, error, loading } = useLoad(() => call("btc_address", { address, pages: 2 }), [address]);
+  /** Older pages loaded with "Show older transactions". */
+  const [older, setOlder] = useState<TxBrief[]>([]);
+  const [more, setMore] = useState(false);
+  const [moreError, setMoreError] = useState<unknown>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  /** Only the rows that spent from the address. */
+  const [outOnly, setOutOnly] = useState(false);
+  useEffect(() => {
+    setOlder([]);
+    setMoreError(null);
+    setMore(data?.more ?? false);
+  }, [data]);
+  const rows = data ? mergeRows(data.transactions, older) : [];
+  const shown = shownRows(rows, outOnly);
+  const loadOlder = async () => {
+    const last = rows[rows.length - 1];
+    if (!last) return;
+    setLoadingMore(true);
+    setMoreError(null);
+    try {
+      const v = await call("btc_address", { address, pages: 2, after: last.txid });
+      setOlder((o) => mergeRows(o, v.transactions));
+      setMore(v.more);
+    } catch (e) {
+      setMoreError(e);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
   return (
     <div className="page">
       <div className="page-inner">
@@ -113,8 +144,13 @@ export function AddressView({ address }: { address: string }) {
             <section className="panel">
               <div className="panel-head">
                 <h2>Transactions</h2>
-                {data.more && <span className="muted small">Showing the {data.transactions.length} most recent</span>}
+                <label className="small check-inline">
+                  <input type="checkbox" checked={outOnly} onChange={(e) => setOutOnly(e.target.checked)} /> Only payments out
+                </label>
               </div>
+              <p className="muted small" role="status">
+                {listNote(rows.length, data.summary.tx_count, more, outOnly, shown.length)}
+              </p>
               <table className="ledger">
                 <thead>
                   <tr>
@@ -127,7 +163,7 @@ export function AddressView({ address }: { address: string }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {data.transactions.map((t) => (
+                  {shown.map((t) => (
                     <tr key={t.txid}>
                       <td className="small">{formatUtc(t.time, "unconfirmed")}</td>
                       <td>
@@ -181,6 +217,17 @@ export function AddressView({ address }: { address: string }) {
                   ))}
                 </tbody>
               </table>
+              <ErrorBox error={moreError} />
+              {more && (
+                <button type="button" className="btn" onClick={() => void loadOlder()} disabled={loadingMore} style={{ marginTop: 10 }}>
+                  {loadingMore ? "Loading…" : "Show older transactions"}
+                </button>
+              )}
+              {!more && rows.length > 0 && (
+                <p className="small muted" style={{ marginTop: 8 }}>
+                  That is all of its transactions.
+                </p>
+              )}
             </section>
             <p className="small muted">
               <Id value={address} copy />

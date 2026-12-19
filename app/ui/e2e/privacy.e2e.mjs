@@ -139,6 +139,7 @@ try {
   const night = () => page.evaluate(() => getComputedStyle(document.querySelector(".river.night")).getPropertyValue("--night").trim());
   check((await night()) === "1", "River is drawn as night in the dark theme");
   check((await page.locator("aside.side .keep-actions").getByRole("button", { name: "Save to case…" }).count()) === 1 && (await page.locator("aside.side .keep-actions").getByRole("button", { name: "Save report (PDF)" }).count()) === 1, "Save to case and the PDF report are first in the results panel");
+  check((await page.locator("aside.side .keep-actions").getByRole("button", { name: "Verify facts" }).count()) === 1 && (await page.getByRole("button", { name: "Verify facts" }).count()) === 1, "Verify facts stands beside them, once");
   await page.goto(`${BASE}/?mock=1#/settings`);
   await page.getByRole("radio", { name: "Light", exact: true }).check();
   check((await theme()) === "light" && (await paper()) === lightPaper, "choosing Light turns it light again");

@@ -13,6 +13,12 @@ GitHub also say what the accuracy gate checked on that commit.
 - "Look one step past the sweep" is no longer offered at a busy wallet on Ethereum and Tron, where it could
   not take a step. A trace that stops at a wallet with more movements than it reads now says so, instead of
   "data errors; trace again to retry them".
+- "Verify facts" run after "Save to case" on the same screen is now recorded in the case, so the case report
+  no longer calls a trace you just checked "not verified". "Verify facts" now stands beside "Save to case…"
+  at the top of the results panel.
+- A Bitcoin address page no longer stops at the 50 newest transactions: "Show older transactions" goes back to
+  the first one, and "Only payments out" leaves the ones that spent from the address.
+- Fewer text sizes: the app's texts now use six sizes, and the smallest are a little larger.
 
 **Labels**
 - OKX's customer deposit addresses are built in: 544,641 addresses on Tron and Ethereum that OKX's own

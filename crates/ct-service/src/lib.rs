@@ -411,14 +411,23 @@ impl AppService {
     pub async fn btc_address(&self, req: AddressRequest) -> Result<AddressView> {
         let address = Address::parse(Chain::Bitcoin, &req.address)?;
         let summary = self.provider.address_summary(&address).await?;
+        // Older pages go on from the last transaction already shown (review 5: the page
+        // showed the 50 newest and nothing else).
+        let from = req.after.as_deref().map(normalize_txid).transpose()?;
         let mut txs = Vec::new();
+        // The history ended: a page came back empty.
+        let mut ended = false;
         for _ in 0..req.pages.clamp(1, 20) {
-            let after = txs.last().map(|t: &ct_core::UtxoTx| t.txid.clone());
+            let after = txs
+                .last()
+                .map(|t: &ct_core::UtxoTx| t.txid.clone())
+                .or_else(|| from.clone());
             let page = self
                 .provider
                 .address_txs(&address, after.as_deref())
                 .await?;
             if page.is_empty() {
+                ended = true;
                 break;
             }
             txs.extend(page);
@@ -454,7 +463,9 @@ impl AppService {
             address: address.to_string(),
             chain: Chain::Bitcoin,
             balance: summary.balance() as u64,
-            more: (transactions.len() as u64) < summary.tx_count,
+            // From the newest, the count says whether older ones are left; further back only
+            // an empty page does.
+            more: !ended && (from.is_some() || (transactions.len() as u64) < summary.tx_count),
             labels: labels
                 .all(&address)
                 .into_iter()
@@ -1225,8 +1236,20 @@ impl AppService {
             .as_ref()
             .filter(|(e, _)| verify::evidence_fits(e, &req.request))
             .and_then(|(_, check)| *check);
+        // Saved with the facts of this very trace: a check run on its page afterwards is
+        // recorded in the case too (review 5: "save, then verify" left the case unverified).
+        let saved_from = held
+            .as_ref()
+            .filter(|(e, _)| verify::evidence_fits(e, &req.request))
+            .and_then(|_| req.view["data"]["evidence"].as_str().map(str::to_string));
         let evidence = held.map(|(e, _)| e.to_file());
-        self.case_store()?.add_trace_with(req, evidence, checked)
+        let case = req.id.clone();
+        let file = self.case_store()?.add_trace_with(req, evidence, checked)?;
+        // Saved traces are appended.
+        if let (Some(id), Some(added)) = (saved_from, file.traces.last()) {
+            self.evidence.note_saved(&id, &case, &added.id);
+        }
+        Ok(file)
     }
 
     pub fn case_trace(&self, req: cases::CaseTraceRequest) -> Result<cases::CaseTraceView> {

@@ -258,7 +258,8 @@ export async function mockCall<K extends keyof Commands>(
     case "account_trace_recall":
       return null;
     case "btc_address":
-      return address;
+      // The recorded address has four transactions: nothing is older than the last.
+      return (req as { after?: string }).after ? { ...address, transactions: [], more: false } : address;
     case "btc_tx": {
       const txid = (req as { txid: string }).txid.trim().toLowerCase();
       // The Colonial ransom's own transaction (its card's seed); other ids get a recorded example.

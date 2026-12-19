@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Verification } from "../api/types";
-import { checkingText, keysAskedFor, tallies, verdict, verifyProgressText, verifySpoken } from "./verification";
+import { checkingText, keysAskedFor, tallies, verdict, verifyPace, verifyProgressText, verifySpoken } from "./verification";
 
 const zero = { checked: 0, proved: 0, agreed: 0, mismatched: 0, unverified: 0 };
 const base: Verification = {
@@ -64,6 +64,10 @@ describe("the keys a verification's gaps ask for", () => {
 describe("the progress of a facts check", () => {
   it("counts facts and says what it checks now", () => {
     expect(verifyProgressText({ txs_examined: 12, pending: 28, leads: 0 })).toBe("12 of 40 checked");
+    // The pace is the chain's own: a Bitcoin check is never told "one to three seconds a transaction".
+    expect(verifyPace("bitcoin")).toContain("a minute or two");
+    expect(verifyPace("bitcoin")).not.toContain("Tron");
+    expect(verifyPace("tron")).toContain("one to three seconds");
     expect(verifyProgressText({ txs_examined: 1, pending: 1, leads: 0, checking: "addresses" })).toBe(
       "1 of 2 checked; checking an address: counting a busy address's activity can take a few minutes",
     );

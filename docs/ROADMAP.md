@@ -804,6 +804,14 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       and the short report before the answer), the engine unchanged; a history past the trace's limit is worded
       as a limit, not a data error to retry (`historyLimit` in `lib/meaning.ts`); "Look one step past the
       sweep" is no longer offered at a busy wallet on those chains
+- [x] Review 5, suggestions 4 (the lost check), 5 and a first step of 7: "Verify facts" run on a trace's page
+      after "Save to case" is recorded in that case (`EvidenceStore::note_saved`, `record_check_where_saved`
+      in `ct-service/src/verify.rs`); the Bitcoin address page goes back through the whole history ("Show
+      older transactions": `btc_address` takes `after`) and has "Only payments out" (`lib/addressPage.ts`);
+      "Verify facts" stands beside "Save to case…" at the top of the results panel and says how long a check
+      takes by chain (`verifyPace`);
+      the stylesheet's text sizes are six steps, `--text-xs` to `--text-xxl` (29 sizes before, the smallest
+      texts raised)
 
 ## Later
 - Watchlists and alerts when traced funds move
