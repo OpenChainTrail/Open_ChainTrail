@@ -351,10 +351,23 @@ function dataSheets(traces: TraceData[], has: (s: ReportSection) => boolean): Sh
 }
 
 /** The workbook on one trace: its report, then its data. */
-export function traceWorkbook(view: AnyTrace, ctx: TraceContext, meta: Provenance, generatedAt = new Date()): { doc: ReportDoc; sheets: Sheet[] } {
+export function traceWorkbook(
+  view: AnyTrace,
+  ctx: TraceContext,
+  meta: Provenance,
+  generatedAt = new Date(),
+  /** The record of each trace followed on from it (ADR-0074), by its number. */
+  followedMeta: ReadonlyMap<number, Provenance> = new Map(),
+): { doc: ReportDoc; sheets: Sheet[] } {
   const t = toTrace(view);
   const doc = traceReport(t, ctx, generatedAt);
-  return { doc, sheets: [summarySheet(doc), ...dataSheets([{ id: null, trace: t, meta }], () => true)] };
+  // The traces followed on from it: their rows after its own, the "trace" column saying whose.
+  const followed = ctx.followed ?? [];
+  const data: TraceData[] = [
+    { id: followed.length > 0 ? "1" : null, trace: t, meta },
+    ...followed.map((f) => ({ id: String(f.n), trace: f.trace, meta: followedMeta.get(f.n) ?? meta })),
+  ];
+  return { doc, sheets: [summarySheet(doc), ...dataSheets(data, () => true)] };
 }
 
 /** The workbook on a case: its report with the parts picked, then the data of every saved

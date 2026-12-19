@@ -18,6 +18,9 @@ export interface Saveable {
   kind: TraceKind;
   request: TraceRequest | AccountTraceRequest;
   view: TraceView | AccountTraceView;
+  /** What is on screen, kept with it; absent: the page's (a trace followed on a board has none
+   * of its own, ADR-0074). */
+  viewState?: null;
 }
 
 export const NEW = "__new__";
@@ -123,7 +126,7 @@ export function SaveToCase({ save }: { save: Saveable }) {
               kind: save.kind,
               request: save.request,
               view: save.view,
-              view_state: savedViewState(),
+              view_state: save.viewState === null ? null : savedViewState(),
               note: note.trim() || null,
             }),
         },

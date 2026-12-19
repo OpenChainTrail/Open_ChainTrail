@@ -5,13 +5,12 @@
 // model (lib/model.ts).
 
 import { type CSSProperties, type KeyboardEvent, type ReactNode, Suspense, lazy, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
-import { call, isMock, startTrace } from "../api/client";
-import type { CaseAbout, TraceProgress, Verification, VerifyRequest } from "../api/types";
+import { call } from "../api/client";
+import type { CaseAbout, Verification, VerifyRequest } from "../api/types";
 import { exportCsv, exportJson, exportPng, partialNotes } from "../lib/export";
 import { amountQuery, buildDisplay, defaultMinShareBp, displayPath, findNodes, isGroupId, leadPath, leadSpine, nodeForLead, routeToNode } from "../lib/graph";
-import { CHAIN_NAMES } from "../lib/assets";
 import { type Camera, parseCamera, sameCamera } from "../lib/camera";
-import { formatInt, shortId } from "../lib/format";
+import { formatInt } from "../lib/format";
 import {
   DETAILS_DEFAULT,
   DETAILS_MAX,
@@ -32,7 +31,7 @@ import {
   defaultSide,
   useLayout,
 } from "../lib/layout";
-import { type Trace, addressHref } from "../lib/model";
+import { type MLead, type MNode, type Trace, addressHref } from "../lib/model";
 import { type MenuItem, pointMenu } from "../lib/pointMenu";
 import {
   EMPTY_WORKSPACE,
@@ -62,18 +61,22 @@ import type { TraceContext } from "../lib/report";
 import { type BoardView, levelViews, loadBoardView, openingView, parseBoardView, shownView, storeBoardView } from "../lib/boardView";
 import { loadLevel, useAdvanced } from "../lib/level";
 import { routeLines } from "../lib/routeTable";
-import { type Task, tasks } from "../lib/tasks";
-import { verdict, verifyLeftText, verifyProgressText, verifySpoken, verifyPace } from "../lib/verification";
+import { verdict, verifyProgressText, verifyPace } from "../lib/verification";
+import { useFactCheck } from "../lib/factCheck";
 import { DataRecord } from "./Advanced";
 import { ErrorBox } from "./bits";
 import { drag, nodeDragged, targetAt } from "../lib/findingDrop";
 import { FindingsTray, useSavedTraceInCase } from "./FindingsTray";
+import { SavedTraceContext } from "./CaseMemory";
 import { CaseContext, caseChanged } from "./CaseNotes";
 import { annotationOf } from "../lib/cases";
 import { AboutSheet } from "./ReportAbout";
 import { EMPTY_ABOUT, sessionAbout, setSessionAbout } from "../lib/reportAbout";
 import { SCENE_CHOICE, SCENE_CHOICE_WHY, sceneInReports, setSceneInReports } from "../lib/scenePref";
-import { DetailsPanel, nextTrace } from "./DetailsPanel";
+import { DetailsPanel, type FollowHooks, type Next, nextTrace } from "./DetailsPanel";
+import { type FollowKept, FollowedSection, parseFollows, showFollowed, useFollows } from "./Follows";
+import { joinedId, leadOrigin, originOf } from "../lib/join";
+import { isFollowRoute } from "../lib/follow";
 import { PointMenu } from "./PointMenu";
 import type { GraphControls, OpeningFit, Selection } from "./GraphCanvas";
 import { LeadsPanel } from "./LeadsPanel";
@@ -110,6 +113,8 @@ export interface ViewState {
   ws?: Workspace;
   /** Points the investigator put in a place of their own on the graph (ADR-0073); absent when none. */
   pins?: Pins;
+  /** The traces followed on from its points (ADR-0074), in order; absent when none. */
+  follows?: FollowKept[];
 }
 
 export type { BoardView };
@@ -256,6 +261,7 @@ function Board({
   // into the PDF report (and, for a saved trace, the case notes).
   const caseCtx = useContext(CaseContext);
   const savedTrace = useSavedTraceInCase();
+  const savedCtx = useContext(SavedTraceContext);
   const initial = useMemo(() => {
     const opened = openingState();
     if (focusLead !== null && focusLead !== undefined && focusLead < trace.leads.length) {
@@ -279,7 +285,8 @@ function Board({
         // Checked: a history entry is whatever the page left in it.
         camera: parseCamera(restore.camera),
         details: restore.details === true,
-        ws: parseWorkspace(restore.ws, (id) => trace.graph.nodes.some((n) => n.id === id)) ?? EMPTY_WORKSPACE,
+        // A followed trace's points are on the board only once it is joined again (ADR-0074).
+        ws: parseWorkspace(restore.ws, (id) => originOf(id).n > 1 || trace.graph.nodes.some((n) => n.id === id)) ?? EMPTY_WORKSPACE,
         pins: parsePins(restore.pins),
       };
     // Show the strongest result at once: the largest endpoint, else the largest branch.
@@ -302,91 +309,25 @@ function Board({
   // One sentence at a time for screen readers, in a region that is always there: the start and
   // the verdict of "Verify facts" and where an export went (audit A11Y-6, A11Y-7).
   const [said, setSaid] = useState("");
+  // The traces followed on from its points (ADR-0074): one graph for the Graph and 3D views,
+  // `bt`, drawn from this trace and theirs. Everything else is this trace's own.
+  // Once per trace (the board is keyed by it).
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const openedFollows = useMemo(() => parseFollows(restore?.follows), []);
+  const fl = useFollows(trace, openedFollows, setSaid);
+  const board = fl.board;
+  const bt = board.trace;
   // "Verify facts" (ADR-0016): every fact the trace read, checked against independent sources.
-  const target: VerifyRequest | null =
-    verifyTarget ??
-    (trace.source.view.data?.evidence
-      ? { evidence: trace.source.view.data.evidence }
-      : // Demo mode: recorded traces predate kept evidence; the demo answer says nothing was checked.
-        isMock
-        ? { evidence: "demo" }
-        : null);
-  const [verification, setVerification] = useState<Verification | null>(null);
-  // `left`: the time left at the check's pace so far, worked out as each report comes.
-  const [verifying, setVerifying] = useState<{ progress: TraceProgress | null; left: string | null; stop: () => void } | null>(null);
-  const [verifyError, setVerifyError] = useState<unknown>(null);
-  // The check goes on when this page is left (ADR-0036 stage 6): it is listed in the strip at
-  // the bottom of the window, and coming back joins it or finds how it ended. The demo's
-  // target is the same for every trace, so the trace itself is part of what names the check.
-  const checkKey = target ? `verify_trace:${JSON.stringify(target)}:${trace.chain}:${trace.direction}:${trace.seed}` : null;
-  const watching = useRef<(() => void) | null>(null);
+  const check = useFactCheck(trace, verifyTarget, { said: setSaid, verified: (v) => onVerified?.(v) });
+  const { target, verification, verifying } = check;
+  const verifyError = check.error;
+  const verify = check.start;
   // The check's progress and result are below the list; its button is above it.
   const verifyRef = useRef<HTMLDivElement>(null);
   const checking = !!verifying;
   useEffect(() => {
     if (checking) verifyRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [checking]);
-  const follow = (t: Task<Verification>) => {
-    const left = (p: TraceProgress | null) => (p ? verifyLeftText(p, Date.now() - t.started) : null);
-    const first = t.progress();
-    setVerifying({ progress: first, left: left(first), stop: t.stop });
-    setSaid("Checking the facts started.");
-    const unwatch = t.watch((p) => setVerifying((v) => (v ? { ...v, progress: p, left: left(p) } : v)));
-    watching.current = unwatch;
-    // Only the page still showing this check takes its outcome.
-    const mine = () => watching.current === unwatch;
-    t.result.then(
-      (v) => {
-        if (!mine()) return;
-        setVerification(v);
-        setVerifying(null);
-        setSaid(verifySpoken(v));
-        onVerified?.(v);
-      },
-      (e: unknown) => {
-        if (!mine()) return;
-        setVerifyError(e);
-        setVerifying(null);
-        setSaid("The check of the facts did not finish; the reason is shown.");
-      },
-    );
-  };
-  const verify = () => {
-    if (!target || !checkKey || verifying) return;
-    setVerifyError(null);
-    try {
-      follow(
-        tasks.start<Verification>({
-          key: checkKey,
-          kind: "verify",
-          title: `Facts of ${trace.direction === "backward" ? "backward" : "forward"} from ${shortId(trace.seed)}, ${CHAIN_NAMES[trace.chain]}`,
-          href: window.location.hash || "#/",
-          run: (onProgress) => startTrace("verify_trace", target, onProgress),
-          // The verdict says it where the check was stopped: it is then not a full check.
-          summary: (v) => verdict(v).title,
-        }),
-      );
-    } catch (e) {
-      // As many traces or checks as may run at once are running.
-      setVerifyError(e);
-    }
-  };
-  useEffect(() => {
-    if (!checkKey) return;
-    const kept = tasks.take<Verification>(checkKey);
-    if (kept && "error" in kept) setVerifyError(kept.error);
-    else if (kept) setVerification(kept.value);
-    else {
-      const running = tasks.find<Verification>(checkKey);
-      if (running) follow(running);
-    }
-    return () => {
-      watching.current?.();
-      watching.current = null;
-    };
-    // Once per trace (the board is keyed by it).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [checkKey]);
   // Where things are drawn (ADR-0036 stage 6): the results panel's width, whether it is shown,
   // and the share of it the details take. Kept for the next trace and the next visit.
   const [layout, setLayout] = useLayout();
@@ -397,6 +338,8 @@ function Board({
   /** The details of the selection take the whole side panel (the list is hidden). */
   const [detailsFull, setDetailsFull] = useState(false);
   const [selectedLead, setSelectedLead] = useState<number | null>(initial.lead);
+  // The chosen lead as this trace's own views know it: a followed trace's lead is not one of them.
+  const firstLead = selectedLead !== null && selectedLead < trace.leads.length ? selectedLead : null;
   // Review 5 (M5, ADR-0067): at the Standard level the details of what is selected open only
   // once the investigator chooses something; until then the list of results has the whole
   // panel (the Story already tells the chosen lead's story). The Advanced level always has them.
@@ -419,7 +362,7 @@ function Board({
   // Redrawing a big graph blocks the page for a moment: say so first, then do it.
   const [busy, setBusy] = useState(false);
   const bigRef = useRef(false);
-  bigRef.current = trace.graph.nodes.length > BIG_VIEW;
+  bigRef.current = bt.graph.nodes.length > BIG_VIEW;
   const heavy = useCallback((apply: () => void) => {
     if (!bigRef.current) return apply();
     setBusy(true);
@@ -491,12 +434,13 @@ function Board({
         ...(picked ? { details: true } : {}),
         ...(isEmptyWorkspace(ws) ? {} : { ws }),
         ...(pins && Object.keys(pins).length > 0 ? { pins } : {}),
+        ...(fl.kept.length > 0 ? { follows: [...fl.kept] } : {}),
       };
       history.replaceState({ ...((history.state as object | null) ?? {}), ui }, "", window.location.href);
       onViewStateRef.current?.(ui);
     }, 300);
     return () => clearTimeout(t);
-  }, [selectedLead, hideBp, simplify, expanded, chosenView, camera, picked, ws, pins]);
+  }, [selectedLead, hideBp, simplify, expanded, chosenView, camera, picked, ws, pins, fl.kept]);
 
   const partial = partialNotes(trace);
   const exportRef = useRef<HTMLDetailsElement>(null);
@@ -553,6 +497,7 @@ function Board({
             annotations: caseCtx?.file.annotations ?? [],
             verification: verification ?? undefined,
             about,
+            followed: fl.parts,
           },
           verifyTarget?.case && verifyTarget.trace ? { case: verifyTarget.case, trace: verifyTarget.trace } : undefined,
         );
@@ -562,36 +507,37 @@ function Board({
   // What is drawn: small flows hidden, small branches grouped. The main route to every lead
   // selected so far is revealed and stays revealed, so selecting leads does not reshuffle
   // the graph (it only changes when a route that was hidden has to be drawn).
-  const reportPath = useMemo(() => (selectedLead !== null ? leadPath(trace, selectedLead) : null), [trace, selectedLead]);
+  const reportPath = useMemo(() => (selectedLead !== null && selectedLead < bt.leads.length ? leadPath(bt, selectedLead) : null), [bt, selectedLead]);
   const revealedRef = useRef<{ nodes: Set<string>; edges: Set<string> }>({ nodes: new Set(), edges: new Set() });
   // The lead whose every route is drawn, not only its main one: a row of its route table was
   // chosen whose line the graph was hiding as a small flow.
   const [wholeRoute, setWholeRoute] = useState<number | null>(null);
   const revealed = useMemo(() => {
     let r = revealedRef.current;
-    if (selectedLead !== null) {
-      const s = wholeRoute === selectedLead ? routeLines(trace, selectedLead) : leadSpine(trace, selectedLead);
+    if (selectedLead !== null && selectedLead < bt.leads.length) {
+      const s = wholeRoute === selectedLead ? routeLines(bt, selectedLead) : leadSpine(bt, selectedLead);
       const missing = [...s.nodes].some((n) => !r.nodes.has(n)) || [...s.edges].some((e) => !r.edges.has(e));
       if (missing) r = { nodes: new Set([...r.nodes, ...s.nodes]), edges: new Set([...r.edges, ...s.edges]) };
     }
     revealedRef.current = r;
     return r;
-  }, [trace, selectedLead, wholeRoute]);
+  }, [bt, selectedLead, wholeRoute]);
   // What the workspace leaves out (ADR-0073): never the chosen lead's own route, nor a point
   // just found.
   const kept = useMemo(() => {
     const k = new Set<string>(found.nodes);
-    if (selectedLead !== null) for (const id of (wholeRoute === selectedLead ? routeLines(trace, selectedLead) : leadSpine(trace, selectedLead)).nodes) k.add(id);
+    if (selectedLead !== null && selectedLead < bt.leads.length)
+      for (const id of (wholeRoute === selectedLead ? routeLines(bt, selectedLead) : leadSpine(bt, selectedLead)).nodes) k.add(id);
     return k;
-  }, [trace, selectedLead, wholeRoute, found]);
+  }, [bt, selectedLead, wholeRoute, found]);
   // Only what hides points redraws the graph: a mark or a highlight leaves it as it is.
   const wsCut = ws.cut;
   const wsOnly = ws.only;
-  const out = useMemo(() => leftOut(trace, { ...EMPTY_WORKSPACE, cut: wsCut, only: wsOnly }, kept), [trace, wsCut, wsOnly, kept]);
+  const out = useMemo(() => leftOut(bt, { ...EMPTY_WORKSPACE, cut: wsCut, only: wsOnly }, kept), [bt, wsCut, wsOnly, kept]);
   const cutSet = useMemo(() => new Set(ws.cut), [ws.cut]);
   const display = useMemo(
     () =>
-      buildDisplay(trace, {
+      buildDisplay(bt, {
         minShareBp: hideBp,
         simplify,
         expanded,
@@ -600,10 +546,10 @@ function Board({
         leftOut: out,
         cut: cutSet,
       }),
-    [trace, hideBp, simplify, expanded, revealed, found, out, cutSet],
+    [bt, hideBp, simplify, expanded, revealed, found, out, cutSet],
   );
   // "Highlight its route" takes the place of the chosen lead's route while it is on.
-  const litPath = useMemo(() => (ws.lit !== null ? routesTo(trace, ws.lit) : null), [trace, ws.lit]);
+  const litPath = useMemo(() => (ws.lit !== null ? routesTo(bt, ws.lit) : null), [bt, ws.lit]);
   const shownPath = litPath ?? reportPath;
   const path = useMemo(() => (shownPath ? displayPath(display, shownPath) : null), [display, shownPath]);
   // The marks of the points drawn one by one (a group or run has none of its own).
@@ -614,9 +560,9 @@ function Board({
   }, [ws.marks, display]);
   const focusId = useMemo(() => {
     if (selectedLead === null) return null;
-    const n = nodeForLead(trace, selectedLead);
+    const n = nodeForLead(bt, selectedLead);
     return n ? (display.nodeOf.get(n.id) ?? null) : null;
-  }, [trace, display, selectedLead]);
+  }, [bt, display, selectedLead]);
   const expand = (id: string) => {
     const g = display.groups.get(id);
     setExpanded((cur) => new Set([...cur, id]));
@@ -628,7 +574,7 @@ function Board({
   // Enter again moves to the next match.
   const find = () => {
     const q = findText.trim();
-    const matches = findNodes(trace, q);
+    const matches = findNodes(bt, q);
     if (matches.length === 0) {
       setFindNote(q.length < 4 && !amountQuery(q, trace.seedAsset.decimals) ? "Type at least 4 characters, or an amount." : "Not in this trace.");
       return;
@@ -636,18 +582,18 @@ function Board({
     const i = findIndex.current.q === q ? (findIndex.current.i + 1) % matches.length : 0;
     findIndex.current = { q, i };
     const n = matches[i]!;
-    const route = routeToNode(trace, n.id);
+    const route = routeToNode(bt, n.id);
     const next = { nodes: new Set([...found.nodes, ...route.nodes]), edges: new Set([...found.edges, ...route.edges]) };
     // Open any group or run of addresses that still stands in for it.
     const open = new Set(expanded);
     for (let k = 0; k < 4; k++) {
-      const d = buildDisplay(trace, {
+      const d = buildDisplay(bt, {
         minShareBp: hideBp,
         simplify,
         expanded: open,
         keep: new Set([...revealed.nodes, ...next.nodes]),
         keepEdges: new Set([...revealed.edges, ...next.edges]),
-        leftOut: leftOut(trace, ws, new Set([...kept, ...next.nodes])),
+        leftOut: leftOut(bt, ws, new Set([...kept, ...next.nodes])),
         cut: cutSet,
       });
       const at = d.nodeOf.get(n.id);
@@ -677,7 +623,7 @@ function Board({
   // chosen lead again brings it back into view. Close or Esc clears it.
   const selectLead = (i: number) => {
     if (i === selectedLead) {
-      const n = nodeForLead(trace, i);
+      const n = nodeForLead(bt, i);
       const id = n ? display.nodeOf.get(n.id) : undefined;
       if (id) setViewTarget({ ids: [id] });
     }
@@ -695,8 +641,8 @@ function Board({
     if (!selection) return new Set<string>();
     if (selection.type === "edge") return new Set(display.edgeMembers.get(selection.id) ?? [selection.id]);
     // The point a cross-chain link leads to: its links.
-    return new Set(trace.graph.edges.filter((e) => e.cross && e.target === selection.id).map((e) => e.id));
-  }, [selection, display, trace]);
+    return new Set(bt.graph.edges.filter((e) => e.cross && e.target === selection.id).map((e) => e.id));
+  }, [selection, display, bt]);
   // A transfer chosen in the Route table or the timeline.
   const selectEdge = (edge: string) => {
     setPicked(true);
@@ -710,7 +656,7 @@ function Board({
     setSelection(s);
     if (s) setPicked(true);
     if (s?.type === "node" && !isGroupId(s.id)) {
-      const n = trace.graph.nodes.find((x) => x.id === s.id);
+      const n = bt.graph.nodes.find((x) => x.id === s.id);
       // The point a cross-chain link leads to: the lead at its bridge stays chosen.
       const across = n?.cross?.links.map((l) => l.lead) ?? [];
       // Keep the chosen lead if it ends here too (several can share an address).
@@ -727,6 +673,78 @@ function Board({
       );
     }
   };
+  // "Follow from here" (ADR-0074). A point of the board as its own trace has it: the first
+  // trace's, or a followed trace's (with its own id there).
+  const own = (id: string): { n: number; t: Trace; id: string; node: MNode | undefined } | null => {
+    const o = originOf(id);
+    const t = o.n === 1 ? trace : fl.trace(o.n);
+    return t ? { n: o.n, t, id: o.id, node: t.graph.nodes.find((x) => x.id === o.id) } : null;
+  };
+  const toBoard = (n: number, id: string) => (n === 1 ? id : joinedId(n, id));
+  /** Follows the next trace from a lead's point of the board. `leadIndex`: the lead, in the
+   * point's own trace, that the next trace was worked out for. */
+  const followAt = (at: string, next: Next, leadIndex: number | null) => {
+    if (!isFollowRoute(next.route)) return;
+    const node = bt.graph.nodes.find((x) => x.id === at);
+    const o = own(at);
+    const offset = o && o.n > 1 ? (board.offsets.get(o.n) ?? 0) : 0;
+    const lead: MLead | undefined = node?.lead ? bt.leads[leadIndex !== null ? leadIndex + offset : node.lead.index] : undefined;
+    if (!node || !lead) return;
+    const n = fl.follow({ at, from: shortLabel(node.label), equiv: lead.equiv.toString(), amount: lead.amount.toString() }, next.route);
+    if (n !== null) followedNow.current.add(n);
+  };
+  /** Traces followed on this board since it opened: brought into view when they join (one kept
+   * from before joins where the graph was left). */
+  const followedNow = useRef(new Set<number>());
+  /** The section of a followed trace, in view (the results panel shown first). */
+  const revealFollowed = (n: number) => {
+    if (layout.sideHidden) setLayout({ sideHidden: false });
+    setTimeout(() => showFollowed(n), 60);
+  };
+  const followHooks = (n: number): FollowHooks => ({
+    here: (id) => fl.at(toBoard(n, id)),
+    full: fl.full,
+    start: (id, next, leadIndex) => followAt(toBoard(n, id), next, leadIndex),
+    show: revealFollowed,
+  });
+  /** A point of the board chosen and brought into view (a followed trace's "Start"). */
+  const goToPoint = (id: string) => {
+    const at = display.nodeOf.get(id) ?? id;
+    setPicked(true);
+    setSelection({ type: "node", id: at });
+    controls.current?.focus(at);
+  };
+  const closeFollow = (n: number) => {
+    // Its leads leave the board, and later ones move up: a chosen followed lead is let go.
+    if (selectedLead !== null && selectedLead >= trace.leads.length) setSelectedLead(null);
+    if (selection && originOf(selection.id).n > 1) setSelection(null);
+    setWholeRoute(null);
+    fl.close(n);
+  };
+  // A followed trace joining the board can come before one followed earlier: the chosen lead
+  // keeps being the same lead of the same trace.
+  const boardBefore = useRef(board);
+  useEffect(() => {
+    const before = boardBefore.current;
+    boardBefore.current = board;
+    if (before === board) return;
+    setSelectedLead((cur) => {
+      if (cur === null || cur < trace.leads.length) return cur;
+      const o = leadOrigin(before, cur);
+      const at = board.offsets.get(o.n);
+      return at === undefined ? null : at + o.index;
+    });
+    // A trace that has just joined is brought into view with the point it was followed from.
+    const joinedNow = [...board.offsets.keys()].filter((n) => !before.offsets.has(n) && followedNow.current.has(n));
+    if (joinedNow.length > 0) {
+      const ids = new Set<string>();
+      for (const n of bt.graph.nodes) if (n.followed !== undefined && joinedNow.includes(n.followed)) ids.add(display.nodeOf.get(n.id) ?? n.id);
+      for (const f of fl.list) if (joinedNow.includes(f.n)) ids.add(display.nodeOf.get(f.at) ?? f.at);
+      if (ids.size > 0) setViewTarget({ ids: [...ids] });
+    }
+    // Only when the board changes; what it reads is of the same render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [board, trace.leads.length]);
   // The menu of a point (ADR-0073), opened in the Graph or the 3D view.
   type MenuAt = { id: string; at: { x: number; y: number }; in: "graph" | "space" };
   const [menu, setMenu] = useState<(MenuAt & ReturnType<typeof menuFor>) | null>(null);
@@ -737,7 +755,7 @@ function Board({
     for (const g of expanded) {
       const without = new Set(expanded);
       without.delete(g);
-      const d = buildDisplay(trace, {
+      const d = buildDisplay(bt, {
         minShareBp: hideBp,
         simplify,
         expanded: without,
@@ -752,11 +770,15 @@ function Board({
   };
   function menuFor(m: MenuAt) {
     const group = isGroupId(m.id);
-    const node = group ? undefined : trace.graph.nodes.find((n) => n.id === m.id);
-    const lead = node?.lead ? trace.leads[node.lead.index] : undefined;
-    const next = node ? nextTrace(trace, node, lead) : null;
+    const node = group ? undefined : bt.graph.nodes.find((n) => n.id === m.id);
+    // The next trace as the point's own trace has it (a followed trace's point, ADR-0074).
+    const o = node ? own(m.id) : null;
+    const lead = o?.node?.lead ? o.t.leads[o.node.lead.index] : undefined;
+    const next = o?.node ? nextTrace(o.t, o.node, lead) : null;
     const g = group ? display.groups.get(m.id) : undefined;
     return {
+      next,
+      leadIndex: o?.node?.lead ? o.node.lead.index : null,
       name: node ? node.label : g ? `${formatInt(g.members.length)} ${g.kind === "chain" ? "addresses in a row" : "addresses in a group"}` : "this point",
       menu: pointMenu({
         view: m.in,
@@ -764,7 +786,7 @@ function Board({
         group,
         openedGroup: !group && m.in === "graph" ? openedGroupOf(m.id) : null,
         pinned: m.in === "graph" && Boolean(controls.current?.pinned(m.id)),
-        hasOnward: node ? onwardOf(trace, node.id).size > 0 : false,
+        hasOnward: node ? onwardOf(bt, node.id).size > 0 : false,
         start: Boolean(node?.seed),
         ws,
         address: node?.address ?? null,
@@ -777,14 +799,15 @@ function Board({
         ),
         next: next ? { label: next.label, href: href(next.route), ...(next.caution ? { title: next.caution } : {}) } : null,
         addressHref: node?.address ? addressHref(trace, node.address) : null,
+        follow: next && lead && isFollowRoute(next.route) ? { followed: fl.at(m.id), full: fl.full } : null,
       }),
     };
   }
   // Worked out once, when it opens: the menu says what was true then.
   const openMenu = (m: MenuAt) => setMenu({ ...m, ...menuFor(m) });
-  const onMenuPick = (m: MenuAt, item: MenuItem) => {
+  const onMenuPick = (m: MenuAt & { next: Next | null; leadIndex: number | null }, item: MenuItem) => {
     const id = m.id;
-    const node = trace.graph.nodes.find((n) => n.id === id);
+    const node = bt.graph.nodes.find((n) => n.id === id);
     switch (item.action) {
       case "lit":
       case "unlit":
@@ -794,8 +817,8 @@ function Board({
       case "only": {
         change({ kind: "only", id });
         // A chosen lead off its routes is let go: its route would otherwise stay drawn.
-        const end = selectedLead !== null ? nodeForLead(trace, selectedLead) : undefined;
-        if (end && !routesThrough(trace, id).nodes.has(end.id)) setSelectedLead(null);
+        const end = selectedLead !== null ? nodeForLead(bt, selectedLead) : undefined;
+        if (end && !routesThrough(bt, id).nodes.has(end.id)) setSelectedLead(null);
         setSaid("Only its routes are shown. Show everything brings the rest back.");
         break;
       }
@@ -806,8 +829,8 @@ function Board({
       case "cut":
       case "uncut": {
         // A chosen lead in the branch is let go: its route would otherwise stay drawn.
-        const end = selectedLead !== null ? nodeForLead(trace, selectedLead) : undefined;
-        if (item.action === "cut" && end && onwardOf(trace, id).has(end.id)) setSelectedLead(null);
+        const end = selectedLead !== null ? nodeForLead(bt, selectedLead) : undefined;
+        if (item.action === "cut" && end && onwardOf(bt, id).has(end.id)) setSelectedLead(null);
         change({ kind: "cut", id, on: item.action === "cut" });
         setSaid(item.action === "cut" ? "What follows it is hidden; the amount is written on it." : "What follows it is shown again.");
         break;
@@ -858,11 +881,45 @@ function Board({
       case "fly":
         setFlyTo({ id });
         break;
+      case "follow":
+        if (m.next) followAt(id, m.next, m.leadIndex);
+        break;
+      case "show-follow": {
+        const f = fl.at(id);
+        if (f !== null) revealFollowed(f);
+        break;
+      }
       case "trace":
       case "address":
         // Links: the page opens.
         break;
     }
+  };
+  // Which trace the details are of (ADR-0074): a point, transfer or lead of a followed trace is
+  // shown as that trace has it (its own ids, its own lead numbers); a group or a combined line
+  // as the board draws it; anything else is this trace's.
+  const detailsOf = ((): { n: number; t: Trace; selection: Selection; lead: number | null } | null => {
+    if (!detailsShown) return null;
+    if (selection) {
+      if ((selection.type === "node" && isGroupId(selection.id)) || (selection.type === "edge" && selection.id.startsWith("agg|")))
+        return { n: 1, t: bt, selection, lead: null };
+      const o = originOf(selection.id);
+      const t = o.n > 1 ? fl.trace(o.n) : null;
+      return t ? { n: o.n, t, selection: { ...selection, id: o.id }, lead: null } : null;
+    }
+    if (selectedLead !== null && selectedLead >= trace.leads.length) {
+      const o = leadOrigin(board, selectedLead);
+      const t = fl.trace(o.n);
+      return t ? { n: o.n, t, selection: null, lead: o.index } : null;
+    }
+    return null;
+  })();
+  /** The person's marks on a followed trace's points, by their own ids there. */
+  const marksOf = (n: number) => {
+    const m: Record<string, (typeof ws.marks)[string]> = {};
+    const prefix = joinedId(n, "");
+    for (const [id, c] of Object.entries(ws.marks)) if (id.startsWith(prefix)) m[id.slice(prefix.length)] = c;
+    return m;
   };
   const canUndo = steps.past.length > 0;
   const canRedo = steps.future.length > 0;
@@ -890,7 +947,7 @@ function Board({
     else doUndo();
   };
   const markCounts = MARK_COLOURS.map((c) => [c, Object.values(ws.marks).filter((x) => x === c).length] as const).filter(([, n]) => n > 0);
-  const nameOf = (id: string | null) => (id === null ? null : shortLabel(trace.graph.nodes.find((n) => n.id === id)?.label ?? "a point"));
+  const nameOf = (id: string | null) => (id === null ? null : shortLabel(bt.graph.nodes.find((n) => n.id === id)?.label ?? "a point"));
   const onlyName = nameOf(ws.only);
   const litName = nameOf(ws.lit);
   // "Find in graph", in the Graph's tools and over the 3D view (ADR-0073: one search for both).
@@ -984,8 +1041,9 @@ function Board({
   const onDragNode = (id: string, phase: "move" | "end", at: { x: number; y: number } | null): boolean => {
     if (phase === "move") {
       if (draggingNode.current !== id) {
-        const n = isGroupId(id) ? undefined : trace.graph.nodes.find((x) => x.id === id);
-        const d = n ? nodeDragged(n, savedTrace) : null;
+        const n = isGroupId(id) ? undefined : bt.graph.nodes.find((x) => x.id === id);
+        // A point of a followed trace is not the saved trace's (ADR-0074).
+        const d = n ? nodeDragged(n, originOf(id).n > 1 ? null : savedTrace) : null;
         if (!d) return false;
         draggingNode.current = id;
         drag.start(d);
@@ -1092,6 +1150,7 @@ function Board({
                     annotations: caseCtx?.file.annotations ?? [],
                     verification: verification ?? undefined,
                     about,
+                    followed: fl.parts,
                   },
                   verifyTarget?.case && verifyTarget.trace ? { case: verifyTarget.case, trace: verifyTarget.trace } : undefined,
                 );
@@ -1132,6 +1191,7 @@ function Board({
                     annotations: caseCtx?.file.annotations ?? [],
                     verification: verification ?? undefined,
                     about,
+                    followed: fl.parts,
                   },
                   verifyTarget?.case && verifyTarget.trace ? { case: verifyTarget.case, trace: verifyTarget.trace } : undefined,
                 );
@@ -1195,7 +1255,7 @@ function Board({
           className="btn"
           onClick={() => {
             const png = controls.current?.png() ?? "";
-            const note = `Drawn: ${display.shown} of ${display.total} ${account ? "points (addresses, one per asset, and swaps)" : "addresses"}${display.hidden > 0 ? `; ${display.hidden} with flows under ${(hideBp / 100).toFixed(hideBp % 100 ? 1 : 0)}% of the traced amount hidden` : ""}${display.groups.size > 0 ? "; smaller branches grouped and runs of addresses collapsed" : ""}. ${linesNote} Every lead is in the CSV and JSON exports.`;
+            const note = `Drawn: ${display.shown} of ${display.total} ${account ? "points (addresses, one per asset, and swaps)" : "addresses"}${display.hidden > 0 ? `; ${display.hidden} with flows under ${(hideBp / 100).toFixed(hideBp % 100 ? 1 : 0)}% of the traced amount hidden` : ""}${display.groups.size > 0 ? "; smaller branches grouped and runs of addresses collapsed" : ""}. ${linesNote}${fl.parts.length > 0 ? ` Dotted lines and points with a number by the name: ${fl.parts.length === 1 ? "a trace" : `${fl.parts.length} traces`} you followed on from its points, each its own result (in the PDF report, not in the CSV and JSON exports).` : ""} Every lead is in the CSV and JSON exports.`;
             exporting(exportPng(trace, png, note));
           }}
         >
@@ -1286,16 +1346,16 @@ function Board({
                 </button>
               </p>
             )}
-            <Legend trace={trace} />
+            <Legend trace={bt} />
           </div>
           {view === "story" && (
             <div className="route-layer story-layer" role="tabpanel" id={`${tabs}-story-panel`} aria-labelledby={`${tabs}-story`} tabIndex={-1}>
-              <StoryView trace={trace} lead={selectedLead} onChooseLead={selectLead} onShowRoute={() => showView("route")} />
+              <StoryView trace={trace} lead={firstLead} onChooseLead={selectLead} onShowRoute={() => showView("route")} />
             </div>
           )}
           {view === "river" && (
             <div className="route-layer river-layer" role="tabpanel" id={`${tabs}-river-panel`} aria-labelledby={`${tabs}-river`} tabIndex={-1}>
-              <RiverView trace={trace} lead={selectedLead} onChooseLead={selectLead} />
+              <RiverView trace={trace} lead={firstLead} onChooseLead={selectLead} />
             </div>
           )}
           {view === "space" && (
@@ -1303,7 +1363,7 @@ function Board({
               <ErrorBoundary>
                 <Suspense fallback={<p className="scene-loading" role="status">Opening the 3D view…</p>}>
                   <Scene3D
-                    trace={trace}
+                    trace={bt}
                     lead={selectedLead}
                     path={shownPath}
                     selected={selection?.type === "node" ? selection.id : null}
@@ -1322,7 +1382,7 @@ function Board({
             <div className="route-layer timeline-layer" role="tabpanel" id={`${tabs}-timeline-panel`} aria-labelledby={`${tabs}-timeline`} tabIndex={-1}>
               <TimelineView
                 trace={trace}
-                lead={selectedLead}
+                lead={firstLead}
                 selected={selectedEdges}
                 onSelect={selectEdge}
               />
@@ -1334,7 +1394,7 @@ function Board({
               <h2 className="sr-only">Route</h2>
               <RouteView
                 trace={trace}
-                lead={selectedLead}
+                lead={firstLead}
                 selected={selectedEdges}
                 onSelect={selectEdge}
                 onChooseLead={selectLead}
@@ -1421,9 +1481,9 @@ function Board({
                 {under === "route" ? "Route table under the graph" : "Timeline under the graph"}
               </h2>
               {under === "route" ? (
-                <RouteView trace={trace} lead={selectedLead} selected={selectedEdges} onSelect={selectEdge} />
+                <RouteView trace={trace} lead={firstLead} selected={selectedEdges} onSelect={selectEdge} />
               ) : (
-                <TimelineView trace={trace} lead={selectedLead} selected={selectedEdges} onSelect={selectEdge} compact />
+                <TimelineView trace={trace} lead={firstLead} selected={selectedEdges} onSelect={selectEdge} compact />
               )}
             </section>
           </>
@@ -1479,15 +1539,23 @@ function Board({
           >
             {detailsFull ? "Show the list of leads again" : "Details at full height"}
           </button>
+          {detailsOf && detailsOf.n > 1 && (
+            <p className="small followed-line">
+              In trace {detailsOf.n}, followed on by you from {fl.list.find((f) => f.n === detailsOf.n)?.from ?? "a point"}: its own result, apart from the first
+              trace's.
+            </p>
+          )}
+          <SavedTraceContext.Provider value={detailsOf && detailsOf.n > 1 ? null : savedCtx}>
           <DetailsPanel
-            trace={trace}
-            display={display}
+            trace={detailsOf?.t ?? trace}
+            display={detailsOf && detailsOf.n > 1 ? null : display}
             onExpand={expand}
-            selection={detailsShown ? selection : null}
-            selectedLead={selection || !detailsShown ? null : selectedLead}
-            onShowRoute={view === "graph" ? () => showView("route") : undefined}
-            marks={ws.marks}
-            onUnmark={(id) => change({ kind: "mark", id, colour: null })}
+            selection={detailsOf ? detailsOf.selection : detailsShown ? selection : null}
+            selectedLead={detailsOf ? detailsOf.lead : selection || !detailsShown ? null : firstLead}
+            onShowRoute={view === "graph" && !(detailsOf && detailsOf.n > 1) ? () => showView("route") : undefined}
+            marks={detailsOf && detailsOf.n > 1 ? marksOf(detailsOf.n) : ws.marks}
+            onUnmark={(id) => change({ kind: "mark", id: toBoard(detailsOf?.n ?? 1, id), colour: null })}
+            follow={followHooks(detailsOf?.n ?? 1)}
             onClose={() => {
               setSelection(null);
               setSelectedLead(null);
@@ -1497,6 +1565,7 @@ function Board({
               document.querySelector<HTMLElement>(view === "route" ? ".route-scroll" : view === "story" ? ".story-layer" : view === "river" ? ".river-layer" : view === "timeline" ? ".timeline-layer" : view === "space" ? ".scene-canvas" : ".canvas")?.focus();
             }}
           />
+          </SavedTraceContext.Provider>
         </div>
         <Splitter
           orientation="horizontal"
@@ -1557,7 +1626,7 @@ function Board({
           )}
           <LeadsPanel
             trace={trace}
-            selectedLead={selectedLead}
+            selectedLead={firstLead}
             onSelectLead={selectLead}
             onGoToStart={goToStart}
             onClearLead={() => {
@@ -1566,6 +1635,24 @@ function Board({
             }}
             onLowerMinimum={trace.minAmount <= 1n ? undefined : onLowerMinimum}
           />
+          {/* The traces followed on from its points (ADR-0074), each its own result. */}
+          {fl.list.map((f) => (
+            <FollowedSection
+              key={f.n}
+              entry={f}
+              offset={board.offsets.get(f.n)}
+              selectedLead={selectedLead}
+              onSelectLead={selectLead}
+              onClearLead={() => {
+                setSelectedLead(null);
+                setSelection(null);
+              }}
+              onGoToStart={() => goToPoint(f.at)}
+              onClose={() => closeFollow(f.n)}
+              onAgain={() => fl.again(f.n)}
+              onChecked={(v) => fl.checked(f.n, v)}
+            />
+          ))}
           <div className="callout">
             <Glossed
               text="Leads are leads, not proof. Anything inferred or taken from a label is marked as such; check it before acting on it."

@@ -68,6 +68,22 @@ describe("the menu of a point", () => {
     expect(labels({ ...base, id: "group:x:exchange", group: true })).toEqual(["Open the group"]);
   });
 
+  it("offers to follow the next trace on this board at an end, once, and never past the limit (ADR-0074)", () => {
+    const next = { label: "Trace onward from here", href: "#/trace?x" };
+    const offered = menuItems(pointMenu({ ...base, next, follow: { followed: null, full: false } }));
+    expect(offered.find((i) => i.action === "follow")?.label).toBe("Follow from here");
+    // The link stays, saying it opens a page of its own.
+    expect(offered.find((i) => i.action === "trace")?.label).toBe("Trace onward from here, on its own page");
+    const done = menuItems(pointMenu({ ...base, next, follow: { followed: 2, full: false } }));
+    expect(done.some((i) => i.action === "follow")).toBe(false);
+    expect(done.find((i) => i.action === "show-follow")?.label).toBe("Show trace 2, followed from it");
+    expect(menuItems(pointMenu({ ...base, next, follow: { followed: null, full: true } })).some((i) => i.action === "follow")).toBe(false);
+    // A point on the way: the trace goes on from there already; only the link.
+    const onTheWay = menuItems(pointMenu({ ...base, next, follow: null }));
+    expect(onTheWay.some((i) => i.action === "follow")).toBe(false);
+    expect(onTheWay.find((i) => i.action === "trace")?.label).toBe("Trace onward from here");
+  });
+
   it("a trace from the point is a link, as on its card", () => {
     const items = menuItems(pointMenu({ ...base, next: { label: "Trace onward from here", href: "#/trace?x" } }));
     expect(items.find((i) => i.action === "trace")?.href).toBe("#/trace?x");

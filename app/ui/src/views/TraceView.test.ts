@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { invalidProps } from "../lib/formError";
-import { toRequest } from "./TraceView";
+import { toRequest } from "../lib/btcForm";
 
 const T = "fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264";
 const form = (over = {}) => ({

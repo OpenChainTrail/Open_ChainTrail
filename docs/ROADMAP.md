@@ -1005,7 +1005,12 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [x] Graph workspace, stage 1's rest (ADR-0073): a long press opens the menu on a touch screen (both views);
       "Add a note…" with a case open (the case's note on the item); dragged and pinned points kept with the
       view (`parsePins`); Find takes an amount (`amountQuery` in `lib/graph.ts`)
-- [ ] Graph workspace, stage 2: "Follow from here", a second trace joined to the first on one board (ADR-0074)
+- [x] Graph workspace, stage 2: "Follow from here", a second trace joined to the first on one board (ADR-0074):
+      on a lead's card and in its point's menu; the next trace runs through the strip and is drawn on from the
+      point (dotted lines, its number before its points' names), its own section under the leads (its leads,
+      "Verify its facts", "Save to case", Close), at most 8 on a board, kept with the view and recalled on
+      opening; reports print each as a part of its own after the first trace, the short report names them
+      (`lib/join.ts`, `components/Follows.tsx`, `e2e/follow.e2e.mjs`)
 - [ ] Snips: a picture of the view with a caption, ordered into the report, with its fingerprint in the
       evidence bundle (ADR-0075; the owner chose this before the first-person view)
 - [ ] A first-person view in 3D, Fly and Ride (ADR-0076)

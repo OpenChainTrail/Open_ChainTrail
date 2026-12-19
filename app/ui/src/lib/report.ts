@@ -233,6 +233,30 @@ export interface TraceContext {
   scene?: ScenePicture | null;
   /** The details the person making the report gave for its first page (ADR-0068). */
   about?: CaseAbout | null;
+  /** The traces the person followed on from points of this one on its board (ADR-0074), each
+   * printed after it as a part of its own. */
+  followed?: FollowedPart[];
+}
+
+/** A trace followed on from a point of the trace a report is on (ADR-0074). */
+export interface FollowedPart {
+  /** Its number on the board (2 for the first followed). */
+  n: number;
+  /** The name of the point it was followed from. */
+  from: string;
+  trace: Trace;
+  /** Its own "Verify facts", if it was run. */
+  verification?: Verification;
+}
+
+/** The heading of a followed trace's part: whose step it was is never left for a reader to guess. */
+export function followedHeading(f: Pick<FollowedPart, "n" | "from">): string {
+  return `Trace ${f.n}: followed from ${f.from} by the person making this report`;
+}
+
+/** The cover's line on the traces followed on from the first. */
+export function followedCover(followed: readonly FollowedPart[]): string {
+  return `${formatInt(followed.length)} trace${followed.length === 1 ? "" : "s"} followed on from its points by the person making this report, each its own result, printed after this trace`;
 }
 
 /** The 3D scene as a picture: PNG bytes and their size in pixels. */
@@ -671,6 +695,8 @@ export function footerText(title: string, generatedAt: Date): string {
 export function traceReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt = new Date()): ReportDoc {
   const t = toTrace(view);
   const title = "Trace report";
+  const followed = ctx.followed ?? [];
+  const all = [{ id: "1", view }, ...followed.map((f) => ({ id: String(f.n), view: f.trace }))];
   return {
     title,
     footer: footerText(title, generatedAt),
@@ -686,13 +712,27 @@ export function traceReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
           { label: "Chain", value: CHAIN_NAMES[t.chain] },
           { label: "Direction", value: t.direction === "forward" ? "Forward" : "Backward" },
           { label: "Traced", value: t.source.view.generated_at ? formatUtc(t.source.view.generated_at) : "not recorded" },
+          ...(followed.length > 0 ? [{ label: "And", value: followedCover(followed) }] : []),
           { label: "Report made", value: formatUtc(generatedAt.getTime() / 1000) },
         ],
       },
       ...aboutBlocks(ctx.about),
       ...traceBlocks(t, { ...ctx, covered: true, guide: READING_GUIDE.map((text): Block => ({ kind: "text", text, style: "small" })) }),
-      ...withBreak(accuracyBlocks([{ id: "1", view }])),
-      ...(!ctx.sections || ctx.sections.has("packs") ? withBreak(packAppendix([{ id: "1", view }], true)) : []),
+      // The traces followed on from it (ADR-0074): each a part of its own, with its own answer,
+      // route, leads, accounting and facts check; the case's notes are said once, above.
+      ...followed.flatMap((f): Block[] => [
+        { kind: "pagebreak" },
+        ...traceBlocks(f.trace, {
+          heading: followedHeading(f),
+          caseTitle: ctx.caseTitle,
+          annotations: ctx.annotations,
+          sections: ctx.sections,
+          verification: f.verification,
+          inCase: ctx.inCase,
+        }),
+      ]),
+      ...withBreak(accuracyBlocks(all)),
+      ...(!ctx.sections || ctx.sections.has("packs") ? withBreak(packAppendix(all, followed.length === 0)) : []),
     ],
   };
 }

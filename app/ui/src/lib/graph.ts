@@ -27,6 +27,7 @@ import { type MAsset, type MEdge, type MNode, type Trace, assetKey, groupByAsset
 import { shortLabel } from "./names";
 import { MARK_COLOURS, type MarkColour } from "./workspace";
 import { nodeSpoken } from "./spoken";
+import { traceMark } from "./join";
 
 /** Any trace: the model, or a Bitcoin or account view (converted once, cached). */
 export type AnyTrace = Trace | TraceView | AccountTraceView;
@@ -493,7 +494,10 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     const text = nodeAmountText(n, amount);
     // A court caption is its first words on the graph, the whole caption in the details
     // (ADR-0068); the short id under it tells points with one name apart.
-    const name = clip(shortLabel(n.label));
+    // A point of a trace the person followed on (ADR-0074) carries that trace's number.
+    const mark = n.followed !== undefined ? `${traceMark(n.followed)} ` : "";
+    const name = mark + clip(shortLabel(n.label));
+    const spokenName = n.followed !== undefined ? `${n.label} (trace ${n.followed}, followed on by you)` : n.label;
     elements.push({
       group: "nodes",
       data: {
@@ -501,11 +505,13 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
         label: n.entity ? `${name}\n${ids.get(id)!}\n${text}` : `${name}\n${text}`,
         // What the keyboard walk says: the full name, and the marks the drawing shows only as a
         // border (basis) or a colour (kind, category), in their visible words (audit A11Y-3).
-        said: nodeSpoken(t, n, n.entity ? `${n.label}\n${ids.get(id)!}\n${text}` : `${n.label}\n${text}`),
+        said: nodeSpoken(t, n, n.entity ? `${spokenName}\n${ids.get(id)!}\n${text}` : `${spokenName}\n${text}`),
         size: nodeSize(equiv, seedAmount),
         isLead: n.lead ? 1 : 0,
       },
-      classes: [styleKey, n.lead ? "lead" : "", b, n.cross ? `cross-${n.cross.status}` : "", cut.has(id) ? "cut" : ""].filter(Boolean).join(" "),
+      classes: [styleKey, n.lead ? "lead" : "", b, n.cross ? `cross-${n.cross.status}` : "", cut.has(id) ? "cut" : "", n.followed !== undefined ? "followed" : ""]
+        .filter(Boolean)
+        .join(" "),
     });
   }
   for (const g of groups.values()) {
@@ -668,6 +674,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
         !loop && fanOut ? "fan-out" : "",
         !minor && !loop && fanIn ? "lbl-src" : "",
         !minor && !loop && fanOut ? "lbl-tgt" : "",
+        m.members.some((e) => e.followed !== undefined) ? "followed" : "",
       ]
         .filter(Boolean)
         .join(" "),
@@ -900,6 +907,9 @@ export function graphStyle(p: Palette, still = false): StylesheetJsonBlock[] {
       selector: "edge.lbl-tgt",
       style: { label: "", "target-label": "data(label)", "target-text-offset": "data(stubOffset)" as never, "target-text-rotation": "none" },
     },
+    // A trace the person followed on from a point (ADR-0074): dotted, before the kinds below, so a
+    // change, a swap or a bridge in it keeps its own pattern.
+    { selector: "edge.followed", style: { "line-style": "dashed", "line-dash-pattern": [1, 5], "line-cap": "round" } },
     { selector: "edge.change", style: { "line-style": "dashed", "line-dash-pattern": [7, 4] } },
     // Value exchanged into another asset (into and out of a swap node): dotted.
     { selector: "edge.swap", style: { "line-style": "dashed", "line-dash-pattern": [2, 3] } },

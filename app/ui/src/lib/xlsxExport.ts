@@ -16,7 +16,9 @@ export async function exportTraceXlsx(view: AnyTrace, ctx: TraceContext = {}, lo
   const t = toTrace(view);
   const recorded = log && !ctx.verification ? await recordedFor(log.case, log.trace) : {};
   const generatedAt = new Date();
-  const { doc, sheets } = traceWorkbook(t, { ...ctx, ...recorded }, provenance(t, await status(), generatedAt), generatedAt);
+  const st = await status();
+  const followedMeta = new Map((ctx.followed ?? []).map((f) => [f.n, provenance(f.trace, st, generatedAt)] as const));
+  const { doc, sheets } = traceWorkbook(t, { ...ctx, ...recorded }, provenance(t, st, generatedAt), generatedAt, followedMeta);
   const seed = t.seed.split(/[^0-9a-zA-Z]+/).filter(Boolean);
   const name = reportFileName(["chaintrail-report", ...(t.chain === "bitcoin" ? [] : [t.chain]), t.direction, seed[0]?.slice(0, 16) ?? "trace"], "xlsx");
   const result = await download(name, writeXlsx(sheets, { title: doc.title, created: generatedAt }), XLSX_TYPE);

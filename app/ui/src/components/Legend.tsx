@@ -1,5 +1,6 @@
 // Graph legend: shape + colour per meaning, and how edges are drawn.
 
+import { traceMark } from "../lib/join";
 import { CROSS_ORDER, type CrossStatus } from "../lib/cross";
 import { GLYPHS } from "../lib/glyphs";
 import { NODE_SHAPES } from "../lib/graph";
@@ -110,6 +111,7 @@ export function Legend({ trace }: { trace: Trace }) {
   const keys = (Object.keys(NODE_STYLES) as NodeStyleKey[]).filter((k) => present.has(k));
   const hasChange = trace.graph.edges.some((e) => e.role.role === "change");
   const hasSwap = trace.graph.edges.some((e) => e.role.role === "swap");
+  const followed = [...new Set(trace.graph.edges.flatMap((e) => (e.followed !== undefined ? [e.followed] : [])))].sort((a, b) => a - b);
   const cross = new Set(trace.graph.edges.flatMap((e) => (e.role.role === "bridge" ? [e.role.status] : [])));
   const account = trace.chain !== "bitcoin";
   return (
@@ -165,6 +167,16 @@ export function Legend({ trace }: { trace: Trace }) {
             </span>
           </li>
         ))}
+        {followed.length > 0 && (
+          <li>
+            <svg width="16" height="16" aria-hidden="true">
+              <line x1="1" y1="8" x2="15" y2="8" stroke="var(--trail)" strokeWidth="2.5" strokeDasharray="1 3" strokeLinecap="round" />
+            </svg>
+            <span>
+              Dotted, a number by the name ({followed.map(traceMark).join(" ")}): a trace you followed on from a point, its own result
+            </span>
+          </li>
+        )}
         {hasChange && (
           <li>
             <svg width="16" height="16" aria-hidden="true">

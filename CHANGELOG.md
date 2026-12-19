@@ -14,6 +14,11 @@ GitHub also say what the accuracy gate checked on that commit.
   Ctrl+Shift+Z; what you changed is kept with the trace, in a case too, and so are the points you drag. On a
   touch screen, a long press opens the menu. With a case open, the menu adds a note. Find works in 3D as well,
   and takes an amount: "16.9" finds the points that moved 16.9 or 16.95 (ADR-0073).
+- Where a trace stops, "Follow from here" (on the lead's card, or in its point's menu) runs the next trace and
+  draws it on from that point on the same graph: dotted, with its number before its points' names. It is a
+  trace of its own, listed under the first one's leads with its own leads, "Verify its facts" and "Save to
+  case"; Close takes it off again. The PDF and Excel reports print each followed trace after the first, as
+  your step (ADR-0074).
 
 **Fixed after the fifth independent review**
 - When the address you paid on Ethereum or Tron is itself a very busy wallet, the Story and the reports now

@@ -125,6 +125,8 @@ export interface MNode {
   swap?: MSwap;
   /** A `remote` point: the other end of cross-chain links. */
   cross?: MCross;
+  /** Drawn from a trace the person followed on from a point (ADR-0074): its number on the board. */
+  followed?: number;
 }
 
 export interface MEdge {
@@ -150,6 +152,8 @@ export interface MEdge {
   mixed_in: string | null;
   /** A cross-chain link (`role.role === "bridge"`): the transfer into the bridge it stands for. */
   cross?: MCrossRef;
+  /** Drawn from a trace the person followed on from a point (ADR-0074): its number on the board. */
+  followed?: number;
 }
 
 /** A transfer into a bridge on the way to a lead, and what the bridge recorded for it
@@ -191,6 +195,8 @@ export interface MLead {
   path: string[];
   /** At a labelled bridge: each transfer into it and the deposit recorded for it. */
   bridgeExits?: MBridgeExit[];
+  /** A lead of a trace the person followed on from a point (ADR-0074): its number on the board. */
+  followed?: number;
 }
 
 export interface MFlow {
