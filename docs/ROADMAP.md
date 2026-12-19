@@ -829,6 +829,9 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       service found by its sweep says when the funds arrived and when the sweep was (`foundBySpend`), the
       Route map and heading say where several leads end at one address; a new trace opens on the Story at
       the Standard level (`openingView`)
+- [x] Review 5, m2: "Verify facts" says how many facts there are before the first is checked (both verifiers
+      report the count before their first request), counts up, and from the first fact on says the time left at
+      the check's own pace (`verifyLeftText`, "about a minute left at the pace so far")
 
 ## Later
 - Watchlists and alerts when traced funds move

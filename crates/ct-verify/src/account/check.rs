@@ -742,6 +742,12 @@ pub async fn verify_account_recording_stoppable(
     let histories = histories(rec);
     let total = claims.len() + rec.accounts.len() + histories.len() + rec.balances.len();
     let mut done = 0;
+    // Said before the first request: how many facts there are to check (review 5).
+    progress(Progress {
+        done,
+        total,
+        step: CheckStep::Transactions,
+    });
     let mut out = Verification {
         chain,
         // Sources that can check something here: not the one the trace read everything from.

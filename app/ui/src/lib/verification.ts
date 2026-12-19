@@ -116,15 +116,40 @@ export function checkingText(step: CheckStep | null | undefined): string | null 
  * (review 5: the account chains' hint stood on a Bitcoin trace that took 85 seconds). */
 export function verifyPace(chain: Chain): string {
   return chain === "bitcoin"
-    ? "each Bitcoin fact is proved from its block and the block headers, which often takes a minute or two; you can leave this page"
+    ? "a Bitcoin check often takes a minute or two, since each fact is proved from its block and the block headers; you can leave this page"
     : "Tron and Ethereum take one to three seconds a transaction; you can leave this page";
 }
 
-/** "12 of 40 checked", then what is being checked now. */
+/** "8 facts to check" before the first is done, then "12 of 40 checked", then what is being
+ * checked now. */
 export function verifyProgressText(p: TraceProgress): string {
-  const count = `${formatInt(p.txs_examined)} of ${formatInt(p.txs_examined + p.pending)} checked`;
+  const total = p.txs_examined + p.pending;
+  const count =
+    p.txs_examined === 0
+      ? `${formatInt(total)} fact${total === 1 ? "" : "s"} to check`
+      : `${formatInt(p.txs_examined)} of ${formatInt(total)} checked`;
   const now = checkingText(p.checking);
   return now ? `${count}; ${now}` : count;
+}
+
+/** The time left, from this check's own pace so far (review 5, m2: "Verify facts gives no idea
+ * of duration"): the time the facts done took, for each fact left. Nothing before the first
+ * fact is done, nor once none is left; it is an estimate, and says so. `elapsed` is the
+ * milliseconds from the check's start to the report `p`. */
+export function verifyLeftText(p: TraceProgress, elapsed: number): string | null {
+  if (p.txs_examined === 0 || p.pending === 0 || elapsed <= 0) return null;
+  const s = (elapsed / p.txs_examined) * p.pending / 1000;
+  return `${aboutTime(s)} left at the pace so far`;
+}
+
+/** Seconds as a rough time in words: "a few seconds", "about 40 seconds", "about 2 minutes". */
+function aboutTime(s: number): string {
+  if (s < 15) return "a few seconds";
+  if (s < 55) return `about ${Math.round(s / 10) * 10} seconds`;
+  if (s < 90) return "about a minute";
+  if (s < 75 * 60) return `about ${Math.round(s / 60)} minutes`;
+  const h = Math.round(s / 3600);
+  return `about ${h} hour${h === 1 ? "" : "s"}`;
 }
 
 /** The one sentence a screen reader hears when "Verify facts" ends (audit A11Y-7): the

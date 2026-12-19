@@ -38,7 +38,7 @@ import { type BoardView, levelViews, loadBoardView, openingView, parseBoardView,
 import { loadLevel, useAdvanced } from "../lib/level";
 import { routeLines } from "../lib/routeTable";
 import { type Task, tasks } from "../lib/tasks";
-import { verdict, verifyProgressText, verifySpoken, verifyPace } from "../lib/verification";
+import { verdict, verifyLeftText, verifyProgressText, verifySpoken, verifyPace } from "../lib/verification";
 import { DataRecord } from "./Advanced";
 import { ErrorBox } from "./bits";
 import { drag, nodeDragged, targetAt } from "../lib/findingDrop";
@@ -255,7 +255,8 @@ function Board({
         ? { evidence: "demo" }
         : null);
   const [verification, setVerification] = useState<Verification | null>(null);
-  const [verifying, setVerifying] = useState<{ progress: TraceProgress | null; stop: () => void } | null>(null);
+  // `left`: the time left at the check's pace so far, worked out as each report comes.
+  const [verifying, setVerifying] = useState<{ progress: TraceProgress | null; left: string | null; stop: () => void } | null>(null);
   const [verifyError, setVerifyError] = useState<unknown>(null);
   // The check goes on when this page is left (ADR-0036 stage 6): it is listed in the strip at
   // the bottom of the window, and coming back joins it or finds how it ended. The demo's
@@ -269,9 +270,11 @@ function Board({
     if (checking) verifyRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [checking]);
   const follow = (t: Task<Verification>) => {
-    setVerifying({ progress: t.progress(), stop: t.stop });
+    const left = (p: TraceProgress | null) => (p ? verifyLeftText(p, Date.now() - t.started) : null);
+    const first = t.progress();
+    setVerifying({ progress: first, left: left(first), stop: t.stop });
     setSaid("Checking the facts started.");
-    const unwatch = t.watch((p) => setVerifying((v) => (v ? { ...v, progress: p } : v)));
+    const unwatch = t.watch((p) => setVerifying((v) => (v ? { ...v, progress: p, left: left(p) } : v)));
     watching.current = unwatch;
     // Only the page still showing this check takes its outcome.
     const mine = () => watching.current === unwatch;
@@ -1204,7 +1207,8 @@ function Board({
             <div className="verify-progress small" ref={verifyRef}>
               <span>
                 Checking every fact this trace read against independent sources
-                {verifying.progress ? `: ${verifyProgressText(verifying.progress)}` : "…"} ({verifyPace(trace.chain)})
+                {verifying.progress ? `: ${verifyProgressText(verifying.progress)}` : "…"}
+                {verifying.left ? `; ${verifying.left}` : ""} ({verifyPace(trace.chain)})
               </span>
               <button type="button" className="btn small" onClick={verifying.stop}>
                 Stop

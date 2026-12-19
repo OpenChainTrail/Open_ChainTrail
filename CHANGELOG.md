@@ -29,6 +29,8 @@ GitHub also say what the accuracy gate checked on that commit.
   court captions are shortened in lines (in full on click); the Story tells each way the funds took to an end
   as its own list; the start of the graph and 3D shows the traced amount; hop counts and shares agree between
   the screen and the report; a new trace opens on the Story (ADR-0068).
+- "Verify facts" tells you how long: it says how many facts there are to check as it starts, counts them, and
+  after the first one says about how long is left at the pace so far.
 - HitBTC is named at 194,824 Bitcoin addresses that WalletExplorer.com puts in its two HitBTC wallets, so the
   WannaCry trace's largest end now reads "HitBTC". Medium, with WalletExplorer named as the source and a caution
   that the site's own rule, not the exchange, joined the address to the wallet (ADR-0063 addendum).

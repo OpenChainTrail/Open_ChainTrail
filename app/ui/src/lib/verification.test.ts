@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Verification } from "../api/types";
-import { checkingText, keysAskedFor, tallies, verdict, verifyPace, verifyProgressText, verifySpoken } from "./verification";
+import { checkingText, keysAskedFor, tallies, verdict, verifyLeftText, verifyPace, verifyProgressText, verifySpoken } from "./verification";
 
 const zero = { checked: 0, proved: 0, agreed: 0, mismatched: 0, unverified: 0 };
 const base: Verification = {
@@ -74,6 +74,24 @@ describe("the progress of a facts check", () => {
     expect(verifyProgressText({ txs_examined: 1_200, pending: 3, leads: 0, checking: "histories" })).toBe(
       "1,200 of 1,203 checked; checking whole address histories",
     );
+  });
+  it("says how many facts there are before the first is checked (review 5, m2)", () => {
+    expect(verifyProgressText({ txs_examined: 0, pending: 8, leads: 0, checking: "transactions" })).toBe(
+      "8 facts to check; checking transactions",
+    );
+    expect(verifyProgressText({ txs_examined: 0, pending: 1, leads: 0 })).toBe("1 fact to check");
+  });
+  it("estimates the time left from the check's own pace, and only then", () => {
+    // 3 facts in 30 s, 6 left: about a minute.
+    expect(verifyLeftText({ txs_examined: 3, pending: 6, leads: 0 }, 30_000)).toBe("about a minute left at the pace so far");
+    expect(verifyLeftText({ txs_examined: 2, pending: 7, leads: 0 }, 20_000)).toBe("about a minute left at the pace so far");
+    expect(verifyLeftText({ txs_examined: 1, pending: 1, leads: 0 }, 2_000)).toBe("a few seconds left at the pace so far");
+    expect(verifyLeftText({ txs_examined: 4, pending: 4, leads: 0 }, 40_000)).toBe("about 40 seconds left at the pace so far");
+    expect(verifyLeftText({ txs_examined: 10, pending: 90, leads: 0 }, 60_000)).toBe("about 9 minutes left at the pace so far");
+    expect(verifyLeftText({ txs_examined: 1, pending: 500, leads: 0 }, 60_000)).toBe("about 8 hours left at the pace so far");
+    // No pace yet, or nothing left: no estimate.
+    expect(verifyLeftText({ txs_examined: 0, pending: 8, leads: 0 }, 5_000)).toBeNull();
+    expect(verifyLeftText({ txs_examined: 8, pending: 0, leads: 0 }, 5_000)).toBeNull();
   });
   it("has words for every kind of fact", () => {
     for (const s of ["transactions", "spends", "addresses", "balances", "histories"] as const)
