@@ -41,6 +41,7 @@ app (kept in `app/ui/src/lib/privacy.ts`; a test checks that this file names eve
 | Labels | only when you press "Update the OFAC list now" | sanctionslistservice.ofac.treas.gov | the US sanctions list |
 | Labels | only when you open "Report this label as wrong" | github.com, in your browser | the address and the label pack, in a public issue under your GitHub account |
 | ChainTrail itself | only when you press "Check for a newer version" in Settings | api.github.com | the number of the latest published version; nothing about you or your lookups is sent |
+| ChainTrail itself | only when you tick "add a timestamp" and save an evidence bundle | a.pool.opentimestamps.org, b.pool.opentimestamps.org | one hash of 32 bytes: the bundle's fingerprint hashed with 16 random bytes, so neither the fingerprint nor anything about the trace is sent |
 
 An Ethereum, rollup or Tron trace also asks its chain's host above for the recent activity of the
 address that made the payment the trace starts at (the look-alike address check): that address is
@@ -48,7 +49,15 @@ then among those the host sees.
 
 A trace's record, and so its saved case file, JSON export and evidence bundle, lists the requests
 the app sent for it: the time, the host and a checksum of the answer, never the address asked or a
-key. Whoever you give such a file to sees which services the trace used and when.
+key. Whoever you give such a file to sees which services the trace used and when. An evidence
+bundle made with "add the answers as received" also holds the answers that name the main route's
+transactions, as the services sent them: they show the addresses and transactions asked about,
+never a key (an answer that holds one is left out). ChainTrail keeps those answers in memory only,
+for the newest four traces of a run, and never writes them anywhere but into a bundle you save.
+
+A timestamp in a bundle names the calendar that answered. `ots upgrade`, run later by you with the
+OpenTimestamps client, asks that calendar (for example alice.btc.calendar.opentimestamps.org) for
+the rest of the proof: ChainTrail itself never does.
 
 Nothing else is sent: not your cases, notes, findings or labels. Links you open yourself
 (explorers, documentation) go to those sites in your browser. Each service's own privacy policy
@@ -70,7 +79,7 @@ planned.
 
 Settings → *Forget my data* deletes the cache of chain data (with any copy of a damaged cache
 that ChainTrail moved aside, `cache.broken-…`), empties the log file (and its one older copy),
-and clears the list of recent lookups. Your keys, the proxy and your case files are
+and clears the list of recent lookups and the answers held in memory for evidence bundles. Your keys, the proxy and your case files are
 kept: delete a case from its page, or delete its file from the `cases` folder the app names.
 The log file holds no addresses or transaction hashes in its warnings, and is kept under 2 MiB
 with one older copy. A second copy of ChainTrail still running can write its lookups back into the

@@ -6,6 +6,7 @@
 
 import { busyStartNote } from "../lib/busyStart";
 import { BusyStartNotice } from "./BusyStart";
+import { ListingNotice, StartLabelLine } from "./LabelNotes";
 import { useId, useMemo } from "react";
 import { formatShare, formatUnits, formatUnitsShort, formatUtcDate } from "../lib/format";
 import { nodeForLead } from "../lib/graph";
@@ -138,6 +139,10 @@ export function StoryView({
         <p className="story-headline">{answer.short}</p>
         {answer.sub && <p className="story-sub">{answer.sub}</p>}
         {shares && <p className="story-sub">{shares}</p>}
+        {/* The start's label, where the record has none, and sanctions labels' listing dates
+            beside the transfers' (review 5, investigator findings 6 and 8). */}
+        <StartLabelLine trace={t} />
+        <ListingNotice trace={t} />
         {answer.headline !== answer.short && (
           <details className="fold story-more">
             <summary>The full answer</summary>

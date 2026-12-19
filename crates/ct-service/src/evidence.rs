@@ -151,6 +151,31 @@ mod tests {
         assert!(e.contains("newer version"), "{e}");
     }
 
+    /// Only the newest traces' answers are held (ADR-0072); the evidence itself stays.
+    #[test]
+    fn answers_are_held_for_the_newest_traces_only() {
+        let store = EvidenceStore::default();
+        let ids: Vec<String> = (0..crate::answers::ANSWERS_KEEP + 2)
+            .map(|_| {
+                let id = store.put(Evidence::Bitcoin {
+                    recording: Recording::default(),
+                });
+                store.set_answers(&id, crate::answers::HeldAnswers::default());
+                id
+            })
+            .collect();
+        let held: Vec<bool> = ids.iter().map(|id| store.answers(id).is_some()).collect();
+        assert_eq!(held, [false, false, true, true, true, true]);
+        assert!(ids.iter().all(|id| store.get(id).is_some()));
+        assert!(store.answers("e0-0").is_none());
+        // "Forget my data" lets them all go; the facts stay for "Verify facts".
+        store.forget_answers();
+        assert!(
+            ids.iter()
+                .all(|id| store.answers(id).is_none() && store.get(id).is_some())
+        );
+    }
+
     /// The borrowing writer writes the same bytes as the owned layout, for both kinds, and
     /// they read back (audit PERF-7).
     #[test]
@@ -215,6 +240,9 @@ struct Held {
     /// Where this trace was saved in this run: (case id, saved trace id). A check that runs
     /// after "Save to case" is recorded there too.
     saved: Vec<(String, String)>,
+    /// The answers as received that name the report's transactions (ADR-0072): held for the
+    /// newest [`crate::answers::ANSWERS_KEEP`] traces only, never written anywhere.
+    answers: Option<Arc<crate::answers::HeldAnswers>>,
 }
 
 #[derive(Default)]
@@ -238,6 +266,7 @@ impl EvidenceStore {
             evidence: Arc::new(e),
             check: None,
             saved: Vec::new(),
+            answers: None,
         });
         while items.len() > KEEP {
             items.pop_front();
@@ -280,6 +309,42 @@ impl EvidenceStore {
         if let Some(held) = items.iter_mut().find(|h| h.id == id) {
             held.saved.push((case.to_string(), trace.to_string()));
         }
+    }
+
+    /// Hold a trace's answers as received (ADR-0072); the older traces' answers beyond the
+    /// newest [`crate::answers::ANSWERS_KEEP`] are let go.
+    pub(crate) fn set_answers(&self, id: &str, answers: crate::answers::HeldAnswers) {
+        let mut items = self.items.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(held) = items.iter_mut().find(|h| h.id == id) {
+            held.answers = Some(Arc::new(answers));
+        }
+        let mut newer = 0;
+        for held in items.iter_mut().rev() {
+            if held.answers.is_some() {
+                newer += 1;
+                if newer > crate::answers::ANSWERS_KEEP {
+                    held.answers = None;
+                }
+            }
+        }
+    }
+
+    /// Lets every trace's answers as received go ("Forget my data").
+    pub(crate) fn forget_answers(&self) {
+        let mut items = self.items.lock().unwrap_or_else(|e| e.into_inner());
+        for held in items.iter_mut() {
+            held.answers = None;
+        }
+    }
+
+    /// A held trace's answers as received, if they are still held.
+    pub(crate) fn answers(&self, id: &str) -> Option<Arc<crate::answers::HeldAnswers>> {
+        self.items
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+            .find(|h| h.id == id)
+            .and_then(|h| h.answers.clone())
     }
 
     /// Where a held trace was saved in this run: (case id, saved trace id), oldest first.

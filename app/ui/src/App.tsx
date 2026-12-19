@@ -288,7 +288,7 @@ export function App() {
             ChainTrail
           </a>
           {/* The start page's big box is its search: one box there, not two (review 5). */}
-          {route.page === "home" ? <span className="topbar-fill" aria-hidden="true" /> : <Search onLookup={(q) => void lookup(q)} />}
+          {route.page === "home" ? <span className="topbar-fill" aria-hidden="true" /> : <Search onLookup={(q) => void lookup(q)} page={href(route)} />}
           <nav className="nav" aria-label="Main">
             <a
               href={href({ page: "trace", params: null })}

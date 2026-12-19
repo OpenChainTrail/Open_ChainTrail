@@ -10,8 +10,9 @@ pub enum Severity {
     Mismatch,
     /// Could not be checked (a source failed, the sources disagree, or no proof exists).
     Unverified,
-    /// Changed since the trace in a way the chain allows (spent since, confirmed since);
-    /// the trace stands as of its tip.
+    /// Not a fault: changed since the trace in a way the chain allows (spent since,
+    /// confirmed since; the trace stands as of its tip), or checked another way than the
+    /// fact itself (two sources counting different things, a balance instead of a list).
     Note,
 }
 

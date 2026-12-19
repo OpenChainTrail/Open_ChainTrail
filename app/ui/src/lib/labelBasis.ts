@@ -55,6 +55,38 @@ export function labelStatement(label: Stated): string {
   }
 }
 
+/** Labels that read the same on one line: one name, category, confidence and basis tag, with
+ * every source that gives it (review 5: "Binance · Exchange · High · Own list" five times, once
+ * per pack). Each source stays listed, with its own pack, date, note and caution. */
+export interface LabelGroup {
+  /** The first label of the group, whose name, category, confidence and tag the line shows. */
+  head: LabelView;
+  /** Every label in the group, in the order given (the head first). */
+  sources: LabelView[];
+  /** The distinct cautions of its sources, in order. */
+  cautions: string[];
+}
+
+/** Labels grouped by what their line shows, in the order of each group's first label. */
+export function groupLabels(labels: LabelView[]): LabelGroup[] {
+  const groups = new Map<string, LabelGroup>();
+  for (const l of labels) {
+    const key = JSON.stringify([l.entity, l.category, l.confidence, basisTag(l)]);
+    const g = groups.get(key);
+    if (g) g.sources.push(l);
+    else groups.set(key, { head: l, sources: [l], cautions: [] });
+  }
+  return [...groups.values()].map((g) => ({
+    ...g,
+    cautions: [...new Set(g.sources.map(labelCaution).filter((c): c is string => c !== null))],
+  }));
+}
+
+/** "5 sources" beside a line that more than one source gives; empty for one. */
+export function sourcesCount(g: LabelGroup): string {
+  return g.sources.length > 1 ? `${g.sources.length} sources` : "";
+}
+
 /** Categories that say an address took part in a crime: their source and date are shown
  * beside the tag, never only in a tooltip. */
 const CRIME: ReadonlySet<string> = new Set(["scam", "ransomware", "hack", "darknet", "terrorist_financing", "forfeiture"]);

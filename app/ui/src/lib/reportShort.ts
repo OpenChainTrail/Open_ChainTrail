@@ -12,7 +12,7 @@ import { categoryName, describeClaim } from "./meaning";
 import { type MLead, type Trace, isAllocated, toTrace } from "./model";
 import { type Block, type ReportDoc, type TraceContext, busyStartBlocks, factsFigure, footerText, lookalikeBlocks, traceHeading } from "./report";
 import { aboutBlocks } from "./reportAbout";
-import { answerBlocks, routeSteps, statBlocks } from "./reportParts";
+import { answerBlocks, listingBlocks, routeSteps, statBlocks } from "./reportParts";
 import type { Tone } from "./reportStyle";
 import { serviceTransfers } from "./routeTable";
 import { outcomeGroup } from "./story";
@@ -155,6 +155,8 @@ export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
   // is in the full report.
   blocks.push(...busyStartBlocks(t).filter((b) => !(b.kind === "text" && b.style === "small")));
   blocks.push(...answerBlocks(t));
+  // Sanctions labels' listing dates, as in the full report (review 5, finding 8).
+  blocks.push(...listingBlocks(t));
   const lead = shortRouteLead(t);
   const route = lead !== null ? routeSteps(t, lead, fit.steps) : null;
   if (lead !== null && route) {

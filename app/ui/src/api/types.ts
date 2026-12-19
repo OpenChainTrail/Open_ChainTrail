@@ -512,6 +512,28 @@ export interface TraceView {
   generated_at?: number;
   /** What the trace was made with (absent in old recordings and saved traces). */
   data?: TraceData | null;
+  /** What the label data says of the start and of sanctions labels' dates, beside the report
+   * (views.rs `LabelNotesView`). Missing: nothing to say, or a trace made before. */
+  label_notes?: LabelNotesView | null;
+}
+
+/** What the label data a trace used says about its points beyond its record (review 5,
+ * investigator findings 6 and 8). Display only: the report is unchanged. */
+export interface LabelNotesView {
+  /** The label of an address the trace starts at, where the record has none: a label, never a
+   * finding. */
+  start: LabelSeen[];
+  /** For each sanctions label the trace shows, the dates its source lists the address. */
+  listings: ListingView[];
+}
+
+/** The dates a label's source lists an address (a sanctions designation date, as its pack records it). */
+export interface ListingView {
+  address: string;
+  entity: string;
+  pack: string;
+  listed_from: string | null;
+  listed_to: string | null;
 }
 
 /** What a trace was made with, so it can be checked and repeated (views.rs `TraceData`). */
@@ -560,10 +582,54 @@ export interface EvidenceTextView {
   text: string | null;
 }
 
+/** Ask for the answers as received that name these transactions (ADR-0072). */
+export interface TraceAnswersRequest {
+  evidence: string;
+  txs: string[];
+}
+
+/** The answers held for a trace that name the transactions asked for (ADR-0072). `held`
+ * false: a trace of an earlier run, from a case file, or older than the newest four. */
+export interface TraceAnswersView {
+  held: boolean;
+  answers: AnswerView[];
+  /** Read but not kept: too large, or past the limit in all. */
+  not_kept: number;
+  /** Not kept because they held a key, or answered a key's token request. */
+  withheld: number;
+}
+
+/** One answer as received: its SHA-256 is the hash the request list holds for it. */
+export interface AnswerView {
+  sha256: string;
+  host: string;
+  /** The bytes, base64. */
+  base64: string;
+  /** The transactions asked for that it names (lowercase hex, no 0x). */
+  names: string[];
+}
+
+/** One SHA-256 digest (64 hex digits) for the OpenTimestamps calendars (ADR-0072). */
+export interface TimestampRequest {
+  digest: string;
+}
+
+export interface TimestampView {
+  calendars: CalendarAnswerView[];
+}
+
+/** A calendar's answer (base64) or why there is none; `at` in Unix seconds. */
+export interface CalendarAnswerView {
+  calendar: string;
+  answer?: string;
+  error?: string;
+  at: number;
+}
+
 // ---- verification (crates/ct-verify, ADR-0015/0016) ------------------------------------
 
 /** Wrong: the data the trace used is not what the chain says. Not verified: no source could
- * check it, or the sources disagree. Note: changed since, as the chain allows. */
+ * check it, or the sources disagree. Note: not a fault (changed since, as the chain allows, or checked another way). */
 export type Severity = "mismatch" | "unverified" | "note";
 
 export interface Finding {
@@ -744,6 +810,8 @@ export interface Commands {
   case_import: [{ bundle: unknown }, CaseFile];
   verify_trace: [VerifyRequest, Verification];
   trace_evidence: [VerifyRequest, EvidenceTextView];
+  trace_answers: [TraceAnswersRequest, TraceAnswersView];
+  timestamp_digest: [TimestampRequest, TimestampView];
   settings_get: [Record<string, never>, SettingsView];
   settings_set_alchemy_key: [{ key: string }, SettingsView];
   settings_set_infura_key: [{ key: string }, SettingsView];
@@ -1574,6 +1642,8 @@ export interface AccountTraceView {
    * beside the trace, it changes no lead. Missing: not busy by the trace's rule, a contract,
    * a backward trace, or the address was not checked. */
   busy_start?: BusyStartView | null;
+  /** As `TraceView.label_notes`. */
+  label_notes?: LabelNotesView | null;
 }
 
 /** The start of a forward account trace whose activity counts meet the trace's busy-wallet

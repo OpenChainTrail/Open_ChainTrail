@@ -19,7 +19,8 @@ import { bridgeExitText, cap } from "./bridge";
 import type { Annotation, CaseAbout, CaseFile, CaseTraceView, Verification } from "../api/types";
 import { aboutBlocks } from "./reportAbout";
 import { CHAIN_NAMES } from "./assets";
-import { ANSWER_GUIDE, answerBlocks, graphBlocks, requestBlocks, routeBlocks, statBlocks, transferBlocks } from "./reportParts";
+import { ANSWER_GUIDE, answerBlocks, graphBlocks, listingBlocks, requestBlocks, routeBlocks, statBlocks, transferBlocks } from "./reportParts";
+import { startLabelText } from "./labelNotes";
 import type { GraphPicture } from "./reportGraph";
 import type { BarTone, Tone } from "./reportStyle";
 import { type CaseCheck, type CaseVerifications, CHECKED, LEVEL_NAMES, type VerificationRecord, byLevel, checkLine, verificationText } from "./caseChecks";
@@ -319,6 +320,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   out.push(...statBlocks(t, factsFigure(ctx)));
   out.push(...busyStartBlocks(t));
   if (!ctx.answered) out.push(...answerBlocks(t));
+  out.push(...listingBlocks(t));
   out.push(...routeBlocks(t));
   out.push(...graphBlocks(t, ctx.scene ?? null));
   out.push(...(ctx.guide ?? []));
@@ -335,6 +337,8 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
       { label: "Direction", value: DIRECTION_TEXT[t.direction] },
       { label: "Chain", value: CHAIN_NAMES[t.chain] },
       { label: "Start", value: t.seed, mono: true },
+      // The start's label where the record has none (a backward trace's start; review 5).
+      ...(startLabelText(t) ? [{ label: "Start address", value: startLabelText(t)! }] : []),
       {
         label: "Traced amount",
         value: `${amount(t.seedAmount)}${t.seedAsset.contract ? ` (token contract ${t.seedAsset.contract})` : ""}`,

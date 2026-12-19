@@ -3,12 +3,14 @@
 //! One method per UI command, each taking a request struct and returning a view struct
 //! (`views.rs`). Both front ends call exactly these methods, so they behave identically.
 
+mod answers;
 mod busy_start;
 pub mod cases;
 pub mod error;
 pub mod evidence;
 mod freezes;
 mod fsutil;
+mod label_notes;
 pub mod labels;
 pub mod logfile;
 mod lookalike;
@@ -16,6 +18,7 @@ mod privacy;
 pub mod progress;
 pub mod recent;
 pub mod settings;
+mod timestamp;
 pub mod update;
 mod verify;
 pub mod views;
@@ -554,12 +557,15 @@ impl AppService {
         stop: &std::sync::atomic::AtomicBool,
     ) -> Result<TraceView> {
         let key = recent::key("btc", &req);
-        // Every request the trace sends is noted for its evidence bundle (ADR-0060).
-        let log = ct_providers::RequestLog::new();
+        // Every request the trace sends is noted for its evidence bundle (ADR-0060), with the
+        // answers as received, of which those naming the report's transactions are held
+        // (ADR-0072).
+        let log = ct_providers::RequestLog::keeping_answers();
         let mut view =
             ct_providers::with_request_log(&log, self.btc_trace_run(req, progress, stop)).await?;
         if let Some(data) = &mut view.data {
             data.requests = Some(log.list());
+            self.hold_answers(&log, data.evidence.as_deref(), &view.report);
         }
         // A trace the user stopped is not the answer to its request: never shown again as one.
         if !stop.load(std::sync::atomic::Ordering::Relaxed) {
@@ -646,11 +652,15 @@ impl AppService {
             evidence: Some(evidence),
             requests: None,
         };
+        // What the label data says of the start and of the sanctions labels' dates (review
+        // 5, findings 6 and 8): beside the report, never in it.
+        let label_notes = label_notes::bitcoin(&labels, &report);
         Ok(TraceView {
             report,
             graph,
             generated_at,
             data: Some(data),
+            label_notes,
         })
     }
 
@@ -855,12 +865,80 @@ impl AppService {
         req: AccountTraceRequest,
         progress: &mut (dyn FnMut(Progress) + Send),
     ) -> Result<AccountTraceView> {
-        // Every request the trace sends is noted for its evidence bundle (ADR-0060).
-        let log = ct_providers::RequestLog::new();
+        // Every request the trace sends is noted for its evidence bundle (ADR-0060), with the
+        // answers as received, of which those naming the report's transactions are held
+        // (ADR-0072).
+        let log = ct_providers::RequestLog::keeping_answers();
         let run = self.account_trace_run(provider, tip, req, progress);
         let mut view = ct_providers::with_request_log(&log, run).await?;
         if let Some(data) = &mut view.data {
             data.requests = Some(log.list());
+            self.hold_answers(&log, data.evidence.as_deref(), &view.report);
+        }
+        Ok(view)
+    }
+
+    /// Holds, under the trace's evidence id, the answers its log kept that name a transaction
+    /// of its report (ADR-0072); the rest are let go here.
+    fn hold_answers(
+        &self,
+        log: &ct_providers::RequestLog,
+        evidence: Option<&str>,
+        report: &impl serde::Serialize,
+    ) {
+        let (Some(id), Some(kept)) = (evidence, log.take_answers()) else {
+            return;
+        };
+        let held = off_the_async_workers(|| answers::hold(kept, &answers::report_names(report)));
+        self.evidence.set_answers(id, held);
+    }
+
+    /// The answers as received that name any of `txs`, of a trace of this run (ADR-0072): for
+    /// the evidence bundle, only when its user asks for them. An answer holding a key saved in
+    /// Settings is dropped here as well (counted in `withheld`).
+    pub fn trace_answers(&self, req: TraceAnswersRequest) -> Result<TraceAnswersView> {
+        let Some(held) = self.evidence.answers(req.evidence.trim()) else {
+            return Ok(TraceAnswersView::default());
+        };
+        let wanted: std::collections::BTreeSet<String> =
+            req.txs.iter().map(|t| answers::tx_name(t)).collect();
+        let saved = self.settings.load();
+        let keys: Vec<&str> = [
+            &saved.alchemy_key,
+            &saved.infura_key,
+            &saved.trongrid_key,
+            &saved.tronscan_key,
+        ]
+        .into_iter()
+        .filter_map(|k| k.as_deref())
+        .collect();
+        let mut view = TraceAnswersView {
+            held: true,
+            answers: Vec::new(),
+            not_kept: held.not_kept,
+            withheld: held.withheld,
+        };
+        // Both shells call this off the async workers (it encodes up to a trace's limit).
+        for a in &held.answers {
+            let names: Vec<String> = a
+                .names
+                .iter()
+                .filter(|n| wanted.contains(*n))
+                .cloned()
+                .collect();
+            if names.is_empty() {
+                continue;
+            }
+            if answers::holds_key(&a.body, &keys) {
+                view.withheld += 1;
+                continue;
+            }
+            view.answers.push(AnswerView {
+                sha256: a.sha256.clone(),
+                host: a.host.clone(),
+                base64: answers::base64(&a.body),
+                names,
+            });
         }
         Ok(view)
     }
@@ -989,6 +1067,7 @@ impl AppService {
             evidence: Some(evidence),
             requests: None,
         };
+        let label_notes = label_notes::account(&labels, &report);
         Ok(AccountTraceView {
             report,
             graph,
@@ -996,6 +1075,7 @@ impl AppService {
             data: Some(data),
             lookalike,
             busy_start,
+            label_notes,
         })
     }
 
@@ -1193,6 +1273,12 @@ impl AppService {
     /// (Settings' button), never on its own (`update.rs`).
     pub async fn update_check(&self) -> Result<update::UpdateView> {
         update::check(&app_version()).await
+    }
+
+    /// Send one SHA-256 digest to the public OpenTimestamps calendars and hand back their
+    /// answers (ADR-0072): only when the user asks, for an evidence bundle (`timestamp.rs`).
+    pub async fn timestamp_digest(&self, req: TimestampRequest) -> Result<TimestampView> {
+        timestamp::stamp(req).await
     }
 
     /// Download the latest OFAC list into the user labels folder and reload.
@@ -2415,6 +2501,57 @@ mod tests {
         assert!(s.trace_evidence(VerifyRequest::default()).is_err());
         let requests = t.data.as_ref().unwrap().requests.as_ref().unwrap();
         assert!(requests.requests.is_empty() && requests.not_listed == 0);
+        // The answers as received are held for the trace (none here: nothing was read over
+        // the network); asked for, the ones naming the transactions asked for are handed out,
+        // never one holding a key saved in Settings (ADR-0072).
+        let answers = |txs: Vec<String>| {
+            s.trace_answers(TraceAnswersRequest {
+                evidence: id.clone(),
+                txs,
+            })
+            .unwrap()
+        };
+        let held = answers(vec![t.report.seed_tx.clone()]);
+        assert!(held.held && held.answers.is_empty());
+        let named = answers::tx_name(&hash(3));
+        let body = |text: String| answers::HeldAnswer {
+            sha256: ct_providers::sha256_hex(text.as_bytes()),
+            host: "h.example".into(),
+            body: text.into_bytes(),
+            names: vec![named.clone()],
+        };
+        s.settings
+            .update(|x| x.alchemy_key = Some("saved-key-123".into()))
+            .unwrap();
+        s.evidence.set_answers(
+            &id,
+            answers::HeldAnswers {
+                answers: vec![
+                    body(format!(r#"{{"hash":"0x{named}"}}"#)),
+                    body(format!(r#"{{"hash":"0x{named}","echo":"saved-key-123"}}"#)),
+                ],
+                not_kept: 0,
+                withheld: 1,
+            },
+        );
+        let got = answers(vec![hash(3).to_uppercase().replace("0X", "0x")]);
+        assert_eq!(got.answers.len(), 1);
+        assert_eq!(got.withheld, 2);
+        assert_eq!(got.answers[0].names, std::slice::from_ref(&named));
+        assert_eq!(
+            got.answers[0].base64,
+            answers::base64(format!(r#"{{"hash":"0x{named}"}}"#).as_bytes())
+        );
+        assert!(answers(vec![hash(1)]).answers.is_empty());
+        assert!(
+            !s.trace_answers(TraceAnswersRequest {
+                evidence: "e0-0".into(),
+                txs: vec![hash(3)],
+            })
+            .unwrap()
+            .held
+        );
+        s.settings.update(|x| x.alchemy_key = None).unwrap();
         let json = serde_json::to_value(&t).unwrap();
         let back: AccountTraceView = serde_json::from_value(json.clone()).unwrap();
         assert_eq!(serde_json::to_value(&back).unwrap(), json);

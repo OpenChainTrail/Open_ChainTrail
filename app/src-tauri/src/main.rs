@@ -268,6 +268,24 @@ async fn update_check(
     service.update_check().await
 }
 
+/// The answers as received of a trace of this run, for its evidence bundle (ADR-0072).
+#[tauri::command]
+async fn trace_answers(
+    app: tauri::AppHandle,
+    req: ct_service::views::TraceAnswersRequest,
+) -> Res<ct_service::views::TraceAnswersView> {
+    blocking(app, move |s| s.trace_answers(req)).await
+}
+
+/// One digest to the OpenTimestamps calendars, on the user's press (ADR-0072).
+#[tauri::command]
+async fn timestamp_digest(
+    service: State<'_, AppService>,
+    req: ct_service::views::TimestampRequest,
+) -> Res<ct_service::views::TimestampView> {
+    service.timestamp_digest(req).await
+}
+
 #[tauri::command]
 async fn update_ofac(service: State<'_, AppService>, req: Empty) -> Res<OfacUpdateView> {
     let _ = req;
@@ -551,6 +569,8 @@ fn main() {
             label_from_withdrawal,
             update_ofac,
             update_check,
+            trace_answers,
+            timestamp_digest,
             case_list,
             case_create,
             case_get,

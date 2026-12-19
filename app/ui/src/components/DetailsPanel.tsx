@@ -31,6 +31,7 @@ import { type Route, continuationTrail, href } from "../lib/route";
 import { LONG_GAP, days } from "../lib/routeTable";
 import { claimRule, combinedReasons, edgeMixed, edgeReasons, leadReasons, leadRecords, reasons, ruleById } from "../lib/rules";
 import { AccountFreezeBlock, AccountRequestBlock } from "./AccountBlocks";
+import { ListingNotice } from "./LabelNotes";
 import { RawFields } from "./Advanced";
 import { Amount, Basis, CategoryTag, Id, Meter } from "./bits";
 import { MemoryActions } from "./CaseMemory";
@@ -960,6 +961,8 @@ function NodeDetails({
           )}
         </p>
       )}
+      {/* A sanctions label's listing dates beside the traced transfers' dates here (review 5). */}
+      {node.address && <ListingNotice trace={t} addresses={[node.address]} />}
       {/* Actions first: the card scrolls, and these are what an investigator does next. */}
       <div className="actions">
         {next && (

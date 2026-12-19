@@ -329,7 +329,8 @@ async fn activity_bands_names_and_code_checked_by_infura_and_sourcify() {
     let rec = with_accounts(vec![
         // At least 10,000: its sent count alone reaches the band.
         summary(BUSY_WALLET, false, 10_000, true),
-        // Under 1,000: what it sent agrees; what it received is not counted (a note).
+        // Under 1,000: what it sent agrees; what it received is not counted (a note: counted
+        // differently, not changed).
         summary(QUIET_WALLET, false, 12, false),
         sea,
         safe,
@@ -344,10 +345,13 @@ async fn activity_bands_names_and_code_checked_by_infura_and_sourcify() {
         .filter(|f| f.severity == Severity::Note)
         .map(|f| f.detail.as_str())
         .collect();
+    // Said as two counts of different things, never as a change (review 5, finding 7).
     assert!(
         notes
             .iter()
-            .any(|d| d.contains("what it received is not counted")),
+            .any(|d| d.contains("counted differently, nothing changed")
+                && d.contains("counts only what it sent")
+                && d.contains("no source counts what it received")),
         "{notes:#?}"
     );
     assert!(

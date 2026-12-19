@@ -5,6 +5,12 @@
 //! The log never holds a URL, a request body or a header: an address in a path would be
 //! harmless in an export, but a key can sit in a path too (Infura). Host, time, size and the
 //! answer's hash are what makes the record checkable without that risk.
+//!
+//! A log made with [`RequestLog::keeping_answers`] also keeps the answers' bodies as received
+//! (ADR-0072), so that an evidence bundle can hold the answers a trace's main route rests on,
+//! each a file whose SHA-256 is the hash already listed. Bounded ([`ANSWER_MAX_BYTES`],
+//! [`ANSWERS_MAX_BYTES`]), each answer kept once, and never an answer that holds a key the
+//! request was sent with, nor the answer to a token request.
 
 use std::future::Future;
 use std::sync::{Arc, Mutex};
@@ -15,6 +21,11 @@ use sha2::{Digest, Sha256};
 
 /// Entries kept for one piece of work; later requests are counted, not listed.
 pub const REQUEST_LOG_MAX: usize = 50_000;
+/// The largest answer kept as received (a busy wallet's history page is under 2 MB); a larger
+/// one is listed with its hash, not kept.
+pub const ANSWER_MAX_BYTES: usize = 4 << 20;
+/// The most kept for one piece of work, all its answers together (each kept once).
+pub const ANSWERS_MAX_BYTES: usize = 64 << 20;
 
 /// One request the HTTP client sent.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -38,6 +49,66 @@ struct Inner {
     records: Vec<RequestRecord>,
     /// Requests sent after [`REQUEST_LOG_MAX`] entries were kept.
     dropped: u64,
+    /// The answers as received, when the log keeps them.
+    answers: Option<KeptAnswers>,
+}
+
+/// One answer as received: the bytes whose SHA-256 the request list holds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KeptAnswer {
+    /// SHA-256 of `body`, lowercase hex (as [`RequestRecord::sha256`]).
+    pub sha256: String,
+    /// The host that sent it first.
+    pub host: String,
+    pub body: Vec<u8>,
+}
+
+/// The answers a [`RequestLog`] kept, in the order they came, each once.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct KeptAnswers {
+    pub answers: Vec<KeptAnswer>,
+    /// Answers read whole but not kept: larger than [`ANSWER_MAX_BYTES`], or past
+    /// [`ANSWERS_MAX_BYTES`] in all.
+    pub not_kept: u64,
+    /// Answers not kept because they held a key sent with the request, or answered a token
+    /// request.
+    pub withheld: u64,
+    bytes: usize,
+}
+
+impl KeptAnswers {
+    /// Bytes kept, all answers together.
+    pub fn bytes(&self) -> usize {
+        self.bytes
+    }
+
+    /// Adds an answer (once per hash) within the limits; `false` when it was not kept.
+    pub fn keep(&mut self, answer: KeptAnswer) -> bool {
+        if self.answers.iter().any(|a| a.sha256 == answer.sha256) {
+            return true;
+        }
+        let n = answer.body.len();
+        if n > ANSWER_MAX_BYTES || self.bytes.saturating_add(n) > ANSWERS_MAX_BYTES {
+            self.not_kept += 1;
+            return false;
+        }
+        self.bytes += n;
+        self.answers.push(answer);
+        true
+    }
+}
+
+/// What an answer may be kept as received with: `None` never (a token request's answer holds
+/// a token); otherwise the keys sent with the request, which it must not contain.
+pub(crate) type Secrets<'a> = Option<&'a [&'a str]>;
+
+/// Whether `body` holds any of the (non-empty) `secrets`.
+fn holds_any(body: &[u8], secrets: &[&str]) -> bool {
+    secrets
+        .iter()
+        .map(|s| s.trim().as_bytes())
+        .filter(|s| !s.is_empty())
+        .any(|s| body.windows(s.len()).any(|w| w == s))
 }
 
 /// The requests of one piece of work, in the order their answers came. Cheap to clone;
@@ -63,13 +134,40 @@ impl RequestLog {
         Self::default()
     }
 
-    fn push(&self, record: RequestRecord) {
+    /// A log that also keeps the answers as received (ADR-0072), within the limits.
+    pub fn keeping_answers() -> Self {
+        let log = Self::default();
+        log.0.lock().unwrap_or_else(|e| e.into_inner()).answers = Some(KeptAnswers::default());
+        log
+    }
+
+    fn push(&self, record: RequestRecord, body: Option<&[u8]>, secrets: Secrets<'_>) {
         let mut inner = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        if let (Some(kept), Some(body), Some(hash)) =
+            (inner.answers.as_mut(), body, record.sha256.as_ref())
+        {
+            match secrets {
+                Some(secrets) if !holds_any(body, secrets) => {
+                    kept.keep(KeptAnswer {
+                        sha256: hash.clone(),
+                        host: record.host.clone(),
+                        body: body.to_vec(),
+                    });
+                }
+                _ => kept.withheld += 1,
+            }
+        }
         if inner.records.len() < REQUEST_LOG_MAX {
             inner.records.push(record);
         } else {
             inner.dropped += 1;
         }
+    }
+
+    /// The answers kept so far, taken out of the log (`None`: the log does not keep them).
+    pub fn take_answers(&self) -> Option<KeptAnswers> {
+        let mut inner = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        inner.answers.as_mut().map(std::mem::take)
     }
 
     /// The list so far.
@@ -105,17 +203,32 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 }
 
 /// Notes a request in the current work's log, if it has one. `body`: the answer's bytes when
-/// they were read whole.
+/// they were read whole; kept as received where the log keeps answers and `secrets` allows.
 pub(crate) fn note(host: &str, post: bool, status: u16, body: Option<&[u8]>) {
+    note_answer(host, post, status, body, None);
+}
+
+/// [`note`], with what the answer may be kept with ([`Secrets`]).
+pub(crate) fn note_answer(
+    host: &str,
+    post: bool,
+    status: u16,
+    body: Option<&[u8]>,
+    secrets: Secrets<'_>,
+) {
     let _ = CURRENT.try_with(|log| {
-        log.push(RequestRecord {
-            at_ms: now_ms(),
-            host: host.to_string(),
-            method: if post { "POST" } else { "GET" }.to_string(),
-            status,
-            bytes: body.map_or(0, |b| b.len() as u64),
-            sha256: body.map(sha256_hex),
-        });
+        log.push(
+            RequestRecord {
+                at_ms: now_ms(),
+                host: host.to_string(),
+                method: if post { "POST" } else { "GET" }.to_string(),
+                status,
+                bytes: body.map_or(0, |b| b.len() as u64),
+                sha256: body.map(sha256_hex),
+            },
+            body,
+            secrets,
+        );
     });
 }
 
@@ -163,5 +276,80 @@ mod tests {
         let json = serde_json::to_string(&list).unwrap();
         assert!(!json.contains("not_listed"));
         assert_eq!(serde_json::from_str::<RequestList>(&json).unwrap(), list);
+        // A plain log keeps no answer.
+        assert_eq!(one.take_answers(), None);
+    }
+
+    #[tokio::test]
+    async fn answers_are_kept_once_within_the_limits_and_never_with_a_key() {
+        let log = RequestLog::keeping_answers();
+        with_request_log(&log, async {
+            note_answer("a.example", false, 200, Some(b"{\"tx\":1}"), Some(&[]));
+            // The same answer again: listed twice, kept once.
+            note_answer("b.example", false, 200, Some(b"{\"tx\":1}"), Some(&[]));
+            // An answer holding the key the request was sent with is listed, never kept.
+            note_answer(
+                "c.example",
+                true,
+                200,
+                Some(b"{\"echo\":\"k3y-abc\"}"),
+                Some(&["k3y-abc"]),
+            );
+            // A token request's answer is never kept.
+            note_answer(
+                "d.example",
+                true,
+                200,
+                Some(b"{\"access_token\":\"t\"}"),
+                None,
+            );
+            // An empty key is no key.
+            note_answer("e.example", false, 200, Some(b"plain"), Some(&["", " "]));
+            // Not read whole: nothing to keep.
+            note_answer("f.example", false, 500, None, Some(&[]));
+            // Larger than one answer may be.
+            let big = vec![b'x'; ANSWER_MAX_BYTES + 1];
+            note_answer("g.example", false, 200, Some(&big), Some(&[]));
+        })
+        .await;
+        assert_eq!(log.list().requests.len(), 7);
+        let kept = log.take_answers().unwrap();
+        assert_eq!(
+            kept.answers
+                .iter()
+                .map(|a| (a.host.as_str(), a.body.as_slice()))
+                .collect::<Vec<_>>(),
+            [
+                ("a.example", b"{\"tx\":1}".as_slice()),
+                ("e.example", b"plain".as_slice())
+            ]
+        );
+        assert_eq!(kept.answers[0].sha256, sha256_hex(b"{\"tx\":1}"));
+        assert_eq!(
+            Some(&kept.answers[0].sha256),
+            log.list().requests[0].sha256.as_ref()
+        );
+        assert_eq!((kept.withheld, kept.not_kept), (2, 1));
+        assert_eq!(kept.bytes(), 8 + 5);
+        // Taken out: the log holds none afterwards, and keeps the next.
+        assert_eq!(log.take_answers().unwrap(), KeptAnswers::default());
+    }
+
+    #[test]
+    fn the_total_is_bounded() {
+        let mut kept = KeptAnswers::default();
+        let part = ANSWER_MAX_BYTES;
+        let answer = |i: u8| KeptAnswer {
+            sha256: format!("{i}"),
+            host: "h".into(),
+            body: vec![i; part],
+        };
+        let fits = ANSWERS_MAX_BYTES / part;
+        for i in 0..fits as u8 {
+            assert!(kept.keep(answer(i)));
+        }
+        assert!(!kept.keep(answer(200)));
+        assert_eq!((kept.answers.len(), kept.not_kept), (fits, 1));
+        assert_eq!(kept.bytes(), fits * part);
     }
 }

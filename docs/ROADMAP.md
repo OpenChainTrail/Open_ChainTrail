@@ -952,6 +952,36 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       decimal; 24-hour UTC save time; "Recently opened" without repeats; a Settings gear; aligned fields and row links;
       the Route map's shared ends counted (`TransitLine.count`) and the route's lead said to be one of them;
       a browser check that every control's name holds its visible words (`story.e2e.mjs`)
+- [x] Review 5, investigator finding 7: an activity count the second source makes of what an address sent
+      alone, agreeing with the trace's band, is "counted differently, nothing changed" (`activity_bands` in
+      `ct-verify/src/account/check.rs`), and a note's heading is "Note", no longer "Changed since"
+      (`SEVERITY_NAMES` in `lib/verification.ts`; `Severity::Note` says it is not a fault)
+- [x] Review 5, investigator findings 6 and 8: beside a trace's report, the service notes what the label data
+      it used says of its start (a backward trace's start, which the engine never looks up) and the listing
+      dates of its sanctions labels (`ct-service/src/label_notes.rs`, `TraceView`/`AccountTraceView::label_notes`;
+      display only, no report or recording changes); the UI names the start by its label in the graph, the
+      Story, the route pictures and the reports ("Start address" in "What was traced"), and sets each listing
+      against the dates of the traced transfers there, as two dates (`lib/labelNotes.ts`,
+      `components/LabelNotes.tsx`; the Story, a point's details, the sanctions note, "Sanctions lists: the
+      dates" in the full and short reports)
+- [x] Review 5, investigator's polish (the label lookup): labels with one name, category, confidence and
+      basis tag are one line with "N sources" (`groupLabels` in `lib/labelBasis.ts`, `LabelList` in
+      `views/AddressView.tsx`: the Labels page and both address pages), every source under "Who says so";
+      the CLI's text lookup the same (`lookup_text` in `ct-cli/src/labels_cmd.rs`; `--json` keeps a row per label)
+- [x] Review 5, investigator's polish (the search box): the start page already has one box (review 5's
+      first-time user); the top bar's box now empties when another page opens, unless it has the focus
+      (`page` of `components/Search.tsx`, from the route's address)
+- [x] Review 5, investigator finding 9 (ADR-0072): the evidence bundle's two choices, off by default. The
+      answers as received for the main route's transactions (`RequestLog::keeping_answers` in
+      `ct_providers::requests`, never one holding a key sent or a token's answer; `ct-service/src/answers.rs`
+      holds those naming the report's transactions for the newest four traces, in memory; command
+      `trace_answers` drops any holding a saved key; UI `bundleAnswers` in `lib/bundle.ts` keeps a file only
+      where its bytes hash to a listed request, `mainRouteTxids` in `lib/reportParts.ts`). A timestamp of the
+      fingerprint: one hash of it with 16 random bytes to two OpenTimestamps calendars
+      (`ct-service/src/timestamp.rs`, command `timestamp_digest`, `HttpClient::post_bytes`), answers read
+      strictly and written as a standard `.ots` file by our own writer (`lib/ots.ts`, tested on two recorded
+      answers, `fixtures/ots_calendar_answers.json`), with `TIMESTAMP.txt`; hosts in `lib/privacy.ts`,
+      PRIVACY.md and the README; the calendars' terms read in `docs/LEGAL_REVIEW.md` (free to use, no account)
 - [x] Graph workspace, stage 1 (the owner's ask of 2026-12-19, ADR-0073): one menu on every point in the Graph
       and 3D tabs, by right-click, the Menu key or Shift+F10 (`lib/pointMenu.ts`, `components/PointMenu.tsx`):
       highlight its route, show only its routes, hide what follows it (`leftOut` in `lib/workspace.ts`; the point

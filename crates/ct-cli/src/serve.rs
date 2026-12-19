@@ -579,6 +579,12 @@ async fn api(
         },
         "update_ofac" => s.update_ofac().await.and_then(json),
         "update_check" => s.update_check().await.and_then(json),
+        // The evidence bundle's choices (ADR-0072): the answers as received, the timestamp.
+        "trace_answers" => blocking(&state, &body, |s, r| s.trace_answers(r)).await,
+        "timestamp_digest" => match parse(&body) {
+            Ok(r) => s.timestamp_digest(r).await.and_then(json),
+            Err(e) => Err(e),
+        },
         // Case files (ADR-0013).
         "case_list" => blocking(&state, &body, |s, _: Value| s.case_list()).await,
         "case_create" => blocking(&state, &body, |s, r| s.case_create(r)).await,

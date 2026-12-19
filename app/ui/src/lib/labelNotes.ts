@@ -1,0 +1,123 @@
+// What the label data says about a trace's points beyond what its record carries (review 5,
+// investigator findings 6 and 8; the service's `label_notes`, read from the label data the trace
+// used as it ended). Display only: no lead, share or verdict changes.
+//
+// - The start's label: a backward trace from a Tornado Cash deposit called the pool "Start:
+//   0xd90e2f…24f31b" although a High label names it. The label is said as a label.
+// - The listing dates of a sanctions label, beside the dates of the traced transfers at that
+//   address: before or after the designation is a compliance reader's first question. Both dates
+//   are what their sources say (the chain; the list, as its pack records it), and the comparison
+//   is worded as one of two dates, never as whether the sanctions applied.
+
+import type { ListingView } from "../api/types";
+import { formatInt, formatUtcDate } from "./format";
+import { CONFIDENCE_NAMES, categoryName } from "./meaning";
+import type { MLabelSeen, Trace } from "./model";
+
+/** The start's label in one line, said as a label ("labelled … : a lead, not proof"); null when
+ * the trace's start has none the record does not already show. */
+export function startLabelText(t: Trace): string | null {
+  const l = t.startLabels[0];
+  if (!l) return null;
+  return `${l.address}: ${labelWords(l)}`;
+}
+
+function labelWords(l: MLabelSeen): string {
+  const where =
+    l.claim.kind === "attribution"
+      ? `, a label from the “${l.claim.source}” pack, ${CONFIDENCE_NAMES[l.claim.confidence].toLowerCase()} confidence`
+      : "";
+  return `labelled “${l.entity || categoryName(l.category)}” (${categoryName(l.category)}${where}): a lead, not proof of who holds it`;
+}
+
+/** The traced transfers' times at an address (Unix seconds), oldest first: the trace's flows
+ * from or to it, and the traced payment itself where the address is the start. */
+export function timesAt(t: Trace, address: string): number[] {
+  const out: number[] = [];
+  for (const f of t.flows) if (f.time !== null && (f.from === address || f.to === address)) out.push(f.time);
+  for (const e of t.graph.edges) if (e.role.role === "seed" && e.time !== null && (e.from === address || e.to === address)) out.push(e.time);
+  if (t.source.kind === "bitcoin") {
+    for (const o of t.source.view.report.seed_outputs) if (o.time !== null && o.address?.value === address) out.push(o.time);
+  } else {
+    // Older saved reports may lack the seed's ends.
+    const r = t.source.view.report;
+    if (r.seed_time !== null && r.seed_time !== undefined && (r.seed_to?.value === address || r.seed_from?.value === address)) out.push(r.seed_time);
+  }
+  return [...new Set(out)].sort((a, b) => a - b);
+}
+
+/** Days from one ISO date to another (UTC). */
+function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+}
+
+const dayWord = (n: number) => (n === 1 ? "1 day" : `${formatInt(n)} days`);
+
+/** Where a set of transfer days falls against a listing: a statement about two dates. */
+export function againstListing(days: string[], listing: Pick<ListingView, "listed_from" | "listed_to">): string {
+  if (days.length === 0) return "The trace has no time for its transfers at this address, so they cannot be set against these dates.";
+  const first = days[0]!;
+  const last = days[days.length - 1]!;
+  const when = first === last ? `on ${first}` : `between ${first} and ${last}`;
+  const head = `The traced transfers at this address were made ${when} (UTC, read from the chain)`;
+  const from = listing.listed_from;
+  const to = listing.listed_to;
+  if (from && last < from) {
+    const gap = daysBetween(last, from);
+    return `${head}: ${first === last ? `${dayWord(gap)} ` : ""}before the listing date.`;
+  }
+  if (from && first === from && last === from)
+    return `${head}: on the listing date itself; whether before or after the listing cannot be told from the dates.`;
+  if (from && first < from) return `${head}: some before the listing date, some on or after it.`;
+  if (to && first > to) return `${head}: after the date the source stopped listing the address.`;
+  if (to && last > to) return `${head}: some while the source listed the address, some after it stopped.`;
+  if (from) {
+    const gap = daysBetween(from, first);
+    return `${head}: ${first === last && gap > 0 ? `${dayWord(gap)} ` : ""}${gap > 0 ? "after" : "on or after"} the listing date.`;
+  }
+  return `${head}: while the source listed the address.`;
+}
+
+export interface ListingNote {
+  address: string;
+  entity: string;
+  pack: string;
+  /** "listed from 2022-04-14" (and "to …"), as the pack records it. */
+  dates: string;
+  /** The traced transfers there against those dates. */
+  against: string;
+}
+
+/** One note per sanctions label of the trace that has listing dates. */
+export function listingNotes(t: Trace): ListingNote[] {
+  return t.listings.map((l) => {
+    const dates =
+      l.listed_from && l.listed_to
+        ? `listed from ${l.listed_from} to ${l.listed_to}`
+        : l.listed_from
+          ? `listed from ${l.listed_from}`
+          : `listed until ${l.listed_to}`;
+    return {
+      address: l.address,
+      entity: l.entity,
+      pack: l.pack,
+      dates,
+      against: againstListing([...new Set(timesAt(t, l.address).map((s) => formatUtcDate(s)))], l),
+    };
+  });
+}
+
+/** A listing note as one sentence, for lines and reports. */
+export function listingSentence(n: ListingNote): string {
+  return `${n.entity} (${n.address}): on a sanctions list, ${n.dates} as the “${n.pack}” pack records it. ${n.against}`;
+}
+
+/** The note for one address, if it has one. */
+export function listingFor(t: Trace, address: string | null | undefined): ListingNote | null {
+  if (!address) return null;
+  return listingNotes(t).find((n) => n.address === address) ?? null;
+}
+
+/** Said with every listing note: what the two dates do and do not show. */
+export const LISTING_GUIDE =
+  "Both dates are what their sources say: the transfer's from the chain, the listing's from the sanctions list as the label pack records it. Comparing them is not a legal finding: whether a restriction applied to these funds is for a legal or compliance team.";

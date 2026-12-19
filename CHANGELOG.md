@@ -107,6 +107,29 @@ GitHub also say what the accuracy gate checked on that commit.
   which page of it, which transaction, which address it checks. A slow answer from the free Tron source no
   longer looks like a hang. The strip of running work at the bottom says the same in short.
 - The app has less code to load before its first page: the graph's code is loaded when a trace is first shown.
+- "Verify facts" no longer calls two sources that count different things "Changed since": where the trace's
+  source counted an address's sent and received transactions and the second source counts only those it sent,
+  the finding says "counted differently, nothing changed". Such findings are now headed "Note".
+- A trace back from a labelled address now names it: tracing back from a Tornado Cash deposit, the Story,
+  the graph, the route picture and the reports call the start "Tornado Cash: 100 ETH" (a label, with its pack
+  and confidence) instead of its bare address.
+- Where a trace shows a sanctions label, it now says the date the list names the address from (and until, where
+  it stopped), and whether the traced transfers at that address were made before or after that date, worded as
+  two dates: "made on 2022-04-04 (UTC, read from the chain): 10 days before the listing date". In the Story,
+  the details of that point, the sanctions note in the results panel, and the full and short reports.
+- Labels page and `chaintrail labels lookup`: labels that read the same (one name, category, confidence and
+  source type) are one line with the number of sources ("Binance · Exchange · High · Own list · 5 sources")
+  instead of one line per label pack; "Who says so" lists every source with its pack, date and link.
+- The search box in the top bar no longer keeps the last address you looked up once you move to another page
+  (another trace, say); it keeps it while you are typing, and on the page the look-up opened.
+- The evidence bundle has two choices in the Export menu, both off unless you tick them (ADR-0072).
+  "Bundle: add the answers as received" puts in the answers the data sources sent for the main route's
+  transactions, byte for byte, each file named by the checksum the list of requests already shows; never an
+  answer that holds an API key. They are kept in memory for the four newest traces only, never in a case
+  file. "Bundle: add a timestamp" sends one 32-byte hash (the bundle's fingerprint mixed with random bytes,
+  nothing else) to two public OpenTimestamps calendars and adds a standard proof, `SHA256SUMS.ots`: once
+  completed with `ots upgrade`, it shows the files existed no later than a Bitcoin block. The bundle's
+  README and `TIMESTAMP.txt` say what each shows and what it does not.
 
 **Labels**
 - 38 million more Bitcoin addresses are named: every wallet WalletExplorer.com names, with all of its addresses,

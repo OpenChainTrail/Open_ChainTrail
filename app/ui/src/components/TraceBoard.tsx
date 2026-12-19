@@ -497,6 +497,9 @@ function Board({
   const about: CaseAbout | null = aboutCase ? (aboutCase.about ?? null) : windowAbout;
   const [aboutOpen, setAboutOpen] = useState(false);
   const [scene, setScene] = useState(sceneInReports);
+  // The evidence bundle's two choices (ADR-0072): off each time, never remembered.
+  const [withAnswers, setWithAnswers] = useState(false);
+  const [withStamp, setWithStamp] = useState(false);
   const keepAbout = async (a: CaseAbout) => {
     if (aboutCase) {
       caseChanged(await call("case_update", { id: aboutCase.id, about: a }));
@@ -1142,6 +1145,7 @@ function Board({
                   verification,
                   target,
                   verifyTarget?.case && verifyTarget.trace ? { case: verifyTarget.case, trace: verifyTarget.trace } : undefined,
+                  { answers: withAnswers, timestamp: withStamp },
                 );
               })(),
             )
@@ -1149,6 +1153,22 @@ function Board({
         >
           Save evidence bundle (ZIP)
         </button>
+        <label
+          className="export-check"
+          title="Adds to the evidence bundle the answers the data sources sent for the main route's transactions, byte for byte, each named by the SHA-256 its request lists. Held in memory for the newest four traces of this run only; an answer holding a key is never included"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <input type="checkbox" checked={withAnswers} onChange={(e) => setWithAnswers(e.target.checked)} />
+          Bundle: add the answers as received
+        </label>
+        <label
+          className="export-check"
+          title="Anchors the bundle's fingerprint in Bitcoin through the public OpenTimestamps calendars (a.pool and b.pool.opentimestamps.org): one hash of 32 bytes is sent when you save, the fingerprint hashed with random bytes first, nothing else. The proof is pending for a few hours; the bundle says how to complete and check it"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <input type="checkbox" checked={withStamp} onChange={(e) => setWithStamp(e.target.checked)} />
+          Bundle: add a timestamp (sends one hash)
+        </label>
         <button
           type="button"
           className="btn"

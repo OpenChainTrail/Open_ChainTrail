@@ -222,6 +222,38 @@ pub struct TraceView {
     /// What the trace was made with (`None` in traces saved before it was recorded).
     #[serde(default)]
     pub data: Option<TraceData>,
+    /// What the label data says of the start and of the sanctions labels' dates, beside the
+    /// report ([`LabelNotesView`]). `None`: nothing to say, or a trace made before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label_notes: Option<LabelNotesView>,
+}
+
+/// What the label data a trace used says about its points beyond what the trace's record
+/// carries, read when the trace ended (review 5, investigator findings 6 and 8). Display
+/// only: the report, its leads and what they state are unchanged.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct LabelNotesView {
+    /// The label of an address the trace starts at, where the record has none for it: the
+    /// engine never looks up a backward trace's start (it traces back from the payer). A
+    /// label, with its claim: never a finding.
+    #[serde(default)]
+    pub start: Vec<ct_trace::LabelSeen>,
+    /// For each sanctions label the trace shows, the dates its source lists the address
+    /// from and to (ADR-0044), where the label data has them.
+    #[serde(default)]
+    pub listings: Vec<ListingView>,
+}
+
+/// The dates a label's source lists an address (a sanctions list's designation date, as the
+/// pack records it).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ListingView {
+    pub address: String,
+    pub entity: String,
+    /// The pack the label comes from.
+    pub pack: String,
+    pub listed_from: Option<String>,
+    pub listed_to: Option<String>,
 }
 
 /// What a trace was made with, so it can be checked and repeated: the app, the data source,
@@ -306,6 +338,72 @@ impl TraceProgress {
 #[derive(Debug, Clone, Serialize)]
 pub struct EvidenceTextView {
     pub text: Option<String>,
+}
+
+/// Ask for the answers as received that name these transactions, of a trace of this run
+/// (ADR-0072): the evidence bundle's "Include the answers as received".
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct TraceAnswersRequest {
+    /// The trace's evidence id ([`TraceData::evidence`]).
+    pub evidence: String,
+    /// Transaction ids (with or without `0x`; any case).
+    #[serde(default)]
+    pub txs: Vec<String>,
+}
+
+/// The answers held for a trace that name the transactions asked for (ADR-0072).
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct TraceAnswersView {
+    /// The trace's answers are held. `false`: a trace of an earlier run, from a case file, or
+    /// older than the newest four of this run; none are written anywhere.
+    pub held: bool,
+    pub answers: Vec<AnswerView>,
+    /// Answers the trace read but did not keep: too large, or past the limit in all.
+    pub not_kept: u64,
+    /// Answers not kept because they held a key, or answered a key's token request.
+    pub withheld: u64,
+}
+
+/// One answer as received.
+#[derive(Debug, Clone, Serialize)]
+pub struct AnswerView {
+    /// SHA-256 of the bytes, lowercase hex: the hash the request list holds for it.
+    pub sha256: String,
+    /// The host that sent it.
+    pub host: String,
+    /// The bytes, base64 (RFC 4648).
+    pub base64: String,
+    /// The transactions asked for that the answer names (lowercase hex, no `0x`).
+    pub names: Vec<String>,
+}
+
+/// Send one SHA-256 digest to the public OpenTimestamps calendars (ADR-0072), only on the
+/// user's press.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct TimestampRequest {
+    /// 64 hex digits: a hash of the bundle's fingerprint with a random value, never the
+    /// fingerprint itself.
+    pub digest: String,
+}
+
+/// What each calendar answered.
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct TimestampView {
+    pub calendars: Vec<CalendarAnswerView>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct CalendarAnswerView {
+    /// The calendar's address, as the `.ots` file names it.
+    pub calendar: String,
+    /// The answer's bytes, base64: a timestamp of the digest sent, still to be read by the UI.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub answer: Option<String>,
+    /// Why there is no answer.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    /// When the answer came (Unix seconds).
+    pub at: u64,
 }
 
 /// The outcome of a verification (as `ct_verify` gives it).
@@ -642,6 +740,9 @@ pub struct AccountTraceView {
     /// contract, a backward trace, or the address was not checked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub busy_start: Option<BusyStartView>,
+    /// As [`TraceView::label_notes`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label_notes: Option<LabelNotesView>,
 }
 
 /// The start address of a forward account trace, when its activity counts meet the trace's

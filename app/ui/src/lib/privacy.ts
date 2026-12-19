@@ -5,7 +5,13 @@
 
 export type PrivacyArea = "bitcoin" | "ethereum" | "rollups" | "tron" | "labels" | "app";
 
-export type PrivacyAction = "Lookups and traces" | "Verify facts" | "Label updates" | "Links you open yourself" | "Checking for a newer version";
+export type PrivacyAction =
+  | "Lookups and traces"
+  | "Verify facts"
+  | "Label updates"
+  | "Links you open yourself"
+  | "Checking for a newer version"
+  | "Timestamping an evidence bundle";
 
 export interface HostUse {
   host: string;
@@ -153,6 +159,17 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
         host: "api.github.com",
         what: "the number of the latest published version, only when you press Check for a newer version in Settings: never at start or on its own; nothing about you or your lookups is sent",
       },
+    ],
+  },
+  {
+    area: "app",
+    action: "Timestamping an evidence bundle",
+    hosts: [
+      {
+        host: "a.pool.opentimestamps.org",
+        what: "one hash of 32 bytes, only when you tick “add a timestamp” and save an evidence bundle: the bundle's fingerprint hashed with random bytes first, so nothing about the trace or the fingerprint itself is sent",
+      },
+      { host: "b.pool.opentimestamps.org", what: "the same hash, so the timestamp stands if one calendar is down" },
     ],
   },
 ];

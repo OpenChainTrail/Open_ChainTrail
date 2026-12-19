@@ -38,7 +38,9 @@ import type {
   EntityCategory,
   FlowRole,
   GraphNode,
+  LabelNotesView,
   LeadKind,
+  ListingView,
   NodeKind,
   TraceView,
 } from "../api/types";
@@ -246,6 +248,12 @@ export interface Trace {
   leads: MLead[];
   flows: MFlow[];
   labelsSeen: MLabelSeen[];
+  /** Labels of the addresses the trace starts at, where its record has none (the view's
+   * `label_notes`; review 5, finding 6): labels, never findings. */
+  startLabels: MLabelSeen[];
+  /** The dates the sources of the trace's sanctions labels list their addresses (review 5,
+   * finding 8). */
+  listings: ListingView[];
   smallBranches: MSmallBranch[];
   fees: bigint;
   belowThreshold: bigint;
@@ -261,6 +269,25 @@ export interface Trace {
   graph: { nodes: MNode[]; edges: MEdge[] };
   generatedAt?: number;
   source: { kind: "bitcoin"; view: TraceView } | { kind: "account"; view: AccountTraceView };
+}
+
+// ---- labels the record does not carry ---------------------------------------------------------
+
+function startLabels(notes: LabelNotesView | null | undefined): MLabelSeen[] {
+  return (notes?.start ?? []).map((l) => ({ address: l.address.value, entity: l.entity, category: l.category, claim: l.claim }));
+}
+
+/** The start's points named by their label where the record names them not at all (a backward
+ * trace's start, which the engine never looks up: review 5, finding 6), as the graph names a
+ * labelled point it passed: by the label's name, with its category and confidence. */
+function withStartLabels(nodes: MNode[], labels: MLabelSeen[]): MNode[] {
+  if (labels.length === 0) return nodes;
+  const by = new Map(labels.map((l) => [l.address, l]));
+  return nodes.map((n) => {
+    const l = n.address && !n.entity ? by.get(n.address) : undefined;
+    if (!l || l.claim.kind === "fact") return n;
+    return { ...n, entity: l.entity, category: l.category, confidence: l.claim.confidence, label: l.entity || n.label };
+  });
 }
 
 // ---- Bitcoin -------------------------------------------------------------------------------
@@ -345,6 +372,8 @@ export function fromBtc(view: TraceView): Trace {
       mixed_in: f.mixed_in ?? null,
     })),
     labelsSeen: r.labels_seen.map((l) => ({ address: l.address.value, entity: l.entity, category: l.category, claim: l.claim })),
+    startLabels: startLabels(view.label_notes),
+    listings: view.label_notes?.listings ?? [],
     smallBranches: (r.small_branches ?? []).map((b) => ({
       txid: b.txid,
       vout: b.vout,
@@ -365,7 +394,7 @@ export function fromBtc(view: TraceView): Trace {
       continuedFrom: r.config.continued_from ?? null,
     },
     graph: {
-      nodes: view.graph.nodes.map(node),
+      nodes: withStartLabels(view.graph.nodes.map(node), startLabels(view.label_notes)),
       edges: view.graph.edges.map((e) => ({
         id: e.id,
         source: e.source,
@@ -845,6 +874,8 @@ export function fromAccount(view: AccountTraceView): Trace {
       mixed_in: f.mixed_in ?? null,
     })),
     labelsSeen: r.labels_seen.map((l) => ({ address: l.address.value, entity: l.entity, category: l.category, claim: l.claim })),
+    startLabels: startLabels(view.label_notes),
+    listings: view.label_notes?.listings ?? [],
     smallBranches: (r.small_branches ?? []).map((b) => ({
       txid: b.tx_hash,
       vout: null,
@@ -864,7 +895,7 @@ export function fromAccount(view: AccountTraceView): Trace {
       mixedIn: r.config.mixed_in,
       continuedFrom: r.config.continued_from,
     },
-    graph: { nodes: kept, edges },
+    graph: { nodes: withStartLabels(kept, startLabels(view.label_notes)), edges },
     generatedAt: view.generated_at,
     source: { kind: "account", view },
   };

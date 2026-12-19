@@ -12,6 +12,7 @@ import { type Outcome, outcomeGroup, storyAnswer } from "./story";
 import type { Block, RouteStep, ScenePicture } from "./report";
 import { CHAIN_NAMES } from "./assets";
 import { graphCaption, graphPicture } from "./reportGraph";
+import { LISTING_GUIDE, listingNotes, listingSentence } from "./labelNotes";
 import { BAR_COLOURS, type BarTone, INK, TRAIL } from "./reportStyle";
 
 /** Rows of a route picture; a longer route says how many more are in the transfer table. */
@@ -74,6 +75,18 @@ export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } |
     { kind: "callout", tone: "info", text: a.headline },
     ...(rows.length > 0 ? [{ kind: "bars", rows } as Block] : []),
     ...(guide ? [{ kind: "text", style: "small", text: ANSWER_GUIDE } as Block] : []),
+  ];
+}
+
+/** The listing dates of the trace's sanctions labels beside the traced transfers' dates there
+ * (review 5, investigator finding 8): a statement about two dates, never a legal finding. */
+export function listingBlocks(t: Trace): Block[] {
+  const notes = listingNotes(t);
+  if (notes.length === 0) return [];
+  return [
+    { kind: "heading", level: 2, text: "Sanctions lists: the dates" },
+    ...notes.map((n): Block => ({ kind: "text", text: listingSentence(n) })),
+    { kind: "text", style: "small", text: LISTING_GUIDE },
   ];
 }
 
@@ -162,6 +175,22 @@ export function routeLeads(t: Trace): number[] {
   });
   if (service && !picked.includes(service.i)) picked.push(service.i);
   return picked.slice(0, ROUTES);
+}
+
+/** The transactions of the routes the reports picture ([`routeLeads`]), the start's first: what
+ * the evidence bundle's "answers as received" are for (ADR-0072). Lowercase, without `0x`. */
+export function mainRouteTxids(t: Trace): string[] {
+  const out = new Set<string>();
+  const add = (id: string | null | undefined) => {
+    const hex = id?.trim().replace(/^0x/i, "").toLowerCase();
+    if (hex && /^[0-9a-f]{64}$/.test(hex)) out.add(hex);
+  };
+  add(/(?:0x)?([0-9a-fA-F]{64})/.exec(t.seed)?.[1]);
+  for (const i of routeLeads(t)) {
+    for (const r of routeTable(t, i)?.rows ?? []) add(r.txid);
+    add(t.leads[i]?.txid);
+  }
+  return [...out];
 }
 
 function point(e: RouteEnd): RouteStep["point"] {

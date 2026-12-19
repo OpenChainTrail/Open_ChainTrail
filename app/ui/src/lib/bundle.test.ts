@@ -1,7 +1,21 @@
 import { describe, expect, it } from "vitest";
-import type { RequestList } from "../api/types";
-import { sha256Hex } from "./sha256";
-import { type BundleParts, SUMS_NAME, bundleFiles, bundleReadme, groupedFingerprint, requestsCsv } from "./bundle";
+import recorded from "../../fixtures/ots_calendar_answers.json";
+import type { RequestList, TraceAnswersView } from "../api/types";
+import { sha256, sha256Hex } from "./sha256";
+import { bytesHex, commitment, hexBytes, readOtsFile } from "./ots";
+import {
+  ANSWERS_CSV,
+  type BundleParts,
+  OTS_NAME,
+  SUMS_NAME,
+  TIMESTAMP_NAME,
+  bundleAnswers,
+  bundleFiles,
+  bundleReadme,
+  groupedFingerprint,
+  requestsCsv,
+  timestampFiles,
+} from "./bundle";
 
 const dec = new TextDecoder();
 const list: RequestList = {
@@ -71,5 +85,111 @@ describe("the evidence bundle", () => {
     expect(text).toContain("requests-trace.csv: this trace was made before");
     expect(text).toContain('requests-check.csv: no "Verify facts" check');
     expect(text).not.toContain("      Every fact the trace read");
+  });
+});
+
+const enc = new TextEncoder();
+const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+
+describe("the answers as received (ADR-0072)", () => {
+  const tx = "ab".repeat(32);
+  const body = enc.encode(`{"txid":"${tx}","vout":[]}`);
+  const other = enc.encode("0100000001");
+  const requests: RequestList = {
+    requests: [
+      { at_ms: 1, host: "mempool.space", method: "GET", status: 200, bytes: body.length, sha256: sha256Hex(body) },
+      { at_ms: 2, host: "mempool.space", method: "GET", status: 200, bytes: other.length, sha256: sha256Hex(other) },
+    ],
+  };
+  const view = (over: Partial<TraceAnswersView> = {}): TraceAnswersView => ({
+    held: true,
+    answers: [
+      { sha256: sha256Hex(body), host: "mempool.space", base64: b64(body), names: [tx] },
+      { sha256: sha256Hex(other), host: "mempool.space", base64: b64(other), names: [tx] },
+      // Its bytes do not hash to its name, nor to a request of the list: left out.
+      { sha256: sha256Hex(other), host: "x", base64: b64(enc.encode("changed")), names: [tx] },
+    ],
+    not_kept: 1,
+    withheld: 2,
+    ...over,
+  });
+
+  it("are files named by the SHA-256 their requests list, each in SHA256SUMS", () => {
+    const answers = bundleAnswers(view(), [tx], requests);
+    expect(answers.unmatched).toBe(1);
+    const { files } = bundleFiles(parts({ traceRequests: requests, answers }));
+    const names = files.map(([n]) => n);
+    expect(names).toContain(`answers/${sha256Hex(body)}.json`);
+    expect(names).toContain(`answers/${sha256Hex(other)}.txt`);
+    expect(names.indexOf(ANSWERS_CSV)).toBe(names.length - 2);
+    for (const [name, data] of files.filter(([n]) => n.startsWith("answers/"))) expect(name).toContain(sha256Hex(data));
+    const sums = new TextDecoder().decode(files.at(-1)?.[1]).trimEnd().split("\n");
+    expect(sums).toHaveLength(files.length - 1);
+    expect(sums).toContain(`${sha256Hex(body)}  answers/${sha256Hex(body)}.json`);
+    const csv = new TextDecoder().decode(files.find(([n]) => n === ANSWERS_CSV)?.[1]);
+    expect(csv.split("\r\n")[1]).toBe(`${sha256Hex(body)},mempool.space,answers/${sha256Hex(body)}.json,${body.length},${tx}`);
+    const text = bundleReadme(parts({ traceRequests: requests, answers }));
+    expect(text).toContain("The answers as received for the main route's 1 transaction: 2 files from mempool.space.");
+    expect(text).toContain("1 answer this trace read was too large");
+    expect(text).toContain("2 answers were left out because they held an API key");
+    expect(text).toContain("1 answer was left out because its bytes did not hash");
+    expect(text).toContain("An answer shows what a");
+    expect(text).not.toContain("The answers themselves are not");
+  });
+
+  it("say why there are none: not held any more, or none read over the network", () => {
+    const gone = bundleAnswers(view({ held: false, answers: [], not_kept: 0, withheld: 0 }), [tx], requests);
+    const text = bundleReadme(parts({ answers: gone }));
+    expect(text).toContain("answers/: you chose to include the answers as received, but they are no longer held");
+    expect(bundleFiles(parts({ answers: gone })).files.map(([n]) => n)).not.toContain(ANSWERS_CSV);
+    const none = bundleAnswers(view({ answers: [], not_kept: 0, withheld: 0 }), [tx], requests);
+    expect(bundleReadme(parts({ answers: none }))).toContain("no answer naming the main route's transactions was read over the network");
+    // Not chosen: the README is as before.
+    expect(bundleReadme(parts())).toContain("The answers themselves are not");
+  });
+});
+
+describe("the timestamp of the fingerprint (ADR-0072)", () => {
+  const fingerprint = sha256Hex(enc.encode("sums\n"));
+  const nonce = hexBytes("00112233445566778899aabbccddeeff");
+  const asked = new Date(Date.UTC(2026, 11, 19, 17, 16, 0));
+  // The recorded answers are timestamps of another digest: they read the same way, which is
+  // all a pending answer allows to check before the calendar's Bitcoin transaction.
+  const calendars = Object.entries(recorded.answers).map(([calendar, answer]) => ({ calendar, answer, at: 1_797_700_000 }));
+
+  it("is a standard .ots proof of SHA256SUMS and words of what the calendars answered", () => {
+    const { files, answered, summary } = timestampFiles(fingerprint, nonce, [...calendars, { calendar: "https://c.example", error: "timed out", at: 1_797_700_001 }], asked);
+    expect(files.map(([n]) => n)).toEqual([OTS_NAME, TIMESTAMP_NAME]);
+    expect(answered).toEqual(Object.keys(recorded.answers));
+    const proof = readOtsFile(files[0]![1]);
+    expect(bytesHex(proof.digest)).toBe(fingerprint);
+    const text = new TextDecoder().decode(files[1]![1]);
+    expect(text).toContain(`Sent:        ${bytesHex(commitment(hexBytes(fingerprint), nonce))}`);
+    expect(bytesHex(sha256(new Uint8Array([...hexBytes(fingerprint), ...nonce])))).toBe(bytesHex(commitment(hexBytes(fingerprint), nonce)));
+    expect(text).toContain("pending at https://alice.btc.calendar.opentimestamps.org");
+    expect(text).toContain("https://c.example: no answer (timed out)");
+    expect(text).toContain(`ots upgrade ${OTS_NAME}`);
+    expect(text).not.toContain("No timestamp");
+    expect(summary).toContain("2 calendars");
+  });
+
+  it("holds no proof when no answer can be used, and says so", () => {
+    const { files, summary } = timestampFiles(fingerprint, nonce, [{ calendar: "https://a.pool.opentimestamps.org", answer: b64(new Uint8Array([0x67, 1])), at: 1 }], asked);
+    expect(files.map(([n]) => n)).toEqual([TIMESTAMP_NAME]);
+    const text = new TextDecoder().decode(files[0]![1]);
+    expect(text).toContain("not a timestamp of the digest sent");
+    expect(text).toContain("No timestamp");
+    expect(summary).toContain("no calendar's answer could be used");
+    const failed = timestampFiles(fingerprint, nonce, null, asked, "no network");
+    expect(new TextDecoder().decode(failed.files[0]![1])).toContain("none asked: no network");
+  });
+
+  it("is named in the README, outside the checksums", () => {
+    const text = bundleReadme(parts({ timestamp: true }));
+    expect(text).toContain(`${OTS_NAME}, ${TIMESTAMP_NAME}`);
+    expect(text).toContain("so neither is listed in it");
+    expect(text).toContain("Nothing here is signed");
+    expect(text).not.toContain("time-stamped by a third party");
+    expect(bundleFiles(parts({ timestamp: true })).files.map(([n]) => n)).not.toContain(OTS_NAME);
   });
 });

@@ -51,5 +51,6 @@ would present an untested claim as a fact.
   are in `facts.json`, and "Verify facts" is what checks those.
 - Not done: signing, or a third party's time-stamp (a free RFC 3161 service would be a new host and
   a new claim to explain). The fingerprint in the case's activity log, or noted elsewhere by the
-  user, is the anchor.
+  user, is the anchor. (ADR-0072 adds, as choices off by default, the answers as received for the
+  main route and an OpenTimestamps proof of the fingerprint.)
 - Traces made before this have no request list; the bundle says so.
