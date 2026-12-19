@@ -15,10 +15,22 @@ import { type Display, type Palette, graphStyle, isGroupId, labelWidth } from ".
 import { graphKey } from "../lib/shortcuts";
 import type { NodeStyleKey } from "../lib/meaning";
 import { NODE_STYLES } from "../lib/meaning";
+import { MARK_COLOURS, MARK_WORDS, type MarkColour } from "../lib/workspace";
 import { Minimap } from "./Minimap";
 import { type LayoutRequest, type LayoutResult, isLatestLayout, nextLayout, supersedeLayouts } from "./layoutWork";
 
 cytoscape.use(dagre);
+
+/** Where a drawn point is in the window (its centre), or null where it is not drawn. */
+function placeOf(cy: Core, id: string): { x: number; y: number } | null {
+  const el = cy.getElementById(id);
+  if (el.empty() || !el.isNode()) return null;
+  const box = cy.container()?.getBoundingClientRect();
+  const p = el.renderedPosition();
+  return box ? { x: box.left + p.x, y: box.top + p.y } : null;
+}
+
+const MARK_CLASSES = MARK_COLOURS.map((c) => `mark-${c}`).join(" ");
 
 export type Selection = { type: "node" | "edge"; id: string } | null;
 
@@ -27,6 +39,11 @@ export interface GraphControls {
   relayout: () => void;
   png: () => string;
   focus: (id: string) => boolean;
+  /** A point kept where it stands while points are opened or hidden (dragged, or "Pin it here"); "Lay out again" frees it. */
+  pinned: (id: string) => boolean;
+  pin: (id: string, on: boolean) => void;
+  /** Where a drawn point is in the window, to open its menu there. */
+  placeOf: (id: string) => { x: number; y: number } | null;
 }
 
 /** A point's caption is drawn at this size in the graph's own units (lib/graph.ts). */
@@ -82,6 +99,7 @@ function readPalette(): Palette {
     trail: v("--trail"),
     amber: v("--amber"),
     nodes,
+    marks: Object.fromEntries(MARK_COLOURS.map((c) => [c, v(`--mark-${c}`)])) as Record<MarkColour, string>,
   };
 }
 
@@ -605,6 +623,8 @@ export function GraphCanvas({
   minimap = true,
   onDragNode,
   onFit,
+  onMenu,
+  marks,
 }: {
   display: Display;
   /** Displayed ids on the selected lead's path. */
@@ -634,6 +654,11 @@ export function GraphCanvas({
    * route only, to keep the text readable; "start": the start and the first part of that
    * route), and null once anything else moves it. */
   onFit?: (fit: OpeningFit | null) => void;
+  /** Open the menu of a drawn point (ADR-0073) at a place in the window: a right-click, or the
+   * menu key or Shift+F10 on the selected point. */
+  onMenu?: (id: string, at: { x: number; y: number }) => void;
+  /** The investigator's marks, by drawn point. */
+  marks?: Readonly<Record<string, MarkColour>>;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const cyRef = useRef<Core | null>(null);
@@ -657,6 +682,10 @@ export function GraphCanvas({
   onDragRef.current = onDragNode;
   const onFitRef = useRef(onFit);
   onFitRef.current = onFit;
+  const onMenuRef = useRef(onMenu);
+  onMenuRef.current = onMenu;
+  const marksRef = useRef(marks);
+  marksRef.current = marks;
   /** The opening view is still to be worked out (once the graph is laid out and its main route marked). */
   const needOpening = useRef(false);
   /** The graph's first layout is done (a large graph's comes from a worker, later). */
@@ -701,6 +730,20 @@ export function GraphCanvas({
     cy.on("tap", (e) => {
       if (e.target === cy) onSelectRef.current(null);
     });
+    // A right-click (or a long press) on a point opens its menu there (ADR-0073). It does not
+    // choose the point: choosing a lead moves the view to its route, which would move the point
+    // away from under its menu.
+    cy.on("cxttap", "node", (e) => {
+      if (!onMenuRef.current) return;
+      const id = e.target.id();
+      const o = e.originalEvent as MouseEvent | undefined;
+      const at = o && typeof o.clientX === "number" ? { x: o.clientX, y: o.clientY } : placeOf(cy, id);
+      if (at) onMenuRef.current(id, at);
+    });
+    const noMenu = (e: Event) => {
+      if (onMenuRef.current) e.preventDefault();
+    };
+    host.current.addEventListener("contextmenu", noMenu);
     // Where the graph is looked at, once a move (a drag, the wheel, a fit) has settled.
     let settle: ReturnType<typeof setTimeout> | undefined;
     cy.on("viewport", () => {
@@ -741,6 +784,7 @@ export function GraphCanvas({
         return;
       }
       pinned.current.set(id, { ...e.target.position() });
+      e.target.addClass("pinned");
       routeAroundNodes(cy);
     });
     // The canvas changes size with the strips around it (notice, tools), not only the window.
@@ -779,6 +823,7 @@ export function GraphCanvas({
       },
       relayout: () => {
         pinned.current.clear();
+        cy.nodes().removeClass("pinned");
         cy.nodes().stop(true, true);
         const before = new Map(cy.nodes().map((n) => [n.id(), { ...n.position() }]));
         const finish = () => {
@@ -820,10 +865,14 @@ export function GraphCanvas({
         const lit = cy.elements(".path");
         const hover = cy.elements(".hover");
         const sel = cy.elements(":selected");
+        // Nor marked: the marks are the investigator's working notes (ADR-0073).
+        const marked = cy.nodes().filter((n) => MARK_COLOURS.some((c) => n.hasClass(`mark-${c}`)));
+        const markOf = new Map(marked.map((n) => [n.id(), MARK_COLOURS.find((c) => n.hasClass(`mark-${c}`))!]));
         cy.batch(() => {
           dim.removeClass("dim");
           lit.removeClass("path");
           hover.removeClass("hover");
+          marked.removeClass(MARK_CLASSES);
           sel.unselect();
         });
         try {
@@ -832,6 +881,9 @@ export function GraphCanvas({
           cy.batch(() => {
             dim.addClass("dim");
             lit.addClass("path");
+            marked.forEach((n) => {
+              n.addClass(`mark-${markOf.get(n.id())}`);
+            });
             sel.select();
           });
         }
@@ -843,6 +895,19 @@ export function GraphCanvas({
         view(cy, el, el, true);
         return true;
       },
+      pinned: (id: string) => pinned.current.has(id),
+      pin: (id: string, on: boolean) => {
+        const el = cy.getElementById(id);
+        if (el.empty()) return;
+        if (on) {
+          pinned.current.set(id, { ...el.position() });
+          el.addClass("pinned");
+        } else {
+          pinned.current.delete(id);
+          el.removeClass("pinned");
+        }
+      },
+      placeOf: (id: string) => placeOf(cy, id),
     };
   }, [controls]);
 
@@ -1052,6 +1117,17 @@ export function GraphCanvas({
     if (selected) cy.getElementById(selected.id).select();
   }, [selected, display]);
 
+  // The investigator's marks and pins (ADR-0073), drawn again whenever the graph is.
+  useEffect(() => {
+    const cy = cyRef.current;
+    if (!cy) return;
+    cy.batch(() => {
+      cy.nodes().removeClass(`${MARK_CLASSES} pinned`);
+      for (const [id, c] of Object.entries(marks ?? {})) cy.getElementById(id).addClass(`mark-${c}`);
+      for (const id of pinned.current.keys()) cy.getElementById(id).addClass("pinned");
+    });
+  }, [display, marks]);
+
   // Last: once the view has been worked out on the new layout, let nodes glide there.
   useEffect(() => {
     const cy = cyRef.current;
@@ -1089,6 +1165,13 @@ export function GraphCanvas({
         controls.current?.fit();
         setSaid("The whole graph is in view");
       }
+      return;
+    }
+    // The menu key or Shift+F10: the selected point's menu (ADR-0073).
+    if ((e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey)) && selected?.type === "node" && onMenuRef.current) {
+      e.preventDefault();
+      const at = placeOf(cy, selected.id);
+      if (at) onMenuRef.current(selected.id, at);
       return;
     }
     if (letter === "relayout") {
@@ -1135,7 +1218,8 @@ export function GraphCanvas({
     }
     onSelectRef.current({ type: "node", id: next.id() });
     controls.current?.focus(next.id());
-    setSaid(String(next.data("said") ?? next.data("label") ?? next.id()).replace(/\n/g, ", "));
+    const mark = marksRef.current?.[next.id()];
+    setSaid(String(next.data("said") ?? next.data("label") ?? next.id()).replace(/\n/g, ", ") + (mark ? `, marked ${MARK_WORDS[mark].toLowerCase()} by you` : ""));
   };
 
   return (
@@ -1146,7 +1230,7 @@ export function GraphCanvas({
         role="application"
         tabIndex={0}
         aria-roledescription="trace graph"
-        aria-label="Trace graph. Arrow keys move between addresses: right follows the funds onward, left goes back towards the start, up and down move within a column. Escape clears the selection. F brings the selection into view, or the whole graph when nothing is selected. R lays the graph out again."
+        aria-label="Trace graph. Arrow keys move between addresses: right follows the funds onward, left goes back towards the start, up and down move within a column. Escape clears the selection. F brings the selection into view, or the whole graph when nothing is selected. R lays the graph out again. The menu key or Shift+F10 opens the selected point's menu."
         onKeyDown={onKeyDown}
       />
       <div className="sr-only" aria-live="polite">

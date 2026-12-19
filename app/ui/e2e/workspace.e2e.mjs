@@ -1,0 +1,251 @@
+#!/usr/bin/env node
+// Browser checks of the graph workspace (ADR-0073), in mock mode (no network): a right-click on a
+// point of the Graph opens its menu; "Hide what follows it" hides its onward branch and says so on
+// the point, Undo and Redo walk it back and forth, "Show everything" brings it all back; a mark
+// rings the point and is said on its card and in the bar; the menu key opens the menu of the
+// selected point, the arrows move through it and Escape gives the focus back; "Highlight its
+// route" lights its routes from the start; "Show only its routes" keeps only those; a pin stays;
+// the marks are kept on reload; the 3D view shows the same marks, leaves out what is hidden and
+// opens the same menu on a right-click. Run after `npm run build`:  npm run e2e
+
+import { spawn } from "node:child_process";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const PORT = 4192; // its own port: none of the other scripts uses it
+const BASE = `http://127.0.0.1:${PORT}`;
+const TXID = "fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264";
+const TRACE = `txid=${TXID}&vout=1&dir=forward&hops=6`;
+const SOFTWARE_GL = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
+
+async function waitForServer() {
+  for (let i = 0; i < 100; i++) {
+    // A server left on the port (another run's) would answer for this one: stop instead.
+    if (server.exitCode !== null) throw new Error(`vite preview could not start on port ${PORT} (is it taken?)`);
+    try {
+      if ((await fetch(BASE)).ok) return;
+    } catch {
+      // not up yet
+    }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error("vite preview did not start");
+}
+
+// Node runs vite itself (not through npx and a shell), so killing it stops the server and frees the port.
+const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], {
+  cwd: root,
+  stdio: "ignore",
+});
+const failures = [];
+const check = (ok, what) => {
+  if (!ok) failures.push(what);
+  console.log(`${ok ? "ok  " : "FAIL"} ${what}`);
+};
+try {
+  await waitForServer();
+  const browser = await chromium.launch({ args: SOFTWARE_GL });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.addInitScript(() => {
+    localStorage.setItem("chaintrail-level", "advanced");
+    localStorage.setItem("chaintrail-board-view", "graph");
+  });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  const settled = async () => {
+    await page.waitForFunction(() => window.__chaintrailCy?.nodes().length > 0);
+    for (let i = 0; i < 60; i++) {
+      const moving = await page.evaluate(() => {
+        const cy = window.__chaintrailCy;
+        return cy.animated() || cy.nodes().some((n) => n.animated());
+      });
+      if (!moving) break;
+      await page.waitForTimeout(50);
+    }
+    await page.waitForTimeout(200);
+  };
+  const nodes = () => page.evaluate(() => window.__chaintrailCy.nodes().length);
+  /** A drawn point that is not the start, a group or a run, with lines on from it: its id and place. */
+  const pointWithBranch = () =>
+    page.evaluate(() => {
+      const cy = window.__chaintrailCy;
+      const n = cy
+        .nodes()
+        .filter((x) => !x.hasClass("seed") && !/^(group|chain):/.test(x.id()) && x.outgoers("edge").filter((e) => !e.isLoop()).length > 0)
+        .sort((a, b) => b.outgoers("node").length - a.outgoers("node").length)[0];
+      cy.center(n);
+      const box = cy.container().getBoundingClientRect();
+      const p = n.renderedPosition();
+      return { id: n.id(), x: box.left + p.x, y: box.top + p.y };
+    });
+  /** Where a point is on screen, brought to the middle of the graph first (a change may move the view). */
+  const at = async (id) => {
+    await settled();
+    return page.evaluate((id) => {
+      const cy = window.__chaintrailCy;
+      const n = cy.getElementById(id);
+      cy.center(n);
+      const box = cy.container().getBoundingClientRect();
+      const p = n.renderedPosition();
+      return { x: box.left + p.x, y: box.top + p.y };
+    }, id);
+  };
+  const menu = page.getByRole("menu");
+  const openMenuAt = async (p) => {
+    await page.mouse.click(p.x, p.y, { button: "right" });
+    await menu.waitFor({ timeout: 3000 });
+  };
+  const item = (name) => menu.getByRole("menuitem", { name, exact: true });
+
+  await page.goto(`${BASE}/?mock=1&debug=1#/trace?${TRACE}&run=1`);
+  await page.waitForSelector(".summary-amount", { timeout: 30000 });
+  await settled();
+  const all = await nodes();
+  const target = await pointWithBranch();
+  await page.waitForTimeout(400);
+
+  // ---- The menu on a right-click ---------------------------------------------------------------
+  await openMenuAt(await at(target.id));
+  check(true, "a right-click on a point opens its menu");
+  const names = await menu.locator("[role^=menuitem]").allTextContents();
+  check(
+    ["Highlight its route", "Show only its routes", "Hide what follows it", "Pin it here", "Mark red", "Copy the address"].every((x) => names.includes(x)),
+    `it offers the workspace's actions (${names.join(", ")})`,
+  );
+  check(await menu.locator("[role^=menuitem]").first().evaluate((e) => e === document.activeElement), "the first item has the focus");
+  check(/^What to do with /.test((await menu.getAttribute("aria-label")) ?? ""), "the menu is named for the point");
+
+  // ---- Hide what follows it, then undo and redo ---------------------------------------------------
+  await item("Hide what follows it").click();
+  await settled();
+  const hidden = await nodes();
+  check(hidden < all, `what follows the point is hidden (${all} → ${hidden} points drawn)`);
+  check(/hidden by you$/.test(await page.evaluate((id) => window.__chaintrailCy.getElementById(id).data("label"), target.id)), "the point says what moved on is hidden by you");
+  check(/hidden by you/.test((await page.locator(".view-note").textContent()) ?? ""), "the note over the graph counts the points hidden by you");
+  check(/1 branch hidden/.test((await page.locator(".workspace-bar").textContent()) ?? ""), "the bar says a branch is hidden");
+  await page.locator(".canvas").focus();
+  await page.keyboard.press("Control+z");
+  await settled();
+  check((await nodes()) === all, "Ctrl+Z brings it back");
+  await page.getByRole("button", { name: "Redo", exact: true }).click();
+  await settled();
+  check((await nodes()) === hidden, "Redo hides it again");
+  await page.getByRole("button", { name: "Show everything" }).click();
+  await settled();
+  check((await nodes()) === all, "Show everything draws every point again");
+
+  // ---- A mark ----------------------------------------------------------------------------------
+  await openMenuAt(await at(target.id));
+  await menu.getByRole("menuitemradio", { name: "Mark red" }).click();
+  await page.waitForTimeout(200);
+  check(await page.evaluate((id) => window.__chaintrailCy.getElementById(id).hasClass("mark-red"), target.id), "Mark red rings the point");
+  const here = await at(target.id);
+  await page.mouse.click(here.x, here.y);
+  await page.waitForTimeout(300);
+  check(/Marked red by you/.test((await page.locator("aside.side").textContent()) ?? ""), "its card says it is marked red by you");
+  check(/Your marks:\s*red 1/.test((await page.locator(".workspace-bar").textContent()) ?? ""), "the bar counts the marks by colour, in words");
+  await openMenuAt(await at(target.id));
+  check((await menu.getByRole("menuitemradio", { name: "Mark red" }).getAttribute("aria-checked")) === "true", "the menu shows the mark chosen");
+  check((await item("Remove the mark").count()) === 1, "and offers to remove it");
+
+  // ---- The keyboard ------------------------------------------------------------------------------
+  await page.keyboard.press("ArrowDown");
+  check(await menu.locator("[role^=menuitem]").nth(1).evaluate((e) => e === document.activeElement), "the arrow keys move through the menu");
+  await page.keyboard.press("Escape");
+  check((await menu.count()) === 0, "Escape closes it");
+  // The menu key acts on the selected point (chosen by the click above).
+  await page.locator(".canvas").focus();
+  await page.keyboard.press("Shift+F10");
+  await menu.waitFor({ timeout: 3000 });
+  check(true, "Shift+F10 opens the menu of the selected point");
+  await page.keyboard.press("Escape");
+  check(await page.locator(".canvas").evaluate((e) => e === document.activeElement), "and the focus goes back to the graph");
+
+  // ---- Highlight its route; show only its routes; pin it ---------------------------------------------
+  await openMenuAt(await at(target.id));
+  await item("Highlight its route").click();
+  await page.waitForTimeout(300);
+  const lit = await page.evaluate((id) => {
+    const cy = window.__chaintrailCy;
+    return { point: cy.getElementById(id).hasClass("path"), start: cy.nodes(".seed").some((n) => n.hasClass("path")), dim: cy.elements(".dim").length };
+  }, target.id);
+  check(lit.point && lit.start && lit.dim > 0, "Highlight its route lights the routes from the start to it, the rest dimmed");
+  await openMenuAt(await at(target.id));
+  check((await item("Stop highlighting its route").count()) === 1, "the menu then offers to stop it");
+  await item("Show only its routes").click();
+  await settled();
+  const only = await nodes();
+  check(only < all && only > 1, `Show only its routes keeps its routes (${only} of ${all} points)`);
+  await page.getByRole("button", { name: "Show everything" }).click();
+  await settled();
+  check((await nodes()) === all, "Show everything again");
+  await openMenuAt(await at(target.id));
+  await item("Pin it here").click();
+  check(await page.evaluate((id) => window.__chaintrailCy.getElementById(id).hasClass("pinned"), target.id), "Pin it here pins it");
+  await openMenuAt(await at(target.id));
+  check((await item("Unpin it").count()) === 1, "and the menu then offers to unpin it");
+  await page.keyboard.press("Escape");
+  // A click beside the menu closes it.
+  await openMenuAt(await at(target.id));
+  await page.mouse.click(30, 450);
+  check((await menu.count()) === 0, "a click beside the menu closes it");
+
+  // ---- Kept with the view ------------------------------------------------------------------------
+  await page.waitForTimeout(600);
+  await page.reload();
+  await page.waitForSelector(".summary-amount", { timeout: 30000 });
+  await settled();
+  check(await page.evaluate((id) => window.__chaintrailCy.getElementById(id).hasClass("mark-red"), target.id), "the mark is kept with the view (reload)");
+
+  // ---- The 3D view -------------------------------------------------------------------------------
+  await openMenuAt(await at(target.id));
+  await item("Hide what follows it").click();
+  await settled();
+  await page.getByRole("tab", { name: "3D", exact: true }).click();
+  await page.locator(".scene-canvas").waitFor();
+  await page.locator(".scene-name", { hasText: "Start" }).first().waitFor();
+  await page.waitForTimeout(500);
+  check((await page.locator(".scene-name[data-mark=red]").count()) === 1, "the 3D view names the marked point with its mark");
+  check(/1 branch hidden/.test((await page.locator(".workspace-bar").textContent()) ?? ""), "the same bar shows over the 3D view");
+  const motion = page.getByRole("button", { name: "Stop motion" });
+  if (await motion.count()) await motion.click();
+  await page.waitForTimeout(300);
+  const named = await page.evaluate(() => {
+    const el = [...document.querySelectorAll(".scene-name:not(.scene-guide)")].find((e) => e.style.display !== "none" && !/^Start/.test(e.textContent ?? ""));
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: el.classList.contains("below") ? r.top - 16 : r.bottom + 16 };
+  });
+  await page.mouse.click(named.x, named.y, { button: "right" });
+  await menu.waitFor({ timeout: 3000 });
+  const spaceNames = await menu.locator("[role^=menuitem]").allTextContents();
+  check(spaceNames.includes("Fly to it") && spaceNames.includes("Mark red") && !spaceNames.includes("Pin it here"), "a right-click on a point of the 3D view opens its menu, with Fly to it");
+  await page.keyboard.press("Escape");
+  // One search for both views: found in the 3D view, the point is chosen and named.
+  await page.getByLabel("Find an address or transaction in this 3D view").fill("3EYkxQSUv2Kc");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(1500);
+  check(/3EYkxQSU/.test((await page.locator("aside.side").textContent()) ?? ""), "Find in 3D chooses the point found");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  check(!/branch hidden/.test((await page.locator(".workspace-bar").textContent()) ?? ""), "Undo works from the 3D view too");
+
+  check(errors.length === 0, `no errors in the page${errors.length ? `: ${errors.join(" | ")}` : ""}`);
+  await browser.close();
+} catch (e) {
+  failures.push(String(e));
+  console.log(`FAIL ${e}`);
+} finally {
+  server.kill();
+  if (server.exitCode === null && server.signalCode === null) {
+    await Promise.race([new Promise((r) => server.once("exit", r)), new Promise((r) => setTimeout(r, 10_000))]);
+  }
+}
+if (failures.length > 0) {
+  console.log(`\n${failures.length} check(s) failed`);
+  process.exit(1);
+}
+console.log("\nall workspace checks passed");

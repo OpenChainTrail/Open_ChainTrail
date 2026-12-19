@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import { type MenuContext, menuItems, pointMenu } from "./pointMenu";
+import { EMPTY_WORKSPACE, changed } from "./workspace";
+
+const base: MenuContext = {
+  view: "graph",
+  id: "a",
+  group: false,
+  openedGroup: null,
+  pinned: false,
+  hasOnward: true,
+  start: false,
+  ws: EMPTY_WORKSPACE,
+  address: "bc1qexample",
+  txid: null,
+  caseOpen: false,
+  next: null,
+  addressHref: "#/address/bc1qexample",
+};
+const labels = (c: MenuContext) => menuItems(pointMenu(c)).map((i) => i.label);
+
+describe("the menu of a point", () => {
+  it("offers the same view actions in the Graph and the 3D view, each with its own extras", () => {
+    const graph = labels(base);
+    const space = labels({ ...base, view: "space" });
+    for (const x of ["Highlight its route", "Show only its routes", "Hide what follows it", "Mark red", "Open address", "Copy the address"]) {
+      expect(graph).toContain(x);
+      expect(space).toContain(x);
+    }
+    expect(graph).toContain("Pin it here");
+    expect(space).not.toContain("Pin it here");
+    expect(space).toContain("Fly to it");
+    expect(graph).not.toContain("Fly to it");
+  });
+
+  it("says what undoes an action once it is on", () => {
+    let ws = changed(EMPTY_WORKSPACE, { kind: "lit", id: "a" });
+    ws = changed(ws, { kind: "only", id: "a" });
+    ws = changed(ws, { kind: "cut", id: "a", on: true });
+    ws = changed(ws, { kind: "mark", id: "a", colour: "blue" });
+    const l = labels({ ...base, ws, pinned: true });
+    expect(l).toEqual(expect.arrayContaining(["Stop highlighting its route", "Show everything", "Show what follows it", "Unpin it", "Remove the mark"]));
+    const blue = menuItems(pointMenu({ ...base, ws })).find((i) => i.colour === "blue");
+    expect(blue?.checked).toBe(true);
+  });
+
+  it("leaves out what does not apply", () => {
+    // The start: its onward branch is the whole trace.
+    expect(labels({ ...base, start: true })).not.toContain("Hide what follows it");
+    // A point the funds stopped at.
+    expect(labels({ ...base, hasOnward: false })).not.toContain("Hide what follows it");
+    // A transaction: copied by its id, no address page.
+    const tx = labels({ ...base, address: null, txid: "ab".repeat(32), addressHref: null });
+    expect(tx).toContain("Copy the transaction id");
+    expect(tx).not.toContain("Open address");
+    // A finding only with a case open.
+    expect(labels(base)).not.toContain("Add to a finding…");
+    expect(labels({ ...base, caseOpen: true })).toContain("Add to a finding…");
+    // A point drawn out of an opened group can close it again.
+    expect(labels({ ...base, openedGroup: "group:x:exchange" })).toContain("Close its group");
+  });
+
+  it("a group or run offers to open it, and nothing that needs one point", () => {
+    expect(labels({ ...base, id: "group:x:exchange", group: true })).toEqual(["Open the group"]);
+  });
+
+  it("a trace from the point is a link, as on its card", () => {
+    const items = menuItems(pointMenu({ ...base, next: { label: "Trace onward from here", href: "#/trace?x" } }));
+    expect(items.find((i) => i.action === "trace")?.href).toBe("#/trace?x");
+  });
+});

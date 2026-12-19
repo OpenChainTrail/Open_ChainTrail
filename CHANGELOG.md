@@ -6,6 +6,13 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ## Unreleased (on main)
 
+**New: shape the graph and the 3D view as you work**
+- Right-click a point in the Graph or 3D tab (or press the Menu key) for what you can do with it: light its
+  route, show only its routes, hide what follows it (the amount hidden stays written on it), pin it, fly to it
+  in 3D, trace on from it, add it to a finding, copy its address. Mark points red, amber, green or blue as
+  your own notes: a mark is never a label, and it is not in reports. Undo and redo with Ctrl+Z and
+  Ctrl+Shift+Z; what you changed is kept with the trace, in a case too. Find works in 3D as well (ADR-0073).
+
 **Fixed after the fifth independent review**
 - When the address you paid on Ethereum or Tron is itself a very busy wallet, the Story and the reports now
   say so first, in one sentence marked as inferred, with what that means (the amounts after it are shares,

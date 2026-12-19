@@ -44,6 +44,7 @@ import { RequestBlock, useOnChainAmount } from "./RequestBlock";
 import type { Selection } from "./GraphCanvas";
 import { Glossed, Term } from "./Term";
 import { Why } from "./Why";
+import { MARK_WORDS, type MarkColour } from "../lib/workspace";
 
 /** The glossary entry for a kind of lead. */
 function leadKindTerm(kind: LeadKind, bitcoin: boolean): string {
@@ -443,6 +444,8 @@ function DetailsBody({
   selectedLead,
   onClose,
   onShowRoute,
+  marks,
+  onUnmark,
 }: {
   trace: Trace;
   display: Display | null;
@@ -452,6 +455,9 @@ function DetailsBody({
   onClose: () => void;
   /** Open the selected lead's route as a table (the board's Route view). */
   onShowRoute?: () => void;
+  /** The investigator's marks (ADR-0073), said on the point's card. */
+  marks?: Readonly<Record<string, MarkColour>>;
+  onUnmark?: (id: string) => void;
 }) {
   const t = trace;
 
@@ -529,7 +535,17 @@ function DetailsBody({
     );
   }
 
-  return <NodeDetails trace={t} selection={selection} selectedLead={selectedLead} onClose={onClose} onShowRoute={onShowRoute} />;
+  return (
+    <NodeDetails
+      trace={t}
+      selection={selection}
+      selectedLead={selectedLead}
+      onClose={onClose}
+      onShowRoute={onShowRoute}
+      marks={marks}
+      onUnmark={onUnmark}
+    />
+  );
 }
 
 /** Bitcoin: the whole payment is looked up (the traced share is part of an output). */
@@ -836,12 +852,16 @@ function NodeDetails({
   selectedLead,
   onClose,
   onShowRoute,
+  marks,
+  onUnmark,
 }: {
   trace: Trace;
   selection: Selection;
   selectedLead: number | null;
   onClose: () => void;
   onShowRoute?: () => void;
+  marks?: Readonly<Record<string, MarkColour>>;
+  onUnmark?: (id: string) => void;
 }) {
   const t = trace;
   const node =
@@ -925,6 +945,20 @@ function NodeDetails({
             )}
           </div>
         )
+      )}
+      {/* The investigator's own mark (ADR-0073): their note, never a label. */}
+      {marks?.[node.id] && (
+        <p className="your-mark small">
+          <span className={`mark-dot mark-${marks[node.id]}`} aria-hidden="true" /> Marked {MARK_WORDS[marks[node.id]!].toLowerCase()} by you
+          {onUnmark && (
+            <>
+              {" "}
+              <button type="button" className="linklike" onClick={() => onUnmark(node.id)}>
+                Remove the mark
+              </button>
+            </>
+          )}
+        </p>
       )}
       {/* Actions first: the card scrolls, and these are what an investigator does next. */}
       <div className="actions">

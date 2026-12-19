@@ -21,6 +21,7 @@ import { basisText, storyRoute } from "../lib/story";
 import { onThemeChange, useTheme } from "../lib/theme";
 import { useMotion } from "../lib/motion";
 import { opensOnMainRoutes } from "../lib/river";
+import { MARK_COLOURS, MARK_WORDS, type MarkColour } from "../lib/workspace";
 
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
@@ -54,6 +55,10 @@ interface StageState {
   /** "Main routes only": the points kept; null shows every point. */
   main: Set<number> | null;
   paused: boolean;
+  /** Points the workspace leaves out (ADR-0073); null leaves none out. */
+  gone: Set<number> | null;
+  /** The investigator's marks (ADR-0073). */
+  flags: Map<number, MarkColour> | null;
 }
 
 interface Stage {
@@ -62,6 +67,8 @@ interface Stage {
   recolour(): void;
   home(): void;
   flyTo(point: number): void;
+  /** Where a point is in the window, or null where it is not on screen. */
+  placeOf(point: number): { x: number; y: number } | null;
   /** The scene as it stands, with its names, drawn on a new canvas (for a report). */
   picture(): HTMLCanvasElement | null;
   dispose(): void;
@@ -74,6 +81,7 @@ interface Palette {
   trail: string;
   amber: string;
   nodes: Record<NodeStyleKey, string>;
+  marks: Record<MarkColour, string>;
   /** The night sky (the dark theme, and every report picture): light on black, glowing.
    * Otherwise the light theme's scene: the same shapes and lines as ink on the page's surface. */
   night: boolean;
@@ -90,6 +98,7 @@ function scenePalette(el: Element): Palette {
     trail: v("--trail"),
     amber: v("--amber"),
     night: css.getPropertyValue("--night").trim() === "1",
+    marks: Object.fromEntries(MARK_COLOURS.map((c) => [c, v(`--mark-${c}`)])) as Record<MarkColour, string>,
     nodes: Object.fromEntries((Object.keys(NODE_STYLES) as NodeStyleKey[]).map((k) => [k, v(`--n-${k}`)])) as Record<NodeStyleKey, string>,
   };
 }
@@ -143,7 +152,14 @@ void main() { vC = aColor; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Po
 const BITS_FRAGMENT = `varying vec3 vC; uniform float uNight;
 void main() { float d = length(gl_PointCoord - .5) * 2.; float a = max(0., 1. - d); float f = a * a * 1.8 + a * .4; gl_FragColor = uNight > .5 ? vec4(vC * f, 1.) : vec4(vC, min(1., f)); }`;
 
-function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGraph, onPick: (point: number | null) => void, first: StageState): Stage {
+function createStage(
+  canvas: HTMLCanvasElement,
+  names: HTMLElement,
+  g: SceneGraph,
+  onPick: (point: number | null) => void,
+  first: StageState,
+  openMenu: (point: number, at: { x: number; y: number }) => void = () => {},
+): Stage {
   const still = reducedMotion();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   const scene = new THREE.Scene();
@@ -416,7 +432,8 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
   const tint = new THREE.Color();
   let hovered = -1;
   const inTime = (k: number) => state.cut === null || (g.points[k]!.time ?? -Infinity) <= state.cut;
-  const kept = (k: number) => !state.main || state.main.has(k) || k === state.selected || (state.lit?.points.has(k) ?? false);
+  const kept = (k: number) =>
+    !(state.gone?.has(k) ?? false) && (!state.main || state.main.has(k) || k === state.selected || (state.lit?.points.has(k) ?? false));
   const shown = (k: number) => inTime(k) && kept(k);
   const lineShown = (i: number) => {
     const l = g.lines[i]!;
@@ -466,8 +483,11 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
       pulse[k] = moving ? pulse[k]! * Math.pow(0.02, dt) : 0;
       halo.position.set(at.x, at.y, at.z);
       halo.scale.setScalar(size * (p.node.seed ? 9 : 5.2) * (1 + 0.5 * pulse[k]! + (hot ? 0.35 : 0) + (p.node.seed && moving ? 0.08 * Math.sin(clock * 2.2) : 0)));
-      halo.material.color.copy(hot || (lit && bright && !p.node.seed) ? amber : m.material.color);
-      halo.material.opacity = (p.node.seed ? 0.95 : 0.6) * (bright ? 1 : 0.15) * (pal.night ? 1 : 0.4);
+      // A point the investigator marked glows in the mark's colour (its word is on its name).
+      const flag = state.flags?.get(k);
+      if (flag) halo.material.color.set(pal.marks[flag]);
+      else halo.material.color.copy(hot || (lit && bright && !p.node.seed) ? amber : m.material.color);
+      halo.material.opacity = (p.node.seed ? 0.95 : flag ? 0.85 : 0.6) * (bright ? 1 : 0.15) * (pal.night ? 1 : flag ? 0.7 : 0.4);
     }
     if (moving) {
       spinning.forEach((r, k) => {
@@ -568,6 +588,7 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
     // Names over the picture: the most important first, none over another.
     const want = new Set(named);
     if (lit) for (const k of lit.points) want.add(k);
+    if (state.flags) for (const k of state.flags.keys()) want.add(k);
     if (state.selected >= 0) want.add(state.selected);
     if (hovered >= 0) want.add(hovered);
     for (const [k, el] of nameEls) {
@@ -628,6 +649,16 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
       el.style.display = show ? "block" : "none";
       el.classList.toggle("hot", show && (k === state.selected || k === hovered));
       el.classList.toggle("below", at === belowTop);
+      const flag = state.flags?.get(k);
+      if ((el.dataset.mark ?? "") !== (flag ?? "")) {
+        if (flag) {
+          el.dataset.mark = flag;
+          el.title = `Marked ${MARK_WORDS[flag].toLowerCase()} by you`;
+        } else {
+          delete el.dataset.mark;
+          el.removeAttribute("title");
+        }
+      }
       if (at !== null) {
         placed.push([l, at, r, at + NAME_H]);
         el.style.left = `${l}px`;
@@ -722,7 +753,11 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
   const onUp = (e: PointerEvent) => {
     if (e.type === "pointerup" && pointers.has(e.pointerId) && drag && drag.moved < 8 && pointers.size === 1) {
       const h = pick(e, reachOf(e));
-      onPick(h >= 0 ? h : null);
+      // A right-click on a point (not a drag to move the view): its menu (ADR-0073), without
+      // choosing it, as on the Graph.
+      if (e.button === 2) {
+        if (h >= 0) openMenu(h, { x: e.clientX, y: e.clientY });
+      } else onPick(h >= 0 ? h : null);
     }
     pointers.delete(e.pointerId);
     pinch = 0;
@@ -766,10 +801,21 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
       flyToPoint(state.selected);
       e.preventDefault();
       return;
+    } else if ((k === "ContextMenu" || (k === "F10" && e.shiftKey)) && state.selected >= 0) {
+      const at = placeOf(state.selected);
+      if (at) openMenu(state.selected, at);
+      e.preventDefault();
+      return;
     } else if (k === "Escape") onPick(null);
     else return;
     flight = null;
     e.preventDefault();
+  };
+  const placeOf = (k: number): { x: number; y: number } | null => {
+    pointAt(k, v).project(camera);
+    if (v.z > 1) return null;
+    const r = canvas.getBoundingClientRect();
+    return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
   };
   canvas.addEventListener("pointerdown", onDown);
   canvas.addEventListener("pointermove", onMove);
@@ -815,6 +861,7 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
     flyTo(point) {
       flyToPoint(point);
     },
+    placeOf: (point) => placeOf(point),
     picture() {
       resize();
       if (width === 0 || height === 0) return null;
@@ -893,7 +940,7 @@ export async function scenePng(trace: Trace, width = 1200, height = 660): Promis
   document.body.appendChild(host);
   let stage: Stage | null = null;
   try {
-    stage = createStage(canvas, names, g, () => {}, { lit: null, selected: -1, cut: null, main: null, paused: true });
+    stage = createStage(canvas, names, g, () => {}, { lit: null, selected: -1, cut: null, main: null, paused: true, gone: null, flags: null });
     const out = stage.picture();
     if (!out) return null;
     const blob = await new Promise<Blob | null>((done) => out.toBlob(done, "image/png"));
@@ -954,9 +1001,17 @@ export interface Scene3DProps {
   selected: string | null;
   onSelect: (node: string | null) => void;
   onChooseLead: (lead: number) => void;
+  /** Points the workspace leaves out (ADR-0073), by the graph's ids. */
+  hidden?: ReadonlySet<string>;
+  /** The investigator's marks, by the graph's ids. */
+  marks?: Readonly<Record<string, MarkColour>>;
+  /** Open a point's menu (ADR-0073) at a place in the window. */
+  onMenu?: (node: string, at: { x: number; y: number }) => void;
+  /** Fly to this point (a new object each time it is asked). */
+  flyTo?: { id: string } | null;
 }
 
-export default function Scene3D({ trace, lead, path, selected, onSelect, onChooseLead }: Scene3DProps) {
+export default function Scene3D({ trace, lead, path, selected, onSelect, onChooseLead, hidden, marks, onMenu, flyTo }: Scene3DProps) {
   const g = useMemo(() => sceneGraph(trace), [trace]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const names = useRef<HTMLDivElement>(null);
@@ -975,6 +1030,25 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
   momentRef.current = moment;
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
+  const onMenuRef = useRef(onMenu);
+  onMenuRef.current = onMenu;
+  const gone = useMemo(() => {
+    if (!hidden || hidden.size === 0) return null;
+    const out = new Set<number>();
+    for (const id of hidden) {
+      const k = g.index.get(id);
+      if (k !== undefined) out.add(k);
+    }
+    return out;
+  }, [g, hidden]);
+  const flags = useMemo(() => {
+    const out = new Map<number, MarkColour>();
+    for (const [id, c] of Object.entries(marks ?? {})) {
+      const k = g.index.get(id);
+      if (k !== undefined) out.set(k, c);
+    }
+    return out.size ? out : null;
+  }, [g, marks]);
 
   const lit = useMemo(() => {
     if (!path) return null;
@@ -997,7 +1071,14 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
   useEffect(() => {
     if (!canvas.current || !names.current) return;
     try {
-      stage.current = createStage(canvas.current, names.current, g, (k) => onSelectRef.current(k === null ? null : g.points[k]!.id), { lit, selected: selectedPoint, cut, main, paused });
+      stage.current = createStage(
+        canvas.current,
+        names.current,
+        g,
+        (k) => onSelectRef.current(k === null ? null : g.points[k]!.id),
+        { lit, selected: selectedPoint, cut, main, paused, gone, flags },
+        (k, at) => onMenuRef.current?.(g.points[k]!.id, at),
+      );
     } catch {
       // No WebGL here (an old graphics driver, or it is switched off): say so, draw nothing.
       setFailed(true);
@@ -1010,7 +1091,13 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
     // The scene is built once per trace; what changes after is passed on below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g]);
-  useEffect(() => stage.current?.set({ lit, selected: selectedPoint, cut, main, paused }), [lit, selectedPoint, cut, main, paused]);
+  useEffect(() => stage.current?.set({ lit, selected: selectedPoint, cut, main, paused, gone, flags }), [lit, selectedPoint, cut, main, paused, gone, flags]);
+  // "Fly to it" from the point's menu.
+  useEffect(() => {
+    if (!flyTo) return;
+    const k = g.index.get(flyTo.id);
+    if (k !== undefined) stage.current?.flyTo(k);
+  }, [g, flyTo]);
   // The scene follows the theme: the night sky in the dark theme, ink on the page in the light.
   useEffect(() => onThemeChange(() => stage.current?.recolour()), []);
   const theme = useTheme();

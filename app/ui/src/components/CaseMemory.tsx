@@ -867,7 +867,7 @@ export function MemoryActions({
         />
         {leadRef && <BookmarkButton file={file} target={leadRef} name={`Lead ${leadRef.lead + 1} of ${inCase}`} />}
         {!adding && (
-          <button type="button" className="btn subtle" onClick={() => setAdding(true)}>
+          <button type="button" className="btn subtle" data-act="add-finding" onClick={() => setAdding(true)}>
             Add to a finding…
           </button>
         )}
