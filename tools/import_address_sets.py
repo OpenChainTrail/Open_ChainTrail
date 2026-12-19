@@ -20,10 +20,13 @@ Sets written:
                  the same checkout and the same option.
 
   walletexplorer-wallets
-                 every address of the wallets WalletExplorer.com names that WE_WALLETS lists
-                 (HitBTC's two), from the site's own CSV export, one request a wallet with a
-                 pause: --walletexplorer DIR [--fetch]. A third party's co-spend clusters,
-                 Medium, with a caution (ADR-0063 addendum of 2026-12-19).
+                 every address of every wallet WalletExplorer.com's front page names (its
+                 Exchanges, Pools, Gambling, Services/others and Old/historic lists, WE_SECTIONS),
+                 from the site's own CSV export, one request a wallet with a pause:
+                 --walletexplorer DIR [--fetch]. A third party's co-spend clusters, Medium, with a
+                 caution, one set per service and address form with the service's category, each
+                 address kept as its first 8 bytes (ADR-0063 addenda of 2026-12-19). To refresh,
+                 run it with --fetch into an empty DIR: the site updates its exports as blocks come.
 
 An address is never removed: OKX's file lists an address only while it holds funds, and a
 deposit address that was swept is still OKX's. Each run adds the newest file's addresses to
@@ -32,7 +35,7 @@ the set. An address any other built-in pack labels is left out (that pack says m
 Usage (one request for the page, one for the file, a pause between; about 110 MB):
   python3 -B tools/import_address_sets.py data/labels [--from DIR | --save DIR]
   python3 -B tools/import_address_sets.py data/labels --graphsense <clone of graphsense/graphsense-tagpacks>
-  python3 -B tools/import_address_sets.py data/labels --walletexplorer DIR [--fetch]   # two requests, 9 MB
+  python3 -B tools/import_address_sets.py data/labels --walletexplorer DIR [--fetch]   # ~380 requests, ~2 GB, ~4 h, resumable
   python3 -B tools/test_import_address_sets.py
 --from DIR reads DIR/okx.csv (and DIR/okx.url, the address it came from) instead of the network.
 """
@@ -40,6 +43,7 @@ Usage (one request for the page, one for the file, a pause between; about 110 MB
 import argparse
 import csv
 import hashlib
+import http.client
 import io
 import os
 import re
@@ -302,6 +306,24 @@ def bitcoin_elsewhere(out_dir, own_pack):
     return seen
 
 
+def bitcoin_set_records(out_dir, own_pack):
+    """{(form, program)} of every whole-record Bitcoin set the other packs name (their sets' files)."""
+    found = set()
+    for name in sorted(os.listdir(out_dir)):
+        if not name.endswith(".toml") or name == own_pack:
+            continue
+        with open(os.path.join(out_dir, name), "rb") as f:
+            d = tomllib.load(f)
+        for s in d.get("set", []):
+            if s.get("chain") != "bitcoin" or s.get("key_bytes"):
+                continue
+            with open(os.path.join(out_dir, "sets", s["file"]), "rb") as f:
+                data = f.read()
+            width = 32 if s["form"] in ("p2wsh", "p2tr") else 20
+            found.update((s["form"], data[i:i + width]) for i in range(0, len(data), width))
+    return found
+
+
 def write_bitmex(out_dir, checkout):
     """Writes the BitMEX sets and pack from a GraphSense checkout. Returns a summary line."""
     addresses, source, lastmod = read_bitmex(checkout)
@@ -485,38 +507,155 @@ def write_gs_set(out_dir, checkout, spec):
 
 # Wallets WalletExplorer.com names, with every address its co-spend rule merged into them, read
 # from its own "CSV Export: all pages" (one request a wallet, a pause between). Built in by the
-# owner's decision of 2026-12-19 (ADR-0063 addendum): the name and its source beside the address.
+# owner's decisions of 2026-12-19 (ADR-0063 addenda): the name and its source beside the address.
 WE_SITE = "https://www.walletexplorer.com"
 WE_USER_AGENT = "ChainTrail label import (open-source, reads each wallet's CSV export once)"
-WE_PAUSE_SECONDS = 10
+WE_PAUSE_SECONDS = 15
 WE_HEAD = re.compile(r'^"?#Wallet (\S+) \(([0-9a-f]{16})\)\. Updated to block (\d+) '
                      r'\((\d{4}-\d{2}-\d{2}) [0-9:]+ UTC\)\. Source: WalletExplorer\.com"?$')
-WE_WALLETS = [
-    dict(wallet="HitBtc.com", entity="HitBTC",
-         note="in the wallet WalletExplorer.com names HitBtc.com"),
-    dict(wallet="HitBtc.com-old", entity="HitBTC",
-         note="in the wallet WalletExplorer.com names HitBtc.com-old, an earlier wallet of the same name"),
-]
+WE_COLUMNS = "address,balance,incoming txs,last used in block"
+# The front page's sections whose wallets are read, and the category their addresses get: None
+# where the section mixes kinds of service. Such a wallet takes the category of its service's
+# wallet in another section, else WE_CATEGORY's, else GraphSense's copy of the site's names
+# (gs-walletexplorer), else unknown_service.
+WE_SECTIONS = {"Exchanges": "exchange", "Pools": "mining_pool", "Gambling": "gambling",
+               "Services/others": None, "Old/historic": None}
+# What a service of the mixed sections was, where its own name or site says it plainly (a dice
+# site, a pool, a market); a service whose kind is not plain stays unknown_service.
+WE_CATEGORY = {
+    **dict.fromkeys(["50BTC.com", "BTCGuild.com", "DeepBit.net", "Polmine.pl", "ASICMiner"], "mining_pool"),
+    **dict.fromkeys(["BetcoinDice.tm", "Betcoins.net", "BetsOfBitco.in", "BitAces.me", "BitMillions.com",
+                     "Bitcoin-Roulette.com", "BtcDice.com", "Chainroll.com", "DaDice.com", "DiceBitco.in",
+                     "DiceOnCrack.com", "Ice-Dice.com", "PocketRocketsCasino.eu", "SealsWithClubs.eu"], "gambling"),
+    **dict.fromkeys(["AllCoin.com", "AllCrypt.com", "BitNZ.com", "Bitcoin-24.com", "BtcExchange.ro", "BitoEX.com",
+                     "CoinMkt.com", "Comkort.com", "Crypto-Trade.com", "Cryptorush.in", "Dgex.com", "Justcoin.com",
+                     "MasterXchange.com", "McxNOW.com", "MintPal.com", "Paymium.com", "VaultOfSatoshi.com",
+                     "MPEx.co", "Coin.mx", "SmenarnaBitcoin.cz", "Bitcoinica.com"], "exchange"),
+    **dict.fromkeys(["BitcoinWallet.com", "CoinBox.me", "CoinKite.com", "Inputs.io", "Instawallet.org",
+                     "MyBitcoin.com", "StrongCoin.com-fee", "CoinApult.com"], "wallet_service"),
+    **dict.fromkeys(["BitPay.com", "CoinPayments.net", "Cryptopay.me"], "payment_processor"),
+    **dict.fromkeys(["DoctorDMarket", "PandoraOpenMarket"], "darknet"),
+    "CryptoLocker": "ransomware",
+}
+# A wallet's later or earlier halves carry its name with a suffix ("Kraken.com-old", "Huobi.com-2").
+WE_SUFFIX = re.compile(r"-(old\d*|\d+|cold\d*|output|incoming|hotwallet)$")
+# The name a reader knows the service by, where the site's (its domain) differs; else the domain.
+WE_ENTITY = {
+    "HitBtc.com": "HitBTC", "Huobi.com": "Huobi", "Bittrex.com": "Bittrex", "Luno.com": "Luno",
+    "Kraken.com": "Kraken", "Poloniex.com": "Poloniex", "BTC-e.com": "BTC-e", "BitZlato.com": "Bitzlato",
+    "Bitstamp.net": "Bitstamp", "LocalBitcoins.com": "LocalBitcoins", "MercadoBitcoin.com.br": "Mercado Bitcoin",
+    "Cryptsy.com": "Cryptsy", "Binance.com": "Binance", "CoinSpot.com.au": "CoinSpot", "Cex.io": "CEX.IO",
+    "BtcTrade.com": "BtcTrade", "YoBit.net": "YoBit", "OKCoin.com": "OKCoin", "BTCC.com": "BTCC",
+    "BX.in.th": "Bitcoin Exchange Thailand (BX.in.th)", "MaiCoin.com": "MaiCoin", "Bter.com": "Bter",
+    "Bleutrade.com": "Bleutrade", "AnxPro.com": "ANXPRO", "BitBay.net": "BitBay", "Bitfinex.com": "Bitfinex",
+    "Paxful.com": "Paxful", "Exmo.com": "EXMO", "Korbit.co.kr": "Korbit", "QuadrigaCX.com": "QuadrigaCX",
+    "Bitso.com": "Bitso", "LakeBTC.com": "LakeBTC", "TheRockTrading.com": "The Rock Trading",
+    "FoxBit.com.br": "Foxbit", "Vircurex.com": "Vircurex", "BitVC.com": "BitVC", "Btc38.com": "Btc38",
+    "CoinMotion.com": "Coinmotion", "CoinHako.com": "Coinhako", "VirWoX.com": "VirWoX",
+    "SpectroCoin.com": "SpectroCoin", "Cavirtex.com": "CAVIRTEX", "C-Cex.com": "C-CEX",
+    "BtcMarkets.net": "BTC Markets", "ChBtc.com": "CHBTC", "Coinmate.io": "Coinmate", "Gatecoin.com": "Gatecoin",
+    "Hashnest.com": "HashNest", "Matbea.com": "Matbea", "Bit-x.com": "Bit-x", "BitBargain.co.uk": "BitBargain",
+    "Igot.com": "igot", "BlockTrades.us": "BlockTrades", "SimpleCoin.cz": "SimpleCoin", "CampBX.com": "CampBX",
+    "Bitcurex.com": "Bitcurex", "Vaultoro.com": "Vaultoro", "LiteBit.eu": "LiteBit", "Indacoin.com": "Indacoin",
+    "Banx.io": "Banx", "Bitcoin.de": "Bitcoin.de",
+}
 WE_CAUTION = ("WalletExplorer.com, a third party, names the wallet this address is in. Its author named the "
-              "wallet in or before 2016 from the author's own test payments; the address joined the wallet by the "
+              "wallet years ago, mostly from the author's own test payments; the address joined the wallet by the "
               "site's rule alone (it was spent together with another address of the wallet, at any time "
               "since). The service has not confirmed it, and such a rule can join another owner's addresses "
               "to a wallet.")
+# Each address keeps its first 8 bytes (pack.rs, `key_bytes`): tens of millions of addresses fit in
+# a fraction of the room, and a stranger's address matches one with odds below one in 10^11.
+WE_KEY_BYTES = 8
+WE_SAMPLE = 3
+# A set of more records than this is written in equal parts, each a sorted set of its own: no file
+# comes near the size GitHub warns about (50 MB).
+WE_SET_MAX = 4_000_000
 
 
 def we_url(wallet):
     return f"{WE_SITE}/wallet/{wallet}/addresses?format=csv&page=all"
 
 
-def fetch_walletexplorer(directory):
-    """Saves each wallet's CSV export as DIR/<wallet>.csv: one request a wallet, a pause between."""
+def we_wallets(front_page, sections=WE_SECTIONS):
+    """[(wallet, category)] of the front page's sections named in `sections`, in the page's order."""
+    parts = re.split(r'<(?:h\d|b|strong|th|td)[^>]*>\s*([A-Za-z/ ]+):\s*</(?:h\d|b|strong|th|td)>', front_page)
+    found = []
+    for i in range(1, len(parts) - 1, 2):
+        if parts[i] in sections:
+            found += [(w, sections[parts[i]]) for w in re.findall(r'href="/wallet/([^"/?]+)"', parts[i + 1])]
+    if not found:
+        raise ValueError("WalletExplorer: no wallets in the sections " + ", ".join(sections))
+    return found
+
+
+def we_base(wallet):
+    """The site's name of a wallet's service: the name without a suffix such as "-old2"."""
+    base = wallet
+    while WE_SUFFIX.search(base):
+        base = WE_SUFFIX.sub("", base)
+    return base
+
+
+def we_entity(wallet):
+    base = we_base(wallet)
+    return WE_ENTITY.get(base, base)
+
+
+def we_known_categories(out_dir):
+    """{site name: category} as gs-walletexplorer gives them (GraphSense's copy of the site's names)."""
+    path = os.path.join(out_dir, "gs-walletexplorer.toml")
+    if not os.path.exists(path):
+        return {}
+    with open(path, "rb") as f:
+        d = tomllib.load(f)
+    default = d["pack"].get("category", "unknown_service")
+    return {g["entity"]: g.get("category", default) for g in d.get("group", [])}
+
+
+def we_http_get(url, accept):
+    req = urllib.request.Request(url, headers={"User-Agent": WE_USER_AGENT, "Accept": accept})
+    with urllib.request.urlopen(req, timeout=1800) as r:
+        return r.read()
+
+
+def we_saved_ok(path, wallet):
+    if not os.path.exists(path):
+        return False
+    with open(path, encoding="utf-8", errors="replace") as f:
+        head = [f.readline(), f.readline()]
+    m = WE_HEAD.match(head[0].strip())
+    return bool(m and m.group(1) == wallet and head[1].strip() == WE_COLUMNS)
+
+
+def fetch_walletexplorer(directory, sections=WE_SECTIONS):
+    """Saves the front page as DIR/index.html and each listed wallet's CSV export as DIR/<wallet>.csv:
+    one request a wallet, a pause between. A wallet already saved whole is not read again. An error
+    is waited out twice, longer each time; a third stops the run (the site asks for that)."""
     os.makedirs(directory, exist_ok=True)
-    for i, spec in enumerate(WE_WALLETS):
-        if i:
-            time.sleep(WE_PAUSE_SECONDS)
-        req = urllib.request.Request(we_url(spec["wallet"]), headers={"User-Agent": WE_USER_AGENT, "Accept": "text/csv"})
-        with urllib.request.urlopen(req, timeout=900) as r:
-            write_bytes(os.path.join(directory, spec["wallet"] + ".csv"), r.read())
+    index = os.path.join(directory, "index.html")
+    if not os.path.exists(index):
+        write_bytes(index, we_http_get(WE_SITE + "/", "text/html"))
+        time.sleep(WE_PAUSE_SECONDS)
+    with open(index, encoding="utf-8") as f:
+        wallets = we_wallets(f.read(), sections)
+    for wallet, _ in wallets:
+        path = os.path.join(directory, wallet + ".csv")
+        if we_saved_ok(path, wallet):
+            continue
+        for attempt in range(3):
+            try:
+                write_bytes(path, we_http_get(we_url(wallet), "text/csv"))
+                break
+            except (urllib.error.URLError, http.client.HTTPException, TimeoutError, ConnectionError) as e:
+                if attempt == 2:
+                    raise
+                print(f"{wallet}: {e}; waiting", file=sys.stderr)
+                time.sleep(120 * (attempt + 1))
+        if not we_saved_ok(path, wallet):
+            raise ValueError(f"{wallet}: the export does not start with its wallet line")
+        print(f"{wallet}: saved", file=sys.stderr)
+        time.sleep(WE_PAUSE_SECONDS)
 
 
 def parse_walletexplorer(text, wallet):
@@ -525,58 +664,89 @@ def parse_walletexplorer(text, wallet):
     m = WE_HEAD.match(lines[0].strip()) if lines else None
     if not m or m.group(1) != wallet:
         raise ValueError(f"{wallet}: the export does not start with its wallet line")
-    if len(lines) < 2 or lines[1].strip() != "address,balance,incoming txs,last used in block":
+    if len(lines) < 2 or lines[1].strip() != WE_COLUMNS:
         raise ValueError(f"{wallet}: unexpected columns {lines[1:2]}")
     addresses = [row[0] for row in csv.reader(lines[2:]) if row]
     return addresses, m.group(2), int(m.group(3)), m.group(4)
 
 
-def write_walletexplorer(out_dir, directory):
-    """Writes the walletexplorer-wallets pack and its sets from DIR/<wallet>.csv. Returns a summary."""
+def write_walletexplorer(out_dir, directory, sections=WE_SECTIONS):
+    """Writes the walletexplorer-wallets pack and its sets from DIR/index.html and DIR/<wallet>.csv:
+    one set per service and address form. Returns a summary."""
     pack_id = "walletexplorer-wallets"
     elsewhere = bitcoin_elsewhere(out_dir, pack_id + ".toml")
+    in_sets = bitcoin_set_records(out_dir, pack_id + ".toml")
     sets_dir = os.path.join(out_dir, "sets")
     os.makedirs(sets_dir, exist_ok=True)
-    taken, blocks, summary, dates, blocks_read = set(), [], [], [], []
-    for spec in WE_WALLETS:
-        with open(os.path.join(directory, spec["wallet"] + ".csv"), encoding="utf-8") as f:
-            addresses, wallet_id, block, date = parse_walletexplorer(f.read(), spec["wallet"])
-        dates.append(date)
-        blocks_read.append(block)
-        by_form, bad = {}, []
-        for a in addresses:
-            got = bitcoin_program(a)
-            if got is None:
-                bad.append(a)
-            elif a not in elsewhere and got not in taken:
-                taken.add(got)
-                by_form.setdefault(got[0], set()).add(got[1])
-        # The site computes its own addresses: one that fails its checks means a changed export.
-        if bad:
-            raise ValueError(f"{spec['wallet']}: {len(bad)} addresses fail their checks, e.g. {bad[:3]}")
-        stem = spec["wallet"].lower().replace(".", "-")
-        note = f"{spec['note']} (wallet id {wallet_id}, to block {block})"
-        page = f"{WE_SITE}/wallet/{spec['wallet']}/addresses"
+    for name in os.listdir(sets_dir):
+        if name.startswith(pack_id + "."):
+            os.remove(os.path.join(sets_dir, name))
+    with open(os.path.join(directory, "index.html"), encoding="utf-8") as f:
+        wallets = we_wallets(f.read(), sections)
+    known = we_known_categories(out_dir)
+    by_entity = {}
+    for wallet, category in wallets:
+        by_entity.setdefault(we_entity(wallet), []).append((wallet, category))
+    categories = {}
+    for entity, members in by_entity.items():
+        bases = [we_base(w) for w, _ in members]
+        categories[entity] = next(
+            (c for c in [c for _, c in members] + [WE_CATEGORY.get(b) for b in bases]
+             + [known.get(b) for b in bases] if c), "unknown_service")
+    blocks, summary, dates, blocks_read, total = [], [], [], [], 0
+    for entity, members in by_entity.items():
+        by_form, read = {}, []
+        for wallet, category in members:
+            with open(os.path.join(directory, wallet + ".csv"), encoding="utf-8") as f:
+                addresses, wallet_id, block, date = parse_walletexplorer(f.read(), wallet)
+            dates.append(date)
+            blocks_read.append(block)
+            read.append(f"{wallet} ({wallet_id})")
+            bad = []
+            for a in addresses:
+                got = bitcoin_program(a)
+                if got is None:
+                    bad.append(a)
+                elif a not in elsewhere and got not in in_sets:
+                    by_form.setdefault(got[0], {}).setdefault(got[1][:WE_KEY_BYTES], a)
+            # The site computes its own addresses: one that fails its checks means a changed export.
+            if bad:
+                raise ValueError(f"{wallet}: {len(bad)} addresses fail their checks, e.g. {bad[:3]}")
+        category = categories[entity]
+        stem = re.sub(r"[^a-z0-9]+", "-", entity.lower()).strip("-")
+        named = "the wallet" if len(read) == 1 else "the wallets"
+        note = f"in {named} WalletExplorer.com names {', '.join(read)}, to block {max(blocks_read)}"
+        page = f"{WE_SITE}/wallet/{members[0][0]}/addresses"
         for form in ("p2pkh", "p2sh", "p2wpkh", "p2wsh", "p2tr"):
             records = by_form.get(form)
             if not records:
                 continue
-            file = f"{pack_id}.{stem}.{form}.bin"
-            data = b"".join(sorted(records))
-            write_bytes(os.path.join(sets_dir, file), data)
-            summary.append(f"{spec['wallet']} {form} {len(records)}")
-            blocks += [
-                "",
-                "[[set]]",
-                f"entity = {toml_str(spec['entity'])}",
-                f"note = {toml_str(note)}",
-                f"source = {toml_str(page)}",
-                'chain = "bitcoin"',
-                f'form = "{form}"',
-                f'file = "{file}"',
-                f"count = {len(records)}",
-                f'sha3_256 = "{hashlib.sha3_256(data).hexdigest()}"',
-            ]
+            every = sorted(records)
+            summary.append(f"{entity} {form} {len(every)}")
+            total += len(every)
+            parts = -(-len(every) // WE_SET_MAX)
+            size = -(-len(every) // parts)
+            for part in range(parts):
+                keys = every[part * size:(part + 1) * size]
+                file = f"{pack_id}.{stem}.{form}" + (f".{part + 1}" if parts > 1 else "") + ".bin"
+                data = b"".join(keys)
+                write_bytes(os.path.join(sets_dir, file), data)
+                sample = [records[keys[i]] for i in sorted({0, len(keys) // 2, len(keys) - 1})][:WE_SAMPLE]
+                blocks += [
+                    "",
+                    "[[set]]",
+                    f"entity = {toml_str(entity)}",
+                    f'category = "{category}"',
+                    f"note = {toml_str(note)}",
+                    f"source = {toml_str(page)}",
+                    'chain = "bitcoin"',
+                    f'form = "{form}"',
+                    f'file = "{file}"',
+                    f"count = {len(keys)}",
+                    f'sha3_256 = "{hashlib.sha3_256(data).hexdigest()}"',
+                    f"key_bytes = {WE_KEY_BYTES}",
+                    "sample = [" + ", ".join(toml_str(a) for a in sample) + "]",
+                ]
     lines = [
         f"# Generated by {TOOL} from WalletExplorer.com's CSV exports; do not edit.",
         "[pack]",
@@ -585,24 +755,26 @@ def write_walletexplorer(out_dir, directory):
         f"source = {toml_str(WE_SITE + '/info')}",
         'publisher = "WalletExplorer.com"',
         'licence = "Addresses and the wallet\'s name only, read from the site\'s own CSV export (facts, attributed '
-        'to the site); built in by the owner\'s decision (ADR-0063 addendum of 2026-12-19)"',
+        'to the site); built in by the owner\'s decisions (ADR-0063 addenda of 2026-12-19)"',
         f'as_of = "{max(dates)}"',
         "description = " + toml_str(
             "WalletExplorer.com joins Bitcoin addresses into one wallet when they are spent together in a "
-            "transaction, and names some wallets: its author made test payments with each service in or "
-            "before 2016 and saw which wallet the coins joined. These are every address of the named wallets "
-            f"listed here, as its CSV export gave them on {max(dates)} (to block {max(blocks_read)}). The name "
+            "transaction, and names some wallets: its author made test payments with most services years "
+            "ago and saw which wallet the coins joined. These are every address of the named wallets "
+            f"of its front page's {', '.join(sections)} lists, as its CSV export gave them on {max(dates)} "
+            f"(to block {max(blocks_read)}): {total:,} addresses of {len(by_entity)} services. The name "
             "is the site's inference, the wallet's other addresses follow by its co-spend rule: the service "
             "has not stated any of them. An address another built-in pack labels is left to that pack. The "
-            "addresses are in data/labels/sets as sorted records, one set per wallet and address form "
-            "(ADR-0062)."),
-        'category = "exchange"',
+            "addresses are in data/labels/sets, one set per service and address form (a large one in parts of "
+            f"at most {WE_SET_MAX:,}), each address kept as its first {WE_KEY_BYTES} bytes (ADR-0062, ADR-0063 "
+            "addenda)."),
+        'category = "unknown_service"',
         'confidence = "medium"',
         'basis = "third_party"',
         f"caution = {toml_str(WE_CAUTION)}",
     ] + blocks
     la.write_text(os.path.join(out_dir, pack_id + ".toml"), "\n".join(lines) + "\n")
-    return f"{pack_id}: " + ", ".join(summary)
+    return f"{pack_id}: {total} addresses of {len(by_entity)} services: " + ", ".join(summary)
 
 
 def replace_section(path, body):

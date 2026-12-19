@@ -78,6 +78,11 @@ GitHub also say what the accuracy gate checked on that commit.
 - The app has less code to load before its first page: the graph's code is loaded when a trace is first shown.
 
 **Labels**
+- 38 million more Bitcoin addresses are named: every wallet WalletExplorer.com names, with all of its addresses,
+  275 services in all (Kraken, Bittrex, Huobi, Poloniex, Bitstamp, Binance, LocalBitcoins, CoinPayments, BitPay,
+  dice sites, old darknet markets, Helix and more). Each says WalletExplorer is the source, Medium, with the
+  caution that the site's own rule, not the service, put the address in the wallet (ADR-0063 addendum 2). The
+  app grows by about 306 MB for them.
 - OKX's customer deposit addresses are built in: 544,641 addresses on Tron and Ethereum that OKX's own
   reserve file lists as its own. A trace that reaches one now ends at "OKX" on the exchange's own statement
   (ADR-0062).

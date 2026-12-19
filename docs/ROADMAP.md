@@ -147,6 +147,9 @@ Dates are not committed; quality is.
 - [x] WalletExplorer's HitBTC wallets with all their addresses (`walletexplorer-wallets`, 194,824, Medium, third
       party; ADR-0063 addendum of 2026-12-19, after the fifth review found WannaCry's largest end unnamed;
       `import_address_sets.py --walletexplorer`)
+- [x] Every wallet WalletExplorer names, all their addresses (38,298,120 of 275 services, Medium, third party,
+      each kept as its first 8 bytes: ADR-0062 point 9 and ADR-0063 addendum 2 of 2026-12-19, the owner's
+      choice; label lookups work out an address's bytes once for all sets)
 - [ ] Still to find a route for: the full wbtc.network list, Tronscan's tags
 
 ## Phase 3: Desktop app
