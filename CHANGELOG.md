@@ -120,6 +120,8 @@ GitHub also say what the accuracy gate checked on that commit.
 - Labels page and `chaintrail labels lookup`: labels that read the same (one name, category, confidence and
   source type) are one line with the number of sources ("Binance · Exchange · High · Own list · 5 sources")
   instead of one line per label pack; "Who says so" lists every source with its pack, date and link.
+- The search box in the top bar no longer keeps the last address you looked up once you move to another page
+  (another trace, say); it keeps it while you are typing, and on the page the look-up opened.
 
 **Labels**
 - 38 million more Bitcoin addresses are named: every wallet WalletExplorer.com names, with all of its addresses,

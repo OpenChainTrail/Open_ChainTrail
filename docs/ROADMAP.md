@@ -980,6 +980,9 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       basis tag are one line with "N sources" (`groupLabels` in `lib/labelBasis.ts`, `LabelList` in
       `views/AddressView.tsx`: the Labels page and both address pages), every source under "Who says so";
       the CLI's text lookup the same (`lookup_text` in `ct-cli/src/labels_cmd.rs`; `--json` keeps a row per label)
+- [x] Review 5, investigator's polish (the search box): the start page already has one box (review 5's
+      first-time user); the top bar's box now empties when another page opens, unless it has the focus
+      (`page` of `components/Search.tsx`, from the route's address)
 
 ## Later
 - Watchlists and alerts when traced funds move

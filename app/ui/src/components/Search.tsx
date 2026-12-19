@@ -27,7 +27,18 @@ const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigat
 /** Said beside the big box when it is pressed with nothing in it. */
 export const EMPTY_LOOKUP = "Paste a transaction id or an address first.";
 
-export function Search({ onLookup, hero = false, error = null }: { onLookup: (query: string) => void; hero?: boolean; error?: unknown }) {
+export function Search({
+  onLookup,
+  hero = false,
+  error = null,
+  page = "",
+}: {
+  onLookup: (query: string) => void;
+  hero?: boolean;
+  error?: unknown;
+  /** The page on screen (its address): on another page the box empties, unless it is being typed in. */
+  page?: string;
+}) {
   const [query, setQuery] = useState("");
   const [empty, setEmpty] = useState(false);
   const [open, setOpen] = useState(false);
@@ -63,6 +74,16 @@ export function Search({ onLookup, hero = false, error = null }: { onLookup: (qu
     input.current?.focus();
     input.current?.select();
   }, [expanded]);
+
+  // Another page: the last look-up's text goes, unless the box has the focus (someone is typing,
+  // or the look-up just led here and the page shows what it names). Review 5: the box kept an
+  // address while a different trace was on screen.
+  useEffect(() => {
+    if (document.activeElement === input.current) return;
+    setQuery("");
+    setEmpty(false);
+    setOpen(false);
+  }, [page]);
 
   // The cases, searched once typing pauses.
   const q = query.trim();
