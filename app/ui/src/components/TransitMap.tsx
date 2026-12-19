@@ -53,7 +53,7 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
         const points = drawn.tracks[k]!.map(([m, c]) => at(m, c));
         let length = 0;
         for (let i = 1; i < points.length; i++) length += Math.hypot(points[i]![0] - points[i - 1]![0], points[i]![1] - points[i - 1]![1]);
-        return { points, count: Math.max(2, Math.round(length / 46)), spread: 0, color: "#ffffff", size: Math.max(1.3, l.width * 0.2), dim: !lit(k) };
+        return { points, count: Math.max(2, Math.round(length / 46)), spread: 0, color: "--bit", size: Math.max(1.3, l.width * 0.2), dim: !lit(k) };
       }),
     // `at` and `lit` follow from the values listed.
     // eslint-disable-next-line react-hooks/exhaustive-deps

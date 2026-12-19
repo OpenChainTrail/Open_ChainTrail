@@ -128,7 +128,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   runs "Verify facts" (ADR-0016); every request a trace or a check sends is noted by the shared HTTP client (`ct_providers::requests`: time, host, SHA-256 of the answer, never a URL) and kept in `TraceData::requests` / `Verification::requests` for the evidence bundle (ADR-0060: UI `lib/bundle.ts` what is in the ZIP and its README, `lib/bundleExport.ts`, `lib/sha256.ts`; `trace_evidence` hands out the evidence file's text); `withdrawal.rs` the rules of "Label an exchange from your own withdrawal" (ADR-0050: who paid the user's address in a transaction; UI `components/WithdrawalSeed.tsx`, `lib/withdrawalSeed.ts`; the label goes to the user's own pack, never over a source's label); `settings.rs` keeps the Alchemy and Infura keys (asked for in place where a page needs them, ADR-0042: UI
   `components/KeySetup.tsx`, `lib/keys.ts`; a pasted endpoint address gives its key, `key_from_paste` in `verify.rs`) and the optional TronGrid
   and Tronscan keys (ADR-0020; sent in a header by the shared HTTP client, `ct_providers::HostKeys`)
-  (`<app data>/settings.json`, never sent to the UI, logs or exports); `privacy.rs` the proxy setting (applied to the
+  (`<app data>/settings.json`, never sent to the UI, logs or exports); `update.rs` the version check, one request to api.github.com only when the user presses Settings' "Check for a newer version" (ADR-0065; UI `components/UpdateCheck.tsx`, never on its own); `privacy.rs` the proxy setting (applied to the
   shared HTTP client at start, `ct_providers::set_proxy`) and "Forget my data" (`ct_store::Store::clear`, the log);
   `logfile.rs` the log file kept small (one older copy); log warnings never carry addresses or hashes
   (`ct_providers::redact_ids`); an imported case's traces carry `imported` until Verify facts passes here
@@ -153,8 +153,11 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `lib/timeline.ts` + `components/TimelineView.tsx`, the chosen route on a time axis; at Advanced either can sit
   under the graph, `Layout.under` in `lib/layout.ts`; the 3D tab at both levels, ADR-0043 and ADR-0054: `lib/scene3d.ts` the
   Deep Orbit layout, its motion and "Main routes only" as pure functions, `components/Scene3D.tsx` draws them with three.js,
-  loaded when the tab opens, on its own night-sky palette (`.scene` in `styles.css`); display only, neither a position nor
-  the motion states anything the 2D views do not);
+  loaded when the tab opens; display only, neither a position nor the motion states anything the 2D views do not);
+  the theme (ADR-0065): `lib/theme.ts` keeps the choice of Settings' "Appearance" (`components/ThemeChoice.tsx`) and writes the
+  theme in force on `<html data-theme>`; the night look of River, Route and 3D (`.night`, `.scene` in `styles.css`) is the dark
+  theme's version, `--night` telling a canvas to add light or draw ink (a new canvas reads its colours again on
+  `onThemeChange`; a report's 3D picture is always the night one, `.scene-night`);
   "What you can do now" at every end of a trace (ADR-0048): `lib/nextSteps.ts` the words by kind of end, the busy-wallet
   sentence, "Look one step past the sweep" (a two-hop trace marked `look=sweep`, its result a lead) and the backward
   summary (main sources, pass-throughs), laid out by `components/NextSteps.tsx` in the Story and the lead details (a new

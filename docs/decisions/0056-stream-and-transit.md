@@ -17,7 +17,7 @@ may state.
 1. **The River is drawn as the Stream.** The layout is unchanged (`riverLayout` in `lib/river.ts`:
    a column per step, a band as wide as its share, the grouping of small points and of ends beyond
    the largest ten, lines back to an earlier step counted). It is drawn on the night panel
-   (`.night` in `styles.css`: Deep Orbit's sky and kind colours, in both themes), bands shaded
+   (`.night` in `styles.css`: Deep Orbit's sky and kind colours, in both themes; since ADR-0065 in the dark theme only), bands shaded
    from the kind of their source to the kind of their target, the chosen lead's way in amber.
 2. **Bits.** Small lights ride every band the way the money moved, more of them on a band that
    carried a larger share (`riverBitCount`, by the square root of the share, one to

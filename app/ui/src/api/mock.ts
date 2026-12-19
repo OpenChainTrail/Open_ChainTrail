@@ -359,6 +359,9 @@ export async function mockCall<K extends keyof Commands>(
         saved: r.save ? 1 : 0,
       };
     }
+    case "update_check":
+      // Demo data: nothing is asked of anyone.
+      return { current: "0.5.0", latest: "0.5.0", published: "2026-12-16", newer: false, page: "https://github.com/OpenChainTrail/Open_ChainTrail/releases" };
     case "update_ofac":
       return {
         as_of: "2026-11-23",

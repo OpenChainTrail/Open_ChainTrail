@@ -112,7 +112,10 @@ function measure() {
     for (const n of bodies) if (n.id !== labels[i].id && hit(labels[i].b, n.b)) labelOverlaps.push(`"${labels[i].text}" on node ${n.id.slice(0, 16)}`);
   }
   const ext = cy.extent();
-  const lead = cy.nodes(".path.lead").first();
+  // The node the view must keep: the selected lead's own (a start that is itself a lead may be
+  // cut when the whole route does not fit at a readable size; the view keeps the end chosen).
+  const focus = window.__chaintrailFocus?.();
+  const lead = focus && cy.getElementById(focus).nonempty() ? cy.getElementById(focus) : cy.nodes(".path.lead").first();
   const leadInView = lead.empty() ? null : hit(lead.boundingBox({ includeLabels: true }), ext);
   const pos = {};
   cy.nodes().forEach((n) => {

@@ -7,7 +7,8 @@
 //
 // Display only: neither a position nor the motion states anything the 2D views do not state.
 // Solid lines are transfers, dashed lines are change (our inference) or cross-chain links, as
-// `SceneLine.dashed` says. The scene is a night sky in both themes; its colours are the dark
+// `SceneLine.dashed` says. The scene is a night sky in the dark theme and ink on the page in the
+// light one (`Palette.night`, set by `.scene` in styles.css); its night colours are the dark
 // palette's, set on `.scene` in styles.css.
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -18,6 +19,7 @@ import { NODE_STYLES, type NodeStyleKey } from "../lib/meaning";
 import type { Trace } from "../lib/model";
 import { type SceneGraph, type SceneShape, bitCount, mainRoutes, orbitAt, orbitLayout, playMoment, sceneGraph, timeAt, tourEnds } from "../lib/scene3d";
 import { basisText, storyRoute } from "../lib/story";
+import { onThemeChange, useTheme } from "../lib/theme";
 
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
@@ -53,6 +55,8 @@ interface StageState {
 
 interface Stage {
   set(next: Partial<StageState>): void;
+  /** Reads the colours again: the theme changed. */
+  recolour(): void;
   home(): void;
   flyTo(point: number): void;
   /** The scene as it stands, with its names, drawn on a new canvas (for a report). */
@@ -67,6 +71,9 @@ interface Palette {
   trail: string;
   amber: string;
   nodes: Record<NodeStyleKey, string>;
+  /** The night sky (the dark theme, and every report picture): light on black, glowing.
+   * Otherwise the light theme's scene: the same shapes and lines as ink on the page's surface. */
+  night: boolean;
 }
 
 /** The scene's own colours, read where `.scene` sets them. */
@@ -79,6 +86,7 @@ function scenePalette(el: Element): Palette {
     surface: v("--surface"),
     trail: v("--trail"),
     amber: v("--amber"),
+    night: css.getPropertyValue("--night").trim() === "1",
     nodes: Object.fromEntries((Object.keys(NODE_STYLES) as NodeStyleKey[]).map((k) => [k, v(`--n-${k}`)])) as Record<NodeStyleKey, string>,
   };
 }
@@ -128,8 +136,9 @@ function glowTexture(): THREE.CanvasTexture {
 
 const BITS_VERTEX = `attribute float aSize; attribute vec3 aColor; varying vec3 vC; uniform float uPx;
 void main() { vC = aColor; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = aSize <= 0. ? 0. : clamp(aSize * uPx / max(1., -mv.z), 3.5, 64.); gl_Position = projectionMatrix * mv; }`;
-const BITS_FRAGMENT = `varying vec3 vC;
-void main() { float d = length(gl_PointCoord - .5) * 2.; float a = max(0., 1. - d); gl_FragColor = vec4(vC * (a * a * 1.8 + a * .4), 1.); }`;
+// At night a bit adds its light to what is behind it; by day it is a soft dot of its colour.
+const BITS_FRAGMENT = `varying vec3 vC; uniform float uNight;
+void main() { float d = length(gl_PointCoord - .5) * 2.; float a = max(0., 1. - d); float f = a * a * 1.8 + a * .4; gl_FragColor = uNight > .5 ? vec4(vC * f, 1.) : vec4(vC, min(1., f)); }`;
 
 function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGraph, onPick: (point: number | null) => void, first: StageState): Stage {
   const still = reducedMotion();
@@ -155,6 +164,16 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
   let clock = 0;
   let pal = scenePalette(canvas);
   const glow = own(glowTexture());
+  /** What glows at night (added light); by day the same things are drawn as plain colour. */
+  const glowing: THREE.Material[] = [];
+  const glows = <T extends THREE.Material>(m: T): T => {
+    glowing.push(m);
+    return own(m);
+  };
+  /** Stars and clouds: the night's decoration only. */
+  const sky = new THREE.Group();
+  scene.add(sky);
+  const ground = new THREE.Color();
 
   // ---- the sky: stars and three faint clouds, decoration only ----
   {
@@ -176,7 +195,7 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
     const geo = own(new THREE.BufferGeometry());
     geo.setAttribute("position", new THREE.BufferAttribute(at, 3));
     geo.setAttribute("color", new THREE.BufferAttribute(tint, 3));
-    scene.add(new THREE.Points(geo, own(new THREE.PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false }))));
+    sky.add(new THREE.Points(geo, own(new THREE.PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false }))));
     for (const [x, y, z, size, colour, opacity] of [
       [-900, 300, -1500, 2600, 0x1c3f8f, 0.34],
       [1100, -500, -1300, 2200, 0x5a2a8c, 0.22],
@@ -185,7 +204,7 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
       const cloud = new THREE.Sprite(own(new THREE.SpriteMaterial({ map: glow, color: colour, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending })));
       cloud.position.set(x, y, z);
       cloud.scale.setScalar(size);
-      scene.add(cloud);
+      sky.add(cloud);
     }
   }
 
@@ -202,7 +221,7 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
     const m = new THREE.Mesh(shapeOf(p.shape), own(new THREE.MeshBasicMaterial({ transparent: true, wireframe: p.shape === "hollow" })));
     world.add(m);
     marks.push(m);
-    const halo = new THREE.Sprite(own(new THREE.SpriteMaterial({ map: glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
+    const halo = new THREE.Sprite(glows(new THREE.SpriteMaterial({ map: glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
     world.add(halo);
     halos.push(halo);
     if (p.node.seed) {
@@ -233,8 +252,9 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
     const named = h === 1 || h % everyRing === 0;
     const line = new THREE.Line(
       own(new THREE.BufferGeometry().setFromPoints(pts)),
-      own(new THREE.LineBasicMaterial({ transparent: true, opacity: named ? 0.22 : 0.1, depthWrite: false, blending: THREE.AdditiveBlending })),
+      glows(new THREE.LineBasicMaterial({ transparent: true, opacity: named ? 0.22 : 0.1, depthWrite: false, blending: THREE.AdditiveBlending })),
     );
+    line.userData.named = named;
     world.add(line);
     ringLines.push(line);
     if (named) {
@@ -252,7 +272,7 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
   const lineGeo = own(new THREE.BufferGeometry());
   lineGeo.setAttribute("position", new THREE.BufferAttribute(linePos, 3));
   lineGeo.setAttribute("color", new THREE.BufferAttribute(lineCol, 3));
-  const links = new THREE.LineSegments(lineGeo, own(new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
+  const links = new THREE.LineSegments(lineGeo, glows(new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
   links.frustumCulled = false;
   world.add(links);
   /** The middle each line bends over, kept from drawing the line to placing its bits. */
@@ -276,8 +296,8 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
   bitGeo.setAttribute("position", new THREE.BufferAttribute(bitPos, 3));
   bitGeo.setAttribute("aSize", new THREE.BufferAttribute(bitSize, 1));
   bitGeo.setAttribute("aColor", new THREE.BufferAttribute(bitCol, 3));
-  const bitMat = own(
-    new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uPx: { value: 600 } }, vertexShader: BITS_VERTEX, fragmentShader: BITS_FRAGMENT }),
+  const bitMat = glows(
+    new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uPx: { value: 600 }, uNight: { value: 1 } }, vertexShader: BITS_VERTEX, fragmentShader: BITS_FRAGMENT }),
   );
   const bitCloud = new THREE.Points(bitGeo, bitMat);
   bitCloud.frustumCulled = false;
@@ -344,13 +364,24 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
 
   const colours = () => {
     pal = scenePalette(canvas);
-    scene.background = new THREE.Color(pal.surface);
+    ground.set(pal.surface);
+    scene.background = ground.clone();
+    sky.visible = pal.night;
+    for (const m of glowing) {
+      m.blending = pal.night ? THREE.AdditiveBlending : THREE.NormalBlending;
+      m.needsUpdate = true;
+    }
+    bitMat.uniforms.uNight!.value = pal.night ? 1 : 0;
     g.points.forEach((p, k) => {
       marks[k]!.material.color.set(pal.nodes[p.style]);
       for (const child of marks[k]!.children) (child as (typeof spinning)[number]).material.color.set(pal.nodes[p.style]);
     });
     for (const r of coreRings) r.material.color.set(pal.trail);
-    for (const r of ringLines) r.material.color.set(pal.trail);
+    ringLines.forEach((r) => {
+      r.material.color.set(pal.trail);
+      // Thin lines on a light ground need more ink than light on black needs light.
+      r.material.opacity = (r.userData.named ? 0.22 : 0.1) * (pal.night ? 1 : 2.4);
+    });
   };
 
   // ---- frame ----
@@ -362,6 +393,7 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
   const amber = new THREE.Color();
   const trail = new THREE.Color();
   const white = new THREE.Color(1, 1, 1);
+  const black = new THREE.Color(0, 0, 0);
   const tint = new THREE.Color();
   let hovered = -1;
   const inTime = (k: number) => state.cut === null || (g.points[k]!.time ?? -Infinity) <= state.cut;
@@ -416,7 +448,7 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
       halo.position.set(at.x, at.y, at.z);
       halo.scale.setScalar(size * (p.node.seed ? 9 : 5.2) * (1 + 0.5 * pulse[k]! + (hot ? 0.35 : 0) + (p.node.seed && moving ? 0.08 * Math.sin(clock * 2.2) : 0)));
       halo.material.color.copy(hot || (lit && bright && !p.node.seed) ? amber : m.material.color);
-      halo.material.opacity = (p.node.seed ? 0.95 : 0.6) * (bright ? 1 : 0.15);
+      halo.material.opacity = (p.node.seed ? 0.95 : 0.6) * (bright ? 1 : 0.15) * (pal.night ? 1 : 0.4);
     }
     if (moving) {
       spinning.forEach((r, k) => {
@@ -436,7 +468,11 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
       const on = lineShown(i);
       const bright = lit ? lit.lines.has(i) : false;
       const strength = !on ? 0 : bright ? 1 : lit ? 0.07 : 0.16 + 0.5 * Math.sqrt(l.share);
-      tint.copy(bright ? amber : trail).multiplyScalar(strength);
+      // At night a weaker line is a darker one (it adds less light); by day it is nearer the
+      // page's colour, and a little stronger so thin lines still read on a light ground.
+      if (pal.night) tint.copy(bright ? amber : trail).multiplyScalar(strength);
+      else tint.copy(ground).lerp(bright ? amber : trail, !on ? 0 : Math.min(1, strength * 1.5 + 0.12));
+      const gapTint = pal.night ? black : ground;
       let px = a.x;
       let py = a.y;
       let pz = a.z;
@@ -452,9 +488,9 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
         // A dashed line: every other piece is left out.
         const gapPiece = l.dashed && s % 2 === 0;
         for (let q = 0; q < 2; q++) {
-          lineCol[o + q * 3] = gapPiece ? 0 : tint.r;
-          lineCol[o + q * 3 + 1] = gapPiece ? 0 : tint.g;
-          lineCol[o + q * 3 + 2] = gapPiece ? 0 : tint.b;
+          lineCol[o + q * 3] = gapPiece ? gapTint.r : tint.r;
+          lineCol[o + q * 3 + 1] = gapPiece ? gapTint.g : tint.g;
+          lineCol[o + q * 3 + 2] = gapPiece ? gapTint.b : tint.b;
         }
       }
     });
@@ -474,7 +510,8 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
       if (u < bit.last && on && shown(l.target)) pulse[l.target] = Math.min(1, pulse[l.target]! + (bright ? 0.9 : 0.35));
       bit.last = u;
       const size = (!on ? 0 : bright ? 3.4 : lit ? 0.7 : 1.5 + 1.6 * Math.sqrt(l.share)) * big;
-      tint.copy(bright ? amber : white).lerp(bright ? white : trail, bright ? 0.25 : 0.45).multiplyScalar(lit && !bright ? 0.35 : 1);
+      if (pal.night) tint.copy(bright ? amber : white).lerp(bright ? white : trail, bright ? 0.25 : 0.45).multiplyScalar(lit && !bright ? 0.35 : 1);
+      else tint.copy(ground).lerp(bright ? amber : trail, lit && !bright ? 0.35 : 1);
       for (let q = 0; q < TAIL; q++) {
         curve(Math.max(0, u - q * 0.028), v);
         const o = k * TAIL + q;
@@ -483,9 +520,11 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
         bitPos[o * 3 + 1] = v.y;
         bitPos[o * 3 + 2] = v.z;
         bitSize[o] = size * fade;
-        bitCol[o * 3] = tint.r * fade;
-        bitCol[o * 3 + 1] = tint.g * fade;
-        bitCol[o * 3 + 2] = tint.b * fade;
+        // The tail fades to nothing: to black where light is added, to the ground by day.
+        const back = pal.night ? black : ground;
+        bitCol[o * 3] = back.r + (tint.r - back.r) * fade;
+        bitCol[o * 3 + 1] = back.g + (tint.g - back.g) * fade;
+        bitCol[o * 3 + 2] = back.b + (tint.b - back.b) * fade;
       }
     });
     bitGeo.getAttribute("position").needsUpdate = true;
@@ -723,6 +762,7 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
     set(next) {
       Object.assign(state, next);
     },
+    recolour: () => colours(),
     home: goHome,
     flyTo(point) {
       flyToPoint(point);
@@ -754,7 +794,7 @@ function createStage(canvas: HTMLCanvasElement, names: HTMLElement, g: SceneGrap
         const cx = Number.parseFloat(el.style.left) * k;
         const cy = (Number.parseFloat(el.style.top) - lift) * k;
         const w = x.measureText(text).width + 12 * k;
-        x.fillStyle = "rgba(4, 8, 18, 0.72)";
+        x.fillStyle = `rgba(${Math.round(ground.r * 255)}, ${Math.round(ground.g * 255)}, ${Math.round(ground.b * 255)}, 0.72)`;
         x.fillRect(cx - w / 2, cy - 9 * k, w, 18 * k);
         x.fillStyle = colour;
         x.fillText(text, cx, cy);
@@ -792,7 +832,8 @@ export async function scenePng(trace: Trace, width = 1200, height = 660): Promis
   const g = sceneGraph(trace);
   if (g.points.length < 2) return null;
   const host = document.createElement("div");
-  host.className = "scene";
+  // A report's picture is the night scene whatever theme the app is in: the same file every time.
+  host.className = "scene scene-night";
   host.setAttribute("aria-hidden", "true");
   host.style.cssText = `position:fixed;inset:auto;left:-20000px;top:0;width:${width}px;height:${height}px;pointer-events:none`;
   const canvas = document.createElement("canvas");
@@ -904,6 +945,9 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [g]);
   useEffect(() => stage.current?.set({ lit, selected: selectedPoint, cut, main, paused }), [lit, selectedPoint, cut, main, paused]);
+  // The scene follows the theme: the night sky in the dark theme, ink on the page in the light.
+  useEffect(() => onThemeChange(() => stage.current?.recolour()), []);
+  const theme = useTheme();
 
   // Play over time: the slider runs from the first transfer to the last, going on from where
   // it was paused (audit UI-10).
@@ -1010,7 +1054,7 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
               <path d="M1 8H15" stroke="var(--trail)" strokeWidth="3" />
             </svg>
-            Transfer; brighter = more
+            Transfer; {theme === "dark" ? "brighter" : "stronger"} = more
           </li>
           <li>
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">

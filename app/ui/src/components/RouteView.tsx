@@ -159,13 +159,16 @@ export function RouteView({
           )}
         </p>
         {table.rows.length > 0 && (
-          <p className="small muted">
-            Each row is one transfer on the <Term id="route">route</Term>, in the order the funds moved
-            {forward ? "" : " (traced back: the sources first, the payment traced last)"}, with the traced amount it carried. Funds
-            split and join on the way, so a row can carry more than {forward ? "reached" : "came from"} this lead.
-            {table.branches && " Rows with the same hop number are side by side: the funds took more than one way."}
-            {!crossing && ` Every row is on ${CHAIN_NAMES[t.chain]}.`}
-          </p>
+          <details className="fold">
+            <summary>How to read this table</summary>
+            <p className="small">
+              Each row is one transfer on the <Term id="route">route</Term>, in the order the funds moved
+              {forward ? "" : " (traced back: the sources first, the payment traced last)"}, with the traced amount it carried. Funds
+              split and join on the way, so a row can carry more than {forward ? "reached" : "came from"} this lead.
+              {table.branches && " Rows with the same hop number are side by side: the funds took more than one way."}
+              {!crossing && ` Every row is on ${CHAIN_NAMES[t.chain]}.`}
+            </p>
+          </details>
         )}
       </div>
       {table.rows.length === 0 ? (

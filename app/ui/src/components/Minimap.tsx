@@ -8,6 +8,7 @@
 // readers.
 
 import type { Core, EdgeCollection } from "cytoscape";
+import { onThemeChange } from "../lib/theme";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import {
   type Box,
@@ -116,13 +117,12 @@ export function Minimap({ cy }: { cy: Core }) {
     };
     const events = "viewport position add remove select unselect class resize style";
     cy.on(events, later);
-    // The theme follows the system's, and can change while the graph is open.
-    const theme = window.matchMedia?.("(prefers-color-scheme: dark)");
-    theme?.addEventListener("change", later);
+    // The theme can change while the graph is open.
+    const offTheme = onThemeChange(later);
     later();
     return () => {
       if (!cy.destroyed()) cy.off(events, later);
-      theme?.removeEventListener("change", later);
+      offTheme();
       if (frame) cancelAnimationFrame(frame);
     };
   }, [cy]);

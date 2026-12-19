@@ -5,6 +5,8 @@ import { ErrorBox, Loading, useLoad } from "../components/bits";
 import { Announce } from "../components/Announce";
 import { KeySteps } from "../components/KeySetup";
 import { ForgetSection, ProxySection, WhoSees } from "../components/Privacy";
+import { ThemeSection } from "../components/ThemeChoice";
+import { UpdateSection } from "../components/UpdateCheck";
 
 type KeyCommand =
   | "settings_set_alchemy_key"
@@ -17,7 +19,7 @@ type KeyCommand =
  * and Tronscan keys that make Tron faster (ADR-0020). A key is never shown again once saved.
  * Then who sees your lookups, the proxy and Forget my data (privacy, independent review 9);
  * `section` scrolls to one part (`#/settings/privacy-bitcoin`). */
-export function SettingsView({ section }: { section?: string } = {}) {
+export function SettingsView({ section, version = null }: { section?: string; version?: string | null } = {}) {
   const loaded = useLoad(() => call("settings_get", {}), []);
   const [settings, setSettings] = useState<Settings | null>(null);
   const current = settings ?? loaded.data;
@@ -204,9 +206,11 @@ export function SettingsView({ section }: { section?: string } = {}) {
           }
         />
 
+        <ThemeSection />
         <WhoSees />
         <ProxySection settings={current ?? null} onSaved={setSettings} />
         <ForgetSection />
+        <UpdateSection version={version} />
       </div>
     </div>
   );
@@ -289,9 +293,12 @@ function KeySection(props: {
         )}
       </form>
       <ErrorBox error={error} />
-      <p id={`${props.id}-privacy`} className="muted small" style={{ maxWidth: "75ch" }}>
-        {props.privacy}
-      </p>
+      <details className="fold">
+        <summary>Where this key goes</summary>
+        <p id={`${props.id}-privacy`} className="small" style={{ maxWidth: "75ch" }}>
+          {props.privacy}
+        </p>
+      </details>
     </section>
   );
 }

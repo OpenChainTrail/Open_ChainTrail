@@ -177,13 +177,20 @@ export function CaseReportPanel({ file, onClose }: { file: CaseFile; onClose: ()
         {REPORT_SECTIONS.map((s) => (
           <label key={s.id} className="report-part">
             <input type="checkbox" checked={picked.has(s.id)} onChange={(e) => toggle(s.id, e.target.checked)} />
-            <span>
-              {s.name}
-              <br />
-              <span className="muted small">{s.what}</span>
-            </span>
+            <span>{s.name}</span>
           </label>
         ))}
+        <details className="fold report-parts-what">
+          <summary>What each part holds</summary>
+          <dl className="small">
+            {REPORT_SECTIONS.map((s) => (
+              <div key={s.id}>
+                <dt>{s.name}</dt>
+                <dd>{s.what}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
         <p className="muted small report-kept">
           {ALWAYS_IN_REPORT}
           {left.length > 0 && (

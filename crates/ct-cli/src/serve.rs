@@ -558,6 +558,7 @@ async fn api(
             Err(e) => Err(e),
         },
         "update_ofac" => s.update_ofac().await.and_then(json),
+        "update_check" => s.update_check().await.and_then(json),
         // Case files (ADR-0013).
         "case_list" => blocking(&state, &body, |s, _: Value| s.case_list()).await,
         "case_create" => blocking(&state, &body, |s, r| s.case_create(r)).await,

@@ -7,8 +7,11 @@ import "@fontsource/atkinson-hyperlegible-mono/400.css";
 import "./styles.css";
 import { App } from "./App";
 import { captureToken } from "./api/client";
+import { startTheme } from "./lib/theme";
 
 captureToken();
+// Before the first paint: the theme chosen in Settings, or the system's.
+startTheme();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

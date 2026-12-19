@@ -95,6 +95,14 @@ GitHub also say what the accuracy gate checked on that commit.
 - Opening a finished trace's link again (a reload, a new window) shows the result as it was traced, with
   the time and a "Trace again" button, instead of reading every address again. Held in memory only until
   the app closes; "Forget my data" empties it.
+- Settings has "Appearance": as the system, light or dark. River, the Route map and the 3D view now follow
+  the theme: the night sky is their dark version, and in the light theme they are drawn on the page's own
+  colours (ADR-0065).
+- The results panel is wider and gives the details more room; "Save to case…" and "Save report (PDF)" are
+  the first thing in it, and the PDF is first in the Export menu. Three long explanations open on a click
+  instead of standing on the page.
+- Settings has "Version" with "Check for a newer version". ChainTrail asks only when you press it, never on
+  its own, and installs nothing; the host is listed under "Who sees your lookups".
 
 **Fixed by a review of the code**
 - Bitcoin traces: a CoinJoin change matched to a coin never counts for more than that coin (such a
