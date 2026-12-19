@@ -81,10 +81,11 @@ The brief allowed the fallback of printing the fingerprint with instructions whe
 terms made a timestamp unsound. The format does not: it is open and documented, a proof is checked
 against Bitcoin by anyone without trusting the calendar, and what is sent is a hash of a hash with
 random bytes, which tells a calendar nothing. The calendars need no key or account (zero running
-cost) and the project presents them as a free public service; their terms were not read in this
-change, which allowed no network beyond three test requests, so `docs/LEGAL_REVIEW.md` lists them as
-an item to read before release. If those terms forbid this use, the fallback is the one the brief
-named: drop the request and keep `TIMESTAMP.txt`'s instructions with the fingerprint. That a calendar
+cost), and the project states them free to use: its site says the calendar servers "are free to use
+and they don't require any registration or api key" (read 2026-12-19, with the aggregators' and the
+calendar's own pages, which state no terms; `docs/LEGAL_REVIEW.md`). If the project ever forbids this
+use, the fallback is the one the brief named: drop the request and keep `TIMESTAMP.txt`'s instructions
+with the fingerprint. That a calendar
 may stop answering is why two are asked, and why `TIMESTAMP.txt` says which answered. A free RFC
 3161 service was not taken: its proof rests on trusting the service's signing certificate, not on a
 public chain anyone can check.
