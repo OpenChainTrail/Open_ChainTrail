@@ -563,7 +563,7 @@ export interface EvidenceTextView {
 // ---- verification (crates/ct-verify, ADR-0015/0016) ------------------------------------
 
 /** Wrong: the data the trace used is not what the chain says. Not verified: no source could
- * check it, or the sources disagree. Note: changed since, as the chain allows. */
+ * check it, or the sources disagree. Note: not a fault (changed since, as the chain allows, or checked another way). */
 export type Severity = "mismatch" | "unverified" | "note";
 
 export interface Finding {

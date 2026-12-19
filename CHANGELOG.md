@@ -107,6 +107,9 @@ GitHub also say what the accuracy gate checked on that commit.
   which page of it, which transaction, which address it checks. A slow answer from the free Tron source no
   longer looks like a hang. The strip of running work at the bottom says the same in short.
 - The app has less code to load before its first page: the graph's code is loaded when a trace is first shown.
+- "Verify facts" no longer calls two sources that count different things "Changed since": where the trace's
+  source counted an address's sent and received transactions and the second source counts only those it sent,
+  the finding says "counted differently, nothing changed". Such findings are now headed "Note".
 
 **Labels**
 - 38 million more Bitcoin addresses are named: every wallet WalletExplorer.com names, with all of its addresses,

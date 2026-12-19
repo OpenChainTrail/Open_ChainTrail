@@ -1574,9 +1574,14 @@ async fn activity_bands(
             // The band's lower end is confirmed by what it sent; that it stayed below the
             // next band is not (received ones are not counted). No inference rests on the
             // part not confirmed: it could only have missed a stronger one.
+            // Two counts of different things, not a change (review 5, investigator finding 7:
+            // "Changed since" for a count that never changed).
             out.notes.push(format!(
-                "activity: {}; {by}; what it received is not counted",
-                recorded_text()
+                "activity: counted differently, nothing changed: {}, sent and received; \
+                 {} counts only what it sent, {sent} by block {tip}, which agrees with that band; \
+                 no source counts what it received",
+                recorded_text(),
+                s.name()
             ));
         }
         return out;

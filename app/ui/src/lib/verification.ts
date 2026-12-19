@@ -48,7 +48,9 @@ export function verdict(v: Verification): Verdict {
 export const SEVERITY_NAMES: Record<Severity, string> = {
   mismatch: "Wrong",
   unverified: "Not verified",
-  note: "Changed since",
+  // Not "Changed since": a note is also a fact two sources count differently, which never
+  // changed (review 5, investigator finding 7).
+  note: "Note",
 };
 
 /** "27 checked: 27 proved" style summary of one kind of fact. */
@@ -90,7 +92,7 @@ export function whenAndWhere(v: Verification): string {
 
 /** What each word means, for the reader. */
 export const VERIFICATION_GUIDE =
-  "Proved: the chain's own data shows it (Bitcoin: the transaction hashes to its id, a Merkle proof places it in a block whose proof of work is valid, and both sources name that block). Confirmed: independent sources say the same and none disagrees. Wrong: the sources contradict the data the trace used. Not verified: no source could check it, or they disagree. Changed since: true when the trace ran, different now (for example, spent since).";
+  "Proved: the chain's own data shows it (Bitcoin: the transaction hashes to its id, a Merkle proof places it in a block whose proof of work is valid, and both sources name that block). Confirmed: independent sources say the same and none disagrees. Wrong: the sources contradict the data the trace used. Not verified: no source could check it, or they disagree. Note: not a fault; either true when the trace ran and different now (for example, spent since), or checked another way (for example, two sources that count different things, which says nothing changed).";
 
 /** What "Verify facts" is doing now, in words: the count of facts and the kind being checked
  * (one busy address's activity count can take minutes, so the page says so while it waits). */

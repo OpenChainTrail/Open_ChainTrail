@@ -100,7 +100,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     group: "basis",
     short: "A separate check of the on-chain facts a trace read, against independent sources. It says nothing about inferences or labels.",
     long: [
-      "Proved: the chain's own data shows it. Confirmed: independent sources say the same and none disagrees. Wrong: the sources contradict the data the trace used. Not verified: no source could check it, or they disagree. Changed since: true when the trace ran, different now.",
+      "Proved: the chain's own data shows it. Confirmed: independent sources say the same and none disagrees. Wrong: the sources contradict the data the trace used. Not verified: no source could check it, or they disagree. Note: not a fault; changed since the trace ran (for example, spent since), or two sources that count different things.",
       "A verified trace has correct facts. Its inferences and labels keep the confidence they had: verification does not make a “likely exchange” certain.",
     ],
     see: ["confidence", "fact", "data-record"],

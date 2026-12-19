@@ -964,6 +964,10 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [ ] Snips: a picture of the view with a caption, ordered into the report, with its fingerprint in the
       evidence bundle (ADR-0075; the owner chose this before the first-person view)
 - [ ] A first-person view in 3D, Fly and Ride (ADR-0076)
+- [x] Review 5, investigator finding 7: an activity count the second source makes of what an address sent
+      alone, agreeing with the trace's band, is "counted differently, nothing changed" (`activity_bands` in
+      `ct-verify/src/account/check.rs`), and a note's heading is "Note", no longer "Changed since"
+      (`SEVERITY_NAMES` in `lib/verification.ts`; `Severity::Note` says it is not a fault)
 
 ## Later
 - Watchlists and alerts when traced funds move
