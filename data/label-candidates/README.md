@@ -5,10 +5,11 @@ review (ADR-0044) is put here as a valid label pack, so it can be tried by copyi
 label folder, and it moves to `data/labels` only after a person has read it against its sources. A test
 keeps every pack here valid and free of conflicts with built-in labels of high confidence.
 
-Waiting for a reading: `court-order-deposits-unconfirmed.toml` (39 addresses that orders of US district courts
+Nothing waits here now. `court-order-deposits-unconfirmed.toml` (39 addresses that orders of US district courts
 in private civil cases list as deposit addresses at MEXC, Cash App, WazirX, Binance, OKX, HTX, KuCoin and
 others, on the plaintiff's tracing; the ledger does not confirm them against wallets the exchange publishes,
-so they are Low: ADR-0044, addendum of 2026-12-14).
+so they are Low: ADR-0044, addendum of 2026-12-14) was built in on 2026-12-18 by the owner's decision
+(ADR-0063), still Low and with its caution.
 
 `cospend-exchange-wallets.toml` (6,606 Bitcoin addresses, Kraken 6,504 and Gemini 102, inferred by co-spending
 with two unrelated court filings' addresses, ADR-0052) was built in on 2026-12-16 by the owner's approval, as

@@ -1,4 +1,4 @@
-# CANDIDATE, not built in: prepared for review (data/label-candidates/README.md).
+# Built in by the owner's decision of 2026-12-18 (ADR-0063); written by hand from the orders named in each group.
 # Addresses US civil court orders list as deposit addresses at a named exchange, where the ledger does not
 # confirm it against wallets the exchange publishes (the exchange publishes none, the address forwards
 # elsewhere too, or its chain was not read). Low confidence: a hint that never stops a trace.

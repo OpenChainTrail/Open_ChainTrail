@@ -146,7 +146,7 @@ cargo run -p ct-cli -- labels lookup 1Kr6QSydW9bFQG1mXiPNNu6WpJGmUa9i1g
 cargo run -p ct-cli -- labels update-ofac
 ```
 
-About 951,000 labelled addresses ship with the app (about 545,000 of them the customer deposit
+About 1,095,000 labelled addresses ship with the app (about 545,000 of them the customer deposit
 addresses OKX publishes as its own, and about 336,000 the addresses of BitMEX's 2022 reserve file), each with a link to its source (see
 [data/labels/SOURCES.md](data/labels/SOURCES.md)). Add your own from the Labels page or
 with `labels add` (a `0x` address needs its chain, `--chain ethereum|arbitrum|optimism|base`: labels

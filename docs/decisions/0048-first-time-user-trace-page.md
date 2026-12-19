@@ -31,7 +31,9 @@ Story and River tabs only (ADR-0043 added 3D); the owner's pick from the review 
    `service.tx_shape`), a button starts a short trace (two hops) through the existing
    "trace onward through this service" path, marked `look=sweep` in its link; that trace's
    Story opens with whether it reached an address labelled as an exchange, as a lead with the
-   pooling caution, never as a fact. No new engine rule.
+   pooling caution, never as a fact. No new engine rule. Since 2026-12-19 (review 4: a first-time
+   reader did not find it inside the folded advice) it is the Story's main button at such an end,
+   with one line saying what it does; "Trace onward through this service" stays beside it.
 4. **Backward summary.** A backward trace's short answer names the largest sources (its leads
    by seed share, at most three) and the addresses most of the funds passed through (an
    address that both received and sent traced funds, by the larger side, never above the

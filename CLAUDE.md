@@ -102,15 +102,16 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   regenerates `romiti-mining-pools-2019.toml` (the authors' CC BY 4.0 Zenodo release; never the unlicensed GitHub copy); `tools/import_thorchain.py`
   regenerates `thorchain.toml` and `mayachain.toml` (vault addresses and routers from a node of each network, earlier vaults kept
   with their dates); `tools/import_bridge_apis.py` regenerates `relay.toml`, `meson.toml`, `rhino.toml` and `debridge.toml` (addresses the services state through
-  their own interfaces or documentation; the place for the next such service); `tools/import_justlend.py` regenerates `justlend.toml` (Tron lending markets from the protocol's own directory); `tools/import_address_sets.py` adds to the address sets (ADR-0062: lists too long for a pack file, a pack's `[[set]]` naming a file of sorted 20-byte records in `data/labels/sets`, compiled in by `build.rs` and searched in place by `LabelIndex`; `okx-deposits`, OKX's customer deposit addresses, never removes; `--bitmex <GraphSense checkout>` writes `bitmex-reserves`, Bitcoin sets of one address form each); `tools/import_uk_sanctions.py`
+  their own interfaces or documentation; the place for the next such service); `tools/import_justlend.py` regenerates `justlend.toml` (Tron lending markets from the protocol's own directory); `tools/import_oss_directory.py` regenerates `oss-directory.toml` (addresses open-source projects file in OSS Directory; Low, never an end, ADR-0063); `tools/import_address_sets.py` adds to the address sets (ADR-0062: lists too long for a pack file, a pack's `[[set]]` naming a file of sorted 20-byte records in `data/labels/sets`, compiled in by `build.rs` and searched in place by `LabelIndex`; `okx-deposits`, OKX's customer deposit addresses, never removes; `--graphsense <checkout>` writes `bitmex-reserves`, `sextortion-spam` and `samourai-coinjoin-users`, Bitcoin sets of one address form each); `tools/import_uk_sanctions.py`
   regenerates `uk-sanctions.toml` (addresses in the free text of UK designations); `tools/import_ofac_dates.py` gives each
   address of `ofac-sdn.toml` its `listed_from`, the day OFAC's yearly change file first prints it (run after `labels update-ofac`); `tools/import_eu_sanctions.py`
   the same for the EU's consolidated list (`eu-sanctions.toml`); `tools/import_forfeiture_notices.py` adds to
   `forfeiture-notices.toml` the addresses in forfeiture.gov's running notices (never removes; no names kept)
 - `data/label-candidates` – packs prepared for review, not built in (README there; a test keeps them valid and
-  free of conflicts with built-in labels); a pack moves to `data/labels` only after a person has read it (since
-  2026-12-14 it holds `court-order-deposits-unconfirmed.toml`, civil court orders' deposit addresses the ledger does
-  not confirm; the confirmed ones are built in as `court-order-deposits.toml`, ADR-0044 addendum of 2026-12-14; before that, 2026-12-13: the owner approved the first six sets, now built in with a caution each; the court packs
+  free of conflicts with built-in labels); a pack moves to `data/labels` only after a person has read it (empty since
+  2026-12-18: the owner had every held-back set built in, each with its source and a caution, weak ones Low so they never
+  end a trace, ADR-0063; `court-order-deposits-unconfirmed.toml` is one of them, the confirmed ones are
+  `court-order-deposits.toml`, ADR-0044 addendum of 2026-12-14; before that, 2026-12-13: the owner approved the first six sets, now built in with a caution each; the court packs
   `court-*.toml` and `fbi-notices.toml` are written by hand from the documents named in each group, and addresses
   a case caption names without stating a crime have the category `forfeiture`, not an endpoint);
   `tools/import_incidents.py` writes `defihacklabs-attackers.toml` (attackers kept only as the sender of the
@@ -232,7 +233,8 @@ cargo run -p ct-cli -- labels from-withdrawal <chain> <hash> --to ADDR --exchang
 # add this week's official forfeiture notices (live, eight PDFs with a pause; needs pdftotext): python3 -B tools/import_forfeiture_notices.py data/labels --eth-rpc URL [--save DIR | --from DIR]
 # add the newest OKX file's deposit addresses to the built-in set (live, two requests, about 110 MB; before a release, not more often: each run adds about 11 MB to the repository):
 #   python3 -B tools/import_address_sets.py data/labels [--save DIR | --from DIR] && python3 -B tools/test_import_address_sets.py
-#   python3 -B tools/import_address_sets.py data/labels --bitmex <clone of graphsense/graphsense-tagpacks>   # BitMEX's 2022 reserve file, no request
+#   python3 -B tools/import_address_sets.py data/labels --graphsense <clone of graphsense/graphsense-tagpacks>   # BitMEX's 2022 reserve file, the sextortion and Samourai sets, no request
+# regenerate the OSS Directory pack (no request): python3 -B tools/import_oss_directory.py <clone of opensource-observer/oss-directory> data/labels && python3 -B tools/test_import_oss_directory.py
 # regenerate the JustLend pack (live, one request; or give a saved contracts.json): python3 -B tools/import_justlend.py data/labels [contracts.json]
 # regenerate the mining-pool pack (payout addresses no other pack labels): python3 -B tools/import_pools.py <clone of bitcoin-data/mining-pools> data/labels
 # mining pools read from the chain (live, ~65,000 requests to mempool.space at a pause, resumable; parts may run apart and be joined):

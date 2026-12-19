@@ -1,0 +1,40 @@
+# Written by hand from the page named below, read once on 2026-12-19; see docs/LABEL_SOURCES.md.
+[pack]
+id = "river-reserves"
+title = "River: the reserve addresses on its proof-of-reserves page"
+source = "https://river.com/reserves/assets"
+publisher = "River"
+licence = "Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts). River's terms of service restrict copying from its site; read once by hand and built in by the owner's decision of 2026-12-18 (ADR-0063)"
+as_of = "2026-12-19"
+description = "The Bitcoin addresses River, a US Bitcoin exchange, lists on its reserves page as holding its customers' bitcoin, as the page stood on 2026-12-19 (21 addresses). Cold storage, not the addresses customers deposit to."
+category = "exchange"
+confidence = "high"
+basis = "entity_published"
+
+[[group]]
+entity = "River"
+role = "reserve wallet, on River's proof-of-reserves page"
+listed_from = "2026-12-19"
+bitcoin = [
+    "bc1q0jnn5rduy92qr6uvmzps2pgf8t9j50fm25yt2w5t28h52vxkpd8q8j6xnx",
+    "bc1q2es0qq5dwhhjatmpu2fwnxfgh679xkzs3q4fh0aassjl5cam2dvs4n5zk6",
+    "bc1q3xmz2xkk922cu2yt6c22h9d0jdqyyey6x5dxcplk5mk67fd0tvvqr9e6pv",
+    "bc1q3yg4yc0r7eze904qdzd3dns3tjukq52t7c2zl0frw7sm5x2508vqqesvwa",
+    "bc1q4a4axwvm622m6gd8far0umvl5qzq5cxnnf52r0hz6cxfdzkcjntsfv3ska",
+    "bc1q4nsnh7yvlsstq8ajcrrv3t3hvfzcjtct76z3jcetvf3k0vs8y4tsyrsrys",
+    "bc1q7apv8nakrja4426620my3qym9hq0et8nyw0csrxvc62lmkx7ecfqk2ecuu",
+    "bc1q8avkn0ug2y70q8c93yhpd6ey2mkt5f48wmvkhcst6sta7vsk7y2slkkg56",
+    "bc1q8nyl5d7vxg7lv5dp8ehx8vfgwqzatlqtg7lj5mfh0t76jlwgx6xssacw56",
+    "bc1qcvqv4vam9fzusk2yrc538djlwcgsufyzxtdx4yvcfq4zu4rz3f9s2pe47q",
+    "bc1qdvq446j24f5556t7uqh6rjxaa9h8wy5ercfjn08gaedmrv6avltsff0rtx",
+    "bc1qhfd8m5qflx7nhq76zn4g6m405z0da4cz0sehwf",
+    "bc1qlfpmjqfc4mwc7mz6sretkgh0utzdad9rlqrnf7jstctp4vjafp6suq66jw",
+    "bc1qlxe77c7enkdtm3p45w7f9q0sfaqnz7tmalfl8qk4zw9pmdcjde0q6pquy5",
+    "bc1qp474lscu6nv55s05lj2tjt2f7lkcuzz9xnjdk3dret5jy32ctp7q8r2n7h",
+    "bc1qsv5j4vgrylz42ct9rw5ehmd3vvf3nc73m8sf0vy79k4tndvmpagsq9lssa",
+    "bc1qvujzjuxl8f644kl3as2q23zcvrv9f3ucx4sjtg470rejl20mefsslwa8hn",
+    "bc1qy2986wsghm224tcrgp2slkzfux5j6tytz6nftkaalc8d5ac4mvwqvh55lk",
+    "bc1qyfmvvh97lkugufqgpeta5tukk8qn6yp8tsp2rxsu2h3u5n9a7els6xdejq",
+    "bc1qynygs8d3ju9cpum9pepmh94qk57tf67paka78g",
+    "bc1qyp3wf3z8hxyfgltvz3wh8e2me9rhaqg49c8excg04pqn8vf93zcsskplzj",
+]

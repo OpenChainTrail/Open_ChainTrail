@@ -140,8 +140,11 @@ Dates are not committed; quality is.
       `tools/import_address_sets.py`, which only ever adds)
 - [x] Address sets for Bitcoin (one address form per set) and BitMEX's reserve file of 2022-11-15 built in
       (`bitmex-reserves`: 306,707 P2SH, 29,496 P2WSH, from GraphSense's copy, `import_address_sets.py --bitmex`)
-- [ ] The sextortion IOCs (about 70,000 addresses) wait for the licence review; the owner decides on the sets
-      held for evidence or licence reasons (`docs/LABEL_SOURCES.md`)
+- [x] The held-back sets built in, each with its source and a caution (ADR-0063, the owner's decision of
+      2026-12-18): WalletExplorer's names, Etherscan's 2021 tags, scam, hack and sextortion reports, Samourai
+      CoinJoin participants, the unconfirmed court-order deposits, Bitwise ETHW, River, Twenty One Capital,
+      OSS Directory's project contracts (`tools/import_oss_directory.py`)
+- [ ] Still to find a route for: the full wbtc.network list, Tronscan's tags
 
 ## Phase 3: Desktop app
 - [x] Shared service layer (`ct-service`) and local browser mode (`chaintrail serve`, token-protected)
