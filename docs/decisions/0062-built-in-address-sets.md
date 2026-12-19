@@ -48,6 +48,16 @@ the user's labels are reloaded.
 8. **One label per address.** An address another built-in pack labels is left out of a set, and a
    test keeps it so: the count of labelled addresses counts each once, and no two packs word the
    same address differently.
+9. **Compact sets (2026-12-19).** A set of tens of millions of addresses may keep only the first
+   `key_bytes` bytes of each (8 or more, fewer than the whole: `ct_labels::SET_KEY_MIN`), sorted and
+   each once like a whole set. A lookup compares those bytes of the address asked about. An address
+   not in the set matches one of its records only by chance: with 8 bytes kept the odds are about
+   the set's count in 2^64 (under one in 10^11 for 30 million addresses), so a trace that asks about
+   a few thousand addresses meets a false match about once in 10^8 traces. The records cannot be
+   read back as addresses, so such a set lists a few of its addresses in full (`sample`), which its
+   test finds with the set's label; a pack that names `key_bytes` without a sample, or a sample
+   without `key_bytes`, is refused. First used for WalletExplorer's wallets (ADR-0063 addenda). A
+   lookup works out the address's bytes once and compares them with every set of its chain and form.
 
 ## Consequences
 - The installers grow by about 18 MB (OKX 10.9, BitMEX 7.1), and the repository by that much for each monthly refresh of
