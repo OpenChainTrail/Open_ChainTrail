@@ -59,8 +59,6 @@ impl Seed {
     }
 }
 
-/// Run a trace. Fails only if the seed itself cannot be loaded; later failures become
-/// "unexplored" leads.
 /// Branches under 0.1% of the traced amount are not followed, and none under 1,000 sats,
 /// except for tiny traces (under 100,000 sats), where the floor is 1% of the amount.
 pub fn default_min_amount(seed_amount: u64) -> u64 {
@@ -72,6 +70,8 @@ pub fn default_min_amount(seed_amount: u64) -> u64 {
     (seed_amount / 1_000).max(floor)
 }
 
+/// Run a trace. Fails only if the seed itself cannot be loaded; later failures become
+/// "unexplored" leads.
 pub async fn trace_bitcoin(
     provider: &dyn BitcoinProvider,
     labels: &dyn LabelLookup,
@@ -79,54 +79,118 @@ pub async fn trace_bitcoin(
     config: TraceConfig,
     progress: &mut (dyn FnMut(Progress) + Send),
 ) -> Result<TraceReport, ProviderError> {
-    let mut t = Tracer {
-        provider,
-        labels,
-        config: config.clone(),
-        txs: HashMap::new(),
-        spends: HashMap::new(),
-        summaries: HashMap::new(),
-        deposits: HashMap::new(),
-        failed_checks: HashMap::new(),
-        budget_branches: 0,
-        pure: HashSet::new(),
-        verdicts: HashMap::new(),
-        sample_failed: None,
-        shapes: HashMap::new(),
-        samples: HashMap::new(),
-        leads: Vec::new(),
-        lead_index: HashMap::new(),
-        flows: Vec::new(),
-        labels_seen: Vec::new(),
-        stats: TraceStats::default(),
-        via: None,
-        mixed_in: None,
-        sure: None,
-        sure_next: None,
-        whole_tx_seed: matches!(seed, Seed::Tx { .. }),
-        small: Vec::new(),
-        start_addresses: HashSet::new(),
-        split: Splits::default(),
-    };
+    let mut t = Tracer::new(provider, labels, &seed, config.clone());
     let seed_tx = t.tx(seed.txid()).await?;
-    if let Some(h) = config.as_of_height {
-        match &seed_tx.block {
-            Some(b) if b.height <= h => {}
-            Some(b) => {
-                return Err(ProviderError::InvalidInput(format!(
-                    "transaction {} is in block {}, after block {h}: it did not exist yet",
-                    seed_tx.txid, b.height
-                )));
+    existed_by(&seed_tx, config.as_of_height)?;
+    let seed_outputs = seed_outputs(&seed, &seed_tx)?;
+    let full_amount: u64 = match (config.direction, &seed) {
+        (Direction::Backward, Seed::Tx { .. }) => seed_tx.total_out(),
+        _ => seed_outputs.iter().map(|(_, _, v)| v).sum(),
+    };
+    let seed_amount = share_to_follow(config.seed_share, full_amount)?;
+    // Following only a share of the seed: the rest of it is other funds, so amounts are
+    // allocations from the start (named by the earlier trace's mixing if known).
+    let carried_mixing = config
+        .mixed_in
+        .clone()
+        .or_else(|| (seed_amount < full_amount).then(|| seed_tx.txid.clone()));
+    let traced_values = traced_values(&seed_outputs, seed_amount, full_amount);
+    let min_amount = config
+        .min_amount
+        .unwrap_or_else(|| default_min_amount(seed_amount));
+    if min_amount > seed_amount {
+        return Err(ProviderError::InvalidInput(format!(
+            "the minimum branch size ({min_amount} sats) is larger than the amount traced ({seed_amount} sats): nothing would be followed"
+        )));
+    }
+    let seed_list: Vec<SeedOutput> = seed_outputs
+        .iter()
+        .zip(traced_values.iter())
+        .map(|((vout, address, amount), traced)| SeedOutput {
+            txid: seed_tx.txid.clone(),
+            vout: *vout,
+            address: address.clone(),
+            amount: *amount,
+            time: block_time(&seed_tx),
+            traced: *traced,
+        })
+        .collect();
+
+    t.note_start(&seed_tx, &seed_outputs);
+    match config.direction {
+        Direction::Forward => {
+            if carried_mixing.is_none() {
+                for (vout, _, _) in &seed_outputs {
+                    t.pure.insert(format!("{}:{vout}", seed_tx.txid));
+                }
             }
-            None => {
-                return Err(ProviderError::InvalidInput(format!(
-                    "transaction {} is not confirmed: it is not in the chain as of block {h}",
-                    seed_tx.txid
-                )));
-            }
+            let coins = forward_seeds(&seed_tx, seed_outputs, &traced_values, &carried_mixing);
+            t.forward(coins, min_amount, progress).await;
+        }
+        Direction::Backward => {
+            let source = backward_seed(
+                &seed,
+                &seed_tx,
+                &seed_outputs,
+                &traced_values,
+                seed_amount,
+                &carried_mixing,
+            );
+            t.backward(vec![source], min_amount, progress).await;
         }
     }
-    let seed_outputs: Vec<(u32, Option<Address>, u64)> = match &seed {
+
+    let mut leads = std::mem::take(&mut t.leads);
+    settle_certain(&mut leads);
+    mark_unconfirmed(&mut leads, &t.txs);
+    note_mixing_elsewhere(&mut leads, carried_mixing.as_ref());
+    leads.sort_by(|a, b| b.amount.cmp(&a.amount).then(a.hops.cmp(&b.hops)));
+    Ok(TraceReport {
+        direction: config.direction,
+        seed: seed.describe(),
+        seed_amount,
+        seed_outputs: seed_list,
+        allocation: "pro_rata".into(),
+        min_amount,
+        config,
+        leads,
+        flows: merge_flows(t.flows),
+        labels_seen: t.labels_seen,
+        stats: t.stats,
+        small_branches: {
+            let mut b = t.small;
+            b.sort_by(|x, y| y.amount.cmp(&x.amount).then(x.hop.cmp(&y.hop)));
+            b.truncate(SMALL_BRANCHES_LISTED);
+            b
+        },
+    })
+}
+
+/// The seed's traced outputs: index, address and value.
+type SeedOutputs = Vec<(u32, Option<Address>, u64)>;
+
+/// A trace as of a block starts from a transaction that was in the chain by then.
+fn existed_by(seed_tx: &UtxoTx, as_of_height: Option<u64>) -> Result<(), ProviderError> {
+    let Some(h) = as_of_height else {
+        return Ok(());
+    };
+    match &seed_tx.block {
+        Some(b) if b.height <= h => Ok(()),
+        Some(b) => Err(ProviderError::InvalidInput(format!(
+            "transaction {} is in block {}, after block {h}: it did not exist yet",
+            seed_tx.txid, b.height
+        ))),
+        None => Err(ProviderError::InvalidInput(format!(
+            "transaction {} is not confirmed: it is not in the chain as of block {h}",
+            seed_tx.txid
+        ))),
+    }
+}
+
+/// The outputs the seed names: the chosen output, those paying the address, or every
+/// spendable output with a value for a whole transaction.
+fn seed_outputs(seed: &Seed, seed_tx: &UtxoTx) -> Result<SeedOutputs, ProviderError> {
+    Ok(match seed {
         Seed::Output { vout, .. } => {
             let o = seed_tx
                 .outputs
@@ -162,162 +226,115 @@ pub async fn trace_bitcoin(
             .filter(|o| o.script_type.is_spendable() && o.value > 0)
             .map(|o| (o.index, o.address.clone(), o.value))
             .collect(),
-    };
-    let full_amount: u64 = match (config.direction, &seed) {
-        (Direction::Backward, Seed::Tx { .. }) => seed_tx.total_out(),
-        _ => seed_outputs.iter().map(|(_, _, v)| v).sum(),
-    };
+    })
+}
+
+/// The amount to follow: the whole seed, or the share an earlier trace continues with.
+fn share_to_follow(seed_share: Option<u64>, full_amount: u64) -> Result<u64, ProviderError> {
     // Continuing an earlier trace: only its share of the seed is followed. A share larger
     // than the seed means the continuation was set up wrongly: say so, never clip silently.
-    if config.seed_share == Some(0) {
+    if seed_share == Some(0) {
         return Err(ProviderError::InvalidInput(
             "the share to follow is 0 sats: there is nothing to trace".into(),
         ));
     }
-    if let Some(share) = config.seed_share
+    if let Some(share) = seed_share
         && share > full_amount
     {
         return Err(ProviderError::InvalidInput(format!(
             "the share to follow ({share} sats) is larger than the start ({full_amount} sats)"
         )));
     }
-    let seed_amount = config.seed_share.unwrap_or(full_amount);
-    // Following only a share of the seed: the rest of it is other funds, so amounts are
-    // allocations from the start (named by the earlier trace's mixing if known).
-    let carried_mixing = config
-        .mixed_in
-        .clone()
-        .or_else(|| (seed_amount < full_amount).then(|| seed_tx.txid.clone()));
-    // The seed outputs' traced amounts: their values, scaled to the share (remainder to the
-    // first so they add up exactly).
-    let traced_values: Vec<u64> = {
-        let mut v: Vec<u64> = seed_outputs
-            .iter()
-            .map(|(_, _, value)| {
-                (*value as u128 * seed_amount as u128 / full_amount.max(1) as u128) as u64
-            })
-            .collect();
-        let rest = seed_amount.saturating_sub(v.iter().sum::<u64>());
-        if let Some(first) = v.first_mut() {
-            *first += rest;
-        }
-        v
-    };
-    let min_amount = config
-        .min_amount
-        .unwrap_or_else(|| default_min_amount(seed_amount));
-    if min_amount > seed_amount {
-        return Err(ProviderError::InvalidInput(format!(
-            "the minimum branch size ({min_amount} sats) is larger than the amount traced ({seed_amount} sats): nothing would be followed"
-        )));
-    }
-    let seed_list: Vec<SeedOutput> = seed_outputs
+    Ok(seed_share.unwrap_or(full_amount))
+}
+
+/// The seed outputs' traced amounts: their values, scaled to the share (remainder to the
+/// first so they add up exactly).
+fn traced_values(seed_outputs: &SeedOutputs, seed_amount: u64, full_amount: u64) -> Vec<u64> {
+    let mut v: Vec<u64> = seed_outputs
         .iter()
-        .zip(traced_values.iter())
-        .map(|((vout, address, amount), traced)| SeedOutput {
-            txid: seed_tx.txid.clone(),
-            vout: *vout,
-            address: address.clone(),
-            amount: *amount,
-            time: block_time(&seed_tx),
-            traced: *traced,
+        .map(|(_, _, value)| {
+            (*value as u128 * seed_amount as u128 / full_amount.max(1) as u128) as u64
         })
         .collect();
+    let rest = seed_amount.saturating_sub(v.iter().sum::<u64>());
+    if let Some(first) = v.first_mut() {
+        *first += rest;
+    }
+    v
+}
 
-    // A label on the start address is reported too (it never stops the trace there).
-    // Forward from a whole transaction, its outputs are checked as endpoints instead.
-    // The start's own addresses are never endpoints: the chosen output's address, or for a
-    // whole transaction the sender's (its input addresses: change back to them is theirs).
-    t.start_addresses = if t.whole_tx_seed {
-        seed_tx
-            .inputs
+/// Forward: one coin per seed output, with its traced amount.
+fn forward_seeds(
+    seed_tx: &UtxoTx,
+    seed_outputs: SeedOutputs,
+    traced_values: &[u64],
+    carried_mixing: &Option<String>,
+) -> Vec<Coin> {
+    seed_outputs
+        .into_iter()
+        .zip(traced_values.iter())
+        .map(|((vout, address, _), traced)| Coin {
+            txid: seed_tx.txid.clone(),
+            vout,
+            address,
+            amount: *traced,
+            hop: 0,
+            depth: 0,
+            on_chain: false,
+            time: block_time(seed_tx),
+            path: vec![seed_tx.txid.clone()],
+            mixed_at: carried_mixing.clone(),
+            // A continuation carries no bound from the earlier trace.
+            certain: if carried_mixing.is_none() { *traced } else { 0 },
+        })
+        .collect()
+}
+
+/// Backward: the seed transaction as the first source, its traced outputs as receivers.
+fn backward_seed(
+    seed: &Seed,
+    seed_tx: &UtxoTx,
+    seed_outputs: &SeedOutputs,
+    traced_values: &[u64],
+    seed_amount: u64,
+    carried_mixing: &Option<String>,
+) -> Source {
+    // A whole transaction is traced back as one receiver: the transaction itself.
+    let receivers = match seed {
+        Seed::Tx { .. } => vec![Receiver {
+            address: None,
+            coin: Some(seed_tx.txid.clone()),
+            amount: seed_amount,
+        }],
+        _ => seed_outputs
             .iter()
-            .filter_map(|i| i.address.clone())
-            .collect()
-    } else {
-        seed_outputs
-            .iter()
-            .filter_map(|(_, a, _)| a.clone())
-            .collect()
+            .zip(traced_values.iter())
+            .map(|((vout, address, _), traced)| Receiver {
+                address: address.clone(),
+                coin: Some(format!("{}:{vout}", seed_tx.txid)),
+                amount: *traced,
+            })
+            .collect(),
     };
-    let start_outputs: &[(u32, Option<Address>, u64)] =
-        if t.whole_tx_seed && config.direction == Direction::Forward {
-            &[]
-        } else {
-            &seed_outputs
-        };
-    for (_, address, _) in start_outputs {
-        if let Some(a) = address
-            && let Some(l) = labels.lookup(a)
-        {
-            t.saw_label(l);
-        }
+    Source {
+        txid: seed_tx.txid.clone(),
+        hop: 0,
+        depth: 0,
+        on_chain: false,
+        receivers,
+        path: vec![seed_tx.txid.clone()],
+        mixed_at: carried_mixing.clone(),
     }
-    match config.direction {
-        Direction::Forward => {
-            if carried_mixing.is_none() {
-                for (vout, _, _) in &seed_outputs {
-                    t.pure.insert(format!("{}:{vout}", seed_tx.txid));
-                }
-            }
-            let coins = seed_outputs
-                .into_iter()
-                .zip(traced_values.iter())
-                .map(|((vout, address, _), traced)| Coin {
-                    txid: seed_tx.txid.clone(),
-                    vout,
-                    address,
-                    amount: *traced,
-                    hop: 0,
-                    depth: 0,
-                    on_chain: false,
-                    time: block_time(&seed_tx),
-                    path: vec![seed_tx.txid.clone()],
-                    mixed_at: carried_mixing.clone(),
-                    // A continuation carries no bound from the earlier trace.
-                    certain: if carried_mixing.is_none() { *traced } else { 0 },
-                })
-                .collect();
-            t.forward(coins, min_amount, progress).await;
-        }
-        Direction::Backward => {
-            // A whole transaction is traced back as one receiver: the transaction itself.
-            let receivers = match &seed {
-                Seed::Tx { .. } => vec![Receiver {
-                    address: None,
-                    coin: Some(seed_tx.txid.clone()),
-                    amount: seed_amount,
-                }],
-                _ => seed_outputs
-                    .iter()
-                    .zip(traced_values.iter())
-                    .map(|((vout, address, _), traced)| Receiver {
-                        address: address.clone(),
-                        coin: Some(format!("{}:{vout}", seed_tx.txid)),
-                        amount: *traced,
-                    })
-                    .collect(),
-            };
-            let source = Source {
-                txid: seed_tx.txid.clone(),
-                hop: 0,
-                depth: 0,
-                on_chain: false,
-                receivers,
-                path: vec![seed_tx.txid.clone()],
-                mixed_at: carried_mixing.clone(),
-            };
-            t.backward(vec![source], min_amount, progress).await;
-        }
-    }
+}
 
-    let mut leads = std::mem::take(&mut t.leads);
-    for l in &mut leads {
+/// Mixed only with funds too small to have replaced any of it (dust): the whole amount is
+/// traced funds whatever the allocation, an on-chain fact after all (§5, §6). Only funds at
+/// rest and branches not followed, whose claim is about the amount alone; identifications
+/// keep their own claim.
+fn settle_certain(leads: &mut [Lead]) {
+    for l in leads {
         l.certain = l.certain.min(l.amount);
-        // Mixed only with funds too small to have replaced any of it (dust): the whole amount
-        // is traced funds whatever the allocation, an on-chain fact after all (§5, §6). Only
-        // funds at rest and branches not followed, whose claim is about the amount alone;
-        // identifications keep their own claim.
         if l.amount > 0
             && l.certain == l.amount
             && matches!(l.kind, LeadKind::AtRest | LeadKind::Unexplored { .. })
@@ -327,15 +344,17 @@ pub async fn trace_bitcoin(
             l.confidence = Confidence::Certain;
         }
     }
-    // A route through a transaction that is not confirmed yet can still disappear (replaced
-    // or dropped): such leads are at most Medium and say so.
-    let unconfirmed: HashSet<&str> = t
-        .txs
+}
+
+/// A route through a transaction that is not confirmed yet can still disappear (replaced or
+/// dropped): such leads are at most Medium and say so.
+fn mark_unconfirmed(leads: &mut [Lead], txs: &HashMap<String, UtxoTx>) {
+    let unconfirmed: HashSet<&str> = txs
         .values()
         .filter(|x| x.block.is_none())
         .map(|x| x.txid.as_str())
         .collect();
-    for l in &mut leads {
+    for l in leads {
         let Some(u) = l.path.iter().find(|p| unconfirmed.contains(p.as_str())) else {
             continue;
         };
@@ -378,39 +397,22 @@ pub async fn trace_bitcoin(
             .min(l.claim.confidence())
             .min(Confidence::Medium);
     }
-    // A lead reached by several routes: if the mixing happened on another route than the
-    // one shown (the shortest), say so, so its transaction is not looked for on this path.
-    for l in &mut leads {
+}
+
+/// A lead reached by several routes: if the mixing happened on another route than the one
+/// shown (the shortest), say so, so its transaction is not looked for on this path.
+fn note_mixing_elsewhere(leads: &mut [Lead], carried_mixing: Option<&String>) {
+    for l in leads {
         if let (Some(m), Claim::Inference { evidence, .. }) = (&l.mixed_in, &mut l.claim)
             && !l.path.contains(m)
             && l.txid.as_deref() != Some(m.as_str())
-            && carried_mixing.as_ref() != Some(m)
+            && carried_mixing != Some(m)
         {
             evidence.push(format!(
                 "transaction {m} is on another route that also reaches this lead, not on the route shown"
             ));
         }
     }
-    leads.sort_by(|a, b| b.amount.cmp(&a.amount).then(a.hops.cmp(&b.hops)));
-    Ok(TraceReport {
-        direction: config.direction,
-        seed: seed.describe(),
-        seed_amount,
-        seed_outputs: seed_list,
-        allocation: "pro_rata".into(),
-        min_amount,
-        config,
-        leads,
-        flows: merge_flows(t.flows),
-        labels_seen: t.labels_seen,
-        stats: t.stats,
-        small_branches: {
-            let mut b = t.small;
-            b.sort_by(|x, y| y.amount.cmp(&x.amount).then(x.hop.cmp(&y.hop)));
-            b.truncate(SMALL_BRANCHES_LISTED);
-            b
-        },
-    })
 }
 
 /// A traced amount sitting in one transaction output (forward).
@@ -786,6 +788,79 @@ impl<T> Queue<T> {
 }
 
 impl<'a> Tracer<'a> {
+    /// A tracer with nothing read yet.
+    fn new(
+        provider: &'a dyn BitcoinProvider,
+        labels: &'a dyn LabelLookup,
+        seed: &Seed,
+        config: TraceConfig,
+    ) -> Self {
+        Tracer {
+            provider,
+            labels,
+            config,
+            txs: HashMap::new(),
+            spends: HashMap::new(),
+            summaries: HashMap::new(),
+            deposits: HashMap::new(),
+            failed_checks: HashMap::new(),
+            budget_branches: 0,
+            pure: HashSet::new(),
+            verdicts: HashMap::new(),
+            sample_failed: None,
+            shapes: HashMap::new(),
+            samples: HashMap::new(),
+            leads: Vec::new(),
+            lead_index: HashMap::new(),
+            flows: Vec::new(),
+            labels_seen: Vec::new(),
+            stats: TraceStats::default(),
+            via: None,
+            mixed_in: None,
+            sure: None,
+            sure_next: None,
+            whole_tx_seed: matches!(seed, Seed::Tx { .. }),
+            small: Vec::new(),
+            start_addresses: HashSet::new(),
+            split: Splits::default(),
+        }
+    }
+
+    /// The start's own addresses, which are never endpoints, and the labels on the start
+    /// outputs' addresses, which are reported.
+    fn note_start(&mut self, seed_tx: &UtxoTx, seed_outputs: &SeedOutputs) {
+        // A label on the start address is reported too (it never stops the trace there).
+        // Forward from a whole transaction, its outputs are checked as endpoints instead.
+        // The start's own addresses are never endpoints: the chosen output's address, or for
+        // a whole transaction the sender's (its input addresses: change back to them is
+        // theirs).
+        self.start_addresses = if self.whole_tx_seed {
+            seed_tx
+                .inputs
+                .iter()
+                .filter_map(|i| i.address.clone())
+                .collect()
+        } else {
+            seed_outputs
+                .iter()
+                .filter_map(|(_, a, _)| a.clone())
+                .collect()
+        };
+        let start_outputs: &[(u32, Option<Address>, u64)] =
+            if self.whole_tx_seed && self.config.direction == Direction::Forward {
+                &[]
+            } else {
+                seed_outputs
+            };
+        for (_, address, _) in start_outputs {
+            if let Some(a) = address
+                && let Some(l) = self.labels.lookup(a)
+            {
+                self.saw_label(l);
+            }
+        }
+    }
+
     async fn tx(&mut self, txid: &str) -> Result<UtxoTx, ProviderError> {
         if let Some(tx) = self.txs.get(txid) {
             return Ok(tx.clone());
