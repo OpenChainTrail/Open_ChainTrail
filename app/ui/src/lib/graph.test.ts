@@ -6,8 +6,9 @@ import large from "../../fixtures/btc_trace_large.json";
 import fanin from "../../fixtures/btc_trace_fanin.json";
 import chain from "../../fixtures/btc_trace_chain.json";
 import alloutputs from "../../fixtures/btc_trace_alloutputs.json";
-import { type DisplayOptions, arrowScale, arrowWidth, buildDisplay, defaultMinShareBp, displayPath, findNodes, leadPath, leadSpine, nodeForLead, routeToNode } from "./graph";
+import { type DisplayOptions, amountQuery, arrowScale, arrowWidth, buildDisplay, defaultMinShareBp, displayPath, findNodes, leadPath, leadSpine, nodeForLead, routeToNode } from "./graph";
 import { leadsCsv } from "./export";
+import { formatUnits } from "./format";
 import { toTrace as toTraceForTest } from "./model";
 
 const views: [string, TraceView][] = [
@@ -173,6 +174,29 @@ describe("funds not drawn", () => {
 });
 
 describe("find in graph", () => {
+  it("reads an amount as typed: its value and how many decimals", () => {
+    expect(amountQuery("16.9", 8)).toEqual({ units: 1_690_000_000n, typed: 1 });
+    expect(amountQuery("1,000", 8)).toEqual({ units: 100_000_000_000n, typed: 0 });
+    expect(amountQuery("0,25", 8)).toEqual({ units: 25_000_000n, typed: 2 });
+    expect(amountQuery("1J3Jz3FN", 8)).toBeNull();
+    expect(amountQuery("1.2.3", 8)).toBeNull();
+  });
+
+  it("finds a point by an amount it received or sent, to the digits typed", () => {
+    const t = toTraceForTest(large as unknown as TraceView);
+    const n = t.graph.nodes.find((x) => !x.seed && x.equivIn > 10_000n)!;
+    const whole = formatUnits(n.equivIn, 8, 0);
+    const exact = findNodes(large as unknown as TraceView, whole);
+    expect(exact[0]!.equivIn === n.equivIn || exact[0]!.equivOut === n.equivIn).toBe(true);
+    // Fewer digits: every point found begins with them, the one above among them.
+    const typed = whole.includes(".") ? whole.slice(0, whole.indexOf(".") + 2) : whole;
+    const q = amountQuery(typed, 8)!;
+    const step = 10n ** BigInt(8 - q.typed);
+    const hits = findNodes(large as unknown as TraceView, typed);
+    expect(hits.map((h) => h.id)).toContain(n.id);
+    for (const h of hits) expect([h.equivIn, h.equivOut].some((a) => a > 0n && a - (a % step) === q.units)).toBe(true);
+  });
+
   it("draws a found node with its route from the start", () => {
     const v = large as unknown as TraceView;
     const hits = findNodes(v, "1J3Jz3FN");

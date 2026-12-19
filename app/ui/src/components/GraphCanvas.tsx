@@ -15,7 +15,7 @@ import { type Display, type Palette, graphStyle, isGroupId, labelWidth } from ".
 import { graphKey } from "../lib/shortcuts";
 import type { NodeStyleKey } from "../lib/meaning";
 import { NODE_STYLES } from "../lib/meaning";
-import { MARK_COLOURS, MARK_WORDS, type MarkColour } from "../lib/workspace";
+import { MARK_COLOURS, MARK_WORDS, type MarkColour, type Pins } from "../lib/workspace";
 import { Minimap } from "./Minimap";
 import { type LayoutRequest, type LayoutResult, isLatestLayout, nextLayout, supersedeLayouts } from "./layoutWork";
 
@@ -625,6 +625,8 @@ export function GraphCanvas({
   onFit,
   onMenu,
   marks,
+  pins,
+  onPins,
 }: {
   display: Display;
   /** Displayed ids on the selected lead's path. */
@@ -659,6 +661,10 @@ export function GraphCanvas({
   onMenu?: (id: string, at: { x: number; y: number }) => void;
   /** The investigator's marks, by drawn point. */
   marks?: Readonly<Record<string, MarkColour>>;
+  /** Points kept where the person put them, by drawn point (ADR-0073). Read once. */
+  pins?: Pins | null;
+  /** Told the kept points whenever one is pinned, moved or let go. */
+  onPins?: (pins: Pins) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const cyRef = useRef<Core | null>(null);
@@ -670,8 +676,14 @@ export function GraphCanvas({
   const focusRef = useRef(focusId);
   focusRef.current = focusId;
   const [arranging, setArranging] = useState(false);
-  /** Positions of nodes the investigator dragged. */
-  const pinned = useRef(new Map<string, Position>());
+  /** Positions of nodes the investigator dragged or pinned (the kept ones first). */
+  const [keptPins] = useState(() => new Map<string, Position>(Object.entries(pins ?? {}).map(([id, p]) => [id, { ...p }])));
+  const pinned = useRef(keptPins);
+  const onPinsRef = useRef(onPins);
+  onPinsRef.current = onPins;
+  /** Tell the board the kept points (rounded: they are kept in the view state). */
+  const tellPins = () =>
+    onPinsRef.current?.(Object.fromEntries([...pinned.current].map(([id, p]) => [id, { x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 }])));
   /** The kept camera, until the graph is first drawn and it is applied. */
   const openCamera = useRef(camera);
   /** The kept camera is the opening view: the views the opening would work out are skipped. */
@@ -725,7 +737,32 @@ export function GraphCanvas({
       maxZoom: CAMERA_MAX_ZOOM,
       boxSelectionEnabled: false,
     });
-    cy.on("tap", "node", (e) => onSelectRef.current({ type: "node", id: e.target.id() }));
+    // A long press on a touch screen opens the same menu (ADR-0073); the lift that ends it is
+    // not a tap (it would choose the point and move the view away).
+    let held = false;
+    cy.on("tapstart", () => {
+      held = false;
+    });
+    cy.on("taphold", "node", (e) => {
+      const o = e.originalEvent as Event | undefined;
+      if (!onMenuRef.current || typeof TouchEvent === "undefined" || !(o instanceof TouchEvent)) return;
+      held = true;
+      // Cytoscape would select the point as the finger lifts: it may not, until that is over.
+      const n = e.target as cytoscape.NodeSingular;
+      n.unselectify();
+      cy.one("tapend", () => setTimeout(() => n.selectify(), 0));
+      const id = n.id();
+      const t = o.touches[0] ?? o.changedTouches[0];
+      const at = t ? { x: t.clientX, y: t.clientY } : placeOf(cy, id);
+      if (at) onMenuRef.current(id, at);
+    });
+    cy.on("tap", "node", (e) => {
+      if (held) {
+        held = false;
+        return;
+      }
+      onSelectRef.current({ type: "node", id: e.target.id() });
+    });
     cy.on("tap", "edge", (e) => onSelectRef.current({ type: "edge", id: e.target.id() }));
     cy.on("tap", (e) => {
       if (e.target === cy) onSelectRef.current(null);
@@ -785,6 +822,7 @@ export function GraphCanvas({
       }
       pinned.current.set(id, { ...e.target.position() });
       e.target.addClass("pinned");
+      tellPins();
       routeAroundNodes(cy);
     });
     // The canvas changes size with the strips around it (notice, tools), not only the window.
@@ -824,6 +862,7 @@ export function GraphCanvas({
       relayout: () => {
         pinned.current.clear();
         cy.nodes().removeClass("pinned");
+        tellPins();
         cy.nodes().stop(true, true);
         const before = new Map(cy.nodes().map((n) => [n.id(), { ...n.position() }]));
         const finish = () => {
@@ -906,6 +945,7 @@ export function GraphCanvas({
           pinned.current.delete(id);
           el.removeClass("pinned");
         }
+        tellPins();
       },
       placeOf: (id: string) => placeOf(cy, id),
     };

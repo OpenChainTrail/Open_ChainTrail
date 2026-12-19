@@ -5,8 +5,9 @@
 // rings the point and is said on its card and in the bar; the menu key opens the menu of the
 // selected point, the arrows move through it and Escape gives the focus back; "Highlight its
 // route" lights its routes from the start; "Show only its routes" keeps only those; a pin stays;
-// the marks are kept on reload; the 3D view shows the same marks, leaves out what is hidden and
-// opens the same menu on a right-click. Run after `npm run build`:  npm run e2e
+// the marks and a point put somewhere are kept on reload; Find takes an amount; the 3D view shows
+// the same marks, leaves out what is hidden and opens the same menu on a right-click; a long press
+// opens the menu on a touch screen, in both views. Run after `npm run build`:  npm run e2e
 
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
@@ -190,6 +191,14 @@ try {
   await openMenuAt(await at(target.id));
   check((await item("Unpin it").count()) === 1, "and the menu then offers to unpin it");
   await page.keyboard.press("Escape");
+  // A point dragged somewhere of the person's own stays there, also after a reload (below).
+  const grab = await at(target.id);
+  await page.mouse.move(grab.x, grab.y);
+  await page.mouse.down();
+  await page.mouse.move(grab.x + 40, grab.y + 70, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  const put = await page.evaluate((id) => ({ ...window.__chaintrailCy.getElementById(id).position() }), target.id);
   // A click beside the menu closes it.
   await openMenuAt(await at(target.id));
   await page.mouse.click(30, 450);
@@ -201,6 +210,29 @@ try {
   await page.waitForSelector(".summary-amount", { timeout: 30000 });
   await settled();
   check(await page.evaluate((id) => window.__chaintrailCy.getElementById(id).hasClass("mark-red"), target.id), "the mark is kept with the view (reload)");
+  const back = await page.evaluate((id) => {
+    const n = window.__chaintrailCy.getElementById(id);
+    return { ...n.position(), pinned: n.hasClass("pinned") };
+  }, target.id);
+  check(back.pinned && Math.abs(back.x - put.x) < 1 && Math.abs(back.y - put.y) < 1, "a point put in a place of the person's own is there again after a reload");
+
+  // ---- Find by an amount ----------------------------------------------------------------------------
+  const amountShown = await page.evaluate(() => {
+    const n = window.__chaintrailCy
+      .nodes()
+      .filter((x) => !x.hasClass("seed") && /\d\.\d/.test(String(x.data("label"))))
+      .sort((a, b) => b.data("size") - a.data("size"))[0];
+    const m = /(\d[\d,]*)\.(\d)/.exec(String(n.data("label")));
+    return `${m[1]}.${m[2]}`;
+  });
+  await page.getByLabel("Find an address, transaction, label or amount in this graph").fill(amountShown);
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(800);
+  const foundCard = (await page.locator("aside.side").textContent()) ?? "";
+  check(
+    (await page.evaluate(() => window.__chaintrailCy.$(":selected").length)) === 1 && foundCard.replace(/\s/g, "").includes(amountShown),
+    `Find takes an amount ("${amountShown}") and chooses a point that moved an amount beginning with it`,
+  );
 
   // ---- The 3D view -------------------------------------------------------------------------------
   await openMenuAt(await at(target.id));
@@ -226,12 +258,62 @@ try {
   check(spaceNames.includes("Fly to it") && spaceNames.includes("Mark red") && !spaceNames.includes("Pin it here"), "a right-click on a point of the 3D view opens its menu, with Fly to it");
   await page.keyboard.press("Escape");
   // One search for both views: found in the 3D view, the point is chosen and named.
-  await page.getByLabel("Find an address or transaction in this 3D view").fill("3EYkxQSUv2Kc");
+  await page.getByLabel("Find an address, transaction, label or amount in this 3D view").fill("3EYkxQSUv2Kc");
   await page.keyboard.press("Enter");
   await page.waitForTimeout(1500);
   check(/3EYkxQSU/.test((await page.locator("aside.side").textContent()) ?? ""), "Find in 3D chooses the point found");
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   check(!/branch hidden/.test((await page.locator(".workspace-bar").textContent()) ?? ""), "Undo works from the 3D view too");
+
+  // ---- A long press on a touch screen --------------------------------------------------------------
+  const touch = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true });
+  await touch.addInitScript(() => {
+    localStorage.setItem("chaintrail-level", "advanced");
+    localStorage.setItem("chaintrail-board-view", "graph");
+  });
+  const tp = await touch.newPage();
+  tp.on("pageerror", (e) => errors.push(String(e)));
+  const cdp = await touch.newCDPSession(tp);
+  const press = async (p, ms = 800) => {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: p.x, y: p.y }] });
+    await tp.waitForTimeout(ms);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+  await tp.goto(`${BASE}/?mock=1&debug=1#/trace?${TRACE}&run=1`);
+  await tp.waitForSelector(".summary-amount", { timeout: 30000 });
+  await tp.waitForFunction(() => window.__chaintrailCy?.nodes().length > 0);
+  await tp.waitForTimeout(1500);
+  const touchMenu = tp.getByRole("menu");
+  const spot = await tp.evaluate((id) => {
+    const cy = window.__chaintrailCy;
+    cy.$(":selected").unselect();
+    const n = cy.getElementById(id);
+    cy.center(n);
+    const box = cy.container().getBoundingClientRect();
+    const p = n.renderedPosition();
+    return { x: box.left + p.x, y: box.top + p.y };
+  }, target.id);
+  await tp.waitForTimeout(400);
+  await press(spot);
+  await touchMenu.waitFor({ timeout: 3000 }).catch(() => {});
+  check((await touchMenu.count()) === 1, "a long press on a point of the graph opens its menu on a touch screen");
+  check((await tp.evaluate((id) => window.__chaintrailCy.getElementById(id).selected(), target.id)) === false, "and lifting the finger does not choose the point");
+  await tp.keyboard.press("Escape");
+  await tp.getByRole("tab", { name: "3D", exact: true }).click();
+  await tp.locator(".scene-canvas").waitFor();
+  await tp.locator(".scene-name", { hasText: "Start" }).first().waitFor();
+  const tmotion = tp.getByRole("button", { name: "Stop motion" });
+  if (await tmotion.count()) await tmotion.click();
+  await tp.waitForTimeout(500);
+  const spot3 = await tp.evaluate(() => {
+    const el = [...document.querySelectorAll(".scene-name:not(.scene-guide)")].find((e) => e.style.display !== "none" && !/^Start/.test(e.textContent ?? ""));
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: el.classList.contains("below") ? r.top - 16 : r.bottom + 16 };
+  });
+  await press(spot3);
+  await touchMenu.waitFor({ timeout: 3000 }).catch(() => {});
+  check((await touchMenu.getByRole("menuitem", { name: "Fly to it", exact: true }).count()) === 1, "a long press on a point of the 3D view opens its menu too");
+  await touch.close();
 
   check(errors.length === 0, `no errors in the page${errors.length ? `: ${errors.join(" | ")}` : ""}`);
   await browser.close();

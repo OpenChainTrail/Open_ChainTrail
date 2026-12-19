@@ -19,13 +19,16 @@ ADR-0054 already hold the 3D view to "display only"; this record holds the works
 
 ## Decision
 1. **One menu on every point, in both views** (`lib/pointMenu.ts`, `components/PointMenu.tsx`).
-   A right-click on a point, or the Menu key or Shift+F10 on the chosen one, opens "What to do
-   with {name}". A right-click does not choose the point: choosing a lead moves the view to its
+   A right-click on a point, a long press on a touch screen, or the Menu key or Shift+F10 on the
+   chosen one, opens "What to do with {name}". A right-click or a long press does not choose the
+   point: choosing a lead moves the view to its
    route, and the menu must open where the person pointed. Its groups, in this order:
    - the view: "Highlight its route", "Show only its routes", "Hide what follows it" (not for the
      start, nor a point nothing follows), and their undoing; on the graph "Pin it here" and
      "Close its group" (a point shown out of an opened group); in 3D "Fly to it";
-   - the person's mark: "Mark red", "amber", "green", "blue", "Remove the mark";
+   - the person's mark: "Mark red", "amber", "green", "blue", "Remove the mark"; with a case open,
+     "Add a note…" or "Edit your note…", the case's own note on that address or transaction
+     (shown on the card as "Your note", printed in a case report as the person's words);
    - work: the next trace from it (the link the point's details offer), "Add to a finding…"
      with a case open, "Open address", "Copy the address" or "Copy the transaction id".
    A group of small branches has one item, "Open the group". The menu is a menu to a screen
@@ -52,13 +55,17 @@ ADR-0054 already hold the 3D view to "display only"; this record holds the works
    board's view state: kept in the browser history and, in a case, with the trace's saved view
    (at most 500 points each; ids the trace does not hold are dropped when read). "Show everything"
    clears what is hidden and lit and keeps the marks. A pin (a dragged point, or "Pin it here")
-   keeps the point where it stands while points are opened or hidden, until "Lay out again"; pins
-   are not kept with the view.
+   keeps the point where it stands while points are opened or hidden, until "Lay out again", and
+   is kept with the view too (its place on the graph, at most 500). The 3D view has no pins: its
+   places are the Deep Orbit layout's (ADR-0054), where a ring is a hop.
 6. **Undo and redo.** Every change to the workspace or to the opened groups is a step: "Undo" and
    "Redo" in the workspace bar, Ctrl+Z (⌘Z), Ctrl+Shift+Z or Ctrl+Y on the board outside a text
    field, the last 100 steps, each said in words ("Undone: hide what follows a point"). A drag is
    not a step.
 7. **One search for both views.** The graph's Find is in 3D's bar too, and flies to what it finds.
+   It takes an address, a transaction id, a label or an amount: "16.9" finds the points that
+   received or sent an amount of the traced asset beginning with it (16.9 or 16.95, never 116.9),
+   one to the last digit first; an amount is matched by its value, not as text in a caption.
 
 ## Not in this stage
 - "Follow from here": a new trace from a point, joined to this one on the same board, needs its

@@ -253,7 +253,7 @@ export function ItemNote({ chain, target, item }: { chain: Chain; target: Annota
           <span className="small">
             <strong>Your note</strong> <span className="muted">(case {caseLink})</span>
           </span>
-          <button type="button" className="btn subtle" onClick={() => setEditing(true)}>
+          <button type="button" className="btn subtle" data-act="item-note" onClick={() => setEditing(true)}>
             Edit
           </button>
         </div>
@@ -261,7 +261,7 @@ export function ItemNote({ chain, target, item }: { chain: Chain; target: Annota
       </div>
     ) : (
       <p className="small">
-        <button type="button" className="btn subtle" onClick={() => setEditing(true)}>
+        <button type="button" className="btn subtle" data-act="item-note" onClick={() => setEditing(true)}>
           Add a note on this {what}
         </button>{" "}
         <span className="muted">in case {caseLink}</span>

@@ -16,6 +16,7 @@ export type PointAction =
   | "close-group"
   | "mark"
   | "unmark"
+  | "note"
   | "finding"
   | "trace"
   | "address"
@@ -54,8 +55,10 @@ export interface MenuContext {
   ws: Workspace;
   address: string | null;
   txid: string | null;
-  /** A case is open, so the point can be added to one of its findings. */
+  /** A case is open, so the point can be added to one of its findings or given a note. */
   caseOpen: boolean;
+  /** The open case has the person's note on this address or transaction. */
+  noted?: boolean;
   /** A trace from this point, where one can be started (the details' own button). */
   next: { label: string; href: string; title?: string } | null;
   /** The page of the address. */
@@ -90,6 +93,9 @@ export function pointMenu(c: MenuContext): Menu {
   menu.push([
     ...MARK_COLOURS.map((colour): MenuItem => ({ action: "mark", colour, label: `Mark ${MARK_WORDS[colour].toLowerCase()}`, checked: mark === colour })),
     ...(mark ? [{ action: "unmark" as const, label: "Remove the mark" }] : []),
+    ...(c.caseOpen && (c.address || c.txid)
+      ? [{ action: "note" as const, label: c.noted ? "Edit your note…" : "Add a note…", title: "Your words on it, kept in the case and shown as yours, never as a label" }]
+      : []),
   ]);
   const work: MenuItem[] = [];
   if (c.next) work.push({ action: "trace", label: c.next.label, href: c.next.href, ...(c.next.title ? { title: c.next.title } : {}) });

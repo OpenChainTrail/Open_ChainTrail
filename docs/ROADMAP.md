@@ -1002,6 +1002,9 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       trace, "Add to a finding…", open or copy the address; kept with the view (history and case); undo and redo
       of 100 steps (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y); the workspace bar above the view; one Find for both views;
       display only (`e2e/workspace.e2e.mjs`)
+- [x] Graph workspace, stage 1's rest (ADR-0073): a long press opens the menu on a touch screen (both views);
+      "Add a note…" with a case open (the case's note on the item); dragged and pinned points kept with the
+      view (`parsePins`); Find takes an amount (`amountQuery` in `lib/graph.ts`)
 - [ ] Graph workspace, stage 2: "Follow from here", a second trace joined to the first on one board (ADR-0074)
 - [ ] Snips: a picture of the view with a caption, ordered into the report, with its fingerprint in the
       evidence bundle (ADR-0075; the owner chose this before the first-person view)
