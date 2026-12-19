@@ -13,7 +13,7 @@ description = "Addresses in two seizures the US Department of Justice published 
 category = "ransomware"
 confidence = "medium"
 caution = "The court document does not print this address in full. The match to the ledger is this project's reading (the printed part of the address, the amounts and the dates), not the document's own statement; and the document is an affidavit, not a judgment."
-basis = "official_act"
+basis = "derived"
 
 [[group]]
 entity = "Colonial Pipeline ransom (2021): the FBI's \"Subject Address\""

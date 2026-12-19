@@ -15,4 +15,7 @@ mod store;
 pub use cached::{BITCOIN_SAFE_DEPTH, CachePolicy, CacheStats, CachedBitcoin};
 pub use cached_account::{CachedAccount, ETHEREUM_SAFE_DEPTH, TRON_SAFE_DEPTH, safe_depth};
 pub use error::StoreError;
-pub use store::{Store, app_data_dir, create_private_dir, make_app_data_private};
+pub use store::{
+    Store, app_data_dir, create_private_dir, create_private_dir_new, make_app_data_private,
+    owner_only,
+};

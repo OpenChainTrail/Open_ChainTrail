@@ -740,6 +740,15 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       the address and transaction pages (a label keeps its name, category, confidence, basis and caution;
       "Who says so", evidence lists and how-to notes open in place)
 - [ ] Later (ADR-0055): the 3D view's overlays (left to the Deep Orbit work)
+- [x] Review 4 (2026-12-18), quick correctness fixes (suggestions 2, 6 and 10): "Verify facts" run before
+      "Save to case" is recorded in the case's activity log with the time it ran (`EvidenceStore::set_check`,
+      carried by `case_add_trace` when the facts checked are the saved trace's), so the case report no longer
+      prints a verified trace as not verified; tests for the verifier's success-flag comparison and the Merkle
+      position past the branch's end; `chaintrail serve` checks the token and the Host before any request body
+      is read (`guard`), and only `case_add_trace` and `case_import` may send a large one; every file and
+      folder made in the data folder is owner-only (`ct_store::owner_only`, `create_private_dir_new`);
+      PRIVACY.md says what a browser keeps; `court-redacted-addresses.toml` states `derived` ("Our match"),
+      and an `official_act` label reads "Official record", not "Official list"
 
 ## Later
 - Watchlists and alerts when traced funds move

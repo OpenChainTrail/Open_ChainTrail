@@ -36,6 +36,16 @@ GitHub also say what the accuracy gate checked on that commit.
 - With a case open, drag a point of the graph, a lead or a transfer of the route onto the findings tray
   to add it to a finding (new or already there); "Add to a finding…" still does it from the keyboard.
 
+**Fixed after the fourth independent review**
+- A "Verify facts" run made before "Save to case" is now recorded in the case, so the case report no
+  longer prints a verified trace as "not verified".
+- The two seizure addresses matched to documents that redact them (Colonial Pipeline, Bitfinex) are marked
+  "Our match", not an authority's statement; sanctions and court labels read "Official record".
+- `chaintrail serve` refuses a request without the access token before reading its body, and only saving a
+  trace into a case or importing a case may send a large one.
+- On macOS and Linux every file ChainTrail creates in its data folder is readable by your account only.
+- PRIVACY.md says what your browser keeps when ChainTrail runs in it.
+
 **Fixed by a review of the code**
 - Bitcoin traces: a CoinJoin change matched to a coin never counts for more than that coin (such a
   trace could fail or give a wrong share), and a CoinJoin whose input was all change no longer gives the

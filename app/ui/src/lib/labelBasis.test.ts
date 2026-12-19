@@ -48,6 +48,12 @@ describe("label basis wording", () => {
     expect(labelTooltip({ ...base, source: "s" })).not.toContain("Caution");
   });
 
+  it("calls a sanctions list or a court document an official record, not a list (review of 2026-12-18)", () => {
+    const court = { ...base, basis: "official_act" as const, role: null };
+    expect(basisTag(court)).toBe("Official record");
+    expect(labelStatement(court)).toContain("An official record (a sanctions list or a court document) names this address as");
+  });
+
   it("says since when an official list has named the address", () => {
     const listed = labelStatement({ ...base, basis: "official_act", role: null, listed_from: "2022-04-14", listed_to: null });
     expect(listed).toContain(", listed since 2022-04-14. It is the authority's statement");

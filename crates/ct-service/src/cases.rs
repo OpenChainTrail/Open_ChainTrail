@@ -839,7 +839,7 @@ impl CaseStore {
             z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
             z ^= z >> 31;
             let id = format!("{day}-{:06x}", z & 0xFF_FFFF);
-            match std::fs::create_dir(self.dir.join(&id)) {
+            match ct_store::create_private_dir_new(&self.dir.join(&id)) {
                 Ok(()) => return Ok(id),
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
                 Err(e) => return Err(e.into()),
@@ -967,7 +967,7 @@ impl CaseStore {
     /// Save a trace without an evidence file (tests only; the app saves through `add_trace_with`).
     #[cfg(test)]
     pub fn add_trace(&self, req: CaseAddTraceRequest) -> Result<CaseFile> {
-        self.add_trace_with(req, None)
+        self.add_trace_with(req, None, None)
     }
 
     /// Save a trace with the facts it read (an evidence file, [`crate::evidence`]).
@@ -975,6 +975,7 @@ impl CaseStore {
         &self,
         req: CaseAddTraceRequest,
         evidence: Option<Vec<u8>>,
+        checked: Option<crate::evidence::CheckTally>,
     ) -> Result<CaseFile> {
         let title = req
             .title
@@ -1026,6 +1027,15 @@ impl CaseStore {
                 format!("trace:{id}"),
                 format!("Trace saved as {id}: {}", entry.title),
             ));
+            // "Verify facts" ran on this trace before it was saved: the case report reads a
+            // trace's latest check from this log. Only with the facts checked kept beside it.
+            if let (Some(t), Some(_)) = (&checked, &evidence) {
+                log.push(crate::verify::facts_checked_entry(
+                    &id,
+                    crate::verify::facts_checked_text(&id, t, true),
+                    t,
+                ));
+            }
             c.traces.push(entry);
             Ok(())
         })

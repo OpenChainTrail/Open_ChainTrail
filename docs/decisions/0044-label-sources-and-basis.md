@@ -136,7 +136,8 @@ Point 4 says a shortened address is not guessed. Two published seizures are the 
 the Colonial Pipeline affidavit redacts the first twelve characters of its addresses and prints the other
 thirty, and the Bitfinex statement of facts prints no address. `court-redacted-addresses.toml` holds the five
 Bitcoin addresses the ledger matches to them (printed characters, amounts, dates), with a caution on every
-label that the match is this project's reading and not the document's statement. The rule stays for
+label that the match is this project's reading and not the document's statement (and, since the independent
+review of 2026-12-18, the basis `derived`, so the tag reads "Our match"). The rule stays for
 everything else: an address is completed from the ledger only where a note says exactly how, the owner has
 decided it, and the caution states it.
 

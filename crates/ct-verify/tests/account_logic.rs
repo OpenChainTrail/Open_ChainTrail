@@ -529,3 +529,60 @@ async fn a_fact_is_never_checked_against_the_source_that_answered_it() {
     // The other transaction, read from a history only, is still checked.
     assert_eq!(v.transactions.agreed, 1, "{:#?}", v.findings);
 }
+
+/// A transaction the trace recorded as failed, which the checking source says succeeded (or
+/// the other way round), is a wrong fact: whether a transaction took effect decides whether
+/// its transfers moved anything (review 4: this comparison could be removed with no test
+/// failing).
+#[tokio::test]
+async fn a_transaction_whose_success_differs_from_the_source_is_wrong() {
+    let s = Scripted {
+        txs: chain(),
+        listed: Some(chain()),
+        activity: Some(12),
+    };
+    let recorded = |success: bool| {
+        let mut rec = recording(Some(200), 12);
+        rec.tx_source = Some("eth-mainnet.g.alchemy.com".into());
+        let t = transfer(1, B, A, 500, 100);
+        rec.txs.insert(
+            h(1),
+            ct_core::AccountTx {
+                chain: Chain::Ethereum,
+                hash: h(1),
+                block: Some(ct_core::BlockRef {
+                    height: 100,
+                    hash: String::new(),
+                    time: t.time,
+                }),
+                tx_index: 1,
+                from: addr(B),
+                to: Some(addr(A)),
+                success,
+                fee: 0,
+                method: None,
+                transfers: vec![t],
+                bridge_deposits: None,
+                internal_unlisted: false,
+            },
+        );
+        rec
+    };
+    // As the source has it (the scripted source says every transaction succeeded): agreed.
+    let v = verify(&recorded(true), &s).await;
+    assert!(v.passed(), "{:#?} {:?}", v.findings, v.gaps);
+    // Recorded as failed: wrong, and the finding says which fact.
+    let v = verify(&recorded(false), &s).await;
+    assert!(!v.passed());
+    let wrong: Vec<_> = v
+        .findings
+        .iter()
+        .filter(|f| f.severity == Severity::Mismatch && f.subject == h(1))
+        .collect();
+    assert_eq!(wrong.len(), 1, "{:#?}", v.findings);
+    assert!(
+        wrong[0].detail.contains("success false (source: true)"),
+        "{}",
+        wrong[0].detail
+    );
+}

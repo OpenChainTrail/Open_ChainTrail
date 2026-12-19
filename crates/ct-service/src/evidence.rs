@@ -194,9 +194,27 @@ mod tests {
     }
 }
 
+/// The outcome of a "Verify facts" run, as the case's activity log keeps it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CheckTally {
+    pub passed: bool,
+    pub wrong: usize,
+    pub unverified: usize,
+    pub gaps: usize,
+    /// When the check ran (Unix seconds).
+    pub verified_at: u64,
+}
+
+/// One trace's evidence, with the latest check of exactly these facts in this run.
+struct Held {
+    id: String,
+    evidence: Arc<Evidence>,
+    check: Option<CheckTally>,
+}
+
 #[derive(Default)]
 pub struct EvidenceStore {
-    items: Mutex<VecDeque<(String, Arc<Evidence>)>>,
+    items: Mutex<VecDeque<Held>>,
     next: Mutex<u64>,
 }
 
@@ -210,7 +228,11 @@ impl EvidenceStore {
         };
         let id = format!("e{}-{n}", crate::now_secs());
         let mut items = self.items.lock().unwrap_or_else(|e| e.into_inner());
-        items.push_back((id.clone(), Arc::new(e)));
+        items.push_back(Held {
+            id: id.clone(),
+            evidence: Arc::new(e),
+            check: None,
+        });
         while items.len() > KEEP {
             items.pop_front();
         }
@@ -222,7 +244,26 @@ impl EvidenceStore {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .iter()
-            .find(|(k, _)| k == id)
-            .map(|(_, e)| e.clone())
+            .find(|h| h.id == id)
+            .map(|h| h.evidence.clone())
+    }
+
+    /// Remember the latest check of a held trace's facts, so that saving the trace into a
+    /// case afterwards records it there.
+    pub fn set_check(&self, id: &str, check: CheckTally) {
+        let mut items = self.items.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(held) = items.iter_mut().find(|h| h.id == id) {
+            held.check = Some(check);
+        }
+    }
+
+    /// The latest check of a held trace's facts in this run, if any.
+    pub fn check(&self, id: &str) -> Option<CheckTally> {
+        self.items
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+            .find(|h| h.id == id)
+            .and_then(|h| h.check)
     }
 }
