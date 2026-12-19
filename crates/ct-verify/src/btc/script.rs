@@ -35,17 +35,15 @@ const OP_CHECKMULTISIG: u8 = 0xae;
 /// The witness version and program of a witness output (BIP 141: a version opcode, then
 /// one push of 2 to 40 bytes, nothing else).
 pub fn witness_program(s: &[u8]) -> Option<(u8, &[u8])> {
-    if s.len() < 4 || s.len() > 42 {
-        return None;
-    }
-    let version = match s[0] {
+    let (&op, rest) = s.split_first()?;
+    let (&len, program) = rest.split_first()?;
+    let version = match op {
         OP_0 => 0,
         v @ OP_PUSHNUM_1..=OP_PUSHNUM_16 => v - OP_PUSHNUM_1 + 1,
         _ => return None,
     };
-    let len = s[1] as usize;
-    (2..=40).contains(&len).then_some(())?;
-    (s.len() == len + 2).then_some((version, &s[2..]))
+    let len = usize::from(len);
+    ((2..=40).contains(&len) && program.len() == len).then_some((version, program))
 }
 
 fn is_multisig(s: &[u8]) -> bool {
@@ -277,6 +275,64 @@ mod tests {
 
     fn h(s: &str) -> Vec<u8> {
         hex::decode(s).unwrap()
+    }
+
+    /// Each type told from its bytes, at the edges of each rule (a sweep of planted bugs,
+    /// review 5: eleven of these could be changed with no test failing).
+    #[test]
+    fn each_script_type_at_the_edges_of_its_rule() {
+        let key33 = format!("02{}", "11".repeat(32));
+        let key65 = format!("04{}", "22".repeat(64));
+        let cases: [(String, Kind, Option<&str>); 14] = [
+            // Witness programs of 2 and 40 bytes are; of 1 and 41 bytes, or a push that does
+            // not match what follows, are not (BIP 141). Addresses: BIP 350's test vectors.
+            (
+                "6002751e".into(),
+                Kind::WitnessOther,
+                Some("bc1sw50qgdz25j"),
+            ),
+            (
+                format!(
+                    "5128{}",
+                    "751e76e8199196d454941c45d1b3a323f1433bd6".repeat(2)
+                ),
+                Kind::WitnessOther,
+                Some("bc1pw508d6qejxtdg4y5r3zarvary0c5xw7kw508d6qejxtdg4y5r3zarvary0c5xw7kt5nd6y"),
+            ),
+            ("5101aa".into(), Kind::Other, None),
+            (format!("5129{}", "aa".repeat(41)), Kind::Other, None),
+            (format!("5120{}", "aa".repeat(33)), Kind::Other, None),
+            // Version 0 is only P2WPKH (20 bytes) or P2WSH (32 bytes).
+            (format!("0019{}", "aa".repeat(25)), Kind::Other, None),
+            (
+                "00201863143c14c5166804bd19203356da136c985678cd4d27a1b8c6329604903262".into(),
+                Kind::P2wsh,
+                Some("bc1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3qccfmv3"),
+            ),
+            // Pay to a public key, compressed or not: no address.
+            (format!("21{key33}ac"), Kind::P2pk, None),
+            (format!("41{key65}ac"), Kind::P2pk, None),
+            // Bare multisig: m of n keys of 33 or 65 bytes, m no more than n.
+            (format!("5121{key33}41{key65}52ae"), Kind::Multisig, None),
+            (format!("5221{key33}51ae"), Kind::Other, None),
+            (format!("5121{key33}52ae"), Kind::Other, None),
+            (format!("5105{}51ae", "aa".repeat(5)), Kind::Other, None),
+            // Pay to script hash.
+            (
+                "a914b472a266d0bd89c13706a4132ccfb16f7c3b9fcb87".into(),
+                Kind::P2sh(
+                    h("b472a266d0bd89c13706a4132ccfb16f7c3b9fcb")
+                        .try_into()
+                        .unwrap(),
+                ),
+                Some("3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy"),
+            ),
+        ];
+        for (script, kind, addr) in cases {
+            let s = h(&script);
+            assert_eq!(classify(&s), kind, "{script}");
+            assert_eq!(address(&s).as_deref(), addr, "{script}");
+        }
     }
 
     #[test]

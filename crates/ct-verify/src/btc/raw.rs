@@ -230,6 +230,84 @@ mod tests {
         assert_eq!(t.weight, TX_170.len() as u64 / 2 * 4);
     }
 
+    /// Encodings Bitcoin refuses are refused here too, each for its own reason (a sweep of
+    /// planted bugs, review 5: each of these checks could be removed with no test failing).
+    #[test]
+    fn non_canonical_encodings_are_refused() {
+        let b = hex::decode(TX_170).unwrap();
+        let err = |bytes: &[u8]| parse(bytes).unwrap_err();
+        // The input count written in three bytes instead of one.
+        let mut long = b[..4].to_vec();
+        long.extend_from_slice(&[0xfd, 0x01, 0x00]);
+        long.extend_from_slice(&b[5..]);
+        assert_eq!(err(&long), "non-minimal length encoding at 7");
+        // No inputs, no outputs (the second byte is not a witness flag, so not read as one).
+        assert_eq!(err(&[1, 0, 0, 0, 0, 0, 0, 0, 0, 0]), "no inputs");
+        // A witness marker with an empty witness for every input.
+        let mut marked = b[..4].to_vec();
+        marked.extend_from_slice(&[0x00, 0x01]);
+        marked.extend_from_slice(&b[4..b.len() - 4]);
+        marked.push(0x00);
+        marked.extend_from_slice(&b[b.len() - 4..]);
+        assert_eq!(err(&marked), "segwit marker without witness data");
+        // The same with one witness item is a transaction, under the same txid.
+        let mut witnessed = marked.clone();
+        let at = witnessed.len() - 5;
+        witnessed.splice(at..at + 1, [0x01, 0x01, 0xaa]);
+        let t = parse(&witnessed).unwrap();
+        assert_eq!(t.txid, parse(&b).unwrap().txid);
+        assert_eq!(t.inputs[0].witness, vec![vec![0xaa]]);
+        // Only the flag 1 marks a witness: with another, the zero is an input count.
+        let mut flagged = witnessed.clone();
+        flagged[5] = 0x02;
+        assert_eq!(err(&flagged), "no inputs");
+        // Each longer form refuses a number the shorter one holds.
+        let count = |prefix: &[u8]| {
+            let mut v = b[..4].to_vec();
+            v.extend_from_slice(prefix);
+            v.extend_from_slice(&b[5..]);
+            err(&v)
+        };
+        assert_eq!(
+            count(&[0xfe, 0xfd, 0x00, 0x00, 0x00]),
+            "non-minimal length encoding at 9"
+        );
+        assert_eq!(
+            count(&[0xff, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00]),
+            "non-minimal length encoding at 13"
+        );
+        // More inputs than the bytes left can hold, each at least 41 bytes long.
+        assert_eq!(count(&[10]), "count 10 does not fit in the transaction");
+    }
+
+    /// A coinbase is exactly one input that spends nothing (no previous transaction, output
+    /// number 0xffffffff); either half alone, or a second input, is not one.
+    #[test]
+    fn a_coinbase_is_one_input_that_spends_nothing() {
+        let input = |prev: &str, vout: u32| RawInput {
+            prev_txid: prev.to_string(),
+            prev_vout: vout,
+            script_sig: Vec::new(),
+            sequence: u32::MAX,
+            witness: Vec::new(),
+        };
+        let none = "0".repeat(64);
+        let some = "0437cd7f8525ceed2324359c2d0ba26006d92d856a9c20fa0241106ee5a597c9";
+        assert!(input(&none, u32::MAX).is_coinbase());
+        assert!(!input(&none, 0).is_coinbase());
+        assert!(!input(some, u32::MAX).is_coinbase());
+        let tx = |inputs: Vec<RawInput>| RawTx {
+            txid: String::new(),
+            version: 1,
+            inputs,
+            outputs: Vec::new(),
+            locktime: 0,
+            weight: 0,
+        };
+        assert!(tx(vec![input(&none, u32::MAX)]).is_coinbase());
+        assert!(!tx(vec![input(&none, u32::MAX), input(some, 0)]).is_coinbase());
+    }
+
     #[test]
     fn malformed_bytes_are_refused() {
         let mut b = hex::decode(TX_170).unwrap();

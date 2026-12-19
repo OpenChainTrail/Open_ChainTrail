@@ -13,7 +13,6 @@ use super::raw::{display_hex, from_display_hex, sha256d};
 pub struct Header {
     /// Display hex.
     pub hash: String,
-    pub prev_hash: String,
     /// Internal byte order.
     pub merkle_root: [u8; 32],
     pub time: u32,
@@ -38,16 +37,15 @@ pub fn target(bits: u32) -> Option<[u8; 32]> {
     let mut t = [0u8; 32];
     let m = mantissa.to_be_bytes(); // [0, a, b, c]
     for (k, byte) in m[1..].iter().enumerate() {
-        // Byte k of the 3-byte mantissa sits at position 32 - exponent + k.
-        let pos = 32 + k;
-        if pos < exponent {
-            continue;
-        }
-        let pos = pos - exponent;
+        // Byte k of the 3-byte mantissa sits at position 32 - exponent + k (never negative:
+        // the exponent is at most 32).
+        let pos = 32 + k - exponent;
         if pos < 32 {
             t[pos] = *byte;
         } else if *byte != 0 {
-            // Shifted below the last byte: only zeros may be dropped (exponent < 3).
+            // Shifted below the last byte: only zeros may be dropped (exponent < 3). Bitcoin
+            // Core drops the others too; no real header has such a target (it is below 2^24),
+            // so refusing it is only stricter.
             return None;
         }
     }
@@ -60,7 +58,6 @@ pub fn parse(bytes: &[u8]) -> Result<Header, String> {
         .try_into()
         .map_err(|_| format!("a block header is 80 bytes, not {}", bytes.len()))?;
     let digest = sha256d(b);
-    let mut prev: [u8; 32] = b[4..36].try_into().unwrap();
     let merkle_root: [u8; 32] = b[36..68].try_into().unwrap();
     let time = u32::from_le_bytes(b[68..72].try_into().unwrap());
     let bits = u32::from_le_bytes(b[72..76].try_into().unwrap());
@@ -73,10 +70,8 @@ pub fn parse(bytes: &[u8]) -> Result<Header, String> {
     if value > target {
         return Err("header hash does not meet its proof-of-work target".into());
     }
-    prev.reverse();
     Ok(Header {
         hash: display_hex(&digest),
-        prev_hash: hex::encode(prev),
         merkle_root,
         time,
         bits,
@@ -204,5 +199,17 @@ mod tests {
         assert!(t[12..].iter().all(|b| *b == 0));
         assert!(target(0x1d80ffff).is_none());
         assert!(target(0x2100ffff).is_none());
+        // The largest exponent: the mantissa fills the first three bytes.
+        let t = target(0x2012_3456).unwrap();
+        assert_eq!(&t[..3], &[0x12, 0x34, 0x56]);
+        assert!(t[3..].iter().all(|b| *b == 0));
+        // Exponents under 3 shift the mantissa below the last byte: zeros may be dropped,
+        // any other byte is refused (stricter than Bitcoin Core, which drops it).
+        let t = target(0x0112_0000).unwrap();
+        assert_eq!(t[31], 0x12);
+        assert!(t[..31].iter().all(|b| *b == 0));
+        assert!(target(0x0112_3456).is_none());
+        assert!(target(0x0212_3400).is_some());
+        assert!(target(0x0212_3456).is_none());
     }
 }

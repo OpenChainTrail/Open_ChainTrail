@@ -69,7 +69,8 @@ GitHub also say what the accuracy gate checked on that commit.
 - For contributors: the UI's lint runs every correctness rule of oxlint; ADR-0034 says what to do when the
   release gate is blocked by a provider's limit or by the account that holds the keys.
 - For contributors: "Verify facts" for Bitcoin is tested on every fact it compares, in both directions
-  (the review planted two bugs there that no test caught; a sweep by hand found 21 more, each now caught).
+  (the review planted two bugs there that no test caught; two sweeps by hand found 42 more, each now
+  caught, or removed where the code could not matter).
 
 **Labels**
 - OKX's customer deposit addresses are built in: 544,641 addresses on Tron and Ethereum that OKX's own

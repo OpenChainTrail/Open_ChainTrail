@@ -902,6 +902,12 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       the one account holding the keys (ADR-0034 addendum: re-run after the day's credits, another
       account's keys as the secrets, Blockstream's keyed endpoint; a gate run on the owner's computer is
       not accepted without a new ADR); the README gives Windows users the hash check too
+- [x] Review 5, suggestion 9, second sweep (`ct-verify/src/btc/header.rs`, `raw.rs`, `script.rs`): 21
+      more planted bugs survived; five were in code that could not matter (an unused `prev_hash`, a branch
+      no target reaches, two witness-program checks that repeated each other), now removed; the other 16
+      each have a test (targets at the edges of their encoding, the longer forms of a length refused for a
+      number the shorter holds, inputs past what the bytes can hold, a witness flag other than 1, what a
+      coinbase is, every script type at the edges of its rule with BIP 173/350 vectors)
 - [x] Review 5, engineering F10: `docs/HOW_A_TRACE_FLOWS.md`, a trace from the button to its leads in
       five files, for a person new to the code; first in CONTRIBUTING.md's reading list
 
