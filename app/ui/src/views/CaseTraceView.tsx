@@ -8,6 +8,7 @@ import { call } from "../api/client";
 import type { AccountTraceView, CaseTraceView as Saved, CaseWorkspace, TraceData, TraceView } from "../api/types";
 import { Breadcrumbs, ErrorBox, Loading, useLoad } from "../components/bits";
 import { SavedTraceContext } from "../components/CaseMemory";
+import { ErrorBoundary } from "../components/ErrorBoundary";
 import { CaseProvider, NoteEditor, caseChanged } from "../components/CaseNotes";
 import { TraceBoard, type ViewState, savedViewState } from "../components/TraceBoard";
 import { parseBoardView } from "../lib/boardView";
@@ -86,7 +87,11 @@ export function CaseTraceView({ id, trace: traceId, lead }: { id: string; trace:
       {saved.loading ? (
         <Loading what="Opening the saved trace…" />
       ) : saved.data ? (
-        <SavedTrace saved={saved.data.trace} workspace={saved.data.workspace} lead={lead} />
+        // A saved result ChainTrail cannot draw (changed by hand in a way its checks on opening
+        // do not catch) says so in plain words, with the ways on; the case is not affected.
+        <ErrorBoundary what={DAMAGED_TRACE} after={<DamagedWays id={id} saved={saved.data.trace} />}>
+          <SavedTrace saved={saved.data.trace} workspace={saved.data.workspace} lead={lead} />
+        </ErrorBoundary>
       ) : (
         <div className="page">
           <div className="page-inner">
@@ -98,6 +103,32 @@ export function CaseTraceView({ id, trace: traceId, lead }: { id: string; trace:
         </div>
       )}
     </CaseProvider>
+  );
+}
+
+export const DAMAGED_TRACE =
+  "This saved trace cannot be shown: its file is damaged or was changed outside ChainTrail. The rest of the case is not affected.";
+
+/** Where to go from a saved trace that cannot be shown: run it again, or back to the case. */
+export function DamagedWays({ id, saved }: { id: string; saved: Saved }) {
+  // The request may be as damaged as the result: then only the way back.
+  let rerun: ReturnType<typeof rerunRoute> = null;
+  try {
+    rerun = rerunRoute(saved.entry, saved.request);
+  } catch {
+    rerun = null;
+  }
+  return (
+    <p>
+      {rerun && (
+        <>
+          <a className="btn primary" href={href(rerun)}>
+            Run again with current data
+          </a>{" "}
+        </>
+      )}
+      <a href={href({ page: "case", id })}>Back to the case</a> (a trace that cannot be shown can be removed there)
+    </p>
   );
 }
 

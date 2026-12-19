@@ -74,10 +74,15 @@ enum Command {
         /// Folder with the built UI (default: app/ui/dist if it exists).
         #[arg(long)]
         ui: Option<std::path::PathBuf>,
-        /// Use this access token instead of a random one (for development; at least
-        /// 8 characters). `CT_SERVE_TOKEN` gives it without showing it in the process list.
-        #[arg(long)]
+        /// Use this access token instead of a random one (8 to 256 letters, digits, - or _).
+        /// Every user of this computer can read it in the process list: on a shared computer,
+        /// use --token-file or the CT_SERVE_TOKEN environment variable instead.
+        #[arg(long, conflicts_with = "token_file")]
         token: Option<String>,
+        /// Read the access token from the first line of this file (kept out of the process
+        /// list).
+        #[arg(long, value_name = "PATH")]
+        token_file: Option<std::path::PathBuf>,
     },
 }
 
@@ -119,6 +124,16 @@ enum LabelsCommand {
         /// Where this can be checked (URL or reference).
         #[arg(long)]
         source: Option<String>,
+    },
+    /// Remove one of your own labels (your labels/user.toml only; built-in labels never change).
+    Remove {
+        address: String,
+        /// The chain of the label (required for a 0x address, as for `add`).
+        #[arg(long)]
+        chain: Option<String>,
+        /// The name your label gives the address.
+        #[arg(long)]
+        entity: String,
     },
     /// Label an exchange's wallet from a withdrawal you made yourself: reads the transaction
     /// and shows the wallet that paid your address; with --save it becomes one of your labels.
@@ -289,7 +304,12 @@ async fn main() -> Result<()> {
     let opts = cli_opts(&cli);
     let output = match cli.command {
         Command::Check { address } => lookup::check(&address, cli.json)?,
-        Command::Serve { port, ui, token } => {
+        Command::Serve {
+            port,
+            ui,
+            token,
+            token_file,
+        } => {
             let service = ct_service::AppService::new(ct_service::ServiceConfig {
                 cache: cli.cache.clone(),
                 no_cache: cli.no_cache,
@@ -300,14 +320,11 @@ async fn main() -> Result<()> {
                 let d = std::path::PathBuf::from("app/ui/dist");
                 d.join("index.html").exists().then_some(d)
             });
-            let token = match token.or_else(|| std::env::var("CT_SERVE_TOKEN").ok()) {
-                Some(t) if t.chars().count() < serve::MIN_TOKEN_CHARS => anyhow::bail!(
-                    "the access token must have at least {} characters",
-                    serve::MIN_TOKEN_CHARS
-                ),
-                Some(t) => t,
-                None => serve::new_token()?,
-            };
+            let token = serve::choose_token(
+                token,
+                token_file.as_deref(),
+                std::env::var("CT_SERVE_TOKEN").ok(),
+            )?;
             serve::run(service, port, ui, token).await?;
             String::new()
         }
@@ -336,6 +353,11 @@ async fn main() -> Result<()> {
                 note,
                 source,
             })?,
+            LabelsCommand::Remove {
+                address,
+                chain,
+                entity,
+            } => labels_cmd::remove(&address, chain.as_deref(), &entity)?,
             LabelsCommand::FromWithdrawal {
                 chain,
                 hash,

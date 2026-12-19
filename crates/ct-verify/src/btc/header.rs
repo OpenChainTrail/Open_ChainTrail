@@ -1,6 +1,11 @@
 //! Block headers and Merkle proofs: a transaction is in a block if its Merkle branch leads to
 //! the root in the block's header, and the header is real if its hash meets the
 //! proof-of-work target it states (no easier than Bitcoin's minimum difficulty).
+//!
+//! What this does not check: that the stated target is the one the chain required at that
+//! height (that needs the headers of the whole retarget period). A header made at any
+//! difficulty between the minimum and the real one would pass here; what stops it is the
+//! next step, every source naming that block at that height (`check.rs`, `block_at`).
 
 use super::raw::{display_hex, from_display_hex, sha256d};
 
@@ -8,7 +13,6 @@ use super::raw::{display_hex, from_display_hex, sha256d};
 pub struct Header {
     /// Display hex.
     pub hash: String,
-    pub prev_hash: String,
     /// Internal byte order.
     pub merkle_root: [u8; 32],
     pub time: u32,
@@ -33,16 +37,15 @@ pub fn target(bits: u32) -> Option<[u8; 32]> {
     let mut t = [0u8; 32];
     let m = mantissa.to_be_bytes(); // [0, a, b, c]
     for (k, byte) in m[1..].iter().enumerate() {
-        // Byte k of the 3-byte mantissa sits at position 32 - exponent + k.
-        let pos = 32 + k;
-        if pos < exponent {
-            continue;
-        }
-        let pos = pos - exponent;
+        // Byte k of the 3-byte mantissa sits at position 32 - exponent + k (never negative:
+        // the exponent is at most 32).
+        let pos = 32 + k - exponent;
         if pos < 32 {
             t[pos] = *byte;
         } else if *byte != 0 {
-            // Shifted below the last byte: only zeros may be dropped (exponent < 3).
+            // Shifted below the last byte: only zeros may be dropped (exponent < 3). Bitcoin
+            // Core drops the others too; no real header has such a target (it is below 2^24),
+            // so refusing it is only stricter.
             return None;
         }
     }
@@ -55,7 +58,6 @@ pub fn parse(bytes: &[u8]) -> Result<Header, String> {
         .try_into()
         .map_err(|_| format!("a block header is 80 bytes, not {}", bytes.len()))?;
     let digest = sha256d(b);
-    let mut prev: [u8; 32] = b[4..36].try_into().unwrap();
     let merkle_root: [u8; 32] = b[36..68].try_into().unwrap();
     let time = u32::from_le_bytes(b[68..72].try_into().unwrap());
     let bits = u32::from_le_bytes(b[72..76].try_into().unwrap());
@@ -68,10 +70,8 @@ pub fn parse(bytes: &[u8]) -> Result<Header, String> {
     if value > target {
         return Err("header hash does not meet its proof-of-work target".into());
     }
-    prev.reverse();
     Ok(Header {
         hash: display_hex(&digest),
-        prev_hash: hex::encode(prev),
         merkle_root,
         time,
         bits,
@@ -162,6 +162,33 @@ mod tests {
         assert!(parse(&b[..79]).is_err());
     }
 
+    /// A header that meets the target it states is still refused when that target is easier
+    /// than Bitcoin's minimum difficulty: otherwise anyone could make a "proof of work" for a
+    /// made-up block in a moment (review 5, engineering F3: removing the check failed no test).
+    #[test]
+    fn a_header_easier_than_bitcoin_allows_is_refused() {
+        // bits 0x207fffff (the regression-test networks' target: about every second hash
+        // meets it) and 0x2000ffff (one in 256), with a nonce found here that meets each.
+        for bits in [0x207f_ffffu32, 0x2000_ffff] {
+            let mut b = hex::decode(GENESIS).unwrap();
+            b[72..76].copy_from_slice(&bits.to_le_bytes());
+            let goal = target(bits).unwrap();
+            let nonce = (0u32..100_000)
+                .find(|n| {
+                    b[76..80].copy_from_slice(&n.to_le_bytes());
+                    let mut v = sha256d(&b);
+                    v.reverse();
+                    v <= goal
+                })
+                .expect("a nonce that meets the easy target");
+            b[76..80].copy_from_slice(&nonce.to_le_bytes());
+            let e = parse(&b).unwrap_err();
+            assert!(e.contains("easier than Bitcoin allows"), "{bits:08x}: {e}");
+        }
+        // The easiest allowed target itself is accepted (the genesis block states it).
+        assert!(parse(&hex::decode(GENESIS).unwrap()).is_ok());
+    }
+
     #[test]
     fn targets_from_bits() {
         assert_eq!(target(0x1d00ffff).unwrap(), pow_limit());
@@ -172,5 +199,17 @@ mod tests {
         assert!(t[12..].iter().all(|b| *b == 0));
         assert!(target(0x1d80ffff).is_none());
         assert!(target(0x2100ffff).is_none());
+        // The largest exponent: the mantissa fills the first three bytes.
+        let t = target(0x2012_3456).unwrap();
+        assert_eq!(&t[..3], &[0x12, 0x34, 0x56]);
+        assert!(t[3..].iter().all(|b| *b == 0));
+        // Exponents under 3 shift the mantissa below the last byte: zeros may be dropped,
+        // any other byte is refused (stricter than Bitcoin Core, which drops it).
+        let t = target(0x0112_0000).unwrap();
+        assert_eq!(t[31], 0x12);
+        assert!(t[..31].iter().all(|b| *b == 0));
+        assert!(target(0x0112_3456).is_none());
+        assert!(target(0x0212_3400).is_some());
+        assert!(target(0x0212_3456).is_none());
     }
 }

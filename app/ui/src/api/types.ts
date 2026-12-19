@@ -138,6 +138,14 @@ export interface AddLabelRequest {
   source?: string | null;
 }
 
+/** One of the user's own labels to remove (their pack only; built-in labels never change). */
+export interface RemoveLabelRequest {
+  address: string;
+  chain?: Chain | null;
+  /** The name the label gives the address. */
+  entity: string;
+}
+
 /** "My own exchange withdrawal" (ADR-0050): with `save`, the wallets found become the user's labels. */
 export interface WithdrawalSeedRequest {
   chain: Chain;
@@ -691,6 +699,7 @@ export interface Commands {
   label_lookup: [{ address: string; chain?: Chain }, LabelView[]];
   label_packs: [Record<string, never>, PackView[]];
   label_add: [AddLabelRequest, LabelView[]];
+  label_remove: [RemoveLabelRequest, LabelView[]];
   label_from_withdrawal: [WithdrawalSeedRequest, WithdrawalSeedView];
   update_ofac: [Record<string, never>, OfacUpdateView];
   update_check: [Record<string, never>, UpdateView];

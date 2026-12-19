@@ -6,12 +6,16 @@
 //!
 //! API: `POST /api/<command>` with the command's request as JSON; the same commands and
 //! shapes as the desktop app (`ct_service::views`).
+//!
+//! The token can come from `--token`, a file (`--token-file`) or `CT_SERVE_TOKEN`; the last two
+//! keep it out of the process list, which every user of the computer can read.
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
 
 use anyhow::{Context, Result};
 use axum::Router;
@@ -28,6 +32,12 @@ use tower_http::services::{ServeDir, ServeFile};
 pub const TOKEN_HEADER: &str = "x-chaintrail-token";
 /// The shortest access token `--token` accepts (the random default has 32 hex characters).
 pub const MIN_TOKEN_CHARS: usize = 8;
+/// The longest one (it travels in a header and in the page's address).
+const MAX_TOKEN_CHARS: usize = 256;
+/// How long a connection may take to send a request's headers. One that sends part of them and
+/// stops is closed (review 5, security p1); an idle connection kept open between requests is
+/// closed after it too. A request whose headers have arrived may then run as long as it needs.
+const HEADER_READ_TIMEOUT: Duration = Duration::from_secs(15);
 /// Names a running trace so the page can ask for its progress or stop it.
 pub const TRACE_ID_HEADER: &str = "x-chaintrail-trace-id";
 
@@ -74,14 +84,55 @@ struct Registration<'a> {
 impl Drop for Registration<'_> {
     fn drop(&mut self) {
         if let Some(id) = &self.id {
-            let mut t = self
-                .traces
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let mut t = self.traces.lock().unwrap_or_else(PoisonError::into_inner);
             if t.get(id).is_some_and(|r| Arc::ptr_eq(r, &self.run)) {
                 t.remove(id);
             }
         }
+    }
+}
+
+impl<'a> Registration<'a> {
+    /// A trace (or a facts check) under the short id the page sent with it (letters, digits,
+    /// dashes), so the page can ask for its progress or stop it. A Stop that arrived before
+    /// this request is honoured. One place for the three commands that run long (review 5,
+    /// security p6: the same code was written three times).
+    fn new(state: &'a AppState, headers: &HeaderMap) -> Self {
+        let id = headers
+            .get(TRACE_ID_HEADER)
+            .and_then(|v| v.to_str().ok())
+            .filter(|v| valid_trace_id(v))
+            .map(str::to_owned);
+        let run = match &id {
+            Some(id) => {
+                let mut t = state.traces.lock().unwrap_or_else(PoisonError::into_inner);
+                match t.get(id) {
+                    Some(r) if r.early.swap(false, Ordering::Relaxed) => r.clone(),
+                    _ => {
+                        let r = Arc::new(TraceRun::new(false));
+                        t.insert(id.clone(), r.clone());
+                        r
+                    }
+                }
+            }
+            None => Arc::new(TraceRun::new(false)),
+        };
+        Registration {
+            traces: &state.traces,
+            id,
+            run,
+        }
+    }
+
+    /// Keeps the latest progress, for `trace_progress`.
+    fn progress(&self) -> impl FnMut(ct_trace::Progress) + Send + 'static {
+        let run = self.run.clone();
+        move |p| *run.progress.lock().unwrap_or_else(PoisonError::into_inner) = Some(p)
+    }
+
+    /// Set by `trace_stop`.
+    fn stop(&self) -> &AtomicBool {
+        &self.run.stop
     }
 }
 
@@ -108,6 +159,45 @@ pub fn new_token() -> Result<String> {
     let mut bytes = [0u8; 16];
     getrandom::fill(&mut bytes).map_err(|e| anyhow::anyhow!("random token: {e}"))?;
     Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
+}
+
+/// The access token: from `--token`, else the first line of `--token-file`, else
+/// `CT_SERVE_TOKEN`, else a random one. A chosen token has 8 to 256 letters, digits, `-` or `_`
+/// (what the page reads from its address).
+pub fn choose_token(
+    flag: Option<String>,
+    file: Option<&Path>,
+    env: Option<String>,
+) -> Result<String> {
+    let (token, from) = match (flag, file) {
+        (Some(t), _) => (t, "--token".to_string()),
+        (None, Some(path)) => {
+            let text = std::fs::read_to_string(path)
+                .with_context(|| format!("reading the token file {}", path.display()))?;
+            let line = text.lines().next().unwrap_or("").trim().to_string();
+            (line, format!("the token file {}", path.display()))
+        }
+        (None, None) => match env {
+            Some(t) => (t, "CT_SERVE_TOKEN".to_string()),
+            None => return new_token(),
+        },
+    };
+    let n = token.chars().count();
+    if n < MIN_TOKEN_CHARS {
+        anyhow::bail!("the access token ({from}) must have at least {MIN_TOKEN_CHARS} characters");
+    }
+    if n > MAX_TOKEN_CHARS {
+        anyhow::bail!("the access token ({from}) must have at most {MAX_TOKEN_CHARS} characters");
+    }
+    if !token
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+    {
+        anyhow::bail!(
+            "the access token ({from}) may hold only letters, digits, - and _ (the page reads it from its address)"
+        );
+    }
+    Ok(token)
 }
 
 pub fn router(service: AppService, token: String, ui_dir: Option<PathBuf>) -> Router {
@@ -139,7 +229,23 @@ pub fn router(service: AppService, token: String, ui_dir: Option<PathBuf>) -> Ro
         }
         None => api,
     };
-    app.layer(axum::middleware::map_response(security_headers))
+    // The Host is checked first, for the page's own files too (review 5, security p2 and p3):
+    // a page on another site that rebinds its name to 127.0.0.1 gets nothing, not even an
+    // answer that tells a right token from a wrong one.
+    app.layer(axum::middleware::from_fn(this_computer_only))
+        .layer(axum::middleware::map_response(security_headers))
+}
+
+/// Refuses every request whose `Host` does not name this computer, before anything else.
+async fn this_computer_only(req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+    if !local_host(req.headers()) {
+        return (
+            StatusCode::FORBIDDEN,
+            "only this computer may use ChainTrail",
+        )
+            .into_response();
+    }
+    next.run(req).await
 }
 
 /// The page may load only its own files, never be framed by another site, and its files are
@@ -226,12 +332,51 @@ pub async fn run(
     eprintln!(
         "Your browser keeps the pages you open here in its history: use a private window if that matters."
     );
-    axum::serve(listener, app)
-        .with_graceful_shutdown(async {
-            let _ = tokio::signal::ctrl_c().await;
-        })
-        .await?;
+    serve_connections(listener, app, HEADER_READ_TIMEOUT, async {
+        let _ = tokio::signal::ctrl_c().await;
+    })
+    .await;
     Ok(())
+}
+
+/// Serves `app` on every connection `listener` accepts until `shutdown`, then lets the requests
+/// under way finish. Each connection must send a request's headers within `header_timeout`
+/// (`axum::serve` sets no such limit: a connection could hold the server's attention forever
+/// by sending half a request).
+async fn serve_connections(
+    listener: tokio::net::TcpListener,
+    app: Router,
+    header_timeout: Duration,
+    shutdown: impl std::future::Future<Output = ()>,
+) {
+    use hyper_util::rt::{TokioIo, TokioTimer};
+    use hyper_util::service::TowerToHyperService;
+    let mut http = hyper::server::conn::http1::Builder::new();
+    http.timer(TokioTimer::new())
+        .header_read_timeout(header_timeout);
+    let graceful = hyper_util::server::graceful::GracefulShutdown::new();
+    let mut shutdown = std::pin::pin!(shutdown);
+    loop {
+        let stream = tokio::select! {
+            accepted = listener.accept() => match accepted {
+                Ok((stream, _)) => stream,
+                // Out of file handles and the like: wait a moment, as `axum::serve` does.
+                Err(_) => {
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                    continue;
+                }
+            },
+            () = &mut shutdown => break,
+        };
+        let conn =
+            http.serve_connection(TokioIo::new(stream), TowerToHyperService::new(app.clone()));
+        let conn = graceful.watch(conn);
+        tokio::spawn(async move {
+            let _ = conn.await;
+        });
+    }
+    drop(listener);
+    graceful.shutdown().await;
 }
 
 fn parse<T: DeserializeOwned>(body: &Bytes) -> Result<T, ServiceError> {
@@ -265,7 +410,7 @@ where
 }
 
 /// Who may use the API, decided from the headers alone, before the request's body is read:
-/// the token, and a `Host` that names this computer.
+/// the token (the `Host` was checked before, [`this_computer_only`]).
 async fn guard(
     State(state): State<Arc<AppState>>,
     req: axum::extract::Request,
@@ -278,13 +423,6 @@ async fn guard(
         .is_some_and(|t| constant_time_eq(t.as_bytes(), state.token.as_bytes()));
     if !authorised {
         return (StatusCode::UNAUTHORIZED, "missing or wrong token").into_response();
-    }
-    if !local_host(headers) {
-        return (
-            StatusCode::FORBIDDEN,
-            "only this computer may use ChainTrail",
-        )
-            .into_response();
     }
     // A body announced larger than its command may send is refused before it is read (the
     // routes' own limits stop one that announces no length).
@@ -329,48 +467,10 @@ async fn api(
         },
         "btc_trace" => match parse(&body) {
             Ok(r) => {
-                // A short id from the page (letters, digits, dashes) to follow this trace.
-                let id = headers
-                    .get(TRACE_ID_HEADER)
-                    .and_then(|v| v.to_str().ok())
-                    .filter(|v| valid_trace_id(v))
-                    .map(str::to_owned);
-                // A Stop that arrived before this request is honoured.
-                let run = match &id {
-                    Some(id) => {
-                        let mut t = state
-                            .traces
-                            .lock()
-                            .unwrap_or_else(std::sync::PoisonError::into_inner);
-                        match t.get(id) {
-                            Some(r) if r.early.swap(false, Ordering::Relaxed) => r.clone(),
-                            _ => {
-                                let r = Arc::new(TraceRun::new(false));
-                                t.insert(id.clone(), r.clone());
-                                r
-                            }
-                        }
-                    }
-                    None => Arc::new(TraceRun::new(false)),
-                };
-                let _registered = Registration {
-                    traces: &state.traces,
-                    id: id.clone(),
-                    run: run.clone(),
-                };
-                let progress_run = run.clone();
-                s.btc_trace_stoppable(
-                    r,
-                    &mut move |p| {
-                        *progress_run
-                            .progress
-                            .lock()
-                            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(p)
-                    },
-                    &run.stop,
-                )
-                .await
-                .and_then(json)
+                let run = Registration::new(&state, &headers);
+                s.btc_trace_stoppable(r, &mut run.progress(), run.stop())
+                    .await
+                    .and_then(json)
             }
             Err(e) => Err(e),
         },
@@ -380,14 +480,12 @@ async fn api(
                 let run = state
                     .traces
                     .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .unwrap_or_else(PoisonError::into_inner)
                     .get(&r.id)
                     .cloned();
                 Ok(
                     match run.and_then(|run| {
-                        *run.progress
-                            .lock()
-                            .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        *run.progress.lock().unwrap_or_else(PoisonError::into_inner)
                     }) {
                         Some(p) => serde_json::json!({
                             "txs_examined": p.txs_examined,
@@ -404,10 +502,7 @@ async fn api(
         // Stop a running trace: it ends early with what it found.
         "trace_stop" => match parse::<TraceIdRequest>(&body) {
             Ok(r) => {
-                let mut t = state
-                    .traces
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                let mut t = state.traces.lock().unwrap_or_else(PoisonError::into_inner);
                 // Early stops that no trace picked up are forgotten after a while.
                 t.retain(|_, run| {
                     !run.early.load(Ordering::Relaxed) || run.since.elapsed() < EARLY_STOP_KEEP
@@ -436,92 +531,20 @@ async fn api(
         },
         "account_trace" => match parse(&body) {
             Ok(r) => {
-                let id = headers
-                    .get(TRACE_ID_HEADER)
-                    .and_then(|v| v.to_str().ok())
-                    .filter(|v| valid_trace_id(v))
-                    .map(str::to_owned);
-                let run = match &id {
-                    Some(id) => {
-                        let mut t = state
-                            .traces
-                            .lock()
-                            .unwrap_or_else(std::sync::PoisonError::into_inner);
-                        match t.get(id) {
-                            Some(r) if r.early.swap(false, Ordering::Relaxed) => r.clone(),
-                            _ => {
-                                let r = Arc::new(TraceRun::new(false));
-                                t.insert(id.clone(), r.clone());
-                                r
-                            }
-                        }
-                    }
-                    None => Arc::new(TraceRun::new(false)),
-                };
-                let _registered = Registration {
-                    traces: &state.traces,
-                    id: id.clone(),
-                    run: run.clone(),
-                };
-                let progress_run = run.clone();
-                s.account_trace_stoppable(
-                    r,
-                    &mut move |p| {
-                        *progress_run
-                            .progress
-                            .lock()
-                            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(p)
-                    },
-                    &run.stop,
-                )
-                .await
-                .and_then(json)
+                let run = Registration::new(&state, &headers);
+                s.account_trace_stoppable(r, &mut run.progress(), run.stop())
+                    .await
+                    .and_then(json)
             }
             Err(e) => Err(e),
         },
         // Check a trace's facts against independent sources; progress and Stop as a trace.
         "verify_trace" => match parse(&body) {
             Ok(r) => {
-                let id = headers
-                    .get(TRACE_ID_HEADER)
-                    .and_then(|v| v.to_str().ok())
-                    .filter(|v| valid_trace_id(v))
-                    .map(str::to_owned);
-                let run = match &id {
-                    Some(id) => {
-                        let mut t = state
-                            .traces
-                            .lock()
-                            .unwrap_or_else(std::sync::PoisonError::into_inner);
-                        match t.get(id) {
-                            Some(r) if r.early.swap(false, Ordering::Relaxed) => r.clone(),
-                            _ => {
-                                let r = Arc::new(TraceRun::new(false));
-                                t.insert(id.clone(), r.clone());
-                                r
-                            }
-                        }
-                    }
-                    None => Arc::new(TraceRun::new(false)),
-                };
-                let _registered = Registration {
-                    traces: &state.traces,
-                    id: id.clone(),
-                    run: run.clone(),
-                };
-                let progress_run = run.clone();
-                s.verify_trace(
-                    r,
-                    &mut move |p| {
-                        *progress_run
-                            .progress
-                            .lock()
-                            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(p)
-                    },
-                    &run.stop,
-                )
-                .await
-                .and_then(json)
+                let run = Registration::new(&state, &headers);
+                s.verify_trace(r, &mut run.progress(), run.stop())
+                    .await
+                    .and_then(json)
             }
             Err(e) => Err(e),
         },
@@ -553,6 +576,7 @@ async fn api(
         },
         "label_packs" => json(s.label_packs()),
         "label_add" => blocking(&state, &body, |s, r| s.label_add(r)).await,
+        "label_remove" => blocking(&state, &body, |s, r| s.label_remove(r)).await,
         "label_from_withdrawal" => match parse(&body) {
             Ok(r) => s.label_from_withdrawal(r).await.and_then(json),
             Err(e) => Err(e),
@@ -644,7 +668,12 @@ mod tests {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
         let app = router(service, token.clone(), None);
-        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        tokio::spawn(serve_connections(
+            listener,
+            app,
+            HEADER_READ_TIMEOUT,
+            std::future::pending(),
+        ));
         (format!("http://{addr}"), token)
     }
 
@@ -683,6 +712,152 @@ mod tests {
         let (base, _) = start().await;
         assert_eq!(post(&base, "status", None, "").await.0, 401);
         assert_eq!(post(&base, "status", Some("wrong"), "").await.0, 401);
+    }
+
+    /// A server on an empty profile with a page folder, and a header-read limit.
+    async fn start_with_page(header_timeout: Duration) -> (String, String) {
+        let dir = std::env::temp_dir().join(format!(
+            "ct-serve-page-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        let page = dir.join("ui");
+        std::fs::create_dir_all(&page).unwrap();
+        std::fs::write(
+            page.join("index.html"),
+            "<!doctype html><title>ChainTrail</title>",
+        )
+        .unwrap();
+        let service = AppService::with_provider(
+            Box::new(MemoryBitcoin::new([])),
+            ServiceConfig::in_folder(&dir),
+            None,
+        )
+        .unwrap();
+        let token = new_token().unwrap();
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let app = router(service, token.clone(), Some(page));
+        tokio::spawn(serve_connections(
+            listener,
+            app,
+            header_timeout,
+            std::future::pending(),
+        ));
+        (format!("{addr}"), token)
+    }
+
+    /// The status line's code of a raw request.
+    async fn status_of(addr: &str, request: String) -> u16 {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let mut s = tokio::net::TcpStream::connect(addr).await.unwrap();
+        s.write_all(request.as_bytes()).await.unwrap();
+        let mut out = String::new();
+        s.read_to_string(&mut out).await.unwrap();
+        out[9..12].parse().unwrap()
+    }
+
+    /// The Host is checked before the token and for the page's own files (review 5, security
+    /// p2, p3): a page that rebinds its name to 127.0.0.1 cannot tell a right token from a
+    /// wrong one, nor fetch the page.
+    #[tokio::test]
+    async fn a_foreign_host_is_refused_before_the_token_and_for_the_page() {
+        let (addr, token) = start_with_page(HEADER_READ_TIMEOUT).await;
+        let api = |host: &str, token: &str| {
+            format!(
+                "POST /api/status HTTP/1.1\r\nHost: {host}\r\n{TOKEN_HEADER}: {token}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            )
+        };
+        let page =
+            |host: &str| format!("GET / HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n");
+        assert_eq!(status_of(&addr, api("evil.example", &token)).await, 403);
+        assert_eq!(
+            status_of(&addr, api("evil.example", "wrong-token")).await,
+            403
+        );
+        assert_eq!(status_of(&addr, page("evil.example")).await, 403);
+        assert_eq!(status_of(&addr, page(&addr)).await, 200);
+        assert_eq!(status_of(&addr, api(&addr, "wrong-token")).await, 401);
+        assert_eq!(status_of(&addr, api(&addr, &token)).await, 200);
+    }
+
+    /// A connection that sends half a request's headers and stops is closed (review 5,
+    /// security p1: it was held open with no limit); one that sends its request is answered.
+    #[tokio::test]
+    async fn half_sent_headers_are_not_waited_for() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let limit = Duration::from_millis(500);
+        let (addr, token) = start_with_page(limit).await;
+        let mut s = tokio::net::TcpStream::connect(&addr).await.unwrap();
+        s.write_all(format!("POST /api/status HTTP/1.1\r\nHost: {addr}\r\n").as_bytes())
+            .await
+            .unwrap();
+        let mut out = Vec::new();
+        let closed = tokio::time::timeout(Duration::from_secs(10), s.read_to_end(&mut out)).await;
+        assert!(
+            closed.is_ok(),
+            "the half-sent request was still open after 10 s"
+        );
+        let request = format!(
+            "POST /api/status HTTP/1.1\r\nHost: {addr}\r\n{TOKEN_HEADER}: {token}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+        );
+        assert_eq!(status_of(&addr, request).await, 200);
+    }
+
+    #[test]
+    fn the_token_comes_from_the_flag_a_file_or_the_environment() {
+        let dir = tempfile_dir("ct-serve-token");
+        let file = dir.join("token");
+        std::fs::write(&file, "from-the-file_1\nsecond line\n").unwrap();
+        let env = || Some("from-the-environment".to_string());
+        assert_eq!(
+            choose_token(Some("from-the-flag".into()), None, env()).unwrap(),
+            "from-the-flag"
+        );
+        assert_eq!(
+            choose_token(None, Some(&file), env()).unwrap(),
+            "from-the-file_1"
+        );
+        assert_eq!(
+            choose_token(None, None, env()).unwrap(),
+            "from-the-environment"
+        );
+        // None given: a random one, 32 hex characters.
+        let random = choose_token(None, None, None).unwrap();
+        assert_eq!(random.len(), 32);
+        assert!(random.bytes().all(|b| b.is_ascii_hexdigit()));
+        // Too short, too long, characters the page cannot read from its address, no file.
+        for bad in [
+            "short",
+            &"x".repeat(257),
+            "with space",
+            "dollar$sign1",
+            "naïve-token",
+        ] {
+            let e = choose_token(Some(bad.into()), None, None).unwrap_err();
+            assert!(e.to_string().contains("--token"), "{bad}: {e}");
+        }
+        std::fs::write(&file, "\n").unwrap();
+        assert!(choose_token(None, Some(&file), None).is_err());
+        let e = choose_token(None, Some(&dir.join("missing")), None).unwrap_err();
+        assert!(e.to_string().contains("token file"), "{e}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn tempfile_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "{name}-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
     }
 
     /// The answer to a request whose headers announce `length` bytes of body of which none
@@ -857,7 +1032,12 @@ mod tests {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
         let app = router(service, token.clone(), None);
-        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        tokio::spawn(serve_connections(
+            listener,
+            app,
+            HEADER_READ_TIMEOUT,
+            std::future::pending(),
+        ));
         let t = Some(token.as_str());
 
         let (status, body) = post(&base, "case_create", t, r#"{"title":"Case"}"#).await;

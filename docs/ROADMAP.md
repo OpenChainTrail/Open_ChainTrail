@@ -859,6 +859,62 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [x] Review 5, m10 (ADR-0068 point 11): at the Standard level a new finding is "What happened, in your words"
       with the case's saved traces to attach, "All fields" for the analyst's form (`lib/findingForm.ts`); such a
       finding is shown and printed as the writer's account, not as an investigator's summary of the records
+- [x] Review 5, suggestion 9 (the verifier's untested checks): a header whose target is easier than
+      Bitcoin allows is refused (`a_header_easier_than_bitcoin_allows_is_refused`), a fee one satoshi off
+      either way is wrong; a hand sweep of planted bugs in `ct-verify/src/btc/check.rs` found 21 more
+      comparisons removable with every test passing, each now has its test (every field compared with the
+      chain's bytes, a coinbase, a header of another block, a spender whose input spends something else, a
+      transaction kept under another id, spent and unspent both ways with the tip margin, a source listing
+      another number of outputs); the one left, "pays out more than its inputs", no real transaction can
+      reach alone. `header.rs` says what it does not check (the difficulty the chain required at that
+      height); CONTRIBUTING.md says how to plant bugs with a mutation tool
+- [x] Review 5, suggestion 8 (the local server; ADR-0070 for the whole batch): `chaintrail serve` takes its token from `--token-file` or
+      `CT_SERVE_TOKEN` as well as `--token` (whose help says the process list shows it), 8 to 256 letters,
+      digits, `-` or `_` (`serve::choose_token`); the Host is checked first, for the page's files too
+      (`this_computer_only`), so a rebinding page cannot tell a right token from a wrong one; a connection
+      must send a request's headers within 15 s (`serve_connections`, hyper's header-read limit: half-sent
+      requests were held open); the three long commands register through one `Registration::new`
+- [x] Review 5, suggestion 8 (reporting a vulnerability): SECURITY.md (private report through the Security
+      tab's "Report a vulnerability", what is in scope, what to expect), linked from the README,
+      CONTRIBUTING.md and the new-issue page (`.github/ISSUE_TEMPLATE/config.yml`); the owner switches on
+      private vulnerability reporting in the repository's settings
+- [x] Review 5, suggestion 8 (a user's own label): "Remove my label" under a looked-up address on the Labels
+      page (`components/OwnLabels.tsx`, `lib/ownLabels.ts`), command `label_remove` and `labels remove`
+      (`ct_service::labels::remove_user_label`: the user's own pack only, by address and name; a built-in
+      label is never changed and is reported instead); a label's name and source are one line, and a source
+      is a web address or a plain reference, never another kind of link (`javascript:`, `data:`, `file://`)
+- [x] Review 5, suggestion 8 (a damaged or changed saved trace, ADR-0070): a trace's result is checked for parts
+      that do not hang together (`ct-service/src/cases/integrity.rs`: every link joins two points the graph
+      holds, a point's lead is one of the trace's) when it is saved, imported and opened; a damaged file is
+      refused in plain words with what to do (run it again, or remove it; the rest of the case opens), an
+      import says nothing was imported and which trace, a damaged record of facts says so in "Verify facts"
+      (`unreadable_record`); a saved trace the page still cannot draw says so with "Run again with current
+      data" and "Back to the case" (`ErrorBoundary`'s `what`/`after`, `DamagedWays` in
+      `views/CaseTraceView.tsx`), the program's own message folded away for a bug report
+- [x] Review 5, engineering F6 and F9: the program is built as `chaintrail` (`[[bin]]` in
+      `crates/ct-cli/Cargo.toml`; `cargo run -p ct-cli` unchanged), and the workspace's release profile is
+      the desktop shell's (`lto = "thin"`, `strip`)
+- [x] Review 5, engineering F7: `npm run lint` runs oxlint's whole correctness category (two findings
+      fixed: a comma expression in a test, an error boundary that set state after an update, now
+      `getDerivedStateFromProps`); the React Compiler's own rules stay off, with the reason in
+      `.oxlintrc.json`
+- [x] Review 5, engineering F8 and security m1: what to do when the gate is blocked by a provider or by
+      the one account holding the keys (ADR-0034 addendum: re-run after the day's credits, another
+      account's keys as the secrets, Blockstream's keyed endpoint; a gate run on the owner's computer is
+      not accepted without a new ADR); the README gives Windows users the hash check too
+- [x] Review 5, suggestion 9, second sweep (`ct-verify/src/btc/header.rs`, `raw.rs`, `script.rs`): 21
+      more planted bugs survived; five were in code that could not matter (an unused `prev_hash`, a branch
+      no target reaches, two witness-program checks that repeated each other), now removed; the other 16
+      each have a test (targets at the edges of their encoding, the longer forms of a length refused for a
+      number the shorter holds, inputs past what the bytes can hold, a witness flag other than 1, what a
+      coinbase is, every script type at the edges of its rule with BIP 173/350 vectors)
+- [x] Review 5, suggestion 9, the account verifier's comparison of one transaction
+      (`compare` in `ct-verify/src/account/check.rs`): 13 of 24 planted bugs survived (time, position and
+      a position not given, sender, the fee a history records and its payer, a failed transaction's
+      movement and a deposit's mint, the token of a transfer, a move made twice, the sender's fee and the
+      blocks a history covers, moves of nothing); each now has its test in `tests/account_compare.rs`
+- [x] Review 5, engineering F10: `docs/HOW_A_TRACE_FLOWS.md`, a trace from the button to its leads in
+      five files, for a person new to the code; first in CONTRIBUTING.md's reading list
 
 ## Later
 - Watchlists and alerts when traced funds move

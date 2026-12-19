@@ -50,6 +50,28 @@ GitHub also say what the accuracy gate checked on that commit.
 - HitBTC is named at 194,824 Bitcoin addresses that WalletExplorer.com puts in its two HitBTC wallets, so the
   WannaCry trace's largest end now reads "HitBTC". Medium, with WalletExplorer named as the source and a caution
   that the site's own rule, not the exchange, joined the address to the wallet (ADR-0063 addendum).
+- SECURITY.md says how to report a vulnerability privately (the repository's Security tab, "Report a
+  vulnerability"), what is in scope and what to expect.
+- Labels page: a label you added yourself can be removed again ("Remove my label" under the address you
+  looked up; `chaintrail labels remove` on the command line). Built-in labels cannot be removed: report a
+  wrong one instead. A label's name and source must now be one line, and a source a web address or a
+  plain reference.
+- `chaintrail serve` takes its access token from a file (`--token-file`) or `CT_SERVE_TOKEN`, so it need not
+  show in the list of running programs; it checks that a request names this computer before it checks the
+  token, for the page itself too, and closes a connection that sends half a request and stops.
+- A saved trace whose file was damaged or changed outside ChainTrail now says so in plain words when it is
+  opened, saved or imported, with what to do (run it again, or remove it from the case), instead of a
+  program error; the rest of the case opens as before. A part of a page that cannot be drawn says so in a
+  sentence, with the program's message folded away for a bug report.
+- The command-line program is now called `chaintrail`, as its help says (it was built as `ct-cli`), and a
+  release build of it is smaller. The README shows how to check a download on Windows too.
+- For contributors: a one-page way into the code, `docs/HOW_A_TRACE_FLOWS.md` (a trace in five files).
+- For contributors: the UI's lint runs every correctness rule of oxlint; ADR-0034 says what to do when the
+  release gate is blocked by a provider's limit or by the account that holds the keys.
+- For contributors: "Verify facts" for Bitcoin is tested on every fact it compares, in both directions
+  (the review planted two bugs there that no test caught; two sweeps by hand found 42 more, each now
+  caught, or removed where the code could not matter), and so is its comparison of an Ethereum or Tron
+  transaction (13 more found and caught).
 
 **Labels**
 - OKX's customer deposit addresses are built in: 544,641 addresses on Tron and Ethereum that OKX's own

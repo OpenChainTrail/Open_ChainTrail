@@ -1076,6 +1076,21 @@ impl AppService {
         })
     }
 
+    /// Remove one of the user's own labels (their pack only; built-in labels never change)
+    /// and reload. Returns the address's labels as they are now.
+    pub fn label_remove(&self, req: RemoveLabelRequest) -> Result<Vec<LabelView>> {
+        let address = address_on(req.chain, &req.address)?;
+        let dir = self
+            .user_labels_dir()
+            .ok_or_else(|| ServiceError::internal("no user data folder found"))?;
+        labels::remove_user_label(&dir, &address, &req.entity)?;
+        self.reload_labels()?;
+        self.label_lookup(LabelLookupRequest {
+            address: address.to_string(),
+            chain: Some(address.chain()),
+        })
+    }
+
     /// "My own exchange withdrawal" (ADR-0050): read the transaction, find the wallet that paid
     /// the user's address and, with `save`, label it as the exchange in the user's own pack.
     pub async fn label_from_withdrawal(
@@ -2640,6 +2655,72 @@ base = ["{hex}"]
                 source: None,
             })
             .is_err()
+        );
+    }
+
+    /// "Remove my label" takes away the user's own label only, on its chain; a built-in label at
+    /// the same address stays, and a name only a built-in pack gives cannot be removed (review 5,
+    /// security m6: there was no way to remove a label short of editing the file).
+    #[test]
+    fn only_the_users_own_label_can_be_removed() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = AppService::with_provider(
+            Box::new(MemoryBitcoin::new([])),
+            ServiceConfig::in_folder(dir.path()),
+            None,
+        )
+        .unwrap();
+        // Sanctioned by OFAC (the built-in `ofac-sdn` pack).
+        let tron = "TUoixKFaWVsHxGWgnYyMzpkrT22YqU7VvH";
+        let names = |labels: Vec<LabelView>| {
+            let mut n: Vec<String> = labels.into_iter().map(|l| l.entity).collect();
+            n.sort();
+            n
+        };
+        let mine = s
+            .label_add(AddLabelRequest {
+                address: tron.into(),
+                chain: None,
+                entity: "My note on it".into(),
+                category: ct_core::EntityCategory::Scam,
+                confidence: ct_core::Confidence::Low,
+                note: None,
+                source: None,
+            })
+            .unwrap();
+        assert_eq!(names(mine), ["ISIL KHORASAN", "My note on it"]);
+        let remove = |entity: &str| {
+            s.label_remove(RemoveLabelRequest {
+                address: tron.into(),
+                chain: None,
+                entity: entity.into(),
+            })
+        };
+        // A built-in label is not the user's to remove.
+        let e = remove("ISIL KHORASAN").unwrap_err();
+        assert_eq!(e.kind, ErrorKind::NotFound);
+        assert!(
+            e.message.contains("Built-in labels cannot be removed"),
+            "{e}"
+        );
+        assert_eq!(names(remove("My note on it").unwrap()), ["ISIL KHORASAN"]);
+        // Gone after a restart too.
+        let again = AppService::with_provider(
+            Box::new(MemoryBitcoin::new([])),
+            ServiceConfig::in_folder(dir.path()),
+            None,
+        )
+        .unwrap();
+        let now = again
+            .label_lookup(LabelLookupRequest {
+                address: tron.into(),
+                chain: None,
+            })
+            .unwrap();
+        assert_eq!(names(now), ["ISIL KHORASAN"]);
+        assert_eq!(
+            remove("My note on it").unwrap_err().kind,
+            ErrorKind::NotFound
         );
     }
 

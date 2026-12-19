@@ -6,7 +6,8 @@ to the services where funds end. It must stay accurate, free to run and honest a
 ## Before you start
 
 Read these, in this order:
-1. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the map of the code.
+1. [docs/HOW_A_TRACE_FLOWS.md](docs/HOW_A_TRACE_FLOWS.md): one page, a trace from the button to its
+   leads in five files; then [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), the map of all the code.
 2. [docs/TRACING_SUMMARY.md](docs/TRACING_SUMMARY.md): how tracing works, in two pages. The exact
    rules are in [docs/TRACING.md](docs/TRACING.md).
 3. [docs/ROADMAP.md](docs/ROADMAP.md): what is done and what is next.
@@ -32,8 +33,9 @@ cargo test --workspace                       # offline, about 6 minutes cold
 ```
 
 Run the app in a browser on recorded data, with no network: `(cd app/ui && npm run dev)`, then open
-`http://localhost:5173/?mock=1`. With live data: `cargo run -p ct-cli -- serve --port 7979 --token
-devtoken` and open `http://localhost:5173/#token=devtoken`. Ethereum needs a free Alchemy key
+`http://localhost:5173/?mock=1`. With live data: `CT_SERVE_TOKEN=devtoken cargo run -p ct-cli --
+serve --port 7979` and open `http://localhost:5173/#token=devtoken` (`--token-file PATH` reads the
+token from a file; `--token VALUE` shows it in the process list). Ethereum needs a free Alchemy key
 (`CT_ALCHEMY_KEY`); Bitcoin and Tron need none.
 
 Tests marked `#[ignore]` call live APIs: `cargo test --workspace -- --ignored`. Please run them
@@ -62,6 +64,17 @@ sparingly; the free services we use are shared by everyone.
 - Clearer wording in the app for someone who has never used a block explorer.
 - Reading one of the blind reference implementations (`crates/ct-verify/tests/reference_*`) against
   TRACING.md and reporting where they disagree. A person's review here is especially valuable.
+- Planting bugs in the fact checker and seeing whether a test fails. A check that can be removed with
+  every test still passing is a gap: add the test that fails without it. A mutation tool does this
+  at scale, e.g. `cargo install cargo-mutants` then
+  `cargo mutants -p ct-verify --file crates/ct-verify/src/btc/check.rs -- --lib --test btc_verify`;
+  worth a run on `crates/ct-verify/src` every month or so (23 such gaps were found there by hand in
+  December 2026).
+
+## Reporting a security problem
+
+Never in a public issue: report it privately through the repository's Security tab ("Report a
+vulnerability"), as [SECURITY.md](SECURITY.md) describes.
 
 ## Reporting a wrong label or a wrong result
 

@@ -6,7 +6,8 @@ next session can continue without re-deriving context.
 
 ## Read first
 - `docs/ROADMAP.md` – what is done, what is next (tick boxes as you finish items)
-- `docs/ARCHITECTURE.md` – crates and data model
+- `docs/ARCHITECTURE.md` – crates and data model (`docs/HOW_A_TRACE_FLOWS.md` is the one-page way in for a
+  person: keep its file and function names true when they move)
 - `docs/TRACING.md` – heuristics and confidence rules (code must follow it)
 - `docs/DATA_SOURCES.md` – free APIs, limits, what is not allowed (no scraping)
 - `docs/decisions/` – ADRs; add a new one for any significant decision
@@ -123,7 +124,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   their shared address checks (EIP-55, Base58Check)
 - `crates/ct-service` – `AppService`: every UI command; `views.rs` is the UI contract; `busy_start.rs` says when a forward account trace's start address is itself a busy wallet (ADR-0066: from the summary the trace read, an inference under the trace's own rule, no lead changed; UI `lib/busyStart.ts`, `components/BusyStart.tsx`, first in the Story and the reports; `historyLimit` in `lib/meaning.ts` words a history past the trace's limit as a limit); `cases.rs` keeps
   case files (ADR-0013) in `<app data>/cases`, with findings and bookmarks in `cases/memory.rs` (the finding form's simple way at Standard, "What happened, in your words", `lib/findingForm.ts`, ADR-0068), the
-  activity log in `cases/activity.rs` and search across cases in `cases/search.rs` (ADR-0036; UI
+  activity log in `cases/activity.rs`, whether a saved result hangs together in `cases/integrity.rs` (checked
+  at saving, importing and opening; a damaged one is refused in plain words) and search across cases in `cases/search.rs` (ADR-0036; UI
   `components/CaseMemory.tsx`, `lib/memory.ts`, `components/Search.tsx`, `lib/search.ts`); `evidence.rs` keeps what each trace read (and where it was saved, so a check run after "Save to case" is logged in that case too), `recent.rs` the last finished traces in memory so a reopened link shows its result with "Trace again" instead of running again (commands `*_trace_recall`; where neither holds it any more, after a restart, the page asks before tracing again, `asksBeforeRetrace` in `lib/formFold.ts`), and `verify.rs`
   runs "Verify facts" (ADR-0016); every request a trace or a check sends is noted by the shared HTTP client (`ct_providers::requests`: time, host, SHA-256 of the answer, never a URL) and kept in `TraceData::requests` / `Verification::requests` for the evidence bundle (ADR-0060: UI `lib/bundle.ts` what is in the ZIP and its README, `lib/bundleExport.ts`, `lib/sha256.ts`; `trace_evidence` hands out the evidence file's text); `withdrawal.rs` the rules of "Label an exchange from your own withdrawal" (ADR-0050: who paid the user's address in a transaction; UI `components/WithdrawalSeed.tsx`, `lib/withdrawalSeed.ts`; the label goes to the user's own pack, never over a source's label); `settings.rs` keeps the Alchemy and Infura keys (asked for in place where a page needs them, ADR-0042: UI
   `components/KeySetup.tsx`, `lib/keys.ts`; a pasted endpoint address gives its key, `key_from_paste` in `verify.rs`) and the optional TronGrid
@@ -138,7 +140,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   in PRIVACY.md and in the README: `privacy.test.ts` checks all three); `lib/imported.ts` the imported-trace mark
 - `app/ui` – React + TS + Cytoscape UI; `src/api/types.ts` mirrors `views.rs` (change both together;
   `crates/ct-service/tests/ui_contract.rs` fails when field names, tagged variants or the command names of
-  `serve.rs`, the desktop handler list and `Commands` differ, ADR-0049); hooks linted by `npm run lint` (oxlint);
+  `serve.rs`, the desktop handler list and `Commands` differ, ADR-0049); hooks and oxlint's correctness rules linted by `npm run lint` (`.oxlintrc.json` says which React Compiler rules are off and why);
   `fixtures/` are real responses for mock mode and tests, except `synthetic-*.json` (Ethereum/Tron, made
   by `crates/ct-service/examples/synthetic_ui_fixtures.rs` until real recordings replace them);
   `lib/model.ts` turns Bitcoin and account traces into one model for graph, leads, details and exports;
@@ -219,7 +221,7 @@ cargo run -p ct-cli -- eth|tron trace <hash> --to ADDR [--token CONTRACT] [--bac
 cargo run -p ct-cli -- eth|tron|arb|op|base verify <recording.json>   # cross-check a --record file (Tron: node API + Tronscan; Ethereum: CT_INFURA_KEY=… for Infura, else public node ~1 week; rollups: Infura only, key required)
 CT_RECORD_FIXTURES=1 CT_ALCHEMY_KEY=… CT_INFURA_KEY=… cargo test -p ct-verify --test <infura_verify|alchemy_verify|rollup_verify> -- --test-threads=1   # record Ethereum verifier fixtures (filed without keys)
 # record an account golden case: … trace … --no-labels --record crates/ct-trace/tests/golden/account/<case>.json
-cargo run -p ct-cli -- labels lookup <addr> [--chain C] | labels packs | labels add <addr> [--chain C] ... | labels update-ofac   # a 0x address: lookup asks every EVM chain without --chain, add needs it (labels are per chain)
+cargo run -p ct-cli -- labels lookup <addr> [--chain C] | labels packs | labels add <addr> [--chain C] ... | labels remove <addr> [--chain C] --entity NAME | labels update-ofac   # a 0x address: lookup asks every EVM chain without --chain, add needs it (labels are per chain)
 cargo run -p ct-cli -- labels from-withdrawal <chain> <hash> --to ADDR --exchange NAME [--save]   # ADR-0050: who paid the user's own withdrawal, saved as their label of that exchange (Ethereum: the Alchemy key saved in Settings)
 # regenerate built-in OFAC snapshot: labels update-ofac --file SDN.XML --out data/labels/ofac-sdn.toml
 #   then date each address from OFAC's yearly change files (download commands in the tool's first lines; needs pdftotext):
@@ -254,7 +256,7 @@ cargo run -p ct-cli -- labels from-withdrawal <chain> <hash> --to ADDR --exchang
 #   --eth-rpc URL and --rpc CHAIN=URL where publicnode is not reachable, and --only ID,ID to check just new packs)
 cargo run -p ct-service --example synthetic_ui_fixtures -- app/ui/fixtures   # synthetic Ethereum/Tron UI fixtures
 CT_UPDATE_RULES=1 cargo test -p ct-trace rules   # regenerate app/ui/src/lib/rules.json from ct_trace::rules
-cargo run -p ct-cli -- serve --port 7979 --token devtoken   # API + built UI for browser testing
+CT_SERVE_TOKEN=devtoken cargo run -p ct-cli -- serve --port 7979   # API + built UI for browser testing (or --token-file PATH; --token VALUE shows in the process list; 8-256 of A-Z a-z 0-9 - _)
 CT_RECORD_FIXTURES=1 CT_ALCHEMY_KEY=… cargo test -p ct-providers alchemy   # record the reader's fixtures (filed without keys)
 (cd app/ui && npm ci && npm run licences && npm run lint && npm test && npm run build)
 (cd app/ui && npm run e2e)            # graph, case-file, report (PDF, HTML, Excel), glossary, layout, accuracy and 3D browser checks on recorded traces (after build)

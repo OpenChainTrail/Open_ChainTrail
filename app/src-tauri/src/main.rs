@@ -306,6 +306,12 @@ async fn label_add(app: tauri::AppHandle, req: AddLabelRequest) -> Res<Vec<Label
     blocking(app, move |s| s.label_add(req)).await
 }
 
+/// Removes one of the user's own labels and reloads every pack: off the main thread.
+#[tauri::command]
+async fn label_remove(app: tauri::AppHandle, req: RemoveLabelRequest) -> Res<Vec<LabelView>> {
+    blocking(app, move |s| s.label_remove(req)).await
+}
+
 #[tauri::command]
 async fn update_check(
     service: State<'_, AppService>,
@@ -594,6 +600,7 @@ fn main() {
             label_lookup,
             label_packs,
             label_add,
+            label_remove,
             label_from_withdrawal,
             update_ofac,
             update_check,

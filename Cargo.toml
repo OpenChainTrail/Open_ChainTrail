@@ -14,3 +14,9 @@ unsafe_code = "forbid"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
+
+# `cargo run --release -p ct-cli` (README): a smaller, faster binary, as the desktop shell's own
+# profile builds (review 5, engineering F6). Tests and the accuracy gate build without it.
+[profile.release]
+lto = "thin"
+strip = true

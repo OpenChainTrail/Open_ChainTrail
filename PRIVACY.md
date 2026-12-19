@@ -100,6 +100,11 @@ are kept in the browser's storage for that local address. *Forget my data* clear
 it cannot clear the browser's history: clear it in the browser, or use a private window. For
 sensitive work, use the desktop app.
 
+The page reaches ChainTrail only with the access token in its link, and only under this
+computer's own name (`127.0.0.1` or `localhost`). A token given with `--token` can be read by
+every user of the computer in its list of running programs: on a shared computer, let ChainTrail
+make one, or give it in a file (`--token-file`) or in `CT_SERVE_TOKEN`.
+
 ## Personal data in the label packs
 
 The built-in labels name organisations and services. Names of people appear only where an

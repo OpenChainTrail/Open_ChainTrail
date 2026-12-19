@@ -246,6 +246,25 @@ impl Group {
             list.push(address.as_str().to_string());
         }
     }
+
+    /// Take an address out of the list for its chain (however its letters are written there)
+    /// and return how many entries named it.
+    pub fn remove(&mut self, address: &Address) -> usize {
+        let chain = address.chain();
+        let list = match chain {
+            Chain::Bitcoin => &mut self.bitcoin,
+            Chain::Ethereum => &mut self.ethereum,
+            Chain::Tron => &mut self.tron,
+            Chain::Arbitrum => &mut self.arbitrum,
+            Chain::Optimism => &mut self.optimism,
+            Chain::Base => &mut self.base,
+        };
+        let before = list.len();
+        list.retain(|a| {
+            a != address.as_str() && Address::parse(chain, a).ok().as_ref() != Some(address)
+        });
+        before - list.len()
+    }
 }
 
 /// One validated label, flattened from a pack.

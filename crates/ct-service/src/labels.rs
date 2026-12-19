@@ -68,17 +68,23 @@ pub fn add_user_label(
     }
     // Plain, bounded text: labels are shown and exported to others. Direction-override and
     // invisible (zero-width) characters can make a name read differently from what it is,
-    // or two different names look the same.
+    // or two different names look the same. A name and a source are one line; a note may
+    // have several (review 5, security m6: a name with line breaks was accepted).
     let bidi = invisible_or_direction;
-    for (name, text, max) in [
-        ("entity name", Some(entity), 200),
-        ("note", note.as_deref(), 1_000),
-        ("source", source.as_deref(), 1_000),
+    for (name, text, max, lines) in [
+        ("entity name", Some(entity), 200, false),
+        ("note", note.as_deref(), 1_000, true),
+        ("source", source.as_deref(), 1_000, false),
     ] {
         if let Some(t) = text {
             if t.chars().count() > max {
                 return Err(ServiceError::invalid(format!(
                     "the {name} is too long (at most {max} characters)"
+                )));
+            }
+            if !lines && t.contains(['\n', '\r']) {
+                return Err(ServiceError::invalid(format!(
+                    "the {name} must be one line"
                 )));
             }
             if bidi(t) || t.chars().any(|c| c.is_control() && c != '\n') {
@@ -87,6 +93,13 @@ pub fn add_user_label(
                 )));
             }
         }
+    }
+    if let Some(s) = source.as_deref()
+        && !plain_or_web_source(s)
+    {
+        return Err(ServiceError::invalid(
+            "the source must be a web address (http:// or https://) or a plain reference, such as a case number",
+        ));
     }
     ct_store::create_private_dir(dir)?;
     let path = dir.join(format!("{USER_PACK_ID}.toml"));
@@ -126,6 +139,61 @@ pub fn add_user_label(
     pack.labels()?; // validate before writing
     write_atomic(&path, pack.to_toml())?;
     Ok(path)
+}
+
+/// Remove the user's own labels of `address` named `entity` from their pack in `dir`, and return
+/// how many were removed. Only the user's own pack is ever changed: a built-in or downloaded
+/// label cannot be removed here (report a wrong one instead). Every other label in the pack is
+/// kept as it was.
+pub fn remove_user_label(dir: &Path, address: &Address, entity: &str) -> Result<usize> {
+    let path = dir.join(format!("{USER_PACK_ID}.toml"));
+    let none = || {
+        ServiceError::new(
+            crate::error::ErrorKind::NotFound,
+            "None of your own labels gives that name to this address. Built-in labels cannot be removed; \
+             if one is wrong, use “Report this label as wrong”.",
+        )
+    };
+    let _lock = lock_labels(&path)?;
+    let text = match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(none()),
+        Err(e) => return Err(e.into()),
+    };
+    let mut pack = PackFile::parse(&text, &path.display().to_string())?;
+    let entity = entity.trim();
+    let mut removed = 0;
+    for g in pack.groups.iter_mut().filter(|g| g.entity.trim() == entity) {
+        removed += g.remove(address);
+    }
+    if removed == 0 {
+        return Err(none());
+    }
+    // A group left without an address says nothing any more.
+    pack.groups.retain(|g| g.addresses().next().is_some());
+    pack.labels()?; // validate before writing
+    write_atomic(&path, pack.to_toml())?;
+    Ok(removed)
+}
+
+/// A label's source is shown and exported to others, and the app makes a link only of a web
+/// address: text that reads as a link of another kind (`javascript:`, `data:`, `file://`, …)
+/// is refused, plain references ("Case 1:23-cv-456", "doi:10.1000/1") are kept.
+fn plain_or_web_source(s: &str) -> bool {
+    let t = s.trim().to_ascii_lowercase();
+    if t.starts_with("http://") || t.starts_with("https://") {
+        return true;
+    }
+    let scheme_link = t.split_once("://").is_some_and(|(scheme, _)| {
+        !scheme.is_empty()
+            && scheme
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'.' | b'-'))
+    });
+    let script = ["javascript:", "vbscript:", "data:", "file:", "blob:"]
+        .iter()
+        .any(|p| t.starts_with(p));
+    !(scheme_link || script)
 }
 
 /// Whether text holds a direction-override or invisible (zero-width) character: such text can
@@ -249,6 +317,116 @@ mod tests {
             )
             .is_ok()
         );
+        // A name and a source are one line (review 5, security m6).
+        for bad in ["Two\nlines", "Carriage\rreturn", "Ends with a break\n"] {
+            let e = add(bad, None).unwrap_err();
+            assert!(e.to_string().contains("one line"), "{bad:?}: {e}");
+        }
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_source_is_a_web_address_or_a_plain_reference() {
+        let dir = tempfile::tempdir().unwrap();
+        let a = Address::parse(Chain::Bitcoin, "1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2").unwrap();
+        let add = |source: &str| {
+            add_user_label(
+                dir.path(),
+                &a,
+                "Example",
+                EntityCategory::Exchange,
+                Confidence::Low,
+                None,
+                Some(source.into()),
+            )
+        };
+        for ok in [
+            "https://example.org/notice.pdf",
+            "HTTP://example.org",
+            "Case 1:23-cv-00456 (S.D.N.Y.)",
+            "doi:10.1000/182",
+            "my own withdrawal of 2026-12-01",
+        ] {
+            assert!(add(ok).is_ok(), "{ok}");
+        }
+        for bad in [
+            "javascript:alert(1)",
+            " JavaScript:alert(1)",
+            "data:text/html,<script>",
+            "vbscript:msgbox",
+            "file:///etc/passwd",
+            "ftp://example.org/x",
+            "Source\nhttps://example.org",
+        ] {
+            assert!(add(bad).is_err(), "{bad:?}");
+        }
+    }
+
+    /// Only the user's own label is removed: other names at the address and other addresses of
+    /// the same group stay, and a label no pack of the user's gives is not found.
+    #[test]
+    fn a_users_own_label_can_be_removed() {
+        let dir = tempfile::tempdir().unwrap();
+        let a = Address::parse(Chain::Bitcoin, "1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN2").unwrap();
+        let b = Address::parse(Chain::Bitcoin, "3J98t1WpEZ73CNmQviecrnyiWrnqRhWNLy").unwrap();
+        let add = |address: &Address, entity: &str| {
+            add_user_label(
+                dir.path(),
+                address,
+                entity,
+                EntityCategory::Exchange,
+                Confidence::Medium,
+                None,
+                None,
+            )
+            .unwrap()
+        };
+        // Nothing saved yet: nothing to remove.
+        let e = remove_user_label(dir.path(), &a, "Example").unwrap_err();
+        assert_eq!(e.kind, crate::error::ErrorKind::NotFound);
+        add(&a, "Example");
+        add(&a, "Another name");
+        let path = add(&b, "Example");
+        // A group the user wrote by hand with both addresses in it.
+        let mut text = std::fs::read_to_string(&path).unwrap();
+        text.push_str(&format!(
+            "\n[[group]]\nentity = \"Hand written\"\nbitcoin = [\"{a}\", \"{b}\"]\n"
+        ));
+        std::fs::write(&path, text).unwrap();
+
+        assert_eq!(remove_user_label(dir.path(), &a, " Example ").unwrap(), 1);
+        assert_eq!(
+            remove_user_label(dir.path(), &a, "Hand written").unwrap(),
+            1
+        );
+        let left = PackFile::parse(&std::fs::read_to_string(&path).unwrap(), "user")
+            .unwrap()
+            .labels()
+            .unwrap();
+        let mut left: Vec<(String, String)> = left
+            .iter()
+            .map(|l| (l.address.to_string(), l.entity.clone()))
+            .collect();
+        left.sort();
+        let mut want = vec![
+            (a.to_string(), "Another name".to_string()),
+            (b.to_string(), "Example".to_string()),
+            (b.to_string(), "Hand written".to_string()),
+        ];
+        want.sort();
+        assert_eq!(left, want);
+        // Removed already, or never given: not found, and the file is unchanged.
+        let before = std::fs::read_to_string(&path).unwrap();
+        for entity in ["Example", "Binance"] {
+            let e = remove_user_label(dir.path(), &a, entity).unwrap_err();
+            assert_eq!(e.kind, crate::error::ErrorKind::NotFound, "{entity}");
+        }
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), before);
+        // The last label of the pack can go too; the pack still reads.
+        remove_user_label(dir.path(), &a, "Another name").unwrap();
+        remove_user_label(dir.path(), &b, "Example").unwrap();
+        remove_user_label(dir.path(), &b, "Hand written").unwrap();
+        let empty = PackFile::parse(&std::fs::read_to_string(&path).unwrap(), "user").unwrap();
+        assert!(empty.groups.is_empty());
     }
 }

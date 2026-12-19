@@ -65,7 +65,8 @@ warns before opening them:
 - Linux AppImage: `chmod +x ChainTrail_*.AppImage` first.
 
 To check a download is the file this repository built (from 0.4 on):
-`sha256sum -c SHA256SUMS --ignore-missing` (macOS: `shasum -a 256 -c SHA256SUMS --ignore-missing`)
+`sha256sum -c SHA256SUMS --ignore-missing` (macOS: `shasum -a 256 -c SHA256SUMS --ignore-missing`;
+Windows PowerShell: `Get-FileHash <installer>`, whose hash, in capitals, must equal the installer's line in the file)
 with the release's `SHA256SUMS`, or, with the GitHub CLI, `gh attestation verify <installer> --repo <owner>/<repo>` (the release notes give
 the command in full). From 0.4 on, each release's notes say what was checked on its commit.
 
@@ -104,6 +105,8 @@ cargo run --release -p ct-cli -- serve
 ```
 
 Only your computer can connect, and the link contains an access token made afresh at each start.
+To choose the token yourself, put it in a file and pass `--token-file PATH` (or set `CT_SERVE_TOKEN`);
+`--token VALUE` works too, but every user of the computer can read it in the process list.
 To look around without any network use, open `http://127.0.0.1:7878/?mock=1` instead:
 recorded traces, clearly marked as demo data.
 
@@ -168,13 +171,15 @@ cd app/src-tauri && npm exec --no --prefix ../ui -- tauri build   # the Tauri CL
 
 ## Documentation
 
-- [Architecture](docs/ARCHITECTURE.md): how the app is put together
+- [Architecture](docs/ARCHITECTURE.md): how the app is put together; new to the code? start with
+  [how a trace flows through the code](docs/HOW_A_TRACE_FLOWS.md), one page and five files
 - [Tracing methodology](docs/TRACING.md): heuristics, endpoints, leads, confidence
 - [Data sources](docs/DATA_SOURCES.md): which free APIs are used and their limits
 - [Roadmap](docs/ROADMAP.md): phases and progress
 - [Decision records](docs/decisions): why things are the way they are
 - [Legal review](docs/LEGAL_REVIEW.md): data terms, label licences and wording, open items
 - [Privacy](PRIVACY.md) and [label corrections](docs/LABEL_CORRECTIONS.md)
+- [Security](SECURITY.md): how to report a vulnerability privately (never in a public issue)
 
 ## Disclaimer
 

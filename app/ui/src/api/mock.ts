@@ -363,6 +363,10 @@ export async function mockCall<K extends keyof Commands>(
       return labelPacks;
     case "label_add":
       return labelLookup;
+    case "label_remove": {
+      const r = req as { entity: string };
+      return labelLookup.filter((l) => !(l.pack === "user" && l.entity === r.entity));
+    }
     case "label_from_withdrawal": {
       const r = req as { chain: string; hash: string; to: string; exchange: string; save?: boolean };
       return {

@@ -1,10 +1,21 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["react"],
-  "categories": { "correctness": "off", "suspicious": "off", "pedantic": "off", "style": "off", "nursery": "off", "perf": "off", "restriction": "off" },
+  // Every rule of the correctness category (code that is wrong or useless), as review 5 asked
+  // (engineering F7). The other categories are style and taste, or flag on purpose what this
+  // code does (a progress poll awaited in a loop, a flag another task clears).
+  "categories": { "correctness": "error", "suspicious": "off", "pedantic": "off", "style": "off", "nursery": "off", "perf": "off", "restriction": "off" },
   "rules": {
     "react-hooks/rules-of-hooks": "error",
-    "react-hooks/exhaustive-deps": "error"
+    "react-hooks/exhaustive-deps": "error",
+    // The React Compiler's own rules: they ask for code the compiler can rewrite (no state set in
+    // an effect, no ref read while drawing). This app does not use the compiler, and its effects
+    // and refs (the graph, the 3D scene, the board's remembered view) do so on purpose; changing
+    // them is a refactor of its own, not a lint fix.
+    "react/set-state-in-effect": "off",
+    "react/refs": "off",
+    "react/purity": "off",
+    "react/immutability": "off"
   },
   "ignorePatterns": ["dist", "node_modules"]
 }

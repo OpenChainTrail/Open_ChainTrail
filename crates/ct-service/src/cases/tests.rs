@@ -430,6 +430,80 @@ async fn export_and_import() {
     );
 }
 
+/// A trace whose graph does not hang together is never saved, never imported, and, damaged on
+/// disk later, is refused in plain words with what to do instead of reaching the page (review
+/// 5, security m4: a tampered trace drew "Cannot read properties of undefined").
+#[tokio::test]
+async fn a_damaged_trace_is_refused_in_plain_words() {
+    let (_d, s) = store();
+    let c = create(&s, "Case");
+    let (request, view) = btc_trace().await;
+    let mut broken = view.clone();
+    broken["graph"]["edges"][0]["source"] = json!("an address the graph does not hold");
+    let e = add(&s, &c.id, &request, &broken).unwrap_err();
+    assert_eq!(
+        e.message,
+        "This trace was not saved: its result is damaged: a link of its graph leads to a point \
+         the graph does not hold."
+    );
+    assert!(s.get(&c.id).unwrap().traces.is_empty());
+
+    // Saved sound, then changed on disk: opening it says so and what to do.
+    add(&s, &c.id, &request, &view).unwrap();
+    let file = s.dir().join(&c.id).join("traces/t1.json");
+    let sound = std::fs::read(&file).unwrap();
+    let mut saved: Value = serde_json::from_slice(&sound).unwrap();
+    saved["view"]["graph"]["edges"][0]["target"] = json!("elsewhere");
+    std::fs::write(&file, serde_json::to_vec(&saved).unwrap()).unwrap();
+    let e = s.trace(&c.id, "t1").unwrap_err();
+    assert_eq!(e.kind, ErrorKind::InvalidInput);
+    assert!(
+        e.message.starts_with(
+            "The saved trace t1 cannot be opened: its file is damaged or was changed outside ChainTrail (a link of its graph"
+        ),
+        "{}",
+        e.message
+    );
+    assert!(
+        e.message.contains("Run it again from the case page"),
+        "{}",
+        e.message
+    );
+    // Cut short, or not a trace at all: the same words, the reader's own in brackets.
+    for bytes in [
+        &sound[..sound.len() / 2],
+        br#"{"format":"chaintrail-case-trace","version":1}"#.as_slice(),
+        br#"{"format":"something else"}"#.as_slice(),
+    ] {
+        std::fs::write(&file, bytes).unwrap();
+        let e = s.trace(&c.id, "t1").unwrap_err();
+        assert!(
+            e.message
+                .starts_with("The saved trace t1 cannot be opened: its file is damaged"),
+            "{}",
+            e.message
+        );
+    }
+    // The rest of the case still opens, and the trace can be removed.
+    assert_eq!(s.get(&c.id).unwrap().traces.len(), 1);
+    s.remove_trace(&c.id, "t1").unwrap();
+
+    // An exported case with a damaged trace is not imported, and says which trace.
+    add(&s, &c.id, &request, &view).unwrap();
+    let mut bundle = serde_json::to_value(s.export(&c.id).unwrap()).unwrap();
+    bundle["traces"][0]["view"]["graph"]["nodes"][0]["lead"] = json!({ "index": 99, "kind": { "kind": "endpoint" }, "title": "x", "amount": 1, "confidence": "low", "others": [] });
+    let (_d2, other) = store();
+    let e = other.import(bundle).unwrap_err();
+    assert!(
+        e.message.starts_with(
+            "This case file is damaged or was changed after it was exported, so nothing was imported: its trace t2: its result is damaged: a point of its graph names a lead"
+        ),
+        "{}",
+        e.message
+    );
+    assert!(other.list().cases.is_empty());
+}
+
 #[test]
 fn damaged_and_newer_cases_are_reported_not_hidden() {
     let (_d, s) = store();

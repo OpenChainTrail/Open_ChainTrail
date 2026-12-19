@@ -37,6 +37,7 @@ use crate::fsutil::{FileLock, write_atomic, write_atomic_no_backup};
 use crate::views::{AccountTraceRequest, AccountTraceView, TraceRequest, TraceView};
 
 mod activity;
+mod integrity;
 mod memory;
 mod search;
 pub use activity::*;
@@ -553,6 +554,15 @@ fn read_json<T: serde::de::DeserializeOwned>(path: &Path, format: &str) -> Resul
         .map_err(|e| ServiceError::internal(format!("{} is damaged ({e})", path.display())))
 }
 
+/// What the page says of a saved trace that cannot be opened, with what the user can do.
+fn damaged_trace_text(trace: &str, what: &str) -> String {
+    format!(
+        "The saved trace {trace} cannot be opened: its file is damaged or was changed outside \
+         ChainTrail ({what}). Run it again from the case page (“Run again with current data”), or \
+         remove it there; the rest of the case is not affected."
+    )
+}
+
 /// The file says what it is, and a version this ChainTrail can read.
 fn check_format(value: &Value, format: &str, name: &str) -> Result<()> {
     let f = value.get("format").and_then(Value::as_str);
@@ -584,8 +594,15 @@ fn check_format(value: &Value, format: &str, name: &str) -> Result<()> {
 /// and the result is the trace the request asks for. Returns the entry the case lists.
 fn summarize(id: String, kind: TraceKind, request: &Value, view: &Value) -> Result<CaseTraceEntry> {
     let bad = |what: &str, e: serde_json::Error| {
-        ServiceError::invalid(format!("not a ChainTrail trace {what}: {e}"))
+        ServiceError::invalid(format!(
+            "its {what} cannot be read as a ChainTrail trace's ({e})"
+        ))
     };
+    if let Some(what) = integrity::damage(view) {
+        return Err(ServiceError::invalid(format!(
+            "its result is damaged: {what}"
+        )));
+    }
     let entry = |chain,
                  direction,
                  seed: String,
@@ -639,7 +656,7 @@ fn summarize(id: String, kind: TraceKind, request: &Value, view: &Value) -> Resu
             let seed_tx = r.seed.split([':', ' ']).next().unwrap_or_default();
             if normalize_txid(&req.txid)? != seed_tx || req.direction != r.direction {
                 return Err(ServiceError::invalid(
-                    "the trace result does not belong to its request",
+                    "its result is not the trace its request asks for",
                 ));
             }
             Ok(entry(
@@ -664,7 +681,7 @@ fn summarize(id: String, kind: TraceKind, request: &Value, view: &Value) -> Resu
                 || req.direction != r.direction
             {
                 return Err(ServiceError::invalid(
-                    "the trace result does not belong to its request",
+                    "its result is not the trace its request asks for",
                 ));
             }
             Ok(entry(
@@ -1066,7 +1083,10 @@ impl CaseStore {
         )?;
         let view_state = check_view_state(req.view_state)?;
         // Checked before the lock: reading a large result takes a moment.
-        let mut entry = summarize(String::new(), req.kind, &req.request, &req.view)?;
+        let mut entry =
+            summarize(String::new(), req.kind, &req.request, &req.view).map_err(|e| {
+                ServiceError::invalid(format!("This trace was not saved: {}.", e.message))
+            })?;
         let mut saved = SavedTrace {
             format: TRACE_FORMAT.into(),
             version: FORMAT_VERSION,
@@ -1129,6 +1149,9 @@ impl CaseStore {
         }
     }
 
+    /// A saved trace as its file holds it. A file that cannot be read as one, or whose result
+    /// does not hang together ([`integrity::damage`]), is refused in plain words with what to
+    /// do, never handed to the page to fail there (review 5, security m4).
     fn read_trace(&self, id: &str, trace: &str) -> Result<SavedTrace> {
         let path = self
             .case_dir(id)?
@@ -1140,7 +1163,20 @@ impl CaseStore {
                 format!("The saved trace {trace} is missing from case {id}."),
             ));
         }
-        read_json(&path, TRACE_FORMAT)
+        let damaged = |what: String| ServiceError::invalid(damaged_trace_text(trace, &what));
+        let bytes = std::fs::read(&path)?;
+        let value: Value = serde_json::from_slice(&bytes)
+            .map_err(|e| damaged(format!("it is not a readable file: {e}")))?;
+        if value.get("format").and_then(Value::as_str) != Some(TRACE_FORMAT) {
+            return Err(damaged("it is not a saved trace".into()));
+        }
+        // A newer version's file keeps its own words: update ChainTrail to open it.
+        check_format(&value, TRACE_FORMAT, &format!("The saved trace {trace}"))?;
+        let saved = SavedTrace::deserialize(&value).map_err(|e| damaged(e.to_string()))?;
+        if let Some(what) = integrity::damage(&saved.view) {
+            return Err(damaged(what.to_string()));
+        }
+        Ok(saved)
     }
 
     /// Where the investigator was in the case. A case never opened (or whose workspace file
@@ -1516,7 +1552,14 @@ impl CaseStore {
                 )));
             }
             case.next_trace = case.next_trace.max(src.next_trace).max(id_number(&id) + 1);
-            let mut e = summarize(id.clone(), saved.kind, &saved.request, &saved.view)?;
+            let mut e =
+                summarize(id.clone(), saved.kind, &saved.request, &saved.view).map_err(|e| {
+                    ServiceError::invalid(format!(
+                        "This case file is damaged or was changed after it was exported, so \
+                         nothing was imported: its trace {id}: {}.",
+                        e.message
+                    ))
+                })?;
             e.title = check_title("trace", &entry.title)?;
             e.note = check_text("trace note", &entry.note, MAX_TRACE_NOTE, true)?;
             e.saved_at = entry.saved_at;
