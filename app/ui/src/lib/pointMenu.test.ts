@@ -56,6 +56,10 @@ describe("the menu of a point", () => {
     // A finding only with a case open.
     expect(labels(base)).not.toContain("Add to a finding…");
     expect(labels({ ...base, caseOpen: true })).toContain("Add to a finding…");
+    // A note, kept in the case, only with a case open; one already written is edited.
+    expect(labels(base)).not.toContain("Add a note…");
+    expect(labels({ ...base, caseOpen: true })).toContain("Add a note…");
+    expect(labels({ ...base, caseOpen: true, noted: true })).toContain("Edit your note…");
     // A point drawn out of an opened group can close it again.
     expect(labels({ ...base, openedGroup: "group:x:exchange" })).toContain("Close its group");
   });

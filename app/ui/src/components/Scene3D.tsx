@@ -703,12 +703,28 @@ function createStage(
   const pointers = new Map<number, PointerEvent>();
   let drag: { x: number; y: number; moved: number; pan: boolean } | null = null;
   let pinch = 0;
+  // A long press on a touch screen opens a point's menu (ADR-0073); the lift that ends it does
+  // not choose the point.
+  let hold: ReturnType<typeof setTimeout> | undefined;
+  let held = false;
   const far = () => homeView().distance * 3;
   const onDown = (e: PointerEvent) => {
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, e);
     drag = { x: e.clientX, y: e.clientY, moved: 0, pan: e.button === 2 || e.shiftKey };
     flight = null;
+    held = false;
+    clearTimeout(hold);
+    if (e.pointerType === "touch" && pointers.size === 1) {
+      const at = { x: e.clientX, y: e.clientY };
+      hold = setTimeout(() => {
+        if (!drag || drag.moved >= 8 || pointers.size !== 1) return;
+        const h = pick(e, reachOf(e));
+        if (h < 0) return;
+        held = true;
+        openMenu(h, at);
+      }, 550);
+    }
     if (pointers.size === 2) {
       const [p, q] = [...pointers.values()];
       pinch = Math.hypot(p!.clientX - q!.clientX, p!.clientY - q!.clientY);
@@ -751,6 +767,13 @@ function createStage(
     }
   };
   const onUp = (e: PointerEvent) => {
+    clearTimeout(hold);
+    if (held) {
+      held = false;
+      pointers.delete(e.pointerId);
+      pinch = 0;
+      return;
+    }
     if (e.type === "pointerup" && pointers.has(e.pointerId) && drag && drag.moved < 8 && pointers.size === 1) {
       const h = pick(e, reachOf(e));
       // A right-click on a point (not a drag to move the view): its menu (ADR-0073), without
@@ -901,6 +924,7 @@ function createStage(
     },
     dispose() {
       cancelAnimationFrame(raf);
+      clearTimeout(hold);
       ro?.disconnect();
       canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointermove", onMove);

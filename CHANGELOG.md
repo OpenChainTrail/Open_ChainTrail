@@ -11,7 +11,9 @@ GitHub also say what the accuracy gate checked on that commit.
   route, show only its routes, hide what follows it (the amount hidden stays written on it), pin it, fly to it
   in 3D, trace on from it, add it to a finding, copy its address. Mark points red, amber, green or blue as
   your own notes: a mark is never a label, and it is not in reports. Undo and redo with Ctrl+Z and
-  Ctrl+Shift+Z; what you changed is kept with the trace, in a case too. Find works in 3D as well (ADR-0073).
+  Ctrl+Shift+Z; what you changed is kept with the trace, in a case too, and so are the points you drag. On a
+  touch screen, a long press opens the menu. With a case open, the menu adds a note. Find works in 3D as well,
+  and takes an amount: "16.9" finds the points that moved 16.9 or 16.95 (ADR-0073).
 
 **Fixed after the fifth independent review**
 - When the address you paid on Ethereum or Tron is itself a very busy wallet, the Story and the reports now

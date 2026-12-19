@@ -20,7 +20,7 @@
 import type { ElementDefinition, StylesheetJsonBlock } from "cytoscape";
 import type { AccountTraceView, TraceView } from "../api/types";
 import { CROSS_SHORT, type CrossStatus } from "./cross";
-import { distinctShortIds, formatUnitsShort, shareBasisPoints } from "./format";
+import { distinctShortIds, formatUnitsShort, parseUnits, shareBasisPoints } from "./format";
 import { glyphUri } from "./glyphs";
 import { NODE_STYLES, type NodeStyleKey, nodeStyleKey } from "./meaning";
 import { type MAsset, type MEdge, type MNode, type Trace, assetKey, groupByAsset, nodeAmountText, toTrace } from "./model";
@@ -996,20 +996,46 @@ export function routeToNode(view: AnyTrace, id: string): { nodes: Set<string>; e
   return { nodes, edges };
 }
 
-/** Report nodes matching a search (address, transaction id, name), best match first. */
+/** A search that reads as an amount ("16.9", "1,000.5", "0,25"): the amount in base units and how
+ * many decimals were typed, or null. */
+export function amountQuery(query: string, decimals: number): { units: bigint; typed: number } | null {
+  const q = query.trim().replace(/\s/g, "");
+  if (!/^[\d.,]+$/.test(q) || !/\d/.test(q)) return null;
+  const units = parseUnits(q, decimals);
+  if (units === null) return null;
+  const thousands = /^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(q);
+  const point = q.includes(".") ? q.length - q.indexOf(".") - 1 : !thousands && q.includes(",") ? q.length - q.indexOf(",") - 1 : 0;
+  return { units, typed: point };
+}
+
+/** Report nodes matching a search (address, transaction id, label or name, or an amount), best
+ * match first. An amount matches a point that received or sent an amount of the traced asset
+ * that begins with it ("16.9" finds 16.9 and 16.95, never 116.9); a match to the last digit first. */
 export function findNodes(view: AnyTrace, query: string): MNode[] {
   const q = query.trim().toLowerCase();
-  if (q.length < 4) return [];
+  const t = toTrace(view);
+  const amount = amountQuery(q, t.seedAsset.decimals);
+  if (q.length < 4 && !amount) return [];
+  const step = amount ? 10n ** BigInt(t.seedAsset.decimals - amount.typed) : 1n;
+  const amountScore = (n: MNode) => {
+    if (!amount) return 0;
+    const sums = [n.equivIn, n.equivOut].filter((a) => a > 0n);
+    if (sums.includes(amount.units)) return 2;
+    return sums.some((a) => a - (a % step) === amount.units) ? 1 : 0;
+  };
   const score = (n: MNode) => {
     const ids = [n.address, n.txid, n.cross?.recipient].filter(Boolean).map((s) => s!.toLowerCase());
-    if (ids.includes(q)) return 3;
-    if (ids.some((s) => s.startsWith(q) || s.endsWith(q))) return 2;
-    if (ids.some((s) => s.includes(q)) || n.label.toLowerCase().includes(q) || (n.entity ?? "").toLowerCase().includes(q))
-      return 1;
-    return 0;
+    if (q.length >= 4) {
+      if (ids.includes(q)) return 3;
+      if (ids.some((s) => s.startsWith(q) || s.endsWith(q))) return 2;
+      // Captions hold amounts: an amount is matched by its value, not as text in a caption.
+      const named = !amount && (n.label.toLowerCase().includes(q) || (n.entity ?? "").toLowerCase().includes(q));
+      if (ids.some((s) => s.includes(q)) || named) return 1;
+    }
+    return amountScore(n);
   };
-  return toTrace(view)
-    .graph.nodes.map((n) => ({ n, s: score(n) }))
+  return t.graph.nodes
+    .map((n) => ({ n, s: score(n) }))
     .filter((x) => x.s > 0)
     .sort((a, b) => b.s - a.s || desc(max(a.n.equivIn, a.n.equivOut), max(b.n.equivIn, b.n.equivOut)))
     .map((x) => x.n);

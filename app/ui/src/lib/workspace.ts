@@ -42,6 +42,23 @@ export function parseWorkspace(v: unknown, has: (id: string) => boolean = () => 
   return { cut, only: id(s.only) ? s.only : null, lit: id(s.lit) ? s.lit : null, marks };
 }
 
+/** Where the person put points on the graph (dragged, or "Pin it here"), by drawn point. */
+export type Pins = Readonly<Record<string, { x: number; y: number }>>;
+
+/** Pins read from a kept view state: at most `WORKSPACE_MAX_IDS`, finite places only (a
+ * history entry or a case file holds whatever was written into it). */
+export function parsePins(v: unknown): Pins | null {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  const out: Record<string, { x: number; y: number }> = {};
+  for (const [k, p] of Object.entries(v as Record<string, unknown>).slice(0, WORKSPACE_MAX_IDS)) {
+    if (k.length === 0 || k.length >= 300 || !p || typeof p !== "object") continue;
+    const { x, y } = p as Record<string, unknown>;
+    if (typeof x === "number" && typeof y === "number" && Number.isFinite(x) && Number.isFinite(y) && Math.abs(x) < 1e7 && Math.abs(y) < 1e7)
+      out[k] = { x, y };
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
 /** Edges by the point they leave towards the start's far side ("away") and by the point
  * nearer the start ("toward"), whatever the trace's direction (a backward trace's start is
  * where its funds arrive). Self-transfers are left out. */

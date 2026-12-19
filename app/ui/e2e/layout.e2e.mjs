@@ -243,7 +243,7 @@ try {
   await settled();
   check((await said()) === "The graph is laid out again", "R lays the graph out again");
   at = await graph();
-  const find = page.getByLabel("Find an address or transaction in this graph");
+  const find = page.getByLabel("Find an address, transaction, label or amount in this graph");
   await find.fill("");
   await find.pressSequentially("fr");
   await page.waitForTimeout(200);

@@ -13,6 +13,8 @@ import {
   isEmptyWorkspace,
   leftOut,
   onwardOf,
+  WORKSPACE_MAX_IDS,
+  parsePins,
   parseWorkspace,
   redo,
   routesThrough,
@@ -137,5 +139,16 @@ describe("workspace changes", () => {
       lit: null,
       marks: { c: "red" },
     });
+  });
+});
+
+describe("pins kept with the view", () => {
+  it("keeps finite places only, at most the cap", () => {
+    expect(parsePins({ a: { x: 1.5, y: -2 }, b: { x: "1", y: 2 }, c: { x: Infinity, y: 0 }, "": { x: 0, y: 0 } })).toEqual({ a: { x: 1.5, y: -2 } });
+    expect(parsePins(null)).toBeNull();
+    expect(parsePins([{ x: 1, y: 1 }])).toBeNull();
+    expect(parsePins({ b: { x: 1 } })).toBeNull();
+    const many = Object.fromEntries(Array.from({ length: WORKSPACE_MAX_IDS + 20 }, (_, i) => [`n${i}`, { x: i, y: i }]));
+    expect(Object.keys(parsePins(many)!).length).toBe(WORKSPACE_MAX_IDS);
   });
 });

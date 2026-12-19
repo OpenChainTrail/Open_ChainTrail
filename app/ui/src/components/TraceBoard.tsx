@@ -8,7 +8,7 @@ import { type CSSProperties, type KeyboardEvent, type ReactNode, Suspense, lazy,
 import { call, isMock, startTrace } from "../api/client";
 import type { CaseAbout, TraceProgress, Verification, VerifyRequest } from "../api/types";
 import { exportCsv, exportJson, exportPng, partialNotes } from "../lib/export";
-import { buildDisplay, defaultMinShareBp, displayPath, findNodes, isGroupId, leadPath, leadSpine, nodeForLead, routeToNode } from "../lib/graph";
+import { amountQuery, buildDisplay, defaultMinShareBp, displayPath, findNodes, isGroupId, leadPath, leadSpine, nodeForLead, routeToNode } from "../lib/graph";
 import { CHAIN_NAMES } from "../lib/assets";
 import { type Camera, parseCamera, sameCamera } from "../lib/camera";
 import { formatInt, shortId } from "../lib/format";
@@ -38,6 +38,7 @@ import {
   EMPTY_WORKSPACE,
   MARK_COLOURS,
   MARK_WORDS,
+  type Pins,
   type Steps,
   type Workspace,
   type WorkspaceChange,
@@ -45,6 +46,7 @@ import {
   isEmptyWorkspace,
   leftOut,
   onwardOf,
+  parsePins,
   parseWorkspace,
   redo,
   routesThrough,
@@ -67,6 +69,7 @@ import { ErrorBox } from "./bits";
 import { drag, nodeDragged, targetAt } from "../lib/findingDrop";
 import { FindingsTray, useSavedTraceInCase } from "./FindingsTray";
 import { CaseContext, caseChanged } from "./CaseNotes";
+import { annotationOf } from "../lib/cases";
 import { AboutSheet } from "./ReportAbout";
 import { EMPTY_ABOUT, sessionAbout, setSessionAbout } from "../lib/reportAbout";
 import { SCENE_CHOICE, SCENE_CHOICE_WHY, sceneInReports, setSceneInReports } from "../lib/scenePref";
@@ -105,6 +108,8 @@ export interface ViewState {
   details?: boolean;
   /** What the investigator changed on the picture (ADR-0073); absent when nothing is. */
   ws?: Workspace;
+  /** Points the investigator put in a place of their own on the graph (ADR-0073); absent when none. */
+  pins?: Pins;
 }
 
 export type { BoardView };
@@ -275,6 +280,7 @@ function Board({
         camera: parseCamera(restore.camera),
         details: restore.details === true,
         ws: parseWorkspace(restore.ws, (id) => trace.graph.nodes.some((n) => n.id === id)) ?? EMPTY_WORKSPACE,
+        pins: parsePins(restore.pins),
       };
     // Show the strongest result at once: the largest endpoint, else the largest branch.
     const first = trace.leads.findIndex((l) => l.kind.kind !== "unexplored");
@@ -288,6 +294,7 @@ function Board({
       camera: null as Camera | null,
       details: false,
       ws: EMPTY_WORKSPACE,
+      pins: null as Pins | null,
     };
   }
   /** Where the last export went ("Saved to …"). */
@@ -452,6 +459,8 @@ function Board({
   /** Where the graph is looked at (zoom and pan), kept with the rest of what is on screen. */
   const [camera, setCamera] = useState<Camera | null>(initial.camera);
   const onCamera = useCallback((c: Camera) => setCamera((cur) => (sameCamera(cur, c) ? cur : c)), []);
+  /** Where the investigator put points on the graph (not an undo step: a drag is not one). */
+  const [pins, setPins] = useState<Pins | null>(initial.pins);
   const [noteClosed, setNoteClosed] = useState(false);
   /** Nodes to bring into view after the graph changes (e.g. an opened group). */
   const [viewTarget, setViewTarget] = useState<{ ids: string[] } | null>(null);
@@ -481,12 +490,13 @@ function Board({
         ...(camera ? { camera } : {}),
         ...(picked ? { details: true } : {}),
         ...(isEmptyWorkspace(ws) ? {} : { ws }),
+        ...(pins && Object.keys(pins).length > 0 ? { pins } : {}),
       };
       history.replaceState({ ...((history.state as object | null) ?? {}), ui }, "", window.location.href);
       onViewStateRef.current?.(ui);
     }, 300);
     return () => clearTimeout(t);
-  }, [selectedLead, hideBp, simplify, expanded, chosenView, camera, picked, ws]);
+  }, [selectedLead, hideBp, simplify, expanded, chosenView, camera, picked, ws, pins]);
 
   const partial = partialNotes(trace);
   const exportRef = useRef<HTMLDetailsElement>(null);
@@ -620,7 +630,7 @@ function Board({
     const q = findText.trim();
     const matches = findNodes(trace, q);
     if (matches.length === 0) {
-      setFindNote(q.length < 4 ? "Type at least 4 characters." : "Not in this trace.");
+      setFindNote(q.length < 4 && !amountQuery(q, trace.seedAsset.decimals) ? "Type at least 4 characters, or an amount." : "Not in this trace.");
       return;
     }
     const i = findIndex.current.q === q ? (findIndex.current.i + 1) % matches.length : 0;
@@ -760,6 +770,11 @@ function Board({
         address: node?.address ?? null,
         txid: node?.txid ?? null,
         caseOpen: Boolean(caseCtx),
+        noted: Boolean(
+          node &&
+            (node.address ?? node.txid) &&
+            annotationOf(caseCtx?.file, trace.chain, node.address ? "address" : "transaction", (node.address ?? node.txid)!)?.note,
+        ),
         next: next ? { label: next.label, href: href(next.route), ...(next.caution ? { title: next.caution } : {}) } : null,
         addressHref: node?.address ? addressHref(trace, node.address) : null,
       }),
@@ -825,6 +840,12 @@ function Board({
         setPicked(true);
         setTimeout(() => document.querySelector<HTMLButtonElement>(".details [data-act=add-finding]")?.click(), 60);
         break;
+      case "note":
+        // The card's own note, opened with the point chosen (kept in the case, as yours).
+        setSelection({ type: "node", id });
+        setPicked(true);
+        setTimeout(() => document.querySelector<HTMLButtonElement>(".details [data-act=item-note]")?.click(), 60);
+        break;
       case "copy": {
         const text = node?.address ?? node?.txid ?? "";
         if (text)
@@ -884,7 +905,7 @@ function Board({
       }}
     >
       <input
-        aria-label={`Find an address or transaction in this ${view === "space" ? "3D view" : "graph"}`}
+        aria-label={`Find an address, transaction, label or amount in this ${view === "space" ? "3D view" : "graph"}`}
         placeholder={view === "space" ? "Find in 3D" : "Find in graph"}
         value={findText}
         onChange={(e) => {
@@ -1247,6 +1268,8 @@ function Board({
                   onOpen={expand}
                   camera={initial.camera}
                   onCamera={onCamera}
+                  pins={initial.pins}
+                  onPins={setPins}
                   minimap={layout.minimap}
                   onDragNode={caseCtx ? onDragNode : undefined}
                   onFit={setOpenFit}
