@@ -371,15 +371,29 @@ impl PackFile {
 
     /// Validate every address and flatten into labels. Any invalid address fails the whole
     /// pack, so bad data is caught by the tests instead of silently ignored.
-    pub fn labels(&self) -> Result<Vec<ParsedLabel>, LabelError> {
-        let mut out = Vec::new();
+    /// Each group with its addresses, parsed: the addresses a group lists, each checked.
+    pub fn group_addresses(&self) -> Result<Vec<(&Group, Vec<Address>)>, LabelError> {
+        let mut out = Vec::with_capacity(self.groups.len());
         for g in &self.groups {
             if g.entity.trim().is_empty() {
                 return Err(self.invalid("group with empty entity"));
             }
-            for (chain, raw) in g.addresses() {
-                let address = Address::parse(chain, raw)
-                    .map_err(|e| self.invalid(format!("entity {:?}: {raw}: {e}", g.entity)))?;
+            let addresses = g
+                .addresses()
+                .map(|(chain, raw)| {
+                    Address::parse(chain, raw)
+                        .map_err(|e| self.invalid(format!("entity {:?}: {raw}: {e}", g.entity)))
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            out.push((g, addresses));
+        }
+        Ok(out)
+    }
+
+    pub fn labels(&self) -> Result<Vec<ParsedLabel>, LabelError> {
+        let mut out = Vec::new();
+        for (g, addresses) in self.group_addresses()? {
+            for address in addresses {
                 out.push(ParsedLabel {
                     address,
                     entity: g.entity.clone(),
