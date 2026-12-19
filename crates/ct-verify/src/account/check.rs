@@ -19,7 +19,8 @@ use ct_heuristics::account::{ACCOUNT_SERVICE_HIGH, ACCOUNT_SERVICE_MEDIUM, contr
 use ct_trace::account::testing::AccountRecording;
 
 use super::facts::{
-    Activity, DepositFact, FactSource, HistoryFacts, Move, Span, TxFacts, UnaddressedFact,
+    Activity, DepositFact, FactSource, HistoryFacts, ListedFee, Move, Span, TxFacts,
+    UnaddressedFact,
 };
 use crate::report::{Finding, Progress, Severity, Tally, Verification};
 use ct_trace::CheckStep;
@@ -364,6 +365,18 @@ fn compare(
     histories: &[History],
 ) -> (Vec<String>, Vec<bool>) {
     let mut wrong = Vec::new();
+    compare_place(claim, f, &mut wrong);
+    compare_tx(claim, f, &mut wrong);
+    compare_deposits(claim, f, &mut wrong);
+    compare_unaddressed(hash, claim, f, histories, &mut wrong);
+    compare_fees(claim, f, &mut wrong);
+    let confirmed = compare_transfers(claim, f, &mut wrong);
+    compare_histories(hash, f, histories, &mut wrong);
+    (wrong, confirmed)
+}
+
+/// The block, time and position in its block that every sighting of the transaction gives.
+fn compare_place(claim: &Claim<'_>, f: &TxFacts, wrong: &mut Vec<String>) {
     let heights = claim
         .transfers
         .iter()
@@ -405,101 +418,126 @@ fn compare(
             }
         }
     }
-    if let Some(t) = claim.tx {
-        if t.success != f.success {
-            wrong.push(format!("success {} (source: {})", t.success, f.success));
-        }
-        if f.from.as_deref().is_some_and(|x| x != t.from.as_str()) {
+}
+
+/// The transaction read whole: its result, sender and fee.
+fn compare_tx(claim: &Claim<'_>, f: &TxFacts, wrong: &mut Vec<String>) {
+    let Some(t) = claim.tx else {
+        return;
+    };
+    if t.success != f.success {
+        wrong.push(format!("success {} (source: {})", t.success, f.success));
+    }
+    if f.from.as_deref().is_some_and(|x| x != t.from.as_str()) {
+        wrong.push(format!(
+            "sent by {} (source: {})",
+            t.from,
+            f.from.as_deref().unwrap_or("?")
+        ));
+    }
+    if f.fee.is_some_and(|fee| fee != t.fee) {
+        wrong.push(format!(
+            "fee {} (source: {})",
+            t.fee,
+            f.fee.unwrap_or_default()
+        ));
+    }
+}
+
+/// The bridge deposits the trace read for the transaction (ADR-0025): exactly those the
+/// source reads from the receipt, none missing (a deposit not seen would make another look
+/// like the only one) and none extra.
+fn compare_deposits(claim: &Claim<'_>, f: &TxFacts, wrong: &mut Vec<String>) {
+    let (Some(t), Some(source)) = (claim.tx, &f.deposits) else {
+        return;
+    };
+    let Some(read) = &t.bridge_deposits else {
+        return;
+    };
+    let ours: Vec<DepositFact> = read.iter().map(deposit_fact).collect();
+    for d in &ours {
+        if !source.contains(d) {
             wrong.push(format!(
-                "sent by {} (source: {})",
-                t.from,
-                f.from.as_deref().unwrap_or("?")
+                "records {} (source: no such deposit)",
+                describe_deposit(d)
             ));
         }
-        if f.fee.is_some_and(|fee| fee != t.fee) {
+    }
+    for d in source {
+        if !ours.contains(d) {
             wrong.push(format!(
-                "fee {} (source: {})",
-                t.fee,
-                f.fee.unwrap_or_default()
+                "the trace's reading lacks {} that the receipt records",
+                describe_deposit(d)
             ));
         }
     }
-    // The bridge deposits the trace read for the transaction (ADR-0025): exactly those the
-    // source reads from the receipt, none missing (a deposit not seen would make another
-    // look like the only one) and none extra.
-    if let (Some(t), Some(source)) = (claim.tx, &f.deposits)
-        && let Some(read) = &t.bridge_deposits
-    {
-        let ours: Vec<DepositFact> = read.iter().map(deposit_fact).collect();
-        for d in &ours {
-            if !source.contains(d) {
-                wrong.push(format!(
-                    "records {} (source: no such deposit)",
-                    describe_deposit(d)
-                ));
+    // As many times each: pairing counts records (ADR-0031, ADR-0033), so one read twice is
+    // wrong too.
+    let mut times: BTreeMap<&DepositFact, (usize, usize)> = BTreeMap::new();
+    for d in &ours {
+        times.entry(d).or_default().0 += 1;
+    }
+    for d in source {
+        times.entry(d).or_default().1 += 1;
+    }
+    for (d, (n, m)) in times {
+        if n > 0 && m > 0 && n != m {
+            wrong.push(format!(
+                "records {} {n} times (source: {m})",
+                describe_deposit(d)
+            ));
+        }
+    }
+}
+
+/// Native movements without an address on the other side (ADR-0039): each stated one is one
+/// the source reads, and each one the source reads touching a native history the trace read,
+/// within its blocks, is stated there.
+fn compare_unaddressed(
+    hash: &str,
+    claim: &Claim<'_>,
+    f: &TxFacts,
+    histories: &[History],
+    wrong: &mut Vec<String>,
+) {
+    let Some(source) = &f.unaddressed else {
+        return;
+    };
+    let mut left: Vec<&UnaddressedFact> = source.iter().collect();
+    for (a, u) in &claim.unaddressed {
+        let ours = unaddressed_fact(a, u);
+        match left.iter().position(|x| **x == ours) {
+            Some(i) => {
+                left.remove(i);
             }
+            None => wrong.push(format!(
+                "states {} (source: no such movement)",
+                describe_unaddressed(&ours)
+            )),
         }
-        for d in source {
-            if !ours.contains(d) {
+    }
+    for u in source {
+        for h in histories {
+            if h.address == u.owner
+                && h.token.is_none()
+                && h.covers(f.block_height)
+                && !h
+                    .unaddressed
+                    .contains(&(hash.to_string(), u.inflow, u.amount))
+            {
                 wrong.push(format!(
-                    "the trace's reading lacks {} that the receipt records",
-                    describe_deposit(d)
-                ));
-            }
-        }
-        // As many times each: pairing counts records (ADR-0031, ADR-0033), so one read twice
-        // is wrong too.
-        let mut times: BTreeMap<&DepositFact, (usize, usize)> = BTreeMap::new();
-        for d in &ours {
-            times.entry(d).or_default().0 += 1;
-        }
-        for d in source {
-            times.entry(d).or_default().1 += 1;
-        }
-        for (d, (n, m)) in times {
-            if n > 0 && m > 0 && n != m {
-                wrong.push(format!(
-                    "records {} {n} times (source: {m})",
-                    describe_deposit(d)
+                    "the native history of {} read by the trace lacks {}",
+                    h.address,
+                    describe_unaddressed(u)
                 ));
             }
         }
     }
-    // Native movements without an address on the other side (ADR-0039): each stated one is
-    // one the source reads, and each one the source reads touching a native history the trace
-    // read, within its blocks, is stated there.
-    if let Some(source) = &f.unaddressed {
-        let mut left: Vec<&UnaddressedFact> = source.iter().collect();
-        for (a, u) in &claim.unaddressed {
-            let ours = unaddressed_fact(a, u);
-            match left.iter().position(|x| **x == ours) {
-                Some(i) => {
-                    left.remove(i);
-                }
-                None => wrong.push(format!(
-                    "states {} (source: no such movement)",
-                    describe_unaddressed(&ours)
-                )),
-            }
-        }
-        for u in source {
-            for h in histories {
-                if h.address == u.owner
-                    && h.token.is_none()
-                    && h.covers(f.block_height)
-                    && !h
-                        .unaddressed
-                        .contains(&(hash.to_string(), u.inflow, u.amount))
-                {
-                    wrong.push(format!(
-                        "the native history of {} read by the trace lacks {}",
-                        h.address,
-                        describe_unaddressed(u)
-                    ));
-                }
-            }
-        }
-    }
+}
+
+/// A failed transaction moves nothing (but an OP Stack deposit's mint), and each fee the
+/// histories show is the one its sender paid.
+fn compare_fees(claim: &Claim<'_>, f: &TxFacts, wrong: &mut Vec<String>) {
     // A failed transaction moves nothing, but an OP Stack deposit's mint (which the source
     // lists as a move of the transaction).
     let minted = |t: &Transfer| {
@@ -530,7 +568,12 @@ fn compare(
             ));
         }
     }
-    // Every claimed transfer of a kind the source sees must be one of its moves.
+}
+
+/// Every claimed transfer of a kind the source sees must be one of its moves (each move
+/// used once); one of a kind it does not see is confirmed by the paying contract's own
+/// record, when the source has one. Returns which claimed transfers it confirmed.
+fn compare_transfers(claim: &Claim<'_>, f: &TxFacts, wrong: &mut Vec<String>) -> Vec<bool> {
     let mut used = vec![false; f.moves.len()];
     let mut confirmed = vec![false; claim.transfers.len()];
     let mut delivered = vec![false; f.delivered.len()];
@@ -584,8 +627,13 @@ fn compare(
             )),
         }
     }
-    // A move touching a history the trace read, inside the blocks it read, must be in that
-    // history itself.
+    confirmed
+}
+
+/// A move touching a history the trace read, inside the blocks it read, must be in that
+/// history itself; and the fee its sender paid, when the trace read the sender's native
+/// history.
+fn compare_histories(hash: &str, f: &TxFacts, histories: &[History], wrong: &mut Vec<String>) {
     let mut need: BTreeMap<(usize, MoveKey), usize> = BTreeMap::new();
     for m in f.moves.iter().filter(|m| m.amount > 0) {
         for (k, h) in histories.iter().enumerate() {
@@ -641,7 +689,6 @@ fn compare(
             }
         }
     }
-    (wrong, confirmed)
 }
 
 /// Check everything a recorded account trace read against `sources` (each a second source,
@@ -939,6 +986,7 @@ impl AccountRun<'_, '_> {
         });
     }
 
+    /// A finding about `subject`.
     fn note(&mut self, severity: Severity, subject: &str, detail: String) {
         self.out.findings.push(Finding {
             severity,
@@ -1896,156 +1944,30 @@ async fn check_history(
         },
         to_time: times.get(&to_block).copied(),
     };
-    let mut listed = false;
-    let mut unavailable = Vec::new();
-    let mut balance_gaps = Vec::new();
-    let mut balance_notes = Vec::new();
+    let mut listing = Listing::default();
     for s in sources {
         let facts: HistoryFacts = match s.history(&h.address, h.token.as_deref(), span).await {
             Ok(f) => f,
             // A history this source does not list: its sum (and, native, its sent count)
             // against the balance (and nonce) at the window's ends (ADR-0023).
             Err(ct_providers::ProviderError::Unsupported(_)) => {
-                match balance_check_history(h, *s, to_block).await {
-                    Ok(None) => {
-                        listed = true;
-                        if h.token.is_some() {
-                            balance_notes.push(format!(
-                                "its history of {asset} (blocks {} to {to_block}) checked by its token balance at both ends ({}), not transfer by transfer: the window is too wide to search",
-                                h.first,
-                                s.name()
-                            ));
-                        }
-                    }
-                    Ok(Some(gap)) => {
-                        listed = true;
-                        balance_gaps.push(gap);
-                    }
-                    Err(ct_providers::ProviderError::Unsupported(_)) => {}
-                    Err(e) => {
-                        listed = true;
-                        unavailable.push(e.to_string());
-                    }
-                }
+                listing.by_balance(h, *s, to_block, &asset).await;
                 continue;
             }
             Err(e) => {
-                listed = true;
-                unavailable.push(e.to_string());
+                listing.listed = true;
+                listing.unavailable.push(e.to_string());
                 continue;
             }
         };
-        listed = true;
-        // What the source lists that the history lacks.
-        let mut need: BTreeMap<MoveKey, (usize, u64)> = BTreeMap::new();
-        for l in facts.moves.iter().filter(|l| l.m.amount > 0) {
-            if !facts.sees.kind(&l.m.kind) {
-                continue;
-            }
-            let key = (
-                l.tx_hash.clone(),
-                kind_name(&l.m.kind),
-                l.m.from.clone(),
-                l.m.to.clone(),
-                l.m.token.clone(),
-                l.m.amount,
-            );
-            let e = need.entry(key).or_insert((0, l.block));
-            e.0 += 1;
-        }
-        let missing: Vec<(MoveKey, u64)> = need
-            .into_iter()
-            .filter(|(k, (n, _))| h.items.get(k).copied().unwrap_or(0) < *n)
-            .map(|(k, (_, b))| (k, b))
-            .collect();
-        let missing_fees: Vec<_> = if facts.sees_fees && h.token.is_none() {
-            facts
-                .fees
-                .iter()
-                .filter(|f| f.amount > 0 && !h.fees.contains(&f.tx_hash))
-                .collect()
-        } else {
-            Vec::new()
-        };
-        let missing_unaddressed: Vec<_> = facts
-            .unaddressed
-            .iter()
-            .filter(|(tx, _, u)| {
-                h.token.is_none()
-                    && u.owner == h.address
-                    && !h.unaddressed.contains(&(tx.clone(), u.inflow, u.amount))
-            })
-            .collect();
-        if missing.is_empty() && missing_fees.is_empty() && missing_unaddressed.is_empty() {
+        listing.listed = true;
+        let missing = missing_from(h, &facts);
+        if missing.is_empty() {
             continue;
         }
-        // Confirm each in its transaction, with every source.
-        let mut confirmed = Vec::new();
-        let mut unconfirmed = Vec::new();
-        for (k, block) in missing.iter().take(CONFIRM_AT_MOST) {
-            let kind = match k.1 {
-                "native" => TransferKind::Native,
-                "internal" => TransferKind::Internal,
-                _ => TransferKind::Token,
-            };
-            let text = format!(
-                "{} in {} (block {block})",
-                describe(&kind, &k.2, &k.3, k.4.as_deref(), k.5),
-                k.0
-            );
-            let mut seen_by = None;
-            for t in sources {
-                if let Ok(Some(f)) = t.tx(&k.0, Some(*block)).await
-                    && f.moves
-                        .iter()
-                        .any(|m| move_matches(m, &kind, &k.2, &k.3, k.4.as_deref(), k.5))
-                {
-                    seen_by = Some(t.name().to_string());
-                    break;
-                }
-            }
-            match seen_by {
-                Some(by) => confirmed.push(format!("{text}, confirmed in the transaction by {by}")),
-                None => unconfirmed.push(text),
-            }
-        }
-        for f in missing_fees.iter().take(CONFIRM_AT_MOST) {
-            let text = format!(
-                "its fee of {} in {} (block {})",
-                f.amount, f.tx_hash, f.block
-            );
-            let mut seen_by = None;
-            for t in sources {
-                if let Ok(Some(x)) = t.tx(&f.tx_hash, Some(f.block)).await
-                    && x.from.as_deref() == Some(h.address.as_str())
-                    && x.fee == Some(f.amount)
-                {
-                    seen_by = Some(t.name().to_string());
-                    break;
-                }
-            }
-            match seen_by {
-                Some(by) => confirmed.push(format!("{text}, confirmed in the transaction by {by}")),
-                None => unconfirmed.push(text),
-            }
-        }
-        for (tx, block, u) in missing_unaddressed.iter().take(CONFIRM_AT_MOST) {
-            let text = format!("{} in {tx} (block {block})", describe_unaddressed(u));
-            let mut seen_by = None;
-            for t in sources {
-                if let Ok(Some(x)) = t.tx(tx, Some(*block)).await
-                    && x.unaddressed.as_ref().is_some_and(|l| l.contains(u))
-                {
-                    seen_by = Some(t.name().to_string());
-                    break;
-                }
-            }
-            match seen_by {
-                Some(by) => confirmed.push(format!("{text}, confirmed in the transaction by {by}")),
-                None => unconfirmed.push(text),
-            }
-        }
-        let more = (missing.len() + missing_fees.len() + missing_unaddressed.len())
+        let (confirmed, unconfirmed) = confirm_missing(h, sources, &missing).await;
+        let more = missing
+            .len()
             .saturating_sub(confirmed.len() + unconfirmed.len());
         let tail = if more > 0 {
             format!("; and {more} more listed by {}", s.name())
@@ -2053,7 +1975,7 @@ async fn check_history(
             String::new()
         };
         return HistoryCheck {
-            listed,
+            listed: listing.listed,
             nothing_compared: false,
             outcome: Some(if !confirmed.is_empty() {
                 (
@@ -2085,25 +2007,213 @@ async fn check_history(
             }),
         };
     }
-    HistoryCheck {
-        listed,
-        nothing_compared: false,
-        outcome: if !balance_gaps.is_empty() {
-            Some((Severity::Unverified, balance_gaps.join("; ")))
-        } else if !balance_notes.is_empty() && unavailable.is_empty() {
-            Some((Severity::Note, balance_notes.join("; ")))
-        } else if !unavailable.is_empty() && listed {
-            Some((
-                Severity::Unverified,
-                format!(
-                    "its history of {asset} could not be listed: {}",
-                    unavailable.join("; ")
-                ),
-            ))
-        } else {
-            None
-        },
+    listing.outcome(&asset)
+}
+
+/// What the sources said of a history before any listed something it lacks.
+#[derive(Default)]
+struct Listing {
+    /// A source could list it, or check it by balance, or tried and failed.
+    listed: bool,
+    unavailable: Vec<String>,
+    /// What the balance checks could not explain.
+    balance_gaps: Vec<String>,
+    /// Token histories checked by balance, not transfer by transfer.
+    balance_notes: Vec<String>,
+}
+
+impl Listing {
+    /// A history source `s` does not list, checked by its balance (and nonce) instead.
+    async fn by_balance(&mut self, h: &History, s: &dyn FactSource, to_block: u64, asset: &str) {
+        match balance_check_history(h, s, to_block).await {
+            Ok(None) => {
+                self.listed = true;
+                if h.token.is_some() {
+                    self.balance_notes.push(format!(
+                        "its history of {asset} (blocks {} to {to_block}) checked by its token balance at both ends ({}), not transfer by transfer: the window is too wide to search",
+                        h.first,
+                        s.name()
+                    ));
+                }
+            }
+            Ok(Some(gap)) => {
+                self.listed = true;
+                self.balance_gaps.push(gap);
+            }
+            Err(ct_providers::ProviderError::Unsupported(_)) => {}
+            Err(e) => {
+                self.listed = true;
+                self.unavailable.push(e.to_string());
+            }
+        }
     }
+
+    /// The history's outcome when no source listed anything it lacks.
+    fn outcome(self, asset: &str) -> HistoryCheck {
+        let Listing {
+            listed,
+            unavailable,
+            balance_gaps,
+            balance_notes,
+        } = self;
+        HistoryCheck {
+            listed,
+            nothing_compared: false,
+            outcome: if !balance_gaps.is_empty() {
+                Some((Severity::Unverified, balance_gaps.join("; ")))
+            } else if !balance_notes.is_empty() && unavailable.is_empty() {
+                Some((Severity::Note, balance_notes.join("; ")))
+            } else if !unavailable.is_empty() && listed {
+                Some((
+                    Severity::Unverified,
+                    format!(
+                        "its history of {asset} could not be listed: {}",
+                        unavailable.join("; ")
+                    ),
+                ))
+            } else {
+                None
+            },
+        }
+    }
+}
+
+/// What one source lists in a history's span that the history lacks.
+struct Missing<'f> {
+    moves: Vec<(MoveKey, u64)>,
+    fees: Vec<&'f ListedFee>,
+    unaddressed: Vec<&'f (String, u64, UnaddressedFact)>,
+}
+
+impl Missing<'_> {
+    /// Movements, fees and movements without an address, together.
+    fn len(&self) -> usize {
+        self.moves.len() + self.fees.len() + self.unaddressed.len()
+    }
+
+    /// The source lists nothing the history lacks.
+    fn is_empty(&self) -> bool {
+        self.moves.is_empty() && self.fees.is_empty() && self.unaddressed.is_empty()
+    }
+}
+
+/// The movements (of kinds the source sees), fees and movements without an address that the
+/// source lists and the history lacks.
+fn missing_from<'f>(h: &History, facts: &'f HistoryFacts) -> Missing<'f> {
+    let mut need: BTreeMap<MoveKey, (usize, u64)> = BTreeMap::new();
+    for l in facts.moves.iter().filter(|l| l.m.amount > 0) {
+        if !facts.sees.kind(&l.m.kind) {
+            continue;
+        }
+        let key = (
+            l.tx_hash.clone(),
+            kind_name(&l.m.kind),
+            l.m.from.clone(),
+            l.m.to.clone(),
+            l.m.token.clone(),
+            l.m.amount,
+        );
+        let e = need.entry(key).or_insert((0, l.block));
+        e.0 += 1;
+    }
+    let moves: Vec<(MoveKey, u64)> = need
+        .into_iter()
+        .filter(|(k, (n, _))| h.items.get(k).copied().unwrap_or(0) < *n)
+        .map(|(k, (_, b))| (k, b))
+        .collect();
+    let fees: Vec<_> = if facts.sees_fees && h.token.is_none() {
+        facts
+            .fees
+            .iter()
+            .filter(|f| f.amount > 0 && !h.fees.contains(&f.tx_hash))
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let unaddressed: Vec<_> = facts
+        .unaddressed
+        .iter()
+        .filter(|(tx, _, u)| {
+            h.token.is_none()
+                && u.owner == h.address
+                && !h.unaddressed.contains(&(tx.clone(), u.inflow, u.amount))
+        })
+        .collect();
+    Missing {
+        moves,
+        fees,
+        unaddressed,
+    }
+}
+
+/// Each missing movement and fee (at most [`CONFIRM_AT_MOST`] of each kind) looked for in its
+/// transaction, with every source: those a source confirms, and those none does.
+async fn confirm_missing(
+    h: &History,
+    sources: &[&dyn FactSource],
+    missing: &Missing<'_>,
+) -> (Vec<String>, Vec<String>) {
+    let mut confirmed = Vec::new();
+    let mut unconfirmed = Vec::new();
+    let mut settle = |text: String, seen_by: Option<String>| match seen_by {
+        Some(by) => confirmed.push(format!("{text}, confirmed in the transaction by {by}")),
+        None => unconfirmed.push(text),
+    };
+    for (k, block) in missing.moves.iter().take(CONFIRM_AT_MOST) {
+        let kind = match k.1 {
+            "native" => TransferKind::Native,
+            "internal" => TransferKind::Internal,
+            _ => TransferKind::Token,
+        };
+        let text = format!(
+            "{} in {} (block {block})",
+            describe(&kind, &k.2, &k.3, k.4.as_deref(), k.5),
+            k.0
+        );
+        let mut seen_by = None;
+        for t in sources {
+            if let Ok(Some(f)) = t.tx(&k.0, Some(*block)).await
+                && f.moves
+                    .iter()
+                    .any(|m| move_matches(m, &kind, &k.2, &k.3, k.4.as_deref(), k.5))
+            {
+                seen_by = Some(t.name().to_string());
+                break;
+            }
+        }
+        settle(text, seen_by);
+    }
+    for f in missing.fees.iter().take(CONFIRM_AT_MOST) {
+        let text = format!(
+            "its fee of {} in {} (block {})",
+            f.amount, f.tx_hash, f.block
+        );
+        let mut seen_by = None;
+        for t in sources {
+            if let Ok(Some(x)) = t.tx(&f.tx_hash, Some(f.block)).await
+                && x.from.as_deref() == Some(h.address.as_str())
+                && x.fee == Some(f.amount)
+            {
+                seen_by = Some(t.name().to_string());
+                break;
+            }
+        }
+        settle(text, seen_by);
+    }
+    for (tx, block, u) in missing.unaddressed.iter().take(CONFIRM_AT_MOST) {
+        let text = format!("{} in {tx} (block {block})", describe_unaddressed(u));
+        let mut seen_by = None;
+        for t in sources {
+            if let Ok(Some(x)) = t.tx(tx, Some(*block)).await
+                && x.unaddressed.as_ref().is_some_and(|l| l.contains(u))
+            {
+                seen_by = Some(t.name().to_string());
+                break;
+            }
+        }
+        settle(text, seen_by);
+    }
+    (confirmed, unconfirmed)
 }
 
 /// A history the trace read against one source's balances at the window's ends: the balance
