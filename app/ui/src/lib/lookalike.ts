@@ -44,12 +44,50 @@ export function lookalikeFact(l: LookalikeView, subject = "This address"): strin
     : `${subject} has ${sharedText(l)}${after} as another address the same wallet dealt with earlier.`;
 }
 
-/** The inference, always worded "possibly". */
+/** The inference, always worded "possibly": the short form a screen shows. */
 export function lookalikeReading(l: LookalikeView): string {
   return l.like_is_wallet
-    ? "Possibly address poisoning: it may be a copy of the wallet’s own address, made to be picked by mistake."
-    : "Possibly address poisoning: it may be a copy made to be mistaken for the earlier address, so a payment to it may have been meant for the earlier one.";
+    ? "Possibly a copy of the wallet’s own address (address poisoning)."
+    : "Possibly a copy of an address this wallet used earlier (address poisoning).";
 }
+
+/** What the two addresses share, as a few words: "First 4 and last 7 characters match". */
+export function sharedShort(l: Pick<LookalikeView, "shared_start" | "shared_end">): string {
+  if (l.shared_start === 0) return `Last ${l.shared_end} characters match`;
+  return `First ${l.shared_start === 1 ? "character" : l.shared_start} and last ${l.shared_end} characters match`;
+}
+
+/** One movement as a table row: when, how much, and the transaction. */
+export interface AlikeRow {
+  label: string;
+  /** "2024-11-30 19:53 UTC · 1,500.00 USDT", or what there is to say when there is no movement. */
+  text: string;
+  tx: string | null;
+}
+
+/** The movements behind it as rows (the screen's form of [`lookalikeMoves`]). */
+export function lookalikeRows(l: LookalikeView): AlikeRow[] {
+  const row = (label: string, s: LookalikeSeenView): AlikeRow => ({
+    label,
+    text: `${formatUtc(s.time)} · ${formatUnits(s.amount, s.asset.decimals)} ${s.asset.symbol} ${s.incoming ? "received" : "sent"}`,
+    tx: s.tx_hash,
+  });
+  const out: AlikeRow[] = [];
+  if (l.like_first_seen) out.push(row("Earlier address, first seen", l.like_first_seen));
+  out.push(row("Later address, first seen", l.first_seen));
+  if (l.paid > 0 && l.first_paid) {
+    const paid = `${l.paid === 1 ? "1 transfer" : `${l.paid} transfers`}`;
+    out.push(
+      l.first_paid.tx_hash === l.first_seen.tx_hash
+        ? { label: "Paid to the later address", text: paid, tx: null }
+        : { ...row("Paid to the later address", l.first_paid), text: `${paid}, first ${formatUtc(l.first_paid.time)}` },
+    );
+  } else out.push({ label: "Paid to the later address", text: "Nothing, among the movements read", tx: null });
+  return out;
+}
+
+/** What it does not establish, in a line (the report prints [`LOOKALIKE_LIMITS`] in full). */
+export const LOOKALIKE_LIMITS_SHORT = "Not shown: which one is the copy, who made it, or that a payment was a mistake.";
 
 function seenText(s: LookalikeSeenView, wallet: string, other: string): string {
   const amount = `${formatUnits(s.amount, s.asset.decimals)} ${s.asset.symbol}`;

@@ -1,9 +1,10 @@
-// A look-alike address (ADR-0059): the two addresses with what they share set apart from what
-// differs, the fact in one sentence, the reading marked as inferred and worded "possibly", and
-// the movements and the rule behind it on click (ADR-0055).
+// A look-alike address (ADR-0059): the reading in one short line, marked as inferred and worded
+// "possibly", the two addresses with what they share set apart from what differs, and the
+// movements and the rule behind it on click (ADR-0055). The report prints the long form.
 
 import type { AccountChain, LookalikeView } from "../api/types";
-import { LOOKALIKE_LIMITS, alikeParts, lookalikeFact, lookalikeMoves, lookalikeReading } from "../lib/lookalike";
+import { shortId } from "../lib/format";
+import { LOOKALIKE_LIMITS_SHORT, alikeParts, lookalikeReading, lookalikeRows, sharedShort } from "../lib/lookalike";
 import { href } from "../lib/route";
 import { claimRule, reasons } from "../lib/rules";
 import { Basis, Meter } from "./bits";
@@ -23,14 +24,17 @@ export function AlikeAddress({ chain, address, start, end }: { chain: AccountCha
   );
 }
 
-export function LookalikeNotice({ chain, found, subject }: { chain: AccountChain; found: LookalikeView; subject?: string }) {
+export function LookalikeNotice({ chain, found }: { chain: AccountChain; found: LookalikeView }) {
   const confidence = found.claim.kind === "fact" ? "certain" : found.claim.confidence;
   return (
     <section className="callout lookalike" aria-label="Look-alike address">
       <h3>
         <Term id="lookalike">Look-alike address</Term>
+        <span className="lookalike-basis">
+          <Basis claim={found.claim} term /> <Meter confidence={confidence} term />
+        </span>
       </h3>
-      <p>{lookalikeFact(found, subject)}</p>
+      <p className="lookalike-reading">{lookalikeReading(found)}</p>
       <dl className="alike-pair">
         <div>
           <dt>{found.like_is_wallet ? "The wallet" : "Earlier"}</dt>
@@ -45,19 +49,28 @@ export function LookalikeNotice({ chain, found, subject }: { chain: AccountChain
           </dd>
         </div>
       </dl>
-      <p className="lookalike-reading">
-        <Basis claim={found.claim} term /> <Meter confidence={confidence} term /> {lookalikeReading(found)}
-      </p>
+      <p className="small alike-shared">{sharedShort(found)}.</p>
       <details className="fold">
-        <summary>The movements behind this, and what it does not show</summary>
-        <ul className="evidence">
-          {lookalikeMoves(found).map((m) => (
-            <li key={m} style={{ overflowWrap: "anywhere" }}>
-              {m}
-            </li>
+        <summary>Details</summary>
+        <dl className="alike-rows">
+          {lookalikeRows(found).map((r) => (
+            <div key={r.label}>
+              <dt>{r.label}</dt>
+              <dd>
+                {r.text}
+                {r.tx && (
+                  <>
+                    {" · "}
+                    <a className="mono" href={href({ page: "atx", chain, hash: r.tx })} title={`Open transaction ${r.tx}`}>
+                      {shortId(r.tx)}
+                    </a>
+                  </>
+                )}
+              </dd>
+            </div>
           ))}
-        </ul>
-        <p className="small">{LOOKALIKE_LIMITS}</p>
+        </dl>
+        <p className="small">{LOOKALIKE_LIMITS_SHORT}</p>
         <Why reasons={reasons(claimRule(found.claim))} />
       </details>
     </section>

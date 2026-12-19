@@ -4930,6 +4930,41 @@ details.story-step-body[open] > .story-line {
   border: 1px dashed var(--amber);
   background: var(--amber-wash);
 }
-.lookalike-reading .meter {
-  margin-right: 4px;
+.callout.lookalike h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.lookalike-basis {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+}
+.lookalike-reading {
+  margin: 0;
+}
+.alike-shared {
+  margin: 0;
+  color: var(--muted);
+}
+.alike-rows {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0;
+}
+.alike-rows > div {
+  display: grid;
+  grid-template-columns: 13em 1fr;
+  gap: 8px;
+  align-items: baseline;
+}
+.alike-rows dt {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.alike-rows dd {
+  margin: 0;
+  font-size: 0.9rem;
 }

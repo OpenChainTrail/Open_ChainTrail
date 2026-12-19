@@ -238,14 +238,15 @@ try {
   const notice = alike.locator(".callout.lookalike");
   await notice.waitFor();
   const noticeText = await notice.textContent();
-  check(/the same first 4 and last 7 characters \(after “0x”\)/.test(noticeText), "the look-alike notice states the shared characters");
-  check(/Possibly address poisoning/.test(noticeText) && (await notice.locator(".basis.inference").count()) === 1, "its reading is marked inferred and worded “possibly”");
+  check(/First 4 and last 7 characters match/.test(noticeText), "the look-alike notice states the shared characters");
+  check(/Possibly a copy of an address this wallet used earlier \(address poisoning\)/.test(noticeText) && (await notice.locator(".basis.inference").count()) === 1, "its reading is marked inferred and worded “possibly”");
   check(!/tricked|scam|no look-alike (was )?found/i.test(noticeText), "it never says the user was tricked, nor that no look-alike was found");
   const strong = await notice.locator(".alike").first().locator("strong").allTextContents();
   check(strong.join("|") === "57ef|a736456", "the two addresses are printed in full with the shared start and end set apart");
-  await notice.locator("summary", { hasText: "The movements behind this" }).click();
-  check(/Not established: which of the two is the copy/.test(await notice.textContent()), "what it does not establish opens in place");
   if (process.env.CT_E2E_PDF_DIR) await alike.screenshot({ path: join(process.env.CT_E2E_PDF_DIR, "lookalike-story.png") });
+  await notice.locator("summary", { hasText: "Details" }).first().click();
+  check(/Not shown: which one is the copy/.test(await notice.textContent()), "what it does not establish opens in place");
+  if (process.env.CT_E2E_PDF_DIR) await alike.screenshot({ path: join(process.env.CT_E2E_PDF_DIR, "lookalike-story-open.png") });
 
   check(errors.length === 0, `no console errors${errors.length ? `: ${errors.slice(0, 2).join(" | ")}` : ""}`);
   await browser.close();

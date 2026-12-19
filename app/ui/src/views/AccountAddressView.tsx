@@ -211,7 +211,6 @@ export function AccountAddressView({ chain, address }: { chain: AccountChain; ad
                 key={l.address}
                 chain={chain}
                 found={l}
-                subject="An address in the activity below"
               />
             ))}
             <section className="panel">
