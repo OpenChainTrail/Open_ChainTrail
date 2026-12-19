@@ -34,6 +34,10 @@ GitHub also say what the accuracy gate checked on that commit.
 - Reports can say who they are for: "Details for page one…" in a trace's Export menu, and a step in a case's
   "Report…", take a name, a police reference, the victim's own address and what happened, printed on the first
   page of every report as your own words. They stay on this computer, in the case file.
+- The start page has one search box, which tells you beside it when it is empty or what it could not find; a
+  transaction page shows its id once; a Tron USDT payment says it is probably a token transfer and that the
+  contract is Tether's own; times on the recall line, the save indicator and the recent list are in UTC; the
+  police advice no longer assumes every trace is about a theft.
 - HitBTC is named at 194,824 Bitcoin addresses that WalletExplorer.com puts in its two HitBTC wallets, so the
   WannaCry trace's largest end now reads "HitBTC". Medium, with WalletExplorer named as the source and a caution
   that the site's own rule, not the exchange, joined the address to the wallet (ADR-0063 addendum).

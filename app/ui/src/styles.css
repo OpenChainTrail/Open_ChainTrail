@@ -5143,3 +5143,38 @@ details.story-step-body[open] > .story-line {
 .report-about .about-fields {
   max-width: 560px;
 }
+
+/* The start page's one search (review 5): the big box, what went wrong said under it. */
+.topbar-fill {
+  flex: 1;
+}
+.search-hero {
+  display: grid;
+  gap: 8px;
+  max-width: 760px;
+}
+.search-hero .search-box {
+  max-width: none;
+}
+.hero-search .btn {
+  border-radius: var(--radius-m);
+}
+.search-hero-note {
+  margin: 0;
+  color: var(--danger);
+}
+.search-hero-hint {
+  margin: 0;
+}
+
+/* A transaction page's id: once, in full, its Copy beside it (review 5). */
+.page-id {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.page-id h1 {
+  margin: 0;
+  min-width: 0;
+}

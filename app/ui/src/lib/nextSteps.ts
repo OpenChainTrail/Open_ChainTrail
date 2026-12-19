@@ -144,7 +144,8 @@ export function nextSteps(t: Trace, l: MLead): NextSteps {
   const forward = t.direction === "forward";
   const name = l.title;
   const steps: string[] = [];
-  const police = "Report the theft to the police and give them a report of this trace (the Export menu above the trace, then PDF) with the details below.";
+  // Not every trace is about a theft (a sanction, a ransom, a seizure): said for the reader whose it is (review 5).
+  const police = "If these funds were stolen or taken in a scam, report it to the police and give them a report of this trace (the Export menu above the trace, then PDF) with the details below.";
   switch (kind) {
     case "exchange_named":
       if (forward) {
@@ -193,7 +194,7 @@ export function nextSteps(t: Trace, l: MLead): NextSteps {
           ? "The funds reached what looks like a service (an exchange or similar), but no label names it."
           : "The funds came from what looks like a service (an exchange or similar), but no label names it.",
         police,
-        "Investigators may be able to find out which service this is from records this app cannot see.",
+        "The police may be able to find out which service this is: commercial analytics firms they work with hold names that free sources do not, and the service's own records say whose account was credited.",
       );
       if (offersLookPast(t, l))
         steps.push("You can also look one step past the sweep: a short new trace from here that may reach a labelled exchange.");

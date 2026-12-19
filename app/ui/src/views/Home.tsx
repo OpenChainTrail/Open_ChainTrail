@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { call, isMock } from "../api/client";
 import type { AccountTxView, SettingsView } from "../api/types";
 import { KeySetup } from "../components/KeySetup";
+import { Search } from "../components/Search";
 import { isEvm } from "../lib/assets";
 import { onKeysChanged } from "../lib/keys";
 import { type PrivacyArea, privacyAnchor, whoSeesName } from "../lib/privacy";
@@ -301,36 +302,9 @@ function RecentSection() {
   );
 }
 
-/** The big search under the headline: the same lookup as the header's search box. */
-function HeroSearch({ onLookup }: { onLookup: (query: string) => void }) {
-  const [text, setText] = useState("");
-  return (
-    <form
-      className="hero-search"
-      role="search"
-      aria-label="Look up a transaction or address"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (text.trim()) onLookup(text);
-      }}
-    >
-      <input
-        id="hero-search"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        placeholder="Transaction id or address"
-        aria-label="Transaction id or address"
-        spellCheck={false}
-        autoComplete="off"
-      />
-      <button type="submit" className="btn primary">
-        Look it up
-      </button>
-    </form>
-  );
-}
-
-export function Home({ onLookup }: { onLookup?: (query: string) => void }) {
+/** The start page. Its big box is the page's one search (the top bar has none here): the
+ * look-up's error is said under it, not at the top of the page. */
+export function Home({ onLookup, lookupError = null }: { onLookup?: (query: string) => void; lookupError?: unknown }) {
   const demos = useAccountDemos();
   const keys = useKeys();
   const evmLocked = keys !== null && !keys.alchemy_key_set;
@@ -343,7 +317,7 @@ export function Home({ onLookup }: { onLookup?: (query: string) => void }) {
             Paste a Bitcoin, Ethereum or Tron transaction or address. ChainTrail follows the money and shows how sure it
             is of each step.
           </p>
-          {onLookup && <HeroSearch onLookup={onLookup} />}
+          {onLookup && <Search hero onLookup={onLookup} error={lookupError} />}
         </header>
 
         {keys && <Readiness keys={keys} />}

@@ -836,6 +836,14 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       what happened) in a trace's Export menu and step 3 of a case's "Report…", printed after the cover of every
       report (`lib/reportAbout.ts`, `components/ReportAbout.tsx`); kept in `case.json` (`CaseFile::about`,
       version 3 only for a case that holds them) or, outside a case, until the app closes; never sent anywhere
+- [x] Review 5, first-time user's polish: the start page has one search, its big box (the top bar's is not shown
+      there), which says "Paste a transaction id or an address first" when pressed empty and its look-up's error
+      under itself; a transaction page prints its id once, with Copy; a Tron token payment's method is "probably
+      transfer: a token payment" by the standard's method id, and the called contract is named where it is an
+      issuer's own (`lib/methods.ts`), otherwise by the name it gives itself; "Active … to ?" says which end is
+      not known; "Shown as traced at", "Saved" and the recent list in UTC; "Report the theft" only "if these
+      funds were stolen or taken in a scam"; an unnamed service says how the police may find its name; an end at
+      the start is not "0 transfers to this end"; "checked 1 address"
 
 ## Later
 - Watchlists and alerts when traced funds move

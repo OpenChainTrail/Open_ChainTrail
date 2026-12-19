@@ -880,9 +880,14 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
     others.length === 0
       ? ""
       : ` on its main route; ${others.length === 1 ? "another route" : `${others.length} other routes`} (${transfersText(others.reduce((s, w) => s + w.transfers, 0))}) ${others.length === 1 ? "is" : "are"} told below it`;
-  const intro = forward
-    ? `The trace starts from ${seedText} paid${date} and follows it forward, ${transfersText(main.length)} to this end${more}.`
-    : `The trace starts from ${seedText} received${date} and follows where it came from, ${transfersText(main.length)} back to this end${more}.`;
+  // An end at the start itself (nothing could be followed from it) is said as such, never as
+  // "0 transfers to this end" (review 5).
+  const intro =
+    main.length === 0
+      ? `The trace starts from ${seedText} ${forward ? "paid" : "received"}${date}; it ended here, at its start, without following a transfer.`
+      : forward
+        ? `The trace starts from ${seedText} paid${date} and follows it forward, ${transfersText(main.length)} to this end${more}.`
+        : `The trace starts from ${seedText} received${date} and follows where it came from, ${transfersText(main.length)} back to this end${more}.`;
 
   const claim = describeClaim(lead.claim);
   const end: StoryEnd = {

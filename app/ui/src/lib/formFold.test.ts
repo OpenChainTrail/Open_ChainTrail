@@ -26,10 +26,10 @@ describe("a trace shown again", () => {
   it("says when it was traced and that nothing was read again", () => {
     const at = Date.UTC(2026, 11, 18, 15, 12) / 1000;
     const same = shownAgainNote(at, new Date(at * 1000 + 60_000));
-    expect(same).toMatch(/^Shown as traced at \d{1,2}[:.]12/);
+    // In UTC, as every other time in the app (review 5).
+    expect(same).toMatch(/^Shown as traced at 15:12 UTC\./);
     expect(same).toContain("Nothing was read again");
-    expect(same).not.toContain(" on ");
-    expect(shownAgainNote(at, new Date(at * 1000 + 3 * 86_400_000))).toMatch(/ on .*2026/);
+    expect(shownAgainNote(at, new Date(at * 1000 + 3 * 86_400_000))).toMatch(/^Shown as traced at 2026-12-18 15:12 UTC\./);
   });
 });
 

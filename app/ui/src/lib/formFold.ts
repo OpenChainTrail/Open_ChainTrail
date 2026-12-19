@@ -1,7 +1,7 @@
 // The trace form folds to one line once a trace has run (review gaps, stage 5): the answer and
 // the canvas get the screen; the line says what was traced and opens the form again.
 
-import { shortId } from "./format";
+import { formatUtc, formatUtcDate, shortId } from "./format";
 
 export interface FoldFacts {
   /** "Bitcoin", "Tron", … */
@@ -34,11 +34,11 @@ export function foldSummary(f: FoldFacts): string {
  * `tracedAt` is the result's `generated_at`, in seconds.
  */
 export function shownAgainNote(tracedAt: number, now: Date = new Date()): string {
-  const d = new Date(tracedAt * 1000);
-  const time = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  const sameDay = d.toDateString() === now.toDateString();
-  const day = sameDay ? "" : ` on ${d.toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}`;
-  return `Shown as traced at ${time}${day}. Nothing was read again; newer movements are not in it.`;
+  // In UTC, as every other time in the app (review 5: "5:56 AM" stood beside UTC times).
+  const full = formatUtc(tracedAt);
+  const sameDay = formatUtcDate(tracedAt) === formatUtcDate(now.getTime() / 1000);
+  const when = sameDay ? full.slice(11) : full;
+  return `Shown as traced at ${when}. Nothing was read again; newer movements are not in it.`;
 }
 
 /**

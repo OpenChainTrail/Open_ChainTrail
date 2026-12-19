@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import type { Chain } from "../api/types";
 import { CHAIN_NAMES } from "./assets";
-import { shortId } from "./format";
+import { formatUtcDate, shortId } from "./format";
 import { type Route, href } from "./route";
 
 export type RecentKind = "address" | "transaction" | "trace" | "saved trace";
@@ -123,12 +123,12 @@ export function useRecent(): RecentItem[] {
   return list;
 }
 
-/** "5 min ago", "yesterday", or the date. */
+/** "5 min ago", "yesterday", or the date (UTC, as every date in the app). */
 export function formatAgo(at: number, now = Date.now()): string {
   const s = Math.max(0, Math.round((now - at) / 1000));
   if (s < 60) return "just now";
   if (s < 3600) return `${Math.floor(s / 60)} min ago`;
   if (s < 86_400) return `${Math.floor(s / 3600)} h ago`;
   if (s < 2 * 86_400) return "yesterday";
-  return new Date(at).toLocaleDateString();
+  return formatUtcDate(at / 1000);
 }
