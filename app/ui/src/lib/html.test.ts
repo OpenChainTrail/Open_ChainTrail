@@ -67,7 +67,7 @@ function tags(html: string): string[] {
 
 /** The only tags the report is written with, attributes included. */
 const TAG =
-  /^<(!doctype html|html lang="en"|meta (charset|http-equiv|name)="[^"<>]*"( content="[^"<>]*")?|col style="width:[0-9.]+%"|hr class="page"|\/?(html|head|title|style|body|main|footer|h[1-4]|dl|dt|ul|li|table|colgroup|thead|tbody|tr|aside|header|div|strong|span)|h[2-4] id="part-[0-9]+"|header class="cover"|div class="(band|frame)"|ul class="key"|dl class="meta"|ul class="stats"|figure class="(graph|route)"|li style="border-top-color:#[0-9a-f]{6}"|span class="(label|value|detail|more)"|p( class="(small|bold|warn|note-title|kicker|subtitle|callout (neutral|good|caution|bad|info))")?|dd( class="mono")?|ul class="mono"|th scope="col"( class="right")?|td( class="(mono|right|mono right)")?|\/(p|dd|th|td))>$/;
+  /^<(!doctype html|html lang="en"|meta (charset|http-equiv|name)="[^"<>]*"( content="[^"<>]*")?|col style="width:[0-9.]+%"|hr class="page"|\/?(html|head|title|style|body|main|footer|h[1-4]|dl|dt|ul|li|table|colgroup|thead|tbody|tr|aside|header|div|strong|span)|h[2-4]( class="look[34]")? id="part-[0-9]+"|h2 class="look3"|header class="cover"|div class="(band|frame)"|ul class="key"|dl class="meta"|ul class="stats"|figure class="(graph|route)"|li style="border-top-color:#[0-9a-f]{6}"|span class="(label|value|detail|more)"|p( class="(small|bold|warn|note-title|kicker|subtitle|callout (neutral|good|caution|bad|info))")?|dd( class="mono")?|ul class="mono"|th scope="col"( class="right")?|td( class="(mono|right|mono right)")?|\/(p|dd|th|td))>$/;
 
 /** The pictures' tags: SVG shapes and text, the figure around them and the bars' table. */
 const PICTURE_TAG = /^<\/?(svg|rect|text|line|path|figure|figcaption|table|td|col)( [a-zA-Z0-9-]+="[^"<>]*")*\/?>$/;
@@ -99,7 +99,14 @@ describe("the HTML report", () => {
     const of = (kind: Block["kind"]) => report.blocks.filter((b) => b.kind === kind).length;
     expect(count(/<h1>/g)).toBe(of("title") + of("cover"));
     // A graph's title is a heading too; each has the id the contents list points to, once.
-    expect(count(/<h[234] id="part-\d+">/g)).toBe(of("heading") + of("graph"));
+    expect(count(/<h[234](?: class="look[34]")? id="part-\d+">/g)).toBe(of("heading") + of("graph"));
+    // No heading skips a level (axe "heading-order"): each is at most one under the one before.
+    let last = 1;
+    for (const m of html.matchAll(/<h([1-6])[ >]/g)) {
+      const level = Number(m[1]);
+      expect(level, html.slice(m.index, m.index + 80)).toBeLessThanOrEqual(last + 1);
+      last = level;
+    }
     expect(new Set(html.match(/id="part-\d+"/g)).size).toBe(of("heading") + of("graph"));
     expect(count(/<table>/g)).toBe(of("table"));
     expect(count(/<aside>/g)).toBe(of("note"));

@@ -36,8 +36,8 @@ header.cover dl.meta dt { font-size: 10.5px; font-weight: 700; letter-spacing: 0
 header.cover dl.meta dd { margin: 0; font-weight: 700; font-size: 13.5px; }
 h1 { font-size: 28px; line-height: 1.2; margin: 0 0 12px; padding-top: 30px; }
 h2 { font-size: 21px; margin: 38px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); background: linear-gradient(var(--amber), var(--amber)) left bottom / 64px 3px no-repeat; }
-h3 { font-size: 17px; margin: 30px 0 10px; padding-bottom: 4px; color: var(--trail); border-bottom: 1px solid var(--rule); }
-h4 { font-size: 15px; margin: 18px 0 6px; }
+h3, h2.look3 { font-size: 17px; margin: 30px 0 10px; padding-bottom: 4px; color: var(--trail); border-bottom: 1px solid var(--rule); background: none; }
+h4, h3.look4 { font-size: 15px; margin: 18px 0 6px; color: inherit; border: 0; padding: 0; }
 p, li, dd, dt, td, th { white-space: pre-wrap; overflow-wrap: anywhere; }
 p { margin: 0 0 9px; }
 p.small { font-size: 13px; color: var(--muted); }
@@ -117,7 +117,22 @@ const styleClass = (s: TextStyle | undefined) => (s && s !== "normal" ? s : unde
 /** A colour of the report's own list, never text from a trace. */
 const hex = (colour: string) => (/^#[0-9a-f]{6}$/i.test(colour) ? colour : "#5c6b78");
 
-function block(b: Block, next: () => number): string {
+/** A heading's element and its look. The report's levels sit one under the title (level 1 an
+ * h2), and before the first level-1 heading (a report's opening) a level-2 heading is an h2 too,
+ * looking as an h3 does: headings never skip a level (review 5: axe "heading-order"). */
+type Heading = (level: 1 | 2 | 3) => { open: string; close: string };
+
+function headings(): Heading {
+  let top = false;
+  return (level) => {
+    if (level === 1) top = true;
+    const tag = top ? level + 1 : Math.max(2, level);
+    const look = level + 1;
+    return { open: look === tag ? `<h${tag}` : `<h${tag} class="look${look}"`, close: `</h${tag}>` };
+  };
+}
+
+function block(b: Block, next: () => number, h: Heading): string {
   switch (b.kind) {
     case "title":
       return `<h1>${escapeHtml(b.text)}</h1>`;
@@ -125,19 +140,19 @@ function block(b: Block, next: () => number): string {
       return `<header class="cover">\n<div class="band">\n<p class="kicker">CHAINTRAIL</p>\n<h1>${escapeHtml(b.title)}</h1>\n<p class="subtitle">${escapeHtml(b.subtitle)}</p>\n</div>\n<dl class="meta">\n${b.meta.map((m) => `<div><dt>${escapeHtml(m.label)}</dt><dd>${escapeHtml(m.value)}</dd></div>`).join("\n")}\n</dl>\n</header>`;
     case "heading": {
       // The title is the page's h1; the report's levels follow it. The id is the contents list's target.
-      const h = `h${b.level + 1}`;
-      return `<${h} id="part-${next()}">${escapeHtml(b.text)}</${h}>`;
+      const x = h(b.level);
+      return `${x.open} id="part-${next()}">${escapeHtml(b.text)}${x.close}`;
     }
     case "stats":
       return `<ul class="stats">\n${b.items.map((x) => `<li style="border-top-color:${hex(x.accent)}"><span class="label">${escapeHtml(x.label)}</span><span class="value">${escapeHtml(x.value)}</span><span class="detail">${escapeHtml(x.detail)}</span></li>`).join("\n")}\n</ul>`;
     case "callout":
       return `<p class="callout ${b.tone}">${escapeHtml(b.text)}</p>`;
     case "graph":
-      return graphSvg(b.title, b.picture, b.caption, next());
+      return graphSvg(b.title, b.picture, b.caption, next(), h(2));
     case "image":
       return `<figure class="scene">\n<figcaption>${escapeHtml(b.title)}</figcaption>\n<img alt="${escapeHtml(b.title)}" width="${Math.round(b.width)}" height="${Math.round(b.height)}" src="data:image/png;base64,${base64(b.png)}">\n${b.caption.map((t) => `<p class="small">${escapeHtml(t)}</p>`).join("\n")}\n</figure>`;
     case "contents":
-      return `<nav class="contents" aria-label="Contents">\n<h3>Contents</h3>\n<ol>\n${b.items.map((x) => `<li class="${x.level === 1 ? "top" : "sub"}"><a href="#part-${x.ordinal}">${escapeHtml(x.text)}</a></li>`).join("\n")}\n</ol>\n</nav>`;
+      return `<nav class="contents" aria-label="Contents">\n${h(2).open}>Contents${h(2).close}\n<ol>\n${b.items.map((x) => `<li class="${x.level === 1 ? "top" : "sub"}"><a href="#part-${x.ordinal}">${escapeHtml(x.text)}</a></li>`).join("\n")}\n</ol>\n</nav>`;
     case "text":
       return `<p${cls(styleClass(b.style))}>${escapeHtml(b.text)}</p>`;
     case "fields":
@@ -279,7 +294,7 @@ function routeSvg(title: string, steps: RouteStep[], more: number): string {
 
 /** The trace's graph as an SVG (ADR-0058): lines, arrowheads, amounts, then points and their
  * words. Every piece of text is escaped; paths and numbers are the picture's own. */
-function graphSvg(title: string, p: GraphPicture, caption: string[], id: number): string {
+function graphSvg(title: string, p: GraphPicture, caption: string[], id: number, h: { open: string; close: string }): string {
   const n = (v: number) => (Math.round(v * 10) / 10).toString();
   const parts: string[] = [];
   for (const l of p.lines) {
@@ -314,7 +329,7 @@ function graphSvg(title: string, p: GraphPicture, caption: string[], id: number)
   const key = p.kinds
     .map((k) => `<li><svg viewBox="-7 -7 14 14" width="14" height="14" aria-hidden="true"><path d="${k.shape}" fill="${NODE_COLOURS[k.key]}"/></svg>${escapeHtml(k.name)}</li>`)
     .join("");
-  return `<h3 id="part-${id}">${escapeHtml(title)}</h3>\n<figure class="graph">\n<div class="frame">\n${svg}\n<ul class="key">${key}</ul>\n</div>\n${caption.map((t) => `<p class="small">${escapeHtml(t)}</p>`).join("\n")}\n</figure>`;
+  return `${h.open} id="part-${id}">${escapeHtml(title)}${h.close}\n<figure class="graph">\n<div class="frame">\n${svg}\n<ul class="key">${key}</ul>\n</div>\n${caption.map((t) => `<p class="small">${escapeHtml(t)}</p>`).join("\n")}\n</figure>`;
 }
 
 /** The report as a complete HTML document. */
@@ -323,6 +338,7 @@ export function renderHtml(doc: ReportDoc): string {
   // Headings are numbered as the PDF counts them (a graph's title is one).
   let part = 0;
   const next = () => part++;
+  const h = headings();
   return [
     "<!doctype html>",
     `<html lang="en">`,
@@ -337,7 +353,7 @@ export function renderHtml(doc: ReportDoc): string {
     "</head>",
     "<body>",
     "<main>",
-    ...doc.blocks.map((b) => block(b, next)),
+    ...doc.blocks.map((b) => block(b, next, h)),
     "</main>",
     `<footer><p>${escapeHtml(doc.footer)}</p></footer>`,
     "</body>",

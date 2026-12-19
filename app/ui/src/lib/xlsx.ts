@@ -29,6 +29,8 @@ export interface Sheet {
   rows: Cell[][];
   /** The first row is a header: bold, frozen, with a filter over the table. */
   header?: boolean;
+  /** Rows kept in view at the top while the rest scrolls (no filter); `header` freezes its own. */
+  freeze?: number;
   /** Rows before which a printed page breaks (0-based row indexes). */
   breaks?: number[];
   /** Printed landscape, fitted to the page width. */
@@ -177,7 +179,8 @@ function sheetXml(sheet: Sheet): string {
     : "";
   const header = sheet.header && sheet.rows.length > 0;
   const lastCol = columnName(Math.max(0, (sheet.rows[0]?.length ?? 1) - 1));
-  const pane = header ? `<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/>` : "";
+  const frozen = header ? 1 : Math.max(0, Math.min(sheet.freeze ?? 0, sheet.rows.length));
+  const pane = frozen > 0 ? `<pane ySplit="${frozen}" topLeftCell="A${frozen + 1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A${frozen + 1}" sqref="A${frozen + 1}"/>` : "";
   const sheetPr = sheet.landscape ? `<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>` : "";
   const dim = `<dimension ref="A1:${columnName(maxCol)}${Math.max(1, sheet.rows.length)}"/>`;
   const filter = header ? `<autoFilter ref="A1:${lastCol}${sheet.rows.length}"/>` : "";

@@ -1,9 +1,9 @@
-// What an Excel export holds (ADR-0037): the report (`report.ts`, the same blocks as the PDF
-// and the HTML file, so the three say the same thing), then the trace's data as tables to
-// sort, filter and add up: every lead (the CSV's columns), every transfer the trace followed,
-// the small branches it did not follow and the labels it met. A case's workbook has each table
-// once for all its saved traces, with the trace on every row, and leaves out the parts the
-// investigator left out of the report.
+// What an Excel export holds (ADR-0037): the report's answer and key figures (review 5, m8,
+// ADR-0067: the opening of the same blocks as the PDF and the HTML file, `summaryBlocks`; the
+// prose stays in those two), then the trace's data as tables to sort, filter and add up: every
+// lead (the CSV's columns), every transfer the trace followed, the small branches it did not
+// follow and the labels it met. A case's workbook has each table once for all its saved traces,
+// with the trace on every row, and leaves out the parts the investigator left out of the report.
 //
 // Amounts are exact decimal text, never spreadsheet numbers: a spreadsheet keeps 15
 // significant digits, and an amount in wei has up to 27. Hops and shares are numbers.
@@ -21,7 +21,7 @@ import type { Cell, CellStyle, Sheet } from "./xlsx";
 
 /** Said under the title of every workbook. */
 export const WORKBOOK_GUIDE = [
-  "This workbook holds the report (this sheet, with the same content as the PDF and HTML report) and the trace data as tables on the next sheets: Leads, Transfers, Small branches and Labels.",
+  "This workbook holds the report's answer and key figures (this sheet) and the trace data as tables on the next sheets: Leads, Transfers, Small branches and Labels. The rest of the report (what was traced, the record of what it was made with, the verification of the facts, the accounting, every lead's details and path, the method and the notes) is in the PDF and the HTML report, made from the same trace.",
   "Every amount is exact decimal text in its asset (spreadsheet numbers keep only 15 significant digits, so an amount is never stored as one). To add amounts up, convert a copy with VALUE() and keep in mind that the result is rounded. Shares and hops are numbers.",
 ];
 
@@ -39,6 +39,63 @@ const TEXT_STYLE: Record<NonNullable<Extract<Block, { kind: "text" }>["style"]>,
   small: "small",
   warn: "warn",
 };
+
+/** Parts of a trace's opening whose warning the report sheet keeps (ADR-0066's busy start). */
+const OPENING_PARTS = /^The address paid is a busy wallet$/;
+
+/** The blocks of the report sheet (review 5, m8): the cover, what was left out, and for each
+ * trace its warnings, key figures and answer, in the report's own words and order. Everything
+ * else is prose for the PDF and the HTML report, or rows on the data sheets. */
+export function summaryBlocks(blocks: Block[]): Block[] {
+  const out: Block[] = [];
+  // Headings wait until something under them is kept.
+  let pending: Block[] = [];
+  /** Where the blocks are: a trace's opening (before its first part), the answers, or elsewhere. */
+  let at: "opening" | "answer" | "other" = "opening";
+  const keep = (b: Block) => {
+    out.push(...pending, b);
+    pending = [];
+  };
+  for (const b of blocks) {
+    switch (b.kind) {
+      case "cover":
+      case "title":
+        out.push(b);
+        break;
+      case "heading":
+        if (b.level === 1) {
+          pending = [b];
+          at = "opening";
+        } else if (b.level === 2 && at === "opening" && OPENING_PARTS.test(b.text)) pending = [...pending, b];
+        else if (b.level === 2 && /^The answers?\b/.test(b.text)) {
+          pending = [...pending, b];
+          at = "answer";
+        } else if (b.level === 3 && at === "answer") pending = [...pending.filter((x) => !(x.kind === "heading" && x.level === 3)), b];
+        else at = "other";
+        break;
+      case "stats":
+        keep(b);
+        break;
+      case "callout":
+      case "bars":
+        if (at !== "other") keep(b);
+        break;
+      case "text":
+        if (b.style === "bold" && b.text.startsWith("Left out of this report")) keep(b);
+        else if (at !== "other" && (b.style === "warn" || (at === "answer" && b.style === "small"))) keep(b);
+        break;
+      default:
+        break;
+    }
+  }
+  return out;
+}
+
+/** The report sheet: the report's answer and key figures (`summaryBlocks`), its title row kept
+ * in view. */
+export function summarySheet(doc: ReportDoc): Sheet {
+  return { ...reportSheet({ ...doc, blocks: summaryBlocks(doc.blocks) }), freeze: 1 };
+}
 
 /** The report's blocks as rows of one sheet, in their order. */
 export function reportSheet(doc: ReportDoc): Sheet {
@@ -286,7 +343,7 @@ function dataSheets(traces: TraceData[], has: (s: ReportSection) => boolean): Sh
 export function traceWorkbook(view: AnyTrace, ctx: TraceContext, meta: Provenance, generatedAt = new Date()): { doc: ReportDoc; sheets: Sheet[] } {
   const t = toTrace(view);
   const doc = traceReport(t, ctx, generatedAt);
-  return { doc, sheets: [reportSheet(doc), ...dataSheets([{ id: null, trace: t, meta }], () => true)] };
+  return { doc, sheets: [summarySheet(doc), ...dataSheets([{ id: null, trace: t, meta }], () => true)] };
 }
 
 /** The workbook on a case: its report with the parts picked, then the data of every saved
@@ -306,5 +363,5 @@ export function caseWorkbook(
     traces.push({ id: e.id, trace: t, meta: provenance(t, null, generatedAt) });
   }
   const has = (s: ReportSection) => !sections || sections.has(s);
-  return { doc, sheets: [reportSheet(doc), ...dataSheets(traces, has)] };
+  return { doc, sheets: [summarySheet(doc), ...dataSheets(traces, has)] };
 }

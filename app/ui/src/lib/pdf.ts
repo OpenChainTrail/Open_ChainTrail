@@ -239,6 +239,10 @@ const lineHeight = (s: Style) => s.size * 1.36;
 /** What a page number is until the first pass has counted the pages: as wide as a real one. */
 const NO_PAGE = "00";
 
+/** Said under a report's cover: this file has no tags for a screen reader to follow. */
+export const PDF_UNTAGGED =
+  "For a screen reader: this PDF has no tags for its headings and tables. A case's report saved as HTML (Report on this case, Save as HTML) has the same content with headings and tables a screen reader can follow.";
+
 /** Places blocks on pages, top to bottom. */
 class Layout {
   pages: PDFPage[] = [];
@@ -327,7 +331,9 @@ class Layout {
     }
   }
 
-  block(b: Block) {
+  /** `next`, `then`: the two blocks after this one, so that a route stays on one page with its
+   * heading and its key. */
+  block(b: Block, next?: Block, then?: Block) {
     // After a figure on a page of its own, the text goes on upright.
     if (this.pw !== PORTRAIT[0] && !this.held) this.newPage();
     switch (b.kind) {
@@ -343,8 +349,9 @@ class Layout {
       case "heading": {
         const style = b.level === 1 ? STYLES.h1 : b.level === 2 ? STYLES.h2 : STYLES.h3;
         this.space(b.level === 1 ? 16 : b.level === 2 ? 14 : 8);
-        // Keep a heading with the start of what follows it.
+        // Keep a heading with the start of what follows it, and with a whole route that fits on a page.
         this.ensure(lineHeight(style) * 2 + 44);
+        if (next?.kind === "route") this.together(lineHeight(style) * 2 + 10 + this.routeHeight(next.title, next.steps, next.more) + this.keyHeight(then));
         this.headingPages[this.ordinal++] = this.pages.length;
         this.paragraph(b.text, style);
         if (b.level === 1) {
@@ -403,6 +410,8 @@ class Layout {
         this.y -= 4;
         return;
       case "route":
+        // A route is kept on one page (review 5, m7), with the key under it when that follows.
+        this.together(this.routeHeight(b.title, b.steps, b.more) + this.keyHeight(next));
         this.route(b.title, b.steps, b.more);
         this.y -= 6;
         return;
@@ -482,7 +491,10 @@ class Layout {
       });
       this.y -= h;
     }
-    this.y -= 16;
+    // pdf-lib writes no structure tags (review 5, m7): say where the same report has them.
+    this.y -= 12;
+    this.paragraph(PDF_UNTAGGED, { ...STYLES.small, color: MUTED });
+    this.y -= 10;
   }
 
   /** Key figures side by side: a tile each, its accent on top, the figure large. */
@@ -580,6 +592,45 @@ class Layout {
       }
       this.y -= 5;
     }
+  }
+
+  /** Room for `h` on this page, else a new page, when `h` fits on a page at all. */
+  private together(h: number) {
+    if (h <= this.ph - MARGIN.top - MARGIN.bottom) this.ensure(h);
+  }
+
+  /** The height of a route's key when it is the block that follows (small text), else 0. */
+  private keyHeight(b: Block | undefined): number {
+    return b?.kind === "text" && b.style === "small" ? this.textHeight(b.text, STYLES.small) + 6 : 0;
+  }
+
+  private textHeight(text: string, style: Style, width = this.width): number {
+    return this.type.wrap(text, style.face, style.size, width).length * lineHeight(style);
+  }
+
+  /** How tall `route` draws a route (the same measures). */
+  private routeHeight(title: string, steps: RouteStep[], more: number): number {
+    const boxW = 310;
+    const pad = 6;
+    const bar = 3;
+    const textX = MARGIN.left + 22 + 14;
+    const width = this.width - (textX - MARGIN.left);
+    const box = (p: RouteStep["point"]) =>
+      this.textHeight(p.name, STYLES.boxName, boxW - pad * 2 - bar) + (p.address ? this.textHeight(p.address, STYLES.cellMono, boxW - pad * 2 - bar) : 0) + pad * 2;
+    let h = this.textHeight(title, STYLES.h3) + 5;
+    steps.forEach((step, i) => {
+      h += box(step.point);
+      if (i === steps.length - 1) return;
+      const link = step.link;
+      if (!link) {
+        h += Math.max(18, this.textHeight("(the route goes on from another point)", STYLES.small, width) + 6);
+        return;
+      }
+      const th = this.textHeight(`${link.amount} · ${link.what} (${link.basis})`, STYLES.cellStrong, width) + this.textHeight(`${link.when} · ${link.tx}`, STYLES.cellMono, width);
+      h += Math.max(30, th + 10);
+    });
+    if (more > 0) h += 3 + this.textHeight(`${more} more transfers on this route: see the transfer table.`, STYLES.small);
+    return h;
   }
 
   /** A route, top to bottom: a box per point, an arrow per transfer with its amount, what it
@@ -988,7 +1039,7 @@ async function pass(doc: ReportDoc, files: FontFiles, known: number[] | null) {
   for (const b of doc.blocks) if (b.kind === "image" && !images.has(b.png)) images.set(b.png, await pdf.embedPng(b.png));
   const type = new Typesetter(faces);
   const layout = new Layout(pdf, type, known, images);
-  for (const b of doc.blocks) layout.block(b);
+  doc.blocks.forEach((b, i) => layout.block(b, doc.blocks[i + 1], doc.blocks[i + 2]));
   layout.flush();
   const escaped = type.escaped;
   if (escaped > 0)
