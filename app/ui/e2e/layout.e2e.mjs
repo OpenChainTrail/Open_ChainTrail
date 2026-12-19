@@ -104,17 +104,17 @@ try {
   check(!moved(whole, await graph()), "and a view the app made (F: the whole graph) is kept too");
 
   const bar = page.getByRole("separator", { name: "Width of the results panel" });
-  check((await width("aside.side")) === 400, "the results panel opens at its default width");
-  check((await bar.getAttribute("aria-valuenow")) === "400" && (await bar.getAttribute("aria-controls")) === (await page.getAttribute("aside.side", "id")), "its bar says the width and what it sizes");
+  check((await width("aside.side")) === 460, "the results panel opens at its default width");
+  check((await bar.getAttribute("aria-valuenow")) === "460" && (await bar.getAttribute("aria-controls")) === (await page.getAttribute("aside.side", "id")), "its bar says the width and what it sizes");
   check((await stored()) === null, "nothing is stored before a choice is made");
 
   const b = await bar.boundingBox();
   await page.mouse.move(b.x + b.width / 2, b.y + 200);
   await page.mouse.down();
   await page.mouse.move(b.x + b.width / 2 - 150, b.y + 210, { steps: 5 });
-  check(near(await width("aside.side"), 550), "dragging the bar resizes the panel as it moves");
+  check(near(await width("aside.side"), 610), "dragging the bar resizes the panel as it moves");
   await page.mouse.up();
-  check(near(await width("aside.side"), 550) && near((await stored())?.side, 550), "and the width is kept when it is let go");
+  check(near(await width("aside.side"), 610) && near((await stored())?.side, 610), "and the width is kept when it is let go");
   const canvasNow = await width(".canvas");
   check(near((await graph()).width, canvasNow), "the graph is redrawn for its new width");
 
@@ -133,7 +133,7 @@ try {
   check((await width("aside.side")) === 300, "the width is remembered after the page is opened again");
   await bar.focus();
   await page.keyboard.press("Enter");
-  check((await width("aside.side")) === 400 && (await stored())?.side === null, "Enter on the bar goes back to the default width");
+  check((await width("aside.side")) === 460 && (await stored())?.side === null, "Enter on the bar goes back to the default width");
 
   // A window too narrow for a wide panel keeps the graph its room, without forgetting the width.
   await bar.focus();
@@ -159,7 +159,7 @@ try {
   const detailsAfter = (await page.locator(".side-details").boundingBox()).height;
   check(detailsAfter < detailsBefore && (await stored())?.details === 20, `its keys give the details less of the panel (${Math.round(detailsBefore)} to ${Math.round(detailsAfter)} pixels)`);
   await page.keyboard.press("Enter");
-  check((await stored())?.details === 58, "and Enter gives the default share back");
+  check((await stored())?.details === 66, "and Enter gives the default share back");
 
   // Hidden and shown.
   const canvasShown = await width(".canvas-wrap");

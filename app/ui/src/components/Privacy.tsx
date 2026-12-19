@@ -6,7 +6,7 @@ import { clearRecent } from "../lib/recent";
 import { AREA_NAMES, type PrivacyArea, privacyAnchor, rowsFor } from "../lib/privacy";
 import { ErrorBox } from "./bits";
 
-const AREAS: PrivacyArea[] = ["bitcoin", "ethereum", "rollups", "tron", "labels"];
+const AREAS: PrivacyArea[] = ["bitcoin", "ethereum", "rollups", "tron", "labels", "app"];
 
 /** Who sees your lookups: every host ChainTrail asks, per chain and action (`lib/privacy.ts`). */
 export function WhoSees() {

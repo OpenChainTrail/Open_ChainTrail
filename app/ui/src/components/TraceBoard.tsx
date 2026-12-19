@@ -94,6 +94,8 @@ function traceKey(t: Trace): number {
   return k;
 }
 
+const PDF_TITLE = "A report to read and file: what was traced, what it was made with, every lead with its basis and path, and your notes";
+
 export function TraceBoard(props: {
   trace: Trace | null;
   running: boolean;
@@ -420,6 +422,23 @@ function Board({
     };
     p.then(done, (e: unknown) => done(`Not saved: ${e instanceof Error ? e.message : String(e)}`));
   };
+  /** The full report as a PDF: in the Export menu, and beside "Save to case" at the top of the results. */
+  const savePdf = () =>
+    exporting(
+      (async () => {
+        const { exportTracePdf } = await import("../lib/pdfExport");
+        return exportTracePdf(
+          trace,
+          {
+            ...report,
+            caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
+            annotations: caseCtx?.file.annotations ?? [],
+            verification: verification ?? undefined,
+          },
+          verifyTarget?.case && verifyTarget.trace ? { case: verifyTarget.case, trace: verifyTarget.trace } : undefined,
+        );
+      })(),
+    );
 
   // What is drawn: small flows hidden, small branches grouped. The main route to every lead
   // selected so far is revealed and stays revealed, so selecting leads does not reshuffle
@@ -722,34 +741,7 @@ function Board({
               Export <span aria-hidden="true">▾</span>
             </summary>
             <div className="export-items" role="group" aria-label="Export" onClick={() => exportRef.current?.removeAttribute("open")}>
-        <button type="button" className="btn" onClick={() => exporting(exportJson(trace, verification))}>
-          Save report (JSON)
-        </button>
-        <button type="button" className="btn" onClick={() => exporting(exportCsv(trace))}>
-          Save leads (CSV)
-        </button>
-        <button
-          type="button"
-          className="btn"
-          title="A report to read and file: what was traced, what it was made with, every lead with its basis and path, and your notes"
-          onClick={() =>
-            exporting(
-              (async () => {
-                const { exportTracePdf } = await import("../lib/pdfExport");
-                return exportTracePdf(
-                  trace,
-                  {
-                    ...report,
-                    caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
-                    annotations: caseCtx?.file.annotations ?? [],
-                    verification: verification ?? undefined,
-                  },
-                  verifyTarget?.case && verifyTarget.trace ? { case: verifyTarget.case, trace: verifyTarget.trace } : undefined,
-                );
-              })(),
-            )
-          }
-        >
+        <button type="button" className="btn" title={PDF_TITLE} onClick={savePdf}>
           Save report (PDF)
         </button>
         <button
@@ -799,6 +791,12 @@ function Board({
           }
         >
           Save report (Excel)
+        </button>
+        <button type="button" className="btn" onClick={() => exporting(exportJson(trace, verification))}>
+          Save report (JSON)
+        </button>
+        <button type="button" className="btn" onClick={() => exporting(exportCsv(trace))}>
+          Save leads (CSV)
         </button>
         <button
           type="button"
@@ -1146,6 +1144,15 @@ function Board({
         />
         <div className="side-scroll" tabIndex={-1}>
           {header}
+          {/* Keeping the result comes first, above the list (review 4: "Save to case" was under
+              every lead). The other formats are in the Export menu. */}
+          <div className="actions keep-actions">
+            {save && <SaveToCase save={save} />}
+            <button type="button" className="btn" title={PDF_TITLE} onClick={savePdf}>
+              Save report (PDF)
+            </button>
+          </div>
+          {saved && <p className="small saved-note">{saved}</p>}
           {error ? <ErrorBox error={error} /> : null}
           {partial.length > 0 && (
             <div className="partial-banner" role="note">
@@ -1186,11 +1193,7 @@ function Board({
             >
               {verification ? "Verify facts again" : "Verify facts"}
             </button>
-            {save && <SaveToCase save={save} />}
           </div>
-          {saved && (
-            <p className="small saved-note">{saved}</p>
-          )}
           {verifying && (
             <div className="verify-progress small">
               <span>

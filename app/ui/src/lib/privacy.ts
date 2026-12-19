@@ -3,9 +3,9 @@
 // to it, and a test checks that PRIVACY.md and the README name the same hosts. A new host in the
 // code needs its line here, in the same change.
 
-export type PrivacyArea = "bitcoin" | "ethereum" | "rollups" | "tron" | "labels";
+export type PrivacyArea = "bitcoin" | "ethereum" | "rollups" | "tron" | "labels" | "app";
 
-export type PrivacyAction = "Lookups and traces" | "Verify facts" | "Label updates" | "Links you open yourself";
+export type PrivacyAction = "Lookups and traces" | "Verify facts" | "Label updates" | "Links you open yourself" | "Checking for a newer version";
 
 export interface HostUse {
   host: string;
@@ -27,6 +27,7 @@ export const AREA_NAMES: Record<PrivacyArea, string> = {
   rollups: "Arbitrum, OP Mainnet and Base",
   tron: "Tron",
   labels: "Labels",
+  app: "ChainTrail itself",
 };
 
 const SOURCIFY: HostUse[] = [
@@ -141,6 +142,16 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
       {
         host: "github.com",
         what: "a wrong-label report, only when you open “Report this label as wrong”: the link names the address and pack, and the issue is public under your GitHub account once you send it",
+      },
+    ],
+  },
+  {
+    area: "app",
+    action: "Checking for a newer version",
+    hosts: [
+      {
+        host: "api.github.com",
+        what: "the number of the latest published version, only when you press Check for a newer version in Settings: never at start or on its own; nothing about you or your lookups is sent",
       },
     ],
   },

@@ -213,6 +213,8 @@ as Settings → *Who sees your lookups* lists it:
   on Tron.
 - The OFAC list, only when you update it: sanctionslistservice.ofac.treas.gov.
 - A wrong-label report, only when you open "Report this label as wrong": github.com, in your browser (it names the address, in a public issue).
+- Whether a newer version exists, only when you press "Check for a newer version" in Settings: api.github.com
+  (never at start or on its own; nothing is downloaded or installed).
 
 A provider you use with your own free API key can tie the lookups to your account and shows them
 in its dashboard. Settings → *Forget my data* deletes the cache, the log and the recent list

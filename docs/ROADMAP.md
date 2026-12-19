@@ -790,6 +790,14 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       a finished trace's link opened again shows the result the app still holds, with when it was traced
       and "Trace again", instead of reading everything again (`ct-service/src/recent.rs`, commands
       `btc_trace_recall` and `account_trace_recall`; in memory only, emptied by "Forget my data")
+- [x] Review 4, suggestions 7, 11 and the update notice of 13 (ADR-0065): Settings' "Appearance" (as the
+      system, light, dark; `lib/theme.ts`, the theme in force on `<html data-theme>`); River, the Route map and
+      3D follow the theme, the night look being the dark theme's version (`--night` tells the canvases to add
+      light or draw ink; a report's 3D picture stays the night one); the results panel opens 460 px wide with
+      two thirds for the details, "Save to case…" and "Save report (PDF)" first in it, the PDF first in the
+      Export menu; the Route table's, the keys' and the case report dialog's long explanations are folds;
+      Settings' "Version" asks api.github.com for the latest published version only on its button
+      (`ct-service/src/update.rs`, command `update_check`; in the privacy list, PRIVACY.md and the README)
 
 ## Later
 - Watchlists and alerts when traced funds move

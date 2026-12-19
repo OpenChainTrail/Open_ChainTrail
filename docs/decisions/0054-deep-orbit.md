@@ -19,7 +19,7 @@ motion is allowed to mean, which is nothing.
 1. **One scene.** The 3D tab draws Deep Orbit only. Skyline, Orbits, their switch and "Flatten to
    2D" are removed (ADR-0043 points 2 and its flat board no longer apply; its points 1, 3 to 6
    and 8 to 10 stand as changed below). The tab stays at both levels.
-2. **The picture.** A night sky in both themes. The start is a glowing core in the middle; each
+2. **The picture.** A night sky in both themes (since ADR-0065: in the dark theme; the light theme draws the same scene on the page's colours). The start is a glowing core in the middle; each
    step from it is a ring, wider and a little lower than the one before; a point stands on its
    step's ring, in the sector of the point it was reached from (`orbitLayout` in
    `lib/scene3d.ts`). Each ring is turned a little further than the last, so a branch runs out

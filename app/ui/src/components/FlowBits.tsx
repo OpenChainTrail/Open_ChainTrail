@@ -4,6 +4,7 @@
 // nothing; with "reduce motion" set, or when stopped, they stand still.
 
 import { useEffect, useRef } from "react";
+import { useTheme } from "../lib/theme";
 
 export interface BitTrack {
   /** The way, in the picture's own pixels, from where the money left to where it arrived. */
@@ -58,6 +59,8 @@ function lay(tracks: BitTrack[], style: CSSStyleDeclaration | null): Laid[] {
 
 export function FlowBits({ tracks, width, height, still }: { tracks: BitTrack[]; width: number; height: number; still: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  // The colours are read once per drawing: read again when the theme changes.
+  const theme = useTheme();
   useEffect(() => {
     const canvas = ref.current;
     const cx = canvas?.getContext("2d");
@@ -65,7 +68,10 @@ export function FlowBits({ tracks, width, height, still }: { tracks: BitTrack[];
     const ratio = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.max(1, Math.round(width * ratio));
     canvas.height = Math.max(1, Math.round(height * ratio));
-    const laid = lay(tracks, getComputedStyle(canvas));
+    const css = getComputedStyle(canvas);
+    const laid = lay(tracks, css);
+    // On the night panel a bit adds its light; on the light theme's panel it is a dot of colour.
+    const night = css.getPropertyValue("--night").trim() === "1";
     let frame = 0;
     let last = performance.now();
     const draw = (now: number) => {
@@ -73,7 +79,7 @@ export function FlowBits({ tracks, width, height, still }: { tracks: BitTrack[];
       last = now;
       cx.setTransform(ratio, 0, 0, ratio, 0, 0);
       cx.clearRect(0, 0, width, height);
-      cx.globalCompositeOperation = "lighter";
+      cx.globalCompositeOperation = night ? "lighter" : "source-over";
       for (const l of laid) {
         if (l.length <= 0) continue;
         cx.fillStyle = l.color;
@@ -107,6 +113,6 @@ export function FlowBits({ tracks, width, height, still }: { tracks: BitTrack[];
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [tracks, width, height, still]);
+  }, [tracks, width, height, still, theme]);
   return <canvas ref={ref} className="flow-bits" style={{ width, height }} aria-hidden="true" />;
 }

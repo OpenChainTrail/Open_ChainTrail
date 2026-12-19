@@ -38,6 +38,7 @@ app (kept in `app/ui/src/lib/privacy.ts`; a test checks that this file names eve
 | Ethereum, rollups, Tron | address pages and freeze requests | mainnet.infura.io, arbitrum-mainnet.infura.io, optimism-mainnet.infura.io, base-mainnet.infura.io (your key), ethereum-rpc.publicnode.com (no key), tron-rpc.publicnode.com | whether the address is on Tether's or Circle's freeze list, asked again of a second source |
 | Labels | only when you press "Update the OFAC list now" | sanctionslistservice.ofac.treas.gov | the US sanctions list |
 | Labels | only when you open "Report this label as wrong" | github.com, in your browser | the address and the label pack, in a public issue under your GitHub account |
+| ChainTrail itself | only when you press "Check for a newer version" in Settings | api.github.com | the number of the latest published version; nothing about you or your lookups is sent |
 
 An Ethereum, rollup or Tron trace also asks its chain's host above for the recent activity of the
 address that made the payment the trace starts at (the look-alike address check): that address is

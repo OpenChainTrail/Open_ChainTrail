@@ -14,6 +14,7 @@ mod lookalike;
 mod privacy;
 pub mod recent;
 pub mod settings;
+pub mod update;
 mod verify;
 pub mod views;
 pub mod withdrawal;
@@ -1144,6 +1145,12 @@ impl AppService {
             wallets,
             saved,
         })
+    }
+
+    /// Whether a newer version is published: one request to GitHub, only when the user asks
+    /// (Settings' button), never on its own (`update.rs`).
+    pub async fn update_check(&self) -> Result<update::UpdateView> {
+        update::check(&app_version()).await
     }
 
     /// Download the latest OFAC list into the user labels folder and reload.

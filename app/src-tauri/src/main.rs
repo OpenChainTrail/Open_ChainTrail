@@ -307,6 +307,15 @@ async fn label_add(app: tauri::AppHandle, req: AddLabelRequest) -> Res<Vec<Label
 }
 
 #[tauri::command]
+async fn update_check(
+    service: State<'_, AppService>,
+    req: Empty,
+) -> Res<ct_service::update::UpdateView> {
+    let _ = req;
+    service.update_check().await
+}
+
+#[tauri::command]
 async fn update_ofac(service: State<'_, AppService>, req: Empty) -> Res<OfacUpdateView> {
     let _ = req;
     service.update_ofac().await
@@ -587,6 +596,7 @@ fn main() {
             label_add,
             label_from_withdrawal,
             update_ofac,
+            update_check,
             case_list,
             case_create,
             case_get,

@@ -118,6 +118,37 @@ try {
   check(done.includes("kept") && done.includes("delete a case from its page"), "it says case files are kept and how to delete them");
   check((await page.evaluate(() => localStorage.getItem("chaintrail-recent"))) === null, "the recent list is cleared");
 
+  // The version check: only on its button, and its host is in the list (ADR-0065).
+  const version = page.locator("section#version");
+  check((await version.getByRole("status").count()) === 0, "Settings shows no version answer before it is asked for");
+  await version.getByRole("button", { name: "Check for a newer version" }).click();
+  await version.getByText("You have the latest published version").waitFor({ timeout: 5000 });
+  check(((await version.textContent()) ?? "").includes("never looks for updates on its own"), "the version check answers on its button and says it never runs on its own");
+  check(((await page.locator('section[aria-labelledby="who-sees"]').textContent()) ?? "").includes("api.github.com"), "its host is listed under Who sees your lookups");
+
+  // The theme: the system's until chosen; River follows it, the night look being the dark one.
+  const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
+  const paper = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  check((await theme()) === "light", "the theme is the system's (light here) before a choice");
+  const lightPaper = await paper();
+  await page.getByRole("radio", { name: "Dark", exact: true }).check();
+  check((await theme()) === "dark" && (await paper()) !== lightPaper, "choosing Dark in Settings turns the page dark at once");
+  await page.goto(`${BASE}/?mock=1#/trace?txid=fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264&vout=1&dir=forward&hops=6&run=1`);
+  await page.getByRole("tab", { name: "River", exact: true }).click();
+  await page.locator(".river.night").waitFor();
+  const night = () => page.evaluate(() => getComputedStyle(document.querySelector(".river.night")).getPropertyValue("--night").trim());
+  check((await night()) === "1", "River is drawn as night in the dark theme");
+  check((await page.locator("aside.side .keep-actions").getByRole("button", { name: "Save to case…" }).count()) === 1 && (await page.locator("aside.side .keep-actions").getByRole("button", { name: "Save report (PDF)" }).count()) === 1, "Save to case and the PDF report are first in the results panel");
+  await page.goto(`${BASE}/?mock=1#/settings`);
+  await page.getByRole("radio", { name: "Light", exact: true }).check();
+  check((await theme()) === "light" && (await paper()) === lightPaper, "choosing Light turns it light again");
+  await page.goto(`${BASE}/?mock=1#/trace?txid=fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264&vout=1&dir=forward&hops=6&run=1`);
+  await page.locator(".river.night").waitFor();
+  check((await night()) === "" && (await page.evaluate(() => getComputedStyle(document.querySelector(".river-layer")).backgroundColor)) !== "rgb(4, 8, 18)", "and River is drawn on the page's colours in the light theme");
+  await page.goto(`${BASE}/?mock=1#/settings`);
+  await page.getByRole("radio", { name: "As the system", exact: true }).check();
+  check((await page.evaluate(() => localStorage.getItem("chaintrail-theme"))) === null, "As the system stores no choice");
+
   check(errors.length === 0, `no console errors or browser dialogs${errors.length ? `: ${errors.slice(0, 2).join(" | ")}` : ""}`);
   await browser.close();
 } finally {

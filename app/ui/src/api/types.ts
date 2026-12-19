@@ -169,6 +169,18 @@ export interface SeedWalletView {
   note: string;
 }
 
+/** "Is there a newer version?", asked only when the user presses the button (`update.rs`). */
+export interface UpdateView {
+  current: string;
+  /** The latest published version; null when none is published. */
+  latest: string | null;
+  /** `YYYY-MM-DD`, when known. */
+  published: string | null;
+  newer: boolean;
+  /** The releases page. */
+  page: string;
+}
+
 export interface OfacUpdateView {
   as_of: string | null;
   addresses: number;
@@ -681,6 +693,7 @@ export interface Commands {
   label_add: [AddLabelRequest, LabelView[]];
   label_from_withdrawal: [WithdrawalSeedRequest, WithdrawalSeedView];
   update_ofac: [Record<string, never>, OfacUpdateView];
+  update_check: [Record<string, never>, UpdateView];
   account_tx: [AccountTxRequest, AccountTxView];
   account_trace: [AccountTraceRequest, AccountTraceView];
   account_trace_recall: [AccountTraceRequest, AccountTraceView | null];

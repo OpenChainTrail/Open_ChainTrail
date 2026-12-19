@@ -7,6 +7,7 @@
 // follow what moved) instead of the picture being replaced.
 
 import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from "react";
+import { onThemeChange } from "../lib/theme";
 import { CAMERA_MAX_ZOOM, CAMERA_MIN_ZOOM, type Camera, cameraOf, panFor } from "../lib/camera";
 import cytoscape, { type Core, type EdgeSingular, type Position } from "cytoscape";
 import dagre from "cytoscape-dagre";
@@ -676,6 +677,8 @@ export function GraphCanvas({
     setCyNow(cy);
     if (new URLSearchParams(window.location.search).has("debug")) {
       (window as unknown as { __chaintrailCy?: Core }).__chaintrailCy = cy;
+      // The node the first view keeps on screen (the selected lead's), for the browser checks.
+      (window as unknown as { __chaintrailFocus?: () => string | null }).__chaintrailFocus = () => focusRef.current ?? null;
     }
     const focus = () => (focusRef.current ? cy.getElementById(focusRef.current) : cy.nodes(".seed"));
     controls.current = {
@@ -866,13 +869,16 @@ export function GraphCanvas({
     cy.autoungrabify(locked);
   }, [locked]);
 
-  // Follow the system theme, and its "reduce motion" setting.
+  // Follow the theme, and the system's "reduce motion" setting.
   useEffect(() => {
-    const queries = ["(prefers-color-scheme: dark)", "(prefers-reduced-motion: reduce)"].map((q) => window.matchMedia?.(q));
+    const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     const restyle = () => cyRef.current?.style(graphStyle(readPalette(), reducedMotion()));
-    for (const mq of queries) mq?.addEventListener("change", restyle);
+    motion?.addEventListener("change", restyle);
+    // The theme chosen in Settings, or the system's under "As the system" (`lib/theme.ts`).
+    const offTheme = onThemeChange(restyle);
     return () => {
-      for (const mq of queries) mq?.removeEventListener("change", restyle);
+      motion?.removeEventListener("change", restyle);
+      offTheme();
     };
   }, []);
 

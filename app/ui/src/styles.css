@@ -46,8 +46,11 @@
   color-scheme: light;
 }
 
+/* The dark theme. `lib/theme.ts` writes the theme in force on <html data-theme>; until it has
+   run, the system's theme shows (no flash of the wrong one). The two blocks are the same
+   colours (`theme.test.ts` compares them). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --paper: #0f1b26;
     --surface: #162533;
     --surface-2: #1d2f3f;
@@ -80,6 +83,40 @@
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
     color-scheme: dark;
   }
+}
+
+:root[data-theme="dark"] {
+  --paper: #0f1b26;
+  --surface: #162533;
+  --surface-2: #1d2f3f;
+  --rule: #2a3e50;
+  --field-border: #5f7486;
+  --ink: #dce5ec;
+  --muted: #93a3b1;
+  --trail: #6fb0d2;
+  --amber: #f0a73c;
+  --amber-wash: #3a2c16;
+  --amber-text: #f0a73c;
+  --danger: #ee7a70;
+  --ok: #5cc39d;
+  --n-seed: #dce5ec;
+  --n-sanctioned: #e2564c;
+  --n-crime: #e07a4b;
+  --n-mixer: #a58bd6;
+  --n-exchange: #4cb38c;
+  --n-mining: #c79e4f;
+  --n-defi: #6d9ae6;
+  --n-service: #8aa7bb;
+  --n-unidentified: #a4a8c0;
+  --n-at_rest: #6fb0d2;
+  --n-unexplored: #5d6d7b;
+  --n-transaction: #a58bd6;
+  --n-swap: #6d9ae6;
+  --n-origin: #c79e4f;
+  --n-remote: #e07bc0;
+  --n-address: #6f8799;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+  color-scheme: dark;
 }
 
 * {
@@ -840,7 +877,7 @@ details.caution-fold > .label-caution {
    the bar) or the default; it gives way before the graph has less than 320px. */
 .board {
   display: grid;
-  grid-template-columns: minmax(320px, 1fr) auto minmax(300px, var(--side, 400px));
+  grid-template-columns: minmax(320px, 1fr) auto minmax(300px, var(--side, 460px));
   min-height: 0;
 }
 .board > .canvas-wrap {
@@ -1392,7 +1429,7 @@ table.ledger a:hover,
    their own, nothing is drawn under the details, and they can take the whole panel. */
 .side-details {
   flex: 0 1 auto;
-  max-height: var(--details, 58%);
+  max-height: var(--details, 66%);
   overflow: auto;
   padding: 14px 18px 8px;
   border-bottom: 1px solid var(--rule);
@@ -3487,9 +3524,14 @@ details.story-step-body[open] > .story-line {
   }
 }
 
-/* The night panel (ADR-0056): the 3D scene's sky and kind colours (ADR-0054) for the flat
-   pictures that share its look, in both themes. */
-.night {
+/* The night look (ADR-0054, ADR-0056): the dark theme's version of River, Route and 3D, a sky
+   with brighter kind colours for a black ground. In the light theme the same pictures are
+   drawn on the page's own colours (review 4: they were night in both themes). A report's 3D
+   picture is always the night one (`.scene-night`), so the file does not depend on the theme.
+   `--night` tells the canvases to add light instead of drawing ink; `--bit` is a travelling bit. */
+:root[data-theme="dark"] .night,
+:root[data-theme="dark"] .scene,
+.scene.scene-night {
   --paper: #040812;
   --surface: #040812;
   --surface-2: #0b1626;
@@ -3516,8 +3558,25 @@ details.story-step-body[open] > .story-line {
   --n-origin: #e3b65c;
   --n-remote: #f08fd0;
   --n-address: #5fd4ff;
+  --night: 1;
+  --bit: #ffffff;
+  --night-ground: #040812;
   color: var(--ink);
   color-scheme: dark;
+}
+
+.night,
+.scene {
+  --bit: var(--ink);
+  --night-ground: var(--surface);
+  color: var(--ink);
+}
+
+.night {
+  background: var(--surface);
+}
+
+:root[data-theme="dark"] .night {
   background:
     radial-gradient(ellipse at 30% 20%, rgba(40, 90, 150, 0.2), transparent 70%),
     #040812;
@@ -3525,14 +3584,14 @@ details.story-step-body[open] > .story-line {
 
 .night button.quiet {
   color: var(--ink);
-  background: rgba(95, 212, 255, 0.08);
+  background: color-mix(in srgb, var(--trail) 8%, transparent);
   border: 1px solid var(--rule);
 }
 
 .night button.quiet:hover,
 .night button.quiet[aria-pressed="true"],
 .night button.quiet.pressed {
-  background: rgba(95, 212, 255, 0.2);
+  background: color-mix(in srgb, var(--trail) 20%, transparent);
 }
 
 .flow-bits {
@@ -3545,6 +3604,11 @@ details.story-step-body[open] > .story-line {
 /* The money river (ADR-0041), drawn as the Stream (ADR-0056): bands as wide as the share of the
    traced amount they carry, with bits riding them the way the money moved. */
 .river-layer {
+  background: var(--surface);
+}
+
+:root[data-theme="dark"] .river-layer,
+:root[data-theme="dark"] .space-layer {
   background: #040812;
 }
 
@@ -3582,7 +3646,7 @@ details.story-step-body[open] > .story-line {
 .river-strip span {
   flex-basis: 0;
   min-width: 3px;
-  box-shadow: 0 0 10px rgba(95, 212, 255, 0.35);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--trail) 35%, transparent);
 }
 
 .river-ends {
@@ -3620,7 +3684,7 @@ details.story-step-body[open] > .story-line {
 }
 
 .river-end strong {
-  color: #fff;
+  color: var(--n-seed);
 }
 
 .river-end:hover,
@@ -3690,7 +3754,7 @@ details.story-step-body[open] > .story-line {
 }
 
 .river-share {
-  fill: #fff;
+  fill: var(--n-seed);
   font-family: var(--mono);
   font-weight: 600;
   font-size: 0.9rem;
@@ -3827,14 +3891,14 @@ details.story-step-body[open] > .story-line {
 }
 
 .transit-station {
-  fill: #071223;
-  stroke: rgba(223, 244, 255, 0.9);
+  fill: var(--surface-2);
+  stroke: color-mix(in srgb, var(--ink) 90%, transparent);
   stroke-width: 2.5;
 }
 
 .transit-station.seed {
-  stroke: #fff;
-  filter: drop-shadow(0 0 6px #5fd4ff);
+  stroke: var(--n-seed);
+  filter: drop-shadow(0 0 6px var(--trail));
 }
 
 .transit-end {
@@ -3889,7 +3953,7 @@ details.story-step-body[open] > .story-line {
 }
 
 .transit-share {
-  fill: #fff;
+  fill: var(--n-seed);
   font-family: var(--mono);
   font-weight: 600;
   font-size: 0.9rem;
@@ -4320,47 +4384,19 @@ details.story-step-body[open] > .story-line {
 /* The 3D view (ADR-0054): the scene fills its tab; names, legend and tools lie over it. */
 .space-layer {
   overflow: hidden;
-  background: #040812;
+  background: var(--surface);
 }
 
 .space-layer:focus {
   outline: none;
 }
 
-/* A night sky in both themes: the scene carries its own palette, the dark theme's kinds made
-   a little brighter for a black ground. Everything drawn over it reads these. */
+/* The 3D scene: a night sky in the dark theme (the night look above), the page's own
+   colours in the light one. Everything drawn over it reads these. */
 .scene {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  --paper: #040812;
-  --surface: #040812;
-  --surface-2: #0b1626;
-  --rule: rgba(95, 212, 255, 0.28);
-  --ink: #dff4ff;
-  --muted: #8fa9c0;
-  --trail: #5fd4ff;
-  --amber: #ffb648;
-  --amber-wash: rgba(255, 182, 72, 0.16);
-  --amber-text: #ffd596;
-  --n-seed: #ffffff;
-  --n-sanctioned: #ff6257;
-  --n-crime: #ff8a55;
-  --n-mixer: #b79cff;
-  --n-exchange: #58e0a8;
-  --n-mining: #e3b65c;
-  --n-defi: #7daaff;
-  --n-service: #9fd0e6;
-  --n-unidentified: #b4b8d6;
-  --n-at_rest: #6aa8ff;
-  --n-unexplored: #7f9bb3;
-  --n-transaction: #a99cff;
-  --n-swap: #7daaff;
-  --n-origin: #e3b65c;
-  --n-remote: #f08fd0;
-  --n-address: #5fd4ff;
-  color: var(--ink);
-  color-scheme: dark;
 }
 
 .scene-canvas {
@@ -4427,7 +4463,7 @@ details.story-step-body[open] > .story-line {
   position: absolute;
   font-size: 0.85rem;
   color: var(--ink);
-  background: color-mix(in srgb, #06101e 80%, transparent);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
   border: 1px solid var(--rule);
   backdrop-filter: blur(8px);
 }
@@ -4575,7 +4611,7 @@ details.story-step-body[open] > .story-line {
   padding: 5px 10px;
   min-height: 36px;
   color: var(--ink);
-  background: rgba(95, 212, 255, 0.08);
+  background: color-mix(in srgb, var(--trail) 8%, transparent);
   border: 1px solid var(--rule);
   border-radius: 2px;
   cursor: pointer;
@@ -4990,4 +5026,46 @@ details.story-step-body[open] > .story-line {
 .alike-rows dd {
   margin: 0;
   font-size: 0.9rem;
+}
+
+/* Settings' Appearance: light, dark, or as the system. */
+.theme-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.theme-choice label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-m);
+  cursor: pointer;
+}
+.theme-choice label.chosen {
+  border-color: var(--trail);
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+/* Keeping a result (Save to case, the PDF report): first in the results panel. */
+.keep-actions {
+  margin-top: 2px;
+}
+.report-parts-what dl {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0 0;
+}
+.report-parts-what dt {
+  font-weight: 600;
+}
+.report-parts-what dd {
+  margin: 0;
+}
+.update-newer {
+  font-weight: 600;
+  color: var(--amber-text);
 }
