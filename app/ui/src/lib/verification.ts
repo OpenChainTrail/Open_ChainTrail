@@ -1,7 +1,7 @@
 // What a verification of a trace's facts says (ADR-0015/0016), in the words the screen and
 // the PDF report both use: never a pass while anything is wrong, unverified or not checked.
 
-import type { CheckStep, Severity, Tally, TraceProgress, Verification } from "../api/types";
+import type { Chain, CheckStep, Severity, Tally, TraceProgress, Verification } from "../api/types";
 import { isEvm } from "./assets";
 import { formatInt, formatUtc } from "./format";
 
@@ -109,6 +109,15 @@ export function checkingText(step: CheckStep | null | undefined): string | null 
     default:
       return null;
   }
+}
+
+/** How long a check takes, said while it runs: by chain, since Bitcoin facts are proved from
+ * blocks and headers while Ethereum and Tron facts are asked of a second source one by one
+ * (review 5: the account chains' hint stood on a Bitcoin trace that took 85 seconds). */
+export function verifyPace(chain: Chain): string {
+  return chain === "bitcoin"
+    ? "each Bitcoin fact is proved from its block and the block headers, which often takes a minute or two; you can leave this page"
+    : "Tron and Ethereum take one to three seconds a transaction; you can leave this page";
 }
 
 /** "12 of 40 checked", then what is being checked now. */

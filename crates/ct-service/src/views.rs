@@ -83,6 +83,9 @@ pub struct AddressRequest {
     pub address: String,
     #[serde(default = "one")]
     pub pages: u32,
+    /// Continue with the transactions older than this one (the last row already shown).
+    #[serde(default)]
+    pub after: Option<String>,
 }
 
 fn one() -> u32 {
@@ -110,7 +113,7 @@ pub struct AddressView {
     pub balance: u64,
     pub labels: Vec<LabelView>,
     pub transactions: Vec<TxBrief>,
-    /// More transactions exist than were fetched.
+    /// More transactions exist than were fetched: older ones can be asked for with `after`.
     pub more: bool,
 }
 

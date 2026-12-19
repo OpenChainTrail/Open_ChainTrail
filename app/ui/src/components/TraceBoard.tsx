@@ -38,7 +38,7 @@ import { type BoardView, levelViews, loadBoardView, openingView, parseBoardView,
 import { loadLevel, useAdvanced } from "../lib/level";
 import { routeLines } from "../lib/routeTable";
 import { type Task, tasks } from "../lib/tasks";
-import { verdict, verifyProgressText, verifySpoken } from "../lib/verification";
+import { verdict, verifyProgressText, verifySpoken, verifyPace } from "../lib/verification";
 import { DataRecord } from "./Advanced";
 import { ErrorBox } from "./bits";
 import { drag, nodeDragged, targetAt } from "../lib/findingDrop";
@@ -262,6 +262,12 @@ function Board({
   // target is the same for every trace, so the trace itself is part of what names the check.
   const checkKey = target ? `verify_trace:${JSON.stringify(target)}:${trace.chain}:${trace.direction}:${trace.seed}` : null;
   const watching = useRef<(() => void) | null>(null);
+  // The check's progress and result are below the list; its button is above it.
+  const verifyRef = useRef<HTMLDivElement>(null);
+  const checking = !!verifying;
+  useEffect(() => {
+    if (checking) verifyRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [checking]);
   const follow = (t: Task<Verification>) => {
     setVerifying({ progress: t.progress(), stop: t.stop });
     setSaid("Checking the facts started.");
@@ -1151,6 +1157,22 @@ function Board({
             <button type="button" className="btn" title={PDF_TITLE} onClick={savePdf}>
               Save report (PDF)
             </button>
+            {/* Review 5: the check was under every lead, found only by those told it exists. Its
+                progress and result stay below the list and are scrolled to when it starts. */}
+            <button
+              type="button"
+              className="btn"
+              onClick={verify}
+              data-verify-facts
+              disabled={!target || !!verifying}
+              title={
+                target
+                  ? "Check every fact this trace read (transactions, amounts, addresses, blocks, spends) against independent sources, live"
+                  : "This trace has no record of the facts it read (saved before ChainTrail kept them): run it again to verify it"
+              }
+            >
+              {verification ? "Verify facts again" : "Verify facts"}
+            </button>
           </div>
           {saved && <p className="small saved-note">{saved}</p>}
           {error ? <ErrorBox error={error} /> : null}
@@ -1178,28 +1200,11 @@ function Board({
               terms={["lead", "inference", "label"]}
             />
           </div>
-          <div className="actions">
-            <button
-              type="button"
-              className="btn primary"
-              onClick={verify}
-              data-verify-facts
-              disabled={!target || !!verifying}
-              title={
-                target
-                  ? "Check every fact this trace read (transactions, amounts, addresses, blocks, spends) against independent sources, live"
-                  : "This trace has no record of the facts it read (saved before ChainTrail kept them): run it again to verify it"
-              }
-            >
-              {verification ? "Verify facts again" : "Verify facts"}
-            </button>
-          </div>
           {verifying && (
-            <div className="verify-progress small">
+            <div className="verify-progress small" ref={verifyRef}>
               <span>
                 Checking every fact this trace read against independent sources
-                {verifying.progress ? `: ${verifyProgressText(verifying.progress)}` : "…"}{" "}
-                (Tron and Ethereum take one to three seconds a transaction)
+                {verifying.progress ? `: ${verifyProgressText(verifying.progress)}` : "…"} ({verifyPace(trace.chain)})
               </span>
               <button type="button" className="btn small" onClick={verifying.stop}>
                 Stop

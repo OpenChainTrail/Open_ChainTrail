@@ -210,6 +210,9 @@ struct Held {
     id: String,
     evidence: Arc<Evidence>,
     check: Option<CheckTally>,
+    /// Where this trace was saved in this run: (case id, saved trace id). A check that runs
+    /// after "Save to case" is recorded there too.
+    saved: Vec<(String, String)>,
 }
 
 #[derive(Default)]
@@ -232,6 +235,7 @@ impl EvidenceStore {
             id: id.clone(),
             evidence: Arc::new(e),
             check: None,
+            saved: Vec::new(),
         });
         while items.len() > KEEP {
             items.pop_front();
@@ -265,5 +269,25 @@ impl EvidenceStore {
             .iter()
             .find(|h| h.id == id)
             .and_then(|h| h.check)
+    }
+
+    /// Remember that a held trace was saved into a case, so that a check of its facts made
+    /// afterwards on the trace's own page is recorded in that case.
+    pub fn note_saved(&self, id: &str, case: &str, trace: &str) {
+        let mut items = self.items.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(held) = items.iter_mut().find(|h| h.id == id) {
+            held.saved.push((case.to_string(), trace.to_string()));
+        }
+    }
+
+    /// Where a held trace was saved in this run: (case id, saved trace id), oldest first.
+    pub fn saved(&self, id: &str) -> Vec<(String, String)> {
+        self.items
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+            .find(|h| h.id == id)
+            .map(|h| h.saved.clone())
+            .unwrap_or_default()
     }
 }

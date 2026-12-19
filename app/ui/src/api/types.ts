@@ -684,7 +684,7 @@ export type CheckStep = "transactions" | "spends" | "addresses" | "balances" | "
 export interface Commands {
   status: [Record<string, never>, StatusView];
   resolve: [{ query: string }, ResolveView];
-  btc_address: [{ address: string; pages?: number }, AddressView];
+  btc_address: [{ address: string; pages?: number; after?: string }, AddressView];
   btc_tx: [{ txid: string }, TxView];
   btc_trace: [TraceRequest, TraceView];
   btc_trace_recall: [TraceRequest, TraceView | null];

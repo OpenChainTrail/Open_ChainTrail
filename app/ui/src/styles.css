@@ -39,6 +39,15 @@
   --n-address: #71899b;
 
   --font: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  /* One type scale (review 5: 27 text sizes on a trace screen). Body text is 15 px; text in a
+     rule here takes one of these steps, never a size of its own. Headings on the start page and
+     the 3D scene's floating names keep theirs. */
+  --text-xs: 0.78rem;
+  --text-s: 0.85rem;
+  --text-m: 0.92rem;
+  --text-l: 1rem;
+  --text-xl: 1.05rem;
+  --text-xxl: 1.1rem;
   --mono: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
   --radius-s: 4px;
   --radius-m: 8px;
@@ -184,11 +193,11 @@ h1 {
 }
 
 h2 {
-  font-size: 1.15rem;
+  font-size: var(--text-xxl);
 }
 
 h3 {
-  font-size: 1rem;
+  font-size: var(--text-l);
 }
 
 p {
@@ -213,7 +222,7 @@ p {
 }
 
 .small {
-  font-size: 0.85rem;
+  font-size: var(--text-s);
 }
 
 /* ---- app frame ----------------------------------------------------------------------- */
@@ -263,7 +272,7 @@ p {
   align-items: center;
   gap: 10px;
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: var(--text-xl);
   color: var(--ink);
   text-decoration: none;
   white-space: nowrap;
@@ -291,7 +300,7 @@ p {
   border-radius: var(--radius-m) 0 0 var(--radius-m);
   background: var(--paper);
   font-family: var(--mono);
-  font-size: 0.9rem;
+  font-size: var(--text-m);
 }
 
 .search input::placeholder {
@@ -335,7 +344,7 @@ p {
 
 .search-group {
   padding: 8px 12px 4px;
-  font-size: 0.8rem;
+  font-size: var(--text-s);
   color: var(--muted);
   border-top: 1px solid var(--rule);
 }
@@ -355,11 +364,11 @@ p {
 }
 
 .search-place {
-  font-size: 0.88rem;
+  font-size: var(--text-m);
 }
 
 .search-snippet {
-  font-size: 0.82rem;
+  font-size: var(--text-s);
   color: var(--muted);
 }
 
@@ -382,7 +391,7 @@ p {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  font-size: 0.85rem;
+  font-size: var(--text-s);
 }
 
 .breadcrumbs li + li::before {
@@ -418,7 +427,7 @@ p {
 .status {
   margin-left: auto;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: var(--text-s);
   white-space: nowrap;
 }
 
@@ -505,7 +514,7 @@ p {
 }
 
 .field > span {
-  font-size: 0.82rem;
+  font-size: var(--text-s);
   color: var(--muted);
 }
 
@@ -545,7 +554,7 @@ p {
 }
 
 .field .hint {
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   color: var(--muted);
 }
 
@@ -572,7 +581,7 @@ p {
   display: flex;
   gap: 8px;
   align-items: flex-start;
-  font-size: 0.9rem;
+  font-size: var(--text-m);
 }
 
 .check input {
@@ -604,7 +613,7 @@ p {
 }
 
 .fact dt {
-  font-size: 0.8rem;
+  font-size: var(--text-s);
   color: var(--muted);
 }
 
@@ -616,14 +625,14 @@ p {
 table.ledger {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9rem;
+  font-size: var(--text-m);
 }
 
 table.ledger th {
   text-align: left;
   font-weight: 600;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--text-s);
   padding: 6px 10px;
   border-bottom: 1px solid var(--rule);
 }
@@ -679,7 +688,7 @@ table.ledger tr.clickable:hover td {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.8rem;
+  font-size: var(--text-s);
   white-space: nowrap;
 }
 
@@ -705,7 +714,7 @@ table.ledger tr.clickable:hover td {
   gap: 5px;
   padding: 1px 8px;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   border: 1.5px solid var(--muted);
   color: var(--muted);
   white-space: nowrap;
@@ -734,7 +743,7 @@ table.ledger tr.clickable:hover td {
 /* A label's caution beside it, opened in place (audit A11Y-10): the tag is the summary; open,
    the warning takes its own line under the label. */
 details.caution-fold > summary.basis.caution {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   cursor: pointer;
 }
 
@@ -775,7 +784,7 @@ details.caution-fold > .label-caution {
   padding: 2px 8px 2px 6px;
   border-radius: var(--radius-s);
   background: var(--surface-2);
-  font-size: 0.82rem;
+  font-size: var(--text-s);
   white-space: nowrap;
 }
 
@@ -792,7 +801,7 @@ details.caution-fold > .label-caution {
   border-left: 3px solid var(--amber);
   background: var(--amber-wash);
   border-radius: 0 var(--radius-s) var(--radius-s) 0;
-  font-size: 0.9rem;
+  font-size: var(--text-m);
 }
 
 .error {
@@ -808,7 +817,7 @@ details.caution-fold > .label-caution {
   color: var(--muted);
   cursor: pointer;
   padding: 0 4px;
-  font-size: 0.8rem;
+  font-size: var(--text-s);
 }
 
 .copy:hover {
@@ -818,7 +827,7 @@ details.caution-fold > .label-caution {
 .evidence {
   margin: 6px 0 0;
   padding-left: 18px;
-  font-size: 0.85rem;
+  font-size: var(--text-s);
   color: var(--muted);
 }
 
@@ -844,7 +853,7 @@ details.caution-fold > .label-caution {
 .trace-form .field input[name="txid"] {
   width: 34ch;
   font-family: var(--mono);
-  font-size: 0.85rem;
+  font-size: var(--text-s);
 }
 
 .trace-form .field input.narrow {
@@ -858,7 +867,7 @@ details.caution-fold > .label-caution {
 .trace-form details > summary {
   cursor: pointer;
   color: var(--trail);
-  font-size: 0.9rem;
+  font-size: var(--text-m);
 }
 
 .trace-form details[open] {
@@ -934,7 +943,7 @@ details.caution-fold > .label-caution {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.8rem;
+  font-size: var(--text-s);
   color: var(--muted);
   padding: 0 6px;
 }
@@ -956,7 +965,7 @@ details.caution-fold > .label-caution {
   border: 1px solid var(--rule);
   border-radius: var(--radius-m);
   box-shadow: var(--shadow);
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
 }
 
 .legend summary {
@@ -1097,7 +1106,7 @@ details.caution-fold > .label-caution {
 
 .lead-title {
   font-weight: 600;
-  font-size: 0.92rem;
+  font-size: var(--text-m);
   display: flex;
   gap: 7px;
   align-items: baseline;
@@ -1112,7 +1121,7 @@ details.caution-fold > .label-caution {
   flex-wrap: wrap;
   gap: 4px 10px;
   align-items: center;
-  font-size: 0.8rem;
+  font-size: var(--text-s);
   color: var(--muted);
 }
 
@@ -1143,7 +1152,7 @@ details.caution-fold > .label-caution {
   padding: 12px;
   background: var(--paper);
   border-radius: var(--radius-s);
-  font-size: 0.85rem;
+  font-size: var(--text-s);
   display: grid;
   gap: 4px;
 }
@@ -1171,7 +1180,7 @@ details.caution-fold > .label-caution {
 
 /* The selection's title: a section of the results, set at the size of a card title. */
 .details h2 {
-  font-size: 1rem;
+  font-size: var(--text-l);
 }
 
 .details-head {
@@ -1204,7 +1213,7 @@ details.caution-fold > .label-caution {
 }
 
 .home .lede {
-  font-size: 1.1rem;
+  font-size: var(--text-xxl);
   color: var(--muted);
   max-width: 60ch;
 }
@@ -1314,7 +1323,7 @@ table.ledger a:hover,
 
 .lead-where {
   font-family: var(--mono);
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   color: var(--muted);
   overflow-wrap: anywhere;
 }
@@ -1335,7 +1344,7 @@ table.ledger a:hover,
   background: var(--surface);
   border-bottom: 1px solid var(--rule);
   border-left: 3px solid var(--trail);
-  font-size: 0.82rem;
+  font-size: var(--text-s);
   color: var(--muted);
 }
 
@@ -1356,7 +1365,7 @@ table.ledger a:hover,
   border: 0;
   background: none;
   color: var(--muted);
-  font-size: 1.1rem;
+  font-size: var(--text-xxl);
   line-height: 1;
   padding: 2px 6px;
   border-radius: var(--radius-s);
@@ -1404,7 +1413,7 @@ table.ledger a:hover,
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--text-m);
   text-align: left;
   cursor: pointer;
 }
@@ -1471,14 +1480,14 @@ table.ledger a:hover,
 }
 .request h3 {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--text-m);
 }
 .request-list {
   display: grid;
   grid-template-columns: max-content 1fr;
   gap: 4px 12px;
   margin: 0;
-  font-size: 0.88rem;
+  font-size: var(--text-m);
 }
 .request-list dt {
   color: var(--muted);
@@ -1498,7 +1507,7 @@ table.ledger a:hover,
   margin: 0;
   padding: 0;
   display: grid;
-  font-size: 0.86rem;
+  font-size: var(--text-m);
 }
 .request-deposits li {
   padding: 6px 0;
@@ -1519,7 +1528,7 @@ table.ledger a:hover,
   border: 1px dashed var(--muted);
   border-radius: 999px;
   padding: 0 7px;
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   color: var(--ink);
 }
 
@@ -1530,7 +1539,7 @@ table.ledger a:hover,
   padding: 6px 10px;
   border-left: 3px solid var(--amber);
   background: var(--paper);
-  font-size: 0.88rem;
+  font-size: var(--text-m);
 }
 
 /* Narrow windows and 200% zoom: graph above, results below, the page scrolls. */
@@ -1583,7 +1592,7 @@ table.ledger a:hover,
     display: none;
   }
   .view-note {
-    font-size: 0.78rem;
+    font-size: var(--text-xs);
   }
 }
 
@@ -1624,7 +1633,7 @@ table.ledger a:hover,
   border: 1px solid var(--rule);
   border-radius: var(--radius-m);
   box-shadow: var(--shadow);
-  font-size: 0.9rem;
+  font-size: var(--text-m);
 }
 
 /* Long ids (txids, addresses) wrap instead of widening the details. */
@@ -1676,7 +1685,7 @@ table.ledger a:hover,
 .find input {
   width: 18ch;
   font-family: var(--mono);
-  font-size: 0.8rem;
+  font-size: var(--text-s);
   padding: 4px 8px;
 }
 .linklike {
@@ -1697,7 +1706,7 @@ table.ledger a:hover,
 .why {
   border-left: 3px solid var(--rule);
   padding-left: 10px;
-  font-size: 0.85rem;
+  font-size: var(--text-s);
 }
 .why > summary {
   cursor: pointer;
@@ -1716,7 +1725,7 @@ table.ledger a:hover,
 .why-rule h3,
 .why-rule h4 {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--text-m);
 }
 .why-rule p {
   margin: 0;
@@ -1771,7 +1780,7 @@ h1.mono {
   padding: 4px 12px;
   background: var(--amber-wash);
   border-bottom: 1px solid var(--amber);
-  font-size: 0.8rem;
+  font-size: var(--text-s);
   text-align: center;
 }
 
@@ -1783,7 +1792,7 @@ h1.mono {
   border-left: 4px solid var(--amber);
   background: var(--paper);
   color: var(--ink);
-  font-size: 0.88rem;
+  font-size: var(--text-m);
   font-weight: 600;
 }
 .partial-banner p {
@@ -1832,7 +1841,7 @@ h1.mono {
   margin: 0;
   color: var(--danger);
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--text-m);
 }
 
 .boot {
@@ -1879,13 +1888,13 @@ h1.mono {
   background: var(--paper);
   padding: 6px 10px;
   margin: 0;
-  font-size: 0.88rem;
+  font-size: var(--text-m);
 }
 
 .rule-help {
   flex-basis: 100%;
   margin: 0;
-  font-size: 0.88rem;
+  font-size: var(--text-m);
   color: var(--muted);
 }
 
@@ -1935,7 +1944,7 @@ h1.mono {
   table.ledger.stack td[data-label]::before {
     content: attr(data-label) " ";
     color: var(--muted);
-    font-size: 0.8rem;
+    font-size: var(--text-s);
   }
 }
 
@@ -1967,7 +1976,7 @@ h1.mono {
 /* ---- case files (ADR-0013) ---------------------------------------------------------------- */
 
 .save-status {
-  font-size: 0.82rem;
+  font-size: var(--text-s);
   white-space: nowrap;
   color: var(--muted);
   max-width: 40ch;
@@ -2017,7 +2026,7 @@ h1.mono {
   border-left: 3px solid var(--amber);
   border-radius: var(--radius-s);
   color: var(--ink);
-  font-size: 0.85rem;
+  font-size: var(--text-s);
   text-decoration: none;
 }
 
@@ -2097,7 +2106,7 @@ h1.mono {
   align-items: center;
 }
 .saved-trace-title {
-  font-size: 1rem;
+  font-size: var(--text-l);
   overflow-wrap: anywhere;
 }
 
@@ -2174,13 +2183,13 @@ h1.mono {
 }
 
 .gone-tag {
-  font-size: 0.82rem;
+  font-size: var(--text-s);
   color: var(--muted);
 }
 
 .small-btn {
   padding: 2px 8px;
-  font-size: 0.8rem;
+  font-size: var(--text-s);
 }
 
 .record-adder {
@@ -2246,7 +2255,7 @@ h1.mono {
 }
 .verify-panel h3 {
   margin: 0;
-  font-size: 0.98rem;
+  font-size: var(--text-l);
 }
 .verify-panel p {
   margin: 0;
@@ -2331,7 +2340,7 @@ h1.mono {
   border-left: 3px solid var(--trail);
   border-radius: var(--radius-m);
   box-shadow: var(--shadow);
-  font-size: 0.85rem;
+  font-size: var(--text-s);
   font-weight: 400;
   line-height: 1.4;
   text-align: left;
@@ -2349,7 +2358,7 @@ h1.mono {
   align-items: center;
   gap: 6px;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--text-s);
   color: var(--muted);
   background: none;
   border: 0;
@@ -2391,7 +2400,7 @@ h1.mono {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 16px;
-  font-size: 0.9rem;
+  font-size: var(--text-m);
 }
 .glossary-group {
   display: grid;
@@ -2430,7 +2439,7 @@ h1.mono {
   outline-offset: 2px;
 }
 .glossary-rules {
-  font-size: 0.85rem;
+  font-size: var(--text-s);
   border-left: 3px solid var(--rule);
   padding-left: 10px;
 }
@@ -2455,7 +2464,7 @@ h1.mono {
 
 /* Advanced view: raw fields and the record of what a trace was made with. */
 .technical {
-  font-size: 0.85rem;
+  font-size: var(--text-s);
   border-left: 3px solid var(--rule);
   padding-left: 10px;
 }
@@ -2473,7 +2482,7 @@ h1.mono {
   border: 1px solid var(--rule);
   border-radius: var(--radius-s);
   font-family: var(--mono);
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   line-height: 1.35;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -2491,7 +2500,7 @@ h1.mono {
 }
 .data-record .fact dd {
   font-weight: 400;
-  font-size: 0.85rem;
+  font-size: var(--text-s);
   overflow-wrap: anywhere;
 }
 
@@ -2572,7 +2581,7 @@ h1.mono {
   background: none;
   color: var(--muted);
   font: inherit;
-  font-size: 0.88rem;
+  font-size: var(--text-m);
   padding: 5px 14px 6px;
   margin-bottom: -1px;
   cursor: pointer;
@@ -2622,7 +2631,7 @@ h1.mono {
 
 .route-view h3 {
   margin: 0;
-  font-size: 1.02rem;
+  font-size: var(--text-xl);
   overflow-wrap: anywhere;
 }
 
@@ -2651,7 +2660,7 @@ h1.mono {
 
 table.route-table {
   min-width: 900px;
-  font-size: 0.86rem;
+  font-size: var(--text-m);
 }
 
 /* Ids stay in one piece; names wrap between words. */
@@ -2711,7 +2720,7 @@ table.route-table tr.selected td:first-child {
 .route-start {
   display: inline-block;
   white-space: nowrap;
-  font-size: 0.76rem;
+  font-size: var(--text-xs);
   border: 1px solid var(--muted);
   border-radius: 999px;
   padding: 0 6px;
@@ -2720,7 +2729,7 @@ table.route-table tr.selected td:first-child {
 
 .route-held {
   display: block;
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   white-space: normal;
   max-width: 24ch;
 }
@@ -2739,7 +2748,7 @@ table.route-table tr.route-note td {
   background: var(--amber-wash);
   border-top: 2px solid var(--amber);
   border-bottom: 1px solid var(--amber);
-  font-size: 0.84rem;
+  font-size: var(--text-s);
   line-height: 1.45;
 }
 
@@ -2841,7 +2850,7 @@ table.route-table tr.route-cross td {
   padding-left: 18px;
   display: grid;
   gap: 4px;
-  font-size: 0.9rem;
+  font-size: var(--text-m);
 }
 .report-checked p {
   margin: 6px 0 0;
@@ -2865,7 +2874,7 @@ table.route-table tr.route-cross td {
   display: flex;
   gap: 8px;
   align-items: flex-start;
-  font-size: 0.9rem;
+  font-size: var(--text-m);
 }
 .report-part input {
   margin-top: 4px;
@@ -2884,7 +2893,7 @@ table.route-table tr.route-cross td {
   padding: 6px 16px;
   max-height: 34vh;
   overflow: auto;
-  font-size: 0.88rem;
+  font-size: var(--text-m);
 }
 .task-strip:focus {
   outline: 2px solid var(--amber);
@@ -2927,7 +2936,7 @@ table.route-table tr.route-cross td {
   border-radius: 999px;
   padding: 2px 10px;
   font: inherit;
-  font-size: 0.82rem;
+  font-size: var(--text-s);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -2954,7 +2963,7 @@ table.route-table tr.route-cross td {
   padding: 6px 0;
   width: 100%;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--text-s);
   line-height: 1;
   cursor: pointer;
 }
@@ -3085,7 +3094,7 @@ table.route-table tr.route-cross td {
 .help-start h3,
 .sheet-part {
   margin: 12px 0 4px;
-  font-size: 1rem;
+  font-size: var(--text-l);
 }
 .help-start ol {
   margin: 0;
@@ -3116,7 +3125,7 @@ table.route-table tr.route-cross td {
 }
 .sheet-groups h3 {
   margin: 0 0 2px;
-  font-size: 0.95rem;
+  font-size: var(--text-l);
 }
 .sheet-groups p {
   margin: 0 0 4px;
@@ -3137,7 +3146,7 @@ table.route-table tr.route-cross td {
 }
 .keys dd {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: var(--text-m);
 }
 kbd {
   display: inline-block;
@@ -3148,7 +3157,7 @@ kbd {
   border-radius: var(--radius-s);
   background: var(--paper);
   font-family: var(--font);
-  font-size: 0.8rem;
+  font-size: var(--text-s);
   text-align: center;
   white-space: nowrap;
 }
@@ -3220,7 +3229,7 @@ kbd {
   border-top: 1px solid var(--rule);
   margin-top: 4px;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: var(--text-s);
 }
 
 /* ---- story view (ADR-0041) ------------------------------------------------------------------ */
@@ -3243,7 +3252,7 @@ kbd {
 
 .story-kicker {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--text-s);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -3265,7 +3274,7 @@ kbd {
 
 .story-sub {
   color: var(--muted);
-  font-size: 1.02rem;
+  font-size: var(--text-xl);
 }
 
 /* A fold: longer words that open in place (ADR-0055, answer first, details on click). */
@@ -3273,7 +3282,7 @@ details.fold > summary,
 .story-knowledge summary {
   cursor: pointer;
   color: var(--trail);
-  font-size: 0.92rem;
+  font-size: var(--text-m);
   width: fit-content;
 }
 
@@ -3282,7 +3291,7 @@ details.fold[open] > summary {
 }
 
 details.fold > :not(summary) {
-  font-size: 0.92rem;
+  font-size: var(--text-m);
 }
 
 .story-outcomes {
@@ -3324,7 +3333,7 @@ li.story-outcome-rest {
 
 .story-share {
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: var(--text-xl);
   font-variant-numeric: tabular-nums;
 }
 
@@ -3387,7 +3396,7 @@ li.story-outcome-rest {
   border: 2px solid var(--amber);
   background: var(--surface);
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: var(--text-m);
 }
 
 .story-end .story-num {
@@ -3452,7 +3461,7 @@ details.story-step-body[open] > .story-line {
 }
 
 .story-rest {
-  font-size: 0.9rem;
+  font-size: var(--text-m);
   color: var(--muted);
   font-style: italic;
 }
@@ -3474,7 +3483,7 @@ details.story-step-body[open] > .story-line {
 }
 
 .story-end-amount {
-  font-size: 1.1rem;
+  font-size: var(--text-xxl);
 }
 
 .story-knowledge {
@@ -3514,7 +3523,7 @@ details.story-step-body[open] > .story-line {
   padding-left: 18px;
   display: grid;
   gap: 6px;
-  font-size: 0.88rem;
+  font-size: var(--text-m);
 }
 
 /* A narrow board: a step's date and basis go under its line. */
@@ -3657,7 +3666,7 @@ details.story-step-body[open] > .story-line {
   padding: 0;
   list-style: none;
   font-family: var(--mono);
-  font-size: 0.85rem;
+  font-size: var(--text-s);
   align-items: center;
 }
 
@@ -3703,7 +3712,7 @@ details.story-step-body[open] > .story-line {
 .river details.fold > summary {
   cursor: pointer;
   color: var(--trail);
-  font-size: 0.92rem;
+  font-size: var(--text-m);
   width: fit-content;
 }
 
@@ -3712,7 +3721,7 @@ details.story-step-body[open] > .story-line {
   padding-left: 18px;
   max-width: 75ch;
   color: var(--muted);
-  font-size: 0.92rem;
+  font-size: var(--text-m);
 }
 
 .river-box {
@@ -3749,7 +3758,7 @@ details.story-step-body[open] > .story-line {
 
 .river-label {
   fill: var(--ink);
-  font-size: 0.8rem;
+  font-size: var(--text-s);
   pointer-events: none;
 }
 
@@ -3757,7 +3766,7 @@ details.story-step-body[open] > .story-line {
   fill: var(--n-seed);
   font-family: var(--mono);
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--text-m);
 }
 
 .river-name {
@@ -3838,7 +3847,7 @@ details.story-step-body[open] > .story-line {
 .transit-title {
   margin: 0;
   font-family: var(--mono);
-  font-size: 0.85rem;
+  font-size: var(--text-s);
 }
 
 .transit-help {
@@ -3848,7 +3857,7 @@ details.story-step-body[open] > .story-line {
 .transit details.fold > summary {
   cursor: pointer;
   color: var(--trail);
-  font-size: 0.92rem;
+  font-size: var(--text-m);
   width: fit-content;
 }
 
@@ -3857,7 +3866,7 @@ details.story-step-body[open] > .story-line {
   padding-left: 18px;
   max-width: 75ch;
   color: var(--muted);
-  font-size: 0.92rem;
+  font-size: var(--text-m);
 }
 
 .transit-box {
@@ -3948,7 +3957,7 @@ details.story-step-body[open] > .story-line {
 }
 
 .transit-label {
-  font-size: 0.8rem;
+  font-size: var(--text-s);
   pointer-events: none;
 }
 
@@ -3956,7 +3965,7 @@ details.story-step-body[open] > .story-line {
   fill: var(--n-seed);
   font-family: var(--mono);
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--text-m);
 }
 
 .transit-name {
@@ -4171,7 +4180,7 @@ details.story-step-body[open] > .story-line {
 }
 .acc-row h3 {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--text-xl);
 }
 .acc-row h3 a {
   color: inherit;
@@ -4213,7 +4222,7 @@ details.story-step-body[open] > .story-line {
   grid-template-columns: minmax(9rem, 13rem) 1fr;
   gap: 6px 16px;
   margin: 0;
-  font-size: 0.92rem;
+  font-size: var(--text-m);
 }
 .acc-not > div {
   display: contents;
@@ -4233,7 +4242,7 @@ details.story-step-body[open] > .story-line {
   cursor: pointer;
   color: var(--trail);
   width: fit-content;
-  font-size: 0.9rem;
+  font-size: var(--text-m);
 }
 .acc-detail[open] > summary {
   margin-bottom: 8px;
@@ -4461,7 +4470,7 @@ details.story-step-body[open] > .story-line {
 .scene-tour,
 .scene-bar {
   position: absolute;
-  font-size: 0.85rem;
+  font-size: var(--text-s);
   color: var(--ink);
   background: color-mix(in srgb, var(--surface) 80%, transparent);
   border: 1px solid var(--rule);
@@ -4531,7 +4540,7 @@ details.story-step-body[open] > .story-line {
 .scene-legend .scene-legend-note {
   margin-top: 4px;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 
 .scene-note {
@@ -4551,7 +4560,7 @@ details.story-step-body[open] > .story-line {
   margin: 0;
   padding: 6px 10px;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
 }
 
 .scene-tour {
@@ -4569,7 +4578,7 @@ details.story-step-body[open] > .story-line {
 .scene-tour .scene-basis {
   margin-top: 4px;
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
 }
 
 .scene-tour-row {
@@ -4603,7 +4612,7 @@ details.story-step-body[open] > .story-line {
 .scene-when {
   min-width: 150px;
   font-family: var(--mono);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 
 .scene-bar button,
@@ -4705,7 +4714,7 @@ details.story-step-body[open] > .story-line {
 }
 .next-steps h3 {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--text-l);
 }
 .next-steps ol {
   margin: 0;
@@ -4737,7 +4746,7 @@ details.story-step-body[open] > .story-line {
 .hero-search input {
   flex: 1;
   min-width: 0;
-  font-size: 1.05rem;
+  font-size: var(--text-xl);
   padding: 12px 14px;
   border: 1px solid var(--field-border);
   border-radius: var(--radius-m);
@@ -4746,7 +4755,7 @@ details.story-step-body[open] > .story-line {
   font-family: var(--mono);
 }
 .hero-search .btn {
-  font-size: 1rem;
+  font-size: var(--text-l);
   padding-left: 18px;
   padding-right: 18px;
 }
@@ -4766,7 +4775,7 @@ details.story-step-body[open] > .story-line {
   display: grid;
   gap: 6px;
   align-content: start;
-  font-size: 0.9rem;
+  font-size: var(--text-m);
 }
 .key-steps-drawn > li > div::before {
   content: counter(keystep) ". ";
@@ -4875,7 +4884,7 @@ details.story-step-body[open] > .story-line {
   border-top: 3px solid var(--trail);
   border-radius: var(--radius-m);
   box-shadow: var(--shadow);
-  font-size: 0.82rem;
+  font-size: var(--text-s);
 }
 .findings-tray .tray-head {
   margin: 0 0 8px;
@@ -4915,7 +4924,7 @@ details.story-step-body[open] > .story-line {
 }
 .tray-sub {
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: var(--text-xs);
 }
 .tray-note {
   position: absolute;
@@ -4933,13 +4942,20 @@ details.story-step-body[open] > .story-line {
   border-left: 3px solid var(--trail);
   border-radius: var(--radius-m);
   box-shadow: var(--shadow);
-  font-size: 0.82rem;
+  font-size: var(--text-s);
 }
 .tray-note.tray-error {
   border-left-color: var(--danger);
 }
 
 /* The start of the trace is a busy wallet (ADR-0066): the plain answer first. */
+.check-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
 .callout.busy-start {
   display: grid;
   gap: 6px;
@@ -4951,7 +4967,7 @@ details.story-step-body[open] > .story-line {
   align-items: center;
   gap: 4px 10px;
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--text-l);
 }
 .callout.busy-start p {
   margin: 0;
@@ -4968,7 +4984,7 @@ details.story-step-body[open] > .story-line {
   margin: 10px 0;
 }
 .callout.lookalike h3 {
-  font-size: 0.95rem;
+  font-size: var(--text-l);
 }
 .alike-pair {
   display: grid;
@@ -4983,7 +4999,7 @@ details.story-step-body[open] > .story-line {
 }
 .alike-pair dt {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: var(--text-s);
 }
 .alike-pair dd {
   margin: 0;
@@ -5042,11 +5058,11 @@ details.story-step-body[open] > .story-line {
 }
 .alike-rows dt {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: var(--text-s);
 }
 .alike-rows dd {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--text-m);
 }
 
 /* Settings' Appearance: light, dark, or as the system. */
