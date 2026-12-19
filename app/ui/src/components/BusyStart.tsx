@@ -1,0 +1,46 @@
+// The start of the trace is itself a busy wallet (ADR-0066): the answer a victim needs first,
+// in one sentence marked as inferred, with what it means for the amounts and what to report;
+// the evidence and the rule on click (ADR-0055). The report prints the same words.
+
+import type { AccountChain } from "../api/types";
+import type { BusyStartNote } from "../lib/busyStart";
+import { shortId } from "../lib/format";
+import { href } from "../lib/route";
+import { claimRule, reasons } from "../lib/rules";
+import { Basis, Meter } from "./bits";
+import { Why } from "./Why";
+
+export function BusyStartNotice({ chain, note }: { chain: AccountChain; note: BusyStartNote }) {
+  const c = note.found.claim;
+  const confidence = c.kind === "fact" ? "certain" : c.confidence;
+  return (
+    <section className="callout busy-start" aria-label="The address paid is a busy wallet">
+      <h3>
+        The address paid is a busy wallet
+        <span className="busy-start-basis">
+          <Basis claim={c} term /> <Meter confidence={confidence} term />
+        </span>
+      </h3>
+      <p className="busy-start-reading">{note.short}</p>
+      <p>{note.means}</p>
+      <p className="small">
+        Address:{" "}
+        <a className="mono" href={href({ page: "aaddress", chain, address: note.found.address })} title={`Open ${note.found.address}`}>
+          {shortId(note.found.address)}
+        </a>
+      </p>
+      <details className="fold">
+        <summary>Why the app says this</summary>
+        {c.kind === "inference" && (
+          <ul className="small">
+            {c.evidence.map((e) => (
+              <li key={e}>{e}</li>
+            ))}
+          </ul>
+        )}
+        <p className="small">No label names this address here. That it behaves like a service is read from its activity alone and says nothing about who owns it.</p>
+        <Why reasons={reasons(claimRule(c))} />
+      </details>
+    </section>
+  );
+}

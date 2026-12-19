@@ -121,7 +121,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
 - `tools/import_official.py` – regenerates Ethereum/rollup/Tron packs from official protocol sources
   (DEX, bridge, mixer contracts, the rollups' own bridge contracts; USDT issuer from the ledger); `tools/label_addresses.py` is
   their shared address checks (EIP-55, Base58Check)
-- `crates/ct-service` – `AppService`: every UI command; `views.rs` is the UI contract; `cases.rs` keeps
+- `crates/ct-service` – `AppService`: every UI command; `views.rs` is the UI contract; `busy_start.rs` says when a forward account trace's start address is itself a busy wallet (ADR-0066: from the summary the trace read, an inference under the trace's own rule, no lead changed; UI `lib/busyStart.ts`, `components/BusyStart.tsx`, first in the Story and the reports; `historyLimit` in `lib/meaning.ts` words a history past the trace's limit as a limit); `cases.rs` keeps
   case files (ADR-0013) in `<app data>/cases`, with findings and bookmarks in `cases/memory.rs`, the
   activity log in `cases/activity.rs` and search across cases in `cases/search.rs` (ADR-0036; UI
   `components/CaseMemory.tsx`, `lib/memory.ts`, `components/Search.tsx`, `lib/search.ts`); `evidence.rs` keeps what each trace read, `recent.rs` the last finished traces in memory so a reopened link shows its result with "Trace again" instead of running again (commands `*_trace_recall`), and `verify.rs`
@@ -159,7 +159,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   theme's version, `--night` telling a canvas to add light or draw ink (a new canvas reads its colours again on
   `onThemeChange`; a report's 3D picture is always the night one, `.scene-night`);
   "What you can do now" at every end of a trace (ADR-0048): `lib/nextSteps.ts` the words by kind of end, the busy-wallet
-  sentence, "Look one step past the sweep" (a two-hop trace marked `look=sweep`, its result a lead) and the backward
+  sentence, "Look one step past the sweep" (a two-hop trace marked `look=sweep`, its result a lead; not offered at a busy wallet on Ethereum or Tron, ADR-0066) and the backward
   summary (main sources, pass-throughs), laid out by `components/NextSteps.tsx` in the Story and the lead details (a new
   kind of end needs its words there); the trace form folds to one line after a run (`lib/formFold.ts`,
   `components/FoldedForm.tsx`);

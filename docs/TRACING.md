@@ -1445,7 +1445,9 @@ a contract …" (`account.contract`), "Likely service (busy wallet)" by activity
 mixing (they are never made facts, rule 12). A busy history (rule 2) is judged only where the
 checks did not end the key; its lead is "Likely service (busy wallet)" at Medium with the
 evidence "the address has more than N movements of *symbol* (busy wallet)", whatever the stop
-confidence. The seed address forward is never a busy wallet (rule 4).
+confidence. The seed address forward is never a busy wallet (rule 4). Where its activity counts
+meet rule 14's busy-wallet thresholds, the app says so beside the trace (`AccountTraceView::busy_start`,
+ADR-0066): an inference under `service.busy_wallet`, no lead, and no change to any amount or end.
 
 **10. Tracing back.** A work step backward:
 0. A swap key (rule 17): the swap test of rule 17 on its traced outflows.

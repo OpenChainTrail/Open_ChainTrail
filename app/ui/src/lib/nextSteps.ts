@@ -9,7 +9,7 @@
 
 import { crossFacts } from "./cross";
 import { formatShare, formatUnitsShort, formatUtc, shortId } from "./format";
-import { CRIME_CATEGORIES, categoryName } from "./meaning";
+import { CRIME_CATEGORIES, categoryName, historyLimit } from "./meaning";
 import { type MLead, type Trace, isAllocated } from "./model";
 import { serviceTransfers } from "./routeTable";
 
@@ -97,6 +97,11 @@ export function offersLookPast(t: Trace, l: MLead): boolean {
   const h = heuristic(l);
   // Unnamed only: a lead already tied to a labelled exchange has its name.
   const unnamed = l.category === null || l.category === "unknown_service";
+  // On Ethereum and Tron a short trace from a busy wallet has to read that wallet's whole
+  // history, which is past the trace's limit or spreads the funds over everything it paid:
+  // it cannot name anyone, so it is not offered there (ADR-0066). A deposit address's sweep
+  // is short to read, and a Bitcoin coin is followed by its own spend however busy the wallet.
+  if (t.chain !== "bitcoin" && h === "service.busy_wallet") return false;
   return t.direction === "forward" && l.kind.kind === "endpoint" && unnamed && !!h && SWEEP.has(h);
 }
 
@@ -240,7 +245,12 @@ export function nextSteps(t: Trace, l: MLead): NextSteps {
       );
       break;
     case "stopped":
-      steps.push("The trail could not be followed past here. Give this point to the police with the report; they may have other sources.");
+      if (l.kind.kind === "unexplored" && historyLimit(l.kind.stop))
+        steps.push(
+          "This address has more movements than the trace reads, so the funds were not followed through it. Tracing again with the same settings gives the same result.",
+          "It behaves like a service's busy wallet: give this address and the payment into it to the police with the report. Only the service's own records say whose account was credited.",
+        );
+      else steps.push("The trail could not be followed past here. Give this point to the police with the report; they may have other sources.");
       break;
     case "origin":
       steps.push(
@@ -267,12 +277,17 @@ export function lookPastResult(t: Trace): LookPastResult {
     .filter(([l]) => l.kind.kind === "endpoint" && l.category === "exchange" && l.claim.kind === "attribution")
     .sort(([a], [b]) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0))
     .map(([, i]) => i);
-  if (leads.length === 0)
+  if (leads.length === 0) {
+    // The short trace took no step: its start has more movements than it reads.
+    const busy = t.leads.some((l) => l.kind.kind === "unexplored" && historyLimit(l.kind.stop) !== null);
     return {
       reached: false,
       leads,
-      text: "One step past the sweep, no labelled exchange was reached. The service stays unnamed here; the police or the service's records may still identify it.",
+      text: busy
+        ? "This wallet is too busy for a short look past it: it has more movements than the trace reads, so no step was taken and trying again gives the same result. The service stays unnamed here; the police or the service's records may still identify it."
+        : "One step past the sweep, no labelled exchange was reached. The service stays unnamed here; the police or the service's records may still identify it.",
     };
+  }
   const names = [...new Set(leads.map((i) => t.leads[i]!.title))];
   const share = formatShare(
     leads.reduce((s, i) => s + t.leads[i]!.equiv, 0n),

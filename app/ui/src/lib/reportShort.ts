@@ -10,7 +10,7 @@ import { formatInt, formatShare, formatUtc } from "./format";
 import type { AnyTrace } from "./graph";
 import { categoryName, describeClaim } from "./meaning";
 import { type MLead, type Trace, isAllocated, toTrace } from "./model";
-import { type Block, type ReportDoc, type TraceContext, factsFigure, footerText, lookalikeBlocks, traceHeading } from "./report";
+import { type Block, type ReportDoc, type TraceContext, busyStartBlocks, factsFigure, footerText, lookalikeBlocks, traceHeading } from "./report";
 import { answerBlocks, routeSteps, statBlocks } from "./reportParts";
 import type { Tone } from "./reportStyle";
 import { serviceTransfers } from "./routeTable";
@@ -148,6 +148,9 @@ export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
   // Warnings are in no part: what the trace could not finish is said first, as in the full report.
   for (const n of partialNotes(t)) blocks.push({ kind: "text", text: n, style: "warn" });
   blocks.push(...statBlocks(t, factsFigure(ctx)));
+  // ADR-0066: a busy wallet at the start is the first thing a reader must know; the basis line
+  // is in the full report.
+  blocks.push(...busyStartBlocks(t).filter((b) => !(b.kind === "text" && b.style === "small")));
   blocks.push(...answerBlocks(t));
   const lead = shortRouteLead(t);
   const route = lead !== null ? routeSteps(t, lead, fit.steps) : null;

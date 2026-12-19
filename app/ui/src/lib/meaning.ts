@@ -88,7 +88,18 @@ export const CONFIDENCE_MEANING: Record<Confidence, string> = {
 
 // ---- lead kinds -------------------------------------------------------------------------
 
+/** A stop at an address with more movements than the trace reads (the account engine's
+ * history limit at the start address or a followed wallet): a limit of the trace, not a
+ * failed read, so trying again gives the same result. `null` for any other stop. */
+export function historyLimit(stop: StopReason): { limit: number; symbol: string } | null {
+  if (stop.reason !== "error") return null;
+  const m = /^the address has more than (\d+) movements of (.+); raise the history limit$/.exec(stop.detail);
+  return m ? { limit: Number(m[1]), symbol: m[2]! } : null;
+}
+
 export function stopReasonText(stop: StopReason): string {
+  const busy = historyLimit(stop);
+  if (busy) return `too busy to follow: the address has more than ${busy.limit} movements of ${busy.symbol}, more than this trace reads`;
   switch (stop.reason) {
     case "hop_limit":
       return "hop limit reached";

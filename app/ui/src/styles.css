@@ -4939,6 +4939,27 @@ details.story-step-body[open] > .story-line {
   border-left-color: var(--danger);
 }
 
+/* The start of the trace is a busy wallet (ADR-0066): the plain answer first. */
+.callout.busy-start {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+.callout.busy-start h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.callout.busy-start p {
+  margin: 0;
+}
+.busy-start-reading {
+  font-weight: 600;
+}
+
 /* A look-alike address (ADR-0059): both addresses in full, what they share strong and what
    differs plain, so the difference is where the eye lands. */
 .callout.lookalike {

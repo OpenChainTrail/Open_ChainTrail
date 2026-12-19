@@ -6,6 +6,14 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ## Unreleased (on main)
 
+**Fixed after the fifth independent review**
+- When the address you paid on Ethereum or Tron is itself a very busy wallet, the Story and the reports now
+  say so first, in one sentence marked as inferred, with what that means (the amounts after it are shares,
+  not your coins followed one by one) and what to report: that address and your payment (ADR-0066).
+- "Look one step past the sweep" is no longer offered at a busy wallet on Ethereum and Tron, where it could
+  not take a step. A trace that stops at a wallet with more movements than it reads now says so, instead of
+  "data errors; trace again to retry them".
+
 **Labels**
 - OKX's customer deposit addresses are built in: 544,641 addresses on Tron and Ethereum that OKX's own
   reserve file lists as its own. A trace that reaches one now ends at "OKX" on the exchange's own statement

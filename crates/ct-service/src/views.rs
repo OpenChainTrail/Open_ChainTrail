@@ -590,6 +590,22 @@ pub struct AccountTraceView {
     /// be read; it never means the address was shown not to be a copy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lookalike: Option<LookalikeView>,
+    /// The address a forward trace starts at has a busy wallet's activity (ADR-0066): said
+    /// beside the trace, it changes no lead. `None`: not busy by the trace's own rule, a
+    /// contract, a backward trace, or the address was not checked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub busy_start: Option<BusyStartView>,
+}
+
+/// The start address of a forward account trace, when its activity counts meet the trace's
+/// busy-wallet rule (TRACING.md §4 rule 14; ADR-0066). The counts are what the source gave;
+/// `claim` is the reading "behaves like a service", an inference.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct BusyStartView {
+    pub address: String,
+    pub tx_count: u64,
+    pub token_transfer_count: u64,
+    pub claim: ct_core::Claim,
 }
 
 /// Two addresses among one wallet's counterparties that begin and end alike (ADR-0059,

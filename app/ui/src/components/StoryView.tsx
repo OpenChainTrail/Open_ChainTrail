@@ -4,6 +4,8 @@
 // from lib/story.ts; this file only lays them out. Answer first, details on click (ADR-0055):
 // the screen shows the short forms, and every longer sentence opens in place.
 
+import { busyStartNote } from "../lib/busyStart";
+import { BusyStartNotice } from "./BusyStart";
 import { useId, useMemo } from "react";
 import { formatShare, formatUnits, formatUnitsShort, formatUtcDate } from "../lib/format";
 import { nodeForLead } from "../lib/graph";
@@ -121,10 +123,13 @@ export function StoryView({
   // ADR-0059: the start looks like another address its payer dealt with (account traces).
   const lookalike = t.source.kind === "account" ? t.source.view.lookalike : null;
   const shares = useMemo(() => sharesNote(t), [t]);
+  // ADR-0066: the address paid is itself a busy wallet; said before the answer.
+  const busy = useMemo(() => busyStartNote(t), [t]);
 
   return (
     <div className="story-view">
       {lookingPast() && <LookPastBox trace={t} />}
+      {busy && t.chain !== "bitcoin" && !lookingPast() && <BusyStartNotice chain={t.chain} note={busy} />}
       <section className="story-answer" aria-labelledby={answerHead}>
         <h2 id={answerHead} className="sr-only">
           The short answer

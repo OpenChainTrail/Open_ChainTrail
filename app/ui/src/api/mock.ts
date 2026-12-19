@@ -229,6 +229,28 @@ export async function mockCall<K extends keyof Commands>(
             : r.rule === "poison"
               ? import("../../fixtures/synthetic-eth_trace_forward_poison.json")
               : import("../../fixtures/synthetic-eth_trace_forward.json");
+      // `&busy=1`: the start address answers as a busy wallet does (ADR-0066), to try the note.
+      if (!back && new URLSearchParams(window.location.search).has("busy")) {
+        const v = (await file).default as unknown as { report: { seed_to: { value: string } } };
+        return withEvidence({
+          ...v,
+          busy_start: {
+            address: v.report.seed_to.value,
+            tx_count: 2002,
+            token_transfer_count: 1874,
+            claim: {
+              kind: "inference",
+              heuristic: "service.busy_wallet",
+              confidence: "medium",
+              evidence: [
+                "address has 2002 transactions and 1874 token transfers (busy wallet)",
+                "counted over the address's whole history to date, not only up to this transfer",
+                "the trace follows its start address whatever its activity; this note changes no amount and no end",
+              ],
+            },
+          },
+        });
+      }
       return withEvidence((await file).default);
     }
     // The recorded traces answer at once: nothing is held to show again.

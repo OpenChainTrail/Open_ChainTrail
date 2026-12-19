@@ -3,6 +3,7 @@
 //! One method per UI command, each taking a request struct and returning a view struct
 //! (`views.rs`). Both front ends call exactly these methods, so they behave identically.
 
+mod busy_start;
 pub mod cases;
 pub mod error;
 pub mod evidence;
@@ -946,6 +947,10 @@ impl AppService {
         let generated_at = now_secs();
         let tip_height = tip.tip_height().await.ok();
         let mut recording = recorder.into_recording();
+        // What the trace read about its start address says whether that address is itself a
+        // busy wallet (ADR-0066); the trace followed it either way.
+        let busy_start =
+            busy_start::at_start(&report, recording.accounts.get(report.seed_to.as_str()));
         // Histories read to their end hold every movement up to this block.
         recording.tip_height = req.as_of_height.or(tip_height);
         recording.history_source = Some(history_source);
@@ -969,6 +974,7 @@ impl AppService {
             generated_at,
             data: Some(data),
             lookalike,
+            busy_start,
         })
     }
 
