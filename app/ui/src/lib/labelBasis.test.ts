@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { basisTag, isCrimeCategory, labelCaution, labelPer, labelStatement, labelTooltip, reportLabelHref } from "./labelBasis";
+import type { LabelView } from "../api/types";
+import { basisTag, groupLabels, isCrimeCategory, labelCaution, labelPer, labelStatement, labelTooltip, reportLabelHref, sourcesCount } from "./labelBasis";
 import { leadKindExplanation } from "./meaning";
 
 const base = { entity: "OKX", basis: "entity_published" as const, role: "reserve wallet", listed_from: "2026-10-31", listed_to: null, as_of: "2026-12-12" };
@@ -84,5 +85,46 @@ describe("crime labels and corrections", () => {
     expect(crime).not.toContain("linked to criminal activity");
     expect(leadKindExplanation({ kind: "endpoint" }, "terrorist_financing")).not.toContain("an address on a sanctions list");
     expect(leadKindExplanation({ kind: "endpoint" }, "sanctioned")).toContain("on a sanctions list");
+  });
+});
+
+describe("labels that read the same are one line (review 5)", () => {
+  const binance = (pack: string, extra: Partial<LabelView> = {}): LabelView => ({
+    entity: "Binance",
+    category: "exchange",
+    category_name: "exchange",
+    confidence: "high",
+    pack,
+    source: `https://example.org/${pack}`,
+    as_of: "2026-12-12",
+    note: null,
+    basis: "entity_published",
+    role: null,
+    listed_from: null,
+    listed_to: null,
+    ...extra,
+  });
+
+  it("merges one name, category, confidence and tag, and keeps every source", () => {
+    const labels = [
+      binance("ex-binance-por"),
+      binance("ex-binance-2022"),
+      { ...binance("gs-binance"), confidence: "low" as const, basis: "third_party" as const },
+      binance("ex-binance-cold", { caution: "An exchange's list, not a ledger fact." }),
+      binance("ex-binance-hot", { caution: "An exchange's list, not a ledger fact." }),
+      binance("ex-binance-old"),
+      binance("ex-binance-tron"),
+    ];
+    const groups = groupLabels(labels);
+    expect(groups.map((g) => [g.head.pack, g.sources.length, sourcesCount(g)])).toEqual([
+      ["ex-binance-por", 6, "6 sources"],
+      ["gs-binance", 1, ""],
+    ]);
+    // Every source reachable, in order; a caution said once.
+    expect(groups[0]!.sources.map((l) => l.pack)).toEqual(["ex-binance-por", "ex-binance-2022", "ex-binance-cold", "ex-binance-hot", "ex-binance-old", "ex-binance-tron"]);
+    expect(groups[0]!.cautions).toEqual(["An exchange's list, not a ledger fact."]);
+    // A listing that ended reads "Listed before": not the same line.
+    expect(groupLabels([binance("a"), binance("b", { listed_to: "2026-01-01" })]).length).toBe(2);
+    expect(groupLabels([])).toEqual([]);
   });
 });

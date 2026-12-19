@@ -976,6 +976,10 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       against the dates of the traced transfers there, as two dates (`lib/labelNotes.ts`,
       `components/LabelNotes.tsx`; the Story, a point's details, the sanctions note, "Sanctions lists: the
       dates" in the full and short reports)
+- [x] Review 5, investigator's polish (the label lookup): labels with one name, category, confidence and
+      basis tag are one line with "N sources" (`groupLabels` in `lib/labelBasis.ts`, `LabelList` in
+      `views/AddressView.tsx`: the Labels page and both address pages), every source under "Who says so";
+      the CLI's text lookup the same (`lookup_text` in `ct-cli/src/labels_cmd.rs`; `--json` keeps a row per label)
 
 ## Later
 - Watchlists and alerts when traced funds move

@@ -88,33 +88,77 @@ fn lookup_text(out: &mut String, index: &LabelIndex, address: &Address) -> Resul
             "No labels. (Absence of a label means unknown, not innocent.)"
         )?;
     }
-    for r in labels {
+    // Labels that read the same (name, category, confidence, who stands behind it, whether the
+    // source still lists it) are one line with their sources counted; each source is listed
+    // under it (review 5: one Binance wallet printed five times, once per pack).
+    let mut groups: Vec<Vec<&ct_labels::LabelRecord>> = Vec::new();
+    for r in &labels {
+        let same = |g: &&mut Vec<&ct_labels::LabelRecord>| {
+            let h = g[0];
+            h.entity == r.entity
+                && h.category == r.category
+                && h.confidence == r.confidence
+                && h.basis == r.basis
+                && h.listed_to.is_some() == r.listed_to.is_some()
+        };
+        match groups.iter_mut().find(same) {
+            Some(g) => g.push(r),
+            None => groups.push(vec![r]),
+        }
+    }
+    for g in groups {
+        let r = g[0];
+        if g.len() == 1 {
+            writeln!(
+                out,
+                "  {} [{:?}] · {} confidence · pack {}{}",
+                r.entity,
+                r.category,
+                r.confidence,
+                r.pack_id,
+                as_of(r)
+            )?;
+            source_lines(out, r, "    ")?;
+            continue;
+        }
         writeln!(
             out,
-            "  {} [{:?}] · {} confidence · pack {}{}",
+            "  {} [{:?}] · {} confidence · {} sources",
             r.entity,
             r.category,
             r.confidence,
-            r.pack_id,
-            r.as_of
-                .as_deref()
-                .map(|d| format!(" (as of {d})"))
-                .unwrap_or_default()
+            g.len()
         )?;
-        if let Some(c) = &r.caution {
-            writeln!(out, "    caution {c}")?;
+        for s in &g {
+            writeln!(out, "    pack {}{}", s.pack_id, as_of(s))?;
+            source_lines(out, s, "      ")?;
         }
-        if let Some(n) = &r.note {
-            writeln!(out, "    note   {n}")?;
-        }
-        match (&r.listed_from, &r.listed_to) {
-            (Some(from), Some(to)) => writeln!(out, "    listed {from} to {to}")?,
-            (Some(from), None) => writeln!(out, "    listed since {from}")?,
-            (None, Some(to)) => writeln!(out, "    listed until {to}")?,
-            (None, None) => {}
-        }
-        writeln!(out, "    source {}", r.source)?;
     }
+    Ok(())
+}
+
+fn as_of(r: &ct_labels::LabelRecord) -> String {
+    r.as_of
+        .as_deref()
+        .map(|d| format!(" (as of {d})"))
+        .unwrap_or_default()
+}
+
+/// One source's caution, note, listing dates and where to check it, each on its own line.
+fn source_lines(out: &mut String, r: &ct_labels::LabelRecord, indent: &str) -> Result<()> {
+    if let Some(c) = &r.caution {
+        writeln!(out, "{indent}caution {c}")?;
+    }
+    if let Some(n) = &r.note {
+        writeln!(out, "{indent}note   {n}")?;
+    }
+    match (&r.listed_from, &r.listed_to) {
+        (Some(from), Some(to)) => writeln!(out, "{indent}listed {from} to {to}")?,
+        (Some(from), None) => writeln!(out, "{indent}listed since {from}")?,
+        (None, Some(to)) => writeln!(out, "{indent}listed until {to}")?,
+        (None, None) => {}
+    }
+    writeln!(out, "{indent}source {}", r.source)?;
     Ok(())
 }
 
@@ -378,5 +422,54 @@ mod tests {
             serde_json::from_str(&lookup(&index, HEX, None, true).unwrap()).unwrap();
         assert_eq!(json[0]["chain"], "base");
         assert_eq!(json.as_array().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn labels_that_read_the_same_are_one_line_with_every_source() {
+        let mut index = LabelIndex::new();
+        for (id, entity) in [
+            ("p1", "Binance"),
+            ("p2", "Binance"),
+            ("p3", "Binance"),
+            ("p4", "Other"),
+        ] {
+            index
+                .add_pack_text(
+                    &format!(
+                        "[pack]\nid = \"{id}\"\ntitle = \"t\"\nsource = \"https://example.org/{id}\"\n\
+                         licence = \"l\"\ncategory = \"exchange\"\nconfidence = \"high\"\n\n\
+                         [[group]]\nentity = \"{entity}\"\nnote = \"from {id}\"\nbitcoin = \
+                         [\"1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa\"]\n"
+                    ),
+                    &format!("{id}.toml"),
+                    "extra",
+                )
+                .unwrap();
+        }
+        let text = lookup(&index, "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", None, false).unwrap();
+        assert_eq!(text.matches("Binance [").count(), 1, "{text}");
+        assert!(
+            text.contains("Binance [Exchange] · high confidence · 3 sources"),
+            "{text}"
+        );
+        for id in ["p1", "p2", "p3"] {
+            assert!(
+                text.contains(&format!(
+                    "    pack {id}\n      note   from {id}\n      source https://example.org/{id}\n"
+                )),
+                "{text}"
+            );
+        }
+        // A label another name gives keeps its own line, as before.
+        assert!(
+            text.contains("  Other [Exchange] · high confidence · pack p4\n    note   from p4\n"),
+            "{text}"
+        );
+        // The JSON answer keeps one row per label.
+        let json: serde_json::Value = serde_json::from_str(
+            &lookup(&index, "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa", None, true).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(json.as_array().unwrap().len(), 4);
     }
 }

@@ -117,6 +117,9 @@ GitHub also say what the accuracy gate checked on that commit.
   it stopped), and whether the traced transfers at that address were made before or after that date, worded as
   two dates: "made on 2022-04-04 (UTC, read from the chain): 10 days before the listing date". In the Story,
   the details of that point, the sanctions note in the results panel, and the full and short reports.
+- Labels page and `chaintrail labels lookup`: labels that read the same (one name, category, confidence and
+  source type) are one line with the number of sources ("Binance · Exchange · High · Own list · 5 sources")
+  instead of one line per label pack; "Who says so" lists every source with its pack, date and link.
 
 **Labels**
 - 38 million more Bitcoin addresses are named: every wallet WalletExplorer.com names, with all of its addresses,
