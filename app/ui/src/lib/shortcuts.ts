@@ -49,8 +49,8 @@ export const SHORTCUTS: ShortcutGroup[] = [
   {
     where: "Trace board",
     items: [
-      { keys: [["←"], ["→"]], does: "On the Story, River, 3D, Graph, Route and Timeline tabs: the tab before or after." },
-      { keys: [["Home"], ["End"]], does: "On the Story, River, 3D, Graph, Route and Timeline tabs: the first or the last tab." },
+      { keys: [["←"], ["→"]], does: "On the Story, Graph, Route, River, 3D and Timeline tabs: the tab before or after." },
+      { keys: [["Home"], ["End"]], does: "On the Story, Graph, Route, River, 3D and Timeline tabs: the first or the last tab." },
       { keys: [["↑"], ["↓"]], does: "In the list of leads: the lead above or below, and selects it." },
       { keys: [["Home"], ["End"]], does: "In the list of leads: the first or the last lead." },
       { keys: [["Esc"]], does: "In the list of leads: clears the selection." },

@@ -75,13 +75,24 @@ try {
   const settled = async () => {
     for (let i = 0; i < 40 && (await graph()).moving; i++) await page.waitForTimeout(50);
   };
+  // The opening view is worked out once the graph's chunk has loaded and the canvas has its size
+  // (ADR-0067: again on a resize until the view is moved): wait until the view stays put.
+  const steady = async () => {
+    let last = await graph();
+    for (let same = 0, i = 0; same < 5 && i < 60; i++) {
+      await page.waitForTimeout(100);
+      const now = await graph();
+      same = now.moving || moved(last, now) ? 0 : same + 1;
+      last = now;
+    }
+  };
 
   // ---- The results panel: its width, hidden or shown, the share of its details ----------------
   await page.goto(`${BASE}/?mock=1&debug=1${trace()}`);
   await page.waitForSelector(".summary-amount", { timeout: 15000 });
   // The graph is a chunk of its own, loaded when the board first shows: it can come after the summary.
   await page.waitForFunction(() => window.__chaintrailCy?.nodes().length > 0);
-  await settled();
+  await steady();
 
   // ---- The graph's zoom and pan are kept with the trace (Back, Forward, the page opened again) ----
   const opening = await graph();
