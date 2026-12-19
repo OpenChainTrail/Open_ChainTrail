@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LookalikeView } from "../api/types";
 import { GLOSSARY } from "./glossary";
-import { LOOKALIKE_LIMITS, addressLead, alikeParts, lookalikeFact, lookalikeMarks, lookalikeMoves, lookalikeReading, lookalikeReportLines } from "./lookalike";
+import { LOOKALIKE_LIMITS, LOOKALIKE_LIMITS_SHORT, addressLead, alikeParts, lookalikeFact, lookalikeMarks, lookalikeMoves, lookalikeReading, lookalikeReportLines, lookalikeRows, sharedShort } from "./lookalike";
 import { describeClaim } from "./meaning";
 import { ruleFor } from "./rules";
 
@@ -41,11 +41,21 @@ describe("look-alike addresses (ADR-0059)", () => {
     expect(fact).not.toMatch(/possibl|poison|trick|copy/i);
     for (const l of [found, { ...found, like_is_wallet: true, like: WALLET, like_first_seen: null }]) {
       const reading = lookalikeReading(l);
-      expect(reading).toMatch(/^Possibly address poisoning/);
-      expect(reading).toMatch(/may /);
+      expect(reading).toMatch(/^Possibly a copy of .*\(address poisoning\)\.$/);
+      expect(reading.length).toBeLessThan(80);
       expect(reading).not.toMatch(/\b(was|were|is) (tricked|a scam|poisoned)/i);
     }
     expect(LOOKALIKE_LIMITS).toContain("which of the two is the copy");
+    expect(LOOKALIKE_LIMITS_SHORT).toMatch(/^Not shown: which one is the copy/);
+  });
+
+  it("gives the screen a few words and one row per movement", () => {
+    expect(sharedShort(found)).toBe("First 4 and last 6 characters match");
+    expect(sharedShort({ shared_start: 0, shared_end: 5 })).toBe("Last 5 characters match");
+    const rows = lookalikeRows(found);
+    expect(rows.map((r) => r.label)).toEqual(["Earlier address, first seen", "Later address, first seen", "Paid to the later address"]);
+    expect(rows.every((r) => r.text.length < 60)).toBe(true);
+    expect(lookalikeRows({ ...found, paid: 0, first_paid: null }).at(-1)).toEqual({ label: "Paid to the later address", text: "Nothing, among the movements read", tx: null });
   });
 
   it("lists the movements read, with their transactions", () => {

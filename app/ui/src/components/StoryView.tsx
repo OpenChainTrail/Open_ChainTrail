@@ -126,7 +126,7 @@ export function StoryView({
           </details>
         )}
         {lookalike && t.chain !== "bitcoin" && (
-          <LookalikeNotice chain={t.chain} found={lookalike} subject="The address this trace starts at" />
+          <LookalikeNotice chain={t.chain} found={lookalike} />
         )}
         {back && <BackwardSummaryBox summary={back} />}
         <ul className="story-outcomes">
