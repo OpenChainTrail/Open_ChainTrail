@@ -265,6 +265,9 @@ export async function mockCall<K extends keyof Commands>(
       if (q.case && q.trace) (await import("./mockCases")).mockLogVerification(q.case, q.trace, v);
       return v;
     }
+    case "trace_evidence":
+      // Demo mode keeps no record of what a trace read.
+      return { text: null };
     case "settings_get":
       return mockSettings();
     case "settings_set_infura_key": {

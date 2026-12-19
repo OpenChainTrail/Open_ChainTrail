@@ -43,6 +43,10 @@ An Ethereum, rollup or Tron trace also asks its chain's host above for the recen
 address that made the payment the trace starts at (the look-alike address check): that address is
 then among those the host sees.
 
+A trace's record, and so its saved case file, JSON export and evidence bundle, lists the requests
+the app sent for it: the time, the host and a checksum of the answer, never the address asked or a
+key. Whoever you give such a file to sees which services the trace used and when.
+
 Nothing else is sent: not your cases, notes, findings or labels. Links you open yourself
 (explorers, documentation) go to those sites in your browser. Each service's own privacy policy
 and terms apply to what it receives. The app identifies itself to these services as

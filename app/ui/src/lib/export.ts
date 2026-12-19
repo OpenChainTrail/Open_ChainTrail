@@ -198,9 +198,20 @@ export function provenance(view: AnyTrace, s: StatusView | null, generated = new
 
 export async function exportJson(view: AnyTrace, verification?: Verification | null): Promise<string> {
   const t = toTrace(view);
-  const meta = provenance(t, await status());
-  const body = { chaintrail_export: meta, ...t.source.view, ...(verification ? { verification } : {}) };
-  return download(`${baseName(t)}.json`, JSON.stringify(body, null, 2), "application/json");
+  return download(`${baseName(t)}.json`, jsonExportText(t, verification, await status()), "application/json");
+}
+
+/** The JSON export's text: who made it and with what, the trace as found, and a facts check
+ * of it when one is given. */
+export function jsonExportText(view: AnyTrace, verification: Verification | null | undefined, s: StatusView | null, generated = new Date()): string {
+  const t = toTrace(view);
+  const body = { chaintrail_export: provenance(t, s, generated), ...t.source.view, ...(verification ? { verification } : {}) };
+  return JSON.stringify(body, null, 2);
+}
+
+/** The start of an export's file name: the chain, the direction and the seed, shortened. */
+export function exportBaseName(view: AnyTrace): string {
+  return baseName(toTrace(view));
 }
 
 /** A share as a plain fraction with 6 decimals ("0.777100"), from integers only. */

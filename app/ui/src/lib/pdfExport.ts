@@ -12,14 +12,20 @@ import { SHORT_FITS, SHORT_PAGES, shortReport } from "./reportShort";
 import { scenePicture } from "./scenePicture";
 import { type ReportSection, type TraceContext, traceReport } from "./report";
 
+/** The PDF report on one trace as bytes (the report that is saved, and the evidence bundle's). */
+export async function traceReportPdf(view: AnyTrace, ctx: TraceContext = {}, log?: { case: string; trace: string }): Promise<Uint8Array> {
+  const t = toTrace(view);
+  const recorded = log && !ctx.verification ? await recordedFor(log.case, log.trace) : {};
+  const doc = traceReport(t, { ...ctx, ...recorded, scene: await scenePicture(t) });
+  return renderPdf(doc, fontFiles());
+}
+
 /** Saves a PDF report on one trace (with its case notes when it is saved in a case). `log`:
  * the case and saved trace it belongs to, to note the report in the case's activity, and to
  * say how the trace's latest recorded check came out when none was run just now. */
 export async function exportTracePdf(view: AnyTrace, ctx: TraceContext = {}, log?: { case: string; trace: string }): Promise<string> {
   const t = toTrace(view);
-  const recorded = log && !ctx.verification ? await recordedFor(log.case, log.trace) : {};
-  const doc = traceReport(t, { ...ctx, ...recorded, scene: await scenePicture(t) });
-  const pdf = await renderPdf(doc, fontFiles());
+  const pdf = await traceReportPdf(view, ctx, log);
   const seed = t.seed.split(/[^0-9a-zA-Z]+/).filter(Boolean);
   const name = reportFileName(["chaintrail-report", ...(t.chain === "bitcoin" ? [] : [t.chain]), t.direction, seed[0]?.slice(0, 16) ?? "trace"], "pdf");
   // A copy in a plain ArrayBuffer, as Blob wants it.

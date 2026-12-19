@@ -510,6 +510,34 @@ export interface TraceData {
   as_of_height?: number | null;
   /** The facts this trace read are kept under this id for "Verify facts" (ADR-0016). */
   evidence?: string | null;
+  /** Every request this trace sent while it ran (ADR-0060). Data answered from the local
+   * cache sent none and is not listed. Absent on traces made before the list was kept. */
+  requests?: RequestList | null;
+}
+
+/** One request the app sent: never its address (a key can sit in one). */
+export interface RequestRecord {
+  /** When the answer or the failure came, Unix milliseconds by this computer's clock. */
+  at_ms: number;
+  host: string;
+  method: string;
+  /** The HTTP status; 0 when no answer came. */
+  status: number;
+  /** Bytes of the answer as read; 0 when it was not read whole. */
+  bytes: number;
+  /** SHA-256 of those bytes, lowercase hex; null when the answer was not read whole. */
+  sha256: string | null;
+}
+
+export interface RequestList {
+  requests: RequestRecord[];
+  /** Requests sent after the list was full: not listed. Absent when there are none. */
+  not_listed?: number;
+}
+
+/** The facts kept for a trace, as the text of its evidence file; null when none are kept. */
+export interface EvidenceTextView {
+  text: string | null;
 }
 
 // ---- verification (crates/ct-verify, ADR-0015/0016) ------------------------------------
@@ -551,6 +579,8 @@ export interface Verification {
   /** About this check rather than the facts (the case's activity log could not record it):
    * shown beside the result, never changes it. Absent when there are none. */
   notes?: string[];
+  /** Every request this check sent (ADR-0060). Absent where the list was not kept. */
+  requests?: RequestList | null;
 }
 
 /** A trace of this app run (`evidence`), or one saved in a case (`case` + `trace`). */
@@ -675,6 +705,7 @@ export interface Commands {
   case_export: [{ id: string }, CaseExport];
   case_import: [{ bundle: unknown }, CaseFile];
   verify_trace: [VerifyRequest, Verification];
+  trace_evidence: [VerifyRequest, EvidenceTextView];
   settings_get: [Record<string, never>, SettingsView];
   settings_set_alchemy_key: [{ key: string }, SettingsView];
   settings_set_infura_key: [{ key: string }, SettingsView];

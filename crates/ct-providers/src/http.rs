@@ -462,7 +462,11 @@ impl HttpClient {
                 "the token request was refused (check the client id and secret)".into(),
             ));
         }
-        read_body(resp, self.config.max_body, source_name).await
+        let host = reqwest::Url::parse(url)
+            .ok()
+            .and_then(|u| u.host_str().map(str::to_string))
+            .unwrap_or_default();
+        read_body(resp, self.config.max_body, source_name, &host, true).await
     }
 
     /// GET (no body) or POST a JSON body, with the host's pacing and retries; `bearer`: a key
@@ -521,8 +525,17 @@ impl HttpClient {
                     let status = resp.status();
                     if status.is_success() {
                         self.pace(&host, |p, _| p.succeeded()).await;
-                        return read_body(resp, self.config.max_body, source_name).await;
+                        return read_body(
+                            resp,
+                            self.config.max_body,
+                            source_name,
+                            &host,
+                            body.is_some(),
+                        )
+                        .await;
                     }
+                    // An answer that is not used: noted with its status, without a hash.
+                    crate::requests::note(&host, body.is_some(), status.as_u16(), None);
                     let retry_after = parse_retry_after(&resp);
                     let limited = status == StatusCode::TOO_MANY_REQUESTS;
                     if limited {
@@ -568,6 +581,7 @@ impl HttpClient {
                     retry_after
                 }
                 Err(e) => {
+                    crate::requests::note(&host, body.is_some(), 0, None);
                     if other_tries >= self.config.max_retries {
                         if let Some(rest) = self.config.unreachable_rest.filter(|_| !answered) {
                             self.pace(&host, |p, _| p.unanswered(Instant::now(), rest))
@@ -654,12 +668,22 @@ const ERROR_BODY_BYTES: usize = 64 * 1024;
 /// A response's body as text, read piece by piece and refused past `max` bytes (decoded), so
 /// that an endless or inflated answer cannot fill the memory. UTF-8, a byte order mark
 /// dropped (every source here answers JSON or UTF-8 XML).
-async fn read_body(mut resp: reqwest::Response, max: usize, source_name: &str) -> Result<String> {
+/// Reads an answer's body whole and notes the request in the work's request log (ADR-0060):
+/// with the body's hash when it was read whole, without one when reading failed.
+async fn read_body(
+    mut resp: reqwest::Response,
+    max: usize,
+    source_name: &str,
+    host: &str,
+    post: bool,
+) -> Result<String> {
+    let status = resp.status().as_u16();
     let mut bytes: Vec<u8> = Vec::new();
     loop {
         match resp.chunk().await {
             Ok(Some(part)) => {
                 if bytes.len().saturating_add(part.len()) > max {
+                    crate::requests::note(host, post, status, None);
                     return Err(ProviderError::BadResponse {
                         source_name: source_name.to_string(),
                         detail: format!("an answer of more than {max} bytes: not read"),
@@ -669,6 +693,7 @@ async fn read_body(mut resp: reqwest::Response, max: usize, source_name: &str) -
             }
             Ok(None) => break,
             Err(e) => {
+                crate::requests::note(host, post, status, None);
                 return Err(ProviderError::Unavailable {
                     source_name: source_name.to_string(),
                     detail: with_causes(&e),
@@ -676,6 +701,7 @@ async fn read_body(mut resp: reqwest::Response, max: usize, source_name: &str) -
             }
         }
     }
+    crate::requests::note(host, post, status, Some(&bytes));
     let text = String::from_utf8_lossy(&bytes);
     Ok(text.strip_prefix('\u{feff}').unwrap_or(&text).to_string())
 }
@@ -886,11 +912,28 @@ mod tests {
             ..HttpConfig::default()
         })
         .unwrap();
-        let body = http
-            .get_text("t", &format!("http://{addr}/x"))
-            .await
-            .unwrap();
+        // The work's request log (ADR-0060) notes both answers: the refusal by its status
+        // alone, the answer that was read with its size and hash; the host, never the path.
+        let log = crate::RequestLog::new();
+        let body =
+            crate::with_request_log(&log, http.get_text("t", &format!("http://{addr}/x?key=k")))
+                .await
+                .unwrap();
         assert_eq!(body, "fine");
+        let noted = log.list().requests;
+        assert_eq!(noted.len(), 2, "{noted:?}");
+        assert_eq!(
+            (noted[0].status, noted[0].bytes, &noted[0].sha256),
+            (429, 0, &None)
+        );
+        assert_eq!((noted[1].status, noted[1].bytes), (200, 4));
+        assert_eq!(noted[1].sha256, Some(crate::sha256_hex(b"fine")));
+        assert!(
+            noted
+                .iter()
+                .all(|r| r.host == "127.0.0.1" && r.method == "GET")
+        );
+        assert!(!serde_json::to_string(&noted).unwrap().contains("key"));
         let at = h.await.unwrap();
         // "0 s" is waited as one second (the count is whole seconds), not the 10 ms backoff.
         assert!(
