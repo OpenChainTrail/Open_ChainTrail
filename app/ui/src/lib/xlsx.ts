@@ -310,7 +310,7 @@ export function crc32(data: Uint8Array): number {
 
 /** A ZIP archive of the files, stored as they are (1980-01-01 as every file's time, so the
  * same content gives the same bytes). */
-function zipStored(files: [string, Uint8Array][]): Uint8Array<ArrayBuffer> {
+export function zipStored(files: [string, Uint8Array][]): Uint8Array<ArrayBuffer> {
   const enc = new TextEncoder();
   const parts: Uint8Array[] = [];
   const central: Uint8Array[] = [];
@@ -348,7 +348,7 @@ function zipStored(files: [string, Uint8Array][]): Uint8Array<ArrayBuffer> {
     central.push(new Uint8Array(entry.buffer), name);
     offset += 30 + name.length + data.length;
   }
-  if (offset > 0xffffffff || files.length > 0xffff) throw new Error("the workbook is too large for one file");
+  if (offset > 0xffffffff || files.length > 0xffff) throw new Error("too large for one file");
   const centralSize = central.reduce((n, p) => n + p.length, 0);
   const end = new DataView(new ArrayBuffer(22));
   end.setUint32(0, 0x06054b50, true);

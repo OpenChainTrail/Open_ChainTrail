@@ -67,6 +67,36 @@ impl AppService {
         progress: &mut (dyn FnMut(Progress) + Send),
         stop: &AtomicBool,
     ) -> Result<VerificationView> {
+        // Every request the check sends is noted for the evidence bundle (ADR-0060).
+        let log = ct_providers::RequestLog::new();
+        let run = self.verify_trace_run(req, progress, stop);
+        let mut v = ct_providers::with_request_log(&log, run).await?;
+        v.requests = Some(log.list());
+        Ok(v)
+    }
+
+    /// The facts kept for a trace, as the evidence file's text (the evidence bundle's data
+    /// record, ADR-0060): of a trace of this app run, or of a trace saved in a case.
+    pub fn trace_evidence(&self, req: VerifyRequest) -> Result<crate::views::EvidenceTextView> {
+        let bytes = match (&req.case, &req.trace, &req.evidence) {
+            (Some(case), Some(trace), _) => self.case_store()?.read_evidence(case, trace)?,
+            (_, _, Some(id)) => self.evidence.get(id).map(|e| e.to_file()),
+            _ => return Err(ServiceError::invalid("say which trace's facts to read")),
+        };
+        // No record (an older saved trace, or the app was restarted): the bundle says so.
+        let text = bytes
+            .map(String::from_utf8)
+            .transpose()
+            .map_err(|_| ServiceError::invalid("The record of this trace's facts is damaged"))?;
+        Ok(crate::views::EvidenceTextView { text })
+    }
+
+    async fn verify_trace_run(
+        &self,
+        req: VerifyRequest,
+        progress: &mut (dyn FnMut(Progress) + Send),
+        stop: &AtomicBool,
+    ) -> Result<VerificationView> {
         let evidence = match (&req.case, &req.trace, &req.evidence) {
             // Reading and parsing a saved record may take a while (a large trace, a case
             // lock): not on a worker the other requests need (audit PERF-9).

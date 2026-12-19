@@ -6,6 +6,13 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ## Unreleased (on main)
 
+**Evidence bundle**
+- "Save evidence bundle (ZIP)" in a trace's Export menu saves one file to hand over: the PDF report, the
+  result, every fact the trace read, a list of every request the app sent for it (time, host and the
+  SHA-256 of the answer) and a checksum of each file. The app shows the bundle's fingerprint and, for a
+  saved trace, writes it into the case's activity. The checksums show later that the files were not
+  changed, never that the trace is right (ADR-0060).
+
 **Reports**
 - Reports have a cover, four key figures, the answer in a panel with coloured share bars, the trace's
   graph as a picture (and the 3D scene where the computer can draw it), clearer headings and tables, and

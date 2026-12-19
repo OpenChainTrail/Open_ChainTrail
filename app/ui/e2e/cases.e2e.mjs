@@ -6,6 +6,7 @@
 // HTML and Excel), and a saved trace runs again from its own settings. Run after `npm run build`:  npm run e2e
 
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -141,6 +142,38 @@ try {
     const file = await saved(button);
     return { ...file, doc: await PDFDocument.load(file.bytes) };
   };
+  // The evidence bundle (ADR-0060): one stored ZIP whose checksum file lists every other file
+  // with its SHA-256, and whose name and the message carry the bundle's fingerprint.
+  const evidenceBundle = async () => {
+    const zip = await saved("Save evidence bundle (ZIP)");
+    // Stored entries one after another: a 30-byte header (sizes at 18, name length at 26),
+    // the name, then the bytes.
+    const entries = new Map();
+    for (let at = 0; zip.bytes.readUInt32LE(at) === 0x04034b50; ) {
+      const size = zip.bytes.readUInt32LE(at + 18);
+      const nameLen = zip.bytes.readUInt16LE(at + 26);
+      const start = at + 30 + nameLen;
+      entries.set(zip.bytes.subarray(at + 30, start).toString("utf8"), zip.bytes.subarray(start, start + size));
+      at = start + size;
+    }
+    const sha = (b) => createHash("sha256").update(b).digest("hex");
+    const sums = entries.get("SHA256SUMS") ?? Buffer.alloc(0);
+    const lines = sums.toString("utf8").trimEnd().split("\n");
+    const fileOk = lines.length === entries.size - 1 && lines.every((line) => {
+      const [hash, name] = line.split("  ");
+      return entries.has(name) && sha(entries.get(name)) === hash;
+    });
+    const text = (entries.get("README.txt") ?? Buffer.alloc(0)).toString("utf8");
+    const fingerprint = sha(sums);
+    check(zip.name.endsWith(`-evidence-${fingerprint.slice(0, 16)}.zip`) && zip.bytes.subarray(0, 2).toString() === "PK", "the evidence bundle is a ZIP named by its fingerprint");
+    check(lines.length >= 4 && fileOk, `every file of the bundle has its SHA-256 in SHA256SUMS (${lines.length} files)`);
+    check(["README.txt", "report.pdf", "trace.json", "leads.csv"].every((n) => lines.some((l) => l.endsWith(`  ${n}`))), "the bundle holds the readme, the report, the result and the leads");
+    check(text.includes("That the trace is right. A checksum says a file was not changed"), "the bundle's readme says what a checksum does not show");
+    const shown = fingerprint.match(/.{8}/g).join(" ");
+    const said = await page.locator(".saved-note", { hasText: shown }).waitFor({ timeout: 10000 }).then(() => true, () => false);
+    check(said, "the app shows the bundle's fingerprint when it is saved");
+  };
+  await evidenceBundle();
   // "Report…" on the case page (ADR-0036 stage 5): the panel, once its check has run.
   const report = page.locator(".report-panel");
   const openReport = async () => {
@@ -250,7 +283,7 @@ try {
   // The activity log: what was done, newest first, including the reports made.
   const activity = (await page.locator(".activity-list").textContent()) ?? "";
   check(
-    ["Finding f1 changed", "Finding f1 added", "Bookmark “", "Trace saved as t1", "Case notes changed", "Case report saved (PDF)", "Report on saved trace t1"].every(
+    ["Finding f1 changed", "Finding f1 added", "Bookmark “", "Trace saved as t1", "Case notes changed", "Case report saved (PDF)", "Report on saved trace t1", "Evidence bundle of saved trace t1 made"].every(
       (t) => activity.includes(t),
     ),
     "the case's activity lists traces, notes, findings, bookmarks and reports",

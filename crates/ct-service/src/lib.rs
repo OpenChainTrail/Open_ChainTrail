@@ -527,6 +527,22 @@ impl AppService {
         progress: &mut (dyn FnMut(Progress) + Send),
         stop: &std::sync::atomic::AtomicBool,
     ) -> Result<TraceView> {
+        // Every request the trace sends is noted for its evidence bundle (ADR-0060).
+        let log = ct_providers::RequestLog::new();
+        let mut view =
+            ct_providers::with_request_log(&log, self.btc_trace_run(req, progress, stop)).await?;
+        if let Some(data) = &mut view.data {
+            data.requests = Some(log.list());
+        }
+        Ok(view)
+    }
+
+    async fn btc_trace_run(
+        &self,
+        req: TraceRequest,
+        progress: &mut (dyn FnMut(Progress) + Send),
+        stop: &std::sync::atomic::AtomicBool,
+    ) -> Result<TraceView> {
         let txid = normalize_txid(&req.txid)?;
         let seed = match (
             req.vout,
@@ -586,6 +602,7 @@ impl AppService {
             labels: self.label_data(&labels),
             as_of_height: req.as_of_height,
             evidence: Some(evidence),
+            requests: None,
         };
         Ok(TraceView {
             report,
@@ -783,6 +800,23 @@ impl AppService {
         req: AccountTraceRequest,
         progress: &mut (dyn FnMut(Progress) + Send),
     ) -> Result<AccountTraceView> {
+        // Every request the trace sends is noted for its evidence bundle (ADR-0060).
+        let log = ct_providers::RequestLog::new();
+        let run = self.account_trace_run(provider, tip, req, progress);
+        let mut view = ct_providers::with_request_log(&log, run).await?;
+        if let Some(data) = &mut view.data {
+            data.requests = Some(log.list());
+        }
+        Ok(view)
+    }
+
+    async fn account_trace_run(
+        &self,
+        provider: &dyn AccountProvider,
+        tip: &dyn AccountProvider,
+        req: AccountTraceRequest,
+        progress: &mut (dyn FnMut(Progress) + Send),
+    ) -> Result<AccountTraceView> {
         use ct_trace::account::{AccountSeed, AccountTraceConfig, trace_account};
         let chain = req.chain;
         let units = |s: &Option<String>, what: &str| -> Result<Option<u128>> {
@@ -885,6 +919,7 @@ impl AppService {
             labels: self.label_data(&labels),
             as_of_height: req.as_of_height,
             evidence: Some(evidence),
+            requests: None,
         };
         Ok(AccountTraceView {
             report,
@@ -2081,6 +2116,29 @@ mod tests {
         for n in [1, 2, 3] {
             assert!(recording.txs.contains_key(&hash(n)), "transaction {n}");
         }
+        // The record is handed out as the evidence file's text (the evidence bundle's
+        // facts.json, ADR-0060), and the trace carries the list of its requests: none
+        // here, where nothing was read over the network.
+        let text = s
+            .trace_evidence(VerifyRequest {
+                evidence: Some(id.clone()),
+                ..VerifyRequest::default()
+            })
+            .unwrap()
+            .text
+            .expect("the record is held");
+        assert!(matches!(
+            evidence::Evidence::from_file(text.as_bytes()),
+            Ok(evidence::Evidence::Account { .. })
+        ));
+        let none = s.trace_evidence(VerifyRequest {
+            evidence: Some("e0-0".into()),
+            ..VerifyRequest::default()
+        });
+        assert!(none.unwrap().text.is_none());
+        assert!(s.trace_evidence(VerifyRequest::default()).is_err());
+        let requests = t.data.as_ref().unwrap().requests.as_ref().unwrap();
+        assert!(requests.requests.is_empty() && requests.not_listed == 0);
         let json = serde_json::to_value(&t).unwrap();
         let back: AccountTraceView = serde_json::from_value(json.clone()).unwrap();
         assert_eq!(serde_json::to_value(&back).unwrap(), json);

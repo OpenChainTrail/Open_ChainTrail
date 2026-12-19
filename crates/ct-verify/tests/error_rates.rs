@@ -1844,8 +1844,8 @@ fn court_row(
         let Ok(a) = ct_core::Address::parse(ct_core::Chain::Bitcoin, &o.case.address) else {
             continue;
         };
-        let packs: BTreeSet<&str> = labels
-            .all(&a)
+        let found = labels.all(&a);
+        let packs: BTreeSet<&str> = found
             .iter()
             .map(|l| l.pack_id.as_str())
             .filter(|p| SANCTION_PACKS.contains(p))

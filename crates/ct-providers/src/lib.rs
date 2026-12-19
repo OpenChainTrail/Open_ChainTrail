@@ -16,6 +16,7 @@ pub mod evm;
 mod fixtures;
 pub mod http;
 pub mod network;
+pub mod requests;
 pub mod sourcify;
 pub mod trongrid;
 pub mod tronscan;
@@ -58,6 +59,7 @@ pub use http::{
     parse_proxy, proxy_for_display, set_proxy, set_proxy_error,
 };
 pub use network::Network;
+pub use requests::{RequestList, RequestLog, RequestRecord, sha256_hex, with_request_log};
 pub use sourcify::{SIGNATURES_HOST, SOURCIFY_HOST, Sourcify};
 pub use trongrid::TronGrid;
 pub use tronscan::Tronscan;

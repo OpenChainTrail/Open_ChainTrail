@@ -718,7 +718,7 @@ function Board({
               exportRef.current.querySelector("summary")?.focus();
             }}
           >
-            <summary className="btn" title="Save this trace as a report to read, file or send: PDF, Excel, JSON, the leads as CSV, or the graph as a picture">
+            <summary className="btn" title="Save this trace as a report to read, file or send: PDF, Excel, JSON, the leads as CSV, an evidence bundle, or the graph as a picture">
               Export <span aria-hidden="true">▾</span>
             </summary>
             <div className="export-items" role="group" aria-label="Export" onClick={() => exportRef.current?.removeAttribute("open")}>
@@ -799,6 +799,31 @@ function Board({
           }
         >
           Save report (Excel)
+        </button>
+        <button
+          type="button"
+          className="btn"
+          title="One ZIP to file or hand over: the PDF report, the result, every fact the trace read, the list of every request sent (time, host, SHA-256 of the answer) and a checksum of each file. The checksums show later that the files were not changed, never that the trace is right"
+          onClick={() =>
+            exporting(
+              (async () => {
+                const { exportBundle } = await import("../lib/bundleExport");
+                return exportBundle(
+                  trace,
+                  {
+                    ...report,
+                    caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
+                    annotations: caseCtx?.file.annotations ?? [],
+                  },
+                  verification,
+                  target,
+                  verifyTarget?.case && verifyTarget.trace ? { case: verifyTarget.case, trace: verifyTarget.trace } : undefined,
+                );
+              })(),
+            )
+          }
+        >
+          Save evidence bundle (ZIP)
         </button>
         <button
           type="button"

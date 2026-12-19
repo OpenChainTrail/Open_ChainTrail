@@ -59,6 +59,10 @@ pub struct Verification {
     /// it): shown beside the result, never changes it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub notes: Vec<String>,
+    /// Every request this check sent (ADR-0060): when, to which host, and the SHA-256 of the
+    /// answer. Filled in by the app around the check; `None` where nothing kept the list.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub requests: Option<ct_providers::RequestList>,
 }
 
 impl Verification {

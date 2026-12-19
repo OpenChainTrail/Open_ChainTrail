@@ -275,6 +275,7 @@ mod tests {
             findings: Vec::new(),
             gaps: Vec::new(),
             notes: Vec::new(),
+            requests: None,
         };
         let source = Source { block };
         verify_arrivals(&rec, &[&source], &mut v).await;

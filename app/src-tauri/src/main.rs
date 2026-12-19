@@ -343,6 +343,14 @@ async fn case_trace(app: tauri::AppHandle, req: CaseTraceRequest) -> Res<CaseTra
 }
 
 #[tauri::command]
+async fn trace_evidence(
+    app: tauri::AppHandle,
+    req: ct_service::views::VerifyRequest,
+) -> Res<ct_service::views::EvidenceTextView> {
+    blocking(app, move |s| s.trace_evidence(req)).await
+}
+
+#[tauri::command]
 async fn case_update_trace(app: tauri::AppHandle, req: CaseUpdateTraceRequest) -> Res<CaseFile> {
     blocking(app, move |s| s.case_update_trace(req)).await
 }
@@ -568,6 +576,7 @@ fn main() {
             case_delete,
             case_add_trace,
             case_trace,
+            trace_evidence,
             case_update_trace,
             case_remove_trace,
             case_save_finding,

@@ -752,6 +752,11 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       poisoning" a Low inference with its rule and glossary word; display only, the trace report unchanged;
       the transactions named are kept in the evidence and checked by "Verify facts"; thresholds set on the
       affidavit address's real page (3 of its 11 dust senders named, the rest copy too few characters)
+- [x] Evidence bundle (ADR-0060): "Save evidence bundle (ZIP)" in a trace's Export menu saves the PDF report,
+      the result, the leads, every fact the trace read, the list of every request sent for the trace and its
+      facts check (time, host, HTTP status, SHA-256 of the answer; never a request's address) and a SHA-256 of
+      each file; the bundle's fingerprint is shown, is in the file name and goes into the case's activity log;
+      its README says a checksum shows the files were not changed, never that the trace is right
 
 ## Later
 - Watchlists and alerts when traced funds move

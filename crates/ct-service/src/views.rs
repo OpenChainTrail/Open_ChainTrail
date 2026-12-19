@@ -244,6 +244,12 @@ pub struct TraceData {
     /// this run of the app; a trace saved in a case keeps them in the case.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub evidence: Option<String>,
+    /// Every request this trace sent while it ran (ADR-0060): when, to which host, and the
+    /// SHA-256 of the answer. Never an address of a request (a key can sit in one). Data
+    /// answered from the local cache sent no request and is not listed. `None`: a trace made
+    /// before ChainTrail kept the list.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub requests: Option<ct_providers::RequestList>,
 }
 
 /// Check every fact a trace read against independent sources (ADR-0015/0016): a trace of
@@ -256,6 +262,13 @@ pub struct VerifyRequest {
     pub case: Option<String>,
     #[serde(default)]
     pub trace: Option<String>,
+}
+
+/// The facts kept for a trace, as the text of its evidence file (ADR-0060). `None`: none are
+/// kept (a trace saved before ChainTrail kept them, or of an earlier run of the app).
+#[derive(Debug, Clone, Serialize)]
+pub struct EvidenceTextView {
+    pub text: Option<String>,
 }
 
 /// The outcome of a verification (as `ct_verify` gives it).
