@@ -121,6 +121,22 @@ async fn btc_trace(
 }
 
 #[tauri::command]
+async fn btc_trace_recall(
+    service: State<'_, AppService>,
+    req: TraceRequest,
+) -> Res<Option<TraceView>> {
+    Ok(service.btc_trace_recall(req))
+}
+
+#[tauri::command]
+async fn account_trace_recall(
+    service: State<'_, AppService>,
+    req: AccountTraceRequest,
+) -> Res<Option<AccountTraceView>> {
+    Ok(service.account_trace_recall(req))
+}
+
+#[tauri::command]
 async fn account_trace(
     app: tauri::AppHandle,
     service: State<'_, AppService>,
@@ -556,6 +572,8 @@ fn main() {
             account_tx,
             account_address,
             account_trace,
+            btc_trace_recall,
+            account_trace_recall,
             verify_trace,
             settings_get,
             settings_set_infura_key,

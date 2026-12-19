@@ -675,6 +675,7 @@ export interface Commands {
   btc_address: [{ address: string; pages?: number }, AddressView];
   btc_tx: [{ txid: string }, TxView];
   btc_trace: [TraceRequest, TraceView];
+  btc_trace_recall: [TraceRequest, TraceView | null];
   label_lookup: [{ address: string; chain?: Chain }, LabelView[]];
   label_packs: [Record<string, never>, PackView[]];
   label_add: [AddLabelRequest, LabelView[]];
@@ -682,6 +683,7 @@ export interface Commands {
   update_ofac: [Record<string, never>, OfacUpdateView];
   account_tx: [AccountTxRequest, AccountTxView];
   account_trace: [AccountTraceRequest, AccountTraceView];
+  account_trace_recall: [AccountTraceRequest, AccountTraceView | null];
   account_address: [AccountAddressRequest, AccountAddressView];
   case_list: [Record<string, never>, CaseListView];
   case_create: [{ title: string; notes?: string | null }, CaseFile];

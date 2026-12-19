@@ -1,8 +1,17 @@
 // The trace form folded to one editable line after a run (lib/formFold.ts says the words).
 
-import { type FoldFacts, foldSummary } from "../lib/formFold";
+import { type FoldFacts, foldSummary, shownAgainNote } from "../lib/formFold";
 
-export function FoldedForm({ facts, onEdit }: { facts: FoldFacts; onEdit: () => void }) {
+export function FoldedForm({
+  facts,
+  onEdit,
+  again,
+}: {
+  facts: FoldFacts;
+  onEdit: () => void;
+  /** Set when the result is shown from memory: when it was traced, and how to trace it again. */
+  again?: { tracedAt: number; run: () => void } | null;
+}) {
   const text = foldSummary(facts);
   return (
     <div className="trace-form trace-form-folded" role="group" aria-label="Trace settings">
@@ -10,6 +19,14 @@ export function FoldedForm({ facts, onEdit }: { facts: FoldFacts; onEdit: () => 
         <span className="fold-text">{text}</span>
         <span className="fold-edit">Edit</span>
       </button>
+      {again && (
+        <p className="shown-again small" role="note">
+          {shownAgainNote(again.tracedAt)}{" "}
+          <button type="button" className="btn subtle" onClick={again.run}>
+            Trace again
+          </button>
+        </p>
+      )}
     </div>
   );
 }

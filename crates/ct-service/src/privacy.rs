@@ -23,6 +23,8 @@ impl AppService {
     /// file are removed. Case files, settings and the user's own labels are kept; the answer
     /// says where the cases are, so they can be deleted on purpose.
     pub fn data_forget(&self) -> Result<ForgetView> {
+        // Traces held to be shown again are lookups too.
+        self.recent.clear();
         let cache_rows = match &self.store {
             Some(store) => Some(store.clear().map_err(|e| {
                 ServiceError::internal(format!("the lookup cache could not be cleared: {e}"))

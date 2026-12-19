@@ -18,6 +18,7 @@ import { ChainSwitch } from "../components/account";
 import { Amount, ErrorBox } from "../components/bits";
 import { isKeyRequired, onKeysChanged } from "../lib/keys";
 import { FoldedForm } from "../components/FoldedForm";
+import { waitNote } from "../lib/formFold";
 import { TraceBoard, type ViewState, savedViewState } from "../components/TraceBoard";
 import { CHAIN_NAMES, isEvm, knownDecimals, NATIVE, sameAsset } from "../lib/assets";
 import { partialNotes } from "../lib/export";
@@ -58,6 +59,8 @@ function plural(n: number, one: string, many = `${one}s`): string {
 export function AccountTraceView({ chain, params }: { chain: AccountChain; params: AccountTraceParams | null }) {
   const [form, setForm] = useState<FormState>(() => fromParams(params));
   const [view, setView] = useState<View | null>(null);
+  /** When the result on screen was traced, if it is shown from memory; else null. */
+  const [shownAgain, setShownAgain] = useState<number | null>(null);
   /** The request that made the trace on screen (to save it into a case). */
   const [shownRequest, setShownRequest] = useState<AccountTraceRequest | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -182,6 +185,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
     setEditing(false);
       setError(null);
       setView(null);
+      setShownAgain(null);
       setProgress(null);
       setStarted(Date.now());
       setRunningBudget(req.max_addresses ?? DEFAULT_MAX_ADDRESSES);
@@ -192,11 +196,23 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         const key = JSON.stringify(req);
         const work = `account_trace:${key}`;
         let v = !fresh ? recent.get(key) : undefined;
+        // Shown from memory (this window's or the app's): the page says so, with "Trace again".
+        let again = v !== undefined;
         if (!v && !fresh) {
           // It ended while no page was showing it: taken as it ended, a failure too.
           const kept = tasks.take<View>(work);
           if (kept && "error" in kept) throw kept.error;
           if (kept) v = kept.value;
+        }
+        if (!v && !fresh && !tasks.find(work)) {
+          // Its link opened again (a reload, a new window): the app still holds the finished
+          // result, so nothing is read a second time. A partial result is traced anew.
+          const earlier = await call("account_trace_recall", req).catch(() => null);
+          if (id !== runId.current) return;
+          if (earlier && partialNotes(earlier).length === 0) {
+            v = earlier;
+            again = true;
+          }
         }
         if (!v) {
           // Started here, or joined where the same trace is already running.
@@ -228,6 +244,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         if (recent.size > RECENT_MAX) recent.delete(recent.keys().next().value!);
         setRestore(restoreState);
         setView(v);
+        setShownAgain(again ? (v.generated_at ?? null) : null);
         setShownRequest(req);
         const ends = v.report.leads.filter((l) => l.kind.kind === "endpoint").length;
         setAnnounce(
@@ -324,7 +341,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
   const tokens = trace ? traceTokens(trace) : [];
   const firstTrace = trail.length > 1 ? paramsForAccountSeed(trail[0]!, chain, form.direction, tokens) : null;
   const elapsed = (now - started) / 1000;
-  const pace = progress && elapsed >= 5 && progress.txs_examined >= 3 ? progress.txs_examined / elapsed : null;
+  const pace = progress && elapsed >= 5 && progress.txs_examined >= 2 ? progress.txs_examined / elapsed : null;
   const left = pace && progress ? Math.max(0, runningBudget - progress.txs_examined) / pace : null;
 
   // Many small branches were not followed: trace again with a tenth of the minimum.
@@ -353,6 +370,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
             setEditing(true);
             requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".trace-form input")?.focus());
           }}
+          again={shownAgain !== null ? { tracedAt: shownAgain, run: () => void run(form, true) } : null}
         />
       ) : (
       <form className="trace-form" onSubmit={submit} aria-label="Trace settings" ref={formEl}>
@@ -595,6 +613,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
                   ? `${plural(progress.txs_examined, "address history", "address histories")} read (budget ${formatInt(runningBudget)}), ${plural(progress.pending, "branch", "branches")} queued, ${plural(progress.leads, "lead")} so far`
                   : "Starting… An address's whole history of the asset is read, so busy addresses take longer."}
               </span>
+              <span className="small">{waitNote(chain === "tron" ? "tron" : chain === "ethereum" ? "ethereum" : "rollup")}</span>
               {pace !== null && left !== null && left > 0 && (
                 <span className="muted small">
                   At most about {formatElapsed(left * 1000)} left at this pace (it often ends sooner).

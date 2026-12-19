@@ -281,7 +281,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     ],
     rules: ["allocation"],
     see: ["mixed", "lower-bound", "accounting"],
-    words: ["allocation", "allocations", "pro-rata share", "upper bound"],
+    words: ["allocation", "allocations", "pro-rata share", "proportional share", "upper bound"],
   },
   {
     id: "lower-bound",

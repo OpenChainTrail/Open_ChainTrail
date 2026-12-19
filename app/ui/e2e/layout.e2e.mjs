@@ -182,11 +182,12 @@ try {
   check((await page.locator("aside.side").isVisible()) && (await toggle.getAttribute("aria-expanded")) === "true", "and the panel comes back from its button");
 
   // ---- The shortcut sheet, and the graph's own keys --------------------------------------------
-  const sheet = page.getByRole("dialog", { name: "Keyboard shortcuts" });
-  const opener = page.getByRole("button", { name: "Shortcuts", exact: true });
+  const sheet = page.getByRole("dialog", { name: "Help", exact: true });
+  const opener = page.getByRole("button", { name: "Help", exact: true });
   await opener.click();
   await sheet.waitFor();
   check((await sheet.locator("section h3").allTextContents()).join("|").startsWith("Anywhere|Search box|Trace graph|Trace board|3D view|Bars between panels|Case notes"), "the top bar opens the list of shortcuts, by where they act");
+  check((await sheet.locator(".help-start li").count()) >= 3 && (await sheet.getByRole("link", { name: "Glossary" }).count()) === 1, "above them, how to trace a payment in a few steps, with the glossary one click away");
   check(await sheet.evaluate((e) => e.contains(document.activeElement)), "the focus goes into it");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
@@ -339,13 +340,13 @@ try {
   check(!(await stillGraph()).moving, "and laying it out again moves nothing gradually");
   await still.getByRole("switch", { name: "Advanced" }).click();
   await still.locator("li[data-lead]").first().click();
-  await still.getByRole("button", { name: "Shortcuts", exact: true }).click();
-  await still.getByRole("dialog", { name: "Keyboard shortcuts" }).waitFor();
+  await still.getByRole("button", { name: "Help", exact: true }).click();
+  await still.getByRole("dialog", { name: "Help", exact: true }).waitFor();
   check(
     await still.evaluate(() => document.getAnimations().length === 0 && [...document.querySelectorAll("*")].every((e) => getComputedStyle(e).transitionDuration.split(",").every((d) => parseFloat(d) === 0))),
     "no control on the page has a transition left (the switch, the panels, the sheet)",
   );
-  check(/reduce motion/.test(await still.getByRole("dialog", { name: "Keyboard shortcuts" }).textContent()), "the sheet says the app follows the system's setting");
+  check(/reduce motion/.test(await still.getByRole("dialog", { name: "Help", exact: true }).textContent()), "the sheet says the app follows the system's setting");
 
   // ---- Landmarks and headings (the design pass) ------------------------------------------------
   // Every page has one banner, one main region and one first-level heading, headings go down one
