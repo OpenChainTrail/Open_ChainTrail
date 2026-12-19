@@ -73,3 +73,27 @@ ADR-0001 rules out unless a free route exists.
   draft was built before that fix, so the owner sets its tag (`v0.4.0`, at commit 3fd0170) when
   publishing it. The macOS app archives (`.app.tar.gz`) are in `SHA256SUMS` but have no
   provenance: it is made for the installers only.
+
+## Addendum (2026-12-19): when the gate cannot pass for want of a provider
+
+The fifth independent review (engineering F8) asked what happens when the gate is blocked by someone
+else's limit or by the one account that holds the keys. The rule stays: a release needs a passing gate
+run on its commit. What can be done without changing it, from the most common case:
+
+1. **Infura's day credits are spent** (the Ethereum job fails with HTTP 402, no wrong fact): re-run that
+   job alone after 00:00 UTC ("Re-run failed jobs"; a job with no wrong fact may be re-run, see the
+   workflow's header). The other jobs need not run again.
+2. **The keys are an account's, not a person's.** Any free Alchemy and Infura account's keys check the
+   same facts; whoever has admin rights on the repository can put another account's keys in the secrets
+   (`CT_ALCHEMY_KEY`, `CT_INFURA_KEY`; Settings → Secrets and variables → Actions) and start the gate
+   again. A second person with those rights is therefore the second key holder; nothing in the code or
+   the repository names the account. The keys are never put in the repository, a commit or a log.
+3. **Blockstream's keyless host is too slow or refuses the runners**: set Blockstream's free Explorer API
+   key as the secrets `CT_BLOCKSTREAM_CLIENT_ID` and `CT_BLOCKSTREAM_CLIENT_SECRET` (LEGAL_REVIEW.md
+   item 7); the gate then asks Blockstream's keyed endpoint instead of the keyless host. The parts still
+   run one after another.
+4. **A provider refuses GitHub's runners altogether**: no fallback is set up. A gate run made on a
+   computer of the owner's (the same `cargo test -p ct-verify -- --ignored` commands, `CT_SHORT_PART`
+   for the Bitcoin parts) checks the same facts, but `release.yml` cannot see it and refuses the release.
+   Accepting such a record would be the owner's decision, in a new ADR saying how its log is kept with
+   the release.

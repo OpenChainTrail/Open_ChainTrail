@@ -142,7 +142,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   in PRIVACY.md and in the README: `privacy.test.ts` checks all three); `lib/imported.ts` the imported-trace mark
 - `app/ui` – React + TS + Cytoscape UI; `src/api/types.ts` mirrors `views.rs` (change both together;
   `crates/ct-service/tests/ui_contract.rs` fails when field names, tagged variants or the command names of
-  `serve.rs`, the desktop handler list and `Commands` differ, ADR-0049); hooks linted by `npm run lint` (oxlint);
+  `serve.rs`, the desktop handler list and `Commands` differ, ADR-0049); hooks and oxlint's correctness rules linted by `npm run lint` (`.oxlintrc.json` says which React Compiler rules are off and why);
   `fixtures/` are real responses for mock mode and tests, except `synthetic-*.json` (Ethereum/Tron, made
   by `crates/ct-service/examples/synthetic_ui_fixtures.rs` until real recordings replace them);
   `lib/model.ts` turns Bitcoin and account traces into one model for graph, leads, details and exports;

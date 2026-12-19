@@ -65,7 +65,8 @@ warns before opening them:
 - Linux AppImage: `chmod +x ChainTrail_*.AppImage` first.
 
 To check a download is the file this repository built (from 0.4 on):
-`sha256sum -c SHA256SUMS --ignore-missing` (macOS: `shasum -a 256 -c SHA256SUMS --ignore-missing`)
+`sha256sum -c SHA256SUMS --ignore-missing` (macOS: `shasum -a 256 -c SHA256SUMS --ignore-missing`;
+Windows PowerShell: `Get-FileHash <installer>`, whose hash, in capitals, must equal the installer's line in the file)
 with the release's `SHA256SUMS`, or, with the GitHub CLI, `gh attestation verify <installer> --repo <owner>/<repo>` (the release notes give
 the command in full). From 0.4 on, each release's notes say what was checked on its commit.
 

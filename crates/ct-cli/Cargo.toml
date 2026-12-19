@@ -6,6 +6,12 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
+# The program is `chaintrail`, as its help and the docs call it (review 5, engineering F9);
+# the package keeps its name, so `cargo run -p ct-cli` is unchanged.
+[[bin]]
+name = "chaintrail"
+path = "src/main.rs"
+
 [dependencies]
 anyhow = "1.0.105"
 axum = "0.8.9"

@@ -891,6 +891,17 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       (`unreadable_record`); a saved trace the page still cannot draw says so with "Run again with current
       data" and "Back to the case" (`ErrorBoundary`'s `what`/`after`, `DamagedWays` in
       `views/CaseTraceView.tsx`), the program's own message folded away for a bug report
+- [x] Review 5, engineering F6 and F9: the program is built as `chaintrail` (`[[bin]]` in
+      `crates/ct-cli/Cargo.toml`; `cargo run -p ct-cli` unchanged), and the workspace's release profile is
+      the desktop shell's (`lto = "thin"`, `strip`)
+- [x] Review 5, engineering F7: `npm run lint` runs oxlint's whole correctness category (two findings
+      fixed: a comma expression in a test, an error boundary that set state after an update, now
+      `getDerivedStateFromProps`); the React Compiler's own rules stay off, with the reason in
+      `.oxlintrc.json`
+- [x] Review 5, engineering F8 and security m1: what to do when the gate is blocked by a provider or by
+      the one account holding the keys (ADR-0034 addendum: re-run after the day's credits, another
+      account's keys as the secrets, Blockstream's keyed endpoint; a gate run on the owner's computer is
+      not accepted without a new ADR); the README gives Windows users the hash check too
 
 ## Later
 - Watchlists and alerts when traced funds move

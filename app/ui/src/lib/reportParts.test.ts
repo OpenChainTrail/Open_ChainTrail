@@ -35,7 +35,10 @@ describe("a report opens with the answer (ADR-0047)", () => {
   it("gives each bar its share in thousandths, never more than the whole", () => {
     const bars = answerBlocks(eth).find((b) => b.kind === "bars");
     if (bars?.kind !== "bars") throw new Error("no bars");
-    for (const r of bars.rows) expect(r.permille).toBeGreaterThanOrEqual(0), expect(r.permille).toBeLessThanOrEqual(1000);
+    for (const r of bars.rows) {
+      expect(r.permille).toBeGreaterThanOrEqual(0);
+      expect(r.permille).toBeLessThanOrEqual(1000);
+    }
     expect(bars.rows[0]!.share).toBe("100.00%");
   });
 

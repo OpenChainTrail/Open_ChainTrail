@@ -20,15 +20,22 @@ export function errorDetail(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export class ErrorBoundary extends Component<Props, { error: unknown }> {
-  state: { error: unknown } = { error: null };
+interface State {
+  error: unknown;
+  /** The `reset` the error was met under. */
+  reset?: string;
+}
 
-  static getDerivedStateFromError(error: unknown): { error: unknown } {
+export class ErrorBoundary extends Component<Props, State> {
+  state: State = { error: null, reset: this.props.reset };
+
+  static getDerivedStateFromError(error: unknown): Pick<State, "error"> {
     return { error: error ?? new Error("unknown error") };
   }
 
-  componentDidUpdate(prev: { reset?: string }): void {
-    if (this.state.error && prev.reset !== this.props.reset) this.setState({ error: null });
+  /** Another page: the part is drawn again, in the same render. */
+  static getDerivedStateFromProps(props: Props, state: State): Partial<State> | null {
+    return props.reset === state.reset ? null : { error: null, reset: props.reset };
   }
 
   render(): ReactNode {
