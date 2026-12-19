@@ -228,7 +228,7 @@ cargo run -p ct-cli -- labels from-withdrawal <chain> <hash> --to ADDR --exchang
 # regenerate the THORChain and Maya packs (live, two requests each; run often, vaults change every few days): python3 -B tools/import_thorchain.py data/labels [--network thorchain|maya] [--node URL]
 # regenerate the Relay, Meson, rhino.fi and deBridge packs (live, one request each): python3 -B tools/import_bridge_apis.py data/labels [--only relay,meson,rhino,debridge]
 # regenerate the UK sanctions pack: curl -L -o UK.xml https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml && python3 -B tools/import_uk_sanctions.py UK.xml data/labels
-# regenerate the EU sanctions pack: curl -L -o eu.xml "https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw" && python3 -B tools/import_eu_sanctions.py eu.xml data/labels
+# regenerate the EU sanctions pack (2026-12-19: the download redirected to EU Login; see docs/LABEL_SOURCES.md for the check by the acts): curl -L -o eu.xml "https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw" && python3 -B tools/import_eu_sanctions.py eu.xml data/labels
 # add this week's official forfeiture notices (live, eight PDFs with a pause; needs pdftotext): python3 -B tools/import_forfeiture_notices.py data/labels --eth-rpc URL [--save DIR | --from DIR]
 # regenerate the JustLend pack (live, one request; or give a saved contracts.json): python3 -B tools/import_justlend.py data/labels [contracts.json]
 # regenerate the mining-pool pack (payout addresses no other pack labels): python3 -B tools/import_pools.py <clone of bitcoin-data/mining-pools> data/labels

@@ -13,6 +13,10 @@ the UK list's free text: Tron and Bitcoin by form and checksum, an EVM address f
 where the words before it name Ethereum, an address wrapped over lines joined when the joined
 string passes its checksum, a broken address stops the run.
 
+On 2026-12-19 the download answered with a redirect to EU Login, token or not. Until it opens again,
+new listings can be checked in the acts themselves, which print the same addresses: the English text
+of an act is at http://publications.europa.eu/resource/celex/<CELEX number> (docs/LABEL_SOURCES.md).
+
 Basis `official_act`, category `sanctioned`; a natural person's entry carries "Individual" in its
 note, as in the OFAC and UK packs. Standard library only.
 """
