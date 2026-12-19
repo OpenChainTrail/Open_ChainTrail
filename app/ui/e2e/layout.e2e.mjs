@@ -76,6 +76,8 @@ try {
   // ---- The results panel: its width, hidden or shown, the share of its details ----------------
   await page.goto(`${BASE}/?mock=1&debug=1${trace()}`);
   await page.waitForSelector(".summary-amount", { timeout: 15000 });
+  // The graph is a chunk of its own, loaded when the board first shows: it can come after the summary.
+  await page.waitForFunction(() => window.__chaintrailCy?.nodes().length > 0);
   await settled();
 
   // ---- The graph's zoom and pan are kept with the trace (Back, Forward, the page opened again) ----
@@ -308,6 +310,7 @@ try {
   check(heardFirst === "Trace started." && (await heard()) === heardFirst, "the start is said once, and nothing more while it runs");
   check(await page.evaluate(() => document.getAnimations().length > 0), "without the setting, the running trace's bar sweeps");
   await page.waitForSelector(".summary-amount", { timeout: 15000 });
+  await page.waitForFunction(() => window.__chaintrailCy?.nodes().length > 0);
   check(await page.evaluate(() => window.__chaintrailCy.nodes()[0].pstyle("transition-duration").pfValue > 0), "and the graph fades its highlights");
   await page.close();
 
