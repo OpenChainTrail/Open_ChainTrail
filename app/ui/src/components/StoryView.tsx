@@ -9,7 +9,7 @@ import { formatShare, formatUnits, formatUnitsShort, formatUtcDate } from "../li
 import { nodeForLead } from "../lib/graph";
 import { type Trace, txHref } from "../lib/model";
 import { href } from "../lib/route";
-import { type StepBasis, type StoryStep, basisText, endHeading, storyAnswer, storyRoute } from "../lib/story";
+import { type StepBasis, type StoryStep, basisText, endHeading, sharesNote, storyAnswer, storyRoute } from "../lib/story";
 import { Amount, Basis, Id, Meter } from "./bits";
 import { nextTrace } from "./DetailsPanel";
 import { LookalikeNotice } from "./Lookalike";
@@ -120,6 +120,7 @@ export function StoryView({
   const back = useMemo(() => backwardSummary(t), [t]);
   // ADR-0059: the start looks like another address its payer dealt with (account traces).
   const lookalike = t.source.kind === "account" ? t.source.view.lookalike : null;
+  const shares = useMemo(() => sharesNote(t), [t]);
 
   return (
     <div className="story-view">
@@ -130,6 +131,7 @@ export function StoryView({
         </h2>
         <p className="story-headline">{answer.short}</p>
         {answer.sub && <p className="story-sub">{answer.sub}</p>}
+        {shares && <p className="story-sub">{shares}</p>}
         {answer.headline !== answer.short && (
           <details className="fold story-more">
             <summary>The full answer</summary>
@@ -221,7 +223,7 @@ export function StoryView({
                     )}
                   </div>
                   {look && <p className="small muted story-look">{LOOK_PAST_SHORT}</p>}
-                  <details className="fold">
+                  <details className="fold" open>
                     <summary>What this end means and what you can do</summary>
                     <p>{story.end.meaning}</p>
                     <NextStepsBlock trace={t} lead={lead} node={node} lookShown={!!look} />

@@ -86,6 +86,15 @@ GitHub also say what the accuracy gate checked on that commit.
   trace into a case or importing a case may send a large one.
 - On macOS and Linux every file ChainTrail creates in its data folder is readable by your account only.
 - PRIVACY.md says what your browser keeps when ChainTrail runs in it.
+- Plainer words where a first-time reader looks: "proportional share" with a sentence saying what it
+  means, services other than exchanges described in a full sentence, the advice on what to do at an end
+  open without a click, and an address or id that cannot be read answered without the parser's wording.
+- "?" in the top bar opens Help (how to trace a payment in four steps, with the glossary, the Accuracy
+  page and Settings one click away); the keyboard shortcuts follow below it.
+- A running trace says roughly how long to expect and that you can open other pages meanwhile.
+- Opening a finished trace's link again (a reload, a new window) shows the result as it was traced, with
+  the time and a "Trace again" button, instead of reading every address again. Held in memory only until
+  the app closes; "Forget my data" empties it.
 
 **Fixed by a review of the code**
 - Bitcoin traces: a CoinJoin change matched to a coin never counts for more than that coin (such a

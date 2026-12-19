@@ -178,7 +178,7 @@ pub struct TxView {
     pub outputs: Vec<OutputView>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TraceRequest {
     pub txid: String,
     /// Start from this output only.
@@ -540,7 +540,7 @@ pub struct MethodNameView {
     pub basis: ct_core::MethodBasis,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AccountTraceRequest {
     pub chain: Chain,
     pub hash: String,

@@ -41,3 +41,11 @@ go with its redesign; the 3D view's overlays with the Deep Orbit work.
   primary action and the disclaimer's short form stay on screen.
 - Browser checks open the folds they read (`e2e/story.e2e.mjs` checks a step shows one line until
   clicked), and the More menu before Glossary, Accuracy and Settings.
+
+## Addendum, 2026-12-19 (review 4)
+The Story's "What this end means and what you can do" fold is **open** when the page loads. The
+fourth independent review's first-time reader did not find the advice on reporting to the police
+while it was folded shut, and that advice is the next step the short form promises ("A fact a
+reader needs to act on is never only in a fold"). It stays a fold, so it can be closed; the
+side panel's copy for a chosen lead stays as it was.
+

@@ -193,7 +193,7 @@ export async function mockCall<K extends keyof Commands>(
       if (/^0x[0-9a-fA-F]{40}$/i.test(q)) return { kind: "address", chain: "ethereum", address: q.toLowerCase(), supported: true };
       if (/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(q)) return { kind: "address", chain: "tron", address: q, supported: true };
       if (q.length > 25) return { ...resolveAddress, address: q };
-      throw { kind: "invalid_input", message: "Not a transaction id or a supported address." };
+      throw { kind: "invalid_input", message: "This is not a transaction id or an address ChainTrail can read. Check that you copied all of it, with nothing added or cut off. ChainTrail reads Bitcoin, Ethereum (with Arbitrum, OP Mainnet and Base) and Tron." };
     }
     case "account_tx": {
       const r = req as { chain: string; hash: string };
@@ -231,6 +231,10 @@ export async function mockCall<K extends keyof Commands>(
               : import("../../fixtures/synthetic-eth_trace_forward.json");
       return withEvidence((await file).default);
     }
+    // The recorded traces answer at once: nothing is held to show again.
+    case "btc_trace_recall":
+    case "account_trace_recall":
+      return null;
     case "btc_address":
       return address;
     case "btc_tx": {

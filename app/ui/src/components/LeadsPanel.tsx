@@ -119,7 +119,7 @@ function LeadRow({
             className="tag-allocated"
             title={
               trace.chain === "bitcoin"
-                ? `The traced funds were mixed with other funds in transaction ${lead.mixed_in}: this amount is their pro-rata share, not an on-chain fact.`
+                ? `The traced funds were mixed with other funds in transaction ${lead.mixed_in}: this amount is their share in proportion to value (the pro-rata rule), not an on-chain fact.`
                 : trace.rule === "poison"
                   ? "Poison rule: every payment made while traced funds were held counts as fully traced. This amount is an upper bound, not an on-chain fact."
                   : `The traced funds were mixed with other funds${lead.mixed_in ? ` (or swapped) in transaction ${lead.mixed_in}` : ""}: this amount is their share under the ${RULE_NAMES[trace.rule]} rule, not an on-chain fact.`

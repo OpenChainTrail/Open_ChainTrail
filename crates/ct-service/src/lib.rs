@@ -12,6 +12,7 @@ pub mod labels;
 pub mod logfile;
 mod lookalike;
 mod privacy;
+pub mod recent;
 pub mod settings;
 mod verify;
 pub mod views;
@@ -79,6 +80,8 @@ pub struct AppService {
     cases: Option<cases::CaseStore>,
     /// What this run's traces read, for "Verify facts".
     evidence: evidence::EvidenceStore,
+    /// The last finished traces, shown again when their link is reopened (`recent.rs`).
+    recent: recent::RecentTraces,
     settings: settings::SettingsStore,
     /// The saved Alchemy key, read by the Ethereum source for every request (Ethereum comes
     /// from Alchemy, ADR-0023); updated when Settings saves or removes it.
@@ -97,6 +100,9 @@ pub struct AppService {
     /// deletes the copies of a damaged cache moved aside beside it.
     cache_file: Option<PathBuf>,
 }
+
+/// Said when what was pasted is neither a transaction id nor an address of a chain read here.
+pub const NOT_AN_ID: &str = "This is not a transaction id or an address ChainTrail can read. Check that you copied all of it, with nothing added or cut off. ChainTrail reads Bitcoin, Ethereum (with Arbitrum, OP Mainnet and Base) and Tron.";
 
 impl AppService {
     pub fn new(config: ServiceConfig) -> Result<Self> {
@@ -230,6 +236,7 @@ impl AppService {
             warnings: RwLock::new(problems),
             cases,
             evidence: evidence::EvidenceStore::default(),
+            recent: recent::RecentTraces::default(),
             settings,
             store: None,
             cache_file: cache_path.clone(),
@@ -388,9 +395,9 @@ impl AppService {
                 }),
             };
         }
-        let address = Address::detect(q).map_err(|e| {
-            ServiceError::invalid(format!("Not a transaction id or a supported address ({e})"))
-        })?;
+        // In plain words: the parser's own reason ("bech32: decoding segwit address failed")
+        // tells a first-time user nothing (review 4).
+        let address = Address::detect(q).map_err(|_| ServiceError::invalid(NOT_AN_ID))?;
         Ok(ResolveView::Address {
             chain: address.chain(),
             supported: address.chain() == Chain::Bitcoin
@@ -532,6 +539,7 @@ impl AppService {
         progress: &mut (dyn FnMut(Progress) + Send),
         stop: &std::sync::atomic::AtomicBool,
     ) -> Result<TraceView> {
+        let key = recent::key("btc", &req);
         // Every request the trace sends is noted for its evidence bundle (ADR-0060).
         let log = ct_providers::RequestLog::new();
         let mut view =
@@ -539,7 +547,22 @@ impl AppService {
         if let Some(data) = &mut view.data {
             data.requests = Some(log.list());
         }
+        // A trace the user stopped is not the answer to its request: never shown again as one.
+        if !stop.load(std::sync::atomic::Ordering::Relaxed) {
+            self.recent.put_bitcoin(key, &view);
+        }
         Ok(view)
+    }
+
+    /// The result of this request if it was traced since the app started, as it was traced
+    /// then (`generated_at` says when); nothing is read. `None`: trace it.
+    pub fn btc_trace_recall(&self, req: TraceRequest) -> Option<TraceView> {
+        self.recent.bitcoin(recent::key("btc", &req))
+    }
+
+    /// As [`Self::btc_trace_recall`] for Ethereum, the rollups and Tron.
+    pub fn account_trace_recall(&self, req: AccountTraceRequest) -> Option<AccountTraceView> {
+        self.recent.account(recent::key("account", &req))
     }
 
     async fn btc_trace_run(
@@ -789,7 +812,12 @@ impl AppService {
         // The chain tip is read from the source itself: the stoppable one refuses every
         // request once stopped, and a stopped trace's facts need their tip too (without it
         // "Verify facts" can never pass them).
-        self.account_trace_on(&stoppable, p, req, progress).await
+        let key = recent::key("account", &req);
+        let view = self.account_trace_on(&stoppable, p, req, progress).await?;
+        if !stop.load(std::sync::atomic::Ordering::Relaxed) {
+            self.recent.put_account(key, &view);
+        }
+        Ok(view)
     }
 
     /// Runs an account trace on a given source (the stoppable wrapper, a replay).
@@ -1718,6 +1746,16 @@ mod tests {
             .await
             .unwrap_err();
         assert_eq!(err.kind, ErrorKind::InvalidInput);
+        // In plain words, without the address parser's own reason (review 4).
+        assert_eq!(err.message, NOT_AN_ID);
+        let cut = s
+            .resolve(ResolveRequest {
+                query: "bc1qq2euq8pw950klpjcawuy4uj39ym43hs6cfseg".into(),
+            })
+            .await
+            .unwrap_err();
+        assert!(!cut.message.contains("bech32"), "{}", cut.message);
+        assert!(cut.message.contains("Check that you copied all of it"));
         // About 60,000 addresses: the mining-pool set of 2019 is back from its authors' CC BY release.
         let n = s.status().labelled_addresses;
         assert!(n > 50_000, "{n}");
@@ -1810,6 +1848,82 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    /// A finished trace is shown again from memory when its request comes back; a stopped
+    /// one never is, and "Forget my data" empties the list (review 4).
+    #[tokio::test]
+    async fn a_finished_trace_is_recalled_and_a_stopped_one_is_not() {
+        use ct_trace::account::testing::{MemoryAccount, atx, eth, ether, hash};
+        let p = MemoryAccount::new((1..=6u32).map(|n| {
+            atx(
+                n,
+                100 + u64::from(n),
+                0,
+                &eth(n as u16),
+                21_000,
+                &[(eth(n as u16), eth(n as u16 + 1), ether(), 10u128.pow(18))],
+            )
+        }));
+        let s = service().with_account_provider(Box::new(p));
+        let request = |hops: Option<u32>| AccountTraceRequest {
+            chain: Chain::Ethereum,
+            hash: hash(1),
+            to: eth(2).to_string(),
+            token: None,
+            direction: ct_trace::Direction::Forward,
+            max_hops: hops,
+            max_addresses: None,
+            max_history: None,
+            min_units: Some("1".into()),
+            rule: None,
+            check_addresses: Some(false),
+            share_units: None,
+            mixed_in: None,
+            continued_from: None,
+            as_of_height: None,
+        };
+        assert!(s.account_trace_recall(request(None)).is_none());
+        let stop = std::sync::atomic::AtomicBool::new(false);
+        s.account_trace_stoppable(
+            request(None),
+            &mut |_| stop.store(true, std::sync::atomic::Ordering::Relaxed),
+            &stop,
+        )
+        .await
+        .unwrap();
+        assert!(s.account_trace_recall(request(None)).is_none());
+
+        let go = std::sync::atomic::AtomicBool::new(false);
+        let t = s
+            .account_trace_stoppable(request(None), &mut |_| {}, &go)
+            .await
+            .unwrap();
+        let again = s.account_trace_recall(request(None)).unwrap();
+        assert_eq!(again.generated_at, t.generated_at);
+        assert_eq!(
+            serde_json::to_value(&again).unwrap(),
+            serde_json::to_value(&t).unwrap()
+        );
+        // Another limit is another trace; so is the same request on Bitcoin's side.
+        assert!(s.account_trace_recall(request(Some(2))).is_none());
+        // The request as the UI sends it, optional fields left out, is the same request.
+        let sent: AccountTraceRequest = serde_json::from_value(serde_json::json!({
+            "chain": "ethereum", "hash": hash(1), "to": eth(2).to_string(),
+            "direction": "forward", "min_units": "1", "check_addresses": false,
+        }))
+        .unwrap();
+        assert!(s.account_trace_recall(sent).is_some());
+        // Only the newest few are held.
+        for hops in 1..=recent::MAX_RECENT as u32 {
+            s.account_trace_stoppable(request(Some(hops)), &mut |_| {}, &go)
+                .await
+                .unwrap();
+        }
+        assert!(s.account_trace_recall(request(None)).is_none());
+        assert!(s.account_trace_recall(request(Some(1))).is_some());
+        s.data_forget().unwrap();
+        assert!(s.account_trace_recall(request(Some(1))).is_none());
     }
 
     /// A stopped account trace keeps the chain tip in the facts it read, the same one its

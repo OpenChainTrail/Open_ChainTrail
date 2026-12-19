@@ -29,7 +29,7 @@ describe("what a screen reader says for a lead (audit A11Y-1)", () => {
     const lead = t.leads.find((l) => l.claim.kind === "attribution" && isAllocated(t, l))!;
     const s = leadSpoken(t, lead);
     expect(s).toContain("Label");
-    expect(s).toContain("pro-rata share");
+    expect(s).toContain("proportional share");
     expect(s).not.toContain("On-chain fact");
   });
 
@@ -64,7 +64,7 @@ describe("what a screen reader says for a point of a picture (audit A11Y-3)", ()
     const t = toTrace(btcBackward as unknown as TraceView);
     const i = t.leads.findIndex((l) => l.claim.kind === "attribution");
     const s = endSpoken(t, "X", i, false, "50% of the traced amount (1 BTC)");
-    expect(s).toMatch(/^X \(.*Label.*pro-rata share.*\): 50% of the traced amount \(1 BTC\)$/);
+    expect(s).toMatch(/^X \(.*Label.*proportional share.*\): 50% of the traced amount \(1 BTC\)$/);
     expect(endSpoken(t, "Y", null, false, "rest")).toBe("Y: rest");
   });
 });

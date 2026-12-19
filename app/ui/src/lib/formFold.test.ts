@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { foldSummary } from "./formFold";
+import { shownAgainNote, waitNote } from "./formFold";
 
 describe("folded trace form", () => {
   it("says the direction, the seed, what was paid and the chain", () => {
@@ -18,5 +19,28 @@ describe("folded trace form", () => {
     const s = foldSummary({ chain: "Bitcoin", direction: "backward", id: "ab".repeat(32), vout: 1 });
     expect(s).toMatch(/^Backward from abab/);
     expect(s).toContain("output 1");
+  });
+});
+
+describe("a trace shown again", () => {
+  it("says when it was traced and that nothing was read again", () => {
+    const at = Date.UTC(2026, 11, 18, 15, 12) / 1000;
+    const same = shownAgainNote(at, new Date(at * 1000 + 60_000));
+    expect(same).toMatch(/^Shown as traced at \d{1,2}[:.]12/);
+    expect(same).toContain("Nothing was read again");
+    expect(same).not.toContain(" on ");
+    expect(shownAgainNote(at, new Date(at * 1000 + 3 * 86_400_000))).toMatch(/ on .*2026/);
+  });
+});
+
+describe("a running trace", () => {
+  it("says roughly how long to expect, without a promise, and that the page can be left", () => {
+    for (const c of ["bitcoin", "ethereum", "rollup", "tron"] as const) {
+      const n = waitNote(c);
+      expect(n).toMatch(/Most|often/);
+      expect(n).toContain("takes longer");
+      expect(n).toContain("the trace goes on");
+    }
+    expect(waitNote("tron")).toContain("a few minutes");
   });
 });

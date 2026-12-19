@@ -22,7 +22,7 @@ import tronHamas from "../../fixtures/tron_trace_hamas.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { type Trace, fromAccount, fromBtc } from "./model";
 import { routeTable } from "./routeTable";
-import { QUICK_STEP, basisText, heldText, endHeading, outcomeGroup, storyAnswer, storyRoute, suggestedOwner } from "./story";
+import { QUICK_STEP, basisText, heldText, endHeading, outcomeGroup, sharesNote, storyAnswer, storyRoute, suggestedOwner } from "./story";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
@@ -106,11 +106,11 @@ describe("story: the short answer", () => {
     const a = storyAnswer(side);
     expect(a.named).toBeNull();
     expect(a.headline).not.toContain("Crypto.com");
-    expect(a.short).toMatch(/^81\.00% reached other services, labelled or likely\.$/);
+    expect(a.short).toMatch(/^81\.00% reached services that are not known exchanges: wallets a label names as a service, or that behave like one\.$/);
     // At 12% it is said, after the main end, still as a possibility.
     const more = storyAnswer({ ...side, leads: leads.map((l, i) => (i === 1 ? { ...l, equiv: share(12n) } : l)) });
-    expect(more.short).toMatch(/^91\.00% reached other services, labelled or likely\. 12\.00% reached a service a label calls “Crypto\.com” \(possibly, to be confirmed\)\.$/);
-    expect(more.headline.indexOf("Crypto.com")).toBeGreaterThan(more.headline.indexOf("reached other services"));
+    expect(more.short).toMatch(/^91\.00% reached services that are not known exchanges: wallets a label names as a service, or that behave like one\. 12\.00% reached a service a label calls “Crypto\.com” \(possibly, to be confirmed\)\.$/);
+    expect(more.headline.indexOf("Crypto.com")).toBeGreaterThan(more.headline.indexOf("reached services that are not known exchanges"));
   });
 
   it("agrees with its bars and details: a labelled stop is inside \"not followed\" (review 4, Colonial)", () => {
@@ -219,10 +219,23 @@ describe("story: the short answer", () => {
     );
     // The group no longer says "no label names them" once one does.
     expect(b.headline).not.toContain("no label names them");
-    expect(b.headline).toContain("reached other services, labelled or likely");
+    expect(b.headline).toContain("reached services that are not known exchanges: wallets a label names as a service, or that behave like one");
     // A service a label already named is not "possibly" anything.
     const named: Trace = { ...labelled, leads: labelled.leads.map((l, i) => (i === 0 ? { ...l, category: "swap_service" as const } : l)) };
     expect(storyAnswer(named).named).toBeNull();
+  });
+
+  it("says in one plain sentence when amounts become shares, and only then (review 4, M2)", () => {
+    // Nothing mixed: every amount is the chain's own.
+    const plain = btc(btcForward);
+    expect(sharesNote({ ...plain, leads: plain.leads.map((l) => ({ ...l, mixed_in: null, certain: null })) })).toBeNull();
+    const mixed = { ...plain, leads: plain.leads.map((l, i) => (i === 0 ? { ...l, mixed_in: "ab".repeat(32), certain: null } : l)) };
+    expect(sharesNote(mixed)).toBe(
+      "On the way, these funds were mixed with other money (a busy wallet, or a transaction with other people's coins). From there on, each amount is these funds' proportional share of what was paid out, not the exact coins.",
+    );
+    // The Poison rule gives upper bounds, and the sentence says so.
+    expect(sharesNote(account(ethWethPoison))).toMatch(/the most that can be these funds \(an upper bound\), not an exact amount\.$/);
+    expect(sharesNote(account(tronSdny))).toMatch(/^On the way back, these funds were mixed with other money/);
   });
 
   it("says what \"still held\" counts, and that the issuer can freeze USDT", () => {

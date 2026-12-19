@@ -780,6 +780,16 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       (inside "not followed" where the trace stopped there), exchanges or a labelled stop elsewhere are a
       second sentence from `SECOND_SHARE` (10%), a backward trace not traced to a source opens with what the
       funds passed through; "the largest part" not followed is counted by address
+- [x] Review 4, suggestions 4 and 5 (plain words where a victim reads; slow traces): "proportional share"
+      for "pro-rata share" (glossary word added) and one sentence saying what a share is (`sharesNote`);
+      the service group reads "services that are not known exchanges: wallets a label names as a service,
+      or that behave like one"; the Story's "What this end means and what you can do" is open (ADR-0055
+      addendum); "?" opens Help (`lib/help.ts`: four steps, Glossary, Accuracy, Settings) above the
+      shortcuts; a pasted text that is no id or address, and an invalid address, are answered in plain
+      words; a running trace says roughly how long to expect and that the page can be left (`waitNote`);
+      a finished trace's link opened again shows the result the app still holds, with when it was traced
+      and "Trace again", instead of reading everything again (`ct-service/src/recent.rs`, commands
+      `btc_trace_recall` and `account_trace_recall`; in memory only, emptied by "Forget my data")
 
 ## Later
 - Watchlists and alerts when traced funds move

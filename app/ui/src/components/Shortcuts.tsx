@@ -1,8 +1,11 @@
-// The list of keyboard shortcuts (ADR-0036 stage 6): a button in the top bar and Ctrl+/ open
-// it over the page, so reading it loses nothing on screen. While it is open the focus stays
+// Help and the list of keyboard shortcuts (ADR-0036 stage 6): the "?" in the top bar and Ctrl+/
+// open them over the page, so reading them loses nothing on screen. The help comes first
+// (`lib/help.ts`): a first-time reader presses "?" to learn what to do, not which keys exist. While it is open the focus stays
 // inside it; closing it gives the focus back to where it was.
 
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
+import { HELP_LINKS, HELP_STEPS } from "../lib/help";
+import { href } from "../lib/route";
 import { SHORTCUTS, isMac, keyName, opensSheet } from "../lib/shortcuts";
 
 export function Shortcuts() {
@@ -26,10 +29,10 @@ export function Shortcuts() {
         ref={button}
         type="button"
         className="btn subtle shortcuts-open"
-        aria-label="Shortcuts"
+        aria-label="Help"
         aria-haspopup="dialog"
         aria-expanded={open}
-        title={`Keyboard shortcuts (${keyName("Mod", mac)}+/)`}
+        title={`Help and keyboard shortcuts (${keyName("Mod", mac)}+/)`}
         onClick={() => setOpen(true)}
       >
         <span aria-hidden="true">?</span>
@@ -87,11 +90,33 @@ function Sheet({ mac, onClose, opener }: { mac: boolean; onClose: () => void; op
     >
       <div ref={box} className="sheet" role="dialog" aria-modal="true" aria-labelledby={title} tabIndex={-1} onKeyDown={onKeyDown}>
         <div className="sheet-head">
-          <h2 id={title}>Keyboard shortcuts</h2>
+          <h2 id={title}>Help</h2>
           <button type="button" className="btn subtle" onClick={onClose}>
             Close
           </button>
         </div>
+        <div className="help-start">
+          <h3>How to trace a payment</h3>
+          <ol>
+            {HELP_STEPS.map((h) => (
+              <li key={h.title}>
+                <strong>{h.title}.</strong> {h.text}
+              </li>
+            ))}
+          </ol>
+          <p className="help-links">
+            {HELP_LINKS.map((l, i) => (
+              <span key={l.name}>
+                {i > 0 && " · "}
+                <a href={href(l.route)} onClick={onClose}>
+                  {l.name}
+                </a>
+                : {l.what}
+              </span>
+            ))}
+          </p>
+        </div>
+        <h3 className="sheet-part">Keyboard shortcuts</h3>
         <p className="muted small">Everything here can also be done with the pointer. Letters act only where the list says so: typing never sets anything off.</p>
         <div className="sheet-groups">
           {SHORTCUTS.map((g) => (

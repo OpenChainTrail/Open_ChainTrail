@@ -3045,6 +3045,29 @@ table.route-table tr.route-cross td {
 .sheet-head h2 {
   margin: 0;
 }
+.help-start h3,
+.sheet-part {
+  margin: 12px 0 4px;
+  font-size: 1rem;
+}
+.help-start ol {
+  margin: 0;
+  padding-left: 1.3em;
+  display: grid;
+  gap: 6px;
+  max-width: 74ch;
+}
+.help-links {
+  margin: 8px 0 0;
+}
+.sheet-part {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+.shown-again {
+  margin: 2px 8px 4px;
+}
 .sheet-groups {
   columns: 2 340px;
   column-gap: 28px;

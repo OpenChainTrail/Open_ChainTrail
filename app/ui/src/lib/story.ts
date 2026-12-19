@@ -11,7 +11,7 @@ import type { Claim, Confidence, LabelView } from "../api/types";
 import { knownToken } from "./assets";
 import { formatShare, formatUnitsShort, formatUtcDate, shortId } from "./format";
 import { CONFIDENCE_NAMES, CRIME_CATEGORIES, categoryName, describeClaim, leadKindExplanation, leadKindName, stopReasonText } from "./meaning";
-import { type MAsset, type MLead, type Trace, RULE_NAMES } from "./model";
+import { type MAsset, type MLead, type Trace, RULE_NAMES, isAllocated } from "./model";
 import { backwardSummary } from "./nextSteps";
 import { type RouteEnd, type RouteRow, LONG_GAP, days, routeTable } from "./routeTable";
 
@@ -131,7 +131,7 @@ function groupLabel(g: OutcomeGroup, forward: boolean): string {
     case "exchange":
       return forward ? "Reached exchanges (labelled or detected)" : "Came from exchanges (labelled or detected)";
     case "service":
-      return forward ? "Reached other services (labelled or likely)" : "Came from other services (labelled or likely)";
+      return forward ? "Reached services other than exchanges (named by a label or found by behaviour)" : "Came from services other than exchanges (named by a label or found by behaviour)";
     case "mixer":
       return forward ? "Went into a mixer" : "Came out of a mixer";
     case "flagged":
@@ -152,7 +152,9 @@ function groupText(g: OutcomeGroup, share: string, forward: boolean): string {
         ? `${share} reached addresses labelled or detected as exchanges.`
         : `${share} came from addresses labelled or detected as exchanges.`;
     case "service":
-      return forward ? `${share} reached other services, labelled or likely.` : `${share} came from other services, labelled or likely.`;
+      return forward
+        ? `${share} reached services that are not known exchanges: wallets a label names as a service, or that behave like one.`
+        : `${share} came from services that are not known exchanges: wallets a label names as a service, or that behave like one.`;
     case "mixer":
       return forward
         ? `${share} went into a mixer, where it cannot be followed reliably.`
@@ -182,6 +184,19 @@ export function heldText(t: Trace, share: string): string {
   const token = t.chain !== "bitcoin" ? knownToken(t.chain, t.seedAsset.contract) : undefined;
   if (token?.issuer) parts.push(`${token.issuer} can freeze ${token.symbol} still at an address: report it quickly, with the address.`);
   return parts.join(" ");
+}
+
+/** One plain sentence where the amounts stop being the reader's own coins (review 4: a victim
+ * saw 2,000 USDT become 520.22 here and 286.28 there, each a "pro-rata share", with no sentence
+ * saying why). Null when every lead's amount is an on-chain amount. */
+export function sharesNote(t: Trace): string | null {
+  if (!t.leads.some((l) => isAllocated(t, l))) return null;
+  const who = t.direction === "forward" ? "On the way, these funds were mixed with other money" : "On the way back, these funds were mixed with other money";
+  if (t.chain !== "bitcoin" && t.rule === "poison")
+    return `${who}. From there on, each amount is the most that can be these funds (an upper bound), not an exact amount.`;
+  if (t.chain === "bitcoin" || t.rule === "pro_rata")
+    return `${who} (a busy wallet, or a transaction with other people's coins). From there on, each amount is these funds' proportional share of what was paid out, not the exact coins.`;
+  return `${who}. From there on, each amount is these funds' share as the ${RULE_NAMES[t.rule]} rule counts it, not the exact coins.`;
 }
 
 /** Why the trace stopped, in words: the limit with its value where the trace has one. */

@@ -932,7 +932,7 @@ export function itemsOf(t: Trace): Set<string> {
 
 /** The short tag on an amount that is an allocation, not an on-chain fact. */
 export function allocationTag(t: Trace): string {
-  if (t.chain === "bitcoin" || t.rule === "pro_rata") return "pro-rata share";
+  if (t.chain === "bitcoin" || t.rule === "pro_rata") return "proportional share";
   if (t.rule === "poison") return "upper bound (Poison)";
   return `${RULE_NAMES[t.rule]} allocation`;
 }

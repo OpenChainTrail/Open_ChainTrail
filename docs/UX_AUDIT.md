@@ -134,7 +134,7 @@ stage of ROADMAP Phase 6 has since changed say so ("stage N"); the rest describe
 | Keyboard, focus, contrast | Done | Third/fifth UI audits (ROADMAP Phase 3); e2e checks. Design pass after stage 6: an automated WCAG 2.1 AA audit of every page in light and dark finds nothing; one main region, one banner, a skip link, one h1 and no skipped heading level, kept by `e2e/layout.e2e.mjs`. |
 | Reduced motion | Done (stage 6) | With the system setting on nothing glides, fades or sweeps: the styles' rule reaches `::before` and `::after` too, the running trace's bar is left out, the graph's highlights do not fade (`GraphCanvas.tsx`, `lib/graph.ts`). A browser check finds no animation or transition left. |
 | Standard / advanced mode | Done (stage 4b; ADR-0048) | A switch (`role="switch"`) in the top bar, remembered per window; changes only what is shown (browser check: leads, accounting and graph identical in both). Since ADR-0048 Standard shows Story, River, 3D, Graph and Route; the timeline, the allocation rule (unless a link set one) and raw method ids are Advanced. |
-| Shortcut help | Done (stage 6) | "Shortcuts" in the top bar and Ctrl+/ (`Shortcuts.tsx`, the list in `lib/shortcuts.ts`): every key the app handles, by where it acts. |
+| Shortcut help | Done (stage 6) | "?" in the top bar and Ctrl+/ open Help (`Shortcuts.tsx`): how to trace a payment in four steps (`lib/help.ts`), then every key the app handles, by where it acts (`lib/shortcuts.ts`). |
 | Dark navy forensic theme | Partly, by the system setting | The app follows the system's light or dark setting with a navy dark palette (`styles.css`); both pass the contrast audit. No separate switch in the app. |
 
 ## Summary

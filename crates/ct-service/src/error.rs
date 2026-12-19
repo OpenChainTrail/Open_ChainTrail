@@ -66,8 +66,16 @@ impl From<ct_providers::ProviderError> for ServiceError {
 }
 
 impl From<ct_core::AddressError> for ServiceError {
+    /// In plain words first; the parser's own reason ("bech32: decoding segwit address
+    /// failed") follows in brackets for whoever can use it (review 4).
     fn from(e: ct_core::AddressError) -> Self {
-        Self::invalid(e.to_string())
+        use ct_core::AddressError as A;
+        Self::invalid(match &e {
+            A::Empty => "No address was given.".to_string(),
+            A::Invalid { chain, reason } => format!(
+                "This is not a valid {chain} address. Check that you copied all of it, with nothing added or cut off, and that it is an address of this blockchain. (Detail: {reason}.)"
+            ),
+        })
     }
 }
 

@@ -3,9 +3,10 @@
 import { addRecent, recentEntry } from "../lib/recent";
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { TraceProgress, TraceRequest, TraceView as View } from "../api/types";
-import { startTrace } from "../api/client";
+import { call, startTrace } from "../api/client";
 import { Btc, ErrorBox } from "../components/bits";
 import { FoldedForm } from "../components/FoldedForm";
+import { waitNote } from "../lib/formFold";
 import { TraceBoard, type ViewState, savedViewState } from "../components/TraceBoard";
 import { ChainSwitch } from "../components/account";
 import { partialNotes } from "../lib/export";
@@ -149,6 +150,8 @@ export function toRequest(f: FormState): TraceRequest | FieldError<BitcoinField>
 export function TraceView({ params }: { params: TraceParams | null }) {
   const [form, setForm] = useState<FormState>(() => fromParams(params));
   const [view, setView] = useState<View | null>(null);
+  /** When the result on screen was traced, if it is shown from memory; else null. */
+  const [shownAgain, setShownAgain] = useState<number | null>(null);
   /** The request that made the trace on screen (to save it into a case). */
   const [shownRequest, setShownRequest] = useState<TraceRequest | null>(null);
   const [error, setError] = useState<unknown>(null);
@@ -226,6 +229,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
     setError(null);
     // Old results never stay on screen under a new request (it may fail).
     setView(null);
+      setShownAgain(null);
     setProgress(null);
     setStarted(Date.now());
     setRunningTxs(req.max_txs ?? DEFAULT_MAX_TXS);
@@ -236,11 +240,23 @@ export function TraceView({ params }: { params: TraceParams | null }) {
       const key = JSON.stringify(req);
       const work = `btc_trace:${key}`;
       let v = !fresh ? recent.get(key) : undefined;
+      // Shown from memory (this window's or the app's): the page says so, with "Trace again".
+      let again = v !== undefined;
       if (!v && !fresh) {
         // It ended while no page was showing it: taken as it ended, a failure too.
         const kept = tasks.take<View>(work);
         if (kept && "error" in kept) throw kept.error;
         if (kept) v = kept.value;
+      }
+      if (!v && !fresh && !tasks.find(work)) {
+        // Its link opened again (a reload, a new window): the app still holds the finished
+        // result, so nothing is read a second time. A partial result is traced anew.
+        const earlier = await call("btc_trace_recall", req).catch(() => null);
+        if (id !== runId.current) return;
+        if (earlier && partialNotes(earlier).length === 0) {
+          v = earlier;
+          again = true;
+        }
       }
       if (!v) {
         // Started here, or joined where the same trace is already running.
@@ -274,6 +290,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
       if (recent.size > RECENT_MAX) recent.delete(recent.keys().next().value!);
       setRestore(restore);
       setView(v);
+      setShownAgain(again ? (v.generated_at ?? null) : null);
       setShownRequest(req);
       const ends = v.report.leads.filter((l) => l.kind.kind === "endpoint").length;
       setAnnounce(
@@ -383,6 +400,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
             setEditing(true);
             requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".trace-form input")?.focus());
           }}
+          again={shownAgain !== null ? { tracedAt: shownAgain, run: () => void run(form, true) } : null}
         />
       ) : (
       <form className="trace-form" onSubmit={submit} aria-label="Trace settings" ref={formEl}>
@@ -477,7 +495,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
               "an earlier trace"
             )}
             : following only <Btc sats={form.share} /> of this output, the share that came from it
-            {form.mixed ? " (already mixed with other funds, so amounts are pro-rata shares)" : ""}.{" "}
+            {form.mixed ? " (already mixed with other funds, so amounts are proportional shares)" : ""}.{" "}
             <button
               type="button"
               className="btn subtle"
@@ -554,6 +572,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
                   ? `${plural(progress.txs_examined, "transaction")} examined (budget ${formatInt(runningTxs)}; peel-chain steps are extra), ${plural(progress.pending, "branch", "branches")} queued, ${plural(progress.leads, "lead")} so far`
                   : "Starting… Transactions are kept on this computer once fetched, so repeat traces are much faster."}
               </span>
+              <span className="small">{waitNote("bitcoin")}</span>
               {pace !== null && (
                 <span className="muted small">
                   {pace.toFixed(1)} transactions a second
