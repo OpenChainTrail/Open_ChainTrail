@@ -847,6 +847,9 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [x] Review 5, m9: a trace link opened again (Back, a reload) whose result neither the window nor the app holds
       any more (a restart, a partial result) asks "Trace again" instead of reading everything anew unasked
       (`asksBeforeRetrace`, `RetraceAsk`); a link followed for the first time still runs at once
+- [x] Review 5, m3: "Save to case…" opens its form over the page (`components/Sheet.tsx`, the help sheet's look:
+      focus in, Tab kept inside, Escape, focus back), not below the fold of the results panel; Save to case,
+      the PDF and Verify facts stay first in that panel (review 4 and 5), the other formats in the Export menu
 
 ## Later
 - Watchlists and alerts when traced funds move

@@ -5137,8 +5137,15 @@ details.story-step-body[open] > .story-line {
   gap: 10px;
   margin: 8px 0 12px;
 }
-.about-sheet {
+/* A form over the page (components/Sheet.tsx): narrower than the help sheet. */
+.form-sheet {
   width: min(560px, 100%);
+}
+.form-sheet .save-to-case {
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 .report-about .about-fields {
   max-width: 560px;
