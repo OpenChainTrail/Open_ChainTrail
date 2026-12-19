@@ -70,6 +70,11 @@ sparingly; the free services we use are shared by everyone.
   worth a run on `crates/ct-verify/src` every month or so (23 such gaps were found there by hand in
   December 2026).
 
+## Reporting a security problem
+
+Never in a public issue: report it privately through the repository's Security tab ("Report a
+vulnerability"), as [SECURITY.md](SECURITY.md) describes.
+
 ## Reporting a wrong label or a wrong result
 
 Open an issue with the address or transaction, what the app said, and the source that shows it is

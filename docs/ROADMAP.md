@@ -874,6 +874,10 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       (`this_computer_only`), so a rebinding page cannot tell a right token from a wrong one; a connection
       must send a request's headers within 15 s (`serve_connections`, hyper's header-read limit: half-sent
       requests were held open); the three long commands register through one `Registration::new`
+- [x] Review 5, suggestion 8 (reporting a vulnerability): SECURITY.md (private report through the Security
+      tab's "Report a vulnerability", what is in scope, what to expect), linked from the README,
+      CONTRIBUTING.md and the new-issue page (`.github/ISSUE_TEMPLATE/config.yml`); the owner switches on
+      private vulnerability reporting in the repository's settings
 
 ## Later
 - Watchlists and alerts when traced funds move

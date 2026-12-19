@@ -177,6 +177,7 @@ cd app/src-tauri && npm exec --no --prefix ../ui -- tauri build   # the Tauri CL
 - [Decision records](docs/decisions): why things are the way they are
 - [Legal review](docs/LEGAL_REVIEW.md): data terms, label licences and wording, open items
 - [Privacy](PRIVACY.md) and [label corrections](docs/LABEL_CORRECTIONS.md)
+- [Security](SECURITY.md): how to report a vulnerability privately (never in a public issue)
 
 ## Disclaimer
 

@@ -50,6 +50,8 @@ GitHub also say what the accuracy gate checked on that commit.
 - HitBTC is named at 194,824 Bitcoin addresses that WalletExplorer.com puts in its two HitBTC wallets, so the
   WannaCry trace's largest end now reads "HitBTC". Medium, with WalletExplorer named as the source and a caution
   that the site's own rule, not the exchange, joined the address to the wallet (ADR-0063 addendum).
+- SECURITY.md says how to report a vulnerability privately (the repository's Security tab, "Report a
+  vulnerability"), what is in scope and what to expect.
 - `chaintrail serve` takes its access token from a file (`--token-file`) or `CT_SERVE_TOKEN`, so it need not
   show in the list of running programs; it checks that a request names this computer before it checks the
   token, for the page itself too, and closes a connection that sends half a request and stops.
