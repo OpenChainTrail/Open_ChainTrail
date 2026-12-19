@@ -12,6 +12,7 @@ import { knownToken } from "./assets";
 import { formatShare, formatUnitsShort, formatUtcDate, shortId } from "./format";
 import { CONFIDENCE_NAMES, CRIME_CATEGORIES, categoryName, describeClaim, leadKindExplanation, leadKindName, stopReasonText } from "./meaning";
 import { type MAsset, type MLead, type Trace, RULE_NAMES } from "./model";
+import { backwardSummary } from "./nextSteps";
 import { type RouteEnd, type RouteRow, LONG_GAP, days, routeTable } from "./routeTable";
 
 /** Transfers that follow each other within this many seconds are told as one step. A way of
@@ -38,17 +39,19 @@ export interface Outcome {
 }
 
 export interface StoryAnswer {
-  /** The headline: the largest group's sentence, or the exchanges' when any were reached;
-   * led by `named` when there is one. Reports print it whole. */
+  /** The whole answer in sentences (ADR-0064): the largest group first, whatever it is; a
+   * labelled stop inside it when that is most of it; then a second point when exchanges or a
+   * labelled stop hold a real share elsewhere. A backward trace that was mostly not traced to
+   * a source opens with what the funds passed through. Reports print it whole. */
   headline: string;
-  /** The headline cut to its first point, for the screen (the whole one opens below it): a
+  /** The same points in their short forms, for the screen (the whole answer opens below it): a
    * label is still called a label, a guess still a guess. */
   short: string;
   /** One line under the short headline when the trace stopped at a limit (the money may have
    * gone further), else null. */
   sub: string | null;
   /** Where a lead stopped at a labelled address (a seizure address a court names, a sanctioned
-   * wallet): that end in one sentence, as a label, said before the group's sentence. */
+   * wallet): that end in one sentence, as a label, when the headline says it; else null. */
   named: string | null;
   outcomes: Outcome[];
   /** Fees, and traced amounts too small to follow (small branches), together. */
@@ -200,8 +203,19 @@ function openText(t: Trace, leads: number[], share: string): string {
   const forward = t.direction === "forward";
   const ls = leads.map((i) => t.leads[i]!);
   const whys = [...new Set(ls.map((l) => stopWhy(t, l)).filter((w) => w !== ""))];
-  const places = new Set(ls.map((l) => l.address ?? l.txid ?? "")).size;
-  const largest = ls[0]!;
+  // By place: several leads can stop at one address, and "the largest part" is that address's
+  // whole part (review 4: a place that held 68% was printed with one of its leads' 3.6%).
+  const byPlace = new Map<string, { lead: MLead; equiv: bigint }>();
+  for (const l of ls) {
+    const key = l.address ?? l.txid ?? "";
+    const p = byPlace.get(key);
+    if (p) p.equiv += l.equiv;
+    else byPlace.set(key, { lead: l, equiv: l.equiv });
+  }
+  const places = byPlace.size;
+  // The first of equal places stays first (the leads come largest first).
+  const top = [...byPlace.values()].reduce((a, b) => (b.equiv > a.equiv ? b : a));
+  const largest = top.lead;
   const where = largest.address
     ? `address ${shortId(largest.address, 8, 6)}`
     : largest.txid
@@ -210,7 +224,7 @@ function openText(t: Trace, leads: number[], share: string): string {
   const at =
     places === 1
       ? `at ${where}`
-      : `at ${places} places (the largest part, ${formatShare(largest.equiv, t.seedAmount)}, at ${where})`;
+      : `at ${places} places (the largest part, ${formatShare(top.equiv, t.seedAmount)}, at ${where})`;
   const reason = whys.length > 0 ? `the trace reached ${whys.join(" and ")}` : "the trace stopped";
   const limits = ls.some((l) => l.kind.kind === "unexplored" && (l.kind.stop.reason === "hop_limit" || l.kind.stop.reason === "budget"));
   const next = limits
@@ -266,26 +280,92 @@ export function storyAnswer(t: Trace): StoryAnswer {
   outcomes.sort((a, b) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0));
   const inLeads = outcomes.reduce((s, o) => s + o.equiv, 0n);
   const rest = total > inLeads ? total - inLeads : 0n;
-  const exchanges = outcomes.find((o) => o.group === "exchange");
-  const first = exchanges ?? outcomes[0];
-  const named = exchanges ? null : namedEnd(t);
-  const base = first ? first.text : "The trace found no end for these funds.";
   const limited = t.leads.some((l) => l.kind.kind === "unexplored" && (l.kind.stop.reason === "hop_limit" || l.kind.stop.reason === "budget"));
+  const said = headlinePoints(t, outcomes);
   return {
-    headline: named ? `${named} ${base}` : base,
-    // The short form is the headline cut to its first point: it names a labelled stop only
-    // where the headline does (never ahead of the exchanges).
-    short: (named ? namedShort(t) : null) ?? (first ? outcomeShort(first.group, formatShare(first.equiv, total), forward, first.text) : base),
+    headline: said.full.join(" "),
+    short: said.short.join(" "),
     sub: limited
       ? forward
         ? "The trace stopped at its limits, so some of the money may have gone further."
         : "The trace stopped at its limits, so some of the money may have come from further back."
       : null,
-    named,
+    named: said.named,
     outcomes,
     rest,
     total,
   };
+}
+
+/** Percent of the traced amount a second point needs before the headline says it: the
+ * exchanges, or a labelled stop, where they are not the largest group. Below it they are in
+ * the bars and the lists, not in the answer's first lines (review 4: a 2% side branch with a
+ * low-confidence label was the headline of a trace whose 79% end stood two lines lower). */
+export const SECOND_SHARE = 10n;
+
+/** What the headline says, in order, each point in its full and its short form (ADR-0064).
+ *
+ * 1. The first point is the largest group of ends, whatever it is: never a smaller one because
+ *    it is better news.
+ * 2. A labelled stop (`namedEntity`) is said with the first point only when it lies in that
+ *    group and is at least half of it; where it is all of a group of services, its sentence
+ *    is the group's.
+ * 3. One second point follows when exchanges, or a labelled stop, hold at least `SECOND_SHARE`
+ *    percent elsewhere: the larger of the two.
+ * 4. A backward trace whose largest group is "not traced further back" opens with what the
+ *    funds passed through, when the trace found that: it is what the trace does establish. */
+function headlinePoints(t: Trace, outcomes: Outcome[]): { full: string[]; short: string[]; named: string | null } {
+  const forward = t.direction === "forward";
+  const total = t.seedAmount;
+  const main = outcomes[0];
+  if (!main) return { full: ["The trace found no end for these funds."], short: ["The trace found no end for these funds."], named: null };
+  const share = (equiv: bigint) => formatShare(equiv, total);
+  const full: string[] = [];
+  const short: string[] = [];
+  let named: string | null = null;
+  const n = namedEntity(t);
+  const withMain = n !== null && n.group === main.group && n.equiv * 2n >= main.equiv;
+  // "Of that" only after the sentence of the group it lies in.
+  const nFull = n ? namedEnd(t, n, withMain && n.group === "open") : null;
+  const nShort = n ? namedShort(t, n, withMain && n.group === "open") : null;
+
+  if (!forward && main.group === "open") {
+    const through = backwardSummary(t)?.through ?? [];
+    if (through.length > 0) {
+      const list = through.map((c) => `${c.name}, ${c.share}`).join("; ");
+      full.push(`Most of the funds passed through: ${list}.`);
+      const top = through[0]!;
+      short.push(`Most of the funds passed through ${top.name} (${top.share}).`);
+    }
+  }
+  if (withMain && n!.group === "service" && n!.equiv === main.equiv) {
+    // The labelled service is the whole group: its sentence is the group's.
+    full.push(nFull!);
+    short.push(nShort!);
+    named = nFull;
+  } else {
+    full.push(main.text);
+    short.push(outcomeShort(main.group, share(main.equiv), forward, main.text));
+    if (withMain) {
+      full.push(nFull!);
+      short.push(nShort!);
+      named = nFull;
+    }
+  }
+  // One second point: the exchanges or a labelled stop elsewhere, the larger, when it is a
+  // real share of the traced amount.
+  const enough = (equiv: bigint) => total > 0n && equiv * 100n >= total * SECOND_SHARE;
+  const exchanges = outcomes.find((o) => o.group === "exchange" && o !== main && enough(o.equiv));
+  const other = n !== null && !withMain && enough(n.equiv) ? n : null;
+  if (other && (!exchanges || other.equiv > exchanges.equiv)) {
+    full.push(nFull!);
+    short.push(nShort!);
+    named = nFull;
+  } else if (exchanges) {
+    full.push(exchanges.text);
+    short.push(exchanges.text);
+  }
+  return { full, short, named };
 }
 
 /** An outcome's sentence cut to its first point (the reasons open below it). */
@@ -296,16 +376,17 @@ function outcomeShort(g: OutcomeGroup, share: string, forward: boolean, text: st
 }
 
 /** `namedEnd` in a few words: still "labelled", and for a service found by behaviour still
- * "possibly". */
-function namedShort(t: Trace): string | null {
-  const n = namedEntity(t);
-  if (!n) return null;
+ * "possibly". A stop the trace did not follow past says so, as its bar and its details do. */
+function namedShort(t: Trace, n: Named, within: boolean): string {
   const forward = t.direction === "forward";
-  if (n.service)
+  if (n.group === "service")
     return forward
       ? `${n.share} reached a service a label calls “${n.entity}” (possibly, to be confirmed).`
       : `${n.share} came from a service a label calls “${n.entity}” (possibly, to be confirmed).`;
-  return forward ? `${n.share} reached an address labelled “${n.entity}”.` : `${n.share} came from an address labelled “${n.entity}”.`;
+  const of = within ? `Of that, ${n.share} of the traced amount` : n.share;
+  return forward
+    ? `${of} stopped at an address labelled “${n.entity}”${within ? "" : ", not followed further"}.`
+    : `${of} came from an address labelled “${n.entity}”${within ? "" : ", not traced further back"}.`;
 }
 
 /** A service end the trace found by its behaviour, with no label naming it. */
@@ -322,44 +403,58 @@ function unnamedServiceText(share: string, forward: boolean): string {
 /** Leads at an address a label names, where the label did not make the end: stopped by a limit
  * before the trace could call it an end, or a service found by its behaviour whose address
  * carries a label the trace did not stop on (a low-confidence one: review 3 saw "Owner unknown"
- * with a Gemini label a few lines below). The largest such entity's share in one sentence, as a
- * label with its confidence, or null when none holds at least NAMED_SHARE of the traced amount. */
-function namedEnd(t: Trace): string | null {
-  const n = namedEntity(t);
-  if (!n) return null;
-  const { entity, category, claim, service, share } = n;
+ * with a Gemini label a few lines below). That entity's share in one sentence, as a label with
+ * its confidence. `within`: said right after the sentence of the "not followed" group it is
+ * part of. */
+function namedEnd(t: Trace, n: Named, within: boolean): string {
+  const { entity, category, claim, share } = n;
   const what = category ? `${categoryName(category).toLowerCase()}; ` : "";
-  if (service) {
+  if (n.group === "service") {
     const conf = claim.kind === "fact" ? "" : `${CONFIDENCE_NAMES[claim.confidence].toLowerCase()}-confidence `;
     return t.direction === "forward"
       ? `${share} reached a service the trace found by its behaviour; a ${conf}label calls its address “${entity}” (${what}a label, not a finding): possibly ${entity}, to be confirmed.`
       : `${share} came from a service the trace found by its behaviour; a ${conf}label calls its address “${entity}” (${what}a label, not a finding): possibly ${entity}, to be confirmed.`;
   }
+  const of = within ? `Of that, ${share} of the traced amount` : `${share} of the traced amount`;
   return t.direction === "forward"
-    ? `${share} reached an address labelled “${entity}” (${what}a label, not a finding), where the trace stopped.`
-    : `${share} came from an address labelled “${entity}” (${what}a label, not a finding), where the trace stopped.`;
+    ? `${of} stopped at an address labelled “${entity}” (${what}a label, not a finding)${within ? "" : "; the trace did not follow it further"}.`
+    : `${of} came from an address labelled “${entity}” (${what}a label, not a finding)${within ? "" : "; the trace did not trace it further back"}.`;
 }
 
-/** The labelled entity `namedEnd` speaks of, or null. */
-function namedEntity(
-  t: Trace,
-): { entity: string; category: MLead["category"]; claim: Claim; service: boolean; share: string } | null {
+/** A labelled entity at ends the label did not make: its share, and which group of ends it
+ * lies in (where it lies in both, the one that holds more of it). */
+interface Named {
+  entity: string;
+  category: MLead["category"];
+  claim: Claim;
+  group: "open" | "service";
+  equiv: bigint;
+  share: string;
+}
+
+/** The largest labelled entity `namedEnd` can speak of, or null: at least NAMED_SHARE percent
+ * of the traced amount. Whether the headline says it is `headlinePoints`' decision. */
+function namedEntity(t: Trace): Named | null {
   const labels = new Map(t.labelsSeen.map((l) => [l.address, l]));
-  const by = new Map<string, { equiv: bigint; category: MLead["category"]; claim: Claim; service: boolean }>();
+  const by = new Map<string, { open: bigint; service: bigint; category: MLead["category"]; claim: Claim }>();
   for (const l of t.leads) {
     const service = unnamedService(l);
     if ((outcomeGroup(l) !== "open" && !service) || !l.address) continue;
     const label = labels.get(l.address);
     if (!label?.entity) continue;
-    const e = by.get(label.entity) ?? { equiv: 0n, category: label.category ?? null, claim: label.claim, service };
-    e.equiv += l.equiv;
-    e.service &&= service;
+    const e = by.get(label.entity) ?? { open: 0n, service: 0n, category: label.category ?? null, claim: label.claim };
+    if (service) e.service += l.equiv;
+    else e.open += l.equiv;
     by.set(label.entity, e);
   }
-  const best = [...by.entries()].sort((a, b) => (b[1].equiv > a[1].equiv ? 1 : b[1].equiv < a[1].equiv ? -1 : 0))[0];
-  if (!best || t.seedAmount === 0n || best[1].equiv * 100n < t.seedAmount * NAMED_SHARE) return null;
-  const [entity, { equiv, category, claim, service }] = best;
-  return { entity, category, claim, service, share: formatShare(equiv, t.seedAmount) };
+  const sum = (e: { open: bigint; service: bigint }) => e.open + e.service;
+  const best = [...by.entries()].sort((a, b) => (sum(b[1]) > sum(a[1]) ? 1 : sum(b[1]) < sum(a[1]) ? -1 : 0))[0];
+  if (!best || t.seedAmount === 0n || sum(best[1]) * 100n < t.seedAmount * NAMED_SHARE) return null;
+  const [entity, e] = best;
+  // Said of the group that holds more of it, with that group's part only.
+  const group = e.service > e.open ? "service" : "open";
+  const equiv = group === "service" ? e.service : e.open;
+  return { entity, category: e.category, claim: e.claim, group, equiv, share: formatShare(equiv, t.seedAmount) };
 }
 
 /** Percent of the traced amount a labelled stop needs before the headline names it. */

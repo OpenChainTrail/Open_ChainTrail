@@ -148,7 +148,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   the board's Route tab (`lib/routeTable.ts`, `components/RouteView.tsx`: a lead's route as a table, sharing
   the graph's selection) and cross-chain links (`lib/cross.ts`: status from a lead's bridge records, drawn
   by `lib/model.ts` and `lib/graph.ts`, details in `components/CrossDetails.tsx`) are ADR-0036 stage 4c;
-  the board's Story tab (`lib/story.ts`, `components/StoryView.tsx`, ADR-0041: the trace in plain words, first
+  the board's Story tab (`lib/story.ts`, `components/StoryView.tsx`, ADR-0041: the trace in plain words, its headline by ADR-0064 (`headlinePoints`: the largest end first), first
   at the Standard level, which shows <!-- tabs:standard -->Story, River, 3D, Graph and Route<!-- /tabs --> (`levelViews`, ADR-0048); `lib/boardView.ts` remembers the tab chosen; the River tab, `lib/river.ts` + `components/RiverView.tsx`, the trace as bands by share, drawn as the Stream (ADR-0056: the night panel `.night`, bits on the bands by `components/FlowBits.tsx`, the ends strip `riverEnds`); the Route tab's map of the largest routes above its table, `lib/transit.ts` + `components/TransitMap.tsx` (ADR-0056: a line is a lead's own way, its end chooses the lead; the lights state nothing); the Timeline tab,
   `lib/timeline.ts` + `components/TimelineView.tsx`, the chosen route on a time axis; at Advanced either can sit
   under the graph, `Layout.under` in `lib/layout.ts`; the 3D tab at both levels, ADR-0043 and ADR-0054: `lib/scene3d.ts` the

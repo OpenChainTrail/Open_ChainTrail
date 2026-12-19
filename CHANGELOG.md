@@ -73,6 +73,11 @@ GitHub also say what the accuracy gate checked on that commit.
   to add it to a finding (new or already there); "Add to a finding…" still does it from the keyboard.
 
 **Fixed after the fourth independent review**
+- The answer at the top of a trace now leads with the largest end. A small labelled side branch, or a
+  small part that reached an exchange, is a second sentence from 10% of the traced amount and is not in
+  the headline below that; a labelled address where the trace stopped is said as part of "not followed",
+  so the headline, its bar and the details agree; a backward trace that was not traced to a source opens
+  with what the funds passed through (ADR-0064).
 - A "Verify facts" run made before "Save to case" is now recorded in the case, so the case report no
   longer prints a verified trace as "not verified".
 - The two seizure addresses matched to documents that redact them (Colonial Pipeline, Bitfinex) are marked

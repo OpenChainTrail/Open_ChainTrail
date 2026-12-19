@@ -775,6 +775,11 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       facts check (time, host, HTTP status, SHA-256 of the answer; never a request's address) and a SHA-256 of
       each file; the bundle's fingerprint is shown, is in the file name and goes into the case's activity log;
       its README says a checksum shows the files were not changed, never that the trace is right
+- [x] Review 4, suggestion 1 (ADR-0064): the headline names the main end. `headlinePoints` in `lib/story.ts`:
+      the largest group leads, a labelled stop is said with it only when it is at least half of that group
+      (inside "not followed" where the trace stopped there), exchanges or a labelled stop elsewhere are a
+      second sentence from `SECOND_SHARE` (10%), a backward trace not traced to a source opens with what the
+      funds passed through; "the largest part" not followed is counted by address
 
 ## Later
 - Watchlists and alerts when traced funds move

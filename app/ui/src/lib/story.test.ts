@@ -6,6 +6,8 @@ import btcLarge from "../../fixtures/btc_trace_large.json";
 import btcFanin from "../../fixtures/btc_trace_fanin.json";
 import btcChain from "../../fixtures/btc_trace_chain.json";
 import btcAllOutputs from "../../fixtures/btc_trace_alloutputs.json";
+import btcColonial from "../../fixtures/btc_trace_colonial.json";
+import btcSilkroad from "../../fixtures/btc_trace_silkroad.json";
 import ethBridge from "../../fixtures/eth_trace_bridge.json";
 import ethExchange from "../../fixtures/eth_trace_exchange10.json";
 import ethWeth from "../../fixtures/eth_trace_weth.json";
@@ -58,7 +60,77 @@ describe("story: the short answer", () => {
     expect(inLeads + a.rest).toBe(inLeads > t.seedAmount ? inLeads : t.seedAmount);
     // Largest first, and the headline is a group's own sentence.
     for (let k = 1; k < a.outcomes.length; k++) expect(a.outcomes[k - 1]!.equiv >= a.outcomes[k]!.equiv).toBe(true);
-    expect(a.outcomes.map((o) => o.text)).toContain(a.named ? a.headline.slice(a.named.length + 1) : a.headline);
+    // The first thing the headline says of an end is the largest group's sentence (ADR-0064);
+    // only what a backward trace passed through may stand before it.
+    const main = a.outcomes[0]!;
+    const lead = a.named !== null && a.headline.includes(main.text) === false ? a.named : main.text;
+    const before = a.headline.slice(0, a.headline.indexOf(lead));
+    expect(a.headline).toContain(lead);
+    if (before !== "") {
+      expect(before).toMatch(/^Most of the funds passed through: .*\. $/);
+      expect(t.direction === "backward" && main.group === "open").toBe(true);
+    }
+    // The short form says the same points: its shares are the headline's.
+    for (const share of a.short.match(/[<>]?[\d.,]+%/g) ?? []) expect(a.headline).toContain(share);
+  });
+
+  it("leads with the largest end, never a smaller one that reads better (ADR-0064, review 4)", () => {
+    // 88% at services no label names, under 1% at exchanges: the services are the answer.
+    const a = storyAnswer(btc(btcAllOutputs));
+    expect(a.outcomes[0]!.group).toBe("service");
+    expect(a.short).toMatch(/^88\.47% reached addresses that behave like a service/);
+    expect(a.headline).not.toContain("exchanges");
+    // Exchanges that hold a real share, but not the largest, are the second point.
+    const t = account(ethForward);
+    const ex = t.leads.findIndex((l) => outcomeGroup(l) === "exchange");
+    const held = t.leads.findIndex((l) => outcomeGroup(l) === "held");
+    const total = t.seedAmount;
+    const leads = t.leads.map((l, i) => (i === ex ? { ...l, equiv: (total * 12n) / 100n } : i === held ? { ...l, equiv: (total * 60n) / 100n } : { ...l, equiv: 0n }));
+    const b = storyAnswer({ ...t, leads });
+    expect(b.outcomes[0]!.group).toBe("held");
+    expect(b.short).toMatch(/^60\.00% is still held where it arrived\. 12\.00% reached addresses labelled or detected as exchanges\.$/);
+    // Under a tenth of the traced amount they are in the bars only.
+    const small = storyAnswer({ ...t, leads: leads.map((l, i) => (i === ex ? { ...l, equiv: (total * 9n) / 100n } : l)) });
+    expect(small.short).toBe("60.00% is still held where it arrived.");
+    expect(small.headline).not.toContain("exchanges");
+  });
+
+  it("names a labelled side branch second, or not at all, never first (review 4, WannaCry)", () => {
+    const t = btc(btcForward);
+    const total = t.seedAmount;
+    // Services found by behaviour: one holds 79%, a small one carries a low-confidence label.
+    const share = (pc: bigint) => (total * pc) / 100n;
+    const leads = t.leads.map((l, i) => ({ ...l, kind: { kind: "endpoint" as const }, category: "unknown_service" as const, equiv: i === 0 ? share(79n) : i === 1 ? share(2n) : 0n }));
+    const claim = { kind: "attribution" as const, source: "some-pack", confidence: "low" as const, as_of: null };
+    const side: Trace = { ...t, leads, labelsSeen: [{ address: leads[1]!.address!, entity: "Crypto.com", category: "exchange", claim }] };
+    const a = storyAnswer(side);
+    expect(a.named).toBeNull();
+    expect(a.headline).not.toContain("Crypto.com");
+    expect(a.short).toMatch(/^81\.00% reached other services, labelled or likely\.$/);
+    // At 12% it is said, after the main end, still as a possibility.
+    const more = storyAnswer({ ...side, leads: leads.map((l, i) => (i === 1 ? { ...l, equiv: share(12n) } : l)) });
+    expect(more.short).toMatch(/^91\.00% reached other services, labelled or likely\. 12\.00% reached a service a label calls “Crypto\.com” \(possibly, to be confirmed\)\.$/);
+    expect(more.headline.indexOf("Crypto.com")).toBeGreaterThan(more.headline.indexOf("reached other services"));
+  });
+
+  it("agrees with its bars and details: a labelled stop is inside \"not followed\" (review 4, Colonial)", () => {
+    const a = storyAnswer(btc(btcColonial));
+    expect(a.outcomes[0]!.group).toBe("open");
+    expect(a.short).toMatch(/^99\.92% was not followed further\. Of that, 84\.92% of the traced amount stopped at an address labelled “Colonial Pipeline ransom \(2021\): the FBI's "Subject Address"”\.$/);
+    expect(a.headline).toMatch(/^99\.92% was not followed further: the trace reached its hop limit/);
+    expect(a.headline).toContain("(ransomware; a label, not a finding)");
+  });
+
+  it("opens a backward trace that was not traced to a source with what the funds passed through (review 4, M4)", () => {
+    const a = storyAnswer(account(tronSdny));
+    expect(a.short).toBe("Most of the funds passed through TGkNWvrC…pLaUui (>99.99%). 71.71% was not traced further back.");
+    expect(a.headline).toMatch(/^Most of the funds passed through: TGkNWvrC…pLaUui, >99\.99%; /);
+    expect(a.headline).toContain("71.71% was not traced further back: the trace reached its hop limit of 3 hops");
+    // Several leads at one address: "the largest part" is the address's whole part.
+    const silk = storyAnswer(btc(btcSilkroad));
+    expect(silk.headline).toContain("(the largest part, 68.31%, at address 1BBqjKsY…gHqtPN)");
+    // A backward trace whose sources were found says those, as before.
+    expect(storyAnswer(btc(btcBackward)).short).toBe("100.00% came from addresses labelled or detected as exchanges.");
   });
 
   it("leads with the exchanges when any were reached, and names a label as a label", () => {
@@ -84,24 +156,24 @@ describe("story: the short answer", () => {
     const at = t.leads[0]!;
     const labelled = { ...t, labelsSeen: [...t.labelsSeen, { address: at.address!, entity: "FBI Subject Address", category: "forfeiture" as const, claim: at.claim }] };
     const l = storyAnswer(labelled);
-    expect(l.short).toMatch(/^[\d.,<>]+% reached an address labelled “FBI Subject Address”\.$/);
+    expect(l.short).toMatch(/^[\d.,<>]+% was not followed further\. Of that, [\d.,<>]+% of the traced amount stopped at an address labelled “FBI Subject Address”\.$/);
     // The whole answer is still there for the fold and the reports.
-    expect(l.headline.startsWith(l.named!)).toBe(true);
+    expect(l.headline).toContain(l.named!);
     // Each step has its one line, both ends named.
     const route = storyRoute(t, 0)!;
     for (const s of route.steps) expect(s.line).toMatch(/→|^Stayed at /);
   });
 
-  it("leads with a labelled stop before the limit (review rerun M3), as a label", () => {
+  it("says a labelled stop with the limit it lies in (review rerun M3, ADR-0064), as a label", () => {
     const t = btc(btcForward);
     const at = t.leads[0]!;
     const labelled = { ...t, labelsSeen: [...t.labelsSeen, { address: at.address!, entity: "FBI Subject Address", category: "forfeiture" as const, claim: at.claim }] };
     const a = storyAnswer(labelled);
-    expect(a.named).toMatch(/^[\d.,<>]+% reached an address labelled “FBI Subject Address” \(named in a forfeiture case; a label, not a finding\), where the trace stopped\.$/);
-    // The limit is still said, second.
-    expect(a.headline.startsWith(a.named!)).toBe(true);
-    expect(a.headline).toContain("was not followed further: the trace reached its hop limit");
-    // A tiny labelled stop does not take the headline.
+    expect(a.named).toMatch(/^Of that, [\d.,<>]+% of the traced amount stopped at an address labelled “FBI Subject Address” \(named in a forfeiture case; a label, not a finding\)\.$/);
+    // The limit is said first: the stop is part of what was not followed.
+    expect(a.headline).toMatch(/^[\d.,<>]+% was not followed further: the trace reached its hop limit/);
+    expect(a.headline.endsWith(a.named!)).toBe(true);
+    // A tiny labelled stop is not in the headline.
     const tiny = { ...labelled, leads: labelled.leads.map((l, i) => (i === 0 ? { ...l, equiv: 1n } : l)) };
     expect(storyAnswer(tiny).named).toBeNull();
     expect(storyAnswer(t).named).toBeNull();
