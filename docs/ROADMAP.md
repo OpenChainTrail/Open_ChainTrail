@@ -850,6 +850,9 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [x] Review 5, m3: "Save to case…" opens its form over the page (`components/Sheet.tsx`, the help sheet's look:
       focus in, Tab kept inside, Escape, focus back), not below the fold of the results panel; Save to case,
       the PDF and Verify facts stay first in that panel (review 4 and 5), the other formats in the Export menu
+- [x] Review 5, m8 (ADR-0068 point 10): the 3D picture is in reports only when chosen (`lib/scenePref.ts`; the
+      Export menu and the case report's parts); a one-trace report says the label packs in one line (each pack's
+      digest in the JSON export and the bundle); the Export menu offers the short report first, "for the police"
 
 ## Later
 - Watchlists and alerts when traced funds move

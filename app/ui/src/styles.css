@@ -5185,3 +5185,26 @@ details.story-step-body[open] > .story-line {
   margin: 0;
   min-width: 0;
 }
+
+/* The choice of a 3D picture in reports (ADR-0068 point 10): an item of the Export menu, and a
+   line under the case report's parts. */
+.export-check,
+.report-scene {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: var(--text-s);
+  cursor: pointer;
+}
+.export-check {
+  padding: 4px 8px;
+  max-width: 260px;
+}
+.export-check input,
+.report-scene input {
+  margin-top: 3px;
+  flex: none;
+}
+.report-scene {
+  margin-top: 8px;
+}

@@ -41,6 +41,8 @@ GitHub also say what the accuracy gate checked on that commit.
 - Reopening a trace after ChainTrail was restarted no longer runs it again on its own: the page says the result is
   no longer held and offers "Trace again".
 - "Save to case…" opens as a form over the page, with its Save button always in view.
+- Shorter reports for a police reader: the 3D picture is added only when you choose it, a one-trace report names
+  its label packs in one line instead of half a page, and the Export menu offers the two-page short report first.
 - HitBTC is named at 194,824 Bitcoin addresses that WalletExplorer.com puts in its two HitBTC wallets, so the
   WannaCry trace's largest end now reads "HitBTC". Medium, with WalletExplorer named as the source and a caution
   that the site's own rule, not the exchange, joined the address to the wallet (ADR-0063 addendum).

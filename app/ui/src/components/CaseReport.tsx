@@ -10,6 +10,7 @@ import { loadCaseReportData } from "../lib/caseReportData";
 import { formatInt } from "../lib/format";
 import { ALL_SECTIONS, ALWAYS_IN_REPORT, REPORT_SECTIONS, type ReportSection } from "../lib/report";
 import { EMPTY_ABOUT, sameAbout } from "../lib/reportAbout";
+import { SCENE_CHOICE, SCENE_CHOICE_WHY, sceneInReports, setSceneInReports } from "../lib/scenePref";
 import { href } from "../lib/route";
 import { ErrorBox, useLoad } from "./bits";
 import { caseChanged } from "./CaseNotes";
@@ -72,6 +73,7 @@ export function CaseReportPanel({ file, onClose }: { file: CaseFile; onClose: ()
   const [note, setNote] = useState("");
   // The details for the report's first page (ADR-0068), kept in the case file when it is saved.
   const [about, setAbout] = useState<CaseAbout>(file.about ?? EMPTY_ABOUT);
+  const [scene, setScene] = useState(sceneInReports);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const panel = useRef<HTMLElement>(null);
@@ -202,6 +204,19 @@ export function CaseReportPanel({ file, onClose }: { file: CaseFile; onClose: ()
             ))}
           </dl>
         </details>
+        <label className="report-scene">
+          <input
+            type="checkbox"
+            checked={scene}
+            onChange={(e) => {
+              setSceneInReports(e.target.checked);
+              setScene(e.target.checked);
+            }}
+          />
+          <span>
+            {SCENE_CHOICE} <span className="muted small">({SCENE_CHOICE_WHY})</span>
+          </span>
+        </label>
         <p className="muted small report-kept">
           {ALWAYS_IN_REPORT}
           {left.length > 0 && (

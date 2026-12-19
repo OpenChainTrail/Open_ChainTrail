@@ -46,6 +46,7 @@ import { FindingsTray, useSavedTraceInCase } from "./FindingsTray";
 import { CaseContext, caseChanged } from "./CaseNotes";
 import { AboutSheet } from "./ReportAbout";
 import { EMPTY_ABOUT, sessionAbout, setSessionAbout } from "../lib/reportAbout";
+import { SCENE_CHOICE, SCENE_CHOICE_WHY, sceneInReports, setSceneInReports } from "../lib/scenePref";
 import { DetailsPanel } from "./DetailsPanel";
 import { type GraphControls, GraphCanvas, type Selection } from "./GraphCanvas";
 import { LeadsPanel } from "./LeadsPanel";
@@ -417,6 +418,7 @@ function Board({
   const [windowAbout, setWindowAbout] = useState<CaseAbout>(sessionAbout);
   const about: CaseAbout | null = aboutCase ? (aboutCase.about ?? null) : windowAbout;
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [scene, setScene] = useState(sceneInReports);
   const keepAbout = async (a: CaseAbout) => {
     if (aboutCase) {
       caseChanged(await call("case_update", { id: aboutCase.id, about: a }));
@@ -775,13 +777,10 @@ function Board({
         >
           {about && Object.values(about).some((x) => x.trim()) ? "Details for page one (given)…" : "Details for page one…"}
         </button>
-        <button type="button" className="btn" title={PDF_TITLE} onClick={savePdf}>
-          Save report (PDF)
-        </button>
         <button
           type="button"
           className="btn"
-          title="Two pages to hand over, for example to the police, beside the full report: the answer, the main route, who to ask for records and how to read it"
+          title="For the police: two pages to hand over, beside the full report: the answer, the main route, who to ask for records and how to read it"
           onClick={() =>
             exporting(
               (async () => {
@@ -803,6 +802,21 @@ function Board({
         >
           Save short report (PDF)
         </button>
+        <button type="button" className="btn" title={PDF_TITLE} onClick={savePdf}>
+          Save report (PDF)
+        </button>
+        {/* Review 5, m8: the 3D picture said nothing to a police reader; in reports only when chosen. */}
+        <label className="export-check" title={SCENE_CHOICE_WHY} onClick={(e) => e.stopPropagation()}>
+          <input
+            type="checkbox"
+            checked={scene}
+            onChange={(e) => {
+              setSceneInReports(e.target.checked);
+              setScene(e.target.checked);
+            }}
+          />
+          {SCENE_CHOICE}
+        </label>
         <button
           type="button"
           className="btn"

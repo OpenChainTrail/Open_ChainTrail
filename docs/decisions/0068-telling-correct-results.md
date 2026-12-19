@@ -85,6 +85,13 @@ All of it is display only: no rule of TRACING.md, no lead, amount, label or clai
    becomes version 3 only for a case that holds them (`written_version`): an older ChainTrail would
    drop them when it rewrote the case, so it refuses such a case; every other case stays version 2
    and still opens there.
+10. **Less for a police reader to wade through** (review 5, m8; amends ADR-0058 point 4). The picture
+    of the 3D view is in a report only when chosen ("Add a picture of the 3D view to reports", in a
+    trace's Export menu and under a case report's parts; a preference of the window, off unless
+    chosen): it added a page and stated nothing the graph does not. A one-trace report says in one
+    line how many label packs it was made with and that each pack's id and digest is in the JSON
+    export and the evidence bundle (the record keeps the combined digest); a case report still lists
+    them, a part that can be left out. The Export menu offers the short report first, "for the police".
 
 ## Consequences
 - The recorded demo traces read differently; their tests (`story.test.ts`, `names.test.ts`) state

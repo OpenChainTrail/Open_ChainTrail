@@ -10,13 +10,14 @@ import { fontFiles } from "./fonts";
 import { renderPdf, renderPdfCounted } from "./pdf";
 import { SHORT_FITS, SHORT_PAGES, shortReport } from "./reportShort";
 import { scenePicture } from "./scenePicture";
+import { sceneInReports } from "./scenePref";
 import { type ReportSection, type TraceContext, traceReport } from "./report";
 
 /** The PDF report on one trace as bytes (the report that is saved, and the evidence bundle's). */
 export async function traceReportPdf(view: AnyTrace, ctx: TraceContext = {}, log?: { case: string; trace: string }): Promise<Uint8Array> {
   const t = toTrace(view);
   const recorded = log && !ctx.verification ? await recordedFor(log.case, log.trace) : {};
-  const doc = traceReport(t, { ...ctx, ...recorded, scene: await scenePicture(t) });
+  const doc = traceReport(t, { ...ctx, ...recorded, scene: sceneInReports() ? await scenePicture(t) : null });
   return renderPdf(doc, fontFiles());
 }
 

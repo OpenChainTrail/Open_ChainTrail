@@ -592,12 +592,16 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
 
   // The label packs, last, as one line: the record above has their combined digest, and
   // only the labels that matched (above) bear on the trace.
+  // A one-trace report says where they are in one line (review 5, m8: half a page of digests
+  // meant nothing to a police reader); a case report lists them, a part that can be left out.
   if (has("packs") && d && d.labels.packs.length > 0) {
     out.push({ kind: "heading", level: 2, text: "Label pack digests" });
     out.push({
       kind: "text",
       style: "small",
-      text: `Made with ${formatInt(d.labels.packs.length)} label packs (pack id, first 12 characters of its file's SHA3-256): ${d.labels.packs.map((p) => `${p.id} ${p.digest.slice(0, 12)}`).join("; ")}. The full digests are in the case file and the trace's export; the label data digest in the record is over every pack's id and digest.`,
+      text: ctx.inCase
+        ? `Made with ${formatInt(d.labels.packs.length)} label packs (pack id, first 12 characters of its file's SHA3-256): ${d.labels.packs.map((p) => `${p.id} ${p.digest.slice(0, 12)}`).join("; ")}. The full digests are in the case file and the trace's export; the label data digest in the record is over every pack's id and digest.`
+        : `Made with ${formatInt(d.labels.packs.length)} label packs. Each pack's id and SHA3-256 digest is in the trace's JSON export and its evidence bundle; the label data digest in the record above is over every pack's id and digest.`,
     });
   }
   return out;

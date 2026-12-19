@@ -124,8 +124,11 @@ describe("a trace report", () => {
     expect(s).toContain("block 926,101 when the trace finished");
     expect(s).toContain("block 926,000: transactions in later blocks were ignored");
     expect(s).toContain("a".repeat(64));
-    // Each pack in one line, by id and the start of its digest; the record keeps the combined one.
-    expect(s).toContain(`ofac-sdn ${"b".repeat(12)}`);
+    // A case report names each pack in one line, by id and the start of its digest; the record
+    // keeps the combined one. A one-trace report says where they are (review 5, m8).
+    expect(text(traceBlocks({ ...btc, data: record }, { inCase: true }))).toContain(`ofac-sdn ${"b".repeat(12)}`);
+    expect(s).not.toContain(`ofac-sdn ${"b".repeat(12)}`);
+    expect(s).toContain("is in the trace's JSON export and its evidence bundle");
     expect(s).not.toContain("b".repeat(64));
     // The packs come last, in one line:
     // the record keeps the combined digest, every pack follows the leads and notes.
