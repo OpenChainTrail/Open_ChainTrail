@@ -2152,6 +2152,20 @@ h1.mono {
   gap: 4px;
 }
 
+/* The simple way's saved traces to attach (review 5, m10). */
+.finding-attach {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.finding-attach legend {
+  padding: 0;
+  margin-bottom: 2px;
+}
+
 .finding-editor textarea {
   width: 100%;
   resize: vertical;

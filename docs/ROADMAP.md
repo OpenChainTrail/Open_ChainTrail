@@ -856,6 +856,9 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [x] Review 5, m1: a running trace's line says what it waits on before the first count ("Reading the first
       address's history… page by page") and then the counts in plain words, the limit named as the form names it
       ("it stops at 60, the “Max addresses” limit"), never "budget" or "queued" (`runningText` in `lib/formFold.ts`)
+- [x] Review 5, m10 (ADR-0068 point 11): at the Standard level a new finding is "What happened, in your words"
+      with the case's saved traces to attach, "All fields" for the analyst's form (`lib/findingForm.ts`); such a
+      finding is shown and printed as the writer's account, not as an investigator's summary of the records
 
 ## Later
 - Watchlists and alerts when traced funds move

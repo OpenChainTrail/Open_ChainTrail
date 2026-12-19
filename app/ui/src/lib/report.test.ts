@@ -8,6 +8,7 @@ import hamas from "../../fixtures/tron_trace_hamas.json";
 import large from "../../fixtures/btc_trace_large.json";
 import { PLAIN } from "./accuracy";
 import { amountBasis } from "./export";
+import { SIMPLE_REPORT_TITLE } from "./findingForm";
 import { describeClaim } from "./meaning";
 import { toTrace } from "./model";
 import { fontFiles } from "./fonts";
@@ -307,6 +308,25 @@ describe("a case report", () => {
     expect(s).toContain("Moderate (stated by the investigator, not computed)");
     expect(s).toContain("Not stated");
     expect(s).toContain("No records are linked to this finding.");
+  });
+
+  it("prints a finding written the simple way as its writer's account, not as an investigator's summary", () => {
+    const account = {
+      id: "f9",
+      title: "Money sent to a fake exchange",
+      observation: "I sent the money after a message promising returns.",
+      records: [{ kind: "trace" as const, trace: "t1" }],
+      assessment: "",
+      confidence: null,
+      limitations: "",
+      questions: "",
+      created_at: 1_764_000_000,
+      updated_at: 1_764_000_000,
+    };
+    const doc = caseReport({ ...withFindings, findings: [account] }, [saved("t1", btc)]);
+    const note = doc.blocks.find((b): b is Extract<Block, { kind: "note" }> => b.kind === "note" && b.text.startsWith("I sent"))!;
+    expect(note.title).toBe(SIMPLE_REPORT_TITLE);
+    expect(note.title).toMatch(/not checked by ChainTrail$/);
   });
 
   it("lists every record of a finding, the full address, and the ones no longer in the case", () => {

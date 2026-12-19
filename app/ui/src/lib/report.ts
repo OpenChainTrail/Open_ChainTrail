@@ -30,6 +30,7 @@ import type { AnyTrace } from "./graph";
 import { CONFIDENCE_MEANING, CONFIDENCE_NAMES, categoryName, describeClaim, leadKindName } from "./meaning";
 import { type MLead, type Trace, RULE_HELP, RULE_NAMES, assetKey, certainPart, foundBySpend, isAllocated, itemsOf, toTrace } from "./model";
 import { CONFIDENCE_NAMES as FINDING_CONFIDENCE, recordLine } from "./memory";
+import { SIMPLE_REPORT_TITLE, writtenSimply } from "./findingForm";
 import { type Rule, claimRule, edgeReasons, leadReasons, ruleById, rulesVersionNote, sectionText } from "./rules";
 import { SEVERITY_NAMES, VERIFICATION_GUIDE, tallies, verdict, whenAndWhere } from "./verification";
 
@@ -672,7 +673,11 @@ export function findingBlocks(file: CaseFile): Block[] {
       },
     );
     if (f.observation.trim())
-      out.push({ kind: "note", title: "Observation: the investigator's summary of the records below", text: f.observation });
+      out.push({
+        kind: "note",
+        title: writtenSimply(f) ? SIMPLE_REPORT_TITLE : "Observation: the investigator's summary of the records below",
+        text: f.observation,
+      });
     out.push({ kind: "text", style: "bold", text: "Records it rests on" });
     out.push(
       f.records.length === 0

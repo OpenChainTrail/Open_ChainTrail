@@ -92,6 +92,16 @@ All of it is display only: no rule of TRACING.md, no lead, amount, label or clai
     line how many label packs it was made with and that each pack's id and digest is in the JSON
     export and the evidence bundle (the record keeps the combined digest); a case report still lists
     them, a part that can be left out. The Export menu offers the short report first, "for the police".
+11. **A finding in the writer's own words** (review 5, m10: "the finding form is written for
+    analysts"). At the Standard level "New finding" asks for a title, "What happened, in your words"
+    and which of the case's saved traces to attach; "All fields" opens the analyst's form (assessment,
+    confidence, limitations, open questions, any record) with what was typed kept. The Advanced level,
+    and a finding that holds anything in those fields, open the analyst's form, so nothing written is
+    out of sight. What is saved is the same either way (the account is the finding's observation). A
+    finding with nothing in the analyst's fields is shown on the case page and printed in a case
+    report as "What happened: the account of the person who wrote this finding, in their words; not
+    checked by ChainTrail", never as "the investigator's summary of the records"
+    (`lib/findingForm.ts`).
 
 ## Consequences
 - The recorded demo traces read differently; their tests (`story.test.ts`, `names.test.ts`) state

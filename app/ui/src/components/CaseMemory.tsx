@@ -6,7 +6,7 @@
 // shown as theirs; the confidence is theirs too, never computed. Records that were removed from
 // the case since stay listed, marked as gone.
 
-import { createContext, type ReactNode, useContext, useEffect, useId, useRef, useState } from "react";
+import { createContext, type FormEvent, type ReactNode, useContext, useEffect, useId, useRef, useState } from "react";
 import { ApiError, call } from "../api/client";
 import type {
   ActivityView,
@@ -35,6 +35,17 @@ import {
 import { withRecords } from "../lib/findingDrop";
 import { href, safeHref } from "../lib/route";
 import { useFocusLater } from "../lib/focus";
+import {
+  hasTrace,
+  SIMPLE_ATTACH,
+  SIMPLE_MORE,
+  SIMPLE_WHAT,
+  SIMPLE_WHAT_HINT,
+  startsSimple,
+  toggleTrace,
+  writtenSimply,
+} from "../lib/findingForm";
+import { useAdvanced } from "../lib/level";
 import { ErrorBox } from "./bits";
 import { Announce } from "./Announce";
 import { CaseContext, caseChanged } from "./CaseNotes";
@@ -199,6 +210,9 @@ export function FindingEditor({
   onDone: () => void;
 }) {
   const [f, setF] = useState(() => ({ ...EMPTY, ...(finding ?? start ?? {}) }));
+  const advanced = useAdvanced();
+  // Review 5, m10: the simple way at the Standard level; "All fields" for the analyst's form.
+  const [simple, setSimple] = useState(() => startsSimple(advanced, f));
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
@@ -249,19 +263,90 @@ export function FindingEditor({
       />
     </label>
   );
+  const actions = (
+    <>
+      <ErrorBox error={error} />
+      {error instanceof ApiError && error.kind === "conflict" && (
+        <p className="small">The finding changed in another window. Copy your text, close this and open it again.</p>
+      )}
+      <div className="actions">
+        <button type="submit" className="btn primary" disabled={busy || !f.title.trim()}>
+          {finding ? "Save finding" : "Add finding"}
+        </button>
+        <button type="button" className="btn subtle" onClick={onDone}>
+          Cancel
+        </button>
+        {simple && (
+          <button type="button" className="btn subtle" onClick={() => setSimple(false)}>
+            {SIMPLE_MORE}
+          </button>
+        )}
+      </div>
+    </>
+  );
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void save();
+  };
+  const label = finding ? `Edit finding ${finding.id}` : "New finding";
+  const title = (
+    <label className="field">
+      <span>Title</span>
+      <input
+        value={f.title}
+        onChange={(e) => set("title", e.target.value)}
+        maxLength={200}
+        required
+        autoFocus
+        placeholder={simple ? "A few words to find it by, such as “Money sent to a fake exchange”" : undefined}
+      />
+    </label>
+  );
+  if (simple) {
+    const others = f.records.filter((r) => r.kind !== "trace" || !file.traces.some((t) => t.id === r.trace));
+    return (
+      <form className="finding-editor" onSubmit={submit} aria-label={label}>
+        {title}
+        {area("observation", SIMPLE_WHAT, SIMPLE_WHAT_HINT, 5)}
+        {file.traces.length > 0 && (
+          <fieldset className="finding-attach">
+            <legend className="small">
+              <strong>{SIMPLE_ATTACH}</strong>
+            </legend>
+            {file.traces.map((t) => (
+              <label key={t.id} className="check">
+                <input
+                  type="checkbox"
+                  checked={hasTrace(f.records, t.id)}
+                  onChange={(e) => set("records", toggleTrace(f.records, t.id, e.target.checked))}
+                />
+                {t.id}: {t.title}
+              </label>
+            ))}
+          </fieldset>
+        )}
+        {others.length > 0 && (
+          <div className="finding-part">
+            <strong className="small">Also attached</strong>
+            <RecordList
+              file={file}
+              records={others}
+              onRemove={(r) =>
+                set(
+                  "records",
+                  f.records.filter((x) => !sameRecord(x, r)),
+                )
+              }
+            />
+          </div>
+        )}
+        {actions}
+      </form>
+    );
+  }
   return (
-    <form
-      className="finding-editor"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void save();
-      }}
-      aria-label={finding ? `Edit finding ${finding.id}` : "New finding"}
-    >
-      <label className="field">
-        <span>Title</span>
-        <input value={f.title} onChange={(e) => set("title", e.target.value)} maxLength={200} required autoFocus />
-      </label>
+    <form className="finding-editor" onSubmit={submit} aria-label={label}>
+      {title}
       {area(
         "observation",
         "Observation",
@@ -303,18 +388,7 @@ export function FindingEditor({
       </label>
       {area("limitations", "Limitations", "What the records do not establish.", 2)}
       {area("questions", "Open questions", "What is still to find out, and from whom.", 2)}
-      <ErrorBox error={error} />
-      {error instanceof ApiError && error.kind === "conflict" && (
-        <p className="small">The finding changed in another window. Copy your text, close this and open it again.</p>
-      )}
-      <div className="actions">
-        <button type="submit" className="btn primary" disabled={busy || !f.title.trim()}>
-          {finding ? "Save finding" : "Add finding"}
-        </button>
-        <button type="button" className="btn subtle" onClick={onDone}>
-          Cancel
-        </button>
-      </div>
+      {actions}
     </form>
   );
 }
@@ -367,17 +441,25 @@ function FindingCard({ file, finding: f }: { file: CaseFile; finding: CaseFindin
       setError(e);
     }
   };
+  // Written the simple way (nothing in the analyst's fields): the writer's account (review 5, m10).
+  const account = writtenSimply(f);
   return (
     <article className="finding" aria-labelledby={`finding-${f.id}`} ref={card}>
       <div className="panel-head" style={{ marginBottom: 0 }}>
         <h3 id={`finding-${f.id}`} tabIndex={-1}>
           <span className="muted">{f.id}</span> {f.title}
         </h3>
-        <span className="small muted">
-          {f.confidence ? `Your confidence: ${CONFIDENCE_NAMES[f.confidence]}` : "Confidence not stated"}
-        </span>
+        {!account && (
+          <span className="small muted">
+            {f.confidence ? `Your confidence: ${CONFIDENCE_NAMES[f.confidence]}` : "Confidence not stated"}
+          </span>
+        )}
       </div>
-      <Part title="Observation" note="your summary of the records" text={f.observation} />
+      {account ? (
+        <Part title="What happened" note="in your words; ChainTrail does not check it" text={f.observation} />
+      ) : (
+        <Part title="Observation" note="your summary of the records" text={f.observation} />
+      )}
       <div className="finding-part">
         <strong className="small">Records it rests on</strong>
         <RecordList file={file} records={f.records} />
