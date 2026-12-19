@@ -121,11 +121,47 @@ struct IndexedSet {
     chain: ct_core::Chain,
     /// The one Bitcoin address form the set holds; `None` on the account chains.
     form: Option<ct_core::BitcoinAddressKind>,
-    /// Bytes of one record.
+    /// Bytes of one record: all of an address's, or the first `key_bytes` of them.
     record: usize,
+    /// Bytes of a whole address of the set's form.
+    full: usize,
+    /// Addresses of a `key_bytes` set in full, for tests (its records cannot be read back).
+    #[cfg_attr(not(test), allow(dead_code))]
+    sample: Vec<String>,
     /// The label of every address in the set; its `address` is a placeholder.
     label: LabelRecord,
     records: &'static [u8],
+}
+
+/// An address as the sets compare it, computed once per lookup: its chain, its Bitcoin form,
+/// and the bytes it stands for (an account address's 20, a Bitcoin address's program).
+struct SetKey {
+    chain: ct_core::Chain,
+    form: Option<ct_core::BitcoinAddressKind>,
+    bytes: Vec<u8>,
+}
+
+impl SetKey {
+    fn of(address: &Address) -> Option<Self> {
+        let chain = address.chain();
+        if chain == ct_core::Chain::Bitcoin {
+            let (kind, program) = address.bitcoin_program()?;
+            return Some(Self {
+                chain,
+                form: Some(kind),
+                bytes: program,
+            });
+        }
+        let hex = address.account_hex()?;
+        let bytes = (0..hex.len() / 2)
+            .map(|i| u8::from_str_radix(hex.get(i * 2..i * 2 + 2)?, 16).ok())
+            .collect::<Option<Vec<u8>>>()?;
+        Some(Self {
+            chain,
+            form: None,
+            bytes,
+        })
+    }
 }
 
 impl IndexedSet {
@@ -138,17 +174,21 @@ impl IndexedSet {
         &self.records[i * self.record..(i + 1) * self.record]
     }
 
+    /// Whether the set holds `address` (tests; lookups compute the key once, `holds_key`).
+    #[cfg(test)]
     fn holds(&self, address: &Address) -> bool {
-        if address.chain() != self.chain {
-            return false;
-        }
-        let Some(key) = self.key(address) else {
+        SetKey::of(address).is_some_and(|k| self.holds_key(&k))
+    }
+
+    /// Whether the set holds the address `key` stands for: a binary search of its records.
+    fn holds_key(&self, key: &SetKey) -> bool {
+        let Some(key) = self.key_of(key) else {
             return false;
         };
         let (mut lo, mut hi) = (0, self.count());
         while lo < hi {
             let mid = lo + (hi - lo) / 2;
-            match self.at(mid).cmp(&key[..]) {
+            match self.at(mid).cmp(key) {
                 std::cmp::Ordering::Less => lo = mid + 1,
                 std::cmp::Ordering::Greater => hi = mid,
                 std::cmp::Ordering::Equal => return true,
@@ -157,22 +197,26 @@ impl IndexedSet {
         false
     }
 
-    /// An address as this set's record: an account address's 20 bytes, or the bytes a Bitcoin
-    /// address of the set's form stands for. `None` for an address the set cannot hold.
+    /// An address's key as this set's record: an account address's 20 bytes, or the bytes a
+    /// Bitcoin address of the set's form stands for; for a set that keeps the first bytes of
+    /// each address (`key_bytes`), those. `None` for an address the set cannot hold.
+    fn key_of<'k>(&self, key: &'k SetKey) -> Option<&'k [u8]> {
+        (key.chain == self.chain && key.form == self.form && key.bytes.len() == self.full)
+            .then(|| &key.bytes[..self.record])
+    }
+
+    #[cfg(test)]
     fn key(&self, address: &Address) -> Option<Vec<u8>> {
-        let key = match self.form {
-            Some(form) => {
-                let (kind, program) = address.bitcoin_program()?;
-                (kind == form).then_some(program)?
-            }
-            None => {
-                let hex = address.account_hex()?;
-                (0..hex.len() / 2)
-                    .map(|i| u8::from_str_radix(hex.get(i * 2..i * 2 + 2)?, 16).ok())
-                    .collect::<Option<Vec<u8>>>()?
-            }
+        SetKey::of(address).and_then(|k| self.key_of(&k).map(<[u8]>::to_vec))
+    }
+
+    /// Whether a record equals `address`'s key, by a scan (tests only).
+    #[cfg(test)]
+    fn at_key(&self, address: &Address) -> bool {
+        let Some(key) = self.key(address) else {
+            return false;
         };
-        (key.len() == self.record).then_some(key)
+        (0..self.count()).any(|i| self.at(i) == key.as_slice())
     }
 
     /// The address of the `i`-th record.
@@ -308,6 +352,8 @@ impl LabelIndex {
                 chain: set.chain,
                 form: set.form,
                 record,
+                full: set.full_record(),
+                sample: set.sample.clone(),
                 label: set_label(pack, set),
                 records,
             });
@@ -390,8 +436,12 @@ impl LabelIndex {
                     .collect()
             })
             .unwrap_or_default();
-        for set in &self.sets {
-            if set.holds(address) {
+        // The address's key is worked out once, not once per set: there are hundreds of sets.
+        if let Some(key) = (!self.sets.is_empty())
+            .then(|| SetKey::of(address))
+            .flatten()
+        {
+            for set in self.sets.iter().filter(|s| s.holds_key(&key)) {
                 v.push(Cow::Owned(LabelRecord {
                     address: address.clone(),
                     ..set.label.clone()
@@ -535,7 +585,38 @@ mod tests {
                 "{file} belongs to a pack"
             );
         }
-        for set in &index.sets {
+        for set in index.sets.iter().filter(|s| s.record < s.full) {
+            // A set that keeps the first bytes of each address: its sample is found, as
+            // itself, and an address that differs from one in those bytes is not.
+            assert!(
+                !set.sample.is_empty(),
+                "{} lists a sample",
+                set.label.pack_id
+            );
+            for text in &set.sample {
+                let address = Address::parse(set.chain, text).unwrap();
+                assert!(set.holds(&address), "{address} is in its set");
+                let own: Vec<_> = index
+                    .all(&address)
+                    .into_iter()
+                    .filter(|r| r.pack_id == set.label.pack_id)
+                    .collect();
+                assert_eq!(own.len(), 1, "{address}");
+                assert_eq!(own[0].address, address);
+                let (form, program) = address.bitcoin_program().unwrap();
+                let mut near = program.clone();
+                near[set.record - 1] ^= 1;
+                let near = Address::bitcoin_from_program(form, &near).unwrap();
+                let listed = set.at_key(&near);
+                assert_eq!(set.holds(&near), listed);
+                // Past the bytes kept, a difference is not seen: the odds of that are what
+                // `key_bytes` states (pack.rs).
+                let mut past = program;
+                past[set.record] ^= 1;
+                assert!(set.holds(&Address::bitcoin_from_program(form, &past).unwrap()));
+            }
+        }
+        for set in index.sets.iter().filter(|s| s.record == s.full) {
             let n = set.count();
             // The first, the last and some between: each is found, as itself.
             for i in [0, 1, n / 3, n / 2, n - 2, n - 1] {
@@ -582,8 +663,11 @@ mod tests {
         // No address is both in a set and in a pack's own list: the count of labelled
         // addresses counts each once, and no two packs word the same address differently.
         for address in index.by_address.keys() {
+            let Some(key) = SetKey::of(address) else {
+                continue;
+            };
             assert!(
-                index.sets.iter().all(|s| !s.holds(address)),
+                index.sets.iter().all(|s| !s.holds_key(&key)),
                 "{address} is in an address set and in a pack's list"
             );
         }
@@ -626,6 +710,18 @@ sha3_256 = ""
         );
         let tron_formed = text.replace("count = 1", "form = \"p2sh\"\ncount = 1");
         assert!(PackFile::parse(&tron_formed, "mine.toml").is_err());
+        // A set may keep the first 8 or more bytes of each address, and then lists a sample.
+        let p2pkh = bitcoin.replace("count = 1", "form = \"p2pkh\"\ncount = 1");
+        let short = |extra: &str| p2pkh.replace("count = 1", &format!("{extra}\ncount = 1"));
+        let kept = short("key_bytes = 8\nsample = [\"1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa\"]");
+        assert_eq!(
+            PackFile::parse(&kept, "mine.toml").unwrap().sets[0].record(),
+            8
+        );
+        assert!(PackFile::parse(&short("key_bytes = 8"), "mine.toml").is_err());
+        assert!(PackFile::parse(&short("key_bytes = 7\nsample = [\"x\"]"), "mine.toml").is_err());
+        assert!(PackFile::parse(&short("key_bytes = 20\nsample = [\"x\"]"), "mine.toml").is_err());
+        assert!(PackFile::parse(&short("sample = [\"x\"]"), "mine.toml").is_err());
 
         let mut index = LabelIndex::with_builtin().unwrap();
         let before = index.len();

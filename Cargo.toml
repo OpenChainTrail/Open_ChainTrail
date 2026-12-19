@@ -20,3 +20,11 @@ all = { level = "warn", priority = -1 }
 [profile.release]
 lto = "thin"
 strip = true
+
+# The label tests hash every built-in address set (hundreds of MB, ADR-0062): the hash is built
+# optimized even in test builds, so they take seconds, not minutes.
+[profile.dev.package.sha3]
+opt-level = 3
+
+[profile.dev.package.keccak]
+opt-level = 3

@@ -69,7 +69,8 @@ the site, not the wallet's other addresses. The owner asked for every set, with 
 the wallet's address list is copied from the site.
 
 1. **What is built in.** `walletexplorer-wallets`: every address of the wallets named in
-   `WE_WALLETS` of `tools/import_address_sets.py`, as WalletExplorer.com's own "CSV Export: all
+   `WE_WALLETS` of `tools/import_address_sets.py` (since the second addendum: every wallet of the
+   site's front page), as WalletExplorer.com's own "CSV Export: all
    pages" gives them (HitBTC's two wallets, `HitBtc.com` and `HitBtc.com-old`: 194,824 addresses to
    block 980709, 2026-12-18, P2PKH and P2SH), as address sets (ADR-0062), one set per wallet and form,
    each naming its wallet page as the source and the site's wallet id in its note. An address another
@@ -88,5 +89,43 @@ the wallet's address list is copied from the site.
 4. **Consequences.** A trace that reaches one of these addresses ends at "HitBTC", Medium, with the
    caution beside it (the WannaCry case's largest end among them). The short-trace set and the
    measured error rates replay with the labels recorded in them and do not change. Another named
-   wallet is added by a line in `WE_WALLETS` and one more request.
+   wallet is added by a line in `WE_WALLETS` and one more request (replaced by the second addendum).
+
+## Addendum 2, 2026-12-19: every wallet WalletExplorer names
+The owner asked for "the more labels the better", each saying how confident it is and kept up to
+date, and chose every named wallet of the site, kept compact.
+
+1. **What is built in.** `walletexplorer-wallets` now holds every address of all 383 wallets the
+   site's front page lists (its Exchanges, Pools, Gambling, Services/others and Old/historic lists),
+   as the CSV exports of 2026-12-18 (to block 980709) give them: 38,298,120 addresses of 275
+   services, a service's older wallets ("Kraken.com-old") under its one name. By kind: 19.0 million
+   exchanges', 10.7 million payment processors' (CoinPayments.net alone 9.6 million), 3.2 million
+   gambling sites', 2.4 million darknet markets', 1.4 million wallet services', 0.5 million mixers'
+   (Helix, Bitcoin Fog, BitLaunder), 0.1 million mining pools', 965 CryptoLocker's, and 1.1 million
+   of services whose kind is not plain. An address another built-in pack labels is left to that pack
+   (point 1 of the first addendum): 7,040 of the 38,305,160 read. Most are the same service in another
+   pack (6,485 of Kraken's are the co-spend Kraken labels, ADR-0052); the others are addresses inside a
+   service's wallet that a sanctions list, a scam or ransomware report or a hack names, where the other
+   label says more about the address than the wallet's name.
+2. **The kind of service.** The Exchanges, Pools and Gambling lists give theirs. A wallet of the two
+   mixed lists takes the kind of its service's wallet in another list, else the kind its own name or
+   site states plainly (`WE_CATEGORY`: a dice site, a pool, a market), else the category
+   GraphSense's copy of the site's names gives it (`gs-walletexplorer`), else `unknown_service`. A
+   kind is never guessed from a name that does not say it.
+3. **Kept compact.** Each address is kept as its first 8 bytes (ADR-0062 point 9): 306 MB instead
+   of about 770 MB whole. A set of more than 4 million addresses is written in equal sorted parts
+   (`WE_SET_MAX`; CoinPayments.net's P2SH addresses in three), so no file comes near the size GitHub
+   warns about.
+4. **How strong it is.** Unchanged: Medium, `basis = "third_party"`, the first addendum's caution
+   beside every one of them, the darknet, mixer and ransomware ones included. A trace that reaches
+   one ends at the service's name with the caution, and the app treats that end as it treats any
+   label of the same kind and confidence.
+5. **How it was read.** 383 requests, one at a time and 15 seconds apart (about 1.7 GB, two hours),
+   with the first addendum's User-Agent. A refresh is a run of `--walletexplorer DIR --fetch` into an
+   empty folder, then the same without `--fetch`; each refresh adds about 306 MB to the repository
+   (the records are hashes and do not compress), so it is done before a release, not more often.
+6. **Consequences.** The installers grow by about 306 MB. A lookup works out the address's bytes
+   once and searches each set of its form (ADR-0062 point 9), so hundreds of sets cost a binary
+   search each, not a decoding each. The short-trace set and the measured error rates replay with
+   the labels recorded in them and do not change.
 

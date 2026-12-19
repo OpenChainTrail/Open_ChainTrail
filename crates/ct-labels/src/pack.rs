@@ -174,6 +174,12 @@ pub struct Group {
 /// address's after its `41` prefix), ascending, each once. A Bitcoin set holds addresses of
 /// one `form`, each as the bytes it stands for: 20 for `p2pkh`, `p2sh` and `p2wpkh`, 32 for
 /// `p2wsh` and `p2tr`.
+///
+/// A very large set may keep only the first `key_bytes` bytes of each (8 or more): those bytes
+/// are a hash and so evenly spread, and an address outside the set matches one of `count`
+/// records with odds of about `count / 2^(8 * key_bytes)`: below one in 900,000 million for 20
+/// million records of 8 bytes. Such a set lists a few of its addresses in full in `sample`,
+/// so that a test can find them (its records cannot be turned back into addresses).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AddressSet {
     pub entity: String,
@@ -205,14 +211,29 @@ pub struct AddressSet {
     pub count: usize,
     /// SHA3-256 of the file, lowercase hex: the pack's own digest then covers the addresses.
     pub sha3_256: String,
+    /// Bytes kept of each address, when fewer than all (see above).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key_bytes: Option<usize>,
+    /// A few addresses of a `key_bytes` set, in full, for its tests.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sample: Vec<String>,
 }
+
+/// The fewest bytes a set may keep of each address (`key_bytes`).
+pub const SET_KEY_MIN: usize = 8;
 
 /// Bytes of one record of an account-chain address set.
 pub const SET_RECORD: usize = 20;
 
 impl AddressSet {
-    /// Bytes of one record: 32 for the Bitcoin forms that are a 32-byte program, else 20.
+    /// Bytes of one record: `key_bytes` where given, else 32 for the Bitcoin forms that are a
+    /// 32-byte program and 20 for the rest.
     pub fn record(&self) -> usize {
+        self.key_bytes.unwrap_or_else(|| self.full_record())
+    }
+
+    /// Bytes of a whole address of the set's form.
+    pub fn full_record(&self) -> usize {
         match self.form {
             Some(BitcoinAddressKind::P2wsh | BitcoinAddressKind::P2tr) => 32,
             _ => SET_RECORD,
@@ -365,6 +386,28 @@ impl PackFile {
                         set.file
                     )));
                 }
+            }
+            match set.key_bytes {
+                Some(k) if !(SET_KEY_MIN..set.full_record()).contains(&k) => {
+                    return Err(self.invalid(format!(
+                        "address set {:?}: key_bytes is {k}; keep from {SET_KEY_MIN} to {} bytes, or leave it out to keep them all",
+                        set.file,
+                        set.full_record() - 1
+                    )));
+                }
+                Some(_) if set.sample.is_empty() => {
+                    return Err(self.invalid(format!(
+                        "address set {:?}: a set with key_bytes lists a few of its addresses in `sample`",
+                        set.file
+                    )));
+                }
+                None if !set.sample.is_empty() => {
+                    return Err(self.invalid(format!(
+                        "address set {:?}: `sample` is for sets with key_bytes",
+                        set.file
+                    )));
+                }
+                _ => {}
             }
         }
         for g in &self.groups {

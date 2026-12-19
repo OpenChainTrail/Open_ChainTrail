@@ -2,8 +2,9 @@
 """Tests of tools/import_address_sets.py on a real excerpt of OKX's proof-of-reserves file of
 2026-12-03 (tools/fixtures/address_sets/okx.csv: the first lines of its totals, its header and
 a few rows of each kind), and on real excerpts of WalletExplorer.com's CSV exports of HitBTC's two
-wallets of 2026-12-18 (tools/fixtures/address_sets/walletexplorer: each export's first lines, and in
-the larger one two later P2SH rows and the row of the WannaCry trace's end).
+wallets, a pool's, a ransomware's and a dice site's of 2026-12-18 and of its front page
+(tools/fixtures/address_sets/walletexplorer: each export's first lines, in HitBTC's larger one two later P2SH rows
+and the row of the WannaCry trace's end, and the front page's lists cut to those wallets).
 Run: python3 -B tools/test_import_address_sets.py"""
 
 import hashlib
@@ -161,7 +162,7 @@ class OkxDeposits(unittest.TestCase):
             with self.assertRaises(ValueError):
                 sets.write_gs_set(out, gs, spec)
 
-    def test_walletexplorer_wallets_by_wallet_and_form(self):
+    def test_walletexplorer_wallets_by_service_and_form(self):
         fixtures = os.path.join(HERE, "fixtures", "address_sets", "walletexplorer")
         with open(os.path.join(fixtures, "HitBtc.com.csv"), encoding="utf-8") as f:
             text = f.read()
@@ -173,6 +174,18 @@ class OkxDeposits(unittest.TestCase):
             sets.parse_walletexplorer(text, "HitBtc.com-old")
         with self.assertRaises(ValueError):
             sets.parse_walletexplorer(text.replace("incoming txs", "txs"), "HitBtc.com")
+        # The front page's Exchanges list names the wallets; a wallet's older half is the same service.
+        with open(os.path.join(fixtures, "index.html"), encoding="utf-8") as f:
+            front = f.read()
+        self.assertEqual(sets.we_wallets(front), [("HitBtc.com", "exchange"), ("HitBtc.com-old", "exchange"),
+                                                  ("BTCCPool", "mining_pool"), ("CryptoLocker", None),
+                                                  ("Just-Dice.com-cold2", None)])
+        self.assertEqual(sets.we_wallets(front, {"Pools": "mining_pool"}), [("BTCCPool", "mining_pool")])
+        self.assertEqual({sets.we_entity(w) for w in ("HitBtc.com", "HitBtc.com-old")}, {"HitBTC"})
+        self.assertEqual(sets.we_entity("Bter.com-old3"), "Bter")
+        self.assertEqual(sets.we_entity("FoxBit.com.br-cold"), "Foxbit")
+        self.assertEqual(sets.we_entity("Coingi.com"), "Coingi.com")
+        self.assertEqual(sets.we_base("Just-Dice.com-cold2"), "Just-Dice.com")
         with tempfile.TemporaryDirectory() as tmp:
             out, src = os.path.join(tmp, "labels"), os.path.join(tmp, "we")
             os.makedirs(out)
@@ -184,30 +197,65 @@ class OkxDeposits(unittest.TestCase):
             # A seed another pack names is left to that pack.
             with open(os.path.join(out, "gs-walletexplorer.toml"), "w", encoding="utf-8") as f:
                 f.write('[pack]\nid = "gs-walletexplorer"\n\n[[group]]\nentity = "HitBtc.com"\n'
-                        'bitcoin = ["19n49Jd8qN5zoKCoQhNMBbTZ3KPa5q7peD"]\n')
+                        'bitcoin = ["19n49Jd8qN5zoKCoQhNMBbTZ3KPa5q7peD"]\n\n'
+                        '[[group]]\nentity = "Just-Dice.com"\ncategory = "gambling"\n'
+                        'bitcoin = ["14o7zMMUJkG6De24r3JkJ6USgChq7iWF86"]\n')
             line = sets.write_walletexplorer(out, src)
-            self.assertEqual(line, "walletexplorer-wallets: HitBtc.com p2pkh 5, HitBtc.com p2sh 3, "
-                                   "HitBtc.com-old p2pkh 3")
+            self.assertEqual(line, "walletexplorer-wallets: 18 addresses of 4 services: HitBTC p2pkh 8, HitBTC p2sh 3, "
+                                   "BTCCPool p2pkh 3, CryptoLocker p2pkh 3, Just-Dice.com p2pkh 1")
             with open(os.path.join(out, "walletexplorer-wallets.toml"), "rb") as f:
                 pack = tomllib.load(f)
             meta = pack["pack"]
             self.assertEqual((meta["category"], meta["confidence"], meta["basis"]),
-                             ("exchange", "medium", "third_party"))
+                             ("unknown_service", "medium", "third_party"))
             self.assertIn("a third party", meta["caution"])
             self.assertEqual(meta["as_of"], "2026-12-18")
-            self.assertEqual([(s["entity"], s["form"], s["count"], s["source"]) for s in pack["set"]], [
-                ("HitBTC", "p2pkh", 5, "https://www.walletexplorer.com/wallet/HitBtc.com/addresses"),
-                ("HitBTC", "p2sh", 3, "https://www.walletexplorer.com/wallet/HitBtc.com/addresses"),
-                ("HitBTC", "p2pkh", 3, "https://www.walletexplorer.com/wallet/HitBtc.com-old/addresses"),
-            ])
+            self.assertEqual([(s["entity"], s["category"], s["form"], s["count"], s["key_bytes"]) for s in pack["set"]],
+                             [("HitBTC", "exchange", "p2pkh", 8, 8), ("HitBTC", "exchange", "p2sh", 3, 8),
+                              ("BTCCPool", "mining_pool", "p2pkh", 3, 8), ("CryptoLocker", "ransomware", "p2pkh", 3, 8),
+                              ("Just-Dice.com", "gambling", "p2pkh", 1, 8)])
+            # A service of a mixed section takes its kind from the tool's list, else from GraphSense's copy
+            # of the site's names; the source is the page of the wallet read.
+            self.assertEqual(pack["set"][-1]["source"],
+                             "https://www.walletexplorer.com/wallet/Just-Dice.com-cold2/addresses")
+            self.assertEqual(pack["set"][0]["source"], "https://www.walletexplorer.com/wallet/HitBtc.com/addresses")
+            self.assertIn("HitBtc.com (000029d0149cb5ce), HitBtc.com-old (000729812e50ac48)", pack["set"][0]["note"])
             for s in pack["set"]:
                 with open(os.path.join(out, "sets", s["file"]), "rb") as f:
                     data = f.read()
-                got = records(os.path.join(out, "sets", s["file"]))
-                self.assertEqual(got, sorted(got))
+                keys = [data[i:i + 8] for i in range(0, len(data), 8)]
+                self.assertEqual(len(keys), s["count"])
+                self.assertEqual(keys, sorted(set(keys)))
                 self.assertEqual(hashlib.sha3_256(data).hexdigest(), s["sha3_256"])
-            end = sets.bitcoin_program("1ETWkyQUY9nRpVMyGwha4vRhwKgMbomMQe")[1]
-            self.assertIn(end, records(os.path.join(out, "sets", pack["set"][0]["file"])))
+                # Each sample address is in its set by its first 8 bytes.
+                for a in s["sample"]:
+                    self.assertIn(sets.bitcoin_program(a)[1][:8], keys)
+            end = sets.bitcoin_program("1ETWkyQUY9nRpVMyGwha4vRhwKgMbomMQe")[1][:8]
+            with open(os.path.join(out, "sets", pack["set"][0]["file"]), "rb") as f:
+                data = f.read()
+            self.assertIn(end, [data[i:i + 8] for i in range(0, len(data), 8)])
+            # A large set is written in equal sorted parts, each a set of its own with its own sample.
+            kept = sets.WE_SET_MAX
+            try:
+                sets.WE_SET_MAX = 5
+                sets.write_walletexplorer(out, src)
+            finally:
+                sets.WE_SET_MAX = kept
+            with open(os.path.join(out, "walletexplorer-wallets.toml"), "rb") as f:
+                parted = [s for s in tomllib.load(f)["set"] if s["entity"] == "HitBTC" and s["form"] == "p2pkh"]
+            self.assertEqual([(s["file"], s["count"]) for s in parted],
+                             [("walletexplorer-wallets.hitbtc.p2pkh.1.bin", 4),
+                              ("walletexplorer-wallets.hitbtc.p2pkh.2.bin", 4)])
+            halves = []
+            for s in parted:
+                with open(os.path.join(out, "sets", s["file"]), "rb") as f:
+                    halves.append(f.read())
+                self.assertEqual(hashlib.sha3_256(halves[-1]).hexdigest(), s["sha3_256"])
+                for a in s["sample"]:
+                    self.assertIn(sets.bitcoin_program(a)[1][:8],
+                                  [halves[-1][i:i + 8] for i in range(0, len(halves[-1]), 8)])
+            self.assertLess(halves[0][-8:], halves[1][:8])
+            self.assertFalse(os.path.exists(os.path.join(out, "sets", "walletexplorer-wallets.hitbtc.p2pkh.bin")))
             # An address that fails its checks means a changed export: nothing is guessed.
             with open(os.path.join(src, "HitBtc.com.csv"), "a", encoding="utf-8") as f:
                 f.write("1ETWkyQUY9nRpVMyGwha4vRhwKgMbomMQf,0,1,1\n")

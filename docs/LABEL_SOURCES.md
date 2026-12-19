@@ -132,7 +132,7 @@ reason is given), **needs permission** (not pursued, ADR-0044 point 5), **reject
 | Source | Reason |
 |---|---|
 | Etherscan-derived label sets (eth-labels and similar) | scraped against Etherscan's terms. The 2021 crawl in GraphSense's TagPacks is built in as `gs-etherscan-*` (Low, with a caution) by the owner's decision of 2026-12-18, ADR-0063 |
-| WalletExplorer bulk data and sets derived from it | scraped; no licence. The 386 named addresses in GraphSense's TagPacks are built in as `gs-walletexplorer` (Medium, third party) by the owner's decision of 2026-12-18, ADR-0063. HitBTC's two named wallets with all their addresses (194,824, the site's own CSV export of 2026-12-18) are built in as `walletexplorer-wallets` (Medium, third party, as address sets) by the owner's decision of 2026-12-19, ADR-0063 addendum; more named wallets can follow the same way |
+| WalletExplorer bulk data and sets derived from it | scraped; no licence. The 386 named addresses in GraphSense's TagPacks are built in as `gs-walletexplorer` (Medium, third party) by the owner's decision of 2026-12-18, ADR-0063. HitBTC's two named wallets with all their addresses (194,824, the site's own CSV export of 2026-12-18) are built in as `walletexplorer-wallets` (Medium, third party, as address sets) by the owner's decision of 2026-12-19, ADR-0063 addendum. Since the second addendum of the same day, every wallet of the site's front page: 38,298,120 addresses of 275 services from 383 exports to block 980709, each kept as its first 8 bytes (306 MB); refresh before a release with `--fetch` into an empty folder |
 | OpenSanctions | CC BY-NC |
 | ScamSniffer database | GPL-3.0, frozen since 2024 |
 | Across, Stargate, deBridge deployment files | Business Source License |
