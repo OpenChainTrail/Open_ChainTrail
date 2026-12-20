@@ -10,7 +10,10 @@ pub mod freeze;
 pub mod tron;
 
 pub use arrivals::verify_arrivals;
-pub use check::{verify_account_recording, verify_account_recording_stoppable};
+pub use check::{
+    AnswerFacts, verify_account_recording, verify_account_recording_stoppable,
+    verify_account_recording_with,
+};
 pub use facts::{
     Activity, Delivery, DepositFact, FactSource, HistoryFacts, Listed, ListedFee, Move, Sees, Span,
     TxFacts, UnaddressedFact,

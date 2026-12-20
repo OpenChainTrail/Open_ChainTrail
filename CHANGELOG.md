@@ -25,6 +25,11 @@ GitHub also say what the accuracy gate checked on that commit.
   it). The README now says to check a download against the release's checksums before opening it.
 
 **Checks you can rely on**
+- "Verify facts" on a Tron trace through a busy address is much faster: each address history is read once
+  and the transactions found in it are confirmed from that list, instead of being asked about one at a time.
+  Anything a list does not confirm exactly is still checked on its own, so a wrong fact is still found.
+- The time left while facts are checked now moves with the work actually left, including while a busy address's
+  activity is counted, instead of standing at "about 40 seconds left".
 - "Verify facts" no longer calls a correct trace wrong when a busy address received a payment while the trace
   ran (common at scam collection addresses). A payment that arrived after the trace read the address is listed
   as a note, "arrived after the trace read this address", and the check still passes. A payment that was

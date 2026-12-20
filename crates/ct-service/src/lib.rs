@@ -1010,6 +1010,7 @@ impl AppService {
             leads: report.leads.len(),
             checking: None,
             reading: Some(ct_trace::Reading::Finishing),
+            seconds_left: None,
         });
         // Each deposit a bridge recorded, looked up on the chain it went to (ADR-0026), and each
         // withdrawal from a rollup on Ethereum (ADR-0027).
@@ -1041,6 +1042,9 @@ impl AppService {
         recording.tx_source = Some(provider.name().to_string());
         recording.arrivals = arrivals;
         let evidence = self.evidence.put(evidence::Evidence::Account { recording });
+        // What its quick check checks: the facts its answer rests on (ADR-0093).
+        self.evidence
+            .set_answer(&evidence, verify::answer_facts(&report));
         let data = TraceData {
             app_version: app_version(),
             chain,

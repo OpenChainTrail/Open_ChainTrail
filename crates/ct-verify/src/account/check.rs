@@ -811,8 +811,45 @@ pub async fn verify_account_recording_stoppable(
     progress: &mut (dyn FnMut(Progress) + Send),
     stop: &AtomicBool,
 ) -> Verification {
+    verify_account_recording_with(rec, sources, verified_at, progress, stop, None).await
+}
+
+/// The facts a trace's answer rests on (ADR-0093), named by the app from the trace's result:
+/// the transactions of the routes it shows and the addresses on them. A quick check checks
+/// only these.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AnswerFacts {
+    pub txs: BTreeSet<String>,
+    pub addresses: BTreeSet<String>,
+}
+
+/// A transaction id or address as the facts are compared: no `0x`, lowercase where it is hex
+/// (an EVM id or address), as written where it is not (a Tron address is case-sensitive).
+fn fact_key(id: &str) -> String {
+    let id = id.trim();
+    match id.strip_prefix("0x").or_else(|| id.strip_prefix("0X")) {
+        Some(hex) => hex.to_ascii_lowercase(),
+        None if id.len() == 64 && id.bytes().all(|b| b.is_ascii_hexdigit()) => {
+            id.to_ascii_lowercase()
+        }
+        None => id.to_string(),
+    }
+}
+
+/// [`verify_account_recording_stoppable`], of every fact (`answer` `None`) or only of those
+/// the answer rests on (the quick check, ADR-0093: its transactions and addresses, checked as
+/// the full check checks them; no whole history, no balance at a block, and the result says it
+/// is a quick check).
+pub async fn verify_account_recording_with(
+    rec: &AccountRecording,
+    sources: &[&dyn FactSource],
+    verified_at: u64,
+    progress: &mut (dyn FnMut(Progress) + Send),
+    stop: &AtomicBool,
+    answer: Option<&AnswerFacts>,
+) -> Verification {
     let chain = rec.chain.unwrap_or(ct_core::Chain::Ethereum);
-    let claims = claims_of(rec);
+    let mut claims = claims_of(rec);
     // The tip the trace ended at: histories read to their end are listed up to it (what
     // arrived after the trace read them is said as such, ADR-0088), and activity counts are
     // checked up to it. Without one (older recordings), up to the highest block the
@@ -820,7 +857,31 @@ pub async fn verify_account_recording_stoppable(
     let floor = highest_block(rec);
     let tip = rec.tip_height.unwrap_or(floor);
     let histories = histories(rec, tip);
-    let total = claims.len() + rec.accounts.len() + histories.len() + rec.balances.len();
+    let mut accounts: Vec<(&String, &ct_core::AccountSummary)> = rec.accounts.iter().collect();
+    // The quick check: the answer's transactions and addresses only. The histories stay known
+    // (a transaction's moves are still compared with the histories the trace read), but are
+    // not listed, nor are balances at blocks read.
+    let mut not_kept: Vec<String> = Vec::new();
+    let checked_histories: &[History] = if answer.is_some() { &[] } else { &histories };
+    let balances: Vec<(&String, &String)> = if answer.is_some() {
+        Vec::new()
+    } else {
+        rec.balances.iter().collect()
+    };
+    if let Some(a) = answer {
+        let txs: HashSet<String> = a.txs.iter().map(|t| fact_key(t)).collect();
+        let held: HashSet<String> = claims.keys().map(|t| fact_key(t)).collect();
+        not_kept.extend(
+            a.txs
+                .iter()
+                .filter(|t| !held.contains(&fact_key(t)))
+                .cloned(),
+        );
+        claims.retain(|hash, _| txs.contains(&fact_key(hash)));
+        let addresses: HashSet<String> = a.addresses.iter().map(|x| fact_key(x)).collect();
+        accounts.retain(|(address, _)| addresses.contains(&fact_key(address)));
+    }
+    let total = claims.len() + accounts.len() + checked_histories.len() + balances.len();
     let mut run = AccountRun {
         rec,
         progress,
@@ -828,6 +889,8 @@ pub async fn verify_account_recording_stoppable(
         stopped: false,
         done: 0,
         total,
+        work_done: 0,
+        work_total: 0,
         out: Verification {
             chain,
             // Sources that can check something here: not the one the trace read everything
@@ -848,10 +911,22 @@ pub async fn verify_account_recording_stoppable(
             notes: Vec::new(),
             requests: None,
             remade: None,
+            scope: if answer.is_some() {
+                crate::report::CheckScope::Answer
+            } else {
+                crate::report::CheckScope::All
+            },
         },
     };
-    // Said before the first request: how many facts there are to check (review 5).
-    run.report(CheckStep::Transactions);
+    if !not_kept.is_empty() {
+        run.out.gaps.push(format!(
+            "{} transaction{} of the answer {} not among the facts kept with the trace: {}",
+            not_kept.len(),
+            if not_kept.len() == 1 { "" } else { "s" },
+            if not_kept.len() == 1 { "is" } else { "are" },
+            not_kept.join(", ")
+        ));
+    }
     if rec.tip_height.is_none() {
         run.out.gaps.push(format!(
             "this recording has no chain tip: whole histories and activity counts were checked up to block {floor}, the highest it holds, not to the tip the trace ended at"
@@ -867,18 +942,306 @@ pub async fn verify_account_recording_stoppable(
         .copied()
         .filter(|s| s.name() != tx_from)
         .collect();
+    // Histories against sources other than the one the trace read them from.
+    let read_from = history_source(rec);
+    let listers: Vec<&dyn FactSource> = sources
+        .iter()
+        .copied()
+        .filter(|s| s.name() != read_from)
+        .collect();
     if rec.chain == Some(ct_core::Chain::Tron)
         && ((rec.tx_sources.is_none() && !rec.txs.is_empty())
             || (rec.account_sources.is_none() && !rec.accounts.is_empty()))
     {
         run.out.gaps.push(UNRECORDED_ANSWERERS.into());
     }
-    run.check_transactions(&claims, &histories, &fact_sources, &tx_from)
+    // The work ahead, about one request a unit: lists first (each history read once), every
+    // transaction a list may confirm counted as free until the lists say otherwise.
+    let listable = |c: &Claim<'_>| {
+        !checked_histories.is_empty()
+            && c.tx.is_none()
+            && c.unaddressed.is_empty()
+            && (!c.transfers.is_empty() || !c.fees.is_empty())
+    };
+    run.work_total = checked_histories.iter().map(list_work).sum::<u64>()
+        + claims
+            .values()
+            .map(|c| if listable(c) { 0 } else { TX_WORK })
+            .sum::<u64>()
+        + accounts.iter().map(|(_, a)| account_work(a)).sum::<u64>()
+        + balances.len() as u64 * BALANCE_WORK;
+    // Said before the first request: how many facts there are to check (review 5).
+    run.report(CheckStep::Histories);
+    // Each history listed once, before the transactions: the same lists judge the histories
+    // and confirm the transactions whose every row they hold (ADR-0093).
+    let lists = run
+        .list_histories(checked_histories, &listers, tip, &times)
         .await;
-    run.check_addresses(&fact_sources, tip).await;
-    run.check_balances(&fact_sources).await;
-    run.check_histories(&histories, sources, tip, &times).await;
+    let settled = if run.should_stop() {
+        Settled::default()
+    } else {
+        settle_by_lists(rec, &claims, checked_histories, &listers, &lists, sources).await
+    };
+    // What the lists did not confirm is checked one transaction at a time, as before.
+    run.work_total += claims
+        .iter()
+        .filter(|(h, c)| listable(c) && !settled.hashes.contains(h.as_str()))
+        .count() as u64
+        * TX_WORK;
+    run.report(CheckStep::Transactions);
+    run.check_transactions(&claims, &histories, &fact_sources, &tx_from, &settled)
+        .await;
+    run.check_addresses(&accounts, &fact_sources, tip).await;
+    run.check_balances(&balances, &fact_sources).await;
+    run.check_histories(checked_histories, &listers, lists)
+        .await;
+    if let Some(note) = settled.note() {
+        run.out.notes.push(note);
+    }
     run.finish()
+}
+
+/// Work units (about one request each, ADR-0093) of a transaction checked on its own: one or
+/// two requests to each of two sources.
+const TX_WORK: u64 = 3;
+/// Of a balance read at a block (two blocks' balances).
+const BALANCE_WORK: u64 = 2;
+/// Rows of a list one request returns (Tronscan's page, the smallest of the lists used).
+const LIST_ROWS: u64 = 50;
+/// Rows a count reads with one request (TronGrid's `/v1` page).
+const COUNT_ROWS: u64 = 200;
+/// Movements counted between two reports of a count's progress (a busy address's count takes
+/// minutes: its progress is said as it goes, ADR-0093).
+const COUNT_STEP: u64 = 1_000;
+
+/// The work of listing a history: its rows a page at a time, and its window's ends.
+fn list_work(h: &History) -> u64 {
+    let rows: usize = h.items.values().sum::<usize>() + h.fees.len();
+    rows as u64 / LIST_ROWS + 2
+}
+
+/// The work of an address's facts: its contract check, and its activity counted as far as the
+/// busy-wallet bands need (up to [`ACCOUNT_SERVICE_HIGH`] of each kind), from what it recorded.
+fn account_work(a: &ct_core::AccountSummary) -> u64 {
+    let rows = (a.tx_count + a.token_transfer_count).min(2 * ACCOUNT_SERVICE_HIGH);
+    1 + rows / COUNT_ROWS + 2
+}
+
+/// Transactions the history lists confirm, row by row (ADR-0093), and by which sources.
+#[derive(Default)]
+struct Settled {
+    hashes: HashSet<String>,
+    /// The sources whose lists confirmed them, and those that dated their blocks.
+    listed_by: BTreeSet<String>,
+    dated_by: BTreeSet<String>,
+}
+
+impl Settled {
+    /// What the check says of how these were confirmed, beside its result.
+    fn note(&self) -> Option<String> {
+        let n = self.hashes.len();
+        (n > 0).then(|| {
+            format!(
+                "{n} transaction{} the trace read only in address histories {} confirmed by the lists {} gives of those histories (every transfer and fee the trace read in {}: its transaction, ends, asset, amount, block and time), with {} block{} dated by {}, instead of one transaction at a time",
+                if n == 1 { "" } else { "s" },
+                if n == 1 { "was" } else { "were" },
+                self.listed_by.iter().cloned().collect::<Vec<_>>().join(" and "),
+                if n == 1 { "it" } else { "each" },
+                if n == 1 { "its" } else { "their" },
+                if n == 1 { "" } else { "s" },
+                self.dated_by.iter().cloned().collect::<Vec<_>>().join(" and "),
+            )
+        })
+    }
+}
+
+/// The transactions whose every fact a history list confirms (ADR-0093): a transaction the
+/// trace read only in histories (never whole, nothing moved through something that is not an
+/// address), every transfer of which one list of one source holds as often (same transaction,
+/// kind, ends, asset, amount, block and time), every fee of which the same source lists as its
+/// payer's (amount, block, time), and every block of which another source dates at that time
+/// from the chain's block headers. Only where every history the trace read was listed whole by
+/// a source (so a transaction's other movements touching a history are checked by that
+/// history's list, as the check of the transaction would) — else none, and each is checked on
+/// its own. Never a source excluded from checking that transaction.
+async fn settle_by_lists(
+    rec: &AccountRecording,
+    claims: &BTreeMap<String, Claim<'_>>,
+    histories: &[History],
+    listers: &[&dyn FactSource],
+    lists: &[(Option<Span>, Vec<ListAnswer>)],
+    sources: &[&dyn FactSource],
+) -> Settled {
+    let mut out = Settled::default();
+    let whole = histories.len() == lists.len()
+        && lists
+            .iter()
+            .all(|(span, answers)| span.is_none() || answers.iter().any(|a| a.is_ok()));
+    if histories.is_empty() || !whole {
+        return out;
+    }
+    // Rows and fees by transaction: (history, source, row).
+    let mut rows: HashMap<&str, Vec<(usize, usize, &super::facts::Listed)>> = HashMap::new();
+    let mut fees: HashMap<&str, Vec<(usize, usize, &ListedFee)>> = HashMap::new();
+    for (hi, (_, answers)) in lists.iter().enumerate() {
+        for (si, a) in answers.iter().enumerate() {
+            let Ok(f) = a else { continue };
+            for l in &f.moves {
+                rows.entry(l.tx_hash.as_str())
+                    .or_default()
+                    .push((hi, si, l));
+            }
+            if f.sees_fees {
+                for x in &f.fees {
+                    fees.entry(x.tx_hash.as_str())
+                        .or_default()
+                        .push((hi, si, x));
+                }
+            }
+        }
+    }
+    // Candidates: by which source's lists, and their blocks with the times the trace read.
+    let mut candidates: Vec<(&str, usize, BTreeMap<u64, u64>)> = Vec::new();
+    for (hash, c) in claims {
+        if c.tx.is_some()
+            || !c.unaddressed.is_empty()
+            || (c.transfers.is_empty() && c.fees.is_empty())
+        {
+            continue;
+        }
+        let allowed = tx_checkers(rec, listers, hash);
+        let here = rows.get(hash.as_str()).map(Vec::as_slice).unwrap_or(&[]);
+        let paid = fees.get(hash.as_str()).map(Vec::as_slice).unwrap_or(&[]);
+        for (si, s) in listers.iter().enumerate() {
+            if !allowed.iter().any(|a| a.name() == s.name()) {
+                continue;
+            }
+            if let Some(blocks) = listed_whole(c, histories, si, here, paid) {
+                candidates.push((hash.as_str(), si, blocks));
+                break;
+            }
+        }
+    }
+    // Each block dated by a source other than the one whose lists hold its rows.
+    let mut dated: HashMap<(usize, u64), (u64, String)> = HashMap::new();
+    for d in sources {
+        let wanted: BTreeSet<u64> = candidates
+            .iter()
+            .filter(|(_, si, _)| listers[*si].name() != d.name())
+            .flat_map(|(_, si, blocks)| {
+                blocks
+                    .keys()
+                    .filter(|b| !dated.contains_key(&(*si, **b)))
+                    .copied()
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        if wanted.is_empty() {
+            continue;
+        }
+        let Ok(times) = d.block_times(&wanted).await else {
+            continue;
+        };
+        for (_, si, blocks) in &candidates {
+            if listers[*si].name() == d.name() {
+                continue;
+            }
+            for b in blocks.keys() {
+                if let Some(t) = times.get(b) {
+                    dated
+                        .entry((*si, *b))
+                        .or_insert_with(|| (*t, d.name().to_string()));
+                }
+            }
+        }
+    }
+    for (hash, si, blocks) in candidates {
+        let by: Option<Vec<&str>> = blocks
+            .iter()
+            .map(|(b, t)| match dated.get(&(si, *b)) {
+                Some((time, name)) if time == t => Some(name.as_str()),
+                _ => None,
+            })
+            .collect();
+        if let Some(by) = by {
+            out.hashes.insert(hash.to_string());
+            out.listed_by.insert(listers[si].name().to_string());
+            out.dated_by.extend(by.into_iter().map(str::to_string));
+        }
+    }
+    out
+}
+
+/// Whether source `si`'s lists hold every transfer and fee of a claim (see
+/// [`settle_by_lists`]); its blocks with the times the trace read, when they do.
+fn listed_whole(
+    c: &Claim<'_>,
+    histories: &[History],
+    si: usize,
+    rows: &[(usize, usize, &super::facts::Listed)],
+    fees: &[(usize, usize, &ListedFee)],
+) -> Option<BTreeMap<u64, u64>> {
+    let mut blocks: BTreeMap<u64, u64> = BTreeMap::new();
+    let mut place = |block: u64, time: u64| match blocks.insert(block, time) {
+        Some(t) if t != time => None,
+        _ => Some(()),
+    };
+    // Transfers by content, block and time: as many in one list as the claim holds.
+    let mut want: BTreeMap<(MoveKey, u64, u64), usize> = BTreeMap::new();
+    for t in &c.transfers {
+        *want
+            .entry((transfer_key(t), t.block_height, t.time))
+            .or_default() += 1;
+    }
+    for ((key, block, time), n) in &want {
+        let found = (0..histories.len()).any(|hi| {
+            rows.iter()
+                .filter(|(h, s, l)| {
+                    *h == hi
+                        && *s == si
+                        && l.block == *block
+                        && l.time == Some(*time)
+                        && move_matches(
+                            &l.m,
+                            &kind_of(key.1),
+                            &key.2,
+                            &key.3,
+                            key.4.as_deref(),
+                            key.5,
+                        )
+                })
+                .count()
+                >= *n
+        });
+        if !found {
+            return None;
+        }
+        place(*block, *time)?;
+    }
+    for f in &c.fees {
+        let found = fees.iter().any(|(hi, s, x)| {
+            *s == si
+                && histories[*hi].token.is_none()
+                && histories[*hi].address == f.payer.as_str()
+                && x.amount == f.amount
+                && x.block == f.block_height
+                && x.time == Some(f.time)
+        });
+        if !found {
+            return None;
+        }
+        place(f.block_height, f.time)?;
+    }
+    Some(blocks)
+}
+
+/// A transfer kind from its name in a [`MoveKey`].
+fn kind_of(name: &str) -> TransferKind {
+    match name {
+        "native" => TransferKind::Native,
+        "internal" => TransferKind::Internal,
+        _ => TransferKind::Token,
+    }
 }
 
 /// What the trace's data says about each transaction it read, by hash: the transaction read
@@ -997,6 +1360,9 @@ struct AccountRun<'r, 'p> {
     /// Facts checked so far, of `total`.
     done: usize,
     total: usize,
+    /// Work done so far, of `work_total`, in about one request a unit (ADR-0093).
+    work_done: u64,
+    work_total: u64,
     out: Verification,
 }
 
@@ -1091,11 +1457,43 @@ impl TxAnswers {
 impl AccountRun<'_, '_> {
     /// Tell the caller how far the run is, at this step.
     fn report(&mut self, step: CheckStep) {
+        self.work_total = self.work_total.max(self.work_done);
         (self.progress)(Progress {
             done: self.done,
             total: self.total,
             step,
+            work_done: self.work_done,
+            work_total: self.work_total,
         });
+    }
+
+    /// `units` of work done.
+    fn worked(&mut self, units: u64) {
+        self.work_done = self.work_done.saturating_add(units);
+    }
+
+    /// Every history listed once by each source other than the one the trace read it from
+    /// (ADR-0093): their answers, in the order of `histories`, for judging the histories and
+    /// confirming the transactions they hold. Empty where the run was stopped first.
+    async fn list_histories(
+        &mut self,
+        histories: &[History],
+        listers: &[&dyn FactSource],
+        tip: u64,
+        times: &HashMap<u64, u64>,
+    ) -> Vec<(Option<Span>, Vec<ListAnswer>)> {
+        let mut out = Vec::with_capacity(histories.len());
+        for h in histories {
+            if self.should_stop() {
+                return Vec::new();
+            }
+            let span = history_span(h, tip, times);
+            let answers = list_history(h, listers, span).await;
+            out.push((span, answers));
+            self.worked(list_work(h));
+            self.report(CheckStep::Histories);
+        }
+        out
     }
 
     /// A finding about `subject`.
@@ -1126,9 +1524,31 @@ impl AccountRun<'_, '_> {
         histories: &[History],
         sources: &[&dyn FactSource],
         tx_from: &str,
+        settled: &Settled,
     ) {
         let rec = self.rec;
-        let claim_list: Vec<(&String, &Claim<'_>)> = claims.iter().collect();
+        // Those the history lists confirmed whole (ADR-0093): agreed, no request.
+        let mut said = 0;
+        for hash in claims
+            .keys()
+            .filter(|h| settled.hashes.contains(h.as_str()))
+        {
+            let _ = hash;
+            self.out.transactions.checked += 1;
+            self.out.transactions.agreed += 1;
+            self.done += 1;
+            said += 1;
+            if said % 100 == 0 {
+                self.report(CheckStep::Transactions);
+            }
+        }
+        if said > 0 {
+            self.report(CheckStep::Transactions);
+        }
+        let claim_list: Vec<(&String, &Claim<'_>)> = claims
+            .iter()
+            .filter(|(h, _)| !settled.hashes.contains(h.as_str()))
+            .collect();
         let mut answers: Vec<Vec<ct_providers::Result<Option<TxFacts>>>> = Vec::new();
         for (i, (hash, claim)) in claim_list.iter().enumerate() {
             if self.should_stop() {
@@ -1207,6 +1627,7 @@ impl AccountRun<'_, '_> {
             }
         }
         self.done += 1;
+        self.worked(TX_WORK);
         self.report(CheckStep::Transactions);
     }
 
@@ -1323,20 +1744,29 @@ impl AccountRun<'_, '_> {
 
     /// Every address's facts the trace read (contract or not, activity band, code), against
     /// the sources other than the one that gave them.
-    async fn check_addresses(&mut self, sources: &[&dyn FactSource], tip: u64) {
+    async fn check_addresses(
+        &mut self,
+        accounts: &[(&String, &ct_core::AccountSummary)],
+        sources: &[&dyn FactSource],
+        tip: u64,
+    ) {
         let rec = self.rec;
         let mut counted_any = false;
         let mut counts_needed = false;
-        for (address, a) in &rec.accounts {
+        for (address, a) in accounts {
             if self.should_stop() {
                 break;
             }
             // Said as it starts: a busy address's activity count can take minutes.
             self.report(CheckStep::Addresses);
+            let start = self.work_done;
             let (counted, needed) = self.check_address(address, a, sources, tip).await;
             counted_any |= counted;
             counts_needed |= needed;
             self.done += 1;
+            // The address's own estimate, whatever its count took (a count it overran was
+            // added to the total as it went).
+            self.work_done = self.work_done.max(start + account_work(a));
             self.report(CheckStep::Addresses);
         }
         if counts_needed && !counted_any && !self.stopped {
@@ -1384,8 +1814,20 @@ impl AccountRun<'_, '_> {
             "recorded as {}a contract",
             if a.is_contract { "" } else { "not " }
         );
-        // The busy-wallet band the trace's counts put it in, as every counting source sees it.
-        let bands = activity_bands(address, a, sources, tip).await;
+        // The busy-wallet band the trace's counts put it in, as every counting source sees it;
+        // its progress said every [`COUNT_STEP`] movements counted.
+        let bands = {
+            let start = self.work_done;
+            let budget = account_work(a);
+            let mut tick = |units: u64| {
+                let before = self.work_done.max(start + budget);
+                self.work_done += units;
+                // A count past its estimate: the rest of the work is no less than it was.
+                self.work_total += self.work_done.saturating_sub(before);
+                self.report(CheckStep::Addresses);
+            };
+            activity_bands(address, a, sources, tip, &mut tick).await
+        };
         // Counts left unchecked because only their own source could count them are this
         // address's finding below, not the trace's gap.
         let counts_needed = !bands.moot && !left_out;
@@ -1436,18 +1878,23 @@ impl AccountRun<'_, '_> {
 
     /// Balances the trace read at blocks to place ether its source does not list (ADR-0026):
     /// each read again from a source other than the one the trace used. Address facts.
-    async fn check_balances(&mut self, sources: &[&dyn FactSource]) {
+    async fn check_balances(
+        &mut self,
+        balances: &[(&String, &String)],
+        sources: &[&dyn FactSource],
+    ) {
         let rec = self.rec;
         let mut balance_checked = false;
-        for (key, read) in &rec.balances {
+        for (key, read) in balances {
             if self.should_stop() {
                 break;
             }
             self.done += 1;
+            self.worked(BALANCE_WORK);
             self.report(CheckStep::Balances);
             balance_checked |= self.check_balance(key, read, sources).await;
         }
-        if !rec.balances.is_empty() && !balance_checked && !self.stopped {
+        if !balances.is_empty() && !balance_checked && !self.stopped {
             self.out.gaps.push(no_source_gap(
                 rec,
                 "balances at blocks (where unlisted ether was placed)",
@@ -1527,24 +1974,17 @@ impl AccountRun<'_, '_> {
     async fn check_histories(
         &mut self,
         histories: &[History],
-        all_sources: &[&dyn FactSource],
-        tip: u64,
-        times: &HashMap<u64, u64>,
+        listers: &[&dyn FactSource],
+        lists: Vec<(Option<Span>, Vec<ListAnswer>)>,
     ) {
-        let read_from = history_source(self.rec);
-        let others: Vec<&dyn FactSource> = all_sources
-            .iter()
-            .copied()
-            .filter(|s| s.name() != read_from)
-            .collect();
         let mut listed_any = false;
         let mut unlisted: Vec<String> = Vec::new();
-        for h in histories {
+        for (h, (span, listed)) in histories.iter().zip(lists) {
             if self.should_stop() {
                 break;
             }
             self.report(CheckStep::Histories);
-            let r = check_history(h, &others, tip, times).await;
+            let r = judge_history(h, listers, listed, span).await;
             if r.listed {
                 listed_any = true;
                 self.tally_history(h, &r);
@@ -1761,17 +2201,80 @@ struct Bands {
     notes: Vec<String>,
 }
 
-/// The band a source puts an address in, up to block `tip`.
-async fn source_band(s: &dyn FactSource, address: &str, tip: u64) -> ct_providers::Result<u8> {
-    let at_least = |kind, n| s.activity_at_least(address, kind, n, tip);
-    let tx_m = at_least(Activity::Transactions, ACCOUNT_SERVICE_MEDIUM).await?;
-    let tok_m = at_least(Activity::TokenTransfers, ACCOUNT_SERVICE_MEDIUM).await?;
+/// The band a source puts an address in, up to block `tip`. Each count is asked for a step of
+/// [`COUNT_STEP`] at a time (a counting source goes on from where it stopped), and `tick` told
+/// the work each step took, so a busy address's long count shows its progress (ADR-0093).
+async fn source_band(
+    s: &dyn FactSource,
+    address: &str,
+    tip: u64,
+    tick: &mut (dyn FnMut(u64) + Send),
+) -> ct_providers::Result<u8> {
+    let tx_m = counted_at_least(
+        s,
+        address,
+        Activity::Transactions,
+        ACCOUNT_SERVICE_MEDIUM,
+        tip,
+        tick,
+    )
+    .await?;
+    let tok_m = counted_at_least(
+        s,
+        address,
+        Activity::TokenTransfers,
+        ACCOUNT_SERVICE_MEDIUM,
+        tip,
+        tick,
+    )
+    .await?;
     if !tx_m && !tok_m {
         return Ok(0);
     }
-    let tx_h = tx_m && at_least(Activity::Transactions, ACCOUNT_SERVICE_HIGH).await?;
-    let tok_h = tok_m && at_least(Activity::TokenTransfers, ACCOUNT_SERVICE_HIGH).await?;
+    let tx_h = tx_m
+        && counted_at_least(
+            s,
+            address,
+            Activity::Transactions,
+            ACCOUNT_SERVICE_HIGH,
+            tip,
+            tick,
+        )
+        .await?;
+    let tok_h = tok_m
+        && counted_at_least(
+            s,
+            address,
+            Activity::TokenTransfers,
+            ACCOUNT_SERVICE_HIGH,
+            tip,
+            tick,
+        )
+        .await?;
     Ok(if tx_h || tok_h { 2 } else { 1 })
+}
+
+/// Whether `address` had at least `n` movements of `kind` by block `tip`, asked for a step of
+/// [`COUNT_STEP`] at a time: the same answer as asking for `n` at once.
+async fn counted_at_least(
+    s: &dyn FactSource,
+    address: &str,
+    kind: Activity,
+    n: u64,
+    tip: u64,
+    tick: &mut (dyn FnMut(u64) + Send),
+) -> ct_providers::Result<bool> {
+    let mut k = COUNT_STEP.min(n);
+    loop {
+        if !s.activity_at_least(address, kind, k, tip).await? {
+            return Ok(false);
+        }
+        if k >= n {
+            return Ok(true);
+        }
+        tick(COUNT_STEP / COUNT_ROWS);
+        k = (k + COUNT_STEP).min(n);
+    }
 }
 
 async fn activity_bands(
@@ -1779,6 +2282,7 @@ async fn activity_bands(
     a: &ct_core::AccountSummary,
     sources: &[&dyn FactSource],
     tip: u64,
+    tick: &mut (dyn FnMut(u64) + Send),
 ) -> Bands {
     let recorded = band(a.tx_count.max(a.token_transfer_count));
     let recorded_text = || {
@@ -1802,7 +2306,7 @@ async fn activity_bands(
         notes: Vec::new(),
     };
     for s in sources {
-        match source_band(*s, address, tip).await {
+        match source_band(*s, address, tip, tick).await {
             Ok(b) if b == recorded => out.counted = true,
             Ok(b) => {
                 out.counted = true;
@@ -2042,36 +2546,13 @@ fn move_matches(
         && m.amount == amount
 }
 
-/// A history the trace read, against each source that lists it: every movement and fee a
-/// source lists up to the block the history was complete to must be in the history (each
-/// history is replayed on its own). A movement the history lacks is wrong when a source
-/// confirms it in its transaction, not verified when none can. One listed after that block
-/// arrived after the trace read the history: said as such, never as wrong (ADR-0088).
-async fn check_history(
-    h: &History,
-    sources: &[&dyn FactSource],
-    tip: u64,
-    times: &HashMap<u64, u64>,
-) -> HistoryCheck {
+/// The span of blocks a history is compared over: up to the block it was complete to (a history
+/// read to its end, up to the tip the trace recorded), with the times the recording holds for
+/// its ends. `None`: nothing of it can be compared (all it holds is one block, which may
+/// continue on another page).
+fn history_span(h: &History, tip: u64, times: &HashMap<u64, u64>) -> Option<Span> {
     let to_block = h.listed_to(tip);
-    let asset = h.token.clone().unwrap_or_else(|| "the native coin".into());
-    if to_block < h.first {
-        return HistoryCheck {
-            listed: true,
-            outcome: Some((Severity::Note, NOTHING_COMPARED.into())),
-            nothing_compared: true,
-            later: None,
-        };
-    }
-    // A balance is compared where the history is known complete: up to its reach, or for a
-    // recording that does not say how far a history read to its end was read, up to the
-    // tip as before (a difference there is not verified, never wrong).
-    let balance_to = if h.unsure_to.is_some() {
-        to_block
-    } else {
-        h.reach
-    };
-    let span = Span {
+    (to_block >= h.first).then(|| Span {
         from_block: h.first,
         to_block,
         from_time: if h.first == 0 {
@@ -2080,11 +2561,62 @@ async fn check_history(
             times.get(&h.first).copied()
         },
         to_time: times.get(&to_block).copied(),
+    })
+}
+
+/// What one source answered when asked to list a history (read once: the same answer judges the
+/// history and confirms the transactions it holds, ADR-0093).
+type ListAnswer = ct_providers::Result<HistoryFacts>;
+
+/// A history listed by each source, in order (empty where nothing of it can be compared).
+async fn list_history(
+    h: &History,
+    sources: &[&dyn FactSource],
+    span: Option<Span>,
+) -> Vec<ListAnswer> {
+    let Some(span) = span else {
+        return Vec::new();
+    };
+    let mut out = Vec::with_capacity(sources.len());
+    for s in sources {
+        out.push(s.history(&h.address, h.token.as_deref(), span).await);
+    }
+    out
+}
+
+/// A history the trace read, against each source's list of it (`listed`, one answer per
+/// source, as [`list_history`] read them): every movement and fee a source lists up to the
+/// block the history was complete to must be in the history (each history is replayed on its
+/// own). A movement the history lacks is wrong when a source confirms it in its transaction,
+/// not verified when none can. One listed after that block arrived after the trace read the
+/// history: said as such, never as wrong (ADR-0088).
+async fn judge_history(
+    h: &History,
+    sources: &[&dyn FactSource],
+    listed: Vec<ListAnswer>,
+    span: Option<Span>,
+) -> HistoryCheck {
+    let asset = h.token.clone().unwrap_or_else(|| "the native coin".into());
+    let Some(span) = span else {
+        return HistoryCheck {
+            listed: true,
+            outcome: Some((Severity::Note, NOTHING_COMPARED.into())),
+            nothing_compared: true,
+            later: None,
+        };
+    };
+    // A balance is compared where the history is known complete: up to its reach, or for a
+    // recording that does not say how far a history read to its end was read, up to the
+    // tip as before (a difference there is not verified, never wrong).
+    let balance_to = if h.unsure_to.is_some() {
+        span.to_block
+    } else {
+        h.reach
     };
     let mut listing = Listing::default();
     let mut later = None;
-    for s in sources {
-        let facts: HistoryFacts = match s.history(&h.address, h.token.as_deref(), span).await {
+    for (s, answer) in sources.iter().zip(listed) {
+        let facts: HistoryFacts = match answer {
             Ok(f) => f,
             // A history this source does not list: its sum (and, native, its sent count)
             // against the balance (and nonce) at the window's ends (ADR-0023).

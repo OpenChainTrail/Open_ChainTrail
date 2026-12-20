@@ -277,6 +277,7 @@ mod tests {
             notes: Vec::new(),
             requests: None,
             remade: None,
+            scope: Default::default(),
         };
         let source = Source { block };
         verify_arrivals(&rec, &[&source], &mut v).await;

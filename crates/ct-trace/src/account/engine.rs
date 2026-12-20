@@ -781,6 +781,7 @@ impl<'a> AccountTracer<'a> {
             leads: self.leads.len(),
             checking: None,
             reading: self.reading.clone(),
+            seconds_left: None,
         };
         (self.progress)(p);
     }

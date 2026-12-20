@@ -309,6 +309,11 @@ pub struct VerifyRequest {
     pub case: Option<String>,
     #[serde(default)]
     pub trace: Option<String>,
+    /// `answer`: the quick check, of the facts the trace's answer rests on only (ADR-0093;
+    /// Ethereum, its rollups and Tron: a Bitcoin check is always whole, it takes a minute or
+    /// two). Absent: every fact.
+    #[serde(default)]
+    pub scope: ct_verify::CheckScope,
 }
 
 /// Progress of a running trace or facts check, as both shells send it: the desktop app in its
@@ -330,6 +335,10 @@ pub struct TraceProgress {
     /// Account traces: what is being read now.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reading: Option<ct_trace::Reading>,
+    /// "Verify facts" only: the time left in seconds, from the work done and the work left
+    /// (ADR-0093); absent before any is done.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub seconds_left: Option<u64>,
 }
 
 impl TraceProgress {
@@ -341,6 +350,7 @@ impl TraceProgress {
             leads: p.leads,
             checking: p.checking,
             reading: p.reading.clone(),
+            seconds_left: p.seconds_left,
         }
     }
 }

@@ -1,0 +1,123 @@
+# 0093: "Verify facts" on a busy Tron trace: each history listed once, a quick check of the answer's facts, a time left that moves
+
+Status: Accepted (2026-12-20)
+
+## Context
+
+An outside review timed "Verify facts" on a Tron trace of 4,404 facts at about 85 minutes. For about 25 of
+them the estimate said "about 40 seconds left" while the check counted busy addresses' activity.
+
+Measured on a real trace of a busy USDT address (seed `2df9daa8…bdc9`, 2,000 USDT to a collection address; 4
+whole transactions, 2,153 transactions read only in address histories, 16 addresses, 12 USDT histories,
+2,181 facts), with both optional Tron keys, the check before this record took **1,996 s** and sent
+6,689 requests: 4,486 to TronGrid and 2,203 to Tronscan.
+- **Transactions, 1,730 s.** Every transaction the trace read in a history was asked of TronGrid's node
+  (`gettransactionbyid` and `gettransactioninfobyid`, two requests) and of Tronscan (`transaction-info`,
+  one). TronGrid's pause, 400 ms between requests with a key and 500 ms without, makes that about 0.8 s a
+  transaction, whatever the other host does.
+- **Addresses, 222 s.** A busy address's count reads TronGrid's `/v1` lists, 200 rows a page, up to 10,000
+  rows: up to 50 pages for each list. Progress counted one fact per address, so the estimate (time per fact
+  times facts left) stood still while a count read its pages.
+- **Histories, 45 s.** The histories were listed afterwards from Tronscan, 50 rows a page, to judge whether
+  each one is whole. Those lists already hold every row the transactions step asked for one at a time.
+
+ADR-0015 and ADR-0023 ask that every fact is checked against a source other than the one the trace read
+it from. They do not ask for one request per fact. TronGrid's JSON-RPC batches were tried. Without a key,
+TronGrid refused a batch of two calls ("request credit rate exceeded"), so batching was dropped.
+
+## Decision
+
+1. **Each history is listed once, before the transactions.** The lists the history check reads from a
+   source other than the trace's (Tronscan for a Tron trace read from TronGrid) are read first. The same
+   lists then judge whether each history is whole (`judge_history`, unchanged) and confirm the transactions
+   below. Bitcoin is unchanged. Ethereum and the rollups list as before.
+2. **A transaction is confirmed by the lists** (`settle_by_lists` in `ct-verify/src/account/check.rs`) only
+   when every one of these holds:
+   - the trace read it only in address histories: never whole, and nothing in it moved through something
+     that is not an address (`unaddressed`);
+   - every history the trace read was listed whole by a source. A transaction's other movements touching a
+     read history are then checked by that history's list, as checking the transaction alone would check
+     them. If any history could not be listed whole, no transaction is confirmed this way;
+   - every transfer the trace read in it is in one source's list of one of those histories as often as the
+     trace has it, with the same transaction, kind (native, token, internal), ends, token, amount, block and
+     block time;
+   - every fee of it is listed by the same source as its payer's, with the same amount, block and time;
+   - every block it is in is dated by another source from that chain's block headers, at the time the list
+     gives (point 3). Tronscan gave some of the trace's block heights itself (`with_tronscan_heights`), so its
+     own list cannot confirm them. TronGrid's node API dates them; it is a different service from the `/v1`
+     lists the trace read from (DATA_SOURCES.md).
+
+   A confirmed transaction counts as agreed. The result says how many were confirmed this way, by which
+   lists and with blocks dated by which source (`Verification::notes`). Every other transaction is checked
+   one at a time as before, against every source. That includes one whose row a list holds differently, or
+   does not hold: a wrong amount, block or time is never confirmed. It is asked of each source and found
+   wrong there (tests in `tests/account_lists.rs`). The node's own copy of a confirmed row is no longer read.
+   For a history row it compared one TronGrid service with another. The independent fact, Tronscan's, is
+   still compared, and the height a row carries is still checked against the node's block headers.
+3. **Block times from Tron's block headers** (`TronNode::block_times`, `/wallet/getblock?id_or_num=N&detail=false`).
+   Tron makes a block every 3 seconds, and a slot can be missed (no block), never shared. Two headers read
+   whose times are exactly 3 s per block apart therefore have every block between them in its own slot, so
+   those blocks' times follow without a request. Any other pair is split at the claimed block in the middle
+   and read. A header whose time is off the 3-second grid, or a pair closer than one slot a block, is an
+   error, never a guess, and every row in those blocks is then checked on its own. On the measured trace,
+   the 2,109 blocks of its histories needed 592 headers.
+4. **The time left moves with the work.** `Progress` carries `work_done` and `work_total`: units of about
+   one request (a history page of 50 rows, a transaction checked alone: 3, a busy count: one unit per 200
+   rows it may read up to 10,000, balances: 2). A count is asked in steps of 1,000 rows (`COUNT_STEP`), and
+   each step moves the work done. Work found beyond the first estimate is added to the total as it is done,
+   so the work left only shrinks. The service turns this into `TraceProgress::seconds_left`: the time the
+   work done took, times the work left. The UI says that (`verifyLeftText`) and falls back to the old
+   reckoning only for a check that gives none.
+5. **A quick check of the answer's facts.** `VerifyRequest::scope = "answer"` (`CheckScope::Answer`) checks
+   only the facts the answer rests on: the seed transaction, every transfer the result shows and every
+   lead's route (`verify::answer_facts`), and the addresses on them (contract flags, activity bands). It
+   checks them against the same sources, by the same rules. Histories are not listed and balances are not
+   read. A trace of this run keeps its answer's facts in the evidence store (`EvidenceStore::answer`). A saved
+   trace takes them from its saved report. A Bitcoin check is always whole (the scope is ignored there).
+   A quick check is never said as the full one:
+   - `Verification::passed()` is false for it; `answer_passed()` says it found nothing wrong.
+   - Its verdict reads "The facts behind the answer: checked, none wrong", with "Only the facts behind the
+     answer were checked: not the whole address histories its shares were worked out from, nor the other
+     facts the trace read. "Verify facts" checks every fact."
+   - Reports say "Answer's facts checked" (never "Checked") with the same sentence.
+   - A case's activity log records `scope` and `answer_passed`; the case report says the quick check by
+     name.
+   - An imported trace's mark is cleared only by a full pass (`lib/imported.ts`).
+   - In the UI, a quick result never takes the place of a full check already shown (`useFactCheck`'s
+     `startQuick`), and it runs as its own task.
+
+## Measured
+
+On the same trace, with the same keys, both debug builds, on 2026-12-20:
+
+| | Before | After (two runs) |
+|---|---|---|
+| Whole check | 1,996 s | 464 s and 508 s |
+| Requests | 6,689 (TronGrid 4,486, Tronscan 2,203) | 826 and 827 (TronGrid 772–773, Tronscan 54) |
+| Lists, block headers and transactions | 1,730 s for the transactions alone | 273 s: 51 Tronscan list pages, 592 headers at TronGrid's 400 ms pace; 2,149 of 2,153 transactions confirmed by the lists, 4 read whole checked alone |
+| Activity counts of 16 addresses | 222 s | 187–231 s (172 TronGrid pages of about 100 KB, about 1.1 s each) |
+| Verdict | passed, nothing wrong | the same: passed, nothing wrong, the same tallies |
+
+The quick check of the same trace's answer (19 transactions, 16 addresses, 12 leads) took 271 s: 16 s
+for the transactions and the rest for the 16 addresses' activity counts, which the busy-wallet ends rest
+on. 232 requests; "the facts behind the answer: checked, none wrong".
+
+What is left is TronGrid's: block headers at its pace, and count pages slowed by their size. Running the
+counts beside the lists (another host's work) or several counts at once would bring a check like this one
+towards TronGrid's floor (about 310 s for 772 requests). That needs the address step to run apart from the
+rest of the run's state, and is left for later.
+
+Wrong facts are still found the same way (`tests/account_lists.rs`: a wrong amount, a wrong block or time, a
+block the node dates otherwise, a history no source lists whole, no source that dates blocks;
+`tests/tron_trc10.rs`: a wrong amount through an exchange). The short-trace set, the reference
+implementations and every fact-checker test pass unchanged.
+
+## Consequences
+
+- A busy Tron trace's check is bounded by its history lists (50 rows a request at Tronscan's pause) and
+  its counts. It is no longer bounded by one TronGrid round trip per transaction.
+- Ethereum and the rollups keep checking transactions one at a time. Their listings (Infura's logs,
+  Alchemy's transfers) give no block time, and their node gives no slot rule to date blocks with. The
+  quick check and the moving estimate apply to them as they are.
+- The "Report for the police" action (UX work) can start the quick check first (`startQuick`) and say its
+  result as soon as it is in. The full check can follow.

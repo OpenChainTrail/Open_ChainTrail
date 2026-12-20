@@ -109,6 +109,7 @@ impl Tracer<'_> {
                     leads: self.leads.len(),
                     checking: None,
                     reading: None,
+                    seconds_left: None,
                 });
                 self.trace_back(src, min_amount, &mut work).await;
             }
