@@ -705,7 +705,15 @@ mod tests {
             include_str!("btc.rs"),
             include_str!("btc/forward.rs"),
             include_str!("btc/backward.rs"),
-            include_str!("account/engine.rs"),
+            include_str!("account/engine/mod.rs"),
+            include_str!("account/engine/backward.rs"),
+            include_str!("account/engine/deposit.rs"),
+            include_str!("account/engine/finish.rs"),
+            include_str!("account/engine/forward.rs"),
+            include_str!("account/engine/leads.rs"),
+            include_str!("account/engine/reads.rs"),
+            include_str!("account/engine/replay.rs"),
+            include_str!("account/engine/state.rs"),
         ] {
             for part in src.split("heuristic: ").skip(1) {
                 if let Some(rest) = part.strip_prefix('"') {
