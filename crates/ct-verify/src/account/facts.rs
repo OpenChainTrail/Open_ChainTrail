@@ -343,9 +343,14 @@ pub(crate) fn word_address(word: &str) -> Option<[u8; 20]> {
     hex::decode(&w[24..]).ok()?.try_into().ok()
 }
 
-/// A hex number (with or without `0x`) as u128; `None` if it does not fit.
+/// A hex number (with or without one `0x`) as u128: a node's quantity (`0x0` is zero) or a
+/// 32-byte data word (all zeros is zero). `None` without a digit (`0x`, an empty text: a quantity
+/// has at least one), with anything but hex digits (a sign, a second `0x`), or if it does not fit.
 pub(crate) fn hex_u128(s: &str) -> Option<u128> {
-    let s = s.trim_start_matches("0x");
+    let s = s.strip_prefix("0x").unwrap_or(s);
+    if s.is_empty() || !s.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
     let s = s.trim_start_matches('0');
     if s.is_empty() {
         return Some(0);
@@ -369,6 +374,41 @@ mod tests {
         assert_eq!(word_address(&format!("0x{tail}")), None);
         // 64 bytes with a two-byte character across byte 24: refused, no panic.
         assert_eq!(word_address(&format!("0x0{}0", "é".repeat(31))), None);
+    }
+
+    #[test]
+    fn a_hex_number_reads_zero_as_zero_and_nothing_as_no_number() {
+        // A node's quantities and a data word, with and without the prefix (Tron's have none).
+        assert_eq!(hex_u128("0x0"), Some(0));
+        assert_eq!(hex_u128("0"), Some(0));
+        assert_eq!(hex_u128("0x00"), Some(0));
+        assert_eq!(hex_u128(&format!("0x{}", "0".repeat(64))), Some(0));
+        assert_eq!(hex_u128(&"0".repeat(64)), Some(0));
+        assert_eq!(hex_u128("0x1"), Some(1));
+        assert_eq!(hex_u128("0x0a"), Some(10));
+        assert_eq!(hex_u128("FF"), Some(255));
+        assert_eq!(hex_u128(&format!("0x{}1f", "0".repeat(62))), Some(31));
+        // No digit is no number: never a zero the node did not state.
+        assert_eq!(hex_u128("0x"), None);
+        assert_eq!(hex_u128(""), None);
+        // Hex digits only, one prefix.
+        assert_eq!(hex_u128("0x+5"), None);
+        assert_eq!(hex_u128("+5"), None);
+        assert_eq!(hex_u128("0x0x5"), None);
+        assert_eq!(hex_u128("0x5 "), None);
+        assert_eq!(hex_u128("0xzz"), None);
+        assert_eq!(hex_u128("0x00g"), None);
+        // 128 bits fit, one more does not, however many zeros lead.
+        assert_eq!(hex_u128(&format!("0x{}", "f".repeat(32))), Some(u128::MAX));
+        assert_eq!(
+            hex_u128(&format!("0x{}{}", "0".repeat(32), "f".repeat(32))),
+            Some(u128::MAX)
+        );
+        assert_eq!(hex_u128(&format!("0x1{}", "0".repeat(32))), None);
+        assert_eq!(
+            hex_u128(&format!("0x{}1{}", "0".repeat(31), "0".repeat(32))),
+            None
+        );
     }
 
     /// A source that reads transactions only: every other reading is `Unsupported`, never a

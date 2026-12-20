@@ -2,7 +2,7 @@ name: Test build
 
 # Installers for testing, without a release: on every push to main, and from the Actions tab
 # ("Run workflow") for any branch. They are downloads on the run's page (Artifacts), kept
-# 30 days. Each build records its version as <version>+test.<commit>, so traces and reports
+# 7 days. Each build records its version as <version>+test.<commit>, so traces and reports
 # made with it never claim to come from a release, and its installers carry the build number
 # <version>+<run number> (MSI version <version>.<run number>), so a test installer is never the
 # same installer version as the release's. Releases come only from release.yml,
@@ -122,7 +122,7 @@ jobs:
         with:
           name: chaintrail-test-${{ matrix.artifact }}-${{ env.SHORT_SHA }}
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7
           path: |
             ${{ env.OUT }}/bundle/msi/*.msi
             ${{ env.OUT }}/bundle/nsis/*.exe

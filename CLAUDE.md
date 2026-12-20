@@ -220,7 +220,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   scene as a PNG where WebGL can draw it (`scenePng` in `components/Scene3D.tsx`, drawn by `scene3d/picture.ts`; only when chosen, `lib/scenePref.ts`, ADR-0068), the label pack digests as an appendix table (`packAppendix`, ADR-0067; a one-trace report also says its packs in one line), a contents list in case reports, `lib/pdfExport.ts` saves them; the short report (ADR-0061), `lib/reportShort.ts`: a trace on two pages
   in the full report's own blocks and words, laid out with less (`SHORT_FITS`) until it fits; it states nothing the full report does not;
   "Report for the police (PDF)" saves it once Verify facts has run, through `lib/tasks.ts`, or at once unchecked
-  (`lib/policeReport.ts`, `components/board/police.tsx`, ADR-0089: the check is a `ReportCheck`, a quicker one can take its place); a case report (ADR-0036 stage 5) starts from
+  (`lib/policeReport.ts`, `components/board/police.tsx`, ADR-0089: the check is a `ReportCheck`; on an account trace its `quick` check of the answer's facts runs first and the report is saved with it, said as a quick check, then the full one, ADR-0093 addendum); a case report (ADR-0036 stage 5) starts from
   `components/CaseReport.tsx`: the check before it (`lib/caseChecks.ts`; `lib/caseReportData.ts` reads the
   saved traces and each one's latest facts check from the activity log), the parts to print, and PDF or
   HTML (`lib/html.ts`, `lib/htmlExport.ts`: the same blocks, one file that loads and runs nothing; one trace's report

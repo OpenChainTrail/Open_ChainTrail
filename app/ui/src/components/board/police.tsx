@@ -13,10 +13,16 @@ export function usePoliceReport(trace: Trace, check: FactCheck, ex: Exports, sai
   // One report per check: the trace's own facts check, joined wherever it runs.
   const key = checkKeyOf(trace, check.target) ?? `police:${trace.chain}:${trace.direction}:${trace.seed}`;
   const state = useSyncExternalStore(policeReports.subscribe, () => policeReports.state(key));
-  // The check the report waits for: "Verify facts" in full (a quicker one can be given here).
-  const reportCheck: ReportCheck = {
-    done: () => (check.verifying ? null : check.verification),
-    start: check.run,
+  // The checks the report waits for (ADR-0093 point 5): the quick check of the answer's facts
+  // first, its result said as soon as it is in, then "Verify facts" in full. Both are for the
+  // page the report was asked on, also when the second starts after that page was left.
+  const reportCheck = (): ReportCheck => {
+    const href = window.location.hash || "#/";
+    return {
+      done: () => (check.verifying ? null : check.verification),
+      quick: () => check.runQuick(href),
+      start: () => check.run(href),
+    };
   };
   // Where the report went, said once for screen readers.
   const last = useRef(state);
@@ -27,7 +33,7 @@ export function usePoliceReport(trace: Trace, check: FactCheck, ex: Exports, sai
   }, [state, said]);
   return {
     state,
-    run: () => policeReports.run(key, reportCheck, ex.shortPdfWith),
+    run: () => policeReports.run(key, reportCheck(), ex.shortPdfWith),
     saveNow: () => void policeReports.saveUnchecked(key, ex.shortPdfWith),
     forget: () => policeReports.forget(key),
   };

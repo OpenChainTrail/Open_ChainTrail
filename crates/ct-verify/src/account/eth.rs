@@ -850,3 +850,79 @@ fn keccak_hex(code: &str) -> Option<String> {
     let bytes = hex::decode(code.trim_start_matches("0x")).ok()?;
     Some(format!("0x{}", hex::encode(Keccak256::digest(&bytes))))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The receipt of an Optimism transaction as Infura answered it (saved for
+    /// `tests/rollup_verify.rs`): its first log, index `0x0`, is a token transfer.
+    fn saved_receipt() -> Value {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/inf_op_unlisted.json"
+        );
+        let saved: serde_json::Map<String, Value> =
+            serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let hash = "0x9ba6ee4e5a0b0adf3788fbf438c2dcbac7b7e58b0cef96865bda103034cd87b1";
+        let (_, answer) = saved
+            .iter()
+            .find(|(k, _)| k.contains("eth_getTransactionReceipt") && k.contains(hash))
+            .unwrap();
+        let v: Value = serde_json::from_str(answer.as_str().unwrap()).unwrap();
+        v["result"].clone()
+    }
+
+    #[test]
+    fn the_first_log_of_a_receipt_is_read_with_index_zero() {
+        let r = saved_receipt();
+        let first = &r["logs"][0];
+        assert_eq!(first["logIndex"], "0x0");
+        assert_eq!(bridges::parse(first).unwrap().index, 0);
+        assert_eq!(bridges::parse(&r["logs"][1]).unwrap().index, 1);
+        let m = log_move(None, first).unwrap();
+        assert_eq!(m.amount, 0x8_bbab_287f);
+        assert_eq!(m.token.as_deref(), first["address"].as_str());
+        // An index that is no number is no log: never one read as index 0.
+        let mut l = first.clone();
+        l["logIndex"] = json!("0x");
+        assert!(bridges::parse(&l).is_none());
+    }
+
+    /// Hand-made from the saved transfer above: its amount set to zero. The log is a transfer
+    /// of nothing, stated as such; the checker asks no history for it (`check.rs` compares
+    /// amounts above zero, as the app's reader keeps them).
+    #[test]
+    fn a_transfer_log_of_zero_is_a_move_of_zero() {
+        let mut l = saved_receipt()["logs"][0].clone();
+        l["data"] = json!(format!("0x{}", "0".repeat(64)));
+        assert_eq!(log_move(None, &l).unwrap().amount, 0);
+        // Data that is not one word states no amount: no move, never a zero.
+        l["data"] = json!("0x");
+        assert_eq!(log_move(None, &l), None);
+        l["data"] = json!(format!("0x{}", "0".repeat(128)));
+        assert_eq!(log_move(None, &l), None);
+    }
+
+    /// Hand-made in the event's layout (ADR-0026): a delivery of zero is read as zero, not
+    /// as no event.
+    #[test]
+    fn a_bridge_delivery_of_zero_is_read_as_zero() {
+        let to = "5e903981f9c8fce6c2c48214e3c8056de91c291b";
+        let topic = |a: &str| format!("0x{}{a}", "0".repeat(24));
+        let l = |amount: &str| {
+            json!({
+                "address": OP_L2_STANDARD_BRIDGE,
+                "topics": [ETH_BRIDGE_FINALIZED, topic(&"1".repeat(40)), topic(to)],
+                "data": format!("0x{amount:0>64}{}", "0".repeat(64)),
+                "logIndex": "0x0",
+            })
+        };
+        let d = op_bridge_delivery(&l("0")).unwrap();
+        assert_eq!((d.to, d.amount, d.token), (format!("0x{to}"), 0, None));
+        assert_eq!(
+            op_bridge_delivery(&l("17cd9d4ffec000")).unwrap().amount,
+            6_700_000_000_000_000
+        );
+    }
+}

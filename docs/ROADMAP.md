@@ -550,9 +550,15 @@ Dates are not committed; quality is.
       a busy USDT trace of 2,181 facts: 1,996 s and 6,689 requests → 464–508 s and 827; its quick check 271 s.
       Not yet through a gate run
 - [ ] Activity counts beside the history lists, or several at once (ADR-0093 "Measured": about 150 s more off a
-      busy Tron check; the address step has to run apart from the run's state)
-- [ ] The "Report for the police" action starts the quick check first (`useFactCheck().startQuick`), then the
-      full one (ADR-0093 point 5; UX work)
+      busy Tron check; the address step has to run apart from the run's state). Looked at on 2026-12-20, not
+      done: the lists are Tronscan's (about 54 requests on the measured trace), so the time to win is TronGrid's on
+      both sides, the block headers `settle_by_lists` reads and the count pages; running them together means two
+      requests to TronGrid in flight at its pace. Whether TronGrid answers that without suspending the key, and
+      what it saves, only a live run with keys can show; `check_address` also writes the run's tallies and
+      progress as it goes and would first have to return its outcome instead
+- [x] The "Report for the police" action starts the quick check first (`useFactCheck().runQuick`), saves the
+      report with its result said as a quick check, then runs the full one and saves it again, never both checks
+      at once (ADR-0093 point 5 and addendum; `PoliceReports`, `ReportCheck::quick`)
 
 ## Phase 6: Investigation workspace (ADR-0036, after the release gate)
 Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
@@ -1124,11 +1130,26 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [ ] Read the first Stryker runs of `model.ts`, `routeTable.ts` and `report.ts`, and what is left of `format.ts`
       (53 of 517 after the sample, most equivalent: a `BigInt` that throws the check's own `RangeError`, message
       words; `distinctShortIds`' round limit and `shortSeed`'s optional groups to look at)
-- [ ] `esplora.rs` survivors the sample found (`name`, `tip_height` answering a constant): need a recorded answer
-      served locally to test
-- [ ] The verifier's `facts::hex_u128` reads `0x0` as no number: a zero token balance at a block is reported as an
-      error and a bridge event at log index 0 is not decoded (both fail safe); fix with a look at the zero-value
-      transfers it skips on purpose (ADR-0094)
+- [x] `esplora.rs` survivors the sample found (`name`, `tip_height` answering a constant): tested against a listener
+      on 127.0.0.1 that serves saved answers by path (the tip height recorded 2026-12-20); cargo-mutants on the file
+      now misses none (12 caught, 16 unviable)
+- [x] The verifier's `facts::hex_u128` and zero: looked at, and the note in ADR-0094 was wrong (see its correction):
+      `0x0` and an all-zero word always read as zero, held now by tests on saved answers (a zero token balance, a
+      log at index 0) and on a transfer and a bridge delivery of zero; a transfer of zero is asked of no history,
+      as the reader keeps none. Tightened: no digit (`0x`, empty), a sign or a second `0x` is no number
+- [x] The first weekly mutation run read (2026-12-20, on the commit before ADR-0094's wider parts: heuristics, the
+      Bitcoin and account engines only; no coverage run yet). Nine parts, 7 to 44 minutes each against a limit of
+      350: no part count changed. 459 missed and 20 timed out of 2,315. Tested from it: the Lightning close rule
+      (every token of the 2-of-2 script, both force-close markers), dormancy's edges and wording, the account
+      deposit pattern's edges, cluster evidence and a change guess below High, look-alikes never on Bitcoin; those
+      five files now leave two equivalent mutants (`deposit_pattern`'s guard, which `sweep_test` repeats, and
+      `mostly_dormant`'s `sampled > 0`)
+- [ ] The rest of that run's survivors to read: ct-heuristics `btc/coinjoin.rs` 30, `btc/shape.rs` 13, `btc/change.rs`
+      7, `btc/deposit.rs` 6 (threshold edges and arithmetic); ct-trace `btc.rs` 86, `btc/backward.rs` 51,
+      `btc/forward.rs` 25, the account engine 131 (now `account/engine/`), `account/allocate.rs` 41, `bridge.rs` 16,
+      `graph.rs` 13, others 14. Only the crate's own tests ran: plant each by hand against ct-verify's reference
+      comparison before adding a test. The first runs of the fact checker, parsers, labels and Stryker parts are
+      still to come
 - [ ] A mutation run on a pull request that changes a rule, limited to the files it changes
 - [x] The 3D view's stage split into its parts (`components/scene3d/`: `createStage` in `stage.ts` wires set-up, points,
       links, names, camera, map, input and picture), behaviour unchanged (`e2e/space`, `fp`, `snips` the same)

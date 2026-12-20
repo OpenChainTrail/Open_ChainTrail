@@ -643,6 +643,31 @@ try {
     check(after, "and the line says the second copy prints the check");
     await slow.close();
   }
+  {
+    // An account trace (ADR-0093 point 5): the quick check of the answer's facts runs first and
+    // the report is saved with it as soon as it is in, said as a quick check, never as the
+    // full one; then every fact is checked, one check at a time, and the report saved again.
+    const acct = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await acct.goto(
+      `${BASE}/?mock=1&delay=3000#/trace?chain=ethereum&hash=0xd4fb772dab980fe6d6d59e2f414e7b499cddd8616e6edb272316fc8e57a73635&to=0x57efff6c3ef1891662c04adfd0fb92aeda736456&token=0xdac17f958d2ee523a2206206994597c13d831ec7&dir=forward&run=1`,
+    );
+    await acct.waitForSelector(".story-headline", { timeout: 30000 });
+    const status = (text) => acct.locator(".police-status").filter({ hasText: text }).first().waitFor({ timeout: 8000 }).then(() => true, () => false);
+    const first = acct.waitForEvent("download", { timeout: 20000 }).then((d) => d, () => null);
+    await acct.locator("aside.side .keep-actions [data-police-report]").click();
+    check(await status("Checking the facts behind the answer first (a quick check)"), "on an account trace the police report starts with the quick check of the answer's facts, and says so");
+    const quickCopy = await first;
+    const second = acct.waitForEvent("download", { timeout: 20000 }).then((d) => d, () => null);
+    check(quickCopy !== null && quickCopy.suggestedFilename().startsWith("chaintrail-short-report"), "the report is saved as soon as the quick check is in");
+    check(
+      await status("That copy prints a quick check: only the facts behind the answer were checked") && await status("Every fact is being checked now"),
+      "its line says that copy as a quick check, not as the check of every fact, and that the full check runs now",
+    );
+    const fullCopy = await second;
+    check(fullCopy !== null, "when the full check ends, the report is saved again");
+    check(await status("The report prints the check of its facts: "), "and only then the line says the report prints the check of its facts");
+    await acct.close();
+  }
 
   // Settings: for each key, one of the wrong shape is refused; a key is kept, shown only by
   // its end, and removed. Each key has its own section.
