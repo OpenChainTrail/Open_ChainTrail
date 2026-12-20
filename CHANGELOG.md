@@ -77,6 +77,10 @@ GitHub also say what the accuracy gate checked on that commit.
   says the contracts are Tornado Cash's, not that they are sanctioned now.
 
 **Checks and small fixes**
+- The app is about 87 MB smaller once installed: the built-in address lists are stored in a compact form that
+  is searched as it is, with the same answers. Downloads shrink by up to 70 MB (the Windows setup program, which
+  already packed the lists tightly, by about 11 MB). Label lookups for Bitcoin addresses take about half the
+  time they did.
 - Settings' "Check for a newer version" now finds releases marked as pre-releases, which every ChainTrail release
   is, instead of saying that none has been published.
 - An error from a damaged file shows at most a short excerpt of what the reader could not read, so a broken case

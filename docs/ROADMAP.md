@@ -150,6 +150,10 @@ Dates are not committed; quality is.
 - [x] Every wallet WalletExplorer names, all their addresses (38,298,120 of 275 services, Medium, third party,
       each kept as its first 8 bytes: ADR-0062 point 9 and ADR-0063 addendum 2 of 2026-12-19, the owner's
       choice; label lookups work out an address's bytes once for all sets)
+- [x] Address sets stored compactly (ADR-0087): each set compiled in as Elias-Fano over its records' first 8
+      bytes, the rest as it is, searched in place with the same answers (`crates/ct-labels/src/compact.rs`,
+      written by `build.rs`); the files in `data/labels/sets` unchanged; embedded sets 326 MB to 239 MB, the
+      program 357 MB to 271 MB, lookups about twice as fast (`examples/set_lookup.rs`)
 - [ ] Still to find a route for: the full wbtc.network list, Tronscan's tags
 
 ## Phase 3: Desktop app

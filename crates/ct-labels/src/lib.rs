@@ -6,6 +6,7 @@
 //! folder. Every label becomes an `Attribution` claim with its source, never a fact.
 
 mod builtin;
+mod compact;
 mod error;
 mod index;
 pub mod ofac;
