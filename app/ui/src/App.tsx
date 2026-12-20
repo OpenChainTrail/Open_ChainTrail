@@ -309,7 +309,8 @@ export function App() {
             <a href={href({ page: "labels" })} aria-current={route.page === "labels" ? "page" : undefined}>
               Labels
             </a>
-            <MoreMenu current={route.page === "glossary" || route.page === "accuracy" || route.page === "settings"} status={status} />
+            {/* Settings is marked on its own button beside, so More is not the current page twice (ADR-0085). */}
+            <MoreMenu current={route.page === "glossary" || route.page === "accuracy"} status={status} />
           </nav>
           <LevelSwitch />
           <Shortcuts />

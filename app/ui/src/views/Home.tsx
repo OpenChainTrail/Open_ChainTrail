@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { call, isMock } from "../api/client";
 import type { AccountTxView, SettingsView } from "../api/types";
 import { KeySetup } from "../components/KeySetup";
@@ -234,7 +234,7 @@ function Readiness({ keys }: { keys: SettingsView }) {
         </li>
       </ul>
       {open && !evmReady && (
-        <div id="ready-setup" ref={setup}>
+        <div id="ready-setup" className="ready-setup" ref={setup}>
           <KeySetup which="alchemy" />
         </div>
       )}
@@ -308,6 +308,7 @@ export function Home({ onLookup, lookupError = null }: { onLookup?: (query: stri
   const demos = useAccountDemos();
   const keys = useKeys();
   const evmLocked = keys !== null && !keys.alchemy_key_set;
+  const cardId = useId();
   return (
     <div className="page">
       <div className="home">
@@ -327,18 +328,31 @@ export function Home({ onLookup, lookupError = null }: { onLookup?: (query: stri
         <section style={{ display: "grid", gap: 10 }}>
           <h2>Or try a documented case</h2>
           <div className="examples">
-            {EXAMPLES.filter((e) => !isMock || e.demo).map((e) => (
-              <a key={e.title} className="example" href={href(e.route)} style={{ color: "inherit", textDecoration: "none" }}>
+            {EXAMPLES.filter((e) => !isMock || e.demo).map((e, i) => (
+              // A short name for the whole card, its sentences as its description (ADR-0085): the card is
+              // one link, and its "Run trace" a look, not a second control.
+              <a
+                key={e.title}
+                className="example"
+                href={href(e.route)}
+                style={{ color: "inherit", textDecoration: "none" }}
+                aria-label={`Run trace: ${e.title}`}
+                aria-describedby={e.needsKey && evmLocked ? `${cardId}-ex${i} ${cardId}-key${i}` : `${cardId}-ex${i}`}
+              >
                 <span style={{ display: "grid", gap: 2 }}>
                   <strong>{e.title}</strong>
-                  <span className="muted small example-text" title={e.text}>
+                  <span id={`${cardId}-ex${i}`} className="muted small example-text" title={e.text}>
                     {e.text}
                   </span>
                   {e.needsKey && evmLocked && (
-                    <span className="small example-note">Needs the free Alchemy key: the trace asks for it when it starts.</span>
+                    <span id={`${cardId}-key${i}`} className="small example-note">
+                      Needs the free Alchemy key: the trace asks for it when it starts.
+                    </span>
                   )}
                 </span>
-                <span className="btn">Run trace</span>
+                <span className="btn" aria-hidden="true">
+                  Run trace
+                </span>
               </a>
             ))}
           </div>
@@ -358,13 +372,24 @@ export function Home({ onLookup, lookupError = null }: { onLookup?: (query: stri
               cases.
             </p>
             <div className="examples">
-              {demos.map((e) => (
-                <a key={e.title} className="example" href={href(e.route)} style={{ color: "inherit", textDecoration: "none" }}>
+              {demos.map((e, i) => (
+                <a
+                  key={e.title}
+                  className="example"
+                  href={href(e.route)}
+                  style={{ color: "inherit", textDecoration: "none" }}
+                  aria-label={`Open: ${e.title}`}
+                  aria-describedby={`${cardId}-demo${i}`}
+                >
                   <span style={{ display: "grid", gap: 2 }}>
                     <strong>{e.title}</strong>
-                    <span className="muted small">{e.text}</span>
+                    <span id={`${cardId}-demo${i}`} className="muted small">
+                      {e.text}
+                    </span>
                   </span>
-                  <span className="btn">Open</span>
+                  <span className="btn" aria-hidden="true">
+                    Open
+                  </span>
                 </a>
               ))}
             </div>

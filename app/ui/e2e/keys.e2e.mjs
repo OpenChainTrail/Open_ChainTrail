@@ -59,12 +59,23 @@ try {
   );
   check((await page.locator(".example-note").count()) === 1, "the Ethereum example says it needs the key");
   const example = await page.locator("a.example", { hasText: "Exchange 10" }).getAttribute("href");
+  // A card is one link with a short name; its sentences and the key note describe it (ADR-0085).
+  const card = page.getByRole("link", { name: /^Run trace: Exchange 10 hack/ });
+  const described = await card.evaluate((a) =>
+    (a.getAttribute("aria-describedby") ?? "")
+      .split(" ")
+      .map((id) => document.getElementById(id)?.textContent ?? "")
+      .join(" "),
+  );
+  check((await card.count()) === 1 && /Needs the free Alchemy key/.test(described), "a documented case's card has a short name and its sentences as description");
   await page.getByRole("button", { name: "Set it up now" }).click();
   check((await page.locator("#ready-setup .key-setup").count()) === 1, "the key's setup opens on the start page");
   await page.waitForTimeout(800);
   const inView = await page.evaluate(() => {
     const r = document.getElementById("ready-setup")?.getBoundingClientRect();
-    return !!r && r.top >= 0 && r.top < window.innerHeight;
+    // Clear of the top bar, not under its edge (ADR-0085).
+    const bar = document.querySelector(".topbar")?.getBoundingClientRect().bottom ?? 0;
+    return !!r && r.top >= bar + 4 && r.top < window.innerHeight;
   });
   check(inView, "the opened setup is scrolled into view");
 

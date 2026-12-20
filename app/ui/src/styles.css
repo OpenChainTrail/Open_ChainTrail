@@ -9,6 +9,8 @@
   /* A form field's edge: 3:1 against the page and the panels (WCAG 1.4.11; audit A11Y-9).
      --rule stays for dividers. */
   --field-border: #7d8c98;
+  /* What dims the page behind a sheet: dark in both themes (ink is light in the dark one). */
+  --scrim: rgb(8 16 24 / 55%);
   --ink: #14283a;
   --muted: #5c6b78;
   --trail: #2d6e8e;
@@ -74,6 +76,7 @@
     --surface-2: #1d2f3f;
     --rule: #2a3e50;
     --field-border: #5f7486;
+    --scrim: rgb(0 0 0 / 62%);
     --ink: #dce5ec;
     --muted: #93a3b1;
     --trail: #6fb0d2;
@@ -113,6 +116,7 @@
   --surface-2: #1d2f3f;
   --rule: #2a3e50;
   --field-border: #5f7486;
+  --scrim: rgb(0 0 0 / 62%);
   --ink: #dce5ec;
   --muted: #93a3b1;
   --trail: #6fb0d2;
@@ -231,6 +235,19 @@ p {
 .nowrap > .mono {
   white-space: nowrap;
   overflow-wrap: normal;
+}
+
+/* A full id on a line of its own: it wraps in its column, "Copy" stays beside its first line. */
+.id-block {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.id-block > .mono {
+  min-width: 0;
+}
+.id-block > .copy {
+  flex: none;
 }
 
 .muted {
@@ -3327,7 +3344,7 @@ table.route-table tr.route-cross td {
   display: grid;
   place-items: center;
   padding: 16px;
-  background: color-mix(in srgb, var(--ink) 45%, transparent);
+  background: var(--scrim);
 }
 .sheet {
   width: min(880px, 100%);
@@ -3433,7 +3450,10 @@ kbd {
 }
 .settings-open[aria-current="page"] {
   color: var(--ink);
-  box-shadow: inset 0 -3px 0 var(--amber);
+  background: var(--surface-2);
+  /* The current page's amber mark as a whole ring: an inset bar is cut by the circle (ADR-0085). */
+  border-color: var(--amber);
+  box-shadow: inset 0 0 0 1px var(--amber);
 }
 .shortcuts-open {
   width: 34px;
@@ -4722,6 +4742,10 @@ details.story-step-body[open] > .story-line {
 }
 .example-note {
   color: var(--amber-text);
+}
+/* The key's setup, opened on the start page, scrolls in clear of the top bar (ADR-0085). */
+.ready-setup {
+  scroll-margin-top: 16px;
 }
 
 /* The 3D view (ADR-0054): the scene fills its tab; names, legend and tools lie over it. */

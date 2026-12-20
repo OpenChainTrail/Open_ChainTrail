@@ -108,6 +108,12 @@ try {
     "a proxy that cannot be used is said to stop every request, not to connect directly",
   );
   await page.goto(`${BASE}/?mock=1#/settings`);
+  await page.waitForSelector('section[aria-labelledby="forget"]');
+  // Settings is the current page once, on its own button, not under More as well (ADR-0085).
+  check(
+    (await page.locator('.settings-open[aria-current="page"]').count()) === 1 && (await page.locator(".nav-more-open.current").count()) === 0,
+    "the top bar marks Settings as the page shown once",
+  );
 
   // Forget my data: asked in the page, then done.
   const forget = page.locator('section[aria-labelledby="forget"]');

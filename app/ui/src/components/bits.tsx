@@ -179,22 +179,26 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
   );
 }
 
-/** A long id (address or txid): full in mono, or shortened with the full value on hover. */
+/** A long id (address or txid): full in mono, or shortened with the full value on hover. `block`:
+ * on a line of its own, the id wrapping in its column with "Copy" beside its first line, so no
+ * last character lands alone beside the button (ADR-0085). */
 export function Id({
   value,
   short = false,
   href,
   copy = true,
+  block = false,
 }: {
   value: string;
   short?: boolean;
   href?: string;
   copy?: boolean;
+  block?: boolean;
 }) {
   const text = short ? shortId(value) : value;
   const link = safeHref(href);
   return (
-    <span className={short ? "nowrap" : undefined}>
+    <span className={short ? "nowrap" : block ? "id-block" : undefined}>
       {link ? (
         <a className="mono" href={link} title={value}>
           {text}
