@@ -22,6 +22,8 @@ fn starts(tx: u32, to: u16, more: &[(u32, u16)]) -> AccountSeed {
             .map(|&(tx, to)| AccountStart {
                 tx_hash: hash(tx),
                 to: eth(to),
+                share: None,
+                mixed_in: None,
             })
             .collect(),
     }
@@ -248,12 +250,13 @@ async fn starts_the_rules_do_not_cover_are_refused() {
     let why = refused(&p, starts(1, 2, &[(1, 2)]), fwd()).await;
     assert!(why.contains("named by two starts"), "{why}");
 
-    let share = AccountTraceConfig {
-        seed_share: Some(5),
-        ..fwd()
-    };
-    let why = refused(&p, starts(1, 2, &[(2, 2)]), share).await;
-    assert!(why.contains("continuation"), "{why}");
+    let mut seed = starts(1, 2, &[(2, 2)]);
+    seed.more[0].share = Some(51);
+    let why = refused(&p, seed.clone(), fwd()).await;
+    assert!(why.contains("more than the transfer (50)"), "{why}");
+    seed.more[0].share = Some(0);
+    let why = refused(&p, seed, fwd()).await;
+    assert!(why.contains("share to follow is 0"), "{why}");
 
     // A start whose transaction paid the address nothing in the trace's asset.
     let why = refused(&p, starts(1, 2, &[(3, 2)]), fwd()).await;
@@ -276,4 +279,45 @@ async fn one_start_reads_and_writes_as_before() {
     let r = run(&p, seed, fwd()).await;
     let text = serde_json::to_string(&r).unwrap();
     assert!(!text.contains("\"starts\""), "{text}");
+}
+
+/// A follow-up of a lead's transfers continues each with its own traced share and mixing
+/// point: the first start's are the settings', each other one's its own.
+#[tokio::test]
+async fn each_start_continues_with_its_own_share() {
+    let p = MemoryAccount::new([pay(1, 1, 2, 100), pay(2, 7, 2, 50), pay(3, 2, 3, 150)]);
+    let mut seed = starts(1, 2, &[(2, 2)]);
+    seed.more[0].share = Some(20);
+    seed.more[0].mixed_in = Some(hash(9));
+    let config = AccountTraceConfig {
+        seed_share: Some(60),
+        ..fwd()
+    };
+    let r = run(&p, seed, config).await;
+    assert_eq!(r.seed_amount, 80);
+    assert_eq!(r.seed_transfer_amount, 150);
+    let traced: Vec<_> = r.starts.iter().map(|s| (s.amount, s.traced)).collect();
+    assert_eq!(traced, vec![(100, 60), (50, 20)]);
+    assert_eq!(r.leads.len(), 1, "{:#?}", r.leads);
+    let l = &r.leads[0];
+    assert_eq!(l.amount, 80);
+    // 60 came unmixed and was then mixed here with the rest of the wallet's funds; 20 came
+    // as an allocation already.
+    assert!(l.mixed_in.is_some());
+    assert!(l.certain <= 60, "{l:#?}");
+}
+
+/// A part reaching a start that is traced only in part joins the rest of its transfer, as a
+/// transfer reached again does; only what is beyond the transfer is counted twice.
+#[tokio::test]
+async fn a_partly_traced_start_takes_what_its_transfer_has_left() {
+    let p = MemoryAccount::new([pay(1, 1, 2, 100), pay(2, 2, 3, 100), pay(3, 3, 6, 100)]);
+    // The second start follows 40 of the 100 that 2 paid 3; the first start's 100 arrive in
+    // the same transfer: 60 of them fit beside the 40, the other 40 are the start's own.
+    let mut seed = starts(1, 2, &[(2, 3)]);
+    seed.more[0].share = Some(40);
+    let r = run(&p, seed, fwd()).await;
+    assert_eq!(r.seed_amount, 140);
+    assert_eq!(amount_at(&r, &at_start(), 3), 40, "{:#?}", r.leads);
+    assert_eq!(amount_at(&r, &LeadKind::AtRest, 6), 100, "{:#?}", r.leads);
 }

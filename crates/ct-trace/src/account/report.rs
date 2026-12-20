@@ -71,6 +71,18 @@ pub struct AccountSeed {
 pub struct AccountStart {
     pub tx_hash: String,
     pub to: Address,
+    /// Continuing an earlier trace from this start: follow only this much of what the
+    /// transaction paid the address (the first start's is the settings' `seed_share`).
+    #[serde(
+        with = "units::option",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub share: Option<u128>,
+    /// Continuing an earlier trace whose funds at this start were already mixed in this
+    /// transaction (the first start's is the settings' `mixed_in`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mixed_in: Option<String>,
 }
 
 impl AccountSeed {
@@ -78,6 +90,14 @@ impl AccountSeed {
     pub fn starts(&self) -> Vec<(&str, &Address)> {
         std::iter::once((self.tx_hash.as_str(), &self.to))
             .chain(self.more.iter().map(|s| (s.tx_hash.as_str(), &s.to)))
+            .collect()
+    }
+
+    /// Each start's share to follow and mixing point, the first one first: the settings'
+    /// for the first, its own for each other.
+    pub fn continued(&self, config: &AccountTraceConfig) -> Vec<(Option<u128>, Option<String>)> {
+        std::iter::once((config.seed_share, config.mixed_in.clone()))
+            .chain(self.more.iter().map(|s| (s.share, s.mixed_in.clone())))
             .collect()
     }
 }
@@ -93,6 +113,9 @@ pub struct AccountStartTransfer {
     pub time: Option<u64>,
     #[serde(with = "units")]
     pub amount: u128,
+    /// The part of it that is traced (less than `amount` when continuing with a share).
+    #[serde(with = "units")]
+    pub traced: u128,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

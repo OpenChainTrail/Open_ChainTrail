@@ -170,12 +170,14 @@ pub async fn trace_account(
     let chain = provider.chain();
     let several = !seed.more.is_empty();
     if several {
-        several_allowed(&seed, &config)?;
+        several_allowed(&seed)?;
     }
-    // Each start: its transaction, read once, and what it paid the address in the asset.
+    // Each start: its transaction, read once, what it paid the address in the asset, and the
+    // part of that to trace with its mixing point (a continuation's; else all of it, unmixed).
     let mut read: Vec<AccountTx> = Vec::new();
-    let mut parts: Vec<(AccountTx, Address, Vec<ct_core::Transfer>)> = Vec::new();
-    for (hash, to) in seed.starts() {
+    let mut parts: Vec<Part> = Vec::new();
+    let continued = seed.continued(&config);
+    for ((hash, to), (share, mixed_in)) in seed.starts().into_iter().zip(continued) {
         let tx = match read.iter().find(|t| t.hash == hash) {
             Some(tx) => tx.clone(),
             None => {
@@ -200,42 +202,52 @@ pub async fn trace_account(
                     .unwrap_or_else(|| chain.native_symbol().into())
             )));
         }
-        parts.push((tx, to.clone(), transfers));
+        let paid: u128 = transfers
+            .iter()
+            .try_fold(0u128, |acc, t| acc.checked_add(t.amount.raw))
+            .ok_or_else(|| {
+                ProviderError::InvalidInput(format!(
+                    "the transfers of {hash} are too large to add up (typical of spam tokens)"
+                ))
+            })?;
+        let traced = match share {
+            Some(s) if s > paid => {
+                return Err(ProviderError::InvalidInput(format!(
+                    "the share to follow ({s}) is more than the transfer ({paid})"
+                )));
+            }
+            // Never read as "all of it": a continuation of nothing has nothing to follow.
+            Some(0) => {
+                return Err(ProviderError::InvalidInput(
+                    "the share to follow is 0: there is nothing to trace".into(),
+                ));
+            }
+            Some(s) => s,
+            None => paid,
+        };
+        parts.push(Part {
+            tx,
+            to: to.clone(),
+            transfers,
+            paid,
+            traced,
+            mixed_in,
+        });
     }
-    let (tx, _, first_transfers) = &parts[0];
-    let tx = tx.clone();
-    let first = &first_transfers[0];
+    let tx = parts[0].tx.clone();
+    let first = &parts[0].transfers[0];
     let seed_asset = first.asset.clone();
     let seed_from = first.from.clone();
-    let total: u128 = parts
+    let too_large =
+        || ProviderError::InvalidInput("the starts are too large to add up".to_string());
+    let total = parts
         .iter()
-        .flat_map(|(_, _, transfers)| transfers.iter())
-        .try_fold(0u128, |acc, t| acc.checked_add(t.amount.raw))
-        .ok_or_else(|| {
-            ProviderError::InvalidInput(if several {
-                "the starts' transfers are too large to add up (typical of spam tokens)".into()
-            } else {
-                format!(
-                    "the transfers of {} are too large to add up (typical of spam tokens)",
-                    seed.tx_hash
-                )
-            })
-        })?;
-    let seed_amount = match config.seed_share {
-        Some(s) if s > total => {
-            return Err(ProviderError::InvalidInput(format!(
-                "the share to follow ({s}) is more than the transfer ({total})"
-            )));
-        }
-        // Never read as "all of it": a continuation of nothing has nothing to follow.
-        Some(0) => {
-            return Err(ProviderError::InvalidInput(
-                "the share to follow is 0: there is nothing to trace".into(),
-            ));
-        }
-        Some(s) => s,
-        None => total,
-    };
+        .try_fold(0u128, |acc, p| acc.checked_add(p.paid))
+        .ok_or_else(too_large)?;
+    let seed_amount = parts
+        .iter()
+        .try_fold(0u128, |acc, p| acc.checked_add(p.traced))
+        .ok_or_else(too_large)?;
     let min_amount = match config.min_amount {
         Some(m) if m > seed_amount => {
             return Err(ProviderError::InvalidInput(format!(
@@ -251,11 +263,11 @@ pub async fn trace_account(
         progress,
         // The first progress, once the seed is read, names it: the last request.
         reading: Some(Reading::Transaction {
-            hash: parts[parts.len() - 1].0.hash.clone(),
+            hash: parts[parts.len() - 1].tx.hash.clone(),
         }),
         min_amount,
         starts: if config.direction == Direction::Forward {
-            parts.iter().map(|(_, to, _)| to.clone()).collect()
+            parts.iter().map(|p| p.to.clone()).collect()
         } else {
             HashSet::new()
         },
@@ -281,15 +293,12 @@ pub async fn trace_account(
         t.txs.insert(tx.hash.clone(), tx);
         t.stats.requests += 1;
     }
-    let weights: Vec<u128> = parts
-        .iter()
-        .flat_map(|(_, _, transfers)| transfers.iter().map(|t| t.amount.raw))
-        .collect();
-    let mut shares = apportion(seed_amount, &weights).into_iter();
-    for (start_tx, to, transfers) in &parts {
-        let time = start_tx.block.as_ref().map(|b| b.time);
-        for tr in transfers {
-            let share = shares.next().unwrap_or(0);
+    for part in &parts {
+        let time = part.tx.block.as_ref().map(|b| b.time);
+        let to = &part.to;
+        let weights: Vec<u128> = part.transfers.iter().map(|t| t.amount.raw).collect();
+        let shares = apportion(part.traced, &weights);
+        for (tr, share) in part.transfers.iter().zip(shares) {
             if share == 0 {
                 continue;
             }
@@ -319,14 +328,10 @@ pub async fn trace_account(
                 amount: share,
                 equiv: share,
                 // A continuation of funds already mixed starts as an allocation.
-                certain: if t.config.mixed_in.is_some() {
-                    0
-                } else {
-                    share
-                },
+                certain: if part.mixed_in.is_some() { 0 } else { share },
                 hop: 0,
                 path: vec![tr.tx_hash.clone()],
-                mixed_at: t.config.mixed_in.clone(),
+                mixed_at: part.mixed_in.clone(),
                 transfer: tr.amount.raw,
                 lookup: true,
                 start: true,
@@ -355,7 +360,7 @@ pub async fn trace_account(
             parts.len(),
             parts
                 .iter()
-                .map(|(tx, to, _)| one(&tx.hash, to))
+                .map(|p| one(&p.tx.hash, &p.to))
                 .collect::<Vec<_>>()
                 .join("; "),
             seed_asset.symbol
@@ -366,13 +371,13 @@ pub async fn trace_account(
     let starts = if several {
         parts
             .iter()
-            .map(|(tx, to, transfers)| AccountStartTransfer {
-                tx: tx.hash.clone(),
-                from: transfers[0].from.clone(),
-                to: to.clone(),
-                time: tx.block.as_ref().map(|b| b.time),
-                // Their sum fits: the sum of every start's did.
-                amount: sat_sum(transfers.iter().map(|t| t.amount.raw)),
+            .map(|p| AccountStartTransfer {
+                tx: p.tx.hash.clone(),
+                from: p.transfers[0].from.clone(),
+                to: p.to.clone(),
+                time: p.tx.block.as_ref().map(|b| b.time),
+                amount: p.paid,
+                traced: p.traced,
             })
             .collect()
     } else {
@@ -401,9 +406,20 @@ pub async fn trace_account(
     })
 }
 
+/// One start of a trace: its transaction, the address it paid, the transfers that did, their
+/// sum, the part of it traced and the mixing point a continuation carries.
+struct Part {
+    tx: AccountTx,
+    to: Address,
+    transfers: Vec<ct_core::Transfer>,
+    paid: u128,
+    traced: u128,
+    mixed_in: Option<String>,
+}
+
 /// A trace from several starts (ADR-0095) is refused where the rules do not cover it: more
-/// than the most a trace takes, a continuation, or a transaction and address named twice.
-fn several_allowed(seed: &AccountSeed, config: &AccountTraceConfig) -> Result<(), ProviderError> {
+/// than the most a trace takes, or a transaction and address named twice.
+fn several_allowed(seed: &AccountSeed) -> Result<(), ProviderError> {
     let refuse = |why: String| Err(ProviderError::InvalidInput(why));
     let starts = seed.starts();
     if starts.len() > crate::btc::MAX_STARTS {
@@ -412,9 +428,6 @@ fn several_allowed(seed: &AccountSeed, config: &AccountTraceConfig) -> Result<()
             crate::btc::MAX_STARTS,
             starts.len()
         ));
-    }
-    if config.seed_share.is_some() || config.mixed_in.is_some() {
-        return refuse("a continuation follows one start, not several".into());
     }
     let mut seen = HashSet::new();
     for (hash, to) in starts {
@@ -590,10 +603,15 @@ impl<'a> AccountTracer<'a> {
         {
             let x = &st.colours[i];
             let spot = (x.pos, x.tx_hash.clone(), x.from.clone());
-            let transfer = x.transfer;
-            self.reached_start(key, spot, transfer, c);
-            return;
+            let (room, transfer) = (x.transfer.saturating_sub(x.amount), x.transfer);
+            let (joins, over) = at_a_start(c, room);
+            if let Some(over) = over {
+                self.reached_start(key.clone(), spot, transfer, over);
+            }
+            let Some(joins) = joins else { return };
+            c = joins;
         }
+        let st = self.state(&key, asset);
         st.pending = st.pending.saturating_add(c.equiv.max(1));
         match found {
             Some(i) => st.colours[i].join(c),
@@ -622,10 +640,15 @@ impl<'a> AccountTracer<'a> {
             && let Some(x) = st.targets.get(k)
             && x.start
         {
-            let transfer = x.transfer;
-            self.reached_start(key, k.clone(), transfer, c);
-            return;
+            let (room, transfer) = (x.transfer.saturating_sub(x.amount), x.transfer);
+            let (joins, over) = at_a_start(c, room);
+            if let Some(over) = over {
+                self.reached_start(key.clone(), k.clone(), transfer, over);
+            }
+            let Some(joins) = joins else { return };
+            c = joins;
         }
+        let st = self.state(&key, asset);
         st.pending = st.pending.saturating_add(c.equiv.max(1));
         match spot {
             Some(k) => st.targets.get_mut(&k).expect("found").join(c),
@@ -737,6 +760,30 @@ struct UnlistedLead<'a> {
     equiv: u128,
     certain: u128,
     mixed_at: Option<String>,
+}
+
+/// A traced part that reaches a seed transfer of a trace from several starts (ADR-0095), whose
+/// transfer has `room` left that the start does not trace (none unless the start is a
+/// continuation with a share): the part that joins the seed transfer, as any transfer reached
+/// again, and the part beyond it, which the start already counts. Amount, seed equivalent and
+/// `certain` are split alike, rounded down for the part that joins.
+fn at_a_start(c: Colour, room: u128) -> (Option<Colour>, Option<Colour>) {
+    let joins = c.amount.min(room);
+    if joins == 0 {
+        return (None, Some(c));
+    }
+    if joins == c.amount {
+        return (Some(c), None);
+    }
+    let mut join = c.clone();
+    join.amount = joins;
+    join.equiv = mul_div(c.equiv, joins, c.amount);
+    join.certain = mul_div(c.certain, joins, c.amount);
+    let mut over = c;
+    over.amount -= join.amount;
+    over.equiv -= join.equiv;
+    over.certain -= join.certain;
+    (Some(join), Some(over))
 }
 
 /// How a key ends.

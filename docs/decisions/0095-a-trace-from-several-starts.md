@@ -28,14 +28,21 @@ trace to say so.
    - Account chains: `AccountSeed::more`, up to 199 more starts beside the first, each a transaction
      and a recipient, all in the trace's one asset; forward and backward. Every start's seed transfers
      are traced as rule 1 traces one start's; forward every recipient is a seed address.
-   - Refused, in plain words: a continuation with several starts (a share to follow or a mixing point
-     belongs to one start), the same output or the same transaction and recipient named twice, a whole
-     Bitcoin transaction as one of several starts, several Bitcoin starts backward (a Bitcoin lead is
-     one output, so no follow-up needs it; the backward rules join branches per transaction and were
-     left as they are), a start whose transaction paid the address nothing in the asset.
+   - A follow-up continues an earlier trace, and on account chains its transfers are often traced only
+     in part (their share under the allocation rule) and already mixed. So each account start carries
+     its own share to follow and mixing point (`AccountStart::share`, `mixed_in`; the first start's are
+     the settings', as before). Bitcoin's several starts are whole outputs: a Bitcoin lead is one
+     output, so no follow-up needs more.
+   - Refused, in plain words: the same output or the same transaction and recipient named twice, a
+     whole Bitcoin transaction as one of several starts, a Bitcoin continuation with several starts,
+     several Bitcoin starts backward (the backward rules join branches per transaction and were left as
+     they are), a start whose transaction paid the address nothing in the asset.
 2. **Money that reaches another start is counted once.** A traced part that arrives at a seed output
    (Bitcoin) or in a seed transfer (account chains: the same transfer by the tests the engine already
-   uses) is not added to it: that start is traced in full from where it begins. The part ends there in a
+   uses) is not added to it: that start is traced in full from where it begins. (Where an account
+   start is a continuation that follows only a share of its transfer, the part first fills what the
+   transfer has left, joining as a transfer reached again does; only what is beyond the transfer's
+   amount is counted already.) The part ends there in a
    lead of kind `unexplored` with the new stop reason `at_start`, titled "Not followed twice: this is a
    start of the trace, followed from there", one per seed output or seed transfer. The flow into it is
    still drawn. So leads + fees + small branches still equal the traced amount, every real end holds

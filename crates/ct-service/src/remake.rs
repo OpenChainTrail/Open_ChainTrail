@@ -344,6 +344,18 @@ pub(crate) fn account_seed(req: &AccountTraceRequest) -> crate::error::Result<Ac
         more.push(ct_trace::account::AccountStart {
             tx_hash: ct_providers::account::normalize_tx_hash(chain, &s.hash)?,
             to: Address::parse(chain, s.to.trim())?,
+            share: match s.share_units.as_deref().map(str::trim) {
+                None | Some("") => None,
+                Some(v) => Some(v.parse().map_err(|_| {
+                    crate::error::ServiceError::invalid(
+                        "The share to follow must be a whole number of base units",
+                    )
+                })?),
+            },
+            mixed_in: match s.mixed_in.as_deref().map(str::trim) {
+                None | Some("") => None,
+                Some(m) => Some(ct_providers::account::normalize_tx_hash(chain, m)?),
+            },
         });
     }
     Ok(AccountSeed {

@@ -1325,37 +1325,50 @@ seed transfer's sender; its transfer amount is the sum.
 
 **1a. Several starts** (ADR-0095). A trace can start from what several transactions paid, each to
 an address of its own or to the same one, in one asset: the first start and up to 199 more, each
-a transaction and a recipient. It is never a continuation (a share to follow or a mixing point
-given with more than one start is refused), and a transaction and recipient named twice are
-refused. The starts' transactions are read in the order given (a transaction named by two
-starts once), each held to rule 1; each start's seed transfers are the lookup's transfers of the
-asset to its recipient from another address, in lookup order, and a start with none is refused.
-The seed transfers of the trace are those of all starts, in the order of the starts; the traced
-amount is their sum (refused if it cannot be added up), and each is traced on its own as in rule
-1, with its own transaction's block time. Forward, every start's recipient is a **seed address**
-(exempt wherever the rules exempt the seed address); backward, as from one start, no address is.
-The keys' asset is the first seed transfer's. The report's `seed` is "*N* starts: " then each
-start as "*transaction* → *recipient*", joined by "; ", then " (*symbol*)"; its seed
-transaction, sender, recipient and time are the first start's, its transfer amount the sum of
-all, and `starts` lists every start in order (transaction, the sender of its first seed
-transfer, recipient, block time, the sum of its seed transfers). A trace from one start has no
-`starts`.
+a transaction and a recipient; a transaction and recipient named twice are refused. The starts'
+transactions are read in the order given (a transaction named by two starts once), each held to
+rule 1; each start's seed transfers are the lookup's transfers of the asset to its recipient
+from another address, in lookup order, and a start with none is refused. Each start has its own
+**traced part**: the sum of its seed transfers (refused if it cannot be added up), or,
+continuing an earlier trace, its share to follow (more than 0 and at most that sum), and with
+it the mixing point it carries, if any. The first start's share and mixing point are the
+settings' (`seed_share`, `mixed_in`, as in rule 1); each other start names its own. A start's
+traced part is apportioned over its own seed transfers (§5.1), and each transfer with a share
+above 0 is traced on its own as in rule 1, with its own transaction's block time, `certain` =
+its share (0 when its start carries a mixing point, which it then carries too). The seed
+transfers of the trace are those of all starts, in the order of the starts; the traced amount
+is the sum of the starts' traced parts (refused if it cannot be added up), and the default
+minimum branch is taken from it. Forward, every start's recipient is a **seed address** (exempt
+wherever the rules exempt the seed address); backward, as from one start, no address is. The
+keys' asset is the first seed transfer's. The report's `seed` is "*N* starts: " then each start
+as "*transaction* → *recipient*", joined by "; ", then " (*symbol*)"; its seed transaction,
+sender, recipient and time are the first start's, its transfer amount the sum of all starts'
+seed transfers, and `starts` lists every start in order (transaction, the sender of its first
+seed transfer, recipient, block time, the sum of its seed transfers, its traced part). A trace
+from one start has no `starts`.
 
 A traced part that reaches a transfer that is itself a seed transfer (forward a traced inflow,
 backward a traced outflow, that is the same transfer as a seed transfer's by either test of
-"Reaching a key again") does **not** join it in a trace from several starts: the seed transfer is
-already traced in full from where it starts, so the part is counted there and ends here, never
-followed twice. It adds nothing to the key's pending amount and goes into a lead of kind
+"Reaching a key again") is, in a trace from several starts, **counted once**. The seed transfer
+has **room**: its transfer's amount less the amount it already carries (0 when its start traces
+it whole, which is every start that is not a continuation). Of the part, an amount up to the
+room joins the seed transfer as a transfer reached again does ("Reaching a key again"); what is
+beyond the room is funds the start already traces from where it starts, so it ends here and is
+never followed twice. When the part's amount is at most the room, all of it joins. When the
+room is 0, or the part has no amount, all of it ends here. Otherwise the part is split: the
+joining piece has amount = the room, and seed equivalent and `certain` part = the part's ×
+room ÷ the part's amount, rounded down; the piece that ends here has the rest of each. The
+piece that ends here adds nothing to the key's pending amount and goes into a lead of kind
 `unexplored` with stop `at_start`, titled "Not followed twice: this is a start of the trace,
 followed from there", at the key's address and in its asset, one per seed transfer: the first
-part gives its amount, seed equivalent, `certain` part, route (hops, path, transaction, other
-side), time and mixing point; a later part adds its amount (the sum at most the transfer's
+piece gives its amount, seed equivalent, `certain` part, route (hops, path, transaction, other
+side), time and mixing point; a later piece adds its amount (the sum at most the transfer's
 amount), its seed equivalent in full and its `certain` part (at most the amount), moves the
 time to the earlier of the two, takes the new route only with strictly fewer hops, and its
 mixing point as a lead that takes more funds does (rule 9). Its claim is a not-followed lead's
-(§6). The flow that paid it is recorded as any other. So the accounting of rule 12 holds
-unchanged, and the sum of the `at_start` leads is exactly what the starts count twice. In a
-trace from one start nothing changes: a transfer reached again joins as above.
+(§6). The flow that paid the part is recorded as any other, whole. So the accounting of rule 12
+holds unchanged, and the sum of the `at_start` leads is exactly what the starts count twice. In
+a trace from one start nothing changes: a transfer reached again joins as above.
 
 **2. Reading a history.** An address's history of the asset lists every transfer in or out of
 it and, for the native coin, every fee it paid. It is read oldest first, page by page. Left out:

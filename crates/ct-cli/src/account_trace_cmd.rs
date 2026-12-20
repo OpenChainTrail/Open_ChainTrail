@@ -142,6 +142,8 @@ pub async fn account_trace(
                 Ok(ct_trace::account::AccountStart {
                     tx_hash: ct_providers::account::normalize_tx_hash(chain, hash.trim())?,
                     to: Address::parse(chain, to.trim())?,
+                    share: None,
+                    mixed_in: None,
                 })
             })
             .collect::<Result<_>>()?,

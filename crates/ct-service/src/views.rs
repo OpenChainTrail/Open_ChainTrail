@@ -231,6 +231,14 @@ pub struct TraceStart {
 pub struct AccountTraceStart {
     pub hash: String,
     pub to: String,
+    /// Continue an earlier trace from this start: follow only this much (base units,
+    /// decimal string); the first start's is the request's `share_units`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub share_units: Option<String>,
+    /// The earlier trace's funds at this start were mixed in this transaction; the first
+    /// start's is the request's `mixed_in`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mixed_in: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
