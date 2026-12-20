@@ -9,6 +9,7 @@ as_of = "2022-07-02"
 description = "Tornado Cash pool contracts and router on Ethereum, from the configuration of Tornado Cash's own command-line client. Sanctions history: OFAC designated Tornado Cash on 2022-08-08 (redesignated 2022-11-08) and removed it from the SDN list on 2025-03-21; it is not on the SDN list of 2026-11-23. These labels say the contracts are Tornado Cash pools, not that they are sanctioned."
 category = "mixer"
 confidence = "high"
+caution = "OFAC listed Tornado Cash on 2022-08-08 and removed it from the SDN list on 2025-03-21. This label says the contracts are Tornado Cash's, not that they are sanctioned now."
 
 [[group]]
 entity = "Tornado Cash"

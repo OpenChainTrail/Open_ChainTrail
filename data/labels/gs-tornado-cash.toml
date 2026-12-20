@@ -11,10 +11,13 @@ description = "Addresses related to Tornado.cash mixer OFAC designated Tornado C
 category = "mixer"
 confidence = "high"
 basis = "official_act"
+caution = "OFAC listed Tornado Cash on 2022-08-08 and removed it from the SDN list on 2025-03-21. This label says the contracts are Tornado Cash's, not that they are sanctioned now."
 
 [[group]]
 entity = "Tornado Cash"
 note = "tornado.cash"
+listed_from = "2022-08-08"
+listed_to = "2025-03-21"
 ethereum = [
     "0x8589427373d6d84e98730d7795d8f6f8731fda16",
     "0x722122df12d4e14e13ac3b6895a86e84145b6967",

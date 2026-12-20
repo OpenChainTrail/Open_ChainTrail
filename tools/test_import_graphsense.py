@@ -71,6 +71,22 @@ class Main(unittest.TestCase):
         self.assertIn(KEPT, text)
         self.assertNotIn(DROPPED, text)
 
+    def test_listing_dates_and_caution_go_on_every_group(self):
+        # A source that listed the addresses for a time (OFAC's Tornado Cash designation, lifted).
+        ig.PACKS = [dict(file="test.yaml", id="gs-test", listed_from="2022-08-08",
+                         listed_to="2025-03-21", caution="Listed for a time only.")]
+        ig.main()
+        import tomllib
+        with open(self.pack(), "rb") as f:
+            d = tomllib.load(f)
+        self.assertEqual(d["pack"]["caution"], "Listed for a time only.")
+        self.assertTrue(d["group"])
+        for g in d["group"]:
+            self.assertEqual((g["listed_from"], g["listed_to"]), ("2022-08-08", "2025-03-21"))
+        tornado = [p for p in self.saved[0] if p["id"] == "gs-tornado-cash"][0]
+        self.assertEqual((tornado["listed_from"], tornado["listed_to"]), ("2022-08-08", "2025-03-21"))
+        self.assertIn("not that they are sanctioned now", tornado["caution"])
+
     def test_an_emptied_tag_pack_never_leaves_its_old_pack_unlisted(self):
         ig.PACKS = [dict(file="test.yaml", id="gs-test")]
         ig.main()

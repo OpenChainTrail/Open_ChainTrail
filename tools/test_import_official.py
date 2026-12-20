@@ -187,6 +187,13 @@ class Readers(unittest.TestCase):
             self.assertEqual(pack["pack"]["confidence"], "high")
             self.assertEqual(len(pack["group"]), 1)
             self.assertEqual(pack["group"][0]["source"], "https://github.com/x/y/blob/abc/f.md")
+            self.assertNotIn("caution", pack["pack"])
+            # A pack's caution, when its spec states one, is written for all its labels.
+            official.write_pack(dict(spec, caution="Not sanctioned now."), entries, out)
+            with open(os.path.join(out, "t.toml"), "rb") as f:
+                self.assertEqual(tomllib.load(f)["pack"]["caution"], "Not sanctioned now.")
+            tornado = [p for p in official.PACKS if p["id"] == "tornado-cash-pools"][0]
+            self.assertIn("removed it from the SDN list on 2025-03-21", tornado["caution"])
         finally:
             shutil.rmtree(out)
 
