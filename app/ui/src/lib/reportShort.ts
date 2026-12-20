@@ -146,11 +146,11 @@ export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
         { label: "Report made", value: formatUtc(generatedAt.getTime() / 1000) },
       ],
     },
+    // The details the person making the report gave, right after the cover as in the full report (ADR-0068).
+    ...aboutBlocks(ctx.about),
     // The start in full, as the full report's "What was traced" gives it: a heading may shorten it
     // (ADR-0085).
     { kind: "fields", rows: [{ label: "Start", value: t.seed, mono: true }] },
-    // The details the person making the report gave, as in the full report (ADR-0068).
-    ...aboutBlocks(ctx.about),
   ];
   // Warnings are in no part: what the trace could not finish is said first, as in the full report.
   for (const n of partialNotes(t)) blocks.push({ kind: "text", text: n, style: "warn" });
