@@ -3734,6 +3734,22 @@ details.fold.story-chip[open] {
   flex-basis: 100%;
 }
 
+/* A documented case: what its court document says of the addresses reached, marked as the
+   document's claim (never the trace's finding). */
+.story-document {
+  display: grid;
+  gap: 4px;
+  max-width: 78ch;
+}
+.story-document ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+}
+.story-end-place {
+  margin: 0;
+}
+
 details.fold.story-chip > p {
   color: var(--muted);
 }

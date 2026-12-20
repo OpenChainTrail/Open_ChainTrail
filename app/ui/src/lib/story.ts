@@ -608,9 +608,10 @@ export const SECOND_SHARE = 10n;
  *    stop too). `split` is that stop.
  * 3. One second point follows when exchanges, or a labelled stop, hold at least `SECOND_SHARE`
  *    percent elsewhere: the larger of the two.
- * 4. A backward trace whose largest group is "not traced further back" opens with what the
- *    funds passed through, when the trace found that: it is what the trace does establish. A
- *    labelled address among them is said first (ADR-0068). */
+ * 4. A backward trace whose largest group is "not traced further back" says how far back it got
+ *    and then, as "on the way back", what the funds passed through, when the trace found that:
+ *    it is what the trace does establish. A labelled address among them is said first
+ *    (ADR-0068). The two shares answer different questions, and the words say which. */
 function headlinePoints(
   t: Trace,
   outcomes: Outcome[],
@@ -628,13 +629,10 @@ function headlinePoints(
   const n = namedEntity(t);
   const withMain = n !== null && n.group === main.group && n.equiv * 2n >= main.equiv;
 
-  if (!forward && main.group === "open") {
-    const through = passedThrough(t);
-    if (through) {
-      full.push(through.full);
-      short.push(through.short);
-    }
-  }
+  // A backward trace that was not traced to a source: what it passed through is said after
+  // where it was traced back to, as "on the way back", so the two shares are not read as two
+  // answers to one question ("72.00% passed through … 71.71% was not traced further back").
+  const through = !forward && main.group === "open" ? passedThrough(t) : null;
   if (withMain && n!.group === "open") {
     // Where most of "not followed" stopped is an address a label names: that first, then the
     // whole group (ADR-0068).
@@ -660,12 +658,16 @@ function headlinePoints(
     named = full[full.length - 1]!;
   } else {
     full.push(main.text);
-    short.push(shorts.get(main.group) ?? outcomeShort(main.group, share(main.equiv), forward, main.text));
+    short.push(through ? tracedBackShort(t, main) : (shorts.get(main.group) ?? outcomeShort(main.group, share(main.equiv), forward, main.text)));
     if (withMain) {
       full.push(namedEnd(t, n!, false));
       short.push(namedShort(t, n!, false));
       named = full[full.length - 1]!;
     }
+  }
+  if (through) {
+    full.push(through.full);
+    short.push(through.short);
   }
   // One second point: the exchanges or a labelled stop elsewhere, the larger, when it is a
   // real share of the traced amount.
@@ -684,28 +686,45 @@ function headlinePoints(
   return { full, short, named, split, splitFirst: split !== null && split === n && withMain };
 }
 
-/** What a backward trace passed through on its way to the seed, for the headline: an address
- * a label names first (review 5: the SDNY headline led with an unlabelled address while the
- * labelled defendant address it passed through stood third), then the others. Null when the
- * trace found none. */
+/** What a backward trace passed through on its way to the seed, for the headline, said after
+ * where the funds were traced back to: an address a label names first (review 5: the SDNY
+ * headline led with an unlabelled address while the labelled defendant address it passed
+ * through stood third), then the others. Null when the trace found none. */
 function passedThrough(t: Trace): { full: string; short: string } | null {
   const through = backwardSummary(t)?.through ?? [];
   if (through.length === 0) return null;
   const labels = new Map(t.labelsSeen.map((l) => [l.address, l]));
   const first = through.find((c) => labels.get(c.address)?.entity);
+  const of = (c: { equiv: bigint; share: string }) => (c.equiv >= t.shareBase ? "all of it" : `${c.share} of the traced amount`);
   if (!first) {
     const list = through.map((c) => `${c.name}, ${c.share}`).join("; ");
     const top = through[0]!;
-    return { full: `Most of the funds passed through: ${list}.`, short: `Most of the funds passed through ${top.name} (${top.share}).` };
+    return { full: `On the way back, the funds passed through: ${list}.`, short: `On the way back, ${of(top)} passed through ${top.name}.` };
   }
   const label = labels.get(first.address)!;
   const what = label.category ? `${categoryName(label.category).toLowerCase()}; ` : "";
   const others = through.filter((c) => c !== first);
-  const head = `${first.share} passed through an address labelled ${quoted(label.entity)} (${shortId(first.address, 8, 6)}; ${what}a label, not a finding).`;
+  const head = `On the way back, ${of(first)} passed through an address labelled ${quoted(label.entity)} (${shortId(first.address, 8, 6)}; ${what}a label, not a finding).`;
   return {
-    full: others.length > 0 ? `${head} Most of the funds passed through: ${others.map((c) => `${c.name}, ${c.share}`).join("; ")}.` : head,
-    short: `${first.share} passed through an address labelled ${quoted(shortLabel(label.entity))}.`,
+    full: others.length > 0 ? `${head} The funds also passed through: ${others.map((c) => `${c.name}, ${c.share}`).join("; ")}.` : head,
+    short: `On the way back, ${of(first)} passed through an address labelled ${labelName(label.entity)}.`,
   };
+}
+
+/** A backward trace's "not traced further back" in the words of what the trace did: how far
+ * back it got, by place, in one short sentence. */
+function tracedBackShort(t: Trace, o: Outcome): string {
+  const byPlace = new Map<string, bigint>();
+  for (const i of o.leads) {
+    const l = t.leads[i]!;
+    const key = l.address ?? l.txid ?? "";
+    byPlace.set(key, (byPlace.get(key) ?? 0n) + l.equiv);
+  }
+  const places = [...byPlace].sort((a, b) => (b[1] > a[1] ? 1 : b[1] < a[1] ? -1 : 0));
+  const share = formatShare(o.equiv, t.shareBase);
+  const name = (key: string) => (key ? shortId(key, 8, 6) : "an unnamed place");
+  if (places.length === 1) return `${share} was traced back as far as ${name(places[0]![0])}, and no further.`;
+  return `${share} was traced back as far as ${places.length} addresses, and no further: the largest part, ${formatShare(places[0]![1], t.shareBase)}, to ${name(places[0]![0])}.`;
 }
 
 /** An outcome's sentence cut to its first point (the reasons open below it). */

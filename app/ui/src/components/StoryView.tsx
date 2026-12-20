@@ -36,7 +36,7 @@ import {
 import { backwardSummary, nextSteps } from "../lib/nextSteps";
 import { useAdvanced } from "../lib/level";
 import { moneyAnswer } from "../lib/storyMoney";
-import { isDocumentedCase } from "../lib/documented";
+import { documentSays, isDocumentedCase } from "../lib/documented";
 import { listingNotes } from "../lib/labelNotes";
 
 function StepBadge({ basis }: { basis: StepBasis }) {
@@ -173,6 +173,7 @@ export function StoryView({
   // start page's documented cases.
   const advanced = useAdvanced();
   const own = !advanced && !isDocumentedCase(t.seed);
+  const says = useMemo(() => documentSays(t.seed, [...t.leads.flatMap((l) => (l.address ? [l.address] : [])), ...t.graph.nodes.flatMap((n) => (n.address ? [n.address] : []))]), [t]);
   const money = useMemo(() => moneyAnswer(t, answer, { past, own }), [t, answer, past, own]);
   const line = money?.line ?? answer.sub;
   // Whether "More about this answer" holds anything.
@@ -221,6 +222,26 @@ export function StoryView({
                 <p>{shares}</p>
               </details>
             )}
+          </div>
+        )}
+        {says && (
+          // A documented case (the start page's cards): what its court document says about the
+          // addresses the trace reached, as the document's claim, never the trace's finding.
+          <div className="story-document">
+            <p className="story-sub">
+              <span className="basis attribution">The document&apos;s claim</span> {says.short}
+            </p>
+            <details className="fold story-chip">
+              <summary>What the document says, address by address</summary>
+              <p className="small muted">{says.document}. A court filing is an allegation, not a judgment, and not a finding of this trace.</p>
+              <ul className="small">
+                {says.claims.map((c) => (
+                  <li key={c.address}>
+                    <Id value={c.address} short copy={false} />: {c.says}
+                  </li>
+                ))}
+              </ul>
+            </details>
           </div>
         )}
         {/* A token its issuer can freeze still at the address paid (ADR-0084): what to do today. */}

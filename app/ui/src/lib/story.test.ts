@@ -142,20 +142,25 @@ describe("story: the short answer", () => {
     expect(a.outcomes[1]!.named).toBeNull();
   });
 
-  it("opens a backward trace that was not traced to a source with what the funds passed through (review 4, M4)", () => {
+  it("says how far back a backward trace got, then what the funds passed through on the way (review 4, M4)", () => {
     const a = storyAnswer(account(tronSdny));
-    // The labelled defendant address it passed through first, then the others (review 5, SDNY).
-    expect(a.short).toBe("72.00% passed through an address labelled “Defendant property”. 71.71% was not traced further back.");
-    expect(a.headline).toMatch(
-      /^72\.00% passed through an address labelled “Defendant property, United States v\. All USD Tether .*” \(TGuqbYqJ…Qkgdyf; terrorist financing; a label, not a finding\)\. Most of the funds passed through: TGkNWvrC…pLaUui, >99\.99%; TWzSiPtN…KBqchq, 72\.00%\. /,
+    // How far back first, then the labelled defendant address "on the way back": two shares
+    // about two things, and the words say which.
+    expect(a.short).toBe(
+      "71.71% was traced back as far as TW6g1duf…1Lurfu, and no further. On the way back, 72.00% of the traced amount passed through an address labelled “Defendant property”.",
     );
-    // Without the label, what it passed through most, as before.
+    expect(a.headline).toMatch(
+      /^71\.71% was not traced further back: the trace reached its hop limit of 3 hops at address TW6g1duf…1Lurfu\. .* On the way back, 72\.00% of the traced amount passed through an address labelled “Defendant property, United States v\. All USD Tether .*” \(TGuqbYqJ…Qkgdyf; terrorist financing; a label, not a finding\)\. The funds also passed through: TGkNWvrC…pLaUui, >99\.99%; TWzSiPtN…KBqchq, 72\.00%\.$/,
+    );
+    // Without the label, what it passed through most.
     const bare = storyAnswer({ ...account(tronSdny), labelsSeen: [] });
-    expect(bare.short).toMatch(/^Most of the funds passed through TGkNWvrC…pLaUui \(>99\.99%\)\. 71\.71% was not traced further back\.$/);
-    expect(a.headline).toContain("71.71% was not traced further back: the trace reached its hop limit of 3 hops");
+    expect(bare.short).toBe("71.71% was traced back as far as TW6g1duf…1Lurfu, and no further. On the way back, >99.99% of the traced amount passed through TGkNWvrC…pLaUui.");
     // Several leads at one address: "the largest part" is the address's whole part.
     const silk = storyAnswer(btc(btcSilkroad));
     expect(silk.headline).toContain("(the largest part, 68.31%, at address 1BBqjKsY…gHqtPN)");
+    expect(silk.short).toBe(
+      ">99.99% was traced back as far as 2 addresses, and no further: the largest part, 68.31%, to 1BBqjKsY…gHqtPN. On the way back, all of it passed through 1HQ3Go3g…G8Hbhx.",
+    );
     // A backward trace whose sources were found says those, as before.
     expect(storyAnswer(btc(btcBackward)).short).toBe("100.00% came from addresses labelled or detected as exchanges.");
   });

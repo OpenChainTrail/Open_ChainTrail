@@ -13,6 +13,13 @@ GitHub also say what the accuracy gate checked on that commit.
   the reports. It is still not an end by the trace's rules, and it is never counted as an exchange.
 - The results panel's summary groups are the Story's own bars, with the same words and shares. The line read
   out when a trace finishes names the answer's first bar instead of "0 endpoints".
+- A trace back in time that reaches the same address through many coins lists that address once in "Route to",
+  with its whole share and the number of coins, and the board opens on the largest source.
+- A backward headline no longer prints two nearly equal shares side by side: it says how far back the money was
+  traced, then what it passed through on the way.
+- For the documented cases on the start page, the Story says what the court document says about the addresses
+  the trace reaches, marked "The document's claim", never as the app's finding. The three addresses of the Silk
+  Road forfeiture complaint carry labels from that document (low confidence, with a caution, never an end).
 - Several coins at one address are one line in "Route to", with their share together, and the Story opens on
   the largest place.
 - At the Standard level a step limit is said in plain words ("the trace stops after 3 steps"); the exact term
