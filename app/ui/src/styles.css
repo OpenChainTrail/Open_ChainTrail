@@ -915,6 +915,9 @@ details.caution-fold > .label-caution {
 
 .workspace {
   display: grid;
+  /* Never wider than the window: at 400% zoom (360 px) the tab bar scrolls on its own and the
+     folded form line is cut with "…", instead of widening the page (ADR-0085). */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   height: 100%;
   min-height: 0;
@@ -2931,6 +2934,35 @@ table.route-table tr.selected td {
   background: var(--amber-wash);
 }
 
+/* A board narrower than the table (the results panel open at 1440 px): how the amount is known
+   moves under the amount, and its column is left out, so nothing is cut or scrolled (ADR-0085). */
+.route-known-under {
+  display: none;
+}
+
+@container (max-width: 1100px) {
+  table.route-table {
+    min-width: 640px;
+  }
+  table.route-table .route-known {
+    display: none;
+  }
+  table.route-table .route-known-under {
+    display: block;
+    margin-top: 4px;
+    text-align: left;
+    white-space: normal;
+    min-width: 16ch;
+  }
+  table.route-table th {
+    white-space: normal;
+  }
+  table.route-table th .route-known-under {
+    display: inline;
+    margin: 0;
+  }
+}
+
 table.route-table tr.selected td:first-child {
   box-shadow: inset 4px 0 0 var(--amber);
 }
@@ -3511,6 +3543,9 @@ kbd {
 
 .story-route-for select {
   max-width: 100%;
+  /* A long end's name never widens the page: the box takes what room there is (ADR-0085). */
+  min-width: 0;
+  flex: 0 1 auto;
 }
 
 .story-answer {
@@ -3611,6 +3646,7 @@ li.story-outcome-rest {
 
 .story-route-main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   min-width: 0;
 }

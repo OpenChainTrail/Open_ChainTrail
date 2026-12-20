@@ -196,6 +196,37 @@ try {
   const map = await page.locator(".transit-svg").boundingBox();
   const routePane = await page.locator(".route-layer").boundingBox();
   check(map && routePane && map.width <= routePane.width + 1, "the map fits the width of its pane");
+  // ADR-0085: with the results panel open at 1440 px, the table fits its box (how the amount is
+  // known goes under the amount), and at 360 px (400% zoom) nothing widens the page.
+  const routeFit = await page.evaluate(() => {
+    const s = document.querySelector(".route-scroll");
+    return { sw: s.scrollWidth, cw: s.clientWidth, known: getComputedStyle(document.querySelector("tbody .route-known-under")).display };
+  });
+  check(routeFit.sw <= routeFit.cw + 1 && routeFit.known === "block", `the route table fits beside the results panel (${JSON.stringify(routeFit)})`);
+  {
+    const small = await browser.newPage({ viewport: { width: 360, height: 800 } });
+    await small.goto(`${BASE}/?mock=1${trace()}`);
+    await small.locator(".story-headline").waitFor({ timeout: 15000 });
+    for (const name of ["Story", "Graph", "Route", "River"]) {
+      await small.getByRole("tab", { name, exact: true }).click();
+      await small.waitForTimeout(600);
+      const over = await small.evaluate(() => {
+        const w = window.innerWidth;
+        // A table scrolls in its own box, and so does the tab bar.
+        return [...document.querySelectorAll(".workspace *")]
+          .filter((e) => !e.closest(".route-scroll, .view-tabs") && e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().right > w + 1)
+          .map((e) => String(e.className.baseVal ?? e.className))
+          .slice(0, 3);
+      });
+      check(over.length === 0, `at 360 px the ${name} tab stays inside the window${over.length ? `: ${over.join(", ")}` : ""}`);
+    }
+    const tabs = await small.evaluate(() => {
+      const t = document.querySelector(".view-tabs");
+      return { sw: t.scrollWidth, cw: t.clientWidth, overflow: getComputedStyle(t).overflowX };
+    });
+    check(tabs.cw <= 360 && tabs.overflow === "auto", "and the tab bar scrolls on its own there");
+    await small.close();
+  }
 
   // ---- The Standard level: story, graph, route, river and 3D (ADR-0041 point 10, ADR-0043, ADR-0048; review 5, m2) -----
   check((await page.getByRole("tab").count()) === 5, "the Standard level shows five tabs: Story, Graph, Route, River and 3D");
