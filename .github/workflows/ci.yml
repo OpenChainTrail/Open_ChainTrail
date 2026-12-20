@@ -138,6 +138,8 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: app/ui/package-lock.json
+      - name: The agents' guard hook (ADR-0097)
+        run: node --test .github/hooks/guard.test.mjs
       - name: UI install, licences, lint, tests, build
         working-directory: app/ui
         run: |

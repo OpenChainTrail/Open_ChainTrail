@@ -1201,6 +1201,12 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       full, the pack appendix to the packs a trace shows (`usedPacks`), every Excel sheet set up to print
       (`printsLandscape`, `pagesWide`, `printTitles`)
 
+## Working with more than one AI (ADR-0097)
+- [x] Rules for Claude sessions and GitHub Copilot CLI on one repository: `AGENTS.md`, `.github/copilot-instructions.md`,
+      the handover note template `docs/handoff/README.md`, the hook `.github/hooks/guard.*` with its tests
+- [ ] The owner's part: a rule on `main` (changes by pull request with passing checks), Copilot's training opt-out,
+      a first Copilot task that tries the hook and the handover end to end
+
 ## Later
 - Watchlists and alerts when traced funds move
 - Self-hosted node presets for privacy
