@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 import type { MLead, MNode, Trace } from "../lib/model";
-import { type BackwardSummary, type PastService, THROUGH_SERVICE_TEXT, lookPastResult, nextSteps, pastServiceOf } from "../lib/nextSteps";
+import { type BackwardSummary, type Lookup, type PastService, THROUGH_SERVICE_TEXT, lookPastResult, nextSteps, pastServiceOf } from "../lib/nextSteps";
 import { type Route, href, parseRoute } from "../lib/route";
 import { nextTrace } from "./DetailsPanel";
 
@@ -60,6 +60,7 @@ export function NextStepsBlock({
           <li key={s}>{s}</li>
         ))}
       </ol>
+      {n.lookups.length > 0 && <Lookups lookups={n.lookups} />}
       {n.give.length > 0 && (
         <>
           <p className="small muted">What to give them:</p>
@@ -90,6 +91,54 @@ export function NextStepsBlock({
         )}
       </div>
     </section>
+  );
+}
+
+/** Where the built-in labels run out (ADR-0086): an explorer's page for the address, which the person
+ * opens (the app never reads it), and a label from their own withdrawal. The short line says what each
+ * is; why, and what it does not prove, open in a fold (ADR-0055). */
+function Lookups({ lookups }: { lookups: Lookup[] }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="lookups">
+      <p className="small">To find the name yourself:</p>
+      <ul className="small">
+        {lookups.map((k) =>
+          k.kind === "explorer" ? (
+            <li key="explorer">
+              <a href={k.link.url} target="_blank" rel="noreferrer noopener">
+                Look it up on {k.link.name}
+              </a>{" "}
+              <span className="muted">(a lead, not proof)</span>{" "}
+              <button
+                type="button"
+                className="linklike"
+                onClick={() =>
+                  navigator.clipboard?.writeText(k.link.url).then(
+                    () => setCopied(true),
+                    () => setCopied(false),
+                  )
+                }
+              >
+                {copied ? "Link copied" : "Copy the link"}
+              </button>
+              <details className="fold">
+                <summary>About this</summary>
+                <p>{k.text}</p>
+              </details>
+            </li>
+          ) : (
+            <li key="withdrawal">
+              <a href={href({ page: "labels", withdrawal: k.chain })}>Label an exchange from your own withdrawal</a>
+              <details className="fold">
+                <summary>How this helps</summary>
+                <p>{k.text}</p>
+              </details>
+            </li>
+          ),
+        )}
+      </ul>
+    </div>
   );
 }
 

@@ -30,6 +30,13 @@ GitHub also say what the accuracy gate checked on that commit.
 - The Story of a USDT or USDC trace says the same for the address the payment went to, and reports say where to
   check it.
 
+**When no label names the end**
+- Where a trace ends at a service no label names, "What you can do now" adds a link to the address's page on a
+  free explorer (Etherscan, Tronscan and the rollups' own), which may show a name tag; it says that a tag there is
+  a lead, not proof.
+- It also links to "Label an exchange from your own withdrawal", opened on the trace's chain: a withdrawal you
+  made from the exchange you suspect shows one of its wallets, and a trace that reaches it then names it.
+
 **A label's caution goes with it**
 - Where a label carries a caution (what it does not establish), the trace's details, its reports and its CSV and
   Excel files now show it, with who stands behind the label (the exchange's own list, an official record, our own

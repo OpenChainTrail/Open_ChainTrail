@@ -1076,6 +1076,11 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       page ("holds 21,836.00 USDT now, and it is not on Tether's freeze list … tell the police quickly"), and the
       Story of a forward trace of such a token says it for the address paid (read once per session); reports say
       the route and where the balance is read (`lib/freezeRoute.ts`, `components/FreezeRoute.tsx`)
+- [x] Where the labels run out (ADR-0086): at an end no label names, "What you can do now" links to a free
+      explorer's page for the address (Etherscan, Arbiscan, Optimistic Etherscan, Basescan, Tronscan; opened by the
+      person, a lead and not proof, never read by the app) and to "Label an exchange from your own withdrawal",
+      opened on the trace's chain (`lib/explorer.ts`, `lib/nextSteps.ts` `lookups`, `components/NextSteps.tsx`,
+      `#/labels?withdrawal=<chain>`, `e2e/story.e2e.mjs`)
 
 ## Later
 - Watchlists and alerts when traced funds move

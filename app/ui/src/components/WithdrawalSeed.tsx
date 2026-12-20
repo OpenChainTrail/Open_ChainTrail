@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { call } from "../api/client";
 import type { Chain, WithdrawalSeedRequest, WithdrawalSeedView } from "../api/types";
 import { seedSummary, seedWalletLine, WITHDRAWAL_CHAINS } from "../lib/withdrawalSeed";
@@ -6,9 +6,17 @@ import { ErrorBox } from "./bits";
 
 /** "Label an exchange from my own withdrawal" (ADR-0050): the app reads which wallet paid the
  *  user's withdrawal; that the wallet is the exchange's stays the user's statement. Nothing is
- *  saved before the user has seen what would be labelled. */
-export function WithdrawalSeed() {
-  const [form, setForm] = useState<WithdrawalSeedRequest>({ chain: "ethereum", hash: "", to: "", exchange: "" });
+ *  saved before the user has seen what would be labelled. `chain`: the page was opened from the
+ *  end of a trace on that chain (ADR-0086): the form starts on it, scrolled into view. */
+export function WithdrawalSeed({ chain }: { chain?: Chain } = {}) {
+  const asked = chain && WITHDRAWAL_CHAINS.some(([id]) => id === chain) ? chain : undefined;
+  const [form, setForm] = useState<WithdrawalSeedRequest>({ chain: asked ?? "ethereum", hash: "", to: "", exchange: "" });
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!asked) return;
+    panel.current?.scrollIntoView({ block: "start" });
+    panel.current?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
+  }, [asked]);
   const [found, setFound] = useState<WithdrawalSeedView | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -40,7 +48,7 @@ export function WithdrawalSeed() {
   const fresh = found?.wallets.filter((w) => w.status === "new").length ?? 0;
 
   return (
-    <section className="panel" style={{ display: "grid", gap: 12 }}>
+    <section ref={panel} id="withdrawal" className="panel" style={{ display: "grid", gap: 12 }}>
       <h2>Label an exchange from your own withdrawal</h2>
       <p className="muted small" style={{ maxWidth: "80ch" }}>
         If you once withdrew from an exchange to your own wallet, that transaction shows which wallet the exchange

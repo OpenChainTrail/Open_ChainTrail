@@ -216,6 +216,12 @@ describe("labels links", () => {
     expect(parseRoute(href({ page: "labels", address: a }))).toEqual({ page: "labels", address: a });
     expect(parseRoute(`#/labels?address=${a}&chain=polygon`)).toEqual({ page: "labels", address: a });
   });
+
+  it("open on the withdrawal form with its chain chosen (ADR-0086)", () => {
+    expect(href({ page: "labels", withdrawal: "tron" })).toBe("#/labels?withdrawal=tron");
+    expect(parseRoute("#/labels?withdrawal=tron")).toEqual({ page: "labels", withdrawal: "tron" });
+    expect(parseRoute("#/labels?withdrawal=polygon")).toEqual({ page: "labels" });
+  });
 });
 
 describe("traces past a service (ADR-0077)", () => {
