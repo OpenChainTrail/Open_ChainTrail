@@ -136,7 +136,9 @@ part reaches a seed output from another address); a part reached a seed output 3
 mixed, 55 a seed output reached again). Four new mutations, each caught by a difference: "part
 reaching a seed output queued anyway" (5 cases: those that agree, which D5 leaves few of),
 "at_start lead with the seed output's own route" (5), "default minimum from the first of
-several starts" (209), "start addresses of the first of several starts only" (143). OPEN: D5.
+several starts" (209), "start addresses of the first of several starts only" (143). 10,000 + 2,000 graphs
+(`CT_REFERENCE_CASES=10000`): 10,925 compared, 1,075 refused by both, none differ but as D5 (476
+cases). OPEN: D5.
 
 ## D1. A 2-of-2 witness script whose key is not 33 bytes is a channel close to the engine
 

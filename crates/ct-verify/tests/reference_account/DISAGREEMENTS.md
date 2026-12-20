@@ -188,6 +188,34 @@ all). Result: the 112 listed recordings agree; the default run (9,481 graphs) ha
 1b is reached by generated graphs only where no recipient is labelled or a label does not
 collect deposits; its other outcomes by the fixed cases alone.
 
+Round 9: a trace from several starts (TRACING.md §4.5 rule 1a, the lead list of rule 9, the
+first step of rule 23; ADR-0095), written from that text alone by a session that did not read
+the engine, its tests for this or the change that added it. The reference now takes the first
+start and the starts of `AccountSeed::more`, each held to rule 1 with its own share to follow
+and mixing point (the first start's are the settings'), traces every start's seed transfers,
+counts every start's recipient as a seed address forward, and counts a part that reaches a seed
+transfer once: up to the seed transfer's room it joins, the rest ends in the seed transfer's
+`at_start` lead. The report's `seed` text and `starts` are compared for a trace from several
+starts. `generator.rs` adds `generate_several` (one graph for every three generated ones, after
+all the others, so no graph made before changes: a plain, checked or bridge graph under a number
+of its own whose trace gets 1 to 9 more starts among the graph's own transfers of the asset,
+forward and backward, to the first start's recipient or another, a quarter of them with a share
+and some with a mixing point, the first start in part more often; and, in 6%, a start named
+twice, a start with no transfer, a share of 0 or above the start, or more than 199 more starts)
+and 24 fixed cases (`several_fixed_cases`: a start paid on into a start, forward and backward,
+in either order, traced whole or with a share of 40, 100 or 1 of 100, under pro rata and Poison;
+starts paid on into two starts at one address; two starts that meet and are paid on into a
+third; a part its history numbers like another seed transfer of its transaction, as a first
+piece and as a later one); 8 mutations were added. One reference error was found by the
+comparison and fixed from the text (D6). Result: the 112 listed recordings agree (a trace from
+one start is unchanged); the default run (11,171 graphs, 1,666 of them generated from several
+starts) has 10,522 the same, 649 refused by both, none differ, none the reference cannot run; a
+part reached a seed transfer 702 times (554 ended whole, 68 joined whole, 80 were split), 542
+`at_start` leads, 92 of them with a later piece. The run of 443,411 graphs
+(`CT_REF_CASES=200000`, 66,666 generated from several starts: 419,018 the same, 24,393 refused
+by both) differed in two before D6's fix and in none after it. Every rule in `RULES` is reached and every mutation is caught. Nothing is OPEN;
+interpretations 58 to 66 record the readings taken, and 58 is one the comparison never decides.
+
 ## D1: the time of an ended key's lead when traced funds reach it later (RESOLVED)
 
 **Smallest case** (fixed case "fixed D1", `generator.rs` `d1_case`; Ethereum token, 6
@@ -484,6 +512,37 @@ trace's totals saturate past 2^128 − 1). The reference's reading stands unchan
 every sum that stops there (8a8fb9a). The case agrees, and the mutation "parts not cut after a
 stopped total" is caught on it.
 
+## D6: the most an `at_start` lead holds after a later piece (RESOLVED: reference error)
+
+**Smallest case** (fixed case "rule 1a, a part numbered like another seed transfer of its
+transaction (minimum None)"; `generator.rs` `several_renumbered_case`; Tron token whose
+histories number an address's own transfers per transaction, forward, pro rata): F pays X 1,000
+(t1). In t2, X pays R 10 (the lookup's index 1) and 500 (index 3); X's history numbers them 0
+and 1. The starts are t1 → X and t2 → R.
+
+X's payment of 10 reaches R as the seed transfer of 10 (by the lookup-and-history test) and ends
+there: the first piece of that seed transfer's lead. X's payment of 500, numbered 1 by X's
+history, is by the first test of "Reaching a key again" (transaction, block, index, other side)
+that same seed transfer of 10, so it ends there too, a later piece.
+
+**TRACING.md**, rule 1a:
+> … one per seed transfer: the first piece gives its amount, … a later piece adds its amount
+> (the sum at most the transfer's amount), its seed equivalent in full …
+
+**Reference** (as first written): the lead's amount 510, the sum held to the later piece's own
+transfer (500 … at most 500 + 10). **Engine**: 10, the seed transfer's amount; seed equivalent
+510 in both.
+
+**Resolution**: a reference error, found by the comparison in graphs #37185 and #59172 of
+`generate_several` (2 of 443,409 graphs then; none in the default run). "The transfer" of that
+sentence is the seed transfer the lead belongs to ("one per seed transfer"), as in "Reaching a
+key again" ("their amounts add up to at most the transfer's amount"); the reference had taken
+the amount from the piece. It now holds the sum to the seed transfer's amount; the engine was
+right and is unchanged. The two fixed cases pin both halves (with a minimum of 100 the payment of
+10 is a small branch and the 500 are the *first* piece, which "gives its amount", 500, in both
+the reference and the engine); rule `starts.piece_of_another_amount`; the mutation "at_start
+lead held to the piece's own transfer" is caught on the fixed case.
+
 ## Interpretations
 
 Places where the text admits more than one reading. Unless marked, the comparison shows the
@@ -735,4 +794,50 @@ Round 7 (the rollups and unlisted ether, TRACING.md c560b63):
 57. **Balances the data lack** (rule 28): a balance the recording does not hold is a missing
     read (a refusal of its own), never a failed read; the synthetic data record each address's
     balance after every transaction's block, the blocks either side and the as-of block.
-
+58. **A part without an amount at a seed transfer that has room** (rule 1a: "When the part's
+    amount is at most the room, all of it joins. When the room is 0, or the part has no amount,
+    all of it ends here."): a part of amount 0 (with a seed equivalent, after a rounding) meets
+    both sentences when the room is above 0. Read with the second as the exception (else "or
+    the part has no amount" would say nothing): it ends here. **Not decided by the
+    comparison**: no generated graph reaches it (a part without an amount reached a seed
+    transfer 176 times in 443,411 graphs, each time one with no room; the key
+    `starts.part_without_amount_with_room` stays at 0), so the engine's reading is unknown. The
+    mutation for the other reading (`at_start_empty_joins`) is kept out of `Mutations::all` for
+    that reason. The text should say which sentence wins.
+59. **"The amount it already carries"** (rule 1a, the room): the seed transfer's traced amount
+    when the part arrives, pieces that joined it earlier included (so the room shrinks as
+    pieces join, and what ends in the lead is always beyond the transfer's amount).
+60. **The order of cutting and splitting** (Terms: "when made, its amount is cut to the
+    transfer's amount"; rule 1a): the part is cut to its own transfer's amount first, then
+    compared with the room. The joining piece adds its seed equivalent, at least 1, to the
+    key's pending amount (rule 3); the piece that ends adds nothing (mutation "piece ending at a
+    seed transfer added to pending").
+61. **Which transfer a part reaches** (rule 1a: "the same transfer as a seed transfer's by
+    either test of 'Reaching a key again'"): the part is matched against the key's traced
+    inflows (outflows) exactly as "Reaching a key again" matches it (the first by the first
+    test, failing that the first by the second), and rule 1a applies when the one it would
+    join is a seed transfer. A seed transfer whose share is 0 is "left out" (rule 1): it is not
+    traced, so a part of that transfer reaches the key as a traced inflow of its own (the same
+    amounts as joining it with the whole transfer as room).
+62. **The first piece's amount** (rule 1a: "the first piece gives its amount"): not held to the
+    seed transfer's amount (only a later piece's sum is). It differs only where a history
+    numbers the part like another seed transfer of its transaction (D6's fixed case with a
+    minimum of 100: 500 at a seed transfer of 10). The engine agrees.
+63. **An `at_start` lead in lead order** (rule 12): it is made when its first piece ends, and
+    stands among leads of equal seed equivalent and hops in that order.
+64. **What rule 1a refuses**: more than 199 more starts; a transaction and recipient named
+    twice; each start as rule 1 (not confirmed, after the as-of block, failed, no transfer, a
+    share of 0 or above its sum); a sum that cannot be added up (a start's seed transfers, or
+    the starts' traced parts: a trace from one start still stops its sum at 2^128 − 1, as rule 1
+    and §5.1 had it); a minimum above the traced amount. Which condition refused is not
+    compared (interpretation 23). Rules `starts.refused_named_twice`,
+    `starts.refused_too_many`; a sum past 2^128 − 1 is not generated.
+65. **The report of several starts** (rule 1a): `seed` is compared word for word ("*N* starts:
+    *transaction* → *recipient*; … (*symbol*)", *N* the number of starts, the symbol that of
+    the keys' asset, the first seed transfer's as the lookup names it); `starts` field by field
+    (the time is the start's block time). The seed transaction, recipient and time of the
+    report are not among the fields the comparison holds (they were not before); the seed
+    sender and the transfer amount are.
+66. **Rule 23's seed entries** (step 1: "if *B* is a seed address and *X* is the seed asset:
+    each seed transfer to *B* whose share is above 0, in seed order"): of every start whose
+    recipient is *B*, in the order of the starts.

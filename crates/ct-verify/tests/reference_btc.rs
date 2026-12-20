@@ -16,7 +16,8 @@
 //! texts, so the engine's refusal is read by the word its message uses for the rule
 //! ([`engine_refusal`]).
 //!
-//! `CT_REFERENCE_CASES=<n>` raises the number of synthetic cases (default below).
+//! `CT_REFERENCE_CASES=<n>` raises the number of synthetic cases (default below); one case
+//! from several starts (ADR-0095, `generator::several_case`) is added for every five of them.
 
 mod short;
 

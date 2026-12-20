@@ -16,7 +16,7 @@ use ct_core::{
 use ct_providers::{AccountProvider, ProviderError};
 use ct_trace::Direction;
 use ct_trace::account::testing::MemoryAccount;
-use ct_trace::account::{AccountSeed, AccountTraceConfig, AllocationRule};
+use ct_trace::account::{AccountSeed, AccountStart, AccountTraceConfig, AllocationRule};
 
 use super::reference::{Data, SAFE_PROXY_CODE_HASHES, history_key};
 
@@ -4523,4 +4523,366 @@ pub fn unlisted_merge_case() -> Case {
     case.unlisted = true;
     case.token_positions_stripped = false;
     case
+}
+
+// ---------------------------------------------------------------------------------------------
+// A trace from several starts (§4.5 rule 1a, ADR-0095)
+// ---------------------------------------------------------------------------------------------
+
+/// What `tx` paid `to` in the asset of `token` from another address.
+fn paid(tx: &AccountTx, to: &Address, token: Option<&Address>) -> u128 {
+    tx.transfers
+        .iter()
+        .filter(|x| x.to == *to && x.from != *to && x.asset.contract.as_ref() == token)
+        .map(|x| x.amount.raw)
+        .fold(0u128, u128::saturating_add)
+}
+
+/// Case `n` from several starts: a generated graph (plain, with address checks on, or with a
+/// labelled bridge) whose trace gets more starts among the graph's own transfers of the
+/// asset, so that one start's funds are often paid on in a transfer that is itself a start
+/// (forward and backward), to the same recipient or another, some with a share to follow and a
+/// mixing point of their own; and, now and then, what rule 1a refuses. The graphs are those of
+/// the other generators under numbers of their own, so no case made before changes.
+pub fn generate_several(n: u64) -> Case {
+    let mut rng = Rng::new(n + 1 + (1 << 44));
+    let mut c = match n % 8 {
+        0..=4 => generate_in(n + (1 << 33), false),
+        5 | 6 => generate_checked(n + (1 << 33)),
+        _ => generate_bridge(n + (1 << 33)),
+    };
+    let token = c.seed.token.clone();
+    let first = (c.seed.tx_hash.clone(), c.seed.to.clone());
+    let mut candidates: Vec<(String, Address, u64)> = Vec::new();
+    for t in &c.txs {
+        let Some(b) = &t.block else { continue };
+        if !t.success {
+            continue;
+        }
+        for x in &t.transfers {
+            let pair = (t.hash.clone(), x.to.clone());
+            if x.from != x.to
+                && x.amount.raw > 0
+                && x.asset.contract == token
+                && pair != first
+                && !candidates.iter().any(|c| c.0 == pair.0 && c.1 == pair.1)
+            {
+                candidates.push((pair.0, pair.1, b.height));
+            }
+        }
+    }
+    // Mostly starts the as-of block allows (a later one is refused).
+    if let Some(h) = c.config.as_of_height
+        && rng.chance(92)
+    {
+        candidates.retain(|x| x.2 <= h);
+    }
+    let want = match rng.below(10) {
+        0..=4 => 1,
+        5..=7 => 2,
+        8 => rng.range(3, 5),
+        _ => rng.range(5, 9),
+    } as usize;
+    let mut more: Vec<AccountStart> = Vec::new();
+    while more.len() < want && !candidates.is_empty() {
+        let i = rng.below(candidates.len() as u64) as usize;
+        let (tx_hash, to, _) = candidates.swap_remove(i);
+        let tx = c
+            .txs
+            .iter()
+            .find(|t| t.hash == tx_hash)
+            .expect("its transaction");
+        let sum = paid(tx, &to, token.as_ref());
+        let share = if rng.chance(25) && sum > 0 {
+            Some(match rng.below(8) {
+                0 => sum,
+                1 => 1,
+                2 => sum - 1,
+                3 | 4 => sum / 2,
+                _ => rng.range128(1, sum),
+            })
+            .filter(|s| *s > 0)
+        } else {
+            None
+        };
+        let mixed_in = if rng.chance(if share.is_some() { 40 } else { 4 }) {
+            Some(rng.pick(&c.txs).hash.clone())
+        } else {
+            None
+        };
+        more.push(AccountStart {
+            tx_hash,
+            to,
+            share,
+            mixed_in,
+        });
+    }
+    // The first start in part too, more often than a trace from one start has it.
+    if c.config.seed_share.is_none() && rng.chance(12) {
+        let sum = c
+            .seed_tx()
+            .map(|t| paid(&t, &c.seed.to, token.as_ref()))
+            .unwrap_or(0);
+        if sum > 1 {
+            c.config.seed_share = Some(rng.range128(1, sum));
+            if c.config.min_amount.is_some_and(|m| m > 1) {
+                c.config.min_amount = None;
+            }
+        }
+    }
+    let mut what = "";
+    if !more.is_empty() && rng.chance(6) {
+        match rng.below(5) {
+            0 => {
+                // A transaction and recipient named twice (the first start's, or another's).
+                let again = if rng.chance(50) {
+                    AccountStart {
+                        tx_hash: first.0.clone(),
+                        to: first.1.clone(),
+                        share: None,
+                        mixed_in: None,
+                    }
+                } else {
+                    rng.pick(&more)
+                };
+                more.push(again);
+                what = ", a start named twice";
+            }
+            1 => {
+                // A start whose transaction paid its recipient nothing.
+                more.push(AccountStart {
+                    tx_hash: first.0.clone(),
+                    to: address(c.chain, 0x5EED_0000 + rng.below(9)),
+                    share: None,
+                    mixed_in: None,
+                });
+                what = ", a start with no transfer";
+            }
+            2 => {
+                let i = rng.below(more.len() as u64) as usize;
+                more[i].share = Some(0);
+                what = ", a share of 0";
+            }
+            3 => {
+                let i = rng.below(more.len() as u64) as usize;
+                let tx = c.txs.iter().find(|t| t.hash == more[i].tx_hash).unwrap();
+                more[i].share = Some(paid(tx, &more[i].to, token.as_ref()).saturating_add(1));
+                what = ", a share above the start";
+            }
+            _ => {
+                // More than 199 more starts.
+                let one = more[0].clone();
+                more.extend(std::iter::repeat_n(one, 200));
+                what = ", more than 199 more starts";
+            }
+        }
+    }
+    c.name = format!("several#{n} (+{} starts{what}): {}", more.len(), c.name);
+    c.seed.more = more;
+    c
+}
+
+/// A fixed case from several starts.
+fn several_fixed(
+    name: &str,
+    b: Builder,
+    first: (String, Address),
+    more: Vec<AccountStart>,
+    config: AccountTraceConfig,
+) -> Case {
+    let mut c = fixed(name, b, first.0, first.1, config);
+    c.seed.more = more;
+    c
+}
+
+fn start(tx: &str, to: &Address, share: Option<u128>) -> AccountStart {
+    AccountStart {
+        tx_hash: tx.to_string(),
+        to: to.clone(),
+        share,
+        mixed_in: None,
+    }
+}
+
+/// Rule 1a at its smallest. F pays S 100 (t1), S pays K 100 (t2), K pays Z 60 (t3); the starts
+/// are what t1 paid S and what t2 paid K (`second_first`: in the other order). Forward, S's 100
+/// reach the transfer t2, a seed transfer: with `share` none, t2 is traced whole from where it
+/// starts and the 100 end there (`at_start`); with a share of 40, t2 has room for 60, so 60 of
+/// S's 100 join it and 40 end there. Backward (from K's sender S and S's sender F), t2 traced
+/// back at S reaches t1, a seed transfer, the same way.
+pub fn several_chain_case(
+    direction: Direction,
+    share: Option<u128>,
+    second_first: bool,
+    rule: AllocationRule,
+) -> Case {
+    let chain = Chain::Ethereum;
+    let (mut b, mut rng) = fixed_builder(chain, true, 95);
+    let a = |n| address(chain, n);
+    let (f, s, k, z) = (a(0xF), a(0x5), a(0x1C), a(0x2A));
+    let t = payments(
+        &mut b,
+        &mut rng,
+        &[(&f, &s, 100), (&s, &k, 100), (&k, &z, 60)],
+    );
+    let cfg = config(direction, rule, 5);
+    // The start that is reached by the other's funds is the one in part: forward t2 (reached
+    // by t1's), backward t1 (reached by t2's).
+    let reached_is_second = direction == Direction::Forward;
+    let (one, two) = ((t[0].clone(), s.clone()), (t[1].clone(), k.clone()));
+    let (first, other, share_on_first) = if second_first {
+        (two, one, reached_is_second)
+    } else {
+        (one, two, !reached_is_second)
+    };
+    let mut cfg = cfg;
+    let mut more = vec![start(&other.0, &other.1, None)];
+    if share_on_first {
+        cfg.seed_share = share;
+    } else {
+        more[0].share = share;
+    }
+    several_fixed(
+        &format!(
+            "rule 1a, a start paid on into a start ({direction:?}, share {share:?}, {rule:?}{})",
+            if second_first { ", second first" } else { "" }
+        ),
+        b,
+        first,
+        more,
+        cfg,
+    )
+}
+
+/// Rule 1a, one lead per seed transfer and a later piece: F pays S 100 (t1) and A 50 (t2); S
+/// pays A 100 (t3), A pays K 150 (t4), and (with `shorter`) F pays K's payer nothing more. The
+/// starts are t1 → S, t2 → A and t4 → K: forward, t4 is reached by A's 150 in one part (A holds
+/// both starts' funds: traced funds together, not mixed).
+pub fn several_meeting_case(rule: AllocationRule) -> Case {
+    let chain = Chain::Ethereum;
+    let (mut b, mut rng) = fixed_builder(chain, true, 96);
+    let a = |n| address(chain, n);
+    let (f, s, aa, k, z) = (a(0xF), a(0x5), a(0xA), a(0x1C), a(0x2A));
+    let t = payments(
+        &mut b,
+        &mut rng,
+        &[
+            (&f, &s, 100),
+            (&f, &aa, 50),
+            (&s, &aa, 100),
+            (&aa, &k, 150),
+            (&k, &z, 150),
+        ],
+    );
+    let cfg = config(Direction::Forward, rule, 5);
+    several_fixed(
+        &format!("rule 1a, two starts meet and are paid on into a third ({rule:?})"),
+        b,
+        (t[0].clone(), s.clone()),
+        vec![start(&t[1], &aa, None), start(&t[3], &k, None)],
+        cfg,
+    )
+}
+
+/// Rule 1a, a later piece at one seed transfer: F pays S 100 (t1) and A 100 (t2); S pays K 30
+/// (t3, a start), A pays S 100 (t4, a start: S is reached again, one hop on), S pays K 40 (t5),
+/// K pays Z. Starts: t1 → S, t2 → A, t4 → S, t3 → K, t5 → K. A's funds end at t4 (a seed
+/// transfer at S); S's funds end at t3 and at t5, one lead each.
+pub fn several_two_leads_case(direction: Direction) -> Case {
+    let chain = Chain::Tron;
+    let (mut b, mut rng) = fixed_builder(chain, true, 97);
+    let a = |n| address(chain, n);
+    let (f, s, aa, k, z) = (a(0xF), a(0x5), a(0xA), a(0x1C), a(0x2A));
+    let t = payments(
+        &mut b,
+        &mut rng,
+        &[
+            (&f, &s, 100),
+            (&f, &aa, 100),
+            (&s, &k, 30),
+            (&aa, &s, 100),
+            (&s, &k, 40),
+            (&k, &z, 70),
+        ],
+    );
+    let cfg = config(direction, AllocationRule::Fifo, 5);
+    several_fixed(
+        &format!("rule 1a, starts paid on into two starts at one address ({direction:?})"),
+        b,
+        (t[0].clone(), s.clone()),
+        vec![
+            start(&t[1], &aa, None),
+            start(&t[3], &s, None),
+            start(&t[2], &k, None),
+            start(&t[4], &k, None),
+        ],
+        cfg,
+    )
+}
+
+/// Rule 1a, a piece of a transfer with another amount than the seed transfer it ends at: a Tron token whose histories number an address's own
+/// transfers per transaction. F pays X 1,000 (t1). In t2, X pays R 10 (the lookup's index 1)
+/// and 500 (index 2); X's history numbers them 0 and 1. The starts are t1 → X and t2 → R,
+/// forward. X's payment of 500, which its history numbers 1, is by the first test of "Reaching a
+/// key again" the same transfer as the seed transfer of 10 (index 1): no room, so it ends
+/// there. With a minimum branch of 100 the payment of 10 is a small branch and the 500 are the
+/// first piece of that seed transfer's `at_start` lead ("gives its amount": 500); without, the
+/// 10 end there first (matched by amount) and the 500 are a later piece ("the sum at most the
+/// transfer's amount": 10, with the seed equivalent of both, 510).
+pub fn several_renumbered_case(min: Option<u128>) -> Case {
+    let chain = Chain::Tron;
+    let (mut b, mut rng) = fixed_builder(chain, true, 98);
+    let a = |n| address(chain, n);
+    let (f, x, r) = (a(0xF), a(0x5), a(0x1C));
+    let t1 = b.tx(&mut rng, &f, &[(f.clone(), x.clone(), 1_000)], true);
+    b.block += 1;
+    b.next_log = 1;
+    let t2 = b.tx(
+        &mut rng,
+        &x,
+        &[(x.clone(), r.clone(), 10), (x.clone(), r.clone(), 500)],
+        true,
+    );
+    let mut cfg = config(Direction::Forward, AllocationRule::ProRata, 5);
+    cfg.min_amount = min;
+    let mut c = several_fixed(
+        &format!(
+            "rule 1a, a part numbered like another seed transfer of its transaction (minimum {min:?})"
+        ),
+        b,
+        (t1, x),
+        vec![start(&t2, &r, None)],
+        cfg,
+    );
+    c.ordinals = true;
+    c
+}
+
+/// The fixed cases from several starts.
+pub fn several_fixed_cases() -> Vec<Case> {
+    let mut v = Vec::new();
+    for direction in [Direction::Forward, Direction::Backward] {
+        for share in [None, Some(40), Some(100), Some(1)] {
+            for second_first in [false, true] {
+                v.push(several_chain_case(
+                    direction,
+                    share,
+                    second_first,
+                    AllocationRule::ProRata,
+                ));
+            }
+        }
+        v.push(several_chain_case(
+            direction,
+            Some(40),
+            false,
+            AllocationRule::Poison,
+        ));
+        v.push(several_two_leads_case(direction));
+    }
+    v.push(several_meeting_case(AllocationRule::ProRata));
+    v.push(several_meeting_case(AllocationRule::Lifo));
+    v.push(several_renumbered_case(Some(100)));
+    v.push(several_renumbered_case(None));
+    v
 }
