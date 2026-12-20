@@ -432,7 +432,9 @@ mod tests {
         // Records below 2^63 with 63 low bits: every one in bucket 0, the low bits telling
         // them apart.
         let keys: BTreeSet<Vec<u8>> = random_records(&mut rng, 3000, 8)
-            .chunks_exact(8)
+            .as_chunks::<8>()
+            .0
+            .iter()
             .map(|k| [&[k[0] & 0x7f], &k[1..]].concat())
             .collect();
         let records = sorted(&keys);
