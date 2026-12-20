@@ -523,8 +523,8 @@ try {
   // ---- A trace on from a lead of several transfers, and none where the history limit stops it (ADR-0088 part C) ----
   {
     const p = await fresh();
-    // SDNY, backward: the largest open lead came in 7 transfers. The trace on says it follows the
-    // largest, 1 of 7, and lists the other 6, each a trace of its own.
+    // SDNY, backward: the largest open lead came in 7 transfers. The trace on follows all 7 as one
+    // trace of several starts (ADR-0095), and offers each single transfer in a fold.
     await p.goto(
       `${BASE}/?mock=1#/trace?chain=tron&hash=80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6&to=TVmYFoST9AGCoxryWJCfMSa6wB2fzkqm2d&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&dir=backward&hops=3&run=1`,
     );
@@ -533,22 +533,25 @@ try {
     let part = null;
     for (let i = 0; i < (await ends.count()) && !part; i++) {
       await ends.nth(i).click();
-      const a = p.locator(".story-actions a", { hasText: "Trace further back (1 of 7 transfers)" });
+      const a = p.locator(".story-actions a", { hasText: "Trace further back (all 7 transfers)" });
       if ((await a.count()) > 0) part = (await a.first().getAttribute("href")) ?? "";
     }
-    check(part !== null && /hash=bdf55993/.test(part), "a lead of 7 transfers is traced further back from the largest, said as “1 of 7 transfers”");
+    check(
+      part !== null && /hash=bdf55993/.test(part) && (new URLSearchParams(part.split("?")[1] ?? "").get("more") ?? "").split(",").length === 6,
+      "a lead of 7 transfers is traced further back whole: the largest first, the other 6 as more starts, said as “all 7 transfers”",
+    );
     const said = (await p.locator(".story-step-body").last().textContent()) ?? "";
-    check(/Follows 1 of 7 transfers: 5,939,240\.\d\d USDT of the 8,963,326\.\d\d USDT here/.test(said), "the Story says plainly how much of the lead that trace takes");
+    check(/Follows all 7 transfers together: 8,963,326\.\d\d USDT\./.test(said), "the Story says plainly that the trace takes the whole lead");
     const others = p.locator(".story-step-body details.other-transfers");
     await others.locator("summary").click();
-    check((await others.locator("summary").textContent()) === "The other 6 transfers, each a trace of its own", "the other transfers are offered");
-    check((await others.locator("a").count()) === 6, "each other transfer is a trace of its own (6 links)");
+    check((await others.locator("summary").textContent()) === "One transfer on its own", "a single transfer is still offered, in a fold");
+    check((await others.locator("a").count()) === 7, "each transfer can be traced on its own (7 links)");
     // The lead's card in the results panel says the same.
     await openLeads(p);
     await p.locator(".side-scroll li.lead", { hasText: "8,963,326" }).first().click();
     await p.waitForTimeout(300);
     const card = (await p.locator(".details").first().textContent()) ?? "";
-    check(/Trace further back \(1 of 7 transfers\)/.test(card) && /The other 6 transfers, each a trace of its own/.test(card), "the lead's card says “1 of 7 transfers” and lists the others");
+    check(/Trace further back \(all 7 transfers\)/.test(card) && /One transfer on its own/.test(card), "the lead's card says “all 7 transfers” and offers the single ones");
     await p.close();
   }
   {

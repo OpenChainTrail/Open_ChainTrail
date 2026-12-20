@@ -850,12 +850,7 @@ async fn main() {
     };
     let req = AccountTraceRequest {
         more: vec![start("w1-to-w2", &at("w2")), start("v3-to-w2", &at("w2"))],
-        ..trace_req(
-            Chain::Ethereum,
-            ehash("several:v1-to-w1"),
-            &at("w1"),
-            &usdt,
-        )
+        ..trace_req(Chain::Ethereum, ehash("several:v1-to-w1"), &at("w1"), &usdt)
     };
     let t = s.account_trace(req, &mut |_| {}).await.expect("trace");
     assert_eq!(t.report.starts.len(), 3);
@@ -867,7 +862,11 @@ async fn main() {
         .filter(|l| l.title == ct_trace::btc::AT_START_TITLE)
         .map(|l| l.seed_equivalent)
         .sum();
-    assert_eq!(twice, 25_000 * USD, "the first start's money met the second");
+    assert_eq!(
+        twice,
+        25_000 * USD,
+        "the first start's money met the second"
+    );
     write(&out, "eth_trace_several", &t);
     let req = AccountTraceRequest {
         direction: Direction::Backward,
