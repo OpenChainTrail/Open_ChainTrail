@@ -71,6 +71,14 @@ export function quoted(name: string): string {
   return `“${innerQuotes(name)}”`;
 }
 
+/** A label's short name inside a headline: in curly double quotes, unless the name already
+ * holds quoted words of its own ("FBI's ‘Subject Address’"), which mark it well enough; quotes
+ * inside quotes read as noise. */
+export function labelName(name: string): string {
+  const n = shortLabel(name);
+  return /[‘“]/.test(n) ? n : `“${n}”`;
+}
+
 function capital(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }

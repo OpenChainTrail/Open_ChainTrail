@@ -6,6 +6,18 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ## Unreleased (on main)
 
+**One name for one end**
+- Where a trace stops at an address a label names before its limits let it go on, every place now calls it the
+  same thing the Story does: "Stopped at a labelled address: … (step limit reached, not followed further)". That
+  is the lead's name in the lists, the Route heading, the "Route to" list, the details, the spoken summary and
+  the reports. It is still not an end by the trace's rules, and it is never counted as an exchange.
+- The results panel's summary groups are the Story's own bars, with the same words and shares. The line read
+  out when a trace finishes names the answer's first bar instead of "0 endpoints".
+- Several coins at one address are one line in "Route to", with their share together, and the Story opens on
+  the largest place.
+- At the Standard level a step limit is said in plain words ("the trace stops after 3 steps"); the exact term
+  stays at Advanced and in reports.
+
 **Trace several payments as one**
 - A trace can start from several payments at once: add payments on the trace form, or tick them on an address
   page and press "Trace these payments together". The result is one trace with one accounting, so an end holds

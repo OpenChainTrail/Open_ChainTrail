@@ -13,6 +13,8 @@ import { TraceBoard, type ViewState, savedViewState } from "../components/TraceB
 import { ChainSwitch } from "../components/account";
 import { partialNotes } from "../lib/export";
 import { toTrace } from "../lib/model";
+import { finishedSummary } from "../lib/story";
+import { loadLevel } from "../lib/level";
 import { invalidProps, showFieldError } from "../lib/formError";
 import { tasks } from "../lib/tasks";
 import { extractId, formatBtc, formatElapsed, formatInt, formatUnitsShort, shortSeed } from "../lib/format";
@@ -197,10 +199,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
       setView(v);
       setShownAgain(again ? (v.generated_at ?? null) : null);
       setShownRequest(req);
-      const ends = v.report.leads.filter((l) => l.kind.kind === "endpoint").length;
-      setAnnounce(
-        `Trace ${stopped ? "stopped" : "finished"}: ${v.report.leads.length} leads, ${ends} endpoint${ends === 1 ? "" : "s"}. Results are in the panel after the graph.`,
-      );
+      setAnnounce(finishedSummary(toTrace(v), stopped, loadLevel() === "advanced"));
     } catch (e) {
       if (id === runId.current) {
         setError(e);

@@ -33,7 +33,8 @@ import {
   shortId,
   shortSeed,
 } from "../lib/format";
-import { useAdvanced } from "../lib/level";
+import { loadLevel, useAdvanced } from "../lib/level";
+import { finishedSummary } from "../lib/story";
 import { readingNow } from "../lib/progress";
 import { type AccountField, DEFAULT_LIMITS, type FormState, customLimits, filledRows, fromParams, toAccountRequest } from "../lib/accountForm";
 import { MoreAccountPayments } from "../components/MorePayments";
@@ -265,10 +266,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         setView(v);
         setShownAgain(again ? (v.generated_at ?? null) : null);
         setShownRequest(req);
-        const ends = v.report.leads.filter((l) => l.kind.kind === "endpoint").length;
-        setAnnounce(
-          `Trace ${stopped ? "stopped" : "finished"}: ${v.report.leads.length} leads, ${ends} endpoint${ends === 1 ? "" : "s"}. Results are in the panel after the graph.`,
-        );
+        setAnnounce(finishedSummary(toTrace(v), stopped, loadLevel() === "advanced"));
       } catch (e) {
         if (id === runId.current) {
           setError(e);

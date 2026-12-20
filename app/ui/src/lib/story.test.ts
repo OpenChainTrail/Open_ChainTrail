@@ -121,7 +121,7 @@ describe("story: the short answer", () => {
     const a = storyAnswer(btc(btcColonial));
     // "Stopped at", in the bar's and the panel's words, the label's short name on screen; the
     // rest of what was not followed as "another" share, never a total holding the stop too.
-    expect(a.short).toBe("84.92% stopped at an address labelled “FBI's ‘Subject Address’” (not followed further). Another 15.00% was not followed further.");
+    expect(a.short).toBe("84.92% stopped at an address labelled FBI's ‘Subject Address’ and was not followed further. Another 15.00% was not followed further.");
     expect(a.headline).toBe(
       "84.92% stopped at an address labelled “Colonial Pipeline ransom (2021): the FBI's ‘Subject Address’” (ransomware; a label, not a finding), where the trace reached its hop limit of 3 hops. Another 15.00% was not followed further, at address bc1qvya3…nvu7rm. A higher limit, or a new trace from there, can follow it further.",
     );
@@ -131,9 +131,14 @@ describe("story: the short answer", () => {
       ["open:named", "84.92%"],
       ["open", "15.00%"],
     ]);
-    expect(a.outcomes[0]!.named).toEqual({ entity: "Colonial Pipeline ransom (2021): the FBI's \"Subject Address\"", category: "ransomware" });
-    expect(a.outcomes[0]!.label).toBe("Stopped at an address labelled “FBI's ‘Subject Address’” (not followed further)");
-    expect(a.short.startsWith(`84.92% ${a.outcomes[0]!.label.charAt(0).toLowerCase()}${a.outcomes[0]!.label.slice(1)}.`)).toBe(true);
+    expect(a.outcomes[0]!.named).toEqual({ entity: "Colonial Pipeline ransom (2021): the FBI's \"Subject Address\"", category: "ransomware", count: 1 });
+    expect(a.outcomes[0]!.label).toBe("Stopped at an address labelled FBI's ‘Subject Address’, not followed further");
+    // One name for one end: the lead itself is called what the bar and the headline call it.
+    const stop = btc(btcColonial).leads[a.outcomes[0]!.leads[0]!]!;
+    expect(stop.title).toBe("Stopped at a labelled address: FBI's ‘Subject Address’ (hop limit reached, not followed further)");
+    expect(stop.plain).toBe("Stopped at a labelled address: FBI's ‘Subject Address’ (step limit reached, not followed further)");
+    expect(stop.category).toBeNull();
+    expect(stop.kind.kind).toBe("unexplored");
     expect(a.outcomes[1]!.named).toBeNull();
   });
 
@@ -198,7 +203,7 @@ describe("story: the short answer", () => {
     const at = t.leads[0]!;
     const labelled = { ...t, labelsSeen: [...t.labelsSeen, { address: at.address!, entity: "FBI Subject Address", category: "forfeiture" as const, claim: at.claim }] };
     const l = storyAnswer(labelled);
-    expect(l.short).toMatch(/^[\d.,<>]+% stopped at an address labelled “FBI Subject Address” \(not followed further\)\. Another [\d.,<>]+% was not followed further\.$/);
+    expect(l.short).toMatch(/^[\d.,<>]+% stopped at an address labelled “FBI Subject Address” and was not followed further\. Another [\d.,<>]+% was not followed further\.$/);
     // The whole answer is still there for the fold and the reports.
     expect(l.headline).toContain(l.named!);
     // Each step has its one line, both ends named.

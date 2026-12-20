@@ -43,7 +43,7 @@ describe("the answer in the person's money", () => {
 
   it("keeps a label a label: an address labelled, not followed further", () => {
     expect(money(trace(btcColonial), false)).toEqual({
-      headline: "About 63.69 of the 75 BTC paid stopped at an address labelled “FBI's ‘Subject Address’” (not followed further).",
+      headline: "About 63.69 of the 75 BTC paid stopped at an address labelled FBI's ‘Subject Address’ and was not followed further.",
       line: "That is 84.92% of the payment; 11.25 BTC (15.00%) was not followed further.",
     });
   });

@@ -1,9 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { AccountTraceView, TraceView } from "../api/types";
-import { CONFIDENCE_NAMES, categoryName, leadKindName } from "../lib/meaning";
-import { allocationTag, isAllocated, toTrace } from "../lib/model";
+import { CONFIDENCE_NAMES, categoryName } from "../lib/meaning";
+import { allocationTag, isAllocated, leadKind, leadName, toTrace } from "../lib/model";
 import { basisWord } from "../lib/spoken";
+import { storyAnswer } from "../lib/story";
 import { LeadsPanel } from "./LeadsPanel";
 
 const fixtures = import.meta.glob("../../fixtures/*trace*.json", { import: "default", eager: true }) as Record<string, TraceView | AccountTraceView>;
@@ -30,21 +31,34 @@ describe("a lead's row is named by its own words (review 5, m5; audit A11Y-1)", 
     const html = renderToStaticMarkup(<LeadsPanel trace={t} selectedLead={null} onSelectLead={() => {}} />);
     const rows = html.split(/(?=<li class="lead" role="option")/).slice(1);
     // The branches not followed are listed once opened: the rows drawn are the leads reached
-    // (several at one address share a row).
-    expect(rows.length > 0).toBe(t.leads.some((l) => l.kind.kind !== "unexplored"));
+    // (several at one address share a row), a stop at a labelled address among them.
+    expect(rows.length > 0).toBe(t.leads.some((l) => l.kind.kind !== "unexplored" || l.stopLabel));
     for (const row of rows) {
       const open = row.slice(0, row.indexOf(">"));
       expect(open).not.toContain("aria-label");
       const index = Number(/data-lead="(\d+)"/.exec(open)?.[1]);
       const lead = t.leads[index]!;
       const said = text(row.slice(0, row.indexOf("</li>")));
-      expect(said).toContain(lead.title);
-      expect(said).toContain(leadKindName(lead.kind, t.chain));
+      expect(said).toContain(leadName(lead, false));
+      expect(said).toContain(leadKind(t, lead));
       expect(said).toContain(`${CONFIDENCE_NAMES[lead.confidence]} confidence`);
       expect(said).toContain(basisWord(lead.claim));
       if (lead.category) expect(said).toContain(categoryName(lead.category));
       if (isAllocated(t, lead)) expect(said).toContain(allocationTag(t));
       expect(said).toMatch(/%/);
     }
+  });
+});
+
+// One taxonomy on the screen: the panel's summary groups are the Story's bars, in its words,
+// with its shares; a second set of names for the same ends read as a second answer.
+describe("the results panel's summary groups are the Story's bars", () => {
+  it.each(Object.entries(fixtures))("%s", (_, v) => {
+    const t = toTrace(v);
+    const said = text(renderToStaticMarkup(<LeadsPanel trace={t} selectedLead={null} onSelectLead={() => {}} />));
+    const a = storyAnswer(t);
+    for (const o of a.outcomes) expect(said).toContain(`${o.label} · ${o.leads.length} lead${o.leads.length === 1 ? "" : "s"}`);
+    // Never "No end reached" beside a stop at a labelled address the Story names.
+    if (a.outcomes.some((o) => o.named)) expect(said).not.toContain("No end reached");
   });
 });

@@ -19,6 +19,7 @@ import { formatShare, formatUnitsShort, formatUtc, shortId } from "./format";
 import { CRIME_CATEGORIES, categoryName, historyLimit } from "./meaning";
 import { type MLead, type Trace, isAllocated, isAtStart } from "./model";
 import { duration, serviceTransfers } from "./routeTable";
+import { quoted } from "./names";
 
 /** The kinds of end, for the advice. */
 export type EndingKind =
@@ -363,6 +364,11 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
       );
       break;
     case "limit":
+      // A stop at a labelled address: what the label says first, as a label (one name for one end).
+      if (l.stopLabel)
+        steps.push(
+          `${forward ? "The funds reached" : "The funds came from"} an address labelled ${quoted(l.stopLabel.entity)} (${categoryName(l.stopLabel.category).toLowerCase()}): a label, a lead and not proof of who controls it. Its source and caution are in the details.`,
+        );
       steps.push(
         forward
           ? "The trace stopped at its limit here, not at the end of the trail: continue from there with “Trace onward from here”."

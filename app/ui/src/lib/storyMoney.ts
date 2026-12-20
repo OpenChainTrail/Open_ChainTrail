@@ -14,7 +14,7 @@
 import { formatInt, formatShare, formatUnits, formatUnitsShort } from "./format";
 import { categoryName } from "./meaning";
 import type { Trace } from "./model";
-import { quoted, shortLabel } from "./names";
+import { labelName, quoted, shortLabel } from "./names";
 import type { PastService } from "./nextSteps";
 import { type Outcome, type StoryAnswer, unnamedService } from "./story";
 
@@ -83,11 +83,17 @@ const sum = (t: Trace, leads: number[]) => leads.reduce((s, i) => s + t.leads[i]
 function points(t: Trace, o: Outcome, labelled: Map<string, string>): Point[] {
   if (o.named)
     return [
-      {
-        equiv: o.equiv,
-        phrase: `stopped at an address labelled ${quoted(shortLabel(o.named.entity))} (not followed further)`,
-        brief: `stopped at an address labelled ${quoted(shortLabel(o.named.entity))}`,
-      },
+      o.named.count > 1
+        ? {
+            equiv: o.equiv,
+            phrase: `stopped at ${o.named.count} addresses that labels name and was not followed further`,
+            brief: `stopped at ${o.named.count} addresses that labels name`,
+          }
+        : {
+            equiv: o.equiv,
+            phrase: `stopped at an address labelled ${labelName(o.named.entity)} and was not followed further`,
+            brief: `stopped at an address labelled ${labelName(o.named.entity)}`,
+          },
     ];
   switch (o.group) {
     case "exchange":

@@ -9,7 +9,7 @@ import type { AccountChain, Claim, LabelView, LeadKind } from "../api/types";
 import { rawEdge, rawLead, rawNode } from "../lib/advanced";
 import { formatInt, formatShare, formatUnitsShort, formatUtc, shortId } from "../lib/format";
 import { type Display, edgeById, isGroupId, leadPath, nodeById, nodeForLead } from "../lib/graph";
-import { categoryName, describeClaim, historyLimit, hopsBeyond, leadKindExplanation, leadKindName, roleText } from "../lib/meaning";
+import { categoryName, describeClaim, historyLimit, hopsBeyond, roleText } from "../lib/meaning";
 import {
   type MEdge,
   type MLead,
@@ -26,10 +26,14 @@ import {
   isAtStart,
   isCertain,
   labelRecord,
+  leadKind,
+  leadMeaning,
+  leadName,
   leadShare,
   seedOutputTime,
   txHref,
 } from "../lib/model";
+import { useAdvanced } from "../lib/level";
 import { DEFAULT_MAX_HISTORY, MAX_STARTS, type Route, continuationTrail, href } from "../lib/route";
 import { LONG_GAP, days } from "../lib/routeTable";
 import { claimRule, combinedReasons, edgeMixed, edgeReasons, leadReasons, leadRecords, reasons, ruleById } from "../lib/rules";
@@ -1070,6 +1074,7 @@ function NodeDetails({
   follow?: FollowHooks;
 }) {
   const t = trace;
+  const advanced = useAdvanced();
   const node =
     selection?.type === "node" ? nodeById(t, selection.id) : selectedLead !== null ? nodeForLead(t, selectedLead) : undefined;
   if (!node) return null;
@@ -1127,7 +1132,7 @@ function NodeDetails({
   // The chosen lead's own title: several leads can end at one address (one per sweep, say),
   // and the node's name is only one of them.
   const title =
-    lead?.title ?? node.entity ?? (node.seed ? "Start of the trace" : node.kind === "transaction" ? "Transaction" : "Address");
+    (lead ? leadName(lead, advanced) : null) ?? node.entity ?? (node.seed ? "Start of the trace" : node.kind === "transaction" ? "Transaction" : "Address");
   const btcView = t.source.kind === "bitcoin" ? t.source.view : null;
   const btcNode = btcView?.graph.nodes.find((n) => n.id === node.id);
   const nodeAsset = node.asset ?? t.seedAsset;
@@ -1146,7 +1151,7 @@ function NodeDetails({
           how sure the identification of this address is. */}
       {lead ? (
         <div className="lead-meta">
-          {(lead.category ?? node.category) && <CategoryTag category={(lead.category ?? node.category)!} />}
+          {(lead.category ?? lead.stopLabel?.category ?? node.category) && <CategoryTag category={(lead.category ?? lead.stopLabel?.category ?? node.category)!} />}
           <Meter confidence={lead.confidence} term />
           <Basis claim={lead.claim} term />
           <RecordTags record={record} />
@@ -1253,7 +1258,7 @@ function NodeDetails({
       {lead && (
         <p className="details-amount">
           <strong>
-            <Term id={leadKindTerm(lead.kind, t.chain === "bitcoin")}>{leadKindName(lead.kind, t.chain)}</Term>:
+            <Term id={leadKindTerm(lead.kind, t.chain === "bitcoin")}>{leadKind(t, lead)}</Term>:
           </strong>{" "}
           <Amount units={lead.amount} asset={lead.asset} />{" "}
           {leadShare(t, lead) !== null && <span className="muted small">{leadShare(t, lead)}</span>}
@@ -1296,7 +1301,7 @@ function NodeDetails({
             </p>
           )}
           <p className="small muted">
-            <Glossed text={leadKindExplanation(lead.kind, lead.category, t.direction, t.chain, lead.title)} terms={EXPLANATION_TERMS} />
+            <Glossed text={leadMeaning(t, lead)} terms={EXPLANATION_TERMS} />
           </p>
           {lead.category && (
             <p className="small">
