@@ -13,7 +13,7 @@
 // are laid out as a PDF (`pdf.ts`) or written as an HTML file (`html.ts`).
 
 import { busyStartNote, busyStartReportLines } from "./busyStart";
-import { freezeRouteBlocks } from "./freezeRoute";
+import { type FreezeReading, freezeRouteBlocks } from "./freezeRoute";
 import { lookalikeReportLines } from "./lookalike";
 import { FACT_CHECKS, NOT_A_PROMISE, factCheckLine, itemsForRules, rateText } from "./accuracy";
 import { bridgeExitText, cap } from "./bridge";
@@ -102,14 +102,17 @@ export type Block =
   | { kind: "note"; title: string; text: string }
   /** Share bars: one per outcome, its width in thousandths of the traced amount. */
   | { kind: "bars"; rows: { label: string; share: string; permille: number; detail: string; tone?: BarTone }[] }
-  /** A route as boxes and arrows, top to bottom (ADR-0047); `more` rows are not drawn. */
-  | { kind: "route"; title: string; steps: RouteStep[]; more: number }
+  /** A route as boxes and arrows, top to bottom (ADR-0047): one path, start to end; `notes`
+   * say in a line each what else reached the lead and where that is. */
+  | { kind: "route"; title: string; steps: RouteStep[]; notes: string[] }
   | { kind: "pagebreak" };
 
 /** A point of a route and the transfer from it to the next point; a step without a link
- * that is not the last is a gap (the route goes on from another point). */
+ * that is not the last is a gap: `gap` says what is between (steps of the same path left out). */
 export interface RouteStep {
   point: { name: string; address: string | null };
+  /** Said in a gap after this point. */
+  gap?: string;
   link: {
     amount: string;
     what: string;
@@ -286,6 +289,9 @@ export interface TraceContext {
   past?: PastService;
   /** The details the person making the report gave for its first page (ADR-0068). */
   about?: CaseAbout | null;
+  /** What the app read at the address the traced payment went to (ADR-0084, `lib/freezeRead.ts`):
+   * the balance and freeze state with their time; "not_read": asked for and not got. */
+  freeze?: FreezeReading | "not_read" | null;
   /** The traces the person followed on from points of this one on its board (ADR-0074), each
    * printed after it as a part of its own. */
   followed?: FollowedPart[];
@@ -458,7 +464,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   out.push(...busyStartBlocks(t));
   if (!ctx.answered) out.push(...answerBlocks(t));
   out.push(...listingBlocks(t));
-  out.push(...freezeRouteBlocks(t));
+  out.push(...freezeRouteBlocks(t, ctx.freeze));
   // The investigator's pictures, by what they show (ADR-0075): a main route's after it, the 3D
   // view's after the scene, a lead's in its details, the rest under "Your pictures".
   const placed = placeInTrace(ctx.pictures ?? [], t, routeLeads(t), has("lead_details"));

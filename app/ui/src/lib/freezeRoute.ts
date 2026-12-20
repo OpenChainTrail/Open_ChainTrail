@@ -4,7 +4,7 @@
 
 import type { AccountChain, FreezeView, TokenBalanceView } from "../api/types";
 import { knownToken } from "./assets";
-import { formatUnitsShort } from "./format";
+import { formatUnitsShort, formatUtc } from "./format";
 import { type Trace, severalStarts } from "./model";
 import type { Block } from "./report";
 
@@ -58,20 +58,102 @@ export function freezeRouteLine(h: HeldNow, who: string): string {
   return `${who} holds ${amount} now${state}. ${h.issuer} can freeze ${h.symbol} at an address when the police ask: tell them quickly, with this address. It may be a service's wallet that holds other people's funds too.`;
 }
 
-/** In a report of a forward trace of a token its issuer can freeze: the freeze route, said as
- * what can be done, since a report reads no balance (the address page reads it when opened). */
-export function freezeRouteBlocks(t: Trace): Block[] {
+/** The address a forward trace's freeze route is about: where the traced payment went, when the
+ * traced token is one its issuer can freeze. Null otherwise (Bitcoin, backward, another token,
+ * several starts: the report's table of the starts names each address). */
+export function freezeTarget(t: Trace): { chain: AccountChain; address: string; symbol: string; issuer: string } | null {
+  if (t.chain === "bitcoin" || t.direction !== "forward" || severalStarts(t)) return null;
+  const token = knownToken(t.chain, t.seedAsset.contract);
+  const address = t.graph.nodes.find((n) => n.seed)?.address;
+  return token?.issuer && address ? { chain: t.chain, address, symbol: token.symbol, issuer: token.issuer } : null;
+}
+
+/** What was read at the address the traced payment went to, for a report: the traced token's
+ * balance there and the issuer's freeze list, with when they were read. Facts at that time
+ * (ADR-0051, ADR-0084), never who holds the address. */
+export interface FreezeReading {
+  address: string;
+  symbol: string;
+  decimals: number;
+  issuer: string;
+  /** Base units; null: the balances could not be listed. */
+  amount: bigint | null;
+  state: FrozenState;
+  /** Unix time of the reading. */
+  readAt: number;
+  /** Who answered (the chain's reader); null where the freeze list was not read. */
+  source: string | null;
+}
+
+/** The reading for a report from an address page's answer; `arrived`: when the answer came (Unix
+ * time), used where the freeze list's own time of reading is absent. */
+export function freezeReading(
+  chain: AccountChain,
+  address: string,
+  contract: string | null,
+  view: { tokens?: TokenBalanceView[] | null; freezes?: FreezeView[] | null },
+  arrived: number,
+): FreezeReading | null {
+  const known = knownToken(chain, contract);
+  if (!known?.issuer) return null;
+  const f = (view.freezes ?? []).find((x) => knownToken(chain, x.asset.contract) === known);
+  const balance = (view.tokens ?? []).find((x) => knownToken(chain, x.asset.contract) === known);
+  return {
+    address,
+    symbol: known.symbol,
+    decimals: known.decimals,
+    issuer: known.issuer,
+    amount: view.tokens ? BigInt(balance?.amount ?? "0") : null,
+    state: !f ? "unread" : f.check === "disagrees" ? "unsure" : f.listed ? "frozen" : "not_frozen",
+    readAt: f?.read_at ?? arrived,
+    source: f?.source ?? null,
+  };
+}
+
+/** A reading in a report's words: what was read, when, and that it is a reading at that time. */
+export function freezeReadingText(r: FreezeReading): string {
+  const who = `the address the traced payment went to (${r.address})`;
+  const held =
+    r.amount === null
+      ? `its ${r.symbol} balance could not be read`
+      : r.amount === 0n
+        ? `it held no ${r.symbol}`
+        : `it held ${formatUnitsShort(r.amount, r.decimals)} ${r.symbol}`;
+  const listed =
+    r.state === "frozen"
+      ? `it was on ${r.issuer}'s freeze list (it could not send ${r.symbol} in the official contract)`
+      : r.state === "not_frozen"
+        ? `it was not on ${r.issuer}'s freeze list`
+        : r.state === "unsure"
+          ? `whether it was on ${r.issuer}'s freeze list is not known (the sources disagreed)`
+          : `${r.issuer}'s freeze list was not read`;
+  const read = `ChainTrail read ${who} on ${formatUtc(r.readAt)}: ${held}, and ${listed}.`;
+  const basis = ` A reading at that time, from the token's contract${r.source ? ` as ${r.source} answered` : ""}: a fact then, not now. The balance and the list can change at any time; neither says who holds the address.`;
+  const act =
+    r.state === "frozen" || r.amount === 0n
+      ? ` ${r.issuer} can freeze ${r.symbol} at an address when the police ask; any address still holding traced funds may hold ${r.symbol} now.`
+      : ` ${r.issuer} can freeze ${r.symbol} at an address when the police ask: tell them quickly, with this address. It may be a service's wallet that holds other people's funds too.`;
+  return `${read}${basis}${act}`;
+}
+
+/** In a report of a forward trace of a token its issuer can freeze: the freeze route. With the
+ * reading the screen made (`lib/freezeRead.ts`), the balance and freeze state as read, with the
+ * time; `"not_read"`: said plainly that they were not read for this report; absent (a report
+ * that reads nothing, as a case report of saved traces): what can be done. */
+export function freezeRouteBlocks(t: Trace, reading?: FreezeReading | "not_read" | null): Block[] {
   if (t.chain === "bitcoin" || t.direction !== "forward") return [];
   const token = knownToken(t.chain, t.seedAsset.contract);
   if (!token?.issuer) return [];
+  if (reading && reading !== "not_read") return [{ kind: "callout", tone: "caution", text: freezeReadingText(reading) }];
   // Several starts (ADR-0095): several addresses were paid; the report's table of the starts names each.
   const paid = severalStarts(t) ? null : t.graph.nodes.find((n) => n.seed)?.address;
   const went = severalStarts(t) ? "The addresses the traced payments went to" : "The address the traced payment went to";
+  const unread = reading === "not_read" ? `The balance and ${token.issuer}'s freeze list at ${paid ?? "these addresses"} were not read for this report (the read did not finish): it states neither. ` : "";
   return [
     {
       kind: "callout",
       tone: "caution",
-      text: `${token.issuer} can freeze ${token.symbol} at an address when the police ask. ${paid ? `${went} (${paid})` : went} and any address still holding traced funds may hold ${token.symbol} now: ChainTrail's address page reads the balance and ${token.issuer}'s freeze list when it is opened. Ask quickly: funds can move at any time.`,
+      text: `${unread}${token.issuer} can freeze ${token.symbol} at an address when the police ask. ${paid ? `${went} (${paid})` : went} and any address still holding traced funds may hold ${token.symbol} now: ChainTrail's address page reads the balance and ${token.issuer}'s freeze list when it is opened. Ask quickly: funds can move at any time.`,
     },
   ];
 }

@@ -9,15 +9,16 @@ import { formatInt, formatShare, formatUtc, formatUtcDate } from "./format";
 import { type MLead, type MRole, type Trace, isAllocated, isAtStart, severalStarts, traceHops } from "./model";
 import { startsNote } from "./starts";
 import { type RouteEnd, type RouteRow, routeTable, rowWhat, serviceTransfers } from "./routeTable";
-import { type Outcome, outcomeGroup, storyAnswer } from "./story";
+import { type Outcome, outcomeGroup, routeWays, storyAnswer } from "./story";
 import type { Block, RouteStep, ScenePicture } from "./report";
 import { CHAIN_NAMES } from "./assets";
 import { graphCaption, graphPicture } from "./reportGraph";
 import { LISTING_GUIDE, listingNotes, listingSentence } from "./labelNotes";
 import { BAR_COLOURS, type BarTone, INK, TRAIL } from "./reportStyle";
 
-/** Rows of a route picture; a longer route says how many more are in the transfer table. */
-export const ROUTE_STEPS = 10;
+/** Steps of a route picture in the full report; a longer path keeps its first and last steps
+ * and says how many are between. */
+export const ROUTE_STEPS = 24;
 /** Routes pictured: the largest lead's, and the largest service's when that is another. */
 export const ROUTES = 2;
 /** Transfers printed in the body; every one is in the workbook's Transfers sheet. */
@@ -205,35 +206,82 @@ function point(e: RouteEnd): RouteStep["point"] {
   return { name: e.seed ? `Start: ${e.name}` : e.name, address: e.address && e.address !== e.name ? e.address : null };
 }
 
-/** A lead's route as boxes and arrows: start, each hop, the end. Where two rows do not join
- * (the funds took more than one way), the picture shows a gap. */
-export function routeSteps(t: Trace, leadIndex: number, max = ROUTE_STEPS): { steps: RouteStep[]; more: number } | null {
-  const table = routeTable(t, leadIndex);
-  if (!table || table.rows.length === 0) return null;
-  // Transfers between the same two points in the same asset are one arrow: the funds took
-  // that step in several transactions (each is in the transfer table).
-  // In the route's own order: from the start forward, from the source backward (hops falling).
-  const dir = t.direction === "backward" ? -1 : 1;
-  const sorted = [...table.rows].sort((a, b) => (a.hop - b.hop) * dir || (a.time ?? 0) - (b.time ?? 0));
+/** The main way's steps in the order the funds took them: transfers between the same two
+ * points are one step (the funds took it in several transactions). A way is a run of points
+ * (`routeWays`); it may pass a point twice (out to a swap and back), so the walk takes, at each
+ * point, the step made first. A transfer that stays at a point is no step of it. */
+function waySteps(main: RouteRow[]): RouteRow[][] {
   const groups = new Map<string, RouteRow[]>();
-  for (const r of sorted) {
-    const key = `${r.from.node}|${r.to.node}|${r.asset.symbol}|${r.asset.contract ?? ""}`;
+  for (const r of main) {
+    if (r.from.node === r.to.node) continue;
+    const key = `${r.from.node}|${r.to.node}`;
     groups.set(key, [...(groups.get(key) ?? []), r]);
   }
-  const all = [...groups.values()];
-  const shown = all.slice(0, max);
+  // In the order their first transfer was made (the way's own order).
+  const left = [...groups.values()];
+  const into = new Set(left.map((g) => g[0]!.to.node));
+  // From the point nothing of the way pays: its start.
+  let at: string | undefined = (left.find((g) => !into.has(g[0]!.from.node)) ?? left[0])?.[0]!.from.node;
+  const out: RouteRow[][] = [];
+  while (left.length > 0) {
+    const k = left.findIndex((g) => g[0]!.from.node === at);
+    if (k < 0) break;
+    const [g] = left.splice(k, 1);
+    out.push(g!);
+    at = g![0]!.to.node;
+  }
+  // Nothing is dropped: a step the walk did not reach follows, after a gap.
+  return [...out, ...left];
+}
+
+/** The traced amount a step carried, per asset where it carried more than one. */
+function stepAmount(t: Trace, rows: RouteRow[]): string {
+  const sums = new Map<string, { asset: RouteRow["asset"]; amount: bigint }>();
+  for (const r of rows) {
+    const key = `${r.asset.symbol}|${r.asset.contract ?? ""}`;
+    const s = sums.get(key) ?? sums.set(key, { asset: r.asset, amount: 0n }).get(key)!;
+    s.amount += r.amount;
+  }
+  return [...sums.values()].map((x) => exactAmount(t, x.amount, x.asset)).join(" and ");
+}
+
+/** What a route picture leaves out, and where it is: the short report carries no transfer
+ * table and names the full report; the full report names its table, or the files that hold
+ * every transfer when the table prints only the first ones. */
+function elsewhere(t: Trace, short: boolean): string {
+  if (short) return "in the full report";
+  return t.flows.length <= TRANSFER_ROWS ? "in the transfer table" : "in the Excel workbook's Transfers sheet and the CSV export";
+}
+
+/** A lead's route as boxes and arrows: the largest single way the funds took to the lead
+ * (`routeWays`, as the Story tells it), from its start to its end, in order. A way longer than
+ * `max` steps keeps its first and last steps and says how many are between; the other ways
+ * are said in one line (`notes`). `short`: for the short report, which holds no transfer table. */
+export function routeSteps(t: Trace, leadIndex: number, max = ROUTE_STEPS, short = false): { steps: RouteStep[]; notes: string[] } | null {
+  const table = routeTable(t, leadIndex);
+  if (!table || table.rows.length === 0) return null;
+  const [main = [], ...rest] = routeWays(table.rows);
+  const all = waySteps(main);
+  if (all.length === 0) return null;
+  const where = elsewhere(t, short);
+  const head = all.length > max ? Math.ceil(max / 2) : all.length;
+  const tail = all.length > max ? max - head : 0;
+  const shown = [...all.slice(0, head), ...all.slice(all.length - tail)];
   const steps: RouteStep[] = [];
   let at: string | null = null;
-  for (const rows of shown) {
+  shown.forEach((rows, k) => {
     const r = rows[0]!;
-    // A step that does not start where the last ended: a gap, then its own start.
-    if (at !== r.from.node) steps.push({ point: point(r.from), link: null });
+    // A step that does not start where the last ended: the steps left out are between.
+    if (at !== r.from.node) {
+      if (k === head && steps.length > 0) steps[steps.length - 1]!.gap = betweenText(all.length - max, where);
+      steps.push({ point: point(r.from), link: null });
+    }
     const last = steps[steps.length - 1]!;
     const times = rows.flatMap((x) => (x.time !== null ? [x.time] : []));
     const whats = [...new Set(rows.map(rowWhat))];
     const txids = [...new Set(rows.map((x) => x.txid))];
     last.link = {
-      amount: `${exactAmount(t, rows.reduce((s, x) => s + x.amount, 0n), r.asset)}${rows.length > 1 ? ` in ${formatInt(rows.length)} transfers` : ""}`,
+      amount: `${stepAmount(t, rows)}${rows.length > 1 ? ` in ${formatInt(rows.length)} transfers` : ""}`,
       what: whats.length === 1 ? whats[0]! : whats.join("; "),
       when:
         times.length === 0
@@ -241,17 +289,35 @@ export function routeSteps(t: Trace, leadIndex: number, max = ROUTE_STEPS): { st
           : Math.min(...times) === Math.max(...times)
             ? formatUtc(times[0]!)
             : `${formatUtc(Math.min(...times))} to ${formatUtc(Math.max(...times))}`,
-      tx:
-        txids.length === 1
-          ? `transaction ${txids[0]}`
-          : `transactions ${txids[0]} and ${formatInt(txids.length - 1)} more (in the transfer table)`,
+      tx: txids.length === 1 ? `transaction ${txids[0]}` : `transactions ${txids[0]} and ${formatInt(txids.length - 1)} more (${where})`,
       inferred: rows.some(stepInferred),
       basis: rows.some((x) => x.basis === "allocation") ? "amount allocated" : "amount on-chain",
     };
     steps.push({ point: point(r.to), link: null });
     at = r.to.node;
+  });
+  // Every step but the last few left out (a short report's tightest fit): the way's end is
+  // still drawn, after the note of what is between.
+  if (tail === 0 && all.length > max) {
+    const end = all[all.length - 1]![0]!;
+    steps[steps.length - 1]!.gap = betweenText(all.length - max, where);
+    steps.push({ point: point(end.to), link: null });
   }
-  return { steps, more: all.slice(max).reduce((s, g) => s + g.length, 0) };
+  const notes: string[] = [];
+  const others = rest.reduce((s, w) => s + w.length, 0) + main.filter((r) => r.from.node === r.to.node).length;
+  if (others > 0) {
+    const n = rest.length;
+    notes.push(
+      n > 0
+        ? `This is the largest single path ${t.direction === "backward" ? "from" : "to"} this lead. The traced funds also took ${n === 1 ? "another path" : `${formatInt(n)} other paths`} (${formatInt(others)} more transfer${others === 1 ? "" : "s"}): ${where}.`
+        : `${formatInt(others)} more transfer${others === 1 ? "" : "s"} on this path stayed at ${others === 1 ? "its" : "their"} sender (change): ${where}.`,
+    );
+  }
+  return { steps, notes };
+}
+
+function betweenText(n: number, where: string): string {
+  return `(${formatInt(n)} more step${n === 1 ? "" : "s"} of this path between these two points: ${where})`;
 }
 
 /** A picture of the main route(s). */
@@ -270,7 +336,7 @@ export function routeBlocks(t: Trace, after: (lead: number) => Block[] = () => [
       kind: "route",
       title: `Route ${t.direction === "backward" ? "from" : "to"} the lead “${l.title}” (${formatShare(l.equiv, t.shareBase)} of the traced amount)`,
       steps: r.steps,
-      more: r.more,
+      notes: r.notes,
     });
     out.push(...after(i));
   }

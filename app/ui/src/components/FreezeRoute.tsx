@@ -3,11 +3,11 @@
 // Story for the address the traced payment went to, read once while the app runs.
 
 import { useEffect, useState } from "react";
-import { call } from "../api/client";
 import type { AccountChain, AccountAddressView } from "../api/types";
 import { knownToken } from "../lib/assets";
 import { shortId } from "../lib/format";
 import { FREEZE_CAVEAT } from "../lib/freezes";
+import { readAddress } from "../lib/freezeRead";
 import { freezable, freezeRouteLine, heldNow } from "../lib/freezeRoute";
 import type { Trace } from "../lib/model";
 import { Term } from "./Term";
@@ -34,22 +34,6 @@ export function FreezeRouteNote({ chain, view, who }: { chain: AccountChain; vie
       </details>
     </div>
   );
-}
-
-/** Address pages read for the Story, by chain and address: one request each while the app runs. */
-const read = new Map<string, Promise<AccountAddressView | null>>();
-
-function readAddress(chain: AccountChain, address: string): Promise<AccountAddressView | null> {
-  const key = `${chain} ${address}`;
-  let p = read.get(key);
-  if (!p) {
-    p = call("account_address", { chain, address }).then(
-      (v) => v,
-      () => null,
-    );
-    read.set(key, p);
-  }
-  return p;
 }
 
 /** In the Story of a forward trace of a token its issuer can freeze: what the address the traced

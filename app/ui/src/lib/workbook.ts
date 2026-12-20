@@ -181,6 +181,8 @@ export function reportSheet(doc: ReportDoc): Sheet {
         let step = 0;
         b.steps.forEach((s, i) => {
           const next = b.steps[i + 1];
+          // Steps of the path left out here: said in a row of its own, in the picture's words.
+          if (!s.link && next && s.gap) line(s.gap, "small");
           if (!s.link || !next) return;
           step += 1;
           const at = (p: typeof s.point) => (p.address ? `${p.name}\n${p.address}` : p.name);
@@ -193,7 +195,7 @@ export function reportSheet(doc: ReportDoc): Sheet {
             { v: `${s.link.when}\n${s.link.tx}`, style: "mono" },
           ]);
         });
-        if (b.more > 0) line(`${b.more} more transfer${b.more === 1 ? "" : "s"} on this route: see the Transfers sheet.`, "small");
+        for (const n of b.notes) line(n, "small");
         break;
       }
       case "pagebreak":

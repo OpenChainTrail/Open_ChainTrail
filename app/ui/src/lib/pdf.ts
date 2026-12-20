@@ -207,6 +207,9 @@ interface Style {
   color: Colour;
 }
 
+/** Said in a route's gap that carries no words of its own. */
+const GAP_TEXT = "(the route goes on from another point)";
+
 const STYLES = {
   coverTitle: { face: "bold", size: 25, color: WHITE },
   coverSub: { face: "regular", size: 10.5, color: rgb(0.86, 0.9, 0.93) },
@@ -361,7 +364,7 @@ class Layout {
         this.space(b.level === 1 ? 16 : b.level === 2 ? 14 : 8);
         // Keep a heading with the start of what follows it, and with a whole route that fits on a page.
         this.ensure(lineHeight(style) * 2 + 44);
-        if (next?.kind === "route") this.together(lineHeight(style) * 2 + 10 + this.routeHeight(next.title, next.steps, next.more) + this.keyHeight(then));
+        if (next?.kind === "route") this.together(lineHeight(style) * 2 + 10 + this.routeHeight(next.title, next.steps, next.notes) + this.keyHeight(then));
         this.headingPages[this.ordinal++] = this.pages.length;
         this.paragraph(b.text, style);
         if (b.level === 1) {
@@ -421,8 +424,8 @@ class Layout {
         return;
       case "route":
         // A route is kept on one page (review 5, m7), with the key under it when that follows.
-        this.together(this.routeHeight(b.title, b.steps, b.more) + this.keyHeight(next));
-        this.route(b.title, b.steps, b.more);
+        this.together(this.routeHeight(b.title, b.steps, b.notes) + this.keyHeight(next));
+        this.route(b.title, b.steps, b.notes);
         this.y -= 6;
         return;
       case "graph": {
@@ -628,7 +631,7 @@ class Layout {
   }
 
   /** How tall `route` draws a route (the same measures). */
-  private routeHeight(title: string, steps: RouteStep[], more: number): number {
+  private routeHeight(title: string, steps: RouteStep[], notes: string[]): number {
     const boxW = 310;
     const pad = 6;
     const bar = 3;
@@ -642,19 +645,19 @@ class Layout {
       if (i === steps.length - 1) return;
       const link = step.link;
       if (!link) {
-        h += Math.max(18, this.textHeight("(the route goes on from another point)", STYLES.small, width) + 6);
+        h += Math.max(18, this.textHeight(step.gap ?? GAP_TEXT, STYLES.small, width) + 6);
         return;
       }
       const th = this.textHeight(`${link.amount} · ${link.what} (${link.basis})`, STYLES.cellStrong, width) + this.textHeight(`${link.when} · ${link.tx}`, STYLES.cellMono, width);
       h += Math.max(30, th + 10);
     });
-    if (more > 0) h += 3 + this.textHeight(`${more} more transfers on this route: see the transfer table.`, STYLES.small);
+    for (const n of notes) h += 3 + this.textHeight(n, STYLES.small);
     return h;
   }
 
   /** A route, top to bottom: a box per point, an arrow per transfer with its amount, what it
    * is, when and its transaction; dashed where the step is not wholly an on-chain fact. */
-  private route(title: string, steps: RouteStep[], more: number) {
+  private route(title: string, steps: RouteStep[], notes: string[]) {
     const boxW = 310;
     const pad = 6;
     const bar = 3;
@@ -689,7 +692,7 @@ class Layout {
       const link = step.link;
       if (!link) {
         // A gap: the next row starts from another point.
-        const gapLines = this.type.wrap("(the route goes on from another point)", STYLES.small.face, STYLES.small.size, this.width - (textX - MARGIN.left));
+        const gapLines = this.type.wrap(step.gap ?? GAP_TEXT, STYLES.small.face, STYLES.small.size, this.width - (textX - MARGIN.left));
         const gh = Math.max(18, gapLines.length * lineHeight(STYLES.small) + 6);
         this.ensure(gh + 30);
         this.page.drawLine({ start: { x: arrowX, y: this.y }, end: { x: arrowX, y: this.y - gh }, thickness: 0.8, color: MUTED, dashArray: [1, 3] });
@@ -731,9 +734,9 @@ class Layout {
       }
       this.y = tip;
     });
-    if (more > 0) {
+    for (const n of notes) {
       this.y -= 3;
-      this.paragraph(`${more} more transfer${more === 1 ? "" : "s"} on this route: see the transfer table.`, STYLES.small);
+      this.paragraph(n, STYLES.small);
     }
   }
 

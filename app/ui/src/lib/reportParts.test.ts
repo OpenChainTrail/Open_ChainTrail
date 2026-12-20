@@ -4,13 +4,17 @@ import forward from "../../fixtures/btc_trace_forward.json";
 import backward from "../../fixtures/btc_trace_backward.json";
 import exchange10 from "../../fixtures/eth_trace_exchange10.json";
 import bridge from "../../fixtures/eth_trace_bridge.json";
+import chain from "../../fixtures/btc_trace_chain.json";
+import large from "../../fixtures/btc_trace_large.json";
+import weth from "../../fixtures/eth_trace_weth.json";
 import ethBack from "../../fixtures/synthetic-eth_trace_backward.json";
 import tronBack from "../../fixtures/synthetic-tron_trace_backward.json";
 import { isAllocated, isCertain, toTrace } from "./model";
 import { type Block, traceBlocks, traceReport } from "./report";
 import { ROUTE_STEPS, TRANSFER_ROWS, answerBlocks, mainRouteTxids, requestBlocks, routeLeads, routeSteps, transferBlocks } from "./reportParts";
 import { routeTable } from "./routeTable";
-import { storyAnswer } from "./story";
+import { routeWays, storyAnswer } from "./story";
+import { shortRouteLead } from "./reportShort";
 
 const btc = toTrace(forward as unknown as TraceView);
 const back = toTrace(backward as unknown as TraceView);
@@ -63,7 +67,7 @@ describe("the route picture", () => {
     expect(r.steps[0]!.link!.amount).toBe("194,491.33 USDT in 3 transfers");
     expect(r.steps[0]!.link!.tx).toMatch(/^transactions 0x[0-9a-f]{64} and 2 more/);
     expect(r.steps.at(-1)!.link).toBeNull();
-    expect(r.more).toBe(0);
+    expect(r.notes).toEqual([]);
   });
 
   it("draws an allocated or cross-chain step dashed, an on-chain one solid", () => {
@@ -75,7 +79,54 @@ describe("the route picture", () => {
     expect(bridged.some((s) => s.link?.what === "Cross-chain link" && s.link.inferred)).toBe(true);
   });
 
-  it(`draws at most ${ROUTE_STEPS} arrows and says how many transfers are left`, () => {
+  // An outside reader: the short report's "main route" opened with a 0.2% side output, said
+  // "(the route goes on from another point)", then pointed at a transfer table it does not
+  // carry. The picture is one path, start to end, in order; other paths are one line.
+  it.each([
+    ["a long peel chain", chain as unknown as TraceView],
+    ["a trace through WETH", weth as unknown as AccountTraceView],
+    ["a large trace", large as unknown as TraceView],
+  ] as const)("draws one path from the start to the lead in order, on %s", (_, view) => {
+    const t = toTrace(view);
+    for (const i of new Set([...routeLeads(t), shortRouteLead(t)!])) {
+      const rows = routeTable(t, i)!.rows;
+      const [main = []] = routeWays(rows);
+      const legs = new Set(main.filter((r) => r.from.node !== r.to.node).map((r) => `${r.from.node}|${r.to.node}`));
+      for (const [max, short] of [[ROUTE_STEPS, false], [6, true], [2, true], [1, true]] as const) {
+        const r = routeSteps(t, i, max, short)!;
+        // It opens at the start and ends at the lead's end, each drawn once.
+        // The order the funds moved: a backward trace's start is where they arrived.
+        expect((t.direction === "backward" ? r.steps.at(-1)! : r.steps[0]!).point.name).toMatch(/^Start: /);
+        // Every break in it is the same path's steps left out, with their number and where they are.
+        const gaps = r.steps.slice(0, -1).filter((s) => s.link === null);
+        expect(gaps.length).toBe(legs.size > max ? 1 : 0);
+        for (const g of gaps) expect(g.gap).toBe(`(${legs.size - max} more step${legs.size - max === 1 ? "" : "s"} of this path between these two points: ${short ? "in the full report" : t.flows.length <= TRANSFER_ROWS ? "in the transfer table" : "in the Excel workbook's Transfers sheet and the CSV export"})`);
+        expect(r.steps.filter((s) => s.link).length).toBe(Math.min(legs.size, max));
+        // What else reached the lead is one line, and a short report never names a table.
+        expect(r.notes.length).toBe(rows.length > main.length ? 1 : 0);
+        const said = JSON.stringify(r);
+        if (short) expect(said).not.toMatch(/transfer table|Transfers sheet/);
+        expect(said).not.toContain("goes on from another point");
+      }
+    }
+  });
+
+  it("orders the path as the funds moved, though a later step is dated earlier", () => {
+    const t = toTrace(chain as unknown as TraceView);
+    const r = routeSteps(t, shortRouteLead(t)!, 100)!;
+    // Each arrow leaves the box the one before it reached: boxes = arrows + 1.
+    expect(r.steps.length).toBe(r.steps.filter((s) => s.link).length + 1);
+  });
+
+  it("tells a way that leaves a point for a swap and comes back to it in the order it happened", () => {
+    const t = toTrace(weth as unknown as AccountTraceView);
+    const r = routeSteps(t, shortRouteLead(t)!, 6, true)!;
+    expect(r.steps.map((s) => s.point.name.replace(/^Start: /, ""))).toEqual(["0x646214…fb30f9", "Swap via 0x_EtherToken-v4 (DEX)", "0x646214…fb30f9", "Sent to a contract"]);
+    expect(r.steps.map((s) => s.link?.amount ?? null)).toEqual(["0.05697 WETH", "0.05697 ETH", "0.040213081218156673 ETH", null]);
+    expect(r.notes).toEqual(["This is the largest single path to this lead. The traced funds also took 3 other paths (7 more transfers): in the full report."]);
+  });
+
+  it(`draws at most ${ROUTE_STEPS} arrows and says how many steps are left`, () => {
     for (const t of [btc, back, eth, cross])
       for (const i of routeLeads(t)) {
         const r = routeSteps(t, i);
