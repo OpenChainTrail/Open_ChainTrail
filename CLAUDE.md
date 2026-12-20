@@ -137,8 +137,6 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   case files (ADR-0013) in `<app data>/cases`, with findings and bookmarks in `cases/memory.rs` (the finding form's simple way at Standard, "What happened, in your words", `lib/findingForm.ts`, ADR-0068), the
   activity log in `cases/activity.rs`, an import read into typed records with each trace kept as received text and every
   string checked by `cases/imported_text.rs` (ADR-0090; its tests in `cases/tests_import.rs`), whether a saved result hangs together in `cases/integrity.rs` (checked
-  at saving, importing and opening; a damaged one is refused in plain words) and search across cases in `cases/search.rs` (ADR-0036; UI
-  activity log in `cases/activity.rs`, whether a saved result hangs together in `cases/integrity.rs` (checked
   at saving, importing and opening; a damaged one is refused in plain words; its amounts by `ct_trace::sums`, ADR-0088) and search across cases in `cases/search.rs` (ADR-0036; UI
   `components/CaseMemory.tsx`, `lib/memory.ts`, `components/Search.tsx`, `lib/search.ts`); `evidence.rs` keeps what each trace read (and where it was saved, so a check run after "Save to case" is logged in that case too), `recent.rs` the last finished traces in memory so a reopened link shows its result with "Trace again" instead of running again (commands `*_trace_recall`; where neither holds it any more, after a restart, the page asks before tracing again, `asksBeforeRetrace` in `lib/formFold.ts`), and `verify.rs`
   runs "Verify facts" (ADR-0016; a saved trace's result made again from its facts by `remake.rs`, `Verification::remade`,
