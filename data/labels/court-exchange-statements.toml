@@ -1,0 +1,41 @@
+# Written by hand on 2026-12-19 from the court record named in each group (ADR-0044 point 4); to be read
+# by the owner before release, like every court-derived pack.
+# Wallets an exchange itself said were its own, in a document filed in a US court. Found by searching
+# CourtListener's RECAP archive (its keyless search feed) for the exchange wallets that only the 2021
+# Etherscan crawl names (gs-etherscan-*), and reading every filing that prints one. Only an address whose
+# holder states it is taken; a party's or a victim's word alone is not (see docs/LABEL_SOURCES.md).
+# No person's name and no victim's address is stored.
+[pack]
+id = "court-exchange-statements"
+title = "Exchange wallets the exchange stated as its own in a US court record"
+source = "https://www.courtlistener.com/docket/67839989/in-re-subpoena-to-payward-inc-dba-kraken/"
+publisher = "Payward, Inc. (Kraken), in a document filed in a US district court"
+licence = "US court filings (public record); addresses and what the document says about them only"
+as_of = "2023-07-28"
+description = "Addresses an exchange said were its own when answering a subpoena, as filed in a US court. The exchange's statement, of the date given; it publishes no list of these wallets."
+category = "exchange"
+confidence = "medium"
+basis = "entity_published"
+caution = "Kraken said in July 2023, in a reply to a subpoena that was later filed in a US court, that these addresses are institutional addresses it uses. That held then; Kraken publishes no list of them, and may have retired some since."
+
+[[group]]
+entity = "Kraken"
+role = "institutional address Kraken said it uses (a hot wallet), July 2023"
+source = "https://storage.courtlistener.com/recap/gov.uscourts.cand.418792/gov.uscourts.cand.418792.1.2.pdf"
+note = "N.D. Cal. 4:23-mc-80248, Document 1-2 (exhibits to a motion to compel Kraken, filed 2023-09-28). Exhibit E, page 104: the subpoena of 2023-06-28 in S.D.N.Y. 1:23-cv-01346 defines the \"Hot Wallets\" as these 14 Ethereum addresses and one Terra address. Exhibit G, page 129: Kraken's reply of 2023-07-28, \"The 15 digital asset addresses defined as the 'Hot Wallets' are institutional addresses used by Kraken, not addresses that correspond to a specific client account.\" Each address as printed passes its EIP-55 checksum; the Terra address is not taken."
+ethereum = [
+    "0x0a869d79a7052c7f1b55a8ebabbea3420f0d1e13",
+    "0x267be1c1d684f78cb4f6a176c4911b741e4ffdc0",
+    "0x2910543af39aba0cd09dbb2d50200b3e800a63d2",
+    "0x29728d0efd284d85187362faa2d4d76c2cfc2612",
+    "0x43984d578803891dfa9706bdeee6078d80cfc79e",
+    "0x53d284357ec70ce289d6d64134dfac8e511c8a3d",
+    "0x66c57bf505a85a74609d2c83e94aabb26d691e1f",
+    "0x89e51fa8ca5d66cd220baed62ed01e8951aa7c40",
+    "0xa83b11093c858c86321fbc4c20fe82cdbd58e09e",
+    "0xae2d4617c862309a3d75a0ffb358c7a5009c673f",
+    "0xc6bed363b30df7f35b601a5547fe56cd31ec63da",
+    "0xda9dfa130df4de4673b89022ee50ff26f6ea73cf",
+    "0xe853c56864a2ebe4576a807d26fdc4a0ada51919",
+    "0xfa52274dd61e1643d2205169732f29114bc240b3",
+]

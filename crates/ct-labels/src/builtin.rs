@@ -71,6 +71,27 @@ mod tests {
         assert!(all.iter().all(|r| r.entity == "Binance"));
     }
 
+    /// Kraken's own word in a court record lifts its hot wallets above the 2021 Etherscan crawl:
+    /// the label a trace uses is Kraken's statement, Medium, with its caution and date.
+    #[test]
+    fn an_exchanges_statement_in_court_comes_before_the_crawl() {
+        let index = crate::LabelIndex::with_builtin().unwrap();
+        let address = ct_core::Address::parse(
+            ct_core::Chain::Ethereum,
+            "0x2910543af39aba0cd09dbb2d50200b3e800a63d2",
+        )
+        .unwrap();
+        let all = index.all(&address);
+        assert_eq!(all[0].pack_id, "court-exchange-statements");
+        assert_eq!(all[0].entity, "Kraken");
+        assert_eq!(all[0].basis, Some(crate::Basis::EntityPublished));
+        assert_eq!(all[0].confidence, ct_core::Confidence::Medium);
+        assert_eq!(all[0].as_of.as_deref(), Some("2023-07-28"));
+        assert!(all[0].caution.as_deref().unwrap().contains("July 2023"));
+        assert!(all.iter().any(|r| r.pack_id == "gs-etherscan-exchanges"));
+        assert!(all.iter().all(|r| r.entity.starts_with("Kraken")));
+    }
+
     /// A label the project matched itself is never worded as an authority's or the entity's own
     /// statement (independent review of 2026-12-15): a group whose role says it was inferred or
     /// matched, or a sending or paying wallet a filing does not print, states `derived`.
@@ -123,6 +144,7 @@ mod tests {
             let reviewed = [
                 "court-case-captions",
                 "court-defendant-property",
+                "court-exchange-statements",
                 "court-exchange-wallets",
                 "court-redacted-addresses",
                 "court-order-deposits",

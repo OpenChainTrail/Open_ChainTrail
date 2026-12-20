@@ -32,6 +32,7 @@ The app includes the address label packs of data/labels. Each label names its so
 | cospend-exchange-wallets | https://storage.courtlistener.com/recap/gov.uscourts.flsd.477053/ | Ledger facts; addresses and what each filing says about them only |
 | court-case-captions | https://www.courtlistener.com/ | US court records (public record); the caption and the address only |
 | court-defendant-property | https://www.justice.gov/ | US government work (public domain); court filings (public record) |
+| court-exchange-statements | https://www.courtlistener.com/docket/67839989/in-re-subpoena-to-payward-inc-dba-kraken/ | US court filings (public record); addresses and what the document says about them only |
 | court-exchange-wallets | https://www.courtlistener.com/ | US court filings (public record); addresses and what the document says about them only |
 | court-order-deposits-unconfirmed | https://www.govinfo.gov/app/collection/uscourts | US court opinions (public record, published by the US Government Publishing Office); addresses and what the order says about them only |
 | court-order-deposits | https://www.govinfo.gov/app/collection/uscourts | US court records (public record: opinions published by the US Government Publishing Office, filings from CourtListener's RECAP archive); addresses and what the document says about them only |
