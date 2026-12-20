@@ -283,6 +283,29 @@ mod tests {
     }
 
     #[test]
+    fn a_topic_word_with_non_zero_high_bytes_is_not_an_address() {
+        // The same last 20 bytes as above, with one bit set in the 12 high bytes: a word that
+        // is not an address is refused, never cut down to its last 20 bytes.
+        for high in ["100000000000000000000000", "000000000000000000000001"] {
+            let w = format!("0x{high}5e903981f9c8fce6c2c48214e3c8056de91c291b");
+            assert_eq!(word_address(Chain::Ethereum, &w), None, "{w}");
+            // A Transfer log with such a word is reported as malformed, a WETH log is not read.
+            let me = "0x0000000000000000000000005e903981f9c8fce6c2c48214e3c8056de91c291b";
+            let wad = "0x000000000000000000000000000000000000000000000000039bb49f599a0000";
+            assert_eq!(
+                transfer_log(Chain::Ethereum, &log(&[TRANSFER_TOPIC, &w, me], wad)),
+                Some(Err(()))
+            );
+            assert_eq!(
+                transfer_log(Chain::Ethereum, &log(&[TRANSFER_TOPIC, me, &w], wad)),
+                Some(Err(()))
+            );
+            assert!(wrap_move(Chain::Ethereum, &log(&[DEPOSIT_TOPIC, &w], wad)).is_none());
+            assert!(wrap_move(Chain::Ethereum, &log(&[WITHDRAWAL_TOPIC, &w], wad)).is_none());
+        }
+    }
+
+    #[test]
     fn hex_numbers() {
         assert_eq!(hex_str_u128("0x0"), Some(0));
         assert_eq!(hex_str_u128("0x000a"), Some(10));
