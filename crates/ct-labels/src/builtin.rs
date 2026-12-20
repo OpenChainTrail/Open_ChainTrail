@@ -82,6 +82,46 @@ mod tests {
         assert!(all.iter().all(|r| r.entity == "Binance"));
     }
 
+    /// KuCoin's wallet list of 2022 gives a block height per row, not a chain: its Arbitrum One and OP
+    /// Mainnet wallets are labelled on those chains (the balance at that block agrees), Medium, as
+    /// KuCoin's statement of that date, and the same address on Ethereum keeps its own label.
+    #[test]
+    fn kucoins_rollup_wallets_are_named_on_their_own_chain() {
+        let index = crate::LabelIndex::with_builtin().unwrap();
+        for (chain, text) in [
+            (
+                ct_core::Chain::Arbitrum,
+                "0xf3f094484ec6901ffc9681bcb808b96bafd0b8a8",
+            ),
+            (
+                ct_core::Chain::Optimism,
+                "0xa3f45e619ce3aae2fa5f8244439a66b203b78bcc",
+            ),
+        ] {
+            let address = ct_core::Address::parse(chain, text).unwrap();
+            let all = index.all(&address);
+            assert_eq!(all[0].pack_id, "kucoin-rollup-wallets-2022", "{text}");
+            assert_eq!(all[0].entity, "KuCoin");
+            assert_eq!(all[0].basis, Some(crate::Basis::EntityPublished));
+            assert_eq!(all[0].confidence, ct_core::Confidence::Medium);
+            assert!(
+                all[0]
+                    .caution
+                    .as_deref()
+                    .unwrap()
+                    .contains("11 November 2022")
+            );
+            // Listed on the rollup only: the pack says nothing of the address on Ethereum.
+            let on_ethereum = ct_core::Address::parse(ct_core::Chain::Ethereum, text).unwrap();
+            assert!(
+                index
+                    .all(&on_ethereum)
+                    .iter()
+                    .all(|r| r.pack_id != "kucoin-rollup-wallets-2022")
+            );
+        }
+    }
+
     /// Kraken's own word in a court record lifts its hot wallets above the Etherscan crawl (Low):
     /// the label a trace uses is Kraken's statement, Medium, with its caution and date.
     #[test]

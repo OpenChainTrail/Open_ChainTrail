@@ -43,6 +43,7 @@ The app includes the address label packs of data/labels. Each label names its so
 | defihacklabs-attackers | https://github.com/SunWeb3Sec/DeFiHackLabs/tree/b1425ac3f288e39240d32ea577fe7bb1e1c48f55/src/test | Apache-2.0 |
 | eu-sanctions | https://webgate.ec.europa.eu/fsd/fsf | © European Union; reuse allowed with the source named (CC BY 4.0). Only addresses, names and reference numbers are taken |
 | ex-binance | https://www.binance.com/en/proof-of-reserves | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
+| ex-bitget | https://www.bitget.com/protection-fund | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
 | ex-bitstamp | https://www.bitstamp.net/api/v2/wallet_transparency/ | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
 | ex-block | https://block.xyz/proof-of-reserves | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
 | ex-bybit | https://www.bybit.com/app/user/proof-of-reserve | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
@@ -100,6 +101,7 @@ The app includes the address label packs of data/labels. Each label names its so
 | gs-wasabi-fees | https://github.com/nopara73/WasabiVsSamourai/blob/master/WasabiVsSamourai/CoinJoinIndexer.cs#L24 | MIT (GraphSense TagPacks); facts attributed to the original source |
 | hop-bridge | https://github.com/hop-protocol/hop/blob/3ae90badbed5708d72cec46d0efeb004a4d0c587/packages/sdk/src/addresses/mainnet.ts | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from hop-protocol/hop (MIT) |
 | justlend | https://docs.justlend.org/developers/contracts.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken |
+| kucoin-rollup-wallets-2022 | https://www.kucoin.com/blog/transparency-and-trust-a-detailed-list-of-kucoin-s-wallets | Published by the exchange so that anyone can verify its holdings; only the addresses and the exchange's own description of them are taken (facts) |
 | l2beat-escrows | https://github.com/l2beat/l2beat/tree/882089cd21ff9bc915712572293af67a716cacbf/packages/config/src/projects | MIT |
 | ledger-clear-signing | https://github.com/LedgerHQ/clear-signing-erc7730-registry/tree/39ec54235d61581ada2ce7db92a2b50703e729a4/registry | CC0-1.0 |
 | linea-bridge | https://github.com/Consensys/doc.linea/blob/7f836863d6baa318e7e19ad3a4c1a18322d432e5/docs/network/build/contracts.mdx | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from Consensys/doc.linea (Apache-2.0) |

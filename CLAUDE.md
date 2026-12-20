@@ -128,7 +128,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   end a trace, ADR-0063; `court-order-deposits-unconfirmed.toml` is one of them, the confirmed ones are
   `court-order-deposits.toml`, ADR-0044 addendum of 2026-12-14; before that, 2026-12-13: the owner approved the first six sets, now built in with a caution each; the court packs
   `court-*.toml` and `fbi-notices.toml` are written by hand from the documents named in each group (`court-exchange-statements.toml`
-  an exchange's own statement of its wallets in a court record, `entity_published`, Medium, dated, ADR-0078), and addresses
+  an exchange's own statement of its wallets in a court record, `entity_published`, Medium, dated, ADR-0078); `kucoin-rollup-wallets-2022.toml` is written by hand the same way from KuCoin's own wallet list of 2022 (its rows on Arbitrum One and OP Mainnet, the chain read from the post's block heights and checked by the balance there), and addresses
   a case caption names without stating a crime have the category `forfeiture`, not an endpoint);
   `tools/import_incidents.py` writes `defihacklabs-attackers.toml` (attackers kept only as the sender of the
   attack transaction named, read from a node); `tools/import_thefts.py` writes `tayvano-thefts.toml` from one
