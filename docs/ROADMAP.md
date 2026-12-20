@@ -1067,6 +1067,11 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [ ] Read the first weekly mutation run's missed mutants and add a test for each that matters
 - [ ] Mutation runs for ct-verify's checkers and the reference implementations
 - [ ] A mutation run on a pull request that changes a rule, limited to the files it changes
+- [x] A label travels with its caution (ADR-0083): each label a trace shows goes with the label data's own record
+      of it (`label_notes.rs`, `TraceLabelView`); the lead's details show its basis tag and caution and the
+      source's statement; Low labels said "labelled … (Low)" in Story lines; reports' "How it is known" and a
+      "Caution" row; the labels table and the Excel "Labels" sheet list the ends too, with basis and caution; CSV
+      and Excel leads gain `label_stated_by` and `label_caution` (`labelRecord`, `traceLabels` in `lib/model.ts`)
 
 ## Later
 - Watchlists and alerts when traced funds move

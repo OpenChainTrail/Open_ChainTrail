@@ -39,6 +39,7 @@ import type {
   FlowRole,
   GraphNode,
   LabelNotesView,
+  LabelView,
   LeadKind,
   ListingView,
   NodeKind,
@@ -260,6 +261,9 @@ export interface Trace {
   /** The dates the sources of the trace's sanctions labels list their addresses (review 5,
    * finding 8). */
   listings: ListingView[];
+  /** Each label the trace shows as the label data records it (the view's `label_notes`,
+   * ADR-0083): who stands behind it and its caution. Absent in traces saved before it. */
+  labelRecords?: { address: string; label: LabelView }[];
   smallBranches: MSmallBranch[];
   fees: bigint;
   belowThreshold: bigint;
@@ -380,6 +384,7 @@ export function fromBtc(view: TraceView): Trace {
     labelsSeen: r.labels_seen.map((l) => ({ address: l.address.value, entity: l.entity, category: l.category, claim: l.claim })),
     startLabels: startLabels(view.label_notes),
     listings: view.label_notes?.listings ?? [],
+    labelRecords: view.label_notes?.labels ?? [],
     smallBranches: (r.small_branches ?? []).map((b) => ({
       txid: b.txid,
       vout: b.vout,
@@ -882,6 +887,7 @@ export function fromAccount(view: AccountTraceView): Trace {
     labelsSeen: r.labels_seen.map((l) => ({ address: l.address.value, entity: l.entity, category: l.category, claim: l.claim })),
     startLabels: startLabels(view.label_notes),
     listings: view.label_notes?.listings ?? [],
+    labelRecords: view.label_notes?.labels ?? [],
     smallBranches: (r.small_branches ?? []).map((b) => ({
       txid: b.tx_hash,
       vout: null,
@@ -995,6 +1001,40 @@ export const LABEL_PLACE_WORDS: Record<LabelPlace, string> = {
   end: "stopped here",
   off: "looked up only, not on the route",
 };
+
+/** The label data's own record of a label the trace shows (ADR-0083), by its address and the
+ * pack its claim names: who stands behind it and its caution. Null for an inference, and for a
+ * trace saved before the records travelled with it. */
+export function labelRecord(t: Trace, address: string | null | undefined, claim: Claim): LabelView | null {
+  if (!address || claim.kind !== "attribution") return null;
+  return (t.labelRecords ?? []).find((l) => l.address === address && l.label.pack === claim.source)?.label ?? null;
+}
+
+/** Every label the trace shows, once each: the labels it passed or stopped at as its record
+ * lists them, the labels of its ends (a Bitcoin record lists only those it passed), and the
+ * start's (ADR-0083). */
+export function traceLabels(t: Trace): MLabelSeen[] {
+  const out: MLabelSeen[] = [];
+  const key = (address: string, claim: Claim) => `${address} ${claim.kind === "attribution" ? claim.source : claim.kind}`;
+  const seen = new Set<string>();
+  const add = (l: MLabelSeen) => {
+    const k = key(l.address, l.claim);
+    if (seen.has(k)) return;
+    seen.add(k);
+    out.push(l);
+  };
+  for (const l of t.labelsSeen) add(l);
+  for (const lead of t.leads) {
+    if (!lead.address || lead.claim.kind !== "attribution") continue;
+    const record = labelRecord(t, lead.address, lead.claim);
+    const node = t.graph.nodes.find((n) => n.address === lead.address && n.entity);
+    const entity = record?.entity ?? node?.entity ?? "";
+    const category = lead.category ?? record?.category ?? node?.category;
+    if (category) add({ address: lead.address, entity, category, claim: lead.claim });
+  }
+  for (const l of t.startLabels) add(l);
+  return out;
+}
 
 /** Whether a lead's amount is an allocation under the rule rather than an on-chain fact. An
  * amount that is all traced funds whatever the rule (`certain`, e.g. mixed only with dust; on

@@ -457,7 +457,7 @@ describe("a case report's parts (ADR-0036 stage 5)", () => {
     leads: /^Leads \(/,
     transfers: /^Transfers \(/,
     lead_details: /^Lead details and paths$|^\d+\. /,
-    labels: /^Labels seen on the way$/,
+    labels: /^Labelled addresses the trace met$/,
     item_notes: /^Notes$|^Notes on addresses and transactions$/,
     method: /^Method: /,
     accuracy: new RegExp(

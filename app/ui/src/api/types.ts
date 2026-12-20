@@ -527,6 +527,15 @@ export interface LabelNotesView {
   start: LabelSeen[];
   /** For each sanctions label the trace shows, the dates its source lists the address. */
   listings: ListingView[];
+  /** Each label the trace shows, as the label data records it (ADR-0083): who stands behind
+   * it and its caution. Absent in traces saved before it. */
+  labels?: TraceLabelView[];
+}
+
+/** A label a trace shows, with the label data's whole record of it (ADR-0083). */
+export interface TraceLabelView {
+  address: string;
+  label: LabelView;
 }
 
 /** The dates a label's source lists an address (a sanctions designation date, as its pack records it). */

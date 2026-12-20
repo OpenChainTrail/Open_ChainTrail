@@ -20,8 +20,10 @@ import {
   assetKey,
   certainPart,
   isAllocated,
+  labelRecord,
   toTrace,
 } from "./model";
+import { labelCaution, labelStatement } from "./labelBasis";
 
 /** An exact amount in words: all 8 decimals for BTC (as before), every significant one else. */
 function exact(t: Trace, amount: bigint, a: MAsset = t.seedAsset): string {
@@ -250,6 +252,11 @@ function bridgeCell(exits: MBridgeExit[] | undefined): string {
     .join(" | ");
 }
 
+/** A label's statement and caution as cells (ADR-0083); empty for no label or an older trace. */
+function recordCells(record: ReturnType<typeof labelRecord>): string[] {
+  return record ? [labelStatement(record), labelCaution(record) ?? ""] : ["", ""];
+}
+
 /** The leads as a table (the CSV's and the Excel export's "Leads" sheet): its header and rows,
  * every amount an exact plain decimal string. */
 export function leadsTable(view: AnyTrace, meta?: Provenance): { header: string[]; rows: (string | number)[][] } {
@@ -274,6 +281,8 @@ export function leadsTable(view: AnyTrace, meta?: Provenance): { header: string[
     "all_transactions",
     "evidence_or_source",
     "address_labels",
+    "label_stated_by",
+    "label_caution",
     ...(account ? ["bridge_deposits"] : []),
     ...(meta ? META_COLUMNS : []),
   ];
@@ -332,6 +341,8 @@ export function leadsTable(view: AnyTrace, meta?: Provenance): { header: string[
       transfers(l),
       [...c.evidence, c.url ?? ""].filter(Boolean).join(" | "),
       labelsOf(l),
+      // The lead's label as its own page states it, and what it does not establish (ADR-0083).
+      ...recordCells(labelRecord(t, l.address, l.claim)),
       ...(account ? [bridgeCell(l.bridgeExits)] : []),
       ...(meta ? metaCells(meta, status) : []),
     ];

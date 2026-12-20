@@ -24,6 +24,15 @@ GitHub also say what the accuracy gate checked on that commit.
   button traces that payment alone. Tracing every output is still there, and says it includes the change.
 - The trace form warns when it would trace every output of such a transaction, and offers a trace of each payment.
 
+**A label's caution goes with it**
+- Where a label carries a caution (what it does not establish), the trace's details, its reports and its CSV and
+  Excel files now show it, with who stands behind the label (the exchange's own list, an official record, our own
+  match).
+- A label of low confidence is said as a label in the Story ("an address labelled “DarkSide” (Low, …)"), not as a
+  name.
+- The reports' table of labels and the Excel "Labels" sheet now list the labelled ends too, not only the labels
+  the trace went past.
+
 **A steadier board**
 - The window no longer scrolls the whole app away when you scroll over the header or choose a lead.
 - The Graph opens on the whole main route, start to end, where it can be read; on a very long route it opens on
