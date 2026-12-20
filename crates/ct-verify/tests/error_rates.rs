@@ -3163,9 +3163,8 @@ async fn measured_error_rates_are_current() {
     );
     let wbtc: WbtcCorpus = read_gz(WBTC).expect("the WBTC corpus");
     rows.extend(wbtc_rows::wbtc_rows(&wbtc, &mut failures));
-    if let Ok(okx_tron) = read_gz::<OkxTronCorpus>(OKX_TRON) {
-        rows.push(okx_tron_rows::okx_tron_row(&okx_tron, &mut failures).await);
-    }
+    let okx_tron: OkxTronCorpus = read_gz(OKX_TRON).expect("the OKX Tron corpus");
+    rows.push(okx_tron_rows::okx_tron_row(&okx_tron, &mut failures).await);
     let compared = check_baseline(&rows, &mut failures);
 
     let expected = render(&rows, &compared);

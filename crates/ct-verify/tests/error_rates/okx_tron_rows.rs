@@ -135,6 +135,15 @@ pub async fn okx_tron_row(c: &OkxTronCorpus, failures: &mut Vec<String>) -> Row 
     } else {
         BTreeMap::new()
     };
+    let up_to = format!(
+        "{} {}",
+        if blocks.len() == 1 { "block" } else { "blocks" },
+        blocks
+            .iter()
+            .map(|b| thousands(*b))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
     Row {
         id: "deposit-okx-tron",
         title: "Deposit-address detection on Tron: addresses OKX lists as its own".into(),
@@ -158,18 +167,15 @@ pub async fn okx_tron_row(c: &OkxTronCorpus, failures: &mut Vec<String>) -> Row 
              10,000 USDT when listed. Population: the set's {} addresses (the file's SHA-256 \
              is in the corpus). Drawn: the first {} in the order of \
              SHA-256(\"chaintrail/error-rates/v1/okx-tron/\" + the address's 20 bytes in hex); \
-             {left}. Read {} through the app's own keyless reader up to block {}, and checked \
+             {left}. Read {} through the app's own keyless reader up to {} (one block a run of the \
+             builder), and checked \
              by \"Verify facts\" against {}{}; every case replays from its recording to the \
              same answer. This sample is not the one ADR-0053 measured the rule on, which stays out \
              of the repository as a held-out set.",
             thousands(c.population),
             c.drawn.len(),
             c.read,
-            blocks
-                .iter()
-                .map(|b| thousands(*b))
-                .collect::<Vec<_>>()
-                .join(", "),
+            up_to,
             if checked_by.is_empty() {
                 "no second source".to_string()
             } else {

@@ -48,6 +48,9 @@ Dates are not committed; quality is.
 - [x] Change detection measured against a truth the rule does not read (ADR-0096): the payments the WBTC
       Factory contract's approved mint and burn requests state, two rows in TRACING.md's "Measured error rates"
       with counts per confidence level (`ct-verify --example error_rates -- wbtc`)
+- [x] Deposit addresses on Tron measured (ADR-0096 part B): rule 15 alone, labels off, on 150 addresses drawn
+      from OKX's own list (`ct-verify --example error_rates -- okx-tron`); ADR-0053's sample stays held out
+- [ ] The same row for OKX's Ethereum deposit addresses (needs the keys; about 300 addresses for 35 decided)
 - [ ] Change detection at ordinary wallets: still not measured (published test seeds' wallets hold too few
       payments with change, ADR-0096); needs wallets whose own descriptor is published and used
 - [ ] Let the user "continue through" a detected service or CoinJoin from a lead

@@ -454,7 +454,8 @@ under Consequences.
    decides only how much reaches D) is checked too when the whole recording holds at most 400
    transactions, else the case says it was not (the check costs Infura credits the accuracy gate
    shares). Keys are read from the environment only and are in no file.
-   **Not measured, with the reason in TRACING.md:** Tron deposit addresses (the complaints read
+   **Not measured, with the reason in TRACING.md:** Tron deposit addresses (measured since
+   2026-12-20 on OKX's own list, ADR-0096 part B; the complaints read
    print Tron addresses only as wallets whose USDT the issuer froze: 1:25-cv-02967 and
    1:26-cv-08010, read and not used), wrong stops at an Ethereum or Tron owner's own wallet (no
    complaint read describes one in words of ownership), Arbitrum, OP Mainnet and Base. The new

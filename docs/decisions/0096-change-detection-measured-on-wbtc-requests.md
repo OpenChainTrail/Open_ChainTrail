@@ -131,10 +131,21 @@ Read at Ethereum block 26,672,991; 1,264 Bitcoin transactions stored.
   twice, 1 named twice; burns 2 of one output, 1 without a transaction id, 1 named twice, 1 not
   paying the request's address.
 
+**Part B, `deposit-okx-tron`** (read 2026-12-20, in three runs of the builder, each up to its
+own block): `deposit-okx-tron`: 10 of 110. Of the 150 addresses drawn, 40 never paid USDT out
+(not decided); of the 110 that did, 100 were called a deposit address with labels off (70 High,
+30 Medium) and 10 were not: 8 paid two to six addresses (the rule asks for one collecting
+wallet; with labels on, ADR-0053's clause counts sweeps to several listed wallets of one
+exchange), 2 paid one address and failed another condition. ADR-0053's held-out sample gave 113
+of 122 with labels off: the same picture. "Verify facts" checked 111 of the 150 recordings and
+contradicted none; 39 hold more than 60 transactions and were not checked (a keyless Tron
+source takes about a second a transaction), which the row states.
+
 ## Consequences
 - Change detection is no longer "not measured" for institutions' two-output payments. For an
   ordinary wallet it still is, and the "Not measured" table says what was looked at.
-- The corpus grows by `wbtc.json.gz` (1.6 MB).
+- The corpus grows by `wbtc.json.gz` (1.6 MB) and `okx-tron.json.gz` (0.8 MB); `MAX_BYTES` is 26 MiB.
+- Deposit addresses on Tron leave the "Not measured" table.
 - The builder's Ethereum reads need no key. cloudflare-eth.com is asked only by the corpus
   builder, never by the app (it is not one of the app's hosts, `docs/DATA_SOURCES.md`).
 - The rows are not held out for long: any later change to a change signal that looks at these
