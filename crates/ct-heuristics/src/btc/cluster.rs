@@ -145,7 +145,16 @@ mod tests {
         assert_eq!(merges, addrs.len() - 1);
         assert!(c.same_owner(addrs[0], addrs[addrs.len() - 1]));
         assert_eq!(c.members(addrs[0]).len(), addrs.len());
-        assert!(c.evidence().iter().all(|e| e.heuristic == "common_input"));
+        // One piece of evidence per merge, each naming this transaction and the first input.
+        assert_eq!(c.evidence().len(), merges);
+        assert!(
+            c.evidence()
+                .iter()
+                .all(|e| e.heuristic == "common_input" && e.txid == tx.txid && e.a == *addrs[0])
+        );
+        // The same transaction again merges nothing more.
+        assert_eq!(c.add_common_inputs(&tx), 0);
+        assert_eq!(c.evidence().len(), merges);
     }
 
     #[test]
@@ -167,5 +176,18 @@ mod tests {
         let payee = tx.outputs[0].address.clone().unwrap();
         assert!(c.same_owner(tx.input_addresses()[0], &change_addr));
         assert!(!c.same_owner(tx.input_addresses()[0], &payee));
+        assert_eq!(c.evidence().len(), 1);
+        assert_eq!(c.evidence()[0].heuristic, "change");
+        // A guess below High merges nothing.
+        for confidence in [Confidence::Medium, Confidence::Low] {
+            let mut c = Clusters::new();
+            let weaker = ChangeGuess {
+                confidence,
+                ..g.clone()
+            };
+            assert!(!c.add_change(&tx, &weaker));
+            assert!(!c.same_owner(tx.input_addresses()[0], &change_addr));
+            assert!(c.evidence().is_empty());
+        }
     }
 }

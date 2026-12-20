@@ -9,8 +9,12 @@
 // trace's, an hour or more), so the report can be saved at once, unchecked, while it runs; it
 // then says its facts were not checked, and the checked one follows when the check ends.
 //
-// The check is whatever the board gives (`ReportCheck`): today "Verify facts" in full. A quicker
-// check of the facts the answer rests on can be given in its place without changing this file.
+// The check is whatever the board gives (`ReportCheck`). Where it gives a quick check too
+// (ADR-0093 point 5: only the facts the answer rests on; minutes where the full check of a busy
+// trace takes an hour), that one runs first and the report is saved with its result as soon as
+// it is in, said as what it is: a quick check, never the full one. The full check then starts,
+// one after the other (never both at once: they ask the same hosts), and the report is saved
+// again with its result.
 
 import type { Verification } from "../api/types";
 import { verdict } from "./verification";
@@ -19,22 +23,33 @@ import { verdict } from "./verification";
 export interface ReportCheck {
   /** The result of a check already finished for this trace, or null. */
   done: () => Verification | null;
-  /** Starts the check, or joins the one running for this trace, and gives its result; null
+  /** Starts the full check, or joins the one running for this trace, and gives its result; null
    * when the trace kept no record of its facts to check. May throw (too much running). */
   start: () => Promise<Verification> | null;
+  /** Starts the quick check of the answer's facts, to run before the full one; null where
+   * there is none to run first (the full check is running already, the chain's check is always
+   * whole, as Bitcoin's, or there is nothing to check). May throw. */
+  quick?: () => Promise<Verification> | null;
 }
 
 /** Saves the report, with the check's result or none ("not checked"); resolves to where it went. */
 export type SaveReport = (checked: Verification | null) => Promise<string>;
 
+/** A copy saved before the full check ended: where it went, and the quick check's verdict it
+ * prints (null: that copy says its facts were not checked). */
+export interface Early {
+  where: string;
+  quick: string | null;
+}
+
 export type PoliceState =
   | { kind: "idle" }
-  /** Waiting for the check to end; `early`: where an unchecked copy was saved meanwhile. */
-  | { kind: "checking"; early: string | null }
-  | { kind: "saving"; early: string | null }
-  /** Saved: where it went, and the check's verdict in its own words (null: not checked, `why`). */
-  | { kind: "saved"; where: string; verdict: string | null; why: string | null; early: string | null }
-  | { kind: "failed"; reason: string; early: string | null };
+  /** Waiting for a check to end: the quick one (`quick`), else the full one. */
+  | { kind: "checking"; quick: boolean; early: Early | null }
+  | { kind: "saving"; early: Early | null }
+  /** Saved: where it went, and the full check's verdict in its own words (null: not checked, `why`). */
+  | { kind: "saved"; where: string; verdict: string | null; why: string | null; early: Early | null }
+  | { kind: "failed"; reason: string; early: Early | null };
 
 const IDLE: PoliceState = { kind: "idle" };
 
@@ -64,22 +79,74 @@ export class PoliceReports {
   }
 
   /** Checks the facts and saves the report when the check ends; at once where a check is done
-   * already or there is nothing to check. */
+   * already or there is nothing to check. With a quick check: that one first, the report saved
+   * with its result, then the full check and the report again. */
   run(key: string, check: ReportCheck, save: SaveReport): void {
     const cur = this.state(key);
     if (cur.kind === "checking" || cur.kind === "saving") return;
     const done = check.done();
-    if (done) return void this.saveNow(key, save, done, null, null);
+    if (done && done.scope !== "answer") return void this.saveNow(key, save, done, null, null);
+    // A quick check already shown: the report with it at once, then the full check.
+    if (done) {
+      this.saves.set(key, save);
+      return void this.afterQuick(key, check, done);
+    }
+    let quick: Promise<Verification> | null;
+    try {
+      quick = check.quick?.() ?? null;
+    } catch (e) {
+      return this.set(key, { kind: "failed", reason: reasonOf(e), early: null });
+    }
+    if (!quick) return this.full(key, check, save, null);
+    this.saves.set(key, save);
+    this.set(key, { kind: "checking", quick: true, early: null });
+    quick.then(
+      (v) => void this.afterQuick(key, check, v),
+      // The quick check did not finish: the full one is the check the report waits for.
+      () => {
+        const s = this.saves.get(key);
+        if (s) this.full(key, check, s, this.earlyOf(key));
+      },
+    );
+  }
+
+  /** The quick check ended: the report with its result, then the full check. */
+  private async afterQuick(key: string, check: ReportCheck, v: Verification): Promise<void> {
+    const save = this.saves.get(key);
+    if (!save) return;
+    // A result without the quick check's scope is a full check's: the report with it, once.
+    if (v.scope !== "answer") {
+      this.saves.delete(key);
+      return this.saveNow(key, save, v, null, this.earlyOf(key));
+    }
+    this.set(key, { kind: "saving", early: this.earlyOf(key) });
+    let early: Early;
+    try {
+      early = { where: await save(v), quick: verdict(v).title };
+    } catch (e) {
+      early = { where: `Not saved: ${reasonOf(e)}.`, quick: verdict(v).title };
+    }
+    // Told meanwhile not to save again: the quick copy is the report, nothing more is started.
+    if (!this.saves.has(key)) return;
+    this.full(key, check, save, early);
+  }
+
+  /** Starts the full check and saves the report when it ends. */
+  private full(key: string, check: ReportCheck, save: SaveReport, early: Early | null): void {
     let started: Promise<Verification> | null;
     try {
       started = check.start();
     } catch (e) {
-      return this.set(key, { kind: "failed", reason: reasonOf(e), early: null });
+      this.saves.delete(key);
+      return this.set(key, { kind: "failed", reason: early ? `the check of every fact did not start (${reasonOf(e)}); the report was not saved again` : reasonOf(e), early });
     }
-    if (!started)
+    if (!started) {
+      this.saves.delete(key);
+      if (early) return this.set(key, { kind: "failed", reason: "the check of every fact could not start; the report was not saved again", early });
       return void this.saveNow(key, save, null, "this trace kept no record of the facts it read (it was saved before ChainTrail kept them): trace it again to check them", null);
+    }
     this.saves.set(key, save);
-    this.set(key, { kind: "checking", early: null });
+    this.set(key, { kind: "checking", quick: false, early });
     started.then(
       (v) => {
         const s = this.saves.get(key);
@@ -108,7 +175,7 @@ export class PoliceReports {
     }
     // The check may have ended meanwhile.
     const now = this.state(key);
-    if (now.kind === "checking" || now.kind === "saving") this.set(key, { ...now, early: where });
+    if (now.kind === "checking" || now.kind === "saving") this.set(key, { ...now, early: { where, quick: null } });
   }
 
   /** Stops waiting: the check goes on (it is listed with the others), no report is saved when it ends. */
@@ -117,12 +184,12 @@ export class PoliceReports {
     this.set(key, IDLE);
   }
 
-  private earlyOf(key: string): string | null {
+  private earlyOf(key: string): Early | null {
     const s = this.state(key);
     return s.kind === "idle" ? null : s.early;
   }
 
-  private async saveNow(key: string, save: SaveReport, checked: Verification | null, why: string | null, early: string | null): Promise<void> {
+  private async saveNow(key: string, save: SaveReport, checked: Verification | null, why: string | null, early: Early | null): Promise<void> {
     this.set(key, { kind: "saving", early });
     try {
       const where = await save(checked);
@@ -136,14 +203,25 @@ export class PoliceReports {
 /** The window's reports. */
 export const policeReports = new PoliceReports();
 
+/** What is said of a copy saved before the full check ended: never more than it prints. */
+function earlyText(e: Early): string {
+  return e.quick
+    ? `${e.where} That copy prints a quick check: only the facts behind the answer were checked (${e.quick}), not every fact the trace read.`
+    : `${e.where} That copy says its facts were not checked.`;
+}
+
 /** What the report's line says, in words. */
 export function policeText(s: PoliceState): string | null {
   switch (s.kind) {
     case "idle":
       return null;
     case "checking":
+      if (s.quick)
+        return s.early
+          ? `${earlyText(s.early)} The quick check of the facts behind the answer goes on: when it ends, the report is saved again with its result, then every fact is checked.`
+          : "Checking the facts behind the answer first (a quick check); the report is saved when it ends. Then every fact is checked, and the report is saved again. It goes on if you leave this page.";
       return s.early
-        ? `${s.early} That copy says its facts were not checked. The check goes on: when it ends, the report is saved again with its result.`
+        ? `${earlyText(s.early)} ${s.early.quick ? "Every fact is being checked now" : "The check goes on"}: when it ends, the report is saved again with its result.`
         : "Checking the facts first; the report is saved when the check ends. It goes on if you leave this page.";
     case "saving":
       return "Saving the report…";
@@ -152,7 +230,7 @@ export function policeText(s: PoliceState): string | null {
         ? `${s.where} The report prints the check of its facts: ${s.verdict}.`
         : `${s.where} Its facts were not checked${s.why ? `: ${s.why}` : ""}.`;
     case "failed":
-      return `${s.early ? `${s.early} ` : ""}The report for the police: ${s.reason}.`;
+      return `${s.early ? `${earlyText(s.early)} ` : ""}The report for the police: ${s.reason}.`;
   }
 }
 

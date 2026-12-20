@@ -86,4 +86,50 @@ mod tests {
         assert!(dormancy(t, &[0, 0, t]).unwrap().mostly_dormant());
         assert_eq!(dormancy(t, &[]), None);
     }
+
+    /// The edges of the rule: an input is dormant after more than `DORMANT_AFTER_DAYS` whole
+    /// days, and "most" is more than half of those sampled.
+    #[test]
+    fn the_edges_of_dormant_and_of_most() {
+        let t = 1_000 * DAY;
+        let aged = |days: u64| t - days * DAY;
+        // Exactly the limit is not dormant; a day more is. A part of a day does not count.
+        let d = dormancy(t, &[aged(DORMANT_AFTER_DAYS)]).unwrap();
+        assert_eq!((d.sampled, d.dormant, d.median_age_days), (1, 0, 90));
+        let d = dormancy(t, &[aged(DORMANT_AFTER_DAYS) - DAY + 1]).unwrap();
+        assert_eq!((d.dormant, d.median_age_days), (0, 90));
+        let d = dormancy(t, &[aged(DORMANT_AFTER_DAYS + 1)]).unwrap();
+        assert_eq!((d.dormant, d.median_age_days), (1, 91));
+        // The median is the middle age (the upper one of an even number).
+        let d = dormancy(t, &[aged(1), aged(400), aged(7), aged(200), aged(30)]).unwrap();
+        assert_eq!((d.sampled, d.dormant, d.median_age_days), (5, 2, 30));
+        assert!(!d.mostly_dormant());
+        let d = dormancy(t, &[aged(1), aged(400), aged(7), aged(200)]).unwrap();
+        assert_eq!(d.median_age_days, 200);
+        // Half is not most: 1 of 2, 2 of 4; 2 of 3 is. Nothing sampled is not dormant.
+        let of = |dormant, sampled| Dormancy {
+            sampled,
+            dormant,
+            median_age_days: 0,
+        };
+        assert!(!of(1, 2).mostly_dormant());
+        assert!(!of(2, 4).mostly_dormant());
+        assert!(of(2, 3).mostly_dormant());
+        assert!(of(1, 1).mostly_dormant());
+        assert!(!of(0, 0).mostly_dormant());
+        assert!(!of(1, 3).mostly_dormant());
+    }
+
+    #[test]
+    fn the_evidence_states_the_counts() {
+        let d = Dormancy {
+            sampled: 5,
+            dormant: 4,
+            median_age_days: 2_009,
+        };
+        assert_eq!(
+            d.describe(),
+            "4 of 5 sampled inputs had been unspent for over 90 days (median 2009 days)"
+        );
+    }
 }

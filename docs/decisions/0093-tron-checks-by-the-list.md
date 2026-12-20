@@ -121,3 +121,20 @@ implementations and every fact-checker test pass unchanged.
   quick check and the moving estimate apply to them as they are.
 - The "Report for the police" action (UX work) can start the quick check first (`startQuick`) and say its
   result as soon as it is in. The full check can follow.
+
+## Addendum, 2026-12-20: the report for the police starts with the quick check
+
+The last consequence above is done. On an account trace "Report for the police" (ADR-0089) starts the quick
+check of the answer's facts, saves the short report with its result as soon as it is in, then starts the full
+check and saves the report again when that ends (`PoliceReports.run` with `ReportCheck::quick`; the hook's
+`runQuick`).
+- One check at a time: the full check starts only when the quick one has ended, and no quick check starts
+  while the full one runs. They ask the same hosts.
+- The quick copy is said as what it is: "That copy prints a quick check: only the facts behind the answer were
+  checked (…), not every fact the trace read." The words "The report prints the check of its facts" are kept
+  for the full check's copy. The report itself says "Answer's facts checked", as point 5 has it.
+- A quick check that does not finish leaves the full one as the check the report waits for. "Do not save it
+  when the check ends" during the quick check starts no full one. Bitcoin's check is always whole: nothing
+  changes there.
+- The full check belongs to the page the report was asked on, also when it starts after that page was left;
+  a page opened again joins whichever of the two is running (`useFactCheck`'s `join`).

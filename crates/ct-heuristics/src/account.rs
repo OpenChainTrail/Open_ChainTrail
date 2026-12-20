@@ -408,6 +408,88 @@ mod tests {
     }
 
     #[test]
+    fn the_edges_of_the_deposit_pattern() {
+        let (user, hot) = (a(1), a(3));
+        let busy = |d: &Address| *d == hot;
+        let forwards = |received: u128, sent: u128| {
+            let h = [
+                Move::In {
+                    from: &user,
+                    amount: received,
+                },
+                Move::Out {
+                    to: &hot,
+                    amount: sent,
+                },
+            ];
+            deposit_pattern(&h, busy).is_some()
+        };
+        // What stays behind may be up to `SWEEP_LEFTOVER_PER_MILLE` of what was sent on:
+        // exactly that much is still a sweep, one unit more is not.
+        assert_eq!(SWEEP_LEFTOVER_PER_MILLE, 10);
+        assert!(forwards(1_010, 1_000));
+        assert!(!forwards(1_011, 1_000));
+        // Funded only by the wallet it pays: nobody deposited, no pattern.
+        let h = [
+            Move::In {
+                from: &hot,
+                amount: 500,
+            },
+            Move::Out {
+                to: &hot,
+                amount: 500,
+            },
+        ];
+        assert!(deposit_pattern(&h, busy).is_none());
+        assert_eq!(sweep_test(&h, &[&hot]), Some((1, 0)));
+        // Received and never sent on: no pattern.
+        let h = [Move::In {
+            from: &user,
+            amount: 500,
+        }];
+        assert!(deposit_pattern(&h, busy).is_none());
+        assert_eq!(sweep_test(&h, &[&hot]), Some((0, 1)));
+        // High needs both: three sweeps of one sender's deposits stay Medium, and so do two
+        // sweeps from two senders.
+        let (user2, mut h) = (a(2), Vec::new());
+        for amount in [500, 70, 30] {
+            h.push(Move::In {
+                from: &user,
+                amount,
+            });
+            h.push(Move::Out { to: &hot, amount });
+        }
+        let p = deposit_pattern(&h, busy).unwrap();
+        assert_eq!(
+            (p.sweeps, p.senders, p.confidence),
+            (3, 1, Confidence::Medium)
+        );
+        let h = [
+            Move::In {
+                from: &user,
+                amount: 500,
+            },
+            Move::Out {
+                to: &hot,
+                amount: 500,
+            },
+            Move::In {
+                from: &user2,
+                amount: 70,
+            },
+            Move::Out {
+                to: &hot,
+                amount: 70,
+            },
+        ];
+        let p = deposit_pattern(&h, busy).unwrap();
+        assert_eq!(
+            (p.sweeps, p.senders, p.confidence),
+            (2, 2, Confidence::Medium)
+        );
+    }
+
+    #[test]
     fn deposit_amounts_past_u128_show_no_pattern() {
         // Spam-token amounts that add up past u128::MAX: no panic, no pattern.
         let (user, hot) = (a(1), a(3));
