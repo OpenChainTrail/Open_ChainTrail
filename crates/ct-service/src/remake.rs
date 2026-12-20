@@ -334,6 +334,7 @@ pub(crate) fn account_seed(req: &AccountTraceRequest) -> crate::error::Result<Ac
         tx_hash: ct_providers::account::normalize_tx_hash(chain, &req.hash)?,
         to: Address::parse(chain, req.to.trim())?,
         token,
+        more: Vec::new(),
     })
 }
 

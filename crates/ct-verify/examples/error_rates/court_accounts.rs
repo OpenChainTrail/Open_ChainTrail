@@ -773,6 +773,7 @@ impl Builder {
             tx_hash: t.hash.clone(),
             to: parse(&x)?,
             token: contract.as_deref().map(parse).transpose()?,
+            more: Vec::new(),
         };
         let config = AccountTraceConfig {
             max_hops: COURT_ACCOUNT_MAX_HOPS,

@@ -25,6 +25,8 @@ pub(super) struct Colour {
     pub(super) transfer: u128,
     /// Numbered by the transaction lookup (a seed transfer, or a swap's), not by a history.
     pub(super) lookup: bool,
+    /// A seed transfer of the trace.
+    pub(super) start: bool,
 }
 
 impl Colour {

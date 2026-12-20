@@ -61,6 +61,7 @@ async fn an_ended_leads_time_is_the_earliest_also_after_later_funds_reach_it() {
             tx_hash: hash(2),
             to: b,
             token: Some(eth(500)),
+            more: Vec::new(),
         },
         AccountTraceConfig {
             direction: Direction::Backward,
@@ -131,6 +132,7 @@ async fn an_unconfirmed_seed_is_refused_also_without_an_as_of_block() {
         tx_hash: hash(1),
         to: s.clone(),
         token: Some(eth(500)),
+        more: Vec::new(),
     };
     // As the test data gives it (transfers listed though in no block), and as the data sources
     // give a transaction not mined yet (not succeeded, nothing moved).
@@ -192,6 +194,7 @@ async fn a_hop_limit_lead_takes_the_route_of_an_inflow_it_still_holds() {
             tx_hash: hash(1),
             to: s,
             token: Some(eth(500)),
+            more: Vec::new(),
         },
         AccountTraceConfig {
             direction: Direction::Forward,

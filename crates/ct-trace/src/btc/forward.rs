@@ -234,7 +234,7 @@ impl Tracer<'_> {
         let mixed_in = std::mem::replace(&mut self.mixed_in, c.mixed_at.clone());
         self.sure_next = Some(c.certain.min(c.amount));
         self.unexplored(
-            StopReason::OtherStart,
+            StopReason::AtStart,
             c.address.clone(),
             &c.txid,
             Some(c.vout),

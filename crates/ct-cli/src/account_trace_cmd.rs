@@ -130,6 +130,7 @@ pub async fn account_trace(
         tx_hash: ct_providers::account::normalize_tx_hash(chain, &args.hash)?,
         to: Address::parse(chain, &args.to)?,
         token,
+        more: Vec::new(),
     };
     // The minimum is given in the seed asset's units: its decimals come from the seed
     // transaction.

@@ -84,7 +84,7 @@ pub enum StopReason {
     /// A trace from several starts (ADR-0095): this part reached a coin or transfer that is
     /// itself a start of the trace, which is traced in full from there. Followed from there,
     /// never twice.
-    OtherStart,
+    AtStart,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

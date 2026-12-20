@@ -101,6 +101,7 @@ fn seed_to(n: u16, tx: u32) -> AccountSeed {
         tx_hash: hash(tx),
         to: eth(n),
         token: Some(eth(500)),
+        more: Vec::new(),
     }
 }
 
@@ -731,6 +732,7 @@ async fn fees_paid_from_traced_ether_are_counted() {
         tx_hash: hash(1),
         to: eth(2),
         token: None,
+        more: Vec::new(),
     };
     let r = run(&p, seed, fwd()).await;
     assert_eq!(r.stats.fees, ETH / 100);
@@ -1928,6 +1930,7 @@ async fn random_graphs_with_services_and_swaps_always_balance() {
             tx_hash: hash(seed_tx),
             to: eth(seed_addr),
             token: Some(eth(500)),
+            more: Vec::new(),
         };
         let Ok(probe) = trace_account(&p, &labels, seed.clone(), config.clone(), &mut |_| {}).await
         else {
@@ -2607,6 +2610,7 @@ fn seed_ether(n: u16, tx: u32) -> AccountSeed {
         tx_hash: hash(tx),
         to: eth(n),
         token: None,
+        more: Vec::new(),
     }
 }
 
@@ -2804,6 +2808,7 @@ async fn backward_routes_do_not_depend_on_map_order() {
         tx_hash: hash(6),
         to: eth(3),
         token: Some(eth(500)),
+        more: Vec::new(),
     };
     let config = AccountTraceConfig {
         max_hops: 2,
@@ -3217,6 +3222,7 @@ fn seed_tok(n: u16, tx: u32) -> AccountSeed {
         tx_hash: hash(tx),
         to: eth(n),
         token: Some(eth(500)),
+        more: Vec::new(),
     }
 }
 

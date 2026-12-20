@@ -739,9 +739,9 @@ struct NamedService {
 /// Branches cut by the budget reported one per coin; past this, one per transaction.
 pub const MAX_BUDGET_LEADS: u32 = 200;
 
-/// The title of a lead for funds that reached another start of the same trace (ADR-0095).
-pub const OTHER_START_TITLE: &str =
-    "Not followed twice: it is another start of this trace, followed from there";
+/// The title of a lead for funds that reached a start of the same trace (ADR-0095).
+pub const AT_START_TITLE: &str =
+    "Not followed twice: this is a start of the trace, followed from there";
 
 /// Address lookups allowed per transaction of the budget (`max_txs`).
 pub const ADDRESS_CHECKS_PER_TX: u32 = 3;
@@ -1832,7 +1832,7 @@ impl<'a> Tracer<'a> {
             StopReason::Error(e) => format!("Not followed: data error ({e})"),
             StopReason::Stopped => "Not followed: trace stopped by you".to_string(),
             StopReason::Unlisted(e) => format!("Not followed: {e}"),
-            StopReason::OtherStart => OTHER_START_TITLE.to_string(),
+            StopReason::AtStart => AT_START_TITLE.to_string(),
         };
         // Past many branches cut by the budget, they are reported per transaction (thousands
         // of one-coin leads help no one); the coins are still in the flows.

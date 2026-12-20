@@ -1308,6 +1308,7 @@ impl Sampler {
                 tx_hash: second.tx,
                 to: first.from,
                 token: second.token,
+                more: Vec::new(),
             }));
         }
         let (u, token) = match rule {
@@ -1317,6 +1318,7 @@ impl Sampler {
                     tx_hash: f.tx.clone(),
                     to: f.to.clone(),
                     token: f.token.clone(),
+                    more: Vec::new(),
                 }));
             }
             SeedRule::SenderBefore => (&f.from, f.token.as_ref().map(|t| t.to_string())),
@@ -1330,6 +1332,7 @@ impl Sampler {
                 tx_hash: e.tx,
                 to: u.clone(),
                 token: e.token,
+                more: Vec::new(),
             }))
     }
 

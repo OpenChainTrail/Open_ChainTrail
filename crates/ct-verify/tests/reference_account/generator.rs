@@ -626,6 +626,7 @@ fn d1_case() -> Case {
             tx_hash: seed,
             to: bb,
             token: Some(address(chain, 0xC0FFEE)),
+            more: Vec::new(),
         },
         config: AccountTraceConfig {
             direction: Direction::Backward,
@@ -681,6 +682,7 @@ fn hop_lead_emptied_case() -> Case {
             tx_hash: seed,
             to: s,
             token: Some(address(chain, 0xC0FFEE)),
+            more: Vec::new(),
         },
         config: AccountTraceConfig {
             direction: Direction::Forward,
@@ -730,6 +732,7 @@ fn fixed(name: &str, b: Builder, seed_tx: String, to: Address, config: AccountTr
             tx_hash: seed_tx,
             to,
             token: token.then(|| address(chain, 0xC0FFEE)),
+            more: Vec::new(),
         },
         config,
         failing: Vec::new(),
@@ -1435,6 +1438,7 @@ fn generate_in(n: u64, wide: bool) -> Case {
         tx_hash: seed_tx.hash.clone(),
         to: to.clone(),
         token: token.then(|| contract.clone()),
+        more: Vec::new(),
     };
 
     // Settings.
@@ -2259,6 +2263,7 @@ pub fn generate_checked(n: u64) -> Case {
         tx_hash: seed_tx.hash.clone(),
         to: to.clone(),
         token: token.clone(),
+        more: Vec::new(),
     };
     let rule = rng.pick(&[
         AllocationRule::ProRata,
@@ -2485,6 +2490,7 @@ fn checked_fixed(
             tx_hash: seed_tx,
             to,
             token,
+            more: Vec::new(),
         },
         config,
         failing: Vec::new(),

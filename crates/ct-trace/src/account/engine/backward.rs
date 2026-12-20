@@ -266,6 +266,7 @@ impl AccountTracer<'_> {
                 mixed_at,
                 transfer: e.amount,
                 lookup: false,
+                start: false,
             },
         );
     }
@@ -402,6 +403,7 @@ impl AccountTracer<'_> {
                         mixed_at,
                         transfer: g.amount.raw,
                         lookup: true,
+                        start: false,
                     },
                 );
             }

@@ -151,7 +151,7 @@ async fn a_part_reaching_another_start_ends_there() {
         .filter(|l| {
             l.kind
                 == LeadKind::Unexplored {
-                    stop: StopReason::OtherStart,
+                    stop: StopReason::AtStart,
                 }
         })
         .collect();
@@ -160,7 +160,7 @@ async fn a_part_reaching_another_start_ends_there() {
     assert_eq!(other[0].address, Some(addr(3)));
     assert_eq!(other[0].txid, Some(txid(2)));
     assert_eq!(other[0].vout, Some(0));
-    assert_eq!(other[0].title, ct_trace::btc::OTHER_START_TITLE);
+    assert_eq!(other[0].title, ct_trace::btc::AT_START_TITLE);
     assert_eq!(other[0].claim, Claim::Fact);
     // The money itself is followed once: 0.5999 at addr 6, 0.3999 at addr 4.
     let at = |n: u8| {

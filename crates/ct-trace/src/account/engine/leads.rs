@@ -88,7 +88,7 @@ impl AccountTracer<'_> {
                     StopReason::Error(e) => format!("Not followed: data error ({e})"),
                     StopReason::Stopped => "Not followed: trace stopped by you".to_string(),
                     StopReason::Unlisted(e) => format!("Not followed: {e}"),
-                    StopReason::OtherStart => crate::btc::OTHER_START_TITLE.to_string(),
+                    StopReason::AtStart => crate::btc::AT_START_TITLE.to_string(),
                 };
                 (
                     LeadKind::Unexplored { stop },
