@@ -112,6 +112,10 @@ cargo run --release -p ct-cli -- serve
 # open the link it prints (http://127.0.0.1:7878/#token=…)
 ```
 
+The large lists of labelled addresses are one file, `chaintrail-address-sets.bin`, that the build writes beside
+its output and the program checks before use; the installers put it beside the app. If you copy the
+`chaintrail` program somewhere else, copy that file from `target/release/build/ct-labels-*/out/` beside it.
+
 Only your computer can connect, and the link contains an access token made afresh at each start.
 To choose the token yourself, put it in a file and pass `--token-file PATH` (or set `CT_SERVE_TOKEN`);
 `--token VALUE` works too, but every user of the computer can read it in the process list.

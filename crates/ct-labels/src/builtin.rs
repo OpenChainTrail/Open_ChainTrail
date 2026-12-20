@@ -1,4 +1,7 @@
-//! Label packs compiled into the binary, from `data/labels/*.toml` (see `build.rs`).
+//! Label packs compiled into the binary, from `data/labels/*.toml` (see `build.rs`), and the
+//! address sets of the data file installed with it.
+
+use crate::LabelError;
 
 /// `(file name, contents)` of every built-in pack.
 pub fn builtin_packs() -> &'static [(&'static str, &'static str)] {
@@ -9,14 +12,18 @@ static BUILTIN: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/builtin_pa
 
 /// `(file name, contents)` of every built-in address set, `data/labels/sets/*.bin` (ADR-0062),
 /// the contents in the compact form `build.rs` writes them in (ADR-0087), not the file's bytes.
-pub fn builtin_sets() -> &'static [(&'static str, &'static [u8])] {
-    BUILTIN_SETS
+/// They are read from the data file installed beside the program (ADR-0092), checked against
+/// the digests built into it on the first call; an error where the file is missing or another.
+pub fn builtin_sets() -> Result<&'static [(&'static str, &'static [u8])], LabelError> {
+    // Leaked once: the sets are the mapped file's, which lives as long as the program.
+    static SETS: std::sync::OnceLock<Vec<(&'static str, &'static [u8])>> =
+        std::sync::OnceLock::new();
+    if let Some(sets) = SETS.get() {
+        return Ok(sets);
+    }
+    let file = crate::sets_file::opened().map_err(LabelError::Sets)?;
+    Ok(SETS.get_or_init(|| file.sets()))
 }
-
-// A `static`, not a `const`: a const's data may be copied into each part of the program that
-// names it, so the sets (hundreds of MB) would be held more than once and their bytes would
-// have no one address, which the index's tests compare.
-static BUILTIN_SETS: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/builtin_sets.rs"));
 
 #[cfg(test)]
 mod tests {

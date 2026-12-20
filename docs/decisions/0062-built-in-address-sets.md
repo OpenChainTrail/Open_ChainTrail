@@ -4,7 +4,9 @@
 program", "All addres should be built into the program", "Even old labels as well if they are not".
 Changed by ADR-0087 (2026-12-20): each set is compiled in in a compact form made from its file at build time
 (Elias-Fano over each record's first 8 bytes) and searched in place there; the files, counts and digests are
-as point 2 says.
+as point 2 says. Changed by ADR-0092 (2026-12-20): the compact sets are no longer compiled in but written into one
+data file installed with the program (in its installer, never a download), checked against digests built into
+the program before use and memory-mapped; every label still ships with the program.
 
 ## Context
 Two published lists were held back only for their size: OKX's customer deposit addresses (about

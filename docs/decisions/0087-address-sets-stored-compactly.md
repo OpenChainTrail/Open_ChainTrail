@@ -1,6 +1,8 @@
 # 0087: Address sets stored compactly
 
-Status: Accepted (2026-12-20)
+Status: Accepted (2026-12-20). Changed by ADR-0092 (2026-12-20): the compact sets are written into one data
+file installed beside the program, checked against digests compiled in and memory-mapped, instead of compiled in
+(points 1 and 2: the format, the search and the tests of point 5 are unchanged; the tests read the data file).
 
 ## Context
 

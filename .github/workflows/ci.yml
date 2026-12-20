@@ -167,6 +167,8 @@ jobs:
         run: |
           npm exec --no --prefix ../ui -- tauri build --bundles deb -- --locked
           dpkg-deb -c target/release/bundle/deb/*.deb | grep -q THIRD_PARTY_NOTICES.md
+          # The address sets ship in the installer, beside the program (ADR-0092).
+          dpkg-deb -c target/release/bundle/deb/*.deb | grep -q 'usr/lib/ChainTrail/chaintrail-address-sets.bin$'
       - name: Desktop shell licences (ADR-0009)
         run: cargo metadata --locked --format-version 1 --manifest-path app/src-tauri/Cargo.toml | python3 tools/check_licences.py --allow MPL-2.0
       - name: Third-party notice shipped with the app is current (ADR-0009)

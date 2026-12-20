@@ -33,3 +33,11 @@ opt-level = 3
 # (ADR-0087): the crate is built optimized in test builds too, so they take seconds.
 [profile.dev.package.ct-labels]
 opt-level = 3
+
+# The address-set file's parts are hashed with SHA-256 when it is written (ct-labels' build
+# script) and when a program first reads it (ADR-0092): optimized in both, and in test builds.
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.release.package.sha2]
+opt-level = 3

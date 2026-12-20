@@ -88,6 +88,27 @@ jobs:
           # the binary as written.
           grep -a -q "$CT_BUILD_ID" "$bin" || { echo "::error::$bin does not contain $CT_BUILD_ID"; exit 1; }
           echo "$bin records its version as <version>+$CT_BUILD_ID"
+      # The labels' address sets are a file installed beside the program, never compiled in or
+      # downloaded (ADR-0092): every installer must carry it. The build places it beside the
+      # program it built; the .deb and the macOS app are opened to find it there too. (The
+      # Windows installers take the same resource list; they are not opened here.)
+      - name: The installers carry the address sets
+        shell: bash
+        run: |
+          set -euo pipefail
+          sets=$OUT/chaintrail-address-sets.bin
+          [ -s "$sets" ] || { echo "::error::$sets is missing: the build did not place the address sets"; exit 1; }
+          case "$RUNNER_OS" in
+            Linux)
+              # Listed to a file first: grep -q ending the pipe early would fail it (pipefail).
+              dpkg-deb -c "$OUT"/bundle/deb/*.deb > "$RUNNER_TEMP/deb.txt"
+              grep -q 'usr/lib/ChainTrail/chaintrail-address-sets.bin$' "$RUNNER_TEMP/deb.txt" \
+                || { echo "::error::the .deb does not install chaintrail-address-sets.bin"; exit 1; } ;;
+            macOS)
+              cmp "$sets" "$OUT/bundle/macos/ChainTrail.app/Contents/Resources/chaintrail-address-sets.bin" \
+                || { echo "::error::ChainTrail.app does not hold the address sets the build made"; exit 1; } ;;
+          esac
+          echo "$(wc -c < "$sets") bytes of address sets beside the program and in the installer"
       # The Intel build is made on an Apple Silicon runner: check it is Intel code.
       - name: The macOS build is for the machine it names
         if: runner.os == 'macOS'

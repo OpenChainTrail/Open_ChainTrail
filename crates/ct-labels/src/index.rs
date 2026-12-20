@@ -233,11 +233,19 @@ impl LabelIndex {
         Ok(BUILTIN.get_or_init(|| index).clone())
     }
 
-    /// Parses every built-in pack.
+    /// Parses every built-in pack. The file of address sets is checked meanwhile, on other
+    /// threads (ADR-0092): its digests take about as long as the packs' text.
     fn parse_builtin() -> Result<Self, LabelError> {
+        let check = std::thread::spawn(|| crate::builtin_sets().map(|_| ()));
+        let packs = crate::builtin_packs()
+            .iter()
+            .map(|(name, text)| Ok((*name, *text, PackFile::parse(text, name)?)))
+            .collect::<Result<Vec<_>, LabelError>>();
+        // Its answer is kept: the sets' first reader below gets it, an error included.
+        let _ = check.join();
         let mut index = Self::new();
-        for (name, text) in crate::builtin_packs() {
-            index.add_pack_text(text, name, "built-in")?;
+        for (name, text, pack) in packs? {
+            index.add_parsed(pack, text, name, "built-in")?;
         }
         Ok(index)
     }
@@ -257,6 +265,17 @@ impl LabelIndex {
         origin: &str,
     ) -> Result<usize, LabelError> {
         let pack = PackFile::parse(text, name_for_errors)?;
+        self.add_parsed(pack, text, name_for_errors, origin)
+    }
+
+    /// Adds a pack parsed from `text`, recording the file's digest.
+    fn add_parsed(
+        &mut self,
+        pack: PackFile,
+        text: &str,
+        name_for_errors: &str,
+        origin: &str,
+    ) -> Result<usize, LabelError> {
         let file = Path::new(name_for_errors)
             .file_name()
             .map(|n| n.to_string_lossy().into_owned());
@@ -317,7 +336,7 @@ impl LabelIndex {
                     "address sets ([[set]]) are for built-in packs only: list the addresses in a [[group]]".into(),
                 ));
             }
-            let bytes = crate::builtin_sets()
+            let bytes = crate::builtin_sets()?
                 .iter()
                 .find(|(name, _)| *name == set.file)
                 .map(|(_, bytes)| *bytes)
@@ -602,9 +621,10 @@ mod tests {
             "the OKX deposit addresses are built in"
         );
         // Every file is named by a set: none is shipped unused.
-        for (file, _) in crate::builtin_sets() {
+        for (file, _) in crate::builtin_sets().unwrap() {
             assert!(
                 index.sets.iter().any(|s| crate::builtin_sets()
+                    .unwrap()
                     .iter()
                     .any(|(n, b)| n == file && std::ptr::eq(*b, s.records.bytes()))),
                 "{file} belongs to a pack"
@@ -617,6 +637,7 @@ mod tests {
             .collect();
         for set in &index.sets {
             let (file, _) = crate::builtin_sets()
+                .unwrap()
                 .iter()
                 .find(|(_, b)| std::ptr::eq(*b, set.records.bytes()))
                 .unwrap();

@@ -33,6 +33,7 @@
     "licenseFile": "../../LICENSE",
     "resources": {
       "THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md",
+      "gen/address-sets/chaintrail-address-sets.bin": "chaintrail-address-sets.bin",
       "../../LICENSE": "LICENSE"
     },
     "icon": [
