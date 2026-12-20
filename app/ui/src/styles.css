@@ -1021,6 +1021,35 @@ details.caution-fold > .label-caution {
   margin-top: 10px;
 }
 
+/* "Add another payment" (ADR-0095): more starts of the same trace, a row each, under the
+   form's first row. */
+.trace-form .more-payments {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.trace-form .more-payments.open {
+  flex-basis: 100%;
+  order: 9;
+}
+.trace-form .more-payments-head,
+.trace-form .more-payments-note {
+  margin: 0;
+}
+.trace-form .more-payments-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.trace-form .more-payment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 16px;
+}
+
 /* Graph, the bar between, results. The panel's width is the investigator's (`--side`, set by
    the bar) or the default; it gives way before the graph has less than 320px. */
 .board {
@@ -3653,6 +3682,26 @@ kbd {
   overflow-wrap: anywhere;
 }
 
+/* A trace from several starts: how many and their sum, before the answer (ADR-0095). */
+.story-starts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  margin: 0 0 10px;
+}
+.story-starts-line {
+  margin: 0;
+  font-size: var(--text-l);
+  max-width: 78ch;
+}
+.story-starts-list {
+  margin: 6px 0 0;
+  padding-left: 22px;
+}
+.story-starts-list > li {
+  overflow-wrap: anywhere;
+}
 .story-sub {
   color: var(--muted);
   font-size: var(--text-l);
@@ -5666,6 +5715,45 @@ details.story-step-body[open] > .story-line {
 }
 
 /* The start of the trace is a busy wallet (ADR-0066): the plain answer first. */
+/* Ticking payments to trace them together (ADR-0095): a narrow first column, and a bar that
+   stays in view under the list once one is ticked. */
+table.ledger th.tick-cell,
+table.ledger td.tick-cell {
+  width: 28px;
+  padding-right: 0;
+}
+table.ledger td.tick-cell input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  vertical-align: middle;
+}
+@media (max-width: 700px) {
+  table.ledger.stack td.tick-cell {
+    width: 100%;
+  }
+  table.ledger.stack td.tick-cell:empty {
+    display: none;
+  }
+}
+.tick-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+.tick-bar-line {
+  flex: 1 1 28ch;
+  min-width: 0;
+}
+
 .check-inline {
   display: inline-flex;
   align-items: center;

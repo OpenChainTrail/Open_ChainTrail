@@ -29,6 +29,17 @@ macro_rules! mutations {
 }
 
 mutations! {
+    /// §2 "Order of work": a part that reaches a seed output is queued anyway (it joins the
+    /// seed output's coin or is followed again).
+    at_start_queued => "part reaching a seed output queued anyway",
+    /// §2 "Order of work": the `at_start` lead takes the seed output's remembered route (hop
+    /// 0), not the part's hops and path.
+    at_start_remembered => "at_start lead with the seed output's own route",
+    /// §2 "Several starts": the default minimum from the first start's amount, not the whole.
+    starts_min_first => "default minimum from the first of several starts",
+    /// §2 "Several starts": only the first start's seed outputs are exempt and give the start
+    /// addresses.
+    starts_first_addresses => "start addresses of the first of several starts only",
     /// The rounding remainder of a pro-rata split on the largest part instead of fees (§5).
     remainder_largest => "remainder on the largest part",
     /// Shares of T, not of min(T, W) (§5).

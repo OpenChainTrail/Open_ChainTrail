@@ -23,9 +23,11 @@ import {
   paramsForSeed,
   parseRoute,
   sameTrace,
+  moreUnreadable,
 } from "../lib/route";
 import { openedTraces } from "../lib/openedTraces";
-import { type BitcoinField, DEFAULT_LIMITS, type FormState, customLimits, fromParams, toRequest } from "../lib/btcForm";
+import { type BitcoinField, DEFAULT_LIMITS, type FormState, customLimits, filledRows, fromParams, toRequest } from "../lib/btcForm";
+import { MoreBitcoinPayments } from "../components/MorePayments";
 
 /** Traces opened in this window, newest last: Back and Forward reopen them at once. */
 const recent = openedTraces<View>();
@@ -87,6 +89,9 @@ export function TraceView({ params }: { params: TraceParams | null }) {
       txid: req.txid,
       vout: req.vout ?? undefined,
       to: req.to ?? undefined,
+      ...(req.more && req.more.length > 0
+        ? { more: req.more.map((m) => ({ txid: m.txid, ...(m.vout !== null && m.vout !== undefined ? { vout: m.vout } : {}), ...(m.to ? { to: m.to } : {}) })) }
+        : {}),
       direction: req.direction,
       maxHops: req.max_hops ?? undefined,
       maxTxs: req.max_txs ?? undefined,
@@ -226,6 +231,12 @@ export function TraceView({ params }: { params: TraceParams | null }) {
   useEffect(() => {
     const f = fromParams(params);
     setForm(f);
+    // More payments the link does not give whole (a link cut off on the way): said, never
+    // run as a trace of fewer payments than it named.
+    if (params && moreUnreadable(window.location.hash)) {
+      setErrorField(null);
+      setFormError("This link names more payments to trace together, but they could not be read (the link may be cut off). Nothing was traced: add the payments below, or open the whole link.");
+    }
     if (params?.run) {
       void run(f);
     } else if (!params) {
@@ -253,7 +264,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => {
     setFormError("");
     setForm((f) => {
-      const seedChanged = k === "txid" || k === "vout" || k === "to" || k === "direction";
+      const seedChanged = k === "txid" || k === "vout" || k === "to" || k === "direction" || k === "more";
       const limit = k === "maxHops" || k === "maxTxs" || k === "minBtc" || k === "checkAddresses";
       const reset = k === "txid" && f.linkLimits && extractId(String(v)) !== extractId(f.txid);
       return {
@@ -301,7 +312,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
       {askAgain && !running && <RetraceAsk onRun={() => void run(form, true)} />}
       {trace && !running && !editing && !formError ? (
         <FoldedForm
-          facts={{ chain: "Bitcoin", direction: form.direction, id: form.txid.trim(), to: form.to.trim() || null, vout: form.vout.trim() ? Number(form.vout.trim()) : null, amount: `${formatUnitsShort(trace.seedAmount, trace.seedAsset.decimals)} ${trace.seedAsset.symbol}` }}
+          facts={{ chain: "Bitcoin", direction: form.direction, id: form.txid.trim(), to: form.to.trim() || null, vout: form.vout.trim() ? Number(form.vout.trim()) : null, more: filledRows(form).length, amount: `${formatUnitsShort(trace.seedAmount, trace.seedAsset.decimals)} ${trace.seedAsset.symbol}` }}
           onEdit={() => {
             setEditing(true);
             requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".trace-form input")?.focus());
@@ -356,6 +367,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
         <button type="submit" className="btn primary" disabled={running}>
           {running ? "Tracing…" : "Trace"}
         </button>
+        <MoreBitcoinPayments rows={form.more ?? []} onChange={(rows) => set("more", rows)} error={fieldError} errorId={errorId} />
         {custom.length > 0 && (
           <p className="custom-limits small" role="note">
             Not the default limits: {custom.join(", ")}.{" "}

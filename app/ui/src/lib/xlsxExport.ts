@@ -5,7 +5,7 @@ import type { CaseFile } from "../api/types";
 import { type CaseReportData, loadCaseReportData, logReport, recordedFor, reportFileName, reportLogText } from "./caseReportData";
 import { download, provenance, status } from "./export";
 import type { AnyTrace } from "./graph";
-import { toTrace } from "./model";
+import { toTrace, fileSeed } from "./model";
 import type { ReportSection, TraceContext } from "./report";
 import { caseWorkbook, traceWorkbook } from "./workbook";
 import { XLSX_TYPE, writeXlsx } from "./xlsx";
@@ -19,7 +19,7 @@ export async function exportTraceXlsx(view: AnyTrace, ctx: TraceContext = {}, lo
   const st = await status();
   const followedMeta = new Map((ctx.followed ?? []).map((f) => [f.n, provenance(f.trace, st, generatedAt)] as const));
   const { doc, sheets } = traceWorkbook(t, { ...ctx, ...recorded }, provenance(t, st, generatedAt), generatedAt, followedMeta);
-  const seed = t.seed.split(/[^0-9a-zA-Z]+/).filter(Boolean);
+  const seed = fileSeed(t).split(/[^0-9a-zA-Z]+/).filter(Boolean);
   const name = reportFileName(["chaintrail-report", ...(t.chain === "bitcoin" ? [] : [t.chain]), t.direction, seed[0]?.slice(0, 16) ?? "trace"], "xlsx");
   const result = await download(name, writeXlsx(sheets, { title: doc.title, created: generatedAt }), XLSX_TYPE);
   await logReport(log?.case, `Report on saved trace ${log?.trace ?? ""} saved (Excel)`, result);

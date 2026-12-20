@@ -158,7 +158,21 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     term: "Traced amount",
     group: "trace",
     short: "The amount the trace starts with. The percentages on leads and flows are shares of it.",
-    see: ["accounting", "seed-equivalent"],
+    see: ["accounting", "seed-equivalent", "several-starts"],
+  },
+  {
+    id: "several-starts",
+    term: "Several starts (counted at another start)",
+    group: "trace",
+    short:
+      "A trace that starts from several payments at once, with one accounting. Money that one start paid into a payment that is itself another start is counted at that start and followed from there, never twice.",
+    long: [
+      "The traced amount is the starts added up. Where one start's money went into another start, adding them up counts that money twice: the trace says how much, and the percentages are then shares of the traced amount less that part, so the ends add up to the whole.",
+      "Tracing several payments one by one and adding the results up would count such money twice without saying so. Traced together, each end holds its money once, whichever of the payments it came from.",
+      "On Bitcoin several payments can be traced together forward only.",
+    ],
+    see: ["traced-amount", "accounting", "continuation"],
+    words: ["counted at another start"],
   },
   {
     id: "hop",

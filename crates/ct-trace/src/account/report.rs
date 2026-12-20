@@ -59,6 +59,63 @@ pub struct AccountSeed {
     pub to: Address,
     /// Token contract; `None` for the native coin.
     pub token: Option<Address>,
+    /// More starts of the same trace, in the same asset (ADR-0095): with any, the trace has
+    /// several starts and one accounting.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub more: Vec<AccountStart>,
+}
+
+/// One more start of a trace from several: what a transaction paid an address in the trace's
+/// asset.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AccountStart {
+    pub tx_hash: String,
+    pub to: Address,
+    /// Continuing an earlier trace from this start: follow only this much of what the
+    /// transaction paid the address (the first start's is the settings' `seed_share`).
+    #[serde(
+        with = "units::option",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub share: Option<u128>,
+    /// Continuing an earlier trace whose funds at this start were already mixed in this
+    /// transaction (the first start's is the settings' `mixed_in`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mixed_in: Option<String>,
+}
+
+impl AccountSeed {
+    /// Every start, the first one first: transaction and recipient.
+    pub fn starts(&self) -> Vec<(&str, &Address)> {
+        std::iter::once((self.tx_hash.as_str(), &self.to))
+            .chain(self.more.iter().map(|s| (s.tx_hash.as_str(), &s.to)))
+            .collect()
+    }
+
+    /// Each start's share to follow and mixing point, the first one first: the settings'
+    /// for the first, its own for each other.
+    pub fn continued(&self, config: &AccountTraceConfig) -> Vec<(Option<u128>, Option<String>)> {
+        std::iter::once((config.seed_share, config.mixed_in.clone()))
+            .chain(self.more.iter().map(|s| (s.share, s.mixed_in.clone())))
+            .collect()
+    }
+}
+
+/// One start of a trace from several, as on chain (ADR-0095): what the transaction paid the
+/// address in the trace's asset (the sum of its transfers), the first of them's sender, and
+/// when.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AccountStartTransfer {
+    pub tx: String,
+    pub from: Address,
+    pub to: Address,
+    pub time: Option<u64>,
+    #[serde(with = "units")]
+    pub amount: u128,
+    /// The part of it that is traced (less than `amount` when continuing with a share).
+    #[serde(with = "units")]
+    pub traced: u128,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -362,6 +419,11 @@ pub struct AccountTraceReport {
     pub seed_time: Option<u64>,
     #[serde(with = "units")]
     pub seed_transfer_amount: u128,
+    /// A trace from several starts (ADR-0095): every start in the order given, the first
+    /// included; `seed_tx`, `seed_from`, `seed_to` and `seed_time` are then the first one's
+    /// and `seed_transfer_amount` the sum of all. Empty in a trace from one start.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub starts: Vec<AccountStartTransfer>,
     #[serde(with = "units")]
     pub min_amount: u128,
     pub config: AccountTraceConfig,

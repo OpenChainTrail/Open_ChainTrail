@@ -5,6 +5,8 @@ import { SourceLine } from "../components/Advanced";
 import { Btc, CategoryTag, ErrorBox, Id, Loading, Meter, useLoad } from "../components/bits";
 import { Why } from "../components/Why";
 import { listNote, mergeRows, shownRows } from "../lib/addressPage";
+import { TickBar } from "../components/TickBar";
+import { bitcoinPlan, bitcoinTickable } from "../lib/tickStarts";
 import { formatInt, formatUtc, shortId } from "../lib/format";
 import { basisTag, groupLabels, labelStatement, reportLabelHref, sourcesCount } from "../lib/labelBasis";
 import { externalHref, href } from "../lib/route";
@@ -96,12 +98,23 @@ export function AddressView({ address }: { address: string }) {
   const [loadingMore, setLoadingMore] = useState(false);
   /** Only the rows that spent from the address. */
   const [outOnly, setOutOnly] = useState(false);
+  /** Payments ticked to trace together (ADR-0095), by transaction id. */
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => {
     setOlder([]);
     setMoreError(null);
     setMore(data?.more ?? false);
+    setTicked(new Set());
   }, [data]);
   const rows = data ? mergeRows(data.transactions, older) : [];
+  const plan = bitcoinPlan(address, rows, ticked);
+  const tick = (txid: string, on: boolean) =>
+    setTicked((old) => {
+      const next = new Set(old);
+      if (on) next.add(txid);
+      else next.delete(txid);
+      return next;
+    });
   const shown = shownRows(rows, outOnly);
   const loadOlder = async () => {
     const last = rows[rows.length - 1];
@@ -176,10 +189,14 @@ export function AddressView({ address }: { address: string }) {
               </div>
               <p className="muted small" role="status">
                 {listNote(rows.length, data.summary.tx_count, more, outOnly, shown.length)}
+                {rows.some(bitcoinTickable) ? " Tick payments in to trace several together." : ""}
               </p>
               <table className="ledger">
                 <thead>
                   <tr>
+                    <th className="tick-cell">
+                      <span className="sr-only">Trace together</span>
+                    </th>
                     <th>Date</th>
                     <th>Transaction</th>
                     <th className="num">Change for this address</th>
@@ -191,6 +208,16 @@ export function AddressView({ address }: { address: string }) {
                 <tbody>
                   {shown.map((t) => (
                     <tr key={t.txid}>
+                      <td className="tick-cell">
+                        {bitcoinTickable(t) && (
+                          <input
+                            type="checkbox"
+                            checked={ticked.has(t.txid)}
+                            onChange={(e) => tick(t.txid, e.target.checked)}
+                            aria-label={`Trace together: the payment in of ${formatUtc(t.time, "an unconfirmed transaction")}, transaction ${shortId(t.txid, 8, 6)}`}
+                          />
+                        )}
+                      </td>
                       <td className="small">{formatUtc(t.time, "unconfirmed")}</td>
                       <td>
                         <a className="mono small nowrap" href={href({ page: "tx", txid: t.txid })} title={t.txid}>
@@ -245,6 +272,7 @@ export function AddressView({ address }: { address: string }) {
                   ))}
                 </tbody>
               </table>
+              <TickBar plan={plan} onClear={() => setTicked(new Set())} />
               <ErrorBox error={moreError} />
               {more && (
                 <button type="button" className="btn" onClick={() => void loadOlder()} disabled={loadingMore} style={{ marginTop: 10 }}>

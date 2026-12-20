@@ -18,12 +18,17 @@ import {
   allocationTag,
   assetKey,
   certainPart,
+  countedTwice,
   isAllocated,
+  isAtStart,
   isCertain,
   labelPlace,
   labelRecord,
+  severalStarts,
   traceLabels,
 } from "../lib/model";
+import { AT_START_NAME, atStartText } from "../lib/meaning";
+import { startsShort } from "../lib/starts";
 import { continuationTrail, href, safeHref } from "../lib/route";
 import { Amount, Basis, CautionTag, Meter, categoryColor } from "./bits";
 import { Term } from "./Term";
@@ -59,7 +64,9 @@ function LeadRow({
   /** Standing for this many leads at one address (the amount is their total). */
   count?: number;
 }) {
-  const total = trace.seedAmount;
+  const total = trace.shareBase;
+  // Money counted at another start has an amount and no share (ADR-0095).
+  const twice = isAtStart(lead);
   const pct = Math.min(100, Number(shareBasisPoints(lead.equiv, total)) / 100);
   const swapped = assetKey(lead.asset) !== assetKey(trace.seedAsset);
   const colour =
@@ -111,16 +118,18 @@ function LeadRow({
       )}
       <div className="lead-top">
         <Amount units={lead.amount} asset={lead.asset} />
-        <span className="muted small">{formatShare(lead.equiv, total)}</span>
+        {!twice && <span className="muted small">{formatShare(lead.equiv, total)}</span>}
       </div>
       {swapped && (
         <div className="small muted">
           After a swap: stands for <Amount units={lead.equiv} asset={trace.seedAsset} /> of the traced amount
         </div>
       )}
-      <div className="share" aria-hidden="true">
-        <b style={{ width: `${Math.max(pct, 0.5)}%` }} />
-      </div>
+      {!twice && (
+        <div className="share" aria-hidden="true">
+          <b style={{ width: `${Math.max(pct, 0.5)}%` }} />
+        </div>
+      )}
       <div className="lead-meta">
         <span>{leadKindName(lead.kind, trace.chain)}</span>
         {lead.category && <span>{categoryName(lead.category)}</span>}
@@ -321,6 +330,8 @@ function bucketOf(lead: { kind: MLead["kind"]; category: MLead["category"] }): s
 function buckets(t: Trace): Bucket[] {
   const map = new Map<string, Bucket>();
   for (const l of t.leads) {
+    // Money counted at another start is in the ends that start's money reached, not a slice.
+    if (isAtStart(l)) continue;
     const key = bucketOf(l);
     const b =
       map.get(key) ??
@@ -380,7 +391,7 @@ function Exposure({
   onFilter: (key: string | null) => void;
   onLowerMinimum?: () => void;
 }) {
-  const total = trace.seedAmount;
+  const total = trace.shareBase;
   const list = buckets(trace);
   return (
     <section aria-label="Summary" className="exposure">
@@ -507,7 +518,7 @@ function PassedThrough({ trace }: { trace: Trace }) {
             <span className="exposure-amount">
               <Amount units={amount} asset={trace.seedAsset} />
             </span>
-            <span className="muted small exposure-share">{formatShare(amount, trace.seedAmount)}</span>
+            <span className="muted small exposure-share">{formatShare(amount, trace.shareBase)}</span>
           </li>
         ))}
       </ul>
@@ -609,8 +620,11 @@ function listKeys(onSelect: (i: number) => void, onClear?: () => void) {
 
 /** Leads + fees + small branches = the traced amount (seed equivalents for account chains). */
 function Accounting({ trace }: { trace: Trace }) {
-  const leadsTotal = trace.leads.reduce((s, l) => s + l.equiv, 0n);
-  const sum = leadsTotal + trace.fees + trace.belowThreshold - trace.overAllocated;
+  // What one start paid into another is its own line: it is in the traced amount (the starts
+  // added up) and in no end (ADR-0095).
+  const twice = countedTwice(trace);
+  const leadsTotal = trace.leads.reduce((s, l) => (isAtStart(l) ? s : s + l.equiv), 0n);
+  const sum = leadsTotal + twice + trace.fees + trace.belowThreshold - trace.overAllocated;
   const a = trace.seedAsset;
   const account = trace.chain !== "bitcoin";
   const poison = account && trace.rule === "poison";
@@ -638,9 +652,16 @@ function Accounting({ trace }: { trace: Trace }) {
           <Amount units={-trace.overAllocated} asset={a} />
         </div>
       )}
+      {twice > 0n && (
+        <div className="row" title="Money one start paid into a payment that is itself another start: in the sum of the starts twice, in the ends once">
+          <span>{AT_START_NAME}</span>
+          <Amount units={twice} asset={a} />
+        </div>
+      )}
       <div className="row total">
         <span>
           <Term id="traced-amount">Traced amount</Term>
+          {twice > 0n ? " (the starts added up)" : ""}
         </span>
         <Amount units={sum} asset={a} />
       </div>
@@ -689,13 +710,20 @@ export function LeadsPanel({
   const [filter, setFilter] = useState<string | null>(null);
   useEffect(() => setFilter(null), [t]);
   // Recomputed only when the leads shown change (a group's opened members stay open).
-  const { found, open } = useMemo(() => {
+  const { found, open, twice } = useMemo(() => {
     const indexed = t.leads.map((lead, index) => ({ lead, index })).filter((x) => filter === null || bucketOf(x.lead) === filter);
     return {
       found: indexed.filter((x) => x.lead.kind.kind !== "unexplored"),
-      open: indexed.filter((x) => x.lead.kind.kind === "unexplored"),
+      open: indexed.filter((x) => x.lead.kind.kind === "unexplored" && !isAtStart(x.lead)),
+      // Several starts (ADR-0095): money one start paid into another, never "not followed".
+      twice: t.leads.map((lead, index) => ({ lead, index })).filter((x) => isAtStart(x.lead)),
     };
   }, [t, filter]);
+  const twiceTotal = countedTwice(t);
+  const [showTwice, setShowTwice] = useState(false);
+  useEffect(() => {
+    if (selectedLead !== null && t.leads[selectedLead] && isAtStart(t.leads[selectedLead]!)) setShowTwice(true);
+  }, [selectedLead, t.leads]);
   const openTotal = open.reduce((s, x) => s + x.lead.equiv, 0n);
   const stop = useMemo(() => namedStop(t), [t]);
   const foundGroups = useMemo(() => groupLeads<bigint, MLead>(found), [found]);
@@ -707,10 +735,17 @@ export function LeadsPanel({
   }, [filter]);
   // Keep a selected branch visible.
   useEffect(() => {
-    if (selectedLead !== null && t.leads[selectedLead]?.kind.kind === "unexplored") setShowOpen(true);
+    if (selectedLead !== null && t.leads[selectedLead]?.kind.kind === "unexplored" && !isAtStart(t.leads[selectedLead]!)) setShowOpen(true);
   }, [selectedLead, t.leads]);
   const forward = t.direction === "forward";
   const account = t.chain !== "bitcoin";
+  const several = severalStarts(t);
+  // The start in one short line: a trace from several names the first and how many more.
+  const seedShort = several
+    ? startsShort(shortId(t.starts[0]!.txid, 8, 6), t.starts.length - 1)
+    : t.seed.length > 28
+      ? `${t.seed.slice(0, 12)}…${t.seed.slice(-12)}`
+      : t.seed;
   const btc = t.source.kind === "bitcoin" ? t.source.view.report : null;
   const met = useMemo(() => traceLabels(t), [t]);
   const acct = t.source.kind === "account" ? t.source.view.report : null;
@@ -760,13 +795,25 @@ export function LeadsPanel({
               amount, not of the earlier trace's.
             </p>
           ))}
+        {several && (
+          <p className="small">
+            {t.starts.length} payments together.
+            {twiceTotal > 0n && (
+              <>
+                {" "}
+                <Amount units={twiceTotal} asset={t.seedAsset} /> of it passed from one start into another and is counted once:
+                percentages below are of <Amount units={t.shareBase} asset={t.seedAsset} />.
+              </>
+            )}
+          </p>
+        )}
         {onGoToStart ? (
           <button type="button" className="linklike small mono nowrap" title={`${t.seed}: show on the graph`} onClick={onGoToStart}>
-            {t.seed.length > 28 ? `${t.seed.slice(0, 12)}…${t.seed.slice(-12)}` : t.seed}
+            {seedShort}
           </button>
         ) : (
           <p className="muted small mono nowrap" title={t.seed}>
-            {t.seed.length > 28 ? `${t.seed.slice(0, 12)}…${t.seed.slice(-12)}` : t.seed}
+            {seedShort}
           </p>
         )}
         {account && (
@@ -831,7 +878,7 @@ export function LeadsPanel({
             </span>
             <span>
               <Amount units={openTotal} asset={t.seedAsset} />{" "}
-              <span className="muted small">{formatShare(openTotal, t.seedAmount)}</span>
+              <span className="muted small">{formatShare(openTotal, t.shareBase)}</span>
             </span>
           </button>
           {showOpen && (
@@ -844,6 +891,35 @@ export function LeadsPanel({
               onClear={onClearLead}
               style={{ marginTop: 6 }}
             />
+          )}
+        </section>
+      )}
+
+      {twice.length > 0 && (
+        <section aria-label={AT_START_NAME}>
+          <button type="button" className="btn group-toggle" aria-expanded={showTwice} onClick={() => setShowTwice((v) => !v)}>
+            <span>
+              {AT_START_NAME}: {twice.length} payment{twice.length === 1 ? "" : "s"}
+            </span>
+            <span>
+              <Amount units={twiceTotal} asset={t.seedAsset} />
+            </span>
+          </button>
+          {showTwice && (
+            <>
+              <p className="muted small" style={{ marginTop: 6 }}>
+                {atStartText(t.direction)}
+              </p>
+              <LeadList
+                trace={t}
+                groups={twice.map((x) => ({ key: `#${x.index}`, members: [x], amount: x.lead.amount }))}
+                label={AT_START_NAME}
+                selectedLead={selectedLead}
+                onSelect={onSelectLead}
+                onClear={onClearLead}
+                style={{ marginTop: 6 }}
+              />
+            </>
           )}
         </section>
       )}

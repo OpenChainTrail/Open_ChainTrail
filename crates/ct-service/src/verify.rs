@@ -757,6 +757,7 @@ mod tests {
     async fn trace(s: &AppService) -> crate::views::TraceView {
         s.btc_trace(
             TraceRequest {
+                more: Vec::new(),
                 txid: txid(1),
                 vout: Some(0),
                 to: None,
@@ -993,6 +994,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let s = service(dir.path()).with_account_provider(Box::new(p));
         let request = crate::views::AccountTraceRequest {
+            more: Vec::new(),
             chain: ct_core::Chain::Ethereum,
             hash: hash(1),
             to: eth(2).to_string(),
@@ -1050,6 +1052,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let s = service(dir.path()).with_account_provider(Box::new(p));
         let request = crate::views::AccountTraceRequest {
+            more: Vec::new(),
             chain: ct_core::Chain::Ethereum,
             hash: hash(1),
             to: eth(2).to_string(),

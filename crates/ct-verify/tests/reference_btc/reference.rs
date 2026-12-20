@@ -48,6 +48,9 @@ pub enum Refusal {
     Share,
     /// "A minimum larger than the traced amount ... is refused".
     Minimum,
+    /// §2 "Several starts": fewer than 2 or more than 200 starts, a start that is not one
+    /// output or one payment, backward, a continuation, an output named by two starts.
+    Starts,
 }
 
 #[derive(Debug, Clone)]
@@ -197,6 +200,20 @@ struct At {
     sure: Option<(u64, u64)>,
 }
 
+/// §2 "The report": the seed as text.
+fn seed_text(seed: &Seed) -> String {
+    match seed {
+        Seed::Output { txid, vout } => format!("{txid}:{vout}"),
+        Seed::Payment { txid, address } => format!("{txid} → {address}"),
+        Seed::Tx { txid } => txid.clone(),
+        Seed::Several { starts } => format!(
+            "{} starts: {}",
+            starts.len(),
+            starts.iter().map(seed_text).collect::<Vec<_>>().join("; ")
+        ),
+    }
+}
+
 fn inference(heuristic: &str, confidence: Confidence) -> Claim {
     Claim::Inference {
         heuristic: heuristic.to_string(),
@@ -219,11 +236,16 @@ struct St<'a> {
     as_of: Option<u64>,
     stop: Confidence,
     checks_on: bool,
-    seed_txid: String,
-    /// Seed outputs that are exempt (a trace from one output or a payment).
-    exempt_coins: HashSet<u32>,
+    /// Seed outputs that are exempt (a trace from one output or a payment, or from several
+    /// starts, which is "as from one output or a payment").
+    exempt_coins: HashSet<(String, u32)>,
     /// Seed outputs, for "wholly traced funds never mixed" (§6).
-    seed_coins: HashSet<u32>,
+    seed_coins: HashSet<(String, u32)>,
+    /// A trace from several starts (§2 "Several starts"): a part that reaches a seed output is
+    /// not queued (§2 "Order of work").
+    several: bool,
+    /// Seed outputs a part has reached (coverage only).
+    at_start_seen: HashSet<String>,
     start_mixed: Option<String>,
     start_addrs: HashSet<Address>,
     fetched: HashMap<String, UtxoTx>,
@@ -286,9 +308,10 @@ pub fn trace(
         as_of: cfg.as_of_height,
         stop: cfg.stop_confidence,
         checks_on: cfg.check_addresses,
-        seed_txid: String::new(),
         exempt_coins: HashSet::new(),
         seed_coins: HashSet::new(),
+        several: false,
+        at_start_seen: HashSet::new(),
         start_mixed: None,
         start_addrs: HashSet::new(),
         fetched: HashMap::new(),
@@ -727,6 +750,10 @@ impl St<'_> {
             }
             StopReason::Stopped => "Not followed: trace stopped by you".to_string(),
             StopReason::Unlisted(e) => format!("Not followed: {e}"),
+            StopReason::AtStart => {
+                self.hit("lead at a start of the trace");
+                "Not followed twice: this is a start of the trace, followed from there".to_string()
+            }
         };
         self.at_lead(
             at,
@@ -877,8 +904,8 @@ impl St<'_> {
             Seed::Output { txid, .. } | Seed::Payment { txid, .. } | Seed::Tx { txid } => {
                 txid.clone()
             }
+            Seed::Several { starts } => return self.run_several(seed, starts, cfg),
         };
-        self.seed_txid = seed_txid.clone();
         let stx = self.data.tx(&seed_txid).map_err(|e| Refused {
             kinds: vec![Refusal::SeedUnreadable],
             text: format!("the seed transaction: {e}"),
@@ -914,6 +941,7 @@ impl St<'_> {
                 })
                 .cloned()
                 .collect(),
+            Seed::Several { .. } => unreachable!("several starts are run apart"),
         };
         if whole
             && stx
@@ -1036,9 +1064,9 @@ impl St<'_> {
                 .collect();
         } else {
             self.start_addrs = outs.iter().filter_map(|o| o.address.clone()).collect();
-            self.exempt_coins = outs.iter().map(|o| o.index).collect();
+            self.exempt_coins = outs.iter().map(|o| (seed_txid.clone(), o.index)).collect();
         }
-        self.seed_coins = outs.iter().map(|o| o.index).collect();
+        self.seed_coins = outs.iter().map(|o| (seed_txid.clone(), o.index)).collect();
         let time = stx.block.as_ref().map(|b| b.time);
         let seed_outputs: Vec<SeedOutput> = outs
             .iter()
@@ -1064,9 +1092,10 @@ impl St<'_> {
                     Seed::Output { .. } => "forward from an output",
                     Seed::Payment { .. } => "forward from a payment",
                     Seed::Tx { .. } => "forward from a whole transaction",
+                    Seed::Several { .. } => unreachable!(),
                 });
                 for (o, &p) in outs.iter().zip(&parts) {
-                    self.arrive_coin(Coin {
+                    self.queue_coin(Coin {
                         txid: seed_txid.clone(),
                         vout: o.index,
                         amount: p,
@@ -1084,6 +1113,7 @@ impl St<'_> {
                     Seed::Output { .. } => "backward from an output",
                     Seed::Payment { .. } => "backward from a payment",
                     Seed::Tx { .. } => "backward from a whole transaction",
+                    Seed::Several { .. } => unreachable!(),
                 });
                 let touts: Vec<Out> = if whole {
                     vec![Out {
@@ -1116,6 +1146,228 @@ impl St<'_> {
             self.hit("as of a block");
         }
         Ok(self.report(seed, cfg, traced, seed_outputs))
+    }
+
+    /// §2 "The start", "Several starts" (ADR-0095).
+    fn run_several(
+        &mut self,
+        seed: &Seed,
+        starts: &[Seed],
+        cfg: &TraceConfig,
+    ) -> Result<TraceReport, Refused> {
+        let mut refused = Vec::new();
+        // "2 to 200 starts, each one output or the payment to one address (never a whole
+        // transaction), forward only, never a continuation (no `seed_share`, no `mixed_in`);
+        // anything else is refused."
+        if starts.len() < 2 {
+            self.hit("refused: fewer than 2 starts");
+            refused.push(Refusal::Starts);
+        }
+        if starts.len() > 200 {
+            self.hit("refused: more than 200 starts");
+            refused.push(Refusal::Starts);
+        }
+        if starts
+            .iter()
+            .any(|s| matches!(s, Seed::Tx { .. } | Seed::Several { .. }))
+        {
+            self.hit("refused: a start that is a whole transaction");
+            refused.push(Refusal::Starts);
+        }
+        if self.dir == Direction::Backward {
+            self.hit("refused: several starts backward");
+            refused.push(Refusal::Starts);
+        }
+        if cfg.seed_share.is_some() || cfg.mixed_in.is_some() {
+            self.hit("refused: several starts as a continuation");
+            refused.push(Refusal::Starts);
+        }
+        // "The starts' transactions are read in the order given (each once) and each must be
+        // confirmed as of the block".
+        let mut order: Vec<String> = Vec::new();
+        let mut txs: HashMap<String, UtxoTx> = HashMap::new();
+        for s in starts {
+            let (Seed::Output { txid, .. } | Seed::Payment { txid, .. } | Seed::Tx { txid }) = s
+            else {
+                continue;
+            };
+            if order.contains(txid) {
+                continue;
+            }
+            order.push(txid.clone());
+            match self.data.tx(txid) {
+                Ok(t) => {
+                    if let Some(h) = self.as_of
+                        && !t.block.as_ref().is_some_and(|b| b.height <= h)
+                    {
+                        self.hit("refused: a start not confirmed as of the block");
+                        refused.push(Refusal::AsOf);
+                    }
+                    txs.insert(txid.clone(), t);
+                }
+                Err(_) => {
+                    self.hit("refused: a start's transaction unreadable");
+                    refused.push(Refusal::SeedUnreadable);
+                }
+            }
+        }
+        // "The seed outputs are each start's outputs, in the order of the starts (a payment's
+        // in output order); an output named by two starts is refused."
+        let mut outs: Vec<(String, ct_core::TxOutput)> = Vec::new();
+        let mut of_first = 0;
+        let mut named: HashSet<(String, u32)> = HashSet::new();
+        let mut twice = false;
+        for s in starts {
+            let (txid, of): (&String, Vec<ct_core::TxOutput>) = match s {
+                Seed::Output { txid, vout } => {
+                    // Named twice whether or not the transaction has it.
+                    let Some(t) = txs.get(txid) else {
+                        twice |= !named.insert((txid.clone(), *vout));
+                        continue;
+                    };
+                    let v: Vec<_> = t
+                        .outputs
+                        .iter()
+                        .filter(|o| o.index == *vout)
+                        .cloned()
+                        .collect();
+                    if v.is_empty() {
+                        self.hit("refused: no such output");
+                        refused.push(Refusal::NoSeedOutput);
+                        twice |= !named.insert((txid.clone(), *vout));
+                    }
+                    (txid, v)
+                }
+                Seed::Payment { txid, address } => {
+                    let Some(t) = txs.get(txid) else { continue };
+                    let v: Vec<_> = t
+                        .outputs
+                        .iter()
+                        .filter(|o| o.address.as_ref() == Some(address))
+                        .cloned()
+                        .collect();
+                    if v.is_empty() {
+                        self.hit("refused: no output to the address");
+                        refused.push(Refusal::NoSeedOutput);
+                    }
+                    (txid, v)
+                }
+                Seed::Tx { .. } | Seed::Several { .. } => continue,
+            };
+            for o in of {
+                twice |= !named.insert((txid.clone(), o.index));
+                outs.push((txid.clone(), o));
+            }
+            if std::ptr::eq(s, &starts[0]) {
+                of_first = outs.len();
+            }
+        }
+        if twice {
+            self.hit("refused: an output named by two starts");
+            refused.push(Refusal::Starts);
+        }
+        // "The amount is the sum of all seed outputs ... and the default minimum branch is
+        // taken from the whole amount."
+        let amount: u64 = outs.iter().map(|(_, o)| o.value).sum();
+        let first_amount: u64 = starts
+            .first()
+            .map(|s| match s {
+                Seed::Output { txid, vout } => outs
+                    .iter()
+                    .filter(|(t, o)| t == txid && o.index == *vout)
+                    .map(|(_, o)| o.value)
+                    .sum(),
+                Seed::Payment { txid, address } => outs
+                    .iter()
+                    .filter(|(t, o)| t == txid && o.address.as_ref() == Some(address))
+                    .map(|(_, o)| o.value)
+                    .sum(),
+                _ => 0,
+            })
+            .unwrap_or(0);
+        self.min = cfg.min_amount.unwrap_or_else(|| {
+            default_min(
+                if self.m.starts_min_first {
+                    first_amount
+                } else {
+                    amount
+                },
+                self.m,
+            )
+        });
+        if self.min > amount {
+            self.hit("refused: minimum over the amount");
+            refused.push(Refusal::Minimum);
+        }
+        if !refused.is_empty() {
+            return Err(Refused {
+                kinds: refused,
+                text: "refused".into(),
+            });
+        }
+        self.hit("forward from several starts");
+        if order.len() < starts.len() {
+            self.hit("several starts: two starts in one transaction");
+        }
+        {
+            let addrs: Vec<&Address> = outs
+                .iter()
+                .filter_map(|(_, o)| o.address.as_ref())
+                .collect();
+            let distinct: HashSet<&Address> = addrs.iter().copied().collect();
+            if distinct.len() < addrs.len() {
+                self.hit("several starts: two seed outputs at one address");
+            }
+        }
+        self.several = true;
+        self.start_mixed = None;
+        // "the start addresses are the addresses of all seed outputs".
+        let exempt = if self.m.starts_first_addresses {
+            &outs[..of_first]
+        } else {
+            &outs[..]
+        };
+        self.start_addrs = exempt
+            .iter()
+            .filter_map(|(_, o)| o.address.clone())
+            .collect();
+        self.exempt_coins = exempt.iter().map(|(t, o)| (t.clone(), o.index)).collect();
+        self.seed_coins = outs.iter().map(|(t, o)| (t.clone(), o.index)).collect();
+        let seed_outputs: Vec<SeedOutput> = outs
+            .iter()
+            .map(|(t, o)| SeedOutput {
+                txid: t.clone(),
+                vout: o.index,
+                address: o.address.clone(),
+                amount: o.value,
+                time: txs[t].block.as_ref().map(|b| b.time),
+                traced: o.value,
+            })
+            .collect();
+        for t in &order {
+            self.fetched.insert(t.clone(), txs[t].clone());
+        }
+        self.txs_examined = order.len() as u32;
+        // "each seed output is a coin of its own at hop 0 with path [its own transaction]".
+        for (t, o) in &outs {
+            self.queue_coin(Coin {
+                txid: t.clone(),
+                vout: o.index,
+                amount: o.value,
+                route: Route {
+                    path: vec![t.clone()],
+                    counted: 0,
+                },
+                mixed: None,
+                peel: false,
+                certain: o.value,
+            });
+        }
+        self.run_forward();
+        if self.as_of.is_some() {
+            self.hit("as of a block");
+        }
+        Ok(self.report(seed, cfg, amount, seed_outputs))
     }
 
     fn report(
@@ -1253,11 +1505,7 @@ impl St<'_> {
                 }
             )
         });
-        let seed_text = match seed {
-            Seed::Output { txid, vout } => format!("{txid}:{vout}"),
-            Seed::Payment { txid, address } => format!("{txid} → {address}"),
-            Seed::Tx { txid } => txid.clone(),
-        };
+        let seed_text = seed_text(seed);
         let report = TraceReport {
             direction: self.dir,
             seed: seed_text,
@@ -1291,8 +1539,37 @@ impl St<'_> {
 
     // ---- forward ----
 
-    /// §2 "Order of work" and "Routes": a part reaching a coin.
-    fn arrive_coin(&mut self, mut c: Coin) {
+    /// §2 "Order of work": a part reaching a coin. "A part that reaches a seed output ... is
+    /// not queued": it goes into the `at_start` lead at the seed output, "with the part's
+    /// amount, hops, path, time (the block time of the transaction that paid it) and mixing".
+    /// Its flow was recorded by the step that made the part.
+    fn arrive_coin(&mut self, c: Coin) {
+        if self.several
+            && self.seed_coins.contains(&(c.txid.clone(), c.vout))
+            && !self.m.at_start_queued
+        {
+            self.hit("part reaches a seed output");
+            if c.mixed.is_some() {
+                self.hit("part reaches a seed output: mixed");
+            }
+            if !self.at_start_seen.insert(c.key()) {
+                self.hit("part reaches a seed output: again");
+            }
+            let mut c = c;
+            if self.m.at_start_remembered
+                && let Some(r) = self.routes.get(&c.key())
+            {
+                c.route = r.clone();
+            }
+            let at = self.coin_at(&c);
+            self.unexplored(&at, c.amount, StopReason::AtStart);
+            return;
+        }
+        self.queue_coin(c);
+    }
+
+    /// §2 "Order of work" and "Routes": a part queued at a coin.
+    fn queue_coin(&mut self, mut c: Coin) {
         let key = c.key();
         match self.routes.get(&key).cloned() {
             Some(r) if r.hops() <= c.route.hops() => {
@@ -1351,7 +1628,7 @@ impl St<'_> {
                         again = true;
                         let mut c = c;
                         c.route = r;
-                        self.arrive_coin(c);
+                        self.queue_coin(c);
                     }
                     _ => {
                         let at = self.coin_at(&c);
@@ -1385,7 +1662,7 @@ impl St<'_> {
     }
 
     fn coin_exempt(&self, c: &Coin, addr: Option<&Address>) -> bool {
-        (c.txid == self.seed_txid && self.exempt_coins.contains(&c.vout))
+        self.exempt_coins.contains(&(c.txid.clone(), c.vout))
             || addr.is_some_and(|a| self.start_addrs.contains(a))
     }
 
@@ -1981,7 +2258,7 @@ impl St<'_> {
         let Some(p) = prev else {
             return false;
         };
-        (p == self.seed_txid && self.seed_coins.contains(&vout) && self.start_mixed.is_none())
+        (self.seed_coins.contains(&(p.to_string(), vout)) && self.start_mixed.is_none())
             || self.clean_through.contains(p)
     }
 

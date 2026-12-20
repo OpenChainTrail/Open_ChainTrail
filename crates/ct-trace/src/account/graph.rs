@@ -239,6 +239,12 @@ pub fn build(report: &AccountTraceReport) -> AccountGraphView {
     };
     let n = node(&start_id, 0, &mut nodes);
     nodes[n].seed = true;
+    // A trace from several starts (ADR-0095): each start's own.
+    for s in &report.starts {
+        let id = if forward { &s.to } else { &s.from }.to_string();
+        let n = node(&id, 0, &mut nodes);
+        nodes[n].seed = true;
+    }
     for seen in &report.labels_seen {
         if let Some(&i) = index.get(&seen.address.to_string()) {
             let n = &mut nodes[i];
@@ -275,6 +281,7 @@ mod tests {
                 tx_hash: hash(1),
                 to: eth(2),
                 token: Some(eth(500)),
+                more: Vec::new(),
             },
             AccountTraceConfig {
                 min_amount: Some(1),

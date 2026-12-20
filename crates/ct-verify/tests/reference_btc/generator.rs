@@ -1222,10 +1222,40 @@ fn activity(w: &mut World, case: &mut Case) {
     }
 }
 
+/// The first transaction a seed names.
+fn first_txid(seed: &Seed) -> Option<&String> {
+    match seed {
+        Seed::Output { txid, .. } | Seed::Payment { txid, .. } | Seed::Tx { txid } => Some(txid),
+        Seed::Several { starts } => starts.first().and_then(first_txid),
+    }
+}
+
 fn amount_of(case: &Case) -> Option<u64> {
-    let tx = case.txs.get(match &case.seed {
-        Seed::Output { txid, .. } | Seed::Payment { txid, .. } | Seed::Tx { txid } => txid,
-    })?;
+    if let Seed::Several { starts } = &case.seed {
+        // The sum of the starts' outputs (an output named twice counted twice: such a case is
+        // refused anyway).
+        return Some(
+            starts
+                .iter()
+                .filter_map(|s| match s {
+                    Seed::Output { txid, vout } => {
+                        Some(case.txs.get(txid)?.outputs.get(*vout as usize)?.value)
+                    }
+                    Seed::Payment { txid, address } => Some(
+                        case.txs
+                            .get(txid)?
+                            .outputs
+                            .iter()
+                            .filter(|o| o.address.as_ref() == Some(address))
+                            .map(|o| o.value)
+                            .sum(),
+                    ),
+                    _ => None,
+                })
+                .sum(),
+        );
+    }
+    let tx = case.txs.get(first_txid(&case.seed)?)?;
     Some(match &case.seed {
         Seed::Output { vout, .. } => tx.outputs.get(*vout as usize)?.value,
         Seed::Payment { address, .. } => tx
@@ -1241,15 +1271,14 @@ fn amount_of(case: &Case) -> Option<u64> {
             .filter(|o| o.script_type != ScriptType::OpReturn)
             .map(|o| o.value)
             .sum(),
+        Seed::Several { .. } => unreachable!(),
     })
 }
 
 /// Settings that depend on the graph: the minimum, as of a block, continuations.
 fn finish(w: &mut World, case: &mut Case) {
     let amount = amount_of(case).unwrap_or(0);
-    let seed_txid = match &case.seed {
-        Seed::Output { txid, .. } | Seed::Payment { txid, .. } | Seed::Tx { txid } => txid.clone(),
-    };
+    let seed_txid = first_txid(&case.seed).cloned().unwrap_or_default();
     let r = &mut w.rng;
     if r.chance(6) && amount > 1 {
         case.config.seed_share = Some(match r.below(12) {
@@ -2358,7 +2387,463 @@ pub fn d1_case(key_hex: usize) -> Case {
     }
 }
 
-/// The cases of a run: `n` from `base`.
+// ---- several starts (ADR-0095) ----
+
+/// DISAGREEMENTS.md D5, smallest case: S pays A; D spends that coin alone and pays B. Forward
+/// from the two starts S:0 and D:0, every check off: S:0's funds reach D:0, a seed output.
+pub fn d5_case() -> Case {
+    let mut w = World::new(5);
+    let src = w.source(10_000_000, 99, Src::Funded);
+    let (a, b) = (w.addr(), w.addr());
+    let (s, so) = w.make(&[src], vec![out(&a, 9_990_000)], Some(100), |_| {});
+    let (d, _) = w.make(
+        &[so[0].clone()],
+        vec![out(&b, 9_980_000)],
+        Some(101),
+        |_| {},
+    );
+    let config = TraceConfig {
+        direction: Direction::Forward,
+        max_hops: 3,
+        max_txs: 10,
+        min_amount: None,
+        check_addresses: false,
+        stop_confidence: Confidence::Medium,
+        seed_share: None,
+        mixed_in: None,
+        continued_from: None,
+        as_of_height: None,
+        max_chain_steps: None,
+    };
+    Case {
+        name: "d5-start-paid-on-into-a-start".into(),
+        seed: Seed::Several {
+            starts: vec![
+                Seed::Output { txid: s, vout: 0 },
+                Seed::Output { txid: d, vout: 0 },
+            ],
+        },
+        config,
+        txs: std::mem::take(&mut w.txs),
+        summaries: HashMap::new(),
+        failing: Vec::new(),
+        replay: None,
+    }
+}
+
+/// Outputs no transaction of the world spends (OP_RETURNs and 0-sat outputs left out).
+fn unspent(w: &World) -> Vec<Coin> {
+    let spent: HashSet<(String, u32)> = w
+        .txs
+        .values()
+        .flat_map(|t| t.inputs.iter())
+        .filter_map(|i| i.prev_txid.clone().map(|p| (p, i.prev_vout)))
+        .collect();
+    let mut v = Vec::new();
+    for t in w.txs.values() {
+        for o in &t.outputs {
+            if o.script_type != ScriptType::OpReturn
+                && o.value > 0
+                && !spent.contains(&(t.txid.clone(), o.index))
+            {
+                v.push(Coin {
+                    txid: t.txid.clone(),
+                    vout: o.index,
+                    address: o.address.clone(),
+                    value: o.value,
+                    script: o.script_type.clone(),
+                    height: t.block.as_ref().map(|b| b.height),
+                });
+            }
+        }
+    }
+    v
+}
+
+/// The outputs a start names.
+fn start_outputs(txs: &BTreeMap<String, UtxoTx>, s: &Seed) -> Vec<(String, u32)> {
+    match s {
+        Seed::Output { txid, vout } => vec![(txid.clone(), *vout)],
+        Seed::Payment { txid, address } => txs
+            .get(txid)
+            .map(|t| {
+                t.outputs
+                    .iter()
+                    .filter(|o| o.address.as_ref() == Some(address))
+                    .map(|o| (txid.clone(), o.index))
+                    .collect()
+            })
+            .unwrap_or_default(),
+        _ => Vec::new(),
+    }
+}
+
+/// A start at a random output of `txid`: the output, or the payment to its address. `None`
+/// when it has no output to start from or the start would name an output already named.
+fn start_at(w: &mut World, txid: &str, named: &mut HashSet<(String, u32)>) -> Option<Seed> {
+    let tx = w.txs.get(txid)?.clone();
+    let outs: Vec<&TxOutput> = tx
+        .outputs
+        .iter()
+        .filter(|o| o.script_type != ScriptType::OpReturn && o.value > 0)
+        .collect();
+    if outs.is_empty() {
+        return None;
+    }
+    let o = w.rng.pick(&outs);
+    let s = match &o.address {
+        Some(a) if w.rng.chance(45) => Seed::Payment {
+            txid: txid.to_string(),
+            address: a.clone(),
+        },
+        _ => Seed::Output {
+            txid: txid.to_string(),
+            vout: o.index,
+        },
+    };
+    let names = start_outputs(&w.txs, &s);
+    if names.iter().any(|n| named.contains(n)) {
+        return None;
+    }
+    named.extend(names);
+    Some(s)
+}
+
+/// Random starts among the world's transactions: `first` (the worlds' seed transactions) most
+/// of the time, then any others, so a start is often paid on in a transaction another start
+/// is an output of (overlapping starts), in either order.
+fn random_starts(w: &mut World, first: &[String], n: usize) -> Vec<Seed> {
+    let mut named = HashSet::new();
+    let mut starts = Vec::new();
+    for f in first {
+        if w.rng.chance(85)
+            && let Some(s) = start_at(w, f, &mut named)
+        {
+            starts.push(s);
+        }
+    }
+    let ids: Vec<String> = w.txs.keys().cloned().collect();
+    let mut tries = 0;
+    while starts.len() < n && tries < 40 {
+        tries += 1;
+        let id = w.rng.pick(&ids);
+        if let Some(s) = start_at(w, &id, &mut named) {
+            starts.push(s);
+        }
+    }
+    // Any order: the largest need not come first.
+    for i in (1..starts.len()).rev() {
+        let j = w.rng.below(i as u64 + 1) as usize;
+        starts.swap(i, j);
+    }
+    starts
+}
+
+/// One case from several starts (forward): random worlds with starts anywhere in them,
+/// two worlds apart or joined, a chain of starts each paid on into the next, starts paying
+/// one address, and what §2 "Several starts" refuses.
+pub fn several_case(i: usize, base: u64) -> Case {
+    let mut w = World::new(
+        base.wrapping_mul(0x1000_0000_01b3)
+            .wrapping_add(i as u64)
+            .wrapping_add(0x5e7e_4a15_0000_0000),
+    );
+    let kind = i % 10;
+    let mut config;
+    let name;
+    let mut starts;
+    match kind {
+        // One world, starts anywhere in it.
+        0..=3 => {
+            let seed_t = w
+                .rng
+                .weighted(&[(T::Payment, 60), (T::Peel, 25), (T::Batch, 15)]);
+            let focus = w.rng.pick(&[None, Some(T::Payment), Some(T::Peel)]);
+            let seed = forward_world(&mut w, focus, seed_t);
+            config = settings(&mut w, Direction::Forward);
+            let n = w.rng.range(2, 6) as usize;
+            starts = random_starts(&mut w, &[seed], n);
+            name = format!("several-world-{}", w.used.join(","));
+        }
+        // Two worlds, apart or joined by a transaction spending a coin of each.
+        4 | 5 => {
+            let a = forward_world(&mut w, None, T::Payment);
+            let seen: HashSet<String> = w.txs.keys().cloned().collect();
+            let b = forward_world(&mut w, Some(T::Payment), T::Payment);
+            if w.rng.chance(70) {
+                let free = unspent(&w);
+                let of_a: Vec<Coin> = free
+                    .iter()
+                    .filter(|c| seen.contains(&c.txid))
+                    .cloned()
+                    .collect();
+                let of_b: Vec<Coin> = free
+                    .iter()
+                    .filter(|c| !seen.contains(&c.txid))
+                    .cloned()
+                    .collect();
+                if !of_a.is_empty() && !of_b.is_empty() {
+                    let (ca, cb) = (w.rng.pick(&of_a), w.rng.pick(&of_b));
+                    let height = match (ca.height, cb.height) {
+                        (Some(x), Some(y)) => Some(x.max(y) + 1),
+                        _ => None,
+                    };
+                    let (_, outs) = w.payment(vec![ca, cb], height);
+                    if w.rng.chance(50)
+                        && let Some(c) = outs.into_iter().find(|c| c.value > 0)
+                    {
+                        let h = c.height.map(|h| h + 2);
+                        w.payment(vec![c], h);
+                    }
+                    w.used.push("joined");
+                }
+            }
+            config = settings(&mut w, Direction::Forward);
+            let n = w.rng.range(2, 5) as usize;
+            starts = random_starts(&mut w, &[a, b], n);
+            name = format!("several-two-worlds-{}", w.used.join(","));
+        }
+        // A chain: each start's coin is spent by a transaction whose output is the next
+        // start, with other funds beside it now and then, and a second traced coin.
+        6 | 7 => {
+            let n = w.rng.range(2, 5) as usize;
+            let mut h = w.rng.range(1_000, 30_000);
+            let v = w.rng.range(200_000, 50_000_000);
+            let src = w.fresh(v, h);
+            let (a0, b0) = (w.addr(), w.addr());
+            let keep = v / w.rng.range(2, 5);
+            let (first, mut coins) = w.make(
+                &[src],
+                vec![out(&a0, v - keep - 500), out(&b0, keep)],
+                Some(h),
+                |_| {},
+            );
+            let mut named = HashSet::new();
+            starts = Vec::new();
+            starts.extend(start_at(&mut w, &first, &mut named));
+            for _ in 1..n {
+                h += w.rng.range(0, 3);
+                // The coin paid on: the first output, with the second or other funds at times.
+                let mut ins = vec![coins[0].clone()];
+                if w.rng.chance(35) {
+                    ins.push(coins[1].clone());
+                }
+                if w.rng.chance(35) {
+                    let extra = w.rng.range(10_000, 5_000_000);
+                    ins.push(w.fresh(extra, h));
+                }
+                let total: u64 = ins.iter().map(|c| c.value).sum();
+                let (x, y) = (w.addr(), w.addr());
+                // The same address again at times: two seed outputs at one address.
+                let x = if w.rng.chance(20) { a0.clone() } else { x };
+                let part = total / w.rng.range(2, 6);
+                let fee = w.rng.range(0, 400).min(total - part - 1);
+                let (id, outs) = w.make(
+                    &ins,
+                    vec![out(&x, total - part - fee), out(&y, part)],
+                    Some(h),
+                    |_| {},
+                );
+                if w.rng.chance(85) {
+                    starts.extend(start_at(&mut w, &id, &mut named));
+                }
+                coins = outs;
+            }
+            // What the last one paid goes on.
+            if w.rng.chance(70) {
+                let c = coins[0].clone();
+                let (_, outs) = w.payment(vec![c], Some(h + 3));
+                if w.rng.chance(50)
+                    && let Some(c) = outs.into_iter().find(|c| c.value > 0)
+                {
+                    w.payment(vec![c], Some(h + 9));
+                }
+            }
+            if starts.len() < 2 {
+                let ids: Vec<String> = w.txs.keys().cloned().collect();
+                for id in ids {
+                    if starts.len() < 2 {
+                        starts.extend(start_at(&mut w, &id, &mut named));
+                    }
+                }
+            }
+            if w.rng.chance(50) {
+                starts.reverse();
+            }
+            config = settings(&mut w, Direction::Forward);
+            if w.rng.chance(70) {
+                config.max_hops = 8;
+                config.max_txs = 100;
+            }
+            name = "several-chain".to_string();
+        }
+        // Several payments to one address, in different transactions, some spent together.
+        8 => {
+            let n = w.rng.range(2, 5) as usize;
+            let h = w.rng.range(1_000, 30_000);
+            let to = w.addr();
+            let mut paid = Vec::new();
+            starts = Vec::new();
+            for k in 0..n {
+                let v = w.rng.range(100_000, 20_000_000);
+                let src = w.fresh(v, h + k as u64);
+                let other = w.addr();
+                let mut outs = vec![out(&to, v / 2), out(&other, v / 3)];
+                // Two outputs of one transaction to the address: a payment's "in output order".
+                if w.rng.chance(25) {
+                    outs.push(out(&to, v / 8));
+                }
+                let (id, coins) = w.make(&[src], outs, Some(h + k as u64), |_| {});
+                starts.push(if w.rng.chance(70) {
+                    Seed::Payment {
+                        txid: id,
+                        address: to.clone(),
+                    }
+                } else {
+                    Seed::Output { txid: id, vout: 0 }
+                });
+                paid.extend(
+                    coins
+                        .into_iter()
+                        .filter(|c| c.address.as_ref() == Some(&to)),
+                );
+            }
+            // Spent together, or one by one.
+            let hs = h + n as u64 + 1;
+            if w.rng.chance(60) {
+                let k = w.rng.range(2, paid.len() as u64) as usize;
+                let together: Vec<Coin> = paid.drain(..k).collect();
+                let (_, outs) = w.payment(together, Some(hs));
+                if let Some(c) = outs.into_iter().find(|c| c.value > 0) {
+                    w.payment(vec![c], Some(hs + 4));
+                }
+            }
+            for c in paid {
+                if w.rng.chance(60) {
+                    w.spend(T::Payment, vec![c], Some(hs + 1));
+                }
+            }
+            config = settings(&mut w, Direction::Forward);
+            name = "several-one-address".to_string();
+        }
+        // What the rules refuse.
+        _ => {
+            let seed = forward_world(&mut w, None, T::Payment);
+            config = settings(&mut w, Direction::Forward);
+            starts = random_starts(&mut w, std::slice::from_ref(&seed), 3);
+            let how = w.rng.below(11);
+            match how {
+                0 => starts.truncate(1),
+                1 => {
+                    starts = (0..201)
+                        .map(|vout| Seed::Output {
+                            txid: seed.clone(),
+                            vout,
+                        })
+                        .collect()
+                }
+                2 => starts.push(Seed::Tx { txid: seed.clone() }),
+                3 => config.direction = Direction::Backward,
+                4 | 5 => {}
+                6 => {
+                    let again = w.rng.pick(&starts);
+                    // The same start again, or the output a payment already covers.
+                    let again = match (&again, start_outputs(&w.txs, &again).first()) {
+                        (Seed::Payment { .. }, Some((txid, vout))) if w.rng.chance(60) => {
+                            Seed::Output {
+                                txid: txid.clone(),
+                                vout: *vout,
+                            }
+                        }
+                        _ => again,
+                    };
+                    starts.push(again);
+                }
+                7 => {
+                    let inner = starts.split_off(1);
+                    starts.push(Seed::Several { starts: inner });
+                    starts.push(Seed::Output {
+                        txid: seed.clone(),
+                        vout: 0,
+                    });
+                }
+                8 => starts.push(if w.rng.chance(50) {
+                    Seed::Output {
+                        txid: seed.clone(),
+                        vout: 99,
+                    }
+                } else {
+                    Seed::Payment {
+                        txid: seed.clone(),
+                        address: w.addr(),
+                    }
+                }),
+                9 => starts.push(Seed::Output {
+                    txid: format!("{:064x}", w.rng.next()),
+                    vout: 0,
+                }),
+                // Exactly 200 starts are allowed (these refuse for another reason: outputs
+                // that are not there).
+                _ => {
+                    starts = (0..200)
+                        .map(|vout| Seed::Output {
+                            txid: seed.clone(),
+                            vout,
+                        })
+                        .collect()
+                }
+            }
+            let mut case = into_case(
+                &mut w,
+                format!("several-refused-{how}"),
+                Seed::Several { starts },
+                config,
+            );
+            match how {
+                4 => {
+                    let amount = amount_of(&case).unwrap_or(2);
+                    case.config.seed_share = Some(amount.max(2) - 1);
+                }
+                5 => case.config.mixed_in = Some(format!("{:064x}", w.rng.next())),
+                _ => {}
+            }
+            return case;
+        }
+    }
+    let mut case = into_case(&mut w, name, Seed::Several { starts }, config);
+    // A continuation is refused, and so is a start after the as-of block: keep most cases
+    // traced (the refusals have a kind of their own, and some stay here).
+    if w.rng.chance(90) {
+        case.config.seed_share = None;
+        case.config.mixed_in = None;
+    }
+    if let (Some(h), Seed::Several { starts }) = (case.config.as_of_height, &case.seed) {
+        let heights: Vec<Option<u64>> = starts
+            .iter()
+            .filter_map(first_txid)
+            .filter_map(|t| case.txs.get(t))
+            .map(|t| t.block.as_ref().map(|b| b.height))
+            .collect();
+        let late = heights.iter().any(|x| x.is_none_or(|x| x > h));
+        if late && w.rng.chance(85) {
+            case.config.as_of_height = heights
+                .iter()
+                .copied()
+                .collect::<Option<Vec<u64>>>()
+                .and_then(|v| v.into_iter().max())
+                .map(|m| m + w.rng.below(3));
+        }
+    }
+    case
+}
+
+/// One case from several starts for this many others.
+pub const SEVERAL_EVERY: usize = 5;
+
+/// The cases of a run: `n` from `base`, then one from several starts for every
+/// [`SEVERAL_EVERY`] of them (beside the others, whose random streams are unchanged).
 pub fn cases(n: usize, base: u64) -> impl Iterator<Item = Case> {
-    (0..n).map(move |i| case(i, base))
+    (0..n)
+        .map(move |i| case(i, base))
+        .chain((0..n / SEVERAL_EVERY).map(move |i| several_case(i, base)))
 }

@@ -259,6 +259,12 @@ export function looksLikeAddress(text: string): boolean {
 /** A trace seed ("txid", "txid:vout", "txid → address", account chains "hash → address
  * (USDT)") with its ids shortened. */
 export function shortSeed(seed: string): string {
+  // A trace from several starts ("3 starts: first; second; …"): the first one and how many more.
+  const several = /^(\d+) starts: ([^;]+)(?:; (.*))?$/.exec(seed);
+  if (several) {
+    const first = several[2]!.replace(/ \([^()]*\)$/, "");
+    return `${shortSeed(first)} + ${Number(several[1]) - 1} more`;
+  }
   const m = /^(.*?)( \([^()]*\))?$/.exec(seed);
   const body = m?.[1] ?? seed;
   const asset = m?.[2] ?? "";

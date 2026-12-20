@@ -16,7 +16,8 @@
 //! texts, so the engine's refusal is read by the word its message uses for the rule
 //! ([`engine_refusal`]).
 //!
-//! `CT_REFERENCE_CASES=<n>` raises the number of synthetic cases (default below).
+//! `CT_REFERENCE_CASES=<n>` raises the number of synthetic cases (default below); one case
+//! from several starts (ADR-0095, `generator::several_case`) is added for every five of them.
 
 mod short;
 
@@ -177,14 +178,16 @@ fn reference_on_recording(
 }
 
 /// The rule an engine refusal names. TRACING.md gives no refusal texts; the rules are told
-/// apart by the word the message uses for each (the minimum, the share, the output of the seed
+/// apart by the word the message uses for each (several starts, the minimum, the share, the output of the seed
 /// or an address the transaction does not pay, the block of an as-of trace). Any other error is
 /// the data source's, reading the seed transaction.
 fn engine_refusal(e: &ProviderError) -> Option<Refusal> {
     match e {
         ProviderError::InvalidInput(m) => {
             let m = m.to_lowercase();
-            if m.contains("minimum") {
+            if m.contains("starts") || m.contains("one start") {
+                Some(Refusal::Starts)
+            } else if m.contains("minimum") {
                 Some(Refusal::Minimum)
             } else if m.contains("share") {
                 Some(Refusal::Share)
@@ -584,6 +587,21 @@ const RULES: &[&str] = &[
     "deposit: a full page's oldest block decided",
     "deposit: exactly 80% co-spent decided",
     "mining payout: exactly 50% decided",
+    "forward from several starts",
+    "several starts: two starts in one transaction",
+    "several starts: two seed outputs at one address",
+    "part reaches a seed output",
+    "part reaches a seed output: mixed",
+    "part reaches a seed output: again",
+    "lead at a start of the trace",
+    "refused: fewer than 2 starts",
+    "refused: more than 200 starts",
+    "refused: a start that is a whole transaction",
+    "refused: several starts backward",
+    "refused: several starts as a continuation",
+    "refused: an output named by two starts",
+    "refused: a start not confirmed as of the block",
+    "refused: a start's transaction unreadable",
 ];
 
 /// Rules the default run must reach at least [`OFTEN`] times: the boundaries (each counts the
@@ -668,12 +686,36 @@ const INTERPRETED: &[&str] = &[
     "refused: no output to the address",
 ];
 
+/// DISAGREEMENTS.md D5 is resolved (the engine fixed): a case differing in the `via` of a lead
+/// at a start of the trace fails like any other. `true` counted such cases apart while it was open.
+const D5_OPEN: bool = false;
+
+fn at_start(l: &ct_trace::Lead) -> bool {
+    l.kind
+        == LeadKind::Unexplored {
+            stop: ct_trace::StopReason::AtStart,
+        }
+}
+
+/// Every difference is the `via` of a lead that is `at_start` in the reference's report.
+fn only_d5(diffs: &[String], ours: &TraceReport) -> bool {
+    !diffs.is_empty()
+        && diffs.iter().all(|d| {
+            d.strip_prefix(".leads[")
+                .and_then(|r| r.split_once("].via:"))
+                .and_then(|(i, _)| i.parse::<usize>().ok())
+                .and_then(|i| ours.leads.get(i))
+                .is_some_and(at_start)
+        })
+}
+
 #[test]
 fn synthetic_graphs_match_the_reference() {
     let corpus = synthetic();
     let mut cov = Coverage::new();
     let mut failures = Vec::new();
     let (mut compared, mut refused) = (0, 0);
+    let mut d5_only = Vec::new();
     let mut refused_by: BTreeMap<String, u32> = BTreeMap::new();
     for (i, s) in corpus.iter().enumerate() {
         let (ours, c) = reference_on(&s.case, &Muts::NONE);
@@ -689,6 +731,12 @@ fn synthetic_graphs_match_the_reference() {
             (Ok(e), Ok(o)) => {
                 compared += 1;
                 let d = compare::differences(e, o);
+                let d = if D5_OPEN && only_d5(&d, o) {
+                    d5_only.push(i);
+                    Vec::new()
+                } else {
+                    d
+                };
                 if !d.is_empty() {
                     failures.push(format!(
                         "case {i} ({}): {} differences; readings used: {read:?}\n{}",
@@ -730,6 +778,14 @@ fn synthetic_graphs_match_the_reference() {
     );
     for (k, v) in &cov {
         eprintln!("  {v:>7}  {k}");
+    }
+    if !d5_only.is_empty() {
+        eprintln!(
+            "differing only as D5 (OPEN, DISAGREEMENTS.md: the `via` of an at_start lead): {} \
+             cases, the first {:?}",
+            d5_only.len(),
+            &d5_only[..d5_only.len().min(12)]
+        );
     }
     assert!(
         !cov.contains_key("REFERENCE ACCOUNTING DOES NOT BALANCE"),
@@ -780,6 +836,61 @@ fn d1_smallest_case() {
         }
     }
     assert!(out.is_empty(), "{}", out.join("\n"));
+}
+
+/// DISAGREEMENTS.md D5 at its smallest (OPEN): S pays A, D spends that coin and pays B, and
+/// the trace starts from both S:0 and D:0. §2 "Order of work": S:0's part reaching D:0 is not
+/// queued; it is the `at_start` lead at D:0, and D:0 is traced from where it starts (funds at
+/// rest). The reference must give that (checked here on its own); the engine gives the same
+/// but for the lead's `via`, which the text does not state.
+#[test]
+fn d5_smallest_case() {
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .build()
+        .unwrap();
+    let case = generator::d5_case();
+    let engine = rt.block_on(engine_on(&case)).expect("the engine traces it");
+    let (ours, _) = reference_on(&case, &Muts::NONE);
+    let ours = ours.expect("the reference traces it");
+    assert_eq!(ours.seed_amount, 9_990_000 + 9_980_000);
+    assert_eq!(ours.seed_outputs.len(), 2);
+    assert_eq!(ours.stats.txs_examined, 2);
+    let l = ours
+        .leads
+        .iter()
+        .find(|l| at_start(l))
+        .expect("a lead at the start D:0");
+    assert_eq!(
+        l.title,
+        "Not followed twice: this is a start of the trace, followed from there"
+    );
+    assert_eq!((l.amount, l.certain, l.hops), (9_980_000, 9_980_000, 1));
+    assert_eq!(l.vout, Some(0));
+    assert_eq!(l.path.len(), 2);
+    assert_eq!(l.txid.as_ref(), l.path.last());
+    assert!(l.mixed_in.is_none());
+    let rest: Vec<_> = ours
+        .leads
+        .iter()
+        .filter(|l| l.kind == LeadKind::AtRest)
+        .collect();
+    assert_eq!(rest.len(), 1);
+    assert_eq!((rest[0].amount, rest[0].hops), (9_980_000, 0));
+    assert_eq!(ours.stats.fees, 10_000);
+    assert_eq!(ours.accounted(), ours.seed_amount);
+    let d = compare::differences(&engine, &ours);
+    if D5_OPEN {
+        if !d.is_empty() {
+            eprintln!("D5 (OPEN):\n{}", show(&d, 10));
+        }
+        assert!(
+            d.is_empty() || only_d5(&d, &ours),
+            "more than D5 differs:\n{}",
+            show(&d, 10)
+        );
+    } else {
+        assert!(d.is_empty(), "{}", show(&d, 10));
+    }
 }
 
 /// DISAGREEMENTS.md D2 (resolved, §2 "The start"): a whole transaction that pays all its value

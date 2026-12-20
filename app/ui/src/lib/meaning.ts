@@ -97,9 +97,24 @@ export function historyLimit(stop: StopReason): { limit: number; symbol: string 
   return m ? { limit: Number(m[1]), symbol: m[2]! } : null;
 }
 
+/** A trace from several starts (ADR-0095): money of one start that went into a payment that is
+ * itself another start. Its name on screen and in reports, and the one sentence that says it. */
+export const AT_START_NAME = "Counted at another start";
+export const AT_START_TEXT =
+  "This money came from one of the trace's starts and went into a payment that is itself another start. It is followed from that start, so it is not counted or followed twice.";
+
+const AT_START_TEXT_BACK =
+  "Traced back from one of the trace's starts, this money came out of a payment that is itself another start. It is traced back from that start, so it is not counted or traced twice.";
+
+/** The sentence for money counted at another start, by the trace's direction. */
+export function atStartText(direction: "forward" | "backward"): string {
+  return direction === "backward" ? AT_START_TEXT_BACK : AT_START_TEXT;
+}
+
 /** A lead's title as the app shows it. A history past the trace's limit is "too busy to follow",
  * never a "data error" (the engine's words for it, kept as they are in the saved record). */
 export function leadTitle(title: string, kind: LeadKind): string {
+  if (kind.kind === "unexplored" && kind.stop.reason === "at_start") return AT_START_NAME;
   const busy = kind.kind === "unexplored" ? historyLimit(kind.stop) : null;
   return busy ? `Not followed: too busy to follow (more than ${busy.limit} movements of ${busy.symbol})` : title;
 }
@@ -118,6 +133,8 @@ export function stopReasonText(stop: StopReason): string {
       return "trace stopped by you";
     case "unlisted":
       return stop.detail;
+    case "at_start":
+      return "counted at another start of the trace and followed from there";
   }
 }
 
@@ -147,7 +164,7 @@ export function leadKindName(kind: LeadKind, chain: Chain = "bitcoin"): string {
     case "burned":
       return "Destroyed (burned)";
     case "unexplored":
-      return "Not followed";
+      return kind.stop.reason === "at_start" ? AT_START_NAME : "Not followed";
   }
 }
 
@@ -216,6 +233,7 @@ export function leadKindExplanation(
     case "burned":
       return "The funds were sent to the zero address, which nobody controls: they were destroyed (burned). Tokens are burned when they are redeemed or bridged, so the token's issuer or the bridge may hold records of who burned them.";
     case "unexplored":
+      if (kind.stop.reason === "at_start") return atStartText(direction);
       return `The trace did not follow these funds further (${stopReasonText(kind.stop)}). This is a limit of the trace, not an endpoint.`;
   }
 }

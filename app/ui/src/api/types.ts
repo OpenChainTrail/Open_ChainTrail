@@ -293,6 +293,9 @@ export interface TraceRequest {
   txid: string;
   vout?: number | null;
   to?: string | null;
+  /** More starts of the same trace (ADR-0095): with any, every start names one output or one
+   * recipient, forward only. Left out when there are none. */
+  more?: TraceStart[];
   direction: Direction;
   max_hops?: number | null;
   max_txs?: number | null;
@@ -308,13 +311,23 @@ export interface TraceRequest {
   as_of_height?: number | null;
 }
 
+/** One more start of a Bitcoin trace from several: an output, or the payment to an address. */
+export interface TraceStart {
+  txid: string;
+  vout?: number | null;
+  to?: string | null;
+}
+
 export type StopReason =
   | { reason: "hop_limit" }
   | { reason: "budget" }
   | { reason: "error"; detail: string }
   | { reason: "stopped" }
   /** Ether moved that the data source does not list (Arbitrum One, OP Mainnet; ADR-0026). */
-  | { reason: "unlisted"; detail: string };
+  | { reason: "unlisted"; detail: string }
+  /** A trace from several starts (ADR-0095): this money reached a payment that is itself a
+   * start of the trace. It is counted at that start and followed from there, never twice. */
+  | { reason: "at_start" };
 
 export type LeadKind =
   | { kind: "endpoint" }
@@ -1394,6 +1407,8 @@ export interface AccountTraceRequest {
   to: string;
   /** Token contract; null or empty for the native coin. */
   token?: string | null;
+  /** More starts of the same trace, in the same asset (ADR-0095). Left out when there are none. */
+  more?: AccountTraceStart[];
   direction: Direction;
   max_hops?: number | null;
   /** Most addresses whose history is read. */
@@ -1410,6 +1425,17 @@ export interface AccountTraceRequest {
   continued_from?: string | null;
   /** Trace as the chain stood at this block (a saved trace re-run at its recorded tip). */
   as_of_height?: number | null;
+}
+
+/** One more start of an account trace from several: what a transaction paid an address. */
+export interface AccountTraceStart {
+  hash: string;
+  to: string;
+  /** Continue an earlier trace from this start: follow only this much (base units); the
+   * first start's is the request's `share_units`. */
+  share_units?: Units | null;
+  /** The earlier trace's funds at this start were mixed in this transaction. */
+  mixed_in?: string | null;
 }
 
 export interface AccountTraceConfig {
@@ -1720,6 +1746,25 @@ export interface AccountSmallBranch {
   mixed_in: string | null;
 }
 
+/** One more start as a recording's seed keeps it (`AccountSeed::more`). */
+export interface AccountStart {
+  tx_hash: string;
+  to: Address;
+  share?: Units | null;
+  mixed_in?: string | null;
+}
+
+/** One start of a trace from several, as on chain. */
+export interface AccountStartTransfer {
+  tx: string;
+  from: Address;
+  to: Address;
+  time: number | null;
+  amount: Units;
+  /** The part of it that is traced (less than `amount` when continuing with a share). */
+  traced: Units;
+}
+
 export interface AccountTraceReport {
   chain: AccountChain;
   direction: Direction;
@@ -1732,7 +1777,11 @@ export interface AccountTraceReport {
   seed_from: Address;
   seed_to: Address;
   seed_time: number | null;
+  /** With several starts: the sum of every start's transfer. */
   seed_transfer_amount: Units;
+  /** Every start of a trace from several (ADR-0095), the first one first; absent or empty
+   * for a trace from one start, whose seed fields above say it all. */
+  starts?: AccountStartTransfer[];
   min_amount: Units;
   config: AccountTraceConfig;
   /** The rule's short name: "pro-rata", "fifo", "lifo", "libr", "poison". */

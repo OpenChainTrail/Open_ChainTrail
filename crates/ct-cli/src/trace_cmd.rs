@@ -15,6 +15,8 @@ pub struct TraceArgs {
     pub txid: String,
     pub vout: Option<u32>,
     pub to: Option<String>,
+    /// More starts of the same trace (ADR-0095): `txid:vout` or `txid=address` each.
+    pub also: Vec<String>,
     pub backward: bool,
     pub max_hops: u32,
     pub max_txs: u32,
@@ -26,6 +28,26 @@ pub struct TraceArgs {
     pub as_of: Option<u64>,
     /// Then check every fact the trace read against the chain (ADR-0015).
     pub verify: bool,
+}
+
+/// One more start as `--also` writes it: `txid:vout` or `txid=address`.
+fn also_start(text: &str) -> Result<Seed> {
+    if let Some((txid, address)) = text.split_once('=') {
+        return Ok(Seed::Payment {
+            txid: txid.trim().to_string(),
+            address: Address::parse(Chain::Bitcoin, address.trim())?,
+        });
+    }
+    match text
+        .split_once(':')
+        .map(|(t, v)| (t.trim(), v.trim().parse::<u32>()))
+    {
+        Some((txid, Ok(vout))) => Ok(Seed::Output {
+            txid: txid.to_string(),
+            vout,
+        }),
+        _ => anyhow::bail!("--also {text}: write a start as txid:vout or txid=address"),
+    }
 }
 
 pub async fn btc_trace(
@@ -47,6 +69,15 @@ pub async fn btc_trace(
             txid: args.txid.clone(),
         },
         (Some(_), Some(_)) => anyhow::bail!("use either --vout or --to, not both"),
+    };
+    let seed = if args.also.is_empty() {
+        seed
+    } else {
+        let mut starts = vec![seed];
+        for text in &args.also {
+            starts.push(also_start(text)?);
+        }
+        Seed::Several { starts }
     };
     let min_amount = args.min_btc.as_deref().map(parse_btc).transpose()?;
     let config = TraceConfig {

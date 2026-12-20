@@ -69,7 +69,7 @@ export function snipShows(o: {
   const l = o.lead !== null ? o.trace.leads[o.lead] : undefined;
   if (l && o.lead !== null) {
     const of = o.follow !== null ? ` of trace ${o.follow}, followed on by you` : "";
-    parts.push(`lead ${leadNumber(o.trace, o.lead)}${of} (${l.title}, ${formatShare(l.equiv, o.trace.seedAmount)} of the traced amount)`);
+    parts.push(`lead ${leadNumber(o.trace, o.lead)}${of} (${l.title}, ${formatShare(l.equiv, o.trace.shareBase)} of the traced amount)`);
   }
   if (o.hidden > 0) parts.push(`${formatInt(o.hidden)} point${o.hidden === 1 ? "" : "s"} hidden by you`);
   return parts.join(", ");

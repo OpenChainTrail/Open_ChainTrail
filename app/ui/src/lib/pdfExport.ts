@@ -5,7 +5,7 @@ import type { CaseFile } from "../api/types";
 import { type CaseReportData, caseReportDoc, caseScenes, loadCaseReportData, logReport, recordedFor, reportFileName, reportLogText } from "./caseReportData";
 import { download } from "./export";
 import type { AnyTrace } from "./graph";
-import { toTrace } from "./model";
+import { toTrace, fileSeed } from "./model";
 import { fontFiles } from "./fonts";
 import { renderPdf, renderPdfCounted } from "./pdf";
 import { SHORT_FITS, SHORT_PAGES, shortReport } from "./reportShort";
@@ -27,7 +27,7 @@ export async function traceReportPdf(view: AnyTrace, ctx: TraceContext = {}, log
 export async function exportTracePdf(view: AnyTrace, ctx: TraceContext = {}, log?: { case: string; trace: string }): Promise<string> {
   const t = toTrace(view);
   const pdf = await traceReportPdf(view, ctx, log);
-  const seed = t.seed.split(/[^0-9a-zA-Z]+/).filter(Boolean);
+  const seed = fileSeed(t).split(/[^0-9a-zA-Z]+/).filter(Boolean);
   const name = reportFileName(["chaintrail-report", ...(t.chain === "bitcoin" ? [] : [t.chain]), t.direction, seed[0]?.slice(0, 16) ?? "trace"], "pdf");
   // A copy in a plain ArrayBuffer, as Blob wants it.
   const result = await download(name, new Uint8Array(pdf), "application/pdf");
@@ -48,7 +48,7 @@ export async function exportShortPdf(view: AnyTrace, ctx: TraceContext = {}, log
     pdf = made.bytes;
     if (made.pages <= SHORT_PAGES) break;
   }
-  const seed = t.seed.split(/[^0-9a-zA-Z]+/).filter(Boolean);
+  const seed = fileSeed(t).split(/[^0-9a-zA-Z]+/).filter(Boolean);
   const name = reportFileName(["chaintrail-short-report", ...(t.chain === "bitcoin" ? [] : [t.chain]), t.direction, seed[0]?.slice(0, 16) ?? "trace"], "pdf");
   const result = await download(name, new Uint8Array(pdf), "application/pdf");
   await logReport(log?.case, `Short report on saved trace ${log?.trace ?? ""} saved (PDF)`, result);

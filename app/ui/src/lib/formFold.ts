@@ -15,6 +15,8 @@ export interface FoldFacts {
   vout?: number | null;
   /** "2,000 USDT", when the trace knows it. */
   amount?: string | null;
+  /** More payments traced together with this one (ADR-0095): how many. */
+  more?: number;
 }
 
 /** "Forward from 3a1b2c…d4e5 · 2,000 USDT paid to THQKid…AmpaUE · Tron". */
@@ -25,6 +27,12 @@ export function foldSummary(f: FoldFacts): string {
     : f.vout !== null && f.vout !== undefined
       ? `${f.amount ? `${f.amount}, ` : ""}output ${f.vout}`
       : (f.amount ?? null);
+  // Several starts: the first one named, then how many more; the amount is of all together.
+  if (f.more && f.more > 0) {
+    const first = f.to ? ` paid to ${shortId(f.to, 8, 6)}` : f.vout !== null && f.vout !== undefined ? `, output ${f.vout}` : "";
+    const all = `${f.more + 1} payments${f.amount ? `, ${f.amount} in all` : ""}`;
+    return [`${head}${first} + ${f.more} more`, all, f.chain].join(" · ");
+  }
   return [head, what, f.chain].filter(Boolean).join(" · ");
 }
 
