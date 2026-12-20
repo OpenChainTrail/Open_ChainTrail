@@ -50,6 +50,7 @@ The app includes the address label packs of data/labels. Each label names its so
 | ex-kraken | https://www.kraken.com/kbtc/whitepaper | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
 | ex-okx | https://www.okx.com/proof-of-reserves/download | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
 | ex-swissborg | https://github.com/SwissBorg/pub/blob/main/swissborg-wallets.csv | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
+| exchange-incident-wallets | https://www.kucoin.com/announcement/en-kucoin-ceo-livestream-recap-latest-updates-about-security-incident | Facts: the transactions and the address an exchange publicly names, and the ledger |
 | fbi-notices | https://www.ic3.gov/PSA | US government work (public domain) |
 | forfeiture-notices | https://www.forfeiture.gov/ | US government work (public domain); the address and the notice number only |
 | gs-africrypt | https://github.com/graphsense/graphsense-tagpacks/blob/master/packs/africrypt-hack.yaml | MIT (GraphSense TagPacks); facts attributed to the original source |

@@ -47,3 +47,17 @@ already (ADR-0044 point 3); the rest publish nothing. Two allowed sources had no
 - Not closed by any allowed source and left as gaps: ProBit `0xf71afe21…`, Coinbase `0x71660c40…`,
   Bitfinex `0x1151314c…` and its older cold wallet `3D2oet…`, FTX `0x2faf487a…`, Bittrex
   `385cR5…`, ShapeShift on Bitcoin. Explorer pages that tag them are not read (ADR-0008).
+
+## Addendum (2026-12-20): the gaps looked at again
+- **KuCoin** `0x2b5634c4…` and `0x689c56ae…` are no longer gaps: KuCoin's own notice of its 2020 theft, read
+  with the ledger, names them at Medium as our match, until 2020-09-26 (ADR-0091).
+- **ProBit** `0xf71afe21…` stays a gap. Its reserves page still redirects to the home page; CourtListener's
+  search feed ("ProBit Global", "probit.com") and govinfo's full text print no wallet of ProBit's. The Lazarus
+  complaint (D.D.C. 1:20-cv-02396, ¶59) traces funds onward to "another virtual asset service provider" it does
+  not name; a label saying only that would be ours, so none is built.
+- **Coinbase and Gemini**: no statement of either exchange's own in a court record was found (searches in
+  `docs/LABEL_SOURCES.md`, section 3); their hot wallets stay where they were.
+- **Bitstamp**'s list grew from one page to about 30 (653 wallets on our chains, the first Bitcoin ones among
+  them); the importer reads up to 100 pages. **OKX**'s download page lists only a file it does not serve (404);
+  the importer tries each listed version of the newest month and never falls back to an older month, so the
+  pack keeps its file of 2026-12-03 until OKX serves the new one.

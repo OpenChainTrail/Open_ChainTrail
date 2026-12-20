@@ -96,6 +96,79 @@ mod tests {
         assert!(all.iter().all(|r| r.entity.starts_with("Kraken")));
     }
 
+    /// KuCoin's own notice of its 2020 theft, read with the ledger (ADR-0091), lifts its hot wallet
+    /// above the 2021 crawl: the label a trace uses is our match, Medium, dated to the notice, with a
+    /// caution that says the wallet was retired that day.
+    #[test]
+    fn an_exchanges_incident_notice_comes_before_the_crawl() {
+        let index = crate::LabelIndex::with_builtin().unwrap();
+        for hot in [
+            "0x2b5634c42055806a59e9107ed44d43c426e58258",
+            "0x689c56aef474df92d44a1b70850f808488f9769c",
+        ] {
+            let address = ct_core::Address::parse(ct_core::Chain::Ethereum, hot).unwrap();
+            let all = index.all(&address);
+            assert_eq!(all[0].pack_id, "exchange-incident-wallets", "{hot}");
+            assert_eq!(all[0].entity, "KuCoin");
+            assert_eq!(all[0].basis, Some(crate::Basis::Derived));
+            assert_eq!(all[0].confidence, ct_core::Confidence::Medium);
+            assert_eq!(all[0].listed_to.as_deref(), Some("2020-09-26"));
+            let caution = all[0].caution.as_deref().unwrap();
+            assert!(caution.starts_with("ChainTrail's match"), "{caution}");
+            assert!(caution.contains("retired"), "{caution}");
+            assert!(all.iter().any(|r| r.pack_id == "gs-etherscan-exchanges"));
+            assert!(all.iter().all(|r| r.entity.starts_with("KuCoin")));
+        }
+    }
+
+    /// CoinEx's notice of its 2023 theft names the thieves' addresses only: the wallets that paid them are
+    /// our match, Medium, dated to the notice, one of them before named only by the crawl.
+    #[test]
+    fn coinexs_incident_notice_names_its_drained_wallets() {
+        let index = crate::LabelIndex::with_builtin().unwrap();
+        for hot in [
+            "0x33ddd548fe3a082d753e5fe721a26e1ab43e3598",
+            "0x53eb3ea47643e87e8f25dd997a37b3b5260e7336",
+            "0xd782e53a49d564f5fce4ba99555dd25d16d02a75",
+        ] {
+            let address = ct_core::Address::parse(ct_core::Chain::Ethereum, hot).unwrap();
+            let all = index.all(&address);
+            assert_eq!(all[0].pack_id, "exchange-incident-wallets", "{hot}");
+            assert_eq!(all[0].entity, "CoinEx");
+            assert_eq!(all[0].basis, Some(crate::Basis::Derived));
+            assert_eq!(all[0].confidence, ct_core::Confidence::Medium);
+            assert_eq!(all[0].listed_to.as_deref(), Some("2023-09-12"));
+            assert!(
+                all.iter()
+                    .all(|r| r.entity.to_lowercase().starts_with("coinex"))
+            );
+        }
+    }
+
+    /// Bitstamp's wallet transparency list grew from 11 to 653 addresses on our chains (2026-12-20),
+    /// its Bitcoin wallets among them, and names the wallets the crawl called "Bitstamp 2" to "6".
+    #[test]
+    fn bitstamps_own_list_names_its_bitcoin_wallets() {
+        let index = crate::LabelIndex::with_builtin().unwrap();
+        let address = ct_core::Address::parse(
+            ct_core::Chain::Bitcoin,
+            "31hsam8EVqBubkP9Ph4RNfEYr69VVB3mTu",
+        )
+        .unwrap();
+        let all = index.all(&address);
+        assert_eq!(all[0].pack_id, "ex-bitstamp");
+        assert_eq!(all[0].confidence, ct_core::Confidence::High);
+        assert_eq!(all[0].basis, Some(crate::Basis::EntityPublished));
+        let crawl = ct_core::Address::parse(
+            ct_core::Chain::Ethereum,
+            "0x1522900b6dafac587d499a862861c0869be6e428",
+        )
+        .unwrap();
+        let all = index.all(&crawl);
+        assert_eq!(all[0].pack_id, "ex-bitstamp");
+        assert!(all.iter().all(|r| r.entity.starts_with("Bitstamp")));
+    }
+
     /// A label the project matched itself is never worded as an authority's or the entity's own
     /// statement (independent review of 2026-12-15): a group whose role says it was inferred or
     /// matched, or a sending or paying wallet a filing does not print, states `derived`.
@@ -153,6 +226,7 @@ mod tests {
                 "court-redacted-addresses",
                 "court-order-deposits",
                 "defihacklabs-attackers",
+                "exchange-incident-wallets",
                 "fbi-notices",
                 "tayvano-service-deposits",
                 "tayvano-thefts",
