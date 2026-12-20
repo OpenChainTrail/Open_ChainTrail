@@ -268,5 +268,49 @@ class OkxDeposits(unittest.TestCase):
             sets.snapshot_date("https://example.org/file.zip")
 
 
+class Prune(unittest.TestCase):
+    """--prune: an address a pack now lists leaves the sets that held it (each address once)."""
+
+    def test_an_address_a_pack_lists_leaves_the_set(self):
+        fixtures = os.path.join(HERE, "fixtures", "address_sets", "walletexplorer")
+        with tempfile.TemporaryDirectory() as tmp:
+            out, src = os.path.join(tmp, "labels"), os.path.join(tmp, "we")
+            os.makedirs(out)
+            os.makedirs(src)
+            for name in os.listdir(fixtures):
+                with open(os.path.join(fixtures, name), encoding="utf-8") as f, \
+                        open(os.path.join(src, name), "w", encoding="utf-8") as g:
+                    g.write(f.read())
+            sets.write_walletexplorer(out, src)
+            self.assertEqual(sets.prune_sets(out), [])  # nothing listed twice yet
+            path = os.path.join(out, "walletexplorer-wallets.toml")
+            with open(path, "rb") as f:
+                before = tomllib.load(f)
+            hitbtc = before["set"][0]
+            total = sum(x["count"] for x in before["set"])
+            self.assertIn(f"{total} addresses", before["pack"]["description"])
+            # An exchange's own pack now lists one of HitBTC's addresses, a sample one.
+            listed = hitbtc["sample"][0]
+            with open(os.path.join(out, "ex-test.toml"), "w", encoding="utf-8") as f:
+                f.write(f'[pack]\nid = "ex-test"\n\n[[group]]\nentity = "HitBTC"\nbitcoin = ["{listed}"]\n')
+            n = hitbtc["count"] - 1
+            self.assertEqual(sets.prune_sets(out), [f"{hitbtc['file']}: 1 listed by a pack, {n} left"])
+            with open(path, "rb") as f:
+                after = tomllib.load(f)
+            s = after["set"][0]
+            with open(os.path.join(out, "sets", s["file"]), "rb") as f:
+                data = f.read()
+            keys = [data[i:i + 8] for i in range(0, len(data), 8)]
+            self.assertEqual((s["count"], len(keys)), (n, n))
+            self.assertEqual(keys, sorted(keys))
+            self.assertNotIn(sets.bitcoin_program(listed)[1][:8], keys)
+            self.assertEqual(hashlib.sha3_256(data).hexdigest(), s["sha3_256"])
+            self.assertEqual(s["sample"], hitbtc["sample"][1:])
+            self.assertIn(f"{total - 1} addresses", after["pack"]["description"])
+            # The other sets are untouched, and a second run changes nothing.
+            self.assertEqual(after["set"][1:], before["set"][1:])
+            self.assertEqual(sets.prune_sets(out), [])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -222,8 +222,8 @@ were last listed.
 |---|---:|---:|---:|---:|---:|---|---|---|
 | `ex-binance` | 108 | 111 | 47 | 84 | 0 | 2026-12-12 | https://www.binance.com/en/proof-of-reserves | https://www.binance.com/bapi/apex/v1/public/apex/market/por/address |
 | `ex-okx` | 6721 | 1440 | 2265 | 792 | 0 | 2026-12-12 | https://www.okx.com/proof-of-reserves/download | the newest snapshot linked from that page (static.okx.com, CSV in a zip) |
-| `ex-bybit` | 24 | 137 | 41 | 63 | 0 | 2026-12-12 | https://www.bybit.com/app/user/proof-of-reserve | https://api2.bybit.com/common-static/por/bybit_por_YYYYMM.csv |
-| `ex-htx` | 7 | 5 | 15 | 0 | 0 | 2026-12-12 | https://github.com/huobiapi/Tool-Node.js-VerifyAddress/blob/main/snapshot/huobi_por.csv | the same file (repository licence: MIT) |
+| `ex-bybit` | 26 | 150 | 41 | 63 | 15 | 2026-12-01 | https://www.bybit.com/app/user/proof-of-reserve | https://api2.bybit.com/common-static/por/bybit_por_YYYYMM.csv |
+| `ex-htx` | 18 | 58 | 22 | 0 | 70 | 2026-12-01 | https://github.com/huobiapi/Tool-Node.js-VerifyAddress/blob/main/snapshot/huobi_por.csv | the same file, and every earlier snapshot from the repository's tags `por_YYYYMMDD` (repository licence: MIT) |
 | `ex-swissborg` | 11 | 42 | 2 | 0 | 0 | 2026-12-12 | https://github.com/SwissBorg/pub/blob/main/swissborg-wallets.csv | the same file |
 | `ex-bitstamp` | 0 | 10 | 1 | 0 | 0 | 2026-12-12 | https://www.bitstamp.net/api/v2/wallet_transparency/ | the same API, all pages |
 | `ex-kraken` | 1 | 0 | 0 | 0 | 0 | 2026-12-13 | https://www.kraken.com/kbtc/whitepaper | the same page |
@@ -356,6 +356,7 @@ account number is stored.
 | File | What | State |
 |---|---|---|
 | `court-exchange-wallets.toml` | 110 addresses (Kraken's Tron payout wallet of late 2024, matched by amounts and dates, and 16 added by the second sweep of 2026-12-13: Coinbase 5, Kraken 1, Binance 7, MEXC 1, HTX 1, OKX 1; see `docs/LABEL_SOURCES.md`); of the first 93: 85 of exchanges that publish no wallet list (Coinbase 26, Kraken 37, Gemini 14, Strike 3, Nexo 2, Crypto.com 2, Robinhood 1), from ten US forfeiture complaints read with the ledger, and 7 Binance deposit addresses (2 Tron from a seizure warrant, 3 Bitcoin and 1 Ethereum from three complaints, 1 Bitcoin from a case caption) and 1 OKX deposit address from a case caption | built in |
+| `court-exchange-statements.toml` | 14 Ethereum addresses Kraken itself said were "institutional addresses used by Kraken", in its reply of 2023-07-28 to a subpoena that defined them as its "Hot Wallets" (N.D. Cal. 4:23-mc-80248, Document 1-2, Exhibits E and G, pages 104 and 129), found by searching CourtListener's RECAP archive for the exchange wallets only the 2021 Etherscan crawl names. The exchange's own statement of that date: Medium, with a caution; 12 of the 14 were Low before (among them `0x2910543a…` and `0xe853c568…`), one was unlabelled | written by hand 2026-12-19, to be read by the owner |
 | `court-order-deposits.toml` | 366 deposit addresses at Binance (270: 225 Bitcoin, 34 Ethereum, 11 Tron), KuCoin (41), OKX (25), Crypto.com (16 Bitcoin) and Bybit (14 Bitcoin) that private civil cases before US district courts name under the exchange: court orders (govinfo.gov's court opinions; N.D. Tex. 3:23-cv-01018, E.D. La. 2:24-cv-00480, D.N.J. 1:23-cv-22066, W.D. Tex. 5:26-cv-03723) and parties' filings (CourtListener's RECAP archive; most, 283, from the tracing tables of the class action S.D. Fla. 9:16-cv-80060), kept only where the ledger agrees: every outgoing transfer read goes to wallets the exchange publishes itself. Worded in the app as a third party's attribution | built in 2026-12-14, with the pack's caution, not yet read by the owner |
 | `cospend-exchange-wallets.toml` | 6,606 Bitcoin addresses (Kraken 6,504, Gemini 102) spent as inputs of 108 transactions that also spend an address a US government filing ties to the exchange (`court-exchange-wallets.toml`) and one the tracing tables of S.D. Fla. 9:16-cv-80060 name for it: common-input ownership anchored by two unrelated filings (ADR-0052). Medium, worded in the app as this project's match ("Our match"); no output is labelled. To check one group, open its transaction on any explorer and find both anchors named in the note among the inputs | built in 2026-12-16 by the owner's approval, with the pack's caution |
 | `court-redacted-addresses.toml` | 5 Bitcoin addresses of two published seizures whose documents do not print the address in full: the Colonial Pipeline ransom (affidavit N.D. Cal. 3:21-mj-70945, first 12 characters redacted: the FBI's "Subject Address" and three addresses on the affidavit's trail, category `ransomware`, medium) and the address that received the coins seized in the Bitfinex case on 2022-02-01 (statement of facts D.D.C. 1:22-mj-00022, no address printed: `hack`, low). Matched from the ledger by the printed characters, amounts and dates; the caution says the match is this project's reading | built in 2026-12-13 by the owner's decision ("Build in with a warning"), after the other sets; check each note against its document and the golden cases `colonial-pipeline-2021` and `bitfinex-2016-hack` |
@@ -406,6 +407,13 @@ address sent (`note`). The ledger part was checked by the tool. What a reviewer 
 sender was a thief. Some are front-running bots or people who returned the funds; those are
 left out or renamed when found. Confidence is low, so the label does not stop or steer
 a trace: it is shown as a labelled address passed through.
+
+### How to check `court-exchange-statements.toml`
+
+Open the filing its group names (`source`): page 104 (Exhibit E, the subpoena's Schedule A, definition 16)
+lists the fifteen "Hot Wallets", and page 129 (Exhibit G) holds Kraken's reply that they "are institutional
+addresses used by Kraken, not addresses that correspond to a specific client account". Each address as
+printed there passes its EIP-55 checksum; the one Terra address is not taken. The statement is of July 2023.
 
 ### How to check `court-exchange-wallets.toml`
 
@@ -547,7 +555,7 @@ addresses are, and the addresses are in `data/labels/sets` as sorted fixed-width
 | `sextortion-spam` | bitcoin (p2pkh) | 12500 | 2021-11-15 | https://github.com/MatteoRomiti/Sextortion_Spam_Bitcoin |
 | `sextortion-spam` | bitcoin (p2sh) | 21 | 2021-11-15 | https://github.com/MatteoRomiti/Sextortion_Spam_Bitcoin |
 | `sextortion-spam` | bitcoin (p2pkh) | 49980 | 2021-11-15 | https://blog.talosintelligence.com/2018/10/anatomy-of-sextortion-scam.html |
-| `walletexplorer-wallets` | bitcoin (p2pkh) | 1382864 | 2026-12-18 | https://www.walletexplorer.com/wallet/Huobi.com/addresses |
+| `walletexplorer-wallets` | bitcoin (p2pkh) | 1382858 | 2026-12-18 | https://www.walletexplorer.com/wallet/Huobi.com/addresses |
 | `walletexplorer-wallets` | bitcoin (p2pkh) | 1650289 | 2026-12-18 | https://www.walletexplorer.com/wallet/Bittrex.com/addresses |
 | `walletexplorer-wallets` | bitcoin (p2pkh) | 324042 | 2026-12-18 | https://www.walletexplorer.com/wallet/Luno.com/addresses |
 | `walletexplorer-wallets` | bitcoin (p2sh) | 841108 | 2026-12-18 | https://www.walletexplorer.com/wallet/Luno.com/addresses |

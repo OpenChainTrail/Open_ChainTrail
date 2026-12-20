@@ -770,7 +770,13 @@ PACKS = [
          "configuration of Tornado Cash's own command-line client. Sanctions history: OFAC designated "
          "Tornado Cash on 2022-08-08 (redesignated 2022-11-08) and removed it from the SDN list on "
          "2025-03-21; it is not on the SDN list of 2026-11-23. These labels say the contracts are "
-         "Tornado Cash pools, not that they are sanctioned."),
+         "Tornado Cash pools, not that they are sanctioned.",
+         # The same caution as gs-tornado-cash (tools/import_graphsense.py). No listing dates: this
+         # pack's source is Tornado Cash's own client, which still lists the pools; the dates are
+         # OFAC's, so they stay in the caution.
+         caution="OFAC listed Tornado Cash on 2022-08-08 and removed it from the SDN list on "
+         "2025-03-21. This label says the contracts are Tornado Cash's, not that they are "
+         "sanctioned now."),
     dict(id="tether-usdt-issuer", title="Tether USDT issuer (contract owner) on Ethereum and Tron",
          publisher="Read from the ledger (USDT contracts)", category="token_issuer", extract=ex_tether,
          licence="Ledger data (public): owner() of the USDT token contracts", as_of="2026-11-28",
@@ -964,6 +970,8 @@ def write_pack(spec, entries, out_dir):
         f"category = {toml_str(spec['category'])}",
         'confidence = "high"',
     ]
+    if spec.get("caution"):  # what the labels do not establish, shown beside each (ADR-0044)
+        lines.append(f"caution = {toml_str(spec['caution'])}")
     seen = set()
     for e in entries:
         if (e.chain, e.address) in seen:

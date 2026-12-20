@@ -106,11 +106,18 @@ ETHERSCAN = dict(
     caution="Etherscan, a block explorer, showed this name tag in 2021; Etherscan does not say how "
     "it knows, and the name may be out of date.")
 
+# OFAC listed Tornado Cash and lifted the listing; shown beside every Tornado Cash label (this
+# tool's pack and tools/import_official.py's tornado-cash-pools say the same).
+TORNADO_CAUTION = ("OFAC listed Tornado Cash on 2022-08-08 and removed it from the SDN list on "
+                   "2025-03-21. This label says the contracts are Tornado Cash's, not that they "
+                   "are sanctioned now.")
+
 # Reviewed packs. Optional keys: entity (fixed entity name; the GraphSense label becomes
 # the note), category / confidence (overrides), label_category (per-label override),
 # title, description_note (appended to the pack description), basis (who stands behind the
 # labels, ADR-0044), caution (what a label does not establish, shown beside it; required for
-# every crime category), licence (the original data's licence where it is not GraphSense's
+# every crime category), listed_from / listed_to (the dates the original source listed the
+# addresses, on every group, ADR-0044 point 2), licence (the original data's licence where it is not GraphSense's
 # MIT),
 # skip_labels ((regex, reason):
 # tags whose GraphSense label matches are skipped) and drop ({address: reason}). Skips and
@@ -145,7 +152,11 @@ PACKS = [
     dict(file="mixing_fc2021.yaml", id="gs-mixers-fc2021", basis="research"),
     dict(file="wasabi_collector.yaml", id="gs-wasabi-fees",
          entity="Wasabi Wallet CoinJoin coordinator (fee address)", category="mixer", basis="research"),
+    # The source is OFAC's designation, which OFAC has since lifted: the listing dates say for
+    # which time an official list named the addresses, and the caution says they are no longer
+    # sanctioned (a label must not read as a current official record).
     dict(file="tornado_cash.yaml", id="gs-tornado-cash", entity="Tornado Cash", basis="official_act",
+         listed_from="2022-08-08", listed_to="2025-03-21", caution=TORNADO_CAUTION,
          description_note="OFAC designated Tornado Cash on 2022-08-08 (redesignated 2022-11-08) "
          "and removed it from the SDN list on 2025-03-21; the addresses are labelled as Tornado "
          "Cash contracts (mixer), not as sanctioned. See also the tornado-cash-pools pack."),
@@ -415,6 +426,9 @@ def convert(gs_dir, spec, known=frozenset()):
             lines.append(f"source = {toml_str(src)}")
         if note:
             lines.append(f"note = {toml_str(note)}")
+        for key in ("listed_from", "listed_to"):
+            if spec.get(key):
+                lines.append(f"{key} = {toml_str(spec[key])}")
         for chain in ("bitcoin", "ethereum", "tron"):
             if addrs[chain]:
                 lines.append(f"{chain} = [")

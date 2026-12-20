@@ -114,7 +114,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   2026-12-18: the owner had every held-back set built in, each with its source and a caution, weak ones Low so they never
   end a trace, ADR-0063; `court-order-deposits-unconfirmed.toml` is one of them, the confirmed ones are
   `court-order-deposits.toml`, ADR-0044 addendum of 2026-12-14; before that, 2026-12-13: the owner approved the first six sets, now built in with a caution each; the court packs
-  `court-*.toml` and `fbi-notices.toml` are written by hand from the documents named in each group, and addresses
+  `court-*.toml` and `fbi-notices.toml` are written by hand from the documents named in each group (`court-exchange-statements.toml`
+  an exchange's own statement of its wallets in a court record, `entity_published`, Medium, dated, ADR-0078), and addresses
   a case caption names without stating a crime have the category `forfeiture`, not an endpoint);
   `tools/import_incidents.py` writes `defihacklabs-attackers.toml` (attackers kept only as the sender of the
   attack transaction named, read from a node); `tools/import_thefts.py` writes `tayvano-thefts.toml` from one
@@ -251,6 +252,7 @@ cargo run -p ct-cli -- labels from-withdrawal <chain> <hash> --to ADDR --exchang
 # regenerate GraphSense packs: python3 -B tools/import_graphsense.py <graphsense-tagpacks checkout> data/labels
 # regenerate exchange packs (live, one request per source, a pause between; a failed source keeps its pack):
 #   python3 -B tools/import_exchanges.py data/labels [--only binance,okx] [--save DIR | --from DIR] [--allow-shrink]
+#   python3 -B tools/import_exchanges.py data/labels --only htx --replay DIR   # an exchange's earlier files, saved as <YYYY-MM-DD>.<file>, read oldest first so retired wallets keep their dates (ADR-0078)
 #   python3 -B tools/test_import_exchanges.py && python3 -B tools/test_import_registry.py
 # regenerate the WBTC custody pack (bitcoin deposit addresses the custodian set on the WBTC Factory contract, by calls):
 #   python3 -B tools/import_wbtc.py data/labels [--eth-rpc URL] && python3 -B tools/test_import_wbtc.py
@@ -263,6 +265,7 @@ cargo run -p ct-cli -- labels from-withdrawal <chain> <hash> --to ADDR --exchang
 # add this week's official forfeiture notices (live, eight PDFs with a pause; needs pdftotext): python3 -B tools/import_forfeiture_notices.py data/labels --eth-rpc URL [--save DIR | --from DIR]
 # add the newest OKX file's deposit addresses to the built-in set (live, two requests, about 110 MB; before a release, not more often: each run adds about 11 MB to the repository):
 #   python3 -B tools/import_address_sets.py data/labels [--save DIR | --from DIR] && python3 -B tools/test_import_address_sets.py
+#   python3 -B tools/import_address_sets.py data/labels --prune   # drop from the sets every address a pack lists (an address is in a set or a list, never both; ADR-0078)
 #   python3 -B tools/import_address_sets.py data/labels --graphsense <clone of graphsense/graphsense-tagpacks>   # BitMEX's 2022 reserve file, the sextortion and Samourai sets, no request
 #   python3 -B tools/import_address_sets.py data/labels --walletexplorer DIR --fetch   # every wallet WalletExplorer names, one request a wallet, 15 s apart (~380 requests, ~1.7 GB, two hours, resumable; into an empty DIR to refresh, before a release only: each refresh adds ~306 MB)
 # regenerate the OSS Directory pack (no request): python3 -B tools/import_oss_directory.py <clone of opensource-observer/oss-directory> data/labels && python3 -B tools/test_import_oss_directory.py

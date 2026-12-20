@@ -1050,6 +1050,14 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       captions or more, else on its end; its note first in the one line above the canvas; not-followed points
       3:1 or more, dimmed ones at half strength, captions under 9 px hidden (`components/GraphCanvas.tsx`,
       `lib/graph.ts`, `styles.css`, `e2e/graph.e2e.mjs`)
+- [x] Exchanges' earlier reserve files and an exchange's own word in a court record (ADR-0078):
+      `tools/import_exchanges.py --replay DIR` reads HTX's snapshot tags and Bybit's monthly files oldest first, so a
+      retired wallet keeps its dates; `tools/import_address_sets.py --prune` drops a set's address once a pack lists
+      it; `data/labels/court-exchange-statements.toml` holds Kraken's 14 Ethereum hot wallets from its reply in
+      N.D. Cal. 4:23-mc-80248 (entity_published, Medium, dated, with a caution; the owner reads it before a
+      release); both Tornado Cash packs carry OFAC's 2022 listing and 2025 removal
+- [ ] OKX's earlier snapshot files read back with `--replay`, as HTX's and Bybit's are
+- [ ] More RECAP searches for exchanges' own statements of their wallets (ADR-0078 lists the gaps)
 
 ## Later
 - Watchlists and alerts when traced funds move

@@ -31,6 +31,15 @@ GitHub also say what the accuracy gate checked on that commit.
 - "Not followed" points are easier to see (3:1 contrast or more), and points outside the chosen route are drawn at
   half strength, in both themes.
 
+**More exchange wallets named, with their dates**
+- HTX's and Bybit's earlier reserve files are read back, so a wallet an exchange has since retired keeps its
+  name with the dates it was listed (98 HTX addresses, 280 Bybit). Among them is Huobi's best-known Ethereum
+  wallet, which until now had only a weak label.
+- 14 Ethereum wallets that Kraken itself called its own institutional addresses, in a court filing of 2023, are
+  now labelled Kraken at Medium confidence, with the filing and its date as the source.
+- Tornado Cash labels now say that OFAC removed Tornado Cash from its sanctions list on 2025-03-21: the label
+  says the contracts are Tornado Cash's, not that they are sanctioned now.
+
 **Fixed: what the app says past a service**
 - "Look one step past the sweep" is offered only where the trace stopped at a deposit address that a service
   sweeps, and it now goes one step: where the deposit was swept, and how long after the payment. If the wallet
