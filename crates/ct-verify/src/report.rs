@@ -64,6 +64,26 @@ pub struct Verification {
     /// answer. Filled in by the app around the check; `None` where nothing kept the list.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub requests: Option<ct_providers::RequestList>,
+    /// A saved trace's result made again from these facts by the engine of this version, and
+    /// compared with the result the file holds (ADR-0088 part B). `None` where it was not
+    /// tried: a trace of this app run (its result was made here), or a check made before it
+    /// existed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remade: Option<Remade>,
+}
+
+/// A saved trace's result made again from the facts it kept (ADR-0088 part B).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "outcome", rename_all = "snake_case")]
+pub enum Remade {
+    /// The same result, to the last base unit.
+    Same,
+    /// Another result: the file's is not what its facts give. `at` says, in plain words,
+    /// where the two first differ.
+    Differs { at: String },
+    /// Not made again, and why (another version made it, the trace was stopped, its record
+    /// does not hold everything it read): the result shown is the file's.
+    NotRemade { why: String },
 }
 
 impl Verification {
@@ -74,11 +94,18 @@ impl Verification {
             .count()
     }
 
-    /// Every fact checked, and none wrong.
+    /// Every fact checked, none wrong, and where the result was made again from them, the
+    /// same result.
     pub fn passed(&self) -> bool {
         self.count(Severity::Mismatch) == 0
             && self.count(Severity::Unverified) == 0
             && self.gaps.is_empty()
+            && !self.result_differs()
+    }
+
+    /// The result made again from the facts is not the one the trace shows.
+    pub fn result_differs(&self) -> bool {
+        matches!(self.remade, Some(Remade::Differs { .. }))
     }
 }
 

@@ -375,6 +375,19 @@ pub fn data_errors(t: &Trace) -> Vec<String> {
         .collect()
 }
 
+/// The first sum a case file's trace is checked by when it is read (ADR-0088 part B) that the
+/// stored report breaks, its graph drawn from it; `None` for every report the engine writes.
+pub fn sums_fault(t: &Trace) -> Option<String> {
+    match t {
+        Trace::Bitcoin { report, .. } => {
+            ct_trace::sums::bitcoin_fault(report, &ct_trace::graph::build(report))
+        }
+        Trace::Account { report, .. } => {
+            ct_trace::sums::account_fault(report, &ct_trace::account::graph::build(report))
+        }
+    }
+}
+
 /// Leads + fees + small branches = the seed amount (in seed units; on account chains plus
 /// what the outflows needed that the histories did not show, and not under Poison, whose
 /// amounts are upper bounds).

@@ -342,6 +342,12 @@ pub struct Recording {
     /// trace ended, later than what it read.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub start_height: Option<u64>,
+    /// Every address the trace looked up in its label index and the answer (the label, or
+    /// none), keyed by address string, so a replay gives the same result whatever the label
+    /// packs hold now (ADR-0088 part B, as account recordings do). `None` in recordings made
+    /// before it was kept, and in those made without labels.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub labels: Option<std::collections::BTreeMap<String, Option<ct_core::Label>>>,
 }
 
 /// Wraps a provider and records every successful answer.
@@ -360,6 +366,39 @@ impl<'a> Recorder<'a> {
 
     pub fn into_recording(self) -> Recording {
         self.recording.into_inner().unwrap()
+    }
+
+    /// `labels` as the trace sees them, every lookup and its answer recorded (with no lookup
+    /// at all, the recording still says labels were recorded: none were asked for).
+    pub fn labels<'b>(&'b self, labels: &'b dyn crate::LabelLookup) -> RecordedLabels<'b> {
+        self.recording
+            .lock()
+            .unwrap()
+            .labels
+            .get_or_insert_with(Default::default);
+        RecordedLabels {
+            inner: labels,
+            recording: &self.recording,
+        }
+    }
+}
+
+/// A label index whose every answer is recorded ([`Recorder::labels`]).
+pub struct RecordedLabels<'b> {
+    inner: &'b dyn crate::LabelLookup,
+    recording: &'b Mutex<Recording>,
+}
+
+impl crate::LabelLookup for RecordedLabels<'_> {
+    fn lookup(&self, address: &Address) -> Option<ct_core::Label> {
+        let l = self.inner.lookup(address);
+        self.recording
+            .lock()
+            .unwrap()
+            .labels
+            .get_or_insert_with(Default::default)
+            .insert(address.to_string(), l.clone());
+        l
     }
 }
 
@@ -444,6 +483,41 @@ impl Replay {
     fn missing(&self, what: String) -> ProviderError {
         self.misses.lock().unwrap().push(what.clone());
         ProviderError::NotFound(what)
+    }
+
+    /// The labels the recorded trace looked up, as it saw them; `fallback` only for a
+    /// recording that kept none. An address the recording has no answer for is a miss
+    /// ([`Self::misses`]) and unlabelled.
+    pub fn labels<'b>(&'b self, fallback: &'b dyn crate::LabelLookup) -> ReplayLabels<'b> {
+        ReplayLabels {
+            replay: self,
+            fallback,
+        }
+    }
+}
+
+/// The labels of a [`Replay`] ([`Replay::labels`]).
+pub struct ReplayLabels<'b> {
+    replay: &'b Replay,
+    fallback: &'b dyn crate::LabelLookup,
+}
+
+impl crate::LabelLookup for ReplayLabels<'_> {
+    fn lookup(&self, address: &Address) -> Option<ct_core::Label> {
+        match &self.replay.recording.labels {
+            Some(map) => match map.get(address.as_str()) {
+                Some(l) => l.clone(),
+                None => {
+                    self.replay
+                        .misses
+                        .lock()
+                        .unwrap()
+                        .push(format!("label of {address}"));
+                    None
+                }
+            },
+            None => self.fallback.lookup(address),
+        }
     }
 }
 

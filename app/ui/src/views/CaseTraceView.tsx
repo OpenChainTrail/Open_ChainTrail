@@ -2,7 +2,7 @@
 // as a live trace, with what it was made with (time, chain height, label data) and a way to
 // run it again with current data. The saved result never changes.
 
-import { IMPORTED_BADGE, IMPORTED_CHECKED_BADGE, clearsImported, isImported, isImportedChecked } from "../lib/imported";
+import { IMPORTED_BADGE, IMPORTED_CHECKED_BADGE, clearsImported, importedMark, isImported, isImportedChecked } from "../lib/imported";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { call } from "../api/client";
 import type { AccountTraceView, CaseTraceView as Saved, CaseWorkspace, TraceData, TraceView } from "../api/types";
@@ -278,6 +278,7 @@ function SavedTrace({ saved, workspace, lead }: { saved: Saved; workspace: CaseW
             caseTitle: saved.case_title,
             savedAt: entry.saved_at,
             traceNote: entry.note,
+            imported: importedMark(entry),
           }}
           header={
             <NoteEditor

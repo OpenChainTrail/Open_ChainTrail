@@ -529,6 +529,7 @@ async fn api(
         },
         "btc_trace_recall" => parse(&body).and_then(|r| json(s.btc_trace_recall(r))),
         "account_trace_recall" => parse(&body).and_then(|r| json(s.account_trace_recall(r))),
+        "verify_recall" => parse(&body).and_then(|r| json(s.verify_recall(r))),
         "account_tx" => match parse(&body) {
             Ok(r) => s.account_tx(r).await.and_then(json),
             Err(e) => Err(e),

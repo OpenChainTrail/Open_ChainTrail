@@ -21,6 +21,22 @@ export function isImportedChecked(entry: Pick<CaseTraceEntry, "imported" | "impo
   return entry.imported !== true && entry.imported_checked === true;
 }
 
+/** Where a trace came from, as every report prints it (ADR-0088 part B): absent for a trace made
+ * on this computer. */
+export type ImportedMark = "not_checked" | "checked";
+
+/** The mark of a saved trace's entry, for its reports. */
+export function importedMark(entry: Pick<CaseTraceEntry, "imported" | "imported_checked">): ImportedMark | undefined {
+  return isImported(entry) ? "not_checked" : isImportedChecked(entry) ? "checked" : undefined;
+}
+
+/** The mark in a report's words: the badge, then what it means for the result printed. */
+export function importedReportText(mark: ImportedMark): string {
+  return mark === "not_checked"
+    ? `${IMPORTED_BADGE}. What this report shows of it is what the file said: its facts were not checked on the computer that made this report.`
+    : `${IMPORTED_CHECKED_BADGE}.`;
+}
+
 /** Whether this check takes the mark off: only a full pass, as the service decides. */
 export function clearsImported(v: Verification): boolean {
   return verdict(v).kind === "passed";

@@ -10,4 +10,4 @@ pub mod account;
 pub mod btc;
 mod report;
 
-pub use report::{Finding, Progress, Severity, Tally, Verification};
+pub use report::{Finding, Progress, Remade, Severity, Tally, Verification};

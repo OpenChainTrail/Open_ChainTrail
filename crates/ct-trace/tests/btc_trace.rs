@@ -24,6 +24,9 @@ async fn run_with_labels(
         .await
         .unwrap();
     assert_eq!(r.accounted(), r.seed_amount, "conservation: {r:#?}");
+    // Every sum a saved result is checked by (ADR-0088 part B) holds for the engine's own.
+    let graph = ct_trace::graph::build(&r);
+    assert_eq!(ct_trace::sums::bitcoin_fault(&r, &graph), None, "{r:#?}");
     r
 }
 

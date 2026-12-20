@@ -81,3 +81,78 @@ could call a spend wrong only after a trace of three blocks or more.
   take seconds to a minute; a block takes ten).
 - The live accuracy gate reads its stored recordings, made before, under point 3: a later payment it cannot
   place is "not verified", which still fails the gate, as a wrong fact did.
+
+## B. Saved results that follow from their facts
+
+### Context
+
+The review changed one lead's amount in an exported case file (63.69 to 73.69 BTC). The file imported, opened
+and printed a trace adding up to 113% of its seed under "Every satoshi is accounted for"; the case PDF printed it
+without a warning, and the trace's part of it did not carry the imported mark. The import check
+(`cases/integrity.rs`) checked the graph's structure, not its sums. "Verify facts" checked only that the facts kept
+with a saved trace hold the transaction it starts at, and a pass then turned the mark into "its facts were checked
+here; its result is the file's". Separately, a check run on a trace of this app run was lost to its exports once
+the page was reloaded: the page kept it in its own state only.
+
+### Decision
+
+1. **Every saved trace's sums are checked on saving, importing and opening** (`ct_trace::sums`, called by
+   `cases::summarize` and `CaseStore::read_trace`), in exact integers:
+   - Bitcoin: leads + fees + small branches equal the amount traced (summed in `u128`); no lead's part that is
+     traced funds whatever the rule is above its amount; the small branches listed come to no more than the
+     total counted under the minimum; the seed outputs' traced parts add up to the amount traced (where a report
+     states them).
+   - Account chains: the amount traced is no more than the transfer it starts from; leads + fees + small branches
+     equal it plus what the accounting could not take back (`over_allocated`), except under Poison, whose
+     amounts are upper bounds; no lead's or transfer's certain part above its amount, no transfer's traced part
+     above the transfer; the small branches listed come to no more than their total. Sums stop at the largest
+     number, as the engine's own do.
+   - The graph: its builder derives every amount from the report alone, so the saved graph is compared with the
+     graph the saved report gives: each point's traced value in and out and the total of its leads (the per-lead
+     totals the board, the River's bands and the reports draw), and each link's amount per transaction and pair
+     (account chains: per asset, in the seed asset and the certain part too). Graphs drawn before 2026-12-18,
+     which read a seed output's traced 0 as the whole output, are accepted when they match the same report drawn
+     that way. Every recorded trace of `app/ui/fixtures` passes, including those saved on 2026-11-28.
+   - Shares and percentages are worked out from these amounts where they are shown, so they hold when the
+     amounts do.
+   A trace whose sums fail is refused in plain words, as a damaged one is. Importing: "This case file is damaged
+   or was changed after it was exported, so nothing was imported: its trace t1: its amounts do not add up: its
+   leads, fees and small branches come to 84.99998307 BTC, while it traced 74.99998307 BTC." Opening: "The saved
+   trace t1 cannot be opened: its file is damaged or was changed outside ChainTrail (its amounts do not add up:
+   …). Run it again from the case page …". The engine tests, the golden recordings and the short-trace set
+   assert that every result the engine makes passes.
+2. **"Verify facts" makes a saved trace's result again from its facts** (`ct-service/src/remake.rs`), as the
+   short-trace set replays its recordings: the engine of this version, every read answered from the kept record,
+   every label as the trace saw it. Bitcoin records now keep their label lookups (`Recording::labels`), as account
+   records already did. The outcome is `Verification::remade`:
+   - `same`: the pass says the result was made again and is the same;
+   - `differs { at }`: the check does not pass, whatever the facts. The verdict is "Its result is not the one
+     its facts give … do not rely on it", naming where it first differs; the activity log says it and keeps
+     `result_differs`, and the case's check, key figures and reports say "Result differs". An imported trace
+     keeps its mark;
+   - `not_remade { why }`: not made again where it could not be the same, and why, in a sentence under the
+     verdict: another version made it (`data.app_version`; the engine's rules change between versions), its
+     record keeps no labels and the label data here is not the one it used, the trace was stopped, the record
+     does not hold every answer (a read that failed while the trace ran is not kept), or the replay ends in an
+     error. The check then passes on its facts alone, and an imported trace's mark keeps saying its result is
+     the file's.
+   Where bridged funds arrived is read after the engine, on other chains, and is not made again: each arrival a
+   result names must be one its record keeps (which "Verify facts" checks there), or it differs. A trace of this
+   app run is not made again: its result was made here and is held in memory.
+3. **The imported mark is in every report**: a trace that came in with an imported case file says so first in
+   the full and short PDF, the HTML file and the Excel report sheet ("not checked on this computer", or "its
+   facts were checked here; its result is the file's"), from its own page's Export menu and in case reports
+   (`TraceContext.imported`, `importedBlocks`).
+4. **A check stays with the trace it checked.** The service keeps the latest check of a trace of this app run in
+   full beside its facts (`EvidenceStore::verification`, command `verify_recall`); a page opened again shows it,
+   and every export from it says it. A saved trace's reports read its case's activity log, as before.
+
+### Consequences
+
+- A hand-changed amount is refused before any page or report shows it. A change made to add up again (the
+  amount, its fees, the graph redrawn) is found by "Verify facts" on the version that made the trace.
+- Not found: such a change checked by another version (said: not made again, made by ChainTrail X), and a
+  record of facts rewritten to match. The file is not signed; facts rewritten away from the chain fail "Verify
+  facts" as wrong facts, and facts left true make again the result they give.
+- One replay per "Verify facts" of a saved trace, in memory, from the record already read.
+- Saved traces and case files made before load as before.

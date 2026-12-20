@@ -790,6 +790,9 @@ fn summarize(id: String, kind: TraceKind, request: &Value, view: &Value) -> Resu
         TraceKind::Bitcoin => {
             let req = TraceRequest::deserialize(request).map_err(|e| bad("request", e))?;
             let v = TraceView::deserialize(view).map_err(|e| bad("result", e))?;
+            if let Some(fault) = ct_trace::sums::bitcoin_fault(&v.report, &v.graph) {
+                return Err(ServiceError::invalid(integrity::sums_text(&fault)));
+            }
             let r = &v.report;
             let seed_tx = r.seed.split([':', ' ']).next().unwrap_or_default();
             if normalize_txid(&req.txid)? != seed_tx || req.direction != r.direction {
@@ -813,6 +816,9 @@ fn summarize(id: String, kind: TraceKind, request: &Value, view: &Value) -> Resu
         TraceKind::Account => {
             let req = AccountTraceRequest::deserialize(request).map_err(|e| bad("request", e))?;
             let v = AccountTraceView::deserialize(view).map_err(|e| bad("result", e))?;
+            if let Some(fault) = ct_trace::sums::account_fault(&v.report, &v.graph) {
+                return Err(ServiceError::invalid(integrity::sums_text(&fault)));
+            }
             let r = &v.report;
             if req.chain != r.chain
                 || normalize_tx_hash(r.chain, &req.hash)? != r.seed_tx
@@ -1315,6 +1321,9 @@ impl CaseStore {
         let saved = SavedTrace::deserialize(&value).map_err(|e| damaged(short_reason(e)))?;
         if let Some(what) = integrity::damage(&saved.view) {
             return Err(damaged(what.to_string()));
+        }
+        if let Some(fault) = integrity::sums(saved.kind, &saved.view) {
+            return Err(damaged(integrity::sums_text(&fault)));
         }
         Ok(saved)
     }

@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { Verification } from "../api/types";
-import { IMPORTED_CHECKED_BADGE, clearsImported, isImported, isImportedChecked } from "./imported";
+import type { TraceView, Verification } from "../api/types";
+import colonial from "../../fixtures/btc_trace_colonial.json";
+import { provenance } from "./export";
+import { renderHtml } from "./html";
+import { IMPORTED_BADGE, IMPORTED_CHECKED_BADGE, clearsImported, importedMark, isImported, isImportedChecked } from "./imported";
+import { toTrace } from "./model";
+import { type Block, traceReport } from "./report";
+import { shortReport } from "./reportShort";
+import { traceWorkbook } from "./workbook";
 
 const v = (over: Partial<Verification>): Verification =>
   ({ findings: [], gaps: [], checked: {}, verified_at: 0, ...over }) as unknown as Verification;
@@ -24,5 +31,34 @@ describe("imported traces", () => {
     expect(clearsImported(v({ gaps: ["tokens"] as never }))).toBe(false);
     expect(clearsImported(v({ findings: [{ severity: "unverified" }] as never }))).toBe(false);
     expect(clearsImported(v({ findings: [{ severity: "mismatch" }] as never }))).toBe(false);
+  });
+});
+
+describe("the mark in every report (ADR-0088 part B)", () => {
+  const t = toTrace(colonial as unknown as TraceView);
+  const when = new Date(Date.UTC(2026, 11, 20));
+  const text = (blocks: Block[]) => JSON.stringify(blocks);
+
+  it("is the entry's", () => {
+    expect(importedMark({ imported: true })).toBe("not_checked");
+    expect(importedMark({ imported_checked: true })).toBe("checked");
+    expect(importedMark({})).toBeUndefined();
+  });
+
+  it("is printed in the full and the short report, the HTML file and the Excel report sheet", () => {
+    for (const [mark, words] of [
+      ["not_checked", IMPORTED_BADGE],
+      ["checked", IMPORTED_CHECKED_BADGE],
+    ] as const) {
+      const full = traceReport(t, { imported: mark }, when);
+      expect(text(full.blocks)).toContain(words);
+      expect(text(shortReport(t, { imported: mark }, when).blocks)).toContain(words);
+      // The HTML file escapes the apostrophe.
+      expect(renderHtml(full)).toContain(words.split("'")[0]);
+      const { sheets } = traceWorkbook(t, { imported: mark }, provenance(t, null, when), when);
+      expect(JSON.stringify(sheets[0]?.rows)).toContain(words);
+    }
+    // A trace made on this computer carries none.
+    expect(text(traceReport(t, {}, when).blocks)).not.toContain("Imported from another case file");
   });
 });

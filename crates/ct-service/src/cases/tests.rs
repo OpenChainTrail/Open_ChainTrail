@@ -504,6 +504,133 @@ async fn a_damaged_trace_is_refused_in_plain_words() {
     assert!(other.list().cases.is_empty());
 }
 
+/// A trace whose amounts were changed by hand hangs together but does not add up: it is never
+/// saved, never imported and never opened (ADR-0088 part B; an outside review raised one
+/// lead's amount in an exported case, and the trace imported and printed 113% of its seed).
+#[tokio::test]
+async fn a_trace_whose_amounts_do_not_add_up_is_refused() {
+    let (_d, s) = store();
+    let c = create(&s, "Case");
+    let (request, view) = btc_trace().await;
+    let raised = |v: &Value| {
+        let mut v = v.clone();
+        let a = v["report"]["leads"][0]["amount"].as_u64().unwrap();
+        v["report"]["leads"][0]["amount"] = json!(a + 10 * 100_000_000);
+        v
+    };
+    let e = add(&s, &c.id, &request, &raised(&view)).unwrap_err();
+    assert_eq!(
+        e.message,
+        "This trace was not saved: its amounts do not add up: its leads, fees and small \
+         branches come to 11 BTC, while it traced 1 BTC."
+    );
+
+    // An exported case changed so: nothing is imported, and the words say which trace.
+    add(&s, &c.id, &request, &view).unwrap();
+    let bundle = serde_json::to_value(s.export(&c.id).unwrap()).unwrap();
+    let mut changed = bundle.clone();
+    changed["traces"][0]["view"] = raised(&bundle["traces"][0]["view"]);
+    let (_d2, other) = store();
+    let e = other.import(changed).unwrap_err();
+    assert_eq!(e.kind, ErrorKind::InvalidInput);
+    assert!(
+        e.message.starts_with(
+            "This case file is damaged or was changed after it was exported, so nothing was \
+             imported: its trace t1: its amounts do not add up: its leads, fees and small \
+             branches come to 11 BTC, while it traced 1 BTC"
+        ),
+        "{}",
+        e.message
+    );
+    assert!(other.list().cases.is_empty());
+    // The graph changed to match the lead is caught too: it is drawn from the report.
+    let mut both = bundle.clone();
+    let mut v = raised(&bundle["traces"][0]["view"]);
+    v["report"]["stats"]["fees"] = json!(0);
+    let lead = v["report"]["leads"][0]["amount"].as_u64().unwrap();
+    v["report"]["leads"][0]["amount"] = json!(lead - 10 * 100_000_000 + 10_000);
+    v["report"]["leads"][0]["certain"] = v["report"]["leads"][0]["amount"].clone();
+    both["traces"][0]["view"] = v;
+    let e = other.import(both).unwrap_err();
+    assert!(
+        e.message
+            .contains("its amounts do not add up: its graph shows "),
+        "{}",
+        e.message
+    );
+    // The same case unchanged imports.
+    other.import(bundle).unwrap();
+    assert_eq!(other.list().cases.len(), 1);
+
+    // Saved sound, then changed on disk: opening it refuses it and says what to do.
+    let file = s.dir().join(&c.id).join("traces/t1.json");
+    let mut saved: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    saved["view"] = raised(&saved["view"]);
+    std::fs::write(&file, serde_json::to_vec(&saved).unwrap()).unwrap();
+    let e = s.trace(&c.id, "t1").unwrap_err();
+    assert_eq!(e.kind, ErrorKind::InvalidInput);
+    assert!(
+        e.message.starts_with(
+            "The saved trace t1 cannot be opened: its file is damaged or was changed outside \
+             ChainTrail (its amounts do not add up: its leads, fees and small branches come to \
+             11 BTC, while it traced 1 BTC). Run it again"
+        ),
+        "{}",
+        e.message
+    );
+}
+
+/// The same for an account trace: amounts in the seed asset, exact to the base unit.
+#[test]
+fn an_account_trace_whose_amounts_do_not_add_up_is_refused() {
+    let (_d, s) = store();
+    let c = create(&s, "Case");
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../app/ui/fixtures/tron_trace_sdny.json");
+    let view: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    let r = &view["report"];
+    let request = json!({ "chain": r["chain"], "hash": r["seed_tx"], "to": r["seed_to"]["value"], "direction": r["direction"] });
+    let save = |view: &Value| {
+        s.add_trace(CaseAddTraceRequest {
+            id: c.id.clone(),
+            kind: TraceKind::Account,
+            request: request.clone(),
+            view: view.clone(),
+            view_state: None,
+            title: None,
+            note: None,
+        })
+    };
+    let mut changed = view.clone();
+    let a: u128 = changed["report"]["leads"][0]["seed_equivalent"]
+        .as_str()
+        .unwrap()
+        .parse()
+        .unwrap();
+    // One base unit more (a millionth of a USDT).
+    changed["report"]["leads"][0]["seed_equivalent"] = json!((a + 1).to_string());
+    let e = save(&changed).unwrap_err();
+    assert!(
+        e.message.starts_with(
+            "This trace was not saved: its amounts do not add up: its leads, fees and small \
+             branches come to "
+        ) && e.message.contains(" USDT, while it traced "),
+        "{}",
+        e.message
+    );
+    save(&view).unwrap();
+    let file = s.dir().join(&c.id).join("traces/t1.json");
+    let mut saved: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    saved["view"] = changed;
+    std::fs::write(&file, serde_json::to_vec(&saved).unwrap()).unwrap();
+    let e = s.trace(&c.id, "t1").unwrap_err();
+    assert!(
+        e.message.contains("(its amounts do not add up: "),
+        "{}",
+        e.message
+    );
+}
+
 #[test]
 fn damaged_and_newer_cases_are_reported_not_hidden() {
     let (_d, s) = store();

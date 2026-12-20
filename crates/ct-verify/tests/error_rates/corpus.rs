@@ -437,6 +437,7 @@ impl CourtCase {
                 .collect(),
             tip_height: None,
             start_height: None,
+            labels: None,
         }
     }
 }

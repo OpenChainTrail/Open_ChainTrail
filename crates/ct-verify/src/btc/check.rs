@@ -708,6 +708,7 @@ pub async fn verify_recording_stoppable(
         gaps: Vec::new(),
         notes: Vec::new(),
         requests: None,
+        remade: None,
     };
 
     // The trace's tip cannot be past the chain's.

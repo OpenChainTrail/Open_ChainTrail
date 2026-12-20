@@ -117,6 +117,13 @@ async fn golden_cases() {
             "{}: conservation",
             case.case.id
         );
+        let graph = ct_trace::graph::build(&report);
+        assert_eq!(
+            ct_trace::sums::bitcoin_fault(&report, &graph),
+            None,
+            "{}: sums",
+            case.case.id
+        );
         // The recording must hold everything the trace reads: a data error here means the
         // engine now goes further than when the case was recorded (re-record it, or change
         // the limits so it covers the same route).

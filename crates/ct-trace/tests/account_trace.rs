@@ -31,6 +31,9 @@ async fn run_with(
         );
     }
     no_allocation_is_a_fact(&r);
+    // Every sum a saved result is checked by (ADR-0088 part B) holds for the engine's own.
+    let graph = ct_trace::account::graph::build(&r);
+    assert_eq!(ct_trace::sums::account_fault(&r, &graph), None, "{r:#?}");
     r
 }
 

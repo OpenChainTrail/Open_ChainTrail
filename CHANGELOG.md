@@ -25,6 +25,13 @@ GitHub also say what the accuracy gate checked on that commit.
   already there and is missing is still reported as wrong.
 - Traces saved before this version still check: a payment they cannot place before or after the trace's
   reading is shown as "not verified", never as wrong, and never as passed.
+- A case file whose amounts were changed by hand is refused when it is imported or opened, with the trace and
+  the sum that does not add up named. "Verify facts" on a saved trace also makes its result again from the facts
+  kept with it, and says plainly when the result shown is not the one those facts give.
+- Every report on a trace that came in with an imported case file says so on its first page: the PDF, the short
+  PDF, the HTML file and the Excel file.
+- A "Verify facts" result is no longer lost when the page is reloaded: the trace's page and every export from it
+  still say it was checked.
 
 **A calmer screen**
 - River names no longer print over each other or off the edge; a crowded name is shortened, its share always

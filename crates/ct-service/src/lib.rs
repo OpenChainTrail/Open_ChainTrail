@@ -17,6 +17,7 @@ mod lookalike;
 mod privacy;
 pub mod progress;
 pub mod recent;
+mod remake;
 pub mod settings;
 mod timestamp;
 pub mod update;
@@ -34,7 +35,7 @@ use ct_labels::{LabelIndex, LabelRecord};
 use ct_providers::account::normalize_tx_hash;
 use ct_providers::bitcoin::normalize_txid;
 use ct_providers::{AccountProvider, BitcoinProvider, ProviderError};
-use ct_trace::{Progress, Seed, TraceConfig};
+use ct_trace::{Progress, TraceConfig};
 
 pub use error::{ErrorKind, Result, ServiceError};
 pub use fsutil::write_export;
@@ -591,23 +592,7 @@ impl AppService {
         progress: &mut (dyn FnMut(Progress) + Send),
         stop: &std::sync::atomic::AtomicBool,
     ) -> Result<TraceView> {
-        let txid = normalize_txid(&req.txid)?;
-        let seed = match (
-            req.vout,
-            req.to.as_deref().map(str::trim).filter(|s| !s.is_empty()),
-        ) {
-            (Some(_), Some(_)) => {
-                return Err(ServiceError::invalid(
-                    "choose either an output number or a recipient address, not both",
-                ));
-            }
-            (Some(vout), None) => Seed::Output { txid, vout },
-            (None, Some(to)) => Seed::Payment {
-                txid,
-                address: Address::parse(Chain::Bitcoin, to)?,
-            },
-            (None, None) => Seed::Tx { txid },
-        };
+        let seed = remake::bitcoin_seed(&req)?;
         let defaults = TraceConfig::default();
         let config = TraceConfig {
             direction: req.direction,
@@ -640,8 +625,11 @@ impl AppService {
         let provider = ct_providers::bitcoin::Stoppable::new(self.provider.as_ref(), stop);
         // Everything the trace reads is kept, so its facts can be verified (ADR-0016).
         let recorder = ct_trace::testing::Recorder::new(&provider);
+        // Every label looked up is kept with the recording: a replay reads them from it
+        // (ADR-0088 part B), whatever the packs hold by then.
+        let recorded_labels = recorder.labels(labels.as_ref());
         let report =
-            ct_trace::trace_bitcoin(&recorder, labels.as_ref(), seed, config, progress).await?;
+            ct_trace::trace_bitcoin(&recorder, &recorded_labels, seed, config, progress).await?;
         let graph = ct_trace::graph::build(&report);
         let generated_at = now_secs();
         let tip_height = self.provider.tip_height().await.ok();
@@ -958,7 +946,7 @@ impl AppService {
         req: AccountTraceRequest,
         progress: &mut (dyn FnMut(Progress) + Send),
     ) -> Result<AccountTraceView> {
-        use ct_trace::account::{AccountSeed, AccountTraceConfig, trace_account};
+        use ct_trace::account::{AccountTraceConfig, trace_account};
         let chain = req.chain;
         let units = |s: &Option<String>, what: &str| -> Result<Option<u128>> {
             match s.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
@@ -968,20 +956,7 @@ impl AppService {
                 }),
             }
         };
-        let token = match req
-            .token
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-        {
-            None => None,
-            Some(t) => Some(Address::parse(chain, t)?),
-        };
-        let seed = AccountSeed {
-            tx_hash: normalize_tx_hash(chain, &req.hash)?,
-            to: Address::parse(chain, req.to.trim())?,
-            token,
-        };
+        let seed = remake::account_seed(&req)?;
         // A trace that goes on from an earlier one starts in the middle of a path: the
         // look-alike check belongs to the first one.
         let check_lookalike = req.continued_from.is_none().then(|| seed.clone());

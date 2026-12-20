@@ -524,6 +524,12 @@ Dates are not committed; quality is.
       the cache); "Verify facts" says a later movement as a note, never wrong, and still calls a row missing
       below the height wrong; older recordings say what they cannot place as not verified; Bitcoin keeps the
       tip read before the trace (`Recording::start_height`). Not yet through a gate run
+- [x] Saved results that follow from their facts (ADR-0088 part B, an outside review's hand-changed case file
+      that imported and printed 113%): every saved trace's sums and graph amounts checked on saving, importing
+      and opening (`ct_trace::sums`), refused in plain words; "Verify facts" makes a saved trace's result again
+      from its facts and never passes one that differs (`ct-service/src/remake.rs`, `Verification::remade`;
+      Bitcoin records keep their labels); the imported mark printed in every report; the latest check of a trace
+      of this run kept with it for the page opened again and its exports (`verify_recall`)
 
 ## Phase 6: Investigation workspace (ADR-0036, after the release gate)
 Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.

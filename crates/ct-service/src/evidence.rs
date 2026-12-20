@@ -230,6 +230,9 @@ pub struct CheckTally {
     pub gaps: usize,
     /// When the check ran (Unix seconds).
     pub verified_at: u64,
+    /// A saved trace's result made again from its facts is not the one it shows (ADR-0088
+    /// part B).
+    pub differs: bool,
 }
 
 /// One trace's evidence, with the latest check of exactly these facts in this run.
@@ -237,6 +240,10 @@ struct Held {
     id: String,
     evidence: Arc<Evidence>,
     check: Option<CheckTally>,
+    /// That latest check in full, so a page opened again (a reload, the link of a trace of this
+    /// run) and every export from it say what it found (an outside review: a check run, then
+    /// lost to the PDF and the evidence bundle after a reload).
+    verification: Option<Arc<ct_verify::Verification>>,
     /// Where this trace was saved in this run: (case id, saved trace id). A check that runs
     /// after "Save to case" is recorded there too.
     saved: Vec<(String, String)>,
@@ -265,6 +272,7 @@ impl EvidenceStore {
             id: id.clone(),
             evidence: Arc::new(e),
             check: None,
+            verification: None,
             saved: Vec::new(),
             answers: None,
         });
@@ -290,6 +298,24 @@ impl EvidenceStore {
         if let Some(held) = items.iter_mut().find(|h| h.id == id) {
             held.check = Some(check);
         }
+    }
+
+    /// Remember the latest check of a held trace's facts in full ([`Self::verification`]).
+    pub fn set_verification(&self, id: &str, v: ct_verify::Verification) {
+        let mut items = self.items.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(held) = items.iter_mut().find(|h| h.id == id) {
+            held.verification = Some(Arc::new(v));
+        }
+    }
+
+    /// The latest check of a held trace's facts in this run, in full, if any.
+    pub fn verification(&self, id: &str) -> Option<Arc<ct_verify::Verification>> {
+        self.items
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+            .find(|h| h.id == id)
+            .and_then(|h| h.verification.clone())
     }
 
     /// The latest check of a held trace's facts in this run, if any.

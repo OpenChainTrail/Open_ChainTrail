@@ -847,6 +847,7 @@ pub async fn verify_account_recording_stoppable(
             gaps: Vec::new(),
             notes: Vec::new(),
             requests: None,
+            remade: None,
         },
     };
     // Said before the first request: how many facts there are to check (review 5).

@@ -32,6 +32,9 @@ async fn every_short_trace_replays_to_its_live_report() {
             if !short::balances(&t) {
                 failures.push(format!("{chain} {}: the accounting does not balance", e.id));
             }
+            if let Some(fault) = short::sums_fault(&t) {
+                failures.push(format!("{chain} {}: a sum does not hold: {fault}", e.id));
+            }
             if let Some(err) = short::data_errors(&t).first() {
                 failures.push(format!(
                     "{chain} {}: a lead stopped on a data error: {err}",

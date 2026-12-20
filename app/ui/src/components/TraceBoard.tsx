@@ -353,7 +353,7 @@ function Board({
   // What only the results panel says and has to be read keeps it open whatever the layout
   // says: an error, or a check that found facts wrong ("do not rely on this trace").
   const checked = check.verification ? verdict(check.verification) : null;
-  const mustShow = Boolean(error || check.error || checked?.kind === "wrong");
+  const mustShow = Boolean(error || check.error || checked?.kind === "wrong" || checked?.kind === "differs");
   const sideHidden = layout.sideHidden && !mustShow;
   // Hidden, the bar says what is waiting in the panel.
   const waiting = [

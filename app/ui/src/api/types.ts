@@ -678,7 +678,18 @@ export interface Verification {
   notes?: string[];
   /** Every request this check sent (ADR-0060). Absent where the list was not kept. */
   requests?: RequestList | null;
+  /** A saved trace's result made again from these facts by this version (ADR-0088 part B).
+   * Absent where it was not tried: a trace of this app run, or a check made before. */
+  remade?: Remade | null;
 }
+
+/** A saved trace's result made again from the facts kept with it (ADR-0088 part B). */
+export type Remade =
+  | { outcome: "same" }
+  /** Another result: `at` says in words where the two first differ. */
+  | { outcome: "differs"; at: string }
+  /** Not made again, and why: the result shown is the file's. */
+  | { outcome: "not_remade"; why: string };
 
 /** A trace of this app run (`evidence`), or one saved in a case (`case` + `trace`). */
 export interface VerifyRequest {
@@ -827,6 +838,7 @@ export interface Commands {
   case_import: [{ bundle: unknown }, CaseFile];
   verify_trace: [VerifyRequest, Verification];
   trace_evidence: [VerifyRequest, EvidenceTextView];
+  verify_recall: [VerifyRequest, Verification | null];
   trace_answers: [TraceAnswersRequest, TraceAnswersView];
   timestamp_digest: [TimestampRequest, TimestampView];
   settings_get: [Record<string, never>, SettingsView];
