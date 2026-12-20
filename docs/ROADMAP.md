@@ -530,6 +530,11 @@ Dates are not committed; quality is.
       from its facts and never passes one that differs (`ct-service/src/remake.rs`, `Verification::remade`;
       Bitcoin records keep their labels); the imported mark printed in every report; the latest check of a trace
       of this run kept with it for the page opened again and its exports (`verify_recall`)
+- [x] Follow-ups of the whole lead (ADR-0088 part C, an outside review's "Trace further back" that took 0.23% of a
+      lead of 7 transfers unsaid): a lead or point of several transfers continues from the largest, its button
+      saying "1 of N transfers", the others listed, each a trace of its own; a follow-up keeps the trace's history
+      limit; none is offered where that limit stops it at once, the form instead; such a lead reads "too busy to
+      follow", never "data error". A trace from several seeds at once stays open
 
 ## Phase 6: Investigation workspace (ADR-0036, after the release gate)
 Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.

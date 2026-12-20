@@ -17,7 +17,7 @@ import { type StepBasis, type StoryStep, basisText, endHeading, sharesNote, stor
 import { categoryName } from "../lib/meaning";
 import { shortLabel } from "../lib/names";
 import { Amount, Basis, Id, Meter, categoryColor } from "./bits";
-import { nextTrace } from "./DetailsPanel";
+import { OtherTransfers, TooBusy, busyForm, nextTrace, tooBusyToFollow } from "./DetailsPanel";
 import { LookalikeNotice } from "./Lookalike";
 import {
   BackwardSummaryBox,
@@ -130,6 +130,7 @@ export function StoryView({
   }, [t, leadIndex]);
   const node = useMemo(() => (leadIndex !== null ? nodeForLead(t, leadIndex) : undefined), [t, leadIndex]);
   const next = useMemo(() => (node && lead ? nextTrace(t, node, lead) : null), [t, node, lead]);
+  const tooBusy = useMemo(() => tooBusyToFollow(t, lead), [t, lead]);
   // At an unnamed service the short look past its sweep is the main thing to try (it may name
   // an exchange); following everything onward stays beside it.
   const look = useMemo(() => (lead ? lookPastRoute(t, node, lead) : null), [t, node, lead]);
@@ -302,6 +303,10 @@ export function StoryView({
                     )}
                   </div>
                   {look && <p className="small muted story-look">{LOOK_PAST_SHORT}</p>}
+                  {/* A trace on from one of several transfers says so (ADR-0088 part C). */}
+                  {next?.others?.length ? <p className="small muted">{next.caution}</p> : null}
+                  {next && <OtherTransfers next={next} />}
+                  {tooBusy && node && <TooBusy text={tooBusy} form={busyForm(t, node, lead)} />}
                   <details className="fold" open>
                     <summary>What this end means and what you can do</summary>
                     <p>{story.end.meaning}</p>

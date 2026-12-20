@@ -32,6 +32,12 @@ GitHub also say what the accuracy gate checked on that commit.
   PDF, the HTML file and the Excel file.
 - A "Verify facts" result is no longer lost when the page is reloaded: the trace's page and every export from it
   still say it was checked.
+- "Trace further back" and "Trace onward from here" on a lead that came in several transfers now say which part
+  they follow: "1 of 7 transfers", with how much of the lead that is. The other transfers are listed, each one a
+  trace of its own.
+- No follow-up is offered at an address with more movements than the trace reads, where it would stop at once.
+  The page says the address is too busy to follow, and opens the trace form to raise the limit if you want to
+  try. Such a lead now reads "too busy to follow" instead of "data error".
 
 **A calmer screen**
 - River names no longer print over each other or off the edge; a crowded name is shortened, its share always

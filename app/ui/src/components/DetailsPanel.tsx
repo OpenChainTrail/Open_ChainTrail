@@ -7,9 +7,9 @@
 import { useEffect, useRef } from "react";
 import type { AccountChain, Claim, LabelView, LeadKind } from "../api/types";
 import { rawEdge, rawLead, rawNode } from "../lib/advanced";
-import { formatShare, formatUnitsShort, formatUtc, shortId } from "../lib/format";
+import { formatInt, formatShare, formatUnitsShort, formatUtc, shortId } from "../lib/format";
 import { type Display, edgeById, isGroupId, leadPath, nodeById, nodeForLead } from "../lib/graph";
-import { categoryName, describeClaim, hopsBeyond, leadKindExplanation, leadKindName, roleText } from "../lib/meaning";
+import { categoryName, describeClaim, historyLimit, hopsBeyond, leadKindExplanation, leadKindName, roleText } from "../lib/meaning";
 import {
   type MEdge,
   type MLead,
@@ -28,7 +28,7 @@ import {
   seedOutputTime,
   txHref,
 } from "../lib/model";
-import { type Route, continuationTrail, href } from "../lib/route";
+import { DEFAULT_MAX_HISTORY, type Route, continuationTrail, href } from "../lib/route";
 import { LONG_GAP, days } from "../lib/routeTable";
 import { claimRule, combinedReasons, edgeMixed, edgeReasons, leadReasons, leadRecords, reasons, ruleById } from "../lib/rules";
 import { AccountFreezeBlock, AccountRequestBlock } from "./AccountBlocks";
@@ -121,7 +121,9 @@ function shortAmounts(xs: { asset: { symbol: string; decimals: number; contract:
     .join(" + ");
 }
 
-export type Next = { route: Route; label: string; caution?: string };
+/** The trace on from a point. `others`: where the point is made of several transfers and the
+ * route follows the largest, each other one as a trace of its own (ADR-0088 part C). */
+export type Next = { route: Route; label: string; caution?: string; others?: { label: string; route: Route }[] };
 
 /** "Follow from here" on a card (ADR-0074): what the board followed, and how to follow more.
  * Ids are the points' own ids in the trace the card is of. */
@@ -140,6 +142,8 @@ export interface FollowHooks {
  * funds this trace followed there (not the whole output or transfer) and keeps any earlier
  * mixing, so its amounts stay comparable with this one. */
 export function nextTrace(t: Trace, node: MNode, lead: MLead | undefined): Next | null {
+  // Never a trace the history limit stops at once (ADR-0088 part C): `tooBusyToFollow` says why.
+  if (tooBusyToFollow(t, lead)) return null;
   const n = t.source.kind === "bitcoin" ? nextBitcoin(t, node, lead) : nextAccount(t, node, lead);
   // Onward from a trace past a service, the trace is still past it (ADR-0077).
   return pastService() !== null ? throughService(n) : n;
@@ -288,9 +292,112 @@ function nextBitcoin(t: Trace, node: MNode, lead: MLead | undefined): Next | nul
   };
 }
 
+/** The other transfers of a point whose trace on follows the largest (ADR-0088 part C): each a
+ * trace of its own, opened on its own page. */
+export function OtherTransfers({ next }: { next: Next }) {
+  const others = next.others ?? [];
+  if (others.length === 0) return null;
+  return (
+    <details className="fold other-transfers">
+      <summary>
+        The other {others.length} {others.length === 1 ? "transfer" : "transfers"}, each a trace of its own
+      </summary>
+      <ul>
+        {others.map((o) => (
+          <li key={href(o.route)}>
+            <a href={href(o.route)}>{o.label}</a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+/** Why no trace on is offered here, with the trace form filled in to raise the limit first. */
+export function TooBusy({ text, form }: { text: string; form: Route | null }) {
+  return (
+    <p className="small too-busy" data-busy="history">
+      {text}
+      {form && (
+        <>
+          {" "}
+          <a href={href(form)}>Open the trace form</a>
+        </>
+      )}
+    </p>
+  );
+}
+
+/** One transfer a lead or a point is made of: one transaction, to one recipient, in the point's
+ * asset, with what this trace followed of it there. */
+interface Part {
+  txid: string;
+  to: string;
+  amount: bigint;
+  mixed: string | null;
+}
+
+/** The parts, largest first (then by transaction, so the order is the same every time). */
+function largestFirst(parts: Map<string, Part>): Part[] {
+  return [...parts.values()].sort((x, y) => (y.amount > x.amount ? 1 : y.amount < x.amount ? -1 : x.txid < y.txid ? -1 : x.txid > y.txid ? 1 : 0));
+}
+
+/** The history limit a trace of `t` reads per address (account chains). */
+function historyLimitOf(t: Trace): number {
+  return t.source.kind === "account" ? t.source.view.report.config.max_history : DEFAULT_MAX_HISTORY;
+}
+
+/**
+ * Why no trace is offered on from this point: the address has more movements than the trace
+ * reads (its history limit), so a trace from it with the same limit stops at once (ADR-0088
+ * part C). Known when this trace stopped there at its limit, or found the busy wallet by its
+ * limit; likely when the source counts more transfers there than the limit. Null where a trace
+ * on can work.
+ */
+export function tooBusyToFollow(t: Trace, lead: MLead | undefined): string | null {
+  if (t.source.kind !== "account" || !lead) return null;
+  const limit = historyLimitOf(t);
+  const reads = `more than this trace reads (its history limit, ${formatInt(limit)} movements per address)`;
+  const stop = lead.kind.kind === "unexplored" ? historyLimit(lead.kind.stop) : null;
+  const evidence = lead.claim.kind === "inference" && lead.claim.heuristic === "service.busy_wallet" ? lead.claim.evidence : [];
+  const found = stop ?? evidence.map((e) => BUSY_BY_LIMIT.exec(e)).map((m) => (m ? { limit: Number(m[1]), symbol: m[2]! } : null)).find((m) => m !== null) ?? null;
+  if (found && found.limit >= limit)
+    return `Too busy to follow: this address has more than ${formatInt(found.limit)} movements of ${found.symbol}, ${reads}. A trace on from here would stop at once, so none is offered. To try, raise the history limit on the trace form (slower, and the funds are pooled there).`;
+  if (lead.kind.kind !== "endpoint") return null;
+  // The source's own counts of the whole address (every asset): more than the limit makes a
+  // trace on most likely stop at once, though not certainly (they count other assets too).
+  for (const e of evidence) {
+    const m = BUSY_BY_COUNTS.exec(e);
+    if (!m) continue;
+    const token = lead.asset.contract !== null;
+    const count = Number(token ? m[4] : m[2]);
+    const atLeast = Boolean(token ? m[3] : m[1]);
+    if (count > limit)
+      return `Most likely too busy to follow: the source counts ${atLeast ? "at least " : ""}${formatInt(count)} ${token ? "token transfers" : "transactions"} at this address, ${reads}. A trace on from here would most likely stop at once, so none is offered. To try, raise the history limit on the trace form (slower, and the funds are pooled there).`;
+  }
+  return null;
+}
+
+/** The engine's busy-wallet evidence when an address's history is past the trace's limit. */
+const BUSY_BY_LIMIT = /^the address has more than (\d+) movements of (.+) \(busy wallet\)$/;
+/** The account busy-wallet rule's evidence, from the source's counts of the address. */
+const BUSY_BY_COUNTS = /^address has (at least )?(\d+) transactions and (at least )?(\d+) token transfers \(busy wallet\)$/;
+
+/** The trace form for the next trace where the address is too busy to follow: filled in, not
+ * run, so the person can raise the history limit first. */
+export function busyForm(t: Trace, node: MNode, lead: MLead | undefined): Route | null {
+  if (!tooBusyToFollow(t, lead)) return null;
+  const n = t.source.kind === "account" ? nextAccount(t, node, lead) : null;
+  const r = n?.route;
+  return r?.page === "atrace" && r.params ? { ...r, params: { ...r.params, run: undefined } } : null;
+}
+
 /**
  * Account chains: a continuation starts from one transfer (transaction, recipient, asset)
- * with the traced part of it as its share, the trace's rule, and the earlier mixing.
+ * with the traced part of it as its share, the trace's rule, its history limit, and the
+ * earlier mixing. A lead or point made of several transfers continues from the largest, and
+ * says so in its label ("1 of 7 transfers"); the others are offered one by one (ADR-0088 part
+ * C: the engine starts from one transfer, so one trace cannot take them all).
  */
 function nextAccount(t: Trace, node: MNode, lead: MLead | undefined): Next | null {
   if (t.source.kind !== "account" || t.chain === "bitcoin") return null;
@@ -300,6 +407,8 @@ function nextAccount(t: Trace, node: MNode, lead: MLead | undefined): Next | nul
   const again = forward ? "Trace onward from here" : "Trace further back";
   const trail = continuationTrail(r);
   const rule = t.rule === "pro_rata" ? undefined : t.rule;
+  // The same history limit, so a busy address is found busy again, and nothing more.
+  const maxHistory = r.config.max_history !== DEFAULT_MAX_HISTORY ? r.config.max_history : undefined;
   // A continuation always carries its share: without one the new trace would follow the
   // whole transfer, more than this trace followed there. Nothing traced: nothing to continue.
   const seed = (hash: string, to: string, token: string | null, share: bigint, mixed: string | null, direction = t.direction): Route | null =>
@@ -314,6 +423,7 @@ function nextAccount(t: Trace, node: MNode, lead: MLead | undefined): Next | nul
             token: token ?? undefined,
             direction,
             rule,
+            maxHistory,
             share: share.toString(),
             mixed: mixed ?? undefined,
             from: trail,
@@ -321,12 +431,47 @@ function nextAccount(t: Trace, node: MNode, lead: MLead | undefined): Next | nul
           },
         }
       : null;
-  const next = (n: Omit<Next, "route"> & { route: Route | null }): Next | null => (n.route ? { ...n, route: n.route } : null);
   // Through a service: every payment past it is the service's own (ADR-0077).
   const through = (r: Route | null): Route | null => (r?.page === "atrace" && r.params ? { ...r, params: { ...r.params, through: true } } : r);
   if (node.kind === "swap" || !node.address || !node.asset) return null;
   const a = node.asset;
+  const address = node.address;
   const same = (f: { asset: { contract: string | null } }) => assetKey(f.asset) === assetKey(a);
+  const amount = (x: bigint) => `${formatUnitsShort(x, a.decimals)} ${a.symbol}`;
+  // The transfers of `flows`, one part per transaction and recipient.
+  const partsOf = (flows: { txid: string; to: string | null; amount: bigint; mixed_in?: string | null }[]): Part[] => {
+    const m = new Map<string, Part>();
+    for (const f of flows) {
+      if (f.to === null) continue;
+      const key = `${f.txid}|${f.to}`;
+      const p = m.get(key) ?? { txid: f.txid, to: f.to, amount: 0n, mixed: null };
+      p.amount += f.amount;
+      p.mixed ??= f.mixed_in ?? null;
+      m.set(key, p);
+    }
+    return largestFirst(m);
+  };
+  // The largest part, said plainly as 1 of N, and the others one by one.
+  const choose = (label: string, noun: string, parts: Part[], make: (p: Part) => Route | null, before = ""): Next | null => {
+    const first = parts[0];
+    const route = first ? make(first) : null;
+    if (!first || !route) return null;
+    if (parts.length === 1) return { label, route, ...(before ? { caution: before.trim() } : {}) };
+    const total = parts.reduce((s, p) => s + p.amount, 0n);
+    const n = parts.length;
+    const others = parts.slice(1).flatMap((p) => {
+      const to = make(p);
+      return to ? [{ label: `Transaction ${shortId(p.txid)}: ${amount(p.amount)} (${formatShare(p.amount, total)})`, route: to }] : [];
+    });
+    return {
+      label: `${label} (1 of ${n} ${noun}s)`,
+      route,
+      caution:
+        `${before}Follows 1 of ${n} ${noun}s: ${amount(first.amount)} of the ${amount(total)} here (${formatShare(first.amount, total)}), ` +
+        `the largest, in transaction ${shortId(first.txid)}. The other ${n - 1} ${n - 1 === 1 ? "is" : "are"} not in that trace; each can be traced on its own.`,
+      others,
+    };
+  };
   if (lead) {
     const k = lead.kind.kind;
     if (k === "at_rest" || k === "mined" || k === "burned" || lead.category === "mixer") return null;
@@ -336,69 +481,48 @@ function nextAccount(t: Trace, node: MNode, lead: MLead | undefined): Next | nul
     if (lead.kind.kind === "unexplored" && lead.kind.stop.reason === "unlisted") return null;
     if (k === "unexplored" && lead.txid) {
       if (forward) {
-        const flows = t.flows.filter((f) => f.txid === lead.txid && f.to === node.address && same(f));
-        const traced = flows.reduce((s, f) => s + f.amount, 0n);
-        const share = traced > 0n && traced < lead.amount ? traced : lead.amount;
-        return next({
-          label: again,
-          caution:
-            traced > 0n && traced < lead.amount
-              ? `Continues from transaction ${shortId(lead.txid)} only (the first route here); other transfers into this address would be separate traces.`
-              : undefined,
-          route: seed(lead.txid, node.address, a.contract, share, lead.mixed_in ?? flows.find((f) => f.mixed_in)?.mixed_in ?? null),
-        });
+        // Every transfer of the lead into this address (each its own transaction).
+        const parts = partsOf(t.flows.filter((f) => f.to === address && same(f)));
+        const all = parts.length > 0 ? parts : [{ txid: lead.txid, to: address, amount: lead.amount, mixed: null }];
+        return choose(again, "transfer", all, (p) => seed(p.txid, address, a.contract, p.amount, lead.mixed_in ?? p.mixed));
       }
-      // Backward: the transfer this address made on the way (to `via`), traced further back.
-      if (!lead.via) return null;
-      const flows = t.flows.filter((f) => f.txid === lead.txid && f.from === node.address && f.to === lead.via && same(f));
-      const traced = flows.reduce((s, f) => s + f.amount, 0n);
-      return next({
-        label: again,
-        route: seed(lead.txid, lead.via, a.contract, traced > 0n ? traced : lead.amount, lead.mixed_in),
-      });
+      // Backward: the transfers this address made on the way (to `via`), each traced further back.
+      const via = lead.via;
+      if (!via) return null;
+      const parts = partsOf(t.flows.filter((f) => f.from === address && f.to === via && same(f)));
+      const all = parts.length > 0 ? parts : [{ txid: lead.txid, to: via, amount: lead.amount, mixed: null }];
+      return choose(again, "transfer", all, (p) => seed(p.txid, via, a.contract, p.amount, lead.mixed_in ?? p.mixed));
     }
     if (k === "endpoint") {
       if (!forward) return null;
-      const deposits = new Map<string, bigint>();
-      for (const f of t.flows) if (f.to === node.address && same(f)) deposits.set(f.txid, (deposits.get(f.txid) ?? 0n) + f.amount);
-      const [txid, share] = [...deposits].sort((x, y) => (y[1] > x[1] ? 1 : y[1] < x[1] ? -1 : 0))[0] ?? [];
-      if (!txid || !share) return null;
-      const others = deposits.size - 1;
-      return next({
-        label: "Trace onward through this service",
-        caution:
-          (lead.category === "sanctioned"
-            ? "A sanctioned service: check legal and reporting obligations before acting on these funds. "
-            : "") +
-          "A service pools many customers' funds: after a deposit, which payments carry these funds is an allocation, not a link. Records from the service are more reliable." +
-          (others > 0
-            ? ` This follows the largest deposit (transaction ${shortId(txid)}); the ${others} other${others === 1 ? "" : "s"} would be separate traces.`
-            : ""),
-        route: through(seed(txid, node.address, a.contract, share, t.flows.find((f) => f.txid === txid && f.to === node.address && f.mixed_in)?.mixed_in ?? null, "forward")),
-      });
+      const parts = partsOf(t.flows.filter((f) => f.to === address && same(f)));
+      return choose(
+        "Trace onward through this service",
+        "deposit",
+        parts,
+        (p) => through(seed(p.txid, address, a.contract, p.amount, p.mixed, "forward")),
+        (lead.category === "sanctioned"
+          ? "A sanctioned service: check legal and reporting obligations before acting on these funds. "
+          : "") +
+          "A service pools many customers' funds: after a deposit, which payments carry these funds is an allocation, not a link. Records from the service are more reliable. ",
+      );
     }
   }
-  // An address on the way: the largest transfer into it (forward) or out of it (backward).
-  const edges = t.graph.edges
-    .filter((e) => e.source !== e.target && e.role.role !== "seed" && (forward ? e.target === node.id : e.source === node.id))
-    .sort((x, y) => (y.equiv > x.equiv ? 1 : y.equiv < x.equiv ? -1 : 0));
-  const edge = edges[0];
-  if (!edge) return null;
-  const others = new Set(edges.map((e) => e.txid)).size - 1;
-  const caution =
-    others > 0
-      ? `Continues from the largest transfer ${forward ? "into" : "out of"} this address (transaction ${shortId(edge.txid)}) only; the ${others} other${others === 1 ? "" : "s"} would be separate traces.`
-      : undefined;
+  // An address on the way: each transfer into it (forward) or out of it (backward).
+  const edges = t.graph.edges.filter((e) => e.source !== e.target && e.role.role !== "seed" && (forward ? e.target === node.id : e.source === node.id));
   if (forward) {
-    // What that transaction paid this address in this asset (a swap's payout too).
-    const flows = t.flows.filter((f) => f.txid === edge.txid && f.to === node.address && same(f));
-    const share = flows.reduce((s, f) => s + f.amount, 0n) || edge.amount;
-    return next({ label: again, caution, route: seed(edge.txid, node.address, a.contract, share, edge.mixed_in) });
+    // What each transaction paid this address in this asset (a swap's payout too).
+    const m = new Map<string, Part>();
+    for (const e of edges) {
+      if (m.has(e.txid)) continue;
+      const paid = t.flows.filter((f) => f.txid === e.txid && f.to === address && same(f)).reduce((s, f) => s + f.amount, 0n);
+      m.set(e.txid, { txid: e.txid, to: address, amount: paid || e.amount, mixed: e.mixed_in });
+    }
+    return choose(again, "transfer", largestFirst(m), (p) => seed(p.txid, address, a.contract, p.amount, p.mixed));
   }
-  // Backward: the transfer this address made (to a swap contract too), traced further back.
-  const to = edge.to;
-  if (!to) return null;
-  return next({ label: again, caution, route: seed(edge.txid, to, a.contract, edge.amount, edge.mixed_in) });
+  // Backward: each transfer this address made (to a swap contract too), traced further back.
+  const parts = partsOf(edges.flatMap((e) => (e.to ? [{ txid: e.txid, to: e.to, amount: e.amount, mixed_in: e.mixed_in }] : [])));
+  return choose(again, "transfer", parts, (p) => seed(p.txid, p.to, a.contract, p.amount, p.mixed));
 }
 
 function GroupDetails({
@@ -961,6 +1085,8 @@ function NodeDetails({
   // The label data's own record of the label shown here (ADR-0083): its basis and caution.
   const record = labelRecord(t, node.address, lead?.claim ?? seen?.claim ?? { kind: "fact" });
   const next = nextTrace(t, node, lead);
+  // No trace on where the history limit would stop it at once (ADR-0088 part C): why not.
+  const busy = tooBusyToFollow(t, lead);
   // "Follow from here" (ADR-0074): at an end or a stopped point, never at a point on the way
   // (the trace already goes on from there).
   const followedHere = follow && lead ? follow.here(node.id) : null;
@@ -1080,6 +1206,8 @@ function NodeDetails({
         )}
       </div>
       {next?.caution && <p className="small muted">{next.caution}</p>}
+      {next && <OtherTransfers next={next} />}
+      {busy && <TooBusy text={busy} form={busyForm(t, node, lead)} />}
       {(node.address || node.txid) && (
         <>
           <ItemNote chain={t.chain} target={node.address ? "address" : "transaction"} item={(node.address ?? node.txid)!} />

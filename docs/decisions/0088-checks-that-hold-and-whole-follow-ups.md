@@ -156,3 +156,56 @@ the page was reloaded: the page kept it in its own state only.
   facts" as wrong facts, and facts left true make again the result they give.
 - One replay per "Verify facts" of a saved trace, in memory, from the record already read.
 - Saved traces and case files made before load as before.
+
+## C. Follow-ups of the whole lead
+
+### Context
+
+A lead's "Trace onward from here" or "Trace further back" starts a new trace from one transfer: a transaction,
+its recipient and the asset, with what this trace followed there as its share. A lead can be made of several
+transfers (one per transaction into the address, or, backward, one per transaction the address made on the
+way). The outside review traced the largest open lead of the SDNY trace further back, 8,963,326.12 USDT in 7
+transfers: the button followed one of them, 20,587.73 USDT (0.23% of the lead), and the new trace headlined
+that small part with nothing on the page saying the other six were left out. The forward button said "the first
+route here" in its tooltip; the backward one said nothing.
+
+The same review was offered "Trace onward through this service" at a busy wallet that counted at least 10,000
+token transfers, more than the 2,000 movements a trace reads per address. The new trace stopped at once, and
+its lead read "Not followed: data error (the address has more than 2000 movements of USDT; raise the history
+limit)".
+
+### Decision
+
+1. **One transfer per trace, said plainly.** The engine starts from one transfer, and the board's "Follow from
+   here" joins one trace at one point; a trace of several seeds with one accounting would change both. So a lead
+   or point made of several transfers continues from the largest, and the button says so: "Trace further back
+   (1 of 7 transfers)". Beside it: "Follows 1 of 7 transfers: 5,939,240.67 USDT of the 8,963,326.12 USDT here
+   (66.26%), the largest, in transaction …. The other 6 are not in that trace; each can be traced on its own."
+   The other transfers are listed under it, each a link to its own trace with its amount and share (in the
+   lead's card and in the Story, `OtherTransfers` in `components/DetailsPanel.tsx`). Together the routes are
+   the whole lead, each transaction once; a unit test holds them to its amount. The same holds forward, at a
+   point on the way and for a service's deposits ("1 of 2 deposits"). Bitcoin leads are one output each and
+   keep their own wording.
+2. **A follow-up keeps the trace's history limit** (`maxHistory`, when not the default), as it keeps the rule
+   and the share, so an address found busy is found busy again and nothing else changes.
+3. **No follow-up the history limit stops at once** (`tooBusyToFollow`). None is offered where the trace
+   stopped at the address for its history limit, or found it a busy wallet by that limit, at the limit the
+   follow-up would use: "Too busy to follow: this address has more than 2,000 movements of USDT, more than this
+   trace reads (its history limit, 2,000 movements per address). A trace on from here would stop at once, so
+   none is offered." Where the source's own counts of the address (every asset) are past the limit, the
+   same with "Most likely", since those counts include other assets. Instead of the button, "Open the trace
+   form" opens that trace filled in and not run, to raise the limit first. The busy wallet stays an end, its
+   words in "What you can do now" unchanged.
+4. **"Too busy to follow", never "data error".** The app shows such a lead as "Not followed: too busy to follow
+   (more than 2000 movements of USDT)" in every view and report (`leadTitle` in `lib/meaning.ts`). The engine's
+   own words stay in the saved record, where the verifier, the short-trace set and the blind reference read
+   them.
+
+### Consequences
+
+- The person sees how much of a lead a follow-up takes before running it, and can trace each other transfer.
+  Seven transfers still need seven traces; a trace from several seeds at once stays open (it needs the engine
+  and the board's join to take a set of seeds with one accounting).
+- The followed trace's own page says it follows only its share of that transfer, as before; it does not repeat
+  "1 of 7".
+- Nothing is offered where it is known to fail; where it is only likely, the form is one click away.
