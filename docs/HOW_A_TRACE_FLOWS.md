@@ -26,6 +26,12 @@ same road through the files named in brackets. For the rules themselves read
   others), through the SQLite cache in `crates/ct-store`. Free sources only (DATA_SOURCES.md).
 - **Labels.** `crates/ct-labels`: the built-in packs of `data/labels`, the user's own, looked up by the
   engine at each address. A label is an attribution by its source, never a fact.
+- **Several payments at once (ADR-0095).** The forms' "Add another payment" (`components/MorePayments.tsx`),
+  an address page's tick boxes (`lib/tickStarts.ts`) and a lead of several transfers
+  (`nextTrace` in `components/DetailsPanel.tsx`) all make one request with the other starts in `more`
+  (`lib/route.ts` writes them into the link). The engine gives one result with one accounting; money one
+  start paid into another ends in a lead with the stop reason `at_start`, which `lib/model.ts` keeps out of
+  every share (`shareBase`) and `lib/starts.ts` words.
 - **Why a verdict was given.** `crates/ct-trace/src/rules.rs` lists every rule with its numbers; the
   UI's "Why am I seeing this?" prints it.
 - **Checking the facts afterwards.** "Verify facts" (`crates/ct-service/src/verify.rs`) hands what the
