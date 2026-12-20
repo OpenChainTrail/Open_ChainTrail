@@ -281,6 +281,15 @@ try {
   await page.waitForSelector('.task[data-task="verify"][data-state="running"]', { timeout: 10000 });
   await nav("Labels").click();
   await page.waitForSelector(".page-inner");
+  // The Labels page shows the short form (ADR-0085): the credits on screen, the packs folded, found by a word.
+  await page.locator(".pack-fold").waitFor({ timeout: 10000 });
+  check(!(await page.locator(".pack-fold").evaluate((d) => d.open)) && (await page.locator(".pack-fold > summary").textContent()).includes("packs"), "the list of label packs is folded under one line");
+  check((await page.locator(".page-inner").textContent()).includes("CC BY 4.0"), "the label sources' credits stay on screen");
+  await page.locator(".pack-fold > summary").click();
+  const allPacks = await page.locator(".pack-fold .pack").count();
+  await page.getByLabel("Find a source").fill("OFAC");
+  const ofacPacks = await page.locator(".pack-fold .pack").count();
+  check(allPacks > 1 && ofacPacks >= 1 && ofacPacks < allPacks, `a word finds the packs (${ofacPacks} of ${allPacks} for "OFAC")`);
   check(/^Check of the facts Facts of forward from /.test(await page.locator(".task-what").textContent()), "a check of a trace's facts is listed too, by what it checks");
   await page.waitForFunction(() => /checked; checking /.test(document.querySelector(".task-state")?.textContent ?? ""), null, { timeout: 5000 }).catch(() => {});
   check(/running · \d+ of \d+ checked; checking (transactions|an address)/.test(await page.locator(".task-state").textContent()), "with how many facts are checked and what kind it checks now");
