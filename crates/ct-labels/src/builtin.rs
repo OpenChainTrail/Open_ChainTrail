@@ -82,7 +82,7 @@ mod tests {
         assert!(all.iter().all(|r| r.entity == "Binance"));
     }
 
-    /// Kraken's own word in a court record lifts its hot wallets above the 2021 Etherscan crawl:
+    /// Kraken's own word in a court record lifts its hot wallets above the Etherscan crawl (Low):
     /// the label a trace uses is Kraken's statement, Medium, with its caution and date.
     #[test]
     fn an_exchanges_statement_in_court_comes_before_the_crawl() {
@@ -104,7 +104,7 @@ mod tests {
     }
 
     /// KuCoin's own notice of its 2020 theft, read with the ledger (ADR-0091), lifts its hot wallet
-    /// above the 2021 crawl: the label a trace uses is our match, Medium, dated to the notice, with a
+    /// above the Etherscan crawl: the label a trace uses is our match, Medium, dated to the notice, with a
     /// caution that says the wallet was retired that day.
     #[test]
     fn an_exchanges_incident_notice_comes_before_the_crawl() {

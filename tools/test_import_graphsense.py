@@ -87,6 +87,23 @@ class Main(unittest.TestCase):
         self.assertEqual((tornado["listed_from"], tornado["listed_to"]), ("2022-08-08", "2025-03-21"))
         self.assertIn("not that they are sanctioned now", tornado["caution"])
 
+    def test_a_pack_states_the_date_of_its_tags_not_of_a_later_edit(self):
+        # GraphSense's file of Etherscan exchange names is dated 2023-08-16, the day "actors" were linked;
+        # its tags are those added on 2022-09-06. The pack says the tags' date, and its caution the same.
+        self.write_tags(PACK.replace("title: test pack", "title: test pack\nlastmod: 2023-08-16 12:18:52.619444"))
+        ig.PACKS = [dict(file="test.yaml", id="gs-test", drop={DROPPED: "reviewed"}, **ig.ETHERSCAN_2022)]
+        ig.main()
+        import tomllib
+        with open(self.pack(), "rb") as f:
+            pack = tomllib.load(f)["pack"]
+        self.assertEqual(pack["as_of"], "2022-09-06")
+        self.assertIn("by September 2022", pack["caution"])
+        self.assertEqual(pack["confidence"], "low")
+        by_id = {p["id"]: p for p in self.saved[0]}
+        self.assertEqual(by_id["gs-etherscan-exchanges"]["as_of"], "2022-09-06")
+        self.assertIn("in 2021", by_id["gs-etherscan-labels"]["caution"])
+        self.assertNotIn("as_of", by_id["gs-etherscan-labels"])  # that file's own date, 2021-11-04, is the tags'
+
     def test_an_emptied_tag_pack_never_leaves_its_old_pack_unlisted(self):
         ig.PACKS = [dict(file="test.yaml", id="gs-test")]
         ig.main()

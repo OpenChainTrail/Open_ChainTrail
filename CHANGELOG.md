@@ -31,6 +31,10 @@ GitHub also say what the accuracy gate checked on that commit.
   the DAO's own open-source app. The label says beside it that this is the DAO's own wallet, not the ShapeShift
   exchange that closed in 2021 and not a customer's deposit.
 
+- The names taken from Etherscan's lists of exchanges, markets, miners, mixers and gambling sites now state one
+  date: September 2022, when the open collection they come through copied them. The label's caution said 2021
+  and the exchange list's own date said 2023 before; no name or confidence changes.
+
 **Safer case files**
 - A picture you add to a case no longer carries the details a phone or camera hides in its file: where it was
   taken, the phone, a name, the time. The app takes them out and says so; what the picture shows is unchanged.
