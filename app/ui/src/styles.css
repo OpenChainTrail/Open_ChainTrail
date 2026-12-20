@@ -6308,3 +6308,46 @@ a.mono,
     grid-template-columns: 1fr;
   }
 }
+
+/* An account transaction page opens with what it paid and "Follow it" (ADR-0081 addendum). */
+.follow-box {
+  display: grid;
+  gap: 10px;
+}
+.follow-one {
+  font-size: var(--text-l);
+}
+.follow-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.follow-rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+.follow-tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.follow-tick input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex: none;
+}
+.follow-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
