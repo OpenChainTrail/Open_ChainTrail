@@ -44,3 +44,8 @@ asks the explorer, as it would if they typed the address there.
   already says ("Links you open yourself (explorers, documentation) go to those sites in your browser").
 - A name found this way stays the person's own: to use it in the app they add their own label, which the
   app marks as theirs.
+
+## Addendum (2026-12-20)
+
+"Who sees your lookups", PRIVACY.md and the README now list each explorer's host as a link the person opens,
+per chain ([ADR-0090](0090-hidden-details-and-imported-text.md) point 8).

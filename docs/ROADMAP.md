@@ -1107,7 +1107,8 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       (`cases/pictures/clean.rs`, `lib/pictureClean.ts`, the same bytes on `tests/fixtures/pictures`); one check
       of text-direction and invisible characters (`ct_core::text`) for label packs, typed labels and every string
       of an imported case (`cases/imported_text.rs`), refused in words with the place named; imports read into
-      typed records with each trace kept as received text (a 30.5 MiB file at 5.5 times its size)
+      typed records with each trace kept as received text (a 30.5 MiB file at 5.5 times its size); PRIVACY.md's
+      update check, the explorers and OFAC's store in "Who sees your lookups"; the README checks a download first
 
 ## Later
 - Watchlists and alerts when traced funds move

@@ -49,9 +49,9 @@ export function WhoSees() {
         </div>
       ))}
       <p className="muted small" style={{ maxWidth: "75ch" }}>
-        Links you open yourself (explorers, documentation) go to those sites in your browser. Case files, the cache and
-        the log stay in your ChainTrail data folder on this computer; full-disk encryption (FileVault, BitLocker, LUKS)
-        protects them if the computer is lost. The same list is in PRIVACY.md.
+        Other links you open yourself (documentation, a provider's sign-up page) go to those sites in your browser.
+        Case files, the cache and the log stay in your ChainTrail data folder on this computer; full-disk encryption
+        (FileVault, BitLocker, LUKS) protects them if the computer is lost. The same list is in PRIVACY.md.
       </p>
     </section>
   );

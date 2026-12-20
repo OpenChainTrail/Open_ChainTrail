@@ -56,19 +56,27 @@ bridges end at their label.
 **Desktop app.** Download the installer for your system from the
 [releases page](../../releases) (built by the [release workflow](.github/workflows/release.yml)):
 `.msi` or `-setup.exe` for Windows, `.dmg` for macOS (`aarch64` for Apple Silicon; `x64` for
-Intel, from 0.4), `.deb`, `.rpm` or `.AppImage` for Linux. Early builds are not code-signed, so your system
-warns before opening them:
+Intel, from 0.4), `.deb`, `.rpm` or `.AppImage` for Linux.
+
+**Check it before you open it.** Download the release's `SHA256SUMS` into the same folder and run
+`sha256sum -c SHA256SUMS --ignore-missing` (macOS: `shasum -a 256 -c SHA256SUMS --ignore-missing`):
+your installer's line must end in `OK`. On Windows, PowerShell's `Get-FileHash <installer>` must
+give the hash on the installer's line in the file (it prints it in capitals). With the GitHub CLI,
+`gh attestation verify <installer> --repo <owner>/<repo>` also shows it was built here, by the
+release workflow (the release notes give the command in full). Delete a file that fails either check.
+
+Early builds are not code-signed, so your system warns before opening them. Open anyway only a
+file that passed the check:
 
 - Windows: on "Windows protected your PC", choose *More info*, then *Run anyway*.
-- macOS: open the app once, then *System Settings → Privacy & Security → Open Anyway*. If
-  macOS says the app is damaged, run `xattr -dr com.apple.quarantine /Applications/ChainTrail.app`.
+- macOS: open the app once, then *System Settings → Privacy & Security → Open Anyway*. If macOS
+  still says the app is damaged, `xattr -dr com.apple.quarantine /Applications/ChainTrail.app`
+  takes macOS's download mark off that one app, so macOS stops checking it: only for an app from a
+  checked download.
 - Linux AppImage: `chmod +x ChainTrail_*.AppImage` first.
 
-To check a download is the file this repository built (from 0.4 on):
-`sha256sum -c SHA256SUMS --ignore-missing` (macOS: `shasum -a 256 -c SHA256SUMS --ignore-missing`;
-Windows PowerShell: `Get-FileHash <installer>`, whose hash, in capitals, must equal the installer's line in the file)
-with the release's `SHA256SUMS`, or, with the GitHub CLI, `gh attestation verify <installer> --repo <owner>/<repo>` (the release notes give
-the command in full). From 0.4 on, each release's notes say what was checked on its commit.
+Releases from 0.4 on carry `SHA256SUMS` and the build record, and their notes say what was
+checked on their commit.
 
 Test builds of the latest `main` (not releases: their version reads `<version>+test.<commit>`,
 and their installers carry the build number `<version>+<run number>`) are on the [Test build](../../actions/workflows/test-build.yml) runs: open the newest run and
@@ -218,7 +226,10 @@ as Settings → *Who sees your lookups* lists it:
 - Issuer freeze lists on an address page, asked again of a second source: the Infura node of the
   chain with your key (ethereum-rpc.publicnode.com without one on Ethereum), tron-rpc.publicnode.com
   on Tron.
-- The OFAC list, only when you update it: sanctionslistservice.ofac.treas.gov.
+- The OFAC list, only when you update it: sanctionslistservice.ofac.treas.gov, which sends the download on
+  to wc2h-sls-prod-public-published.s3.us-gov-west-1.amazonaws.com (OFAC's store at Amazon Web Services).
+- An explorer's page, only when you open its link at an end no label names: etherscan.io, arbiscan.io,
+  optimistic.etherscan.io, basescan.org or tronscan.org, in your browser.
 - A wrong-label report, only when you open "Report this label as wrong": github.com, in your browser (it names the address, in a public issue).
 - Whether a newer version exists, only when you press "Check for a newer version" in Settings: api.github.com
   (never at start or on its own; nothing is downloaded or installed).

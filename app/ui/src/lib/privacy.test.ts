@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import privacyMd from "../../../../PRIVACY.md?raw";
 import readme from "../../../../README.md?raw";
+import explorers from "./explorer.ts?raw";
 import { AREA_NAMES, PRIVACY_ROWS, allHosts, privacyAnchor, rowsFor, whoSeesName } from "./privacy";
 
 // The Rust code that sends requests: every host it names must be in the list.
@@ -35,6 +36,21 @@ describe("who sees your lookups", () => {
     const listed = new Set(allHosts());
     const missing = codeHosts().filter((h) => !listed.has(h));
     expect(missing).toEqual([]);
+  });
+
+  it("lists every explorer the app offers a link to, as a link the person opens", () => {
+    const hosts = [...explorers.matchAll(/"https:\/\/([a-z0-9][a-z0-9.-]*[a-z0-9])\//g)].map((m) => m[1]!);
+    expect(hosts.length).toBeGreaterThanOrEqual(5);
+    const opened = new Set(PRIVACY_ROWS.filter((r) => r.action === "Links you open yourself").flatMap((r) => r.hosts.map((h) => h.host)));
+    expect(hosts.filter((h) => !opened.has(h))).toEqual([]);
+  });
+
+  it("names the store the OFAC download is sent on to", () => {
+    const labels = rowsFor("labels").find((r) => r.action === "Label updates")!;
+    expect(labels.hosts.map((h) => h.host)).toEqual([
+      "sanctionslistservice.ofac.treas.gov",
+      "wc2h-sls-prod-public-published.s3.us-gov-west-1.amazonaws.com",
+    ]);
   });
 
   it("is the list PRIVACY.md and the README print", () => {

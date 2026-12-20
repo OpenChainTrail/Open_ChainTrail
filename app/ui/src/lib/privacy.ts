@@ -36,6 +36,13 @@ export const AREA_NAMES: Record<PrivacyArea, string> = {
   app: "ChainTrail itself",
 };
 
+/** An explorer's page, opened by the person at an end no label names (`lib/explorer.ts`, ADR-0086). */
+const EXPLORER_PAGE =
+  "an address's page, only when you open its link at an end no label names: in your browser, which sends the explorer the address; ChainTrail never reads the page";
+
+/** Where OFAC's download address sends the file on to (checked 2026-12-20; `ct_labels::ofac`). */
+const OFAC_STORE = "wc2h-sls-prod-public-published.s3.us-gov-west-1.amazonaws.com";
+
 const SOURCIFY: HostUse[] = [
   { host: "sourcify.dev", what: "names of verified contracts the trace meets" },
   { host: "api.4byte.sourcify.dev", what: "names of the methods transactions call" },
@@ -65,7 +72,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
       { host: "eth-mainnet.g.alchemy.com", what: "transactions, addresses, balances and histories", key: "required" },
       {
         host: "mainnet.infura.io",
-        what: "an address page's issuer freeze lists, asked again (with your key; ethereum-rpc.publicnode.com without one)",
+        what: "an address page's issuer freeze lists, asked again (ethereum-rpc.publicnode.com when no key is saved)",
         key: "optional",
       },
       { host: "ethereum-rpc.publicnode.com", what: "the freeze lists asked again, when no Infura key is saved" },
@@ -85,6 +92,11 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
       },
       ...SOURCIFY,
     ],
+  },
+  {
+    area: "ethereum",
+    action: "Links you open yourself",
+    hosts: [{ host: "etherscan.io", what: EXPLORER_PAGE }],
   },
   {
     area: "rollups",
@@ -115,6 +127,15 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
     ],
   },
   {
+    area: "rollups",
+    action: "Links you open yourself",
+    hosts: [
+      { host: "arbiscan.io", what: EXPLORER_PAGE },
+      { host: "optimistic.etherscan.io", what: "the same for OP Mainnet" },
+      { host: "basescan.org", what: "the same for Base" },
+    ],
+  },
+  {
     area: "tron",
     action: "Lookups and traces",
     hosts: [
@@ -132,12 +153,21 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
     ],
   },
   {
+    area: "tron",
+    action: "Links you open yourself",
+    hosts: [{ host: "tronscan.org", what: EXPLORER_PAGE }],
+  },
+  {
     area: "labels",
     action: "Label updates",
     hosts: [
       {
         host: "sanctionslistservice.ofac.treas.gov",
         what: "the US sanctions list, only when you press Update the OFAC list now",
+      },
+      {
+        host: OFAC_STORE,
+        what: "the same file: OFAC's server hands the download on to its store at Amazon Web Services, which sees the request too",
       },
     ],
   },

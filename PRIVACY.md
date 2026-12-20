@@ -1,7 +1,8 @@
 # Privacy
 
 ChainTrail is a desktop app with no server of its own. **The project collects nothing**: no
-account, no analytics, no telemetry, no crash reports, no update checks.
+account, no analytics, no telemetry, no crash reports, and no update check of its own accord (it
+asks for the latest version only when you press "Check for a newer version", below).
 
 ## What stays on your computer
 
@@ -38,7 +39,8 @@ app (kept in `app/ui/src/lib/privacy.ts`; a test checks that this file names eve
 | Ethereum and rollups | lookups, traces, Verify facts | sourcify.dev, api.4byte.sourcify.dev | names of the contracts met and of the methods called: contract addresses and method selectors, not the wallets you trace |
 | Tron | lookups, traces, Verify facts | api.trongrid.io, apilist.tronscanapi.com (keys optional) | transactions, addresses, histories, block heights |
 | Ethereum, rollups, Tron | address pages and freeze requests | mainnet.infura.io, arbitrum-mainnet.infura.io, optimism-mainnet.infura.io, base-mainnet.infura.io (your key), ethereum-rpc.publicnode.com (no key), tron-rpc.publicnode.com | whether the address is on Tether's or Circle's freeze list, asked again of a second source |
-| Labels | only when you press "Update the OFAC list now" | sanctionslistservice.ofac.treas.gov | the US sanctions list |
+| Labels | only when you press "Update the OFAC list now" | sanctionslistservice.ofac.treas.gov, which sends the download on to OFAC's store at Amazon Web Services, wc2h-sls-prod-public-published.s3.us-gov-west-1.amazonaws.com | the US sanctions list |
+| Ethereum, rollups, Tron | only when you open an explorer's link at an end no label names | etherscan.io, arbiscan.io, optimistic.etherscan.io, basescan.org, tronscan.org, in your browser | the address's page (your browser sends the explorer the address; ChainTrail never reads the page) |
 | Labels | only when you open "Report this label as wrong" | github.com, in your browser | the address and the label pack, in a public issue under your GitHub account |
 | ChainTrail itself | only when you press "Check for a newer version" in Settings | api.github.com | the number of the latest published version; nothing about you or your lookups is sent |
 | ChainTrail itself | only when you tick "add a timestamp" and save an evidence bundle | a.pool.opentimestamps.org, b.pool.opentimestamps.org | one hash of 32 bytes: the bundle's fingerprint hashed with 16 random bytes, so neither the fingerprint nor anything about the trace is sent |
@@ -59,8 +61,8 @@ A timestamp in a bundle names the calendar that answered. `ots upgrade`, run lat
 OpenTimestamps client, asks that calendar (for example alice.btc.calendar.opentimestamps.org) for
 the rest of the proof: ChainTrail itself never does.
 
-Nothing else is sent: not your cases, notes, findings or labels. Links you open yourself
-(explorers, documentation) go to those sites in your browser. Each service's own privacy policy
+Nothing else is sent: not your cases, notes, findings or labels. Other links you open yourself
+(documentation, a provider's sign-up page) go to those sites in your browser. Each service's own privacy policy
 and terms apply to what it receives. The app identifies itself to these services as
 `chaintrail/<version>` (TronGrid's key settings ask that apps identify themselves).
 

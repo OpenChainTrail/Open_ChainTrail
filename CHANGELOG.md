@@ -14,6 +14,9 @@ GitHub also say what the accuracy gate checked on that commit.
 - A label pack or a case file with a hidden character that can make text read as something else (for example
   "Coinbase" made of other letters in another order) is refused, and the message says where it is.
 - Importing a large case file takes much less memory.
+- "Who sees your lookups" also lists the explorers you can open from a trace and the server the OFAC list is
+  downloaded from; the privacy statement no longer says there is no update check (there is one, when you press
+  it). The README now says to check a download against the release's checksums before opening it.
 
 **A calmer screen**
 - River names no longer print over each other or off the edge; a crowded name is shortened, its share always
