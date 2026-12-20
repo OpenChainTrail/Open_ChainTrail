@@ -554,7 +554,7 @@ function GroupDetails({
       </div>
       <p>
         {single ? <Amount units={single.amount} asset={single.asset} /> : shortAmounts(g.amounts)}{" "}
-        <span className="muted small">{formatShare(g.equiv, trace.seedAmount)} of the traced amount</span>
+        <span className="muted small">{formatShare(g.equiv, trace.shareBase)} of the traced amount</span>
       </p>
       <p className="small muted">
         {chain ? (
@@ -673,7 +673,7 @@ function DetailsBody({
         </div>
         <p>
           {amounts.length === 1 ? <Amount units={amounts[0]!.amount} asset={amounts[0]!.asset} /> : shortAmounts(amounts)}{" "}
-          <span className="muted small">{formatShare(equiv, t.seedAmount)} of the traced amount</span>
+          <span className="muted small">{formatShare(equiv, t.shareBase)} of the traced amount</span>
         </p>
         <p className="small">
           From <span className="mono">{label(el.data.source)}</span> to <span className="mono">{label(el.data.target)}</span>
@@ -749,7 +749,7 @@ function EdgeDetails({ trace, edgeId, onClose }: { trace: Trace; edgeId: string;
       </div>
       <p>
         <Amount units={e.amount} asset={e.asset} />{" "}
-        <span className="muted small">{formatShare(e.equiv, t.seedAmount)} of the traced amount</span>
+        <span className="muted small">{formatShare(e.equiv, t.shareBase)} of the traced amount</span>
       </p>
       {whole.amount !== null && whole.amount > 0 && (
         <p className="small">
@@ -829,7 +829,7 @@ function AccountEdgeDetails({ trace, edge: e, onClose }: { trace: Trace; edge: M
       </div>
       <p>
         <Amount units={e.amount} asset={e.asset} />{" "}
-        <span className="muted small">{formatShare(e.equiv, t.seedAmount)} of the traced amount</span>
+        <span className="muted small">{formatShare(e.equiv, t.shareBase)} of the traced amount</span>
       </p>
       {assetKey(e.asset) !== assetKey(t.seedAsset) && (
         <p className="small muted">
@@ -1224,7 +1224,7 @@ function NodeDetails({
           <strong>
             <Term id={leadKindTerm(lead.kind, t.chain === "bitcoin")}>{leadKindName(lead.kind, t.chain)}</Term>:
           </strong>{" "}
-          <Amount units={lead.amount} asset={lead.asset} /> <span className="muted small">{formatShare(lead.equiv, t.seedAmount)}</span>
+          <Amount units={lead.amount} asset={lead.asset} /> <span className="muted small">{formatShare(lead.equiv, t.shareBase)}</span>
         </p>
       )}
       {/* Answer first, details on click (ADR-0055): what to do and what it means open in place. */}

@@ -116,7 +116,7 @@ export function AccountRequestBlock({ trace: t, node, lead }: { trace: Trace; no
       ? `Transaction: ${single.txid} (${formatUtc(single.time)}): ${line(single)}`
       : `Transactions (${deposits.length}, oldest first):`,
     ...(single ? [] : deposits.map((d) => `  - ${d.txid} (${formatUtc(d.time)}): ${line(d)}`)),
-    `Traced total: ${amountText(a, tracedTotal)}${assetKey(a) === assetKey(t.seedAsset) ? `, ${formatShare(tracedTotal, t.seedAmount)} of the traced amount` : ` (after a swap; ${formatShare(lead.equiv, t.seedAmount)} of the traced amount)`}`,
+    `Traced total: ${amountText(a, tracedTotal)}${assetKey(a) === assetKey(t.seedAsset) ? `, ${formatShare(tracedTotal, t.shareBase)} of the traced amount` : ` (after a swap; ${formatShare(lead.equiv, t.shareBase)} of the traced amount)`}`,
     `Shortest route (transactions from the start): ${lead.path.join(" -> ")}`,
     `Amounts follow the ${RULE_NAMES[t.rule]} rule: where traced funds were mixed with other funds (or swapped), amounts are allocations, not on-chain facts.`,
   ].join("\n");

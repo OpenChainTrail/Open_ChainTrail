@@ -260,7 +260,7 @@ export function routeBlocks(t: Trace, after: (lead: number) => Block[] = () => [
     if (out.length === 0) out.push({ kind: "heading", level: 2, text: "The main route" });
     out.push({
       kind: "route",
-      title: `Route ${t.direction === "backward" ? "from" : "to"} the lead “${l.title}” (${formatShare(l.equiv, t.seedAmount)} of the traced amount)`,
+      title: `Route ${t.direction === "backward" ? "from" : "to"} the lead “${l.title}” (${formatShare(l.equiv, t.shareBase)} of the traced amount)`,
       steps: r.steps,
       more: r.more,
     });

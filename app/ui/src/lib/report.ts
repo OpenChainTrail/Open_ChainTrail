@@ -591,7 +591,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   out.push({
     kind: "fields",
     rows: [
-      { label: `Leads (${formatInt(t.leads.length)})`, value: `${amount(leadsTotal)} (${formatShare(leadsTotal, t.seedAmount)})` },
+      { label: `Leads (${formatInt(t.leads.length)})`, value: `${amount(leadsTotal)} (${formatShare(leadsTotal, t.shareBase)})` },
       { label: "Fees", value: t.chain === "bitcoin" && t.fees > 0n ? `${amount(t.fees)} (transaction fees, and the few satoshis rounding leaves)` : amount(t.fees) },
       { label: "Small branches", value: `${amount(t.belowThreshold)} in branches under ${amount(t.minAmount)}, not followed` },
       ...(t.overAllocated > 0n
@@ -633,7 +633,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
           String(i + 1),
           `${l.title}\n${leadKindName(l.kind, t.chain)}${l.category ? `, ${categoryName(l.category)}` : ""}${l.address ? `\n${l.address}` : ""}`,
           amountText(l),
-          formatShare(l.equiv, t.seedAmount),
+          formatShare(l.equiv, t.shareBase),
           CONFIDENCE_NAMES[l.confidence],
           `${describeClaim(l.claim).kind}; amount ${isAllocated(t, l) ? "allocated" : "on-chain"}`,
         ]),
@@ -671,7 +671,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
           { label: "Kind", value: `${leadKindName(l.kind, t.chain)}${l.category ? `, ${categoryName(l.category)}` : ""}` },
           ...(l.address ? [{ label: "Address", value: l.address, mono: true }] : []),
           { label: "Amount", value: amountText(l) },
-          { label: "Share", value: `${formatShare(l.equiv, t.seedAmount)} of the traced amount` },
+          { label: "Share", value: `${formatShare(l.equiv, t.shareBase)} of the traced amount` },
           { label: "Amount basis", value: amountBasis(t, l) },
           ...(part !== null && isAllocated(t, l)
             ? [{ label: "At least", value: `${amount(part, l.asset)} of it whatever the allocation rule` }]

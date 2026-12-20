@@ -47,7 +47,7 @@ import type {
 } from "../api/types";
 import { NATIVE } from "./assets";
 import { type CrossFacts, type CrossStatus, crossFacts, crossLabel } from "./cross";
-import { formatUnitsShort, shortId } from "./format";
+import { formatShare, formatUnitsShort, shortId } from "./format";
 import { leadTitle } from "./meaning";
 import { href } from "./route";
 
@@ -242,6 +242,23 @@ export interface MLabelSeen {
   claim: Claim;
 }
 
+/** One start of a trace: a Bitcoin output or the payment to one address, or what an account
+ * transaction paid one address. A trace has one, or several with one accounting (ADR-0095). */
+export interface MStart {
+  txid: string;
+  /** Bitcoin: the output, where the start is one output (null for a payment of several). */
+  vout: number | null;
+  /** Who was paid. */
+  address: string | null;
+  /** Account chains: who paid (the first sender the report names). */
+  from: string | null;
+  /** As on chain. */
+  amount: bigint;
+  /** The part of it that is traced (less when continuing with a share). */
+  traced: bigint;
+  time: number | null;
+}
+
 export interface Trace {
   chain: Chain;
   direction: Direction;
@@ -249,6 +266,12 @@ export interface Trace {
   seed: string;
   seedAsset: MAsset;
   seedAmount: bigint;
+  /** Every start, the first one first: one, or several (ADR-0095). */
+  starts: MStart[];
+  /** What shares are shares of: the traced amount less what one start paid into another
+   * (the `at_start` leads, as seed equivalents), so that the real ends add up to the whole.
+   * The traced amount itself in a trace from one start. */
+  shareBase: bigint;
   minAmount: bigint;
   /** The rule as the report names it ("pro-rata", "fifo", …). */
   allocation: string;
@@ -301,6 +324,100 @@ function withStartLabels(nodes: MNode[], labels: MLabelSeen[]): MNode[] {
   });
 }
 
+// ---- several starts (ADR-0095) ----------------------------------------------------------------
+
+/** The most starts one trace takes (`ct_trace::btc::MAX_STARTS`). */
+export const MAX_STARTS = 200;
+
+/** Money of one start that reached a payment that is itself another start: counted at that
+ * start and followed from there. Not an end of the trace and not a limit of it. */
+export function isAtStart(l: { kind: LeadKind }): boolean {
+  return l.kind.kind === "unexplored" && l.kind.stop.reason === "at_start";
+}
+
+/** A trace from several starts. */
+export function severalStarts(t: Trace): boolean {
+  return t.starts.length > 1;
+}
+
+/** What the starts count twice: the sum of the `at_start` leads, in the seed asset. */
+export function countedTwice(t: Trace): bigint {
+  return t.seedAmount - t.shareBase;
+}
+
+/** A lead's share of the traced amount as text, of `shareBase`; null for money counted at
+ * another start, which has an amount and no share. */
+export function leadShare(t: Trace, l: { kind: LeadKind; equiv: bigint }): string | null {
+  return isAtStart(l) ? null : formatShare(l.equiv, t.shareBase);
+}
+
+function shareBaseOf(seedAmount: bigint, leads: MLead[]): bigint {
+  const twice = leads.reduce((s, l) => (isAtStart(l) ? s + l.equiv : s), 0n);
+  return twice > 0n && twice < seedAmount ? seedAmount - twice : seedAmount;
+}
+
+/** The starts of a Bitcoin trace: the seed text names each ("N starts: txid:vout; txid →
+ * address"), the seed outputs give their amounts. One start otherwise, of every seed output. */
+function btcStarts(r: TraceView["report"]): MStart[] {
+  const outs = r.seed_outputs;
+  const one = (list: typeof outs, txid: string, vout: number | null, address: string | null): MStart => ({
+    txid,
+    vout,
+    address: address ?? list[0]?.address?.value ?? null,
+    from: null,
+    amount: list.reduce((s, o) => s + big(o.amount), 0n),
+    traced: list.reduce((s, o) => s + big(o.traced !== undefined && o.traced !== 0 ? o.traced : o.amount), 0n),
+    time: list.find((o) => o.time !== null)?.time ?? null,
+  });
+  const m = /^\d+ starts: (.+)$/.exec(r.seed);
+  if (m) {
+    const parts = m[1]!.split("; ").map((part) => {
+      const out = /^([0-9a-fA-F]{64}):(\d+)$/.exec(part);
+      if (out) {
+        const list = outs.filter((o) => o.txid === out[1] && o.vout === Number(out[2]));
+        return list.length > 0 ? one(list, out[1]!, Number(out[2]), null) : null;
+      }
+      const pay = /^([0-9a-fA-F]{64}) → (\S+)$/.exec(part);
+      if (pay) {
+        const list = outs.filter((o) => o.txid === pay[1] && o.address?.value === pay[2]);
+        return list.length > 0 ? one(list, pay[1]!, list.length === 1 ? list[0]!.vout : null, pay[2]!) : null;
+      }
+      return null;
+    });
+    if (parts.every((x) => x !== null)) return parts as MStart[];
+    // A seed text this does not read (a trail cut short): each seed output is a start.
+    return outs.map((o) => one([o], o.txid, o.vout, null));
+  }
+  const first = outs[0];
+  if (!first) return [];
+  const same = outs.every((o) => o.address?.value === first.address?.value);
+  return [{ ...one(outs, first.txid, outs.length === 1 ? first.vout : null, null), address: same ? (first.address?.value ?? null) : null }];
+}
+
+/** A point's lead without the money counted at another start: that money is not an end at the
+ * point, it goes on from the start it reached. */
+function withoutAtStart(lead: MNodeLead | null, leads: MLead[]): MNodeLead | null {
+  if (!lead) return null;
+  const all = [lead.index, ...lead.others];
+  const real = all.filter((i) => leads[i] && !isAtStart(leads[i]!));
+  if (real.length === all.length) return lead;
+  if (real.length === 0) return null;
+  const named = (l: MLead) => l.kind.kind === "endpoint" || l.kind.kind === "mined" || l.kind.kind === "burned";
+  const main = real.reduce((a, b) => {
+    const [x, y] = [leads[a]!, leads[b]!];
+    return (named(y) && !named(x)) || (named(y) === named(x) && y.equiv > x.equiv) ? b : a;
+  });
+  const l = leads[main]!;
+  return {
+    index: main,
+    kind: l.kind,
+    title: l.title,
+    confidence: l.confidence,
+    equiv: real.reduce((s, i) => s + leads[i]!.equiv, 0n),
+    others: real.filter((i) => i !== main).sort((a, b) => a - b),
+  };
+}
+
 // ---- Bitcoin -------------------------------------------------------------------------------
 
 const big = (n: number | string | null | undefined): bigint => BigInt(n ?? 0);
@@ -309,7 +426,7 @@ export function fromBtc(view: TraceView): Trace {
   const r = view.report;
   const leads: MLead[] = r.leads.map((l) => ({
     kind: l.kind,
-    title: l.title,
+    title: leadTitle(l.title, l.kind),
     category: l.category,
     address: l.address?.value ?? null,
     via: l.via?.value ?? null,
@@ -338,20 +455,23 @@ export function fromBtc(view: TraceView): Trace {
     entity: n.entity,
     category: n.category,
     confidence: n.confidence,
-    lead: n.lead
-      ? {
-          index: n.lead.index,
-          kind: n.lead.kind,
-          title: n.lead.title,
-          confidence: n.lead.confidence,
-          equiv: big(n.lead.amount),
-          others: n.lead.others,
-        }
-      : null,
+    lead: withoutAtStart(
+      n.lead
+        ? {
+            index: n.lead.index,
+            kind: n.lead.kind,
+            title: n.lead.title,
+            confidence: n.lead.confidence,
+            equiv: big(n.lead.amount),
+            others: n.lead.others,
+          }
+        : null,
+      leads,
+    ),
     asset: BTC,
     amountIn: big(n.amount_in),
     amountOut: big(n.amount_out),
-    leadAmount: big(n.lead?.amount),
+    leadAmount: withoutAtStart(n.lead ? { ...n.lead, equiv: big(n.lead.amount) } : null, leads)?.equiv ?? 0n,
     equivIn: big(n.amount_in),
     equivOut: big(n.amount_out),
   });
@@ -361,6 +481,8 @@ export function fromBtc(view: TraceView): Trace {
     seed: r.seed,
     seedAsset: BTC,
     seedAmount: big(r.seed_amount),
+    starts: btcStarts(r),
+    shareBase: shareBaseOf(big(r.seed_amount), leads),
     minAmount: big(r.min_amount),
     allocation: r.allocation,
     rule: "pro_rata",
@@ -512,6 +634,30 @@ export function fromAccount(view: AccountTraceView): Trace {
   const seedParts = /^(\S+) → (\S+)/.exec(r.seed);
   const seedHash = r.seed_tx ?? seedParts?.[1] ?? "";
   const recipient = r.seed_to?.value ?? seedParts?.[2] ?? "";
+  // Every start: several where the report lists them (ADR-0095), else the one it names.
+  const starts: MStart[] =
+    r.starts && r.starts.length > 1
+      ? r.starts.map((x) => ({
+          txid: x.tx,
+          vout: null,
+          address: x.to.value,
+          from: x.from.value,
+          amount: big(x.amount),
+          traced: big(x.traced),
+          time: x.time,
+        }))
+      : [
+          {
+            txid: seedHash,
+            vout: null,
+            address: recipient || null,
+            from: r.seed_from?.value ?? null,
+            amount: big(r.seed_transfer_amount ?? r.seed_amount),
+            traced: big(r.seed_amount),
+            time: r.seed_time ?? null,
+          },
+        ];
+  const several = starts.length > 1;
 
   // Poison: every amount is an upper bound (ADR-0012), whatever the report says about the
   // funds being mixed. An amount the report calls an on-chain fact is shown as what it is.
@@ -587,7 +733,13 @@ export function fromAccount(view: AccountTraceView): Trace {
   // Backward: who sent the traced payment (the report says; older saved reports: the
   // sources' first hop, or a lead right there).
   const senders = new Set<string>();
-  if (!forward && r.seed_from) senders.add(r.seed_from.value);
+  if (several) {
+    // Each start's own payment is drawn below, from its sender to its recipient.
+    for (const x of starts) {
+      if (!forward && x.from) holds(x.from, seedAsset);
+      if (x.address) holds(x.address, seedAsset);
+    }
+  } else if (!forward && r.seed_from) senders.add(r.seed_from.value);
   else if (!forward) {
     for (const f of r.flows) if (f.hop === 1 && f.role.role === "source") senders.add(f.to.value);
     for (const l of leads) if (l.hops === 0 && l.address && assetKey(l.asset) === assetKey(seedAsset)) senders.add(l.address);
@@ -705,7 +857,30 @@ export function fromAccount(view: AccountTraceView): Trace {
   let seedTime: number | null = r.seed_time ?? null;
   if (seedTime === null)
     for (const l of leads) if (l.path[0] === seedHash && l.first_time !== null && l.hops === 0) seedTime = l.first_time;
-  if (!forward && recipient) {
+  if (!forward && several) {
+    for (const x of starts) {
+      if (!x.from || !x.address) continue;
+      const from = nodeFor(x.from, seedAsset);
+      const to = nodeFor(x.address, seedAsset);
+      edges.push({
+        id: `seed|${x.txid}|${x.from}|${x.address}`,
+        source: from.id,
+        target: to.id,
+        from: x.from,
+        to: x.address,
+        txid: x.txid,
+        hop: 0,
+        time: x.time,
+        asset: seedAsset,
+        amount: x.traced,
+        equiv: x.traced,
+        role: { role: "seed" },
+        peel: false,
+        note: "One of the payments traced back",
+        mixed_in: null,
+      });
+    }
+  } else if (!forward && recipient) {
     const list = [...senders];
     for (const sender of list) {
       const into = r.flows.filter((f) => f.hop === 1 && f.role.role === "source" && f.to.value === sender);
@@ -759,7 +934,8 @@ export function fromAccount(view: AccountTraceView): Trace {
   // through it, and the credit is one of its leads.
   const credited = (l: MLead) => l.kind.kind === "mined" && !/^Newly issued/.test(l.title);
   leads.forEach((l, i) => {
-    if (!l.address) return;
+    // Money counted at another start is not an end at that start's address: it goes on from there.
+    if (!l.address || isAtStart(l)) return;
     const n = nodeFor(l.address, l.asset);
     n.leadAmount += l.amount;
     n.hop = Math.min(n.hop, l.hops);
@@ -853,7 +1029,9 @@ export function fromAccount(view: AccountTraceView): Trace {
   });
 
   // The start: the recipient (forward: it holds the traced funds; backward: the payment's end).
-  if (recipient) nodeFor(recipient, seedAsset).seed = true;
+  if (several) {
+    for (const x of starts) if (x.address) nodeFor(x.address, seedAsset).seed = true;
+  } else if (recipient) nodeFor(recipient, seedAsset).seed = true;
 
   // Contracts only passed through in a swap are not drawn on their own.
   const used = new Set(edges.flatMap((e) => [e.source, e.target]));
@@ -865,6 +1043,8 @@ export function fromAccount(view: AccountTraceView): Trace {
     seed: r.seed,
     seedAsset,
     seedAmount: big(r.seed_amount),
+    starts,
+    shareBase: shareBaseOf(big(r.seed_amount), leads),
     minAmount: big(r.min_amount),
     allocation: r.allocation,
     rule: r.config.rule,

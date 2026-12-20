@@ -442,7 +442,7 @@ export function lookPastResult(t: Trace): LookPastResult {
   const names = [...new Set(leads.map((i) => t.leads[i]!.title))];
   const share = formatShare(
     leads.reduce((s, i) => s + t.leads[i]!.equiv, 0n),
-    t.seedAmount,
+    t.shareBase,
   );
   return {
     reached: true,
@@ -490,7 +490,7 @@ function nameOf(t: Trace, address: string): string {
 
 /** Backward traces: where most of the funds came from and what they passed through. */
 export function backwardSummary(t: Trace): BackwardSummary | null {
-  if (t.direction !== "backward" || t.seedAmount <= 0n) return null;
+  if (t.direction !== "backward" || t.shareBase <= 0n) return null;
   const bySource = new Map<string, bigint>();
   for (const l of t.leads) {
     const key = l.address ?? l.txid;
@@ -499,7 +499,7 @@ export function backwardSummary(t: Trace): BackwardSummary | null {
   const sorted = (m: Map<string, bigint>) => [...m].sort((a, b) => (b[1] > a[1] ? 1 : b[1] < a[1] ? -1 : a[0] < b[0] ? -1 : 1));
   const sources = sorted(bySource)
     .slice(0, 3)
-    .map(([address, equiv]) => ({ address, equiv, share: formatShare(equiv, t.seedAmount), name: nameOf(t, address) }));
+    .map(([address, equiv]) => ({ address, equiv, share: formatShare(equiv, t.shareBase), name: nameOf(t, address) }));
   // What an address carried is the larger of what came in and what went out (one side can be
   // cut by the limits), never more than the seed.
   const ins = new Map<string, bigint>();
@@ -517,12 +517,12 @@ export function backwardSummary(t: Trace): BackwardSummary | null {
     // on towards the seed, even where that step is the seed transfer itself (not a flow).
     const o = outs.get(a) ?? 0n;
     const c = i > o ? i : o;
-    carried.set(a, c > t.seedAmount ? t.seedAmount : c);
+    carried.set(a, c > t.shareBase ? t.shareBase : c);
   }
   const through = sorted(carried)
-    .filter(([, c]) => c * 100n >= t.seedAmount * PASS_THROUGH_MIN_PERCENT)
+    .filter(([, c]) => c * 100n >= t.shareBase * PASS_THROUGH_MIN_PERCENT)
     .slice(0, 3)
-    .map(([address, equiv]) => ({ address, equiv, share: formatShare(equiv, t.seedAmount), name: nameOf(t, address) }));
+    .map(([address, equiv]) => ({ address, equiv, share: formatShare(equiv, t.shareBase), name: nameOf(t, address) }));
   const list = (cs: Carrier[]) => cs.map((c) => `${c.name}, ${c.share}`).join("; ");
   const parts: string[] = [];
   if (sources.length > 0) parts.push(`The largest sources found: ${list(sources)}.`);

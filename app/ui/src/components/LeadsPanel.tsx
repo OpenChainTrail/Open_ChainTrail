@@ -59,7 +59,7 @@ function LeadRow({
   /** Standing for this many leads at one address (the amount is their total). */
   count?: number;
 }) {
-  const total = trace.seedAmount;
+  const total = trace.shareBase;
   const pct = Math.min(100, Number(shareBasisPoints(lead.equiv, total)) / 100);
   const swapped = assetKey(lead.asset) !== assetKey(trace.seedAsset);
   const colour =
@@ -380,7 +380,7 @@ function Exposure({
   onFilter: (key: string | null) => void;
   onLowerMinimum?: () => void;
 }) {
-  const total = trace.seedAmount;
+  const total = trace.shareBase;
   const list = buckets(trace);
   return (
     <section aria-label="Summary" className="exposure">
@@ -507,7 +507,7 @@ function PassedThrough({ trace }: { trace: Trace }) {
             <span className="exposure-amount">
               <Amount units={amount} asset={trace.seedAsset} />
             </span>
-            <span className="muted small exposure-share">{formatShare(amount, trace.seedAmount)}</span>
+            <span className="muted small exposure-share">{formatShare(amount, trace.shareBase)}</span>
           </li>
         ))}
       </ul>
@@ -831,7 +831,7 @@ export function LeadsPanel({
             </span>
             <span>
               <Amount units={openTotal} asset={t.seedAsset} />{" "}
-              <span className="muted small">{formatShare(openTotal, t.seedAmount)}</span>
+              <span className="muted small">{formatShare(openTotal, t.shareBase)}</span>
             </span>
           </button>
           {showOpen && (

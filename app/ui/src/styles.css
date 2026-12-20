@@ -3653,6 +3653,26 @@ kbd {
   overflow-wrap: anywhere;
 }
 
+/* A trace from several starts: how many and their sum, before the answer (ADR-0095). */
+.story-starts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  margin: 0 0 10px;
+}
+.story-starts-line {
+  margin: 0;
+  font-size: var(--text-l);
+  max-width: 78ch;
+}
+.story-starts-list {
+  margin: 6px 0 0;
+  padding-left: 22px;
+}
+.story-starts-list > li {
+  overflow-wrap: anywhere;
+}
 .story-sub {
   color: var(--muted);
   font-size: var(--text-l);

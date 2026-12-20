@@ -119,7 +119,7 @@ export function riverLayout(t: Trace, size: RiverSize): RiverLayout {
   const nodeWidth = size.nodeWidth ?? 12;
   const gap = size.gap ?? 14;
   const minBand = size.minBand ?? 1.5;
-  const total = t.seedAmount > 0n ? t.seedAmount : 1n;
+  const total = t.shareBase > 0n ? t.shareBase : 1n;
   const backward = t.direction === "backward";
   const only = size.only ?? null;
   const nodes = only ? t.graph.nodes.filter((n) => n.seed || only.has(n.id)) : t.graph.nodes;

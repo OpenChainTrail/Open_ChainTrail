@@ -31,6 +31,8 @@ export interface MoneyAnswer {
 export function fromOwnPayment(t: Trace, past: PastService): boolean {
   return (
     t.direction === "forward" &&
+    // Several starts are a case's payments, said by their count and sum (ADR-0095).
+    t.starts.length <= 1 &&
     past === null &&
     t.config.seedShare === null &&
     t.config.mixedIn === null &&
@@ -150,7 +152,7 @@ function servicePoints(t: Trace, o: Outcome, labelled: Map<string, string>): Poi
 export function moneyAnswer(t: Trace, answer: StoryAnswer, o: { past: PastService; own: boolean }): MoneyAnswer | null {
   if (!fromOwnPayment(t, o.past) || answer.outcomes.length === 0) return null;
   const labelled = new Map(t.labelsSeen.filter((l) => l.entity).map((l) => [l.address, l.entity]));
-  const total = t.seedAmount;
+  const total = t.shareBase;
   const { decimals, symbol } = t.seedAsset;
   const first = answer.outcomes[0]!;
   let parts = points(t, first, labelled);

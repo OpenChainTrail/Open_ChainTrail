@@ -11,7 +11,8 @@ import type { Claim, Confidence, LabelView } from "../api/types";
 import { knownToken } from "./assets";
 import { formatShare, formatUnitsShort, formatUtcDate, shortId } from "./format";
 import { CONFIDENCE_NAMES, CRIME_CATEGORIES, categoryName, describeClaim, historyLimit, leadKindExplanation, leadKindName } from "./meaning";
-import { type MAsset, type MLead, type Trace, RULE_NAMES, assetKey, isAllocated } from "./model";
+import { type MAsset, type MLead, type Trace, RULE_NAMES, assetKey, isAllocated, isAtStart, leadShare, severalStarts } from "./model";
+import { type StartsAnswer, startsAnswer } from "./starts";
 import { quoted, shortLabel } from "./names";
 import { backwardSummary } from "./nextSteps";
 import { type RouteEnd, type RouteRow, LONG_GAP, days, duration, routeTable } from "./routeTable";
@@ -65,8 +66,12 @@ export interface StoryAnswer {
   outcomes: Outcome[];
   /** Fees, and traced amounts too small to follow (small branches), together. */
   rest: bigint;
-  /** The traced amount, as the report counts it. */
+  /** What the shares are shares of: the traced amount as the report counts it, less what one
+   * start paid into another in a trace from several (`Trace.shareBase`). */
   total: bigint;
+  /** A trace from several starts (ADR-0095): how many and their sum, and what they count twice;
+   * said before the answer. Null for a trace from one start. */
+  starts: StartsAnswer | null;
 }
 
 /** How a step's amount is known. */
@@ -103,7 +108,8 @@ export interface StoryEnd {
   confidence: Confidence;
   amount: bigint;
   asset: MAsset;
-  share: string;
+  /** Its share of the traced amount; null for money counted at another start (ADR-0095). */
+  share: string | null;
 }
 
 /** Another way the funds took to the same end, told as its own list (`routeWays`). */
@@ -217,7 +223,7 @@ function serviceParts(t: Trace, leads: number[], share: string, forward: boolean
     }
   }
   if (unnamed === 0n || byCategory.size === 0) return null;
-  const total = t.seedAmount;
+  const total = t.shareBase;
   const named = [...byCategory.values()].reduce((a, b) => a + b, 0n);
   const cats = [...byCategory.entries()]
     .sort((a, b) => (b[1] > a[1] ? 1 : b[1] < a[1] ? -1 : 0))
@@ -276,6 +282,10 @@ function stopWhy(t: Trace, l: MLead): string {
       return "was stopped by you";
     case "unlisted":
       return `stopped where the data source does not list the funds (${stop.detail})`;
+    case "at_start":
+      // Not a stop of the trace: the money goes on from the start it reached (never in the
+      // "not followed" group, which leaves these leads out).
+      return "follows it from the other start it reached";
   }
 }
 
@@ -312,7 +322,7 @@ function openText(t: Trace, leads: number[], share: string, after: { saidWhy: st
   const at =
     places === 1
       ? `at ${where}`
-      : `at ${places} places (the largest part, ${formatShare(top.equiv, t.seedAmount)}, at ${where})`;
+      : `at ${places} places (the largest part, ${formatShare(top.equiv, t.shareBase)}, at ${where})`;
   // After the labelled stop that said why already: only where, unless other reasons apply.
   const said = after !== null && whys.every((w) => after.saidWhy.includes(w));
   const reason = whys.length > 0 ? `the trace ${whys.join(" and ")}` : "the trace stopped";
@@ -335,10 +345,12 @@ export function endHeading(end: { kind: string; title: string }): string {
 /** Where the traced funds ended up, largest share first. */
 export function storyAnswer(t: Trace): StoryAnswer {
   const forward = t.direction === "forward";
-  const total = t.seedAmount;
+  const total = t.shareBase;
   const labelled = new Set(t.labelsSeen.map((l) => l.address));
   const by = new Map<OutcomeGroup, number[]>();
   t.leads.forEach((l, i) => {
+    // Money counted at another start is no end: it is in the ends that start's money reached.
+    if (isAtStart(l)) return;
     const g = outcomeGroup(l);
     by.set(g, [...(by.get(g) ?? []), i]);
   });
@@ -432,6 +444,7 @@ export function storyAnswer(t: Trace): StoryAnswer {
     outcomes,
     rest,
     total,
+    starts: startsAnswer(t),
   };
 }
 
@@ -477,7 +490,7 @@ function headlinePoints(
   shorts: Map<OutcomeGroup, string>,
 ): { full: string[]; short: string[]; named: string | null; split: Named | null; splitFirst: boolean } {
   const forward = t.direction === "forward";
-  const total = t.seedAmount;
+  const total = t.shareBase;
   const main = outcomes[0];
   if (!main) return { full: ["The trace found no end for these funds."], short: ["The trace found no end for these funds."], named: null, split: null, splitFirst: false };
   const share = (equiv: bigint) => formatShare(equiv, total);
@@ -664,7 +677,7 @@ function namedEntity(t: Trace): Named | null {
   const by = new Map<string, { open: bigint; service: bigint; category: MLead["category"]; claim: Claim; openLeads: number[]; serviceLeads: number[] }>();
   t.leads.forEach((l, i) => {
     const service = unnamedService(l);
-    if ((outcomeGroup(l) !== "open" && !service) || !l.address) return;
+    if ((outcomeGroup(l) !== "open" && !service) || !l.address || isAtStart(l)) return;
     const label = labels.get(l.address);
     if (!label?.entity) return;
     const e = by.get(label.entity) ?? { open: 0n, service: 0n, category: label.category ?? null, claim: label.claim, openLeads: [], serviceLeads: [] };
@@ -679,13 +692,13 @@ function namedEntity(t: Trace): Named | null {
   });
   const sum = (e: { open: bigint; service: bigint }) => e.open + e.service;
   const best = [...by.entries()].sort((a, b) => (sum(b[1]) > sum(a[1]) ? 1 : sum(b[1]) < sum(a[1]) ? -1 : 0))[0];
-  if (!best || t.seedAmount === 0n || sum(best[1]) * 100n < t.seedAmount * NAMED_SHARE) return null;
+  if (!best || t.shareBase === 0n || sum(best[1]) * 100n < t.shareBase * NAMED_SHARE) return null;
   const [entity, e] = best;
   // Said of the group that holds more of it, with that group's part only.
   const group = e.service > e.open ? "service" : "open";
   const equiv = group === "service" ? e.service : e.open;
   const leads = (group === "service" ? e.serviceLeads : e.openLeads).sort((a, b) => (t.leads[b]!.equiv > t.leads[a]!.equiv ? 1 : t.leads[b]!.equiv < t.leads[a]!.equiv ? -1 : a - b));
-  return { entity, category: e.category, claim: e.claim, group, equiv, share: formatShare(equiv, t.seedAmount), leads };
+  return { entity, category: e.category, claim: e.claim, group, equiv, share: formatShare(equiv, t.shareBase), leads };
 }
 
 /** Percent of the traced amount a labelled stop needs before the headline names it. */
@@ -936,10 +949,14 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
   const steps = waySteps(t, main);
   const others: StoryWay[] = rest.map((w) => ({ line: wayLine(w), transfers: w.length, steps: waySteps(t, w) }));
 
-  const seedText = amountText(t.seedAmount, t.seedAsset);
+  const seedText = severalStarts(t)
+    ? `${t.starts.length} payments (${amountText(t.seedAmount, t.seedAsset)} in all)`
+    : amountText(t.seedAmount, t.seedAsset);
+  const it = severalStarts(t) ? "them" : "it";
   // Transfers side by side are one step: the count of steps is said where it differs.
   const inSteps = steps.length > 0 && steps.length < main.length ? ` in ${steps.length === 1 ? "1 step" : `${steps.length} steps`}` : "";
-  const date = table.startTime !== null ? ` on ${formatUtcDate(table.startTime)}` : "";
+  // Several starts have several dates: each is in the list of starts.
+  const date = table.startTime !== null && !severalStarts(t) ? ` on ${formatUtcDate(table.startTime)}` : "";
   const more =
     others.length === 0
       ? ""
@@ -950,8 +967,8 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
     main.length === 0
       ? `The trace starts from ${seedText} ${forward ? "paid" : "received"}${date}; it ended here, at its start, without following a transfer.`
       : forward
-        ? `The trace starts from ${seedText} paid${date} and follows it forward, ${transfersText(main.length)}${inSteps} to this end${more}.`
-        : `The trace starts from ${seedText} received${date} and follows where it came from, ${transfersText(main.length)}${inSteps} back to this end${more}.`;
+        ? `The trace starts from ${seedText} paid${date} and follows ${it} forward, ${transfersText(main.length)}${inSteps} to this end${more}.`
+        : `The trace starts from ${seedText} received${date} and follows where ${it === "it" ? "it" : "they"} came from, ${transfersText(main.length)}${inSteps} back to this end${more}.`;
 
   const claim = describeClaim(lead.claim);
   const end: StoryEnd = {
@@ -964,7 +981,7 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
     confidence: lead.confidence,
     amount: lead.amount,
     asset: lead.asset,
-    share: formatShare(lead.equiv, t.seedAmount),
+    share: leadShare(t, lead),
   };
 
   const facts = rows.filter((r) => r.basis !== "allocation" && r.role.role !== "change" && !r.cross).length;
@@ -976,7 +993,7 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
         : `The amounts of ${facts} of the ${rows.length} transfers and every time on this route, read from the blockchain.`,
     );
   else known.push("The times of every transfer on this route, read from the blockchain.");
-  if (lead.claim.kind === "fact") known.push(`${end.kind}: ${lead.title}. Read from the blockchain.`);
+  if (lead.claim.kind === "fact") known.push(`${endHeading(end)}. Read from the blockchain.`);
 
   const notKnown: string[] = [];
   if (table.allocatedFrom !== null)
@@ -989,7 +1006,9 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
     notKnown.push(`That the end is what it seems. “${lead.title}” is inferred from how the address behaves (${CONFIDENCE_NAMES[lead.confidence].toLowerCase()} confidence).`);
   if (lead.kind.kind === "endpoint" && !SERVICE_ORIGIN.has(lead.kind.kind) && lead.category !== "mixer" && forward)
     notKnown.push("Who the funds belong to after this point. Only the service's own records show that, usually through a legal request.");
-  if (lead.kind.kind === "unexplored")
+  if (isAtStart(lead))
+    known.push("Where this money went next is told from the start it reached: its ends are among the trace's other ends.");
+  else if (lead.kind.kind === "unexplored")
     notKnown.push("Where the funds went after this point. The trace stopped at its limits; trace onward to find out.");
   if (rows.some((r) => r.from.address && r.from.name === shortId(r.from.address, 8, 6)))
     notKnown.push("Who controls the unlabelled addresses on the way.");

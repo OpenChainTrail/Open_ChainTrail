@@ -111,7 +111,7 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
       l.address ?? first?.to.address ?? "",
       `${txid}${into.length > 1 ? `\nand ${formatInt(into.length - 1)} more in the full report` : ""}`,
       time !== null && time !== undefined ? formatUtc(time) : "not known",
-      `${exactAmount(t, l.amount, l.asset)} (${isAllocated(t, l) ? "allocated" : "on-chain"})\n${formatShare(l.equiv, t.seedAmount)} of the traced amount`,
+      `${exactAmount(t, l.amount, l.asset)} (${isAllocated(t, l) ? "allocated" : "on-chain"})\n${formatShare(l.equiv, t.shareBase)} of the traced amount`,
     ];
   });
   out.push({
@@ -198,7 +198,7 @@ export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
     blocks.push({ kind: "heading", level: 2, text: "The main route" });
     blocks.push({
       kind: "route",
-      title: `Route ${t.direction === "backward" ? "from" : "to"} the lead “${l.title}” (${formatShare(l.equiv, t.seedAmount)} of the traced amount)`,
+      title: `Route ${t.direction === "backward" ? "from" : "to"} the lead “${l.title}” (${formatShare(l.equiv, t.shareBase)} of the traced amount)`,
       steps: route.steps,
       more: route.more,
     });

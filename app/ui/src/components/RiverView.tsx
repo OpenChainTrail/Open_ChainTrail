@@ -107,7 +107,7 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
   const river = useMemo(() => riverLayout(trace, { width: main, height: cross, nodeWidth: NODE_WIDTH, only }), [trace, main, cross, only]);
   const path = useMemo(() => (lead === null ? null : leadPath(trace, lead)), [trace, lead]);
   const ends = useMemo(() => riverEnds(trace, river), [trace, river]);
-  const total = trace.seedAmount;
+  const total = trace.shareBase;
   const asset = trace.seedAsset;
   const amount = (v: bigint) => `${formatUnits(v, asset.decimals)} ${asset.symbol}`;
   const onPath = (edges: string[]) => !!path && edges.some((e) => path.edges.has(e));

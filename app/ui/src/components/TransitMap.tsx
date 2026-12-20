@@ -43,7 +43,7 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
   const vertical = width < TRANSIT_VERTICAL_BELOW;
   const backward = trace.direction === "backward";
   const lanes = layout.lanes.hi - layout.lanes.lo + 1;
-  const total = trace.seedAmount;
+  const total = trace.shareBase;
   // An end's share, and when several leads end there, how many it covers (review 5: the route
   // below gives the chosen lead's own share).
   const endShare = (l: (typeof layout.lines)[number]) => {
