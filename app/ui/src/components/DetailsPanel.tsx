@@ -1076,7 +1076,13 @@ function NodeDetails({
   if (node.swap) return <SwapDetails trace={t} node={node} onClose={onClose} />;
   if (node.cross) return <CrossDetails trace={t} node={node} onClose={onClose} />;
   // Several leads can end at one address: show the chosen one, and list the others.
-  const here = node.lead ? [node.lead.index, ...node.lead.others] : [];
+  // Money counted at another start (ADR-0095) is no end of the point it is shown at, the start it
+  // reached: chosen in the leads panel, its card is its own.
+  const twice =
+    selectedLead !== null && t.leads[selectedLead] !== undefined && isAtStart(t.leads[selectedLead]) && nodeForLead(t, selectedLead)?.id === node.id
+      ? selectedLead
+      : null;
+  const here = twice !== null ? [twice] : node.lead ? [node.lead.index, ...node.lead.others] : [];
   // ADR-0077: a trace past a service, from the page's address.
   const past = pastService();
   const leadIndex = selectedLead !== null && here.includes(selectedLead) ? selectedLead : here[0];
