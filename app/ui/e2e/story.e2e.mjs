@@ -247,6 +247,15 @@ try {
   await acct.locator("a.example", { hasText: "Tron: a USDT (TRC-20) payment followed onward" }).click();
   await acct.locator(".story-headline").waitFor();
   check(/reached addresses labelled or detected as exchanges/.test(await acct.locator(".story-headline").textContent()), "an exchange reached is the headline, named as labelled or detected");
+  // The window never scrolls the app away (ADR-0082): after a lead is chosen in the results
+  // panel and the wheel turns over the top bar, the page is the window's height, unmoved.
+  await acct.locator(".side-scroll .lead").first().click();
+  await acct.mouse.move(200, 20);
+  await acct.mouse.wheel(0, 900);
+  await acct.keyboard.press("End");
+  await acct.waitForTimeout(300);
+  const shell = await acct.evaluate(() => ({ y: window.scrollY, h: document.documentElement.scrollHeight, win: window.innerHeight }));
+  check(shell.y === 0 && shell.h <= shell.win + 1, `the app shell does not scroll away (scrollY ${shell.y}, page ${shell.h} px in a ${shell.win} px window)`);
 
   // ---- The address paid is itself a busy wallet (ADR-0066) -------------------------------------
   const busy = await fresh();
@@ -342,6 +351,27 @@ try {
       check(/^One step past the sweep\. The payment into the deposit address.* was swept/.test(said), `the short trace says where the deposit address was swept (${said.slice(0, 160)})`);
       check(!/\bhold\b/.test((await p.locator(".story-view").textContent()) ?? ""), "it asks no one to hold the funds");
     }
+    await p.close();
+  }
+  // ---- A transaction with likely change (ADR-0081): the payment is the main choice -------------
+  {
+    const p = await browser.newPage();
+    p.on("pageerror", (e) => errors.push(e.message));
+    const tx = "a82d60986dda7b3cde8a480a73d0be6a3b07b4554bfe7a93e87637f5b5ae2c08";
+    await p.goto(`${BASE}/?mock=1#/tx/${tx}`);
+    await p.waitForSelector(".which-paid", { timeout: 20000 });
+    const main = p.locator(".which-paid a.btn.primary");
+    check((await main.count()) === 1 && /^Trace the payment to /.test((await main.textContent()) ?? ""), "the transaction page asks which address was paid, the payment its main button");
+    check(/vout=0(&|$)/.test((await main.getAttribute("href")) ?? ""), "and that button traces the payment output alone, not the likely change");
+    check((await p.locator(".page a.btn.primary", { hasText: "Trace where it went" }).count()) === 0, "every output is no longer the main button");
+    check((await p.locator(".which-paid a", { hasText: "Trace every output, the likely change too" }).count()) === 1, "every output is still there, said as including the change");
+    // The trace form warns when every output, the change too, is asked for.
+    await p.goto(`${BASE}/?mock=1#/trace?txid=${tx}&dir=forward`);
+    await p.waitForSelector(".change-warning", { timeout: 20000 });
+    check(/^Output #1 looks like change back to the sender/.test((await p.locator(".change-warning").textContent()) ?? ""), "the trace form says output #1 is likely change");
+    await p.fill('input[data-field="vout"]', "0");
+    await p.waitForTimeout(200);
+    check((await p.locator(".change-warning").count()) === 0, "and says nothing once one output is chosen");
     await p.close();
   }
   // ---- Names begin with what is shown (review 5, m5; as axe's "label-content-name-mismatch") ----

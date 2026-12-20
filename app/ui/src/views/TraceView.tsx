@@ -1,5 +1,6 @@
 // The trace workspace: form, graph, leads and details.
 
+import { ChangeWarning } from "../components/ChangeWarning";
 import { addRecent, recentEntry } from "../lib/recent";
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { TraceProgress, TraceRequest, TraceView as View } from "../api/types";
@@ -276,6 +277,10 @@ export function TraceView({ params }: { params: TraceParams | null }) {
     void run({ ...fromParams(current.page === "trace" ? current.params : null), minBtc: formatBtc(min, 8) });
   };
 
+  // Every output of a transaction with likely change: the payment to trace instead (ADR-0081),
+  // in the form's own row.
+  const changeWarning = <ChangeWarning txid={form.txid.trim()} direction={form.direction} vout={form.vout.trim()} to={form.to.trim()} />;
+
   return (
     <div className="workspace">
       <button
@@ -298,7 +303,9 @@ export function TraceView({ params }: { params: TraceParams | null }) {
             requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".trace-form input")?.focus());
           }}
           again={shownAgain !== null ? { tracedAt: shownAgain, run: () => void run(form, true) } : null}
-        />
+        >
+          {changeWarning}
+        </FoldedForm>
       ) : (
       <form className="trace-form" onSubmit={submit} aria-label="Trace settings" ref={formEl}>
         <ChainSwitch chain="bitcoin" />
@@ -433,6 +440,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
             {formError}
           </p>
         )}
+        {changeWarning}
       </form>
       )}
 

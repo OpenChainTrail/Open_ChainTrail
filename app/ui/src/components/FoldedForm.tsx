@@ -1,16 +1,20 @@
 // The trace form folded to one editable line after a run (lib/formFold.ts says the words).
 
+import type { ReactNode } from "react";
 import { RETRACE_ASK, type FoldFacts, foldSummary, shownAgainNote } from "../lib/formFold";
 
 export function FoldedForm({
   facts,
   onEdit,
   again,
+  children,
 }: {
   facts: FoldFacts;
   onEdit: () => void;
   /** Set when the result is shown from memory: when it was traced, and how to trace it again. */
   again?: { tracedAt: number; run: () => void } | null;
+  /** A warning about what was traced, on a line of its own under the summary. */
+  children?: ReactNode;
 }) {
   const text = foldSummary(facts);
   return (
@@ -27,6 +31,7 @@ export function FoldedForm({
           </button>
         </p>
       )}
+      {children}
     </div>
   );
 }

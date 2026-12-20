@@ -1,0 +1,57 @@
+# 0082: The shell stays put, and the graph opens on the answer
+
+Status: Accepted (2026-12-20)
+
+## Context
+
+An outside test of the trace board found four things, measured:
+
+- **The window scrolled the whole app away.** A turn of the mouse wheel over the header of a trace board,
+  choosing a lead after scrolling the results, or arrowing through the graph moved the window itself by
+  137 to 600 px. The header and tabs left the screen and an empty band filled the bottom of it. The page was
+  2,189 px tall in a 900 px window: a visually hidden span (`.sr-only`, `position: absolute`) in the lead
+  list had no positioned ancestor inside the scrolling results panel, so it was placed against the page
+  and stretched it, though the panel clipped it from view.
+- **The Graph opened without its end.** When the whole graph was too large to read, the opening view
+  (ADR-0067 point 2) showed "the start and the first part of the main route": the main route's end, the
+  answer, was cut at the canvas edge ("Likely Exa…"). Its note sat on the canvas, over the top row of
+  points, under the line that counts the hidden points.
+- **"Not followed" was the faintest thing on screen.** Its colour, `--n-unexplored` #9aa7b1, is 2.18:1 on
+  the light paper, below the 3:1 that WCAG 1.4.11 asks of marks that carry meaning, though not-followed
+  ends are often the largest share of a trace. Points out of the chosen route were drawn at 0.28 opacity,
+  nearly invisible in the dark theme.
+- **Captions were drawn down to 7 px** on screen before they were hidden.
+
+## Decision
+
+Display only: no trace, rule or report changes.
+
+1. **The shell never scrolls as a whole.** `.app` clips what it holds (`overflow: hidden`, a containing
+   block), and each scrolling panel is a containing block for what it holds (`.side-scroll`,
+   `.side-details`, `.under-pane`: `position: relative`), so nothing inside one can stretch the page.
+   A browser check turns the wheel over the header after choosing a lead and asks that the window has not
+   moved and that the page is the window's height.
+2. **The Graph opens on the whole main route.** The whole graph if its captions stay readable, as before;
+   else the start and the main route at a readable size, as before; else, new, the whole main route,
+   start to end, at a size where captions are still 10 px or more; and only when even that is too small,
+   the end of the main route and the part before it, at a readable size, the answer at the canvas edge it
+   ends at. The opening view's lead, the answer's (ADR-0080), is always on screen; the start may then be
+   off it, and the note says so.
+3. **One line above the graph, never over it.** What the opening view shows ("The end of the main route
+   and the part before it, at a size to read. Show the whole graph") comes first in the same line that
+   counts what the graph leaves out, above the canvas, closed for the board with its ×. The canvas works
+   its opening view out again when the line comes or goes (it already did for every strip around it).
+4. **Marks that carry meaning are 3:1 or more.** `--n-unexplored` is #73818d in the light theme (3.29:1 or
+   more on the paper and every surface) and #6b7c8b in the dark one (3.19:1 or more); the report's
+   colour follows the light theme. Points and lines out of the chosen route are drawn at half strength
+   (`DIM_SHAPE_OPACITY`, 0.5; their labels keep 4.5:1, as before).
+5. **Captions under 9 px on screen are hidden** rather than drawn as a blur (`MIN_CAPTION_PX`); every view
+   the app works out keeps them at 10 px or more.
+
+## Consequences
+
+- A turn of the wheel anywhere scrolls the panel under it, or nothing.
+- On a long trace the Graph opens with its answer on screen, though not always with its start; "Show the
+  whole graph" is in the line above it.
+- Not-followed points and dimmed points are easier to see; the colours still say nothing a word beside
+  them does not.

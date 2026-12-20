@@ -141,7 +141,7 @@ export function FindingsTray() {
               setError("");
             }}
           >
-            ×
+            <span aria-hidden="true">×</span>
           </button>
         </div>
       )}

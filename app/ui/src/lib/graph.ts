@@ -65,6 +65,14 @@ export const NODE_SHAPES: Record<NodeStyleKey, string> = {
 /** Labels of dimmed points and lines: ink at this opacity over the paper is 5:1 or more. */
 export const DIM_TEXT_OPACITY = 0.72;
 
+/** Shapes of dimmed points: half strength, so that a point out of the chosen route still
+ * reads as there, in the dark theme too (ADR-0082; it was 0.28). */
+export const DIM_SHAPE_OPACITY = 0.5;
+
+/** Captions drawn smaller than this on screen are hidden rather than shown as a blur
+ * (ADR-0082; it was 7). The views the app works out keep them at 10 px or more. */
+export const MIN_CAPTION_PX = 9;
+
 /** Graphs with more original nodes than this start with small flows hidden. */
 export const LARGE_GRAPH_NODES = 40;
 /** Default "hide flows under" steps for large graphs (basis points of the traced amount):
@@ -785,7 +793,7 @@ export function graphStyle(p: Palette, still = false): StylesheetJsonBlock[] {
         label: "data(label)",
         "font-family": "Atkinson Hyperlegible Next, system-ui, sans-serif",
         "font-size": 13,
-        "min-zoomed-font-size": 7,
+        "min-zoomed-font-size": MIN_CAPTION_PX,
         color: p.ink,
         "text-wrap": "wrap",
         // Narrow labels: wide ones reach under neighbouring edges.
@@ -867,7 +875,7 @@ export function graphStyle(p: Palette, still = false): StylesheetJsonBlock[] {
         label: "data(label)",
         "font-family": "Atkinson Hyperlegible Mono, ui-monospace, monospace",
         "font-size": 12,
-        "min-zoomed-font-size": 7,
+        "min-zoomed-font-size": MIN_CAPTION_PX,
         color: p.ink,
         "text-rotation": "autorotate",
         "text-margin-y": "data(labelDy)" as never,
@@ -950,8 +958,9 @@ export function graphStyle(p: Palette, still = false): StylesheetJsonBlock[] {
     },
     // Dimmed: shapes and lines fade, labels stay readable (at least 4.5:1 against the paper
     // in both themes, checked in graph.test.ts).
-    { selector: "node.dim", style: { "background-opacity": 0.28, "border-opacity": 0.28, "background-image-opacity": 0.4, "text-opacity": DIM_TEXT_OPACITY } },
-    { selector: "edge.dim", style: { opacity: 1, "line-opacity": 0.22, "text-opacity": DIM_TEXT_OPACITY } },
+    // Half strength, not a quarter: a dimmed point still reads as there (ADR-0082).
+    { selector: "node.dim", style: { "background-opacity": DIM_SHAPE_OPACITY, "border-opacity": DIM_SHAPE_OPACITY, "background-image-opacity": 0.6, "text-opacity": DIM_TEXT_OPACITY } },
+    { selector: "edge.dim", style: { opacity: 1, "line-opacity": 0.35, "text-opacity": DIM_TEXT_OPACITY } },
     {
       selector: "edge.path",
       style: {

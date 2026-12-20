@@ -37,6 +37,9 @@ function Who({ address, label, script }: { address: string | null; label: LabelV
 
 const SHOW = 25;
 
+/** Payments offered as buttons where an output is likely change; the rest are in the list. */
+const PAYMENTS_SHOWN = 4;
+
 function ShowAll({ total, shown, onClick }: { total: number; shown: number; onClick: () => void }) {
   if (total <= shown) return null;
   return (
@@ -54,6 +57,8 @@ export function TxView({ txid }: { txid: string }) {
   const focusLater = useFocusLater();
   const inTable = useRef<HTMLTableElement>(null);
   const outTable = useRef<HTMLTableElement>(null);
+  // The outputs a payment can be: every output with an address, but the likely change.
+  const payments = tx?.change ? tx.outputs.filter((o) => o.spendable && o.address !== null && o.index !== tx.change!.output) : [];
   const firstNew = (t: HTMLTableElement | null) => () =>
     t?.querySelector<HTMLElement>(`tbody tr:nth-child(${SHOW + 1}) a[href], tbody tr:nth-child(${SHOW + 1}) button`);
   return (
@@ -73,14 +78,50 @@ export function TxView({ txid }: { txid: string }) {
         <ErrorBox error={error} />
         {tx && (
           <>
-            <div className="actions">
-              <a className="btn primary" href={href({ page: "trace", params: { txid: tx.txid, direction: "forward", run: true } })}>
-                Trace where it went
-              </a>
-              <a className="btn" href={href({ page: "trace", params: { txid: tx.txid, direction: "backward", run: true } })}>
-                Trace where it came from
-              </a>
-            </div>
+            {payments.length > 0 && tx.change ? (
+              // A likely change output: tracing every output would follow the sender's own change
+              // too and count it as traced funds (ADR-0081). The payment is the main choice.
+              <section className="panel which-paid" aria-labelledby="which-paid">
+                <h2 id="which-paid">Which address did you pay?</h2>
+                <p className="small">
+                  Output #{tx.change.output} looks like <Term id="change">change</Term> back to the sender{" "}
+                  <span className="basis inference">Inferred</span> <Meter confidence={tx.change.confidence} />. Tracing every output would follow
+                  that change too and count it as traced funds. Trace the payment you made:
+                </p>
+                <div className="actions">
+                  {payments.slice(0, PAYMENTS_SHOWN).map((o, k) => (
+                    <a
+                      key={o.index}
+                      className={k === 0 ? "btn primary" : "btn"}
+                      href={href({ page: "trace", params: { txid: tx.txid, vout: o.index, direction: "forward", run: true } })}
+                      title={o.address!}
+                    >
+                      Trace the payment to {shortId(o.address!, 8, 6)} (<Btc sats={o.value} />)
+                    </a>
+                  ))}
+                </div>
+                {payments.length > PAYMENTS_SHOWN && (
+                  <p className="small muted">Another output? Each one in the list below has its own “Trace this output”.</p>
+                )}
+                <div className="actions">
+                  <a className="btn subtle" href={href({ page: "trace", params: { txid: tx.txid, direction: "forward", run: true } })}>
+                    Trace every output, the likely change too
+                  </a>
+                  <a className="btn subtle" href={href({ page: "trace", params: { txid: tx.txid, direction: "backward", run: true } })}>
+                    Trace where it came from
+                  </a>
+                </div>
+              </section>
+            ) : (
+              <div className="actions">
+                <a className="btn primary" href={href({ page: "trace", params: { txid: tx.txid, direction: "forward", run: true } })}>
+                  Trace where it went
+                </a>
+                <a className="btn" href={href({ page: "trace", params: { txid: tx.txid, direction: "backward", run: true } })}>
+                  Trace where it came from
+                </a>
+              </div>
+            )}
             <section className="panel">
               <dl className="facts">
                 <div className="fact">

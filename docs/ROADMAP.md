@@ -1041,6 +1041,15 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       do not count; transfers side by side are one step; an official record taken off its list with both
       dates; six decimals with the exact amount on hover (`lib/story.ts`, `lib/names.ts`, `lib/model.ts`,
       `lib/labelBasis.ts`, `components/StoryView.tsx`, `components/LeadsPanel.tsx`, `components/bits.tsx`)
+- [x] Trace the payment, not the change (ADR-0081): a Bitcoin transaction with likely change asks "Which address
+      did you pay?", one button per payment output, the first the main one, every output said as including the
+      change; the trace form warns when every output of such a transaction is asked for, with a trace of each
+      payment output (`views/TxView.tsx`, `components/ChangeWarning.tsx`, `e2e/story.e2e.mjs`)
+- [x] The shell stays put and the graph opens on the answer (ADR-0082): the app never scrolls as a whole (each
+      panel a containing block, checked in `e2e/story.e2e.mjs`); the Graph opens on the whole main route at 10 px
+      captions or more, else on its end; its note first in the one line above the canvas; not-followed points
+      3:1 or more, dimmed ones at half strength, captions under 9 px hidden (`components/GraphCanvas.tsx`,
+      `lib/graph.ts`, `styles.css`, `e2e/graph.e2e.mjs`)
 
 ## Later
 - Watchlists and alerts when traced funds move
