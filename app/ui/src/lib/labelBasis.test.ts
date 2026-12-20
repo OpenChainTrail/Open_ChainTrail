@@ -60,6 +60,14 @@ describe("label basis wording", () => {
     expect(listed).toContain(", listed since 2022-04-14. It is the authority's statement");
     expect(labelStatement({ ...base, basis: "official_act", role: null, listed_from: null, listed_to: null })).not.toContain("listed since");
   });
+
+  it("says an official record taken off its list with both dates, never as one in force", () => {
+    const removed = { ...base, entity: "Tornado Cash", basis: "official_act" as const, role: null, listed_from: "2022-08-08", listed_to: "2025-03-21" };
+    expect(labelStatement(removed)).toBe(
+      "An official record (a sanctions list or a court document) named this address as Tornado Cash from 2022-08-08 until 2025-03-21, when the authority took it off its list. It was the authority's statement, not proof of who holds the keys.",
+    );
+    expect(basisTag(removed)).toBe("Official record, removed");
+  });
 });
 
 describe("crime labels and corrections", () => {

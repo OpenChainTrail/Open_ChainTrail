@@ -1033,6 +1033,14 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       on its Story and in its reports, asks no one to hold funds and sends no records request to whoever the
       service paid; a deposit address paid by the start itself can be continued (`lib/nextSteps.ts`,
       `components/NextSteps.tsx`, `e2e/story.e2e.mjs`)
+- [x] The answer in one vocabulary (ADR-0080): "other than exchanges" only of named services, ends no label names
+      "an exchange or similar"; a labelled stop "stopped at" in its bar's and the results panel's words, the rest
+      of its group as "another" share; the board opens on the headline's first lead and the Story has a "Route to"
+      list; short names for long labels in lines (`shortLabel`); labels said as gone past, stopped at or only
+      looked up (`labelPlace`, a "Where" column in reports and Excel); hop counts above the limit say peel steps
+      do not count; transfers side by side are one step; an official record taken off its list with both
+      dates; six decimals with the exact amount on hover (`lib/story.ts`, `lib/names.ts`, `lib/model.ts`,
+      `lib/labelBasis.ts`, `components/StoryView.tsx`, `components/LeadsPanel.tsx`, `components/bits.tsx`)
 
 ## Later
 - Watchlists and alerts when traced funds move

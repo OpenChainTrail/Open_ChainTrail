@@ -114,6 +114,20 @@ export function stopReasonText(stop: StopReason): string {
   }
 }
 
+/** Why a Bitcoin route can count more hops than the trace's hop limit: steps along a peel
+ * chain (a payment cut off, the change going on) do not count toward it (TRACING.md). Said
+ * beside any hop count above the limit, so that "6 hops" under a limit of 4 is not read as
+ * a mistake (ADR-0080). Empty for a count within the limit. */
+export function hopsBeyond(hops: number, maxHops: number): string {
+  return hops > maxHops ? ` (peel-chain steps do not count toward the limit of ${maxHops})` : "";
+}
+
+/** "1 hop", "3 hops", "at the start", with `hopsBeyond`'s note in short words. */
+export function hopsText(hops: number, maxHops: number): string {
+  if (hops === 0) return "at the start";
+  return `${hops} hop${hops === 1 ? "" : "s"}${hops > maxHops ? ` (peel steps not counted; limit ${maxHops})` : ""}`;
+}
+
 export function leadKindName(kind: LeadKind, chain: Chain = "bitcoin"): string {
   switch (kind.kind) {
     case "endpoint":

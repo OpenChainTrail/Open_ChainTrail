@@ -974,6 +974,28 @@ export function allocationTag(t: Trace): string {
   return `${RULE_NAMES[t.rule]} allocation`;
 }
 
+/** Where a trace met a labelled address (ADR-0080): it went on past it, it stopped there (the
+ * funds were followed no further from it), or it only looked the address up (no point of the
+ * graph is there: a deposit address's forwarding wallet, say). "Passed through" is said only
+ * of the first. */
+export type LabelPlace = "past" | "end" | "off";
+
+export function labelPlace(t: Trace, address: string): LabelPlace {
+  const nodes = t.graph.nodes.filter((n) => n.address === address);
+  if (nodes.length === 0) return "off";
+  // Forward the funds went on when some left it; backward, when some came into it from
+  // further back (the trace went on back past it).
+  const on = nodes.some((n) => (t.direction === "forward" ? n.equivOut : n.equivIn) > 0n);
+  return on ? "past" : "end";
+}
+
+/** `LabelPlace` in a few words, for a list or a table. */
+export const LABEL_PLACE_WORDS: Record<LabelPlace, string> = {
+  past: "went on past it",
+  end: "stopped here",
+  off: "looked up only, not on the route",
+};
+
 /** Whether a lead's amount is an allocation under the rule rather than an on-chain fact. An
  * amount that is all traced funds whatever the rule (`certain`, e.g. mixed only with dust; on
  * Bitcoin since ADR-0046) is a fact. */

@@ -6,6 +6,19 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ## Unreleased (on main)
 
+**Clearer answers**
+- An end that no label names is never called a service "other than exchanges": it may well be an exchange,
+  and the answer now says so, in the same words as the advice under it.
+- Where most of the funds stopped at a labelled address, the answer says "stopped at", as the bars and the
+  results panel do, then "another" share for the rest, not a total that counts the stop twice.
+- The board opens on the route the answer leads with, and the Story has a "Route to" list for the others.
+- Long label names are short in lines and on the graph; the full name is in the details and reports.
+- "Passed through" lists only addresses the trace went on past; an end on a sanctions list is said as an end.
+- Hop counts above the hop limit say that peel-chain steps do not count toward it.
+- Many transfers between the same two addresses are one step in the Story, not one step each.
+- A label from an official list that was later withdrawn says both dates.
+- Ether amounts in lists show six decimals; the exact amount is on hover.
+
 **Fixed: what the app says past a service**
 - "Look one step past the sweep" is offered only where the trace stopped at a deposit address that a service
   sweeps, and it now goes one step: where the deposit was swept, and how long after the payment. If the wallet

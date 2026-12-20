@@ -57,6 +57,7 @@ import {
 } from "../lib/workspace";
 import { href } from "../lib/route";
 import { shortLabel } from "../lib/names";
+import { answerLead } from "../lib/story";
 import type { TraceContext } from "../lib/report";
 import { type BoardView, levelViews, loadBoardView, openingView, parseBoardView, shownView, storeBoardView } from "../lib/boardView";
 import { loadLevel, useAdvanced } from "../lib/level";
@@ -297,8 +298,9 @@ function Board({
         ws: parseWorkspace(restore.ws, (id) => originOf(id).n > 1 || trace.graph.nodes.some((n) => n.id === id)) ?? EMPTY_WORKSPACE,
         pins: parsePins(restore.pins),
       };
-    // Show the strongest result at once: the largest endpoint, else the largest branch.
-    const first = trace.leads.findIndex((l) => l.kind.kind !== "unexplored");
+    // Open on the lead the answer starts from, the headline's first point (ADR-0080): the
+    // Story, the graph and the panel then tell the same route.
+    const first = answerLead(trace) ?? -1;
     return {
       hideBp: defaultMinShareBp(trace),
       simplify: true,

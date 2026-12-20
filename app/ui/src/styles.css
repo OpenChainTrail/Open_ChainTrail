@@ -3396,6 +3396,18 @@ kbd {
   color: var(--muted);
 }
 
+.story-route-for {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+  color: var(--muted);
+}
+
+.story-route-for select {
+  max-width: 100%;
+}
+
 .story-answer {
   display: grid;
   gap: 10px;

@@ -9,8 +9,8 @@ import type { AccountChain } from "../api/types";
 import { arrivalShort, bridgeExitText } from "../lib/bridge";
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 import { formatShare, formatUnits, formatUtcDate, shareBasisPoints, shortId } from "../lib/format";
-import { categoryName, leadKindName } from "../lib/meaning";
-import { type MLead, type Trace, RULE_NAMES, allocationTag, assetKey, certainPart, isAllocated, isCertain } from "../lib/model";
+import { categoryName, hopsBeyond, hopsText, leadKindName } from "../lib/meaning";
+import { type MLead, type Trace, LABEL_PLACE_WORDS, RULE_NAMES, allocationTag, assetKey, certainPart, isAllocated, isCertain, labelPlace } from "../lib/model";
 import { continuationTrail, href, safeHref } from "../lib/route";
 import { Amount, Basis, Meter, categoryColor } from "./bits";
 import { Term } from "./Term";
@@ -19,17 +19,12 @@ import { leadDragged } from "../lib/findingDrop";
 import { exactText } from "../lib/spoken";
 import { useAdvanced } from "../lib/level";
 import { ListingNotice } from "./LabelNotes";
+import { namedStop } from "../lib/story";
 
 /** React keys for the small branches: a coin or address can be listed twice (reached on two
  * branches), so the position is part of the key; the list is never reordered in place. */
 export function smallBranchKeys(list: { txid: string; vout: number | null; address: string | null }[]): string[] {
   return list.map((b, i) => `${i}:${b.txid}:${b.vout ?? b.address}`);
-}
-
-/** "1 hop", "3 hops": Bitcoin hops are transactions, account hops are transfers. */
-function hopsText(hops: number): string {
-  if (hops === 0) return "at the start";
-  return `${hops} hop${hops === 1 ? "" : "s"}`;
 }
 
 function LeadRow({
@@ -148,8 +143,11 @@ function LeadRow({
             at least {formatUnits(certainPart(lead)!, lead.asset.decimals)} {lead.asset.symbol} certain
           </span>
         )}
-        <span title={account ? "Transfers between the start of the trace and this lead" : "Transactions between the start of the trace and this lead"}>
-          {hopsText(lead.hops)}
+        {/* Bitcoin hops are transactions, account hops are transfers. */}
+        <span
+          title={`${account ? "Transfers between the start of the trace and this lead" : "Transactions between the start of the trace and this lead"}${hopsBeyond(lead.hops, trace.config.maxHops)}`}
+        >
+          {hopsText(lead.hops, trace.config.maxHops)}
         </span>
         {lead.first_time !== null && <span>{formatUtcDate(lead.first_time)}</span>}
       </div>
@@ -440,32 +438,47 @@ function Exposure({
 /** Labelled addresses the funds went through (the trace went on): indirect exposure, with
  * the traced amount that passed there. Names come from third-party labels. */
 function PassedThrough({ trace }: { trace: Trace }) {
-  const rows = trace.labelsSeen
+  const all = trace.labelsSeen
     .map((l) => {
       // An address can be drawn once per asset (account chains): add them up.
       const nodes = trace.graph.nodes.filter((x) => x.address === l.address);
       const amount = nodes.reduce((s, n) => s + (n.equivIn > n.equivOut ? n.equivIn : n.equivOut), 0n);
-      return { l, amount };
+      return { l, amount, place: labelPlace(trace, l.address) };
     })
     .filter((x) => x.amount > 0n)
     .sort((a, b) => (b.amount > a.amount ? 1 : b.amount < a.amount ? -1 : 0));
-  if (rows.length === 0) return null;
-  const sanctioned = rows.filter((x) => x.l.category === "sanctioned");
+  // Only addresses the trace went on past (ADR-0080): an end is in the leads above, and an
+  // address it only looked up is not on the route.
+  const rows = all.filter((x) => x.place === "past");
+  const forward = trace.direction === "forward";
+  const list = (xs: typeof all) =>
+    xs
+      .slice(0, 2)
+      .map((x) => x.l.entity)
+      .join(", ");
+  const sanctionedPast = rows.filter((x) => x.l.category === "sanctioned");
+  const sanctionedEnd = all.filter((x) => x.place === "end" && x.l.category === "sanctioned");
+  const sanctioned = [...sanctionedPast, ...sanctionedEnd];
+  if (rows.length === 0 && sanctioned.length === 0) return null;
   return (
     <div className="passed-through">
-      {sanctioned.length > 0 && (
+      {sanctionedPast.length > 0 && (
         <p className="callout small" role="note">
-          Sanctions exposure: the funds {trace.direction === "forward" ? "passed through" : "came through"}{" "}
-          {sanctioned.length === 1 ? "an address" : `${sanctioned.length} addresses`} on a sanctions list (
-          {sanctioned
-            .slice(0, 2)
-            .map((x) => x.l.entity)
-            .join(", ")}
-          ). The trace followed the funds on through them; dealing with these addresses may be prohibited.
+          Sanctions exposure: the funds {forward ? "passed through" : "came through"}{" "}
+          {sanctionedPast.length === 1 ? "an address" : `${sanctionedPast.length} addresses`} on a sanctions list ({list(sanctionedPast)}). The
+          trace followed the funds on through them; dealing with these addresses may be prohibited.
+        </p>
+      )}
+      {sanctionedEnd.length > 0 && (
+        <p className="callout small" role="note">
+          Sanctions exposure: the funds {forward ? "reached" : "came from"}{" "}
+          {sanctionedEnd.length === 1 ? "an address" : `${sanctionedEnd.length} addresses`} on a sanctions list ({list(sanctionedEnd)}). The
+          trace stopped there; dealing with these addresses may be prohibited.
         </p>
       )}
       {sanctioned.length > 0 && <ListingNotice trace={trace} addresses={sanctioned.map((x) => x.l.address)} />}
       {/* One line until opened (ADR-0055); a sanctions list on the way is said above it. */}
+      {rows.length > 0 && (
       <details className="fold">
       <summary>
         {trace.direction === "forward" ? "Passed through" : "Came through"} {rows.length === 1 ? "1 labelled address" : `${rows.length} labelled addresses`}
@@ -486,6 +499,7 @@ function PassedThrough({ trace }: { trace: Trace }) {
         ))}
       </ul>
       </details>
+      )}
     </div>
   );
 }
@@ -518,6 +532,7 @@ function SmallBranches({ trace }: { trace: Trace }) {
             <Amount units={b.amount} asset={b.asset} />{" "}
             <span className="muted small">
               {b.address ? shortId(b.address) : `${shortId(b.txid)}:${b.vout}`} · hop {b.hop}
+              {b.hop > trace.config.maxHops && <span title={hopsBeyond(b.hop, trace.config.maxHops).trim()}> (peel steps not counted)</span>}
             </span>{" "}
             {trace.source.kind === "bitcoin" ? (
               <a
@@ -669,6 +684,7 @@ export function LeadsPanel({
     };
   }, [t, filter]);
   const openTotal = open.reduce((s, x) => s + x.lead.equiv, 0n);
+  const stop = useMemo(() => namedStop(t), [t]);
   const foundGroups = useMemo(() => groupLeads<bigint, MLead>(found), [found]);
   const openGroups = useMemo(() => groupLeads<bigint, MLead>(open), [open]);
   // With no endpoint reached, the branches not followed are the result: show them.
@@ -768,7 +784,12 @@ export function LeadsPanel({
           </p>
         )}
         {found.length === 0 && filter === null && open.length > 0 && (
-          <p className="muted small">No endpoint reached within the limits: raise them, or continue a branch below.</p>
+          <p className="muted small">
+            {stop
+              ? // The Story's own words for the labelled stop it leads with (ADR-0080).
+                `No end reached within the limits. ${stop.share}: ${stop.label}, under “Not followed” below. Raise the limits, or continue a branch.`
+              : "No end reached within the limits: raise them, or continue a branch below."}
+          </p>
         )}
         {t.leads.length === 0 && (
           <p className="muted small">
@@ -818,13 +839,13 @@ export function LeadsPanel({
       <Accounting trace={t} />
 
       {t.labelsSeen.length > 0 && (
-        <section aria-label="Labelled addresses passed through">
+        <section aria-label="Labelled addresses the trace met">
           <details className="fold">
           {/* No button inside the line that opens the fold (review 5, m5): the word's meaning is inside. */}
-          <summary>Labelled addresses passed through ({t.labelsSeen.length})</summary>
+          <summary>Labelled addresses the trace met ({t.labelsSeen.length})</summary>
           <p className="muted small" style={{ marginBottom: 6 }}>
-            <Term id="passed-through">Passed through</Term>: the trace went on past these. Wallets of perpetrators and individuals are followed through, and other labels
-            here were too weak to stop it.
+            Each says where the trace met it. <Term id="passed-through">Passed through</Term>: the trace went on past these. Wallets of
+            perpetrators and individuals are followed through, and other labels here were too weak to stop it.
           </p>
           <ul className="leads">
             {t.labelsSeen.map((l) => (
@@ -832,6 +853,7 @@ export function LeadsPanel({
                 <span className="mono">{l.address}</span>
                 <br />
                 {l.entity} ({categoryName(l.category)}) <Basis claim={l.claim} />
+                <span className="muted"> · {LABEL_PLACE_WORDS[labelPlace(t, l.address)]}</span>
               </li>
             ))}
           </ul>

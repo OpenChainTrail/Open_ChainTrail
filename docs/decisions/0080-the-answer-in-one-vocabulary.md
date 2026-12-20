@@ -1,0 +1,90 @@
+# 0080: The answer in one vocabulary
+
+Status: Accepted (2026-12-20)
+
+## Context
+
+The Story finds the right ends, but some of its sentences told them less well than the trace found them.
+An outside test of the app read:
+
+- "87.60% reached services other than exchanges: 84.26% at services no label names…". The advice under
+  it said that an end no label names is "an exchange or similar". A victim reading only the headline took
+  it to mean "not an exchange, so nobody can help".
+- "84.92% reached an address labelled “Colonial Pipeline ransom (2021): the FBI's "Subject Address"”, where
+  the trace stopped. In all, 99.92% was not followed further." The results panel beside it said "No
+  endpoint reached within the limits". That is three statements, one of them with nested quotes, about one
+  result.
+- On a backward trace the headline spoke of the 72% that came through a labelled address. The board
+  selected the largest *endpoint* (an 11.81% busy wallet), so the Story told that side route, and the graph
+  and the panel showed it too.
+- Long labels filled whole lines and graph captions, and three Timeline rows read "Colonial Pipeline ransom
+  (2…" alike.
+- "Passed through: the trace went on past these" listed the Tornado Cash pool the trace ended at, and the
+  Lazarus address a backward trace stopped at. Under the al-Qassam case it also listed a Binance wallet the
+  trace only looked up, which is not on the route. The sanctions note said "the trace followed the funds on
+  through them" of an address the trace stopped at.
+- Leads showed "5 hops" and "6 hops" under a hop limit of 4. Peel-chain steps do not count toward the limit
+  (TRACING.md), but the screen did not say so.
+- Twenty deposits from one address into one pool were told as steps 1 to 20, which reads like a 20-hop
+  route.
+- The Tornado Cash label read "An official record … names this address", with no word that OFAC removed
+  Tornado Cash from its list on 2025-03-21.
+- Ether amounts in lists carried all 18 decimals.
+
+## Decision
+
+Display only: no rule of the trace, no label and no lead changes.
+
+1. **"Other than exchanges" only of named services.** The services group is worded by what it holds.
+   Ends that no label names are "services no label names (an exchange or similar)", the words of the
+   advice under them. A label only a possibility: "services found by behaviour (an exchange or similar; a
+   label only a possibility)". Mixed: "services: X% at ones no label names (an exchange or similar), Y% at
+   named ones other than exchanges". Only a group that labels or the trace name as something else is
+   "services other than exchanges".
+2. **A labelled stop is "stopped at", in the words of its bar and of the panel.** "84.92% stopped at an
+   address labelled “FBI's ‘Subject Address’” (not followed further)". The rest of that group follows as
+   "Another 15.00% was not followed further", never as a total that holds the labelled stop too. The full
+   answer keeps the full label and says where the trace stopped: "where the trace reached its hop limit of
+   3 hops". With no end reached, the results panel says the same thing: "No end reached within the limits.
+   84.92%: Stopped at an address labelled … (not followed further), under “Not followed” below."
+3. **The board opens on the answer's lead** (`answerLead` in `lib/story.ts`): the largest lead of the
+   answer's first bar, the headline's first point (ADR-0064). The Story, the graph and the panel then tell
+   the same route. A "Route to" list above the steps tells any of the largest eight ends instead; the bars
+   above it still do the same.
+4. **Short names for lines** (`shortLabel` in `lib/names.ts`, beside ADR-0068's court captions):
+   - "Case (2021): the case's words" gives the case's words for the address;
+   - "Likely …: detail" keeps who comes first;
+   - a trailing remark in brackets is dropped;
+   - a web address keeps only its host;
+   - past 40 characters a name keeps its first words, and a name with no spaces keeps its head and tail;
+   - straight quotes inside a name become curly single ones, so a name in quotes never holds the same
+     quotes.
+
+   The full label stays in the details, the full answer and the reports. Where two addresses in one view
+   read the same, each still gets its short address.
+5. **Where a label was met** (`labelPlace` in `lib/model.ts`): the trace went on past it, it stopped there,
+   or it only looked the address up (no point of the graph is there). "Passed through" is said only of the
+   first. An end on a sanctions list gets its own note: "the trace stopped there". The Advanced list of
+   labels says which applies to each. The reports' label table and the Excel Labels sheet have a "Where"
+   column.
+6. **Hop counts above the limit say why** (`hopsBeyond`, `hopsText` in `lib/meaning.ts`): "6 hops (peel
+   steps not counted; limit 4)", and in the details "peel-chain steps do not count toward the limit of
+   4".
+7. **Transfers side by side are one step.** In the Story, transfers in a row between the same two points
+   are one step: "20 transfers, … ETH in all, moved from … to …", with the line "A → B, 20 transfers".
+   The route's opening says how many steps its transfers make where the two differ.
+8. **An official record taken off its list says so**, with both dates: "An official record … named this
+   address as Tornado Cash from 2022-08-08 until 2025-03-21, when the authority took it off its list". Its
+   tag is "Official record, removed". The dates are the label data's own `listed_from` and `listed_to`.
+9. **Long decimals in lists:** an amount of an asset with more than 8 decimals shows six. A faint "…" stands
+   for the rest. The exact amount is a hover away and read out in full, and the exports are unchanged.
+
+## Consequences
+
+- The headline, the bars, the panel and the reports use one phrase for each kind of end. A test keeps
+  "services other than exchanges: " out of a mixed group's words.
+- A forward trace whose largest group is "not followed" now opens on that lead, not on a smaller exchange
+  end. The exchange is the headline's second point and one click away. This follows ADR-0064's rule that
+  the largest end comes first.
+- Short names are display only and can read alike: `distinctNames` still adds the short address where they
+  do.

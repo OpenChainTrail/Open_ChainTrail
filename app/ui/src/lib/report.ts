@@ -31,7 +31,7 @@ import { formatInt, formatShare, formatUnits, formatUtc, formatUtcDate } from ".
 import { AMBER, DANGER, MUTED, OK } from "./reportStyle";
 import type { AnyTrace } from "./graph";
 import { CONFIDENCE_MEANING, CONFIDENCE_NAMES, categoryName, describeClaim, leadKindName } from "./meaning";
-import { type MLead, type Trace, RULE_HELP, RULE_NAMES, assetKey, certainPart, foundBySpend, isAllocated, itemsOf, toTrace } from "./model";
+import { type MLead, type Trace, LABEL_PLACE_WORDS, RULE_HELP, RULE_NAMES, assetKey, certainPart, foundBySpend, isAllocated, itemsOf, labelPlace, toTrace } from "./model";
 import { CONFIDENCE_NAMES as FINDING_CONFIDENCE, recordLine } from "./memory";
 import { SIMPLE_REPORT_TITLE, writtenSimply } from "./findingForm";
 import { type Rule, claimRule, edgeReasons, leadReasons, ruleById, rulesVersionNote, sectionText } from "./rules";
@@ -660,15 +660,18 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
     out.push({
       kind: "table",
       columns: [
-        { title: "Entity", width: 0.24 },
-        { title: "Category", width: 0.14 },
-        { title: "Address", width: 0.37, mono: true },
-        { title: "Basis", width: 0.25 },
+        { title: "Entity", width: 0.21 },
+        { title: "Category", width: 0.12 },
+        { title: "Address", width: 0.33, mono: true },
+        { title: "Where", width: 0.12 },
+        { title: "Basis", width: 0.22 },
       ],
+      // Where the trace met each one (ADR-0080): an end is not "passed through".
       rows: t.labelsSeen.map((s) => [
         s.entity || "(not named)",
         categoryName(s.category),
         s.address,
+        LABEL_PLACE_WORDS[labelPlace(t, s.address)],
         s.claim.kind === "attribution"
           ? `Label from ${s.claim.source}, ${CONFIDENCE_NAMES[s.claim.confidence].toLowerCase()} confidence${s.claim.as_of ? `, as of ${s.claim.as_of}` : ""}`
           : `${describeClaim(s.claim).kind}`,

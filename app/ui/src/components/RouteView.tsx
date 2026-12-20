@@ -10,6 +10,7 @@ import { CHAIN_NAMES } from "../lib/assets";
 import { CROSS_NAMES, crossLabel } from "../lib/cross";
 import { formatShare, formatUtc, shortId } from "../lib/format";
 import { type Trace, RULE_NAMES, addressHref, assetKey, foundBySpend, txHref } from "../lib/model";
+import { hopsBeyond } from "../lib/meaning";
 import { shortLabel } from "../lib/names";
 import { type RouteEnd, type RouteRow, LONG_GAP, basisWords, days, routeTable, rowWhat } from "../lib/routeTable";
 import { Amount, Id } from "./bits";
@@ -153,6 +154,7 @@ export function RouteView({
               <Term id="hop">
                 {lead.hops} hop{lead.hops === 1 ? "" : "s"}
               </Term>
+                {hopsBeyond(lead.hops, t.config.maxHops)}
               {spend && (
                 <>
                   {" "}
