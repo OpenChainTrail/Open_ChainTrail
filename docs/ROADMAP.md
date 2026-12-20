@@ -1084,6 +1084,14 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       person, a lead and not proof, never read by the app) and to "Label an exchange from your own withdrawal",
       opened on the trace's chain (`lib/explorer.ts`, `lib/nextSteps.ts` `lookups`, `components/NextSteps.tsx`,
       `#/labels?withdrawal=<chain>`, `e2e/story.e2e.mjs`)
+- [x] A calmer screen (ADR-0085): River names placed clear of each other and of the edge (`placeLabels`), bands
+      ordered so they do not cross (`riverCrossings`: 903 to 0 on the large Bitcoin recording), no lights with motion
+      stopped (River and Route); the Export menu in four headed groups (Reports, Data, Evidence, Picture) with "Save
+      report (HTML)" for one trace (`exportTraceHtml`); Glossary and Labels short form first (4,267 and 3,025 words on
+      screen to 2,455 and 399), a "Find a source" filter; at 1024 × 768 the case chip only off the case's pages and
+      one-line saved and imported notes; the Route table stacks "How the amount is known" below 1100 px; nothing
+      widens a 360 px page; the report graph's words placed where they cover nothing (`graphText`), the short report's
+      start in full; one motion wording, Settings marked once, short card names, a sheet that dims in both themes
 
 ## Later
 - Watchlists and alerts when traced funds move
