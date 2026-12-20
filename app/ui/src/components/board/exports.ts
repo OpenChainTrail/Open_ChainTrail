@@ -9,10 +9,11 @@ import { call } from "../../api/client";
 import type { CaseAbout, Verification, VerifyRequest } from "../../api/types";
 import { exportCsv, exportJson, exportPng } from "../../lib/export";
 import type { FactCheck } from "../../lib/factCheck";
+import { freezeReadingFor } from "../../lib/freezeRead";
 import type { Display } from "../../lib/graph";
 import type { Trace } from "../../lib/model";
 import type { PictureSource } from "../../lib/pictureSource";
-import { sessionAbout, setSessionAbout } from "../../lib/reportAbout";
+import { aboutTrimmed, carryAbout, sessionAbout, setSessionAbout } from "../../lib/reportAbout";
 import type { FollowedPart, TraceContext } from "../../lib/report";
 import { boardPictures } from "../../lib/reportPictures";
 import { sceneInReports, setSceneInReports } from "../../lib/scenePref";
@@ -46,6 +47,12 @@ export function useExports(o: {
   const aboutCase = savedTrace && caseCtx ? caseCtx.file : null;
   const [windowAbout, setWindowAbout] = useState<CaseAbout>(sessionAbout);
   const about: CaseAbout | null = aboutCase ? (aboutCase.about ?? null) : windowAbout;
+  // What a report prints is read when it is made: details kept a moment ago (the police report
+  // asks for them and is made at once) are in it before the next render.
+  const aboutNow = useRef(about);
+  useEffect(() => {
+    aboutNow.current = about;
+  }, [about]);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [picturesOpen, setPicturesOpen] = useState(false);
   /** The report's pictures, read when a report is made. */
@@ -57,9 +64,14 @@ export function useExports(o: {
   const keepAbout = async (a: CaseAbout) => {
     if (aboutCase) {
       caseChanged(await call("case_update", { id: aboutCase.id, about: a }));
+      aboutNow.current = aboutTrimmed(a);
     } else {
       setSessionAbout(a);
       setWindowAbout(sessionAbout());
+      aboutNow.current = sessionAbout();
+      // The trace was saved to a case from this window before the details were typed: they go
+      // into that case too, unless it has its own (ADR-0068).
+      for (const file of await carryAbout(a, { get: (id) => call("case_get", { id }), update: (id, about) => call("case_update", { id, about }) })) caseChanged(file);
     }
   };
   // The Export menu closes on a click anywhere else, as a menu does.
@@ -91,7 +103,10 @@ export function useExports(o: {
     caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
     annotations: caseCtx?.file.annotations ?? [],
     verification: checked ?? undefined,
-    about,
+    about: aboutNow.current,
+    // The balance and freeze state the screen read (ADR-0084): the report waits a short while
+    // for a read not in yet, and says so plainly when it did not come.
+    freeze: await freezeReadingFor(trace),
     ...(await reportPictures()),
   });
   const reportContext = () => reportContextWith(verification);

@@ -400,6 +400,9 @@ function Board({
               opener={opener}
             />
           )}
+          {police.asking !== false && (
+            <AboutSheet initial={ex.about ?? EMPTY_ABOUT} inCase={ex.inCase} save={police.keepAndMake} onSkip={police.skip} onClose={police.cancel} opener={police.asking ?? opener} />
+          )}
           {ex.aboutOpen && (
             <AboutSheet initial={ex.about ?? EMPTY_ABOUT} inCase={ex.inCase} save={ex.keepAbout} onClose={() => ex.setAboutOpen(false)} opener={opener} />
           )}
