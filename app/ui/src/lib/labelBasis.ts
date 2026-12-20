@@ -20,7 +20,7 @@ export function labelTooltip(label: Stated & Pick<LabelView, "caution" | "source
 /** The short tag before a label's name. */
 export function basisTag(label: Pick<LabelView, "basis" | "listed_to">): string {
   if (label.basis === "entity_published") return label.listed_to ? "Listed before" : "Own list";
-  if (label.basis === "official_act") return "Official record";
+  if (label.basis === "official_act") return label.listed_to ? "Official record, removed" : "Official record";
   if (label.basis === "user") return "Your label";
   if (label.basis === "derived") return "Our match";
   return "Label";
@@ -41,6 +41,10 @@ export function labelStatement(label: Stated): string {
       return `${label.entity} lists this address as its own${role}${since}. It is the entity's own statement, not checked on the ledger.`;
     }
     case "official_act":
+      // Taken off the list: said with both dates, never as a record still in force (ADR-0080:
+      // OFAC listed Tornado Cash on 2022-08-08 and removed it on 2025-03-21).
+      if (label.listed_to)
+        return `An official record (a sanctions list or a court document) named this address as ${label.entity}${role}${label.listed_from ? ` from ${label.listed_from}` : ""} until ${label.listed_to}, when the authority took it off its list. It was the authority's statement, not proof of who holds the keys.`;
       return `An official record (a sanctions list or a court document) names this address as ${label.entity}${role}${label.listed_from ? `, listed since ${label.listed_from}` : ""}. It is the authority's statement, not proof of who holds the keys.`;
     case "ledger":
       return `Read from the ledger: ${label.entity}${role}.`;

@@ -9,6 +9,11 @@
 // - Where two different addresses in one view carry the same name, each gets its short address
 //   ("Defendant property 0x8bb6…1fc5 → Defendant property 0x742b…4ca9"), so the steps and the
 //   points can be told apart.
+// - Any other long name is cut to what tells it apart: a case's
+//   own words after "Case (2021): …", the identity before "Likely …: …", a trailing remark in
+//   brackets, a web address to its host, and past `LINE_MAX` characters the first words (a
+//   name with no spaces keeps its head and its tail). Straight quotes inside a name become
+//   curly single ones, so a name in quotes never holds the same quotes.
 
 import { shortId } from "./format";
 import type { Trace } from "./model";
@@ -21,13 +26,53 @@ const CAPTIONS: RegExp[] = [
   /^(Property (?:named )?in a (?:US )?forfeiture (?:case|notice))[ ,(]/,
 ];
 
-/** A label's name for a line: a court caption's first words, any other name as it is. */
+/** Characters a name may have in a line before it is cut. */
+export const LINE_MAX = 40;
+
+/** A label's name for a line: a court caption's first words, a long name cut to what tells it
+ * apart, a short one as it is (with curly quotes inside). Display only. */
 export function shortLabel(name: string): string {
   for (const re of CAPTIONS) {
     const m = re.exec(name);
     if (m) return m[1]!;
   }
-  return name;
+  // "Colonial Pipeline ransom (2021): the FBI's "Subject Address"": the case's own words for
+  // the address, which tell two addresses of one case apart.
+  const year = /^.{3,80}? \(\d{4}\): (.{3,})$/.exec(name);
+  if (year) return capital(innerQuotes(year[1]!.replace(/^the /i, "")));
+  let n = innerQuotes(name);
+  if (n.length <= LINE_MAX) return n;
+  // "Likely Bybit (exchange): deposit swept together with 388 other addresses": who first.
+  const likely = /^(Likely [^:]{2,60}): ./.exec(n);
+  if (likely && likely[1]!.length <= LINE_MAX) return likely[1]!;
+  // "Funds at rest (still held as of block 26588489)": the remark in brackets is in the details.
+  while (n.length > LINE_MAX) {
+    const m = /^(.{3,}?) \([^()]*\)$/.exec(n);
+    if (!m) break;
+    n = m[1]!;
+  }
+  if (n.length <= LINE_MAX) return n;
+  // A web address: its host.
+  const url = /^(?:https?:\/\/)?((?:[a-z0-9-]+\.)+[a-z]{2,})\/\S*$/i.exec(n);
+  if (url) return `${url[1]}/…`;
+  if (!/\s/.test(n)) return `${n.slice(0, LINE_MAX - 14)}…${n.slice(-12)}`;
+  const words = n.slice(0, LINE_MAX - 1);
+  const cut = words.lastIndexOf(" ");
+  return `${(cut > LINE_MAX / 2 ? words.slice(0, cut) : words).replace(/[\s,;:—–-]+$/, "")}…`;
+}
+
+/** `"a term"` inside a name as `‘a term’`, and a lone straight quote between letters as `’`. */
+export function innerQuotes(name: string): string {
+  return name.replace(/"([^"]+)"/g, "‘$1’").replace(/(\p{L})"(\p{L})/gu, "$1’$2");
+}
+
+/** A name inside a sentence, in curly double quotes, its own quotes made single ones. */
+export function quoted(name: string): string {
+  return `“${innerQuotes(name)}”`;
+}
+
+function capital(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 /** Whether `shortLabel` leaves words out (the full name is then shown on click). */

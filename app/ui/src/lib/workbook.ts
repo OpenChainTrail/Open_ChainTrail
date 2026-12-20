@@ -14,7 +14,7 @@ import { type Provenance, leadsTable, provenance } from "./export";
 import { formatUtc, plainUnits } from "./format";
 import type { AnyTrace } from "./graph";
 import { CONFIDENCE_NAMES, categoryName, describeClaim } from "./meaning";
-import { type Trace, toTrace } from "./model";
+import { type Trace, LABEL_PLACE_WORDS, labelPlace, toTrace } from "./model";
 import { ABOUT_HEADING } from "./reportAbout";
 import { flowRoleText } from "./reportParts";
 import { type Block, type ReportDoc, type ReportSection, type TraceContext, traceReport } from "./report";
@@ -345,11 +345,12 @@ export function smallBranchesTable(view: AnyTrace): Table {
 /** The labelled addresses the trace met, each with the basis of its label. */
 export function labelsTable(view: AnyTrace): Table {
   const t = toTrace(view);
-  const header = ["address", "entity", "category", "basis", "source", "confidence", "as_of", "source_url"];
+  const header = ["address", "entity", "category", "where", "basis", "source", "confidence", "as_of", "source_url"];
   const rows: Cell[][] = t.labelsSeen.map((s) => [
     s.address,
     s.entity || "(not named)",
     categoryName(s.category),
+    LABEL_PLACE_WORDS[labelPlace(t, s.address)],
     describeClaim(s.claim).kind,
     s.claim.kind === "attribution" ? s.claim.source : "",
     s.claim.kind === "fact" ? "" : CONFIDENCE_NAMES[s.claim.confidence],

@@ -11,8 +11,8 @@ import type { Claim, Confidence, LabelView } from "../api/types";
 import { knownToken } from "./assets";
 import { formatShare, formatUnitsShort, formatUtcDate, shortId } from "./format";
 import { CONFIDENCE_NAMES, CRIME_CATEGORIES, categoryName, describeClaim, historyLimit, leadKindExplanation, leadKindName } from "./meaning";
-import { type MAsset, type MLead, type Trace, RULE_NAMES, isAllocated } from "./model";
-import { shortLabel } from "./names";
+import { type MAsset, type MLead, type Trace, RULE_NAMES, assetKey, isAllocated } from "./model";
+import { quoted, shortLabel } from "./names";
 import { backwardSummary } from "./nextSteps";
 import { type RouteEnd, type RouteRow, LONG_GAP, days, duration, routeTable } from "./routeTable";
 
@@ -151,7 +151,10 @@ function groupLabel(g: OutcomeGroup, forward: boolean): string {
     case "exchange":
       return forward ? "Reached exchanges (labelled or detected)" : "Came from exchanges (labelled or detected)";
     case "service":
-      return forward ? "Reached services other than exchanges (named by a label or found by behaviour)" : "Came from services other than exchanges (named by a label or found by behaviour)";
+      // Only of services a label names, or the trace identified, as something else: an end no
+      // label names may well be an exchange ("other than exchanges" over a share no label named
+      // reads as "not an exchange, so nobody can help").
+      return forward ? "Reached services other than exchanges (named by a label or identified)" : "Came from services other than exchanges (named by a label or identified)";
     case "mixer":
       return forward ? "Went into a mixer" : "Came out of a mixer";
     case "flagged":
@@ -173,8 +176,8 @@ function groupText(g: OutcomeGroup, share: string, forward: boolean): string {
         : `${share} came from addresses labelled or detected as exchanges.`;
     case "service":
       return forward
-        ? `${share} reached services other than exchanges, named by a label or found by their behaviour.`
-        : `${share} came from services other than exchanges, named by a label or found by their behaviour.`;
+        ? `${share} reached services other than exchanges, each named by a label or identified by the trace.`
+        : `${share} came from services other than exchanges, each named by a label or identified by the trace.`;
     case "mixer":
       return forward
         ? `${share} went into a mixer, where it cannot be followed reliably.`
@@ -195,7 +198,8 @@ function groupText(g: OutcomeGroup, share: string, forward: boolean): string {
 /** The services group when some of it is named and some found by behaviour alone: each part
  * with its share, in the results panel's own terms (review 5: the headline said 87.60% at
  * services, the panel 84.26% "Unidentified service", and the reader saw two numbers for one
- * thing). Null when the group is one kind. */
+ * thing). "Other than exchanges" is said of the named part only. Null when the
+ * group is one kind. */
 function serviceParts(t: Trace, leads: number[], share: string, forward: boolean): { full: string; short: string } | null {
   const labelled = new Set(t.labelsSeen.map((l) => l.address));
   let unnamed = 0n;
@@ -220,10 +224,10 @@ function serviceParts(t: Trace, leads: number[], share: string, forward: boolean
     .map(([c, e]) => `${c} ${formatShare(e, total)}`)
     .join(", ");
   const verb = forward ? "reached" : "came from";
-  const behave = `${formatShare(unnamed, total)} at wallets that behave like a service${anyLabel ? "" : ", which no label names"}`;
+  const behave = `${formatShare(unnamed, total)} at wallets that behave like a service (an exchange or similar)${anyLabel ? ", a label on some of them only a possibility" : ", which no label names"}`;
   return {
-    full: `${share} ${verb} services other than exchanges: ${behave}, and ${formatShare(named, total)} at services a label names or the trace identified (${cats}).`,
-    short: `${share} ${verb} services other than exchanges: ${formatShare(unnamed, total)} at services no label names, ${formatShare(named, total)} at named ones.`,
+    full: `${share} ${verb} services: ${behave}, and ${formatShare(named, total)} at services other than exchanges that a label names or the trace identified (${cats}).`,
+    short: `${share} ${verb} services: ${formatShare(unnamed, total)} at ones ${anyLabel ? "found by behaviour" : "no label names"} (an exchange or similar), ${formatShare(named, total)} at named ones other than exchanges.`,
   };
 }
 
@@ -281,9 +285,9 @@ function atLimit(l: MLead): boolean {
 }
 
 /** The "not followed" outcome: how much, where the trail stopped and why, and what would
- * follow it further. Says nothing about where the funds went after. `inAll`: said after the
- * labelled stop it holds (ADR-0068), as "In all, …". */
-function openText(t: Trace, leads: number[], share: string, inAll: { saidWhy: string[] } | null = null): string {
+ * follow it further. Says nothing about where the funds went after. `after`: said after the
+ * labelled stop of the same group (ADR-0068), as "Another …", of the rest of the group. */
+function openText(t: Trace, leads: number[], share: string, after: { saidWhy: string[] } | null = null): string {
   const forward = t.direction === "forward";
   const ls = leads.map((i) => t.leads[i]!);
   const whys = [...new Set(ls.map((l) => stopWhy(t, l)).filter((w) => w !== ""))];
@@ -310,14 +314,14 @@ function openText(t: Trace, leads: number[], share: string, inAll: { saidWhy: st
       ? `at ${where}`
       : `at ${places} places (the largest part, ${formatShare(top.equiv, t.seedAmount)}, at ${where})`;
   // After the labelled stop that said why already: only where, unless other reasons apply.
-  const said = inAll !== null && whys.every((w) => inAll.saidWhy.includes(w));
+  const said = after !== null && whys.every((w) => after.saidWhy.includes(w));
   const reason = whys.length > 0 ? `the trace ${whys.join(" and ")}` : "the trace stopped";
   const next = ls.some(atLimit)
     ? forward
       ? " A higher limit, or a new trace from there, can follow it further."
       : " A higher limit, or a new trace from there, can trace it further back."
     : "";
-  const lead = inAll ? `In all, ${share}` : share;
+  const lead = after ? `Another ${share}` : share;
   const how = said ? `, ${at}` : `: ${reason} ${at}`;
   return forward ? `${lead} was not followed further${how}.${next}` : `${lead} was not traced further back${how}.${next}`;
 }
@@ -367,9 +371,17 @@ export function storyAnswer(t: Trace): StoryAnswer {
               : groupText(group, share, forward);
     const label = unnamed
       ? forward
-        ? "Reached services no label names (found by behaviour)"
-        : "Came from services no label names (found by behaviour)"
-      : groupLabel(group, forward);
+        ? "Reached services no label names (an exchange or similar)"
+        : "Came from services no label names (an exchange or similar)"
+      : possibly
+        ? forward
+          ? "Reached services found by behaviour (an exchange or similar; a label only a possibility)"
+          : "Came from services found by behaviour (an exchange or similar; a label only a possibility)"
+        : parts
+          ? forward
+            ? "Reached services: some no label names, some named other than exchanges"
+            : "Came from services: some no label names, some named other than exchanges"
+          : groupLabel(group, forward);
     if (parts) shorts.set(group, parts.short);
     return { group, key: group, named: null, leads, equiv, names, text, label };
   });
@@ -393,7 +405,7 @@ export function storyAnswer(t: Trace): StoryAnswer {
       equiv: n.equiv,
       names: [shortLabel(n.entity)],
       text: said.named ?? namedLead(t, n).full,
-      label: forward ? `Stopped at an address labelled “${n.entity}” (not followed further)` : `Came from an address labelled “${n.entity}” (not traced further back)`,
+      label: forward ? `Stopped at an address labelled ${quoted(shortLabel(n.entity))} (not followed further)` : `Came from an address labelled ${quoted(shortLabel(n.entity))} (not traced further back)`,
     };
     if (others.length === 0) return [part];
     const equiv = others.reduce((s, i) => s + t.leads[i]!.equiv, 0n);
@@ -423,6 +435,19 @@ export function storyAnswer(t: Trace): StoryAnswer {
   };
 }
 
+/** The lead the answer starts from: the largest lead of its first bar, which is the
+ * headline's first point (ADR-0080). The board opens on it and the Story tells its route. */
+export function answerLead(t: Trace): number | null {
+  return storyAnswer(t).outcomes[0]?.leads[0] ?? null;
+}
+
+/** The labelled stop the answer names inside "not followed", as its bar says it, or null. */
+export function namedStop(t: Trace): { label: string; share: string } | null {
+  const a = storyAnswer(t);
+  const o = a.outcomes.find((x) => x.key === "open:named");
+  return o ? { label: o.label, share: formatShare(o.equiv, a.total) } : null;
+}
+
 /** Percent of the traced amount a second point needs before the headline says it: the
  * exchanges, or a labelled stop, where they are not the largest group. Below it they are in
  * the bars and the lists, not in the answer's first lines (review 4: a 2% side branch with a
@@ -437,9 +462,10 @@ export const SECOND_SHARE = 10n;
  * 2. A labelled stop (`namedEntity`) is said with the first point only when it lies in that
  *    group and is at least half of it. Where it is all of a group of services, its sentence
  *    is the group's. Where the group is "not followed", the labelled stop is said first, as
- *    where most of that group stopped, and the group's sentence follows as "In all, …"
+ *    where most of that group stopped, and the rest of the group follows as "Another …"
  *    (ADR-0068: review 5 read "99.92% was not followed further" as a failure, while the trace
- *    had reached the address the case is about). `split` is that stop.
+ *    had reached the address the case is about; ADR-0080: the rest, never a total holding the
+ *    stop too). `split` is that stop.
  * 3. One second point follows when exchanges, or a labelled stop, hold at least `SECOND_SHARE`
  *    percent elsewhere: the larger of the two.
  * 4. A backward trace whose largest group is "not traced further back" opens with what the
@@ -477,8 +503,16 @@ function headlinePoints(
     short.push(lead.short);
     named = lead.full;
     split = n;
-    full.push(openText(t, main.leads, share(main.equiv), { saidWhy: lead.whys }));
-    if (n!.equiv !== main.equiv) short.push(forward ? `In all, ${share(main.equiv)} was not followed further.` : `In all, ${share(main.equiv)} was not traced further back.`);
+    // The rest of that group, as "another" share: never a total that holds the labelled stop
+    // too ("84.92% reached … In all, 99.92% was not followed further" read as two
+    // answers, the panel beside it a third).
+    const inside = new Set(n!.leads);
+    const others = main.leads.filter((i) => !inside.has(i));
+    if (others.length > 0) {
+      const rest = others.reduce((s, i) => s + t.leads[i]!.equiv, 0n);
+      full.push(openText(t, others, share(rest), { saidWhy: lead.whys }));
+      short.push(forward ? `Another ${share(rest)} was not followed further.` : `Another ${share(rest)} was not traced further back.`);
+    }
   } else if (withMain && n!.group === "service" && n!.equiv === main.equiv) {
     // The labelled service is the whole group: its sentence is the group's.
     full.push(namedEnd(t, n!, false));
@@ -527,10 +561,10 @@ function passedThrough(t: Trace): { full: string; short: string } | null {
   const label = labels.get(first.address)!;
   const what = label.category ? `${categoryName(label.category).toLowerCase()}; ` : "";
   const others = through.filter((c) => c !== first);
-  const head = `${first.share} passed through an address labelled “${label.entity}” (${shortId(first.address, 8, 6)}; ${what}a label, not a finding).`;
+  const head = `${first.share} passed through an address labelled ${quoted(label.entity)} (${shortId(first.address, 8, 6)}; ${what}a label, not a finding).`;
   return {
     full: others.length > 0 ? `${head} Most of the funds passed through: ${others.map((c) => `${c.name}, ${c.share}`).join("; ")}.` : head,
-    short: `${first.share} passed through an address labelled “${label.entity}”.`,
+    short: `${first.share} passed through an address labelled ${quoted(shortLabel(label.entity))}.`,
   };
 }
 
@@ -547,16 +581,19 @@ function namedLead(t: Trace, n: Named): { full: string; short: string; whys: str
   const forward = t.direction === "forward";
   const what = n.category ? `${categoryName(n.category).toLowerCase()}; ` : "";
   const whys = [...new Set(n.leads.map((i) => stopWhy(t, t.leads[i]!)).filter((w) => w !== ""))];
-  const why = whys.length > 0 ? `: it ${whys.join(" and ")}` : "";
+  const why = whys.length > 0 ? ` ${whys.join(" and ")}` : forward ? " stopped" : " stopped going back";
+  // "Stopped at", the words of its bar and of the results panel's "Not followed" ("reached"
+  // beside "No endpoint reached" read as a contradiction); the long label is in the full
+  // answer, its short name on screen.
   return forward
     ? {
-        full: `${n.share} reached an address labelled “${n.entity}” (${what}a label, not a finding), where the trace stopped${why}.`,
-        short: `${n.share} reached an address labelled “${n.entity}”, where the trace stopped.`,
+        full: `${n.share} stopped at an address labelled ${quoted(n.entity)} (${what}a label, not a finding), where the trace${why}.`,
+        short: `${n.share} stopped at an address labelled ${quoted(shortLabel(n.entity))} (not followed further).`,
         whys,
       }
     : {
-        full: `${n.share} came from an address labelled “${n.entity}” (${what}a label, not a finding), where the trace stopped going back${why}.`,
-        short: `${n.share} came from an address labelled “${n.entity}”, where the trace stopped going back.`,
+        full: `${n.share} came from an address labelled ${quoted(n.entity)} (${what}a label, not a finding), where the trace${why}.`,
+        short: `${n.share} came from an address labelled ${quoted(shortLabel(n.entity))} (not traced further back).`,
         whys,
       };
 }
@@ -567,12 +604,12 @@ function namedShort(t: Trace, n: Named, within: boolean): string {
   const forward = t.direction === "forward";
   if (n.group === "service")
     return forward
-      ? `${n.share} reached a service a label calls “${n.entity}” (possibly, to be confirmed).`
-      : `${n.share} came from a service a label calls “${n.entity}” (possibly, to be confirmed).`;
+      ? `${n.share} reached a service a label calls ${quoted(shortLabel(n.entity))} (possibly, to be confirmed).`
+      : `${n.share} came from a service a label calls ${quoted(shortLabel(n.entity))} (possibly, to be confirmed).`;
   const of = within ? `Of that, ${n.share} of the traced amount` : n.share;
   return forward
-    ? `${of} stopped at an address labelled “${n.entity}”${within ? "" : ", not followed further"}.`
-    : `${of} came from an address labelled “${n.entity}”${within ? "" : ", not traced further back"}.`;
+    ? `${of} stopped at an address labelled ${quoted(shortLabel(n.entity))}${within ? "" : " (not followed further)"}.`
+    : `${of} came from an address labelled ${quoted(shortLabel(n.entity))}${within ? "" : " (not traced further back)"}.`;
 }
 
 /** A service end the trace found by its behaviour, with no label naming it. */
@@ -598,13 +635,13 @@ function namedEnd(t: Trace, n: Named, within: boolean): string {
   if (n.group === "service") {
     const conf = claim.kind === "fact" ? "" : `${CONFIDENCE_NAMES[claim.confidence].toLowerCase()}-confidence `;
     return t.direction === "forward"
-      ? `${share} reached a service the trace found by its behaviour; a ${conf}label calls its address “${entity}” (${what}a label, not a finding): possibly ${entity}, to be confirmed.`
-      : `${share} came from a service the trace found by its behaviour; a ${conf}label calls its address “${entity}” (${what}a label, not a finding): possibly ${entity}, to be confirmed.`;
+      ? `${share} reached a service the trace found by its behaviour; a ${conf}label calls its address ${quoted(entity)} (${what}a label, not a finding): possibly ${entity}, to be confirmed.`
+      : `${share} came from a service the trace found by its behaviour; a ${conf}label calls its address ${quoted(entity)} (${what}a label, not a finding): possibly ${entity}, to be confirmed.`;
   }
   const of = within ? `Of that, ${share} of the traced amount` : `${share} of the traced amount`;
   return t.direction === "forward"
-    ? `${of} stopped at an address labelled “${entity}” (${what}a label, not a finding)${within ? "" : "; the trace did not follow it further"}.`
-    : `${of} came from an address labelled “${entity}” (${what}a label, not a finding)${within ? "" : "; the trace did not trace it further back"}.`;
+    ? `${of} stopped at an address labelled ${quoted(entity)} (${what}a label, not a finding)${within ? "" : "; the trace did not follow it further"}.`
+    : `${of} came from an address labelled ${quoted(entity)} (${what}a label, not a finding)${within ? "" : "; the trace did not trace it further back"}.`;
 }
 
 /** A labelled entity at ends the label did not make: its share, and which group of ends it
@@ -795,12 +832,29 @@ export function routeWays(rows: RouteRow[]): RouteRow[][] {
 }
 
 /** The steps of one way: transfers that follow each other quickly are one step; a long rest
- * always starts a new one. */
+ * always starts a new one. Several transfers in a row between the same two points (twenty
+ * deposits into one pool) are one step too, said as that many transfers (ADR-0080): told one
+ * by one they read as a route of twenty hops. */
 function waySteps(t: Trace, rows: RouteRow[]): StoryStep[] {
   const groups: RouteRow[][] = [];
+  const side = new Set<RouteRow[]>();
   for (const r of rows) {
     const last = groups[groups.length - 1];
     const prev = last?.[last.length - 1];
+    const alongside =
+      prev !== undefined &&
+      (last!.length === 1 || side.has(last!)) &&
+      r.role.role === "payment" &&
+      prev.role.role === "payment" &&
+      prev.from.node === r.from.node &&
+      prev.to.node === r.to.node &&
+      r.from.node !== r.to.node &&
+      assetKey(prev.asset) === assetKey(r.asset);
+    if (alongside) {
+      last!.push(r);
+      side.add(last!);
+      continue;
+    }
     const quick =
       prev !== undefined &&
       r.role.role === "payment" &&
@@ -809,7 +863,8 @@ function waySteps(t: Trace, rows: RouteRow[]): StoryStep[] {
       r.time !== null &&
       prev.time !== null &&
       r.time - prev.time < QUICK_STEP &&
-      (r.held === null || r.held < QUICK_STEP);
+      (r.held === null || r.held < QUICK_STEP) &&
+      !side.has(last!);
     if (quick) last!.push(r);
     else groups.push([r]);
   }
@@ -819,21 +874,37 @@ function waySteps(t: Trace, rows: RouteRow[]): StoryStep[] {
     const last = g[g.length - 1]!;
     const basis = g.map((r) => rowBasis(t, r)).reduce(weaker);
     let text: string;
+    const span = first.time !== null && last.time !== null ? last.time - first.time : null;
+    if (side.has(g)) {
+      const sum = g.reduce((s, r) => s + r.amount, 0n);
+      return {
+        rows: g,
+        line: `${lineName(first.from)} → ${lineName(first.to)}, ${g.length} transfers`,
+        text: `${g.length} transfers, ${amountText(sum, first.asset)} in all, moved from ${endName(first.from)} to ${endName(first.to)}${span !== null && span > 0 ? ` over ${duration(span)}` : ""}.`,
+        rest: restText(first),
+        time: first.time,
+        amount: sum,
+        asset: first.asset,
+        basis,
+      };
+    }
     const line = g.length === 1 ? rowLine(first) : `${lineName(first.from)} → ${lineName(last.to)}, through ${g.length} addresses`;
     if (g.length === 1) text = rowText(first);
     else {
-      const span = first.time !== null && last.time !== null ? last.time - first.time : null;
       text = `${amountText(last.amount, last.asset)} moved through ${g.length} addresses${span !== null ? ` in ${duration(span)}` : ""}, from ${endName(first.from)} to ${endName(last.to)}.`;
     }
-    const held = first.held;
-    const rest =
-      held !== null && held >= REST_SAID && !first.from.seed
-        ? held >= LONG_GAP
-          ? `The funds sat at ${endName(first.from)} for ${days(held)} before moving on.`
-          : `After ${duration(held)} at ${endName(first.from)}:`
-        : null;
-    return { rows: g, line, text, rest, time: first.time, amount: last.amount, asset: last.asset, basis };
+    return { rows: g, line, text, rest: restText(first), time: first.time, amount: last.amount, asset: last.asset, basis };
   });
+}
+
+/** The rest before a step, where the funds sat long enough to say so. */
+function restText(first: RouteRow): string | null {
+  const held = first.held;
+  return held !== null && held >= REST_SAID && !first.from.seed
+    ? held >= LONG_GAP
+      ? `The funds sat at ${endName(first.from)} for ${days(held)} before moving on.`
+      : `After ${duration(held)} at ${endName(first.from)}:`
+    : null;
 }
 
 /** A way's points in the order the funds passed them, for its heading. */
@@ -863,6 +934,8 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
   const others: StoryWay[] = rest.map((w) => ({ line: wayLine(w), transfers: w.length, steps: waySteps(t, w) }));
 
   const seedText = amountText(t.seedAmount, t.seedAsset);
+  // Transfers side by side are one step: the count of steps is said where it differs.
+  const inSteps = steps.length > 0 && steps.length < main.length ? ` in ${steps.length === 1 ? "1 step" : `${steps.length} steps`}` : "";
   const date = table.startTime !== null ? ` on ${formatUtcDate(table.startTime)}` : "";
   const more =
     others.length === 0
@@ -874,8 +947,8 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
     main.length === 0
       ? `The trace starts from ${seedText} ${forward ? "paid" : "received"}${date}; it ended here, at its start, without following a transfer.`
       : forward
-        ? `The trace starts from ${seedText} paid${date} and follows it forward, ${transfersText(main.length)} to this end${more}.`
-        : `The trace starts from ${seedText} received${date} and follows where it came from, ${transfersText(main.length)} back to this end${more}.`;
+        ? `The trace starts from ${seedText} paid${date} and follows it forward, ${transfersText(main.length)}${inSteps} to this end${more}.`
+        : `The trace starts from ${seedText} received${date} and follows where it came from, ${transfersText(main.length)}${inSteps} back to this end${more}.`;
 
   const claim = describeClaim(lead.claim);
   const end: StoryEnd = {

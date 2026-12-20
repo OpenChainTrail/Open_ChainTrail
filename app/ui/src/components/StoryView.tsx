@@ -8,12 +8,13 @@ import { busyStartNote } from "../lib/busyStart";
 import { BusyStartNotice } from "./BusyStart";
 import { ListingNotice, StartLabelLine } from "./LabelNotes";
 import { useId, useMemo } from "react";
-import { formatShare, formatUnits, formatUnitsShort, formatUtcDate } from "../lib/format";
+import { formatShare, formatUnits, formatUnitsShort, formatUtcDate, shortId } from "../lib/format";
 import { nodeForLead } from "../lib/graph";
 import { type Trace, txHref } from "../lib/model";
 import { href } from "../lib/route";
 import { type StepBasis, type StoryStep, basisText, endHeading, sharesNote, storyAnswer, storyRoute } from "../lib/story";
 import { categoryName } from "../lib/meaning";
+import { shortLabel } from "../lib/names";
 import { Amount, Basis, Id, Meter, categoryColor } from "./bits";
 import { nextTrace } from "./DetailsPanel";
 import { LookalikeNotice } from "./Lookalike";
@@ -95,6 +96,9 @@ function Step({ trace, step, index }: { trace: Trace; step: StoryStep; index: nu
   );
 }
 
+/** Ends offered in the Story's "Route to" list. */
+const ROUTE_CHOICES = 8;
+
 export function StoryView({
   trace,
   lead: chosen,
@@ -116,6 +120,13 @@ export function StoryView({
   const leadIndex = chosen ?? answer.outcomes[0]?.leads[0] ?? null;
   const story = useMemo(() => (leadIndex !== null ? storyRoute(t, leadIndex) : null), [t, leadIndex]);
   const lead = leadIndex !== null ? t.leads[leadIndex] : undefined;
+  // The largest ends, and the one told, to choose a route from.
+  const choices = useMemo(() => {
+    const order = t.leads.map((_, i) => i).sort((a, b) => (t.leads[b]!.equiv > t.leads[a]!.equiv ? 1 : t.leads[b]!.equiv < t.leads[a]!.equiv ? -1 : a - b));
+    const top = order.slice(0, ROUTE_CHOICES);
+    if (leadIndex !== null && !top.includes(leadIndex)) top.push(leadIndex);
+    return top;
+  }, [t, leadIndex]);
   const node = useMemo(() => (leadIndex !== null ? nodeForLead(t, leadIndex) : undefined), [t, leadIndex]);
   const next = useMemo(() => (node && lead ? nextTrace(t, node, lead) : null), [t, node, lead]);
   // At an unnamed service the short look past its sweep is the main thing to try (it may name
@@ -203,6 +214,20 @@ export function StoryView({
             <h2 id={routeHead} className="story-kicker">
               {forward ? "How the funds got to this end" : "Where these funds came from"}
             </h2>
+            {choices.length > 1 && (
+              // One line to tell another end's route (ADR-0080); the bars above do the same.
+              <label className="small story-route-for">
+                Route to{" "}
+                <select value={leadIndex ?? ""} onChange={(e) => onChooseLead(Number(e.currentTarget.value))}>
+                  {choices.map((i) => (
+                    <option key={i} value={i}>
+                      {formatShare(t.leads[i]!.equiv, t.seedAmount)} · {shortLabel(t.leads[i]!.title)}
+                      {t.leads[i]!.address ? ` (${shortId(t.leads[i]!.address!, 6, 4)})` : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <p className="muted small">{story.intro} Click a step for its details.</p>
             <ol className="story-steps">
               {story.steps.map((s, i) => (

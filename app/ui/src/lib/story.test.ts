@@ -117,13 +117,13 @@ describe("story: the short answer", () => {
     expect(more.headline.indexOf("Crypto.com")).toBeGreaterThan(more.headline.indexOf("behave like a service"));
   });
 
-  it("leads with the labelled address most of \"not followed\" stopped at, then the whole group (review 5, Colonial; ADR-0068)", () => {
+  it("leads with the labelled address most of \"not followed\" stopped at, then the rest of the group (Colonial; ADR-0068, ADR-0080)", () => {
     const a = storyAnswer(btc(btcColonial));
-    expect(a.short).toBe(
-      "84.92% reached an address labelled “Colonial Pipeline ransom (2021): the FBI's \"Subject Address\"”, where the trace stopped. In all, 99.92% was not followed further.",
-    );
+    // "Stopped at", in the bar's and the panel's words, the label's short name on screen; the
+    // rest of what was not followed as "another" share, never a total holding the stop too.
+    expect(a.short).toBe("84.92% stopped at an address labelled “FBI's ‘Subject Address’” (not followed further). Another 15.00% was not followed further.");
     expect(a.headline).toBe(
-      "84.92% reached an address labelled “Colonial Pipeline ransom (2021): the FBI's \"Subject Address\"” (ransomware; a label, not a finding), where the trace stopped: it reached its hop limit of 3 hops. In all, 99.92% was not followed further, at 2 places (the largest part, 84.92%, at address bc1qq2eu…cfsegq). A higher limit, or a new trace from there, can follow it further.",
+      "84.92% stopped at an address labelled “Colonial Pipeline ransom (2021): the FBI's ‘Subject Address’” (ransomware; a label, not a finding), where the trace reached its hop limit of 3 hops. Another 15.00% was not followed further, at address bc1qvya3…nvu7rm. A higher limit, or a new trace from there, can follow it further.",
     );
     // The bars say the same, in the same order: the labelled stop is its own bar, in its
     // label's colour, before the rest of what was not followed.
@@ -132,16 +132,15 @@ describe("story: the short answer", () => {
       ["open", "15.00%"],
     ]);
     expect(a.outcomes[0]!.named).toEqual({ entity: "Colonial Pipeline ransom (2021): the FBI's \"Subject Address\"", category: "ransomware" });
-    expect(a.outcomes[0]!.label).toMatch(/^Stopped at an address labelled “Colonial Pipeline ransom/);
+    expect(a.outcomes[0]!.label).toBe("Stopped at an address labelled “FBI's ‘Subject Address’” (not followed further)");
+    expect(a.short.startsWith(`84.92% ${a.outcomes[0]!.label.charAt(0).toLowerCase()}${a.outcomes[0]!.label.slice(1)}.`)).toBe(true);
     expect(a.outcomes[1]!.named).toBeNull();
   });
 
   it("opens a backward trace that was not traced to a source with what the funds passed through (review 4, M4)", () => {
     const a = storyAnswer(account(tronSdny));
     // The labelled defendant address it passed through first, then the others (review 5, SDNY).
-    expect(a.short).toBe(
-      "72.00% passed through an address labelled “Defendant property, United States v. All USD Tether Held in Ten Cryptocurrency Addresses (S.D.N.Y. 26 Civ. 8010)”. 71.71% was not traced further back.",
-    );
+    expect(a.short).toBe("72.00% passed through an address labelled “Defendant property”. 71.71% was not traced further back.");
     expect(a.headline).toMatch(
       /^72\.00% passed through an address labelled “Defendant property, United States v\. All USD Tether .*” \(TGuqbYqJ…Qkgdyf; terrorist financing; a label, not a finding\)\. Most of the funds passed through: TGkNWvrC…pLaUui, >99\.99%; TWzSiPtN…KBqchq, 72\.00%\. /,
     );
@@ -174,10 +173,14 @@ describe("story: the short answer", () => {
       equiv: i === 0 ? (total * 84n) / 100n : i === 1 ? (total * 3n) / 100n : 0n,
     }));
     const a = storyAnswer({ ...t, labelsSeen: [], leads });
-    expect(a.short).toBe("87.00% reached services other than exchanges: 84.00% at services no label names, 3.00% at named ones.");
+    // "Other than exchanges" only of the part a label names as something else: an end no
+    // label names may well be an exchange.
+    expect(a.short).toBe("87.00% reached services: 84.00% at ones no label names (an exchange or similar), 3.00% at named ones other than exchanges.");
     expect(a.headline).toBe(
-      "87.00% reached services other than exchanges: 84.00% at wallets that behave like a service, which no label names, and 3.00% at services a label names or the trace identified (decentralised exchange (DEX) 3.00%).",
+      "87.00% reached services: 84.00% at wallets that behave like a service (an exchange or similar), which no label names, and 3.00% at services other than exchanges that a label names or the trace identified (decentralised exchange (DEX) 3.00%).",
     );
+    expect(a.outcomes[0]!.label).toBe("Reached services: some no label names, some named other than exchanges");
+    expect(`${a.short} ${a.headline} ${a.outcomes[0]!.label}`).not.toMatch(/services other than exchanges: /);
   });
 
   it("says when funds were not followed to their end", () => {
@@ -195,7 +198,7 @@ describe("story: the short answer", () => {
     const at = t.leads[0]!;
     const labelled = { ...t, labelsSeen: [...t.labelsSeen, { address: at.address!, entity: "FBI Subject Address", category: "forfeiture" as const, claim: at.claim }] };
     const l = storyAnswer(labelled);
-    expect(l.short).toMatch(/^[\d.,<>]+% reached an address labelled “FBI Subject Address”, where the trace stopped\. In all, [\d.,<>]+% was not followed further\.$/);
+    expect(l.short).toMatch(/^[\d.,<>]+% stopped at an address labelled “FBI Subject Address” \(not followed further\)\. Another [\d.,<>]+% was not followed further\.$/);
     // The whole answer is still there for the fold and the reports.
     expect(l.headline).toContain(l.named!);
     // Each step has its one line, both ends named.
@@ -209,11 +212,11 @@ describe("story: the short answer", () => {
     const labelled = { ...t, labelsSeen: [...t.labelsSeen, { address: at.address!, entity: "FBI Subject Address", category: "forfeiture" as const, claim: at.claim }] };
     const a = storyAnswer(labelled);
     expect(a.named).toMatch(
-      /^[\d.,<>]+% reached an address labelled “FBI Subject Address” \(named in a forfeiture case; a label, not a finding\), where the trace stopped: it reached its hop limit of 4 hops\.$/,
+      /^[\d.,<>]+% stopped at an address labelled “FBI Subject Address” \(named in a forfeiture case; a label, not a finding\), where the trace reached its hop limit of 4 hops\.$/,
     );
-    // Said first, and the whole of what was not followed after it (ADR-0068).
+    // Said first, and the rest of what was not followed after it (ADR-0068, ADR-0080).
     expect(a.headline.startsWith(a.named!)).toBe(true);
-    expect(a.headline).toMatch(/ In all, [\d.,<>]+% was not followed further, at 4 places/);
+    expect(a.headline).toMatch(/ Another [\d.,<>]+% was not followed further, at 3 places/);
     // A tiny labelled stop is not in the headline.
     const tiny = { ...labelled, leads: labelled.leads.map((l, i) => (i === 0 ? { ...l, equiv: 1n } : l)) };
     expect(storyAnswer(tiny).named).toBeNull();
@@ -249,7 +252,7 @@ describe("story: the short answer", () => {
     expect(a.outcomes.map((o) => o.group)).toEqual(["service"]);
     expect(a.named).toBeNull();
     expect(a.headline).toMatch(/^[\d.,<>]+% reached addresses that behave like a service \(an exchange or similar\); no label names them\.$/);
-    expect(a.outcomes[0]!.label).toBe("Reached services no label names (found by behaviour)");
+    expect(a.outcomes[0]!.label).toBe("Reached services no label names (an exchange or similar)");
     // A low-confidence label on the largest end's address: said, as a label, with its confidence.
     const at = services.leads[0]!;
     const claim = { kind: "attribution" as const, source: "court-exchange-wallets", confidence: "low" as const, as_of: null };
@@ -311,8 +314,11 @@ describe("story: the route to one end", () => {
       }
       for (const step of ways.flat()) {
         expect(step.text.length).toBeGreaterThan(0);
-        // A step joins transfers only when each follows the one before within the hour.
-        for (let k = 1; k < step.rows.length; k++) {
+        // A step joins transfers only when each follows the one before within the hour, or
+        // when they all go between the same two points (ADR-0080).
+        const side = step.rows.every((r) => r.from.node === step.rows[0]!.from.node && r.to.node === step.rows[0]!.to.node);
+        if (step.rows.length > 1 && side) expect(step.text).toMatch(new RegExp(`^${step.rows.length} transfers, .* in all, moved from `));
+        else for (let k = 1; k < step.rows.length; k++) {
           const [p, r] = [step.rows[k - 1]!, step.rows[k]!];
           expect(r.time! - p.time!).toBeLessThan(QUICK_STEP);
         }
@@ -345,7 +351,9 @@ describe("story: the route to one end", () => {
 
   it("tells points with the same label apart, and a court caption by its first words (review 5, designer M1)", () => {
     const s = storyRoute(account(ethExchange), 0)!;
-    expect(s.steps[0]!.line).toBe("Defendant property 0x8bb6…1fc5 → Defendant property 0x742b…4ca9");
+    // Its two transfers between the same two addresses are one step (ADR-0080).
+    expect(s.steps[0]!.line).toBe("Defendant property 0x8bb6…1fc5 → Defendant property 0x742b…4ca9, 2 transfers");
+    expect(s.steps[0]!.text).toMatch(/^2 transfers, 90,010\.00 USDT in all, moved from /);
     // The whole caption is a click away, in the step's sentence.
     expect(s.steps[0]!.text).toContain("Defendant property, United States v. 280 Virtual Currency Accounts (D.D.C. 1:20-cv-02396) (0x8bb65f…fd1fc5)");
   });
@@ -365,7 +373,9 @@ describe("story: the route to one end", () => {
   });
 
   it("tells transfers within the hour as one step", () => {
-    const quick = traces.flatMap(([, t]) => t.leads.flatMap((_, i) => storyRoute(t, i)?.steps ?? [])).filter((x) => x.rows.length > 1);
+    const quick = traces
+      .flatMap(([, t]) => t.leads.flatMap((_, i) => storyRoute(t, i)?.steps ?? []))
+      .filter((x) => x.rows.length > 1 && x.rows.some((r) => r.from.node !== x.rows[0]!.from.node));
     expect(quick.length).toBeGreaterThan(0);
     for (const x of quick) expect(x.text).toMatch(/moved through \d+ addresses( in [^,]+)?, from /);
   });

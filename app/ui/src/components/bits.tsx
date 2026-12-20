@@ -36,8 +36,9 @@ export function Btc({ sats, unit = true, signed = false }: { sats: number; unit?
 /**
  * An amount of any asset from base units (a decimal string for wei): exact, grouped, every
  * significant decimal. For assets with up to 8 decimals the trailing zeros are shown faint
- * (as for BTC), so amounts line up; for assets with more (ether's 18), the decimals past the
- * sixth are shown faint (review 5): every digit is there, the first ones read first.
+ * (as for BTC), so amounts line up. For assets with more (ether's 18), the first six decimals
+ * are shown and a faint "…" stands for the rest, the exact amount a hover away and read out
+ * in full (ADR-0080): eighteen digits in a list read as noise.
  */
 /** Decimals shown at full strength in an amount of an asset with more than 8 decimals. */
 export const FINE_AFTER = 6;
@@ -58,13 +59,22 @@ export function Amount({
   const positive = !negative && (p.whole !== "0" || /[1-9]/.test(p.decimals));
   const cls = signed ? (positive ? "btc pos" : negative ? "btc neg" : "btc") : "btc";
   const cut = asset.decimals > 8 ? FINE_AFTER : p.decimals.length;
+  const more = p.decimals.length > cut;
+  const exact = `${p.sign}${p.whole}${p.decimals ? `.${p.decimals}` : ""} ${asset.symbol}`;
   return (
-    <span className={cls}>
+    <span className={cls} title={more ? exact : undefined}>
       {signed && positive ? "+" : ""}
       {p.sign}
       {p.whole}
       {p.decimals ? `.${p.decimals.slice(0, cut)}` : ""}
-      {p.decimals.length > cut && <span className="zeros">{p.decimals.slice(cut)}</span>}
+      {more && (
+        <>
+          <span className="zeros" aria-hidden="true">
+            …
+          </span>
+          <span className="sr-only">{p.decimals.slice(cut)}</span>
+        </>
+      )}
       {asset.decimals <= 8 && <span className="zeros">{p.zeros}</span>}
       {unit && <span className="unit">{asset.symbol}</span>}
     </span>

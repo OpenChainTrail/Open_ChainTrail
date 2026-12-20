@@ -9,7 +9,7 @@ import type { AccountChain, Claim, LeadKind } from "../api/types";
 import { rawEdge, rawLead, rawNode } from "../lib/advanced";
 import { formatShare, formatUnitsShort, formatUtc, shortId } from "../lib/format";
 import { type Display, edgeById, isGroupId, leadPath, nodeById, nodeForLead } from "../lib/graph";
-import { categoryName, describeClaim, leadKindExplanation, leadKindName, roleText } from "../lib/meaning";
+import { categoryName, describeClaim, hopsBeyond, leadKindExplanation, leadKindName, roleText } from "../lib/meaning";
 import {
   type MEdge,
   type MLead,
@@ -1152,6 +1152,7 @@ function NodeDetails({
                 <Term id="hop">
                   {lead.hops} hop{lead.hops === 1 ? "" : "s"}
                 </Term>
+                {hopsBeyond(lead.hops, t.config.maxHops)}
               </>
             )}
             {spend

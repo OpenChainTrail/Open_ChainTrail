@@ -2,17 +2,37 @@ import { describe, expect, it } from "vitest";
 import type { AccountTraceView } from "../api/types";
 import ethExchange from "../../fixtures/eth_trace_exchange10.json";
 import { fromAccount } from "./model";
-import { distinctNames, isShortened, shortLabel, traceNames } from "./names";
+import { LINE_MAX, distinctNames, isShortened, shortLabel, traceNames } from "./names";
 
 describe("names for lines (review 5, designer M1)", () => {
   it("cuts a court caption to its first words, and leaves any other name as it is", () => {
     expect(shortLabel("Defendant property, United States v. 280 Virtual Currency Accounts (D.D.C. 1:20-cv-02396)")).toBe("Defendant property");
     expect(shortLabel("Property in a US forfeiture notice (US Attorney's Offices, court case 8:25-CR-00106)")).toBe("Property in a US forfeiture notice");
     expect(shortLabel("Property named in a forfeiture case, W.D. Wash. (CourtListener docket 68127400)")).toBe("Property named in a forfeiture case");
-    expect(shortLabel("Colonial Pipeline ransom (2021): the FBI's \"Subject Address\"")).toBe("Colonial Pipeline ransom (2021): the FBI's \"Subject Address\"");
     expect(shortLabel("Binance")).toBe("Binance");
     expect(isShortened("Defendant property, United States v. 280 Virtual Currency Accounts (D.D.C. 1:20-cv-02396)")).toBe(true);
     expect(isShortened("Binance")).toBe(false);
+  });
+
+  it("cuts any other long name to what tells it apart, and keeps a short one (ADR-0080)", () => {
+    // A case's own words for the address, its quotes made single ones.
+    expect(shortLabel("Colonial Pipeline ransom (2021): the FBI's \"Subject Address\"")).toBe("FBI's ‘Subject Address’");
+    expect(shortLabel("Colonial Pipeline ransom (2021): addresses on the affidavit's trail")).toBe("Addresses on the affidavit's trail");
+    // Who first; a trailing remark in brackets is in the details.
+    expect(shortLabel("Likely Bybit (exchange): deposit swept together with 388 other addresses")).toBe("Likely Bybit (exchange)");
+    expect(shortLabel("Likely service: deposit swept together with 342 other addresses")).toBe("Likely service");
+    expect(shortLabel("Funds at rest (still held as of block 26588489)")).toBe("Funds at rest");
+    expect(shortLabel("Sent to a contract: TokenVault (not identified)")).toBe("Sent to a contract: TokenVault");
+    expect(shortLabel("OP Mainnet (canonical bridge, OP Stack) (bridge)")).toBe("OP Mainnet (canonical bridge, OP Stack)");
+    // A web address by its host; past the limit, the first words; no spaces, head and tail.
+    expect(shortLabel("https://docs.google.com/forms/d/e/1FAIpQLSdYUpUlj1mjvg9KkU/formResponse")).toBe("docs.google.com/…");
+    expect(shortLabel("H2HempDAO—AI hydroponic cannabis mining machine, providing dual asset returns")).toBe("H2HempDAO—AI hydroponic cannabis…");
+    expect(shortLabel("aave_rwa_PermissionedLendingPoolAddressProviderRegistry")).toBe("aave_rwa_PermissionedLendi…iderRegistry");
+    expect(shortLabel("hildobby\"s Dune dashboards")).toBe("hildobby’s Dune dashboards");
+    // Short names as they are.
+    expect(shortLabel("Not followed: transaction budget used up")).toBe("Not followed: transaction budget used up");
+    for (const n of ["Binance", "Likely Binance (exchange): deposit address", "Defendant property, United States v. 280 Virtual Currency Accounts (D.D.C. 1:20-cv-02396)"])
+      expect(shortLabel(n).length).toBeLessThanOrEqual(LINE_MAX);
   });
 
   it("adds the short address only where two addresses read the same", () => {
