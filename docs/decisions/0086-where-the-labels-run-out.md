@@ -49,3 +49,19 @@ asks the explorer, as it would if they typed the address there.
 
 "Who sees your lookups", PRIVACY.md and the README now list each explorer's host as a link the person opens,
 per chain ([ADR-0090](0090-hidden-details-and-imported-text.md) point 8).
+
+## Addendum (2026-12-20): the offer under the answer
+
+Looked at as a first-time reader would, on the recorded trace whose whole amount ends at an unnamed busy wallet
+(1280 px wide, 800 px high): the Story's first screen said "no label names them" and then told the route. The
+way to name the end came only after the route's steps (a button at the end's card, below the first screen) and
+again as a link under "What you can do now", further down. A reader who stops at the answer never met it.
+
+Where the answer's own end (the headline's first lead) is one no label names, the Story now says under the answer,
+before the route: "No label names this end. If you have an account at the exchange you think it is, you can name
+it yourself.", with the button "Name the exchange from your own withdrawal" and, on click, how it helps
+(`nameOffer` in `lib/nextSteps.ts`, laid out in `components/StoryView.tsx`). The condition is point 1's: forward
+only, never where a label names the end, never past a service. The button opens the Labels page on the form with
+the trace's chain chosen, as before. The end's card keeps its button only when it tells another end than the
+answer's, so the Story shows it once. Short form first, the sentences on click (ADR-0055); the name stays the
+person's statement (ADR-0050). Nothing new is read and no report changes.

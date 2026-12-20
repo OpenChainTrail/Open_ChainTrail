@@ -220,7 +220,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `onThemeChange`; a report's 3D picture is always the night one, `.scene-night`);
   "What you can do now" at every end of a trace (ADR-0048): `lib/nextSteps.ts` the words by kind of end (at an end no label
   names, `lookups`: a free explorer's page from `lib/explorer.ts`, opened by the person and never read, and the
-  withdrawal label at `#/labels?withdrawal=<chain>`, ADR-0086), the busy-wallet
+  withdrawal label at `#/labels?withdrawal=<chain>`, ADR-0086; the same offer in one line under the Story's answer where the answer's own end has no name, `nameOffer`), the busy-wallet
   sentence, "Look one step past the sweep" (a one-step trace marked `look=sweep`, its result a lead; only at a sweep of deposits, never at a busy wallet, ADR-0077; a trace taken on through a service is marked `via=service` and says first that its ends are the service's own payments, `pastService` in `components/NextSteps.tsx`, `pastServiceBlocks` in reports) and the backward
   summary (main sources, pass-throughs), laid out by `components/NextSteps.tsx` in the Story and the lead details (a new
   kind of end needs its words there); the trace form folds to one line after a run (`lib/formFold.ts`,

@@ -403,6 +403,20 @@ try {
     run: "1",
   });
   await unnamed.goto(`${BASE}/?mock=1#/trace?${ex10}`);
+  // The offer is under the answer itself, in the first screen, before the route.
+  const offer = unnamed.locator(".story-answer .story-name-offer");
+  await offer.waitFor({ timeout: 30000 });
+  const offerAt = await offer.evaluate((el) => {
+    const link = el.querySelector("a.btn");
+    const box = link.getBoundingClientRect();
+    return { text: el.querySelector("p").textContent, link: link.textContent.trim(), href: link.getAttribute("href"), bottom: box.bottom, win: innerHeight, fold: !!link.closest("details"), buttons: document.querySelectorAll(".story-view a.btn[href*='withdrawal=']").length };
+  });
+  check(
+    /^No label names this end\./.test(offerAt.text) && offerAt.link === "Name the exchange from your own withdrawal" && offerAt.href === "#/labels?withdrawal=ethereum",
+    `the unnamed answer says in one line what the person can do, with its button (${JSON.stringify(offerAt)})`,
+  );
+  check(offerAt.bottom < offerAt.win && !offerAt.fold, "the button is in the first screen and in no fold");
+  check(offerAt.buttons === 1, `the Story shows the button once for the answer's end (${offerAt.buttons})`);
   const lookups = unnamed.locator(".next-steps .lookups").first();
   await lookups.waitFor({ timeout: 30000 });
   const explorer = lookups.locator("a", { hasText: "Look it up on Etherscan" });

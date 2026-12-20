@@ -26,6 +26,11 @@ GitHub also say what the accuracy gate checked on that commit.
   same size. The program checks the file is the one it was built with before it uses it, and if the file is
   missing or changed it says so and asks you to reinstall, rather than running without those labels.
 
+**Naming an exchange yourself, said where you need it**
+- When a trace's answer ends at an exchange or busy wallet no label names, the Story now says so right under the
+  answer with a button, "Name the exchange from your own withdrawal", instead of only after the route. It opens
+  the form with the chain already chosen.
+
 **One more name: the ShapeShift DAO's treasury**
 - The ShapeShift DAO's treasury addresses on Ethereum, OP Mainnet, Arbitrum One, Base and Bitcoin are named, from
   the DAO's own open-source app. The label says beside it that this is the DAO's own wallet, not the ShapeShift
