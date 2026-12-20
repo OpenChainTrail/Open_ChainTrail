@@ -36,14 +36,15 @@ export function FoldedForm({
   );
 }
 
-/** A reopened trace whose result is no longer held: asked, never read again unasked (review 5, m9). */
+/** A trace link opened without a click here, its result not held: asked, never read unasked.
+ * The form stays open under it, filled in from the link. */
 export function RetraceAsk({ onRun }: { onRun: () => void }) {
   return (
     <div className="callout retrace-ask" role="status">
       <p>{RETRACE_ASK}</p>
       <div className="actions">
         <button type="button" className="btn primary" onClick={onRun}>
-          Trace again
+          Trace
         </button>
       </div>
     </div>

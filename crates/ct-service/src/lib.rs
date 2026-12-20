@@ -570,7 +570,8 @@ impl AppService {
         }
         // A trace the user stopped is not the answer to its request: never shown again as one.
         if !stop.load(std::sync::atomic::Ordering::Relaxed) {
-            self.recent.put_bitcoin(key, &view);
+            self.recent
+                .put_bitcoin(key, &view, &|id| self.evidence.has_check(id));
         }
         Ok(view)
     }
@@ -835,7 +836,8 @@ impl AppService {
         let key = recent::key("account", &req);
         let view = self.account_trace_on(&stoppable, p, req, progress).await?;
         if !stop.load(std::sync::atomic::Ordering::Relaxed) {
-            self.recent.put_account(key, &view);
+            self.recent
+                .put_account(key, &view, &|id| self.evidence.has_check(id));
         }
         Ok(view)
     }
@@ -2121,6 +2123,32 @@ mod tests {
         }
         assert!(s.account_trace_recall(request(None)).is_none());
         assert!(s.account_trace_recall(request(Some(1))).is_some());
+        // A result whose facts were checked is not dropped before unchecked ones.
+        let checked = s.account_trace_recall(request(Some(1))).unwrap();
+        let id = checked.data.as_ref().unwrap().evidence.clone().unwrap();
+        s.evidence.set_check(
+            &id,
+            evidence::CheckTally {
+                passed: true,
+                wrong: 0,
+                unverified: 0,
+                gaps: 0,
+                verified_at: 1,
+                differs: false,
+                quick: false,
+                answer_passed: false,
+            },
+        );
+        s.account_trace_stoppable(request(None), &mut |_| {}, &go)
+            .await
+            .unwrap();
+        s.account_trace_stoppable(request(Some(40)), &mut |_| {}, &go)
+            .await
+            .unwrap();
+        assert!(s.account_trace_recall(request(Some(1))).is_some());
+        assert!(s.account_trace_recall(request(Some(2))).is_none());
+        assert!(s.account_trace_recall(request(Some(3))).is_none());
+        assert!(s.account_trace_recall(request(Some(4))).is_some());
         s.data_forget().unwrap();
         assert!(s.account_trace_recall(request(Some(1))).is_none());
     }

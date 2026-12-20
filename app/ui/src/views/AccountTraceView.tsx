@@ -5,7 +5,7 @@
 import { OtherChains, isNotFound } from "../components/OtherChains";
 import { addRecent, recentEntry } from "../lib/recent";
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import { call, isMock, startTrace } from "../api/client";
+import { asksInDemo, call, isMock, startTrace } from "../api/client";
 import { tasks } from "../lib/tasks";
 import type {
   AccountChain,
@@ -20,6 +20,7 @@ import { Amount, ErrorBox } from "../components/bits";
 import { isKeyRequired, onKeysChanged } from "../lib/keys";
 import { FoldedForm, RetraceAsk } from "../components/FoldedForm";
 import { asksBeforeRetrace, runningText, waitNote } from "../lib/formFold";
+import { askedHere } from "../lib/linkIntent";
 import { TraceBoard, type ViewState, savedViewState } from "../components/TraceBoard";
 import { CHAIN_NAMES, isEvm, knownDecimals, NATIVE, sameAsset } from "../lib/assets";
 import { partialNotes } from "../lib/export";
@@ -227,10 +228,12 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
             again = true;
           }
         }
-        if (!v && !fresh && !tasks.find(work) && asksBeforeRetrace(restoreState !== null, false, isMock)) {
-          // Shown here before, and its result is no longer held: asked first (review 5, m9).
+        if (!v && !fresh && !tasks.find(work) && asksBeforeRetrace(askedHere(window.location.hash), false, isMock && !asksInDemo())) {
+          // Not asked for in this window just now, and its result is not held: the form filled in,
+          // with "Trace" to press; nothing is sent unasked.
           setAskAgain(true);
-          setAnnounce("This trace was shown here before; its result is no longer held. Press Trace again to read it anew.");
+          setEditing(true);
+          setAnnounce("This link names a trace whose result is not held here. Nothing has been read: press Trace to run it.");
           return;
         }
         if (!v) {

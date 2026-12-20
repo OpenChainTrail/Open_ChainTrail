@@ -13,13 +13,26 @@ use serde::Serialize;
 
 use crate::views::{AccountTraceView, TraceView};
 
-/// How many finished traces are kept. A view can be some megabytes.
-pub const MAX_RECENT: usize = 8;
+/// How many finished traces are kept: as many as the evidence store holds the facts of
+/// (`evidence.rs`), so a result shown again still has its facts to check. A result is small
+/// beside those facts: the recorded traces the UI's tests use are 4 kB to 750 kB as JSON, half
+/// of them under 45 kB, so sixteen cost some megabytes at most.
+pub const MAX_RECENT: usize = 16;
 
 #[derive(Clone)]
 enum Kept {
     Bitcoin(Box<TraceView>),
     Account(Box<AccountTraceView>),
+}
+
+impl Kept {
+    /// The id of the facts it read, in the evidence store.
+    fn evidence(&self) -> Option<&str> {
+        match self {
+            Kept::Bitcoin(v) => v.data.as_ref()?.evidence.as_deref(),
+            Kept::Account(v) => v.data.as_ref()?.evidence.as_deref(),
+        }
+    }
 }
 
 #[derive(Default)]
@@ -37,13 +50,21 @@ pub fn key<R: Serialize>(kind: &str, request: &R) -> Option<String> {
 }
 
 impl RecentTraces {
-    fn put(&self, key: Option<String>, kept: Kept) {
+    /// `checked`: whether the facts with this evidence id have a check attached. When the
+    /// list is full the oldest result without one goes first: a checked result is never
+    /// dropped before an unchecked one (the newest, just put, always stays).
+    fn put(&self, key: Option<String>, kept: Kept, checked: &dyn Fn(&str) -> bool) {
         let Some(key) = key else { return };
         let mut items = self.items.lock().unwrap_or_else(|e| e.into_inner());
         items.retain(|(k, _)| *k != key);
         items.push_back((key, kept));
         while items.len() > MAX_RECENT {
-            items.pop_front();
+            let older = items.len() - 1;
+            let unchecked = items
+                .iter()
+                .take(older)
+                .position(|(_, k)| !k.evidence().is_some_and(checked));
+            items.remove(unchecked.unwrap_or(0));
         }
     }
 
@@ -56,12 +77,22 @@ impl RecentTraces {
             .map(|(_, v)| v.clone())
     }
 
-    pub fn put_bitcoin(&self, key: Option<String>, view: &TraceView) {
-        self.put(key, Kept::Bitcoin(Box::new(view.clone())));
+    pub fn put_bitcoin(
+        &self,
+        key: Option<String>,
+        view: &TraceView,
+        checked: &dyn Fn(&str) -> bool,
+    ) {
+        self.put(key, Kept::Bitcoin(Box::new(view.clone())), checked);
     }
 
-    pub fn put_account(&self, key: Option<String>, view: &AccountTraceView) {
-        self.put(key, Kept::Account(Box::new(view.clone())));
+    pub fn put_account(
+        &self,
+        key: Option<String>,
+        view: &AccountTraceView,
+        checked: &dyn Fn(&str) -> bool,
+    ) {
+        self.put(key, Kept::Account(Box::new(view.clone())), checked);
     }
 
     pub fn bitcoin(&self, key: Option<String>) -> Option<TraceView> {

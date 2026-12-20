@@ -21,6 +21,12 @@ export const isDesktop = typeof window !== "undefined" && !!window.__TAURI_INTER
 export const isMock =
   typeof window !== "undefined" && new URLSearchParams(window.location.search).has("mock");
 
+/** `?mock=1&ask=1`: the demo asks before tracing an opened link as the app does (the demo's
+ * recorded traces otherwise run at once), to try that question without a network. */
+export function asksInDemo(): boolean {
+  return typeof window !== "undefined" && new URLSearchParams(window.location.search).has("ask");
+}
+
 const TOKEN_KEY = "chaintrail-token";
 
 /** Read `#token=…` once (the link `chaintrail serve` prints), keep it for the session. */

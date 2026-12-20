@@ -93,17 +93,18 @@ export function runningText(kind: "bitcoin" | "account", c: RunningCounts | null
 }
 
 /**
- * Whether a trace link opened again asks before reading everything anew (review 5, m9: after a
- * restart, reopening a link ran a 90-second Tron trace again unasked). It asks when the trace was
- * shown in this history entry before (Back, Forward, a reload) and neither this window nor the
- * app holds its result now (the app was restarted, or the result was partial and not kept). A
- * link followed for the first time (a "Trace…" button) runs at once, and so do the demo's
- * recorded traces, which hold nothing and answer at once.
+ * Whether a trace link asks before it reads anything. A trace starts by itself only where the
+ * person asked for it in this window a moment ago (`askedHere` in `lib/linkIntent.ts`: a
+ * "Trace…" link or button pressed here). Opened any other way (a new window, a reload, Back
+ * and Forward, a pasted or saved link) while neither this window nor the app holds its result,
+ * the link shows its form filled in, with "Trace" to press: it would send the trace's lookups
+ * unasked, take as long as the first time, and could replace a result that was checked. The
+ * demo's recorded traces hold nothing and answer at once: they run.
  */
-export function asksBeforeRetrace(shownHere: boolean, held: boolean, demo: boolean): boolean {
-  return shownHere && !held && !demo;
+export function asksBeforeRetrace(askedHere: boolean, held: boolean, demo: boolean): boolean {
+  return !askedHere && !held && !demo;
 }
 
-/** Said where a reopened trace waits to be traced again. */
+/** Said where an opened trace link waits for "Trace". */
 export const RETRACE_ASK =
-  "This trace was shown here before, but its result is no longer held (ChainTrail was restarted since, or the result was not complete), so nothing has been read yet. Tracing it again reads everything anew and can take as long as the first time.";
+  "This link names a trace, and its result is not held here (the link was opened in a new window or from outside, ChainTrail was restarted, or many traces were made since). Nothing has been read yet: pressing Trace sends the trace's lookups and can take as long as the first time.";
