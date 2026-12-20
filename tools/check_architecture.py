@@ -23,7 +23,7 @@ if missing:
 else:
     print(f"docs/ARCHITECTURE.md describes all {len(parts)} parts")
 
-# The tab names the board shows (app/ui TraceBoard.tsx), by view id.
+# The tab names the board shows (app/ui components/board/Tabs.tsx), by view id.
 TAB_NAMES = {"story": "Story", "river": "River", "space": "3D", "graph": "Graph", "route": "Route", "timeline": "Timeline"}
 board = (root / "app" / "ui" / "src" / "lib" / "boardView.ts").read_text(encoding="utf-8")
 

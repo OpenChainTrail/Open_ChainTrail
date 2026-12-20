@@ -1069,7 +1069,11 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [ ] A mutation run on a pull request that changes a rule, limited to the files it changes
 - [x] The 3D view's stage split into its parts (`components/scene3d/`: `createStage` in `stage.ts` wires set-up, points,
       links, names, camera, map, input and picture), behaviour unchanged (`e2e/space`, `fp`, `snips` the same)
-- [ ] The results board (`components/TraceBoard.tsx`) split the same way
+- [x] The results board (`components/TraceBoard.tsx`) split the same way: `Board` keeps what is chosen and wires
+      the parts in `components/board/` (`viewState.ts`, `drawing.ts`, `steps.ts`, `follows.ts`, `menu.ts`,
+      `exports.ts` with `ExportMenu.tsx`, `snip.tsx`, `keys.ts`, `Tabs.tsx`, `Tools.tsx`, `ViewNote.tsx`,
+      `Panels.tsx`, `layout.tsx`, `Side.tsx`), behaviour unchanged (`e2e/board`, `story`, `graph`, `layout`,
+      `cases`, `workspace`, `follow`, `snips`, `accuracy`, `keys` the same)
 - [x] A label travels with its caution (ADR-0083): each label a trace shows goes with the label data's own record
       of it (`label_notes.rs`, `TraceLabelView`); the lead's details show its basis tag and caution and the
       source's statement; Low labels said "labelled … (Low)" in Story lines; reports' "How it is known" and a

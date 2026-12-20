@@ -1,0 +1,219 @@
+// The tools over the board's views: "Find in graph" (`useFind`, `FindForm`: one search for the
+// Graph and the 3D view, ADR-0073), the bar of the investigator's changes to the picture with
+// Undo and Redo (`WorkspaceBar`), and the Graph's toolbar under it (`CanvasTools`).
+
+import { type ReactNode, type RefObject, useRef, useState } from "react";
+import type { BoardView } from "../../lib/boardView";
+import { formatInt } from "../../lib/format";
+import { amountQuery, findNodes, routeToNode } from "../../lib/graph";
+import type { Layout, UnderView } from "../../lib/layout";
+import type { Trace } from "../../lib/model";
+import { shortLabel } from "../../lib/names";
+import { MARK_COLOURS, MARK_WORDS, type WorkspaceChange, isEmptyWorkspace } from "../../lib/workspace";
+import type { GraphControls } from "../GraphCanvas";
+import type { Drawing, GraphSettings } from "./drawing";
+import type { BoardSteps } from "./steps";
+
+/** Find an address or transaction in this trace: draw it with its route and select it (`onFound`).
+ * Enter again moves to the next match. */
+export function useFind({
+  trace,
+  bt,
+  drawing,
+  steps,
+  onFound,
+}: {
+  trace: Trace;
+  /** The trace on the board, with the traces followed on from it. */
+  bt: Trace;
+  drawing: Drawing;
+  steps: BoardSteps;
+  onFound: (id: string) => void;
+}) {
+  const [text, setText] = useState("");
+  const [note, setNote] = useState("");
+  const findIndex = useRef<{ q: string; i: number }>({ q: "", i: 0 });
+  const find = () => {
+    const q = text.trim();
+    const matches = findNodes(bt, q);
+    if (matches.length === 0) {
+      setNote(q.length < 4 && !amountQuery(q, trace.seedAsset.decimals) ? "Type at least 4 characters, or an amount." : "Not in this trace.");
+      return;
+    }
+    const i = findIndex.current.q === q ? (findIndex.current.i + 1) % matches.length : 0;
+    findIndex.current = { q, i };
+    const n = matches[i]!;
+    const route = routeToNode(bt, n.id);
+    const found = drawing.found;
+    const next = { nodes: new Set([...found.nodes, ...route.nodes]), edges: new Set([...found.edges, ...route.edges]) };
+    // Open any group or run of addresses that still stands in for it.
+    const open = drawing.openingFor(n.id, next);
+    if (open.size !== steps.expanded.size) steps.setExpanded(open);
+    drawing.setFound(next);
+    onFound(n.id);
+    setNote(matches.length > 1 ? `${i + 1} of ${matches.length}: Enter for the next` : "");
+  };
+  return {
+    text,
+    note,
+    edit: (value: string) => {
+      setText(value);
+      setNote("");
+    },
+    find,
+  };
+}
+
+export type Finder = ReturnType<typeof useFind>;
+
+/** "Find in graph", in the Graph's tools and over the 3D view. */
+export function FindForm({ view, finder }: { view: BoardView; finder: Finder }) {
+  return (
+    <form
+      className="find"
+      role="search"
+      aria-label={view === "space" ? "This 3D view" : "This graph"}
+      onSubmit={(e) => {
+        e.preventDefault();
+        finder.find();
+      }}
+    >
+      <input
+        aria-label={`Find an address, transaction, label or amount in this ${view === "space" ? "3D view" : "graph"}`}
+        placeholder={view === "space" ? "Find in 3D" : "Find in graph"}
+        value={finder.text}
+        onChange={(e) => finder.edit(e.target.value)}
+        spellCheck={false}
+      />
+      {finder.note && (
+        <span className="small muted" role="status">
+          {finder.note}
+        </span>
+      )}
+    </form>
+  );
+}
+
+/** What the investigator changed on the picture (ADR-0073), with Undo and Redo; nothing while
+ * there is nothing to undo, redo or show. */
+export function WorkspaceBar({ steps, bt, change }: { steps: BoardSteps; bt: Trace; change: (c: WorkspaceChange) => void }) {
+  const { ws, canUndo, canRedo, undoWords, redoWords } = steps;
+  if (!(canUndo || canRedo || !isEmptyWorkspace(ws))) return null;
+  const markCounts = MARK_COLOURS.map((c) => [c, Object.values(ws.marks).filter((x) => x === c).length] as const).filter(([, n]) => n > 0);
+  const nameOf = (id: string | null) => (id === null ? null : shortLabel(bt.graph.nodes.find((n) => n.id === id)?.label ?? "a point"));
+  const onlyName = nameOf(ws.only);
+  const litName = nameOf(ws.lit);
+  return (
+    <div className="workspace-bar" role="group" aria-label="Your changes to the picture">
+      <button type="button" className="btn small subtle" disabled={!canUndo} onClick={steps.undo} title={canUndo ? `Undo: ${undoWords}` : "Nothing to undo"}>
+        Undo
+      </button>
+      <button type="button" className="btn small subtle" disabled={!canRedo} onClick={steps.redo} title={canRedo ? `Redo: ${redoWords}` : "Nothing to redo"}>
+        Redo
+      </button>
+      {onlyName && <span>Only the routes through {onlyName}</span>}
+      {ws.cut.length > 0 && (
+        <span>
+          {formatInt(ws.cut.length)} {ws.cut.length === 1 ? "branch" : "branches"} hidden
+        </span>
+      )}
+      {litName && <span>The routes to {litName} highlighted</span>}
+      {markCounts.length > 0 && (
+        <span className="workspace-marks">
+          Your marks:{" "}
+          {markCounts.map(([c, n]) => (
+            <span key={c} className="workspace-mark">
+              <span className={`mark-dot mark-${c}`} aria-hidden="true" /> {MARK_WORDS[c].toLowerCase()} {formatInt(n)}{" "}
+            </span>
+          ))}
+        </span>
+      )}
+      {(ws.cut.length > 0 || ws.only !== null || ws.lit !== null) && (
+        <button type="button" className="btn small subtle" onClick={() => change({ kind: "clear" })} title="Draw every point again and stop the highlight (your marks stay)">
+          Show everything
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** The Graph's toolbar under the canvas (kept, hidden, on the other tabs). `find`: the find
+ * form, while the graph is in view. */
+export function CanvasTools({
+  hidden,
+  settings,
+  find,
+  layout,
+  setLayout,
+  advanced,
+  onStart,
+  controls,
+}: {
+  hidden: boolean;
+  settings: GraphSettings;
+  find: ReactNode;
+  layout: Layout;
+  setLayout: (patch: Partial<Layout>) => void;
+  advanced: boolean;
+  onStart: () => void;
+  controls: RefObject<GraphControls | null>;
+}) {
+  const { sliderBp, setSliderBp, simplifyBox, setSimplifyBox, heavy, setSimplify } = settings;
+  return (
+    <div className="canvas-tools" role="toolbar" aria-label="Graph tools" hidden={hidden}>
+      <label title="Hide flows smaller than this share of the traced amount">
+        Hide flows under {(sliderBp / 100).toFixed(sliderBp % 100 ? 1 : 0)}%
+        <input
+          type="range"
+          min={0}
+          max={1000}
+          step={10}
+          value={sliderBp}
+          aria-valuetext={`${(sliderBp / 100).toFixed(sliderBp % 100 ? 1 : 0)} percent of the traced amount`}
+          onChange={(e) => setSliderBp(Number(e.target.value))}
+        />
+      </label>
+      <label title="Group many small branches and collapse long runs of plain addresses">
+        <input
+          type="checkbox"
+          checked={simplifyBox}
+          onChange={(e) => {
+            const on = e.target.checked;
+            setSimplifyBox(on);
+            heavy(() => setSimplify(on));
+          }}
+        />
+        Group small branches
+      </label>
+      {find}
+      <label title="A small map of the whole graph in its corner, with a frame where the view is: click or drag it to move the view. It shows while part of the graph is out of view.">
+        <input type="checkbox" checked={layout.minimap} onChange={(e) => setLayout({ minimap: e.target.checked })} />
+        Overview
+      </label>
+      <button type="button" className="btn subtle" onClick={onStart} title="Show where the trace starts">
+        Start
+      </button>
+      <button type="button" className="btn subtle" onClick={() => controls.current?.fit()}>
+        Fit
+      </button>
+      <button
+        type="button"
+        className="btn subtle"
+        title="Undo any nodes you dragged and lay the graph out again"
+        onClick={() => controls.current?.relayout()}
+      >
+        Reset layout
+      </button>
+      {advanced && (
+        <label title="Show the route table or the timeline under the graph, both at once">
+          Under the graph
+          <select value={layout.under ?? ""} onChange={(e) => setLayout({ under: (e.target.value || null) as UnderView | null })}>
+            <option value="">Nothing</option>
+            <option value="route">Route table</option>
+            <option value="timeline">Timeline</option>
+          </select>
+        </label>
+      )}
+    </div>
+  );
+}
