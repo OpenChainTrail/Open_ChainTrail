@@ -23,8 +23,9 @@ import {
   LOOK_PAST_SHORT,
   LookPastBox,
   NextStepsBlock,
+  ThroughServiceBox,
   lookPastRoute,
-  lookingPast,
+  pastService,
 } from "./NextSteps";
 import { backwardSummary } from "../lib/nextSteps";
 
@@ -127,11 +128,13 @@ export function StoryView({
   const shares = useMemo(() => sharesNote(t), [t]);
   // ADR-0066: the address paid is itself a busy wallet; said before the answer.
   const busy = useMemo(() => busyStartNote(t), [t]);
+  // ADR-0077: a trace past a service says first that its ends are the service's own payments.
+  const past = pastService();
 
   return (
     <div className="story-view">
-      {lookingPast() && <LookPastBox trace={t} />}
-      {busy && t.chain !== "bitcoin" && !lookingPast() && <BusyStartNotice chain={t.chain} note={busy} />}
+      {past === "sweep" ? <LookPastBox trace={t} /> : past === "service" ? <ThroughServiceBox /> : null}
+      {busy && t.chain !== "bitcoin" && past === null && <BusyStartNotice chain={t.chain} note={busy} />}
       <section className="story-answer" aria-labelledby={answerHead}>
         <h2 id={answerHead} className="sr-only">
           The short answer

@@ -709,7 +709,7 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [ ] Later (ADR-0046): the bound on backward Bitcoin traces and on Bitcoin flows and graph edges
 - [x] A trace page a first-time user can act on (review 2026-12-13, suggestions 2, 4 and 8; ADR-0048): "What you
       can do now" at every kind of end (Story and lead details, `lib/nextSteps.ts`), the busy-wallet sentence,
-      "Look one step past the sweep" (a two-hop trace, its result a lead), main sources and pass-throughs in
+      "Look one step past the sweep" (a two-hop trace, its result a lead; one step since ADR-0077), main sources and pass-throughs in
       backward traces, the trace form folded to one line after a run, Graph and Route at the Standard level,
       the allocation rule and method ids at Advanced, a start-page search, drawn Alchemy key steps with cost
       and privacy
@@ -1027,6 +1027,12 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       of the whole trace and a compass to the start; speed capped, level horizon, no bobbing, the rings still,
       reduce motion jumps from stop to stop, far points simpler past 150 points (`lib/firstPerson.ts`,
       `components/Scene3D.tsx`, `e2e/fp.e2e.mjs`)
+- [x] Past a service, a payment is the service's own (ADR-0077): "Look one step past the sweep" only at a sweep of
+      deposits (deposit-address rules, a consolidation), one step, with the time between the payment and its
+      sweep; never at a busy wallet or a payout; a trace taken on through a service (`via=service`) says so first
+      on its Story and in its reports, asks no one to hold funds and sends no records request to whoever the
+      service paid; a deposit address paid by the start itself can be continued (`lib/nextSteps.ts`,
+      `components/NextSteps.tsx`, `e2e/story.e2e.mjs`)
 
 ## Later
 - Watchlists and alerts when traced funds move

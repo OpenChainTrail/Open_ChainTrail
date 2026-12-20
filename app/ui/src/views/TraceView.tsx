@@ -93,6 +93,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
       from: f.from,
       asOf: f.asOf,
       look: f.look,
+      through: f.through,
       run: true,
     };
     const current = parseRoute(window.location.hash);
@@ -254,7 +255,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
         ...f,
         ...(reset ? { ...DEFAULT_LIMITS, linkLimits: false } : {}),
         [k]: v,
-        ...(seedChanged ? { share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined } : {}),
+        ...(seedChanged ? { share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined, through: undefined } : {}),
         ...(limit ? { linkLimits: false } : {}),
       };
     });

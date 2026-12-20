@@ -31,6 +31,9 @@ export interface TraceParams {
   /** A short trace one step past a service's sweep ("Look one step past the sweep"): the
    * story says whether it reached a labelled exchange. */
   look?: boolean;
+  /** Traced on through a service ("Trace onward through this service", or onward from a trace
+   * that was): every payment from here is the service's own, from pooled funds (ADR-0077). */
+  through?: boolean;
   /** Start the trace immediately. */
   run?: boolean;
 }
@@ -63,6 +66,8 @@ export interface AccountTraceParams {
   asOf?: number;
   /** As in `TraceParams`. */
   look?: boolean;
+  /** As in `TraceParams`. */
+  through?: boolean;
   run?: boolean;
 }
 
@@ -146,6 +151,7 @@ export function parseRoute(hash: string): Route {
         from: q.get("from") ?? undefined,
         asOf: num("asof"),
         look: q.get("look") === "sweep" ? true : undefined,
+        through: q.get("via") === "service" ? true : undefined,
         run: q.get("run") === "1",
       },
     };
@@ -200,6 +206,7 @@ export function parseRoute(hash: string): Route {
           from: q.get("from") ?? undefined,
           asOf: num("asof"),
           look: q.get("look") === "sweep" ? true : undefined,
+          through: q.get("via") === "service" ? true : undefined,
           run: q.get("run") === "1",
         },
       };
@@ -269,6 +276,7 @@ export function href(route: Route): string {
       if (p.from) q.set("from", p.from);
       if (p.asOf !== undefined) q.set("asof", String(p.asOf));
       if (p.look) q.set("look", "sweep");
+      if (p.through) q.set("via", "service");
       if (p.run) q.set("run", "1");
       return `#/trace?${q.toString()}`;
     }
@@ -292,6 +300,7 @@ export function href(route: Route): string {
       if (p.from) q.set("from", p.from);
       if (p.asOf !== undefined) q.set("asof", String(p.asOf));
       if (p.look) q.set("look", "sweep");
+      if (p.through) q.set("via", "service");
       if (p.run) q.set("run", "1");
       return `#/trace?${q.toString()}`;
     }

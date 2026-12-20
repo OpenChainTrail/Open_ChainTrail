@@ -14,7 +14,9 @@ import { CONFIDENCE_NAMES, CRIME_CATEGORIES, categoryName, describeClaim, histor
 import { type MAsset, type MLead, type Trace, RULE_NAMES, isAllocated } from "./model";
 import { shortLabel } from "./names";
 import { backwardSummary } from "./nextSteps";
-import { type RouteEnd, type RouteRow, LONG_GAP, days, routeTable } from "./routeTable";
+import { type RouteEnd, type RouteRow, LONG_GAP, days, duration, routeTable } from "./routeTable";
+
+export { duration };
 
 /** Transfers that follow each other within this many seconds are told as one step. A way of
  * telling, not a heuristic: it decides nothing, and the step says it. */
@@ -662,20 +664,6 @@ export function endName(e: RouteEnd): string {
 
 function amountText(amount: bigint, asset: MAsset): string {
   return `${formatUnitsShort(amount, asset.decimals)} ${asset.symbol}`;
-}
-
-/** A length of time in plain words, from minutes to months. */
-export function duration(seconds: number): string {
-  if (seconds < 60) return "under a minute";
-  if (seconds < 3600) {
-    const m = Math.round(seconds / 60);
-    return m === 1 ? "1 minute" : `${m} minutes`;
-  }
-  if (seconds < 86_400) {
-    const h = Math.round(seconds / 3600);
-    return h === 1 ? "1 hour" : `${h} hours`;
-  }
-  return days(seconds);
 }
 
 function rowBasis(t: Trace, r: RouteRow): StepBasis {

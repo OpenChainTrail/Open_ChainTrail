@@ -16,7 +16,24 @@ import { formatUtc } from "./format";
 import { serviceTransfers } from "./routeTable";
 import { partialNotes } from "./export";
 import { historyLimit, stopReasonText } from "./meaning";
-import { backwardSummary, busyWalletNote, endingKind, lookPastResult, nextSteps, offersLookPast } from "./nextSteps";
+import {
+  THROUGH_SERVICE_TEXT,
+  backwardSummary,
+  busyWalletNote,
+  endingKind,
+  lookPastResult,
+  nextSteps,
+  offersLookPast,
+  pastServiceNote,
+  pastServiceOf,
+  startAddress,
+  stoppedAtSweep,
+  sweepGap,
+} from "./nextSteps";
+import { duration } from "./routeTable";
+import { pastServiceBlocks, traceBlocks } from "./report";
+import { shortReport } from "./reportShort";
+import { summaryBlocks } from "./workbook";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
@@ -105,8 +122,13 @@ describe("what you can do now", () => {
     // past is not offered there (ADR-0066); a Bitcoin coin is followed by its own spend.
     expect(offersLookPast(t, busy)).toBe(false);
     expect(nextSteps(t, busy).steps.join(" ")).not.toContain("one step past the sweep");
+    // Nor on Bitcoin (ADR-0077): a hot wallet's next payment is the service's own, never a sweep
+    // of this deposit (an outside review saw it reported as reaching Bittrex).
     const b = btc(btcForward);
-    expect(offersLookPast(b, lead(b.leads[0]!, { kind: { kind: "endpoint" }, category: null, claim: inf }))).toBe(true);
+    const btcBusy: Claim = { kind: "inference", heuristic: "service.busy_address", confidence: "high", evidence: [] };
+    expect(offersLookPast(b, lead(b.leads[0]!, { kind: { kind: "endpoint" }, category: null, claim: btcBusy }))).toBe(false);
+    const btcDeposit: Claim = { kind: "inference", heuristic: "service.deposit_address", confidence: "medium", evidence: [] };
+    expect(offersLookPast(b, lead(b.leads[0]!, { kind: { kind: "endpoint" }, category: null, claim: btcDeposit }))).toBe(true);
     const deposit = lead(busy, { claim: { kind: "inference", heuristic: "account.deposit_address", confidence: "medium", evidence: [] } });
     expect(busyWalletNote(deposit)).toBeNull();
     expect(nextSteps(t, deposit).steps.join(" ")).toContain("one step past the sweep");
@@ -158,8 +180,14 @@ describe("what you can do now", () => {
     expect(n.steps[0]).toContain("likely Example Exchange's deposit address");
     expect(n.steps[0]).toContain("inferred");
     expect(n.lookPast).toBe(false);
-    const sweep = btc(btcAll).leads.find((x) => x.claim.kind === "inference" && x.claim.heuristic === "service.tx_shape")!;
+    // A consolidation is a sweep of deposits; a batch payout pays the service's customers.
+    const shaped = btc(btcAll).leads.filter((x) => x.claim.kind === "inference" && x.claim.heuristic === "service.tx_shape");
+    const sweep = shaped.find((x) => x.claim.kind === "inference" && x.claim.evidence[0]!.startsWith("consolidation of"))!;
+    const payout = shaped.find((x) => x.claim.kind === "inference" && x.claim.evidence[0]!.startsWith("batch payout"))!;
+    expect(stoppedAtSweep(sweep)).toBe(true);
     expect(nextSteps(btc(btcAll), sweep).lookPast).toBe(true);
+    expect(stoppedAtSweep(payout)).toBe(false);
+    expect(nextSteps(btc(btcAll), payout).lookPast).toBe(false);
     const contract = t.leads.find((x) => x.title.startsWith("Sent to a contract"))!;
     expect(nextSteps(t, contract).kind).toBe("contract");
     expect(nextSteps(t, contract).lookPast).toBe(false);
@@ -186,7 +214,80 @@ describe("look one step past the sweep", () => {
     const t = btc(btcBackward);
     const r = lookPastResult({ ...t, leads: t.leads.filter((l) => l.category !== "exchange") });
     expect(r.reached).toBe(false);
-    expect(r.text).toContain("no labelled exchange");
+    expect(r.text).toContain("No labelled exchange took the sweep");
+  });
+  it("names only the wallet the sweep went into, with the time between (ADR-0077)", () => {
+    const t = account(tronForward);
+    const ex = t.leads.findIndex((l) => l.category === "exchange" && l.claim.kind === "attribution" && l.kind.kind === "endpoint");
+    const one = { ...t, leads: t.leads.map((l, i) => (i === ex ? { ...l, hops: 1 } : l)) };
+    const r = lookPastResult(one);
+    expect(r.reached).toBe(true);
+    expect(r.text).toMatch(/was swept .*after it arrived into an address labelled/);
+    expect(r.text).toContain("likely runs the deposit address");
+    expect(r.text).not.toMatch(/\bhold\b/);
+    const gap = sweepGap(one);
+    expect(gap).not.toBeNull();
+    expect(r.text).toContain(duration(gap!));
+    // Past the wallet the sweep went into, a payment is the service's own: never named as where
+    // these funds went (a look made before ADR-0077 went two steps).
+    const two = { ...t, leads: t.leads.map((l, i) => (i === ex ? { ...l, hops: 2 } : l)) };
+    const r2 = lookPastResult(two);
+    expect(r2.reached).toBe(false);
+    expect(r2.leads).toEqual([]);
+    expect(r2.text).toContain("the service's own payments reached");
+    expect(r2.text).toContain("do not show where these funds went");
+  });
+});
+
+describe("past a service (ADR-0077)", () => {
+  it("the route's flags: a look past a sweep wins", () => {
+    expect(pastServiceOf({ look: true, through: true })).toBe("sweep");
+    expect(pastServiceOf({ through: true })).toBe("service");
+    expect(pastServiceOf({})).toBeNull();
+    expect(pastServiceOf(null)).toBeNull();
+  });
+  it.each(traces.filter(([, t]) => t.direction === "forward"))("%s: every end past a service is the service's own payment, and no one is asked to hold funds", (_, t) => {
+    for (const l of t.leads) {
+      const n = nextSteps(t, l, "service");
+      const all = n.steps.join(" ");
+      expect(all).not.toMatch(/\bhold\b|For a freeze request/);
+      expect(n.lookPast).toBe(false);
+      if (n.kind === "limit" || n.kind === "stopped" || n.kind === "origin") continue;
+      expect(n.steps[0]).toContain("the service's own");
+      expect(all).toContain("Ask the service first");
+      if (l.claim.kind === "attribution") expect(all).toContain("a lead, not proof");
+    }
+  });
+  it("one step past a sweep: the exchange the sweep went into likely runs the deposit address", () => {
+    const t = account(tronForward);
+    const l = t.leads.find((x) => x.category === "exchange" && x.claim.kind === "attribution" && x.kind.kind === "endpoint")!;
+    const n = nextSteps(t, { ...l, hops: 1 }, "sweep");
+    expect(n.steps[0]).toContain("likely runs that deposit address");
+    expect(n.steps[0]).toContain(startAddress(t)!);
+    expect(n.steps.join(" ")).not.toMatch(/\bhold\b/);
+    expect(n.steps.join(" ")).toContain("a lead, not proof");
+    // Two steps on it is the service's own payment.
+    expect(nextSteps(t, { ...l, hops: 2 }, "sweep").steps[0]).toContain("the service's own");
+  });
+  it("a trace past a service says so first in its reports, and sends no records request", () => {
+    const t = account(tronForward);
+    expect(pastServiceBlocks(t, null)).toEqual([]);
+    const [b] = pastServiceBlocks(t, "service");
+    expect(b).toMatchObject({ kind: "callout", tone: "caution" });
+    expect(b!.kind === "callout" && b!.text).toContain(THROUGH_SERVICE_TEXT);
+    expect(pastServiceNote(t, "sweep")!.text).toBe(lookPastResult(t).text);
+    const text = (bs: { kind: string }[]) => JSON.stringify(bs);
+    const view = t.source.view;
+    expect(text(traceBlocks(view, { past: "service" }))).toContain("Traced on past a service.");
+    expect(text(traceBlocks(view))).toContain("For a records request");
+    expect(text(traceBlocks(view, { past: "service" }))).not.toContain("For a records request");
+    expect(text(shortReport(view, { past: "service" }).blocks)).toContain("Traced on past a service.");
+    expect(text(shortReport(view).blocks)).toContain("Who to ask for records");
+    expect(text(shortReport(view, { past: "service" }).blocks)).not.toContain("Who to ask for records");
+    // The Excel report sheet keeps it with the answer.
+    expect(text(summaryBlocks(traceBlocks(view, { past: "service" })))).toContain("Traced on past a service.");
+    // One step past a sweep keeps the records request: it names the deposit address swept.
+    expect(text(traceBlocks(view, { past: "sweep" }))).toContain("For a records request");
   });
 });
 

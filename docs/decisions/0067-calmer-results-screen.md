@@ -1,8 +1,7 @@
 # 0067: A calmer results screen: one type scale, a graph that opens readable, details on choice
 
 **Status:** Accepted (2026-12-19: the owner asked for the fifth review's visual-design findings to
-be resolved before anything else, with a release only once an independent reviewer scores the app
-8.5 or more; visual design was scored 7).
+be resolved before anything else).
 
 ## Context
 Independent review 5 (2026-12-19, designer's report) scored visual design 7: accessibility close

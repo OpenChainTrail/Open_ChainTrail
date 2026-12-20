@@ -166,6 +166,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         from: f.from,
         asOf: f.asOf,
       look: f.look,
+      through: f.through,
         run: true,
       };
       const current = parseRoute(window.location.hash);
@@ -330,7 +331,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         ...f,
         ...(reset ? { ...DEFAULT_LIMITS, linkLimits: false } : {}),
         [k]: v,
-        ...(seedChanged ? { share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined } : {}),
+        ...(seedChanged ? { share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined, through: undefined } : {}),
         ...(limit ? { linkLimits: false } : {}),
       };
     });
@@ -409,7 +410,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
                 const t = picks.find((x) => pickKey(x.to, x.asset.contract) === e.target.value);
                 if (!t) return;
                 setFormError("");
-                setForm((f) => ({ ...f, to: t.to, token: t.asset.contract ?? "", share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined }));
+                setForm((f) => ({ ...f, to: t.to, token: t.asset.contract ?? "", share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined, through: undefined }));
               }}
             >
               <option value="" disabled>

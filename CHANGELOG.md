@@ -6,6 +6,16 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ## Unreleased (on main)
 
+**Fixed: what the app says past a service**
+- "Look one step past the sweep" is offered only where the trace stopped at a deposit address that a service
+  sweeps, and it now goes one step: where the deposit was swept, and how long after the payment. If the wallet
+  it was swept into is labelled as an exchange, that exchange likely runs the deposit address. It is no longer
+  offered at a busy service wallet, whose next payment is the service's own and says nothing about where your
+  funds went (ADR-0077).
+- A trace taken on through a service says first that from the service on each payment is the service's own,
+  made from many customers' funds, and asks you to go to the service first. Nothing past a service asks anyone
+  to hold funds, and its reports send no records request to whoever the service paid.
+
 **New: shape the graph and the 3D view as you work**
 - Right-click a point in the Graph or 3D tab (or press the Menu key) for what you can do with it: light its
   route, show only its routes, hide what follows it (the amount hidden stays written on it), pin it, fly to it
