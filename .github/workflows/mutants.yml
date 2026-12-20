@@ -54,7 +54,7 @@ jobs:
         with:
           toolchain: stable
       - name: Install cargo-mutants
-        run: cargo install cargo-mutants --locked --version 25.0.1
+        run: cargo install cargo-mutants --locked --version 27.1.0
       # In place: the checkout is mutated and restored, one mutant at a time, so the label
       # sets (hundreds of MB) are never copied. Exit 2 (missed mutants) and 3 (timeouts) are
       # results to read; anything else (the tests failing before any mutation, a usage error)
