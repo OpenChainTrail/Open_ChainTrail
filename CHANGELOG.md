@@ -6,6 +6,11 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ## Unreleased (on main)
 
+**A checked police report sooner**
+- "Report for the police" on an Ethereum or Tron trace now runs the quick check of the answer's facts first and
+  saves the report with it after minutes, then runs the full check and saves the report again. The first copy
+  says plainly that only the facts behind the answer were checked.
+
 **A smaller program, the same labels**
 - The large lists of labelled addresses now come as one data file installed with the app, beside the program,
   instead of inside it. Every label still ships with ChainTrail and gives the same answers; the download is the
