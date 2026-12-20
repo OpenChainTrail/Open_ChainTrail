@@ -1,0 +1,46 @@
+# 0086: Where the built-in labels run out, say how to find the name
+
+Status: Accepted (2026-12-20)
+
+## Context
+
+Many traces end at a wallet that behaves like a service but that no built-in label names: a busy collection
+wallet, a deposit address found by how it moves funds, or a wallet with more movements than the trace reads.
+"What you can do now" says to go to the police, who can learn the name from analytics firms or the service's
+own records. That is right, but it leaves out two things a person can do at once. In an outside test the end
+of a real hack trace was such a wallet, and a free block explorer's page for it showed a name tag ("ProBit 2")
+that no source we may build in carries. The app also has "Label an exchange from your own withdrawal"
+(ADR-0050), which names an exchange's wallet from a withdrawal the person made, but it sat on the Labels page
+where a victim at the end of a trace would not look.
+
+The app may not read an explorer's label pages (ADR-0008): their terms forbid copying, and a scraped name
+would be built in without its source's consent. A link the person opens themselves is not that: their browser
+asks the explorer, as it would if they typed the address there.
+
+## Decision
+
+1. **At an end no label names** (a behaviour-found service or exchange, or a busy wallet the trace did not
+   go through, `unnamedService` in `lib/nextSteps.ts`), "What you can do now" gives two more lines under "To
+   find the name yourself":
+   - **"Look it up on Etherscan"** (Arbiscan, Optimistic Etherscan, Basescan or Tronscan by chain;
+     `lib/explorer.ts`), opened in the browser, with "(a lead, not proof)" beside it and a "Copy the link"
+     button. Its fold says that a name tag there is the explorer's own, a lead and not proof, and that
+     opening the link tells the explorer the address. The link is built only from an address that has its
+     chain's shape. Bitcoin has none: every wallet WalletExplorer names is already built in (ADR-0063).
+   - **"Label an exchange from your own withdrawal"** (forward traces only), which opens the Labels page on
+     that form with the trace's chain chosen (`#/labels?withdrawal=<chain>`). Its fold says how it helps: a
+     withdrawal the person made from the exchange they suspect shows one of its wallets; once labelled, a
+     trace that reaches it names the exchange, as the person's statement (ADR-0050 points 2 and 5).
+2. **Not where a label names the end, and never past a service** (ADR-0077): there the name is known, or the
+   end is the service's own payment.
+3. **The app reads nothing new.** No request goes to an explorer; nothing an explorer shows is stored, shown
+   as a label or put in a report. The reports are unchanged.
+
+## Consequences
+
+- A person at an unnamed end has a step to take now, without waiting for the police, and is told what the
+  answer will and will not prove.
+- An explorer link is a request the person makes from their browser, which Settings' "Who sees your lookups"
+  already says ("Links you open yourself (explorers, documentation) go to those sites in your browser").
+- A name found this way stays the person's own: to use it in the app they add their own label, which the
+  app marks as theirs.

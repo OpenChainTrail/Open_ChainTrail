@@ -696,6 +696,8 @@ export function endName(e: RouteEnd): string {
   const short = e.address ? shortId(e.address, 8, 6) : null;
   if (!e.address) return e.name;
   if (e.name === short || e.name === e.address) return `address ${short}`;
+  // A label of low confidence is said as a label, never as the name alone (ADR-0083).
+  if (e.weak) return `an address labelled ${quoted(e.name)} (Low, ${short})`;
   return `${e.name} (${short})`;
 }
 
@@ -720,7 +722,8 @@ function weaker(a: StepBasis, b: StepBasis): StepBasis {
 function lineName(e: RouteEnd): string {
   if (!e.address) return e.line;
   const short = shortId(e.address, 8, 6);
-  return e.name === short || e.name === e.address ? short : e.line;
+  if (e.name === short || e.name === e.address) return short;
+  return e.weak ? `${e.line} (Low)` : e.line;
 }
 
 function rowLine(r: RouteRow): string {

@@ -23,6 +23,7 @@ import {
   isAllocated,
   isCertain,
   seedOutputTime,
+  traceLabels,
 } from "./model";
 
 /** How a row's amount is known. */
@@ -63,6 +64,8 @@ export interface RouteEnd {
   address: string | null;
   /** Where the trace starts. */
   seed: boolean;
+  /** Named by a label of low confidence (ADR-0083): lines say so, never the name alone. */
+  weak?: boolean;
 }
 
 export interface RouteRow {
@@ -140,7 +143,7 @@ function mixedIn(t: Trace, e: MEdge, to: MNode | undefined): string | null {
   return t.flows.find((f) => f.txid === e.txid && f.to === address && !!f.mixed_in)?.mixed_in ?? null;
 }
 
-function end(n: MNode | undefined, id: string, names: Map<string, string>): RouteEnd {
+function end(n: MNode | undefined, id: string, names: Map<string, string>, weak?: ReadonlySet<string>): RouteEnd {
   const name = (n?.label ?? id).replace(/\n/g, " ");
   return {
     node: id,
@@ -149,7 +152,13 @@ function end(n: MNode | undefined, id: string, names: Map<string, string>): Rout
     line: names.get(id) ?? name,
     address: n?.address ?? null,
     seed: n?.seed ?? false,
+    ...(n?.address && weak?.has(n.address) && n.entity ? { weak: true } : {}),
   };
+}
+
+/** The addresses the trace names by a label of low confidence (ADR-0083). */
+export function weakLabelled(t: Trace): Set<string> {
+  return new Set(traceLabels(t).filter((l) => l.claim.kind === "attribution" && l.claim.confidence === "low").map((l) => l.address));
 }
 
 /** The route to a lead, row by row; null when the lead is not in the trace. */
@@ -161,6 +170,7 @@ export function routeTable(t: Trace, leadIndex: number): RouteTable | null {
   const path = leadPath(t, leadIndex);
   const byId = new Map(t.graph.nodes.map((n) => [n.id, n]));
   const names = traceNames(t);
+  const weak = weakLabelled(t);
   const edges = t.graph.edges.filter(
     (e) =>
       path.edges.has(e.id) ||
@@ -191,8 +201,8 @@ export function routeTable(t: Trace, leadIndex: number): RouteTable | null {
         hop: e.hop,
         time: e.time,
         txid: e.txid,
-        from: end(from, e.source, names),
-        to: end(to, e.target, names),
+        from: end(from, e.source, names, weak),
+        to: end(to, e.target, names, weak),
         asset: e.asset,
         amount: e.amount,
         equiv: e.equiv,
@@ -213,8 +223,8 @@ export function routeTable(t: Trace, leadIndex: number): RouteTable | null {
       hop: e.hop,
       time: e.time,
       txid: e.txid,
-      from: end(from, e.source, names),
-      to: end(to, e.target, names),
+      from: end(from, e.source, names, weak),
+      to: end(to, e.target, names, weak),
       asset: e.asset,
       amount: e.amount,
       equiv: e.equiv,

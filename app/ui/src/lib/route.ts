@@ -87,8 +87,9 @@ export type Route =
   | { page: "atx"; chain: AccountChain; hash: string }
   | { page: "aaddress"; chain: AccountChain; address: string }
   | { page: "atrace"; chain: AccountChain; params: AccountTraceParams | null }
-  /** `chain`: the chain the address is on, where the link knows it (labels are kept per chain). */
-  | { page: "labels"; address?: string; chain?: Chain }
+  /** `chain`: the chain the address is on, where the link knows it (labels are kept per chain).
+   * `withdrawal`: open on "Label an exchange from your own withdrawal" with that chain chosen (ADR-0086). */
+  | { page: "labels"; address?: string; chain?: Chain; withdrawal?: Chain }
   | { page: "settings"; section?: string }
   /** The glossary; `term`: the entry to show (its id). */
   | { page: "glossary"; term?: string }
@@ -175,10 +176,12 @@ export function parseRoute(hash: string): Route {
       return parts[1] ? { page: "tx", txid: parts[1] } : { page: "home" };
     case "labels": {
       const chain = q.get("chain");
+      const withdrawal = q.get("withdrawal");
       return {
         page: "labels",
         address: q.get("address") ?? undefined,
         ...(chain === "bitcoin" || isAccountChain(chain) ? { chain } : {}),
+        ...(withdrawal === "bitcoin" || isAccountChain(withdrawal) ? { withdrawal } : {}),
       };
     }
     case "settings":
@@ -244,6 +247,7 @@ export function href(route: Route): string {
     case "tx":
       return `#/tx/${encodeURIComponent(route.txid)}`;
     case "labels":
+      if (route.withdrawal) return `#/labels?withdrawal=${route.withdrawal}`;
       return route.address
         ? `#/labels?address=${encodeURIComponent(route.address)}${route.chain ? `&chain=${route.chain}` : ""}`
         : "#/labels";

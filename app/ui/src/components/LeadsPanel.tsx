@@ -10,9 +10,22 @@ import { arrivalShort, bridgeExitText } from "../lib/bridge";
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 import { formatShare, formatUnits, formatUtcDate, shareBasisPoints, shortId } from "../lib/format";
 import { categoryName, hopsBeyond, hopsText, leadKindName } from "../lib/meaning";
-import { type MLead, type Trace, LABEL_PLACE_WORDS, RULE_NAMES, allocationTag, assetKey, certainPart, isAllocated, isCertain, labelPlace } from "../lib/model";
+import {
+  type MLead,
+  type Trace,
+  LABEL_PLACE_WORDS,
+  RULE_NAMES,
+  allocationTag,
+  assetKey,
+  certainPart,
+  isAllocated,
+  isCertain,
+  labelPlace,
+  labelRecord,
+  traceLabels,
+} from "../lib/model";
 import { continuationTrail, href, safeHref } from "../lib/route";
-import { Amount, Basis, Meter, categoryColor } from "./bits";
+import { Amount, Basis, CautionTag, Meter, categoryColor } from "./bits";
 import { Term } from "./Term";
 import { useFindingDrag, useSavedTraceInCase } from "./FindingsTray";
 import { leadDragged } from "../lib/findingDrop";
@@ -699,6 +712,7 @@ export function LeadsPanel({
   const forward = t.direction === "forward";
   const account = t.chain !== "bitcoin";
   const btc = t.source.kind === "bitcoin" ? t.source.view.report : null;
+  const met = useMemo(() => traceLabels(t), [t]);
   const acct = t.source.kind === "account" ? t.source.view.report : null;
   // "What the trace read" opens by itself when a limit or a failed check changed the result.
   const readOpen = btc
@@ -838,24 +852,29 @@ export function LeadsPanel({
       <>
       <Accounting trace={t} />
 
-      {t.labelsSeen.length > 0 && (
+      {met.length > 0 && (
         <section aria-label="Labelled addresses the trace met">
           <details className="fold">
           {/* No button inside the line that opens the fold (review 5, m5): the word's meaning is inside. */}
-          <summary>Labelled addresses the trace met ({t.labelsSeen.length})</summary>
+          <summary>Labelled addresses the trace met ({met.length})</summary>
           <p className="muted small" style={{ marginBottom: 6 }}>
             Each says where the trace met it. <Term id="passed-through">Passed through</Term>: the trace went on past these. Wallets of
             perpetrators and individuals are followed through, and other labels here were too weak to stop it.
           </p>
           <ul className="leads">
-            {t.labelsSeen.map((l) => (
-              <li key={l.address} className="small">
-                <span className="mono">{l.address}</span>
-                <br />
-                {l.entity} ({categoryName(l.category)}) <Basis claim={l.claim} />
-                <span className="muted"> · {LABEL_PLACE_WORDS[labelPlace(t, l.address)]}</span>
-              </li>
-            ))}
+            {met.map((l) => {
+              // The label's own record, with its caution (ADR-0083).
+              const record = labelRecord(t, l.address, l.claim);
+              return (
+                <li key={`${l.address} ${l.claim.kind === "attribution" ? l.claim.source : ""}`} className="small">
+                  <span className="mono">{l.address}</span>
+                  <br />
+                  {l.entity} ({categoryName(l.category)}) <Basis claim={l.claim} />
+                  <span className="muted"> · {LABEL_PLACE_WORDS[labelPlace(t, l.address)]}</span>
+                  {record && <CautionTag label={record} />}
+                </li>
+              );
+            })}
           </ul>
           </details>
         </section>

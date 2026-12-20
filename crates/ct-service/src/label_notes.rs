@@ -8,12 +8,15 @@
 //! - The dates a sanctions label's source lists its address from (and to): before or after
 //!   that date is a compliance reader's first question, and the record carries only the
 //!   pack's own date ("as of").
+//! - Every label the trace shows, as the label data records it (ADR-0083): who stands behind
+//!   it (an exchange's own list, an official record, our match) and its caution, which the
+//!   trace's claim (pack, confidence, date) does not carry.
 
 use ct_core::{Address, Claim, EntityCategory, LabelLookup};
 use ct_labels::LabelIndex;
 use ct_trace::LabelSeen;
 
-use crate::views::{LabelNotesView, ListingView};
+use crate::views::{LabelNotesView, ListingView, TraceLabelView};
 
 /// The notes for a trace: `starts` are the addresses it starts at, `shown` the labelled
 /// points its record names (leads with a label and the labels it passed), each with the
@@ -68,7 +71,43 @@ pub(crate) fn notes<'a>(
             }
         }
     }
-    (!start.is_empty() || !listings.is_empty()).then_some(LabelNotesView { start, listings })
+    // Each label shown, by the record of the pack its claim names (of the same category where
+    // the trace says one: one pack can name an address twice).
+    let mut shown_labels: Vec<TraceLabelView> = Vec::new();
+    let all = shown.iter().map(|&(a, c, claim)| (a, c, claim)).chain(
+        start
+            .iter()
+            .map(|l| (&l.address, Some(l.category), &l.claim)),
+    );
+    for (address, category, claim) in all {
+        let Claim::Attribution { source, .. } = claim else {
+            continue;
+        };
+        let records = labels.all(address);
+        let from_pack = || records.iter().filter(|r| &r.pack_id == source);
+        let Some(r) = from_pack()
+            .find(|r| category.is_none_or(|c| c == r.category))
+            .or_else(|| from_pack().next())
+        else {
+            continue;
+        };
+        let address = address.to_string();
+        if !shown_labels.iter().any(|l| {
+            l.address == address && l.label.pack == r.pack_id && l.label.entity == r.entity
+        }) {
+            shown_labels.push(TraceLabelView {
+                address,
+                label: crate::label_view(r),
+            });
+        }
+    }
+    (!start.is_empty() || !listings.is_empty() || !shown_labels.is_empty()).then_some(
+        LabelNotesView {
+            start,
+            listings,
+            labels: shown_labels,
+        },
+    )
 }
 
 /// [`notes`] for a Bitcoin trace: it starts at its seed outputs' addresses.
@@ -131,6 +170,7 @@ source = "https://example.org/mixers"
 licence = "CC0-1.0"
 category = "mixer"
 confidence = "high"
+caution = "The pool's own contract: who deposited is not known."
 
 [[group]]
 entity = "Tornado Cash: 100 ETH"
@@ -193,6 +233,21 @@ ethereum = ["0x098b716b8aaf21512996dc57eb0615e2383e2f96"]
         );
         assert_eq!(l.listed_from.as_deref(), Some("2022-04-14"));
         assert_eq!(l.listed_to, None);
+        // Both labels shown travel with their whole record: who stands behind each and its
+        // caution (ADR-0083), the end's and the start's.
+        assert_eq!(found.labels.len(), 2);
+        let sdn = &found.labels[0];
+        assert_eq!(sdn.address, lazarus.as_str());
+        assert_eq!(sdn.label.pack, "test-sdn");
+        assert_eq!(sdn.label.basis, Some(ct_labels::Basis::OfficialAct));
+        assert_eq!(sdn.label.listed_from.as_deref(), Some("2022-04-14"));
+        assert_eq!(sdn.label.caution, None);
+        let start = &found.labels[1];
+        assert_eq!(start.address, pool.as_str());
+        assert_eq!(
+            start.label.caution.as_deref(),
+            Some("The pool's own contract: who deposited is not known.")
+        );
         // A start the record already names is not noted again; a start that is itself on a
         // sanctions list is dated too.
         let found = super::notes(

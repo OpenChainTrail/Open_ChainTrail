@@ -13,6 +13,7 @@
 // are laid out as a PDF (`pdf.ts`) or written as an HTML file (`html.ts`).
 
 import { busyStartNote, busyStartReportLines } from "./busyStart";
+import { freezeRouteBlocks } from "./freezeRoute";
 import { lookalikeReportLines } from "./lookalike";
 import { FACT_CHECKS, NOT_A_PROMISE, factCheckLine, itemsForRules, rateText } from "./accuracy";
 import { bridgeExitText, cap } from "./bridge";
@@ -31,7 +32,23 @@ import { formatInt, formatShare, formatUnits, formatUtc, formatUtcDate } from ".
 import { AMBER, DANGER, MUTED, OK } from "./reportStyle";
 import type { AnyTrace } from "./graph";
 import { CONFIDENCE_MEANING, CONFIDENCE_NAMES, categoryName, describeClaim, leadKindName } from "./meaning";
-import { type MLead, type Trace, LABEL_PLACE_WORDS, RULE_HELP, RULE_NAMES, assetKey, certainPart, foundBySpend, isAllocated, itemsOf, labelPlace, toTrace } from "./model";
+import {
+  type MLead,
+  type Trace,
+  LABEL_PLACE_WORDS,
+  RULE_HELP,
+  RULE_NAMES,
+  assetKey,
+  certainPart,
+  foundBySpend,
+  isAllocated,
+  itemsOf,
+  labelPlace,
+  labelRecord,
+  toTrace,
+  traceLabels,
+} from "./model";
+import { basisTag, labelCaution, labelStatement } from "./labelBasis";
 import { CONFIDENCE_NAMES as FINDING_CONFIDENCE, recordLine } from "./memory";
 import { SIMPLE_REPORT_TITLE, writtenSimply } from "./findingForm";
 import { type Rule, claimRule, edgeReasons, leadReasons, ruleById, rulesVersionNote, sectionText } from "./rules";
@@ -145,7 +162,7 @@ export const REPORT_SECTIONS: { id: ReportSection; name: string; what: string }[
     name: "Lead details and paths",
     what: "Each lead in full: how it is known, its evidence and the transactions on its path (the longest part)",
   },
-  { id: "labels", name: "Labels seen on the way", what: "The labelled addresses each trace met, with the source of each label" },
+  { id: "labels", name: "Labelled addresses the trace met", what: "The labelled addresses each trace met, with the source, basis and caution of each label" },
   { id: "item_notes", name: "Notes on traces, addresses and transactions", what: "Your notes on each saved trace and on addresses and transactions" },
   {
     id: "method",
@@ -174,6 +191,20 @@ export const DETAIL_LEADS = 12;
 export const PATH_STEPS = 16;
 
 /** A lead's path, numbered; a long one keeps its ends and says where the middle is. */
+/** A label's basis in one cell of a table: its pack, confidence and date, who stands behind it
+ * where that says more than "a label", and its caution (ADR-0083). */
+export function labelBasisText(t: Trace, s: { address: string; claim: MLead["claim"] }): string {
+  if (s.claim.kind !== "attribution") return describeClaim(s.claim).kind;
+  const record = labelRecord(t, s.address, s.claim);
+  const tag = record ? basisTag(record) : "Label";
+  const caution = record ? labelCaution(record) : null;
+  return (
+    `Label from ${s.claim.source}, ${CONFIDENCE_NAMES[s.claim.confidence].toLowerCase()} confidence${s.claim.as_of ? `, as of ${s.claim.as_of}` : ""}` +
+    (tag !== "Label" ? ` (${tag.toLowerCase()})` : "") +
+    (caution ? `. Caution: ${caution}` : "")
+  );
+}
+
 export function pathText(path: string[]): string {
   if (path.length === 0) return "(the start itself)";
   const line = (x: string, k: number) => `${k + 1}. ${x}`;
@@ -407,6 +438,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   out.push(...busyStartBlocks(t));
   if (!ctx.answered) out.push(...answerBlocks(t));
   out.push(...listingBlocks(t));
+  out.push(...freezeRouteBlocks(t));
   // The investigator's pictures, by what they show (ADR-0075): a main route's after it, the 3D
   // view's after the scene, a lead's in its details, the rest under "Your pictures".
   const placed = placeInTrace(ctx.pictures ?? [], t, routeLeads(t), has("lead_details"));
@@ -613,6 +645,9 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
       out.push({ kind: "heading", level: 3, text: `${i + 1}. ${l.title}` });
       const c = describeClaim(l.claim);
       const part = certainPart(l);
+      // The label's own record (ADR-0083): who stands behind it and its caution, as on its page.
+      const record = labelRecord(t, l.address, l.claim);
+      const caution = record ? labelCaution(record) : null;
       out.push({
         kind: "fields",
         rows: [
@@ -625,7 +660,8 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
             ? [{ label: "At least", value: `${amount(part, l.asset)} of it whatever the allocation rule` }]
             : []),
           { label: "Confidence", value: `${CONFIDENCE_NAMES[l.confidence]}: ${CONFIDENCE_MEANING[l.confidence]}` },
-          { label: "How it is known", value: `${c.kind}. ${c.headline}` },
+          { label: "How it is known", value: `${c.kind}. ${c.headline}${record ? ` ${labelStatement(record)}` : ""}` },
+          ...(caution ? [{ label: "Caution", value: caution }] : []),
           ...(c.evidence.length > 0 ? [{ label: "Evidence", value: c.evidence.map((e) => `- ${e}`).join("\n") }] : []),
           ...(c.url ? [{ label: "Source", value: `${c.url}${c.asOf ? ` (as of ${c.asOf})` : ""}` }] : []),
           ...leadWhen(t, l),
@@ -649,9 +685,10 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
     });
   }
 
-  // Labels the trace met on the way.
-  if (has("labels") && t.labelsSeen.length > 0) {
-    out.push({ kind: "heading", level: 2, text: "Labels seen on the way" });
+  // Labels the trace met: on the way, at its ends and at its start (ADR-0083).
+  const met = traceLabels(t);
+  if (has("labels") && met.length > 0) {
+    out.push({ kind: "heading", level: 2, text: "Labelled addresses the trace met" });
     out.push({
       kind: "text",
       style: "small",
@@ -667,14 +704,12 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
         { title: "Basis", width: 0.22 },
       ],
       // Where the trace met each one (ADR-0080): an end is not "passed through".
-      rows: t.labelsSeen.map((s) => [
+      rows: met.map((s) => [
         s.entity || "(not named)",
         categoryName(s.category),
         s.address,
         LABEL_PLACE_WORDS[labelPlace(t, s.address)],
-        s.claim.kind === "attribution"
-          ? `Label from ${s.claim.source}, ${CONFIDENCE_NAMES[s.claim.confidence].toLowerCase()} confidence${s.claim.as_of ? `, as of ${s.claim.as_of}` : ""}`
-          : `${describeClaim(s.claim).kind}`,
+        labelBasisText(t, s),
       ]),
     });
   }

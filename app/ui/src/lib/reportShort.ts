@@ -5,6 +5,7 @@
 // states nothing the full report does not. Made of the block kinds the writers already know.
 
 import { CHAIN_NAMES } from "./assets";
+import { freezeRouteBlocks } from "./freezeRoute";
 import { exactAmount, partialNotes } from "./export";
 import { formatInt, formatShare, formatUtc } from "./format";
 import type { AnyTrace } from "./graph";
@@ -158,6 +159,7 @@ export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
   blocks.push(...answerBlocks(t));
   // Sanctions labels' listing dates, as in the full report (review 5, finding 8).
   blocks.push(...listingBlocks(t));
+  blocks.push(...freezeRouteBlocks(t));
   // The traces followed on from it are in the full report only (ADR-0074): said, never left out unsaid.
   const followed = ctx.followed ?? [];
   if (followed.length > 0)

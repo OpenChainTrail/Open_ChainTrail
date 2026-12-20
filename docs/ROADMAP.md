@@ -1067,6 +1067,23 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [ ] Read the first weekly mutation run's missed mutants and add a test for each that matters
 - [ ] Mutation runs for ct-verify's checkers and the reference implementations
 - [ ] A mutation run on a pull request that changes a rule, limited to the files it changes
+- [x] The 3D view's stage split into its parts (`components/scene3d/`: `createStage` in `stage.ts` wires set-up, points,
+      links, names, camera, map, input and picture), behaviour unchanged (`e2e/space`, `fp`, `snips` the same)
+- [ ] The results board (`components/TraceBoard.tsx`) split the same way
+- [x] A label travels with its caution (ADR-0083): each label a trace shows goes with the label data's own record
+      of it (`label_notes.rs`, `TraceLabelView`); the lead's details show its basis tag and caution and the
+      source's statement; Low labels said "labelled … (Low)" in Story lines; reports' "How it is known" and a
+      "Caution" row; the labels table and the Excel "Labels" sheet list the ends too, with basis and caution; CSV
+      and Excel leads gain `label_stated_by` and `label_caution` (`labelRecord`, `traceLabels` in `lib/model.ts`)
+- [x] The freeze route (ADR-0084): an address holding an official token its issuer can freeze says so first on its
+      page ("holds 21,836.00 USDT now, and it is not on Tether's freeze list … tell the police quickly"), and the
+      Story of a forward trace of such a token says it for the address paid (read once per session); reports say
+      the route and where the balance is read (`lib/freezeRoute.ts`, `components/FreezeRoute.tsx`)
+- [x] Where the labels run out (ADR-0086): at an end no label names, "What you can do now" links to a free
+      explorer's page for the address (Etherscan, Arbiscan, Optimistic Etherscan, Basescan, Tronscan; opened by the
+      person, a lead and not proof, never read by the app) and to "Label an exchange from your own withdrawal",
+      opened on the trace's chain (`lib/explorer.ts`, `lib/nextSteps.ts` `lookups`, `components/NextSteps.tsx`,
+      `#/labels?withdrawal=<chain>`, `e2e/story.e2e.mjs`)
 
 ## Later
 - Watchlists and alerts when traced funds move

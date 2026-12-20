@@ -53,7 +53,7 @@ pub enum ResolveView {
     },
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LabelView {
     pub entity: String,
     pub category: EntityCategory,
@@ -242,6 +242,18 @@ pub struct LabelNotesView {
     /// from and to (ADR-0044), where the label data has them.
     #[serde(default)]
     pub listings: Vec<ListingView>,
+    /// Each label the trace shows (its ends', the ones it passed and the start's), as the label
+    /// data records it (ADR-0083): who stands behind it and what it does not establish, so that
+    /// the lead's details, the Story and every export say what the label's own page says.
+    #[serde(default)]
+    pub labels: Vec<TraceLabelView>,
+}
+
+/// A label a trace shows, with the label data's whole record of it (ADR-0083).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TraceLabelView {
+    pub address: String,
+    pub label: LabelView,
 }
 
 /// The dates a label's source lists an address (a sanctions list's designation date, as the

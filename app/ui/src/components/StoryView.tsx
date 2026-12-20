@@ -7,6 +7,7 @@
 import { busyStartNote } from "../lib/busyStart";
 import { BusyStartNotice } from "./BusyStart";
 import { ListingNotice, StartLabelLine } from "./LabelNotes";
+import { StoryFreezeRoute } from "./FreezeRoute";
 import { useId, useMemo } from "react";
 import { formatShare, formatUnits, formatUnitsShort, formatUtcDate, shortId } from "../lib/format";
 import { nodeForLead } from "../lib/graph";
@@ -157,6 +158,8 @@ export function StoryView({
             beside the transfers' (review 5, investigator findings 6 and 8). */}
         <StartLabelLine trace={t} />
         <ListingNotice trace={t} />
+        {/* A token its issuer can freeze still at the address paid (ADR-0084). */}
+        {past === null && <StoryFreezeRoute trace={t} />}
         {answer.headline !== answer.short && (
           <details className="fold story-more">
             <summary>The full answer</summary>

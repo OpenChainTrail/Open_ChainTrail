@@ -22,6 +22,7 @@ import {
   busyWalletNote,
   endingKind,
   lookPastResult,
+  lookups,
   nextSteps,
   offersLookPast,
   pastServiceNote,
@@ -170,6 +171,40 @@ describe("what you can do now", () => {
     const notes = partialNotes({ ...t.source.view, report: { ...(t.source.view as AccountTraceView).report, leads: (t.source.view as AccountTraceView).report.leads.map((x, i) => (i === 0 ? { ...x, kind: { kind: "unexplored", stop } } : x)) } } as AccountTraceView);
     expect(notes.join(" ")).toContain("more movements than this trace reads");
     expect(notes.join(" ")).not.toContain("data errors");
+  });
+
+  it("an end no label names offers an explorer's page and a label from your own withdrawal (ADR-0086)", () => {
+    const t = account(ethExchange);
+    const base = t.leads[0]!;
+    const inf: Claim = { kind: "inference", heuristic: "service.busy_wallet", confidence: "medium", evidence: [] };
+    const busy = lead(base, { kind: { kind: "endpoint" }, category: null, claim: inf });
+    const n = nextSteps(t, busy);
+    expect(n.lookups.map((k) => k.kind)).toEqual(["explorer", "withdrawal"]);
+    const ex = n.lookups[0]!;
+    expect(ex.kind === "explorer" && ex.link.url).toBe(`https://etherscan.io/address/${busy.address}`);
+    expect(ex.text).toContain("a lead and not proof");
+    expect(ex.text).toContain("opening the link tells Etherscan this address");
+    const w = n.lookups[1]!;
+    expect(w.kind === "withdrawal" && w.chain).toBe("ethereum");
+    expect(w.text).toContain("as your statement");
+    // A wallet with more movements than the trace reads is the same kind of unnamed end.
+    const stop = { reason: "error" as const, detail: "the address has more than 2000 movements of USDT; raise the history limit" };
+    expect(nextSteps(t, lead(base, { kind: { kind: "unexplored", stop } })).lookups).toHaveLength(2);
+    // Backward: the explorer only; a withdrawal label names where funds went, not where they came from.
+    expect(lookups({ ...t, direction: "backward" }, busy, "service_likely").map((k) => k.kind)).toEqual(["explorer"]);
+    // A likely exchange keeps its inferred name in the question.
+    const likely = lookups(t, lead(busy, { title: "Likely Binance (deposit address)" }), "exchange_likely");
+    expect(likely.find((k) => k.kind === "withdrawal")?.text).toMatch(/^Have an account at Binance\?/);
+  });
+
+  it("an end a label names, and every end past a service, offers no lookups (ADR-0086)", () => {
+    for (const [, t] of traces)
+      for (const l of t.leads) {
+        const n = nextSteps(t, l);
+        if (l.claim.kind === "attribution" || n.kind === "limit" || n.kind === "origin" || n.kind === "mixer") expect(n.lookups).toEqual([]);
+        expect(nextSteps(t, l, "service").lookups).toEqual([]);
+        if (t.chain === "bitcoin") expect(n.lookups.some((k) => k.kind === "explorer")).toBe(false);
+      }
   });
 
   it("an exchange found by behaviour is named as likely, with its confidence", () => {

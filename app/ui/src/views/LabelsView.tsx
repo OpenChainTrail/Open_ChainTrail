@@ -31,7 +31,17 @@ function ChainChoice({ address, chain, onChange, hint }: { address: string; chai
   );
 }
 
-export function LabelsView({ address: initial, chain: initialChain }: { address?: string; chain?: Chain }) {
+/** `withdrawal`: the page was opened from the end of a trace to label an exchange from the person's own
+ * withdrawal on that chain (ADR-0086); the form is shown with it chosen. */
+export function LabelsView({
+  address: initial,
+  chain: initialChain,
+  withdrawal,
+}: {
+  address?: string;
+  chain?: Chain;
+  withdrawal?: Chain;
+}) {
   const [query, setQuery] = useState(initial ?? "");
   const [queryChain, setQueryChain] = useState<Chain | undefined>(initialChain);
   const [looked, setLooked] = useState<{ address: string; chain: Chain; labels: LabelView[] } | null>(null);
@@ -237,7 +247,7 @@ export function LabelsView({ address: initial, chain: initialChain }: { address?
           </form>
         </section>
 
-        <WithdrawalSeed />
+        <WithdrawalSeed chain={withdrawal} />
 
         <section className="panel" style={{ display: "grid", gap: 12 }}>
           <div className="panel-head" style={{ marginBottom: 0 }}>

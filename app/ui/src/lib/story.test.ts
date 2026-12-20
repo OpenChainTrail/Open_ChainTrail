@@ -352,10 +352,13 @@ describe("story: the route to one end", () => {
   it("tells points with the same label apart, and a court caption by its first words (review 5, designer M1)", () => {
     const s = storyRoute(account(ethExchange), 0)!;
     // Its two transfers between the same two addresses are one step (ADR-0080).
-    expect(s.steps[0]!.line).toBe("Defendant property 0x8bb6…1fc5 → Defendant property 0x742b…4ca9, 2 transfers");
+    // Both are named by a label of low confidence: said so on the line (ADR-0083).
+    expect(s.steps[0]!.line).toBe("Defendant property 0x8bb6…1fc5 (Low) → Defendant property 0x742b…4ca9 (Low), 2 transfers");
     expect(s.steps[0]!.text).toMatch(/^2 transfers, 90,010\.00 USDT in all, moved from /);
-    // The whole caption is a click away, in the step's sentence.
-    expect(s.steps[0]!.text).toContain("Defendant property, United States v. 280 Virtual Currency Accounts (D.D.C. 1:20-cv-02396) (0x8bb65f…fd1fc5)");
+    // The whole caption is a click away, in the step's sentence, said as a label.
+    expect(s.steps[0]!.text).toContain(
+      "an address labelled “Defendant property, United States v. 280 Virtual Currency Accounts (D.D.C. 1:20-cv-02396)” (Low, 0x8bb65f…fd1fc5)",
+    );
   });
 
   it("tells each way to an end as its own list, the main way first (review 5, investigator 4)", () => {

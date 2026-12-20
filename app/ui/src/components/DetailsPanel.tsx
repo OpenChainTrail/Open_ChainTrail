@@ -5,7 +5,7 @@
 // swaps, allocation rules, transfers as on chain) are chosen by `trace.source.kind`.
 
 import { useEffect, useRef } from "react";
-import type { AccountChain, Claim, LeadKind } from "../api/types";
+import type { AccountChain, Claim, LabelView, LeadKind } from "../api/types";
 import { rawEdge, rawLead, rawNode } from "../lib/advanced";
 import { formatShare, formatUnitsShort, formatUtc, shortId } from "../lib/format";
 import { type Display, edgeById, isGroupId, leadPath, nodeById, nodeForLead } from "../lib/graph";
@@ -24,6 +24,7 @@ import {
   groupByAsset,
   isAllocated,
   isCertain,
+  labelRecord,
   seedOutputTime,
   txHref,
 } from "../lib/model";
@@ -33,7 +34,8 @@ import { claimRule, combinedReasons, edgeMixed, edgeReasons, leadReasons, leadRe
 import { AccountFreezeBlock, AccountRequestBlock } from "./AccountBlocks";
 import { ListingNotice } from "./LabelNotes";
 import { RawFields } from "./Advanced";
-import { Amount, Basis, CategoryTag, Id, Meter } from "./bits";
+import { Amount, Basis, CategoryTag, CautionTag, Id, Meter } from "./bits";
+import { basisTag, labelStatement } from "../lib/labelBasis";
 import { MemoryActions } from "./CaseMemory";
 import { ItemNote } from "./CaseNotes";
 import { CrossDetails } from "./CrossDetails";
@@ -66,13 +68,15 @@ function leadKindTerm(kind: LeadKind, bitcoin: boolean): string {
 /** Words a lead's explanation can use that the glossary explains. */
 const EXPLANATION_TERMS = ["coinjoin", "deposit-address", "contract", "token-issuer", "sanctioned", "unexplained-credit", "mining", "utxo", "allocation"];
 
-function ClaimExplained({ claim }: { claim: Claim }) {
+function ClaimExplained({ claim, record }: { claim: Claim; record?: LabelView | null }) {
   const t = describeClaim(claim);
   return (
     <div>
       <p className="small">
         <Basis claim={claim} term /> {t.headline}
       </p>
+      {/* Who stands behind the label, in the words of its own page (ADR-0083). */}
+      {record && <p className="small">{labelStatement(record)}</p>}
       {t.evidence.length > 0 && (
         <ul className="evidence">
           {t.evidence.map((e, i) => (
@@ -94,6 +98,19 @@ function ClaimExplained({ claim }: { claim: Claim }) {
         </p>
       )}
     </div>
+  );
+}
+
+/** Beside a label's badge: who stands behind it, where that says more than "Label", and its
+ * caution, which opens in place (ADR-0083). */
+function RecordTags({ record }: { record: LabelView | null }) {
+  if (!record) return null;
+  const tag = basisTag(record);
+  return (
+    <>
+      {tag !== "Label" && <span className="basis attribution">{tag}</span>}
+      <CautionTag label={record} />
+    </>
   );
 }
 
@@ -941,6 +958,8 @@ function NodeDetails({
   const partRoute = lead !== undefined && lead.hops > 0 && routeEquiv > 0n && routeEquiv * 100n < lead.equiv * 99n;
   const spend = lead ? foundBySpend(t, lead) : null;
   const seen = t.labelsSeen.find((l) => l.address === node.address);
+  // The label data's own record of the label shown here (ADR-0083): its basis and caution.
+  const record = labelRecord(t, node.address, lead?.claim ?? seen?.claim ?? { kind: "fact" });
   const next = nextTrace(t, node, lead);
   // "Follow from here" (ADR-0074): at an end or a stopped point, never at a point on the way
   // (the trace already goes on from there).
@@ -973,6 +992,7 @@ function NodeDetails({
           {(lead.category ?? node.category) && <CategoryTag category={(lead.category ?? node.category)!} />}
           <Meter confidence={lead.confidence} term />
           <Basis claim={lead.claim} term />
+          <RecordTags record={record} />
           {isAllocated(t, lead) && (
             <span className="small muted">
               <Term id="allocation">{allocationTag(t)}</Term>
@@ -989,6 +1009,7 @@ function NodeDetails({
                 <span className="small muted">identification</span>
               </>
             )}
+            <RecordTags record={record} />
           </div>
         )
       )}
@@ -1122,7 +1143,7 @@ function NodeDetails({
               <Term id="category">Category</Term>: {categoryName(lead.category)}
             </p>
           )}
-          <ClaimExplained claim={lead.claim} />
+          <ClaimExplained claim={lead.claim} record={record} />
           {certainPart(lead) !== null && (
             <p className="small">
               <Term id="lower-bound">Whatever the rule</Term>, at least <Amount units={certainPart(lead)!} asset={lead.asset} /> of
@@ -1203,7 +1224,7 @@ function NodeDetails({
       {lead && <Why trace={t} reasons={leadReasons(t, lead)} records={leadRecords(lead)} route={lead.path.length} />}
       {!lead && seen && (
         <>
-          <ClaimExplained claim={seen.claim} />
+          <ClaimExplained claim={seen.claim} record={record} />
           <Why trace={t} reasons={reasons(claimRule(seen.claim))} />
         </>
       )}

@@ -12,7 +12,9 @@
 // never says that these funds reached whoever the service paid, and never asks anyone there to
 // hold them.
 
+import type { Chain } from "../api/types";
 import { crossFacts } from "./cross";
+import { type ExplorerLink, explorerLink } from "./explorer";
 import { formatShare, formatUnitsShort, formatUtc, shortId } from "./format";
 import { CRIME_CATEGORIES, categoryName, historyLimit } from "./meaning";
 import { type MLead, type Trace, isAllocated } from "./model";
@@ -50,6 +52,44 @@ export interface NextSteps {
   give: Detail[];
   /** Offer "Look one step past the sweep" (a behaviour-found service, forward). */
   lookPast: boolean;
+  /** Where the built-in labels run out (ADR-0086): ways the person can find the name themselves. */
+  lookups: Lookup[];
+}
+
+/** A way to name an end no label names (ADR-0086): a free explorer's page for the address, opened
+ * by the person (the app never reads it), or a label from the person's own withdrawal. */
+export type Lookup =
+  | { kind: "explorer"; link: ExplorerLink; text: string }
+  | { kind: "withdrawal"; chain: Chain; text: string };
+
+/** Whether an end is one the built-in labels could not name: a behaviour-found service or exchange,
+ * or a busy wallet the trace did not go through. */
+function unnamedService(kind: EndingKind, l: MLead): boolean {
+  if (kind === "service_likely" || kind === "exchange_likely") return true;
+  return kind === "stopped" && l.claim.kind !== "attribution" && l.kind.kind === "unexplored" && historyLimit(l.kind.stop) !== null;
+}
+
+/** The ways to look further at an unnamed service end (ADR-0086). The explorer's tag is its own and
+ * the withdrawal label is the person's statement: each line says so. Never past a service. */
+export function lookups(t: Trace, l: MLead, kind: EndingKind): Lookup[] {
+  if (!unnamedService(kind, l) || !l.address) return [];
+  const out: Lookup[] = [];
+  const link = explorerLink(t.chain, l.address);
+  if (link)
+    out.push({
+      kind: "explorer",
+      link,
+      text: `${link.name} may show a name tag for this address that the built-in labels do not have. A tag there is ${link.name}'s own, a lead and not proof; opening the link tells ${link.name} this address.`,
+    });
+  if (t.direction === "forward") {
+    const who = kind === "exchange_likely" ? (/^Likely (.+?) \(/.exec(l.title)?.[1] ?? null) : null;
+    out.push({
+      kind: "withdrawal",
+      chain: t.chain,
+      text: `${who ? `Have an account at ${who}?` : "Have an account at the exchange you think this is?"} A withdrawal you once made from it shows one of its wallets. Label that wallet from your own withdrawal, then trace again: where the funds reach it, the trace names the exchange, as your statement.`,
+    });
+  }
+  return out;
 }
 
 /** Of those, the ones whose address collects from many people. */
@@ -225,7 +265,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
   const beyond = pastServiceSteps(t, l, kind, past, police);
   if (beyond) {
     const give = details(t, l, t.leads.indexOf(l));
-    return { kind, steps: beyond, busyNote: null, give, lookPast: false };
+    return { kind, steps: beyond, busyNote: null, give, lookPast: false, lookups: [] };
   }
   switch (kind) {
     case "exchange_named":
@@ -343,7 +383,14 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
       break;
   }
   const look = !past && offersLookPast(t, l);
-  return { kind, steps, busyNote: busyWalletNote(l, forward), give: kind === "origin" || kind === "limit" ? [] : details(t, l, t.leads.indexOf(l)), lookPast: look };
+  return {
+    kind,
+    steps,
+    busyNote: busyWalletNote(l, forward),
+    give: kind === "origin" || kind === "limit" ? [] : details(t, l, t.leads.indexOf(l)),
+    lookPast: look,
+    lookups: past ? [] : lookups(t, l, kind),
+  };
 }
 
 /** What "Look one step past the sweep" found: whether the wallet the deposit address was swept

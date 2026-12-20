@@ -159,6 +159,13 @@ const TP36_FREEZES: FreezeView[] = [
     listing_checked: null,
   },
 ];
+/** The made-up Tron address holds made-up USDT, not on Tether's freeze list: the demo of the
+ * freeze route (ADR-0084), on its page and in the Story of a Tron trace to it. */
+const SYNTH_TRON_HELD = {
+  tokens: [{ asset: { symbol: "USDT", decimals: 6, contract: "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t" }, amount: "21836000000" }],
+  freezes: [{ ...TP36_FREEZES[0]!, listed: false }],
+};
+
 export async function mockCall<K extends keyof Commands>(
   name: K,
   req: Commands[K][0],
@@ -208,7 +215,7 @@ export async function mockCall<K extends keyof Commands>(
       if (r.address.toLowerCase() === ethAddressDp171.address) return { ...ethAddressDp171, freezes: DP171_FREEZES };
       if (r.address.toLowerCase() === ethAddressWeth.address) return ethAddressWeth;
       if (r.address === tronAddressTp36.address) return { ...tronAddressTp36, freezes: TP36_FREEZES };
-      if (r.chain === "tron") return tronAddress;
+      if (r.chain === "tron") return { ...tronAddress, ...SYNTH_TRON_HELD };
       return r.cursor ? ethAddressPage2 : ethAddress;
     }
     case "account_trace": {

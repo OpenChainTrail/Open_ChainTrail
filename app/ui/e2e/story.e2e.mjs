@@ -247,6 +247,15 @@ try {
   await acct.locator("a.example", { hasText: "Tron: a USDT (TRC-20) payment followed onward" }).click();
   await acct.locator(".story-headline").waitFor();
   check(/reached addresses labelled or detected as exchanges/.test(await acct.locator(".story-headline").textContent()), "an exchange reached is the headline, named as labelled or detected");
+  // The freeze route (ADR-0084): USDT still at the address paid, not frozen, said in one line.
+  const freezeLine = acct.locator(".story-answer .freeze-route .callout");
+  await freezeLine.waitFor({ timeout: 10000 }).catch(() => {});
+  check(
+    /^The address the traced payment went to \(.+\) holds 21,836\.00 USDT now, and it is not on Tether's freeze list\. Tether can freeze USDT at an address when the police ask/.test(
+      (await freezeLine.textContent().catch(() => "")) ?? "",
+    ),
+    "the Story says the address paid still holds USDT, not frozen, and that Tether can freeze it when the police ask",
+  );
   // The window never scrolls the app away (ADR-0082): after a lead is chosen in the results
   // panel and the wheel turns over the top bar, the page is the window's height, unmoved.
   await acct.locator(".side-scroll .lead").first().click();
@@ -256,6 +265,37 @@ try {
   await acct.waitForTimeout(300);
   const shell = await acct.evaluate(() => ({ y: window.scrollY, h: document.documentElement.scrollHeight, win: window.innerHeight }));
   check(shell.y === 0 && shell.h <= shell.win + 1, `the app shell does not scroll away (scrollY ${shell.y}, page ${shell.h} px in a ${shell.win} px window)`);
+
+  // ---- An end no label names: an explorer's page and the person's own withdrawal (ADR-0086) -----
+  const unnamed = await fresh();
+  const ex10 = new URLSearchParams({
+    chain: "ethereum",
+    hash: "0x8de5a8ae18cc347467ee9729cfdc6d705a39dac10abb05d6c050f01cd3098e1b",
+    to: "0x8bb65fb263585d04a139d4213cc6a96637fd1fc5",
+    dir: "forward",
+    token: "0xdac17f958d2ee523a2206206994597c13d831ec7",
+    run: "1",
+  });
+  await unnamed.goto(`${BASE}/?mock=1#/trace?${ex10}`);
+  const lookups = unnamed.locator(".next-steps .lookups").first();
+  await lookups.waitFor({ timeout: 30000 });
+  const explorer = lookups.locator("a", { hasText: "Look it up on Etherscan" });
+  check(
+    (await explorer.getAttribute("href")) === "https://etherscan.io/address/0xf71afe21cd32959113fc47ae2ef886b43a9413d5" &&
+      (await explorer.getAttribute("target")) === "_blank" &&
+      /noopener/.test((await explorer.getAttribute("rel")) ?? ""),
+    "the unnamed busy wallet offers its Etherscan page, opened in the browser",
+  );
+  check(/a lead, not proof/.test(await lookups.textContent()), "the explorer line says a tag there is a lead, not proof");
+  await lookups.locator("a", { hasText: "Label an exchange from your own withdrawal" }).click();
+  await unnamed.locator("#withdrawal select").waitFor();
+  await unnamed.waitForTimeout(300);
+  const seed = await unnamed.evaluate(() => ({
+    chain: document.querySelector("#withdrawal select")?.value,
+    top: document.querySelector("#withdrawal")?.getBoundingClientRect().top ?? -1,
+    focus: document.activeElement?.closest("#withdrawal") !== null,
+  }));
+  check(seed.chain === "ethereum" && seed.top >= 0 && seed.top < 300 && seed.focus, `the withdrawal form opens in view on the trace's chain (${JSON.stringify(seed)})`);
 
   // ---- The address paid is itself a busy wallet (ADR-0066) -------------------------------------
   const busy = await fresh();
