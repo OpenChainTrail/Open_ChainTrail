@@ -130,7 +130,8 @@ describe("a trace report", () => {
     // (review 5, m8), last after the leads and notes, and lists them only in its appendix
     // (review 5, m7); a case report lists them only in its appendix.
     expect(s).not.toContain("ofac-sdn");
-    expect(s).toContain("Made with 1 label pack, listed in the appendix");
+    // No label of the pack is in this trace: the line says so (ADR-0089).
+    expect(s).toContain("Made with 1 label pack; none labels an address this trace shows.");
     expect(s).toContain("is in the trace's JSON export and its evidence bundle");
     expect(s).toContain("(each is named in the appendix at the end)");
     expect(text(traceBlocks({ ...btc, data: record }, { inCase: true }))).not.toContain("Made with");
@@ -138,13 +139,30 @@ describe("a trace report", () => {
     expect(headings.indexOf("Label packs")).toBe(headings.length - 1);
     expect(headings.indexOf("Accounting")).toBeLessThan(headings.indexOf("Label packs"));
     expect(s.indexOf("a".repeat(64))).toBeLessThan(s.indexOf("Accounting"));
-    const doc = traceReport({ ...btc, data: record }).blocks;
+    // The appendix lists only the packs whose labels the trace shows (ADR-0089), and counts the rest.
+    const none = traceReport({ ...btc, data: record }).blocks;
+    const at0 = none.findIndex((b) => b.kind === "heading" && b.text === "Appendix: label pack digests");
+    expect(none.slice(at0).some((b) => b.kind === "table")).toBe(false);
+    expect(text(none.slice(at0))).toContain("The one label pack the trace was made with labels no address the trace shows.");
+    const packs = [
+      ...record.labels.packs,
+      { id: "gs-ransomwhere", title: "Ransomwhere", as_of: null, labels: 3, origin: "built-in" as const, file: "gs-ransomwhere.toml", digest: "c".repeat(64) },
+      { id: "ex-binance", title: "Binance", as_of: null, labels: 9, origin: "built-in" as const, file: "ex-binance.toml", digest: "d".repeat(64) },
+    ];
+    const shown = {
+      ...btc,
+      data: { ...record, labels: { ...record.labels, packs } },
+      label_notes: { start: [], listings: [], labels: [{ address: btc.report.leads.find((l) => l.address)?.address?.value ?? "x", label: { entity: "DarkSide", category: "ransomware", category_name: "ransomware", confidence: "low", pack: "gs-ransomwhere", source: "https://example.org/", as_of: null, note: null, basis: null, role: null, listed_from: null, listed_to: null, caution: null } }] },
+    } as TraceView;
+    expect(text(traceBlocks(shown))).toContain("Made with 3 label packs; the appendix lists the one that labels an address this trace shows, with the start of its SHA3-256 digest.");
+    const doc = traceReport(shown).blocks;
     const at = doc.findIndex((b) => b.kind === "heading" && b.text === "Appendix: label pack digests");
     expect(doc[at - 1]).toEqual({ kind: "pagebreak" });
     expect(doc.slice(at).filter((b) => b.kind === "heading")).toHaveLength(1);
     const table = doc.slice(at).find((b) => b.kind === "table");
-    expect(table).toMatchObject({ rows: [["ofac-sdn", "b".repeat(PACK_DIGEST_CHARS)]] });
-    expect(text(doc)).not.toContain("b".repeat(64));
+    expect(table).toMatchObject({ rows: [["gs-ransomwhere", "c".repeat(PACK_DIGEST_CHARS)]] });
+    expect(text(doc.slice(at))).toContain("The other 2 packs the trace was made with label no address it shows.");
+    expect(text(doc)).not.toContain("c".repeat(64));
     // A trace from before the record says it has none, instead of inventing one.
     expect(text(traceBlocks(btc))).toContain("did not yet record");
   });

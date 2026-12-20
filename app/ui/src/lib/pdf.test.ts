@@ -51,13 +51,18 @@ describe("pictures, pages on their side and the contents list (ADR-0058)", () =>
     expect((await load([text, wide])).getPages().map(upright)).toEqual([true, false]);
   }, 30_000);
 
+  /** Text that fills more than half a page. */
+  const half: Block = { kind: "text", text: Array.from({ length: 400 }, (_, i) => `word${i}`).join(" ") };
+
   it("prints the page each part starts on", async () => {
     const blocks: Block[] = [
       { kind: "cover", title: "Case report", subtitle: "Test", meta: [{ label: "Made", value: "today" }] },
       { kind: "contents", items: [0, 1, 2].map((ordinal) => ({ text: `Part ${ordinal}`, level: 1 as const, ordinal })) },
       { kind: "heading", level: 1, text: "Part 0" },
+      half,
       { kind: "pagebreak" },
       { kind: "heading", level: 1, text: "Part 1" },
+      half,
       { kind: "pagebreak" },
       { kind: "pagebreak" },
       { kind: "heading", level: 1, text: "Part 2" },
@@ -67,5 +72,22 @@ describe("pictures, pages on their side and the contents list (ADR-0058)", () =>
     // The list is written from a first layout of the whole report: the pages it names are
     // the pages the parts are on in the file made.
     expect(made.headingPages).toEqual([1, 2, 3]);
+  }, 30_000);
+
+  it("leaves no page less than a third full at a break (ADR-0089)", async () => {
+    const short: Block = { kind: "text", text: "A note of one line." };
+    const heading = (text: string): Block => ({ kind: "heading", level: 1, text });
+    // A short part goes on with the next part below it; a long one keeps its break.
+    const made = await renderPdfCounted(
+      {
+        title: "Test",
+        footer: "Test",
+        generatedAt: when,
+        appVersion: null,
+        blocks: [heading("Part 0"), half, { kind: "pagebreak" }, heading("Notes"), short, { kind: "pagebreak" }, heading("Method"), half],
+      },
+      fontFiles(),
+    );
+    expect(made.headingPages).toEqual([1, 2, 2]);
   }, 30_000);
 });

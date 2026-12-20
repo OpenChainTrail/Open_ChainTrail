@@ -60,6 +60,10 @@ interface Line {
 const PORTRAIT: [number, number] = [595.28, 841.89];
 const LANDSCAPE: [number, number] = [841.89, 595.28];
 const MARGIN = { left: 46, right: 46, top: 54, bottom: 60 };
+/** A page break is kept only where the page already holds this share of a page or more
+ * (ADR-0089); else the next part follows on the same page, this far below, under a rule. */
+const NEAR_EMPTY = 1 / 3;
+const BREAK_GAP = 36;
 /** A graph that would be drawn smaller than this on an upright page gets a page on its side. */
 const GRAPH_INLINE = 0.62;
 
@@ -291,6 +295,11 @@ class Layout {
     this.y = this.ph - MARGIN.top;
   }
 
+  /** How much of this page's text area is used, from 0 to 1. */
+  private filled(): number {
+    return (this.ph - MARGIN.top - this.y) / (this.ph - MARGIN.top - MARGIN.bottom);
+  }
+
   private atTop(): boolean {
     return this.y >= this.ph - MARGIN.top - 0.01;
   }
@@ -431,7 +440,16 @@ class Layout {
         this.contents(b.items);
         return;
       case "pagebreak":
-        if (!this.atTop()) this.newPage();
+        if (this.atTop()) return;
+        // A break never leaves a page less than a third full (ADR-0089: a case report gave a page
+        // to its notes alone): the next part goes on below, under a rule. Not while a figure
+        // waits for its page: it comes where its part ends.
+        if (this.pw === PORTRAIT[0] && !this.held && this.waiting.length === 0 && this.filled() < NEAR_EMPTY) {
+          this.y -= BREAK_GAP;
+          this.rule(this.y + BREAK_GAP / 2, RULE, 0.8);
+          return;
+        }
+        this.newPage();
         return;
     }
   }

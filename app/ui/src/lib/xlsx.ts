@@ -33,7 +33,8 @@ export interface Sheet {
   freeze?: number;
   /** Rows before which a printed page breaks (0-based row indexes). */
   breaks?: number[];
-  /** Printed landscape, fitted to the page width. */
+  /** Printed landscape. Every sheet is printed fitted to the page width (ADR-0089); a table
+   * wider than an upright page is printed landscape without being asked (`printsLandscape`). */
   landscape?: boolean;
   /** Row heights for wrapped text (a spreadsheet does not always size them itself). */
   fitRows?: boolean;
@@ -181,12 +182,16 @@ function sheetXml(sheet: Sheet): string {
   const lastCol = columnName(Math.max(0, (sheet.rows[0]?.length ?? 1) - 1));
   const frozen = header ? 1 : Math.max(0, Math.min(sheet.freeze ?? 0, sheet.rows.length));
   const pane = frozen > 0 ? `<pane ySplit="${frozen}" topLeftCell="A${frozen + 1}" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A${frozen + 1}" sqref="A${frozen + 1}"/>` : "";
-  const sheetPr = sheet.landscape ? `<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>` : "";
+  // Printing (ADR-0089: a trace's workbook printed on 23 pages, its tables cut across them):
+  // every sheet fitted to the page width, landscape where it is wide, the header row on every
+  // page (`printTitles`), and each page numbered.
+  const sheetPr = `<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>`;
   const dim = `<dimension ref="A1:${columnName(maxCol)}${Math.max(1, sheet.rows.length)}"/>`;
   const filter = header ? `<autoFilter ref="A1:${lastCol}${sheet.rows.length}"/>` : "";
   const merged = merges.length ? `<mergeCells count="${merges.length}">${merges.map((m) => `<mergeCell ref="${m}"/>`).join("")}</mergeCells>` : "";
   const margins = `<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>`;
-  const setup = sheet.landscape ? `<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>` : "";
+  const setup = `<pageSetup paperSize="9" orientation="${printsLandscape(sheet) ? "landscape" : "portrait"}" fitToWidth="${pagesWide(sheet)}" fitToHeight="0"/>`;
+  const footer = `<headerFooter><oddFooter>${xmlText(PAGE_FOOTER)}</oddFooter></headerFooter>`;
   const breaks = (sheet.breaks ?? []).filter((b) => b > 0);
   const rowBreaks = breaks.length
     ? `<rowBreaks count="${breaks.length}" manualBreakCount="${breaks.length}">${breaks.map((b) => `<brk id="${b}" max="16383" man="1"/>`).join("")}</rowBreaks>`
@@ -197,7 +202,7 @@ function sheetXml(sheet: Sheet): string {
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n` +
     `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` +
     `${sheetPr}${dim}<sheetViews><sheetView workbookViewId="0">${pane}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols}` +
-    `<sheetData>${rowsXml}</sheetData>${filter}${merged}${margins}${setup}${rowBreaks}${ignored}</worksheet>`
+    `<sheetData>${rowsXml}</sheetData>${filter}${merged}${margins}${setup}${footer}${rowBreaks}${ignored}</worksheet>`
   );
 }
 
@@ -239,12 +244,51 @@ const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
 
+/** The printed footer: the sheet's name on the left, "Page 2 of 5" on the right. */
+const PAGE_FOOTER = "&L&A&RPage &P of &N";
+
+/** Widths, in characters, an upright A4 page prints at its normal size, about. */
+const PORTRAIT_CHARS = 100;
+/** Widths, in characters, one landscape page takes when fitted (about two thirds of the size,
+ * the smallest still read without a glass). */
+const LANDSCAPE_FIT_CHARS = 200;
+
+/** A sheet's width in characters, over the columns it uses. */
+function sheetChars(sheet: Sheet): number {
+  const columns = Math.max(0, ...sheet.rows.map((r) => r.length));
+  let chars = 0;
+  for (let i = 0; i < columns; i++) chars += sheet.widths?.[i] ?? 10;
+  return chars;
+}
+
+/** Whether a sheet prints landscape: asked for, or wider than an upright page. */
+export function printsLandscape(sheet: Sheet): boolean {
+  return sheet.landscape === true || sheetChars(sheet) > PORTRAIT_CHARS;
+}
+
+/** Pages across a sheet prints on: one, unless a fitted page would print it too small to read
+ * (the data sheets have up to 28 columns); then the first column is printed on each. */
+export function pagesWide(sheet: Sheet): number {
+  return Math.max(1, Math.ceil(sheetChars(sheet) / LANDSCAPE_FIT_CHARS));
+}
+
+/** The rows printed at the top of every page: the header row, or the rows kept in view. */
+export function printTitles(sheet: Sheet): number {
+  if (sheet.rows.length === 0) return 0;
+  return sheet.header ? 1 : Math.max(0, Math.min(sheet.freeze ?? 0, sheet.rows.length));
+}
+
 function workbookXml(names: string[], sheets: Sheet[]): string {
+  const quoted = (i: number) => `'${xmlText((names[i] ?? "").replace(/'/g, "''"))}'`;
   const defined = sheets
-    .map((s, i) =>
-      s.header && s.rows.length > 0
-        ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${xmlText((names[i] ?? "").replace(/'/g, "''"))}'!$A$1:$${columnName(Math.max(0, (s.rows[0]?.length ?? 1) - 1))}$${s.rows.length}</definedName>`
-        : "",
+    .map(
+      (s, i) =>
+        (s.header && s.rows.length > 0
+          ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">${quoted(i)}!$A$1:$${columnName(Math.max(0, (s.rows[0]?.length ?? 1) - 1))}$${s.rows.length}</definedName>`
+          : "") +
+        (printTitles(s) > 0
+          ? `<definedName name="_xlnm.Print_Titles" localSheetId="${i}">${pagesWide(s) > 1 ? `${quoted(i)}!$A:$A,` : ""}${quoted(i)}!$1:$${printTitles(s)}</definedName>`
+          : ""),
     )
     .join("");
   return (
