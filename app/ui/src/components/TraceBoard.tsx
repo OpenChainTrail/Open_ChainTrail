@@ -19,7 +19,7 @@
 
 import { type ReactNode, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { Verification, VerifyRequest } from "../api/types";
-import { type BoardView, levelViews, shownView, storeBoardView } from "../lib/boardView";
+import { type BoardView, levelViews, moreViews, shownView, storeBoardView } from "../lib/boardView";
 import { type Camera, sameCamera } from "../lib/camera";
 import { partialNotes } from "../lib/export";
 import { useFactCheck } from "../lib/factCheck";
@@ -45,6 +45,7 @@ import { BoardPictures, useBoardPictures } from "./Snips";
 import { useDrawing, useGraphSettings } from "./board/drawing";
 import { ExportMenu } from "./board/ExportMenu";
 import { useExports } from "./board/exports";
+import { usePoliceReport } from "./board/police";
 import { useBoardFollows } from "./board/follows";
 import { boardKeys } from "./board/keys";
 import { BoardRail, DetailsSplitter, SideToggle, UnderPane, boardStyle } from "./board/layout";
@@ -201,6 +202,7 @@ function Board({
   const advanced = useAdvanced();
   const detailsShown = advanced || picked;
   const views = levelViews(advanced ? "advanced" : "standard");
+  const more = moreViews(advanced ? "advanced" : "standard");
   const view = shownView(advanced ? "advanced" : "standard", chosenView);
   const settings = useGraphSettings(initial, bt.graph.nodes.length);
   const { hideBp, simplify } = settings;
@@ -219,12 +221,16 @@ function Board({
   const controls = useRef<GraphControls | null>(null);
   /** The graph's opening view showed only the start and the main route (to keep its text readable). */
   const [openFit, setOpenFit] = useState<OpeningFit | null>(null);
+  /** The graph draws its captions (false while it is shown too small for them, ADR-0089). */
+  const [captions, setCaptions] = useState(true);
   const drawing = useDrawing(bt, { selectedLead, selection, ws, expanded, hideBp, simplify });
   const { display } = drawing;
   useKeepViewState({ lead: selectedLead, hideBp, simplify, expanded, view: chosenView, camera, picked, ws, pins, follows: fl.kept }, onViewState);
   // Snips (ADR-0075) and the reports: the board's pictures.
   const pictures = useBoardPictures(trace, savedTrace, caseCtx);
   const ex = useExports({ trace, report, caseCtx, savedTrace, check, verifyTarget, pictures, followed: fl.parts, said: setSaid, graph: { controls, display, hideBp } });
+  // "Report for the police" (ADR-0089): the short report, its facts checked first.
+  const police = usePoliceReport(trace, check, ex, setSaid);
   const snip = useSnip({ view, tabs, controls, trace, fl, selectedLead, firstLead, out: drawing.out, savedTrace, pictures });
 
   const expand = (id: string) => {
@@ -353,7 +359,10 @@ function Board({
   // What only the results panel says and has to be read keeps it open whatever the layout
   // says: an error, or a check that found facts wrong ("do not rely on this trace").
   const checked = check.verification ? verdict(check.verification) : null;
-  const mustShow = Boolean(error || check.error || checked?.kind === "wrong" || checked?.kind === "differs");
+  const mustShow = Boolean(error || check.error || checked?.kind === "wrong" || checked?.kind === "differs" || police.state.kind === "checking" || police.state.kind === "failed");
+  // Beside the Story at the Standard level the panel opens on the actions, the leads in a fold
+  // (ADR-0089); a point chosen shows its details as anywhere else.
+  const actionsOnly = !advanced && view === "story";
   const sideHidden = layout.sideHidden && !mustShow;
   // Hidden, the bar says what is waiting in the panel.
   const waiting = [
@@ -373,14 +382,14 @@ function Board({
     >
       <div className={`canvas-wrap${under ? " has-under" : ""}`} ref={wrapRef}>
         <div className="view-bar">
-          <ViewTabs views={views} view={view} tabs={tabs} onShow={showView} />
+          <ViewTabs views={views} more={more} view={view} tabs={tabs} onShow={showView} />
           <SnipButton snip={snip} view={view} />
           {(view === "graph" || view === "space") && <WorkspaceBar steps={steps} bt={bt} change={change} />}
           {view === "space" && <div className="space-find">{findForm}</div>}
           {menu && (
             <PointMenu menu={menu.menu} at={menu.at} name={menu.name} onPick={(item) => pointMenu.pick(menu, item)} onClose={pointMenu.close} />
           )}
-          <ExportMenu ex={ex} pictures={pictures.list.length} />
+          <ExportMenu ex={ex} police={police} pictures={pictures.list.length} />
           {snip.draft && <SnipSheet draft={snip.draft} where={pictures.where} onKeep={snip.keep} onClose={snip.discard} opener={snip.button.current} />}
           {ex.picturesOpen && (
             <BoardPictures
@@ -406,6 +415,7 @@ function Board({
           <ViewNote
             display={display}
             openFit={openFit}
+            captions={captions}
             account={trace.chain !== "bitcoin"}
             onFit={() => controls.current?.fit()}
             onShowAll={() => settings.setSliderBp(0)}
@@ -439,6 +449,7 @@ function Board({
             minimap: layout.minimap,
             onDragNode: caseCtx ? onDragNode : undefined,
             onFit: setOpenFit,
+            onCaptions: setCaptions,
             onMenu: (id, at) => pointMenu.open({ id, at, in: "graph" }),
             marks: drawing.drawnMarks,
           }}
@@ -520,7 +531,8 @@ function Board({
         <ResultsList
           header={header}
           save={save}
-          onSavePdf={ex.savePdf}
+          police={police}
+          actionsOnly={actionsOnly}
           saved={ex.saved}
           error={error}
           partial={partial}

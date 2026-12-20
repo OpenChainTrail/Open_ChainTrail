@@ -2,6 +2,7 @@
 // address in one asset, the allocation rule and the limits; the results are the same board
 // as for Bitcoin (components/TraceBoard), fed through the trace model.
 
+import { OtherChains, isNotFound } from "../components/OtherChains";
 import { addRecent, recentEntry } from "../lib/recent";
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { call, isMock, startTrace } from "../api/client";
@@ -67,6 +68,8 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
   /** The request that made the trace on screen (to save it into a case). */
   const [shownRequest, setShownRequest] = useState<AccountTraceRequest | null>(null);
   const [error, setError] = useState<unknown>(null);
+  // The id of a trace that failed, for "look it up on the other chains" under a not-found (ADR-0089).
+  const [failedId, setFailedId] = useState("");
   /** A problem with what was typed: shown under the form, the results stay as they were. */
   const [formError, setFormError] = useState("");
   // The field the error is about: marked, opened and focused (audit A11Y-12).
@@ -264,6 +267,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
       } catch (e) {
         if (id === runId.current) {
           setError(e);
+          setFailedId(req.hash);
           setAnnounce("The trace failed; the reason is shown under the form.");
         }
       } finally {
@@ -612,6 +616,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
                 <p>Easiest: open a transaction from the search at the top and use “Where it went” on one of its transfers.</p>
               </details>
               <ErrorBox error={error} />
+              {isNotFound(error) && failedId && <OtherChains id={failedId} chain={chain} />}
             </div>
           </div>
         }

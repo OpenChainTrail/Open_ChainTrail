@@ -1,5 +1,6 @@
 // The trace workspace: form, graph, leads and details.
 
+import { OtherChains, isNotFound } from "../components/OtherChains";
 import { ChangeWarning } from "../components/ChangeWarning";
 import { addRecent, recentEntry } from "../lib/recent";
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -44,6 +45,8 @@ export function TraceView({ params }: { params: TraceParams | null }) {
   /** The request that made the trace on screen (to save it into a case). */
   const [shownRequest, setShownRequest] = useState<TraceRequest | null>(null);
   const [error, setError] = useState<unknown>(null);
+  // The id of a trace that failed, for "look it up on the other chains" under a not-found (ADR-0089).
+  const [failedId, setFailedId] = useState("");
   /** A problem with what was typed: shown under the form, the results stay as they were. */
   const [formError, setFormError] = useState("");
   // The field the error is about: marked, opened and focused (audit A11Y-12).
@@ -196,6 +199,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
     } catch (e) {
       if (id === runId.current) {
         setError(e);
+        setFailedId(req.txid);
         setAnnounce("The trace failed; the reason is shown under the form.");
       }
     } finally {
@@ -464,6 +468,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
                 </p>
               </details>
               <ErrorBox error={error} />
+              {isNotFound(error) && failedId && <OtherChains id={failedId} chain="bitcoin" />}
             </div>
           </div>
         }

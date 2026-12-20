@@ -63,6 +63,12 @@ try {
         .flatMap((e) => (e.getAttribute("aria-controls") ?? "").split(/\s+/).filter(Boolean))
         .filter((id) => !document.getElementById(id)),
     );
+  // The Story at the Standard level keeps the results panel to its actions (ADR-0089): the leads
+  // are one click away, in a fold. This opens it where it is closed.
+  const openLeads = async (p) => {
+    const fold = p.locator("aside.side details.side-leads");
+    if ((await fold.count()) > 0 && !(await fold.evaluate((d) => d.open))) await fold.locator("> summary").click();
+  };
   const noDangling = async (p, where) => {
     const ids = await dangling(p);
     check(ids.length === 0, `every aria-controls ${where} names an element on the page${ids.length ? `: ${ids.join(", ")}` : ""}`);
@@ -72,6 +78,28 @@ try {
   await page.goto(`${BASE}/?mock=1#/`);
   await page.locator("h1").first().waitFor();
   await noDangling(page, "on the start page");
+  // "Were you scammed? Start here" (ADR-0089): a few plain steps, where the id is in a fold.
+  const scam = page.locator(".scam-start");
+  check((await scam.locator("h2").textContent()) === "Were you scammed? Start here", "the start page has a card for a scammed person");
+  check((await scam.locator(".scam-steps > li").count()) === 3 && !(await scam.locator("details").evaluate((d) => d.open)), "it gives three steps, and where the id is in a fold");
+  check(/Report for the police/.test((await scam.textContent()) ?? ""), "its last step names the report to hand over");
+
+  // ---- "Not found" on one chain offers the others (ADR-0089) -------------------------------------
+  {
+    const p = await fresh();
+    const HAMAS = "06c0bbde913f3e24d5ccdf4698c5ed04d6c2949c62badf0eae45523e7c820e23";
+    await p.goto(`${BASE}/?mock=1#/trace?txid=${HAMAS}&vout=0&dir=forward&run=1`);
+    const other = p.locator(".other-chains");
+    await other.waitFor({ timeout: 15000 });
+    const button = other.getByRole("button", { name: "Look it up on Tron" });
+    check((await button.count()) === 1, "a Tron id not found on Bitcoin offers one button to look it up on Tron");
+    check(/This tells .*api\.trongrid\.io.* about the id/.test((await other.textContent()) ?? ""), "the button says which hosts the lookup tells");
+    check(!(await p.evaluate(() => location.hash.startsWith("#/tx/") || location.hash.includes("/tron/"))), "nothing is looked up on another chain before the button is pressed");
+    await button.click();
+    await p.waitForFunction(() => location.hash.includes("tron") && location.hash.includes("tx"), null, { timeout: 15000 }).catch(() => {});
+    check(/tron/.test(await p.evaluate(() => location.hash)), `pressing it opens the transaction on Tron (${await p.evaluate(() => location.hash)})`);
+    await p.close();
+  }
   await page.goto(`${BASE}/?mock=1${trace()}`);
   await page.locator(".story-headline").waitFor();
   await noDangling(page, "on the Story tab");
@@ -83,6 +111,21 @@ try {
   check(
     ((await page.locator(".story-headline").textContent()) ?? "").split(" ").length <= 25,
     "the short answer on screen is a few words (ADR-0055: answer first, details on click)",
+  );
+  // ADR-0089: the answer in the money paid, then one sentence; a court case's payment is not
+  // the person's ("the 75 BTC paid", never "your").
+  const headline = (await page.locator(".story-headline").textContent()) ?? "";
+  check(/^About [\d,.]+ of the 75 BTC paid /.test(headline), `the headline says the money in the payment's own asset ("${headline}")`);
+  const lede = (await page.locator(".story-answer .story-sub").textContent()) ?? "";
+  check(/^That is [\d.]+% of the payment/.test(lede) && lede.split(". ").length === 1, `one sentence under it ("${lede}")`);
+  check((await page.locator(".story-answer .story-chip > summary").textContent()) === "Amounts are shares", "a chip beside it says the amounts are shares, its sentence on click");
+  check(!(await page.locator(".story-answer details.story-more").evaluate((d) => d.open)), "the rest of the answer is in a fold");
+  // The results panel beside the Story holds the actions; the leads are one click away.
+  check(
+    (await page.locator("aside.side .keep-actions [data-police-report]").count()) === 1 &&
+      (await page.locator("aside.side details.side-leads").count()) === 1 &&
+      !(await page.locator("aside.side details.side-leads").evaluate((d) => d.open)),
+    "beside the Story the results panel shows its actions, the leads in a fold",
   );
   check(!(await page.locator(".story-text").first().isVisible()), "a step shows one line until it is clicked");
   await page.locator(".story-line").first().click();
@@ -96,6 +139,7 @@ try {
 
   // Choosing another end tells its route, and the results panel follows.
   check((await page.locator(".story-outcome").first().getAttribute("aria-pressed")) === "true", "the end being told is marked in the short answer");
+  await openLeads(page);
   await page.locator(".lead").nth(1).click();
   await page.waitForTimeout(300);
   check(/^11\.25 BTC moved from DarkSide/.test((await page.locator(".story-text").first().textContent()) ?? ""), "choosing another lead in the results tells the route to it");
@@ -234,6 +278,19 @@ try {
     (await page.getByRole("tab").allTextContents()).join(",") === "Story,Graph,Route,River,3D",
     "the tabs are in the order Story, Graph, Route, River, 3D",
   );
+  // ADR-0089: River and 3D sit under "More views" on the same row, one click away, quieter.
+  const more = await page.evaluate(() => {
+    const label = document.querySelector(".view-tabs .tabs-more-label");
+    const tabs = [...document.querySelectorAll('.view-tabs [role="tab"].tab-more')];
+    return {
+      label: label?.textContent ?? null,
+      hidden: label?.getAttribute("aria-hidden") ?? null,
+      tabs: tabs.map((t) => t.textContent),
+      described: tabs.every((t) => t.getAttribute("aria-describedby") === label?.id),
+      visible: tabs.every((t) => t.getBoundingClientRect().width > 0),
+    };
+  });
+  check(more.label === "More views" && more.tabs.join(",") === "River,3D" && more.described && more.visible, `River and 3D are under "More views" on the tab row (${JSON.stringify(more)})`);
   check((await page.getByRole("tab", { name: "Timeline", exact: true }).count()) === 0, "the timeline stays an Advanced view");
   await tab("Story").click();
   check((await page.locator(".story-end .btn", { hasText: "Route table" }).count()) === 1, "the story offers the Route table at the Standard level");
@@ -326,6 +383,7 @@ try {
   );
   // The window never scrolls the app away (ADR-0082): after a lead is chosen in the results
   // panel and the wheel turns over the top bar, the page is the window's height, unmoved.
+  await openLeads(acct);
   await acct.locator(".side-scroll .lead").first().click();
   await acct.mouse.move(200, 20);
   await acct.mouse.wheel(0, 900);
@@ -439,7 +497,8 @@ try {
     const p = await fresh();
     // All outputs of a payment: some ends are sweeps of deposits (consolidations), some payouts.
     await p.goto(`${BASE}/?mock=1#/trace?txid=628fb3f0cac80a37f14d54ffc7ab9e6c4e531cd58f87b8f8cb32b65d8e92f06a&dir=forward&run=1`);
-    await p.waitForSelector(".lead", { timeout: 20000 });
+    await p.waitForSelector(".story-headline", { timeout: 20000 });
+    await openLeads(p);
     const sweep = p.locator(".lead", { hasText: "deposit swept together" }).first();
     await sweep.click();
     await p.waitForTimeout(300);
@@ -583,7 +642,7 @@ try {
         await p.goto(`${BASE}/?mock=1${url}`);
         await p.evaluate((l) => localStorage.setItem("chaintrail-level", l), level);
         await p.reload();
-        await p.locator(".summary-amount").waitFor({ timeout: 20000 });
+        await p.locator("aside.side .keep-actions").waitFor({ timeout: 20000 });
         const bad = [];
         for (const name of level === "advanced" ? ["Story", "Graph", "Route", "River", "Timeline"] : ["Story", "Graph", "Route", "River"]) {
           await p.getByRole("tab", { name, exact: true }).click();

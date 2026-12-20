@@ -96,6 +96,9 @@ try {
 
   // A lead stopped by a tested rule says how that rule did, and links to the test.
   await page.goto(`${BASE}/?mock=1#/trace?txid=${LARGE}&vout=0&dir=forward&run=1`);
+  // Beside the Story the leads are in a fold of the results panel (ADR-0089).
+  await page.waitForSelector("aside.side .keep-actions");
+  await page.locator("aside.side details.side-leads > summary").click();
   await page.waitForSelector(".lead");
   let found = false;
   // By lead number: a group's members open under its row while it is chosen, so positions move.

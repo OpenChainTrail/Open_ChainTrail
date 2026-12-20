@@ -183,6 +183,22 @@ textarea {
   color: inherit;
 }
 
+/* Every list box in the app's own colours (ADR-0089): left to the browser, one drew the page's
+   light text on a white box in the dark theme (2:1). A rule of its own still wins. */
+select {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-s);
+}
+
+/* The hint in an empty field, at the muted text's contrast (the browser's own grey is 4.6:1 on
+   white only, and less on the app's fields). */
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
 :focus-visible {
   outline: 2px solid var(--amber);
   outline-offset: 2px;
@@ -763,6 +779,14 @@ table.ledger tr.clickable:hover td {
 
 .btc .zeros {
   color: var(--muted);
+}
+
+/* On a dark button the muted grey is 2.7:1 (2:1 in the dark theme): the button's own text, a
+   little lighter, instead (ADR-0089). */
+.btn.primary .btc .zeros,
+.btn.primary .btc .unit {
+  color: inherit;
+  opacity: 0.78;
 }
 
 .btc .unit {
@@ -2755,9 +2779,25 @@ div.imported-trace {
   min-width: 0;
 }
 
-/* Reports on the left; Data, Evidence and Picture down the right. */
-.export-group:first-child {
-  grid-row: span 3;
+/* The report for the police and the full reports on the left; Data, Evidence and Picture down
+   the right (ADR-0089). */
+.export-items {
+  grid-auto-flow: row dense;
+}
+.export-group {
+  grid-column: 2;
+}
+.export-group.export-police {
+  grid-column: 1;
+}
+.export-group.export-full {
+  grid-column: 1;
+  grid-row: span 2;
+}
+
+.export-note {
+  margin: 0;
+  padding: 0 2px;
 }
 
 .export-head {
@@ -2796,7 +2836,10 @@ div.imported-trace {
     grid-template-columns: minmax(220px, 1fr);
     max-width: calc(100vw - 32px);
   }
-  .export-group:first-child {
+  .export-group,
+  .export-group.export-police,
+  .export-group.export-full {
+    grid-column: auto;
     grid-row: auto;
   }
 }
@@ -2844,6 +2887,24 @@ div.imported-trace {
 .view-tabs [role="tab"]:focus-visible {
   outline: 3px solid var(--amber);
   outline-offset: -2px;
+}
+
+/* "More views" at the Standard level (ADR-0089): River and 3D after the tabs, set apart by a rule
+   and quieter, one click away. The words are for the eye only (each tab's description says them). */
+.tabs-more-label {
+  align-self: center;
+  flex: none;
+  margin: 0 2px 4px 10px;
+  padding-left: 12px;
+  border-left: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.view-tabs [role="tab"].tab-more {
+  font-size: var(--text-s);
+  padding: 5px 10px 6px;
 }
 
 /* The graph keeps its place and size behind the route table. */
@@ -2917,18 +2978,20 @@ table.route-table .mono {
   white-space: nowrap;
 }
 
-table.route-table td:nth-child(3),
-table.route-table td:nth-child(4) {
+/* Columns: hop, traced amount (second, so a narrow board still shows it, ADR-0089), when, from,
+   to, what, how it is known, and the chain where the route crosses chains. */
+table.route-table td:nth-child(4),
+table.route-table td:nth-child(5) {
   min-width: 14ch;
 }
 
-table.route-table td:nth-child(5),
+table.route-table td:nth-child(6),
 table.route-table td:nth-child(7) {
   min-width: 12ch;
 }
 
 /* Room for "Cross-chain link" in one line. */
-table.route-crossing td:nth-child(5) {
+table.route-crossing td:nth-child(6) {
   min-width: 17ch;
 }
 
@@ -2943,7 +3006,8 @@ table.route-table td {
   padding: 7px 10px;
 }
 
-table.route-table td:nth-child(2) {
+table.route-table td:nth-child(2),
+table.route-table td:nth-child(3) {
   white-space: nowrap;
 }
 
@@ -2974,6 +3038,11 @@ table.route-table tr.selected td {
   }
   table.route-table th {
     white-space: normal;
+  }
+  /* The date over the time: the table then fits beside the results panel at 1280 px. */
+  table.route-table td:nth-child(3) {
+    white-space: normal;
+    min-width: 11ch;
   }
   table.route-table th .route-known-under {
     display: inline;
@@ -3563,6 +3632,8 @@ kbd {
 }
 
 .story-route-for select {
+  padding: 4px 8px;
+  min-height: 32px;
   max-width: 100%;
   /* A long end's name never widens the page: the box takes what room there is (ADR-0085). */
   min-width: 0;
@@ -3585,6 +3656,37 @@ kbd {
 .story-sub {
   color: var(--muted);
   font-size: var(--text-l);
+}
+
+/* The one sentence under the headline and, beside it, "Amounts are shares" as a chip that opens
+   its sentence in place (ADR-0089). */
+.story-lede {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.story-lede > .story-sub {
+  flex: 0 1 auto;
+  max-width: 70ch;
+}
+
+details.fold.story-chip > summary {
+  display: inline-block;
+  font-size: var(--text-s);
+  color: var(--ink);
+  border: 1px dashed var(--field-border);
+  border-radius: 999px;
+  padding: 1px 10px;
+}
+
+details.fold.story-chip[open] {
+  flex-basis: 100%;
+}
+
+details.fold.story-chip > p {
+  color: var(--muted);
 }
 
 /* A fold: longer words that open in place (ADR-0055, answer first, details on click). */
@@ -4681,6 +4783,29 @@ details.story-step-body[open] > .story-line {
   display: grid;
   gap: 10px;
 }
+/* "Were you scammed? Start here" (ADR-0089): three plain steps, where the id is in a fold. */
+.scam-start {
+  display: grid;
+  gap: 8px;
+  padding: 14px 18px;
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--trail);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+.scam-start > h2 {
+  font-size: var(--text-l);
+  margin: 0;
+}
+.scam-steps {
+  margin: 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: 4px;
+}
+.scam-where {
+  margin: 8px 0;
+}
 /* One chip per chain (ADR-0055): its name, whether it is ready, who sees its lookups; the
    longer words are in the chip's tooltip. */
 .readiness-list {
@@ -5400,6 +5525,31 @@ details.story-step-body[open] > .story-line {
 
 /* The graph's overview (components/Minimap.tsx): bottom right of the graph, shown while part
    of the graph is out of view. The legend has the bottom left. */
+/* A caption shown over the graph while the view is too small to draw them (ADR-0089): a point's
+   under it, an amount above its line; never in the way of the pointer. */
+.graph-peek {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, 0);
+  max-width: 260px;
+  padding: 2px 7px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-s);
+  box-shadow: var(--shadow);
+  font-size: var(--text-s);
+  line-height: 1.3;
+  text-align: center;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.graph-peek.edge {
+  transform: translate(-50%, -100%);
+  font-family: var(--mono);
+}
+
 .minimap {
   position: absolute;
   right: 12px;

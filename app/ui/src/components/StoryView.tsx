@@ -2,7 +2,10 @@
 // funds ended up), the route to the chosen end step by step with how each step is known, the end
 // and what can be done next, and what the trace establishes and what it does not. The words come
 // from lib/story.ts; this file only lays them out. Answer first, details on click (ADR-0055):
-// the screen shows the short forms, and every longer sentence opens in place.
+// the screen shows the short forms, and every longer sentence opens in place. The opening is one
+// headline and one sentence (ADR-0089): where the trace starts from the person's own payment,
+// in their money (`moneyAnswer`), with "amounts are shares" beside it where they are; the rest
+// of the answer in a fold.
 
 import { busyStartNote } from "../lib/busyStart";
 import { BusyStartNotice } from "./BusyStart";
@@ -29,7 +32,11 @@ import {
   lookPastRoute,
   pastService,
 } from "./NextSteps";
-import { backwardSummary } from "../lib/nextSteps";
+import { backwardSummary, nextSteps } from "../lib/nextSteps";
+import { useAdvanced } from "../lib/level";
+import { moneyAnswer } from "../lib/storyMoney";
+import { isDocumentedCase } from "../lib/documented";
+import { listingNotes } from "../lib/labelNotes";
 
 function StepBadge({ basis }: { basis: StepBasis }) {
   const cls = basis.kind === "fact" ? "fact" : "inference";
@@ -136,6 +143,9 @@ export function StoryView({
   const look = useMemo(() => (lead ? lookPastRoute(t, node, lead) : null), [t, node, lead]);
   const forward = t.direction === "forward";
   const back = useMemo(() => backwardSummary(t), [t]);
+  // At an end no label names, naming it from the person's own withdrawal is one of the end's
+  // buttons (ADR-0089; the way itself is ADR-0050 and ADR-0086).
+  const withdrawal = useMemo(() => (lead ? (nextSteps(t, lead, pastService()).lookups.find((k) => k.kind === "withdrawal") ?? null) : null), [t, lead]);
   // ADR-0059: the start looks like another address its payer dealt with (account traces).
   const lookalike = t.source.kind === "account" ? t.source.view.lookalike : null;
   const shares = useMemo(() => sharesNote(t), [t]);
@@ -143,6 +153,14 @@ export function StoryView({
   const busy = useMemo(() => busyStartNote(t), [t]);
   // ADR-0077: a trace past a service says first that its ends are the service's own payments.
   const past = pastService();
+  // ADR-0089: the answer in the person's own money where the trace starts from their payment;
+  // "your" at the Standard level, which speaks to the person whose payment it is, never of the
+  // start page's documented cases.
+  const own = !useAdvanced() && !isDocumentedCase(t.seed);
+  const money = useMemo(() => moneyAnswer(t, answer, { past, own }), [t, answer, past, own]);
+  const line = money?.line ?? answer.sub;
+  // Whether "More about this answer" holds anything.
+  const more = money !== null || answer.headline !== answer.short || t.startLabels.length > 0 || listingNotes(t).length > 0;
 
   return (
     <div className="story-view">
@@ -152,19 +170,31 @@ export function StoryView({
         <h2 id={answerHead} className="sr-only">
           The short answer
         </h2>
-        <p className="story-headline">{answer.short}</p>
-        {answer.sub && <p className="story-sub">{answer.sub}</p>}
-        {shares && <p className="story-sub">{shares}</p>}
-        {/* The start's label, where the record has none, and sanctions labels' listing dates
-            beside the transfers' (review 5, investigator findings 6 and 8). */}
-        <StartLabelLine trace={t} />
-        <ListingNotice trace={t} />
-        {/* A token its issuer can freeze still at the address paid (ADR-0084). */}
+        <p className="story-headline">{money?.headline ?? answer.short}</p>
+        {(line || shares) && (
+          <div className="story-lede">
+            {line && <p className="story-sub">{line}</p>}
+            {shares && (
+              // What is a share is said beside the answer in a word, its sentence on click.
+              <details className="fold story-chip">
+                <summary>{t.chain !== "bitcoin" && t.rule === "poison" ? "Amounts are upper bounds" : "Amounts are shares"}</summary>
+                <p>{shares}</p>
+              </details>
+            )}
+          </div>
+        )}
+        {/* A token its issuer can freeze still at the address paid (ADR-0084): what to do today. */}
         {past === null && <StoryFreezeRoute trace={t} />}
-        {answer.headline !== answer.short && (
+        {more && (
           <details className="fold story-more">
-            <summary>The full answer</summary>
-            <p>{answer.headline}</p>
+            <summary>More about this answer</summary>
+            {/* The whole answer in shares, as reports print it. */}
+            {(money || answer.headline !== answer.short) && <p>{answer.headline}</p>}
+            {money && answer.sub && <p>{answer.sub}</p>}
+            {/* The start's label, where the record has none, and sanctions labels' listing dates
+                beside the transfers' (review 5, investigator findings 6 and 8). */}
+            <StartLabelLine trace={t} />
+            <ListingNotice trace={t} />
           </details>
         )}
         {lookalike && t.chain !== "bitcoin" && (
@@ -294,6 +324,15 @@ export function StoryView({
                     {next && (
                       <a className={look ? "btn" : "btn primary"} href={href(next.route)} title={next.caution}>
                         {next.label}
+                      </a>
+                    )}
+                    {withdrawal && (
+                      <a
+                        className="btn"
+                        href={href({ page: "labels", withdrawal: withdrawal.chain })}
+                        title="If you have an account at the exchange you think this is: a withdrawal you made from it shows one of its wallets. Label it, as your own statement, and trace again"
+                      >
+                        Name the exchange from your own withdrawal
                       </a>
                     )}
                     {onShowRoute && (

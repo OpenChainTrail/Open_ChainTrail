@@ -15,6 +15,8 @@ import { PDFDocument } from "pdf-lib";
 import { chromium } from "playwright";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+/** The police report's action (ADR-0089), in the Export menu and the results panel. */
+const POLICE = "Report for the police (PDF)";
 const PORT = 4180;
 const BASE = `http://127.0.0.1:${PORT}`;
 const TXID = "fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264";
@@ -133,9 +135,11 @@ try {
 
   // The report of the saved trace: a PDF that loads, with its pages numbered.
   const saved = async (button) => {
-    // Exports sit in the trace's Export menu (review rerun 2026-12-13): open it first.
-    if (!(await page.getByRole("button", { name: button }).isVisible())) await page.locator(".export-menu > summary").click();
-    const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }), page.getByRole("button", { name: button }).click()]);
+    // Exports sit in the trace's Export menu (review rerun 2026-12-13): open it first. The
+    // police report is in the results panel too: the menu's is pressed.
+    const target = () => (button === POLICE ? page.locator(".export-items [data-police-report]") : page.getByRole("button", { name: button }));
+    if (!(await target().isVisible())) await page.locator(".export-menu > summary").click();
+    const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }), target().click()]);
     const bytes = await readFile(await dl.path());
     // CT_E2E_PDF_DIR=<folder> keeps the reports, to read them (e.g. with pdftotext).
     if (process.env.CT_E2E_PDF_DIR) await writeFile(join(process.env.CT_E2E_PDF_DIR, dl.suggestedFilename()), bytes);
@@ -184,15 +188,11 @@ try {
     await report.locator(".report-checks").waitFor({ timeout: 15000 });
   };
   const pointedOut = (kind) => report.locator(`li[data-check="${kind}"]`);
-  const tracePdf = await pdfOf("Save report (PDF)");
+  const tracePdf = await pdfOf("Save full report (PDF)");
   check(tracePdf.name.endsWith(".pdf") && tracePdf.bytes.subarray(0, 5).toString() === "%PDF-", "a saved trace saves a PDF report");
   check(tracePdf.doc.getPageCount() >= 2 && tracePdf.doc.getTitle() === "Trace report", "the trace report has its pages and title");
-  // The short report (ADR-0061): the same trace on two pages at most.
-  const shortPdf = await pdfOf("Save short report (PDF)");
-  check(
-    shortPdf.name.startsWith("chaintrail-short-report") && shortPdf.doc.getPageCount() <= 2 && shortPdf.doc.getTitle() === "Short trace report",
-    "a saved trace saves a short report of two pages at most",
-  );
+  // (The police report, the short one, is saved from a live trace below: it checks the facts
+  // first, and the case report's check here is about a saved trace never checked.)
   // The same report as an Excel workbook (ADR-0037): stored, so its XML reads in the bytes.
   const traceXlsx = await saved("Save report (Excel)");
   const traceXml = traceXlsx.bytes.toString("utf8");
@@ -214,10 +214,15 @@ try {
       options: [...g.querySelectorAll(":scope > .export-options > *")].length,
     })),
   );
-  check(groups.map((g) => g.head).join(",") === "Reports,Data,Evidence,Picture" && groups.every((g) => g.named), `the Export menu is grouped as Reports, Data, Evidence and Picture (${groups.map((g) => g.head).join(",")})`);
   check(
-    groups[0]?.actions.join("|") === "Save short report (PDF)|Save report (PDF)|Save report (HTML)|Save report (Excel)" && groups[1]?.actions.join("|") === "Save report (JSON)|Save leads (CSV)",
-    "Reports holds the PDFs, HTML and Excel; Data the JSON and CSV",
+    groups.map((g) => g.head).join(",") === "For the police,Full reports,Data,Evidence,Picture" && groups.every((g) => g.named),
+    `the Export menu is grouped as For the police, Full reports, Data, Evidence and Picture (${groups.map((g) => g.head).join(",")})`,
+  );
+  check(
+    groups[0]?.actions.join("|") === "Report for the police (PDF)" &&
+      groups[1]?.actions.join("|") === "Save full report (PDF)|Save report (HTML)|Save report (Excel)" &&
+      groups[2]?.actions.join("|") === "Save report (JSON)|Save leads (CSV)",
+    "the police report comes first, alone; then the full reports; Data the JSON and CSV",
   );
   check(
     (await page.locator(".export-items .export-check").count()) === 3 && (await page.locator(".export-items .export-options .export-check").count()) === 3,
@@ -607,6 +612,37 @@ try {
     await page.locator('.side .sr-only[role="status"]').evaluateAll((els) => els.some((e) => (e.textContent ?? "").startsWith("Verify facts finished: No wrong fact found"))),
     "the verdict is said once, in a sentence",
   );
+  // "Report for the police" (ADR-0089): the short report (ADR-0061), the same trace on two pages
+  // at most. Its facts are checked here already: it is saved at once, with that check's result.
+  const shortPdf = await pdfOf(POLICE);
+  check(
+    shortPdf.name.startsWith("chaintrail-short-report") && shortPdf.doc.getPageCount() <= 2 && shortPdf.doc.getTitle() === "Short trace report",
+    "the police report is the short report, of two pages at most",
+  );
+  const policeSaid = await page
+    .locator(".police-status")
+    .filter({ hasText: "The report prints the check of its facts: " })
+    .first()
+    .waitFor({ timeout: 10000 })
+    .then(() => true, () => false);
+  check(policeSaid, "after Verify facts, the police report is saved with the check's result, and the line says so");
+  {
+    // Not checked yet: it runs the check first, says so with the check's progress, and can be
+    // saved before the check ends (that copy says its facts were not checked), then again after.
+    const slow = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await slow.goto(`${BASE}/?mock=1&delay=3000#/trace?${TRACE}&run=1`);
+    await slow.waitForSelector(".story-headline", { timeout: 30000 });
+    await slow.locator("aside.side .keep-actions [data-police-report]").click();
+    const waiting = await slow.locator(".police-status").filter({ hasText: "Checking the facts first" }).waitFor({ timeout: 5000 }).then(() => true, () => false);
+    check(waiting, "the police report on a trace not checked yet waits for the check, and says so");
+    const [early] = await Promise.all([slow.waitForEvent("download", { timeout: 15000 }), slow.getByRole("button", { name: "Save it now, without the check" }).click()]);
+    check(early.suggestedFilename().startsWith("chaintrail-short-report"), "it can be saved at once, without waiting for the check");
+    const again = await slow.waitForEvent("download", { timeout: 20000 }).then((d) => d, () => null);
+    check(again !== null, "when the check ends, the report is saved again with its result");
+    const after = await slow.locator(".police-status").filter({ hasText: "The report prints the check of its facts: " }).waitFor({ timeout: 5000 }).then(() => true, () => false);
+    check(after, "and the line says the second copy prints the check");
+    await slow.close();
+  }
 
   // Settings: for each key, one of the wrong shape is refused; a key is kept, shown only by
   // its end, and removed. Each key has its own section.

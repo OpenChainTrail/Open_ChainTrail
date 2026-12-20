@@ -39,6 +39,26 @@ GitHub also say what the accuracy gate checked on that commit.
   The page says the address is too busy to follow, and opens the trace form to raise the limit if you want to
   try. Such a lead now reads "too busy to follow" instead of "data error".
 
+**The answer in your own money, and the report to give the police**
+- Traced forward from your own payment, the Story now says what happened to your money in your money: "About
+  1,685 of your 2,000 USDT reached addresses labelled or detected as exchanges", then one sentence with the
+  rest. Shares and labels are still said as such, and the full answer is one click away.
+- The Story opens on that answer and one sentence; the results panel beside it shows the actions, the leads in a fold.
+- "Report for the police (PDF)" is the one report to hand over: it checks the trace's facts first and then saves
+  the two-page report with the result. It can be saved at once without waiting, and the check goes on if you leave
+  the page. It comes first in the Export menu, and the other reports are under "Full reports".
+- A transaction id not found on the chain chosen offers one button to look it up on the other chains whose ids
+  look the same (a Tron id under Bitcoin, say), naming who is asked first.
+- The start page has "Were you scammed? Start here": where to find the transaction id and what to do with it.
+- At an end no label names, the Story's end offers "Name the exchange from your own withdrawal".
+- River and 3D now sit under "More views" on the same tab row at the Standard level.
+- Graph names and amounts are never drawn smaller than 11 px: on a large graph shown whole, point at one to read it.
+- The Route table shows the amount second, so it is not cut off beside the results panel.
+- Better contrast for list boxes in the dark theme, field hints and amounts on dark buttons.
+- Reports: no PDF page is left nearly empty by a page break; the label pack appendix lists only the packs whose
+  labels the trace shows; every Excel sheet prints at a readable size, wide ones in landscape, with its header
+  row (and first column) on each page and page numbers.
+
 **A calmer screen**
 - River names no longer print over each other or off the edge; a crowded name is shortened, its share always
   shown. The bands are ordered so they do not cross, and with motion stopped no moving dots are left on them.

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { call, isMock } from "../api/client";
 import type { AccountTxView, SettingsView } from "../api/types";
 import { KeySetup } from "../components/KeySetup";
+import { ScamStart } from "../components/ScamStart";
 import { Search } from "../components/Search";
 import { isEvm } from "../lib/assets";
 import { onKeysChanged } from "../lib/keys";
@@ -322,6 +323,8 @@ export function Home({ onLookup, lookupError = null }: { onLookup?: (query: stri
         </header>
 
         {keys && <Readiness keys={keys} />}
+
+        <ScamStart />
 
         <RecentSection />
 

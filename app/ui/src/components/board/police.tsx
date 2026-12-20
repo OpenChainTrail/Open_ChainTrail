@@ -1,0 +1,77 @@
+// "Report for the police" on the board (ADR-0089, `lib/policeReport.ts`): the action, first in
+// the results panel and the Export menu, and its line: the check's progress while the report
+// waits for it, "Save it now, without the check", and where the report went.
+
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import { type FactCheck, checkKeyOf } from "../../lib/factCheck";
+import type { Trace } from "../../lib/model";
+import { POLICE_TITLE, type ReportCheck, policeReports, policeText } from "../../lib/policeReport";
+import { verifyPace, verifyProgressText } from "../../lib/verification";
+import type { Exports } from "./exports";
+
+export function usePoliceReport(trace: Trace, check: FactCheck, ex: Exports, said: (text: string) => void) {
+  // One report per check: the trace's own facts check, joined wherever it runs.
+  const key = checkKeyOf(trace, check.target) ?? `police:${trace.chain}:${trace.direction}:${trace.seed}`;
+  const state = useSyncExternalStore(policeReports.subscribe, () => policeReports.state(key));
+  // The check the report waits for: "Verify facts" in full (a quicker one can be given here).
+  const reportCheck: ReportCheck = {
+    done: () => (check.verifying ? null : check.verification),
+    start: check.run,
+  };
+  // Where the report went, said once for screen readers.
+  const last = useRef(state);
+  useEffect(() => {
+    if (last.current === state) return;
+    last.current = state;
+    if (state.kind === "saved" || state.kind === "failed" || (state.kind === "checking" && state.early)) said(policeText(state) ?? "");
+  }, [state, said]);
+  return {
+    state,
+    run: () => policeReports.run(key, reportCheck, ex.shortPdfWith),
+    saveNow: () => void policeReports.saveUnchecked(key, ex.shortPdfWith),
+    forget: () => policeReports.forget(key),
+  };
+}
+
+export type Police = ReturnType<typeof usePoliceReport>;
+
+export function PoliceButton({ police, className = "btn primary" }: { police: Police; className?: string }) {
+  const busy = police.state.kind === "checking" || police.state.kind === "saving";
+  return (
+    <button type="button" className={className} title={POLICE_TITLE} onClick={police.run} disabled={busy} data-police-report>
+      Report for the police (PDF)
+    </button>
+  );
+}
+
+/** The report's line under the actions: what it is waiting for, and where it went. */
+export function PoliceStatus({ police, check, chain }: { police: Police; check: FactCheck; chain: Trace["chain"] }) {
+  const s = police.state;
+  const text = policeText(s);
+  if (!text) return null;
+  return (
+    <div className={`police-status small${s.kind === "failed" ? " error-text" : ""}`} role="status">
+      <p>{text}</p>
+      {s.kind === "checking" && (
+        <>
+          {check.verifying?.progress && (
+            <p className="muted">
+              {verifyProgressText(check.verifying.progress)}
+              {check.verifying.left ? `; ${check.verifying.left}` : ""}. {verifyPace(chain)}.
+            </p>
+          )}
+          <div className="actions">
+            {!s.early && (
+              <button type="button" className="btn small" onClick={police.saveNow}>
+                Save it now, without the check
+              </button>
+            )}
+            <button type="button" className="linklike small" onClick={police.forget}>
+              Do not save it when the check ends
+            </button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

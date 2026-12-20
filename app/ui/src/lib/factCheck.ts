@@ -20,6 +20,9 @@ export interface FactCheck {
   verifying: { progress: TraceProgress | null; left: string | null; stop: () => void } | null;
   error: unknown;
   start: () => void;
+  /** Starts the check, or joins the one running, and gives its result (for "Report for the
+   * police", ADR-0089); null when the trace has nothing to check. Throws when too much runs. */
+  run: () => Promise<Verification> | null;
 }
 
 /** What the check of a trace is: a saved trace's own target, else the evidence it kept. */
@@ -87,26 +90,34 @@ export function useFactCheck(
       },
     );
   };
+  /** Starts the check (or finds the one running for this trace) and shows it on this page. */
+  const launch = (): Task<Verification> | null => {
+    if (!target || !key) return null;
+    const running = tasks.find<Verification>(key);
+    if (running) return running;
+    setError(null);
+    const t = tasks.start<Verification>({
+      key,
+      kind: "verify",
+      title: `Facts of ${trace.direction === "backward" ? "backward" : "forward"} from ${shortId(trace.seed)}, ${CHAIN_NAMES[trace.chain]}`,
+      href: window.location.hash || "#/",
+      run: (onProgress) => startTrace("verify_trace", target, onProgress),
+      // The verdict says it where the check was stopped: it is then not a full check.
+      summary: (v) => verdict(v).title,
+    });
+    follow(t);
+    return t;
+  };
   const start = () => {
     if (!target || !key || verifying) return;
-    setError(null);
     try {
-      follow(
-        tasks.start<Verification>({
-          key,
-          kind: "verify",
-          title: `Facts of ${trace.direction === "backward" ? "backward" : "forward"} from ${shortId(trace.seed)}, ${CHAIN_NAMES[trace.chain]}`,
-          href: window.location.hash || "#/",
-          run: (onProgress) => startTrace("verify_trace", target, onProgress),
-          // The verdict says it where the check was stopped: it is then not a full check.
-          summary: (v) => verdict(v).title,
-        }),
-      );
+      launch();
     } catch (e) {
       // As many traces or checks as may run at once are running.
       setError(e);
     }
   };
+  const run = () => launch()?.result ?? null;
   useEffect(() => {
     if (!key) return;
     const kept = tasks.take<Verification>(key);
@@ -134,5 +145,5 @@ export function useFactCheck(
     };
     // Once per trace (the board is keyed by it).
   }, [key]);
-  return { target, verification, verifying, error, start };
+  return { target, verification, verifying, error, start, run };
 }

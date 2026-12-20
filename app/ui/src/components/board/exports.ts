@@ -1,12 +1,12 @@
-// Every file the board saves, for its Export menu (ExportMenu.tsx) and the "Save report (PDF)"
-// beside "Save to case": the reports with what they print beside the trace (the case's notes,
+// Every file the board saves, for its Export menu (ExportMenu.tsx) and "Report for the police"
+// beside "Save to case" (police.tsx, the short report): the reports with what they print beside the trace (the case's notes,
 // the check of the facts, the details for page one, the pictures), the data, the evidence
 // bundle with its two choices, and the graph as a picture; where the last one went, said once
 // for screen readers; and the menu closing on a click anywhere else, as a menu does.
 
 import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import { call } from "../../api/client";
-import type { CaseAbout, VerifyRequest } from "../../api/types";
+import type { CaseAbout, Verification, VerifyRequest } from "../../api/types";
 import { exportCsv, exportJson, exportPng } from "../../lib/export";
 import type { FactCheck } from "../../lib/factCheck";
 import type { Display } from "../../lib/graph";
@@ -85,15 +85,16 @@ export function useExports(o: {
     p.then(done, (e: unknown) => done(`Not saved: ${e instanceof Error ? e.message : String(e)}`));
   };
   /** What a report prints beside the trace: the case's notes, the check, page one, the pictures. */
-  const reportContext = async (): Promise<TraceContext> => ({
+  const reportContextWith = async (checked: Verification | null): Promise<TraceContext> => ({
     ...report,
     past: report?.past ?? pastService(),
     caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
     annotations: caseCtx?.file.annotations ?? [],
-    verification: verification ?? undefined,
+    verification: checked ?? undefined,
     about,
     ...(await reportPictures()),
   });
+  const reportContext = () => reportContextWith(verification);
   /** A saved trace's case and its id there, for the case's activity log. */
   const logIn = () => (verifyTarget?.case && verifyTarget.trace ? { case: verifyTarget.case, trace: verifyTarget.trace } : undefined);
   return {
@@ -126,13 +127,13 @@ export function useExports(o: {
           return exportTracePdf(trace, await reportContext(), logIn());
         })(),
       ),
-    saveShortPdf: () =>
-      exporting(
-        (async () => {
-          const { exportShortPdf } = await import("../../lib/pdfExport");
-          return exportShortPdf(trace, await reportContext(), logIn());
-        })(),
-      ),
+    /** The short report with this check's result, or none (not checked): "Report for the
+     * police" (ADR-0089), which may save it after its page was left, so it says where it went
+     * itself. Built from what the board holds when it is asked. */
+    shortPdfWith: async (checked: Verification | null): Promise<string> => {
+      const { exportShortPdf } = await import("../../lib/pdfExport");
+      return exportShortPdf(trace, await reportContextWith(checked), logIn());
+    },
     saveHtml: () =>
       exporting(
         (async () => {

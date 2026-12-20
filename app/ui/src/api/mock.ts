@@ -61,6 +61,9 @@ const TRON_TXS = new Set([tronTxPayment.hash, ...REAL_TRON_TXS.keys()]);
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** The service's answer for an id the chain does not have (`crates/ct-service/src/error.rs`). */
+const NOT_FOUND = { kind: "not_found", message: "Not found on the blockchain (check for a typo)." };
+
 /** Recorded traces, marked as holding their facts so "Verify facts" can be shown in demo mode. */
 function withEvidence(view: unknown): unknown {
   const v = view as { data?: Record<string, unknown> | null };
@@ -269,6 +272,8 @@ export async function mockCall<K extends keyof Commands>(
       return (req as { after?: string }).after ? { ...address, transactions: [], more: false } : address;
     case "btc_tx": {
       const txid = (req as { txid: string }).txid.trim().toLowerCase();
+      // A Tron id asked on Bitcoin is not there (ADR-0089: the trace page offers the other chains).
+      if (TRON_TXS.has(txid)) throw NOT_FOUND;
       // The Colonial ransom's own transaction (its card's seed); other ids get a recorded example.
       if (txid === txColonial.txid) return txColonial;
       return txid.startsWith("272e8b2d") ? txCoinjoin : txPayment;
@@ -276,6 +281,7 @@ export async function mockCall<K extends keyof Commands>(
     case "btc_trace": {
       // Larger recorded traces, loaded only when asked for (demos and browser tests).
       const r = req as { txid: string; direction: string; max_hops?: number | null };
+      if (TRON_TXS.has(r.txid.trim().toLowerCase())) throw NOT_FOUND;
       // The home cards' Colonial and Silk Road cases, recorded on 0.5.0 with the cards' own
       // limit of 3 hops. Asked with other limits, the same seeds open the older recordings
       // (Colonial at 4 hops, Silk Road at 6), whose larger shapes the browser checks use.
