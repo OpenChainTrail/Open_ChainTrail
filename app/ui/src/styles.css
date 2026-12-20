@@ -5715,6 +5715,45 @@ details.story-step-body[open] > .story-line {
 }
 
 /* The start of the trace is a busy wallet (ADR-0066): the plain answer first. */
+/* Ticking payments to trace them together (ADR-0095): a narrow first column, and a bar that
+   stays in view under the list once one is ticked. */
+table.ledger th.tick-cell,
+table.ledger td.tick-cell {
+  width: 28px;
+  padding-right: 0;
+}
+table.ledger td.tick-cell input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  vertical-align: middle;
+}
+@media (max-width: 700px) {
+  table.ledger.stack td.tick-cell {
+    width: 100%;
+  }
+  table.ledger.stack td.tick-cell:empty {
+    display: none;
+  }
+}
+.tick-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+.tick-bar-line {
+  flex: 1 1 28ch;
+  min-width: 0;
+}
+
 .check-inline {
   display: inline-flex;
   align-items: center;
