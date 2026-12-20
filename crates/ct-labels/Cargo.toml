@@ -5,21 +5,33 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+# Not a native library: `links` hands the address-set file's path to the desktop shell's build
+# script as DEP_CT_LABELS_SETS_FILE (ADR-0092).
+links = "ct_labels"
 
 [dependencies]
 ct-core = { version = "0.5.0", path = "../ct-core" }
+memmap2 = "0.9.12"
 quick-xml = "0.41.0"
 serde = { version = "1.0.229", features = ["derive"] }
+sha2 = "0.10.9"
 sha3 = "0.12.0"
 thiserror = "2.0.21"
 toml = "1.2.3"
 
 [build-dependencies]
+# Digests of the address-set file's parts (build.rs, ADR-0092).
+sha2 = "0.10.9"
 # Reads the packs' [[set]] entries for each set's record width (build.rs).
 toml = "1.2.3"
 
-[lints]
-workspace = true
+# The workspace's lints, but `unsafe_code` denied rather than forbidden: the one memory map of
+# the address-set file (`src/sets_file.rs`, ADR-0092) is allowed where it is made, and nowhere else.
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
 
 [dev-dependencies]
 tempfile = "3.27.0"

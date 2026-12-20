@@ -6,6 +6,12 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ## Unreleased (on main)
 
+**A smaller program, the same labels**
+- The large lists of labelled addresses now come as one data file installed with the app, beside the program,
+  instead of inside it. Every label still ships with ChainTrail and gives the same answers; the download is the
+  same size. The program checks the file is the one it was built with before it uses it, and if the file is
+  missing or changed it says so and asks you to reinstall, rather than running without those labels.
+
 **Safer case files**
 - A picture you add to a case no longer carries the details a phone or camera hides in its file: where it was
   taken, the phone, a name, the time. The app takes them out and says so; what the picture shows is unchanged.

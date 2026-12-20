@@ -2,6 +2,7 @@
 //! `cargo run --release -p ct-labels --example set_lookup`. Addresses are made up at random
 //! (almost all outside every set) or from a set's own file in `data/labels/sets` (inside it), so
 //! the times are those of the searches a trace makes for every address it meets. No request.
+//! `-- --check` times the check of the address-set file alone (ADR-0092) before the index.
 
 use std::path::Path;
 use std::time::Instant;
@@ -80,6 +81,16 @@ fn time(index: &LabelIndex, what: &str, addresses: &[Address], expect_found: boo
 }
 
 fn main() {
+    if std::env::args().any(|a| a == "--check") {
+        let start = Instant::now();
+        let sets = ct_labels::builtin_sets().unwrap();
+        println!(
+            "{} checked ({} sets) in {:.0} ms",
+            ct_labels::sets_file_path().unwrap().display(),
+            sets.len(),
+            start.elapsed().as_secs_f64() * 1e3
+        );
+    }
     let start = Instant::now();
     let index = LabelIndex::with_builtin().unwrap();
     println!(

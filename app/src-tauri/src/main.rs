@@ -573,12 +573,23 @@ fn start_log() -> Option<std::path::PathBuf> {
 
 fn main() {
     let log = start_log();
+    let context = tauri::generate_context!();
+    // The built-in address sets are a file among the installer's resources (ADR-0092): in the
+    // program's folder on Windows, `Contents/Resources` on macOS, `/usr/lib/ChainTrail` from a
+    // .deb or .rpm, inside the AppImage. Without a resource folder the labels look beside the
+    // program, and say so plainly where they find nothing.
+    if let Ok(dir) =
+        tauri::utils::platform::resource_dir(context.package_info(), &tauri::Env::default())
+    {
+        ct_labels::set_sets_folder(dir);
+    }
     let service = match AppService::new(ServiceConfig {
         log_file: log.clone(),
         ..ServiceConfig::default()
     }) {
         Ok(s) => s,
-        // Rare: a damaged cache or label file is worked around inside the service.
+        // Rare: a damaged cache or label file is worked around inside the service; a missing
+        // or changed file of address sets (ADR-0092) is said here, in a message box.
         Err(e) => could_not_start(&e.to_string(), log.as_deref()),
     };
     tauri::Builder::default()
@@ -645,7 +656,7 @@ fn main() {
             case_export,
             case_import
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .unwrap_or_else(|e| could_not_start(&e.to_string(), log.as_deref()));
 }
 

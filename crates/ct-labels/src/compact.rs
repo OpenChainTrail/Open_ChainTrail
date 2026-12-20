@@ -1,9 +1,12 @@
-//! An address set in its compact form (ADR-0087), searched where it lies in the program's
-//! bytes: nothing is decoded or copied at start. The format is described in `compact/encode.rs`,
+//! An address set in its compact form (ADR-0087), searched where it lies in the mapped data
+//! file (ADR-0092): nothing is decoded or copied at start. The format is described in `compact/encode.rs`,
 //! which `build.rs` uses to write every built-in set.
 
 #[cfg_attr(not(test), allow(dead_code))]
 pub(crate) mod encode;
+// Writing the file is build.rs's; the program only reads it.
+#[cfg_attr(not(test), allow(dead_code))]
+pub(crate) mod file;
 
 use encode::{HEADER, Layout, MAGIC, PREFIX, SAMPLE, VERSION};
 
@@ -535,6 +538,7 @@ mod tests {
         for (name, text) in crate::builtin_packs() {
             for set in crate::PackFile::parse(text, name).unwrap().sets {
                 let (file, _) = crate::builtin_sets()
+                    .unwrap()
                     .iter()
                     .find(|(n, _)| *n == set.file)
                     .unwrap();
@@ -555,6 +559,7 @@ mod tests {
             let per_set = 3_000_000usize.div_ceil(files.len());
             for (file, count) in files {
                 let (_, bytes) = crate::builtin_sets()
+                    .unwrap()
                     .iter()
                     .find(|(n, _)| n == file)
                     .unwrap();

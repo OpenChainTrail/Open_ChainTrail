@@ -160,6 +160,10 @@ Dates are not committed; quality is.
       the next notices are listed in the ADR
 - [ ] Still to find a route for: the full wbtc.network list, Tronscan's tags, ProBit's wallets (no list of its own,
       no court record found, 2026-12-20)
+- [x] Address sets in one data file installed with the program (ADR-0092): `chaintrail-address-sets.bin`, made at
+      build time, an installer resource of every kind, its digests compiled in and checked at start, memory-mapped
+      and searched in place with the same answers; `chaintrail` 271 MB to 31 MB plus the file, a workspace test
+      build 6.9 GB to 3.7 GB, the largest test programs 300 MB to 62 MB
 
 ## Phase 3: Desktop app
 - [x] Shared service layer (`ct-service`) and local browser mode (`chaintrail serve`, token-protected)
