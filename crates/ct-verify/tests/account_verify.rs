@@ -136,6 +136,30 @@ async fn wrong_amounts_receivers_and_blocks_are_caught() {
 }
 
 #[tokio::test]
+async fn a_block_one_too_low_is_caught_as_one_too_high_is() {
+    // The mirror of the wrong block above: a comparison that only caught a later block
+    // would pass that test.
+    let mut rec = hamas();
+    for k in [DEPOSIT, "TL192dbA29m2pyaug7m7gHCurzGbzFnLEx"] {
+        for t in page(&mut rec, k, USDT)
+            .transfers
+            .iter_mut()
+            .filter(|t| t.tx_hash == TO_DEPOSIT)
+        {
+            t.block_height -= 1;
+        }
+    }
+    let v = verify(&rec).await;
+    assert!(
+        mismatch_on(&v, TO_DEPOSIT)
+            .first()
+            .is_some_and(|m| m.contains("block")),
+        "{:#?}",
+        v.findings
+    );
+}
+
+#[tokio::test]
 async fn a_history_missing_a_transfer_is_caught() {
     // The deposit address's own history loses the payment it received (the sender's history
     // still has it): replaying the deposit address would start without those funds.
