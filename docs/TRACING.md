@@ -340,7 +340,7 @@ text in the order given, joined by "; "); `seed_amount`, the amount traced; `see
   counted there and ends here, never followed twice: its flow is recorded as any part's, and
   it goes into a lead of kind `unexplored` with stop `at_start`, titled "Not followed twice:
   this is a start of the trace, followed from there", at the seed output (its address, its
-  transaction and output index), with the part's amount, hops, path, time (the block time of
+  transaction and output index; its `via` that same address, as for every lead at a coin), with the part's amount, hops, path, time (the block time of
   the transaction that paid it) and mixing; one lead per seed output, parts reaching it again
   adding as for any not-followed coin. So leads + fees + below-threshold still equal the
   amount, and the sum of the `at_start` leads is exactly what the starts count twice.
@@ -1355,7 +1355,7 @@ it whole, which is every start that is not a continuation). Of the part, an amou
 room joins the seed transfer as a transfer reached again does ("Reaching a key again"); what is
 beyond the room is funds the start already traces from where it starts, so it ends here and is
 never followed twice. When the part's amount is at most the room, all of it joins. When the
-room is 0, or the part has no amount, all of it ends here. Otherwise the part is split: the
+room is 0, or the part has no amount (whatever the room), all of it ends here. Otherwise the part is split: the
 joining piece has amount = the room, and seed equivalent and `certain` part = the part's ×
 room ÷ the part's amount, rounded down; the piece that ends here has the rest of each. The
 piece that ends here adds nothing to the key's pending amount and goes into a lead of kind

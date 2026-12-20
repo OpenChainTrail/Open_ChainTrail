@@ -233,6 +233,8 @@ impl Tracer<'_> {
         // of the coin being followed.
         let mixed_in = std::mem::replace(&mut self.mixed_in, c.mixed_at.clone());
         self.sure_next = Some(c.certain.min(c.amount));
+        // As for any lead at a coin, `via` is the address holding it.
+        let via = std::mem::replace(&mut self.via, c.address.clone());
         self.unexplored(
             StopReason::AtStart,
             c.address.clone(),
@@ -244,6 +246,7 @@ impl Tracer<'_> {
             &c.path,
         );
         self.mixed_in = mixed_in;
+        self.via = via;
     }
 
     /// A "not followed" lead for the whole coin.
