@@ -5,7 +5,7 @@ pub fn builtin_packs() -> &'static [(&'static str, &'static str)] {
     BUILTIN
 }
 
-const BUILTIN: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/builtin_packs.rs"));
+static BUILTIN: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/builtin_packs.rs"));
 
 /// `(file name, contents)` of every built-in address set, `data/labels/sets/*.bin` (ADR-0062),
 /// the contents in the compact form `build.rs` writes them in (ADR-0087), not the file's bytes.
@@ -13,7 +13,10 @@ pub fn builtin_sets() -> &'static [(&'static str, &'static [u8])] {
     BUILTIN_SETS
 }
 
-const BUILTIN_SETS: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/builtin_sets.rs"));
+// A `static`, not a `const`: a const's data may be copied into each part of the program that
+// names it, so the sets (hundreds of MB) would be held more than once and their bytes would
+// have no one address, which the index's tests compare.
+static BUILTIN_SETS: &[(&str, &[u8])] = include!(concat!(env!("OUT_DIR"), "/builtin_sets.rs"));
 
 #[cfg(test)]
 mod tests {
