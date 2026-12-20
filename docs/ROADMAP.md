@@ -551,8 +551,9 @@ Dates are not committed; quality is.
       Not yet through a gate run
 - [ ] Activity counts beside the history lists, or several at once (ADR-0093 "Measured": about 150 s more off a
       busy Tron check; the address step has to run apart from the run's state)
-- [ ] The "Report for the police" action starts the quick check first (`useFactCheck().startQuick`), then the
-      full one (ADR-0093 point 5; UX work)
+- [x] The "Report for the police" action starts the quick check first (`useFactCheck().runQuick`), saves the
+      report with its result said as a quick check, then runs the full one and saves it again, never both checks
+      at once (ADR-0093 point 5 and addendum; `PoliceReports`, `ReportCheck::quick`)
 
 ## Phase 6: Investigation workspace (ADR-0036, after the release gate)
 Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
