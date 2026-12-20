@@ -158,6 +158,10 @@ Dates are not committed; quality is.
       notice names, many times in its hours, each busy before; KuCoin's two Ethereum hot wallets of 2020 and CoinEx's three of 2023 at Medium
       as our match, until the notice's date (`tools/import_exchange_incidents.py`, `exchange-incident-wallets`);
       the next notices are listed in the ADR
+- [x] The ShapeShift DAO's treasury addresses from its app's own source (`tools/import_shapeshift.py`, pack
+      `shapeshift-dao-treasury`: 4 multisig contracts on Ethereum, OP Mainnet, Arbitrum One and Base, 1 Bitcoin
+      address; the DAO's own statement, High, category DeFi protocol, with a caution that it is not the
+      2014-2021 exchange)
 - [ ] Still to find a route for: the full wbtc.network list, Tronscan's tags, ProBit's wallets (no list of its own,
       no court record found, 2026-12-20)
 - [x] Address sets in one data file installed with the program (ADR-0092): `chaintrail-address-sets.bin`, made at

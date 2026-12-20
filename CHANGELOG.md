@@ -26,6 +26,11 @@ GitHub also say what the accuracy gate checked on that commit.
   same size. The program checks the file is the one it was built with before it uses it, and if the file is
   missing or changed it says so and asks you to reinstall, rather than running without those labels.
 
+**One more name: the ShapeShift DAO's treasury**
+- The ShapeShift DAO's treasury addresses on Ethereum, OP Mainnet, Arbitrum One, Base and Bitcoin are named, from
+  the DAO's own open-source app. The label says beside it that this is the DAO's own wallet, not the ShapeShift
+  exchange that closed in 2021 and not a customer's deposit.
+
 **Safer case files**
 - A picture you add to a case no longer carries the details a phone or camera hides in its file: where it was
   taken, the phone, a name, the time. The app takes them out and says so; what the picture shows is unchanged.
