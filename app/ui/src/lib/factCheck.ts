@@ -4,7 +4,7 @@
 // board checks its first trace with it, and each trace followed from it (ADR-0074) with its own.
 
 import { useEffect, useRef, useState } from "react";
-import { isMock, startTrace } from "../api/client";
+import { call, isMock, startTrace } from "../api/client";
 import type { TraceProgress, Verification, VerifyRequest } from "../api/types";
 import { CHAIN_NAMES } from "./assets";
 import { shortId } from "./format";
@@ -41,6 +41,11 @@ export function checkKeyOf(trace: Trace, target: VerifyRequest | null): string |
   return target ? `verify_trace:${JSON.stringify(target)}:${trace.chain}:${trace.direction}:${trace.seed}` : null;
 }
 
+/** Whether the service may hold an earlier check of this target: a trace of this app run's. */
+export function recallable(target: VerifyRequest): boolean {
+  return Boolean(target.evidence) && !target.case && target.evidence !== "demo";
+}
+
 export function useFactCheck(
   trace: Trace,
   given: VerifyRequest | null | undefined,
@@ -54,6 +59,9 @@ export function useFactCheck(
   const watching = useRef<(() => void) | null>(null);
   const onRef = useRef(on);
   onRef.current = on;
+  // The target is a new object each render; the effect below runs once per key (which names it).
+  const targetRef = useRef(target);
+  targetRef.current = target;
   const follow = (t: Task<Verification>) => {
     const left = (p: TraceProgress | null) => (p ? verifyLeftText(p, Date.now() - t.started) : null);
     const first = t.progress();
@@ -102,13 +110,25 @@ export function useFactCheck(
   useEffect(() => {
     if (!key) return;
     const kept = tasks.take<Verification>(key);
+    let gone = false;
     if (kept && "error" in kept) setError(kept.error);
     else if (kept) setVerification(kept.value);
     else {
       const running = tasks.find<Verification>(key);
       if (running) follow(running);
+      // A trace of this app run checked on an earlier visit (a reload, its link opened
+      // again): the service keeps that check, so this page and every export say it (an outside
+      // review: a check lost to the PDF after a reload). A saved trace's are in its case's log.
+      else if (targetRef.current && recallable(targetRef.current))
+        void call("verify_recall", targetRef.current).then(
+          (v) => {
+            if (!gone && v) setVerification((now) => now ?? v);
+          },
+          () => {},
+        );
     }
     return () => {
+      gone = true;
       watching.current?.();
       watching.current = null;
     };

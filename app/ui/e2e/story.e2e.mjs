@@ -461,6 +461,61 @@ try {
     }
     await p.close();
   }
+  // ---- A trace on from a lead of several transfers, and none where the history limit stops it (ADR-0088 part C) ----
+  {
+    const p = await fresh();
+    // SDNY, backward: the largest open lead came in 7 transfers. The trace on says it follows the
+    // largest, 1 of 7, and lists the other 6, each a trace of its own.
+    await p.goto(
+      `${BASE}/?mock=1#/trace?chain=tron&hash=80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6&to=TVmYFoST9AGCoxryWJCfMSa6wB2fzkqm2d&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&dir=backward&hops=3&run=1`,
+    );
+    await p.waitForSelector("button.story-outcome", { timeout: 20000 });
+    const ends = p.locator("button.story-outcome");
+    let part = null;
+    for (let i = 0; i < (await ends.count()) && !part; i++) {
+      await ends.nth(i).click();
+      const a = p.locator(".story-actions a", { hasText: "Trace further back (1 of 7 transfers)" });
+      if ((await a.count()) > 0) part = (await a.first().getAttribute("href")) ?? "";
+    }
+    check(part !== null && /hash=bdf55993/.test(part), "a lead of 7 transfers is traced further back from the largest, said as “1 of 7 transfers”");
+    const said = (await p.locator(".story-step-body").last().textContent()) ?? "";
+    check(/Follows 1 of 7 transfers: 5,939,240\.\d\d USDT of the 8,963,326\.\d\d USDT here/.test(said), "the Story says plainly how much of the lead that trace takes");
+    const others = p.locator(".story-step-body details.other-transfers");
+    await others.locator("summary").click();
+    check((await others.locator("summary").textContent()) === "The other 6 transfers, each a trace of its own", "the other transfers are offered");
+    check((await others.locator("a").count()) === 6, "each other transfer is a trace of its own (6 links)");
+    // The lead's card in the results panel says the same.
+    await p.locator(".side-scroll li.lead", { hasText: "8,963,326" }).first().click();
+    await p.waitForTimeout(300);
+    const card = (await p.locator(".details").first().textContent()) ?? "";
+    check(/Trace further back \(1 of 7 transfers\)/.test(card) && /The other 6 transfers, each a trace of its own/.test(card), "the lead's card says “1 of 7 transfers” and lists the others");
+    await p.close();
+  }
+  {
+    const p = await fresh();
+    // Exchange 10: its busy wallet counts far more token transfers than the trace reads, so no
+    // trace on through it is offered; the form is, to raise the limit first.
+    await p.goto(
+      `${BASE}/?mock=1#/trace?chain=ethereum&hash=0x8de5a8ae18cc347467ee9729cfdc6d705a39dac10abb05d6c050f01cd3098e1b&to=0x8bb65fb263585d04a139d4213cc6a96637fd1fc5&token=0xdac17f958d2ee523a2206206994597c13d831ec7&dir=forward&hops=3&run=1`,
+    );
+    await p.waitForSelector("button.story-outcome", { timeout: 20000 });
+    const ends = p.locator("button.story-outcome");
+    let busy = "";
+    let form = "";
+    let through = false;
+    for (let i = 0; i < (await ends.count()); i++) {
+      await ends.nth(i).click();
+      const note = p.locator(".story-step-body .too-busy");
+      if ((await note.count()) === 0) continue;
+      busy = (await note.first().textContent()) ?? "";
+      form = (await note.first().locator("a").getAttribute("href").catch(() => null)) ?? "";
+      through = (await p.locator(".story-actions a", { hasText: "Trace onward through this service" }).count()) > 0;
+    }
+    check(/^Most likely too busy to follow: the source counts at least 10,000 token transfers at this address/.test(busy), "a busy wallet past the history limit says it is most likely too busy to follow");
+    check(!through, "no trace on through it is offered there");
+    check(form !== "" && !/run=1/.test(form) && /via=service/.test(form), "the trace form is offered, filled in and not run");
+    await p.close();
+  }
   // ---- A transaction with likely change (ADR-0081): the payment is the main choice -------------
   {
     const p = await browser.newPage();

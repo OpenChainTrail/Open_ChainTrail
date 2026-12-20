@@ -12,6 +12,23 @@ use ct_core::{
 
 use crate::error::{ProviderError, Result};
 
+/// Blocks a history page's read height is set back by (ADR-0088): about a minute on each
+/// chain, for a source's index that trails the chain it lists. A page is claimed complete only
+/// up to the block a minute before the height its reader read before the request.
+pub fn listing_margin(chain: Chain) -> u64 {
+    match chain {
+        // 12 s blocks.
+        Chain::Ethereum => 5,
+        // About four blocks a second.
+        Chain::Arbitrum => 240,
+        // 2 s blocks.
+        Chain::Optimism | Chain::Base => 30,
+        // 3 s blocks.
+        Chain::Tron => 20,
+        Chain::Bitcoin => 0,
+    }
+}
+
 /// Where an API key comes from: called for every request (saving or removing it in Settings
 /// applies at once); `None` (or empty) means no key.
 pub type KeySource = std::sync::Arc<dyn Fn() -> Option<String> + Send + Sync>;

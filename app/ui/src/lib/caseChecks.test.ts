@@ -122,6 +122,12 @@ describe("a check of a saved trace's facts, as the activity log records it", () 
     expect(verificationRecord(logged(10, { passed: true, wrong: 0, unverified: 0, gaps: 0 }))?.at).toBe(10);
   });
 
+  it("says a saved result its facts did not give as such (ADR-0088 part B)", () => {
+    const r = verificationRecord(logged(10, { passed: false, wrong: 0, unverified: 0, gaps: 0, verified_at: 9, result_differs: true }));
+    expect(r?.outcome).toBe("differs");
+    expect(verificationText(r)).toContain("its result is not the one this saved trace shows. Do not rely on this trace");
+  });
+
   it("is never a pass while anything is wrong, unverified or not checked, whatever the flag says", () => {
     expect(verificationRecord(logged(1, { passed: true, wrong: 1, unverified: 0, gaps: 0 }))?.outcome).toBe("wrong");
     expect(verificationRecord(logged(1, { passed: true, wrong: 0, unverified: 1, gaps: 0 }))?.outcome).toBe("incomplete");

@@ -224,7 +224,12 @@ async fn token_history_in_chain_order_by_log_index() {
     let al = api("usdc_history");
     let me = eth(USDC_HOLDER);
     let usdc = eth(USDC);
-    let page = joined(all_pages(&al, &me, Some(&usdc)).await);
+    let pages = all_pages(&al, &me, Some(&usdc)).await;
+    // Each page says how far it is complete (ADR-0088): the block its query ended at, less a
+    // minute of Ethereum blocks.
+    let tip = al.tip_height().await.unwrap();
+    assert!(pages.iter().all(|p| p.complete_to == Some(tip - 5)));
+    let page = joined(pages);
     assert!(page.fees.is_empty());
     assert!(page.transfers.iter().all(|t| t.kind == TransferKind::Token
         && t.asset.contract.as_ref() == Some(&usdc)

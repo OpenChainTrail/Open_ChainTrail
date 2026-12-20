@@ -64,7 +64,7 @@ export interface VerificationRecord {
   /** When the check ran. */
   at: number;
   /** `unclear`: an entry this version cannot read the outcome of. */
-  outcome: "passed" | "wrong" | "incomplete" | "unclear";
+  outcome: "passed" | "wrong" | "differs" | "incomplete" | "unclear";
   wrong: number;
   unverified: number;
   /** Kinds of fact that could not be checked yet. */
@@ -85,7 +85,14 @@ const count = (x: unknown): number => (typeof x === "number" && Number.isFinite(
 /** A "facts verified" entry of the activity log as a record; null for any other entry. */
 export function verificationRecord(e: ActivityView): VerificationRecord | null {
   if (e.kind !== "facts_verified") return null;
-  const d = (e.data ?? {}) as { passed?: unknown; wrong?: unknown; unverified?: unknown; gaps?: unknown; verified_at?: unknown };
+  const d = (e.data ?? {}) as {
+    passed?: unknown;
+    wrong?: unknown;
+    unverified?: unknown;
+    gaps?: unknown;
+    verified_at?: unknown;
+    result_differs?: unknown;
+  };
   const wrong = count(d.wrong);
   const unverified = count(d.unverified);
   const gaps = count(d.gaps);
@@ -94,7 +101,15 @@ export function verificationRecord(e: ActivityView): VerificationRecord | null {
   if (Number.isNaN(wrong) || Number.isNaN(unverified) || Number.isNaN(gaps) || typeof d.passed !== "boolean")
     return { at: when, outcome: "unclear", wrong: 0, unverified: 0, gaps: 0 };
   // Never a pass while anything is wrong, unverified or not checked, whatever the flag says.
-  const outcome = wrong > 0 ? "wrong" : d.passed && unverified === 0 && gaps === 0 ? "passed" : "incomplete";
+  // ADR-0088 part B: the saved result made again from its facts was another result.
+  const outcome =
+    wrong > 0
+      ? "wrong"
+      : d.result_differs === true
+        ? "differs"
+        : d.passed && unverified === 0 && gaps === 0
+          ? "passed"
+          : "incomplete";
   return { at: when, outcome, wrong, unverified, gaps };
 }
 
@@ -116,6 +131,8 @@ export function verificationText(r: VerificationRecord | null): string {
   switch (r.outcome) {
     case "wrong":
       return `${when}: ${formatInt(r.wrong)} fact${r.wrong === 1 ? "" : "s"} the trace used ${r.wrong === 1 ? "was" : "were"} wrong. Do not rely on this trace: run it again, and verify the new one.`;
+    case "differs":
+      return `${when}: made again from them, its result is not the one this saved trace shows. Do not rely on this trace: run it again, and verify the new one.`;
     case "passed":
       return `${when}: every fact it read was checked against independent sources, and none was wrong.`;
     case "incomplete": {
@@ -182,8 +199,14 @@ export function caseChecks(file: CaseFile, traces: CaseTraceView[], verification
     const v = verifications.byTrace.get(e.id) ?? null;
     if (v?.outcome === "passed") continue;
     out.push({
-      kind: !v ? "trace_unverified" : v.outcome === "wrong" ? "trace_wrong" : v.outcome === "unclear" ? "trace_check_unclear" : "trace_part_verified",
-      level: v?.outcome === "wrong" ? "stop" : "attention",
+      kind: !v
+        ? "trace_unverified"
+        : v.outcome === "wrong" || v.outcome === "differs"
+          ? "trace_wrong"
+          : v.outcome === "unclear"
+            ? "trace_check_unclear"
+            : "trace_part_verified",
+      level: v?.outcome === "wrong" || v?.outcome === "differs" ? "stop" : "attention",
       subject,
       about,
       text: verificationText(v),

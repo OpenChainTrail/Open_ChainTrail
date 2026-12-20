@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Verification } from "../api/types";
-import { SEVERITY_NAMES, VERIFICATION_GUIDE, keysAskedFor, tallies, verdict, whenAndWhere } from "../lib/verification";
+import { SEVERITY_NAMES, VERIFICATION_GUIDE, keysAskedFor, notRemadeText, tallies, verdict, whenAndWhere } from "../lib/verification";
 import { Term } from "./Term";
 import { KeySetup } from "./KeySetup";
 
@@ -26,6 +26,7 @@ export function VerifyPanel({ v }: { v: Verification }) {
           </div>
         ))}
       </dl>
+      {notRemadeText(v) && <p className="small">{notRemadeText(v)}</p>}
       {(v.notes ?? []).map((n) => (
         <p key={n} className="small error-text" role="status">
           {n}

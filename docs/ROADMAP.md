@@ -518,6 +518,23 @@ Dates are not committed; quality is.
 - [ ] Gate re-runs (audit REL-11): each gate job uploads a "wrong fact seen" marker parsed from its log, and
       `release.yml` refuses a commit when any attempt's jobs left one; until then the written rule in
       `accuracy-gate.yml` (a wrong fact is never re-run away) is what keeps it
+- [x] Histories checked to the height they were read at (ADR-0088 part A, an outside review's false "wrong
+      fact" on a busy Tron address): each history page says how far it is complete (`HistoryPage::complete_to`:
+      Alchemy's query end, TronGrid's solidified block read before the lists, less a minute of blocks; kept by
+      the cache); "Verify facts" says a later movement as a note, never wrong, and still calls a row missing
+      below the height wrong; older recordings say what they cannot place as not verified; Bitcoin keeps the
+      tip read before the trace (`Recording::start_height`). Not yet through a gate run
+- [x] Saved results that follow from their facts (ADR-0088 part B, an outside review's hand-changed case file
+      that imported and printed 113%): every saved trace's sums and graph amounts checked on saving, importing
+      and opening (`ct_trace::sums`), refused in plain words; "Verify facts" makes a saved trace's result again
+      from its facts and never passes one that differs (`ct-service/src/remake.rs`, `Verification::remade`;
+      Bitcoin records keep their labels); the imported mark printed in every report; the latest check of a trace
+      of this run kept with it for the page opened again and its exports (`verify_recall`)
+- [x] Follow-ups of the whole lead (ADR-0088 part C, an outside review's "Trace further back" that took 0.23% of a
+      lead of 7 transfers unsaid): a lead or point of several transfers continues from the largest, its button
+      saying "1 of N transfers", the others listed, each a trace of its own; a follow-up keeps the trace's history
+      limit; none is offered where that limit stops it at once, the form instead; such a lead reads "too busy to
+      follow", never "data error". A trace from several seeds at once stays open
 
 ## Phase 6: Investigation workspace (ADR-0036, after the release gate)
 Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.

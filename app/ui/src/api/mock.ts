@@ -302,6 +302,9 @@ export async function mockCall<K extends keyof Commands>(
     case "trace_evidence":
       // Demo mode keeps no record of what a trace read.
       return { text: null };
+    case "verify_recall":
+      // Nor the checks of an earlier visit.
+      return null;
     case "trace_answers":
       // Nor the answers as received.
       return { held: false, answers: [], not_kept: 0, withheld: 0 };

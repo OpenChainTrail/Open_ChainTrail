@@ -37,6 +37,12 @@ match the transaction).
      Etherscan key if they add one; Tronscan beside TronGrid) must agree on each transfer.
    - A disagreement or a fact that cannot be checked is reported as such ("unverified", with
      both answers), never resolved by picking one.
+   - A history is checked complete up to the height it was read to, never the tip read as the
+     trace ended: a movement after that height arrived after the trace read it, and is said so,
+     never as wrong (ADR-0088, TRACING.md §1).
+   - A saved trace's amounts must add up on saving, importing and opening, and "Verify facts" makes its
+     result again from the facts kept with it: a result those facts do not give never passes (ADR-0088
+     part B).
 2. **Inferences stay inferences** (ADR-0005), and each heuristic's error rate is measured on
    labelled data and published next to its confidence levels (TRACING.md). An inference
    whose rate is not yet measured says so.

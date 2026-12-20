@@ -83,7 +83,15 @@ pub struct TronGrid {
     page_rows: usize,
     /// Tronscan (name, API root) for TRC-20 rows' block heights, 50 a request.
     heights_from: Option<(String, String)>,
+    /// Whether each history page says how far it is complete (ADR-0088): the solidified
+    /// block read before its lists, kept for [`LISTED_REUSE`].
+    listed_heights: bool,
+    listed: std::sync::Mutex<Option<(std::time::Instant, u64)>>,
 }
+
+/// How long a solidified block read for one history page is used for the next ones: an older
+/// height is lower, so it claims less, never more (ADR-0088).
+pub const LISTED_REUSE: std::time::Duration = std::time::Duration::from_secs(30);
 
 impl TronGrid {
     pub fn new(name: impl Into<String>, base: impl Into<String>, http: HttpClient) -> Self {
@@ -107,7 +115,55 @@ impl TronGrid {
             limit: LIST_LIMIT,
             page_rows: HISTORY_PAGE_ROWS,
             heights_from: None,
+            listed_heights: false,
+            listed: std::sync::Mutex::new(None),
         }
+    }
+
+    /// Each history page read to its end then says how far it is complete (ADR-0088,
+    /// [`HistoryPage::complete_to`]): the lists hold solidified blocks only, so the solidified
+    /// block read before them (`/walletsolidity/getblock`), less a minute of blocks for the
+    /// index that trails it. One request at most every [`LISTED_REUSE`]; when it fails the
+    /// page says nothing, and "Verify facts" then cannot tell a later movement from a missing
+    /// one.
+    pub fn with_listed_heights(mut self) -> Self {
+        self.listed_heights = true;
+        self
+    }
+
+    /// The latest solidified block: TronGrid's lists (`only_confirmed=true`) hold every
+    /// movement up to it, and none later.
+    pub async fn solidified_height(&self) -> Result<u64> {
+        let b: BlockHeader = self.get("/walletsolidity/getblock?detail=false").await?;
+        b.block_header
+            .map(|h| h.raw_data.number)
+            .filter(|n| *n > 0)
+            .ok_or_else(|| self.bad("solidified block without a number"))
+    }
+
+    /// The block a history page read now is complete to, read before its lists (`None`
+    /// unless [`Self::with_listed_heights`], or when the height could not be read).
+    async fn listed_before(&self) -> Option<u64> {
+        if !self.listed_heights {
+            return None;
+        }
+        let kept = self.listed.lock().ok().and_then(|g| *g);
+        let height = match kept.filter(|(at, _)| at.elapsed() < LISTED_REUSE) {
+            Some((_, h)) => h,
+            None => match self.solidified_height().await {
+                Ok(h) => {
+                    if let Ok(mut g) = self.listed.lock() {
+                        *g = Some((std::time::Instant::now(), h));
+                    }
+                    h
+                }
+                Err(e) => {
+                    tracing::debug!(error = %crate::redact_ids(&e.to_string()), "solidified block not read: the page says nothing of how far it is complete");
+                    return None;
+                }
+            },
+        };
+        Some(height.saturating_sub(crate::account::listing_margin(Chain::Tron)))
     }
 
     /// Takes TRC-20 rows' block heights from Tronscan's transfer list (`name`, API root
@@ -501,6 +557,8 @@ impl TronGrid {
             token,
             dir,
         };
+        // How far its lists are complete, read before them (ADR-0088).
+        let listed = self.listed_before().await;
         let mut page = match list {
             List::Txs => {
                 let (mut rows, h) = self.window::<TxRow>(&q, from, self.limit).await?;
@@ -532,6 +590,7 @@ impl TronGrid {
         sort_transfers(&mut page.transfers);
         page.fees
             .sort_by(|a, b| (a.block_height, &a.tx_hash).cmp(&(b.block_height, &b.tx_hash)));
+        page.complete_to = listed;
         Ok(page)
     }
 
@@ -577,6 +636,7 @@ impl TronGrid {
             next: window::next_key(dir, from, most, h)
                 .map(|k| window::encode_cursor(CURSOR_TAG, dir, k)),
             unlisted: Vec::new(),
+            complete_to: None,
         })
     }
 

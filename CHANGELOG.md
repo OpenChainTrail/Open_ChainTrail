@@ -18,6 +18,27 @@ GitHub also say what the accuracy gate checked on that commit.
   downloaded from; the privacy statement no longer says there is no update check (there is one, when you press
   it). The README now says to check a download against the release's checksums before opening it.
 
+**Checks you can rely on**
+- "Verify facts" no longer calls a correct trace wrong when a busy address received a payment while the trace
+  ran (common at scam collection addresses). A payment that arrived after the trace read the address is listed
+  as a note, "arrived after the trace read this address", and the check still passes. A payment that was
+  already there and is missing is still reported as wrong.
+- Traces saved before this version still check: a payment they cannot place before or after the trace's
+  reading is shown as "not verified", never as wrong, and never as passed.
+- A case file whose amounts were changed by hand is refused when it is imported or opened, with the trace and
+  the sum that does not add up named. "Verify facts" on a saved trace also makes its result again from the facts
+  kept with it, and says plainly when the result shown is not the one those facts give.
+- Every report on a trace that came in with an imported case file says so on its first page: the PDF, the short
+  PDF, the HTML file and the Excel file.
+- A "Verify facts" result is no longer lost when the page is reloaded: the trace's page and every export from it
+  still say it was checked.
+- "Trace further back" and "Trace onward from here" on a lead that came in several transfers now say which part
+  they follow: "1 of 7 transfers", with how much of the lead that is. The other transfers are listed, each one a
+  trace of its own.
+- No follow-up is offered at an address with more movements than the trace reads, where it would stop at once.
+  The page says the address is too busy to follow, and opens the trace form to raise the limit if you want to
+  try. Such a lead now reads "too busy to follow" instead of "data error".
+
 **A calmer screen**
 - River names no longer print over each other or off the edge; a crowded name is shortened, its share always
   shown. The bands are ordered so they do not cross, and with motion stopped no moving dots are left on them.

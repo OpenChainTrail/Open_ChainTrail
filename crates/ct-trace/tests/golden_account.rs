@@ -173,6 +173,13 @@ async fn golden_account_cases() {
             "{}: accounting",
             case.case.id
         );
+        let graph = ct_trace::account::graph::build(&report);
+        assert_eq!(
+            ct_trace::sums::account_fault(&report, &graph),
+            None,
+            "{}: sums",
+            case.case.id
+        );
         for e in &case.expect {
             if let Some(sfx) = &e.document_suffix {
                 assert!(

@@ -206,7 +206,8 @@ pub async fn account_trace(
         }
         _ => Vec::new(),
     };
-    // The tip the trace ended at: histories read to their end hold everything up to it.
+    // The tip the trace ended at: no history holds a movement after it; how far each one read
+    // to its end is complete is its last page's own `complete_to` (ADR-0088).
     let recording = match recording {
         Some(mut rec) => {
             rec.tip_height = match args.as_of {

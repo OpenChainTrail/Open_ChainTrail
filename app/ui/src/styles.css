@@ -2450,7 +2450,8 @@ div.imported-trace {
 .verify-passed {
   border-left-color: var(--ok);
 }
-.verify-wrong {
+.verify-wrong,
+.verify-differs {
   border-left-color: var(--danger);
   background: color-mix(in srgb, var(--danger) 8%, var(--paper));
 }

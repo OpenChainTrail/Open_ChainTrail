@@ -5,7 +5,7 @@ import type { Chain, CheckStep, Severity, Tally, TraceProgress, Verification } f
 import { isEvm } from "./assets";
 import { formatInt, formatUtc } from "./format";
 
-export type VerdictKind = "passed" | "wrong" | "unverified" | "incomplete";
+export type VerdictKind = "passed" | "wrong" | "differs" | "unverified" | "incomplete";
 
 export interface Verdict {
   kind: VerdictKind;
@@ -26,6 +26,13 @@ export function verdict(v: Verification): Verdict {
       title: `${formatInt(wrong)} fact${wrong === 1 ? "" : "s"} the trace used ${wrong === 1 ? "is" : "are"} wrong`,
       text: "The data this trace was built on does not match the chain. Do not rely on this trace: run it again, and report the findings below if they persist.",
     };
+  // ADR-0088 part B: the result the file shows is not the one its facts give.
+  if (v.remade?.outcome === "differs")
+    return {
+      kind: "differs",
+      title: "Its result is not the one its facts give",
+      text: `Made again from the facts kept with it by this version of ChainTrail, the result differs (first in ${v.remade.at}). The result shown was changed after the trace was made, or made otherwise: do not rely on it. Run the trace again and verify the new one.`,
+    };
   if (unverified > 0)
     return {
       kind: "unverified",
@@ -41,8 +48,34 @@ export function verdict(v: Verification): Verdict {
   return {
     kind: "passed",
     title: "Every fact this trace read was checked: none is wrong",
-    text: "Checked live against independent sources, not the app's cache.",
+    text: `Checked live against independent sources, not the app's cache.${
+      v.remade?.outcome === "same" ? ` ${REMADE_SAME}` : ""
+    }${arrivedAfter(v) ? ` ${ARRIVED_AFTER}` : ""}`,
   };
+}
+
+/** Said beside a pass when the saved result was made again from its facts (ADR-0088 part B). */
+export const REMADE_SAME =
+  "Its result was also made again from these facts by this version of ChainTrail, and is the same.";
+
+/** Why a saved result was not made again from its facts, in a sentence; null where it was, or
+ * where it was not tried (a trace of this app run). */
+export function notRemadeText(v: Verification): string | null {
+  return v.remade?.outcome === "not_remade"
+    ? `Its result was not made again from these facts: ${v.remade.why}. The result shown is the saved one.`
+    : null;
+}
+
+/** Said beside a pass when a movement arrived after the trace read an address (ADR-0088): the
+ * chain moved on while or since the trace ran; that is not a wrong fact. */
+export const ARRIVED_AFTER =
+  "Some movements arrived after the trace read their address (listed below as notes): they are not in this trace's answer and do not make it wrong. A new trace would include them.";
+
+/** Whether a note says a movement came after the trace read it (the verifier's own words). */
+export function arrivedAfter(v: Verification): boolean {
+  return v.findings.some(
+    (f) => f.severity === "note" && /arrived after the trace read|after the trace began/.test(f.detail),
+  );
 }
 
 export const SEVERITY_NAMES: Record<Severity, string> = {
@@ -158,5 +191,5 @@ function aboutTime(s: number): string {
  * verdict's title, and for wrong facts its warning; the panel itself is read on request. */
 export function verifySpoken(v: Verification): string {
   const d = verdict(v);
-  return `Verify facts finished: ${d.title}.${d.kind === "wrong" ? " Do not rely on this trace." : ""}`;
+  return `Verify facts finished: ${d.title}.${d.kind === "wrong" || d.kind === "differs" ? " Do not rely on this trace." : ""}`;
 }

@@ -71,6 +71,10 @@ pub(crate) fn facts_checked_text(
     };
     if t.wrong > 0 {
         format!("{what}: {} wrong (do not rely on it)", t.wrong)
+    } else if t.differs {
+        format!(
+            "{what}: its result is not the one its facts give, made again from them (do not rely on it)"
+        )
     } else if t.passed {
         format!("{what}: all verified, none wrong")
     } else {
@@ -98,6 +102,7 @@ pub(crate) fn facts_checked_entry(
         "unverified": t.unverified,
         "gaps": t.gaps,
         "verified_at": t.verified_at,
+        "result_differs": t.differs,
     }))
 }
 
@@ -117,6 +122,17 @@ impl AppService {
         let mut v = ct_providers::with_request_log(&log, run).await?;
         v.requests = Some(log.list());
         Ok(v)
+    }
+
+    /// The latest "Verify facts" of a trace of this app run, as it ended: a page opened again
+    /// (a reload, the trace's link) shows it and every export from it says it. `None`: not
+    /// checked in this run, or no longer held. A saved trace's checks are in its case's
+    /// activity log, which its page and reports read.
+    pub fn verify_recall(&self, req: VerifyRequest) -> Option<VerificationView> {
+        match (&req.case, &req.evidence) {
+            (None, Some(id)) => self.evidence.verification(id).map(|v| (*v).clone()),
+            _ => None,
+        }
     }
 
     /// The facts kept for a trace, as the evidence file's text (the evidence bundle's data
@@ -165,13 +181,15 @@ impl AppService {
         };
         // A saved trace: the facts kept with it must be those its result was made from, at
         // least the transaction it starts at (an imported case file brings both, apart).
-        let fits = match (&req.case, &req.trace) {
-            (Some(case), Some(trace)) => off_the_async_workers(|| -> Result<bool> {
-                let saved = self.case_store()?.trace(case, trace)?;
-                Ok(evidence_fits(&evidence, &saved.request))
-            })?,
-            _ => true,
+        let saved = match (&req.case, &req.trace) {
+            (Some(case), Some(trace)) => Some(off_the_async_workers(|| {
+                self.case_store()?.trace(case, trace)
+            })?),
+            _ => None,
         };
+        let fits = saved
+            .as_ref()
+            .is_none_or(|s| evidence_fits(&evidence, &s.request));
         let http = self.http()?;
         let mut on_progress = |p: ct_verify::Progress| {
             progress(Progress {
@@ -278,12 +296,24 @@ impl AppService {
             // not what this trace shows.
             v.gaps.push(FACTS_OF_ANOTHER_TRACE.into());
         }
+        // A saved trace's result made again from its facts (ADR-0088 part B): a result the
+        // facts do not give is said so, never passed. A trace of this run was made here.
+        if let Some(saved) = &saved {
+            v.remade = Some(if fits {
+                crate::remake::remake(&evidence, saved, &self.labels()).await
+            } else {
+                ct_verify::Remade::NotRemade {
+                    why: "its kept facts are not those of its result".into(),
+                }
+            });
+        }
         let tally = crate::evidence::CheckTally {
             passed: v.passed(),
             wrong: v.count(ct_verify::Severity::Mismatch),
             unverified: v.count(ct_verify::Severity::Unverified),
             gaps: v.gaps.len(),
             verified_at: v.verified_at,
+            differs: v.result_differs(),
         };
         // A trace of this run: its check is kept with its facts, and goes into the case's
         // activity log when the trace is saved (a check before "Save to case" must not be
@@ -295,6 +325,8 @@ impl AppService {
             if !off_the_async_workers(|| self.record_check_where_saved(id, &tally)) {
                 v.notes.push(ACTIVITY_LOG_NOT_WRITTEN.into());
             }
+            // Kept whole, for the page opened again and its exports (`verify_recall`).
+            self.evidence.set_verification(id, v.clone());
         }
         // A saved trace's verification goes into its case's activity log (ADR-0036).
         if let (Some(case), Some(trace)) = (&req.case, &req.trace) {
@@ -749,6 +781,179 @@ mod tests {
         );
     }
 
+    /// Saves `view` into a new case and reads it back as "Verify facts" does.
+    fn saved(
+        s: &AppService,
+        kind: TraceKind,
+        request: serde_json::Value,
+        view: serde_json::Value,
+    ) -> crate::cases::CaseTraceView {
+        let case = s
+            .case_create(CaseCreateRequest {
+                title: "Case".into(),
+                notes: None,
+            })
+            .unwrap();
+        let case = s
+            .case_add_trace(CaseAddTraceRequest {
+                id: case.id.clone(),
+                kind,
+                request,
+                view,
+                view_state: None,
+                title: None,
+                note: None,
+            })
+            .unwrap();
+        s.case_store()
+            .unwrap()
+            .trace(&case.id, &case.traces[0].id)
+            .unwrap()
+    }
+
+    /// A saved trace's result made again from its facts (ADR-0088 part B): the same result
+    /// is said to be, one changed by hand (its sums kept) is said to differ, and one another
+    /// version made is not made again.
+    #[tokio::test]
+    async fn a_saved_result_is_made_again_from_its_facts() {
+        use ct_verify::Remade;
+        let dir = tempfile::tempdir().unwrap();
+        let s = service(dir.path());
+        let t = trace(&s).await;
+        let id = t.data.as_ref().unwrap().evidence.clone().unwrap();
+        let evidence = s.evidence.get(&id).unwrap();
+        let Evidence::Bitcoin { recording } = evidence.as_ref() else {
+            panic!("Bitcoin evidence");
+        };
+        assert!(recording.labels.is_some(), "the labels looked up are kept");
+        let request = serde_json::json!({"txid": txid(1), "vout": 0, "direction": "forward", "min_sats": 1, "check_addresses": false});
+        let view = serde_json::to_value(&t).unwrap();
+        let sound = saved(&s, TraceKind::Bitcoin, request.clone(), view.clone());
+        assert_eq!(
+            crate::remake::remake(&evidence, &sound, &s.labels()).await,
+            Remade::Same
+        );
+        // Its amounts changed and made to add up again (the fees, the graph's lead and links
+        // drawn from the changed report): the sums hold, the facts give another result.
+        let mut changed = view.clone();
+        let r = &mut changed["report"];
+        let twice = |v: &serde_json::Value| serde_json::json!(v.as_u64().unwrap() * 2);
+        r["leads"][0]["amount"] = twice(&r["leads"][0]["amount"]);
+        r["leads"][0]["certain"] = twice(&r["leads"][0]["certain"]);
+        r["seed_amount"] = twice(&r["seed_amount"]);
+        r["seed_outputs"][0]["traced"] = twice(&r["seed_outputs"][0]["traced"]);
+        let report: ct_trace::TraceReport =
+            serde_json::from_value(changed["report"].clone()).unwrap();
+        changed["graph"] = serde_json::to_value(ct_trace::graph::build(&report)).unwrap();
+        let tampered = saved(&s, TraceKind::Bitcoin, request.clone(), changed);
+        assert_eq!(
+            crate::remake::remake(&evidence, &tampered, &s.labels()).await,
+            Remade::Differs {
+                at: "its leads (the 1st: amount)".into()
+            }
+        );
+        // Made by another version: not made again, and said why.
+        let mut older = view.clone();
+        older["data"]["app_version"] = serde_json::json!("0.0.1");
+        let older = saved(&s, TraceKind::Bitcoin, request, older);
+        let Remade::NotRemade { why } = crate::remake::remake(&evidence, &older, &s.labels()).await
+        else {
+            panic!("not made again");
+        };
+        assert!(
+            why.starts_with("it was made by ChainTrail 0.0.1, whose rules"),
+            "{why}"
+        );
+        // A check whose result differs never passes, and its log line says so.
+        let mut v = ct_verify::Verification {
+            chain: ct_core::Chain::Bitcoin,
+            sources: vec![],
+            verified_at: 1,
+            trace_tip: None,
+            transactions: Default::default(),
+            spends: Default::default(),
+            addresses: Default::default(),
+            histories: Default::default(),
+            findings: vec![],
+            gaps: vec![],
+            notes: vec![],
+            requests: None,
+            remade: Some(Remade::Same),
+        };
+        assert!(v.passed());
+        v.remade = Some(Remade::Differs { at: "x".into() });
+        assert!(!v.passed() && v.result_differs());
+        let tally = crate::evidence::CheckTally {
+            passed: v.passed(),
+            wrong: 0,
+            unverified: 0,
+            gaps: 0,
+            verified_at: 1,
+            differs: true,
+        };
+        assert_eq!(
+            facts_checked_text("t2", &tally, false),
+            "Facts of saved trace t2 checked: its result is not the one its facts give, made again from them (do not rely on it)"
+        );
+    }
+
+    /// The same on an account chain, where labels and arrivals are kept with the facts.
+    #[tokio::test]
+    async fn a_saved_account_result_is_made_again_from_its_facts() {
+        use ct_trace::account::testing::{MemoryAccount, atx, eth, ether, hash};
+        use ct_verify::Remade;
+        let p = MemoryAccount::new((1..=4u32).map(|n| {
+            atx(
+                n,
+                100 + u64::from(n),
+                0,
+                &eth(n as u16),
+                21_000,
+                &[(eth(n as u16), eth(n as u16 + 1), ether(), 10u128.pow(18))],
+            )
+        }));
+        let dir = tempfile::tempdir().unwrap();
+        let s = service(dir.path()).with_account_provider(Box::new(p));
+        let request = crate::views::AccountTraceRequest {
+            chain: ct_core::Chain::Ethereum,
+            hash: hash(1),
+            to: eth(2).to_string(),
+            token: None,
+            direction: ct_trace::Direction::Forward,
+            max_hops: None,
+            max_addresses: None,
+            max_history: None,
+            min_units: Some("1".into()),
+            rule: None,
+            check_addresses: Some(false),
+            share_units: None,
+            mixed_in: None,
+            continued_from: None,
+            as_of_height: None,
+        };
+        let t = s.account_trace(request.clone(), &mut |_| {}).await.unwrap();
+        let evidence = s
+            .evidence
+            .get(t.data.as_ref().unwrap().evidence.as_ref().unwrap())
+            .unwrap();
+        let request = serde_json::to_value(&request).unwrap();
+        let view = serde_json::to_value(&t).unwrap();
+        let sound = saved(&s, TraceKind::Account, request.clone(), view.clone());
+        assert_eq!(
+            crate::remake::remake(&evidence, &sound, &s.labels()).await,
+            Remade::Same
+        );
+        let mut changed = view;
+        changed["report"]["leads"][0]["title"] = serde_json::json!("Exchange X");
+        let tampered = saved(&s, TraceKind::Account, request, changed);
+        assert_eq!(
+            crate::remake::remake(&evidence, &tampered, &s.labels()).await,
+            Remade::Differs {
+                at: "its leads (the 1st: title)".into()
+            }
+        );
+    }
+
     /// "Verify facts" before "Save to case" (the natural order): the case's activity log
     /// records that check for the saved trace, with the time it ran, so the case report
     /// does not print a verified trace as not verified (review 4, M3).
@@ -764,6 +969,7 @@ mod tests {
             unverified: 0,
             gaps: 0,
             verified_at: 1_700_000_000,
+            differs: false,
         };
         s.evidence.set_check(&id, tally);
         let case = s
@@ -917,6 +1123,7 @@ mod tests {
             unverified: 0,
             gaps: 0,
             verified_at: 1_700_000_500,
+            differs: false,
         };
         assert!(s.record_check_where_saved(&id, &tally));
         let entries = checks();

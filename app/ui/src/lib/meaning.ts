@@ -97,6 +97,13 @@ export function historyLimit(stop: StopReason): { limit: number; symbol: string 
   return m ? { limit: Number(m[1]), symbol: m[2]! } : null;
 }
 
+/** A lead's title as the app shows it. A history past the trace's limit is "too busy to follow",
+ * never a "data error" (the engine's words for it, kept as they are in the saved record). */
+export function leadTitle(title: string, kind: LeadKind): string {
+  const busy = kind.kind === "unexplored" ? historyLimit(kind.stop) : null;
+  return busy ? `Not followed: too busy to follow (more than ${busy.limit} movements of ${busy.symbol})` : title;
+}
+
 export function stopReasonText(stop: StopReason): string {
   const busy = historyLimit(stop);
   if (busy) return `too busy to follow: the address has more than ${busy.limit} movements of ${busy.symbol}, more than this trace reads`;

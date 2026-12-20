@@ -341,6 +341,14 @@ async fn case_trace(app: tauri::AppHandle, req: CaseTraceRequest) -> Res<CaseTra
 }
 
 #[tauri::command]
+async fn verify_recall(
+    service: State<'_, AppService>,
+    req: ct_service::views::VerifyRequest,
+) -> Res<Option<ct_service::views::VerificationView>> {
+    Ok(service.verify_recall(req))
+}
+
+#[tauri::command]
 async fn trace_evidence(
     app: tauri::AppHandle,
     req: ct_service::views::VerifyRequest,
@@ -616,6 +624,7 @@ fn main() {
             case_add_trace,
             case_trace,
             trace_evidence,
+            verify_recall,
             case_update_trace,
             case_remove_trace,
             case_save_finding,

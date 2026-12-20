@@ -366,6 +366,12 @@ impl Alchemy {
         Ok(out)
     }
 
+    /// How far a history page read with the query ending at block `tip` is complete
+    /// (ADR-0088): the block a minute before it, for an index that trails the chain.
+    pub(crate) fn complete_to(&self, tip: u64) -> u64 {
+        tip.saturating_sub(crate::account::listing_margin(self.net.chain))
+    }
+
     pub(crate) async fn tip(&self) -> Result<u64> {
         let v = self.call("eth_blockNumber", json!([])).await?;
         hex_u64(&v).ok_or_else(|| self.bad(format!("eth_blockNumber: {v}")))
@@ -767,6 +773,7 @@ impl Alchemy {
             fees: Vec::new(),
             next: next_of_blocks(Dir::Asc, from, &blocks, h),
             unlisted: Vec::new(),
+            complete_to: Some(self.complete_to(tip)),
         })
     }
 
@@ -952,6 +959,7 @@ impl Alchemy {
             fees,
             next: next_of_blocks(Dir::Asc, from, &blocks, h),
             unlisted,
+            complete_to: Some(self.complete_to(tip)),
         })
     }
 

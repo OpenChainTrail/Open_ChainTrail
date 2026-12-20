@@ -127,6 +127,7 @@ fn recording(transfers: Vec<Transfer>) -> AccountRecording {
             next: None,
             unlisted: Vec::new(),
             unaddressed: Vec::new(),
+            complete_to: None,
         },
     );
     rec
@@ -376,6 +377,7 @@ async fn a_history_must_hold_the_senders_fee_within_its_blocks_only() {
             next: None,
             unlisted: Vec::new(),
             unaddressed: Vec::new(),
+            complete_to: None,
         },
     );
     let v = verify(&rec, facts(&paid)).await;

@@ -26,6 +26,7 @@ import { startLabelText } from "./labelNotes";
 import { type PastService, pastServiceNote } from "./nextSteps";
 import type { GraphPicture } from "./reportGraph";
 import type { BarTone, Tone } from "./reportStyle";
+import { type ImportedMark, importedMark, importedReportText } from "./imported";
 import { type CaseCheck, type CaseVerifications, CHECKED, LEVEL_NAMES, type VerificationRecord, byLevel, checkLine, verificationText } from "./caseChecks";
 import { amountBasis, exactAmount, partialNotes, settingsText } from "./export";
 import { formatInt, formatShare, formatUnits, formatUtc, formatUtcDate } from "./format";
@@ -52,7 +53,7 @@ import { basisTag, labelCaution, labelStatement } from "./labelBasis";
 import { CONFIDENCE_NAMES as FINDING_CONFIDENCE, recordLine } from "./memory";
 import { SIMPLE_REPORT_TITLE, writtenSimply } from "./findingForm";
 import { type Rule, claimRule, edgeReasons, leadReasons, ruleById, rulesVersionNote, sectionText } from "./rules";
-import { SEVERITY_NAMES, VERIFICATION_GUIDE, tallies, verdict, whenAndWhere } from "./verification";
+import { SEVERITY_NAMES, VERIFICATION_GUIDE, notRemadeText, tallies, verdict, whenAndWhere } from "./verification";
 
 export type TextStyle = "normal" | "bold" | "small" | "warn";
 
@@ -285,6 +286,8 @@ export interface TraceContext {
   followed?: FollowedPart[];
   /** The investigator's pictures of this trace (ADR-0075), placed by what they show. */
   pictures?: ReportPicture[];
+  /** It came in with an imported case file (ADR-0088 part B): printed first, in every report. */
+  imported?: ImportedMark;
 }
 
 /** A picture as a report prints it: its record and its file as read (the part a crop keeps). */
@@ -360,8 +363,10 @@ export function traceHeading(t: Trace): string {
 /** Whether the trace's facts were checked, in a few words for the key figures; the part
  * "Verification of the facts" says it in full. */
 export function factsFigure(ctx: TraceContext): { value: string; detail: string; accent: string } {
-  const figure = (kind: "passed" | "wrong" | "incomplete" | "unverified" | "unclear" | "none" | "unknown", when: string) => {
+  const figure = (kind: "passed" | "wrong" | "differs" | "incomplete" | "unverified" | "unclear" | "none" | "unknown", when: string) => {
     switch (kind) {
+      case "differs":
+        return { value: "Result differs", detail: `Made again from its facts${when}, its result is not the one shown: do not rely on this trace.`, accent: DANGER };
       case "passed":
         return { value: "Checked", detail: `Every fact the trace read was checked against independent sources${when}: none was wrong.`, accent: OK };
       case "wrong":
@@ -381,6 +386,12 @@ export function factsFigure(ctx: TraceContext): { value: string; detail: string;
   if (ctx.recorded === "unknown") return figure("unknown", "");
   if (ctx.recorded) return figure(ctx.recorded.outcome, ` on ${formatUtcDate(ctx.recorded.at)}`);
   return figure("none", "");
+}
+
+/** ADR-0088 part B: a trace that came in with an imported case file says so first, in every
+ * report (full, short, HTML and the Excel report sheet all print these blocks). */
+export function importedBlocks(mark: ImportedMark | undefined): Block[] {
+  return mark ? [{ kind: "callout", tone: mark === "not_checked" ? "caution" : "info", text: importedReportText(mark) }] : [];
 }
 
 /** ADR-0077: a trace past a service says so before its answer. */
@@ -429,6 +440,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   const has = (part: ReportSection) => !ctx.sections || ctx.sections.has(part);
   const amount = (a: bigint, asset = t.seedAsset) => exactAmount(t, a, asset);
   if (!ctx.covered) out.push({ kind: "heading", level: 1, text: ctx.heading ?? traceHeading(t) });
+  out.push(...importedBlocks(ctx.imported));
   for (const n of partialNotes(t)) out.push({ kind: "text", text: n, style: "warn" });
   out.push(...pastServiceBlocks(t, ctx.past ?? null));
 
@@ -552,6 +564,8 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   } else {
     const d = verdict(v);
     out.push({ kind: "text", text: `${d.title}. ${d.text}`, ...(d.kind === "passed" ? {} : { style: "warn" as const }) });
+    const notRemade = notRemadeText(v);
+    if (notRemade) out.push({ kind: "text", style: "small", text: notRemade });
     out.push({ kind: "fields", rows: tallies(v).map((x) => ({ label: x.label, value: x.text })) });
     if (v.gaps.length > 0) out.push({ kind: "text", text: "Not checked yet:" }, { kind: "list", items: v.gaps });
     if (v.findings.length > 0)
@@ -1174,6 +1188,7 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
         savedAt: e.saved_at,
         traceNote: e.note,
         annotations: file.annotations,
+        imported: importedMark(e),
         inCase: true,
         answered: true,
         scene: options.scenes?.get(e.id) ?? null,

@@ -38,6 +38,25 @@ It produces:
    (ADR-0013) and every export carry it, so a trace says exactly which chain data and label
    data it reflects.
 
+**How far what it read is complete (ADR-0088).** The tip read as the trace finishes is later
+than what it read, often by minutes: it is never the height a history is complete to.
+- An account history read to its end is complete up to the height its source had listed when
+  the trace read it: each history page says so (`complete_to`), from a height its reader read
+  before the request, less about a minute of blocks for an index that trails the chain (Alchemy:
+  the block its query ended at; TronGrid: the solidified block, its lists holding solidified
+  blocks only), and a cache that serves the page later keeps it; or up to the last movement
+  the history holds, if that is later. A movement a second source lists after that height
+  arrived after the trace read the address: "Verify facts" says so in a note, never as a wrong
+  fact. One at or below it that the history lacks is wrong (when a source confirms it in its
+  transaction). A recording made before pages said how far they were read is complete only up
+  to the last movement each history holds; a movement after it and before the tip it recorded
+  cannot be placed before or after the read: not verified, never wrong, never passed.
+- A Bitcoin trace keeps the tip read before its first request (`start_height`): every answer
+  it read was given after it, except answers the app reused (up to 10 minutes old, so a spend
+  or confirmation within 3 blocks before it is not verified). A spend or confirmation in a block
+  after it may have happened after the trace read the output: a note, never a wrong fact.
+  Recordings made before it was kept are judged against the tip they recorded as before.
+
 **As of a block.** A trace can be run as the chain stood at a block (`as_of_height`; a saved
 trace re-run at its recorded tip): Bitcoin spends in later blocks, or not yet confirmed, are
 treated as not made (the coin is "at rest as of block N", a fact as of that block); account

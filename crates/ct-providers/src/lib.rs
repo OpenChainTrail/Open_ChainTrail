@@ -184,10 +184,9 @@ pub fn evm_provider(chain: ct_core::Chain, http: HttpClient, key: KeySource) -> 
 pub fn tron_provider(http: HttpClient) -> FallbackAccount {
     FallbackAccount::new(vec![
         Box::new(
-            TronGrid::mainnet(http.clone()).with_tronscan_heights(
-                "apilist.tronscanapi.com",
-                "https://apilist.tronscanapi.com",
-            ),
+            TronGrid::mainnet(http.clone())
+                .with_tronscan_heights("apilist.tronscanapi.com", "https://apilist.tronscanapi.com")
+                .with_listed_heights(),
         ),
         Box::new(Tronscan::mainnet(http)),
     ])

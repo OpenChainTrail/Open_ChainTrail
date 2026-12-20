@@ -184,6 +184,15 @@ pub struct HistoryPage {
     /// exchanges, ADR-0039): stated, never followed. Empty for tokens.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub unaddressed: Vec<UnaddressedNative>,
+    /// The block up to which the source had listed every movement when this page was read
+    /// (ADR-0088), from a height read before the request less a minute of blocks (an index
+    /// can trail the chain): Alchemy's from the block its query ended at, TronGrid's from the
+    /// solidified block. A cache that serves the page later keeps it. A history read to its
+    /// end holds every movement up to its last page's; a movement after it arrived after the
+    /// trace read the history. `None` where the reader did not say (recordings made before
+    /// it was kept, test sources).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub complete_to: Option<u64>,
 }
 
 /// The native coin moved between the address and something that is not an address, so a

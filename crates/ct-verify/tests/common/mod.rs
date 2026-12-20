@@ -266,6 +266,13 @@ pub async fn read_by_alchemy_on(
     }
     let tip = reader.tip_height().await.unwrap();
     let mut out = rec.into_recording();
+    // The saved second-source answers were read at the tip: the pages are taken as complete
+    // up to it (the reader says a minute less, ADR-0088, which these answers do not cover).
+    for page in out.history.values_mut() {
+        if page.complete_to.is_some() {
+            page.complete_to = Some(tip);
+        }
+    }
     out.chain = Some(chain);
     out.tx_source = Some(reader.name().to_string());
     out.history_source = Some(reader.history_source());

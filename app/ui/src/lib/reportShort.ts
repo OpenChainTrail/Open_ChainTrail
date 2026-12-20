@@ -11,7 +11,18 @@ import { formatInt, formatShare, formatUtc } from "./format";
 import type { AnyTrace } from "./graph";
 import { categoryName, describeClaim } from "./meaning";
 import { type MLead, type Trace, isAllocated, toTrace } from "./model";
-import { type Block, type ReportDoc, type TraceContext, busyStartBlocks, factsFigure, footerText, lookalikeBlocks, pastServiceBlocks, traceHeading } from "./report";
+import {
+  type Block,
+  type ReportDoc,
+  type TraceContext,
+  busyStartBlocks,
+  factsFigure,
+  footerText,
+  importedBlocks,
+  lookalikeBlocks,
+  pastServiceBlocks,
+  traceHeading,
+} from "./report";
 import { aboutBlocks } from "./reportAbout";
 import { answerBlocks, listingBlocks, routeSteps, statBlocks } from "./reportParts";
 import type { Tone } from "./reportStyle";
@@ -153,6 +164,7 @@ export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
     { kind: "fields", rows: [{ label: "Start", value: t.seed, mono: true }] },
   ];
   // Warnings are in no part: what the trace could not finish is said first, as in the full report.
+  blocks.push(...importedBlocks(ctx.imported));
   for (const n of partialNotes(t)) blocks.push({ kind: "text", text: n, style: "warn" });
   blocks.push(...pastServiceBlocks(t, ctx.past ?? null));
   blocks.push(...statBlocks(t, factsFigure(ctx)));

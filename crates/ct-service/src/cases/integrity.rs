@@ -3,10 +3,41 @@
 //! one of the trace's leads. The engine never writes a result that breaks one of these; a
 //! damaged file, or one changed by hand, can, and the page would then fail to draw it with a
 //! programmer's error. Checked on the result as stored (JSON), at saving, importing and opening.
+//!
+//! Then whether its amounts add up ([`sums`], ADR-0088 part B): the engine's accounting and
+//! every amount its graph shows, which a file changed by hand can break while it still hangs
+//! together (an outside review raised one lead's amount, and the trace then printed 113% of
+//! its seed as "every satoshi accounted for").
 
 use std::collections::HashSet;
 
+use serde::Deserialize;
 use serde_json::Value;
+
+use super::TraceKind;
+use crate::views::{AccountTraceView, TraceView};
+
+/// The first sum of a saved trace result that does not hold, in plain words
+/// ([`ct_trace::sums`]); `None` when every one does, or when the result cannot be read as a
+/// trace of its kind at all (said by whoever reads it as one: saving and importing refuse it,
+/// opening hands the page what the file holds, as before).
+pub(crate) fn sums(kind: TraceKind, view: &Value) -> Option<String> {
+    match kind {
+        TraceKind::Bitcoin => {
+            let v = TraceView::deserialize(view).ok()?;
+            ct_trace::sums::bitcoin_fault(&v.report, &v.graph)
+        }
+        TraceKind::Account => {
+            let v = AccountTraceView::deserialize(view).ok()?;
+            ct_trace::sums::account_fault(&v.report, &v.graph)
+        }
+    }
+}
+
+/// The words a result whose amounts do not add up is refused with.
+pub(crate) fn sums_text(fault: &str) -> String {
+    format!("its amounts do not add up: {fault}")
+}
 
 /// What is wrong with a saved trace result, in plain words; `None` when its parts agree.
 pub(crate) fn damage(view: &Value) -> Option<&'static str> {

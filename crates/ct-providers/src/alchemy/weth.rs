@@ -93,6 +93,7 @@ impl Alchemy {
             fees: Vec::new(),
             next: next_of_blocks(dir, from, &blocks, h),
             unlisted: Vec::new(),
+            complete_to: Some(self.complete_to(tip)),
         })
     }
 

@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { Verification } from "../api/types";
-import { checkingText, keysAskedFor, tallies, verdict, verifyLeftText, verifyPace, verifyProgressText, verifySpoken } from "./verification";
+import {
+  REMADE_SAME,
+  checkingText,
+  keysAskedFor,
+  notRemadeText,
+  tallies,
+  verdict,
+  verifyLeftText,
+  verifyPace,
+  verifyProgressText,
+  verifySpoken,
+} from "./verification";
 
 const zero = { checked: 0, proved: 0, agreed: 0, mismatched: 0, unverified: 0 };
 const base: Verification = {
@@ -31,6 +42,44 @@ describe("the verdict of a verification", () => {
     });
     expect(wrong.kind).toBe("wrong");
     expect(wrong.text).toContain("Do not rely on this trace");
+  });
+
+  it("never passes a saved result its facts do not give, and says where it differs (ADR-0088 part B)", () => {
+    const differs = verdict({ ...base, remade: { outcome: "differs", at: "its leads (the 1st: amount)" } });
+    expect(differs.kind).toBe("differs");
+    expect(differs.title).toBe("Its result is not the one its facts give");
+    expect(differs.text).toContain("(first in its leads (the 1st: amount))");
+    expect(differs.text).toContain("do not rely on it");
+    expect(verifySpoken({ ...base, remade: { outcome: "differs", at: "x" } })).toContain("Do not rely on this trace.");
+    // A wrong fact is said first.
+    expect(verdict({ ...base, remade: { outcome: "differs", at: "x" }, findings: [{ severity: "mismatch", subject: "t", detail: "d" }] }).kind).toBe("wrong");
+    // Made again and the same: a pass that says so; not made again: a pass, and why not.
+    const same = verdict({ ...base, remade: { outcome: "same" } });
+    expect(same.kind).toBe("passed");
+    expect(same.text).toContain(REMADE_SAME);
+    const not = { ...base, remade: { outcome: "not_remade" as const, why: "it was made by ChainTrail 0.4.0" } };
+    expect(verdict(not).kind).toBe("passed");
+    expect(notRemadeText(not)).toBe("Its result was not made again from these facts: it was made by ChainTrail 0.4.0. The result shown is the saved one.");
+    expect(notRemadeText(base)).toBeNull();
+  });
+
+  it("passes a trace whose address received a payment after it was read, and says so (ADR-0088)", () => {
+    const later = {
+      ...base,
+      findings: [
+        {
+          severity: "note" as const,
+          subject: "THQ",
+          detail:
+            "A movement arrived after the trace read this address: its history of TR7 holds every movement up to block 89020560, and Tronscan lists this one later: token X → THQ 3000000000 in c5e9 (block 89020582). It is not part of what the trace used, so not a wrong fact; a new trace would include it",
+        },
+      ],
+    };
+    const d = verdict(later);
+    expect(d.kind).toBe("passed");
+    expect(d.text).toContain("arrived after the trace read their address");
+    expect(d.text).not.toMatch(/Do not rely/);
+    expect(verdict(base).text).not.toContain("arrived after");
   });
 
   it("says how each kind of fact was checked, leaving out kinds the trace did not read", () => {

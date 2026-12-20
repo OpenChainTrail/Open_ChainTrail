@@ -511,6 +511,11 @@ try {
   await page.waitForSelector(".saved-record", { timeout: 10000 });
   const mark = page.locator(".continuation.imported-trace");
   check((await mark.count()) === 1, "the imported trace's page carries the mark");
+  // Every report on it says so on its first page (ADR-0088 part B): the HTML file prints the
+  // blocks the PDFs and the Excel report sheet print.
+  const importedHtml = (await saved("Save report (HTML)")).bytes.toString("utf8");
+  check(importedHtml.includes("Imported from another case file: not checked on this computer"), "the imported trace's report carries the mark");
+  await page.keyboard.press("Escape");
   await mark.getByRole("button", { name: "Verify facts" }).click();
   await page.waitForSelector(".verify-panel", { timeout: 10000 });
   check((await mark.count()) === 1, "a check that does not pass (demo mode) leaves the mark");

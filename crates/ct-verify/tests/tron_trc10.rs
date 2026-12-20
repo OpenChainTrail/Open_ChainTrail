@@ -120,6 +120,8 @@ async fn an_exchange_the_history_lacks_is_caught() {
         .unwrap();
     p.unaddressed.truncate(1);
     p.next = None;
+    // Its page says its lists were complete to that block when read (ADR-0088).
+    p.complete_to = Some(4_026_145);
     let v = verify(&rec).await;
     assert!(
         v.findings.iter().any(|f| f.severity == Severity::Mismatch

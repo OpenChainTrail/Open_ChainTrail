@@ -48,6 +48,7 @@ import type {
 import { NATIVE } from "./assets";
 import { type CrossFacts, type CrossStatus, crossFacts, crossLabel } from "./cross";
 import { formatUnitsShort, shortId } from "./format";
+import { leadTitle } from "./meaning";
 import { href } from "./route";
 
 export interface MAsset {
@@ -532,7 +533,7 @@ export function fromAccount(view: AccountTraceView): Trace {
     const claim = claimOf(l.claim, certain !== null && certain > 0n && certain >= big(l.amount));
     return {
       kind: l.kind,
-      title: l.title,
+      title: leadTitle(l.title, l.kind),
       category: l.category,
       address: addr(l.address),
       via: addr(l.via),

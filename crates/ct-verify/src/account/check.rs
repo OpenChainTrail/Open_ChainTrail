@@ -87,8 +87,19 @@ struct History {
     address: String,
     token: Option<String>,
     first: u64,
-    /// `None`: read to its end.
-    last: Option<u64>,
+    /// The block up to which it holds every movement: for a history not read to its end, the
+    /// block before its last (that block may continue on the next page); for one read to its
+    /// end, how far its source had listed when the trace read it (its last page's
+    /// `complete_to`, ADR-0088), or the last block it holds if that is later.
+    reach: u64,
+    /// Read to its end: a movement its source lists after `reach` arrived after the trace
+    /// read it.
+    ended: bool,
+    /// Read to its end, but the recording does not say how far (made before ADR-0088, or the
+    /// height could not be read): `reach` is only the last block it holds, and a movement
+    /// after it up to this block (the tip the trace recorded as it ended) may have arrived
+    /// before the trace read the history or after: that cannot be told.
+    unsure_to: Option<u64>,
     items: HashMap<MoveKey, usize>,
     /// Transactions whose fee the history holds (native histories).
     fees: HashSet<String>,
@@ -104,8 +115,25 @@ struct History {
 }
 
 impl History {
+    /// Whether it holds every movement of `block`.
     fn covers(&self, block: u64) -> bool {
-        block >= self.first && self.last.is_none_or(|l| block <= l)
+        block >= self.first && block <= self.reach
+    }
+
+    /// Whether a movement of `block` it lacks may have arrived after it was read, in a
+    /// recording that does not say when that was (see [`History::unsure_to`]).
+    fn unsure(&self, block: u64) -> bool {
+        block > self.reach && self.unsure_to.is_some_and(|u| block <= u)
+    }
+
+    /// Up to which block its source's list is compared with it: for a history read to its
+    /// end, the tip the trace recorded (later movements are said as later), else its reach.
+    fn listed_to(&self, tip: u64) -> u64 {
+        if self.ended {
+            tip.max(self.reach)
+        } else {
+            self.reach
+        }
     }
 
     fn holds(&self, kind: &TransferKind, token: Option<&str>) -> bool {
@@ -116,11 +144,16 @@ impl History {
     }
 }
 
-fn histories(rec: &AccountRecording) -> Vec<History> {
+/// The histories the trace read. `tip`: the tip the trace recorded as it ended (a history
+/// read to its end without its read height is unsure up to it).
+fn histories(rec: &AccountRecording, tip: u64) -> Vec<History> {
     // Pages by (address, token): the lowest and highest block they hold, whether the first
     // page (from the address's first movement) was read, and whether the last page was the
     // end. Histories are read oldest first, page after page.
     type PageSpan = (Option<u64>, Option<u64>, bool, bool);
+    // How far each history's last page says it was complete when read (ADR-0088): `None`
+    // when a last page does not say.
+    let mut read_to: HashMap<(String, String), Option<u64>> = HashMap::new();
     let mut by: BTreeMap<(String, String), PageSpan> = BTreeMap::new();
     let mut items: HashMap<(String, String), HashMap<MoveKey, usize>> = HashMap::new();
     let mut fees: HashMap<(String, String), HashSet<String>> = HashMap::new();
@@ -189,11 +222,26 @@ fn histories(rec: &AccountRecording) -> Vec<History> {
         }
         if page.next.is_none() {
             e.3 = true;
+            let stamp = page.complete_to;
+            read_to
+                .entry((a.to_string(), t.to_string()))
+                .and_modify(|r| *r = r.zip(stamp).map(|(x, y)| x.min(y)))
+                .or_insert(stamp);
         }
     }
     by.into_iter()
         .filter_map(|((a, t), (first, last, from_start, ended))| {
             let id = (a.clone(), t.clone());
+            let stamp = read_to.remove(&id).flatten();
+            let held = last.unwrap_or(0);
+            let (reach, unsure_to) = match (ended, stamp) {
+                // Not read to its end: the last block may continue on the next page.
+                (false, _) => (held.saturating_sub(1), None),
+                // Every movement up to how far its source had listed, and up to the last one
+                // it holds (its source had listed that far when it was read).
+                (true, Some(r)) => (r.max(held), None),
+                (true, None) => (held, Some(tip)),
+            };
             Some(History {
                 items: items.remove(&id).unwrap_or_default(),
                 fees: fees.remove(&id).unwrap_or_default(),
@@ -205,12 +253,9 @@ fn histories(rec: &AccountRecording) -> Vec<History> {
                 token: (!t.is_empty()).then_some(t),
                 // Read from the address's first movement: it covers everything before.
                 first: if from_start { 0 } else { first? },
-                // Not read to its end: the last block may continue on the next page.
-                last: if ended {
-                    None
-                } else {
-                    Some(last.unwrap_or(0).saturating_sub(1))
-                },
+                reach,
+                ended,
+                unsure_to,
             })
         })
         .collect()
@@ -358,21 +403,52 @@ fn describe_deposit(d: &DepositFact) -> String {
 
 /// How one source's view compares with the claim: contradictions, and which claimed
 /// transfers it confirmed.
+/// What is wrong, which claimed transfers the source confirms, and what a history read to
+/// its end lacks where an older recording cannot tell whether it arrived before the trace
+/// read it (ADR-0088).
 fn compare(
     hash: &str,
     claim: &Claim<'_>,
     f: &TxFacts,
     histories: &[History],
-) -> (Vec<String>, Vec<bool>) {
+) -> (Vec<String>, Vec<bool>, Vec<String>) {
     let mut wrong = Vec::new();
+    let mut unsure = Vec::new();
     compare_place(claim, f, &mut wrong);
     compare_tx(claim, f, &mut wrong);
     compare_deposits(claim, f, &mut wrong);
-    compare_unaddressed(hash, claim, f, histories, &mut wrong);
+    compare_unaddressed(hash, claim, f, histories, &mut wrong, &mut unsure);
     compare_fees(claim, f, &mut wrong);
     let confirmed = compare_transfers(claim, f, &mut wrong);
-    compare_histories(hash, f, histories, &mut wrong);
-    (wrong, confirmed)
+    compare_histories(hash, f, histories, &mut wrong, &mut unsure);
+    (wrong, confirmed, unsure)
+}
+
+/// Where a history lacks what a transaction moved: wrong when the block is one it holds
+/// every movement of; in an older recording, after the last one it holds but before the tip
+/// it recorded, not verified (when it arrived cannot be told); after the block it was read
+/// to, nothing (it arrived after the trace read the history).
+fn lacking<'v>(
+    h: &History,
+    block: u64,
+    wrong: &'v mut Vec<String>,
+    unsure: &'v mut Vec<String>,
+) -> Option<&'v mut Vec<String>> {
+    if h.covers(block) {
+        Some(wrong)
+    } else if h.unsure(block) {
+        Some(unsure)
+    } else {
+        None
+    }
+}
+
+/// Words for what an older recording's history lacks after the last block it holds.
+fn unsure_text(h: &History, what: &str, block: u64) -> String {
+    format!(
+        "the history of {} read by the trace lacks {what}, in block {block}: after the last movement it holds (block {}) and before the tip the trace recorded as it ended; this recording was made before ChainTrail kept how far each history was read, so whether it arrived before the trace read the address cannot be told",
+        h.address, h.reach
+    )
 }
 
 /// The block, time and position in its block that every sighting of the transaction gives.
@@ -499,6 +575,7 @@ fn compare_unaddressed(
     f: &TxFacts,
     histories: &[History],
     wrong: &mut Vec<String>,
+    unsure: &mut Vec<String>,
 ) {
     let Some(source) = &f.unaddressed else {
         return;
@@ -520,16 +597,22 @@ fn compare_unaddressed(
         for h in histories {
             if h.address == u.owner
                 && h.token.is_none()
-                && h.covers(f.block_height)
                 && !h
                     .unaddressed
                     .contains(&(hash.to_string(), u.inflow, u.amount))
             {
-                wrong.push(format!(
-                    "the native history of {} read by the trace lacks {}",
-                    h.address,
-                    describe_unaddressed(u)
-                ));
+                let unsure_here = h.unsure(f.block_height);
+                if let Some(out) = lacking(h, f.block_height, wrong, unsure) {
+                    out.push(if unsure_here {
+                        unsure_text(h, &describe_unaddressed(u), f.block_height)
+                    } else {
+                        format!(
+                            "the native history of {} read by the trace lacks {}",
+                            h.address,
+                            describe_unaddressed(u)
+                        )
+                    });
+                }
             }
         }
     }
@@ -633,13 +716,19 @@ fn compare_transfers(claim: &Claim<'_>, f: &TxFacts, wrong: &mut Vec<String>) ->
 /// A move touching a history the trace read, inside the blocks it read, must be in that
 /// history itself; and the fee its sender paid, when the trace read the sender's native
 /// history.
-fn compare_histories(hash: &str, f: &TxFacts, histories: &[History], wrong: &mut Vec<String>) {
+fn compare_histories(
+    hash: &str,
+    f: &TxFacts,
+    histories: &[History],
+    wrong: &mut Vec<String>,
+    unsure: &mut Vec<String>,
+) {
     let mut need: BTreeMap<(usize, MoveKey), usize> = BTreeMap::new();
     for m in f.moves.iter().filter(|m| m.amount > 0) {
         for (k, h) in histories.iter().enumerate() {
             if (m.from == h.address || m.to == h.address)
                 && h.holds(&m.kind, m.token.as_deref())
-                && h.covers(f.block_height)
+                && (h.covers(f.block_height) || h.unsure(f.block_height))
             {
                 let key = (
                     hash.to_string(),
@@ -656,21 +745,28 @@ fn compare_histories(hash: &str, f: &TxFacts, histories: &[History], wrong: &mut
     for ((k, key), n) in need {
         let h = &histories[k];
         if h.items.get(&key).copied().unwrap_or(0) < n {
-            wrong.push(format!(
-                "the history of {} read by the trace lacks {}",
-                h.address,
-                describe(
-                    match key.1 {
-                        "native" => &TransferKind::Native,
-                        "internal" => &TransferKind::Internal,
-                        _ => &TransferKind::Token,
-                    },
-                    &key.2,
-                    &key.3,
-                    key.4.as_deref(),
-                    key.5
-                )
-            ));
+            let what = describe(
+                match key.1 {
+                    "native" => &TransferKind::Native,
+                    "internal" => &TransferKind::Internal,
+                    _ => &TransferKind::Token,
+                },
+                &key.2,
+                &key.3,
+                key.4.as_deref(),
+                key.5,
+            );
+            let unsure_here = h.unsure(f.block_height);
+            if let Some(out) = lacking(h, f.block_height, wrong, unsure) {
+                out.push(if unsure_here {
+                    unsure_text(h, &what, f.block_height)
+                } else {
+                    format!(
+                        "the history of {} read by the trace lacks {what}",
+                        h.address
+                    )
+                });
+            }
         }
     }
     // And the fee its sender paid, when the trace read the sender's native history.
@@ -678,14 +774,17 @@ fn compare_histories(hash: &str, f: &TxFacts, histories: &[History], wrong: &mut
         && fee > 0
     {
         for h in histories {
-            if &h.address == from
-                && h.token.is_none()
-                && h.covers(f.block_height)
-                && !h.fees.contains(hash)
-            {
-                wrong.push(format!(
-                    "the native history of {from} read by the trace lacks its fee of {fee}"
-                ));
+            if &h.address == from && h.token.is_none() && !h.fees.contains(hash) {
+                let unsure_here = h.unsure(f.block_height);
+                if let Some(out) = lacking(h, f.block_height, wrong, unsure) {
+                    out.push(if unsure_here {
+                        unsure_text(h, &format!("its fee of {fee}"), f.block_height)
+                    } else {
+                        format!(
+                            "the native history of {from} read by the trace lacks its fee of {fee}"
+                        )
+                    });
+                }
             }
         }
     }
@@ -714,7 +813,13 @@ pub async fn verify_account_recording_stoppable(
 ) -> Verification {
     let chain = rec.chain.unwrap_or(ct_core::Chain::Ethereum);
     let claims = claims_of(rec);
-    let histories = histories(rec);
+    // The tip the trace ended at: histories read to their end are listed up to it (what
+    // arrived after the trace read them is said as such, ADR-0088), and activity counts are
+    // checked up to it. Without one (older recordings), up to the highest block the
+    // recording holds, and the rest is a gap.
+    let floor = highest_block(rec);
+    let tip = rec.tip_height.unwrap_or(floor);
+    let histories = histories(rec, tip);
     let total = claims.len() + rec.accounts.len() + histories.len() + rec.balances.len();
     let mut run = AccountRun {
         rec,
@@ -742,15 +847,11 @@ pub async fn verify_account_recording_stoppable(
             gaps: Vec::new(),
             notes: Vec::new(),
             requests: None,
+            remade: None,
         },
     };
     // Said before the first request: how many facts there are to check (review 5).
     run.report(CheckStep::Transactions);
-    // The tip the trace ended at: histories read to their end, and activity counts, are
-    // checked up to it. Without one (older recordings), up to the highest block the
-    // recording holds, and the rest is a gap.
-    let floor = highest_block(rec);
-    let tip = rec.tip_height.unwrap_or(floor);
     if rec.tip_height.is_none() {
         run.out.gaps.push(format!(
             "this recording has no chain tip: whole histories and activity counts were checked up to block {floor}, the highest it holds, not to the tip the trace ended at"
@@ -912,6 +1013,9 @@ struct TxAnswers {
     /// Whether TronGrid's node API agreed on a transaction TronGrid's reader gave: only its
     /// raw-byte proof is its own (owner decision of 2026-12-18 on the audit's open item).
     node_only_raw: bool,
+    /// What a history read to its end lacks where an older recording cannot tell whether it
+    /// arrived before the trace read it (ADR-0088), from the agreeing sources.
+    unsure: Vec<String>,
 }
 
 impl TxAnswers {
@@ -931,11 +1035,19 @@ impl TxAnswers {
             confirmed: vec![false; claim.transfers.len()],
             unaddressed_read: claim.unaddressed.is_empty(),
             node_only_raw: false,
+            unsure: Vec::new(),
         };
         for (s, got) in sources.iter().zip(answer) {
             match got {
                 Ok(Some(f)) => {
-                    let (wrong, ok) = compare(hash, claim, &f, histories);
+                    let (wrong, ok, unsure) = compare(hash, claim, &f, histories);
+                    if wrong.is_empty() {
+                        for u in unsure {
+                            if !a.unsure.contains(&u) {
+                                a.unsure.push(u);
+                            }
+                        }
+                    }
                     if wrong.is_empty() && raw_bytes_only(s.name(), read_by) {
                         a.node_only_raw = true;
                         for ((c, o), t) in a.confirmed.iter_mut().zip(ok).zip(&claim.transfers) {
@@ -1199,6 +1311,11 @@ impl AccountRun<'_, '_> {
                     }
                 ),
             );
+        } else if !a.unsure.is_empty() {
+            // Its own facts agree; what a history lacks of it may have arrived after the trace
+            // read the history (an older recording does not say when that was).
+            self.out.transactions.unverified += 1;
+            self.note(Severity::Unverified, hash, a.unsure.join("; "));
         } else {
             self.out.transactions.agreed += 1;
         }
@@ -1478,6 +1595,10 @@ impl AccountRun<'_, '_> {
                 self.note(*s, &h.address, d.clone());
             }
             None => self.out.histories.agreed += 1,
+        }
+        // What arrived after the trace read it, said beside whatever else was found.
+        if let Some((severity, d)) = &r.later {
+            self.note(*severity, &h.address, d.clone());
         }
     }
 
@@ -1889,6 +2010,10 @@ struct HistoryCheck {
     outcome: Option<(Severity, String)>,
     /// Nothing of it lay in a span that could be compared: checked, but not agreed.
     nothing_compared: bool,
+    /// Movements a source lists after the block it was complete to when the trace read it
+    /// (ADR-0088): a note (they arrived after; not a wrong fact), or, where the recording
+    /// does not say how far it was read, not verified (when they arrived cannot be told).
+    later: Option<(Severity, String)>,
 }
 
 /// The note on a history whose every row is in one block that may continue on another page.
@@ -1897,6 +2022,8 @@ const NOTHING_COMPARED: &str = "nothing of this history could be compared: all i
 /// Missing movements confirmed one by one in their transaction; past this, the rest are
 /// counted (the history is wrong already).
 const CONFIRM_AT_MOST: usize = 20;
+/// Movements that arrived after a history was read named in its note; past this, counted.
+const LATER_NAMED: usize = 5;
 /// Transactions whose sources are asked at the same time (each source still paced per host).
 const TX_CHECKS_AT_ONCE: usize = 4;
 
@@ -1916,24 +2043,34 @@ fn move_matches(
 }
 
 /// A history the trace read, against each source that lists it: every movement and fee a
-/// source lists in the span must be in the history (each history is replayed on its own).
-/// A movement the history lacks is wrong when a source confirms it in its transaction, not
-/// verified when none can.
+/// source lists up to the block the history was complete to must be in the history (each
+/// history is replayed on its own). A movement the history lacks is wrong when a source
+/// confirms it in its transaction, not verified when none can. One listed after that block
+/// arrived after the trace read the history: said as such, never as wrong (ADR-0088).
 async fn check_history(
     h: &History,
     sources: &[&dyn FactSource],
     tip: u64,
     times: &HashMap<u64, u64>,
 ) -> HistoryCheck {
-    let to_block = h.last.unwrap_or(tip);
+    let to_block = h.listed_to(tip);
     let asset = h.token.clone().unwrap_or_else(|| "the native coin".into());
     if to_block < h.first {
         return HistoryCheck {
             listed: true,
             outcome: Some((Severity::Note, NOTHING_COMPARED.into())),
             nothing_compared: true,
+            later: None,
         };
     }
+    // A balance is compared where the history is known complete: up to its reach, or for a
+    // recording that does not say how far a history read to its end was read, up to the
+    // tip as before (a difference there is not verified, never wrong).
+    let balance_to = if h.unsure_to.is_some() {
+        to_block
+    } else {
+        h.reach
+    };
     let span = Span {
         from_block: h.first,
         to_block,
@@ -1945,13 +2082,14 @@ async fn check_history(
         to_time: times.get(&to_block).copied(),
     };
     let mut listing = Listing::default();
+    let mut later = None;
     for s in sources {
         let facts: HistoryFacts = match s.history(&h.address, h.token.as_deref(), span).await {
             Ok(f) => f,
             // A history this source does not list: its sum (and, native, its sent count)
             // against the balance (and nonce) at the window's ends (ADR-0023).
             Err(ct_providers::ProviderError::Unsupported(_)) => {
-                listing.by_balance(h, *s, to_block, &asset).await;
+                listing.by_balance(h, *s, balance_to, &asset).await;
                 continue;
             }
             Err(e) => {
@@ -1961,7 +2099,10 @@ async fn check_history(
             }
         };
         listing.listed = true;
-        let missing = missing_from(h, &facts);
+        let (missing, after) = missing_from(h, &facts).split_at(h.reach);
+        if later.is_none() && !after.is_empty() {
+            later = Some(later_note(h, &after, s.name(), &asset));
+        }
         if missing.is_empty() {
             continue;
         }
@@ -1977,12 +2118,14 @@ async fn check_history(
         return HistoryCheck {
             listed: listing.listed,
             nothing_compared: false,
+            later,
             outcome: Some(if !confirmed.is_empty() {
                 (
                     Severity::Mismatch,
                     format!(
-                        "its history of {asset} read by the trace (blocks {} to {to_block}) lacks: {}{}{tail}",
+                        "its history of {asset} read by the trace (blocks {} to {}) lacks: {}{}{tail}",
                         h.first,
+                        h.reach,
                         confirmed.join("; "),
                         if unconfirmed.is_empty() {
                             String::new()
@@ -2007,7 +2150,83 @@ async fn check_history(
             }),
         };
     }
-    listing.outcome(&asset)
+    let mut out = listing.outcome(&asset);
+    match later {
+        // Nothing else found: what cannot be told is the history's outcome (counted as not
+        // verified, not as agreed).
+        Some(l @ (Severity::Unverified, _)) if out.outcome.is_none() => out.outcome = Some(l),
+        l => out.later = l,
+    }
+    out
+}
+
+/// What a source lists after the block a history was complete to (ADR-0088), in plain words.
+fn later_note(h: &History, after: &Missing<'_>, source: &str, asset: &str) -> (Severity, String) {
+    let mut named: Vec<String> =
+        after
+            .moves
+            .iter()
+            .map(|(k, block)| {
+                let kind = match k.1 {
+                    "native" => TransferKind::Native,
+                    "internal" => TransferKind::Internal,
+                    _ => TransferKind::Token,
+                };
+                format!(
+                    "{} in {} (block {block})",
+                    describe(&kind, &k.2, &k.3, k.4.as_deref(), k.5),
+                    k.0
+                )
+            })
+            .chain(after.fees.iter().map(|f| {
+                format!(
+                    "its fee of {} in {} (block {})",
+                    f.amount, f.tx_hash, f.block
+                )
+            }))
+            .chain(after.unaddressed.iter().map(|(tx, block, u)| {
+                format!("{} in {tx} (block {block})", describe_unaddressed(u))
+            }))
+            .collect();
+    let n = named.len();
+    let more = n.saturating_sub(LATER_NAMED);
+    named.truncate(LATER_NAMED);
+    let list = format!(
+        "{}{}",
+        named.join("; "),
+        if more > 0 {
+            format!("; and {more} more")
+        } else {
+            String::new()
+        }
+    );
+    let one = n == 1;
+    match h.unsure_to {
+        None => (
+            Severity::Note,
+            format!(
+                "{} after the trace read this address: its history of {asset} holds every movement up to block {}, and {source} lists {} later: {list}. {} not part of what the trace used, so not a wrong fact; a new trace would include {}",
+                if one {
+                    "A movement arrived"
+                } else {
+                    "Movements arrived"
+                },
+                h.reach,
+                if one { "this one" } else { "these" },
+                if one { "It is" } else { "They are" },
+                if one { "it" } else { "them" },
+            ),
+        ),
+        Some(tip) => (
+            Severity::Unverified,
+            format!(
+                "{source} lists {} after the last one the trace read for this address (block {}) and before the tip it recorded as it ended (block {tip}): {list}. This recording was made before ChainTrail kept how far each history was read, so whether {} arrived before the trace read the address or after cannot be told; not counted as wrong",
+                if one { "a movement" } else { "movements" },
+                h.reach,
+                if one { "it" } else { "they" },
+            ),
+        ),
+    }
 }
 
 /// What the sources said of a history before any listed something it lacks.
@@ -2059,6 +2278,7 @@ impl Listing {
         HistoryCheck {
             listed,
             nothing_compared: false,
+            later: None,
             outcome: if !balance_gaps.is_empty() {
                 Some((Severity::Unverified, balance_gaps.join("; ")))
             } else if !balance_notes.is_empty() && unavailable.is_empty() {
@@ -2085,7 +2305,30 @@ struct Missing<'f> {
     unaddressed: Vec<&'f (String, u64, UnaddressedFact)>,
 }
 
-impl Missing<'_> {
+impl<'f> Missing<'f> {
+    /// What lies up to `reach` (the history must hold it) and what lies after it (arrived
+    /// after the trace read the history, ADR-0088).
+    fn split_at(self, reach: u64) -> (Missing<'f>, Missing<'f>) {
+        let (moves, moves_after) = self.moves.into_iter().partition(|(_, b)| *b <= reach);
+        let (fees, fees_after) = self.fees.into_iter().partition(|f| f.block <= reach);
+        let (unaddressed, unaddressed_after) = self
+            .unaddressed
+            .into_iter()
+            .partition(|(_, b, _)| *b <= reach);
+        (
+            Missing {
+                moves,
+                fees,
+                unaddressed,
+            },
+            Missing {
+                moves: moves_after,
+                fees: fees_after,
+                unaddressed: unaddressed_after,
+            },
+        )
+    }
+
     /// Movements, fees and movements without an address, together.
     fn len(&self) -> usize {
         self.moves.len() + self.fees.len() + self.unaddressed.len()
