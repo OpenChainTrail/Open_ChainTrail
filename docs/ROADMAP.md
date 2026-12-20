@@ -539,6 +539,20 @@ Dates are not committed; quality is.
       saying "1 of N transfers", the others listed, each a trace of its own; a follow-up keeps the trace's history
       limit; none is offered where that limit stops it at once, the form instead; such a lead reads "too busy to
       follow", never "data error". A trace from several seeds at once stays open
+- [x] "Verify facts" on a busy Tron trace (ADR-0093, an outside review's 85-minute check with a time left that
+      stood still): each history listed once before the transactions; a transaction the trace read only in
+      histories confirmed by those lists where every history was listed whole (every transfer and fee with its
+      ends, amount, block and time; blocks dated from TronGrid's node headers by Tron's 3-second slots,
+      `TronNode::block_times`), any other checked alone as before; the time left from the work done and left
+      (`Progress::work_done`/`work_total`, `TraceProgress::seconds_left`), busy counts in steps of 1,000; a quick
+      check of the answer's facts (`VerifyRequest::scope = "answer"`, `CheckScope::Answer`), said "The facts behind
+      the answer: checked" in the app, the reports and the case log, never as the full check. Measured with keys on
+      a busy USDT trace of 2,181 facts: 1,996 s and 6,689 requests → 464–508 s and 827; its quick check 271 s.
+      Not yet through a gate run
+- [ ] Activity counts beside the history lists, or several at once (ADR-0093 "Measured": about 150 s more off a
+      busy Tron check; the address step has to run apart from the run's state)
+- [ ] The "Report for the police" action starts the quick check first (`useFactCheck().startQuick`), then the
+      full one (ADR-0093 point 5; UX work)
 
 ## Phase 6: Investigation workspace (ADR-0036, after the release gate)
 Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.

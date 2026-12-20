@@ -30,6 +30,9 @@ GitHub also say what the accuracy gate checked on that commit.
   Anything a list does not confirm exactly is still checked on its own, so a wrong fact is still found.
 - The time left while facts are checked now moves with the work actually left, including while a busy address's
   activity is counted, instead of standing at "about 40 seconds left".
+- A quick check of only the facts behind the answer (the transactions of its routes and the addresses on them)
+  can run first. Its result says "The facts behind the answer: checked", and every report and case record says
+  it was the quick check, never that every fact was checked.
 - "Verify facts" no longer calls a correct trace wrong when a busy address received a payment while the trace
   ran (common at scam collection addresses). A payment that arrived after the trace read the address is listed
   as a note, "arrived after the trace read this address", and the check still passes. A payment that was

@@ -5,7 +5,9 @@ import type { Chain, CheckStep, Severity, Tally, TraceProgress, Verification } f
 import { isEvm } from "./assets";
 import { formatInt, formatUtc } from "./format";
 
-export type VerdictKind = "passed" | "wrong" | "differs" | "unverified" | "incomplete";
+/** `answer`: the quick check (ADR-0093) found the facts behind the answer right; it is never
+ * `passed`, which says every fact the trace read was checked. */
+export type VerdictKind = "passed" | "answer" | "wrong" | "differs" | "unverified" | "incomplete";
 
 export interface Verdict {
   kind: VerdictKind;
@@ -20,10 +22,11 @@ export function count(v: Verification, s: Severity): number {
 export function verdict(v: Verification): Verdict {
   const wrong = count(v, "mismatch");
   const unverified = count(v, "unverified");
+  const quick = v.scope === "answer";
   if (wrong > 0)
     return {
       kind: "wrong",
-      title: `${formatInt(wrong)} fact${wrong === 1 ? "" : "s"} the trace used ${wrong === 1 ? "is" : "are"} wrong`,
+      title: `${formatInt(wrong)} fact${wrong === 1 ? "" : "s"} ${quick ? "behind the answer" : "the trace used"} ${wrong === 1 ? "is" : "are"} wrong`,
       text: "The data this trace was built on does not match the chain. Do not rely on this trace: run it again, and report the findings below if they persist.",
     };
   // ADR-0088 part B: the result the file shows is not the one its facts give.
@@ -37,13 +40,20 @@ export function verdict(v: Verification): Verdict {
     return {
       kind: "unverified",
       title: `${formatInt(unverified)} fact${unverified === 1 ? "" : "s"} could not be verified`,
-      text: "Nothing checked was wrong, but these could not be checked (a source could not answer, or the sources disagree). Treat them as unconfirmed.",
+      text: `Nothing checked was wrong, but these could not be checked (a source could not answer, or the sources disagree). Treat them as unconfirmed.${quick ? ` ${QUICK_ONLY}` : ""}`,
     };
   if (v.gaps.length > 0)
     return {
       kind: "incomplete",
       title: "No wrong fact found, but not everything could be checked",
-      text: "Every fact that was checked is right. Some kinds of fact cannot be checked yet (listed below), so this is not a full verification.",
+      text: `Every fact that was checked is right. Some kinds of fact cannot be checked yet (listed below), so this is not a full verification.${quick ? ` ${QUICK_ONLY}` : ""}`,
+    };
+  // The quick check (ADR-0093): never said as the full check's pass.
+  if (quick)
+    return {
+      kind: "answer",
+      title: "The facts behind the answer: checked, none wrong",
+      text: `${QUICK_CHECKED} ${QUICK_ONLY}`,
     };
   return {
     kind: "passed",
@@ -53,6 +63,15 @@ export function verdict(v: Verification): Verdict {
     }${arrivedAfter(v) ? ` ${ARRIVED_AFTER}` : ""}`,
   };
 }
+
+/** What the quick check checked (ADR-0093), said beside its verdict. */
+export const QUICK_CHECKED =
+  "A quick check: the transactions of the routes the answer shows and the facts of the addresses on them were checked live against independent sources, not the app's cache.";
+
+/** What the quick check did not check: said with every quick check, so it is never taken for
+ * the full one. */
+export const QUICK_ONLY =
+  "Only the facts behind the answer were checked: not the whole address histories its shares were worked out from, nor the other facts the trace read. \"Verify facts\" checks every fact.";
 
 /** Said beside a pass when the saved result was made again from its facts (ADR-0088 part B). */
 export const REMADE_SAME =
@@ -152,7 +171,7 @@ export function checkingText(step: CheckStep | null | undefined): string | null 
 export function verifyPace(chain: Chain): string {
   return chain === "bitcoin"
     ? "a Bitcoin check often takes a minute or two, since each fact is proved from its block and the block headers; you can leave this page"
-    : "Tron and Ethereum take one to three seconds a transaction; you can leave this page";
+    : "each address history is read once for all the transactions it holds; a busy address's activity count can take a minute or more; you can leave this page";
 }
 
 /** "8 facts to check" before the first is done, then "12 of 40 checked", then what is being
@@ -172,6 +191,10 @@ export function verifyProgressText(p: TraceProgress): string {
  * fact is done, nor once none is left; it is an estimate, and says so. `elapsed` is the
  * milliseconds from the check's start to the report `p`. */
 export function verifyLeftText(p: TraceProgress, elapsed: number): string | null {
+  // The service's own reckoning, from the work done and the work left (ADR-0093): a busy
+  // address's count weighs as the requests it takes, not as one fact.
+  if (p.seconds_left !== undefined && p.seconds_left !== null)
+    return p.pending === 0 ? null : `${aboutTime(p.seconds_left)} left at the pace so far`;
   if (p.txs_examined === 0 || p.pending === 0 || elapsed <= 0) return null;
   const s = (elapsed / p.txs_examined) * p.pending / 1000;
   return `${aboutTime(s)} left at the pace so far`;

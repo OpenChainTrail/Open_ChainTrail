@@ -51,11 +51,20 @@ describe("how a trace report opens (ADR-0058)", () => {
     expect(factsFigure({}).value).toBe("Not checked");
     expect(factsFigure({ recorded: null }).value).toBe("Not checked");
     expect(factsFigure({ recorded: "unknown" }).value).toBe("Not known");
-    const record = (outcome: "passed" | "wrong" | "incomplete" | "unclear") => ({ at: 1_764_000_000, outcome, wrong: outcome === "wrong" ? 1 : 0, unverified: 0, gaps: 0 });
+    const record = (outcome: "passed" | "answer" | "wrong" | "incomplete" | "unclear") => ({ at: 1_764_000_000, outcome, wrong: outcome === "wrong" ? 1 : 0, unverified: 0, gaps: 0 });
     expect(factsFigure({ recorded: record("passed") })).toMatchObject({ value: "Checked", detail: expect.stringContaining("on 2025-11-24") });
     expect(factsFigure({ recorded: record("wrong") }).value).toBe("Wrong facts");
     expect(factsFigure({ recorded: record("incomplete") }).value).toBe("Partly checked");
     expect(factsFigure({ recorded: record("unclear") }).value).toBe("Not clear");
+    // The quick check (ADR-0093) is said as the answer's facts, never as "Checked".
+    const quick = factsFigure({ recorded: record("answer") });
+    expect(quick.value).toBe("Answer's facts checked");
+    expect(quick.detail).toContain("Not every fact the trace read was checked");
+    const live = { chain: "tron" as const, scope: "answer" as const, sources: ["x"], verified_at: 1, trace_tip: null, transactions: { checked: 1, proved: 0, agreed: 1, mismatched: 0, unverified: 0 }, spends: { checked: 0, proved: 0, agreed: 0, mismatched: 0, unverified: 0 }, addresses: { checked: 0, proved: 0, agreed: 0, mismatched: 0, unverified: 0 }, findings: [], gaps: [] };
+    expect(factsFigure({ verification: live }).value).toBe("Answer's facts checked");
+    const section = traceReport(colonial as unknown as TraceView, { verification: live }, when).blocks;
+    const said = section.find((b) => b.kind === "text" && b.text.startsWith("The facts behind the answer: checked"));
+    expect(said && said.kind === "text" && said.text).toContain("Only the facts behind the answer were checked");
   });
 
   it("puts the 3D picture after the graph only when one was made", () => {

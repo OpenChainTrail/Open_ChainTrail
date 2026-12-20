@@ -363,8 +363,11 @@ export function traceHeading(t: Trace): string {
 /** Whether the trace's facts were checked, in a few words for the key figures; the part
  * "Verification of the facts" says it in full. */
 export function factsFigure(ctx: TraceContext): { value: string; detail: string; accent: string } {
-  const figure = (kind: "passed" | "wrong" | "differs" | "incomplete" | "unverified" | "unclear" | "none" | "unknown", when: string) => {
+  const figure = (kind: "passed" | "answer" | "wrong" | "differs" | "incomplete" | "unverified" | "unclear" | "none" | "unknown", when: string) => {
     switch (kind) {
+      // The quick check (ADR-0093): never "Checked", which says every fact was.
+      case "answer":
+        return { value: "Answer's facts checked", detail: `A quick check${when}: the facts the answer rests on (the transactions of its routes and the addresses on them) were checked against independent sources, and none was wrong. Not every fact the trace read was checked.`, accent: OK };
       case "differs":
         return { value: "Result differs", detail: `Made again from its facts${when}, its result is not the one shown: do not rely on this trace.`, accent: DANGER };
       case "passed":
@@ -541,7 +544,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
         text: "Not known: the case's activity log, where a check of this trace's facts is recorded, could not be read when this report was made.",
       });
     else {
-      out.push({ kind: "text", text: verificationText(ctx.recorded), ...(ctx.recorded?.outcome === "passed" ? {} : { style: "warn" as const }) });
+      out.push({ kind: "text", text: verificationText(ctx.recorded), ...(ctx.recorded?.outcome === "passed" || ctx.recorded?.outcome === "answer" ? {} : { style: "warn" as const }) });
       // A damaged log can have lost a check, or a later one than the check named here.
       if (ctx.logDamaged)
         out.push({
@@ -563,7 +566,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
     });
   } else {
     const d = verdict(v);
-    out.push({ kind: "text", text: `${d.title}. ${d.text}`, ...(d.kind === "passed" ? {} : { style: "warn" as const }) });
+    out.push({ kind: "text", text: `${d.title}. ${d.text}`, ...(d.kind === "passed" || d.kind === "answer" ? {} : { style: "warn" as const }) });
     const notRemade = notRemadeText(v);
     if (notRemade) out.push({ kind: "text", style: "small", text: notRemade });
     out.push({ kind: "fields", rows: tallies(v).map((x) => ({ label: x.label, value: x.text })) });
