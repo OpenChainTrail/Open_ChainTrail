@@ -220,13 +220,13 @@ were last listed.
 
 | Pack | Bitcoin | Ethereum | Tron | Rollups | Ended | As of | Published at | Read from |
 |---|---:|---:|---:|---:|---:|---|---|---|
-| `ex-binance` | 108 | 111 | 47 | 84 | 0 | 2026-12-12 | https://www.binance.com/en/proof-of-reserves | https://www.binance.com/bapi/apex/v1/public/apex/market/por/address |
+| `ex-binance` | 108 | 111 | 47 | 84 | 0 | 2026-12-20 | https://www.binance.com/en/proof-of-reserves | https://www.binance.com/bapi/apex/v1/public/apex/market/por/address |
 | `ex-okx` | 6721 | 1440 | 2265 | 792 | 0 | 2026-12-12 | https://www.okx.com/proof-of-reserves/download | the newest snapshot linked from that page (static.okx.com, CSV in a zip) |
-| `ex-bybit` | 26 | 150 | 41 | 63 | 15 | 2026-12-01 | https://www.bybit.com/app/user/proof-of-reserve | https://api2.bybit.com/common-static/por/bybit_por_YYYYMM.csv |
-| `ex-htx` | 18 | 58 | 22 | 0 | 70 | 2026-12-01 | https://github.com/huobiapi/Tool-Node.js-VerifyAddress/blob/main/snapshot/huobi_por.csv | the same file, and every earlier snapshot from the repository's tags `por_YYYYMMDD` (repository licence: MIT) |
-| `ex-swissborg` | 11 | 42 | 2 | 0 | 0 | 2026-12-12 | https://github.com/SwissBorg/pub/blob/main/swissborg-wallets.csv | the same file |
-| `ex-bitstamp` | 0 | 10 | 1 | 0 | 0 | 2026-12-12 | https://www.bitstamp.net/api/v2/wallet_transparency/ | the same API, all pages |
-| `ex-kraken` | 1 | 0 | 0 | 0 | 0 | 2026-12-13 | https://www.kraken.com/kbtc/whitepaper | the same page |
+| `ex-bybit` | 26 | 150 | 41 | 63 | 15 | 2026-12-20 | https://www.bybit.com/app/user/proof-of-reserve | https://api2.bybit.com/common-static/por/bybit_por_YYYYMM.csv |
+| `ex-htx` | 18 | 58 | 22 | 0 | 70 | 2026-12-20 | https://github.com/huobiapi/Tool-Node.js-VerifyAddress/blob/main/snapshot/huobi_por.csv | the same file, and every earlier snapshot from the repository's tags `por_YYYYMMDD` (repository licence: MIT) |
+| `ex-swissborg` | 11 | 42 | 2 | 0 | 0 | 2026-12-20 | https://github.com/SwissBorg/pub/blob/main/swissborg-wallets.csv | the same file |
+| `ex-bitstamp` | 576 | 73 | 3 | 1 | 0 | 2026-12-20 | https://www.bitstamp.net/api/v2/wallet_transparency/ | the same API, all pages |
+| `ex-kraken` | 1 | 0 | 0 | 0 | 0 | 2026-12-20 | https://www.kraken.com/kbtc/whitepaper | the same page |
 | `ex-block` | 117 | 0 | 0 | 0 | 0 | 2026-09-23 | https://block.xyz/proof-of-reserves | the proof archive that page links |
 
 ### Exchange publications considered and not used
@@ -456,8 +456,8 @@ network (https://gateway.liquify.com/chain/thorchain_api and https://mayanode.ma
 into now, and every vault that still holds funds. Basis: the network's own statement. Only the chains
 the app reads are taken.
 
-- THORChain, last run 2026-12-13: 38 listed (9 Bitcoin, 10 Ethereum, 9 Tron, 10 Base), 0 listed before.
-- Maya Protocol, last run 2026-12-13: 11 listed (3 Bitcoin, 4 Ethereum, 4 Arbitrum), 0 listed before.
+- THORChain, last run 2026-12-20: 62 listed (15 Bitcoin, 16 Ethereum, 15 Tron, 16 Base), 0 listed before.
+- Maya Protocol, last run 2026-12-20: 11 listed (3 Bitcoin, 4 Ethereum, 4 Arbitrum), 0 listed before.
 
 The vaults change every few days. An address no longer listed is kept with the date it was last
 listed, at medium confidence; vaults that came and went between two runs of the tool are not in
@@ -495,10 +495,10 @@ Notices are taken down after some weeks: the pack keeps what it has, and grows o
 service's own public interface or documentation page (no key). Basis: the service's own statement. Only the chains the app reads are taken; an
 address no longer listed is kept with the date it was last listed, at medium confidence.
 
-- Relay (https://api.relay.link/chains), as of 2026-12-13: 81 listed (2 bitcoin, 16 ethereum, 2 tron, 7 arbitrum, 7 optimism, 47 base), 0 listed before: its solver addresses, depositories and router contracts.
-- Meson (https://relayer.meson.fi/api/v1/list), as of 2026-12-13: 6 listed (1 bitcoin, 1 ethereum, 1 tron, 1 arbitrum, 1 optimism, 1 base), 0 listed before: the address swaps are paid into on each chain.
-- rhino.fi (https://api.rhino.fi/bridge/configs), as of 2026-12-13: 5 listed (1 ethereum, 1 tron, 1 arbitrum, 1 optimism, 1 base), 0 listed before: its bridge contract on each chain.
-- deBridge (https://docs.debridge.com/dln-details/overview/deployed-contracts), as of 2026-12-13: 25 listed (5 ethereum, 5 tron, 5 arbitrum, 5 optimism, 5 base), 0 listed before: the order contracts of its liquidity network (orders placed, filled, routed) on each chain.
+- Relay (https://api.relay.link/chains), as of 2026-12-20: 81 listed (2 bitcoin, 16 ethereum, 2 tron, 7 arbitrum, 7 optimism, 47 base), 0 listed before: its solver addresses, depositories and router contracts.
+- Meson (https://relayer.meson.fi/api/v1/list), as of 2026-12-20: 6 listed (1 bitcoin, 1 ethereum, 1 tron, 1 arbitrum, 1 optimism, 1 base), 0 listed before: the address swaps are paid into on each chain.
+- rhino.fi (https://api.rhino.fi/bridge/configs), as of 2026-12-20: 5 listed (1 ethereum, 1 tron, 1 arbitrum, 1 optimism, 1 base), 0 listed before: its bridge contract on each chain.
+- deBridge (https://docs.debridge.com/dln-details/overview/deployed-contracts), as of 2026-12-20: 25 listed (5 ethereum, 5 tron, 5 arbitrum, 5 optimism, 5 base), 0 listed before: the order contracts of its liquidity network (orders placed, filled, routed) on each chain.
 <!-- END generated by tools/import_bridge_apis.py -->
 
 <!-- BEGIN generated by tools/import_justlend.py; edit the tool, not this section -->

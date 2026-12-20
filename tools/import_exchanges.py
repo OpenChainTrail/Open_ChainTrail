@@ -371,14 +371,36 @@ def fetch_binance(_date):
 OKX_ZIP = re.compile(r"https://static\.okx\.com/cdn/okx/por/chain/por_csv_(\d{10})_V\d+\.zip")
 
 
-def fetch_okx(_date):
-    """The download page lists every snapshot; the newest is read."""
-    page = http_get("https://www.okx.com/proof-of-reserves/download").decode("utf-8", "replace")
-    found = sorted({(m.group(1), m.group(0)) for m in OKX_ZIP.finditer(page)})
+def _okx_version(link):
+    return int(re.search(r"_V(\d+)\.zip$", link).group(1))
+
+
+def fetch_okx(_date, get=None):
+    """The download page lists every snapshot; the newest is read. A snapshot can be listed in
+    several versions; the highest the store serves is read: on 2026-12-20 the page linked
+    `por_csv_2026120300_V2.zip`, which answered 404, beside `_V1`, which it served. A 404 for
+    every version of the newest snapshot, or any other failure, stops the source: an older
+    month is never read in its place."""
+    get = get or http_get
+    page = get("https://www.okx.com/proof-of-reserves/download").decode("utf-8", "replace")
+    found = {(m.group(1), m.group(0)) for m in OKX_ZIP.finditer(page)}
     if not found:
         raise ValueError("OKX: no snapshot link on the download page")
-    time.sleep(PAUSE_SECONDS)
-    with zipfile.ZipFile(io.BytesIO(http_get(found[-1][1]))) as z:
+    newest = max(snapshot for snapshot, _ in found)
+    links = sorted((link for snapshot, link in found if snapshot == newest), key=_okx_version,
+                   reverse=True)
+    body = None
+    for link in links:
+        time.sleep(PAUSE_SECONDS)
+        try:
+            body = get(link)
+            break
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                raise
+    if body is None:
+        raise ValueError(f"OKX: no version of snapshot {newest} is served ({len(links)} listed)")
+    with zipfile.ZipFile(io.BytesIO(body)) as z:
         names = [n for n in z.namelist() if n.endswith(".csv")]
         if len(names) != 1:
             raise ValueError(f"OKX: expected one CSV in the snapshot, found {names}")
@@ -448,7 +470,8 @@ def fetch_block(_date):
     return {"block.zip": http_get("https://block.xyz" + links[0])}
 
 
-BITSTAMP_MAX_PAGES = 20
+# 2026-12-20: the list had grown from one page to about 30 (Bitstamp now lists far more wallets).
+BITSTAMP_MAX_PAGES = 100
 
 
 def fetch_bitstamp(_date, get=None):

@@ -439,6 +439,45 @@ class Fetching(unittest.TestCase):
         got = json.loads(ie.fetch_bitstamp("2026-12-17", two_pages)["bitstamp.json"])
         self.assertEqual(len(got["wallets"]["BTC"]), 2)
 
+    def test_okx_reads_the_highest_version_of_the_newest_snapshot_it_serves(self):
+        import urllib.error
+        import zipfile
+        base = "https://static.okx.com/cdn/okx/por/chain/por_csv_"
+        page = (f'<a href="{base}2026110100_V1.zip"></a><a href="{base}2026120300_V1.zip"></a>'
+                f'"download":"{base}2026120300_V2.zip"').encode()
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w") as z:
+            z.writestr("por.csv", "coin,Type,Network,Snapshot Height,address,amount,message\n")
+        asked = []
+
+        def served(url, missing=("2026120300_V2",)):
+            asked.append(url)
+            if url.endswith("/download"):
+                return page
+            if any(m in url for m in missing):
+                raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+            return archive.getvalue()
+
+        got = ie.fetch_okx("2026-12-20", served)
+        self.assertIn(b"Snapshot Height", got["okx.csv"])
+        # The newest snapshot's V2 first, then its V1; never the month before.
+        self.assertEqual([u.rsplit("_", 2)[-2:] for u in asked[1:]],
+                         [["2026120300", "V2.zip"], ["2026120300", "V1.zip"]])
+
+        def none_served(url):
+            return served(url, missing=("2026120300",))
+
+        with self.assertRaises(ValueError):
+            ie.fetch_okx("2026-12-20", none_served)
+
+        def refused(url):
+            if url.endswith("/download"):
+                return page
+            raise urllib.error.HTTPError(url, 503, "Unavailable", {}, None)
+
+        with self.assertRaises(urllib.error.HTTPError):
+            ie.fetch_okx("2026-12-20", refused)
+
 
 if __name__ == "__main__":
     unittest.main()

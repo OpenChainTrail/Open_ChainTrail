@@ -87,6 +87,9 @@ GitHub also say what the accuracy gate checked on that commit.
   now labelled Kraken at Medium confidence, with the filing and its date as the source.
 - Tornado Cash labels now say that OFAC removed Tornado Cash from its sanctions list on 2025-03-21: the label
   says the contracts are Tornado Cash's, not that they are sanctioned now.
+- Bitstamp's own wallet list is read in full: 653 wallets on Bitcoin, Ethereum, Tron and Base (11 before), the
+  first Bitcoin ones among them.
+- THORChain's vault addresses are refreshed (62 now), and the other bridge and swap services' lists rechecked.
 
 **Checks and small fixes**
 - The app is about 87 MB smaller once installed: the built-in address lists are stored in a compact form that

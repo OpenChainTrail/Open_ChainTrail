@@ -5,7 +5,7 @@ title = "THORChain: vault addresses and routers its nodes state"
 source = "https://docs.thorchain.org/"
 publisher = "THORChain (the state of its nodes)"
 licence = "Stated by the network so that anyone can pay into it; only the addresses and what the network calls them are taken (facts)"
-as_of = "2026-12-13"
+as_of = "2026-12-20"
 description = "Read from https://gateway.liquify.com/chain/thorchain_api/thorchain/inbound_addresses and /thorchain/vaults/asgard: the addresses THORChain's nodes hold together and its routers, on Bitcoin, Ethereum, Tron and Base. Funds paid in are swapped and paid out on another chain. The vaults change every few days; an address no longer listed is kept with the date it was last listed (medium confidence)."
 category = "bridge"
 confidence = "high"
@@ -69,4 +69,41 @@ base = [
     "0x8c479a5882246ee5dd6937f128712e7f30eeb3a5",
     "0xf5f4ef1edc78d91ba7ddb8be70435e3735d3a26e",
     "0xfc303520cd7ae3fd626ecf7efaf55e560a07246a",
+]
+
+[[group]]
+entity = "THORChain"
+role = "vault address (funds of the network's pools, held by its nodes together)"
+listed_from = "2026-12-20"
+bitcoin = [
+    "bc1q5m8pswvmxw60ff3q6trpth7tvjrxld9mdl2ck2",
+    "bc1q62jdkwdwxhuxrtdz85e2gftc50fshnf3u7ze8w",
+    "bc1q928k8j4kerej2sxel55euwdk0qe70swhfvp0gu",
+    "bc1q94d269y7agguvnt0vsh58equln7ra3wmdvjmr7",
+    "bc1qq7q55q00lfyuqvea56ufzer4ud84frkeyf6rdg",
+    "bc1qszlynyyzug0ddj6wdnfmeczcchvyppv3pf55hq",
+]
+ethereum = [
+    "0x1375a84f38edbefe8dfb6f25f849218bbc9abc13",
+    "0x6fd92d79748f3b32d5a4b29f5742e3dd52009aee",
+    "0x8f410a6999f56703f9299df5fbb7e43e07c1324e",
+    "0xb9b983e45316b925b08b7bb793f3000ea4845dd7",
+    "0xefe6e355bb28a53668fd3a835f82a7b4ce3bc205",
+    "0xfcce0e356a4bdf657c1a62c343bf965b039e517b",
+]
+tron = [
+    "TBk6ngpSsKJZYecWsi8M8uTFvDrLbidNFg",
+    "TLAcB7qmnJXNtmVVLoeuLumXFNyk62Cy6F",
+    "TP2fYbXBBfWB2ovZNaiF542PNCHJYnPHZP",
+    "TSuEFNQYdWxX1EWR1dE5TCSCbekSKhJ7w7",
+    "TXqh6HeUwK648HqPafRUfWdELnLyoi85Ug",
+    "TZ1v8PS4QQbWnbWT7UeVzJ23A6sX7gjxfr",
+]
+base = [
+    "0x1375a84f38edbefe8dfb6f25f849218bbc9abc13",
+    "0x6fd92d79748f3b32d5a4b29f5742e3dd52009aee",
+    "0x8f410a6999f56703f9299df5fbb7e43e07c1324e",
+    "0xb9b983e45316b925b08b7bb793f3000ea4845dd7",
+    "0xefe6e355bb28a53668fd3a835f82a7b4ce3bc205",
+    "0xfcce0e356a4bdf657c1a62c343bf965b039e517b",
 ]

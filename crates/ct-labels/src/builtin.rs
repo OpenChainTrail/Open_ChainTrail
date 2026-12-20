@@ -96,6 +96,30 @@ mod tests {
         assert!(all.iter().all(|r| r.entity.starts_with("Kraken")));
     }
 
+    /// Bitstamp's wallet transparency list grew from 11 to 653 addresses on our chains (2026-12-20),
+    /// its Bitcoin wallets among them, and names the wallets the crawl called "Bitstamp 2" to "6".
+    #[test]
+    fn bitstamps_own_list_names_its_bitcoin_wallets() {
+        let index = crate::LabelIndex::with_builtin().unwrap();
+        let address = ct_core::Address::parse(
+            ct_core::Chain::Bitcoin,
+            "31hsam8EVqBubkP9Ph4RNfEYr69VVB3mTu",
+        )
+        .unwrap();
+        let all = index.all(&address);
+        assert_eq!(all[0].pack_id, "ex-bitstamp");
+        assert_eq!(all[0].confidence, ct_core::Confidence::High);
+        assert_eq!(all[0].basis, Some(crate::Basis::EntityPublished));
+        let crawl = ct_core::Address::parse(
+            ct_core::Chain::Ethereum,
+            "0x1522900b6dafac587d499a862861c0869be6e428",
+        )
+        .unwrap();
+        let all = index.all(&crawl);
+        assert_eq!(all[0].pack_id, "ex-bitstamp");
+        assert!(all.iter().all(|r| r.entity.starts_with("Bitstamp")));
+    }
+
     /// A label the project matched itself is never worded as an authority's or the entity's own
     /// statement (independent review of 2026-12-15): a group whose role says it was inferred or
     /// matched, or a sending or paying wallet a filing does not print, states `derived`.
