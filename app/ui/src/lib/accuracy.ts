@@ -231,8 +231,20 @@ const SCENARIOS: Record<string, string> = {
 export function factCheckLine(s: FactCheckSet): string {
   const chain = CHAIN_LABEL[s.chain] ?? s.chain;
   return s.sampled
-    ? `${chain}: ${s.traces} traces from transactions picked at random from the chain (${s.forward} forward, ${s.backward} backward).`
+    ? `${chain}: ${s.traces} traces from transactions picked at random from the chain (${s.forward} forward, ${s.backward} backward; ${s.candidates} considered).`
     : `${chain}: ${s.traces} ${s.traces === 1 ? "trace" : "traces"} chosen to cover special cases${SCENARIOS[s.chain] ? ` (${SCENARIOS[s.chain]})` : ""}.`;
+}
+
+/** How a sampled trace got into the set (ADR-0035 A.5), short and in full. A wrong fact never left
+ * a trace out quietly: the bound below would then say nothing. */
+export const ADMISSION_SHORT =
+  "A wrong fact found while the set was made stopped the sampling until its cause was fixed: no trace was skipped for one.";
+export const ADMISSION_MORE =
+  "Each sampled trace was recorded, replayed and checked live once before it went in. A wrong fact found that way stopped the sampler: its cause (in the tracer, a data reader or the checker) was found and fixed before sampling went on. The others considered were left out, each listed with its reason in the set: traces whose facts could not all be checked (no second source could answer, or checking them would take longer than its time budget) and, on Ethereum and Tron, starts at an address with more than 20 movements, where a trace this short follows nothing.";
+
+/** What the 95% bounds cover: short traces like the sampled ones, as they were sampled. */
+export function boundScope(sampledTraces: number): string {
+  return `This covers short traces like the ${sampledTraces} sampled ones: labels off and, on Ethereum and Tron, a start address with at most 20 movements. Longer traces, busier starts and the label rules are outside it.`;
 }
 
 /** What the facts checks show, once a release passed them: at 95% confidence, a bound per chain. */

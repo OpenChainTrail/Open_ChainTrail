@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
 import rates from "./errorRates.json";
-import { FACT_CHECKS, MEASURED, type MeasuredRow, PLAIN, accuracyItems, factBoundLine, itemsForRule, rateText, unknownRules } from "./accuracy";
+import {
+  ADMISSION_MORE,
+  ADMISSION_SHORT,
+  FACT_CHECKS,
+  MEASURED,
+  type MeasuredRow,
+  PLAIN,
+  accuracyItems,
+  boundScope,
+  factBoundLine,
+  factCheckLine,
+  itemsForRule,
+  rateText,
+  unknownRules,
+} from "./accuracy";
 import { RULES } from "./rules";
 
 describe("accuracy (ADR-0040)", () => {
@@ -45,6 +59,21 @@ describe("accuracy (ADR-0040)", () => {
     expect(itemsForRule("change")).toEqual([]);
     // Every rule a measured row names is a rule of the engine.
     for (const p of Object.values(PLAIN)) for (const r of p.rules) expect(RULES.some((x) => x.id === r)).toBe(true);
+  });
+
+  it("says a wrong fact stopped the sampling, never that failing traces were left out (ADR-0035 A.5)", () => {
+    // No sentence says a trace was kept out for a wrong fact: a wrong fact stopped the sampler instead.
+    for (const sentence of `${ADMISSION_SHORT} ${ADMISSION_MORE}`.split(/(?<=\.) /)) {
+      expect(/wrong/i.test(sentence) && /left out|not let in|kept out/i.test(sentence), sentence).toBe(false);
+    }
+    expect(ADMISSION_SHORT).toContain("stopped the sampling");
+    expect(ADMISSION_MORE).toContain("could not all be checked");
+    expect(ADMISSION_MORE).toContain("more than 20 movements");
+    // The bound is said to cover traces as they were sampled, busy starts outside it.
+    expect(boundScope(230)).toContain("the 230 sampled ones");
+    expect(boundScope(230)).toContain("at most 20 movements");
+    // Each sampled set says how many candidates were considered, from the generated file.
+    for (const s of FACT_CHECKS.filter((x) => x.sampled)) expect(factCheckLine(s)).toContain(`${s.candidates} considered`);
   });
 
   it("states a bound on wrong facts only for sampled sets", () => {

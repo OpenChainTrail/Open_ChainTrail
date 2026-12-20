@@ -6,11 +6,14 @@
 import { useEffect } from "react";
 import {
   type AccuracyItem,
+  ADMISSION_MORE,
+  ADMISSION_SHORT,
   FACT_CHECKS,
   KINDS,
   NOT_A_PROMISE,
   NOT_MEASURED,
   accuracyItems,
+  boundScope,
   factBoundLine,
   factCheckLine,
   rateText,
@@ -160,13 +163,20 @@ export function AccuracyView({ row }: { row?: string }) {
             {total} recorded traces were checked fact by fact by a separate checker with its own request and reading code,
             which reads the chain from other sources than the tracer. For Bitcoin it rebuilds each transaction from its raw data and
             checks the block's proof and two independent block explorers. For Ethereum, its rollups and Tron it asks a
-            second data provider. A trace with any wrong or unconfirmed fact was not let into the set.
+            second data provider.
           </p>
           <ul className="acc-sets">
             {FACT_CHECKS.map((s) => (
               <li key={s.set}>{factCheckLine(s)}</li>
             ))}
           </ul>
+          <p>{ADMISSION_SHORT}</p>
+          <details className="fold">
+            <summary>How a trace got into the set</summary>
+            <p className="small" style={{ maxWidth: "75ch" }}>
+              {ADMISSION_MORE}
+            </p>
+          </details>
           <p>
             <strong>Before every release, all of them are checked again, live. One wrong fact stops the release.</strong>{" "}
             The reports these traces give are also compared with a second tracer written only from the published method,
@@ -174,9 +184,8 @@ export function AccuracyView({ row }: { row?: string }) {
           </p>
           {bounds.length > 0 && (
             <p className="small muted">
-              What a passed check means, with 95% confidence: {bounds.join("; ")}. This covers short traces like the{" "}
-              {sampled.reduce((a, s) => a + s.traces, 0)} sampled ones, with labels off; longer traces and the
-              label rules are outside it.
+              What a passed check means, with 95% confidence: {bounds.join("; ")}.{" "}
+              {boundScope(sampled.reduce((a, s) => a + s.traces, 0))}
             </p>
           )}
           <p className="small muted">
