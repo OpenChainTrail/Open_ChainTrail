@@ -6,6 +6,15 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ## Unreleased (on main)
 
+**Trace several payments as one**
+- A trace can start from several payments at once: add payments on the trace form, or tick them on an address
+  page and press "Trace these payments together". The result is one trace with one accounting, so an end holds
+  its money once, whichever payment it came from. Money that passed from one of your starts into another is
+  counted once and said so.
+- "Trace further back" and "Trace onward" on a lead made of several transfers now follow all of them together
+  (it used to follow one and offer the others one by one).
+- On the command line: `--also` adds a start to `trace`.
+
 **A checked police report sooner**
 - "Report for the police" on an Ethereum or Tron trace now runs the quick check of the answer's facts first and
   saves the report with it after minutes, then runs the full check and saves the report again. The first copy

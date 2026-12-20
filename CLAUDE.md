@@ -163,6 +163,20 @@ Rough guide (name the current models in chat; no model IDs in the repository):
 - Bitcoin transaction page: `views/TxView.tsx` asks "Which address did you pay?" where it finds likely change, one
   trace per payment output (ADR-0081); `components/ChangeWarning.tsx` warns on the trace form before every output of
   such a transaction is traced
+- A trace from several starts (ADR-0095, TRACING.md "Several starts" and rule 1a): one trace, one accounting. Bitcoin
+  `Seed::Several` in `ct-trace/src/btc.rs` (forward only, `MAX_STARTS`), accounts `AccountSeed::more` with a share and
+  mixing point per start (`account/engine/mod.rs`, both directions); a traced part that reaches a seed output or
+  transfer ends there in its own lead, `StopReason::AtStart`, so nothing is followed twice; requests carry `more`
+  (`views.rs`), the command line `--also`; tests `ct-trace/tests/btc_several.rs`, `account_several.rs`
+- A trace from several starts in the UI (ADR-0095): `lib/model.ts` `Trace.starts`, `shareBase` (the traced amount
+  less the `at_start` leads, what every share is of; `isAtStart`, `leadShare`, `countedTwice`, `seedAmountAt`), the
+  words in `lib/starts.ts` (the Story's first line, the reports' start blocks and table, `components/StoryView.tsx`)
+  and "Counted at another start" in `lib/meaning.ts` (a new switch on stop reasons handles `at_start`: an amount,
+  no share, no end, no follow-up); links carry the other starts in `more` (`lib/route.ts`, `MAX_STARTS` as the
+  engine's); the forms' rows `components/MorePayments.tsx` (`lib/btcForm.ts`, `lib/accountForm.ts`: Bitcoin forward
+  only); a lead of several transfers followed whole, `nextTrace` in `components/DetailsPanel.tsx`; address pages'
+  ticked payments, `lib/tickStarts.ts` + `components/TickBar.tsx`; the workbook's Starts sheet; the made-up traces
+  `fixtures/synthetic-eth_trace_several*.json`, checked by `lib/starts.test.ts` and `e2e/starts.e2e.mjs`
 - Privacy in the UI: `lib/privacy.ts` is the one list of hosts per chain and action (Settings' "Who sees your
   lookups", `components/Privacy.tsx`, linked from the start page; a new host in the code needs its line there,
   in PRIVACY.md and in the README: `privacy.test.ts` checks all three); `lib/imported.ts` the imported-trace mark;
