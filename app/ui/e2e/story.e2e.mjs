@@ -544,6 +544,7 @@ try {
     check((await others.locator("summary").textContent()) === "The other 6 transfers, each a trace of its own", "the other transfers are offered");
     check((await others.locator("a").count()) === 6, "each other transfer is a trace of its own (6 links)");
     // The lead's card in the results panel says the same.
+    await openLeads(p);
     await p.locator(".side-scroll li.lead", { hasText: "8,963,326" }).first().click();
     await p.waitForTimeout(300);
     const card = (await p.locator(".details").first().textContent()) ?? "";
