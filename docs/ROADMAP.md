@@ -1132,6 +1132,19 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       `0x0` and an all-zero word always read as zero, held now by tests on saved answers (a zero token balance, a
       log at index 0) and on a transfer and a bridge delivery of zero; a transfer of zero is asked of no history,
       as the reader keeps none. Tightened: no digit (`0x`, empty), a sign or a second `0x` is no number
+- [x] The first weekly mutation run read (2026-12-20, on the commit before ADR-0094's wider parts: heuristics, the
+      Bitcoin and account engines only; no coverage run yet). Nine parts, 7 to 44 minutes each against a limit of
+      350: no part count changed. 459 missed and 20 timed out of 2,315. Tested from it: the Lightning close rule
+      (every token of the 2-of-2 script, both force-close markers), dormancy's edges and wording, the account
+      deposit pattern's edges, cluster evidence and a change guess below High, look-alikes never on Bitcoin; those
+      five files now leave two equivalent mutants (`deposit_pattern`'s guard, which `sweep_test` repeats, and
+      `mostly_dormant`'s `sampled > 0`)
+- [ ] The rest of that run's survivors to read: ct-heuristics `btc/coinjoin.rs` 30, `btc/shape.rs` 13, `btc/change.rs`
+      7, `btc/deposit.rs` 6 (threshold edges and arithmetic); ct-trace `btc.rs` 86, `btc/backward.rs` 51,
+      `btc/forward.rs` 25, the account engine 131 (now `account/engine/`), `account/allocate.rs` 41, `bridge.rs` 16,
+      `graph.rs` 13, others 14. Only the crate's own tests ran: plant each by hand against ct-verify's reference
+      comparison before adding a test. The first runs of the fact checker, parsers, labels and Stryker parts are
+      still to come
 - [ ] A mutation run on a pull request that changes a rule, limited to the files it changes
 - [x] The 3D view's stage split into its parts (`components/scene3d/`: `createStage` in `stage.ts` wires set-up, points,
       links, names, camera, map, input and picture), behaviour unchanged (`e2e/space`, `fp`, `snips` the same)

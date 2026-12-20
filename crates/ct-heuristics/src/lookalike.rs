@@ -250,6 +250,12 @@ mod tests {
         assert_eq!(shared_ends(&a, &eth(REAL)), None);
         let btc = Address::parse(Chain::Bitcoin, "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa").unwrap();
         assert_eq!(shared_ends(&btc, &btc), None);
+        // Two Bitcoin addresses of one length are not compared either (the rule is for
+        // account addresses; these two share their first character).
+        let other = Address::parse(Chain::Bitcoin, "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S").unwrap();
+        assert_eq!(btc.as_str().len(), other.as_str().len());
+        assert_eq!(shared_ends(&btc, &other), None);
+        assert_eq!(look_alike(&btc, &other), None);
     }
 
     /// A real page: the address a 2025 seizure affidavit calls Target Property 36 (the UI's
