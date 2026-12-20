@@ -86,6 +86,15 @@ The log file holds no addresses or transaction hashes in its warnings, and is ke
 with one older copy. A second copy of ChainTrail still running can write its lookups back into the
 cache after this: close every other copy of the app first.
 
+## Pictures you add to a case
+
+A phone or camera writes details into a picture's file, often without saying so: where it was
+taken (a GPS position), the camera or phone, a name, the time and the software. ChainTrail takes
+them out of every picture you add, so they never reach a report or an exported case file; what the
+picture shows does not change. The sheet says what the file holds before you add it, and a box,
+unticked to begin with, keeps the original file instead. A picture's fingerprint is of the file as
+kept; the record also keeps the fingerprint of the file as you added it.
+
 ## Case files you receive
 
 A trace in a case file imported from elsewhere is marked *Imported from another case file: not
@@ -93,6 +102,12 @@ checked on this computer* until Verify facts passes for it on your computer: unt
 it shows is what the file said. After that it is marked *Imported from another case file: its
 facts were checked here; its result is the file's*: the facts it read were checked, but its leads,
 amounts and ends were not made again here (run it again for that).
+
+A case file, or a label pack, holding text that would read as something it is not is refused, and
+the refusal says where: a text-direction character (which can show "Coin" and "esab" as "Coinbase")
+or an invisible one in a name, a label or a trace's result, or a text-direction character in notes
+and other words. Pictures in it are cleaned as above, unless their record says the person who added
+them kept the original by choice.
 
 ## Protecting what is on your computer
 

@@ -724,7 +724,7 @@ mod tests {
         assert!(export.evidence.contains_key(&trace_id));
         let copy = s
             .case_import(crate::cases::CaseImportRequest {
-                bundle: serde_json::to_value(&export).unwrap(),
+                bundle: serde_json::value::to_raw_value(&export).unwrap(),
             })
             .unwrap();
         assert!(

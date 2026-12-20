@@ -25,6 +25,7 @@ import { normalizeItem } from "../lib/cases";
 import { shortSeed } from "../lib/format";
 import { recordText, sameRecord } from "../lib/memory";
 import { snippet } from "../lib/search";
+import { cleanPicture, hiddenWords } from "../lib/pictureClean";
 import { sha256Hex } from "../lib/sha256";
 import { MAX_BYTES, MAX_SIDE, MAX_WORDS, fromBase64, pictureHeader, toBase64 } from "../lib/snips";
 
@@ -113,6 +114,44 @@ function pictureText(p: CasePicture): string {
 }
 
 const capital = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+
+// The service's check of imported text (ct_core::text, cases/imported_text.rs), enough for mock
+// mode: text-direction characters anywhere; with `all` (a trace's result), invisible ones too,
+// and a token's symbol is left as the chain wrote it.
+const REORDERS = /[\u202A-\u202E\u2066-\u2069]/u;
+const INVISIBLE = /[\u200B-\u200F\u2060-\u2064\uFEFF\u00AD\u061C\u180E]/u;
+const HIDDEN_WHY = "Such a character can make text read as something it is not (another name, or letters in another order), so ChainTrail does not take it.";
+
+function hiddenIn(v: unknown, all: boolean, at = "its top"): { at: string; what: string } | null {
+  const said = (s: string) => {
+    const r = REORDERS.exec(s) ?? (all ? INVISIBLE.exec(s) : null);
+    if (!r) return null;
+    const code = `U+${r[0].codePointAt(0)!.toString(16).toUpperCase().padStart(4, "0")}`;
+    return REORDERS.test(r[0]) ? `a text-direction character (${code})` : `an invisible character (${code})`;
+  };
+  if (typeof v === "string") {
+    const what = said(v);
+    return what ? { at, what } : null;
+  }
+  if (Array.isArray(v)) {
+    for (const [i, x] of v.entries()) {
+      const h = hiddenIn(x, all, `${at === "its top" ? "" : at}[${i}]`);
+      if (h) return h;
+    }
+    return null;
+  }
+  if (v && typeof v === "object") {
+    for (const [k, x] of Object.entries(v)) {
+      const path = at === "its top" ? k : `${at}.${k}`;
+      const name = said(k);
+      if (name) return { at: `${path}, in the name of a field`, what: name };
+      if (all && k === "symbol" && typeof x === "string") continue;
+      const h = hiddenIn(x, all, path);
+      if (h) return h;
+    }
+  }
+  return null;
+}
 
 const now = () => Math.floor(Date.now() / 1000);
 const fail = (kind: string, message: string) => {
@@ -530,8 +569,27 @@ export function mockCaseCall(name: keyof Commands, req: unknown): unknown {
       };
     }
     case "case_import": {
-      const b = q.bundle as { format?: string; case?: CaseFile; traces?: (Saved & { id: string })[] };
+      // The file's text, as the UI sends it (cases.rs `ImportText`), or its JSON.
+      let bundle: unknown = q.bundle;
+      if (typeof bundle === "string") {
+        try {
+          bundle = JSON.parse(bundle);
+        } catch {
+          fail("invalid_input", "This file is not a ChainTrail case file (it is not JSON).");
+        }
+      }
+      const b = bundle as { format?: string; case?: CaseFile; traces?: (Saved & { id: string })[]; pictures?: Record<string, string> };
       if (b?.format !== "chaintrail-case-export" || !b.case) fail("invalid_input", "This file is not a ChainTrail case export file");
+      // Text that reads as something it is not is refused (`imported_text.rs`): anywhere in a
+      // trace's result, and text-direction characters in the case's own words.
+      const where = hiddenIn(b.case, false);
+      if (where) fail("invalid_input", `The case file holds ${where.what} (at ${where.at}). ${HIDDEN_WHY} Remove it.`);
+      for (const t of b.traces ?? []) {
+        for (const [part, v, all] of [["request", t.request, true], ["report", t.view, true], ["screen state", t.view_state, false]] as const) {
+          const h = hiddenIn(v, all);
+          if (h) fail("invalid_input", `This case file was not imported: the ${part} of its trace ${t.id} (at ${h.at}) holds ${h.what}. ${HIDDEN_WHY} Run that trace again on this computer instead, or ask for the file again without it.`);
+        }
+      }
       const c = mockCaseCall("case_create", { title: b.case!.title, notes: b.case!.notes, imported: true }) as CaseFile;
       const out = structuredClone(c);
       // Ids are kept, so findings and bookmarks still point at the same traces.
@@ -549,31 +607,44 @@ export function mockCaseCall(name: keyof Commands, req: unknown): unknown {
       out.next_finding = num(out.findings.map((f) => f.id), b.case!.next_finding);
       out.bookmarks = b.case!.bookmarks ?? [];
       out.next_bookmark = num(out.bookmarks.map((x) => x.id), b.case!.next_bookmark);
-      // A picture whose bytes do not give its fingerprint is not kept (cases.rs `import`).
-      const files = (q.bundle as { pictures?: Record<string, string> }).pictures ?? {};
+      // A picture whose bytes do not give its fingerprint is not kept; one whose details were not
+      // kept by choice is cleaned here (cases.rs `import`, pictures.rs `import_picture`).
+      const files = b.pictures ?? {};
       const dropped: string[] = [];
+      const cleaned: string[] = [];
       out.pictures = [];
       for (const p of b.case!.pictures ?? []) {
         const data = files[p.id];
-        let ok = false;
+        let bytes: Uint8Array | null = null;
         try {
-          ok = !!data && sha256Hex(fromBase64(data)) === p.sha256;
+          bytes = data ? fromBase64(data) : null;
         } catch {
-          ok = false;
+          bytes = null;
         }
-        if (!ok) {
+        if (!bytes || sha256Hex(bytes) !== p.sha256) {
           dropped.push(p.id);
           continue;
         }
-        out.pictures.push(p);
-        putPicture(`${c.id}/${p.id}`, data!);
+        const keep = p.hidden?.kept === true;
+        const clean = keep ? null : cleanPicture(bytes, p.format);
+        if (clean) {
+          cleaned.push(p.id);
+          const added = p.sha256;
+          bytes = clean.bytes;
+          out.pictures.push({ ...p, bytes: bytes.length, sha256: sha256Hex(bytes), hidden: { found: clean.found, added_sha256: added } });
+        } else {
+          out.pictures.push(p);
+        }
+        putPicture(`${c.id}/${p.id}`, toBase64(bytes));
       }
       out.next_picture = num(out.pictures.map((p) => p.id), b.case!.next_picture);
       if (out.pictures.length === 0) delete out.pictures;
       out.version = versionOf(out);
       s.cases[c.id] = out;
       save(s);
-      const note = dropped.length > 0 ? `; picture${dropped.length === 1 ? "" : "s"} ${dropped.join(", ")} not kept: the file did not give the fingerprint recorded` : "";
+      const cleanedNote =
+        cleaned.length > 0 ? `; the details a camera or phone hides in a file were taken out of picture${cleaned.length === 1 ? "" : "s"} ${cleaned.join(", ")}` : "";
+      const note = (dropped.length > 0 ? `; picture${dropped.length === 1 ? "" : "s"} ${dropped.join(", ")} not kept: the file did not give the fingerprint recorded` : "") + cleanedNote;
       append(s, c.id, [{ kind: "case_imported", subject: "case", text: `Case imported from a file: ${out.title}${note}` }]);
       return out;
     }
@@ -654,6 +725,11 @@ export function mockCaseCall(name: keyof Commands, req: unknown): unknown {
       const words = String(q.words ?? "").trim();
       if (words.length > MAX_WORDS) fail("invalid_input", "The words on the picture are too long.");
       const kind = q.kind as CasePicture["kind"];
+      // The details a camera or phone hides in the file are taken out unless the person chose to
+      // keep them; the fingerprint is of the file as kept (pictures.rs `add_picture`).
+      const clean = cleanPicture(data, head!.format);
+      const kept = clean && !q.keep_details ? clean.bytes : data;
+      const hidden: CasePicture["hidden"] = clean ? (q.keep_details ? { found: clean.found, kept: true } : { found: clean.found, added_sha256: sha256Hex(data) }) : undefined;
       return change((c, log) => {
         const p: CasePicture = {
           id: `p${c.next_picture ?? 1}`,
@@ -662,8 +738,9 @@ export function mockCaseCall(name: keyof Commands, req: unknown): unknown {
           words,
           taken_at: Math.min(Number(q.taken_at ?? now()), now()),
           ...head!,
-          bytes: data.length,
-          sha256: sha256Hex(data),
+          bytes: kept.length,
+          sha256: sha256Hex(kept),
+          ...(hidden ? { hidden } : {}),
         };
         if (kind === "supplied") {
           if (q.trace || q.view || q.lead !== null || (q.points as unknown[] | undefined)?.length || String(q.shows ?? "").trim())
@@ -681,8 +758,13 @@ export function mockCaseCall(name: keyof Commands, req: unknown): unknown {
           if (!p.shows) fail("invalid_input", "Say what the picture shows.");
         }
         c.next_picture = (c.next_picture ?? 1) + 1;
-        putPicture(`${id}/${p.id}`, toBase64(data));
-        log({ kind: "picture_added", subject: `picture:${p.id}`, text: `${capital(pictureText(p))} kept (${p.width} × ${p.height}, SHA-256 ${p.sha256})` });
+        putPicture(`${id}/${p.id}`, toBase64(kept));
+        const said = !hidden
+          ? ""
+          : hidden.kept
+            ? `; kept with the details its file hides (${hiddenWords(hidden.found)}), as chosen`
+            : `; the details its file hid (${hiddenWords(hidden.found)}) were taken out, the file as added had SHA-256 ${hidden.added_sha256}`;
+        log({ kind: "picture_added", subject: `picture:${p.id}`, text: `${capital(pictureText(p))} kept (${p.width} × ${p.height}, SHA-256 ${p.sha256})${said}` });
         c.pictures = [...(c.pictures ?? []), p];
       });
     }

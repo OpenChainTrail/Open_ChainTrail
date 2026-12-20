@@ -42,13 +42,9 @@ export function CasesView() {
     }
     setImportNote(`Reading ${file.name}…`);
     try {
-      let bundle: unknown;
-      try {
-        bundle = JSON.parse(await file.text());
-      } catch {
-        throw new Error("That file is not a ChainTrail case file (it is not JSON).");
-      }
-      const c = await call("case_import", { bundle });
+      // Sent as the file's text: the service reads it into its own records, so a large file is
+      // never held as a tree of JSON values on the way (ADR-0090).
+      const c = await call("case_import", { bundle: await file.text() });
       setImportNote("");
       setCurrentCase({ id: c.id, title: c.title });
       go({ page: "case", id: c.id });

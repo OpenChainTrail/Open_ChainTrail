@@ -107,3 +107,10 @@ swapped after it was taken would carry the app's caption over something else.
   them as the service does (`api/mockCases.ts`).
 - The reports get no new kind of block: a picture is an `image` block (now PNG or JPEG) with its
   caption lines, in all three writers. `e2e/snips.e2e.mjs` checks it in the browser.
+
+## Addendum (2026-12-20)
+
+A picture's file is kept without the details a camera or phone hides in it (position, camera, name, time),
+unless the person ticks "Keep the original file"; the fingerprint of point 5 is of the file as kept, and the
+one of the file as added is kept beside it. Imported pictures are cleaned the same way unless their record
+says the original was kept by choice ([ADR-0090](0090-hidden-details-and-imported-text.md)).

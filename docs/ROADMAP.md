@@ -1100,6 +1100,14 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       one-line saved and imported notes; the Route table stacks "How the amount is known" below 1100 px; nothing
       widens a 360 px page; the report graph's words placed where they cover nothing (`graphText`), the short report's
       start in full; one motion wording, Settings marked once, short card names, a sheet that dims in both themes
+- [x] Hidden details and imported text (ADR-0090, an outside security review): a picture added to a case is kept
+      without what its file hides (EXIF, XMP, IPTC, PNG text, comments, thumbnails, appended data; the orientation
+      kept), unless the person ticks "Keep the original file" (unticked); the fingerprint is of the file as kept,
+      the one as added in `hidden.added_sha256`; imported pictures cleaned unless kept by choice
+      (`cases/pictures/clean.rs`, `lib/pictureClean.ts`, the same bytes on `tests/fixtures/pictures`); one check
+      of text-direction and invisible characters (`ct_core::text`) for label packs, typed labels and every string
+      of an imported case (`cases/imported_text.rs`), refused in words with the place named; imports read into
+      typed records with each trace kept as received text (a 30.5 MiB file at 5.5 times its size)
 
 ## Later
 - Watchlists and alerts when traced funds move

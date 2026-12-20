@@ -9,6 +9,11 @@
 //! The words with a snip are the app's caption (`shows`, written from the record when it was
 //! taken) and the investigator's own (`words`), always shown as theirs. A supplied picture has
 //! only the investigator's words.
+//!
+//! The details a camera or phone hides in a file (where it was taken, the camera, a name: EXIF,
+//! XMP, IPTC, PNG text) are taken out when a picture is added or imported, unless the person
+//! chose to keep the file as it is (`clean`, ADR-0090). The fingerprint is of the file as kept,
+//! the one shown, printed and exported; the file as added keeps its own in `hidden`.
 
 use std::path::Path;
 
@@ -19,6 +24,9 @@ use super::{
 };
 use crate::error::{ErrorKind, Result, ServiceError};
 use crate::fsutil::write_atomic_no_backup;
+
+mod clean;
+pub use clean::HiddenKind;
 
 /// Most pictures in one case.
 pub const MAX_PICTURES: usize = 300;
@@ -121,6 +129,23 @@ pub struct CasePicture {
     /// The investigator's place for it in its part (1 first), once they ordered the part.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub place: Option<u32>,
+    /// The details a camera or phone hid in the file as added (ADR-0090). Absent: it held none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hidden: Option<HiddenDetails>,
+}
+
+/// What a picture's file held besides the picture when it was added, and what became of it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HiddenDetails {
+    /// What it held, in the order of [`HiddenKind`].
+    pub found: Vec<HiddenKind>,
+    /// Kept in the file, by the choice of the person who added it; else they were taken out.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub kept: bool,
+    /// SHA-256 of the file as added, before they were taken out (`sha256` is of the file as
+    /// kept): whoever holds the original can show the two belong together.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub added_sha256: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -147,6 +172,10 @@ pub struct CasePictureAddRequest {
     pub taken_at: Option<u64>,
     /// The picture's file, base64 (RFC 4648 with padding).
     pub data: String,
+    /// Keep the file as it is, with the details a camera or phone hides in it (ADR-0090): only
+    /// when the person ticks it. Without it they are taken out.
+    #[serde(default)]
+    pub keep_details: bool,
 }
 
 /// Change a picture's words, whether it is printed, its crop, or its part.
@@ -348,6 +377,7 @@ fn check_record(case: &CaseFile, req: &CasePictureAddRequest) -> Result<CasePict
         crop: None,
         own: false,
         place: None,
+        hidden: None,
     };
     match req.kind {
         PictureKind::Supplied => {
@@ -469,13 +499,96 @@ fn picture_text(p: &CasePicture) -> String {
     }
 }
 
+/// What the hidden details are, in words: "where it was taken, the camera or phone and other
+/// details".
+pub fn hidden_words(found: &[HiddenKind]) -> String {
+    let words: Vec<&str> = found
+        .iter()
+        .map(|k| match k {
+            HiddenKind::Location => "where it was taken",
+            HiddenKind::Camera => "the camera or phone",
+            HiddenKind::Author => "a name",
+            HiddenKind::Other if found.len() == 1 => "details such as the time or the software",
+            HiddenKind::Other => "other details",
+        })
+        .collect();
+    match words.as_slice() {
+        [] => String::new(),
+        [one] => one.to_string(),
+        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+    }
+}
+
+/// What the activity log adds when a picture held hidden details.
+fn hidden_log(h: &Option<HiddenDetails>) -> String {
+    match h {
+        None => String::new(),
+        Some(h) if h.kept => format!(
+            "; kept with the details its file hides ({}), as chosen",
+            hidden_words(&h.found)
+        ),
+        Some(h) => format!(
+            "; the details its file hid ({}) were taken out{}",
+            hidden_words(&h.found),
+            h.added_sha256
+                .as_ref()
+                .map(|s| format!(", the file as added had SHA-256 {s}"))
+                .unwrap_or_default()
+        ),
+    }
+}
+
+/// The file to keep and its record of hidden details: taken out unless `keep` (ADR-0090).
+/// `added_sha256` is the fingerprint of the file as given.
+fn take_out_hidden(
+    bytes: Vec<u8>,
+    format: PictureFormat,
+    keep: bool,
+    added_sha256: &str,
+) -> (Vec<u8>, Option<HiddenDetails>) {
+    match clean::clean(&bytes, format) {
+        None => (bytes, None),
+        Some(c) if keep => (
+            bytes,
+            Some(HiddenDetails {
+                found: c.found,
+                kept: true,
+                added_sha256: None,
+            }),
+        ),
+        Some(c) => (
+            c.bytes,
+            Some(HiddenDetails {
+                found: c.found,
+                kept: false,
+                added_sha256: Some(added_sha256.to_string()),
+            }),
+        ),
+    }
+}
+
+fn is_sha256_hex(s: &str) -> bool {
+    s.len() == 64
+        && s.bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+/// An imported picture: its record and file as kept here, and whether its hidden details were
+/// taken out on import (the file said nothing of them, or kept them without saying it chose to).
+pub(super) struct ImportedPicture {
+    pub record: CasePicture,
+    pub bytes: Vec<u8>,
+    pub cleaned_here: bool,
+}
+
 /// The record and file of an imported picture checked as if kept here; `None` when its bytes do
-/// not give its fingerprint or size (the import says so).
+/// not give its fingerprint or size (the import says so). Its hidden details are taken out as
+/// when it is added, unless its record says the person who added it chose to keep them.
 pub(super) fn import_picture(
     case: &CaseFile,
     p: &CasePicture,
-    data: Option<&String>,
-) -> Result<Option<(CasePicture, Vec<u8>)>> {
+    data: Option<&str>,
+) -> Result<Option<ImportedPicture>> {
     check_picture_id(&p.id)?;
     if case.pictures.iter().any(|q| q.id == p.id) {
         return Err(ServiceError::invalid(format!(
@@ -495,9 +608,10 @@ pub(super) fn import_picture(
         words: p.words.clone(),
         taken_at: Some(p.taken_at.min(now())),
         data: String::new(),
+        keep_details: false,
     };
     let mut q = check_record(case, &req)?;
-    let Some(bytes) = data.and_then(|d| from_base64(d)) else {
+    let Some(bytes) = data.and_then(from_base64) else {
         return Ok(None);
     };
     let Ok((format, w, h)) = check_file(&bytes) else {
@@ -507,17 +621,39 @@ pub(super) fn import_picture(
     if sha != p.sha256 || format != p.format || w != p.width || h != p.height {
         return Ok(None);
     }
+    let kept_by_choice = p.hidden.as_ref().is_some_and(|h| h.kept);
+    let (bytes, hidden) = take_out_hidden(bytes, format, kept_by_choice, &sha);
+    let cleaned_here = hidden.as_ref().is_some_and(|h| !h.kept);
+    q.hidden = if cleaned_here || kept_by_choice {
+        hidden
+    } else {
+        // Taken out before it was exported: the record says what it held, and the file as added.
+        p.hidden.as_ref().map(|h| {
+            let mut found = h.found.clone();
+            found.sort();
+            found.dedup();
+            HiddenDetails {
+                found,
+                kept: false,
+                added_sha256: h.added_sha256.clone().filter(|s| is_sha256_hex(s)),
+            }
+        })
+    };
     q.id = p.id.clone();
     q.format = format;
     q.width = w;
     q.height = h;
     q.bytes = bytes.len() as u64;
-    q.sha256 = sha;
+    q.sha256 = ct_providers::requests::sha256_hex(&bytes);
     q.left_out = p.left_out;
     q.crop = p.crop.map(|c| check_crop(&c, w, h)).transpose()?;
     q.own = p.own && p.kind == PictureKind::View;
     q.place = p.place.filter(|n| (1..=MAX_PICTURES as u32).contains(n));
-    Ok(Some((q, bytes)))
+    Ok(Some(ImportedPicture {
+        record: q,
+        bytes,
+        cleaned_here,
+    }))
 }
 
 impl CaseStore {
@@ -527,9 +663,12 @@ impl CaseStore {
 
     /// Keeps a picture: its file written once, its record in the case with its fingerprint.
     pub fn add_picture(&self, req: CasePictureAddRequest) -> Result<CaseFile> {
-        let bytes = from_base64(req.data.trim())
+        let added = from_base64(req.data.trim())
             .ok_or_else(|| ServiceError::invalid("The picture's data is damaged."))?;
-        let (format, width, height) = check_file(&bytes)?;
+        let (format, width, height) = check_file(&added)?;
+        let added_sha256 = ct_providers::requests::sha256_hex(&added);
+        let (bytes, hidden) = take_out_hidden(added, format, req.keep_details, &added_sha256);
+        // The fingerprint is of the file as kept: the one shown, printed and exported.
         let sha256 = ct_providers::requests::sha256_hex(&bytes);
         let dir = self.pictures_dir(&req.id)?;
         let mut written: Option<std::path::PathBuf> = None;
@@ -548,6 +687,7 @@ impl CaseStore {
             p.height = height;
             p.bytes = bytes.len() as u64;
             p.sha256 = sha256.clone();
+            p.hidden = hidden.clone();
             ct_store::create_private_dir(&dir)?;
             let path = dir.join(file_name(&p));
             write_atomic_no_backup(&path, &bytes)?;
@@ -556,8 +696,9 @@ impl CaseStore {
                 ActivityKind::PictureAdded,
                 format!("picture:{}", p.id),
                 format!(
-                    "{} kept ({width} × {height}, SHA-256 {sha256})",
-                    capitalised(&picture_text(&p))
+                    "{} kept ({width} × {height}, SHA-256 {sha256}){}",
+                    capitalised(&picture_text(&p)),
+                    hidden_log(&p.hidden)
                 ),
             ));
             c.pictures.push(p);
@@ -738,18 +879,14 @@ impl CaseStore {
         }
     }
 
-    pub(super) fn write_picture_files(
-        &self,
-        id: &str,
-        files: &[(CasePicture, Vec<u8>)],
-    ) -> Result<()> {
+    pub(super) fn write_picture_files(&self, id: &str, files: &[ImportedPicture]) -> Result<()> {
         if files.is_empty() {
             return Ok(());
         }
         let dir = self.pictures_dir(id)?;
         ct_store::create_private_dir(&dir)?;
-        for (p, bytes) in files {
-            write_atomic_no_backup(&dir.join(file_name(p)), bytes)?;
+        for f in files {
+            write_atomic_no_backup(&dir.join(file_name(&f.record)), &f.bytes)?;
         }
         Ok(())
     }

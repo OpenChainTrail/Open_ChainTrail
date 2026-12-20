@@ -1653,6 +1653,7 @@ fn snip(case: &str, trace: &str, lead: Option<usize>, bytes: &[u8]) -> CasePictu
         words: "  The route I mean  ".into(),
         taken_at: None,
         data: crate::answers::base64(bytes),
+        keep_details: false,
     }
 }
 
@@ -1744,6 +1745,7 @@ async fn pictures_are_kept_with_their_fingerprint_and_go_with_their_trace() {
             words: "The exchange's reply of 3 March".into(),
             taken_at: None,
             data: crate::answers::base64(&jpeg),
+            keep_details: false,
         })
         .unwrap();
     assert_eq!(c.pictures[1].format, PictureFormat::Jpeg);

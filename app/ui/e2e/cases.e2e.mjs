@@ -514,6 +514,28 @@ try {
   await mark.getByRole("button", { name: "Verify facts" }).click();
   await page.waitForSelector(".verify-panel", { timeout: 10000 });
   check((await mark.count()) === 1, "a check that does not pass (demo mode) leaves the mark");
+
+  // A label in it that would read as another name (a text-direction character) is refused, in
+  // words, and nothing is imported (ADR-0090).
+  const tampered = JSON.parse(exported.bytes.toString("utf8"));
+  const viewText = JSON.stringify(tampered.traces[0].view);
+  const labelAt = viewText.indexOf('"entity":"') + '"entity":"'.length;
+  check(labelAt > 20, "the exported trace names a label");
+  tampered.traces[0].view = JSON.parse(`${viewText.slice(0, labelAt)}\u202E${viewText.slice(labelAt)}`);
+  await writeFile(bundlePath, JSON.stringify(tampered));
+  await page.getByRole("link", { name: "Cases", exact: true }).first().click();
+  const rows = page.locator("table.ledger tbody tr");
+  await rows.first().waitFor({ timeout: 5000 });
+  const before = await rows.count();
+  await page.getByLabel("Case file (.json)").setInputFiles(bundlePath);
+  const refused = page.locator(".error[role=alert]").filter({ hasText: "was not imported" });
+  await refused.waitFor({ timeout: 10000 });
+  const refusedText = (await refused.textContent()) ?? "";
+  check(
+    /trace t1 \(at .*entity\) holds a text-direction character \(U\+202E\)\. Such a character can make text read as something it is not/.test(refusedText) && !refusedText.includes("\u202E"),
+    `a label that would read as another name is refused in words, naming where (${refusedText.slice(0, 120)})`,
+  );
+  check((await rows.count()) === before, "and no case is imported");
   await rm(bundlePath, { force: true });
   await page.goto(ownCase);
   await page.waitForSelector(".case-trace", { timeout: 10000 });

@@ -1465,7 +1465,8 @@ impl AppService {
 
     /// Add an exported case as a new case.
     pub fn case_import(&self, req: cases::CaseImportRequest) -> Result<cases::CaseFile> {
-        self.case_store()?.import(req.bundle)
+        self.case_store()?
+            .import(cases::ImportText::from_request(req.bundle)?)
     }
 }
 
