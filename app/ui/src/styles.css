@@ -5363,6 +5363,16 @@ details.story-step-body[open] > .story-line {
   font-weight: 600;
 }
 
+/* The freeze route (ADR-0084): one line per freezable token still at the address, its fold under it. */
+.freeze-route {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+}
+.freeze-route p {
+  margin: 0;
+}
+
 /* A look-alike address (ADR-0059): both addresses in full, what they share strong and what
    differs plain, so the difference is where the eye lands. */
 .callout.lookalike {

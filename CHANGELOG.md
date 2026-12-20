@@ -24,6 +24,12 @@ GitHub also say what the accuracy gate checked on that commit.
   button traces that payment alone. Tracing every output is still there, and says it includes the change.
 - The trace form warns when it would trace every output of such a transaction, and offers a trace of each payment.
 
+**Freeze route for USDT and USDC**
+- An address page that finds USDT or USDC still at the address, not frozen, now says so first, with what to do:
+  Tether and Circle can freeze their tokens at an address when the police ask, so tell them quickly.
+- The Story of a USDT or USDC trace says the same for the address the payment went to, and reports say where to
+  check it.
+
 **A label's caution goes with it**
 - Where a label carries a caution (what it does not establish), the trace's details, its reports and its CSV and
   Excel files now show it, with who stands behind the label (the exchange's own list, an official record, our own

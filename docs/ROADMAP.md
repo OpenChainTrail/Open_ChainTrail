@@ -1072,6 +1072,10 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       source's statement; Low labels said "labelled … (Low)" in Story lines; reports' "How it is known" and a
       "Caution" row; the labels table and the Excel "Labels" sheet list the ends too, with basis and caution; CSV
       and Excel leads gain `label_stated_by` and `label_caution` (`labelRecord`, `traceLabels` in `lib/model.ts`)
+- [x] The freeze route (ADR-0084): an address holding an official token its issuer can freeze says so first on its
+      page ("holds 21,836.00 USDT now, and it is not on Tether's freeze list … tell the police quickly"), and the
+      Story of a forward trace of such a token says it for the address paid (read once per session); reports say
+      the route and where the balance is read (`lib/freezeRoute.ts`, `components/FreezeRoute.tsx`)
 
 ## Later
 - Watchlists and alerts when traced funds move

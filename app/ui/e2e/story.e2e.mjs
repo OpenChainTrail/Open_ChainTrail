@@ -247,6 +247,15 @@ try {
   await acct.locator("a.example", { hasText: "Tron: a USDT (TRC-20) payment followed onward" }).click();
   await acct.locator(".story-headline").waitFor();
   check(/reached addresses labelled or detected as exchanges/.test(await acct.locator(".story-headline").textContent()), "an exchange reached is the headline, named as labelled or detected");
+  // The freeze route (ADR-0084): USDT still at the address paid, not frozen, said in one line.
+  const freezeLine = acct.locator(".story-answer .freeze-route .callout");
+  await freezeLine.waitFor({ timeout: 10000 }).catch(() => {});
+  check(
+    /^The address the traced payment went to \(.+\) holds 21,836\.00 USDT now, and it is not on Tether's freeze list\. Tether can freeze USDT at an address when the police ask/.test(
+      (await freezeLine.textContent().catch(() => "")) ?? "",
+    ),
+    "the Story says the address paid still holds USDT, not frozen, and that Tether can freeze it when the police ask",
+  );
   // The window never scrolls the app away (ADR-0082): after a lead is chosen in the results
   // panel and the wheel turns over the top bar, the page is the window's height, unmoved.
   await acct.locator(".side-scroll .lead").first().click();

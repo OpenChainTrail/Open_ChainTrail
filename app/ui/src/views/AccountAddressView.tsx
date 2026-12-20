@@ -8,6 +8,7 @@ import { AccountWho, AssetTag, OtherEvmChains, transferKindHelp, transferKindNam
 import { SourceLine } from "../components/Advanced";
 import { Amount, ErrorBox, Id, Loading, useLoad } from "../components/bits";
 import { FreezeLists } from "../components/FreezeLists";
+import { FreezeRouteNote } from "../components/FreezeRoute";
 import { LookalikeNotice } from "../components/Lookalike";
 import { Why } from "../components/Why";
 import { CHAIN_NAMES, tokenStatus } from "../lib/assets";
@@ -201,6 +202,8 @@ export function AccountAddressView({ chain, address }: { chain: AccountChain; ad
                 </p>
                 </details>
               )}
+              {/* A token its issuer can freeze, still here and not frozen: said first (ADR-0084). */}
+              <FreezeRouteNote chain={chain} view={data} who="This address" />
               <TokenBalances chain={chain} tokens={data.tokens} error={data.tokens_error} />
               <FreezeLists freezes={data.freezes} error={data.freezes_error} />
             </section>

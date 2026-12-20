@@ -13,6 +13,7 @@
 // are laid out as a PDF (`pdf.ts`) or written as an HTML file (`html.ts`).
 
 import { busyStartNote, busyStartReportLines } from "./busyStart";
+import { freezeRouteBlocks } from "./freezeRoute";
 import { lookalikeReportLines } from "./lookalike";
 import { FACT_CHECKS, NOT_A_PROMISE, factCheckLine, itemsForRules, rateText } from "./accuracy";
 import { bridgeExitText, cap } from "./bridge";
@@ -437,6 +438,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   out.push(...busyStartBlocks(t));
   if (!ctx.answered) out.push(...answerBlocks(t));
   out.push(...listingBlocks(t));
+  out.push(...freezeRouteBlocks(t));
   // The investigator's pictures, by what they show (ADR-0075): a main route's after it, the 3D
   // view's after the scene, a lead's in its details, the rest under "Your pictures".
   const placed = placeInTrace(ctx.pictures ?? [], t, routeLeads(t), has("lead_details"));

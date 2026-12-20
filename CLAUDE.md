@@ -60,7 +60,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   TRC-10 token sales as transfers to the issuer, TRX through Bancor exchanges stated in `HistoryPage::unaddressed`
   from the node and stopped at by the trace, ADR-0039; issuer freeze lists read from the token contract, `alchemy/freezes.rs` with a listing
   found by bisection and `TronGrid::read_freeze_state`, checked by `ct_verify::account::freeze`, shown by
-  `ct-service/src/freezes.rs`, UI `lib/freezes.ts` and `components/FreezeLists.tsx`; a fact, never a label, ADR-0051)
+  `ct-service/src/freezes.rs`, UI `lib/freezes.ts` and `components/FreezeLists.tsx`; a fact, never a label, ADR-0051;
+  the freeze route, a freezable token still at an address said first with what to do, `lib/freezeRoute.ts` and
+  `components/FreezeRoute.tsx` on the address page and the Story, ADR-0084)
 - `crates/ct-store` – SQLite cache wrapping any provider (`CachedBitcoin`, `CachedAccount`)
 - `crates/ct-heuristics` – pure heuristics (CoinJoin, change, shape, services, clusters; `btc/deposit.rs` the Bitcoin
   deposit-forwarding rule on one history page, ADR-0045: pages kept in `Recording::histories`, checked by the verifier;
