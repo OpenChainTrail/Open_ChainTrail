@@ -70,7 +70,8 @@ TRACING.md.
 
 **`ct-trace`** runs traces. `btc.rs` is the Bitcoin engine (its forward walk in `btc/forward.rs`, the
 backward one in `btc/backward.rs`), `account/` the Ethereum, rollup and Tron engine (allocation rules,
-replaying an address's history in order, swaps, bridges, rollup arrivals and withdrawals). It produces a
+replaying an address's history in order, swaps, bridges, rollup arrivals and withdrawals; the engine itself in
+`account/engine/`, one file per concern, its per-key state in `state.rs`, ADR-0094). It produces a
 report and a graph, and keeps the invariant that leads, fees and below-threshold amounts add up to the
 seed amount. `rules.rs` describes the rule behind every verdict
 (generated into the UI's `lib/rules.json` for "Why am I seeing this?"). `testing` has an in-memory
@@ -191,5 +192,9 @@ a time, and every string in it is checked for text that reads as something it is
   re-read live from second sources. No release without it.
 - **CI** on every push: fmt, clippy with warnings as errors, all offline tests on three systems, the UI's
   tests and browser checks, licence and advisory checks.
-- **Mutation testing** (`.github/workflows/mutants.yml`, ADR-0079): cargo-mutants on the heuristics and the trace engines every
-  Sunday and by hand, never on a pull request; the mutants no test caught are the run's artifact, to read.
+- **Mutation testing** (`.github/workflows/mutants.yml`, ADR-0079, ADR-0094): cargo-mutants on the heuristics, the trace
+  engines, the fact checker, the readers' parsers and the label index, and StrykerJS on the UI's amount, model,
+  route-table and report code, every Sunday and by hand, never on a pull request; the mutants no test caught are the
+  run's artifact, to read.
+- **Coverage** (`.github/workflows/coverage.yml`, ADR-0094): cargo llvm-cov and vitest's v8 coverage weekly, a report
+  kept as an artifact, never a gate.

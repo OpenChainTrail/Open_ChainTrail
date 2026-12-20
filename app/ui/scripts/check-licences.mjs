@@ -30,6 +30,13 @@ const ALLOWED = new Set([
   "OFL-1.1",
 ]);
 
+// One package, by name and licence, outside the list (ADR-0094): caniuse-lite, the table of
+// browser versions that @babel/core reads for StrykerJS (mutation testing, a dev tool run
+// weekly in CI). CC BY 4.0 asks for credit and places no conditions on the software that
+// reads it; it is never in the built app (nothing in src imports it). Any other licence or
+// package still fails.
+const DEV_DATA = new Map([["caniuse-lite", "CC-BY-4.0"]]);
+
 // Explicitly forbidden families (for a clearer message).
 const COPYLEFT = /^(A?GPL|LGPL|MPL|EPL|CDDL|EUPL|OSL|CPL)/i;
 
@@ -139,7 +146,8 @@ if (existsSync(lockPath)) {
 
 const bad = [];
 for (const [key, licence] of [...seen].sort()) {
-  const ok = licence !== null && allowed(licence);
+  const name = key.slice(0, key.lastIndexOf("@"));
+  const ok = licence !== null && (allowed(licence) || DEV_DATA.get(name) === licence);
   if (list) console.log(`${ok ? "ok " : "BAD"} ${key}  ${licence ?? "(no licence field)"}`);
   if (!ok) bad.push([key, licence]);
 }

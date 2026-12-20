@@ -24,6 +24,15 @@ export default defineConfig({
     // Tests read styles.css as text (`?raw`): without this vitest hands them an empty string,
     // and the checks on it pass on nothing (found 2026-12-13).
     css: { include: [/styles\.css/] },
+    // `npm run coverage` (weekly in CI, ADR-0094): a report to read, never a gate, so no
+    // threshold is set.
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/**/*.test.{ts,tsx}"],
+      reporter: ["text-summary", "html", "lcov", "json-summary"],
+      reportsDirectory: "coverage",
+    },
   },
   build: {
     target: "es2022",

@@ -1,15 +1,20 @@
 name: Mutation testing
 
-# Plants small bugs, one at a time, in the inference rules (ct-heuristics) and the trace engines
-# (ct-trace's Bitcoin and account engines), and runs the tests of the crate each bug is in
-# (cargo-mutants). A mutant no test notices ("missed") is a condition no test guards: either
-# a test is missing, or the code does nothing. Weekly and from the Actions tab ("Run
-# workflow"), never on a push or a pull request: it takes hours, and a survivor is something to
-# read, not a failed check. Each part's results are kept 30 days as an artifact (`mutants.out`:
-# missed.txt, caught.txt, timeout.txt, unviable.txt and a log per mutant); the run's summary
-# lists the missed ones. Only the mutated crate's own tests run, so a mutant listed as missed
-# may still be caught elsewhere (the trace engine's tests, the blind reference comparison in
-# ct-verify): plant it by hand and run those before adding a test.
+# Plants small bugs, one at a time, and runs the tests of the crate each bug is in
+# (cargo-mutants), in the inference rules (ct-heuristics), the trace engines (ct-trace's
+# Bitcoin and account engines), the fact checker (ct-verify), the readers' parsers
+# (ct-providers: evm, esplora, trongrid and the Alchemy reader) and the label index
+# (ct-labels); and in the UI's amount, model, route-table and report code (StrykerJS on vitest).
+# What is mutated where is ADR-0079 and ADR-0094. A mutant no test notices ("missed",
+# "survived") is a condition no test guards: either a test is missing, or the code does
+# nothing. Weekly and from the Actions tab ("Run workflow"), never on a push or a pull
+# request: it takes hours, and a survivor is something to read, not a failed check. Each
+# part's results are kept 30 days as an artifact (`mutants.out`: missed.txt, caught.txt,
+# timeout.txt, unviable.txt and a log per mutant; Stryker's HTML and JSON report); the run's
+# summary lists the missed ones. Only the mutated crate's own tests run (for ct-verify, its
+# unit tests and its fact-check tests, not the engine comparisons: see `verify` below), so a
+# mutant listed as missed may still be caught elsewhere (the trace engine's tests, the blind
+# reference comparison in ct-verify): plant it by hand and run those before adding a test.
 on:
   schedule:
     - cron: "23 2 * * 0" # Sundays, 02:23 UTC
@@ -36,16 +41,34 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # `tests: verify` runs ct-verify's unit tests and fact-check tests only: its reference
+        # comparisons and error-rate corpus (about five minutes a run) test the engines, which
+        # have parts of their own, and would make one mutant cost minutes instead of seconds.
         part:
           - { name: heuristics, id: heuristics-0, shard: 0/2, args: "-p ct-heuristics" }
           - { name: heuristics, id: heuristics-1, shard: 1/2, args: "-p ct-heuristics" }
           - { name: Bitcoin engine, id: btc-0, shard: 0/3, args: "-p ct-trace -f crates/ct-trace/src/btc.rs -f 'crates/ct-trace/src/btc/*.rs'" }
           - { name: Bitcoin engine, id: btc-1, shard: 1/3, args: "-p ct-trace -f crates/ct-trace/src/btc.rs -f 'crates/ct-trace/src/btc/*.rs'" }
           - { name: Bitcoin engine, id: btc-2, shard: 2/3, args: "-p ct-trace -f crates/ct-trace/src/btc.rs -f 'crates/ct-trace/src/btc/*.rs'" }
-          - { name: account engine, id: account-0, shard: 0/4, args: "-p ct-trace -f 'crates/ct-trace/src/account/*.rs' -e crates/ct-trace/src/account/testing.rs" }
-          - { name: account engine, id: account-1, shard: 1/4, args: "-p ct-trace -f 'crates/ct-trace/src/account/*.rs' -e crates/ct-trace/src/account/testing.rs" }
-          - { name: account engine, id: account-2, shard: 2/4, args: "-p ct-trace -f 'crates/ct-trace/src/account/*.rs' -e crates/ct-trace/src/account/testing.rs" }
-          - { name: account engine, id: account-3, shard: 3/4, args: "-p ct-trace -f 'crates/ct-trace/src/account/*.rs' -e crates/ct-trace/src/account/testing.rs" }
+          - { name: account engine, id: account-0, shard: 0/4, args: "-p ct-trace -f 'crates/ct-trace/src/account/*.rs' -f 'crates/ct-trace/src/account/engine/*.rs' -e crates/ct-trace/src/account/testing.rs" }
+          - { name: account engine, id: account-1, shard: 1/4, args: "-p ct-trace -f 'crates/ct-trace/src/account/*.rs' -f 'crates/ct-trace/src/account/engine/*.rs' -e crates/ct-trace/src/account/testing.rs" }
+          - { name: account engine, id: account-2, shard: 2/4, args: "-p ct-trace -f 'crates/ct-trace/src/account/*.rs' -f 'crates/ct-trace/src/account/engine/*.rs' -e crates/ct-trace/src/account/testing.rs" }
+          - { name: account engine, id: account-3, shard: 3/4, args: "-p ct-trace -f 'crates/ct-trace/src/account/*.rs' -f 'crates/ct-trace/src/account/engine/*.rs' -e crates/ct-trace/src/account/testing.rs" }
+          - { name: parsers, id: parsers-0, shard: 0/3, args: "-p ct-providers -f crates/ct-providers/src/evm.rs -f crates/ct-providers/src/esplora.rs -f crates/ct-providers/src/trongrid.rs -f crates/ct-providers/src/alchemy.rs -f 'crates/ct-providers/src/alchemy/*.rs' -e crates/ct-providers/src/alchemy/tests.rs" }
+          - { name: parsers, id: parsers-1, shard: 1/3, args: "-p ct-providers -f crates/ct-providers/src/evm.rs -f crates/ct-providers/src/esplora.rs -f crates/ct-providers/src/trongrid.rs -f crates/ct-providers/src/alchemy.rs -f 'crates/ct-providers/src/alchemy/*.rs' -e crates/ct-providers/src/alchemy/tests.rs" }
+          - { name: parsers, id: parsers-2, shard: 2/3, args: "-p ct-providers -f crates/ct-providers/src/evm.rs -f crates/ct-providers/src/esplora.rs -f crates/ct-providers/src/trongrid.rs -f crates/ct-providers/src/alchemy.rs -f 'crates/ct-providers/src/alchemy/*.rs' -e crates/ct-providers/src/alchemy/tests.rs" }
+          - { name: labels, id: labels-0, shard: 0/4, args: "-p ct-labels" }
+          - { name: labels, id: labels-1, shard: 1/4, args: "-p ct-labels" }
+          - { name: labels, id: labels-2, shard: 2/4, args: "-p ct-labels" }
+          - { name: labels, id: labels-3, shard: 3/4, args: "-p ct-labels" }
+          - { name: fact checker, id: verify-0, shard: 0/8, args: "-p ct-verify", tests: verify }
+          - { name: fact checker, id: verify-1, shard: 1/8, args: "-p ct-verify", tests: verify }
+          - { name: fact checker, id: verify-2, shard: 2/8, args: "-p ct-verify", tests: verify }
+          - { name: fact checker, id: verify-3, shard: 3/8, args: "-p ct-verify", tests: verify }
+          - { name: fact checker, id: verify-4, shard: 4/8, args: "-p ct-verify", tests: verify }
+          - { name: fact checker, id: verify-5, shard: 5/8, args: "-p ct-verify", tests: verify }
+          - { name: fact checker, id: verify-6, shard: 6/8, args: "-p ct-verify", tests: verify }
+          - { name: fact checker, id: verify-7, shard: 7/8, args: "-p ct-verify", tests: verify }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -63,10 +86,19 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
+          tests=()
+          if [ "${{ matrix.part.tests }}" = verify ]; then
+            tests=(--cargo-test-arg=--lib)
+            for t in account_compare account_logic account_verify alchemy_verify btc_verify \
+                     eth_verify freeze_verify infura_verify rollup_verify short_traces \
+                     tron_history tron_trc10 replay_time; do
+              tests+=("--cargo-test-arg=--test=$t")
+            done
+          fi
           code=0
           # The part's arguments are split by the shell; its globs are quoted for cargo-mutants.
           cargo mutants --in-place ${{ matrix.part.args }} --shard ${{ matrix.part.shard }} \
-            --timeout-multiplier 3 || code=$?
+            --timeout-multiplier 3 "${tests[@]}" || code=$?
           echo "cargo mutants exited with $code"
           case $code in 0|2|3) ;; *) exit "$code" ;; esac
       - name: Summary
@@ -91,5 +123,57 @@ jobs:
         with:
           name: mutants-${{ matrix.part.id }}
           path: mutants.out
+          retention-days: 30
+          if-no-files-found: warn
+
+  # StrykerJS on the UI's code that words amounts and claims (stryker.config.mjs), one file a
+  # job. A score never fails the job (`thresholds.break` is unset); Stryker failing to run
+  # (the tests failing before any mutation) does.
+  stryker:
+    name: Stryker (${{ matrix.file }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        file: [format, model, routeTable, report]
+    defaults:
+      run:
+        working-directory: app/ui
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Stryker (src/lib/${{ matrix.file }}.ts)
+        run: npx stryker run --mutate src/lib/${{ matrix.file }}.ts --concurrency 4
+      - name: Summary
+        if: always()
+        shell: bash
+        run: |
+          report=reports/mutation/mutation.json
+          [ -f "$report" ] || exit 0
+          node -e '
+            const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+            const n = {};
+            const left = [];
+            for (const [file, f] of Object.entries(r.files))
+              for (const m of f.mutants) {
+                n[m.status] = (n[m.status] ?? 0) + 1;
+                if (m.status === "Survived" || m.status === "NoCoverage")
+                  left.push(`${file}:${m.location.start.line}: ${m.mutatorName} (${m.status})`);
+              }
+            console.log(`### Stryker, ${process.argv[2]}\n`);
+            console.log(Object.entries(n).map(([k, v]) => `${k} ${v}`).join(", "));
+            if (left.length) console.log("\n```\n" + left.join("\n") + "\n```");
+          ' "$report" "${{ matrix.file }}.ts" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: stryker-${{ matrix.file }}
+          path: app/ui/reports/mutation
           retention-days: 30
           if-no-files-found: warn

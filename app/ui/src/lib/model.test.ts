@@ -227,3 +227,28 @@ describe("amounts certain whatever the rule (real Hamas case: dust reached TP36)
     expect(certainPart({ ...tp37, certain: null })).toBeNull();
   });
 });
+
+describe("allocations without a recorded mixing point (backup guards)", () => {
+  // The engine sets `mixed_in` on every lead in another asset and on every Poison lead today;
+  // these guards keep such amounts allocations if a report ever leaves it out.
+  it("treats an amount in another asset than the seed as an allocation", () => {
+    const t = fromAccount(ethForward as unknown as AccountTraceView);
+    expect(t.rule).not.toBe("poison");
+    const lead = t.leads.find((l) => assetKey(l.asset) === assetKey(t.seedAsset))!;
+    const plain = { ...lead, mixed_in: null, certain: null };
+    expect(isAllocated(t, plain)).toBe(false);
+    const swapped = { ...plain, asset: { symbol: "OTHER", decimals: 6, contract: "0xother" } };
+    expect(assetKey(swapped.asset)).not.toBe(assetKey(t.seedAsset));
+    expect(isAllocated(t, swapped)).toBe(true);
+  });
+
+  it("treats every Poison amount as an allocation, mixing point or not", () => {
+    const t = fromAccount(ethPoison as unknown as AccountTraceView);
+    expect(t.rule).toBe("poison");
+    const same = t.leads.filter((l) => assetKey(l.asset) === assetKey(t.seedAsset));
+    expect(same.length).toBeGreaterThan(0);
+    for (const l of same) expect(isAllocated(t, { ...l, mixed_in: null, certain: null })).toBe(true);
+    // The same lead under another rule is an on-chain amount.
+    expect(isAllocated({ ...t, rule: "pro_rata" }, { ...same[0]!, mixed_in: null, certain: null })).toBe(false);
+  });
+});

@@ -1109,7 +1109,26 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       errors kept to 200 characters (`short_reason` in `ct-service/src/error.rs`, `lib/errorText.ts`); CORP on
       `chaintrail serve`; no backup copy of a removed own label; the Accuracy page and README counts as stated
 - [ ] Read the first weekly mutation run's missed mutants and add a test for each that matters
-- [ ] Mutation runs for ct-verify's checkers and the reference implementations
+- [x] Mutation runs for ct-verify's checkers (ADR-0094): eight parts with its unit and fact-check tests
+- [ ] Mutation runs for the reference implementations (`tests/reference_*`: they are tests, so a run needs its own
+      check of what would catch a mutant there)
+- [x] Wider mutation runs (ADR-0094): the parsers (`evm`, `esplora`, `trongrid`, the Alchemy reader), `ct-labels`,
+      and StrykerJS on `lib/{format,model,routeTable,report}.ts`, weekly; tests for the three survivors an outside
+      review found (a topic word with non-zero high bytes, a lead in another asset and a Poison lead without
+      `mixed_in`) and for those the first small samples found (`word_hex` in the arrivals reader, 128-bit hex
+      numbers, a checker source without balances, `format.ts` edges, a signature database's name never a fact)
+- [x] Coverage as a weekly report, never a gate (ADR-0094): `.github/workflows/coverage.yml`, cargo llvm-cov and
+      vitest's v8 coverage, kept as artifacts
+- [x] The account engine's per-key state typed (`Keys`/`Held` in `account/engine/state.rs`: a held key's state
+      cannot be missing) and `engine.rs` split into `account/engine/` by concern, behaviour unchanged (ADR-0094)
+- [ ] Read the first Stryker runs of `model.ts`, `routeTable.ts` and `report.ts`, and what is left of `format.ts`
+      (53 of 517 after the sample, most equivalent: a `BigInt` that throws the check's own `RangeError`, message
+      words; `distinctShortIds`' round limit and `shortSeed`'s optional groups to look at)
+- [ ] `esplora.rs` survivors the sample found (`name`, `tip_height` answering a constant): need a recorded answer
+      served locally to test
+- [ ] The verifier's `facts::hex_u128` reads `0x0` as no number: a zero token balance at a block is reported as an
+      error and a bridge event at log index 0 is not decoded (both fail safe); fix with a look at the zero-value
+      transfers it skips on purpose (ADR-0094)
 - [ ] A mutation run on a pull request that changes a rule, limited to the files it changes
 - [x] The 3D view's stage split into its parts (`components/scene3d/`: `createStage` in `stage.ts` wires set-up, points,
       links, names, camera, map, input and picture), behaviour unchanged (`e2e/space`, `fp`, `snips` the same)
