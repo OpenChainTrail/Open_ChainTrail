@@ -11,7 +11,7 @@ use ct_core::Claim;
 use ct_trace::account::{AccountFlowRole, AccountTraceReport, BridgeOutcome};
 
 use super::reference::{
-    Note, RClaim, RExit, RFlow, RLead, ROutcome, RReport, RSeen, RSmall, RStats,
+    Note, RClaim, RExit, RFlow, RLead, ROutcome, RReport, RSeen, RSmall, RStart, RStats,
 };
 
 fn claim(c: &Claim) -> RClaim {
@@ -45,6 +45,19 @@ pub fn normalize(r: &AccountTraceReport) -> RReport {
         min_amount: r.min_amount,
         seed_from: r.seed_from.clone(),
         seed_transfer_amount: r.seed_transfer_amount,
+        seed_text: Some(r.seed.clone()),
+        starts: r
+            .starts
+            .iter()
+            .map(|s| RStart {
+                tx: s.tx.clone(),
+                from: s.from.clone(),
+                to: s.to.clone(),
+                time: s.time,
+                amount: s.amount,
+                traced: s.traced,
+            })
+            .collect(),
         leads: r
             .leads
             .iter()
@@ -256,6 +269,12 @@ pub fn diff(reference: &RReport, engine: &RReport) -> Vec<String> {
         &a.seed_transfer_amount,
         &b.seed_transfer_amount,
     );
+    // Rule 1a gives the seed's text of a trace from several starts (the reference then says
+    // it), and the list of starts: none from one start.
+    if a.seed_text.is_some() {
+        field(&mut out, "seed", &a.seed_text, &b.seed_text);
+    }
+    field(&mut out, "starts", &a.starts, &b.starts);
     field(&mut out, "stats", &a.stats, &b.stats);
     if a.leads.len() != b.leads.len() {
         out.push(format!(

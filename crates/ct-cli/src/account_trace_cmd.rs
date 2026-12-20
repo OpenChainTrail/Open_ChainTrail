@@ -19,6 +19,8 @@ pub struct AccountTraceArgs {
     pub hash: String,
     pub to: String,
     pub token: Option<String>,
+    /// More starts of the same trace (ADR-0095): `hash=address` each.
+    pub also: Vec<String>,
     pub backward: bool,
     pub max_hops: u32,
     pub max_addresses: u32,
@@ -130,6 +132,21 @@ pub async fn account_trace(
         tx_hash: ct_providers::account::normalize_tx_hash(chain, &args.hash)?,
         to: Address::parse(chain, &args.to)?,
         token,
+        more: args
+            .also
+            .iter()
+            .map(|text| {
+                let Some((hash, to)) = text.split_once('=') else {
+                    bail!("--also {text}: write a start as hash=address");
+                };
+                Ok(ct_trace::account::AccountStart {
+                    tx_hash: ct_providers::account::normalize_tx_hash(chain, hash.trim())?,
+                    to: Address::parse(chain, to.trim())?,
+                    share: None,
+                    mixed_in: None,
+                })
+            })
+            .collect::<Result<_>>()?,
     };
     // The minimum is given in the seed asset's units: its decimals come from the seed
     // transaction.
@@ -1003,6 +1020,7 @@ mod tests {
             chain: Chain::Ethereum,
             hash: hash(1),
             to: eth(2).to_string(),
+            also: Vec::new(),
             token: Some(eth(500).to_string()),
             backward: false,
             max_hops: 8,

@@ -137,12 +137,12 @@ export function RouteView({
       <div className="route-head">
         <h3 id={heading}>Route to: {lead.title}</h3>
         <p className="small">
-          <Amount units={lead.amount} asset={lead.asset} /> <span className="muted">{formatShare(lead.equiv, t.seedAmount)}</span>
+          <Amount units={lead.amount} asset={lead.asset} /> <span className="muted">{formatShare(lead.equiv, t.shareBase)}</span>
           {/* Beside its own share, so the map's larger one for the point does not read as a contradiction. */}
           {together && (
             <span className="muted">
               {" "}
-              (one of {together.count} {account ? "leads" : "coins"} that end here, {formatShare(together.equiv, t.seedAmount)} together, as the map above
+              (one of {together.count} {account ? "leads" : "coins"} that end here, {formatShare(together.equiv, t.shareBase)} together, as the map above
               says)
             </span>
           )}{" "}
@@ -289,7 +289,7 @@ export function RouteView({
                             stands for <Amount units={r.equiv} asset={t.seedAsset} />
                           </>
                         ) : (
-                          formatShare(r.equiv, t.seedAmount)
+                          formatShare(r.equiv, t.shareBase)
                         )}
                       </div>
                       {/* In a narrow board how the amount is known goes under it, and its column is left out (ADR-0085). */}

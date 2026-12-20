@@ -19,8 +19,13 @@ impl AccountTracer<'_> {
             let asset = lead.asset.clone();
             // A trace that starts with transfers into the bridge: those first.
             let mut into: Vec<IntoBridge> =
-                if self.start.as_ref() == Some(&bridge) && self.seed_into.0 == asset.contract {
-                    self.seed_into.1.clone()
+                if self.starts.contains(&bridge) && self.seed_into.0 == asset.contract {
+                    self.seed_into
+                        .1
+                        .iter()
+                        .filter(|(to, _)| *to == bridge)
+                        .map(|(_, into)| into.clone())
+                        .collect()
                 } else {
                     Vec::new()
                 };

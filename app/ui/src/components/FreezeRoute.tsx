@@ -69,5 +69,5 @@ export function StoryFreezeRoute({ trace: t }: { trace: Trace }) {
   }, [chain, address]);
   // An answer for another address never shows: the effect drops a read it no longer waits for.
   if (!chain || !address || !view) return null;
-  return <FreezeRouteNote chain={chain} view={view} who={`The address the traced payment went to (${shortId(address, 8, 6)})`} />;
+  return <FreezeRouteNote chain={chain} view={view} who={`The address ${t.starts.length > 1 ? "one of the traced payments" : "the traced payment"} went to (${shortId(address, 8, 6)})`} />;
 }

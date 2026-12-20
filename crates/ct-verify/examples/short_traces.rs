@@ -1085,6 +1085,7 @@ async fn account_candidate(
         tx_hash: pick.tx.clone(),
         to: pick.to.clone().unwrap(),
         token: pick.token.clone(),
+        more: Vec::new(),
     };
     let as_of = height + window;
     let config = AccountTraceConfig {

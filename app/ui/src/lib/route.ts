@@ -11,10 +11,86 @@ import { CHAIN_NAMES, isEvm, NATIVE } from "./assets";
 import { useEffect, useState } from "react";
 import type { AccountChain, AllocationRule, Chain, Direction } from "../api/types";
 
+/** One more start of a Bitcoin trace from several (ADR-0095): an output, or the payment to an
+ * address. */
+export interface MoreStart {
+  txid: string;
+  vout?: number;
+  to?: string;
+}
+
+/** One more start of an account trace from several: what a transaction paid an address, and,
+ * when continuing an earlier trace, the share to follow there and where it was mixed. */
+export interface MoreAccountStart {
+  hash: string;
+  to: string;
+  share?: string;
+  mixed?: string;
+}
+
+/** The most starts one trace takes (`ct_trace::btc::MAX_STARTS`). */
+export const MAX_STARTS = 200;
+
+// More starts in a link: one `more` parameter, the starts joined by ",", in the order given.
+// Bitcoin: "txid:vout" or "txid~address". Accounts: "hash~address", then "~share" and
+// "~mixed" where a start has them ("hash~address~~mixed" for mixing without a share). None of
+// these characters occurs in a transaction id or an address. A link without it is one start.
+const ID = /^(0x)?[0-9a-fA-F]{64}$/;
+const PLAIN = /^[0-9A-Za-z]+$/;
+
+function encodeMore(more: MoreStart[] | undefined): string | null {
+  if (!more || more.length === 0) return null;
+  return more.map((m) => (m.vout !== undefined ? `${m.txid}:${m.vout}` : `${m.txid}~${m.to ?? ""}`)).join(",");
+}
+
+function decodeMore(text: string | null): MoreStart[] | undefined {
+  if (!text) return undefined;
+  const out: MoreStart[] = [];
+  for (const part of text.split(",").slice(0, MAX_STARTS)) {
+    const o = /^([0-9a-fA-F]{64}):(\d{1,6})$/.exec(part);
+    const a = /^([0-9a-fA-F]{64})~([0-9A-Za-z]+)$/.exec(part);
+    if (o) out.push({ txid: o[1]!, vout: Number(o[2]) });
+    else if (a) out.push({ txid: a[1]!, to: a[2]! });
+    // A start the link does not give whole is no start: the link is refused as a whole, so a
+    // cut-off link never runs a trace of fewer payments than it names.
+    else return undefined;
+  }
+  return out.length > 0 ? out : undefined;
+}
+
+function encodeAccountMore(more: MoreAccountStart[] | undefined): string | null {
+  if (!more || more.length === 0) return null;
+  return more
+    .map((m) => [m.hash, m.to, ...(m.mixed ? [m.share ?? "", m.mixed] : m.share ? [m.share] : [])].join("~"))
+    .join(",");
+}
+
+function decodeAccountMore(text: string | null): MoreAccountStart[] | undefined {
+  if (!text) return undefined;
+  const out: MoreAccountStart[] = [];
+  for (const part of text.split(",").slice(0, MAX_STARTS)) {
+    const [hash = "", to = "", share = "", mixed = "", ...rest] = part.split("~");
+    if (rest.length > 0 || !ID.test(hash) || !PLAIN.test(to) || (share !== "" && !/^\d+$/.test(share)) || (mixed !== "" && !ID.test(mixed)))
+      return undefined;
+    out.push({ hash, to, ...(share ? { share } : {}), ...(mixed ? { mixed } : {}) });
+  }
+  return out.length > 0 ? out : undefined;
+}
+
+/** Whether a link named more starts that could not be read (then the page does not run). */
+export function moreUnreadable(hash: string): boolean {
+  const q = new URLSearchParams(hash.replace(/^#/, "").split("?")[1] ?? "");
+  const text = q.get("more");
+  if (!text) return false;
+  return (isAccountChain(q.get("chain")) ? decodeAccountMore(text) : decodeMore(text)) === undefined;
+}
+
 export interface TraceParams {
   txid: string;
   vout?: number;
   to?: string;
+  /** More starts of the same trace (ADR-0095); absent for a trace from one start. */
+  more?: MoreStart[];
   direction: Direction;
   maxHops?: number;
   maxTxs?: number;
@@ -46,6 +122,8 @@ export interface AccountTraceParams {
   to: string;
   /** Token contract; absent for the native coin. */
   token?: string;
+  /** More starts of the same trace, in the same asset (ADR-0095). */
+  more?: MoreAccountStart[];
   direction: Direction;
   rule?: AllocationRule;
   maxHops?: number;
@@ -132,6 +210,7 @@ export function parseRoute(hash: string): Route {
     if (!hash) return { page: "atrace", chain, params: null };
     const rule = q.get("rule");
     const share = q.get("share");
+    const more = decodeAccountMore(q.get("more"));
     return {
       page: "atrace",
       chain,
@@ -140,6 +219,7 @@ export function parseRoute(hash: string): Route {
         hash,
         to: to ?? "",
         token: q.get("token") || undefined,
+        ...(more ? { more } : {}),
         direction: q.get("dir") === "backward" ? "backward" : "forward",
         rule: RULES.includes(rule as AllocationRule) ? (rule as AllocationRule) : undefined,
         maxHops: num("hops"),
@@ -153,7 +233,8 @@ export function parseRoute(hash: string): Route {
         asOf: num("asof"),
         look: q.get("look") === "sweep" ? true : undefined,
         through: q.get("via") === "service" ? true : undefined,
-        run: q.get("run") === "1",
+        // More starts the link does not give whole: the form opens, nothing runs.
+        run: q.get("run") === "1" && (more !== undefined || !q.get("more")),
       },
     };
   }
@@ -193,12 +274,14 @@ export function parseRoute(hash: string): Route {
     case "trace": {
       const txid = q.get("txid");
       if (!txid) return { page: "trace", params: null };
+      const more = decodeMore(q.get("more"));
       return {
         page: "trace",
         params: {
           txid,
           vout: num("vout"),
           to: q.get("to") ?? undefined,
+          ...(more ? { more } : {}),
           direction: q.get("dir") === "backward" ? "backward" : "forward",
           maxHops: num("hops"),
           maxTxs: num("txs"),
@@ -210,7 +293,7 @@ export function parseRoute(hash: string): Route {
           asOf: num("asof"),
           look: q.get("look") === "sweep" ? true : undefined,
           through: q.get("via") === "service" ? true : undefined,
-          run: q.get("run") === "1",
+          run: q.get("run") === "1" && (more !== undefined || !q.get("more")),
         },
       };
     }
@@ -271,6 +354,8 @@ export function href(route: Route): string {
       const q = new URLSearchParams({ txid: p.txid, dir: p.direction });
       if (p.vout !== undefined) q.set("vout", String(p.vout));
       if (p.to) q.set("to", p.to);
+      const more = encodeMore(p.more);
+      if (more) q.set("more", more);
       if (p.maxHops !== undefined) q.set("hops", String(p.maxHops));
       if (p.maxTxs !== undefined) q.set("txs", String(p.maxTxs));
       if (p.minBtc) q.set("min", p.minBtc);
@@ -293,6 +378,8 @@ export function href(route: Route): string {
       if (!p) return `#/trace?chain=${route.chain}`;
       const q = new URLSearchParams({ chain: p.chain, hash: p.hash, to: p.to, dir: p.direction });
       if (p.token) q.set("token", p.token);
+      const more = encodeAccountMore(p.more);
+      if (more) q.set("more", more);
       if (p.rule && p.rule !== "pro_rata") q.set("rule", p.rule);
       if (p.maxHops !== undefined) q.set("hops", String(p.maxHops));
       if (p.maxAddresses !== undefined) q.set("addrs", String(p.maxAddresses));
@@ -333,6 +420,7 @@ export function sameAccountTrace(a: AccountTraceParams, b: AccountTraceParams): 
       p.share ?? "",
       p.mixed ?? "",
       p.asOf ?? "",
+      (encodeAccountMore(p.more) ?? "").toLowerCase(),
     ].join("|");
   return key(a) === key(b);
 }
@@ -349,6 +437,18 @@ export function paramsForAccountSeed(
   direction: Direction,
   tokens: { symbol: string; contract: string | null }[],
 ): AccountTraceParams | null {
+  // A trace from several starts: "N starts: hash → address; hash → address (SYMBOL)".
+  const several = /^(\d+) starts: (.+)$/.exec(seed.trim());
+  if (several) {
+    const parts = several[2]!.split("; ");
+    const symbol = /( \([^()]*\))$/.exec(parts[parts.length - 1]!)?.[1] ?? "";
+    // A trail keeps the first start only ("…; …"): not enough to start over from.
+    if (parts.length !== Number(several[1]) || parts.length < 2) return null;
+    const starts = parts.map((x, i) => paramsForAccountSeed(i === parts.length - 1 ? x : `${x}${symbol}`, chain, direction, tokens));
+    if (starts.some((x) => x === null)) return null;
+    const [first, ...rest] = starts as AccountTraceParams[];
+    return { ...first!, more: rest.map((x) => ({ hash: x.hash, to: x.to })) };
+  }
   const m = /^(\S+) → (\S+)(?: \(([^()]*)\))?$/.exec(seed.trim());
   if (!m) return null;
   const [, hash = "", to = "", symbol] = m;
@@ -370,11 +470,29 @@ export function paramsForAccountSeed(
  * continues ("first > … > previous").
  */
 export function continuationTrail(report: { seed: string; config: { continued_from?: string | null } }): string {
-  return report.config.continued_from ? `${report.config.continued_from} > ${report.seed}` : report.seed;
+  const seed = trailSeed(report.seed);
+  return report.config.continued_from ? `${report.config.continued_from} > ${seed}` : seed;
+}
+
+/** A seed as a trail keeps it: a trace from several starts by its count and its first start
+ * ("3 starts: first; …"), as the service keeps it too, so a link stays short. */
+export function trailSeed(seed: string): string {
+  const m = /^(\d+) starts: ([^;]+); /.exec(seed);
+  return m ? `${m[1]} starts: ${m[2]}; …` : seed;
 }
 
 /** Trace parameters that start over from a seed as the report writes it. */
 export function paramsForSeed(seed: string, direction: Direction): TraceParams | null {
+  // A trace from several starts: "N starts: txid:vout; txid → address" (forward only).
+  const several = /^(\d+) starts: (.+)$/.exec(seed.trim());
+  if (several) {
+    const parts = several[2]!.split("; ");
+    if (parts.length !== Number(several[1]) || parts.length < 2 || direction !== "forward") return null;
+    const starts = parts.map((x) => paramsForSeed(x, direction));
+    if (starts.some((x) => x === null || (x.vout === undefined && !x.to))) return null;
+    const [first, ...rest] = starts as TraceParams[];
+    return { ...first!, more: rest.map((x) => ({ txid: x.txid, ...(x.vout !== undefined ? { vout: x.vout } : {}), ...(x.to ? { to: x.to } : {}) })) };
+  }
   const [tx = "", to] = seed.split(" → ");
   const [txid = "", vout] = tx.split(":");
   if (!/^[0-9a-f]{64}$/i.test(txid)) return null;
@@ -406,6 +524,7 @@ export function sameTrace(a: TraceParams, b: TraceParams): boolean {
       p.share ?? "",
       p.mixed ?? "",
       p.asOf ?? "",
+      encodeMore(p.more) ?? "",
     ].join("|");
   return key(a) === key(b);
 }

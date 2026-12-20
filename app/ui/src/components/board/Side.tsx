@@ -248,7 +248,8 @@ export function ResultsList({
             <strong>
               <Amount units={trace.seedAmount} asset={trace.seedAsset} />
             </strong>{" "}
-            <Id value={trace.seed.split(" ")[0]!} short copy={false} />
+            <Id value={trace.starts[0]?.txid ?? trace.seed.split(" ")[0]!} short copy={false} />
+            {trace.starts.length > 1 ? ` + ${trace.starts.length - 1} more` : ""}
           </p>
           {/* The Story tells the breakdown; the list is one click away. */}
           <details className="fold side-leads">

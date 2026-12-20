@@ -18,7 +18,9 @@ use ct_core::{
     TransferKind,
 };
 use ct_providers::{AccountProvider, ProviderError};
-use ct_service::views::{AccountAddressRequest, AccountTraceRequest, AccountTxRequest};
+use ct_service::views::{
+    AccountAddressRequest, AccountTraceRequest, AccountTraceStart, AccountTxRequest,
+};
 use ct_service::{AppService, ServiceConfig};
 use ct_trace::Direction;
 use ct_trace::account::AllocationRule;
@@ -568,6 +570,45 @@ fn ethereum() -> MemoryAccount {
         .with_activity(&a("exchange-hot"), 2_400_000, 9_800_000)
 }
 
+/// A case with several payments (ADR-0095): two victims pay two wallets, and the first wallet
+/// pays most of what it got on to the second in a payment that is itself named as a start.
+/// So a trace from the three payments meets one of its own starts, and that money is counted
+/// once. Before them, one funder pays the first victim twice: the backward trace from both.
+fn several() -> MemoryAccount {
+    let c = Chainer {
+        chain: Chain::Ethereum,
+        base: 21_400_000,
+        time: 1_734_200_000,
+        block_time: 12,
+    };
+    let usdt = usdt_eth();
+    let a = |n: &str| eth(&format!("several:{n}"));
+    let gas = 3 * MILLI_ETH / 10;
+    let pay = |name: &str, offset: i64, from: &Address, to: &Address, amount: u128| {
+        c.token(
+            &format!("several:{name}"),
+            offset,
+            (from.clone(), to.clone(), usdt.clone(), amount * USD),
+            gas,
+        )
+    };
+    let (funder, v1, v3) = (a("funder"), a("v1"), a("v3"));
+    let (w1, w2, cash, x) = (a("w1"), a("w2"), a("cash"), eth("exchange-hot"));
+    MemoryAccount::new([
+        pay("x-to-funder", -500, &x, &funder, 40_000),
+        pay("funder-to-v1-a", -300, &funder, &v1, 20_000),
+        pay("funder-to-v1-b", -280, &funder, &v1, 15_000),
+        pay("v1-to-w1", 0, &v1, &w1, 30_000),
+        pay("v3-to-w2", 40, &v3, &w2, 10_000),
+        pay("w1-to-w2", 60, &w1, &w2, 25_000),
+        pay("w1-to-x", 90, &w1, &x, 4_990),
+        pay("w2-to-cash-a", 120, &w2, &cash, 20_000),
+        pay("w2-to-cash-b", 150, &w2, &cash, 14_000),
+    ])
+    .with_contract(&usdt.contract.clone().unwrap(), Some("TetherToken"))
+    .with_activity(&x, 2_400_000, 9_800_000)
+}
+
 fn tron_data() -> MemoryAccount {
     let c = Chainer {
         chain: Chain::Tron,
@@ -648,6 +689,7 @@ fn write(dir: &Path, name: &str, value: &impl serde::Serialize) {
 
 fn trace_req(chain: Chain, hash: String, to: &Address, token: &Asset) -> AccountTraceRequest {
     AccountTraceRequest {
+        more: Vec::new(),
         chain,
         hash,
         to: to.to_string(),
@@ -796,5 +838,49 @@ async fn main() {
         .await
         .expect("address");
     write(&out, "tron_address", &a);
+
+    // A trace from several starts (ADR-0095), one of which the first one's money reaches.
+    let s = service().with_account_provider(Box::new(OnChain(several(), Chain::Ethereum)));
+    let at = |n: &str| eth(&format!("several:{n}"));
+    let start = |name: &str, to: &Address| AccountTraceStart {
+        hash: ehash(&format!("several:{name}")),
+        to: to.to_string(),
+        share_units: None,
+        mixed_in: None,
+    };
+    let req = AccountTraceRequest {
+        more: vec![start("w1-to-w2", &at("w2")), start("v3-to-w2", &at("w2"))],
+        ..trace_req(Chain::Ethereum, ehash("several:v1-to-w1"), &at("w1"), &usdt)
+    };
+    let t = s.account_trace(req, &mut |_| {}).await.expect("trace");
+    assert_eq!(t.report.starts.len(), 3);
+    assert_eq!(t.report.accounted(), t.report.seed_amount);
+    let twice: u128 = t
+        .report
+        .leads
+        .iter()
+        .filter(|l| l.title == ct_trace::btc::AT_START_TITLE)
+        .map(|l| l.seed_equivalent)
+        .sum();
+    assert_eq!(
+        twice,
+        25_000 * USD,
+        "the first start's money met the second"
+    );
+    write(&out, "eth_trace_several", &t);
+    let req = AccountTraceRequest {
+        direction: Direction::Backward,
+        more: vec![start("funder-to-v1-b", &at("v1"))],
+        ..trace_req(
+            Chain::Ethereum,
+            ehash("several:funder-to-v1-a"),
+            &at("v1"),
+            &usdt,
+        )
+    };
+    let t = s.account_trace(req, &mut |_| {}).await.expect("trace");
+    assert_eq!(t.report.starts.len(), 2);
+    assert_eq!(t.report.seed_amount, 35_000 * USD);
+    write(&out, "eth_trace_several_backward", &t);
     let _ = std::fs::remove_dir_all(&labels);
 }

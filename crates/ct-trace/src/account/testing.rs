@@ -929,6 +929,7 @@ mod tests {
             tx_hash: hash(1),
             to: eth(2),
             token: Some(eth(500)),
+            more: Vec::new(),
         };
         let config = AccountTraceConfig {
             min_amount: Some(1),

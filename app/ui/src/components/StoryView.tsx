@@ -14,7 +14,8 @@ import { StoryFreezeRoute } from "./FreezeRoute";
 import { useId, useMemo } from "react";
 import { formatShare, formatUnits, formatUnitsShort, formatUtcDate, shortId } from "../lib/format";
 import { nodeForLead } from "../lib/graph";
-import { type Trace, txHref } from "../lib/model";
+import { type Trace, isAtStart, txHref } from "../lib/model";
+import { STARTS_SHOWN, startText } from "../lib/starts";
 import { href } from "../lib/route";
 import { type StepBasis, type StoryStep, basisText, endHeading, sharesNote, storyAnswer, storyRoute } from "../lib/story";
 import { categoryName } from "../lib/meaning";
@@ -32,7 +33,7 @@ import {
   lookPastRoute,
   pastService,
 } from "./NextSteps";
-import { backwardSummary, nextSteps } from "../lib/nextSteps";
+import { backwardSummary, nameOffer, nextSteps } from "../lib/nextSteps";
 import { useAdvanced } from "../lib/level";
 import { moneyAnswer } from "../lib/storyMoney";
 import { isDocumentedCase } from "../lib/documented";
@@ -130,7 +131,8 @@ export function StoryView({
   const lead = leadIndex !== null ? t.leads[leadIndex] : undefined;
   // The largest ends, and the one told, to choose a route from.
   const choices = useMemo(() => {
-    const order = t.leads.map((_, i) => i).sort((a, b) => (t.leads[b]!.equiv > t.leads[a]!.equiv ? 1 : t.leads[b]!.equiv < t.leads[a]!.equiv ? -1 : a - b));
+    // Money counted at another start is no end to tell a route to, unless it is the one chosen.
+    const order = t.leads.map((_, i) => i).filter((i) => !isAtStart(t.leads[i]!) || i === leadIndex).sort((a, b) => (t.leads[b]!.equiv > t.leads[a]!.equiv ? 1 : t.leads[b]!.equiv < t.leads[a]!.equiv ? -1 : a - b));
     const top = order.slice(0, ROUTE_CHOICES);
     if (leadIndex !== null && !top.includes(leadIndex)) top.push(leadIndex);
     return top;
@@ -146,6 +148,10 @@ export function StoryView({
   // At an end no label names, naming it from the person's own withdrawal is one of the end's
   // buttons (ADR-0089; the way itself is ADR-0050 and ADR-0086).
   const withdrawal = useMemo(() => (lead ? (nextSteps(t, lead, pastService()).lookups.find((k) => k.kind === "withdrawal") ?? null) : null), [t, lead]);
+  // The same offer under the answer itself, where the answer's own end has no name: a first-time
+  // reader sees what to do before the route (ADR-0086, amended 2026-12-20).
+  const answerIndex = answer.outcomes[0]?.leads[0];
+  const offer = useMemo(() => nameOffer(t, answerIndex === undefined ? undefined : t.leads[answerIndex], pastService()), [t, answerIndex]);
   // ADR-0059: the start looks like another address its payer dealt with (account traces).
   const lookalike = t.source.kind === "account" ? t.source.view.lookalike : null;
   const shares = useMemo(() => sharesNote(t), [t]);
@@ -170,6 +176,30 @@ export function StoryView({
         <h2 id={answerHead} className="sr-only">
           The short answer
         </h2>
+        {answer.starts && (
+          // A trace from several starts says first how many and their sum (ADR-0095), and in
+          // one sentence what they count twice; the reasons and the list open in place.
+          <div className="story-starts">
+            <p className="story-starts-line">
+              <strong>{answer.starts.line}</strong>
+              {answer.starts.twice ? ` ${answer.starts.twice}` : ""}
+            </p>
+            <details className="fold story-chip">
+              <summary>How several payments are counted</summary>
+              {answer.starts.more.map((p) => (
+                <p key={p}>{p}</p>
+              ))}
+              <ol className="story-starts-list small">
+                {t.starts.slice(0, STARTS_SHOWN).map((s) => (
+                  <li key={`${s.txid}:${s.vout ?? ""}:${s.address ?? ""}`}>{startText(t, s)}</li>
+                ))}
+              </ol>
+              {t.starts.length > STARTS_SHOWN && (
+                <p className="muted small">and {t.starts.length - STARTS_SHOWN} more: the full report lists every one.</p>
+              )}
+            </details>
+          </div>
+        )}
         <p className="story-headline">{money?.headline ?? answer.short}</p>
         {(line || shares) && (
           <div className="story-lede">
@@ -181,6 +211,18 @@ export function StoryView({
                 <p>{shares}</p>
               </details>
             )}
+          </div>
+        )}
+        {offer && (
+          <div className="story-name-offer">
+            <p>{offer.line}</p>
+            <a className="btn" href={href({ page: "labels", withdrawal: offer.chain })}>
+              Name the exchange from your own withdrawal
+            </a>
+            <details className="fold">
+              <summary>How this helps</summary>
+              <p>{offer.more}</p>
+            </details>
           </div>
         )}
         {/* A token its issuer can freeze still at the address paid (ADR-0084): what to do today. */}
@@ -255,7 +297,8 @@ export function StoryView({
                 <select value={leadIndex ?? ""} onChange={(e) => onChooseLead(Number(e.currentTarget.value))}>
                   {choices.map((i) => (
                     <option key={i} value={i}>
-                      {formatShare(t.leads[i]!.equiv, t.seedAmount)} · {shortLabel(t.leads[i]!.title)}
+                      {isAtStart(t.leads[i]!) ? "" : `${formatShare(t.leads[i]!.equiv, t.shareBase)} · `}
+                      {shortLabel(t.leads[i]!.title)}
                       {t.leads[i]!.address ? ` (${shortId(t.leads[i]!.address!, 6, 4)})` : ""}
                     </option>
                   ))}
@@ -309,7 +352,7 @@ export function StoryView({
                     </strong>
                   </p>
                   <p className="story-end-amount">
-                    <Amount units={story.end.amount} asset={story.end.asset} /> <span className="muted">· {story.end.share} of the traced amount</span>
+                    <Amount units={story.end.amount} asset={story.end.asset} /> {story.end.share !== null && <span className="muted">· {story.end.share} of the traced amount</span>}
                   </p>
                   <div className="story-meta">
                     <Basis claim={lead.claim} term />
@@ -326,7 +369,8 @@ export function StoryView({
                         {next.label}
                       </a>
                     )}
-                    {withdrawal && (
+                    {/* Under the answer already where this end is the answer's own. */}
+                    {withdrawal && !(offer && leadIndex === answerIndex) && (
                       <a
                         className="btn"
                         href={href({ page: "labels", withdrawal: withdrawal.chain })}

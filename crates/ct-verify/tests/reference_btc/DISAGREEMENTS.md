@@ -117,6 +117,30 @@ many synthetic cases; 10,000 graphs: 9,300 compared, 700 refused by both, none d
 and 106). The engine with `>= 1` in each kind's rule in turn differs from the reference in 13,
 15 and 30 cases. All 56 mutations are caught by a difference. Nothing is OPEN.
 
+A trace from several starts (ADR-0095, 2026-12-20). The reference now follows §2 "The start",
+"Several starts", "Order of work", "A part that reaches a seed output" and the stop reason
+`at_start`, written from that text alone by a session that did not read the engine, its tests
+for this or the change that added it. The generator makes one case from several starts for
+every five others, beside them (`several_case`; the cases before keep their random streams):
+starts anywhere in one random world (so a start is often paid on in a transaction another
+start is an output of, in either order), two worlds apart or joined by one transaction, a
+chain of starts each paid on into the next (with other funds or a second traced coin beside it,
+two seed outputs at one address), payments to one address in different transactions spent
+together, and what the rule refuses (one start, 201, a whole transaction or a nested list as a
+start, backward, a share or a mixing point, an output named twice, an output that is not
+there, an unreadable transaction, a start after the as-of block). Results: 161 of 161
+recordings compared, no difference (a trace from one start is unchanged). Synthetic, default
+3,200 + 640 graphs: 3,517 compared, 323 refused by both (60 by the several-starts rule, each
+by a rule the reference refuses it by), none differ but as D5 (162 cases: every case in which a
+part reaches a seed output from another address); a part reached a seed output 369 times (228
+mixed, 55 a seed output reached again). Four new mutations, each caught by a difference: "part
+reaching a seed output queued anyway" (5 cases: those that agree, which D5 leaves few of),
+"at_start lead with the seed output's own route" (5), "default minimum from the first of
+several starts" (209), "start addresses of the first of several starts only" (143). 10,000 + 2,000 graphs
+(`CT_REFERENCE_CASES=10000`): 10,925 compared, 1,075 refused by both, none differ but as D5 (476
+cases). D5 was then adjudicated (ENGINE BUG, fixed): with it closed, the default run has none that
+differ.
+
 ## D1. A 2-of-2 witness script whose key is not 33 bytes is a channel close to the engine
 
 - **Status:** RESOLVED (adjudicated in round 1: DOC GAP). The reference now follows §3.3 as
@@ -291,6 +315,37 @@ counts above; every synthetic case that differed only as D3 now agrees.
   the coin's part"). No recording has such a round (every short trace replays to its stored
   report).
 
+## D5. The `via` of a lead at a start of the trace
+
+- **Status:** RESOLVED (ENGINE BUG and DOC GAP: the engine now gives the seed output's own address,
+  reading (a); §2 says so; `D5_OPEN` is `false`, so such a case fails like any other).
+- **Smallest case:** `d5_case` in `generator.rs` (test `d5_smallest_case`). S pays 9,990,000
+  sats to A (S:0). D spends S:0 alone and pays 9,980,000 sats to B (D:0), unspent. Forward from
+  the two starts S:0 and D:0, address checks off.
+- **TRACING.md says** (§2 "Order of work", "A part that reaches a seed output"): the part "goes
+  into a lead of kind `unexplored` with stop `at_start` … at the seed output (its address, its
+  transaction and output index), with the part's amount, hops, path, time (the block time of
+  the transaction that paid it) and mixing; one lead per seed output, parts reaching it again
+  adding as for any not-followed coin". §2 "Leads", "One lead per kind and place", counts `via`
+  as part of a lead's route ("the route (hops, path, transaction, via) of the first part").
+  Nothing in §2 says what a Bitcoin lead's `via` is.
+- **Reference gives:** the lead at D:0 with `via` B, the seed output's own address, as for
+  every other lead at a coin (funds at rest, not followed: hop limit, budget, data error), where
+  the engine agrees on every recording and generated case.
+- **Engine gives:** the same lead, every other compared field equal (address B, D:0, 9,980,000
+  sats all certain, 1 hop, path [S, D], D's block time, not mixed), with `via` A: the address of
+  the coin that was spent into D.
+- **Where:** every generated case in which a part reaches a seed output from a coin at another
+  address (162 of the default run's 640 cases from several starts); nothing else differs in
+  them. The comparison counts such a case apart while this is OPEN (`D5_OPEN` in
+  `../reference_btc.rs`: set it to `false` once this is settled).
+- **Possible readings:** (a) the lead is one more lead at a coin ("as for any not-followed
+  coin"), so its `via` is the coin's address like theirs (the reference); (b) the part never
+  becomes the seed output's coin (it "is not queued"), so the last traced address before the
+  lead is the one that paid it (the engine; the report type's own comment on `via` reads
+  "where the funds were just before reaching it"). The text states neither; whichever is
+  meant, §2 should say what `via` is for this lead (and, better, for every lead at a coin).
+
 ## Interpretations
 
 Places where TRACING.md left a choice; the reference takes the reading given. Those marked
@@ -421,3 +476,29 @@ and each is reached at least once; "agrees" means no compared case differs on it
     one" is caught. A lead all certain made a fact again is not reached by the generated
     graphs (their transactions pay a fee, so a mixed lead's bound stays below its share) nor by
     a stored trace; the engine's unit tests cover it. Agrees on every recording and generated case.
+28. **The route of an `at_start` lead** (§2 "Order of work": "with the part's amount, hops,
+    path"; "Routes": "A part that reaches it by as many or more transactions takes the
+    remembered route"): the seed output's coin has a remembered route (hop 0, [its own
+    transaction]) from the start, and every part reaching it comes by more transactions. Read
+    as the sentence about this lead says: the part's own hops and path, not the remembered
+    route. Keys "part reaches a seed output" (": mixed", ": again"); mutation "at_start lead
+    with the seed output's own route". Agrees.
+29. **The starts' transactions in the counts** (§2 "Several starts": "read in the order given
+    (each once)"; step 2: "the seed included"): every start's transaction counts once in
+    `txs_examined` and toward the budget, and is "fetched already" when a coin is spent into
+    it (step 7). Agrees.
+30. **What several starts refuse** (§2 "Several starts": "anything else is refused"): fewer
+    than 2 or more than 200 starts, a start that is a whole transaction or itself a list of
+    starts, backward, `seed_share` or `mixed_in` given, an output named by two starts (also
+    once by its number and once through a payment to its address); a start's output that is not
+    there, an unpaid address, an unreadable transaction, a start not confirmed as of the block
+    and a minimum above the amount refuse as from one start. The rule compared is "several
+    starts" (the engine's messages name starts), else the rule as before. Keys "refused: …
+    starts …". Agrees in every refused case.
+31. **`seed` as text** (§2 "The report": "*N* starts: "): *N* is the number of starts given
+    (not of seed outputs or transactions). Agrees.
+
+Adjudication: ENGINE BUG, with a DOC GAP. The lead is at the seed output, one more lead at a coin, and a
+reader of a report expects `via` to mean the same at every such lead. The engine stamped the address of
+the coin being spent because the part is never queued; it now stamps the seed output's address. §2 "A
+part that reaches a seed output" now reads "its `via` that same address, as for every lead at a coin".

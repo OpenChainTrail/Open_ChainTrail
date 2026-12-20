@@ -181,7 +181,7 @@ export function sceneGraph(t: Trace, maxPoints = SCENE_MAX_POINTS): SceneGraph {
       edge: e,
       source: a,
       target: b,
-      share: share(e.equiv, t.seedAmount),
+      share: share(e.equiv, t.shareBase),
       time: e.time,
       dashed: e.role.role === "change" || e.role.role === "bridge" || e.followed !== undefined,
     });
@@ -189,7 +189,7 @@ export function sceneGraph(t: Trace, maxPoints = SCENE_MAX_POINTS): SceneGraph {
 
   const points: ScenePoint[] = order.map((i) => {
     const n = all[i]!;
-    const s = share(equiv[i]!, t.seedAmount);
+    const s = share(equiv[i]!, t.shareBase);
     const style = nodeStyleKey(n);
     return {
       id: n.id,

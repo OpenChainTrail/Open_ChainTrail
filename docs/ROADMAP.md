@@ -166,8 +166,20 @@ Dates are not committed; quality is.
       notice names, many times in its hours, each busy before; KuCoin's two Ethereum hot wallets of 2020 and CoinEx's three of 2023 at Medium
       as our match, until the notice's date (`tools/import_exchange_incidents.py`, `exchange-incident-wallets`);
       the next notices are listed in the ADR
+- [x] The ShapeShift DAO's treasury addresses from its app's own source (`tools/import_shapeshift.py`, pack
+      `shapeshift-dao-treasury`: 4 multisig contracts on Ethereum, OP Mainnet, Arbitrum One and Base, 1 Bitcoin
+      address; the DAO's own statement, High, category DeFi protocol, with a caution that it is not the
+      2014-2021 exchange)
+- [x] One more round on exchange names with no allowed source (2026-12-20, every source in the register): built in
+      KuCoin's wallets on Arbitrum One and OP Mainnet from its own list of 2022 (`kucoin-rollup-wallets-2022`, 6
+      labels, Medium; the chain read from the post's block heights and confirmed by the balances there) and the
+      Bitget Protection Fund's three Bitcoin wallets from Bitget's page (`ex-bitget`); the Etherscan-derived packs
+      state one date
 - [ ] Still to find a route for: the full wbtc.network list, Tronscan's tags, ProBit's wallets (no list of its own,
-      no court record found, 2026-12-20)
+      no court record found, 2026-12-20; ProBit closed in February 2026), and anything above Low for the hot
+      wallets of Coinbase, Gemini, MEXC and Upbit (Upbit's 2019 theft notice would fit ADR-0091 once it can be
+      read: its site answers our client with a browser check), fixed Bitcoin addresses of Changelly or the old
+      ShapeShift (none exists by their own word; no filing prints one)
 - [x] Address sets in one data file installed with the program (ADR-0092): `chaintrail-address-sets.bin`, made at
       build time, an installer resource of every kind, its digests compiled in and checked at start, memory-mapped
       and searched in place with the same answers; `chaintrail` 271 MB to 31 MB plus the file, a workspace test
@@ -546,7 +558,7 @@ Dates are not committed; quality is.
       lead of 7 transfers unsaid): a lead or point of several transfers continues from the largest, its button
       saying "1 of N transfers", the others listed, each a trace of its own; a follow-up keeps the trace's history
       limit; none is offered where that limit stops it at once, the form instead; such a lead reads "too busy to
-      follow", never "data error". A trace from several seeds at once stays open
+      follow", never "data error". A trace from several seeds at once stays open (done since: ADR-0095, below)
 - [x] "Verify facts" on a busy Tron trace (ADR-0093, an outside review's 85-minute check with a time left that
       stood still): each history listed once before the transactions; a transaction the trace read only in
       histories confirmed by those lists where every history was listed whole (every transfer and fee with its
@@ -1208,8 +1220,30 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       table's amount second; selects, placeholders and dark buttons at contrast; no PDF page left under a third
       full, the pack appendix to the packs a trace shows (`usedPacks`), every Excel sheet set up to print
       (`printsLandscape`, `pagesWide`, `printTitles`)
+- [x] A trace from several starts in the app (ADR-0095): `lib/model.ts` knows a trace's starts and what they
+      count twice (`Trace.starts`, `shareBase`, `countedTwice`; the `at_start` leads have an amount and no
+      share, are no end, no "not followed" and offer no follow-up, "Counted at another start" in
+      `lib/meaning.ts`); the Story says first how many payments and their sum, and what is counted once
+      (`lib/starts.ts`), never "your"; a lead or point of several transfers is followed whole, "Trace further
+      back (all 7 transfers)", the single ones in a fold, "1 of N" only above the engine's limit of starts
+      (`nextTrace` in `components/DetailsPanel.tsx`); links carry the other starts in one `more` parameter
+      (`lib/route.ts`), kept by saved traces, recents, "Trace again" and the folded form; the trace forms'
+      "Add another payment" (`components/MorePayments.tsx`); address pages' tick boxes and "Trace these N
+      payments together" (`lib/tickStarts.ts`, `components/TickBar.tsx`: one asset, all received or all paid
+      out, else a plain refusal); the reports list the starts, their sum and what is counted once, the workbook
+      a Starts sheet; a made-up trace of three payments with one paying into another for the demo, tests and
+      `e2e/starts.e2e.mjs`
+
+## Working with more than one AI (ADR-0097)
+- [x] Rules for Claude sessions and GitHub Copilot CLI on one repository: `AGENTS.md`, `.github/copilot-instructions.md`,
+      the handover note template `docs/handoff/README.md`, the hook `.github/hooks/guard.*` with its tests
+- [x] A rule on `main`, set by the owner (2026-12-20): changes only by pull request, six CI checks required (the
+      advisories job is not one: an outside advisory would block every merge), no force-push, no deletion
+- [ ] A first Copilot task that tries the hook and the handover end to end; Copilot's training opt-out (the owner's)
 
 ## Later
+- Several starts (ADR-0095), not done: starts chosen by a typed date range on an address page; several Bitcoin
+  starts traced backward; a sampled short-trace set of traces from several starts
 - Watchlists and alerts when traced funds move
 - Self-hosted node presets for privacy
 - More chains (e.g. BNB Smart Chain via own node, Litecoin via Esplora)

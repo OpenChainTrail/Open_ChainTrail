@@ -1506,16 +1506,26 @@ fn normalize_account_trail(chain: Chain, text: &str) -> Result<String> {
         .split(" > ")
         .map(|part| {
             let bad = || ServiceError::invalid(format!("not a trace seed: {part}"));
-            let (hash, rest) = part.split_once('→').ok_or_else(bad)?;
+            // A trace from several starts (ADR-0095): its count, first start and symbol.
+            let (count, one) = several_starts(part);
+            let (hash, rest) = one.split_once('→').ok_or_else(bad)?;
             let rest = rest.trim();
             let (address, symbol) = match rest.split_once(' ') {
                 Some((a, s)) => (a, Some(s.trim())),
                 None => (rest, None),
             };
+            let symbol = match (count, part.rsplit_once(" (")) {
+                (Some(_), Some((_, s))) if symbol.is_none() => Some(format!("({s}")),
+                _ => symbol.map(str::to_string),
+            };
             let hash = normalize_tx_hash(chain, hash.trim())?;
-            let address = Address::parse(chain, address)?;
-            Ok(match symbol {
+            let address = Address::parse(chain, address.trim_end_matches(';'))?;
+            let start = match count {
+                Some(n) => format!("{n} starts: {hash} → {address}; …"),
                 None => format!("{hash} → {address}"),
+            };
+            Ok(match symbol {
+                None => start,
                 // The symbol is the token contract's own text, as the trace wrote it in its
                 // seed (`UNI-V2`, `USD₮0`, `?` for none): kept as it is, bounded and plain.
                 Some(s) => {
@@ -1530,7 +1540,7 @@ fn normalize_account_trail(chain: Chain, text: &str) -> Result<String> {
                                 && !labels::invisible_or_direction(s)
                         })
                         .ok_or_else(bad)?;
-                    format!("{hash} → {address} ({sym})")
+                    format!("{start} ({sym})")
                 }
             })
         })
@@ -1541,9 +1551,28 @@ fn normalize_account_trail(chain: Chain, text: &str) -> Result<String> {
     Ok(parts.join(" > "))
 }
 
+/// A seed text of a trace from several starts ("N starts: first; second; …", ADR-0095): the
+/// count and the first start's text (an account seed's symbol, after the last start, is not
+/// part of it). A trail keeps the count and the first start: "N starts: first; …".
+fn several_starts(text: &str) -> (Option<u32>, &str) {
+    let Some((count, starts)) = text.trim().split_once(" starts: ") else {
+        return (None, text);
+    };
+    match count.parse::<u32>() {
+        Ok(n) if n >= 2 => (
+            Some(n),
+            starts.split("; ").next().unwrap_or_default().trim(),
+        ),
+        _ => (None, text),
+    }
+}
+
 /// A trace seed as written in reports ("txid", "txid:vout" or "txid → address"), checked and
 /// normalised so only a real seed is recorded as the trace a continuation came from.
 fn normalize_seed(text: &str) -> Result<String> {
+    if let (Some(n), first) = several_starts(text) {
+        return Ok(format!("{n} starts: {}; …", normalize_seed(first)?));
+    }
     let (tx, address) = match text.split_once('→') {
         Some((tx, address)) => (tx.trim(), Some(address.trim())),
         None => (text.trim(), None),
@@ -2036,6 +2065,7 @@ mod tests {
         }));
         let s = service().with_account_provider(Box::new(p));
         let request = |hops: Option<u32>| AccountTraceRequest {
+            more: Vec::new(),
             chain: Chain::Ethereum,
             hash: hash(1),
             to: eth(2).to_string(),
@@ -2115,6 +2145,7 @@ mod tests {
         let t = s
             .account_trace_stoppable(
                 AccountTraceRequest {
+                    more: Vec::new(),
                     chain: Chain::Ethereum,
                     hash: hash(1),
                     to: eth(2).to_string(),
@@ -2195,6 +2226,7 @@ mod tests {
         let json = serde_json::to_string(&v).unwrap();
         assert!(json.contains("\"amount\":\"5000000\""), "{json}");
         let req = |to: u16, token: Option<String>, tx: u32| AccountTraceRequest {
+            more: Vec::new(),
             chain: Chain::Ethereum,
             hash: hash(tx),
             to: eth(to).to_string(),
@@ -2324,6 +2356,7 @@ mod tests {
         let view = s
             .account_trace(
                 AccountTraceRequest {
+                    more: Vec::new(),
                     chain: Chain::Ethereum,
                     hash: hash(1),
                     to: eth(2).to_string(),
@@ -2467,6 +2500,7 @@ mod tests {
         assert!(other.lookalikes.is_empty());
 
         let req = |tx: u32, to: &Address| AccountTraceRequest {
+            more: Vec::new(),
             chain: Chain::Ethereum,
             hash: hash(tx),
             to: to.to_string(),
@@ -2638,6 +2672,7 @@ mod tests {
         let t = s
             .btc_trace(
                 TraceRequest {
+                    more: Vec::new(),
                     txid: txid(1),
                     vout: Some(0),
                     to: None,
@@ -2718,6 +2753,7 @@ mod tests {
         let c = s
             .btc_trace(
                 TraceRequest {
+                    more: Vec::new(),
                     txid: txid(1),
                     vout: Some(0),
                     to: None,
@@ -2764,6 +2800,7 @@ mod tests {
         let bad = s
             .btc_trace(
                 TraceRequest {
+                    more: Vec::new(),
                     txid: "nope".into(),
                     vout: None,
                     to: None,

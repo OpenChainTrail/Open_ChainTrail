@@ -4,7 +4,9 @@ import synthetic from "../../fixtures/synthetic-eth_trace_forward.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import exchange10 from "../../fixtures/eth_trace_exchange10.json";
 import { nodeForLead } from "../lib/graph";
-import { toTrace } from "../lib/model";
+import { MAX_STARTS, isAtStart, toTrace } from "../lib/model";
+import { href, parseRoute } from "../lib/route";
+import several from "../../fixtures/synthetic-eth_trace_several.json";
 import { busyForm, nextTrace, tooBusyToFollow } from "./DetailsPanel";
 
 describe("continuing a trace from a node", () => {
@@ -24,32 +26,79 @@ describe("continuing a trace from a node", () => {
   });
 });
 
-describe("a trace on from a lead of several transfers (ADR-0088 part C)", () => {
+describe("a trace on from a lead of several transfers (ADR-0095, ADR-0088 part C)", () => {
   const sdny = () => toTrace(tronSdny as unknown as AccountTraceView);
-  it("follows the largest, says 1 of N plainly, and offers every other one", () => {
+  it("follows all of them as one trace, each with its own share, and offers every one on its own", () => {
     const t = sdny();
     const lead = t.leads[0]!;
     const next = nextTrace(t, nodeForLead(t, 0)!, lead)!;
-    expect(next.label).toBe("Trace further back (1 of 7 transfers)");
-    expect(next.caution).toMatch(/^Follows 1 of 7 transfers: 5,939,240\.\d\d USDT of the 8,963,326\.\d\d USDT here \(66\.\d+%\), the largest, in transaction bdf55993/);
-    expect(next.caution).toContain("The other 6 are not in that trace");
-    const routes = [next.route, ...(next.others ?? []).map((o) => o.route)];
-    expect(routes).toHaveLength(7);
+    expect(next.label).toBe("Trace further back (all 7 transfers)");
+    expect(next.caution).toMatch(/^Follows all 7 transfers together: 8,963,326\.\d\d USDT\.$/);
+    expect(next.all).toBe(7);
+    const r = next.route;
+    if (r.page !== "atrace" || !r.params) throw new Error("no params");
+    // The largest transfer is the first start, the six others follow, each with its share.
+    expect(r.params.hash.startsWith("bdf55993")).toBe(true);
+    expect(r.params.direction).toBe("backward");
+    expect(r.params.more).toHaveLength(6);
+    const starts = [{ hash: r.params.hash, to: r.params.to, share: r.params.share }, ...r.params.more!];
+    for (const x of starts) expect(x.to).toBe(lead.via);
+    expect(new Set(starts.map((x) => x.hash)).size).toBe(7);
+    // The parts' shares add up to the lead's amount: nothing more is traced, nothing less.
+    expect(starts.reduce((sum, x) => sum + BigInt(x.share ?? "0"), 0n)).toBe(lead.amount);
+    // Largest first, so the order (and the link) is the same every time.
+    const shares = starts.map((x) => BigInt(x.share ?? "0"));
+    expect([...shares].sort((a, b) => (b > a ? 1 : b < a ? -1 : 0))).toEqual(shares);
+    // The link carries them and reads back the same.
+    const back = parseRoute(href(r));
+    expect(back.page === "atrace" && back.params?.more).toEqual(r.params.more);
+
+    // Every single transfer stays on offer, the largest too, each a trace of one start.
+    const single = (next.others ?? []).map((o) => o.route);
+    expect(single).toHaveLength(7);
     let sum = 0n;
-    const hashes = new Set<string>();
-    for (const r of routes) {
-      expect(r.page).toBe("atrace");
-      if (r.page !== "atrace" || !r.params) throw new Error("no params");
-      expect(r.params.to).toBe(lead.via);
-      expect(r.params.direction).toBe("backward");
-      hashes.add(r.params.hash);
-      sum += BigInt(r.params.share ?? "0");
+    for (const x of single) {
+      if (x.page !== "atrace" || !x.params) throw new Error("no params");
+      expect(x.params.more).toBeUndefined();
+      sum += BigInt(x.params.share ?? "0");
     }
-    // Together they are the whole lead, each transaction once.
-    expect(hashes.size).toBe(7);
     expect(sum).toBe(lead.amount);
-    // The transfer the old button took alone is one of the others, said with its share.
     expect(next.others!.some((o) => /^Transaction 2ecf6cb0.*: 20,587\.\d\d USDT \(0\.2\d%\)$/.test(o.label))).toBe(true);
+  });
+
+  it("keeps 1 of N where the transfers are more than a trace takes starts", () => {
+    const t = sdny();
+    const lead = t.leads[0]!;
+    const one = t.flows.find((f) => f.from === lead.address && f.to === lead.via)!;
+    // 201 transfers of one unit each to the same recipient, in 201 transactions.
+    const many = Array.from({ length: MAX_STARTS + 1 }, (_, i) => ({ ...one, txid: i.toString(16).padStart(64, "0"), amount: 1n, equiv: 1n }));
+    const big = { ...t, flows: [...t.flows.filter((f) => !(f.from === lead.address && f.to === lead.via)), ...many] };
+    const next = nextTrace(big, nodeForLead(t, 0)!, lead)!;
+    expect(next.label).toBe(`Trace further back (1 of ${MAX_STARTS + 1} transfers)`);
+    expect(next.caution).toContain(`The other ${MAX_STARTS} are not in that trace`);
+    expect(next.all).toBeUndefined();
+    expect(next.route.page === "atrace" && next.route.params?.more).toBeUndefined();
+    expect(next.others).toHaveLength(MAX_STARTS);
+  });
+
+  it("offers nothing on from money counted at another start", () => {
+    const t = toTrace(several as unknown as AccountTraceView);
+    const i = t.leads.findIndex(isAtStart);
+    expect(i).toBeGreaterThanOrEqual(0);
+    const node = nodeForLead(t, i)!;
+    // Shown at the start it reached, which the trace follows from there.
+    expect(node.seed).toBe(true);
+    expect(nextTrace(t, node, t.leads[i])).toBeNull();
+    expect(busyForm(t, node, t.leads[i])).toBeNull();
+  });
+
+  it("follows both transfers into an end of a trace from several starts", () => {
+    const t = toTrace(several as unknown as AccountTraceView);
+    const i = t.leads.findIndex((l) => l.kind.kind === "at_rest" && l.hops === 1);
+    const next = nextTrace(t, nodeForLead(t, i)!, undefined)!;
+    expect(next.label).toBe("Trace onward from here (all 2 transfers)");
+    expect(next.caution).toBe("Follows all 2 transfers together: 34,000.00 USDT.");
+    expect(next.route.page === "atrace" && next.route.params?.more).toHaveLength(1);
   });
 
   it("keeps the plain label where the lead is one transfer", () => {

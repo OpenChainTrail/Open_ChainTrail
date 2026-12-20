@@ -23,12 +23,14 @@ import {
   foundBySpend,
   groupByAsset,
   isAllocated,
+  isAtStart,
   isCertain,
   labelRecord,
+  leadShare,
   seedOutputTime,
   txHref,
 } from "../lib/model";
-import { DEFAULT_MAX_HISTORY, type Route, continuationTrail, href } from "../lib/route";
+import { DEFAULT_MAX_HISTORY, MAX_STARTS, type Route, continuationTrail, href } from "../lib/route";
 import { LONG_GAP, days } from "../lib/routeTable";
 import { claimRule, combinedReasons, edgeMixed, edgeReasons, leadReasons, leadRecords, reasons, ruleById } from "../lib/rules";
 import { AccountFreezeBlock, AccountRequestBlock } from "./AccountBlocks";
@@ -61,7 +63,7 @@ function leadKindTerm(kind: LeadKind, bitcoin: boolean): string {
     case "burned":
       return "burned";
     case "unexplored":
-      return "not-followed";
+      return kind.stop.reason === "at_start" ? "several-starts" : "not-followed";
   }
 }
 
@@ -121,9 +123,11 @@ function shortAmounts(xs: { asset: { symbol: string; decimals: number; contract:
     .join(" + ");
 }
 
-/** The trace on from a point. `others`: where the point is made of several transfers and the
- * route follows the largest, each other one as a trace of its own (ADR-0088 part C). */
-export type Next = { route: Route; label: string; caution?: string; others?: { label: string; route: Route }[] };
+/** The trace on from a point. Where the point is made of several transfers the route follows
+ * all of them as one trace from several starts (ADR-0095; `all`: how many), and `others` are
+ * the single transfers, each a trace of its own. Past the most starts a trace takes, the route
+ * follows the largest and `others` are the rest (ADR-0088 part C). */
+export type Next = { route: Route; label: string; caution?: string; all?: number; others?: { label: string; route: Route }[] };
 
 /** "Follow from here" on a card (ADR-0074): what the board followed, and how to follow more.
  * Ids are the points' own ids in the trace the card is of. */
@@ -142,6 +146,8 @@ export interface FollowHooks {
  * funds this trace followed there (not the whole output or transfer) and keeps any earlier
  * mixing, so its amounts stay comparable with this one. */
 export function nextTrace(t: Trace, node: MNode, lead: MLead | undefined): Next | null {
+  // Money counted at another start is followed from that start already (ADR-0095).
+  if (lead && isAtStart(lead)) return null;
   // Never a trace the history limit stops at once (ADR-0088 part C): `tooBusyToFollow` says why.
   if (tooBusyToFollow(t, lead)) return null;
   const n = t.source.kind === "bitcoin" ? nextBitcoin(t, node, lead) : nextAccount(t, node, lead);
@@ -300,7 +306,9 @@ export function OtherTransfers({ next }: { next: Next }) {
   return (
     <details className="fold other-transfers">
       <summary>
-        The other {others.length} {others.length === 1 ? "transfer" : "transfers"}, each a trace of its own
+        {next.all
+          ? "One transfer on its own"
+          : `The other ${others.length} ${others.length === 1 ? "transfer" : "transfers"}, each a trace of its own`}
       </summary>
       <ul>
         {others.map((o) => (
@@ -386,7 +394,7 @@ const BUSY_BY_COUNTS = /^address has (at least )?(\d+) transactions and (at leas
 /** The trace form for the next trace where the address is too busy to follow: filled in, not
  * run, so the person can raise the history limit first. */
 export function busyForm(t: Trace, node: MNode, lead: MLead | undefined): Route | null {
-  if (!tooBusyToFollow(t, lead)) return null;
+  if (!tooBusyToFollow(t, lead) || (lead && isAtStart(lead))) return null;
   const n = t.source.kind === "account" ? nextAccount(t, node, lead) : null;
   const r = n?.route;
   return r?.page === "atrace" && r.params ? { ...r, params: { ...r.params, run: undefined } } : null;
@@ -395,9 +403,10 @@ export function busyForm(t: Trace, node: MNode, lead: MLead | undefined): Route 
 /**
  * Account chains: a continuation starts from one transfer (transaction, recipient, asset)
  * with the traced part of it as its share, the trace's rule, its history limit, and the
- * earlier mixing. A lead or point made of several transfers continues from the largest, and
- * says so in its label ("1 of 7 transfers"); the others are offered one by one (ADR-0088 part
- * C: the engine starts from one transfer, so one trace cannot take them all).
+ * earlier mixing. A lead or point made of several transfers continues from all of them as one
+ * trace from several starts ("all 7 transfers", ADR-0095), each with its own share and mixing
+ * point; the single transfers are offered below it. Only past the most starts a trace takes
+ * does it continue from the largest alone ("1 of 250 transfers", ADR-0088 part C).
  */
 function nextAccount(t: Trace, node: MNode, lead: MLead | undefined): Next | null {
   if (t.source.kind !== "account" || t.chain === "bitcoin") return null;
@@ -451,7 +460,9 @@ function nextAccount(t: Trace, node: MNode, lead: MLead | undefined): Next | nul
     }
     return largestFirst(m);
   };
-  // The largest part, said plainly as 1 of N, and the others one by one.
+  // Several transfers: all of them as one trace from several starts (ADR-0095), the largest the
+  // first start, each other one in `more` with its own share and mixing point; the single
+  // transfers stay on offer below it. More than a trace takes: the largest, said as 1 of N.
   const choose = (label: string, noun: string, parts: Part[], make: (p: Part) => Route | null, before = ""): Next | null => {
     const first = parts[0];
     const route = first ? make(first) : null;
@@ -459,17 +470,31 @@ function nextAccount(t: Trace, node: MNode, lead: MLead | undefined): Next | nul
     if (parts.length === 1) return { label, route, ...(before ? { caution: before.trim() } : {}) };
     const total = parts.reduce((s, p) => s + p.amount, 0n);
     const n = parts.length;
-    const others = parts.slice(1).flatMap((p) => {
+    const single = (p: Part) => {
       const to = make(p);
       return to ? [{ label: `Transaction ${shortId(p.txid)}: ${amount(p.amount)} (${formatShare(p.amount, total)})`, route: to }] : [];
-    });
+    };
+    const rest = parts.slice(1).map((p) => make(p));
+    if (n <= MAX_STARTS && route.page === "atrace" && route.params && rest.every((x) => x?.page === "atrace" && x.params)) {
+      const more = rest.map((x) => {
+        const q = (x as Extract<Route, { page: "atrace" }>).params!;
+        return { hash: q.hash, to: q.to, ...(q.share ? { share: q.share } : {}), ...(q.mixed ? { mixed: q.mixed } : {}) };
+      });
+      return {
+        label: `${label} (all ${n} ${noun}s)`,
+        route: { ...route, params: { ...route.params, more } },
+        caution: `${before}Follows all ${n} ${noun}s together: ${amount(total)}.`,
+        all: n,
+        others: parts.flatMap(single),
+      };
+    }
     return {
       label: `${label} (1 of ${n} ${noun}s)`,
       route,
       caution:
         `${before}Follows 1 of ${n} ${noun}s: ${amount(first.amount)} of the ${amount(total)} here (${formatShare(first.amount, total)}), ` +
         `the largest, in transaction ${shortId(first.txid)}. The other ${n - 1} ${n - 1 === 1 ? "is" : "are"} not in that trace; each can be traced on its own.`,
-      others,
+      others: parts.slice(1).flatMap(single),
     };
   };
   if (lead) {
@@ -554,7 +579,7 @@ function GroupDetails({
       </div>
       <p>
         {single ? <Amount units={single.amount} asset={single.asset} /> : shortAmounts(g.amounts)}{" "}
-        <span className="muted small">{formatShare(g.equiv, trace.seedAmount)} of the traced amount</span>
+        <span className="muted small">{formatShare(g.equiv, trace.shareBase)} of the traced amount</span>
       </p>
       <p className="small muted">
         {chain ? (
@@ -673,7 +698,7 @@ function DetailsBody({
         </div>
         <p>
           {amounts.length === 1 ? <Amount units={amounts[0]!.amount} asset={amounts[0]!.asset} /> : shortAmounts(amounts)}{" "}
-          <span className="muted small">{formatShare(equiv, t.seedAmount)} of the traced amount</span>
+          <span className="muted small">{formatShare(equiv, t.shareBase)} of the traced amount</span>
         </p>
         <p className="small">
           From <span className="mono">{label(el.data.source)}</span> to <span className="mono">{label(el.data.target)}</span>
@@ -749,7 +774,7 @@ function EdgeDetails({ trace, edgeId, onClose }: { trace: Trace; edgeId: string;
       </div>
       <p>
         <Amount units={e.amount} asset={e.asset} />{" "}
-        <span className="muted small">{formatShare(e.equiv, t.seedAmount)} of the traced amount</span>
+        <span className="muted small">{formatShare(e.equiv, t.shareBase)} of the traced amount</span>
       </p>
       {whole.amount !== null && whole.amount > 0 && (
         <p className="small">
@@ -829,7 +854,7 @@ function AccountEdgeDetails({ trace, edge: e, onClose }: { trace: Trace; edge: M
       </div>
       <p>
         <Amount units={e.amount} asset={e.asset} />{" "}
-        <span className="muted small">{formatShare(e.equiv, t.seedAmount)} of the traced amount</span>
+        <span className="muted small">{formatShare(e.equiv, t.shareBase)} of the traced amount</span>
       </p>
       {assetKey(e.asset) !== assetKey(t.seedAsset) && (
         <p className="small muted">
@@ -1051,7 +1076,13 @@ function NodeDetails({
   if (node.swap) return <SwapDetails trace={t} node={node} onClose={onClose} />;
   if (node.cross) return <CrossDetails trace={t} node={node} onClose={onClose} />;
   // Several leads can end at one address: show the chosen one, and list the others.
-  const here = node.lead ? [node.lead.index, ...node.lead.others] : [];
+  // Money counted at another start (ADR-0095) is no end of the point it is shown at, the start it
+  // reached: chosen in the leads panel, its card is its own.
+  const twice =
+    selectedLead !== null && t.leads[selectedLead] !== undefined && isAtStart(t.leads[selectedLead]) && nodeForLead(t, selectedLead)?.id === node.id
+      ? selectedLead
+      : null;
+  const here = twice !== null ? [twice] : node.lead ? [node.lead.index, ...node.lead.others] : [];
   // ADR-0077: a trace past a service, from the page's address.
   const past = pastService();
   const leadIndex = selectedLead !== null && here.includes(selectedLead) ? selectedLead : here[0];
@@ -1224,7 +1255,8 @@ function NodeDetails({
           <strong>
             <Term id={leadKindTerm(lead.kind, t.chain === "bitcoin")}>{leadKindName(lead.kind, t.chain)}</Term>:
           </strong>{" "}
-          <Amount units={lead.amount} asset={lead.asset} /> <span className="muted small">{formatShare(lead.equiv, t.seedAmount)}</span>
+          <Amount units={lead.amount} asset={lead.asset} />{" "}
+          {leadShare(t, lead) !== null && <span className="muted small">{leadShare(t, lead)}</span>}
         </p>
       )}
       {/* Answer first, details on click (ADR-0055): what to do and what it means open in place. */}

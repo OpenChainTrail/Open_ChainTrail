@@ -57,6 +57,18 @@ than what it read, often by minutes: it is never the height a history is complet
   after it may have happened after the trace read the output: a note, never a wrong fact.
   Recordings made before it was kept are judged against the tip they recorded as before.
 
+**Several starts (ADR-0095).** A trace can start from several payments at once: the outputs
+several Bitcoin transactions paid (forward), or what several transactions paid on an account
+chain, to one address or to several, in one asset (forward or backward). It is one trace with
+one accounting: the traced amount is the sum of the starts, funds of different starts that meet
+are traced funds together (so a wallet that received two starts and sent all of it on is not
+"mixed"), and every lead, fee and small branch is counted once. Where one start's funds reach a
+payment that is itself another start (the wallet paid them on in it), that part is already
+counted at the other start: it ends there in a lead of its own ("Not followed twice: this is a
+start of the trace, followed from there") and is followed once. The sum of those leads is what
+the starts count twice; the app says it beside the answer. Exact rules: "Exact rules for a
+Bitcoin trace" (the start) and §4.5 rule 1a.
+
 **As of a block.** A trace can be run as the chain stood at a block (`as_of_height`; a saved
 trace re-run at its recorded tip): Bitcoin spends in later blocks, or not yet confirmed, are
 treated as not made (the coin is "at rest as of block N", a fact as of that block); account
@@ -248,7 +260,8 @@ facts and mixing in §6. Titles are given exactly because leads are told apart b
 evidence texts and edge notes are explanations, not rules.
 
 **The report.** `direction`; `seed` as text (`txid:vout` for one output, `txid → address` for
-a payment, the txid for a whole transaction); `seed_amount`, the amount traced; `seed_outputs`;
+a payment, the txid for a whole transaction; for several starts "*N* starts: " and each start's
+text in the order given, joined by "; "); `seed_amount`, the amount traced; `seed_outputs`;
 `allocation` (`pro_rata`); `min_amount`; `config`, the settings as given; `leads`; `flows`;
 `small_branches`; `labels_seen` (empty without labels); `stats`.
 
@@ -276,6 +289,17 @@ a payment, the txid for a whole transaction); `seed_amount`, the amount traced; 
   nothing is queued, so the report has no leads, flows or small branches and `txs_examined` is
   1 (the seed transaction); backward the transaction is the one branch, of 0 sats, taken by
   the rules below like any other.
+- **Several starts** (ADR-0095). A trace can start from several outputs or payments at once,
+  of one transaction or of many: 2 to 200 starts, each one output or the payment to one address
+  (never a whole transaction), forward only, never a continuation (no `seed_share`, no
+  `mixed_in`); anything else is refused. The starts' transactions are read in the order given
+  (each once) and each must be confirmed as of the block, as above. The seed outputs are each
+  start's outputs, in the order of the starts (a payment's in output order); an output named
+  by two starts is refused. The amount is the sum of all seed outputs, and everything else is
+  as from one output or a payment: each seed output is a coin of its own at hop 0 with path
+  [its own transaction] and its own transaction's block time, the start addresses are the
+  addresses of all seed outputs, and the default minimum branch is taken from the whole
+  amount.
 - Start addresses: from one output or a payment, the seed outputs' addresses; from a whole
   transaction, its input addresses.
 - Forward, every seed output is a coin of its own: hop 0, counted hops 0, path [seed
@@ -310,6 +334,16 @@ a payment, the txid for a whole transaction); `seed_amount`, the amount traced; 
 - Within one step, new parts are queued forward in output order (from a CoinJoin only the
   matched change), backward in input order (from a CoinJoin, the matched changes in the order
   of the traced outputs). Flows and leads are recorded in the order they arise.
+- **A part that reaches a seed output** (forward; it can only happen with several starts, when
+  one start's funds are paid into the transaction another start is an output of) is not
+  queued. The seed output is already traced in full from where it starts, so the part is
+  counted there and ends here, never followed twice: its flow is recorded as any part's, and
+  it goes into a lead of kind `unexplored` with stop `at_start`, titled "Not followed twice:
+  this is a start of the trace, followed from there", at the seed output (its address, its
+  transaction and output index; its `via` that same address, as for every lead at a coin), with the part's amount, hops, path, time (the block time of
+  the transaction that paid it) and mixing; one lead per seed output, parts reaching it again
+  adding as for any not-followed coin. So leads + fees + below-threshold still equal the
+  amount, and the sum of the `at_start` leads is exactly what the starts count twice.
 
 **Forward: one coin.** When a coin is taken from the queue, the first of these that applies
 decides:
@@ -406,7 +440,8 @@ applies decides:
    along a peel chain (§3.4), then + 0 and on the chain.
 
 **Leads.** Kinds as in the report: `endpoint`, `at_rest`, `mined`, `unexplored` (not followed)
-with its stop reason (`hop_limit`, `budget`, `error` with the reason, `stopped`).
+with its stop reason (`hop_limit`, `budget`, `error` with the reason, `stopped`, and `at_start`
+for a part that reached a seed output, see "Order of work").
 
 | Lead | Kind | Title | Category | Address | Transaction; output | Hops; path | Claim before mixing |
 |---|---|---|---|---|---|---|---|
@@ -1290,6 +1325,53 @@ already mixed, whose mixing point it then carries), hop 0, path [the seed transa
 transfer's amount, numbered by the lookup. The report's seed sender is the first
 seed transfer's sender; its transfer amount is the sum.
 
+**1a. Several starts** (ADR-0095). A trace can start from what several transactions paid, each to
+an address of its own or to the same one, in one asset: the first start and up to 199 more, each
+a transaction and a recipient; a transaction and recipient named twice are refused. The starts'
+transactions are read in the order given (a transaction named by two starts once), each held to
+rule 1; each start's seed transfers are the lookup's transfers of the asset to its recipient
+from another address, in lookup order, and a start with none is refused. Each start has its own
+**traced part**: the sum of its seed transfers (refused if it cannot be added up), or,
+continuing an earlier trace, its share to follow (more than 0 and at most that sum), and with
+it the mixing point it carries, if any. The first start's share and mixing point are the
+settings' (`seed_share`, `mixed_in`, as in rule 1); each other start names its own. A start's
+traced part is apportioned over its own seed transfers (§5.1), and each transfer with a share
+above 0 is traced on its own as in rule 1, with its own transaction's block time, `certain` =
+its share (0 when its start carries a mixing point, which it then carries too). The seed
+transfers of the trace are those of all starts, in the order of the starts; the traced amount
+is the sum of the starts' traced parts (refused if it cannot be added up), and the default
+minimum branch is taken from it. Forward, every start's recipient is a **seed address** (exempt
+wherever the rules exempt the seed address); backward, as from one start, no address is. The
+keys' asset is the first seed transfer's. The report's `seed` is "*N* starts: " then each start
+as "*transaction* → *recipient*", joined by "; ", then " (*symbol*)"; its seed transaction,
+sender, recipient and time are the first start's, its transfer amount the sum of all starts'
+seed transfers, and `starts` lists every start in order (transaction, the sender of its first
+seed transfer, recipient, block time, the sum of its seed transfers, its traced part). A trace
+from one start has no `starts`.
+
+A traced part that reaches a transfer that is itself a seed transfer (forward a traced inflow,
+backward a traced outflow, that is the same transfer as a seed transfer's by either test of
+"Reaching a key again") is, in a trace from several starts, **counted once**. The seed transfer
+has **room**: its transfer's amount less the amount it already carries (0 when its start traces
+it whole, which is every start that is not a continuation). Of the part, an amount up to the
+room joins the seed transfer as a transfer reached again does ("Reaching a key again"); what is
+beyond the room is funds the start already traces from where it starts, so it ends here and is
+never followed twice. When the part's amount is at most the room, all of it joins. When the
+room is 0, or the part has no amount (whatever the room), all of it ends here. Otherwise the part is split: the
+joining piece has amount = the room, and seed equivalent and `certain` part = the part's ×
+room ÷ the part's amount, rounded down; the piece that ends here has the rest of each. The
+piece that ends here adds nothing to the key's pending amount and goes into a lead of kind
+`unexplored` with stop `at_start`, titled "Not followed twice: this is a start of the trace,
+followed from there", at the key's address and in its asset, one per seed transfer: the first
+piece gives its amount, seed equivalent, `certain` part, route (hops, path, transaction, other
+side), time and mixing point; a later piece adds its amount (the sum at most the transfer's
+amount), its seed equivalent in full and its `certain` part (at most the amount), moves the
+time to the earlier of the two, takes the new route only with strictly fewer hops, and its
+mixing point as a lead that takes more funds does (rule 9). Its claim is a not-followed lead's
+(§6). The flow that paid the part is recorded as any other, whole. So the accounting of rule 12
+holds unchanged, and the sum of the `at_start` leads is exactly what the starts count twice. In
+a trace from one start nothing changes: a transfer reached again joins as above.
+
 **2. Reading a history.** An address's history of the asset lists every transfer in or out of
 it and, for the native coin, every fee it paid. It is read oldest first, page by page. Left out:
 movements after the as-of block, transfers from the address to itself, transfers that do not
@@ -1452,7 +1534,8 @@ reached it, the later ones included (a traced amount that reached it later can b
 earlier block, and the lead's time is then that block's); mixing point §6.
 Leads (with the report's kind): "Not followed: budget used up", "Not followed: data error (…)",
 "Not followed: hop limit reached" (`unexplored`, stop `budget`, `error`, `hop_limit`; claims
-§6); "Likely service (busy wallet)" (`endpoint`, category unidentified service, an inference,
+§6); "Not followed twice: this is a start of the trace, followed from there" (`unexplored`, stop
+`at_start`, rule 1a, never made by ending a key); "Likely service (busy wallet)" (`endpoint`, category unidentified service, an inference,
 Medium, whatever the mixing); "Destroyed: …" (`burned`, a fact); "Newly issued *symbol*"
 (`mined`, a fact); "Brought from Ethereum: …" (`mined`, a fact, rule 26); "Not followed: *text*…"
 for unlisted ether (`unexplored`, stop `unlisted`, claims §6; rules 27 to 29). With labels on, a
@@ -1917,8 +2000,8 @@ the order first added: address, entity, category, claim.
 `endpoint` and category bridge (a key ended at a bridge label that stops, rule 20; a deposit
 address is never of category bridge, rule 21), in lead order, gets its **exits**. Let *B* be the
 lead's address and *X* its asset (token contract).
-1. Its transfers into the bridge, in order. First, if *B* is the seed address and *X* is the seed
-   asset (same token contract): each seed transfer whose share is above 0 (rule 1), in seed
+1. Its transfers into the bridge, in order. First, if *B* is a seed address and *X* is the seed
+   asset (same token contract): each seed transfer to *B* whose share is above 0 (rule 1), in seed
    order, as (seed transaction, its sender, its transfer amount, its share). Then each flow of
    the report, in report order, whose recipient is *B*, whose asset is *X* and whose amount is
    above 0. Each entry is one transfer: a seed transfer is numbered by the lookup, a flow's

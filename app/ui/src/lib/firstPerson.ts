@@ -284,7 +284,7 @@ export function rideCard(t: Trace, stops: RideStop[], i: number): RideCard {
     shortAddress: s.address && s.address !== s.name && !nameIsAddress(s.name, s.address) ? shortId(s.address) : null,
     label: seen ? labelLine(seen) : null,
     amount: r ? formatAmount(r.amount, r.asset) : formatAmount(t.seedAmount, t.seedAsset),
-    share: r ? `${formatShare(r.equiv, t.seedAmount)} of the traced amount` : null,
+    share: r ? `${formatShare(r.equiv, t.shareBase)} of the traced amount` : null,
     basis: r ? basisWords(t, r.basis) : null,
     allocated: r?.basis === "allocation",
     atLeast: r && r.certain !== null ? formatAmount(r.certain, r.asset) : null,

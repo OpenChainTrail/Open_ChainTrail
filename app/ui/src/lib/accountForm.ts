@@ -4,12 +4,25 @@
 import type { AccountChain, AccountTraceRequest, AllocationRule } from "../api/types";
 import { CHAIN_NAMES, isEvm, NATIVE } from "./assets";
 import { extractId, formatInt, isAccountTxHash, looksLikeAccountAddress, looksLikeAddress, parseUnits } from "./format";
-import { type AccountTraceParams, DEFAULT_MAX_ADDRESSES, DEFAULT_MAX_HISTORY, DEFAULT_MAX_HOPS } from "./route";
+import { type AccountTraceParams, DEFAULT_MAX_ADDRESSES, DEFAULT_MAX_HISTORY, DEFAULT_MAX_HOPS, MAX_STARTS } from "./route";
 import type { FieldError } from "./formError";
+
+/** One more payment of a trace from several (ADR-0095), as typed: a transaction and the address
+ * it paid. A follow-up of a whole lead carries each transfer's share and mixing point too. */
+export interface MoreRow {
+  hash: string;
+  to: string;
+  share?: string;
+  mixed?: string;
+}
+
+export const EMPTY_ROW: MoreRow = { hash: "", to: "" };
 
 export interface FormState {
   hash: string;
   to: string;
+  /** More payments traced together with the first, in the same asset ("Add another payment"). */
+  more?: MoreRow[];
   /** Token contract; empty for the native coin. */
   token: string;
   direction: "forward" | "backward";
@@ -46,6 +59,7 @@ export function fromParams(p: AccountTraceParams | null): FormState {
   return {
     hash: p?.hash ?? "",
     to: p?.to ?? "",
+    ...(p?.more && p.more.length > 0 ? { more: p.more.map((m) => ({ ...m })) } : {}),
     token: p?.token ?? "",
     direction: p?.direction ?? "forward",
     rule: p?.rule ?? "pro_rata",
@@ -88,7 +102,13 @@ function validAddress(chain: AccountChain, a: string): boolean {
   return isEvm(chain) ? /^0[xX][0-9a-fA-F]{40}$/.test(a) : /^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(a);
 }
 
-export type AccountField = "hash" | "to" | "token" | "maxHops" | "maxAddresses" | "maxHistory" | "min";
+/** `more-N`: the N-th more payment's row (from 0). */
+export type AccountField = "hash" | "to" | "token" | "maxHops" | "maxAddresses" | "maxHistory" | "min" | `more-${number}`;
+
+/** The rows of more payments that hold anything (an empty row is no payment). */
+export function filledRows(f: FormState): { row: MoreRow; index: number }[] {
+  return (f.more ?? []).map((row, index) => ({ row, index })).filter(({ row }) => row.hash.trim() || row.to.trim());
+}
 
 /** Checks what was typed; `decimals` of the traced asset are needed only for a minimum. An error
  * names the field it is about (audit A11Y-12). */
@@ -106,6 +126,25 @@ export function toAccountRequest(chain: AccountChain, f: FormState, decimals: nu
   if (!validAddress(chain, to)) return bad("to", `The recipient must be a ${CHAIN_NAMES[chain]} address (${isEvm(chain) ? "0x and 40 hex characters" : "T and 33 characters"}).`);
   const token = f.token.trim();
   if (token && !validAddress(chain, token)) return bad("token", `The token must be a ${CHAIN_NAMES[chain]} contract address, or empty for ${NATIVE[chain].symbol}.`);
+  // More payments (ADR-0095): each checked like the first, none named twice.
+  const rows = filledRows(f);
+  const more: { hash: string; to: string; share_units?: string; mixed_in?: string }[] = [];
+  if (rows.length + 1 > MAX_STARTS) return bad(`more-${rows[MAX_STARTS - 1]!.index}`, `A trace takes at most ${MAX_STARTS} payments: remove ${rows.length + 1 - MAX_STARTS}.`);
+  const norm = (h: string, a: string) => `${h.toLowerCase().replace(/^0x/, "")}|${isEvm(chain) ? a.toLowerCase() : a}`;
+  const seen = new Set([norm(hash, to)]);
+  for (const { row, index } of rows) {
+    const n = `Payment ${index + 2}`;
+    const at = `more-${index}` as const;
+    const h = extractId(row.hash);
+    if (!isAccountTxHash(h) || (chain === "tron" && /^0[xX]/.test(h)))
+      return bad(at, `${n}: enter a ${CHAIN_NAMES[chain]} transaction hash (${isEvm(chain) ? "0x and " : ""}64 characters, 0–9 and a–f).`);
+    const a = row.to.trim();
+    if (!a) return bad(at, `${n}: enter the address the transaction paid.`);
+    if (!validAddress(chain, a)) return bad(at, `${n}: the recipient must be a ${CHAIN_NAMES[chain]} address.`);
+    if (seen.has(norm(h, a))) return bad(at, `${n} is in the list twice: each payment can start the trace once.`);
+    seen.add(norm(h, a));
+    more.push({ hash: h, to: a, ...(row.share ? { share_units: row.share } : {}), ...(row.mixed ? { mixed_in: row.mixed } : {}) });
+  }
   const limit = (s: string, name: string, lo: number, hi: number, d: number): number | string => {
     if (!s.trim()) return d;
     if (!/^\d+$/.test(s.trim())) return `${name} must be a whole number.`;
@@ -131,6 +170,7 @@ export function toAccountRequest(chain: AccountChain, f: FormState, decimals: nu
     hash,
     to,
     token: token || null,
+    ...(more.length > 0 ? { more } : {}),
     direction: f.direction,
     max_hops: hops,
     max_addresses: addresses,

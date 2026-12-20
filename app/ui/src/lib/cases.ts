@@ -106,6 +106,10 @@ export function rerunRoute(
         txid: r.txid,
         vout: r.vout ?? undefined,
         to: r.to ?? undefined,
+        // A trace from several starts runs again from all of them (ADR-0095).
+        ...(r.more && r.more.length > 0
+          ? { more: r.more.map((m) => ({ txid: m.txid, ...(m.vout !== null && m.vout !== undefined ? { vout: m.vout } : {}), ...(m.to ? { to: m.to } : {}) })) }
+          : {}),
         direction: r.direction,
         maxHops: r.max_hops ?? undefined,
         maxTxs: r.max_txs ?? undefined,
@@ -129,6 +133,9 @@ export function rerunRoute(
       hash: r.hash,
       to: r.to,
       token: r.token || undefined,
+      ...(r.more && r.more.length > 0
+        ? { more: r.more.map((m) => ({ hash: m.hash, to: m.to, ...(m.share_units ? { share: m.share_units } : {}), ...(m.mixed_in ? { mixed: m.mixed_in } : {}) })) }
+        : {}),
       direction: r.direction,
       rule: r.rule ?? undefined,
       maxHops: r.max_hops ?? undefined,

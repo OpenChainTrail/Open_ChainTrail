@@ -183,6 +183,7 @@ fn load(source: Source) -> Recorded {
                         .token
                         .as_deref()
                         .map(|a| Address::parse(t.chain, a).expect("the case's token")),
+                    more: Vec::new(),
                 },
                 config: AccountTraceConfig {
                     direction: t.direction,

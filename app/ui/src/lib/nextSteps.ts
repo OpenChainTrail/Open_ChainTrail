@@ -17,7 +17,7 @@ import { crossFacts } from "./cross";
 import { type ExplorerLink, explorerLink } from "./explorer";
 import { formatShare, formatUnitsShort, formatUtc, shortId } from "./format";
 import { CRIME_CATEGORIES, categoryName, historyLimit } from "./meaning";
-import { type MLead, type Trace, isAllocated } from "./model";
+import { type MLead, type Trace, isAllocated, isAtStart } from "./model";
 import { duration, serviceTransfers } from "./routeTable";
 
 /** The kinds of end, for the advice. */
@@ -35,6 +35,8 @@ export type EndingKind =
   | "at_rest"
   | "limit"
   | "stopped"
+  /** Several starts (ADR-0095): money counted at another start, followed from there. */
+  | "at_start"
   | "origin";
 
 export interface Detail {
@@ -92,6 +94,19 @@ export function lookups(t: Trace, l: MLead, kind: EndingKind): Lookup[] {
   return out;
 }
 
+/** The offer under the Story's answer where the answer's own end is one no label names (ADR-0086,
+ * as amended 2026-12-20): one short line and the way to the withdrawal form, with why it helps on
+ * click. The same condition as the line under "What you can do now", so it is never shown where a
+ * label names the end, backward, or past a service. */
+export type NameOffer = { chain: Chain; line: string; more: string };
+
+export function nameOffer(t: Trace, l: MLead | undefined, past: PastService = null): NameOffer | null {
+  if (!l || past !== null) return null;
+  const w = nextSteps(t, l, past).lookups.find((k) => k.kind === "withdrawal");
+  if (!w || w.kind !== "withdrawal") return null;
+  return { chain: w.chain, line: "No label names this end. If you have an account at the exchange you think it is, you can name it yourself.", more: w.text };
+}
+
 /** Of those, the ones whose address collects from many people. */
 const BUSY = new Set(["service.busy_address", "service.busy_wallet"]);
 /** Where a trace is past a service (ADR-0077): "sweep", one step past a deposit address's
@@ -130,6 +145,7 @@ export function endingKind(l: MLead): EndingKind {
     case "burned":
       return "origin";
     case "unexplored":
+      if (l.kind.stop.reason === "at_start") return "at_start";
       return l.kind.stop.reason === "hop_limit" || l.kind.stop.reason === "budget" ? "limit" : "stopped";
     case "endpoint":
       if (l.category === "mixer") return "mixer";
@@ -195,7 +211,7 @@ function gapWords(t: Trace): string {
 /** The first steps at an end past a service (ADR-0077), or null where the usual ones stand. */
 function pastServiceSteps(t: Trace, l: MLead, kind: EndingKind, past: PastService, police: string): string[] | null {
   if (!past || t.direction !== "forward") return null;
-  if (kind === "limit" || kind === "stopped" || kind === "origin") return null;
+  if (kind === "limit" || kind === "stopped" || kind === "origin" || kind === "at_start") return null;
   const name = l.title;
   const labelled = l.claim.kind === "attribution";
   // One step past a sweep: the wallet the deposit address was swept into is the service's own,
@@ -374,6 +390,14 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
         );
       else steps.push("The trail could not be followed past here. Give this point to the police with the report; they may have other sources.");
       break;
+    case "at_start":
+      steps.push(
+        forward
+          ? "Nothing to do at this point: this money went into a payment that is itself another start of the trace, and is followed from there."
+          : "Nothing to do at this point: this money came out of a payment that is itself another start of the trace, and is traced back from there.",
+        "Where it ended is among the trace's other ends, counted once.",
+      );
+      break;
     case "origin":
       steps.push(
         l.kind.kind === "burned"
@@ -387,7 +411,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
     kind,
     steps,
     busyNote: busyWalletNote(l, forward),
-    give: kind === "origin" || kind === "limit" ? [] : details(t, l, t.leads.indexOf(l)),
+    give: kind === "origin" || kind === "limit" || kind === "at_start" ? [] : details(t, l, t.leads.indexOf(l)),
     lookPast: look,
     lookups: past ? [] : lookups(t, l, kind),
   };
@@ -442,7 +466,7 @@ export function lookPastResult(t: Trace): LookPastResult {
   const names = [...new Set(leads.map((i) => t.leads[i]!.title))];
   const share = formatShare(
     leads.reduce((s, i) => s + t.leads[i]!.equiv, 0n),
-    t.seedAmount,
+    t.shareBase,
   );
   return {
     reached: true,
@@ -490,16 +514,18 @@ function nameOf(t: Trace, address: string): string {
 
 /** Backward traces: where most of the funds came from and what they passed through. */
 export function backwardSummary(t: Trace): BackwardSummary | null {
-  if (t.direction !== "backward" || t.seedAmount <= 0n) return null;
+  if (t.direction !== "backward" || t.shareBase <= 0n) return null;
   const bySource = new Map<string, bigint>();
   for (const l of t.leads) {
+    // Money counted at another start is no source: its sources are that start's.
+    if (isAtStart(l)) continue;
     const key = l.address ?? l.txid;
     if (key) bySource.set(key, (bySource.get(key) ?? 0n) + l.equiv);
   }
   const sorted = (m: Map<string, bigint>) => [...m].sort((a, b) => (b[1] > a[1] ? 1 : b[1] < a[1] ? -1 : a[0] < b[0] ? -1 : 1));
   const sources = sorted(bySource)
     .slice(0, 3)
-    .map(([address, equiv]) => ({ address, equiv, share: formatShare(equiv, t.seedAmount), name: nameOf(t, address) }));
+    .map(([address, equiv]) => ({ address, equiv, share: formatShare(equiv, t.shareBase), name: nameOf(t, address) }));
   // What an address carried is the larger of what came in and what went out (one side can be
   // cut by the limits), never more than the seed.
   const ins = new Map<string, bigint>();
@@ -508,21 +534,21 @@ export function backwardSummary(t: Trace): BackwardSummary | null {
     if (f.to) ins.set(f.to, (ins.get(f.to) ?? 0n) + f.equiv);
     if (f.from) outs.set(f.from, (outs.get(f.from) ?? 0n) + f.equiv);
   }
-  const seedTo = t.graph.nodes.find((n) => n.seed)?.address ?? null;
-  const leadAt = new Set(t.leads.map((l) => l.address).filter(Boolean));
+  const seedTo = new Set(t.graph.nodes.filter((n) => n.seed).map((n) => n.address));
+  const leadAt = new Set(t.leads.filter((l) => !isAtStart(l)).map((l) => l.address).filter(Boolean));
   const carried = new Map<string, bigint>();
   for (const [a, i] of ins) {
-    if (a === seedTo || leadAt.has(a)) continue;
+    if (seedTo.has(a) || leadAt.has(a)) continue;
     // Backward, an address the trace read funds into (not the seed's, not an end) passed them
     // on towards the seed, even where that step is the seed transfer itself (not a flow).
     const o = outs.get(a) ?? 0n;
     const c = i > o ? i : o;
-    carried.set(a, c > t.seedAmount ? t.seedAmount : c);
+    carried.set(a, c > t.shareBase ? t.shareBase : c);
   }
   const through = sorted(carried)
-    .filter(([, c]) => c * 100n >= t.seedAmount * PASS_THROUGH_MIN_PERCENT)
+    .filter(([, c]) => c * 100n >= t.shareBase * PASS_THROUGH_MIN_PERCENT)
     .slice(0, 3)
-    .map(([address, equiv]) => ({ address, equiv, share: formatShare(equiv, t.seedAmount), name: nameOf(t, address) }));
+    .map(([address, equiv]) => ({ address, equiv, share: formatShare(equiv, t.shareBase), name: nameOf(t, address) }));
   const list = (cs: Carrier[]) => cs.map((c) => `${c.name}, ${c.share}`).join("; ");
   const parts: string[] = [];
   if (sources.length > 0) parts.push(`The largest sources found: ${list(sources)}.`);

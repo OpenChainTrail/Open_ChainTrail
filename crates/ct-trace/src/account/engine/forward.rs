@@ -9,7 +9,7 @@ impl AccountTracer<'_> {
             self.terminate(key, Terminate::Absorb);
             return;
         }
-        let exempt = self.start.as_ref() == Some(&key.0);
+        let exempt = self.starts.contains(&key.0);
         if !self.keys[key].decided {
             self.keys[key].decided = true;
             if let Some(end) = self.classify(key, exempt).await {
@@ -546,6 +546,7 @@ impl AccountTracer<'_> {
                             mixed_at: mixed.clone(),
                             transfer: r.amount.raw,
                             lookup: true,
+                            start: false,
                         },
                     );
                 }
@@ -588,6 +589,7 @@ impl AccountTracer<'_> {
                 mixed_at,
                 transfer: event.amount,
                 lookup: false,
+                start: false,
             },
         );
     }

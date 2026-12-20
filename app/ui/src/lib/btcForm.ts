@@ -3,12 +3,24 @@
 import type { TraceRequest } from "../api/types";
 import type { FieldError } from "./formError";
 import { extractId, looksLikeAccountAddress, looksLikeAddress, parseBtc } from "./format";
-import { DEFAULT_MAX_HOPS, DEFAULT_MAX_TXS, type TraceParams } from "./route";
+import { DEFAULT_MAX_HOPS, DEFAULT_MAX_TXS, MAX_STARTS, type TraceParams } from "./route";
+
+/** One more payment of a trace from several (ADR-0095), as typed: a transaction with the output
+ * number or the address paid. */
+export interface MoreRow {
+  txid: string;
+  vout: string;
+  to: string;
+}
+
+export const EMPTY_ROW: MoreRow = { txid: "", vout: "", to: "" };
 
 export interface FormState {
   txid: string;
   vout: string;
   to: string;
+  /** More payments traced together with the first ("Add another payment"). */
+  more?: MoreRow[];
   direction: "forward" | "backward";
   maxHops: string;
   maxTxs: string;
@@ -52,6 +64,9 @@ export function fromParams(p: TraceParams | null): FormState {
     txid: p?.txid ?? "",
     vout: p?.vout !== undefined ? String(p.vout) : "",
     to: p?.to ?? "",
+    ...(p?.more && p.more.length > 0
+      ? { more: p.more.map((m) => ({ txid: m.txid, vout: m.vout !== undefined ? String(m.vout) : "", to: m.to ?? "" })) }
+      : {}),
     direction: p?.direction ?? "forward",
     maxHops: String(p?.maxHops ?? DEFAULT_MAX_HOPS),
     maxTxs: String(p?.maxTxs ?? DEFAULT_MAX_TXS),
@@ -72,7 +87,13 @@ export function fromParams(p: TraceParams | null): FormState {
   };
 }
 
-export type BitcoinField = "txid" | "vout" | "to" | "minBtc" | "maxHops" | "maxTxs";
+/** `more-N`: the N-th more payment's row (from 0). */
+export type BitcoinField = "txid" | "vout" | "to" | "minBtc" | "maxHops" | "maxTxs" | "direction" | `more-${number}`;
+
+/** The rows of more payments that hold anything (an empty row is no payment). */
+export function filledRows(f: FormState): { row: MoreRow; index: number }[] {
+  return (f.more ?? []).map((row, index) => ({ row, index })).filter(({ row }) => row.txid.trim() || row.vout.trim() || row.to.trim());
+}
 
 /** Checks what was typed; an error names the field it is about (audit A11Y-12). */
 export function toRequest(f: FormState): TraceRequest | FieldError<BitcoinField> {
@@ -92,6 +113,35 @@ export function toRequest(f: FormState): TraceRequest | FieldError<BitcoinField>
   if (f.vout.trim() && f.to.trim()) return bad("vout", "Fill in either the output number or the recipient address, not both.");
   if (f.vout.trim() && !/^\d+$/.test(f.vout.trim())) return bad("vout", "The output number must be a whole number (0, 1, 2…).");
   if (f.vout.trim() && Number(f.vout.trim()) > 4_294_967_295) return bad("vout", "That output number is too large.");
+  // More payments (ADR-0095): each checked like the first, and each names one output or one
+  // recipient. With any, so does the first, and the trace goes forward.
+  const rows = filledRows(f);
+  const more: { txid: string; vout: number | null; to: string | null }[] = [];
+  if (rows.length > 0) {
+    if (f.direction === "backward")
+      return bad("direction", "Several payments can be traced together forward only. Trace back from each payment on its own.");
+    if (!f.vout.trim() && !f.to.trim())
+      return bad("to", "With more payments added, say which payment of the first transaction is meant: its output number, or the address it paid.");
+    if (f.share !== undefined || f.mixed !== undefined)
+      return bad(`more-${rows[0]!.index}`, "A trace continued from an earlier one starts from one output: remove the added payments, or start a new trace.");
+    if (rows.length + 1 > MAX_STARTS) return bad(`more-${rows[MAX_STARTS - 1]!.index}`, `A trace takes at most ${MAX_STARTS} payments: remove ${rows.length + 1 - MAX_STARTS}.`);
+    const seen = new Set([`${txid.toLowerCase()}|${f.vout.trim()}|${f.to.trim()}`]);
+    for (const { row, index } of rows) {
+      const n = `Payment ${index + 2}`;
+      const at = `more-${index}` as const;
+      const id = extractId(row.txid);
+      if (!/^[0-9a-fA-F]{64}$/.test(id)) return bad(at, `${n}: enter a transaction id (64 characters, 0–9 and a–f).`);
+      const [vout, to] = [row.vout.trim(), row.to.trim()];
+      if (vout && to) return bad(at, `${n}: fill in either the output number or the recipient address, not both.`);
+      if (!vout && !to) return bad(at, `${n}: say which payment of the transaction is meant, its output number or the address it paid.`);
+      if (vout && (!/^\d+$/.test(vout) || Number(vout) > 4_294_967_295)) return bad(at, `${n}: the output number must be a whole number (0, 1, 2…).`);
+      if (to && looksLikeAccountAddress(to)) return bad(at, `${n}: that is an Ethereum or Tron address, not a Bitcoin one.`);
+      const key = `${id.toLowerCase()}|${vout}|${to}`;
+      if (seen.has(key)) return bad(at, `${n} is in the list twice: each payment can start the trace once.`);
+      seen.add(key);
+      more.push({ txid: id, vout: vout ? Number(vout) : null, to: to || null });
+    }
+  }
   const min = f.minBtc.trim() ? parseBtc(f.minBtc) : null;
   if (f.minBtc.trim() && min === null) return bad("minBtc", "The minimum must be an amount in BTC, e.g. 0.01 (or 0,01).");
   if (min !== null && min > 21_000_000n * 100_000_000n) return bad("minBtc", "The minimum is larger than all bitcoin in existence.");
@@ -110,6 +160,7 @@ export function toRequest(f: FormState): TraceRequest | FieldError<BitcoinField>
     txid,
     vout: f.vout.trim() ? Number(f.vout.trim()) : null,
     to: f.to.trim() || null,
+    ...(more.length > 0 ? { more } : {}),
     direction: f.direction,
     max_hops: hops,
     max_txs: txs,
