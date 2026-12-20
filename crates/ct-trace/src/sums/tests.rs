@@ -94,6 +94,22 @@ fn a_lead_changed_by_hand_is_caught() {
 }
 
 #[test]
+fn a_bitcoin_lead_surer_than_its_amount_is_caught() {
+    // The sums still hold; only the part that is traced funds whatever the rule is too large.
+    let mut v = named("btc_trace_colonial.json");
+    let lead = v["report"]["leads"][0]["amount"].as_u64().unwrap();
+    v["report"]["leads"][0]["certain"] = (lead + 1).into();
+    let said = fault(&v).expect("caught");
+    assert!(
+        said.starts_with("a lead's part that is traced funds whatever the rule ("),
+        "{said}"
+    );
+    // Equal to the amount is as sure as a lead gets, and is fine.
+    v["report"]["leads"][0]["certain"] = lead.into();
+    assert_eq!(fault(&v), None);
+}
+
+#[test]
 fn a_graph_amount_changed_by_hand_is_caught() {
     let base = named("btc_trace_forward.json");
     let mut v = base.clone();

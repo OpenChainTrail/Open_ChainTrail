@@ -6,6 +6,12 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ## Unreleased (on main)
 
+**More of the guesses are measured**
+- The Accuracy page has three new measured rows. Bitcoin change detection is measured on 1,010 payments
+  where a public contract (WBTC's) states which output was the payment: of the guesses the trace uses, 7 of
+  484 were wrong on merchants' payments. Deposit addresses on Tron are measured on 150 addresses from OKX's
+  own published list. What is still not measured (change detection at ordinary wallets) is said there too.
+
 **Trace several payments as one**
 - A trace can start from several payments at once: add payments on the trace form, or tick them on an address
   page and press "Trace these payments together". The result is one trace with one accounting, so an end holds

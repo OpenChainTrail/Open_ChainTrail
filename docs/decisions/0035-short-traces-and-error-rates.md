@@ -385,7 +385,8 @@ under Consequences.
      and what labels on would change, by the rules, where the corpus cannot replay it.
    - **Busy-wallet detection** (Bitcoin): Bitfinex's own hot and cold wallets, counted per role.
    Not measured, with the reason in TRACING.md: change detection (the only independent truth,
-   change back to a listed address, is the address-reuse signal itself), peel steps, Whirlpool and
+   change back to a listed address, is the address-reuse signal itself; measured since
+   2026-12-20 on the payments the WBTC contract states, ADR-0096), peel steps, Whirlpool and
    WabiSabi, Lightning closes, mining payouts, Ethereum and Tron busy wallets, and label accuracy
    (whether a label names the real owner: no source independent of the label sources exists).
 3. **How a row is printed.** Each row says what one case is, how the cases were chosen, the truth
@@ -453,7 +454,8 @@ under Consequences.
    decides only how much reaches D) is checked too when the whole recording holds at most 400
    transactions, else the case says it was not (the check costs Infura credits the accuracy gate
    shares). Keys are read from the environment only and are in no file.
-   **Not measured, with the reason in TRACING.md:** Tron deposit addresses (the complaints read
+   **Not measured, with the reason in TRACING.md:** Tron deposit addresses (measured since
+   2026-12-20 on OKX's own list, ADR-0096 part B; the complaints read
    print Tron addresses only as wallets whose USDT the issuer froze: 1:25-cv-02967 and
    1:26-cv-08010, read and not used), wrong stops at an Ethereum or Tron owner's own wallet (no
    complaint read describes one in words of ownership), Arbitrum, OP Mainnet and Base. The new

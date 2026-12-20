@@ -14,6 +14,10 @@ mod corpus;
 // The court-accounts builder's text helpers: included for their unit tests.
 #[path = "error_rates/court_text.rs"]
 mod court_text;
+#[path = "error_rates/okx_tron_rows.rs"]
+mod okx_tron_rows;
+#[path = "error_rates/wbtc_rows.rs"]
+mod wbtc_rows;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -2736,10 +2740,16 @@ fn court_account_row(
 
 const NOT_MEASURED: &[(&str, &str)] = &[
     (
-        "Change detection (§3.2)",
-        "the only independent truth, change paid back to an address the sender is known to \
-         control, is the address-reuse signal the rule itself uses: measuring against it would \
-         be circular.",
+        "Change detection at ordinary wallets (§3.2)",
+        "the rows above judge it on institutions' payments the WBTC contract states. For an \
+         ordinary wallet the truth would be the wallet's own statement of its change addresses \
+         (a published descriptor or seed). The wallets of published test seeds were looked at \
+         (ADR-0096: the change addresses of the four 12-word BIP-39 test vectors' wallets under \
+         BIP-44, 49, 84 and 86, asked of mempool.space on 2026-12-20, hold 24 receipts on 18 \
+         addresses): coins sent to a published seed are swept by whoever sees them first, so \
+         its wallets rarely make a payment with change. Change paid back to an address the \
+         sender is known to control is the address-reuse signal itself, so that would be \
+         circular.",
     ),
     (
         "CoinJoin false positives (§3.3)",
@@ -2778,12 +2788,6 @@ const NOT_MEASURED: &[(&str, &str)] = &[
          payout is a pool's is the question.",
     ),
     (
-        "Deposit addresses on Tron (§4.1)",
-        "no complaint read prints a Tron address in full as an account at an exchange: the \
-         recent ones print Tron addresses as wallets whose USDT the issuer froze, which they do \
-         not describe as anyone's account (ADR-0035 B.7).",
-    ),
-    (
         "Wrong service stops on Ethereum and Tron (§4, §4.1)",
         "it needs addresses a document describes in words of their owner's own control (as the \
          Bitcoin own-address row has); no complaint read describes an Ethereum or Tron address \
@@ -2814,8 +2818,9 @@ fn render(rows: &[Row], baseline: &str) -> String {
         "Each row shows how one decision of the engine came out on the cases listed, judged \
          against the source named, on the date given. It is not the chance that a lead in your \
          trace is right. The cases were chosen because a source says who controls the \
-         addresses, and such wallets (an exchange's own wallets, wallets that courts listed, a \
-         CoinJoin coordinator's rounds) do not behave like most wallets. Confidence levels (§6) \
+         addresses or which output is a payment, and such wallets (an exchange's own wallets, \
+         wallets that courts listed, a CoinJoin coordinator's rounds, institutions that mint \
+         and redeem WBTC) do not behave like most wallets. Confidence levels (§6) \
          are an order, not probabilities: counts are given per level, and they are not the \
          level's accuracy. A percentage and its 95% Wilson interval are given only when at \
          least 35 cases from at least 5 independent entities were measured and no entity \
@@ -2829,7 +2834,8 @@ fn render(rows: &[Row], baseline: &str) -> String {
         "How the rows are made (ADR-0035 Part B): every chain fact a Bitcoin case uses was read \
          from mempool.space and blockstream.info, which had to agree; an Ethereum or Tron case's \
          facts were read through the app's own reader and checked by \"Verify facts\" against \
-         another operator (B.7). All of it is committed in \
+         another operator (B.7); the WBTC contract's requests were read from two Ethereum \
+         nodes of different operators, which had to agree (ADR-0096). All of it is committed in \
          `crates/ct-verify/tests/error_rates/` with each truth source's whole population, the \
          cases drawn from it and the reason for each member left out (sources in its \
          `SOURCES.md`; rebuilt with `cargo run -p ct-verify --example error_rates`). An offline \
@@ -3155,6 +3161,10 @@ async fn measured_error_rates_are_current() {
         3,
         court_account_row(&court_accounts, &account_outcomes, &mut failures),
     );
+    let wbtc: WbtcCorpus = read_gz(WBTC).expect("the WBTC corpus");
+    rows.extend(wbtc_rows::wbtc_rows(&wbtc, &mut failures));
+    let okx_tron: OkxTronCorpus = read_gz(OKX_TRON).expect("the OKX Tron corpus");
+    rows.push(okx_tron_rows::okx_tron_row(&okx_tron, &mut failures).await);
     let compared = check_baseline(&rows, &mut failures);
 
     let expected = render(&rows, &compared);
