@@ -221,6 +221,31 @@ impl Tracer<'_> {
         self.allocate_to_outputs(&step, &shape, dormant_note, work);
     }
 
+    /// A traced part reaches a coin: it waits to be followed, unless the coin is itself a
+    /// start of the trace. That one is traced in full from the start, so the part ends there
+    /// in a lead of its own and is never followed twice (ADR-0095).
+    fn reach(&mut self, work: &mut ForwardWork, c: Coin) {
+        if !self.start_coins.contains(&format!("{}:{}", c.txid, c.vout)) {
+            work.push(c);
+            return;
+        }
+        // The lead is of the part itself: its own mixing point and lower bound, not those
+        // of the coin being followed.
+        let mixed_in = std::mem::replace(&mut self.mixed_in, c.mixed_at.clone());
+        self.sure_next = Some(c.certain.min(c.amount));
+        self.unexplored(
+            StopReason::OtherStart,
+            c.address.clone(),
+            &c.txid,
+            Some(c.vout),
+            c.amount,
+            c.time,
+            c.hop,
+            &c.path,
+        );
+        self.mixed_in = mixed_in;
+    }
+
     /// A "not followed" lead for the whole coin.
     fn coin_unexplored(&mut self, stop: StopReason, coin: &Coin) {
         self.unexplored(
@@ -552,20 +577,23 @@ impl Tracer<'_> {
             after.clone(),
         );
         self.flows.push(flow);
-        work.push(Coin {
-            txid: stx.txid.clone(),
-            vout: out.index,
-            address: out.address.clone(),
-            amount: change,
-            hop: step.hop,
-            depth: coin.depth + 1,
-            on_chain: false,
-            time: step.time,
-            path: step.path.clone(),
-            mixed_at: after,
-            // Identifying the change is an inference: no lower bound (TRACING.md §5).
-            certain: 0,
-        });
+        self.reach(
+            work,
+            Coin {
+                txid: stx.txid.clone(),
+                vout: out.index,
+                address: out.address.clone(),
+                amount: change,
+                hop: step.hop,
+                depth: coin.depth + 1,
+                on_chain: false,
+                time: step.time,
+                path: step.path.clone(),
+                mixed_at: after,
+                // Identifying the change is an inference: no lower bound (TRACING.md §5).
+                certain: 0,
+            },
+        );
         (change, matched)
     }
 
@@ -756,19 +784,22 @@ impl Tracer<'_> {
                 self.mixed_in.clone(),
             );
             self.flows.push(flow);
-            work.push(Coin {
-                txid: stx.txid.clone(),
-                vout: o.index,
-                address: o.address.clone(),
-                amount: share,
-                hop: step.hop,
-                depth: coin.depth + u32::from(!(peel && along_chain)),
-                on_chain: peel && along_chain,
-                time: step.time,
-                path: step.path.clone(),
-                mixed_at: mixed_at.clone(),
-                certain: sure.min(share),
-            });
+            self.reach(
+                work,
+                Coin {
+                    txid: stx.txid.clone(),
+                    vout: o.index,
+                    address: o.address.clone(),
+                    amount: share,
+                    hop: step.hop,
+                    depth: coin.depth + u32::from(!(peel && along_chain)),
+                    on_chain: peel && along_chain,
+                    time: step.time,
+                    path: step.path.clone(),
+                    mixed_at: mixed_at.clone(),
+                    certain: sure.min(share),
+                },
+            );
         }
         if let Some(info) = tx0
             && premix > 0
