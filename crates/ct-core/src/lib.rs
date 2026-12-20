@@ -10,6 +10,7 @@ pub mod bridge;
 pub mod chain;
 pub mod claim;
 pub mod entity;
+pub mod text;
 pub mod time;
 pub mod transfer;
 pub mod utxo;
