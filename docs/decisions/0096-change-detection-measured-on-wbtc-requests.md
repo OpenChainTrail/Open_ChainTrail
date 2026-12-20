@@ -1,6 +1,6 @@
 # 0096: Change detection measured on payments the WBTC contract states; Tron deposit addresses on OKX's own list
 
-**Status:** Proposed (2026-12-20)
+**Status:** Accepted (2026-12-20)
 
 ## Context
 TRACING.md's "Measured error rates" (ADR-0035 Part B) listed change detection (§3.2) as not
