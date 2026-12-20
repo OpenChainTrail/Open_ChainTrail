@@ -146,6 +146,9 @@ export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
         { label: "Report made", value: formatUtc(generatedAt.getTime() / 1000) },
       ],
     },
+    // The start in full, as the full report's "What was traced" gives it: a heading may shorten it
+    // (ADR-0085).
+    { kind: "fields", rows: [{ label: "Start", value: t.seed, mono: true }] },
     // The details the person making the report gave, as in the full report (ADR-0068).
     ...aboutBlocks(ctx.about),
   ];

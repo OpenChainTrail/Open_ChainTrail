@@ -103,6 +103,16 @@ describe("the short report (ADR-0061)", () => {
     expect(words(shortRequestBlocks(none, 3)[1]!).join(" ")).toContain("no exchange or other service");
   });
 
+  it("prints the start in full on its first page, whatever the heading shortens (ADR-0085)", () => {
+    for (const [name, v] of traces) {
+      const t = toTrace(v);
+      const doc = shortReport(v, { heading: `Saved trace c1: ${t.seed.slice(0, 8)}…` }, when);
+      const first = doc.blocks.slice(0, doc.blocks.findIndex((b) => b.kind === "stats"));
+      expect(first.flatMap(words), name).toContain(t.seed);
+      expect(t.seed.replace(/^0x/, "").length, name).toBeGreaterThanOrEqual(34);
+    }
+  });
+
   it("says in plain words when the facts were not checked, and what to do", () => {
     const b = shortFactsBlock({});
     if (b.kind !== "callout") throw new Error("no callout");
