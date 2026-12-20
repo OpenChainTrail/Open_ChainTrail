@@ -165,10 +165,13 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   at the Standard level, which shows <!-- tabs:standard -->Story, Graph, Route, River and 3D<!-- /tabs --> (`levelViews`, ADR-0048); `lib/boardView.ts` remembers the tab chosen at Advanced (a new trace opens on the Story at Standard, ADR-0068); `lib/names.ts` names points in lines (a court caption's first words, the short address where two points read the same; ADR-0068; any long label cut to what tells it apart, `shortLabel`, ADR-0080), and the Story tells a route one way per list (`routeWays` in `lib/story.ts`; transfers side by side one step; the board opens on the headline's first lead, `answerLead`, with a "Route to" list, ADR-0080; where a label was met, gone past, stopped at or only looked up, `labelPlace` in `lib/model.ts`); the River tab, `lib/river.ts` + `components/RiverView.tsx`, the trace as bands by share, drawn as the Stream (ADR-0056: the night panel `.night`, bits on the bands by `components/FlowBits.tsx`, the ends strip `riverEnds`); the Route tab's map of the largest routes above its table, `lib/transit.ts` + `components/TransitMap.tsx` (ADR-0056: a line is a lead's own way, its end chooses the lead; the lights state nothing); the Timeline tab,
   `lib/timeline.ts` + `components/TimelineView.tsx`, the chosen route on a time axis; at Advanced either can sit
   under the graph, `Layout.under` in `lib/layout.ts`; the 3D tab at both levels, ADR-0043 and ADR-0054: `lib/scene3d.ts` the
-  Deep Orbit layout, its motion and "Main routes only" as pure functions, `components/Scene3D.tsx` draws them with three.js,
-  loaded when the tab opens; display only, neither a position nor the motion states anything the 2D views do not; Orbit, Fly
-  and Ride, ADR-0076: `lib/firstPerson.ts` the moves, their limits, a ride's stops from the Route tab's rows and its card, pure,
-  drawn by the stage's `setMode`/`rideTo`, checked by `e2e/fp.e2e.mjs`);
+  Deep Orbit layout, its motion and "Main routes only" as pure functions, `components/Scene3D.tsx` the tab (tools, legend,
+  tour, ride card) and `components/scene3d/` the three.js stage that draws them (`createStage` in `stage.ts` wires its parts:
+  `setup.ts` renderer, sky and colours, `shared.ts` what the parts share, `points.ts`, `links.ts`, `names.ts`, `camera.ts`,
+  `hud.ts`, `input.ts` with the point menu, `picture.ts` a report's picture or a snip), loaded when the tab opens; display
+  only, neither a position nor the motion states anything the 2D views do not; Orbit, Fly and Ride, ADR-0076:
+  `lib/firstPerson.ts` the moves, their limits, a ride's stops from the Route tab's rows and its card, pure, drawn by the
+  stage's `setMode`/`rideTo` (`scene3d/camera.ts`), checked by `e2e/fp.e2e.mjs`);
   River and 3D open on "Main routes only" on a trace of more than 60 points (`opensOnMainRoutes`, `mainRouteNodes` in
   `lib/river.ts`) and the "Stop motion" choice is kept for every view and the next trace (`lib/motion.ts`; the Route map
   starts still), ADR-0067;
@@ -188,7 +191,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   bundled by `lib/fonts.ts`), in the look of ADR-0058: `lib/reportStyle.ts` the colours (the app's light theme; a colour always has its
   words), a cover and key figures, `lib/reportGraph.ts` the trace's graph as a picture (the Graph tab's own
   `buildDisplay`, laid out with dagre, drawn as vectors; a wide one on a landscape page), `lib/scenePicture.ts` the 3D
-  scene as a PNG where WebGL can draw it (`scenePng` in `components/Scene3D.tsx`; only when chosen, `lib/scenePref.ts`, ADR-0068), the label pack digests as an appendix table (`packAppendix`, ADR-0067; a one-trace report also says its packs in one line), a contents list in case reports, `lib/pdfExport.ts` saves them; the short report (ADR-0061), `lib/reportShort.ts`: a trace on two pages
+  scene as a PNG where WebGL can draw it (`scenePng` in `components/Scene3D.tsx`, drawn by `scene3d/picture.ts`; only when chosen, `lib/scenePref.ts`, ADR-0068), the label pack digests as an appendix table (`packAppendix`, ADR-0067; a one-trace report also says its packs in one line), a contents list in case reports, `lib/pdfExport.ts` saves them; the short report (ADR-0061), `lib/reportShort.ts`: a trace on two pages
   in the full report's own blocks and words, laid out with less (`SHORT_FITS`) until it fits; it states nothing the full report does not; a case report (ADR-0036 stage 5) starts from
   `components/CaseReport.tsx`: the check before it (`lib/caseChecks.ts`; `lib/caseReportData.ts` reads the
   saved traces and each one's latest facts check from the activity log), the parts to print, and PDF or
