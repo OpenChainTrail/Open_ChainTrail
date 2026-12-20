@@ -336,7 +336,8 @@ pub struct Delivery {
 /// The last 20 bytes of a 32-byte hex word (an indexed address topic).
 pub(crate) fn word_address(word: &str) -> Option<[u8; 20]> {
     let w = word.trim_start_matches("0x");
-    if w.len() != 64 || !w[..24].bytes().all(|b| b == b'0') {
+    // ASCII first: a multi-byte character across the cut would panic the slice.
+    if w.len() != 64 || !w.is_ascii() || !w[..24].bytes().all(|b| b == b'0') {
         return None;
     }
     hex::decode(&w[24..]).ok()?.try_into().ok()
@@ -353,4 +354,67 @@ pub(crate) fn hex_u128(s: &str) -> Option<u128> {
         return None;
     }
     u128::from_str_radix(s, 16).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_topic_word_is_an_address_only_with_12_zero_high_bytes() {
+        let tail = "5e903981f9c8fce6c2c48214e3c8056de91c291b";
+        let a = word_address(&format!("0x{}{tail}", "0".repeat(24))).unwrap();
+        assert_eq!(hex::encode(a), tail);
+        assert_eq!(word_address(&format!("0x1{}{tail}", "0".repeat(23))), None);
+        assert_eq!(word_address(&format!("0x{tail}")), None);
+        // 64 bytes with a two-byte character across byte 24: refused, no panic.
+        assert_eq!(word_address(&format!("0x0{}0", "é".repeat(31))), None);
+    }
+
+    /// A source that reads transactions only: every other reading is `Unsupported`, never a
+    /// made-up zero.
+    struct Bare;
+
+    #[async_trait]
+    impl FactSource for Bare {
+        fn name(&self) -> &str {
+            "bare"
+        }
+        fn chain(&self) -> Chain {
+            Chain::Ethereum
+        }
+        async fn tx(&self, _: &str, _: Option<u64>) -> Result<Option<TxFacts>> {
+            Ok(None)
+        }
+        async fn is_contract(&self, _: &str) -> Result<bool> {
+            Ok(false)
+        }
+    }
+
+    #[tokio::test]
+    async fn a_source_that_cannot_read_something_says_so() {
+        let s = Bare;
+        let unsupported = |r: Result<()>| matches!(r, Err(ProviderError::Unsupported(_)));
+        let span = Span {
+            from_block: 1,
+            to_block: 2,
+            from_time: None,
+            to_time: None,
+        };
+        assert!(unsupported(s.history("0x1", None, span).await.map(|_| ())));
+        assert!(unsupported(s.balance_at("0x1", 5).await.map(|_| ())));
+        assert!(unsupported(
+            s.token_balance_at("0x1", "0x2", 5).await.map(|_| ())
+        ));
+        assert!(unsupported(s.nonce_at("0x1", 5).await.map(|_| ())));
+        assert!(unsupported(s.code_hash("0x1").await.map(|_| ())));
+        assert!(unsupported(s.verified_name("0x1").await.map(|_| ())));
+        assert!(unsupported(s.receipt_logs("0x1").await.map(|_| ())));
+        assert!(unsupported(s.bridge_delivery("0x1", 0).await.map(|_| ())));
+        assert!(unsupported(
+            s.activity_at_least("0x1", Activity::Transactions, 1, 5)
+                .await
+                .map(|_| ())
+        ));
+    }
 }

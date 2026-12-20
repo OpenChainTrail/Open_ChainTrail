@@ -228,6 +228,14 @@ describe("method names", () => {
     );
     expect(describeMethod({ ...base, basis: { kind: "signature_database", others: 1 } }).why).toContain("; 1 other name shares it");
     expect(describeMethod({ ...base, basis: { kind: "signature_database", others: 3 } }).text).toBe("probably transfer");
+    // A signature database's name is never a fact, however many others share the selector.
+    for (const others of [0, 1, 2]) {
+      const m = describeMethod({ ...base, basis: { kind: "signature_database", others } });
+      expect(m.fact).toBe(false);
+      expect(m.why).toBe(
+        `a signature database's name for 0xa9059cbb${["", "; 1 other name shares it", "; 2 other names share it"][others]}`,
+      );
+    }
   });
 });
 
@@ -268,5 +276,126 @@ describe("formatUtcTime", () => {
   it("says a time of day as 24-hour UTC, as every other time in the app", () => {
     expect(formatUtcTime(Date.UTC(2026, 11, 19, 17, 5) / 1000)).toBe("17:05 UTC");
     expect(formatUtcTime(Date.UTC(2026, 11, 19, 5, 58) / 1000)).toBe("05:58 UTC");
+  });
+});
+
+// Boundaries a mutation run (StrykerJS, ADR-0094) found no test holding.
+describe("edges found by mutation testing", async () => {
+  const f = await import("./format");
+
+  it("refuses an amount that is not whole base units, and bad decimals", () => {
+    expect(f.formatUnits(12n, 2)).toBe("0.12");
+    expect(f.formatUnits(12, 2)).toBe("0.12");
+    expect(f.formatUnits("-12", 2)).toBe("-0.12");
+    for (const bad of [1.5, Number.NaN, "1.5", "x12", "12x", "", "1e3"])
+      expect(() => f.formatUnits(bad, 2), String(bad)).toThrow(RangeError);
+    for (const d of [-1, 1.5, Number.NaN]) expect(() => f.formatUnits(1n, d), String(d)).toThrow(RangeError);
+    expect(f.formatUnits(1n, 0)).toBe("1");
+  });
+
+  it("compacts zero, whole amounts and the 4- and 8-decimal edges exactly", () => {
+    expect(f.formatUnitsShort(0n, 18)).toBe("0");
+    expect(f.formatUnitsShort(0n, 8)).toBe("0.00000000");
+    expect(f.formatUnitsShort(100n, 2)).toBe("1.00");
+    expect(f.formatUnitsShort(99n, 2)).toBe("0.99");
+    expect(f.formatUnitsShort(1n, 4)).toBe("0.0001");
+    expect(f.formatUnitsShort(1n, 3)).toBe("0.001");
+    expect(f.formatUnitsShort(1_000n, 8)).toBe("0.00001000");
+    expect(f.formatUnitsShort(9_999n, 8)).toBe("0.00009999");
+    expect(f.formatUnitsShort(10_000n, 8)).toBe("0.0001");
+    expect(f.formatUnitsShort(1n, 9)).toBe("0.000000001");
+    expect(f.formatUnitsShort(-150n, 2)).toBe("-1.50");
+    expect(f.formatUnitsShort(7n, 0)).toBe("7");
+    expect(f.plainUnits(-5n, 2)).toBe("-0.05");
+    expect(f.plainUnits(0n, 2)).toBe("0.00");
+  });
+
+  it("parses typed amounts with spaces and separators, refusing what is ambiguous", () => {
+    expect(f.parseUnits(" 1 000 ", 0)).toBe(1000n);
+    expect(f.parseUnits("1,234,567.5", 1)).toBe(12_345_675n);
+    expect(f.parseUnits("12,345", 0)).toBe(12_345n);
+    expect(f.parseUnits("x1,234", 2)).toBeNull();
+    expect(f.parseUnits("1,234x", 2)).toBeNull();
+    expect(f.parseUnits("1a,234", 3)).toBeNull();
+    expect(f.parseUnits("1,234,56", 2)).toBeNull();
+    expect(f.parseUnits("0,5", 1)).toBe(5n);
+    expect(f.parseUnits("0,5", 0)).toBeNull();
+    expect(f.parseUnits("1,5.0", 2)).toBeNull();
+    expect(f.parseUnits("5", 0)).toBe(5n);
+    expect(f.parseUnits(".5", 1)).toBe(5n);
+    expect(f.parseUnits("5.", 2)).toBe(500n);
+  });
+
+  it("says nothing of a total of zero or less, and 0.00% of nothing", () => {
+    expect(f.shareBasisPoints(1, 0)).toBe(0n);
+    expect(f.shareBasisPoints(1, -5)).toBe(0n);
+    expect(f.shareBasisPoints(-1, 3)).toBe(-3333n);
+    expect(f.formatShare(0n, 10n)).toBe("0.00%");
+    expect(f.formatShare(1n, 0n)).toBe("–");
+  });
+
+  it("groups whole numbers, negatives and fractions cut", () => {
+    expect(f.formatInt(-1_234_567)).toBe("-1,234,567");
+    expect(f.formatInt(1234.9)).toBe("1,234");
+    expect(f.formatInt(12_345n)).toBe("12,345");
+    expect(f.formatInt(-12_345n)).toBe("-12,345");
+  });
+
+  it("writes the fallback only for a missing time, never for 0", () => {
+    expect(f.formatUtc(null)).toBe("–");
+    expect(f.formatUtc(undefined, "x")).toBe("x");
+    expect(f.formatUtc(0)).toMatch(/^1970-01-01/);
+    expect(f.formatUtcDate(null)).toBe("–");
+    expect(f.formatUtcDate(undefined, "x")).toBe("x");
+    expect(f.formatUtcDate(0)).toMatch(/^1970-01-01/);
+  });
+
+  it("shortens an id only when it is longer than both ends and the mark", () => {
+    expect(f.shortId("a".repeat(16))).toBe("a".repeat(16));
+    expect(f.shortId("b".repeat(17))).toBe(`${"b".repeat(8)}…${"b".repeat(6)}`);
+    expect(f.shortId("abcdefghij", 2, 3)).toBe("ab…hij");
+    expect(f.shortId("abcdefg", 2, 3)).toBe("abcdefg");
+  });
+
+  it("matches addresses and hashes as a whole, not inside longer text", () => {
+    const hex40 = "ab".repeat(20);
+    const hex64 = "cd".repeat(32);
+    const tron = "TKmyTRdBaKXviN5MCJHD7nvfmoSTQ6zzmS";
+    expect(f.looksLikeAccountAddress(` 0x${hex40} `)).toBe(true);
+    expect(f.looksLikeAccountAddress(`x0x${hex40}`)).toBe(false);
+    expect(f.looksLikeAccountAddress(`0x${hex40}a`)).toBe(false);
+    expect(f.looksLikeAccountAddress(tron)).toBe(true);
+    expect(f.looksLikeAccountAddress(`x${tron}`)).toBe(false);
+    expect(f.looksLikeAccountAddress(`${tron}x`)).toBe(false);
+    expect(f.isAccountTxHash(` 0x${hex64} `)).toBe(true);
+    expect(f.isAccountTxHash(`x${hex64}`)).toBe(false);
+    expect(f.isAccountTxHash(`${hex64}a`)).toBe(false);
+    const bech = "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq";
+    const legacy = "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa";
+    expect(f.looksLikeAddress(` ${bech} `)).toBe(true);
+    expect(f.looksLikeAddress(`x${bech}`)).toBe(false);
+    expect(f.looksLikeAddress(`${bech}!`)).toBe(false);
+    expect(f.looksLikeAddress(`x${legacy}`)).toBe(false);
+    expect(f.looksLikeAddress(`${legacy}!`)).toBe(false);
+    expect(f.looksLikeAddress(` ${hex64} `)).toBe(false);
+    expect(f.looksLikeAddress(`${"a".repeat(63)}g`)).toBe(false);
+  });
+
+  it("keeps a plain negative number a number in CSV, and quotes formulas", () => {
+    expect(f.csvCell(null)).toBe("");
+    expect(f.csvCell(undefined)).toBe("");
+    expect(f.csvCell("-12.5")).toBe("-12.5");
+    expect(f.csvCell("-12")).toBe("-12");
+    expect(f.csvCell("12")).toBe("12");
+    expect(f.csvCell("-1+2")).toBe("'-1+2");
+    expect(f.csvCell("-")).toBe("'-");
+    expect(f.csvCell(-3)).toBe("-3");
+  });
+
+  it("writes elapsed time as minutes and seconds", () => {
+    expect(f.formatElapsed(65_000)).toBe("1:05");
+    expect(f.formatElapsed(999)).toBe("0:00");
+    expect(f.formatElapsed(-5_000)).toBe("0:00");
+    expect(f.formatElapsed(600_000)).toBe("10:00");
   });
 });

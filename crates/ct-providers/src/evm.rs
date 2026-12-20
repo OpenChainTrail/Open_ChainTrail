@@ -310,6 +310,15 @@ mod tests {
         assert_eq!(hex_str_u128("0x0"), Some(0));
         assert_eq!(hex_str_u128("0x000a"), Some(10));
         assert_eq!(hex_str_u128(&format!("0x{}", "f".repeat(33))), None);
+        // Exactly 128 bits is a number, also after leading zeros.
+        assert_eq!(
+            hex_str_u128(&format!("0x{}", "f".repeat(32))),
+            Some(u128::MAX)
+        );
+        assert_eq!(
+            hex_str_u128(&format!("0x00{}", "f".repeat(32))),
+            Some(u128::MAX)
+        );
         assert_eq!(hex_str_u128("0x"), None);
         assert_eq!(hex_str_u128("12"), None);
         assert_eq!(hex_u64(&Value::String("0x838c0e".into())), Some(8_621_070));

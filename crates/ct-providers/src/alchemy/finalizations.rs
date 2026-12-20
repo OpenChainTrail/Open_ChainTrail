@@ -66,7 +66,9 @@ fn topics(l: &Value) -> Vec<String> {
 /// The address in a 32-byte word, lowercase `0x` hex.
 fn word_hex(w: &str) -> Option<String> {
     let h = w.strip_prefix("0x")?;
-    (h.len() == 64 && h[..24].bytes().all(|b| b == b'0')).then(|| format!("0x{}", &h[24..]))
+    // ASCII first: a multi-byte character across the cut would panic the slice.
+    (h.len() == 64 && h.is_ascii() && h[..24].bytes().all(|b| b == b'0'))
+        .then(|| format!("0x{}", &h[24..]))
 }
 
 fn data_word(l: &Value, i: usize) -> Option<String> {
@@ -390,6 +392,22 @@ impl Alchemy {
 mod tests {
     use super::*;
     use sha3::{Digest, Keccak256};
+
+    #[test]
+    fn a_word_is_an_address_only_with_12_zero_high_bytes() {
+        let tail = "5e903981f9c8fce6c2c48214e3c8056de91c291b";
+        assert_eq!(
+            word_hex(&format!("0x{}{tail}", "0".repeat(24))),
+            Some(format!("0x{tail}"))
+        );
+        for high in ["100000000000000000000000", "000000000000000000000001"] {
+            assert_eq!(word_hex(&format!("0x{high}{tail}")), None);
+        }
+        assert_eq!(word_hex(&format!("0x{}{tail}", "0".repeat(23))), None);
+        assert_eq!(word_hex(tail), None);
+        // 64 bytes with a two-byte character across byte 24: refused, no panic.
+        assert_eq!(word_hex(&format!("0x0{}0", "é".repeat(31))), None);
+    }
 
     #[test]
     fn topics_and_selectors_are_the_signatures() {
