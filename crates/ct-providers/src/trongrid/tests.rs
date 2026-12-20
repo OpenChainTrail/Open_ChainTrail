@@ -54,6 +54,7 @@ async fn trx_history_first_pages() {
         fees: pages[..2].iter().flat_map(|p| p.fees.clone()).collect(),
         next: pages[1].next.clone(),
         unlisted: Vec::new(),
+        complete_to: None,
     };
     // Pages end at block boundaries and continue after the last block.
     let last = page.transfers.iter().map(|t| t.time).max().unwrap();
@@ -618,4 +619,54 @@ async fn a_full_answer_with_a_row_outside_the_range_does_not_end_the_list() {
         window(&[97, 98, 99]).await,
         Err(ProviderError::BadResponse { .. })
     ));
+}
+
+/// Answers the solidified block from one saved set and everything else from another.
+struct Split {
+    lists: Arc<Fixtures>,
+    solid: Arc<Fixtures>,
+}
+
+#[async_trait]
+impl Transport for Split {
+    async fn get_text(&self, source_name: &str, url: &str) -> Result<String> {
+        if url.contains("/walletsolidity/") {
+            self.solid.get_text(source_name, url).await
+        } else {
+            self.lists.get_text(source_name, url).await
+        }
+    }
+}
+
+#[tokio::test]
+async fn each_history_page_says_how_far_its_lists_were_complete() {
+    let lists = Arc::new(Fixtures::new("trongrid", "trx_history"));
+    let solid = Arc::new(Fixtures::new("trongrid", "solidified"));
+    let split = Arc::new(Split {
+        lists,
+        solid: solid.clone(),
+    });
+    let me = tron(ACCOUNT);
+    // Off unless asked for: the page says nothing.
+    let t = TronGrid::with_transport("api.trongrid.io", "https://api.trongrid.io", split.clone())
+        .with_page_rows(50);
+    let page = t.history(&me, None, None).await.unwrap();
+    assert_eq!(page.complete_to, None);
+    assert_eq!(solid.requested("walletsolidity"), 0);
+    // Asked for: the solidified block read before the lists, less a minute of blocks
+    // (ADR-0088), read once for every page read within the reuse time.
+    let t = TronGrid::with_transport("api.trongrid.io", "https://api.trongrid.io", split)
+        .with_page_rows(50)
+        .with_listed_heights();
+    let pages = all_pages(&t, &me, None).await;
+    assert!(pages.len() >= 2);
+    assert_eq!(solid.requested("walletsolidity"), 1);
+    let h = t.solidified_height().await.unwrap();
+    assert!(h > 80_000_000, "{h}");
+    for p in &pages {
+        assert_eq!(
+            p.complete_to,
+            Some(h - crate::account::listing_margin(Chain::Tron))
+        );
+    }
 }

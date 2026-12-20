@@ -41,8 +41,22 @@ export function verdict(v: Verification): Verdict {
   return {
     kind: "passed",
     title: "Every fact this trace read was checked: none is wrong",
-    text: "Checked live against independent sources, not the app's cache.",
+    text: `Checked live against independent sources, not the app's cache.${
+      arrivedAfter(v) ? ` ${ARRIVED_AFTER}` : ""
+    }`,
   };
+}
+
+/** Said beside a pass when a movement arrived after the trace read an address (ADR-0088): the
+ * chain moved on while or since the trace ran; that is not a wrong fact. */
+export const ARRIVED_AFTER =
+  "Some movements arrived after the trace read their address (listed below as notes): they are not in this trace's answer and do not make it wrong. A new trace would include them.";
+
+/** Whether a note says a movement came after the trace read it (the verifier's own words). */
+export function arrivedAfter(v: Verification): boolean {
+  return v.findings.some(
+    (f) => f.severity === "note" && /arrived after the trace read|after the trace began/.test(f.detail),
+  );
 }
 
 export const SEVERITY_NAMES: Record<Severity, string> = {

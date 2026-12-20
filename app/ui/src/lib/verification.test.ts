@@ -33,6 +33,25 @@ describe("the verdict of a verification", () => {
     expect(wrong.text).toContain("Do not rely on this trace");
   });
 
+  it("passes a trace whose address received a payment after it was read, and says so (ADR-0088)", () => {
+    const later = {
+      ...base,
+      findings: [
+        {
+          severity: "note" as const,
+          subject: "THQ",
+          detail:
+            "A movement arrived after the trace read this address: its history of TR7 holds every movement up to block 89020560, and Tronscan lists this one later: token X → THQ 3000000000 in c5e9 (block 89020582). It is not part of what the trace used, so not a wrong fact; a new trace would include it",
+        },
+      ],
+    };
+    const d = verdict(later);
+    expect(d.kind).toBe("passed");
+    expect(d.text).toContain("arrived after the trace read their address");
+    expect(d.text).not.toMatch(/Do not rely/);
+    expect(verdict(base).text).not.toContain("arrived after");
+  });
+
   it("says how each kind of fact was checked, leaving out kinds the trace did not read", () => {
     const t = tallies(base);
     expect(t.map((x) => x.label)).toEqual(["Transactions", "Addresses (activity, contract or not)"]);

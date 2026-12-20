@@ -24,17 +24,62 @@ use super::source::{ProofSource, Spend};
 use crate::report::{Finding, Progress, Severity, Tally, Verification};
 use ct_trace::CheckStep;
 
-/// A spend in a block this close to the trace's tip may have happened while the trace ran
-/// (it records the tip when it finishes): neither confirmed nor contradicted.
+/// A spend in a block this close before the tip the trace began at may be in an answer the app
+/// reused (answers are reused for up to 10 minutes), or, in a recording that kept only the
+/// tip it ended at, may have happened while the trace ran: neither confirmed nor
+/// contradicted.
 pub const TIP_MARGIN_BLOCKS: u64 = 3;
 
-/// What is known of the chain tip the trace ended at.
+/// What is known of the chain tip around the trace.
 #[derive(Clone, Copy)]
 struct Tips {
-    /// Recorded by the trace.
+    /// Recorded by the trace as it ended.
     exact: Option<u64>,
+    /// Read before the trace's first request (ADR-0088; recordings made before have none):
+    /// every answer the trace read was given after it, but answers the app reused.
+    start: Option<u64>,
     /// The highest block its data reads: the tip was at least this.
     floor: Option<u64>,
+}
+
+/// When a change the chain shows now (a spend, a confirmation) happened, against what the
+/// trace read.
+enum When {
+    /// Before the trace read it: the trace's data should show it.
+    Before(String),
+    /// Too close to tell.
+    Near(String),
+    /// After the trace began reading (or since it ended): not a wrong fact.
+    After(String),
+    /// Nothing says when the trace read it.
+    Unknown,
+}
+
+impl Tips {
+    fn when(&self, h: u64) -> When {
+        let m = TIP_MARGIN_BLOCKS;
+        match (self.start, self.exact, self.floor) {
+            (Some(s), _, _) if h + m <= s => When::Before(format!(
+                "before the trace began (the chain was at block {s})"
+            )),
+            (Some(s), _, _) if h <= s => When::Near(format!(
+                "within {m} blocks before the trace began (block {s}): an answer the app reused (up to 10 minutes old) may be older than that block"
+            )),
+            (Some(s), _, _) => When::After(format!(
+                "after the trace began (the chain was at block {s}): it may have happened after the trace read it, so it is not a wrong fact"
+            )),
+            (None, Some(tip), _) if h + m <= tip => When::Before(format!("before its tip {tip}")),
+            (None, Some(tip), _) if h <= tip => When::Near(format!(
+                "within {m} blocks of the trace's tip {tip}: it may have happened while the trace ran"
+            )),
+            (None, Some(_), _) => When::After("since".into()),
+            // No tip recorded: the highest block in the recording is a lower bound of it.
+            (None, None, Some(f)) if h + m <= f => {
+                When::Before(format!("before blocks the same trace read (up to {f})"))
+            }
+            (None, None, _) => When::Unknown,
+        }
+    }
 }
 
 enum Outcome {
@@ -395,31 +440,31 @@ impl Verifier<'_> {
         if answers.windows(2).any(|w| w[0] != w[1]) {
             return Outcome::Unchecked("the sources disagree on whether it is confirmed".into());
         }
-        match (answers.into_iter().next(), tips.exact) {
-            (Some(Some((h, _))), Some(tip)) if h + TIP_MARGIN_BLOCKS <= tip => {
-                Outcome::Wrong(format!(
-                    "unconfirmed in the trace's data, but confirmed in block {h} before its tip {tip}"
-                ))
-            }
-            // No tip recorded: the highest block in the recording is a lower bound of it.
-            (Some(Some((h, _))), None)
-                if tips.floor.is_some_and(|f| h + TIP_MARGIN_BLOCKS <= f) =>
-            {
-                Outcome::Wrong(format!(
-                    "unconfirmed in the trace's data, but confirmed in block {h}, before blocks the same trace read (up to {})",
-                    tips.floor.unwrap_or_default()
-                ))
-            }
-            (Some(Some((h, _))), _) => {
-                self.note(
-                    Severity::Note,
-                    txid,
-                    format!("unconfirmed when traced; confirmed since in block {h}"),
-                );
-                Outcome::Agreed
-            }
-            (Some(None), _) => Outcome::Agreed,
-            (None, _) => Outcome::Unchecked("its status could not be read".into()),
+        match answers.into_iter().next() {
+            Some(Some((h, _))) => match tips.when(h) {
+                When::Before(at) => Outcome::Wrong(format!(
+                    "unconfirmed in the trace's data, but confirmed in block {h}, {at}"
+                )),
+                When::After(at) if tips.start.is_some() => {
+                    self.note(
+                        Severity::Note,
+                        txid,
+                        format!("unconfirmed when traced; confirmed in block {h}, {at}"),
+                    );
+                    Outcome::Agreed
+                }
+                // Confirmed near or after the tip: the trace read it before that.
+                _ => {
+                    self.note(
+                        Severity::Note,
+                        txid,
+                        format!("unconfirmed when traced; confirmed since in block {h}"),
+                    );
+                    Outcome::Agreed
+                }
+            },
+            Some(None) => Outcome::Agreed,
+            None => Outcome::Unchecked("its status could not be read".into()),
         }
     }
 
@@ -432,7 +477,7 @@ impl Verifier<'_> {
         recorded: &BTreeMap<String, UtxoTx>,
         tips: Tips,
     ) -> Outcome {
-        let (trace_tip, floor) = (tips.exact, tips.floor);
+        let trace_tip = tips.exact;
         match (claimed.spent, now.spent) {
             (true, true) => {
                 if claimed.spending_txid != now.txid || claimed.spending_vin != now.vin {
@@ -480,32 +525,35 @@ impl Verifier<'_> {
                 Outcome::Agreed
             }
             (true, false) => Outcome::Wrong("spent in the trace's data, unspent on chain".into()),
-            (false, true) => match (trace_tip, now.block_height) {
-                (Some(tip), Some(h)) if h + TIP_MARGIN_BLOCKS <= tip => Outcome::Wrong(format!(
-                    "unspent in the trace's data, but spent in block {h}, before its tip {tip}"
+            (false, true) => match now.block_height.map(|h| (h, tips.when(h))) {
+                Some((h, When::Before(at))) => Outcome::Wrong(format!(
+                    "unspent in the trace's data, but spent in block {h}, {at}"
                 )),
-                (Some(tip), Some(h)) if h <= tip => Outcome::Unchecked(format!(
-                    "spent in block {h}, within {TIP_MARGIN_BLOCKS} blocks of the trace's tip {tip}: it may have happened while the trace ran"
-                )),
-                (Some(_), h) => {
+                Some((h, When::Near(at))) => {
+                    Outcome::Unchecked(format!("spent in block {h}, {at}"))
+                }
+                Some((h, When::After(at))) => {
                     self.note(
                         Severity::Note,
                         format!("{txid}:{vout}"),
-                        match h {
-                            Some(h) => format!("unspent when traced; spent since, in block {h}"),
-                            None => "unspent when traced; spent since (not yet confirmed)".into(),
+                        if tips.start.is_some() {
+                            format!("unspent when traced; spent in block {h}, {at}")
+                        } else {
+                            format!("unspent when traced; spent since, in block {h}")
                         },
                     );
                     Outcome::Agreed
                 }
-                // No tip recorded: the highest block in the recording is a lower bound of it.
-                (None, Some(h)) if floor.is_some_and(|f| h + TIP_MARGIN_BLOCKS <= f) => {
-                    Outcome::Wrong(format!(
-                        "unspent in the trace's data, but spent in block {h}, before blocks the same trace read (up to {})",
-                        floor.unwrap_or_default()
-                    ))
+                // Spent but not confirmed yet: after any tip the trace recorded.
+                None if trace_tip.is_some() || tips.start.is_some() => {
+                    self.note(
+                        Severity::Note,
+                        format!("{txid}:{vout}"),
+                        "unspent when traced; spent since (not yet confirmed)",
+                    );
+                    Outcome::Agreed
                 }
-                (None, _) => Outcome::Unchecked(
+                Some((_, When::Unknown)) | None => Outcome::Unchecked(
                     "spent now, and the trace did not record its tip: whether it was spent then cannot be told".into(),
                 ),
             },
@@ -636,6 +684,7 @@ pub async fn verify_recording_stoppable(
         .max();
     let tips = Tips {
         exact: trace_tip,
+        start: rec.start_height,
         floor,
     };
     let mut done = 0;
@@ -729,7 +778,10 @@ pub async fn verify_recording_stoppable(
         }
         v.check_page_txs(&mut out.transactions, address, page, &rec.txs, tips)
             .await;
-        let outcome = page_complete(sources, address, page, trace_tip).await;
+        let (outcome, later) = page_complete(sources, address, page, tips).await;
+        if let Some(later) = later {
+            v.note(Severity::Note, address.clone(), later);
+        }
         record(&mut out.histories, &mut v, address.clone(), outcome);
         done += 1;
         progress(Progress {
@@ -911,8 +963,22 @@ async fn page_complete(
     sources: &[&dyn ProofSource],
     address: &str,
     page: &[ct_core::UtxoTx],
-    trace_tip: Option<u64>,
+    tips: Tips,
+) -> (Outcome, Option<String>) {
+    let mut later = None;
+    let outcome = page_outcome(sources, address, page, tips, &mut later).await;
+    (outcome, later)
+}
+
+/// [`page_complete`]'s outcome; `later` says what arrived after the trace began.
+async fn page_outcome(
+    sources: &[&dyn ProofSource],
+    address: &str,
+    page: &[ct_core::UtxoTx],
+    tips: Tips,
+    later: &mut Option<String>,
 ) -> Outcome {
+    let trace_tip = tips.exact;
     let recorded: Vec<(&str, u64)> = page
         .iter()
         .filter_map(|t| t.block.as_ref().map(|b| (t.txid.as_str(), b.height)))
@@ -970,9 +1036,26 @@ async fn page_complete(
             .filter(|(_, h)| *h == lo)
             .map(|(t, _)| *t)
             .collect();
+        // Newer than the page in a block after the trace began (ADR-0088): the page may have
+        // been read before it; not a wrong fact, said as a note.
+        let after_start = |h: u64| tips.start.is_some_and(|s| h > s);
+        let arrived: Vec<&str> = listed
+            .iter()
+            .filter(|(_, h)| *h > hi && after_start(*h))
+            .map(|(t, _)| *t)
+            .collect();
+        if !arrived.is_empty() && later.is_none() {
+            *later = Some(format!(
+                "{} lists transactions newer than the page the trace read, in blocks after the trace began (the chain was at block {}): they may have arrived after the trace read the page, so they are not wrong facts: {arrived:?}",
+                s.name(),
+                tips.start.unwrap_or_default()
+            ));
+        }
         let newer: Vec<&str> = listed
             .iter()
-            .filter(|(_, h)| *h > hi && trace_tip.is_some_and(|tip| *h <= tip))
+            .filter(|(_, h)| {
+                *h > hi && !after_start(*h) && tips.start.or(trace_tip).is_some_and(|tip| *h <= tip)
+            })
             .map(|(t, _)| *t)
             .collect();
         if !newer.is_empty() {
@@ -1087,25 +1170,49 @@ mod tests {
         let page = |v: &[(&str, u64)]| v.iter().map(|(t, h)| page_tx(t, *h)).collect::<Vec<_>>();
         // The page cut inside its oldest block (10): only "d" of it is enough.
         let full = page(&[("a", 20), ("b", 20), ("c", 15), ("d", 10)]);
+        let ended = |tip| Tips {
+            exact: tip,
+            start: None,
+            floor: None,
+        };
         assert!(matches!(
-            page_complete(&s, "A", &full, Some(25)).await,
+            page_complete(&s, "A", &full, ended(Some(25))).await.0,
             Outcome::Agreed
         ));
         // A transaction left out between its blocks.
         let gap = page(&[("a", 20), ("b", 20), ("d", 10)]);
         assert!(matches!(
-            page_complete(&s, "A", &gap, Some(25)).await,
+            page_complete(&s, "A", &gap, ended(Some(25))).await.0,
             Outcome::Wrong(_)
         ));
         // A newer transaction by the trace's tip: not known to be the newest page.
         assert!(matches!(
-            page_complete(&s, "A", &full, Some(30)).await,
+            page_complete(&s, "A", &full, ended(Some(30))).await.0,
+            Outcome::Unchecked(_)
+        ));
+        // One in a block after the tip the trace began at (ADR-0088): it may have arrived
+        // after the trace read the page; a note, not wrong.
+        let began = Tips {
+            exact: Some(30),
+            start: Some(25),
+            floor: None,
+        };
+        let (outcome, later) = page_complete(&s, "A", &full, began).await;
+        assert!(matches!(outcome, Outcome::Agreed));
+        assert!(later.is_some_and(|l| l.contains("after the trace began")));
+        // One before it is not.
+        let began = Tips {
+            start: Some(30),
+            ..began
+        };
+        assert!(matches!(
+            page_complete(&s, "A", &full, began).await.0,
             Outcome::Unchecked(_)
         ));
         // One the source does not list.
         let extra = page(&[("a", 20), ("x", 20), ("b", 20), ("c", 15), ("d", 10)]);
         assert!(matches!(
-            page_complete(&s, "A", &extra, None).await,
+            page_complete(&s, "A", &extra, ended(None)).await.0,
             Outcome::Wrong(_)
         ));
     }
@@ -1193,6 +1300,7 @@ mod tests {
     #[tokio::test]
     async fn an_unconfirmed_transaction_is_agreed_only_by_every_source() {
         let none = Tips {
+            start: None,
             exact: None,
             floor: None,
         };
@@ -1219,6 +1327,7 @@ mod tests {
         // No tip recorded, but the same recording reads blocks far above its block.
         let both: [&dyn ProofSource; 2] = [&mined, &source("c", at(850_000))];
         let floor = |f| Tips {
+            start: None,
             exact: None,
             floor: Some(f),
         };
@@ -1382,10 +1491,12 @@ mod tests {
     async fn the_tip_margin_is_three_blocks_in_every_place_it_decides() {
         let tip = 1_000u64;
         let exact = Tips {
+            start: None,
             exact: Some(tip),
             floor: None,
         };
         let floor = Tips {
+            start: None,
             exact: None,
             floor: Some(tip),
         };
@@ -1459,6 +1570,78 @@ mod tests {
             got,
             ["wrong", "wrong", "unchecked", "unchecked", "unchecked"],
             "spent since, against the highest block read"
+        );
+        // With the tip read before the trace began (ADR-0088), a spend in a block after it is
+        // not wrong, even one before the tip read as the trace ended (a long trace).
+        let began = Tips {
+            exact: Some(1_010),
+            start: Some(tip),
+            floor: None,
+        };
+        let got = [
+            spend(996, began).await,
+            spend(997, began).await,
+            spend(998, began).await,
+            spend(1_000, began).await,
+            spend(1_001, began).await,
+            spend(1_008, began).await,
+        ];
+        assert_eq!(
+            got,
+            [
+                "wrong",
+                "wrong",
+                "unchecked",
+                "unchecked",
+                "agreed",
+                "agreed"
+            ],
+            "spent since, against the tip the trace began at"
+        );
+        let got = [
+            tag(&unconfirmed(&[&mined(997)], began).await),
+            tag(&unconfirmed(&[&mined(998)], began).await),
+            tag(&unconfirmed(&[&mined(1_005)], began).await),
+        ];
+        assert_eq!(got, ["wrong", "agreed", "agreed"], "confirmed since");
+    }
+
+    #[tokio::test]
+    async fn a_spend_after_the_trace_began_is_said_as_such() {
+        let mut v = Verifier {
+            sources: &[],
+            raw: HashMap::new(),
+            headers: HashMap::new(),
+            at_height: HashMap::new(),
+            findings: Vec::new(),
+        };
+        let unspent = OutputSpend {
+            spent: false,
+            spending_txid: None,
+            spending_vin: None,
+            block: None,
+        };
+        let now = Spend {
+            spent: true,
+            txid: Some("s".into()),
+            vin: Some(0),
+            block_height: Some(905),
+        };
+        let began = Tips {
+            exact: Some(910),
+            start: Some(900),
+            floor: None,
+        };
+        let o = v
+            .check_spend("t", 0, &unspent, &now, &BTreeMap::new(), began)
+            .await;
+        assert!(matches!(o, Outcome::Agreed));
+        assert!(
+            v.findings.iter().any(|f| f.severity == Severity::Note
+                && f.detail.contains("after the trace began")
+                && f.detail.contains("not a wrong fact")),
+            "{:?}",
+            v.findings
         );
     }
 

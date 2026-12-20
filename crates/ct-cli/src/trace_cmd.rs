@@ -75,6 +75,12 @@ pub async fn btc_trace(
             let _ = e.flush();
         }
     };
+    // The tip before the first request (ADR-0088): everything the trace reads is later.
+    let start_height = match args.as_of {
+        Some(h) => Some(h),
+        None if args.record.is_some() || args.verify => p.tip_height().await.ok(),
+        None => None,
+    };
     let (report, recording) = if args.record.is_some() || args.verify {
         let recorder = ct_trace::testing::Recorder::new(p);
         let report =
@@ -94,6 +100,7 @@ pub async fn btc_trace(
                 Some(h) => Some(h),
                 None => p.tip_height().await.ok(),
             };
+            rec.start_height = start_height;
             Some(rec)
         }
         None => None,

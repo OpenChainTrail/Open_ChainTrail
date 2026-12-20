@@ -444,6 +444,7 @@ impl AccountProvider for MemoryAccount {
             transfers: items.drain(start.min(end)..end).collect(),
             fees: Vec::new(),
             unlisted: Vec::new(),
+            complete_to: None,
         })
     }
 }
@@ -458,9 +459,10 @@ pub struct AccountRecording {
     pub accounts: std::collections::BTreeMap<String, AccountSummary>,
     /// Keyed by `address|token|cursor` (empty token: native; empty cursor: first page).
     pub history: std::collections::BTreeMap<String, HistoryPage>,
-    /// The chain tip when the trace finished (or the block it was traced as of): histories
-    /// read to their end hold every movement up to it. Recordings made before this was kept
-    /// have none.
+    /// The chain tip when the trace finished (or the block it was traced as of): no history
+    /// holds a movement after it. It is later than the histories were read (ADR-0088): one
+    /// read to its end is complete up to its last page's `complete_to`. Recordings made
+    /// before this was kept have none.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tip_height: Option<u64>,
     /// The source the trace's histories were read from (`AccountProvider::history_source`).
@@ -879,9 +881,12 @@ impl AccountProvider for UpTo<'_> {
         page.unlisted.retain(|u| u.from_block <= block);
         page.unaddressed.retain(|u| u.block_height <= block);
         // Pages run oldest first and end on whole blocks: once one reaches past the block,
-        // the history up to it is complete.
+        // the history up to it is complete (its source listed past it, ADR-0088).
         if page.transfers.len() + page.fees.len() < rows {
             page.next = None;
+            page.complete_to = Some(block);
+        } else {
+            page.complete_to = page.complete_to.map(|c| c.min(block));
         }
         Ok(page)
     }

@@ -335,6 +335,13 @@ pub struct Recording {
     /// none): an output unspent in the recording may have been spent after it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tip_height: Option<u64>,
+    /// The chain tip read before the trace's first request (ADR-0088): every answer it read
+    /// was given after it (but answers the app reused, up to 10 minutes old), so a spend in a
+    /// later block may have happened after the trace read the output, never a wrong fact.
+    /// Recordings made before this was kept have none: their `tip_height` was read as the
+    /// trace ended, later than what it read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start_height: Option<u64>,
 }
 
 /// Wraps a provider and records every successful answer.

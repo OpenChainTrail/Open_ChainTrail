@@ -518,6 +518,12 @@ Dates are not committed; quality is.
 - [ ] Gate re-runs (audit REL-11): each gate job uploads a "wrong fact seen" marker parsed from its log, and
       `release.yml` refuses a commit when any attempt's jobs left one; until then the written rule in
       `accuracy-gate.yml` (a wrong fact is never re-run away) is what keeps it
+- [x] Histories checked to the height they were read at (ADR-0088 part A, an outside review's false "wrong
+      fact" on a busy Tron address): each history page says how far it is complete (`HistoryPage::complete_to`:
+      Alchemy's query end, TronGrid's solidified block read before the lists, less a minute of blocks; kept by
+      the cache); "Verify facts" says a later movement as a note, never wrong, and still calls a row missing
+      below the height wrong; older recordings say what they cannot place as not verified; Bitcoin keeps the
+      tip read before the trace (`Recording::start_height`). Not yet through a gate run
 
 ## Phase 6: Investigation workspace (ADR-0036, after the release gate)
 Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.

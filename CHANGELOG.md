@@ -18,6 +18,14 @@ GitHub also say what the accuracy gate checked on that commit.
   downloaded from; the privacy statement no longer says there is no update check (there is one, when you press
   it). The README now says to check a download against the release's checksums before opening it.
 
+**Checks you can rely on**
+- "Verify facts" no longer calls a correct trace wrong when a busy address received a payment while the trace
+  ran (common at scam collection addresses). A payment that arrived after the trace read the address is listed
+  as a note, "arrived after the trace read this address", and the check still passes. A payment that was
+  already there and is missing is still reported as wrong.
+- Traces saved before this version still check: a payment they cannot place before or after the trace's
+  reading is shown as "not verified", never as wrong, and never as passed.
+
 **A calmer screen**
 - River names no longer print over each other or off the edge; a crowded name is shortened, its share always
   shown. The bands are ordered so they do not cross, and with motion stopped no moving dots are left on them.

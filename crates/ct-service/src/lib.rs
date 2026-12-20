@@ -626,9 +626,16 @@ impl AppService {
             as_of_height: req.as_of_height,
             ..defaults
         };
-        if let Some(h) = req.as_of_height {
-            check_as_of(h, self.provider.tip_height().await.ok())?;
-        }
+        // The tip before the first request (ADR-0088): every answer the trace reads is given
+        // after it, so "Verify facts" judges a spend or a confirmation against it, not against
+        // the tip read as the trace ends.
+        let start_height = match req.as_of_height {
+            Some(h) => {
+                check_as_of(h, self.provider.tip_height().await.ok())?;
+                Some(h)
+            }
+            None => self.provider.tip_height().await.ok(),
+        };
         let labels = self.labels();
         let provider = ct_providers::bitcoin::Stoppable::new(self.provider.as_ref(), stop);
         // Everything the trace reads is kept, so its facts can be verified (ADR-0016).
@@ -640,6 +647,7 @@ impl AppService {
         let tip_height = self.provider.tip_height().await.ok();
         let mut recording = recorder.into_recording();
         recording.tip_height = req.as_of_height.or(tip_height);
+        recording.start_height = start_height;
         let evidence = self.evidence.put(evidence::Evidence::Bitcoin { recording });
         let data = TraceData {
             app_version: app_version(),
@@ -1050,7 +1058,9 @@ impl AppService {
         // busy wallet (ADR-0066); the trace followed it either way.
         let busy_start =
             busy_start::at_start(&report, recording.accounts.get(report.seed_to.as_str()));
-        // Histories read to their end hold every movement up to this block.
+        // No history holds a movement after this block; how far each one read to its end is
+        // complete is its last page's `complete_to`, read before the page (ADR-0088): a tip read
+        // now is later than a busy address's history read minutes ago.
         recording.tip_height = req.as_of_height.or(tip_height);
         recording.history_source = Some(history_source);
         recording.tx_source = Some(provider.name().to_string());
@@ -2673,6 +2683,18 @@ mod tests {
         let d = t.data.as_ref().unwrap();
         assert_eq!(d.chain, Chain::Bitcoin);
         assert_eq!(d.tip_height, Some(101));
+        // Its facts are judged against the tip read before its first request (ADR-0088).
+        let evidence::Evidence::Bitcoin { recording } = s
+            .evidence
+            .get(d.evidence.as_ref().unwrap())
+            .unwrap()
+            .as_ref()
+            .clone()
+        else {
+            panic!("a Bitcoin trace keeps Bitcoin evidence");
+        };
+        assert_eq!(recording.start_height, Some(101));
+        assert_eq!(recording.tip_height, Some(101));
         assert_eq!(d.source, "memory");
         assert!(!d.cached);
         assert_eq!(d.app_version, app_version());

@@ -673,6 +673,7 @@ impl Alchemy {
             fees: Vec::new(),
             next: super::next_of_blocks(dir, from, &blocks, h),
             unlisted: Vec::new(),
+            complete_to: None,
         })
     }
 }

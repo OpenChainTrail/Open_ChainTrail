@@ -56,8 +56,23 @@ fn moved(t: &Transfer) -> Move {
     }
 }
 
-/// A's history of TOK, read from its first movement to its end: B pays A, A pays C.
+/// A's history of TOK, read from its first movement to its end: B pays A, A pays C. Its
+/// page says it was complete up to the tip when read (ADR-0088).
 fn recording(tip: Option<u64>, tx_count: u64) -> AccountRecording {
+    read_to(recording_old(tip, tx_count), tip)
+}
+
+/// [`recording`] with its history's page saying it was complete up to `to` when read.
+fn read_to(mut rec: AccountRecording, to: Option<u64>) -> AccountRecording {
+    for page in rec.history.values_mut() {
+        page.complete_to = to;
+    }
+    rec
+}
+
+/// [`recording`] as one made before pages said how far they were read: its tip was read
+/// after the trace ended.
+fn recording_old(tip: Option<u64>, tx_count: u64) -> AccountRecording {
     let mut rec = AccountRecording {
         chain: Some(Chain::Ethereum),
         tip_height: tip,
@@ -71,6 +86,7 @@ fn recording(tip: Option<u64>, tx_count: u64) -> AccountRecording {
             fees: Vec::new(),
             next: None,
             unlisted: Vec::new(),
+            complete_to: None,
         },
     );
     rec.accounts.insert(
@@ -241,6 +257,107 @@ async fn a_transfer_the_history_lacks_is_wrong_when_its_transaction_confirms_it(
     assert_eq!(v.count(Severity::Mismatch), 0, "{:#?}", v.findings);
 }
 
+/// A source that also lists `extra` in A's history of TOK and its transaction.
+fn with(extra: Transfer) -> Scripted {
+    let mut on_chain = chain();
+    on_chain.push(extra);
+    Scripted {
+        txs: on_chain.clone(),
+        listed: Some(on_chain),
+        activity: Some(12),
+    }
+}
+
+#[tokio::test]
+async fn a_payment_after_the_history_was_read_is_a_note_not_a_wrong_fact() {
+    // The trace read A's history when its source had listed up to block 120; a payment
+    // reached A in block 150, while the trace ran, before the tip it recorded as it ended
+    // (200). It is not in what the trace used, and it is not wrong (ADR-0088).
+    let late = transfer(3, C, A, 3_000, 150);
+    let v = verify(&read_to(recording(Some(200), 12), Some(120)), &with(late)).await;
+    assert!(v.passed(), "{:#?} {:?}", v.findings, v.gaps);
+    assert_eq!(v.count(Severity::Mismatch), 0);
+    assert_eq!(v.histories.agreed, 1, "{:#?}", v.findings);
+    let note = v
+        .findings
+        .iter()
+        .find(|f| f.severity == Severity::Note && f.subject == A)
+        .expect("a note on A's history");
+    assert!(
+        note.detail
+            .contains("arrived after the trace read this address")
+            && note.detail.contains("up to block 120")
+            && note.detail.contains(&h(3))
+            && note.detail.contains("not a wrong fact"),
+        "{}",
+        note.detail
+    );
+}
+
+#[tokio::test]
+async fn a_row_missing_below_the_height_the_history_was_read_to_is_still_wrong() {
+    // Read when its source had listed up to block 160: a payment in block 150 had to be in it.
+    let missing = transfer(3, C, A, 40, 150);
+    let v = verify(
+        &read_to(recording(Some(200), 12), Some(160)),
+        &with(missing),
+    )
+    .await;
+    assert_eq!(v.histories.mismatched, 1, "{:#?}", v.findings);
+    assert!(!v.passed());
+    let f = v
+        .findings
+        .iter()
+        .find(|f| f.severity == Severity::Mismatch)
+        .unwrap();
+    assert!(
+        f.detail.contains("lacks") && f.detail.contains(&h(3)),
+        "{}",
+        f.detail
+    );
+    // So is one before the last movement the history holds, whatever its page says.
+    let missing = transfer(3, C, A, 40, 105);
+    let v = verify(
+        &read_to(recording(Some(200), 12), Some(100)),
+        &with(missing),
+    )
+    .await;
+    assert_eq!(v.histories.mismatched, 1, "{:#?}", v.findings);
+}
+
+#[tokio::test]
+async fn an_older_recording_loads_and_cannot_tell_a_later_payment_from_a_missing_one() {
+    // Saved before pages said how far they were read: it loads as it was saved.
+    let json = serde_json::to_string(&recording_old(Some(200), 12)).unwrap();
+    assert!(!json.contains("complete_to"), "{json}");
+    let old: AccountRecording = serde_json::from_str(&json).unwrap();
+    // Its tip was read after the trace ended: a payment after the last movement its history
+    // holds (110) and before that tip may have arrived after the trace read it. Not counted as
+    // wrong, never passed either.
+    let v = verify(&old, &with(transfer(3, C, A, 3_000, 150))).await;
+    assert_eq!(v.count(Severity::Mismatch), 0, "{:#?}", v.findings);
+    assert_eq!(v.histories.unverified, 1, "{:#?}", v.findings);
+    assert!(!v.passed());
+    assert!(
+        v.findings
+            .iter()
+            .any(|f| f.detail.contains("cannot be told") && f.detail.contains(&h(3))),
+        "{:#?}",
+        v.findings
+    );
+    // A row missing before its last movement is still wrong.
+    let v = verify(&old, &with(transfer(3, C, A, 40, 105))).await;
+    assert_eq!(v.histories.mismatched, 1, "{:#?}", v.findings);
+    // And with nothing missing it still passes.
+    let s = Scripted {
+        txs: chain(),
+        listed: Some(chain()),
+        activity: Some(12),
+    };
+    let v = verify(&old, &s).await;
+    assert!(v.passed(), "{:#?} {:?}", v.findings, v.gaps);
+}
+
 #[tokio::test]
 async fn a_history_read_to_its_end_is_checked_up_to_the_tip_only() {
     // A movement after the trace's tip is not something the trace could have seen.
@@ -357,6 +474,7 @@ async fn a_history_no_source_lists_is_a_gap_even_when_others_are_checked() {
             fees: Vec::new(),
             next: None,
             unlisted: Vec::new(),
+            complete_to: None,
         },
     );
     let v = verify(&rec, &s).await;
@@ -390,6 +508,7 @@ async fn a_transfer_numbered_differently_by_two_sources_is_one_transfer() {
             fees: Vec::new(),
             next: None,
             unlisted: Vec::new(),
+            complete_to: None,
         },
     );
     let v = verify(&rec, &s).await;

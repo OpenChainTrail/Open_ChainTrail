@@ -139,6 +139,7 @@ fn page(heights: &[u64], next: Option<&str>) -> HistoryPage {
         fees: vec![],
         next: next.map(str::to_string),
         unlisted: Vec::new(),
+        complete_to: None,
     }
 }
 
@@ -262,6 +263,23 @@ async fn final_history_pages_survive_the_ttl() {
     // First page: final (newest movement deep, another page follows). Second: its newest
     // movement is within the safe depth. Last: never final.
     assert_eq!(count(&c.inner.calls.history), 5);
+}
+
+#[tokio::test]
+async fn a_last_page_served_later_still_says_how_far_it_was_read() {
+    // The reader said its last page was complete to block TIP - 5 when it read it (ADR-0088):
+    // served from the cache minutes later, it says the same, never a later height.
+    let mut fake = Fake::default();
+    let mut last = page(&[TIP - 7], None);
+    last.complete_to = Some(TIP - 5);
+    fake.pages.insert((String::new(), String::new()), last);
+    let c = cached(fake, LONG);
+    let a = addr(ADDR);
+    let first = c.history(&a, None, None).await.unwrap();
+    let again = c.history(&a, None, None).await.unwrap();
+    assert_eq!(count(&c.inner.calls.history), 1);
+    assert_eq!(first.complete_to, Some(TIP - 5));
+    assert_eq!(again.complete_to, Some(TIP - 5));
 }
 
 #[tokio::test]
