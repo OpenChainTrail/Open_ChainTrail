@@ -13,7 +13,8 @@
 //!   wallets, deposit addresses, swaps and WETH; §4.5 rules 13 to 18; labels on in about half,
 //!   rules 19 to 22), one per [`CHECKED_PER`] generated graphs; and bridge graphs
 //!   (`generate_bridge`: labels on, forward, transfers into a labelled bridge with its records;
-//!   rules 23 to 25), one per [`BRIDGE_PER`]. The engine runs in a task of its own: a panic is a
+//!   rules 23 to 25), one per [`BRIDGE_PER`]; and graphs traced from several starts
+//!   (`generate_several`, rule 1a, ADR-0095), one per [`SEVERAL_PER`]. The engine runs in a task of its own: a panic is a
 //!   difference, not a crash.
 //!
 //! Where both refuse a seed, the refusal must be of the same kind: the reference's is one of
@@ -305,6 +306,26 @@ const RULES: &[&str] = &[
     "swap.backward_again",
     "swap.backward_at_hop_limit",
     "swap.backward_no_tests",
+    "starts.several_forward",
+    "starts.several_backward",
+    "starts.several_recipients",
+    "starts.one_recipient_twice",
+    "starts.one_transaction_twice",
+    "starts.start_traced_in_part",
+    "starts.later_start_share",
+    "starts.part_reaches_seed_transfer",
+    "starts.part_ends_whole",
+    "starts.part_joins_whole",
+    "starts.part_split",
+    "starts.part_without_amount",
+    "starts.at_start_lead",
+    "starts.at_start_lead_again",
+    "starts.at_start_mixed",
+    "starts.at_start_shorter_route",
+    "starts.at_start_cut",
+    "starts.piece_of_another_amount",
+    "starts.refused_named_twice",
+    "starts.refused_too_many",
 ];
 
 /// Rules a generated graph (not only a fixed case) must reach.
@@ -421,7 +442,17 @@ fn synthetic_cases(n: u64) -> impl Iterator<Item = (generator::Case, bool)> {
         .chain((0..checked_count(n)).map(|i| (generator::generate_checked(i), true)))
         .chain((0..n / BRIDGE_PER).map(|i| (generator::generate_bridge(i), true)))
         .chain((0..n / ROLLUP_PER).map(|i| (generator::generate_rollup(i), true)))
+        .chain(
+            generator::several_fixed_cases()
+                .into_iter()
+                .map(|c| (c, false)),
+        )
+        .chain((0..n / SEVERAL_PER).map(|i| (generator::generate_several(i), true)))
 }
+
+/// Graphs traced from several starts (rule 1a) per generated graph: one in `SEVERAL_PER`,
+/// after all the others.
+const SEVERAL_PER: u64 = 3;
 
 /// Checked graphs (address checks on, several assets) per generated graph: one in
 /// `CHECKED_PER`.
@@ -518,6 +549,8 @@ fn cov_refusal(cov: &mut Coverage, k: SeedRefusal) {
         SeedRefusal::NoTransfer => "refused.no_transfer",
         SeedRefusal::Share => "refused.share",
         SeedRefusal::Minimum => "refused.minimum",
+        SeedRefusal::Starts => "refused.starts",
+        SeedRefusal::Sum => "refused.sum",
     };
     *cov.entry(rule).or_default() += 1;
 }
@@ -726,7 +759,8 @@ async fn every_mutation_is_caught_by_a_difference() {
 }
 
 /// The synthetic case `CT_REF_SHOW` names: `<n>` a generated graph, `w<n>` a wide one, `c<n>`
-/// a checked one, `b<n>` a bridge graph, `r<n>` a rollup graph, `f<n>` fixed case n (counted
+/// a checked one, `b<n>` a bridge graph, `r<n>` a rollup graph, `s<n>` a graph from several
+/// starts (`sf<n>` fixed case n of `generator::several_fixed_cases`), `f<n>` fixed case n (counted
 /// from 0 in `generator::fixed_cases`); rule 28's budget case with `u<pairs>`, rule 27's hop-limit
 /// case with `h<hops>`, and `k0`..`k4` the other unlisted-ether fixed cases.
 fn named_case() -> Option<generator::Case> {
@@ -754,6 +788,15 @@ fn named_case() -> Option<generator::Case> {
     }
     if let Some(c) = v.strip_prefix('u') {
         return c.parse().ok().map(generator::unlisted_budget_case);
+    }
+    if let Some(c) = v.strip_prefix("sf") {
+        return c
+            .parse::<usize>()
+            .ok()
+            .and_then(|i| generator::several_fixed_cases().into_iter().nth(i));
+    }
+    if let Some(c) = v.strip_prefix('s') {
+        return c.parse().ok().map(generator::generate_several);
     }
     if let Some(c) = v.strip_prefix('r') {
         return c.parse().ok().map(generator::generate_rollup);
@@ -810,6 +853,18 @@ async fn show_synthetic_case() {
         }
     }
     let it = &item(c.clone(), false).await;
+    // `CT_REF_HISTORY=<part of a transaction hash>`: the history rows of that transaction, as
+    // each address's history numbers them.
+    if let Ok(part) = std::env::var("CT_REF_HISTORY") {
+        for (key, page) in &it.data.history {
+            for x in page.transfers.iter().filter(|x| x.tx_hash.contains(&part)) {
+                println!(
+                    "history {key}: [{}] {} -> {} {}",
+                    x.index, x.from, x.to, x.amount.raw
+                );
+            }
+        }
+    }
     let mut cov = Coverage::new();
     // `CT_REF_MUTATION=<part of a mutation's name>`: the reference with that mutation.
     let m = std::env::var("CT_REF_MUTATION")

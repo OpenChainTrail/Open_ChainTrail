@@ -220,6 +220,17 @@ pub struct RSeen {
     pub claim: RClaim,
 }
 
+/// Rule 1a: one start as the report lists it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RStart {
+    pub tx: String,
+    pub from: Address,
+    pub to: Address,
+    pub time: Option<u64>,
+    pub amount: u128,
+    pub traced: u128,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RReport {
     pub seed_amount: u128,
@@ -231,6 +242,11 @@ pub struct RReport {
     pub small_branches: Vec<RSmall>,
     pub stats: RStats,
     pub labels_seen: Vec<RSeen>,
+    /// Rule 1a: the report's `seed` text of a trace from several starts (`None` from one
+    /// start: its text is not compared).
+    pub seed_text: Option<String>,
+    /// Rule 1a: every start of a trace from several; empty from one.
+    pub starts: Vec<RStart>,
     /// The rule conserves amounts (all but Poison): the accounting identity holds exactly.
     pub conserves: bool,
 }
@@ -267,6 +283,10 @@ pub enum SeedRefusal {
     Share,
     /// "The one given (at most the traced amount …)."
     Minimum,
+    /// Rule 1a: more than 199 more starts, or "a transaction and recipient named twice".
+    Starts,
+    /// Rule 1a: "refused if it cannot be added up".
+    Sum,
 }
 
 /// Why the reference gives no report.
@@ -441,6 +461,25 @@ pub struct Mutations {
     pub pieces_numbered_first: bool,
     /// Rule 29: unlisted-source leads never merged.
     pub unlisted_not_merged: bool,
+    /// Rule 1a: a part reaching a seed transfer joins it whole, whatever its room.
+    pub at_start_joins: bool,
+    /// Rule 1a: a part reaching a seed transfer ends there whole, whatever its room.
+    pub at_start_no_room: bool,
+    /// Rule 1a: the piece that ends at a seed transfer adds to the key's pending amount.
+    pub at_start_pending: bool,
+    /// Rule 1a: a later piece's route taken on equal hops too.
+    pub at_start_route_equal: bool,
+    /// Rule 1a: only the first start's recipient is a seed address.
+    pub first_seed_address_only: bool,
+    /// Rule 1a: the default minimum from the first start's traced part.
+    pub min_of_first_start: bool,
+    /// Rule 1a: every start's time the first start's.
+    pub starts_first_time: bool,
+    /// Rule 1a: a part without an amount joins a seed transfer that has room.
+    pub at_start_empty_joins: bool,
+    /// Rule 1a: an `at_start` lead's amount held to the later piece's own transfer, not the
+    /// seed transfer's (D6).
+    pub at_start_cap_own: bool,
 }
 
 impl Mutations {
@@ -955,6 +994,62 @@ impl Mutations {
                 "unlisted-source leads not merged",
                 Mutations {
                     unlisted_not_merged: true,
+                    ..base
+                },
+            ),
+            (
+                "part reaching a seed transfer joins it whole",
+                Mutations {
+                    at_start_joins: true,
+                    ..base
+                },
+            ),
+            (
+                "part reaching a seed transfer ends whole whatever the room",
+                Mutations {
+                    at_start_no_room: true,
+                    ..base
+                },
+            ),
+            (
+                "piece ending at a seed transfer added to pending",
+                Mutations {
+                    at_start_pending: true,
+                    ..base
+                },
+            ),
+            (
+                "at_start lead takes a route of equal hops",
+                Mutations {
+                    at_start_route_equal: true,
+                    ..base
+                },
+            ),
+            (
+                "only the first start's recipient a seed address",
+                Mutations {
+                    first_seed_address_only: true,
+                    ..base
+                },
+            ),
+            (
+                "default minimum from the first start",
+                Mutations {
+                    min_of_first_start: true,
+                    ..base
+                },
+            ),
+            (
+                "at_start lead held to the piece's own transfer",
+                Mutations {
+                    at_start_cap_own: true,
+                    ..base
+                },
+            ),
+            (
+                "every start at the first start's time",
+                Mutations {
+                    starts_first_time: true,
                     ..base
                 },
             ),
@@ -1476,6 +1571,8 @@ struct Traced {
     mixed: Option<String>,
     transfer_amount: u128,
     by_lookup: bool,
+    /// A seed transfer (rule 1): its number among the trace's seed transfers.
+    seed: Option<usize>,
     /// Backward: what was traced back of it.
     back_a: u128,
     back_e: u128,
@@ -1624,7 +1721,12 @@ struct Trace<'a> {
     m: Mutations,
     cov: &'a mut Coverage,
     chain: Chain,
-    seed_addr: Address,
+    /// Forward: every start's recipient (rule 1a); from one start, the seed address.
+    seed_addrs: BTreeSet<Address>,
+    /// A trace from several starts (rule 1a).
+    several: bool,
+    /// Rule 1a: the `at_start` lead of each seed transfer a piece ended at.
+    at_start: BTreeMap<usize, usize>,
     forward: bool,
     min: u128,
     keys: Vec<Key>,
@@ -2026,95 +2128,170 @@ pub fn run(
     if chain == Chain::Bitcoin {
         return Err(Refusal::OutOfScope(format!("chain {chain:?}")));
     }
-    let tx = data
-        .txs
-        .get(&seed.tx_hash)
-        .ok_or_else(|| Refusal::Missing(format!("transaction {}", seed.tx_hash)))?;
     ARITH.with(|c| c.set(ArithSeen::default()));
     MUTATIONS_NO_CUT.with(|c| c.set(m.sat_no_cut));
-    // Rule 1: the seed, its conditions in rule 1's order: confirmed (in a block; as of a
-    // block, at or below it), then succeeded.
-    let block = match tx.block.clone() {
-        Some(b) => b,
-        // The mutation (rule 1 before D2): confirmation asked only as of a block.
-        None if m.unconfirmed_traced && cfg.as_of_height.is_none() => ct_core::BlockRef {
-            height: 0,
-            hash: String::new(),
-            time: 0,
-        },
-        None => {
-            hit(cov, "seed.refused");
-            if cfg.as_of_height.is_none() {
-                // "A transaction in no block is refused also without an as-of block" (D2).
-                hit(cov, "seed.unconfirmed_without_as_of");
+    // Rule 1a: the first start and up to 199 more; the first start's share and mixing point
+    // are the settings', each other start names its own.
+    let mut starts: Vec<(&String, &Address, Option<u128>, Option<&String>)> = vec![(
+        &seed.tx_hash,
+        &seed.to,
+        cfg.seed_share,
+        cfg.mixed_in.as_ref(),
+    )];
+    for s in &seed.more {
+        starts.push((&s.tx_hash, &s.to, s.share, s.mixed_in.as_ref()));
+    }
+    let several = starts.len() > 1;
+    if several {
+        if seed.more.len() > 199 {
+            hit(cov, "starts.refused_too_many");
+            return Err(Refusal::Seed(SeedRefusal::Starts));
+        }
+        // "A transaction and recipient named twice are refused."
+        let mut named = BTreeSet::new();
+        if !starts.iter().all(|s| named.insert((s.0, s.1))) {
+            hit(cov, "starts.refused_named_twice");
+            return Err(Refusal::Seed(SeedRefusal::Starts));
+        }
+    }
+    /// One start held to rule 1.
+    struct Start<'a> {
+        tx: &'a ct_core::AccountTx,
+        block: ct_core::BlockRef,
+        to: &'a Address,
+        seeds: Vec<&'a ct_core::Transfer>,
+        sum: u128,
+        traced: u128,
+        mixed: Option<&'a String>,
+    }
+    let mut held: Vec<Start> = Vec::new();
+    for &(hash, to, share, mixed) in &starts {
+        let tx = data
+            .txs
+            .get(hash)
+            .ok_or_else(|| Refusal::Missing(format!("transaction {hash}")))?;
+        // Rule 1: the seed, its conditions in rule 1's order: confirmed (in a block; as of a
+        // block, at or below it), then succeeded.
+        let block = match tx.block.clone() {
+            Some(b) => b,
+            // The mutation (rule 1 before D2): confirmation asked only as of a block.
+            None if m.unconfirmed_traced && cfg.as_of_height.is_none() => ct_core::BlockRef {
+                height: 0,
+                hash: String::new(),
+                time: 0,
+            },
+            None => {
+                hit(cov, "seed.refused");
+                if cfg.as_of_height.is_none() {
+                    // "A transaction in no block is refused also without an as-of block" (D2).
+                    hit(cov, "seed.unconfirmed_without_as_of");
+                }
+                return Err(Refusal::Seed(SeedRefusal::Unconfirmed));
             }
-            return Err(Refusal::Seed(SeedRefusal::Unconfirmed));
+        };
+        if let Some(h) = cfg.as_of_height
+            && block.height > h
+        {
+            hit(cov, "seed.refused");
+            return Err(Refusal::Seed(SeedRefusal::NotConfirmedAsOf));
         }
-    };
-    if let Some(h) = cfg.as_of_height
-        && block.height > h
-    {
-        hit(cov, "seed.refused");
-        return Err(Refusal::Seed(SeedRefusal::NotConfirmedAsOf));
-    }
-    if !tx.success {
-        hit(cov, "seed.refused");
-        return Err(Refusal::Seed(SeedRefusal::Failed));
-    }
-    if tx
-        .transfers
-        .iter()
-        .any(|t| t.to == seed.to && t.from == seed.to && t.asset.contract == seed.token)
-    {
-        hit(cov, "seed.self_transfer");
-    }
-    if tx
-        .transfers
-        .iter()
-        .any(|t| t.to == seed.to && t.asset.contract != seed.token)
-    {
-        hit(cov, "seed.other_assets");
-    }
-    let seeds: Vec<&ct_core::Transfer> = tx
-        .transfers
-        .iter()
-        .filter(|t| t.to == seed.to && t.from != seed.to && t.asset.contract == seed.token)
-        .collect();
-    if seeds.is_empty() {
-        hit(cov, "seed.no_transfer");
-        return Err(Refusal::Seed(SeedRefusal::NoTransfer));
-    }
-    let sum: u128 = seeds
-        .iter()
-        .map(|t| t.amount.raw)
-        .fold(0u128, u128::saturating_add);
-    let traced = match cfg.seed_share {
-        Some(s) if s == 0 || s > sum => {
-            hit(
-                cov,
-                if s == 0 {
-                    "seed.share_zero"
-                } else {
-                    "seed.share_above"
-                },
-            );
-            return Err(Refusal::Seed(SeedRefusal::Share));
+        if !tx.success {
+            hit(cov, "seed.refused");
+            return Err(Refusal::Seed(SeedRefusal::Failed));
         }
-        Some(s) => {
-            hit(cov, "seed.share");
-            s
+        if tx
+            .transfers
+            .iter()
+            .any(|t| t.to == *to && t.from == *to && t.asset.contract == seed.token)
+        {
+            hit(cov, "seed.self_transfer");
         }
-        None => sum,
-    };
+        if tx
+            .transfers
+            .iter()
+            .any(|t| t.to == *to && t.asset.contract != seed.token)
+        {
+            hit(cov, "seed.other_assets");
+        }
+        let seeds: Vec<&ct_core::Transfer> = tx
+            .transfers
+            .iter()
+            .filter(|t| t.to == *to && t.from != *to && t.asset.contract == seed.token)
+            .collect();
+        if seeds.is_empty() {
+            hit(cov, "seed.no_transfer");
+            return Err(Refusal::Seed(SeedRefusal::NoTransfer));
+        }
+        let sum: u128 = if several {
+            // Rule 1a: "the sum of its seed transfers (refused if it cannot be added up)".
+            let mut sum = 0u128;
+            for t in &seeds {
+                sum = sum.checked_add(t.amount.raw).ok_or_else(|| {
+                    hit(cov, "starts.refused_sum");
+                    Refusal::Seed(SeedRefusal::Sum)
+                })?;
+            }
+            sum
+        } else {
+            seeds
+                .iter()
+                .map(|t| t.amount.raw)
+                .fold(0u128, u128::saturating_add)
+        };
+        let traced = match share {
+            Some(s) if s == 0 || s > sum => {
+                hit(
+                    cov,
+                    if s == 0 {
+                        "seed.share_zero"
+                    } else {
+                        "seed.share_above"
+                    },
+                );
+                return Err(Refusal::Seed(SeedRefusal::Share));
+            }
+            Some(s) => {
+                hit(cov, "seed.share");
+                if !held.is_empty() {
+                    hit(cov, "starts.later_start_share");
+                }
+                s
+            }
+            None => sum,
+        };
+        held.push(Start {
+            tx,
+            block,
+            to,
+            seeds,
+            sum,
+            traced,
+            mixed,
+        });
+    }
+    // "The traced amount is the sum of the starts' traced parts (refused if it cannot be added
+    // up), and the default minimum branch is taken from it."
+    let mut traced = 0u128;
+    let mut sum = 0u128;
+    for s in &held {
+        traced = traced.checked_add(s.traced).ok_or_else(|| {
+            hit(cov, "starts.refused_sum");
+            Refusal::Seed(SeedRefusal::Sum)
+        })?;
+        // The report's transfer amount, "the sum of all starts' seed transfers".
+        sum = sum.saturating_add(s.sum);
+    }
     let min = match cfg.min_amount {
         Some(x) if x > traced => {
             hit(cov, "seed.refused");
             return Err(Refusal::Seed(SeedRefusal::Minimum));
         }
         Some(x) => x.max(1),
+        None if several && m.min_of_first_start => (held[0].traced / 1000).max(1),
         None => (traced / 1000).max(1),
     };
-    let asset = seeds[0].asset.clone();
+    // "The keys' asset is the first seed transfer's."
+    let asset = held[0].seeds[0].asset.clone();
     let forward = cfg.direction == Direction::Forward;
     let mut t = Trace {
         data,
@@ -2122,7 +2299,13 @@ pub fn run(
         m,
         cov,
         chain,
-        seed_addr: seed.to.clone(),
+        seed_addrs: if m.first_seed_address_only {
+            std::iter::once(seed.to.clone()).collect()
+        } else {
+            held.iter().map(|s| s.to.clone()).collect()
+        },
+        several,
+        at_start: BTreeMap::new(),
         forward,
         min,
         keys: Vec::new(),
@@ -2140,7 +2323,10 @@ pub fn run(
         shortfalls: 0,
         budget_exhausted: false,
         extra_swaps: 0,
-        seed_senders: seeds.iter().map(|t| t.from.clone()).collect(),
+        seed_senders: held
+            .iter()
+            .flat_map(|s| s.seeds.iter().map(|t| t.from.clone()))
+            .collect(),
         seen: Vec::new(),
         flow_ids: Vec::new(),
         balances: BTreeMap::new(),
@@ -2167,60 +2353,98 @@ pub fn run(
             AllocationRule::Poison => "rule.poison",
         },
     );
-    if seeds.len() > 1 {
-        hit(t.cov, "seed.several_transfers");
-    }
-    if cfg.mixed_in.is_some() {
-        hit(t.cov, "seed.mixed_in");
-    }
     if cfg.check_addresses {
         hit(t.cov, "checks.on");
     }
-    let amounts: Vec<u128> = seeds.iter().map(|t| t.amount.raw).collect();
-    let shares = apportion(traced, &amounts, m);
-    let mut seed_entries: Vec<Entry> = Vec::new();
-    for (s, share) in seeds.iter().zip(shares) {
-        if share == 0 {
-            hit(t.cov, "seed.zero_share");
-            continue;
-        }
-        seed_entries.push(Entry {
-            tx: tx.hash.clone(),
-            from: s.from.clone(),
-            index: s.index,
-            lookup: true,
-            transfer_amount: s.amount.raw,
-            part: share,
-        });
-        let item = Traced {
-            block: block.height,
-            tx_index: tx.tx_index,
-            index: s.index,
-            tx: tx.hash.clone(),
-            other: if forward {
-                s.from.clone()
+    if several {
+        hit(
+            t.cov,
+            if forward {
+                "starts.several_forward"
             } else {
-                seed.to.clone()
+                "starts.several_backward"
             },
-            time: block.time,
-            amount: share,
-            equiv: share,
-            certain: if cfg.mixed_in.is_some() { 0 } else { share },
-            hop: 0,
-            path: vec![tx.hash.clone()],
-            mixed: cfg.mixed_in.clone(),
-            transfer_amount: s.amount.raw,
-            by_lookup: true,
-            back_a: 0,
-            back_e: 0,
-            back_c: 0,
-        };
-        let at = if forward {
-            seed.to.clone()
+        );
+        let txs: BTreeSet<&String> = held.iter().map(|s| &s.tx.hash).collect();
+        if txs.len() < held.len() {
+            hit(t.cov, "starts.one_transaction_twice");
+        }
+        let tos: BTreeSet<&Address> = held.iter().map(|s| s.to).collect();
+        if tos.len() < held.len() {
+            hit(t.cov, "starts.one_recipient_twice");
+        }
+        if tos.len() > 1 {
+            hit(t.cov, "starts.several_recipients");
+        }
+    }
+    let mut seed_entries: Vec<(Address, Entry)> = Vec::new();
+    let mut number = 0usize;
+    for s in &held {
+        if s.seeds.len() > 1 {
+            hit(t.cov, "seed.several_transfers");
+        }
+        if s.mixed.is_some() {
+            hit(t.cov, "seed.mixed_in");
+        }
+        if several && s.traced < s.sum {
+            hit(t.cov, "starts.start_traced_in_part");
+        }
+        // "A start's traced part is apportioned over its own seed transfers (§5.1)."
+        let amounts: Vec<u128> = s.seeds.iter().map(|t| t.amount.raw).collect();
+        let shares = apportion(s.traced, &amounts, m);
+        let time = if several && m.starts_first_time {
+            held[0].block.time
         } else {
-            s.from.clone()
+            s.block.time
         };
-        t.reach(&at, &asset, item);
+        for (tr, share) in s.seeds.iter().zip(shares) {
+            number += 1;
+            if share == 0 {
+                hit(t.cov, "seed.zero_share");
+                continue;
+            }
+            seed_entries.push((
+                s.to.clone(),
+                Entry {
+                    tx: s.tx.hash.clone(),
+                    from: tr.from.clone(),
+                    index: tr.index,
+                    lookup: true,
+                    transfer_amount: tr.amount.raw,
+                    part: share,
+                },
+            ));
+            let item = Traced {
+                block: s.block.height,
+                tx_index: s.tx.tx_index,
+                index: tr.index,
+                tx: s.tx.hash.clone(),
+                other: if forward {
+                    tr.from.clone()
+                } else {
+                    s.to.clone()
+                },
+                time,
+                amount: share,
+                equiv: share,
+                certain: if s.mixed.is_some() { 0 } else { share },
+                hop: 0,
+                path: vec![s.tx.hash.clone()],
+                mixed: s.mixed.cloned(),
+                transfer_amount: tr.amount.raw,
+                by_lookup: true,
+                seed: Some(number),
+                back_a: 0,
+                back_e: 0,
+                back_c: 0,
+            };
+            let at = if forward {
+                s.to.clone()
+            } else {
+                tr.from.clone()
+            };
+            t.reach(&at, &asset, item);
+        }
     }
     t.work()?;
     let seen = ARITH.with(|c| c.get());
@@ -2252,15 +2476,48 @@ pub fn run(
     if forward {
         t.exits(&mut leads, &seed_entries, seed.token.as_ref())?;
     }
+    // Rule 1a: "*N* starts: " then each start as "*transaction* → *recipient*", joined by
+    // "; ", then " (*symbol*)"; `starts` lists every start in order.
+    let (seed_text, report_starts) = if several {
+        (
+            Some(format!(
+                "{} starts: {} ({})",
+                held.len(),
+                held.iter()
+                    .map(|s| format!("{} → {}", s.tx.hash, s.to))
+                    .collect::<Vec<_>>()
+                    .join("; "),
+                asset.symbol
+            )),
+            held.iter()
+                .map(|s| RStart {
+                    tx: s.tx.hash.clone(),
+                    from: s.seeds[0].from.clone(),
+                    to: s.to.clone(),
+                    time: Some(if m.starts_first_time {
+                        held[0].block.time
+                    } else {
+                        s.block.time
+                    }),
+                    amount: s.sum,
+                    traced: s.traced,
+                })
+                .collect(),
+        )
+    } else {
+        (None, Vec::new())
+    };
     Ok(RReport {
         seed_amount: traced,
         min_amount: min,
-        seed_from: seeds[0].from.clone(),
+        seed_from: held[0].seeds[0].from.clone(),
         seed_transfer_amount: sum,
         leads,
         flows: t.flows,
         labels_seen: t.seen,
         small_branches: t.small,
+        seed_text,
+        starts: report_starts,
         stats,
         conserves: cfg.rule != AllocationRule::Poison,
     })
@@ -2335,7 +2592,6 @@ impl Trace<'_> {
         }
         item.amount = self.cap(item.amount, item.transfer_amount);
         item.certain = item.certain.min(item.amount);
-        self.keys[k].pending = self.keys[k].pending.saturating_add(item.equiv.max(1));
         let same_exact = |x: &Traced| {
             x.tx == item.tx
                 && x.block == item.block
@@ -2355,6 +2611,59 @@ impl Trace<'_> {
             .iter()
             .position(same_exact)
             .or_else(|| self.keys[k].traced.iter().position(same_cross));
+        // Rule 1a: a part that reaches a seed transfer, in a trace from several starts.
+        if let Some(j) = found
+            && self.several
+            && item.seed.is_none()
+            && let Some(n) = self.keys[k].traced[j].seed
+            && !self.m.at_start_joins
+        {
+            hit(self.cov, "starts.part_reaches_seed_transfer");
+            let x = &self.keys[k].traced[j];
+            let room = if self.m.at_start_no_room {
+                0
+            } else {
+                x.transfer_amount.saturating_sub(x.amount)
+            };
+            let ends = if room == 0 || (item.amount == 0 && !self.m.at_start_empty_joins) {
+                // "When the room is 0, or the part has no amount, all of it ends here."
+                if item.amount == 0 {
+                    hit(self.cov, "starts.part_without_amount");
+                    if room > 0 {
+                        hit(self.cov, "starts.part_without_amount_with_room");
+                    }
+                }
+                hit(self.cov, "starts.part_ends_whole");
+                Some((item.clone(), false))
+            } else if item.amount <= room {
+                // "When the part's amount is at most the room, all of it joins."
+                hit(self.cov, "starts.part_joins_whole");
+                None
+            } else {
+                // "The joining piece has amount = the room, and seed equivalent and `certain`
+                // part = the part's × room ÷ the part's amount, rounded down; the piece that
+                // ends here has the rest of each."
+                hit(self.cov, "starts.part_split");
+                let je = mul_div(item.equiv, room, item.amount);
+                let jc = mul_div(item.certain, room, item.amount);
+                let mut end = item.clone();
+                end.amount = item.amount - room;
+                end.equiv = item.equiv - je;
+                end.certain = item.certain - jc;
+                item.amount = room;
+                item.equiv = je;
+                item.certain = jc;
+                Some((end, true))
+            };
+            if let Some((end, joins)) = ends {
+                let of_seed = self.keys[k].traced[j].transfer_amount;
+                self.at_start_piece(k, n, of_seed, end);
+                if !joins {
+                    return;
+                }
+            }
+        }
+        self.keys[k].pending = self.keys[k].pending.saturating_add(item.equiv.max(1));
         if let Some(j) = found {
             hit(self.cov, "transfer.joined");
             if self.keys[k].traced[j].index != item.index {
@@ -2395,6 +2704,85 @@ impl Trace<'_> {
                 .position(|x| x.target_order() > o)
                 .unwrap_or(self.keys[k].traced.len());
             self.keys[k].traced.insert(pos, item);
+        }
+    }
+
+    /// Rule 1a: the piece of a part that ends at seed transfer `n` of key `k`: "a lead of
+    /// kind `unexplored` with stop `at_start` … at the key's address and in its asset, one per
+    /// seed transfer".
+    fn at_start_piece(&mut self, k: usize, n: usize, transfer: u128, e: Traced) {
+        if self.m.at_start_pending {
+            self.keys[k].pending = self.keys[k].pending.saturating_add(e.equiv.max(1));
+        }
+        // `transfer`: the seed transfer's own amount ("the sum at most the transfer's amount":
+        // the lead is the seed transfer's; a piece can be of a transfer with another amount
+        // when a history numbers it like another seed transfer of its transaction).
+        if e.transfer_amount != transfer {
+            hit(self.cov, "starts.piece_of_another_amount");
+        }
+        let transfer = if self.m.at_start_cap_own {
+            e.transfer_amount
+        } else {
+            transfer
+        };
+        match self.at_start.get(&n).copied() {
+            None => {
+                hit(self.cov, "starts.at_start_lead");
+                if e.mixed.is_some() {
+                    hit(self.cov, "starts.at_start_mixed");
+                }
+                let id = self.new_lead(LeadState {
+                    class: Class::NotFollowed,
+                    kind: LeadKind::Unexplored {
+                        stop: StopReason::AtStart,
+                    },
+                    title: "Not followed twice: this is a start of the trace, followed from there"
+                        .into(),
+                    address: self.keys[k].addr.clone(),
+                    via: Some(e.other.clone()),
+                    tx: Some(e.tx.clone()),
+                    time: Some(e.time),
+                    hops: e.hop,
+                    path: e.path.clone(),
+                    amount: e.amount,
+                    equiv: e.equiv,
+                    certain: e.certain.min(e.amount),
+                    mixed: e.mixed.clone(),
+                    credit_evidence: None,
+                    asset: self.keys[k].asset.clone(),
+                    own: None,
+                });
+                self.at_start.insert(n, id);
+            }
+            Some(id) => {
+                // "A later piece adds its amount (the sum at most the transfer's amount), its
+                // seed equivalent in full and its `certain` part (at most the amount), moves
+                // the time to the earlier of the two, takes the new route only with strictly
+                // fewer hops, and its mixing point as a lead that takes more funds does".
+                hit(self.cov, "starts.at_start_lead_again");
+                let equal = self.m.at_start_route_equal;
+                let l = &mut self.leads[id];
+                let sum = l.amount.saturating_add(e.amount);
+                if sum > transfer {
+                    hit(self.cov, "starts.at_start_cut");
+                }
+                l.amount = sum.min(transfer);
+                l.equiv = l.equiv.saturating_add(e.equiv);
+                l.certain = l.certain.saturating_add(e.certain).min(l.amount);
+                l.time = Some(l.time.map_or(e.time, |t| t.min(e.time)));
+                if e.hop < l.hops || (equal && e.hop == l.hops) {
+                    if e.hop < l.hops {
+                        hit(self.cov, "starts.at_start_shorter_route");
+                    }
+                    l.hops = e.hop;
+                    l.path = e.path.clone();
+                    l.tx = Some(e.tx.clone());
+                    l.via = Some(e.other.clone());
+                }
+                if l.mixed.is_none() {
+                    l.mixed = e.mixed.clone();
+                }
+            }
         }
     }
 
@@ -2552,7 +2940,7 @@ impl Trace<'_> {
                     if through {
                         hit(self.cov, "label.followed_busy");
                     }
-                    if self.forward && addr == self.seed_addr || through {
+                    if self.forward && self.seed_addrs.contains(&addr) || through {
                         if !through {
                             hit(self.cov, "busy.seed_forward");
                         }
@@ -2600,7 +2988,7 @@ impl Trace<'_> {
             }
         }
         // Step 4a: the deposit check (rule 15), forward, not at the seed address.
-        if self.forward && self.keys[k].addr != self.seed_addr && self.deposit_check(k)? {
+        if self.forward && !self.seed_addrs.contains(&self.keys[k].addr) && self.deposit_check(k)? {
             return Ok(());
         }
         // Step 4b: unlisted ether placed (rules 27 and 28), native-coin keys only.
@@ -2932,7 +3320,7 @@ impl Trace<'_> {
                     "Sent to a contract (not identified)".to_string()
                 }
             };
-            if addr == self.seed_addr && self.forward {
+            if self.seed_addrs.contains(&addr) && self.forward {
                 hit(self.cov, "contract.seed_forward");
             }
             if !self.forward {
@@ -2949,7 +3337,7 @@ impl Trace<'_> {
             );
             return Ok(true);
         }
-        let exempt = addr == self.seed_addr && self.forward
+        let exempt = self.seed_addrs.contains(&addr) && self.forward
             || (!self.forward
                 && self.m.busy_seed_exempt_backward
                 && self.seed_senders.contains(&addr));
@@ -3494,7 +3882,7 @@ impl Trace<'_> {
     fn exits(
         &mut self,
         leads: &mut [RLead],
-        seeds: &[Entry],
+        seeds: &[(Address, Entry)],
         seed_token: Option<&Address>,
     ) -> Result<(), Refusal> {
         for l in leads.iter_mut() {
@@ -3505,9 +3893,15 @@ impl Trace<'_> {
             let b = l.address.clone().expect("an endpoint's address");
             let x = l.asset.contract.clone();
             let mut es: Vec<Entry> = Vec::new();
-            if b == self.seed_addr && x.as_ref() == seed_token {
+            if self.seed_addrs.contains(&b) && x.as_ref() == seed_token {
                 hit(self.cov, "bridge.seed_entries");
-                es.extend(seeds.iter().cloned());
+                // "Each seed transfer to *B* whose share is above 0 (rule 1), in seed order".
+                es.extend(
+                    seeds
+                        .iter()
+                        .filter(|(to, _)| *to == b)
+                        .map(|(_, e)| e.clone()),
+                );
             }
             for (f, &(index, lookup)) in self.flows.iter().zip(&self.flow_ids) {
                 if f.to != b || f.asset.contract != x || f.amount == 0 {
@@ -4755,7 +5149,8 @@ impl Trace<'_> {
         if sanctioned_person(&l, Mutations::default()) {
             hit(self.cov, "label.sanctioned_person");
         }
-        let exempt = self.forward && addr == self.seed_addr && !self.m.label_seed_not_exempt;
+        let exempt =
+            self.forward && self.seed_addrs.contains(&addr) && !self.m.label_seed_not_exempt;
         if self.stops(&l) && !exempt {
             hit(self.cov, "label.stop");
             self.see(&l)?;
@@ -4829,7 +5224,7 @@ impl Trace<'_> {
         if sw.raised {
             hit(self.cov, "swap.raised");
         }
-        if addr == self.seed_addr {
+        if self.seed_addrs.contains(&addr) {
             hit(self.cov, "swap.seed_address");
         }
         // Step 1: sent.
@@ -4950,6 +5345,7 @@ impl Trace<'_> {
                 mixed: m.clone(),
                 transfer_amount: r.amount.raw,
                 by_lookup: true,
+                seed: None,
                 back_a: 0,
                 back_e: 0,
                 back_c: 0,
@@ -5085,6 +5481,7 @@ impl Trace<'_> {
                     mixed: mixed.clone(),
                     transfer_amount: g.amount.raw,
                     by_lookup: true,
+                    seed: None,
                     back_a: 0,
                     back_e: 0,
                     back_c: 0,
@@ -5514,6 +5911,7 @@ impl Trace<'_> {
                             mixed,
                             transfer_amount: mv.amount,
                             by_lookup: false,
+                            seed: None,
                             back_a: 0,
                             back_e: 0,
                             back_c: 0,
@@ -5960,6 +6358,7 @@ impl Trace<'_> {
                         mixed,
                         transfer_amount: mv.amount,
                         by_lookup: false,
+                        seed: None,
                         back_a: 0,
                         back_e: 0,
                         back_c: 0,

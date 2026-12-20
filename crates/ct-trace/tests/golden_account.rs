@@ -112,6 +112,7 @@ async fn golden_account_cases() {
                 .token
                 .as_deref()
                 .map(|a| Address::parse(t.chain, a).unwrap()),
+            more: Vec::new(),
         };
         let defaults = AccountTraceConfig::default();
         let config = AccountTraceConfig {

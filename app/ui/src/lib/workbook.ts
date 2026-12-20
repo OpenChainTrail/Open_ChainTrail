@@ -14,7 +14,8 @@ import { type Provenance, leadsTable, provenance } from "./export";
 import { formatUtc, plainUnits } from "./format";
 import type { AnyTrace } from "./graph";
 import { CONFIDENCE_NAMES, categoryName, describeClaim } from "./meaning";
-import { type Trace, LABEL_PLACE_WORDS, labelPlace, labelRecord, toTrace, traceLabels } from "./model";
+import { type Trace, LABEL_PLACE_WORDS, labelPlace, labelRecord, severalStarts, toTrace, traceLabels } from "./model";
+import { isStartsNote, startRows } from "./starts";
 import { labelCaution, labelStatement } from "./labelBasis";
 import { ABOUT_HEADING } from "./reportAbout";
 import { flowRoleText } from "./reportParts";
@@ -94,7 +95,7 @@ export function summaryBlocks(blocks: Block[]): Block[] {
       case "text":
         if (b.style === "bold" && b.text.startsWith("Left out of this report")) keep(b);
         else if (at === "about") keep(b);
-        else if (at !== "other" && (b.style === "warn" || (at === "answer" && b.style === "small"))) keep(b);
+        else if (at !== "other" && (b.style === "warn" || (at === "answer" && (b.style === "small" || isStartsNote(b.text))))) keep(b);
         break;
       default:
         break;
@@ -367,6 +368,28 @@ export function labelsTable(view: AnyTrace): Table {
   return { header, rows };
 }
 
+/** Every start of a trace from several starts (ADR-0095): the payment, and how much of it is traced. */
+export function startsTable(view: AnyTrace): Table {
+  const t = toTrace(view);
+  const header = ["start", "transaction", "output", "paid_by", "paid_to", "time_utc", "amount", "traced", "asset"];
+  if (!severalStarts(t)) return { header, rows: [] };
+  const d = t.seedAsset.decimals;
+  return {
+    header,
+    rows: startRows(t).map((s) => [
+      s.n,
+      s.txid,
+      s.vout ?? "",
+      s.from ?? "",
+      s.to ?? "",
+      s.time !== null ? formatUtc(s.time) : "",
+      plainUnits(s.amount, d),
+      plainUnits(s.traced, d),
+      t.seedAsset.symbol,
+    ]),
+  };
+}
+
 interface TraceData {
   /** The saved trace's id in a case; null for a trace on its own. */
   id: string | null;
@@ -382,6 +405,8 @@ function dataSheets(traces: TraceData[], has: (s: ReportSection) => boolean): Sh
     sheets.push(dataSheet("Leads", joinTables(each((v, m) => leadsTable(v, m)), NUMERIC)));
     sheets.push(dataSheet("Small branches", joinTables(each(smallBranchesTable), NUMERIC)));
   }
+  // The starts of a trace from several (ADR-0095); a trace from one start has its start in the report.
+  if (traces.some((x) => severalStarts(x.trace))) sheets.push(dataSheet("Starts", joinTables(each(startsTable), NUMERIC)));
   if (has("transfers")) sheets.push(dataSheet("Transfers", joinTables(each(transfersTable), NUMERIC)));
   if (has("labels")) sheets.push(dataSheet("Labels", joinTables(each(labelsTable), NUMERIC)));
   return sheets;

@@ -6,7 +6,9 @@
 // gets the *synthetic* answers (fixtures/synthetic-*.json: the real service and trace engine
 // on made-up chain data, crates/ct-service/examples/synthetic_ui_fixtures.rs). Real swaps
 // and the Poison rule: WETH received by 0x6462…30f9 and unwrapped into ether
-// (fixtures/eth_*weth*.json, pro-rata and Poison, ADR-0021).
+// (fixtures/eth_*weth*.json, pro-rata and Poison, ADR-0021). An Ethereum trace asked for with
+// more starts (ADR-0095) gets the synthetic trace from several starts
+// (fixtures/synthetic-eth_trace_several*.json).
 
 import type { Commands, FreezeView, Verification } from "./types";
 import status from "../../fixtures/status.json";
@@ -223,8 +225,16 @@ export async function mockCall<K extends keyof Commands>(
     }
     case "account_trace": {
       // Loaded only when asked for.
-      const r = req as { chain: string; hash: string; direction: string; rule?: string | null };
+      const r = req as { chain: string; hash: string; direction: string; rule?: string | null; more?: unknown[] };
       const key = `${r.hash.trim().toLowerCase()}|${r.direction}|${r.rule ?? "pro_rata"}`;
+      // A trace from several starts (ADR-0095): the synthetic one, three payments of which the
+      // first one's money reaches the second, or backward from two transfers of one source.
+      if (r.chain !== "tron" && (r.more?.length ?? 0) > 0)
+        return withEvidence(
+          (await (r.direction === "backward"
+            ? import("../../fixtures/synthetic-eth_trace_several_backward.json")
+            : import("../../fixtures/synthetic-eth_trace_several.json"))).default,
+        );
       // Only the recorded traces themselves, never an inherited property of the object.
       const real = Object.hasOwn(REAL_TRACES, key) ? REAL_TRACES[key] : undefined;
       if (real) return withEvidence((await real()).default);

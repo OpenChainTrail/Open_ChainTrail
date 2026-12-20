@@ -385,13 +385,18 @@ impl Builder {
         let seed_nodes: HashSet<String> =
             report.seed_outputs.iter().map(|o| seed_node(o).0).collect();
         if forward && seed_nodes.len() > 1 {
-            let txid = &report.seed_outputs[0].txid;
-            let root = format!("tx:{txid}");
-            self.node(&root, NodeKind::Transaction, 0).seed = true;
+            // One start point per seed transaction (several only in a trace from several
+            // starts, ADR-0095), each paying its own outputs.
+            let roots: HashSet<String> = report
+                .seed_outputs
+                .iter()
+                .map(|o| format!("tx:{}", o.txid))
+                .collect();
+            for o in &report.seed_outputs {
+                self.node(&format!("tx:{}", o.txid), NodeKind::Transaction, 0);
+            }
             for n in &mut self.nodes {
-                if n.id != root {
-                    n.seed = false;
-                }
+                n.seed = roots.contains(&n.id);
             }
             // Reports made before `traced` existed have 0 in every seed output; in a newer one a
             // 0 is a share rounded down to nothing.
@@ -405,9 +410,9 @@ impl Builder {
                 let (id, kind) = seed_node(o);
                 self.node(&id, kind, 0).seed = false;
                 self.edge(
-                    &root,
+                    &format!("tx:{}", o.txid),
                     &id,
-                    txid,
+                    &o.txid,
                     0,
                     o.time,
                     traced,

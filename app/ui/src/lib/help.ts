@@ -16,7 +16,7 @@ export const HELP_STEPS: HelpStep[] = [
   },
   {
     title: "Choose the payment and press Trace",
-    text: "ChainTrail follows the money step by step until it reaches a service a label names, such as an exchange, or a point where it cannot honestly say more. A long trace goes on while you look at other pages.",
+    text: "ChainTrail follows the money step by step until it reaches a service a label names, such as an exchange, or a point where it cannot honestly say more. A long trace goes on while you look at other pages. Paid in several payments? Add them under the Trace button, or tick them on an address page, to trace them together.",
   },
   {
     title: "Read the Story first",

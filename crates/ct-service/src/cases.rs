@@ -794,7 +794,13 @@ fn summarize(id: String, kind: TraceKind, request: &Value, view: &Value) -> Resu
                 return Err(ServiceError::invalid(integrity::sums_text(&fault)));
             }
             let r = &v.report;
-            let seed_tx = r.seed.split([':', ' ']).next().unwrap_or_default();
+            // The first start's transaction, from the seed's text (a trace from several
+            // starts writes "N starts: first; …", ADR-0095).
+            let first = r
+                .seed
+                .split_once(" starts: ")
+                .map_or(r.seed.as_str(), |(_, starts)| starts);
+            let seed_tx = first.split([':', ' ', ';']).next().unwrap_or_default();
             if normalize_txid(&req.txid)? != seed_tx || req.direction != r.direction {
                 return Err(ServiceError::invalid(
                     "its result is not the trace its request asks for",

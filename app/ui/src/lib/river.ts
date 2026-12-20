@@ -10,7 +10,7 @@
 import { shortId } from "./format";
 import { leadSpine } from "./graph";
 import { type NodeStyleKey, nodeStyleKey } from "./meaning";
-import type { MNode, Trace } from "./model";
+import { type MNode, type Trace, isAtStart, seedAmountAt } from "./model";
 import { traceNames } from "./names";
 
 /** Points carrying less than this share of the traced amount (basis points) join their
@@ -119,7 +119,7 @@ export function riverLayout(t: Trace, size: RiverSize): RiverLayout {
   const nodeWidth = size.nodeWidth ?? 12;
   const gap = size.gap ?? 14;
   const minBand = size.minBand ?? 1.5;
-  const total = t.seedAmount > 0n ? t.seedAmount : 1n;
+  const total = t.shareBase > 0n ? t.shareBase : 1n;
   const backward = t.direction === "backward";
   const only = size.only ?? null;
   const nodes = only ? t.graph.nodes.filter((n) => n.seed || only.has(n.id)) : t.graph.nodes;
@@ -156,7 +156,7 @@ export function riverLayout(t: Trace, size: RiverSize): RiverLayout {
 
   // What each point stands for.
   const worth = new Map<string, bigint>();
-  for (const n of nodes) worth.set(n.id, max(max(n.equivIn, n.equivOut), n.seed ? t.seedAmount : 0n));
+  for (const n of nodes) worth.set(n.id, max(max(n.equivIn, n.equivOut), n.seed ? seedAmountAt(t, n) : 0n));
 
   // Which points are drawn on their own: the start, every point carrying the minimum share, at
   // most RIVER_MAX_PER_COLUMN per column (largest first).
@@ -497,6 +497,8 @@ export function riverEnds(t: Trace, r: RiverLayout): RiverEnd[] {
   for (const n of r.nodes) for (const m of n.members) pointOf.set(m, n);
   const ends = new Map<string, RiverEnd>();
   t.leads.forEach((l, i) => {
+    // Money counted at another start is no end: it is in the ends that start's money reached.
+    if (isAtStart(l)) return;
     const g = t.graph.nodes.find((n) => n.lead && (n.lead.index === i || n.lead.others.includes(i)));
     const p = g ? pointOf.get(g.id) : undefined;
     const key = p ? p.id : `lead:${i}`;

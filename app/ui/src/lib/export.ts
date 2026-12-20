@@ -22,6 +22,9 @@ import {
   isAllocated,
   labelRecord,
   toTrace,
+  fileSeed,
+  isAtStart,
+  leadShare,
 } from "./model";
 import { labelCaution, labelStatement } from "./labelBasis";
 
@@ -63,7 +66,7 @@ export function partialNotes(view: AnyTrace): string[] {
   const stopped = open("stopped");
   if (stopped.length > 0)
     notes.push(
-      `PARTIAL RESULTS: the trace was stopped early; ${stopped.length} branch${stopped.length === 1 ? "" : "es"} (${exact(t, sum(stopped))}, ${formatShare(sum(stopped), t.seedAmount)} of the traced amount) were still open.`,
+      `PARTIAL RESULTS: the trace was stopped early; ${stopped.length} branch${stopped.length === 1 ? "" : "es"} (${exact(t, sum(stopped))}, ${formatShare(sum(stopped), t.shareBase)} of the traced amount) were still open.`,
     );
   // A history past the trace's limit is a limit, not a failed read: a retry gives the same.
   const busy = open("error").filter((l) => l.kind.kind === "unexplored" && historyLimit(l.kind.stop) !== null);
@@ -80,7 +83,7 @@ export function partialNotes(view: AnyTrace): string[] {
 }
 
 function baseName(t: Trace): string {
-  const parts = t.seed.split(/[^0-9a-zA-Z]+/).filter(Boolean);
+  const parts = fileSeed(t).split(/[^0-9a-zA-Z]+/).filter(Boolean);
   const seed = [parts[0]?.slice(0, 16), ...parts.slice(1).map((p) => p.slice(0, 12))].filter(Boolean).join("-");
   return t.chain === "bitcoin" ? `chaintrail-${t.direction}-${seed}` : `chaintrail-${t.chain}-${t.direction}-${seed}`;
 }
@@ -329,7 +332,8 @@ export function leadsTable(view: AnyTrace, meta?: Provenance): { header: string[
       ...(account
         ? [l.asset.symbol, l.asset.contract ?? "", plainUnits(l.amount, l.asset.decimals), plainUnits(l.equiv, t.seedAsset.decimals), t.seedAsset.symbol]
         : [plainUnits(l.amount, 8)]),
-      plainShare(l.equiv, t.seedAmount),
+      // Money counted at another start is no share of anything (ADR-0095).
+      isAtStart(l) ? "" : plainShare(l.equiv, t.shareBase),
       l.hops,
       l.first_time !== null ? formatUtc(l.first_time) : "",
       l.confidence,
@@ -360,7 +364,7 @@ export function leadsTable(view: AnyTrace, meta?: Provenance): { header: string[
       row[col("seed_asset")] = t.seedAsset.symbol;
       row[col("allocation_rule")] = RULE_NAMES[t.rule];
     } else row[col("amount_btc")] = plainUnits(amount, 8);
-    row[col("share_of_traced")] = plainShare(amount, t.seedAmount);
+    row[col("share_of_traced")] = plainShare(amount, t.shareBase);
     row[col("evidence_or_source")] = why;
     if (meta) row.splice(header.length - META_COLUMNS.length, META_COLUMNS.length, ...metaCells(meta, status));
     return row;
@@ -465,7 +469,7 @@ export function exportPng(view: AnyTrace, dataUrl: string, drawnNote: string): P
       `Largest leads (${leads.length} of ${t.leads.length}; all are in the CSV and JSON exports):`,
       ...leads.map(
         ({ l }, k) =>
-          `${k + 1}. ${exact(t, l.amount, l.asset)}${account && assetKey(l.asset) !== assetKey(t.seedAsset) ? ` (= ${exact(t, l.equiv)} of the traced amount)` : ""} (${formatShare(l.equiv, t.seedAmount)}): ${l.title}; ${l.confidence} confidence, ${describeClaim(l.claim).kind.toLowerCase()}${isAllocated(t, l) && (account || l.mixed_in) ? `, ${allocationTag(t)}` : ""}${l.address ? `; ${l.address}` : ""}${l.first_time !== null ? `; ${formatUtc(l.first_time)}` : ""}`,
+          `${k + 1}. ${exact(t, l.amount, l.asset)}${account && assetKey(l.asset) !== assetKey(t.seedAsset) ? ` (= ${exact(t, l.equiv)} of the traced amount)` : ""} (${leadShare(t, l) ?? "counted at another start"}): ${l.title}; ${l.confidence} confidence, ${describeClaim(l.claim).kind.toLowerCase()}${isAllocated(t, l) && (account || l.mixed_in) ? `, ${allocationTag(t)}` : ""}${l.address ? `; ${l.address}` : ""}${l.first_time !== null ? `; ${formatUtc(l.first_time)}` : ""}`,
       ),
     ].filter(Boolean);
     const scale = Math.max(1, Math.min(2, img.width / 1200));

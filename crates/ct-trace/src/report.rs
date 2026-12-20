@@ -81,6 +81,10 @@ pub enum StopReason {
     /// something that is not an address (a Tron Bancor exchange, ADR-0039): its history
     /// cannot be replayed.
     Unlisted(String),
+    /// A trace from several starts (ADR-0095): this part reached a coin or transfer that is
+    /// itself a start of the trace, which is traced in full from there. Followed from there,
+    /// never twice.
+    AtStart,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

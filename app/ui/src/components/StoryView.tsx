@@ -14,7 +14,8 @@ import { StoryFreezeRoute } from "./FreezeRoute";
 import { useId, useMemo } from "react";
 import { formatShare, formatUnits, formatUnitsShort, formatUtcDate, shortId } from "../lib/format";
 import { nodeForLead } from "../lib/graph";
-import { type Trace, txHref } from "../lib/model";
+import { type Trace, isAtStart, txHref } from "../lib/model";
+import { STARTS_SHOWN, startText } from "../lib/starts";
 import { href } from "../lib/route";
 import { type StepBasis, type StoryStep, basisText, endHeading, sharesNote, storyAnswer, storyRoute } from "../lib/story";
 import { categoryName } from "../lib/meaning";
@@ -130,7 +131,8 @@ export function StoryView({
   const lead = leadIndex !== null ? t.leads[leadIndex] : undefined;
   // The largest ends, and the one told, to choose a route from.
   const choices = useMemo(() => {
-    const order = t.leads.map((_, i) => i).sort((a, b) => (t.leads[b]!.equiv > t.leads[a]!.equiv ? 1 : t.leads[b]!.equiv < t.leads[a]!.equiv ? -1 : a - b));
+    // Money counted at another start is no end to tell a route to, unless it is the one chosen.
+    const order = t.leads.map((_, i) => i).filter((i) => !isAtStart(t.leads[i]!) || i === leadIndex).sort((a, b) => (t.leads[b]!.equiv > t.leads[a]!.equiv ? 1 : t.leads[b]!.equiv < t.leads[a]!.equiv ? -1 : a - b));
     const top = order.slice(0, ROUTE_CHOICES);
     if (leadIndex !== null && !top.includes(leadIndex)) top.push(leadIndex);
     return top;
@@ -170,6 +172,30 @@ export function StoryView({
         <h2 id={answerHead} className="sr-only">
           The short answer
         </h2>
+        {answer.starts && (
+          // A trace from several starts says first how many and their sum (ADR-0095), and in
+          // one sentence what they count twice; the reasons and the list open in place.
+          <div className="story-starts">
+            <p className="story-starts-line">
+              <strong>{answer.starts.line}</strong>
+              {answer.starts.twice ? ` ${answer.starts.twice}` : ""}
+            </p>
+            <details className="fold story-chip">
+              <summary>How several payments are counted</summary>
+              {answer.starts.more.map((p) => (
+                <p key={p}>{p}</p>
+              ))}
+              <ol className="story-starts-list small">
+                {t.starts.slice(0, STARTS_SHOWN).map((s) => (
+                  <li key={`${s.txid}:${s.vout ?? ""}:${s.address ?? ""}`}>{startText(t, s)}</li>
+                ))}
+              </ol>
+              {t.starts.length > STARTS_SHOWN && (
+                <p className="muted small">and {t.starts.length - STARTS_SHOWN} more: the full report lists every one.</p>
+              )}
+            </details>
+          </div>
+        )}
         <p className="story-headline">{money?.headline ?? answer.short}</p>
         {(line || shares) && (
           <div className="story-lede">
@@ -255,7 +281,8 @@ export function StoryView({
                 <select value={leadIndex ?? ""} onChange={(e) => onChooseLead(Number(e.currentTarget.value))}>
                   {choices.map((i) => (
                     <option key={i} value={i}>
-                      {formatShare(t.leads[i]!.equiv, t.seedAmount)} · {shortLabel(t.leads[i]!.title)}
+                      {isAtStart(t.leads[i]!) ? "" : `${formatShare(t.leads[i]!.equiv, t.shareBase)} · `}
+                      {shortLabel(t.leads[i]!.title)}
                       {t.leads[i]!.address ? ` (${shortId(t.leads[i]!.address!, 6, 4)})` : ""}
                     </option>
                   ))}
@@ -309,7 +336,7 @@ export function StoryView({
                     </strong>
                   </p>
                   <p className="story-end-amount">
-                    <Amount units={story.end.amount} asset={story.end.asset} /> <span className="muted">· {story.end.share} of the traced amount</span>
+                    <Amount units={story.end.amount} asset={story.end.asset} /> {story.end.share !== null && <span className="muted">· {story.end.share} of the traced amount</span>}
                   </p>
                   <div className="story-meta">
                     <Basis claim={lead.claim} term />

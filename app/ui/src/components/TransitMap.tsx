@@ -8,7 +8,7 @@ import { useMemo } from "react";
 import { formatShare, formatUnits } from "../lib/format";
 import { GLYPHS } from "../lib/glyphs";
 import { NODE_STYLES } from "../lib/meaning";
-import type { Trace } from "../lib/model";
+import { type Trace, seedAmountAt } from "../lib/model";
 import { endSpoken } from "../lib/spoken";
 import { TRANSIT_VERTICAL_BELOW, transitGeometry, transitLayout } from "../lib/transit";
 import { type BitTrack, FlowBits } from "./FlowBits";
@@ -43,7 +43,12 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
   const vertical = width < TRANSIT_VERTICAL_BELOW;
   const backward = trace.direction === "backward";
   const lanes = layout.lanes.hi - layout.lanes.lo + 1;
-  const total = trace.seedAmount;
+  const total = trace.shareBase;
+  // What a start point starts with: the traced amount, or its own part in a trace from several.
+  const startOf = (id: string) => {
+    const g = trace.graph.nodes.find((n) => n.id === id);
+    return g ? seedAmountAt(trace, g) : trace.seedAmount;
+  };
   // An end's share, and when several leads end there, how many it covers (review 5: the route
   // below gives the chosen lead's own share).
   const endShare = (l: (typeof layout.lines)[number]) => {
@@ -156,10 +161,10 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
               const [lx, ly] = at(s.m - side * 16, (s.lo + s.hi) / 2);
               return (
                 <g key={id}>
-                  <title>{`Start of the trace: ${st.name}, ${amount(total)}`}</title>
+                  <title>{`Start of the trace: ${st.name}, ${amount(startOf(id))}`}</title>
                   {pill}
                   <text className="transit-label" x={vertical ? cx : lx} y={vertical ? ly - side * 10 : ly} dy="0.35em" textAnchor={vertical ? "middle" : backward ? "start" : "end"}>
-                    <tspan className="transit-share">{amount(total)}</tspan>
+                    <tspan className="transit-share">{amount(startOf(id))}</tspan>
                   </text>
                 </g>
               );

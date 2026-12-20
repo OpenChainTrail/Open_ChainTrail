@@ -15,6 +15,8 @@ import { CHAIN_NAMES, tokenStatus } from "../lib/assets";
 import { formatCount, formatUtc, shortId } from "../lib/format";
 import { lookalikeMarks } from "../lib/lookalike";
 import { href } from "../lib/route";
+import { TickBar } from "../components/TickBar";
+import { accountKey, accountPlan } from "../lib/tickStarts";
 import { reasons, ruleById } from "../lib/rules";
 import { LabelList } from "./AddressView";
 
@@ -101,11 +103,21 @@ export function AccountAddressView({ chain, address }: { chain: AccountChain; ad
   const [next, setNext] = useState<string | null>(null);
   const [moreError, setMoreError] = useState<unknown>(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  /** Payments ticked to trace together (ADR-0095), by `accountKey`. */
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => {
     setOlder([]);
     setMoreError(null);
     setNext(data?.next ?? null);
+    setTicked(new Set());
   }, [data]);
+  const tick = (key: string, on: boolean) =>
+    setTicked((old) => {
+      const next = new Set(old);
+      if (on) next.add(key);
+      else next.delete(key);
+      return next;
+    });
   const more = async () => {
     if (!next) return;
     setLoadingMore(true);
@@ -124,6 +136,7 @@ export function AccountAddressView({ chain, address }: { chain: AccountChain; ad
   // ADR-0059: counterparties of the first page that begin and end like another one, or like this address.
   const marks = useMemo(() => lookalikeMarks(data?.lookalikes), [data]);
   const shown = data?.address ?? address;
+  const plan = accountPlan(chain, shown, rows, ticked);
   return (
     <div className="page">
       <div className="page-inner">
@@ -218,13 +231,18 @@ export function AccountAddressView({ chain, address }: { chain: AccountChain; ad
               <div className="panel-head">
                 <h2>Activity</h2>
                 <span className="muted small">
-                  {rows.length === 0 ? "No movements found." : `${rows.length} most recent movement${rows.length === 1 ? "" : "s"}, newest first`}
+                  {rows.length === 0
+                    ? "No movements found."
+                    : `${rows.length} most recent movement${rows.length === 1 ? "" : "s"}, newest first${rows.length > 1 ? ". Tick payments to trace several together." : ""}`}
                 </span>
               </div>
               {rows.length > 0 && (
                 <table className="ledger activity stack">
                   <thead>
                     <tr>
+                      <th className="tick-cell">
+                        <span className="sr-only">Trace together</span>
+                      </th>
                       <th>Date</th>
                       <th>Transaction</th>
                       <th>With</th>
@@ -238,6 +256,16 @@ export function AccountAddressView({ chain, address }: { chain: AccountChain; ad
                   <tbody>
                     {rows.map((t, i) => (
                       <tr key={`${t.tx_hash}-${i}`}>
+                        <td className="tick-cell" data-label="Trace together">
+                          {accountKey(chain, shown, t) !== null && (
+                            <input
+                              type="checkbox"
+                              checked={ticked.has(accountKey(chain, shown, t)!)}
+                              onChange={(e) => tick(accountKey(chain, shown, t)!, e.target.checked)}
+                              aria-label={`Trace together: the payment ${t.direction === "in" ? "in" : "out"} of ${formatUtc(t.time)}, transaction ${shortId(t.tx_hash, 8, 6)}, ${t.asset.symbol}`}
+                            />
+                          )}
+                        </td>
                         <td className="small">{formatUtc(t.time)}</td>
                         <td>
                           <a className="mono small nowrap" href={href({ page: "atx", chain, hash: t.tx_hash })} title={t.tx_hash}>
@@ -277,6 +305,7 @@ export function AccountAddressView({ chain, address }: { chain: AccountChain; ad
                   </tbody>
                 </table>
               )}
+              <TickBar plan={plan} onClear={() => setTicked(new Set())} />
               <ErrorBox error={moreError} />
               {next && (
                 <button type="button" className="btn" onClick={() => void more()} disabled={loadingMore} style={{ marginTop: 10 }}>
