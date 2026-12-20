@@ -210,7 +210,7 @@ export function Search({
           onFocus={() => setOpen(true)}
           onBlur={() => setOpen(false)}
           onKeyDown={onKeyDown}
-          placeholder={hero ? "Transaction id or address" : `Address, transaction id or case search (${isMac ? "⌘K" : "Ctrl+K"})`}
+          placeholder={hero ? "Transaction id or address" : `Address, transaction or case (${isMac ? "⌘K" : "Ctrl+K"})`}
           aria-invalid={failed ? true : undefined}
           aria-describedby={described}
           spellCheck={false}

@@ -123,7 +123,7 @@ try {
   // Audit A11Y-15 and A11Y-13: the canvas takes its own keys (an application), and the motion
   // button says what it does next instead of also being "pressed".
   check((await page.getByRole("application", { name: /3D view of the trace/ }).count()) === 1, "the 3D canvas is an application with its keys in its name");
-  check((await page.getByRole("button", { name: "Resume motion" }).getAttribute("aria-pressed")) === null, "Resume motion is not also marked pressed");
+  check((await page.getByRole("button", { name: "Start motion" }).getAttribute("aria-pressed")) === null, "Start motion is not also marked pressed");
   // A point under its name: the name stands just above its point (or just under it, `.below`).
   const picked = await page.evaluate(() => {
     const el = [...document.querySelectorAll(".scene-name:not(.scene-guide)")].find((e) => e.style.display !== "none" && !/^Start/.test(e.textContent ?? ""));
@@ -141,7 +141,7 @@ try {
   check(/Showing the main routes: \d+ of \d+ points/.test((await page.locator(".scene-note").textContent().catch(() => "")) ?? ""), "Main routes only says how many points it shows");
   await page.getByRole("button", { name: "Main routes only" }).click();
   check((await page.locator(".scene-note").count()) === 0, "and shows every point again when switched off");
-  await page.getByRole("button", { name: "Resume motion" }).click();
+  await page.getByRole("button", { name: "Start motion" }).click();
 
   // ---- Follow the money: the chosen lead's story --------------------------------------------------
   await page.getByRole("button", { name: "Follow the money" }).click();

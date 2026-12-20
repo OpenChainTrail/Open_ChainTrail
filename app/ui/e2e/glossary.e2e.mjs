@@ -71,6 +71,11 @@ try {
     "the top bar marks the glossary as the page shown (under More)",
   );
   check(!(await page.$(".glossary-entry.current")), "no word is picked out when none was asked for");
+  // The short meaning first; the longer text opens in place (ADR-0055, ADR-0085).
+  const folds = await page.$$eval(".glossary-more", (els) => ({ n: els.length, open: els.filter((d) => d.open).length }));
+  check(folds.n >= 20 && folds.open === 0, `a word's longer text is folded until asked for (${folds.n} folds, ${folds.open} open)`);
+  const shown = await page.evaluate(() => document.querySelector(".glossary").innerText.split(/\s+/).filter(Boolean).length);
+  check(shown < 3000, `the glossary shows the short form first (${shown} words on screen)`);
 
   // Finding a word.
   await page.getByLabel("Find a word").fill("peel");
@@ -113,6 +118,14 @@ try {
   await page.goBack();
   await page.waitForSelector("#term-change.current");
   check(await inView("#term-change"), "and Back returns to the first");
+
+  // A word with longer text opens with it shown (ADR-0085).
+  await page.goto(`${BASE}/?mock=1#/glossary/fact`);
+  await page.waitForSelector("#term-fact.current");
+  check(
+    (await page.$eval("#term-fact .glossary-more", (d) => d.open)) && (await page.$$eval(".glossary-more[open]", (els) => els.length)) === 1,
+    "a link to a word opens its longer text, and only its own",
+  );
 
   // A word that does not exist says so and shows everything.
   await page.goto(`${BASE}/?mock=1#/glossary/no-such-word`);

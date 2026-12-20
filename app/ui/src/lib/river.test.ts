@@ -26,11 +26,16 @@ import {
   RIVER_MAIN_ROUTES,
   RIVER_MAX_ENDS,
   RIVER_MAX_PER_COLUMN,
+  type Box,
+  bandBoxes,
   bandCentre,
   bandPath,
+  fitName,
   mainRouteNodes,
   opensOnMainRoutes,
+  placeLabels,
   riverBitCount,
+  riverCrossings,
   riverEnds,
   riverLayout,
 } from "./river";
@@ -204,5 +209,77 @@ describe("main routes only (review 5, m2)", () => {
     const main = riverLayout(t, { width: 900, height: 500, only: mainRouteNodes(t) });
     const members = (r: typeof all) => r.nodes.reduce((k, n) => k + n.members.length, 0);
     expect(members(main)).toBeLessThan(members(all));
+  });
+});
+
+describe("a calmer river (ADR-0085)", () => {
+  it.each(traces)("%s: points moved towards their bands cross no more than points stacked by size", (_, t) => {
+    const only = opensOnMainRoutes(t) ? mainRouteNodes(t) : null;
+    const stacked = riverLayout(t, { width: 600, height: 500, only, relax: false });
+    const relaxed = riverLayout(t, { width: 600, height: 500, only });
+    expect(riverCrossings(relaxed)).toBeLessThanOrEqual(riverCrossings(stacked));
+    // Still inside the box, and apart in each column.
+    for (const n of relaxed.nodes) {
+      expect(n.y).toBeGreaterThanOrEqual(-0.01);
+      expect(n.y + n.h).toBeLessThanOrEqual(500 + 0.01);
+      for (const m of relaxed.nodes) if (m !== n && m.column === n.column) expect(m.y + m.h <= n.y + 0.01 || n.y + n.h <= m.y + 0.01).toBe(true);
+    }
+  });
+
+  it("untangles the made-up Ethereum trace, whose bands crossed when stacked by size", () => {
+    const t = account(ethForward);
+    expect(riverCrossings(riverLayout(t, { width: 600, height: 500, relax: false }))).toBeGreaterThan(0);
+    expect(riverCrossings(riverLayout(t, { width: 600, height: 500 }))).toBe(0);
+  });
+
+  it("gives a swap at the same address a column of its own, so its bands are drawn", () => {
+    const t = account(ethForward);
+    const r = riverLayout(t, { width: 600, height: 500 });
+    const col = (prefix: string) => r.nodes.find((n) => n.members.some((m) => m.startsWith(prefix)))!.column;
+    const usdt = col("0x700f5cc07be5b4e602f7a42fc236b7a0a91d3eb1#0xdac1");
+    expect(col("swap:")).toBe(usdt + 1);
+    expect(col("0x700f5cc07be5b4e602f7a42fc236b7a0a91d3eb1#ETH")).toBe(usdt + 2);
+    expect(r.skipped).toBe(0);
+    expect(r.bands.some((b) => b.target.startsWith("swap:"))).toBe(true);
+  });
+
+  const measure = (share: string, name: string) => share.length * 9 + (name ? 6 + name.length * 7.5 : 0) + 2;
+  const meet = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+  it.each(traces)("%s: names never cover each other or a bar, and stay inside the picture", (_, t) => {
+    const width = 900;
+    const r = riverLayout(t, { width: width - 390, height: 400, nodeWidth: 8, only: opensOnMainRoutes(t) ? mainRouteNodes(t) : null });
+    const box = (x: number, y: number, w: number, h: number): Box => ({ x: 190 + x, y: 28 + y, w, h });
+    const bars = r.nodes.map((n) => box(n.x, n.y, 8, Math.max(n.h, 2)));
+    const placed = placeLabels(
+      r.nodes.map((n, i) => ({ node: n.id, share: "12.34%", name: n.name, bar: bars[i]!, spots: ["right", "above", "below", "right-above", "right-below", "left"] })),
+      { width, height: r.height + 56, bars, bands: r.bands.flatMap((b) => bandBoxes(b).map((k) => box(k.x, k.y, k.w, k.h))), measure, line: 20 },
+    );
+    expect(placed.length).toBeGreaterThan(0);
+    for (const [i, a] of placed.entries()) {
+      expect(a.box.x).toBeGreaterThanOrEqual(0);
+      expect(a.box.y).toBeGreaterThanOrEqual(0);
+      expect(a.box.x + a.box.w).toBeLessThanOrEqual(width);
+      expect(a.box.y + a.box.h).toBeLessThanOrEqual(r.height + 56);
+      expect(a.box.w).toBe(measure(a.share, a.name));
+      for (const b of placed.slice(i + 1)) expect(meet(a.box, b.box)).toBe(false);
+      for (const bar of bars) expect(meet(a.box, bar)).toBe(false);
+    }
+  });
+
+  it("prefers a place off the bands, and shortens a name before leaving it out", () => {
+    const bar = { x: 100, y: 100, w: 8, h: 30 };
+    const band = { x: 108, y: 95, w: 300, h: 40 };
+    const [label] = placeLabels([{ node: "a", share: "5%", name: "Likely Example Exchange", bar, spots: ["right", "above"] }], {
+      width: 400,
+      height: 300,
+      bars: [bar],
+      bands: [band],
+      measure,
+      line: 20,
+    });
+    expect(label!.box.y + label!.box.h).toBeLessThanOrEqual(bar.y);
+    expect(fitName("5%", "Likely Example Exchange", 120, measure)).toMatch(/^Likely Ex.*…$/);
+    expect(fitName("5%", "Likely Example Exchange", 30, measure)).toBe("");
   });
 });

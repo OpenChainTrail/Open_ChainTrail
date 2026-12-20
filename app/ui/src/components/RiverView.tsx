@@ -12,11 +12,16 @@ import { NODE_STYLES, leadKindName } from "../lib/meaning";
 import { type Trace, isAllocated } from "../lib/model";
 import { endSpoken } from "../lib/spoken";
 import {
+  type Box,
+  type LabelWant,
   RIVER_MAX_ENDS,
   RIVER_VERTICAL_BELOW,
   type RiverNode,
+  type Spot,
+  bandBoxes,
   bandCentre,
   bandPath,
+  placeLabels,
   mainRouteNodes,
   opensOnMainRoutes,
   riverBitCount,
@@ -32,10 +37,12 @@ const RIGHT_ROOM = 200;
 /** Top to bottom: room above the first row and under the last, and at the sides. */
 const ROW_ROOM = 58;
 const SIDE = 12;
-/** Roughly the width of one character of a label, to shorten names to the room between columns. */
-const CHAR = 7;
 const NODE_WIDTH = 8;
-const PAD_Y = 16;
+/** Room above the first point and under the last, so a name placed there is never cut off. */
+const PAD_Y = 28;
+/** A name's line, and the space between the share and the name. */
+const LINE = 20;
+const NAME_GAP = 6;
 /** The ends named in the strip above the river. */
 const STRIP_ENDS = 3;
 
@@ -53,6 +60,37 @@ export function useWidth(fallback: number) {
     return () => ro.disconnect();
   }, []);
   return [ref, width] as const;
+}
+
+/** The width of a name drawn as the share (the mono face, --text-m, bold) then the name (--text-s),
+ * measured in the faces the page uses once they are loaded. */
+function useMeasure(): (share: string, name: string) => number {
+  const [fonts, setFonts] = useState(0);
+  useEffect(() => {
+    let live = true;
+    void document.fonts?.ready.then(() => live && setFonts((f) => f + 1));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return useMemo(() => {
+    const cx = typeof document === "undefined" ? null : document.createElement("canvas").getContext("2d");
+    const css = typeof document === "undefined" ? null : getComputedStyle(document.documentElement);
+    const root = parseFloat(css?.fontSize ?? "") || 16;
+    const mono = css?.getPropertyValue("--mono").trim() || "monospace";
+    const sans = css?.getPropertyValue("--font").trim() || "sans-serif";
+    const width = (font: string, size: number, text: string) => {
+      if (!cx) return text.length * size * 0.62;
+      cx.font = font;
+      return cx.measureText(text).width;
+    };
+    const shareSize = 0.9375 * root;
+    const nameSize = 0.875 * root;
+    return (share: string, name: string) =>
+      Math.ceil(width(`600 ${shareSize}px ${mono}`, shareSize, share) + (name ? NAME_GAP + width(`${nameSize}px ${sans}`, nameSize, name) : 0)) + 2;
+    // Measured again once the page's faces are loaded.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fonts]);
 }
 
 export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: number | null; onChooseLead: (i: number) => void }) {
@@ -77,16 +115,55 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
   const merged = river.nodes.filter((n) => n.style === "other").reduce((s, n) => s + n.members.length, 0);
   const allocated = trace.leads.some((l) => isAllocated(trace, l));
   const last = river.columns - 1;
-  const svgWidth = vertical ? width : width;
+  const svgWidth = width;
   const svgHeight = vertical ? main + 2 * ROW_ROOM : river.height + 2 * PAD_Y;
   // From the river's own measure (along, across) to the picture.
   const at = (x: number, y: number): [number, number] => (vertical ? [SIDE + y, ROW_ROOM + x] : [LEFT_ROOM + x, PAD_Y + y]);
   const turn = vertical ? `matrix(0 1 1 0 ${SIDE} ${ROW_ROOM})` : `translate(${LEFT_ROOM} ${PAD_Y})`;
-  // Between columns a label has the room up to the next column; the first and last have their margins.
-  const between = last > 0 ? main / last - NODE_WIDTH - 12 : RIGHT_ROOM;
-  const room = (n: RiverNode) => (n.column === last ? RIGHT_ROOM - 12 : n.column === 0 && last > 0 ? LEFT_ROOM - 12 : between);
   const color = (style: RiverNode["style"]) => (style === "other" ? "var(--muted)" : `var(--n-${style})`);
   const styleOf = new Map(river.nodes.map((n) => [n.id, n.style]));
+  const measure = useMeasure();
+  // What ended at a point, which is less than what passed where the way goes on.
+  const endedAt = useMemo(() => new Map(ends.filter((e) => e.node).map((e) => [e.node, e.equiv])), [ends]);
+  const shareOf = (n: RiverNode) => (n.style === "seed" ? amount(total) : formatShare(n.lead !== null && endedAt.has(n.id) ? endedAt.get(n.id)! : n.value, total));
+
+  // The names: beside each end and the start, placed so they never cover each other, a bar or the
+  // picture's edge, and off the bands where they can be (ADR-0085). The start first, then the
+  // largest ends.
+  const labels = useMemo(() => {
+    const box = (x: number, y: number, w: number, h: number): Box => (vertical ? { x: SIDE + y, y: ROW_ROOM + x, w: h, h: w } : { x: LEFT_ROOM + x, y: PAD_Y + y, w, h });
+    const bars = river.nodes.map((n) => box(n.x, n.y, NODE_WIDTH, Math.max(n.h, 2)));
+    const bandsAt = river.bands.flatMap((b) => bandBoxes(b).map((k) => box(k.x, k.y, k.w, k.h)));
+    const wants: (LabelWant & { weight: bigint })[] = [];
+    river.nodes.forEach((n, i) => {
+      const first = n.column === 0 && last > 0;
+      const end = n.lead !== null || /other ending/.test(n.name);
+      if (!end && n.style !== "seed" && !first) return;
+      const spots: Spot[] = vertical
+        ? n.column === 0 && last > 0
+          ? ["above-centre", "right", "left"]
+          : n.column === last
+            ? ["below-centre", "right", "left"]
+            : ["right", "left", "below-centre", "above-centre"]
+        : first
+          ? ["left", "above", "below"]
+          : n.column === last
+            ? ["right", "right-above", "right-below", "above", "below"]
+            : ["right", "above", "below", "right-above", "right-below", "left"];
+      wants.push({
+        node: n.id,
+        share: shareOf(n),
+        name: n.style === "seed" ? "" : n.name,
+        bar: bars[i]!,
+        spots,
+        weight: n.style === "seed" ? total + 1n : (n.lead !== null ? endedAt.get(n.id) : undefined) ?? n.value,
+      });
+    });
+    wants.sort((a, b) => (b.weight > a.weight ? 1 : b.weight < a.weight ? -1 : 0));
+    return new Map(placeLabels(wants, { width: svgWidth, height: svgHeight, bars, bands: bandsAt, measure, line: LINE }).map((l) => [l.node, l]));
+    // `shareOf` follows from the values listed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [river, vertical, svgWidth, svgHeight, measure, endedAt, last]);
 
   const tracks = useMemo<BitTrack[]>(
     () =>
@@ -235,47 +312,23 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
           </g>
           {river.nodes.map((n) => {
             const chosen = n.lead !== null && n.lead === lead;
-            const first = n.column === 0 && last > 0;
-            const outer = n.column === 0 || n.column === last;
-            const end = n.lead !== null || /other ending/.test(n.name);
             const cls = ["river-node", n.style === "other" ? "other" : "", nodeOnPath(n) ? "on" : "", chosen ? "chosen" : ""].join(" ").trim();
             const [x, y] = at(n.x, n.y);
             const w = vertical ? Math.max(n.h, 2) : NODE_WIDTH;
             const h = vertical ? NODE_WIDTH : Math.max(n.h, 2);
-            // An end is named with what ended there, which is less than what passed where the way goes on.
-            const ended = ends.find((e) => e.node === n.id)?.equiv;
-            const share = n.style === "seed" ? amount(total) : formatShare(n.lead !== null && ended !== undefined ? ended : n.value, total);
-            let label = null;
-            if (vertical) {
-              // Named above the first row and under the last, where there is room for it.
-              if (outer && (end || n.style === "seed") && w >= 44) {
-                const dy = n.column === 0 && last > 0 ? -1 : 1;
-                const cy = y + NODE_WIDTH / 2 + dy * 22;
-                label = (
-                  <text x={x + w / 2} y={cy} textAnchor="middle" className="river-label">
-                    <tspan className="river-share">{share}</tspan>
-                    {n.style !== "seed" && w >= 80 && (
-                      <tspan x={x + w / 2} dy={dy * 16} className="river-name">
-                        {clip(n.name, Math.floor(w / CHAR))}
-                      </tspan>
-                    )}
-                  </text>
-                );
-              }
-            } else if (end && !outer) {
-              // An end on the way: named above its point, clear of the band that goes on.
-              label = (
-                <text x={x} y={y - 7} textAnchor="start" className="river-label">
-                  <tspan className="river-share">{share}</tspan>
-                </text>
-              );
-            } else if (end || n.style === "seed" || first) {
-              label = (
-                <text x={first ? x - 8 : x + NODE_WIDTH + 8} y={y + h / 2} dy="0.35em" textAnchor={first ? "end" : "start"} className="river-label">
-                  {n.style === "seed" ? <tspan className="river-share">{share}</tspan> : labelText(n, room(n), share)}
-                </text>
-              );
-            }
+            const ended = endedAt.get(n.id);
+            const share = shareOf(n);
+            const placed = labels.get(n.id);
+            const label = placed ? (
+              <text x={placed.box.x} y={placed.box.y + placed.box.h / 2} dy="0.35em" textAnchor="start" className="river-label">
+                <tspan className="river-share">{placed.share}</tspan>
+                {placed.name && (
+                  <tspan className="river-name" dx={NAME_GAP}>
+                    {placed.name}
+                  </tspan>
+                )}
+              </text>
+            ) : null;
             if (n.lead === null)
               return (
                 <g key={n.id} className={cls}>
@@ -308,7 +361,8 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
             );
           })}
         </svg>
-        <FlowBits tracks={tracks} width={svgWidth} height={svgHeight} still={still} />
+        {/* At rest, no lights: they are decoration, and a still picture is calmer without them (ADR-0085). */}
+        {!still && <FlowBits tracks={tracks} width={svgWidth} height={svgHeight} still={false} />}
       </div>
     </div>
   );
@@ -334,23 +388,6 @@ function Mark({ style }: { style: RiverNode["style"] }) {
       )}
     </svg>
   );
-}
-
-/** The name and the share, shortened to the room there is: the share goes first when both do not fit. */
-function labelText(n: RiverNode, room: number, share: string) {
-  const chars = Math.floor(room / CHAR);
-  const name = n.name.length > chars - share.length - 2 ? clip(n.name, chars - share.length - 2) : n.name;
-  if (name.length < 4) return <tspan className="river-share">{chars >= share.length ? share : ""}</tspan>;
-  return (
-    <>
-      <tspan className="river-share">{share}</tspan>
-      <tspan className="river-name">{`  ${name}`}</tspan>
-    </>
-  );
-}
-
-function clip(s: string, n: number) {
-  return s.length > n ? `${s.slice(0, Math.max(n - 1, 0))}…` : s;
 }
 
 /** How many points each step has (at most nine counted), one entry per step; `only` the points drawn. */

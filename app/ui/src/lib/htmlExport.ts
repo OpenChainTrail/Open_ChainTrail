@@ -1,11 +1,28 @@
-// Saving a case report as an HTML file (ADR-0036 stage 5): the same report as the PDF
-// (`pdfExport.ts`), written by `html.ts`. Needs neither pdf-lib nor the fonts.
+// Saving reports as HTML files (ADR-0036 stage 5; one trace's since ADR-0085): the same report as
+// the PDF (`pdfExport.ts`), written by `html.ts`. Needs neither pdf-lib nor the fonts. A PDF is
+// not tagged for a screen reader; the HTML file is the accessible version of the same report.
 
 import type { CaseFile } from "../api/types";
-import { type CaseReportData, caseReportDoc, caseScenes, loadCaseReportData, logReport, reportFileName, reportLogText } from "./caseReportData";
+import { type CaseReportData, caseReportDoc, caseScenes, loadCaseReportData, logReport, recordedFor, reportFileName, reportLogText } from "./caseReportData";
 import { download } from "./export";
+import type { AnyTrace } from "./graph";
 import { renderHtml } from "./html";
-import type { ReportSection } from "./report";
+import { toTrace } from "./model";
+import { type ReportSection, type TraceContext, traceReport } from "./report";
+import { scenePicture } from "./scenePicture";
+import { sceneInReports } from "./scenePref";
+
+/** Saves an HTML report on one trace: the blocks of its PDF report. `log` as for `exportTracePdf`. */
+export async function exportTraceHtml(view: AnyTrace, ctx: TraceContext = {}, log?: { case: string; trace: string }): Promise<string> {
+  const t = toTrace(view);
+  const recorded = log && !ctx.verification ? await recordedFor(log.case, log.trace) : {};
+  const doc = traceReport(t, { ...ctx, ...recorded, scene: sceneInReports() ? await scenePicture(t) : null });
+  const seed = t.seed.split(/[^0-9a-zA-Z]+/).filter(Boolean);
+  const name = reportFileName(["chaintrail-report", ...(t.chain === "bitcoin" ? [] : [t.chain]), t.direction, seed[0]?.slice(0, 16) ?? "trace"], "html");
+  const result = await download(name, renderHtml(doc), "text/html;charset=utf-8");
+  await logReport(log?.case, `Report on saved trace ${log?.trace ?? ""} saved (HTML)`, result);
+  return result;
+}
 
 /** Saves an HTML report on a whole case. `data` and `sections` as for `exportCasePdf`. */
 export async function exportCaseHtml(file: CaseFile, data?: CaseReportData, sections?: ReadonlySet<ReportSection>): Promise<string> {

@@ -638,7 +638,7 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
         />
         <span className="scene-when">{when}</span>
         <button type="button" className={paused ? "pressed" : undefined} onClick={() => setPaused(!paused)}>
-          {paused ? "Resume motion" : "Stop motion"}
+          {paused ? "Start motion" : "Stop motion"}
         </button>
         <button type="button" onClick={() => stage.current?.home()} title={mode === "ride" ? "Back to the view of this stop" : mode === "fly" ? "Back to where the flight began" : undefined}>
           Reset view

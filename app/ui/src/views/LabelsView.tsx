@@ -47,6 +47,12 @@ export function LabelsView({
   const [looked, setLooked] = useState<{ address: string; chain: Chain; labels: LabelView[] } | null>(null);
   const [lookupError, setLookupError] = useState<unknown>(null);
   const packs = useLoad(() => call("label_packs", {}), []);
+  const [packQuery, setPackQuery] = useState("");
+  const packWords = packQuery.toLowerCase().split(/\s+/).filter(Boolean);
+  const shownPacks = (packs.data ?? []).filter((p) => {
+    const text = `${p.title} ${p.id} ${p.licence} ${p.source} ${p.as_of ?? ""}`.toLowerCase();
+    return packWords.every((w) => text.includes(w));
+  });
 
   const lookup = async (a: string, c: Chain) => {
     setLookupError(null);
@@ -285,30 +291,45 @@ export function LabelsView({
           </p>
           {packs.loading && <Loading what="Loading packs…" />}
           <ErrorBox error={packs.error} />
-          <div className="pack-list">
-            {packs.data?.map((p) => (
-              <div key={p.id} className="pack">
-                <strong>{p.title}</strong>
-                <span className="muted small" style={{ textAlign: "right" }}>
-                  {formatInt(p.labels)} labels
-                </span>
-                <span className="small muted">
-                  {p.as_of ? `As of ${p.as_of}. ` : ""}
-                  {p.licence}.{" "}
-                  {/^https?:\/\//.test(p.source) ? (
-                    <a href={p.source} target="_blank" rel="noreferrer noopener">
-                      Source
-                    </a>
-                  ) : (
-                    p.source
-                  )}
-                </span>
-                <span className="small muted mono" style={{ textAlign: "right" }}>
-                  {p.id}
-                </span>
+          {/* The list of packs opens in place (ADR-0055, ADR-0085); the credits above stay on screen. */}
+          {packs.data && (
+            <details className="fold pack-fold">
+              <summary>
+                The {formatInt(packs.data.length)} packs: each one's source, licence and date
+              </summary>
+              <label className="field" style={{ maxWidth: "32rem", marginTop: 8 }}>
+                <span>Find a source</span>
+                <input type="search" value={packQuery} onChange={(e) => setPackQuery(e.target.value)} placeholder="OFAC, exchange, CC BY, Tron…" />
+              </label>
+              <p className="small muted" role="status">
+                {packWords.length === 0 ? `${formatInt(packs.data.length)} packs` : shownPacks.length === 0 ? "No pack matches." : `${formatInt(shownPacks.length)} of them match`}
+              </p>
+              <div className="pack-list">
+                {shownPacks.map((p) => (
+                  <div key={p.id} className="pack">
+                    <strong>{p.title}</strong>
+                    <span className="muted small" style={{ textAlign: "right" }}>
+                      {formatInt(p.labels)} labels
+                    </span>
+                    <span className="small muted">
+                      {p.as_of ? `As of ${p.as_of}. ` : ""}
+                      {p.licence}.{" "}
+                      {/^https?:\/\//.test(p.source) ? (
+                        <a href={p.source} target="_blank" rel="noreferrer noopener">
+                          Source
+                        </a>
+                      ) : (
+                        p.source
+                      )}
+                    </span>
+                    <span className="small muted mono" style={{ textAlign: "right" }}>
+                      {p.id}
+                    </span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </details>
+          )}
         </section>
       </div>
     </div>

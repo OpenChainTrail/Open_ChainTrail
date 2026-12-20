@@ -1,7 +1,8 @@
 // Bits: small lights that travel a picture's lines the way the money moved (ADR-0056, after the
 // 3D scene's bits, ADR-0054). Decoration only: a canvas laid over the SVG, hidden from assistive
 // technology and never a target of the pointer. Their speed is the same everywhere and states
-// nothing; with "reduce motion" set, or when stopped, they stand still.
+// nothing. They are drawn only while the view moves: with "reduce motion" set, or when stopped,
+// the view leaves them out (ADR-0085).
 
 import { useEffect, useRef } from "react";
 import { useTheme } from "../lib/theme";

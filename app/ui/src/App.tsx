@@ -309,7 +309,8 @@ export function App() {
             <a href={href({ page: "labels" })} aria-current={route.page === "labels" ? "page" : undefined}>
               Labels
             </a>
-            <MoreMenu current={route.page === "glossary" || route.page === "accuracy" || route.page === "settings"} status={status} />
+            {/* Settings is marked on its own button beside, so More is not the current page twice (ADR-0085). */}
+            <MoreMenu current={route.page === "glossary" || route.page === "accuracy"} status={status} />
           </nav>
           <LevelSwitch />
           <Shortcuts />
@@ -332,7 +333,8 @@ export function App() {
             </svg>
             <span className="sr-only">Settings</span>
           </a>
-          {current && (
+          {/* On the case's own pages the breadcrumb names it, so the bar stays one row at 1024 px (ADR-0085). */}
+          {current && !((route.page === "case" || route.page === "ctrace") && route.id === current.id) && (
             <a
               className="current-case"
               href={href({ page: "case", id: current.id })}

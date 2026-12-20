@@ -255,7 +255,8 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
             );
           })}
         </svg>
-        <FlowBits tracks={tracks} width={svgWidth} height={svgHeight} still={still} />
+        {/* At rest, no lights (ADR-0085). */}
+        {!still && <FlowBits tracks={tracks} width={svgWidth} height={svgHeight} still={false} />}
       </div>
     </div>
   );

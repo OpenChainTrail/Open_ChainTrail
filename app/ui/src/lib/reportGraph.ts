@@ -339,3 +339,65 @@ export function graphCaption(p: GraphPicture, forward: boolean): string[] {
   out.push(marks.join(" "));
   return out;
 }
+
+// ---- The words of the picture, printed where they do not cover each other (ADR-0085) ------------
+
+/** The space between a point's lines, in the picture's units. */
+export const GRAPH_LINE = LINE;
+
+export interface GraphText {
+  /** For each point (in `points` order), the lines printed: all, its first only, or none. */
+  lines: string[][];
+  /** For each line (in `lines` order), whether its amount is printed. */
+  amounts: boolean[];
+  /** The space between a point's lines, in the picture's units: wider than `GRAPH_LINE` when the
+   * text is printed larger than the layout allowed for. */
+  gap: number;
+  /** Points whose words, or some of them, were left out. */
+  dropped: number;
+}
+
+/** Which words of the picture to print when names are `nameSize` and amounts `amountSize` high, in
+ * the picture's own units, so that no word covers another or a point: the start first, then the
+ * ends of the trace, labelled points and the rest; a point that has no room keeps its first line,
+ * or none; an amount on a line that has no room is left out. Every point and transfer is still in
+ * the report's tables. `width` measures a text at a size, in the same units. */
+export function graphText(p: GraphPicture, nameSize: number, amountSize: number, width: (text: string, size: number, bold: boolean) => number): GraphText {
+  type B = { x0: number; y0: number; x1: number; y1: number };
+  const taken: B[] = p.points.map((n) => ({ x0: n.x - n.size / 2, y0: n.y - n.size / 2, x1: n.x + n.size / 2, y1: n.y + n.size / 2 }));
+  const hits = (b: B, skip?: number) => taken.some((t, i) => i !== skip && b.x0 < t.x1 && t.x0 < b.x1 && b.y0 < t.y1 && t.y0 < b.y1);
+  const gap = Math.max(LINE, nameSize * 1.2);
+  const block = (n: GraphPoint, lines: string[]): B[] =>
+    lines.map((text, k) => {
+      const w = width(text, nameSize, k === 0);
+      const base = n.y + n.size / 2 + 5 + (k + 1) * gap;
+      return { x0: n.x - w / 2 - 1, y0: base - nameSize * 0.95, x1: n.x + w / 2 + 1, y1: base + nameSize * 0.25 };
+    });
+  const rank = (n: GraphPoint) => (n.key === "seed" ? 0 : n.lead ? 1 : n.ring ? 2 : 3);
+  const order = p.points.map((_, i) => i).sort((a, b) => rank(p.points[a]!) - rank(p.points[b]!) || a - b);
+  const lines: string[][] = p.points.map(() => []);
+  let dropped = 0;
+  for (const i of order) {
+    const n = p.points[i]!;
+    let kept: string[] = [];
+    for (const tryLines of [n.lines, n.lines.slice(0, 1)]) {
+      const boxes = block(n, tryLines);
+      if (tryLines.length > 0 && !boxes.some((b) => hits(b, i))) {
+        kept = tryLines;
+        taken.push(...boxes);
+        break;
+      }
+    }
+    if (kept.length < n.lines.length) dropped++;
+    lines[i] = kept;
+  }
+  const amounts = p.lines.map((l) => {
+    if (!l.label) return false;
+    const w = width(l.label, amountSize, false);
+    const b = { x0: l.lx - w / 2 - 1.5, y0: l.ly - amountSize * 0.7, x1: l.lx + w / 2 + 1.5, y1: l.ly + amountSize * 0.55 };
+    if (hits(b)) return false;
+    taken.push(b);
+    return true;
+  });
+  return { lines, amounts, gap, dropped };
+}

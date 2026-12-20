@@ -123,7 +123,7 @@ try {
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.waitForSelector("text=Saved in case", { timeout: 5000 });
   // The saved trace, from the case page.
-  await page.getByRole("link", { name: /^Case: Board drag/ }).first().click();
+  await page.locator(".current-case, .breadcrumbs a").filter({ hasText: /Board drag case/ }).first().click();
   await page.waitForSelector(".case-trace", { timeout: 5000 });
   await page.locator(".case-trace a").first().click();
   await page.waitForSelector(".saved-record", { timeout: 10000 });
@@ -178,7 +178,7 @@ try {
   await page.waitForTimeout(500);
 
   // The case page: one finding, each record once.
-  await page.getByRole("link", { name: /^Case: Board drag/ }).first().click();
+  await page.locator(".current-case, .breadcrumbs a").filter({ hasText: /Board drag case/ }).first().click();
   await page.waitForSelector(".finding", { timeout: 5000 });
   const records = await page.locator(".finding").first().locator(".record-list li").allTextContents();
   check((await page.locator(".finding").count()) === 1, "the case has the one finding");

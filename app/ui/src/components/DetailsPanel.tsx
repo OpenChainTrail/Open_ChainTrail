@@ -983,7 +983,7 @@ function NodeDetails({
           Close
         </button>
       </div>
-      {node.address && <Id value={node.address} />}
+      {node.address && <Id value={node.address} block />}
       {node.txid && <Id value={node.txid} short href={txHref(t, node.txid)} />}
       {/* One confidence on the card: the lead's (with its basis) when this is a lead, else
           how sure the identification of this address is. */}

@@ -98,6 +98,9 @@ export interface RiverSize {
   gap?: number;
   /** The thinnest band drawn, so a tiny flow can still be seen and chosen. */
   minBand?: number;
+  /** false: points stay stacked from the top, largest first, as drawn before ADR-0085 (the tests
+   * compare the two). */
+  relax?: boolean;
 }
 
 const max = (a: bigint, b: bigint) => (a > b ? a : b);
@@ -123,7 +126,33 @@ export function riverLayout(t: Trace, size: RiverSize): RiverLayout {
   const maxHop = Math.max(0, ...nodes.map((n) => n.hop));
   // Forward: the start on the left, later hops to the right. Backward: the start on the right,
   // so the money still flows left to right, from where it came from to where it was traced.
-  const column = (n: MNode) => (backward ? maxHop - n.hop : n.hop);
+  const byHop = (n: MNode) => (backward ? maxHop - n.hop : n.hop);
+  // A move within one hop (a swap at the same address) takes a column of its own, and everything
+  // after it moves on one, so its band runs forward like the others (ADR-0085). Lines back to an
+  // earlier hop, and moves within a hop that go round in a circle, are left as they were.
+  const columnOf = new Map(nodes.map((n) => [n.id, byHop(n)]));
+  {
+    const ids = new Set(nodes.map((n) => n.id));
+    const hopOf = new Map(nodes.map((n) => [n.id, byHop(n)]));
+    const onward = t.graph.edges.filter((e) => ids.has(e.source) && ids.has(e.target) && e.source !== e.target && hopOf.get(e.target)! >= hopOf.get(e.source)!);
+    const into = new Map<string, number>();
+    const outOf = new Map<string, string[]>();
+    for (const e of onward) {
+      into.set(e.target, (into.get(e.target) ?? 0) + 1);
+      outOf.set(e.source, [...(outOf.get(e.source) ?? []), e.target]);
+    }
+    const ready = nodes.filter((n) => !into.get(n.id)).map((n) => n.id);
+    while (ready.length > 0) {
+      const id = ready.pop()!;
+      for (const to of outOf.get(id) ?? []) {
+        columnOf.set(to, Math.max(columnOf.get(to)!, columnOf.get(id)! + 1));
+        const left = into.get(to)! - 1;
+        into.set(to, left);
+        if (left === 0) ready.push(to);
+      }
+    }
+  }
+  const column = (n: MNode) => columnOf.get(n.id)!;
 
   // What each point stands for.
   const worth = new Map<string, bigint>();
@@ -212,7 +241,10 @@ export function riverLayout(t: Trace, size: RiverSize): RiverLayout {
     r.value = max(r.value, max(into, out));
   }
 
-  // Columns across the width; points stacked down each column, largest first, smaller flows last.
+  // Columns across the width. Each column's points are first stacked largest first, smaller flows
+  // last, the stack centred; then each point is moved towards the points it is joined to, a few
+  // rounds from right to left and back, as Sankey layouts do, so the bands run as straight as they
+  // can and cross as little as they can (ADR-0085). The order down a column follows.
   const columns = Math.max(...[...rnodes.values()].map((r) => r.column), 0) + 1;
   const step = columns > 1 ? (size.width - nodeWidth) / (columns - 1) : 0;
   const stacks = new Map<number, RiverNode[]>();
@@ -224,15 +256,26 @@ export function riverLayout(t: Trace, size: RiverSize): RiverLayout {
     if (sum > 0) scale = Math.min(scale, Math.max(room, 1) / sum);
   }
   if (!Number.isFinite(scale)) scale = 0;
+  const thick = (v: bigint) => Math.max(minBand, Number(v) * scale);
   for (const [c, list] of stacks) {
     list.sort((a, b) => (a.style === "other" ? 1 : b.style === "other" ? -1 : b.value > a.value ? 1 : b.value < a.value ? -1 : 0));
-    let y = 0;
     for (const r of list) {
       r.x = c * step;
+      r.h = thick(r.value);
+    }
+    const used = list.reduce((s, r) => s + r.h, 0) + gap * (list.length - 1);
+    let y = size.relax === false ? 0 : Math.max(0, (size.height - used) / 2);
+    for (const r of list) {
       r.y = y;
-      r.h = Math.max(minBand, Number(r.value) * scale);
       y += r.h + gap;
     }
+  }
+  if (size.relax !== false) {
+    const cols = [...stacks.entries()].sort((a, b) => a[0] - b[0]).map(([, list]) => list);
+    relax(cols, bands.map((b) => ({ source: rnodes.get(b.source)!, target: rnodes.get(b.target)!, h: thick(b.value), value: Number(b.value) })), size.height, gap);
+    // The picture starts at its highest point.
+    const top = Math.min(...[...rnodes.values()].map((r) => r.y));
+    if (Number.isFinite(top) && top > 0) for (const r of rnodes.values()) r.y -= top;
   }
 
   // Bands leave each point in the order of their targets down the next columns, and reach each
@@ -266,6 +309,130 @@ export function riverLayout(t: Trace, size: RiverSize): RiverLayout {
   }
   const height = Math.max(0, ...[...rnodes.values()].map((r) => r.y + r.h));
   return { width: size.width, height, nodes: [...rnodes.values()], bands: laid, columns, skipped };
+}
+
+/** Rounds of moving the points towards the points they are joined to. */
+export const RIVER_RELAX_ROUNDS = 8;
+
+interface Link {
+  source: RiverNode;
+  target: RiverNode;
+  h: number;
+  value: number;
+}
+
+/** Move each column's points towards where their bands would run straight, keeping them apart by
+ * `gap` and inside 0..`height` (after the Sankey layouts' relaxation). The order down a column is
+ * the order of the points' places. */
+function relax(cols: RiverNode[][], links: Link[], height: number, gap: number) {
+  const outs = new Map<string, Link[]>();
+  const ins = new Map<string, Link[]>();
+  for (const l of links) {
+    outs.set(l.source.id, [...(outs.get(l.source.id) ?? []), l]);
+    ins.set(l.target.id, [...(ins.get(l.target.id) ?? []), l]);
+  }
+  const centre = (r: RiverNode) => r.y + r.h / 2;
+  const sortLinks = () => {
+    for (const list of outs.values()) list.sort((a, b) => centre(a.target) - centre(b.target));
+    for (const list of ins.values()) list.sort((a, b) => centre(a.source) - centre(b.source));
+  };
+  // Where the target's top would make the band from the source run level, and the other way round.
+  const targetTop = (l: Link) => {
+    const out = outs.get(l.source.id)!;
+    let y = l.source.y - ((out.length - 1) * gap) / 2;
+    for (const o of out) {
+      if (o === l) break;
+      y += o.h + gap;
+    }
+    for (const i of ins.get(l.target.id)!) {
+      if (i === l) break;
+      y -= i.h;
+    }
+    return y;
+  };
+  const sourceTop = (l: Link) => {
+    const into = ins.get(l.target.id)!;
+    let y = l.target.y - ((into.length - 1) * gap) / 2;
+    for (const i of into) {
+      if (i === l) break;
+      y += i.h + gap;
+    }
+    for (const o of outs.get(l.source.id)!) {
+      if (o === l) break;
+      y -= o.h;
+    }
+    return y;
+  };
+  const move = (list: RiverNode[], want: (r: RiverNode) => [number, number], alpha: number, beta: number) => {
+    for (const r of list) {
+      const [y, w] = want(r);
+      if (w > 0) r.y += (y / w - r.y) * alpha;
+    }
+    sortLinks();
+    resolve(list, height, gap, beta);
+  };
+  sortLinks();
+  for (let i = 0; i < RIVER_RELAX_ROUNDS; i++) {
+    const alpha = 0.99 ** i;
+    const beta = Math.max(1 - alpha, (i + 1) / RIVER_RELAX_ROUNDS);
+    for (let c = cols.length - 2; c >= 0; c--)
+      move(
+        cols[c]!,
+        (r) => (outs.get(r.id) ?? []).reduce<[number, number]>(([y, w], l) => [y + sourceTop(l) * l.value, w + l.value], [0, 0]),
+        alpha,
+        beta,
+      );
+    for (let c = 1; c < cols.length; c++)
+      move(
+        cols[c]!,
+        (r) => (ins.get(r.id) ?? []).reduce<[number, number]>(([y, w], l) => [y + targetTop(l) * l.value, w + l.value], [0, 0]),
+        alpha,
+        beta,
+      );
+  }
+  for (const list of cols) resolve(list, height, gap, 1);
+}
+
+/** Keep a column's points `gap` apart and inside 0..`height`, moving them by `alpha` of the way. */
+function resolve(list: RiverNode[], height: number, gap: number, alpha: number) {
+  list.sort((a, b) => a.y - b.y);
+  const down = (y: number, from: number) => {
+    for (let i = from; i < list.length; i++) {
+      const r = list[i]!;
+      const dy = (y - r.y) * alpha;
+      if (dy > 1e-6) r.y += dy;
+      y = r.y + r.h + gap;
+    }
+  };
+  const up = (y: number, from: number) => {
+    for (let i = from; i >= 0; i--) {
+      const r = list[i]!;
+      const dy = (r.y + r.h - y) * alpha;
+      if (dy > 1e-6) r.y -= dy;
+      y = r.y - gap;
+    }
+  };
+  const mid = list.length >> 1;
+  const subject = list[mid];
+  if (!subject) return;
+  up(subject.y - gap, mid - 1);
+  down(subject.y + subject.h + gap, mid + 1);
+  up(height, list.length - 1);
+  down(0, 0);
+}
+
+/** How many pairs of bands between the same two columns cross, each pair weighted by the thinner
+ * band's thickness (the tests measure the layout by it). */
+export function riverCrossings(r: RiverLayout): number {
+  let sum = 0;
+  for (let i = 0; i < r.bands.length; i++)
+    for (let j = i + 1; j < r.bands.length; j++) {
+      const a = r.bands[i]!;
+      const b = r.bands[j]!;
+      if (a.x0 !== b.x0 || a.x1 !== b.x1 || a.source === b.source || a.target === b.target) continue;
+      if (a.y0 < b.y0 !== a.y1 < b.y1) sum += Math.min(a.h, b.h);
+    }
+  return sum;
 }
 
 /** A band's shape: a ribbon from (x0, y0) to (x1, y1), `h` thick, curving between columns. */
@@ -339,4 +506,151 @@ export function riverEnds(t: Trace, r: RiverLayout): RiverEnd[] {
     ends.set(key, e);
   });
   return [...ends.values()].sort((a, b) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : a.leads[0]! - b.leads[0]!));
+}
+
+// ---- Names beside the points, placed so they never cover each other (ADR-0085) --------------------
+
+/** A box in the picture's own pixels. */
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** Where a name may go, next to its point: beside it (right, left), over or under it starting at
+ * its edge, or centred over or under it. */
+export type Spot = "right" | "left" | "above" | "below" | "right-above" | "right-below" | "above-centre" | "below-centre";
+
+export interface LabelWant {
+  node: string;
+  share: string;
+  name: string;
+  /** The point's bar in the picture. */
+  bar: Box;
+  /** Places to try, best first. */
+  spots: Spot[];
+}
+
+export interface PlacedLabel {
+  node: string;
+  box: Box;
+  share: string;
+  /** The name as drawn, shortened to its room ("" when only the share fits). */
+  name: string;
+}
+
+export interface LabelRoom {
+  /** The picture's size: no name crosses its edge. */
+  width: number;
+  height: number;
+  /** The points' bars: no name covers one. */
+  bars: Box[];
+  /** The bands, as boxes along them: a name is placed off them where it can be. */
+  bands: Box[];
+  /** The width of a name drawn as the share then the name ("" for the share alone). */
+  measure: (share: string, name: string) => number;
+  /** A name's line height. */
+  line: number;
+}
+
+/** Room left between a point and its name. */
+const LABEL_SPACE = 6;
+/** A name shortened to this width is tried before the share is drawn alone. */
+const NAME_SHORT = 120;
+/** What a worse place costs, against the share of the name's box over bands (0 to 1). */
+const SPOT_COST = 0.15;
+const SHORT_NAME_COST = 0.1;
+const NO_NAME_COST = 0.35;
+const BAND_COST = 1;
+
+/** The box of a name of width `w` at a spot beside `bar`. */
+export function spotBox(spot: Spot, bar: Box, w: number, line: number): Box {
+  const midY = bar.y + bar.h / 2 - line / 2;
+  switch (spot) {
+    case "right":
+      return { x: bar.x + bar.w + LABEL_SPACE, y: midY, w, h: line };
+    case "left":
+      return { x: bar.x - LABEL_SPACE - w, y: midY, w, h: line };
+    case "above":
+      return { x: bar.x, y: bar.y - LABEL_SPACE / 2 - line, w, h: line };
+    case "below":
+      return { x: bar.x, y: bar.y + bar.h + LABEL_SPACE / 2, w, h: line };
+    case "right-above":
+      return { x: bar.x + bar.w + LABEL_SPACE, y: bar.y - line, w, h: line };
+    case "right-below":
+      return { x: bar.x + bar.w + LABEL_SPACE, y: bar.y + bar.h, w, h: line };
+    case "above-centre":
+      return { x: bar.x + bar.w / 2 - w / 2, y: bar.y - LABEL_SPACE - line, w, h: line };
+    case "below-centre":
+      return { x: bar.x + bar.w / 2 - w / 2, y: bar.y + bar.h + LABEL_SPACE, w, h: line };
+  }
+}
+
+/** The width there is for a name at a spot, up to the picture's edge. */
+function spotSpace(spot: Spot, bar: Box, width: number): number {
+  if (spot === "left") return bar.x - LABEL_SPACE;
+  if (spot === "right" || spot === "right-above" || spot === "right-below") return width - bar.x - bar.w - LABEL_SPACE;
+  if (spot === "above" || spot === "below") return width - bar.x;
+  return width;
+}
+
+const meet = (a: Box, b: Box, pad = 0) => a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
+const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
+/** The longest start of `name` that fits `room` beside the share, with "…" where it was cut
+ * ("" when fewer than four characters would be left). */
+export function fitName(share: string, name: string, room: number, measure: LabelRoom["measure"]): string {
+  if (!name || measure(share, name) <= room) return name;
+  for (let n = name.length - 1; n >= 4; n--) {
+    const cut = `${name.slice(0, n).trimEnd()}…`;
+    if (measure(share, cut) <= room) return cut;
+  }
+  return "";
+}
+
+/** Place the names in the order given (the most important first): each takes the best place
+ * beside its point that stays inside the picture and covers no other name and no bar, preferring
+ * places off the bands and with the whole name; a name that fits nowhere is left out (the point
+ * still says it when chosen, and the strip above the river names the largest ends). */
+export function placeLabels(wants: LabelWant[], o: LabelRoom): PlacedLabel[] {
+  const placed: PlacedLabel[] = [];
+  for (const want of wants) {
+    let best: { cost: number; label: PlacedLabel } | null = null;
+    want.spots.forEach((spot, k) => {
+      const space = spotSpace(spot, want.bar, o.width);
+      const names = [...new Set([fitName(want.share, want.name, space, o.measure), fitName(want.share, want.name, Math.min(space, NAME_SHORT), o.measure), ""])];
+      for (const name of names) {
+        const box = spotBox(spot, want.bar, o.measure(want.share, name), o.line);
+        if (box.x < 0 || box.y < 0 || box.x + box.w > o.width || box.y + box.h > o.height) continue;
+        if (placed.some((p) => meet(p.box, box, 2))) continue;
+        if (o.bars.some((b) => meet(b, box))) continue;
+        const onBands = Math.min(1, o.bands.reduce((s, b) => s + overlap(b, box), 0) / (box.w * box.h || 1));
+        const short = name === want.name ? 0 : name ? SHORT_NAME_COST : NO_NAME_COST;
+        const cost = k * SPOT_COST + short + onBands * BAND_COST;
+        if (!best || cost < best.cost) best = { cost, label: { node: want.node, box, share: want.share, name } };
+      }
+    });
+    if (best) placed.push((best as { label: PlacedLabel }).label);
+  }
+  return placed;
+}
+
+/** A band as boxes along it, `steps` of them, each holding the part of the ribbon over its width. */
+export function bandBoxes(b: RiverBand, steps = 10): Box[] {
+  const mid = (b.x0 + b.x1) / 2;
+  const at = (t: number, y0: number, y1: number): [number, number] => {
+    const u = 1 - t;
+    return [u * u * u * b.x0 + 3 * u * u * t * mid + 3 * u * t * t * mid + t * t * t * b.x1, u * u * u * y0 + 3 * u * u * t * y0 + 3 * u * t * t * y1 + t * t * t * y1];
+  };
+  const out: Box[] = [];
+  let prev = at(0, b.y0, b.y1);
+  for (let i = 1; i <= steps; i++) {
+    const cur = at(i / steps, b.y0, b.y1);
+    const top = Math.min(prev[1], cur[1]);
+    const bottom = Math.max(prev[1], cur[1]) + b.h;
+    out.push({ x: prev[0], y: top, w: cur[0] - prev[0], h: bottom - top });
+    prev = cur;
+  }
+  return out;
 }

@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { AccountTraceView, TraceView } from "../api/types";
 import colonial from "../../fixtures/btc_trace_colonial.json";
+import large from "../../fixtures/btc_trace_large.json";
 import fanin from "../../fixtures/btc_trace_fanin.json";
 import bridge from "../../fixtures/eth_trace_bridge.json";
 import sdny from "../../fixtures/tron_trace_sdny.json";
 import { buildDisplay, defaultMinShareBp } from "./graph";
 import { NODE_STYLES } from "./meaning";
 import { toTrace } from "./model";
-import { graphCaption, graphPicture, shapePath } from "./reportGraph";
+import { GRAPH_FONT, GRAPH_LINE, graphCaption, graphPicture, graphText, shapePath } from "./reportGraph";
 
 const traces: [string, TraceView | AccountTraceView][] = [
   ["Colonial (Bitcoin, forward)", colonial as unknown as TraceView],
@@ -72,4 +73,49 @@ describe("the graph as a report picture (ADR-0058)", () => {
     const t = toTrace(colonial as unknown as TraceView);
     expect(graphPicture({ ...t, graph: { nodes: t.graph.nodes.slice(0, 1), edges: [] } })).toBeNull();
   });
+
+  // ADR-0085: the words are printed at a size that can be read, so on a large graph some would print
+  // over others; those are left out and the caption says how many.
+  it.each([...traces, ["a large Bitcoin trace", large as unknown as TraceView] as [string, TraceView]])(
+    "prints no word over another or over a point, at the layout's size and larger: %s",
+    (_, view) => {
+      const p = graphPicture(view)!;
+      const width = (text: string, size: number, bold: boolean) => text.length * size * (bold ? 0.6 : 0.55);
+      for (const grow of [1, 1.6, 2.4]) {
+        const nameSize = GRAPH_FONT * grow;
+        const amountSize = GRAPH_FONT * 0.88 * grow;
+        const w = graphText(p, nameSize, amountSize, width);
+        type B = { x0: number; y0: number; x1: number; y1: number; who: string };
+        const boxes: B[] = p.points.map((n, i) => ({ x0: n.x - n.size / 2, y0: n.y - n.size / 2, x1: n.x + n.size / 2, y1: n.y + n.size / 2, who: `point ${i}` }));
+        p.points.forEach((n, i) =>
+          w.lines[i]!.forEach((text, k) => {
+            const tw = width(text, nameSize, k === 0);
+            const base = n.y + n.size / 2 + 5 + (k + 1) * w.gap;
+            boxes.push({ x0: n.x - tw / 2, y0: base - nameSize * 0.9, x1: n.x + tw / 2, y1: base + nameSize * 0.2, who: `words of ${i}` });
+          }),
+        );
+        p.lines.forEach((l, i) => {
+          if (!w.amounts[i]) return;
+          const tw = width(l.label, amountSize, false);
+          boxes.push({ x0: l.lx - tw / 2, y0: l.ly - amountSize * 0.65, x1: l.lx + tw / 2, y1: l.ly + amountSize * 0.5, who: `amount ${i}` });
+        });
+        for (let a = 0; a < boxes.length; a++)
+          for (let b = a + 1; b < boxes.length; b++) {
+            const x = boxes[a]!;
+            const y = boxes[b]!;
+            const over = x.x0 < y.x1 && y.x0 < x.x1 && x.y0 < y.y1 && y.y0 < x.y1;
+            if (over && x.who.startsWith("point") && y.who.startsWith("point")) continue;
+            expect(over, `${x.who} and ${y.who} at ${grow}x`).toBe(false);
+          }
+        // Only whole lines are left out, each counted; the start keeps its name.
+        p.points.forEach((n, i) => expect(n.lines.slice(0, w.lines[i]!.length)).toEqual(w.lines[i]));
+        expect(w.dropped).toBe(p.points.filter((n, i) => w.lines[i]!.length < n.lines.length).length);
+        const seed = p.points.findIndex((n) => n.key === "seed");
+        if (seed >= 0) expect(w.lines[seed]!.length).toBeGreaterThan(0);
+        expect(w.gap).toBeGreaterThanOrEqual(GRAPH_LINE);
+        // A transfer's amount is only left out, never changed.
+        p.lines.forEach((l, i) => expect(!w.amounts[i] || l.label !== "").toBe(true));
+      }
+    },
+  );
 });

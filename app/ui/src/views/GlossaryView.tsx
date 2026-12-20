@@ -7,18 +7,42 @@ import { RuleHeading, RuleMethod } from "../components/Why";
 import { GROUP_NAMES, GROUP_ORDER, type GlossaryEntry, entry, entryRules, searchGlossary } from "../lib/glossary";
 import { href } from "../lib/route";
 
-function Entry({ e, current }: { e: GlossaryEntry; current: boolean }) {
+function Entry({ e, current, query }: { e: GlossaryEntry; current: boolean; query: string }) {
   const rules = entryRules(e);
   const see = (e.see ?? []).map(entry).filter((x): x is GlossaryEntry => x !== undefined);
+  // The longer text opens in place (ADR-0055, ADR-0085): open at the word a link asked for, and
+  // where a search matched inside it.
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const longText = (e.long ?? []).join(" ").toLowerCase();
+  const seeAlso =
+    see.length > 0 ? (
+      <p className="small muted">
+        See also:{" "}
+        {see.map((s, i) => (
+          <span key={s.id}>
+            {i > 0 && ", "}
+            <a href={href({ page: "glossary", term: s.id })}>{s.term}</a>
+          </span>
+        ))}
+      </p>
+    ) : null;
+  const more = (e.long ?? []).length > 0;
+  const matchedInside = words.length > 0 && words.some((w) => longText.includes(w) && !`${e.term} ${e.short}`.toLowerCase().includes(w));
   return (
     <article id={`term-${e.id}`} className={`glossary-entry${current ? " current" : ""}`} aria-labelledby={`term-${e.id}-name`} tabIndex={-1}>
       <h3 id={`term-${e.id}-name`}>
         <a href={href({ page: "glossary", term: e.id })}>{e.term}</a>
       </h3>
       <p>{e.short}</p>
-      {(e.long ?? []).map((p, i) => (
-        <p key={i}>{p}</p>
-      ))}
+      {more && (
+        <details className="fold glossary-more" open={current || matchedInside}>
+          <summary>More about “{e.term}”</summary>
+          {(e.long ?? []).map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+          {seeAlso}
+        </details>
+      )}
       {rules.length > 0 && (
         <details className="glossary-rules" open={current}>
           <summary>{rules.length === 1 ? "How the app decides it" : `How the app decides it (${rules.length} rules)`}</summary>
@@ -31,17 +55,7 @@ function Entry({ e, current }: { e: GlossaryEntry; current: boolean }) {
           ))}
         </details>
       )}
-      {see.length > 0 && (
-        <p className="small muted">
-          See also:{" "}
-          {see.map((s, i) => (
-            <span key={s.id}>
-              {i > 0 && ", "}
-              <a href={href({ page: "glossary", term: s.id })}>{s.term}</a>
-            </span>
-          ))}
-        </p>
-      )}
+      {!more && seeAlso}
     </article>
   );
 }
@@ -100,7 +114,7 @@ export function GlossaryView({ term }: { term?: string }) {
                 {GROUP_NAMES[g]}
               </h2>
               {list.map((e) => (
-                <Entry key={e.id} e={e} current={known && e.id === term} />
+                <Entry key={e.id} e={e} current={known && e.id === term} query={query} />
               ))}
             </section>
           );

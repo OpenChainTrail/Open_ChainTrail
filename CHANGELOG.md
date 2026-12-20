@@ -6,6 +6,20 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ## Unreleased (on main)
 
+**A calmer screen**
+- River names no longer print over each other or off the edge; a crowded name is shortened, its share always
+  shown. The bands are ordered so they do not cross, and with motion stopped no moving dots are left on them.
+- The Export menu is in four groups: Reports, Data, Evidence and Picture. A trace's full report can now be saved
+  as one HTML file, as a case report already could.
+- The Glossary and Labels pages show the short form first; each word's longer text and the list of label packs
+  open in place, with a search for a pack's source.
+- On a small screen with a case open, the saved trace starts higher: the notes above it are one line each.
+- The Route table fits beside the results panel, and nothing makes a phone-sized window scroll sideways.
+- In reports, the graph's names never print over each other (on a large trace some small points' names are left
+  out, and the caption says so); the short report prints the start transaction in full.
+- The motion button says "Start motion" or "Stop motion" everywhere; the Help sheet dims the page behind it in
+  the dark theme too.
+
 **Clearer answers**
 - An end that no label names is never called a service "other than exchanges": it may well be an exchange,
   and the answer now says so, in the same words as the advice under it.

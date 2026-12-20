@@ -10,7 +10,8 @@
 import fontkit from "@pdf-lib/fontkit";
 import { type PDFFont, type PDFImage, type PDFPage, PDFDocument, rgb } from "pdf-lib";
 import type { Block, ReportDoc, RouteStep } from "./report";
-import { GRAPH_FONT, type GraphPicture } from "./reportGraph";
+import { formatInt } from "./format";
+import { GRAPH_FONT, type GraphPicture, graphText } from "./reportGraph";
 import {
   AMBER as AMBER_COLOUR,
   AMBER_TEXT,
@@ -241,7 +242,7 @@ const NO_PAGE = "00";
 
 /** Said under a report's cover: this file has no tags for a screen reader to follow. */
 export const PDF_UNTAGGED =
-  "For a screen reader: this PDF has no tags for its headings and tables. A case's report saved as HTML (Report on this case, Save as HTML) has the same content with headings and tables a screen reader can follow.";
+  "For a screen reader: this PDF has no tags for its headings and tables. The same report saved as HTML (a trace's Export menu, Save report (HTML); a case's Report on this case, Save as HTML) has the same content with headings and tables a screen reader can follow.";
 
 /** Places blocks on pages, top to bottom. */
 class Layout {
@@ -770,10 +771,23 @@ class Layout {
       const room = (this.y - MARGIN.bottom - fixed) / p.height;
       if (room < scale && room >= Math.max(GRAPH_INLINE, scale * 0.72)) scale = room;
     }
+    const amount: Style = { face: "regular", size: Math.max(4, GRAPH_FONT * 0.88 * scale), color: INK };
+    const name: Style = { face: "bold", size: Math.max(4.2, GRAPH_FONT * scale), color: INK };
+    const rest: Style = { ...name, face: "regular" };
+    // The words at the size they print, kept where they cover nothing (ADR-0085): text is never
+    // smaller than it can be read, so on a large graph some smaller points' words are left out.
+    const words = graphText(p, name.size / scale, amount.size / scale, (text, size, bold) => this.type.width(text, bold ? "bold" : "regular", size * scale) / scale);
+    const said =
+      words.dropped > 0
+        ? [
+            ...caption,
+            `At this size, the words of ${formatInt(words.dropped)} smaller point${words.dropped === 1 ? "" : "s"} are left out where they would print over others; every point is in the tables.`,
+          ]
+        : caption;
     const keyH = this.graphKey(p.kinds, 0, 0, this.width - pad * 2, false);
     const h = p.height * scale + pad * 3 + keyH;
     this.space(14);
-    this.ensure(titleH + h + captionH(this.width));
+    this.ensure(titleH + h + said.reduce((a, t) => a + this.type.wrap(t, STYLES.small.face, STYLES.small.size, this.width).length * lineHeight(STYLES.small) + 3, 0));
     this.headingPages[ordinal] = this.pages.length;
     this.paragraph(title, STYLES.h2);
     this.rule(this.y - 2.5, RULE, 0.6);
@@ -789,10 +803,9 @@ class Layout {
       this.page.drawSvgPath(l.path, { x: ox, y: oy, scale, borderColor: TRAIL, borderWidth: l.width, borderOpacity: 0.85, ...(l.dash ? { borderDashArray: l.dash } : {}) });
       this.page.drawSvgPath(l.head, { x: ox, y: oy, scale, color: TRAIL, borderWidth: 0 });
     }
-    const amount: Style = { face: "regular", size: Math.max(4, GRAPH_FONT * 0.88 * scale), color: INK };
-    for (const l of p.lines) if (l.label) this.centred(l.label, X(l.lx), Y(l.ly) - amount.size * 0.3, amount, true);
-    const name: Style = { face: "bold", size: Math.max(4.2, GRAPH_FONT * scale), color: INK };
-    const rest: Style = { ...name, face: "regular" };
+    p.lines.forEach((l, i) => {
+      if (words.amounts[i]) this.centred(l.label, X(l.lx), Y(l.ly) - amount.size * 0.3, amount, true);
+    });
     for (const n of p.points) {
       const colour = c(NODE_COLOURS[n.key]);
       const at = { x: X(n.x), y: Y(n.y) };
@@ -809,12 +822,13 @@ class Layout {
         borderWidth: seed || n.lead ? 2.4 : 1,
         ...(n.outline === "dashed" ? { borderDashArray: [4, 3] } : n.outline === "dotted" ? { borderDashArray: [1.2, 2.4] } : {}),
       });
-      n.lines.forEach((text, k) => this.centred(text, at.x, Y(n.y + n.size / 2 + 5 + (k + 1) * 14.5) + name.size * 0.3, k === 0 ? name : rest));
+      // On the paper's colour, so a line that passes behind does not cross the words.
+      (words.lines[p.points.indexOf(n)] ?? []).forEach((text, k) => this.centred(text, at.x, Y(n.y + n.size / 2 + 5 + (k + 1) * words.gap) + name.size * 0.3, k === 0 ? name : rest, true));
     }
     this.rule(top - h + keyH + pad * 0.8, RULE, 0.5, MARGIN.left + pad, this.width - pad * 2);
     this.graphKey(p.kinds, MARGIN.left + pad, top - h + keyH + pad * 0.3, this.width - pad * 2, true);
     this.y = top - h - 5;
-    for (const t of caption) {
+    for (const t of said) {
       this.paragraph(t, STYLES.small);
       this.y -= 3;
     }

@@ -204,9 +204,11 @@ export function RouteView({
                 <th scope="col">To</th>
                 <th scope="col">What</th>
                 <th scope="col" className="num">
-                  Traced amount
+                  Traced amount<span className="route-known-under"> and how it is known</span>
                 </th>
-                <th scope="col">How the amount is known</th>
+                <th scope="col" className="route-known">
+                  How the amount is known
+                </th>
                 {crossing && <th scope="col">Chain</th>}
               </tr>
             </thead>
@@ -214,6 +216,17 @@ export function RouteView({
               {table.rows.flatMap((r, i) => {
                 const on = selected.has(r.edge);
                 const what = rowWhat(r);
+                const known = (
+                  <>
+                    <span className={r.basis === "allocation" ? "tag-allocated" : "route-fact"}>{basisWords(t, r.basis)}</span>
+                    {r.certain !== null && (
+                      <div className="small muted">
+                        at least <Amount units={r.certain} asset={r.asset} /> whatever the rule
+                      </div>
+                    )}
+                    {r.cross && <div className="small muted">the traced part of the transfer into the bridge</div>}
+                  </>
+                );
                 const out = [];
                 if (first && i === table.allocatedFrom) {
                   out.push(
@@ -299,16 +312,10 @@ export function RouteView({
                           formatShare(r.equiv, t.seedAmount)
                         )}
                       </div>
+                      {/* In a narrow board how the amount is known goes under it, and its column is left out (ADR-0085). */}
+                      <div className="route-known-under">{known}</div>
                     </td>
-                    <td>
-                      <span className={r.basis === "allocation" ? "tag-allocated" : "route-fact"}>{basisWords(t, r.basis)}</span>
-                      {r.certain !== null && (
-                        <div className="small muted">
-                          at least <Amount units={r.certain} asset={r.asset} /> whatever the rule
-                        </div>
-                      )}
-                      {r.cross && <div className="small muted">the traced part of the transfer into the bridge</div>}
-                    </td>
+                    <td className="route-known">{known}</td>
                     {crossing && (
                       <td>
                         {CHAIN_NAMES[t.chain]}
