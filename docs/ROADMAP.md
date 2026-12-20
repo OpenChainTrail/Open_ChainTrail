@@ -1131,6 +1131,17 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       of an imported case (`cases/imported_text.rs`), refused in words with the place named; imports read into
       typed records with each trace kept as received text (a 30.5 MiB file at 5.5 times its size); PRIVACY.md's
       update check, the explorers and OFAC's store in "Who sees your lookups"; the README checks a download first
+- [x] The victim's answer and the report to hand over (ADR-0089): the Story's headline in the money paid where a
+      trace starts from the person's own payment (`lib/storyMoney.ts`; "your" at Standard, never for a documented
+      case, `lib/documented.ts`), one sentence under it, the rest in folds, the panel beside it to its actions;
+      "Report for the police (PDF)" runs Verify facts through `lib/tasks.ts` and saves the short report with the
+      result, or at once unchecked (`lib/policeReport.ts`, `components/board/police.tsx`), first in the Export menu;
+      "Look it up on Tron" under a not-found (`lib/otherChains.ts`, `components/OtherChains.tsx`); "Were you
+      scammed? Start here" (`components/ScamStart.tsx`); River and 3D under "More views" (`moreViews`); captions
+      never under 11 px, the one under the pointer shown when the graph is too small (`captionsShown`); the Route
+      table's amount second; selects, placeholders and dark buttons at contrast; no PDF page left under a third
+      full, the pack appendix to the packs a trace shows (`usedPacks`), every Excel sheet set up to print
+      (`printsLandscape`, `pagesWide`, `printTitles`)
 
 ## Later
 - Watchlists and alerts when traced funds move

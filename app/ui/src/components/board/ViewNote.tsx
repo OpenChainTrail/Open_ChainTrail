@@ -1,8 +1,8 @@
 // The line above the graph, never over it (ADR-0082): what the opening view shows (the start and
 // the main route at a size to read, with "Show the whole graph"), then what the graph leaves out
 // (flows hidden under the slider's share, groups and runs, points not linked to the start, points
-// hidden by the investigator); closed for this board with its ×. Nothing while there is nothing
-// to say.
+// hidden by the investigator), and, at a size too small for captions, how to read one (ADR-0089);
+// closed for this board with its ×. Nothing while there is nothing to say.
 
 import { formatInt } from "../../lib/format";
 import type { Display } from "../../lib/graph";
@@ -11,6 +11,7 @@ import type { OpeningFit } from "../GraphCanvas";
 export function ViewNote({
   display,
   openFit,
+  captions = true,
   account,
   onFit,
   onShowAll,
@@ -19,6 +20,8 @@ export function ViewNote({
   display: Display;
   /** What the graph's opening view shows (null once anything else moved it). */
   openFit: OpeningFit | null;
+  /** Captions are drawn: false while the view is too small for them (ADR-0089). */
+  captions?: boolean;
   /** An Ethereum, rollup or Tron trace: its graph has points, not addresses. */
   account: boolean;
   /** Show the whole graph. */
@@ -29,7 +32,8 @@ export function ViewNote({
 }) {
   const countsNote = display.hidden > 0 || display.unlinked > 0 || display.groups.size > 0 || display.leftOut > 0;
   const fitNote = openFit === "main" || openFit === "end";
-  if (!countsNote && !fitNote) return null;
+  const smallNote = !captions && !fitNote;
+  if (!countsNote && !fitNote && !smallNote) return null;
   const inGroups = display.total - display.shown - display.hidden - display.unlinked;
   return (
     <div className="view-note" role="status">
@@ -41,6 +45,11 @@ export function ViewNote({
               Show the whole graph
             </button>
             {countsNote && ". "}
+          </span>
+        )}
+        {smallNote && (
+          <span className="small-note">
+            At this size names and amounts are not drawn: point at one to read it, or zoom in.{countsNote && " "}
           </span>
         )}
         {countsNote && (

@@ -20,10 +20,13 @@ const PORT = 4179;
 const BASE = `http://127.0.0.1:${PORT}`;
 
 /** Readable (ADR-0067 point 2): captions are drawn at 13 px, and every view the app works out
- * keeps them between 11 and 14 px on screen (a little allowance for rounding). */
+ * keeps them between 11 and 14 px on screen (a little allowance for rounding); the main route
+ * too, which ADR-0082 let open at 10 px (ADR-0089). */
 const MIN_ZOOM = 11 / 13 - 0.005;
-// The whole main route may open with captions at 10 px, so that it shows start to end (ADR-0082).
-const MIN_ROUTE_ZOOM = 10 / 13 - 0.005;
+/** No caption or amount is ever drawn smaller than this on screen; a view too small for them
+ * draws none and shows the one under the pointer at the page's text size (ADR-0089). */
+const MIN_CAPTION_PX = 11;
+const MIN_PEEK_PX = 12;
 /** The first view's share of the canvas, and the zoom a small graph may open at (GraphCanvas). */
 const MIN_FILL = 0.5;
 const MAX_FIT_ZOOM = 14 / 13;
@@ -135,6 +138,21 @@ function measure() {
   return { zoom: cy.zoom(), nodes: nodes.length, nodeOverlaps, labelOverlaps, leadInView, seedInView, note, pos, fill };
 }
 
+/** Runs in the page: how many captions and amounts are drawn, and the smallest on screen (px). */
+function captionSizes() {
+  const cy = window.__chaintrailCy;
+  const zoom = cy.zoom();
+  let drawn = 0;
+  let smallest = null;
+  cy.elements(":visible").forEach((el) => {
+    if (!String(el.data("label") ?? "") || el.style("label") === "" || Number(el.style("text-opacity")) === 0) return;
+    drawn++;
+    const px = parseFloat(el.style("font-size")) * zoom;
+    smallest = smallest === null ? px : Math.min(smallest, px);
+  });
+  return { zoom, drawn, smallest };
+}
+
 async function waitForServer() {
   for (let i = 0; i < 100; i++) {
     // A server left on the port (another run's) would answer for this one: stop instead.
@@ -176,9 +194,11 @@ try {
     await page.waitForSelector(".summary-amount", { timeout: 30000 });
     await page.waitForTimeout(900);
     const m = await page.evaluate(measure);
-    const wholeRoute = /^The start and the main route/.test(m.note ?? "");
     const fromEnd = /^The end of the main route/.test(m.note ?? "");
-    if (m.zoom < (wholeRoute ? MIN_ROUTE_ZOOM : MIN_ZOOM)) fail(`opens at zoom ${m.zoom.toFixed(2)} (labels too small to read)`);
+    if (m.zoom < MIN_ZOOM) fail(`opens at zoom ${m.zoom.toFixed(2)} (labels too small to read)`);
+    const opened = await page.evaluate(captionSizes);
+    if (opened.smallest !== null && opened.smallest < MIN_CAPTION_PX - 0.05) fail(`opens with captions drawn at ${opened.smallest.toFixed(1)} px`);
+    if (opened.drawn === 0) fail("opens with no caption drawn");
     if (m.zoom > MAX_FIT_ZOOM + 0.005) fail(`opens at zoom ${m.zoom.toFixed(2)} (captions over 14 px)`);
     // The start is on screen, unless the view says it opens on the end of a route too long to
     // show whole (ADR-0082: the answer on screen first).
@@ -536,6 +556,56 @@ try {
       await page.waitForTimeout(500);
       if (page.url() === before || !account.arrivals.some((a) => page.url().includes(a.tx_hash)))
         fail("Enter on a lead's Continue link does not continue the trace");
+    }
+    // The whole graph ("Fit"): no caption is drawn under 11 px; where the view is too small for
+    // them, none is drawn, the line above the graph says how to read one, and pointing at a
+    // point shows its caption at the page's text size (ADR-0089).
+    await page.getByRole("button", { name: "Fit", exact: true }).click();
+    await page.waitForTimeout(900);
+    const fitted = await page.evaluate(captionSizes);
+    if (fitted.smallest !== null && fitted.smallest < MIN_CAPTION_PX - 0.05) fail(`the whole graph draws captions at ${fitted.smallest.toFixed(1)} px`);
+    if (fitted.zoom * 13 < MIN_CAPTION_PX - 0.01) {
+      if (fitted.drawn > 0) fail(`the whole graph, too small for captions, still draws ${fitted.drawn}`);
+      if (!/names and amounts are not drawn/.test((await page.locator(".small-note").textContent().catch(() => "")) ?? ""))
+        fail("the whole graph hides its captions and nothing says how to read one");
+      // Nothing chosen: a chosen point's caption stays shown (the keyboard's way to read one).
+      await page.locator(".canvas").focus();
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(150);
+      if (await page.$(".graph-peek")) fail("with nothing chosen and nothing pointed at, a caption is shown");
+      const at = await page.evaluate(() => {
+        const cy = window.__chaintrailCy;
+        const box = cy.container().getBoundingClientRect();
+        const n = cy.nodes(".seed").first();
+        const p = n.renderedPosition();
+        return { x: box.left + p.x, y: box.top + p.y, label: String(n.data("label") ?? "").replace(/\s+/g, " ").trim() };
+      });
+      await page.mouse.move(at.x, at.y);
+      const peek = await page.waitForSelector(".graph-peek", { timeout: 2000 }).catch(() => null);
+      if (!peek) fail("pointing at a point of the whole graph shows no caption");
+      else {
+        const px = await peek.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+        const text = ((await peek.textContent()) ?? "").replace(/\s+/g, " ").trim();
+        if (px < MIN_PEEK_PX) fail(`the caption shown under the pointer is ${px} px`);
+        if (text !== at.label) fail(`the caption shown under the pointer reads "${text}", the point's is "${at.label}"`);
+      }
+      await page.mouse.move(2, 2);
+      await page.waitForTimeout(200);
+      const left = await page.evaluate(() => ({ opacity: window.__chaintrailCy.nodes().first().style("text-opacity"), peek: !!document.querySelector(".graph-peek") }));
+      if (Number(left.opacity) !== 0) fail("captions are drawn again at a size too small for them");
+      if (left.peek) fail("the caption stays shown once the pointer has left its point");
+      // The keyboard: the chosen point's caption is shown while it is chosen.
+      // (Choosing it brings it into view, which may zoom in far enough to draw every caption.)
+      await page.keyboard.press("ArrowRight");
+      await page.waitForTimeout(700);
+      const chosen = await page.evaluate(() => {
+        const cy = window.__chaintrailCy;
+        const n = cy.nodes(":selected").first();
+        return n.empty() ? null : { label: String(n.data("label") ?? "").replace(/\s+/g, " ").trim(), far: cy.zoom() * 13 < 10.99 };
+      });
+      const peekText = await page.$eval(".graph-peek", (e) => (e.textContent ?? "").replace(/\s+/g, " ").trim()).catch(() => null);
+      if (chosen?.far && peekText !== chosen.label) fail(`a point chosen with the keys shows "${peekText}" over the graph, its caption is "${chosen.label}"`);
+      if (chosen && !chosen.far && peekText !== null) fail("captions are drawn and a caption is shown over the graph as well");
     }
     if (errors.length) fail(`console errors: ${errors.slice(0, 2).join(" | ")}`);
     console.log(

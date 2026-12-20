@@ -11,7 +11,7 @@ import { onThemeChange } from "../lib/theme";
 import { CAMERA_MAX_ZOOM, CAMERA_MIN_ZOOM, type Camera, cameraOf, panFor } from "../lib/camera";
 import cytoscape, { type Core, type EdgeSingular, type Position } from "cytoscape";
 import dagre from "cytoscape-dagre";
-import { type Display, type Palette, graphStyle, isGroupId, labelWidth } from "../lib/graph";
+import { CAPTION_UNITS, type Display, MIN_CAPTION_PX, type Palette, captionsShown, graphStyle, isGroupId, labelWidth } from "../lib/graph";
 import { graphKey } from "../lib/shortcuts";
 import type { NodeStyleKey } from "../lib/meaning";
 import { NODE_STYLES } from "../lib/meaning";
@@ -49,12 +49,13 @@ export interface GraphControls {
   placeOf: (id: string) => { x: number; y: number } | null;
 }
 
-/** A point's caption is drawn at this size in the graph's own units (lib/graph.ts). */
-const CAPTION_PX = 13;
+/** A point's caption and an amount are drawn at this size in the graph's own units (lib/graph.ts). */
+const CAPTION_PX = CAPTION_UNITS;
 /** The views the app works out (opening, a lead chosen, F) keep captions between 11 and 14 px
  * on screen (review 5, M4: they ranged from 9.6 to 20.8 px; ADR-0067). Below the lower bound a
- * view shows less of the graph instead; "Fit" can still show the whole graph as an overview. */
-const MIN_READABLE_ZOOM = 11 / CAPTION_PX;
+ * view shows less of the graph instead; "Fit" can still show the whole graph as an overview,
+ * its captions hidden then and shown one at a time where the pointer is (ADR-0089). */
+const MIN_READABLE_ZOOM = MIN_CAPTION_PX / CAPTION_PX;
 /** Small graphs fill the canvas up to this zoom; above it, captions would outgrow the page's text. */
 const MAX_FIT_ZOOM = 14 / CAPTION_PX;
 /** "Fit" shows even the largest graph whole (as an overview: labels are not readable). */
@@ -108,15 +109,29 @@ function readPalette(): Palette {
 
 type Eles = Pick<cytoscape.Collection, "boundingBox" | "empty" | "nonempty">;
 
+/** A caption shown over the graph while captions are not drawn (ADR-0089): a point's under
+ * it, an amount above its line, where they are on the canvas. */
+type Peek = { id: string; text: string; x: number; y: number; edge: boolean };
+
+function peekOf(cy: Core, id: string | null): Peek | null {
+  if (!id) return null;
+  const el = cy.getElementById(id);
+  if (el.empty() || !el.visible()) return null;
+  const text = String(el.data("label") ?? "").trim();
+  if (!text) return null;
+  if (el.isNode()) {
+    const p = el.renderedPosition();
+    return { id, text, x: p.x, y: p.y + el.renderedOuterHeight() / 2 + 4, edge: false };
+  }
+  const m = (el as EdgeSingular).renderedMidpoint();
+  return { id, text, x: m.x, y: m.y - 6, edge: true };
+}
+
 /** What the opening view shows: the whole graph, or, when the whole graph would only fit with
  * captions too small to read, the start and the main route (the selected lead's, the answer's
  * route by ADR-0080), or, when even that is longer than the canvas, the end of the main route
  * and the part before it: the answer on screen (ADR-0082). */
 export type OpeningFit = "whole" | "main" | "end";
-
-/** The main route may open a little smaller than other views, captions at 10 px, so that it
- * shows from start to end (ADR-0082). */
-const ROUTE_MIN_ZOOM = 10 / CAPTION_PX;
 
 /** The opening view (review 5, M4). The whole graph, captions included, with a margin, if
  * that keeps them readable; else the start and the main route at a readable size; and if
@@ -145,12 +160,8 @@ function openingView(cy: Core): OpeningFit {
   const sb = seed.boundingBox();
   const fromLeft = (sb.x1 + sb.x2) / 2 <= (mb.x1 + mb.x2) / 2;
   cy.stop(true);
-  if (fitOf(mb) >= ROUTE_MIN_ZOOM) {
-    // The whole main route, start to end, a little smaller.
-    const zoom = fitOf(mb);
-    cy.viewport({ zoom, pan: { x: PAD.left + w / 2 - zoom * (mb.x1 + mb.w / 2), y: PAD.top + h / 2 - zoom * (mb.y1 + mb.h / 2) } });
-    return "main";
-  }
+  // (ADR-0082 let the whole main route open a little smaller, captions at 10 px; ADR-0089 keeps
+  // every worked-out view at 11 px or more, so a route that long opens from its end.)
   // From the end: the answer sits at the edge the route ends at (the right going forward, the
   // left going back), the route reaching back across the canvas towards the start.
   const zoom = MIN_READABLE_ZOOM;
@@ -640,6 +651,7 @@ export function GraphCanvas({
   minimap = true,
   onDragNode,
   onFit,
+  onCaptions,
   onMenu,
   marks,
   pins,
@@ -673,6 +685,8 @@ export function GraphCanvas({
    * route only, to keep the text readable; "end": the end of that route and the part before
    * route), and null once anything else moves it. */
   onFit?: (fit: OpeningFit | null) => void;
+  /** Told whether captions are drawn: false while the view is too small for them (ADR-0089). */
+  onCaptions?: (shown: boolean) => void;
   /** Open the menu of a drawn point (ADR-0073) at a place in the window: a right-click, or the
    * menu key or Shift+F10 on the selected point. */
   onMenu?: (id: string, at: { x: number; y: number }) => void;
@@ -711,6 +725,43 @@ export function GraphCanvas({
   onDragRef.current = onDragNode;
   const onFitRef = useRef(onFit);
   onFitRef.current = onFit;
+  const onCaptionsRef = useRef(onCaptions);
+  onCaptionsRef.current = onCaptions;
+  /** Captions are not drawn at this zoom (ADR-0089): the stylesheet without them is in force. */
+  const far = useRef(false);
+  /** The point or amount under the pointer, and the selection, whose caption is shown over the
+   * graph while captions are not drawn. */
+  const hovered = useRef<string | null>(null);
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
+  const [peek, setPeek] = useState<Peek | null>(null);
+  const peekFrame = useRef(0);
+  /** Show the caption of what is under the pointer, else of the selection (next frame). */
+  const showPeek = (cy: Core) => {
+    cancelAnimationFrame(peekFrame.current);
+    peekFrame.current = requestAnimationFrame(() => {
+      if (cyRef.current !== cy) return;
+      setPeek(far.current ? peekOf(cy, hovered.current ?? selectedRef.current?.id ?? null) : null);
+    });
+  };
+  /** Captions drawn or not, by the zoom; the stylesheet changes only when that changes. */
+  const fitCaptions = (cy: Core) => {
+    const off = !captionsShown(cy.zoom());
+    if (off === far.current) return;
+    far.current = off;
+    cy.style(graphStyle(readPalette(), reducedMotion(), !off));
+    onCaptionsRef.current?.(!off);
+  };
+  /** Run `f` with every caption drawn (a picture of the graph has them, whatever the zoom). */
+  const withCaptions = <T,>(cy: Core, f: () => T): T => {
+    if (!far.current) return f();
+    cy.style(graphStyle(readPalette(), reducedMotion(), true));
+    try {
+      return f();
+    } finally {
+      cy.style(graphStyle(readPalette(), reducedMotion(), false));
+    }
+  };
   const onMenuRef = useRef(onMenu);
   onMenuRef.current = onMenu;
   const marksRef = useRef(marks);
@@ -798,18 +849,40 @@ export function GraphCanvas({
       if (onMenuRef.current) e.preventDefault();
     };
     host.current.addEventListener("contextmenu", noMenu);
+    // Cytoscape says nothing when the pointer leaves the canvas from over a point.
+    host.current.addEventListener("mouseleave", () => {
+      hovered.current = null;
+      showPeek(cy);
+    });
     // Where the graph is looked at, once a move (a drag, the wheel, a fit) has settled.
     let settle: ReturnType<typeof setTimeout> | undefined;
     cy.on("viewport", () => {
+      fitCaptions(cy);
+      showPeek(cy);
       clearTimeout(settle);
       settle = setTimeout(() => {
         if (cyRef.current !== cy || cy.width() === 0 || cy.height() === 0 || cy.nodes().empty()) return;
         onCameraRef.current?.(cameraOf(cy.zoom(), cy.pan(), cy.width(), cy.height()));
       }, 250);
     });
-    cy.on("destroy", () => clearTimeout(settle));
+    cy.on("destroy", () => {
+      clearTimeout(settle);
+      cancelAnimationFrame(peekFrame.current);
+    });
     cy.on("mouseover", "edge", (e) => e.target.addClass("hover"));
     cy.on("mouseout", "edge", (e) => e.target.removeClass("hover"));
+    // While captions are not drawn, the one under the pointer is shown over the graph (ADR-0089).
+    cy.on("mouseover", "node, edge", (e) => {
+      hovered.current = e.target.id();
+      showPeek(cy);
+    });
+    cy.on("mouseout", "node, edge", (e) => {
+      if (hovered.current === e.target.id()) hovered.current = null;
+      showPeek(cy);
+    });
+    cy.on("position", "node", () => {
+      if (far.current) showPeek(cy);
+    });
     // Where a dragged node was picked up, and where the pointer is in the window.
     const grabbedAt = new Map<string, Position>();
     const pointer = (e: cytoscape.EventObject): { x: number; y: number } | null => {
@@ -932,7 +1005,7 @@ export function GraphCanvas({
           sel.unselect();
         });
         try {
-          return cy.png({ full: true, scale, bg: readPalette().surface });
+          return withCaptions(cy, () => cy.png({ full: true, scale, bg: readPalette().surface }));
         } finally {
           cy.batch(() => {
             dim.addClass("dim");
@@ -962,7 +1035,7 @@ export function GraphCanvas({
           marked.removeClass(MARK_CLASSES);
         });
         try {
-          return { png: cy.png({ full: false, scale: 2, bg: readPalette().surface }), points };
+          return { png: withCaptions(cy, () => cy.png({ full: false, scale: 2, bg: readPalette().surface })), points };
         } finally {
           cy.batch(() => {
             hover.addClass("hover");
@@ -1129,7 +1202,7 @@ export function GraphCanvas({
   // Follow the theme, and the system's "reduce motion" setting.
   useEffect(() => {
     const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    const restyle = () => cyRef.current?.style(graphStyle(readPalette(), reducedMotion()));
+    const restyle = () => cyRef.current?.style(graphStyle(readPalette(), reducedMotion(), !far.current));
     motion?.addEventListener("change", restyle);
     // The theme chosen in Settings, or the system's under "As the system" (`lib/theme.ts`).
     const offTheme = onThemeChange(restyle);
@@ -1200,6 +1273,7 @@ export function GraphCanvas({
     if (!cy) return;
     cy.elements().unselect();
     if (selected) cy.getElementById(selected.id).select();
+    showPeek(cy);
   }, [selected, display]);
 
   // The investigator's marks and pins (ADR-0073), drawn again whenever the graph is.
@@ -1321,6 +1395,16 @@ export function GraphCanvas({
       <div className="sr-only" aria-live="polite">
         {said}
       </div>
+      {peek && (
+        <div
+          className={peek.edge ? "graph-peek edge" : "graph-peek"}
+          style={{ left: peek.x, top: peek.y }}
+          aria-hidden="true"
+          data-peek={peek.id}
+        >
+          {peek.text}
+        </div>
+      )}
       {minimap && cyNow && <Minimap cy={cyNow} />}
       {coarse && (
         <button type="button" className="btn graph-lock" aria-pressed={!locked} onClick={() => setLocked((l) => !l)}>

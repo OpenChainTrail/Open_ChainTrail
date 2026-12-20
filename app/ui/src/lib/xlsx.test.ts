@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CELL_MAX, columnName, crc32, fitCell, safeSheetName, workbookFiles, writeXlsx, xmlText } from "./xlsx";
+import { CELL_MAX, type Sheet, columnName, crc32, fitCell, pagesWide, printTitles, printsLandscape, safeSheetName, workbookFiles, writeXlsx, xmlText } from "./xlsx";
 import { sheetRows, unzip } from "./xlsxRead.test-util";
 
 const meta = { title: "Test & <book>", created: new Date(Date.UTC(2026, 11, 11, 12, 0, 0)) };
@@ -89,6 +89,32 @@ describe("the xlsx writer", () => {
     ]);
     expect(s2).toContain('<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>');
     expect(s2).toContain('<autoFilter ref="A1:C2"/>');
+    // Printing (ADR-0089): every sheet fitted to the page width, the header row on every page,
+    // each page numbered; a narrow table upright.
+    expect(wb).toContain(`<definedName name="_xlnm.Print_Titles" localSheetId="1">'Leads'!$1:$1</definedName>`);
+    expect(wb).not.toContain(`localSheetId="0">'Report'!$1`);
+    for (const x of [s1, s2]) {
+      expect(x).toContain('<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>');
+      expect(x).toContain("<oddFooter>&amp;L&amp;A&amp;RPage &amp;P of &amp;N</oddFooter>");
+    }
+    expect(s2).toContain('<pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/>');
+  });
+
+  it("prints a table wider than an upright page landscape", () => {
+    const wide: Sheet = { name: "Transfers", header: true, widths: [40, 40, 30], rows: [["a", "b", "c"]] };
+    expect(printsLandscape(wide)).toBe(true);
+    expect(printsLandscape({ ...wide, widths: [20, 20, 20] })).toBe(false);
+    expect(printsLandscape({ name: "R", landscape: true, rows: [["x"]] })).toBe(true);
+    expect(printTitles(wide)).toBe(1);
+    // Fitted to one page across, unless that prints it too small: then a page per 200
+    // characters, the first column on each.
+    expect(pagesWide(wide)).toBe(1);
+    const data: Sheet = { ...wide, widths: Array.from({ length: 28 }, () => 28), rows: [Array.from({ length: 28 }, (_, i) => `c${i}`)] };
+    expect(pagesWide(data)).toBe(4);
+    const wb = unzip(writeXlsx([data], meta), crc32).get("xl/workbook.xml")!;
+    expect(wb).toContain(`<definedName name="_xlnm.Print_Titles" localSheetId="0">'Transfers'!$A:$A,'Transfers'!$1:$1</definedName>`);
+    expect(printTitles({ name: "R", freeze: 3, rows: [["a"], ["b"]] })).toBe(2);
+    expect(printTitles({ name: "R", rows: [["a"]] })).toBe(0);
   });
 
   it("gives the same bytes for the same workbook", () => {

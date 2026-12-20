@@ -199,13 +199,15 @@ export function RouteView({
                 <th scope="col" title="Transfers from the start of the trace, as the trace counts them">
                   Hop
                 </th>
+                {/* The amount second, so that a board narrower than the table still shows it
+                    (ADR-0089: it was the sixth column, cut off beside the results panel). */}
+                <th scope="col" className="num">
+                  Traced amount<span className="route-known-under"> and how it is known</span>
+                </th>
                 <th scope="col">When, and the transaction</th>
                 <th scope="col">From</th>
                 <th scope="col">To</th>
                 <th scope="col">What</th>
-                <th scope="col" className="num">
-                  Traced amount<span className="route-known-under"> and how it is known</span>
-                </th>
                 <th scope="col" className="route-known">
                   How the amount is known
                 </th>
@@ -279,6 +281,20 @@ export function RouteView({
                         {r.hop}
                       </button>
                     </td>
+                    <td className="num">
+                      <Amount units={r.amount} asset={r.asset} />
+                      <div className="small muted">
+                        {assetKey(r.asset) !== assetKey(t.seedAsset) ? (
+                          <>
+                            stands for <Amount units={r.equiv} asset={t.seedAsset} />
+                          </>
+                        ) : (
+                          formatShare(r.equiv, t.seedAmount)
+                        )}
+                      </div>
+                      {/* In a narrow board how the amount is known goes under it, and its column is left out (ADR-0085). */}
+                      <div className="route-known-under">{known}</div>
+                    </td>
                     <td>
                       <When trace={t} row={r} />
                       <div>
@@ -300,20 +316,6 @@ export function RouteView({
                       ) : (
                         what
                       )}
-                    </td>
-                    <td className="num">
-                      <Amount units={r.amount} asset={r.asset} />
-                      <div className="small muted">
-                        {assetKey(r.asset) !== assetKey(t.seedAsset) ? (
-                          <>
-                            stands for <Amount units={r.equiv} asset={t.seedAsset} />
-                          </>
-                        ) : (
-                          formatShare(r.equiv, t.seedAmount)
-                        )}
-                      </div>
-                      {/* In a narrow board how the amount is known goes under it, and its column is left out (ADR-0085). */}
-                      <div className="route-known-under">{known}</div>
                     </td>
                     <td className="route-known">{known}</td>
                     {crossing && (

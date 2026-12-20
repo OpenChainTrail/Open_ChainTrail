@@ -1,0 +1,194 @@
+// The Story's answer in the person's own money (ADR-0089): "About 1,685 of your 2,000 USDT
+// reached …". An outside review saw a victim read "87.60% reached services: 84.26% at ones no
+// label names …" three times and still ask what happened to their 2,000 USDT.
+//
+// It is said only where the trace starts from the person's own payment: a forward trace of a
+// whole payment, not one taken on from another trace (a continuation, a share, a look past a
+// service). A backward trace, and a trace past a service, keep the answer in shares
+// (`storyAnswer`). Nothing is worked out here that the bars do not say: each amount is a bar's
+// (or, for services some named and some not, a part of that bar's) seed equivalent, rounded and
+// said as "about". The words keep what is certain apart from what is a share or a label: a label
+// is "labelled", a service found by behaviour "behaves like" one, "possibly" where a label is
+// only a possibility; where amounts are shares the Story says so beside the headline (`sharesNote`).
+
+import { formatInt, formatShare, formatUnits, formatUnitsShort } from "./format";
+import { categoryName } from "./meaning";
+import type { Trace } from "./model";
+import { quoted, shortLabel } from "./names";
+import type { PastService } from "./nextSteps";
+import { type Outcome, type StoryAnswer, unnamedService } from "./story";
+
+export interface MoneyAnswer {
+  /** The largest end in the person's money: "About 1,685 of your 2,000 USDT reached …". */
+  headline: string;
+  /** One sentence: that share of the payment, then the next ends in money, largest first. */
+  line: string;
+}
+
+/** Whether the trace starts from the person's own payment: forward from a transaction, all of
+ * what it paid, not taken on from another trace (a continuation's share or mixing, a trail it
+ * continues, a look past a service). */
+export function fromOwnPayment(t: Trace, past: PastService): boolean {
+  return (
+    t.direction === "forward" &&
+    past === null &&
+    t.config.seedShare === null &&
+    t.config.mixedIn === null &&
+    t.config.continuedFrom === null &&
+    t.seedAmount > 0n
+  );
+}
+
+/** An amount said as "about": four significant digits, whole units from 1,000 up, trailing
+ * zeros dropped ("1,685", "58.29", "0.05017"). Integer maths only. */
+export function aboutUnits(value: bigint, decimals: number): string {
+  if (value <= 0n) return "0";
+  const one = 10n ** BigInt(decimals);
+  const whole = value / one;
+  let keep: number;
+  if (whole >= 1000n) keep = 0;
+  else if (whole > 0n) keep = 4 - whole.toString().length;
+  else keep = decimals - value.toString().length + 4;
+  keep = Math.max(0, Math.min(keep, decimals));
+  const unit = 10n ** BigInt(decimals - keep);
+  const rounded = (value + unit / 2n) / unit;
+  const scale = 10n ** BigInt(keep);
+  const frac = keep > 0 ? (rounded % scale).toString().padStart(keep, "0").replace(/0+$/, "") : "";
+  return `${formatInt(rounded / scale)}${frac ? `.${frac}` : ""}`;
+}
+
+/** The payment's own amount, as the person knows it: two decimals at 1 or more, every decimal
+ * below, trailing zeros dropped ("2,000", "43,700.5", "0.050165"). */
+export function paidUnits(value: bigint, decimals: number): string {
+  const one = 10n ** BigInt(decimals);
+  const s = value >= one ? formatUnitsShort(value, decimals) : formatUnits(value, decimals, 0);
+  return s.includes(".") ? s.replace(/\.?0+$/, "") : s;
+}
+
+/** A part of the answer: its amount and its words, the headline's and a list's. */
+interface Point {
+  equiv: bigint;
+  /** After the amount, in the headline: "reached addresses labelled or detected as exchanges". */
+  phrase: string;
+  /** The same in a list of the other ends (no semicolon inside). */
+  brief: string;
+}
+
+const sum = (t: Trace, leads: number[]) => leads.reduce((s, i) => s + t.leads[i]!.equiv, 0n);
+
+/** A bar as the parts the money answer says: services some named and some not in their parts
+ * (largest first), every other bar as itself. */
+function points(t: Trace, o: Outcome, labelled: Map<string, string>): Point[] {
+  if (o.named)
+    return [
+      {
+        equiv: o.equiv,
+        phrase: `stopped at an address labelled ${quoted(shortLabel(o.named.entity))} (not followed further)`,
+        brief: `stopped at an address labelled ${quoted(shortLabel(o.named.entity))}`,
+      },
+    ];
+  switch (o.group) {
+    case "exchange":
+      return [{ equiv: o.equiv, phrase: "reached addresses labelled or detected as exchanges", brief: "reached exchanges (labelled or detected)" }];
+    case "mixer":
+      return [{ equiv: o.equiv, phrase: "went into a mixer, where it cannot be followed reliably", brief: "went into a mixer" }];
+    case "flagged":
+      return [
+        {
+          equiv: o.equiv,
+          phrase: "reached addresses on sanctions lists or that a named source links to crime",
+          brief: "reached sanctioned or crime-linked addresses",
+        },
+      ];
+    case "held":
+      return [{ equiv: o.equiv, phrase: "is still held where it arrived", brief: "is still held where it arrived" }];
+    case "open":
+      return [{ equiv: o.equiv, phrase: "was not followed further", brief: "was not followed further" }];
+    case "origin":
+      return [{ equiv: o.equiv, phrase: "was destroyed (burned)", brief: "was destroyed (burned)" }];
+    case "service":
+      return servicePoints(t, o, labelled);
+  }
+}
+
+function servicePoints(t: Trace, o: Outcome, labelled: Map<string, string>): Point[] {
+  const unnamed = o.leads.filter((i) => unnamedService(t.leads[i]!) && !labelled.has(t.leads[i]!.address ?? ""));
+  const possibly = o.leads.filter((i) => unnamedService(t.leads[i]!) && labelled.has(t.leads[i]!.address ?? ""));
+  const named = o.leads.filter((i) => !unnamedService(t.leads[i]!));
+  const out: Point[] = [];
+  if (unnamed.length > 0)
+    out.push({
+      equiv: sum(t, unnamed),
+      phrase: "reached wallets that behave like a service (an exchange or similar); no label names them",
+      brief: "reached unnamed wallets that behave like a service",
+    });
+  if (possibly.length > 0) {
+    const entities = [...new Set(possibly.map((i) => labelled.get(t.leads[i]!.address ?? "")!))];
+    const one = entities.length === 1 ? quoted(shortLabel(entities[0]!)) : null;
+    out.push({
+      equiv: sum(t, possibly),
+      phrase: one
+        ? `reached a wallet that behaves like a service; a label calls it ${one} (possibly, to be confirmed)`
+        : "reached wallets that behave like a service (an exchange or similar); a label on some of them is only a possibility",
+      brief: one ? `reached a service a label calls ${one} (possibly)` : "reached wallets that behave like a service, a label on some only a possibility",
+    });
+  }
+  if (named.length > 0) {
+    const cats = [...new Set(named.map((i) => categoryName(t.leads[i]!.category).toLowerCase()))].join(", ");
+    out.push({
+      equiv: sum(t, named),
+      phrase: `reached services a label names or the trace identified (${cats})`,
+      brief: `reached services a label names or the trace identified (${cats})`,
+    });
+  }
+  return out.sort((a, b) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0));
+}
+
+/** The answer in the person's money, or null where the trace does not start from their own
+ * payment (then the Story keeps the answer in shares). `own`: said to the person whose payment
+ * it is ("your 2,000 USDT", the Standard level); else "the 2,000 USDT paid". */
+export function moneyAnswer(t: Trace, answer: StoryAnswer, o: { past: PastService; own: boolean }): MoneyAnswer | null {
+  if (!fromOwnPayment(t, o.past) || answer.outcomes.length === 0) return null;
+  const labelled = new Map(t.labelsSeen.filter((l) => l.entity).map((l) => [l.address, l.entity]));
+  const total = t.seedAmount;
+  const { decimals, symbol } = t.seedAsset;
+  const first = answer.outcomes[0]!;
+  let parts = points(t, first, labelled);
+  // The first point is a part of the largest bar only where no other bar is larger than that
+  // part (ADR-0064: the largest group first, never a smaller one); else the bar as one.
+  const second = answer.outcomes[1]?.equiv ?? 0n;
+  if (parts.length > 1 && parts[0]!.equiv < second)
+    parts = [
+      {
+        equiv: first.equiv,
+        phrase: "reached services: some no label names (an exchange or similar), some a label names or the trace identified",
+        brief: "reached services, some named and some not",
+      },
+    ];
+  const [head, ...rest] = parts;
+  const others = [...rest, ...answer.outcomes.slice(1).flatMap((x) => points(t, x, labelled))]
+    .filter((p) => p.equiv > 0n)
+    .sort((a, b) => (b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0));
+  const paid = `${paidUnits(total, decimals)} ${symbol}`;
+  const whose = o.own ? `your ${paid}` : `the ${paid} paid`;
+  const about = aboutUnits(head!.equiv, decimals);
+  // Under the Poison rule every payment made while traced funds were held counts as fully
+  // traced: each amount is an upper bound, and said as one.
+  const bound = t.chain !== "bitcoin" && t.rule === "poison";
+  const lead = bound
+    ? head!.equiv >= total
+      ? `Up to all of ${whose}`
+      : `Up to ${about} of ${whose}`
+    : head!.equiv >= total
+      ? `All of ${whose}`
+      : about === paidUnits(total, decimals)
+        ? `Almost all of ${whose}`
+        : `About ${about} of ${whose}`;
+  const upTo = bound ? "up to " : "";
+  const next = others.slice(0, 2).map((p) => `${upTo}${aboutUnits(p.equiv, decimals)} ${symbol} (${formatShare(p.equiv, total)}) ${p.brief}`);
+  const of = o.own ? "of your payment" : "of the payment";
+  return {
+    headline: `${lead} ${head!.phrase}.`,
+    line: `That is ${upTo}${formatShare(head!.equiv, total)} ${of}${next.length > 0 ? `; ${next.join(" and ")}` : ""}.`,
+  };
+}

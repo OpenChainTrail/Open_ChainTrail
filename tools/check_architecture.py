@@ -4,7 +4,8 @@
 - Every crate of the workspace has its paragraph in docs/ARCHITECTURE.md.
 - The tabs each level of the trace board shows are written into the docs from
   app/ui/src/lib/boardView.ts, between <!-- tabs:standard --> and <!-- /tabs --> (and the same
-  for advanced). `--write` rewrites them; without it a difference fails.
+  for standard-more, the Standard level's "More views", and advanced). `--write` rewrites them;
+  without it a difference fails.
 """
 import pathlib
 import re
@@ -29,9 +30,10 @@ board = (root / "app" / "ui" / "src" / "lib" / "boardView.ts").read_text(encodin
 
 
 def views(level: str) -> list[str]:
-    m = re.search(rf"export const {level.upper()}_VIEWS[^=]*=\s*\[([^\]]*)\]", board)
+    name = level.upper().replace("-", "_")
+    m = re.search(rf"export const {name}_VIEWS[^=]*=\s*\[([^\]]*)\]", board)
     if not m:
-        sys.exit(f"boardView.ts has no {level.upper()}_VIEWS list")
+        sys.exit(f"boardView.ts has no {name}_VIEWS list")
     return [TAB_NAMES[v] for v in re.findall(r'"([a-z]+)"', m.group(1))]
 
 
@@ -39,13 +41,13 @@ def words(names: list[str]) -> str:
     return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
 
 
-tabs = {level: words(views(level)) for level in ("standard", "advanced")}
+tabs = {level: words(views(level)) for level in ("standard", "standard-more", "advanced")}
 DOCS = ["docs/ARCHITECTURE.md", "CLAUDE.md"]
 write = "--write" in sys.argv[1:]
 for rel in DOCS:
     path = root / rel
     doc = path.read_text(encoding="utf-8")
-    pattern = re.compile(r"(<!-- tabs:(standard|advanced) -->)(.*?)(<!-- /tabs -->)", re.S)
+    pattern = re.compile(r"(<!-- tabs:(standard|standard-more|advanced) -->)(.*?)(<!-- /tabs -->)", re.S)
     found = {m.group(2) for m in pattern.finditer(doc)}
     if "standard" not in found:
         print(f"{rel}: no <!-- tabs:standard --> list of the Standard level's tabs")
@@ -59,5 +61,5 @@ for rel in DOCS:
             print(f"{rel}: the tabs it lists differ from boardView.ts (run tools/check_architecture.py --write)")
             failed = True
 if not failed:
-    print(f"tab lists match boardView.ts (Standard: {tabs['standard']})")
+    print(f"tab lists match boardView.ts (Standard: {tabs['standard']}; under More views: {tabs['standard-more']})")
 sys.exit(1 if failed else 0)

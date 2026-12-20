@@ -613,7 +613,7 @@ function namedShort(t: Trace, n: Named, within: boolean): string {
 }
 
 /** A service end the trace found by its behaviour, with no label naming it. */
-function unnamedService(l: MLead): boolean {
+export function unnamedService(l: MLead): boolean {
   return outcomeGroup(l) === "service" && (l.category === null || l.category === "unknown_service");
 }
 

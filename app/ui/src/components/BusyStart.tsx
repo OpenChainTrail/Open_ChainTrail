@@ -1,6 +1,7 @@
 // The start of the trace is itself a busy wallet (ADR-0066): the answer a victim needs first,
-// in one sentence marked as inferred, with what it means for the amounts and what to report;
-// the evidence and the rule on click (ADR-0055). The report prints the same words.
+// in one sentence marked as inferred; what it means for the amounts and what to report, the
+// evidence and the rule on click (ADR-0055; ADR-0089: one sentence on screen before the
+// answer). The report prints the same words.
 
 import type { AccountChain } from "../api/types";
 import type { BusyStartNote } from "../lib/busyStart";
@@ -21,16 +22,15 @@ export function BusyStartNotice({ chain, note }: { chain: AccountChain; note: Bu
           <Basis claim={c} term /> <Meter confidence={confidence} term />
         </span>
       </h3>
-      <p className="busy-start-reading">{note.short}</p>
-      <p>{note.means}</p>
-      <p className="small">
-        Address:{" "}
+      <p className="busy-start-reading">
+        {note.short}{" "}
         <a className="mono" href={href({ page: "aaddress", chain, address: note.found.address })} title={`Open ${note.found.address}`}>
           {shortId(note.found.address)}
         </a>
       </p>
       <details className="fold">
-        <summary>Why the app says this</summary>
+        <summary>What this means, and why the app says it</summary>
+        <p>{note.means}</p>
         {c.kind === "inference" && (
           <ul className="small">
             {c.evidence.map((e) => (

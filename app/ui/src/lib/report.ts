@@ -752,11 +752,12 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   // lists them. The record above has their combined digest, and only the labels that matched
   // (above) bear on the trace.
   if (has("packs") && d && d.labels.packs.length > 0 && !ctx.inCase) {
+    const used = d.labels.packs.filter((p) => usedPacks(t).has(p.id)).length;
     out.push({ kind: "heading", level: 2, text: "Label packs" });
     out.push({
       kind: "text",
       style: "small",
-      text: `Made with ${formatInt(d.labels.packs.length)} label pack${d.labels.packs.length === 1 ? "" : "s"}, listed in the appendix with the start of each pack's SHA3-256 digest. Each pack's full digest is in the trace's JSON export and its evidence bundle; the label data digest in the record above is over every pack's id and digest.`,
+      text: `Made with ${formatInt(d.labels.packs.length)} label pack${d.labels.packs.length === 1 ? "" : "s"}; ${used === 0 ? "none labels an address this trace shows" : `the appendix lists the ${used === 1 ? "one" : formatInt(used)} that label${used === 1 ? "s" : ""} an address this trace shows, with the start of ${used === 1 ? "its" : "each one's"} SHA3-256 digest`}. Every pack's full digest is in the trace's JSON export and its evidence bundle; the label data digest in the record above is over every pack's id and digest.`,
     });
   }
   return out;
@@ -765,31 +766,62 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
 /** Characters of a pack's digest printed in the appendix. */
 export const PACK_DIGEST_CHARS = 16;
 
+/** The label packs whose labels a trace shows: of the packs it was made with, the only ones
+ * that bear on what it says (ADR-0089). */
+export function usedPacks(view: AnyTrace): Set<string> {
+  const t = toTrace(view);
+  const out = new Set<string>();
+  for (const l of traceLabels(t)) if (l.claim.kind === "attribution") out.add(l.claim.source);
+  for (const r of t.labelRecords ?? []) out.add(r.label.pack);
+  return out;
+}
+
 /** The label packs the traces were made with, as a table at the report's end (review 5, m7: it
  * was a paragraph of ids and digests after each trace). One row a pack and digest; in a case
- * report, the traces made with it. */
+ * report, the traces made with it. Only the packs whose labels a trace shows have a row
+ * (ADR-0089: over a hundred rows printed pages that bore on nothing); the others are counted,
+ * and every one is in the trace's export and under the label data digest. */
 export function packAppendix(traces: { id: string; view: AnyTrace }[], single: boolean): Block[] {
   const rows = new Map<string, { id: string; digest: string; traces: string[] }>();
+  const others = new Set<string>();
   for (const x of traces) {
     const d = toTrace(x.view).source.view.data;
+    const used = usedPacks(x.view);
     for (const p of d?.labels.packs ?? []) {
       const key = `${p.id} ${p.digest}`;
+      if (!used.has(p.id)) {
+        others.add(key);
+        continue;
+      }
       const row = rows.get(key) ?? { id: p.id, digest: p.digest, traces: [] };
       if (!row.traces.includes(x.id)) row.traces.push(x.id);
       rows.set(key, row);
     }
   }
-  if (rows.size === 0) return [];
+  for (const key of rows.keys()) others.delete(key);
+  if (rows.size === 0 && others.size === 0) return [];
   const sorted = [...rows.values()].sort((a, b) => a.id.localeCompare(b.id) || a.digest.localeCompare(b.digest));
   const all = traces.length;
+  const made = single ? "the trace was" : "the traces were";
+  const shows = single ? "the trace shows" : "a trace shows";
+  const rest =
+    others.size === 0
+      ? ""
+      : ` The other ${formatInt(others.size)} pack${others.size === 1 ? "" : "s"} ${made} made with label${others.size === 1 ? "s" : ""} no address ${single ? "it" : "they"} show${single ? "s" : ""}.`;
+  const lead =
+    sorted.length === 0
+      ? others.size === 1
+        ? `The one label pack ${made} made with labels no address ${shows}.`
+        : `None of the ${formatInt(others.size)} label packs ${made} made with labels an address ${shows}.`
+      : `${sorted.length === 1 ? "The label pack" : `The ${formatInt(sorted.length)} label packs`} whose labels ${shows}: each pack's id and the first ${PACK_DIGEST_CHARS} characters of its file's SHA3-256.${rest}`;
   return [
     { kind: "heading", level: 1, text: "Appendix: label pack digests" },
     {
       kind: "text",
       style: "small",
-      text: `${sorted.length === 1 ? "The label pack" : `The ${formatInt(sorted.length)} label packs`} ${single ? "the trace was" : "the traces were"} made with: each pack's id and the first ${PACK_DIGEST_CHARS} characters of its file's SHA3-256. ${single ? "The full digests are in the trace's JSON export and its evidence bundle" : "The full digests are in the case file and each trace's export"}; the label data digest in each trace's record is over every pack's id and digest. Only the labels that matched, listed with each trace, bear on it.`,
+      text: `${lead} ${single ? "Every pack's full digest is in the trace's JSON export and its evidence bundle" : "Every pack's full digest is in the case file and each trace's export"}; the label data digest in each trace's record is over every pack's id and digest. Only the labels that matched, listed with each trace, bear on it.`,
     },
-    {
+    ...(sorted.length === 0 ? [] : [{
       kind: "table",
       columns: single
         ? [
@@ -806,7 +838,7 @@ export function packAppendix(traces: { id: string; view: AnyTrace }[], single: b
         r.digest.slice(0, PACK_DIGEST_CHARS),
         ...(single ? [] : [r.traces.length === all ? "all" : r.traces.join(", ")]),
       ]),
-    },
+    } satisfies Block]),
   ];
 }
 

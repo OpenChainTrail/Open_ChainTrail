@@ -13,6 +13,7 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 BOARD = """export const STANDARD_VIEWS: readonly BoardView[] = ["story", "graph", "route"];
+export const STANDARD_MORE_VIEWS: readonly BoardView[] = ["river", "space"];
 export const ADVANCED_VIEWS: readonly BoardView[] = ["graph", "timeline"];
 """
 
@@ -79,6 +80,13 @@ class CheckArchitecture(unittest.TestCase):
         self.write("CLAUDE.md", "<!-- tabs:standard -->x<!-- /tabs --> and <!-- tabs:advanced -->y<!-- /tabs -->")
         self.assertEqual(self.check("--write").returncode, 0)
         self.assertIn("<!-- tabs:advanced -->Graph and Timeline<!-- /tabs -->", self.read("CLAUDE.md"))
+
+    def test_the_more_views_list_is_written_from_its_own_views(self):
+        self.write("CLAUDE.md", "<!-- tabs:standard -->x<!-- /tabs --> and <!-- tabs:standard-more -->y<!-- /tabs -->")
+        self.assertEqual(self.check().returncode, 1)
+        self.assertEqual(self.check("--write").returncode, 0)
+        self.assertIn("<!-- tabs:standard-more -->River and 3D<!-- /tabs -->", self.read("CLAUDE.md"))
+        self.assertEqual(self.check().returncode, 0)
 
 
 if __name__ == "__main__":

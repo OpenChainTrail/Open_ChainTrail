@@ -388,7 +388,8 @@ try {
     await a11y.locator("h1").first().waitFor({ state: "attached" });
     if (to === trace()) {
       // At the Standard level a lead's details open once it is chosen (ADR-0067 point 4): choose
-      // one, so its headings are checked too.
+      // one, so its headings are checked too. Beside the Story the leads are in a fold (ADR-0089).
+      await a11y.locator("aside.side details.side-leads > summary").click();
       await a11y.locator("li[data-lead]").first().click();
       await a11y.locator(".details h2").first().waitFor();
     }

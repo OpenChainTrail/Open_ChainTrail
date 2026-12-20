@@ -1,8 +1,10 @@
 // The results panel beside the canvas, in two parts that scroll apart: the details of what is
 // selected (`SelectionDetails`: a followed trace's point, transfer or lead as that trace has it,
-// ADR-0074) and the list (`ResultsList`: keeping the result and checking its facts first, then
-// the leads, the traces followed on from its points, the check's progress and result, and the
-// data record). Nothing is drawn under the details, and they can take the whole panel.
+// ADR-0074) and the list (`ResultsList`: keeping the result, the report for the police and
+// checking its facts first, then the leads, the traces followed on from its points, the check's
+// progress and result, and the data record). Nothing is drawn under the details, and they can
+// take the whole panel. Beside the Story at the Standard level the panel holds the actions only
+// (ADR-0089: the Story already tells the breakdown), with the start and the leads in a fold.
 
 import type { ReactNode, RefObject } from "react";
 import type { FactCheck } from "../../lib/factCheck";
@@ -21,8 +23,9 @@ import { LeadsPanel } from "../LeadsPanel";
 import { type Saveable, SaveToCase } from "../SaveToCase";
 import { Glossed } from "../Term";
 import { VerifyPanel } from "../VerifyPanel";
-import { PDF_TITLE } from "./ExportMenu";
 import { detailsOf, marksOf, toBoard } from "./follows";
+import { type Police, PoliceButton, PoliceStatus } from "./police";
+import { Amount, Id } from "../bits";
 
 /** Back to the view in view, for keyboard users, once the details are closed. */
 export function focusView(view: BoardView) {
@@ -107,7 +110,8 @@ export function SelectionDetails({
 export function ResultsList({
   header,
   save,
-  onSavePdf,
+  police,
+  actionsOnly,
   saved,
   error,
   partial,
@@ -128,7 +132,10 @@ export function ResultsList({
   /** Shown above the leads (a saved trace's record, say). */
   header?: ReactNode;
   save?: Saveable | null;
-  onSavePdf: () => void;
+  /** "Report for the police" (ADR-0089). */
+  police: Police;
+  /** The actions only, the leads in a fold (beside the Story at the Standard level). */
+  actionsOnly: boolean;
   /** Where the last export went. */
   saved: string;
   error: unknown;
@@ -153,42 +160,26 @@ export function ResultsList({
   said: string;
 }) {
   const { target, verification, verifying } = check;
-  return (
-    <div className="side-scroll" tabIndex={-1}>
-      {header}
-      {/* Keeping the result comes first, above the list ("Save to case" was under every lead).
-          The other formats are in the Export menu. */}
-      <div className="actions keep-actions">
-        {save && <SaveToCase save={save} />}
-        <button type="button" className="btn" title={PDF_TITLE} onClick={onSavePdf}>
-          Save report (PDF)
-        </button>
-        {/* The check was under every lead, found only by those told it exists. Its progress and
-            result stay below the list and are scrolled to when it starts. */}
-        <button
-          type="button"
-          className="btn"
-          onClick={check.start}
-          data-verify-facts
-          disabled={!target || !!verifying}
-          title={
-            target
-              ? "Check every fact this trace read (transactions, amounts, addresses, blocks, spends) against independent sources, live"
-              : "This trace has no record of the facts it read (saved before ChainTrail kept them): run it again to verify it"
-          }
-        >
-          {verification ? "Verify facts again" : "Verify facts"}
-        </button>
-      </div>
-      {saved && <p className="small saved-note">{saved}</p>}
-      {error ? <ErrorBox error={error} /> : null}
-      {partial.length > 0 && (
-        <div className="partial-banner" role="note">
-          {partial.map((t) => (
-            <p key={t}>{t}</p>
-          ))}
+  const checkBlock = (
+    <>
+      {verifying && (
+        <div className="verify-progress small" ref={verifyRef}>
+          <span>
+            Checking every fact this trace read against independent sources
+            {verifying.progress ? `: ${verifyProgressText(verifying.progress)}` : "…"}
+            {verifying.left ? `; ${verifying.left}` : ""} ({verifyPace(trace.chain)})
+          </span>
+          <button type="button" className="btn small" onClick={verifying.stop}>
+            Stop
+          </button>
         </div>
       )}
+      <ErrorBox error={check.error} />
+      {verification && !verifying && <VerifyPanel v={verification} />}
+    </>
+  );
+  const leads = (
+    <>
       <LeadsPanel
         trace={trace}
         selectedLead={firstLead}
@@ -212,26 +203,73 @@ export function ResultsList({
           onChecked={(v) => fl.checked(f.n, v)}
         />
       ))}
-      <div className="callout">
-        <Glossed
-          text="Leads are leads, not proof. Anything inferred or taken from a label is marked as such; check it before acting on it."
-          terms={["lead", "inference", "label"]}
-        />
+    </>
+  );
+  return (
+    <div className="side-scroll" tabIndex={-1}>
+      {header}
+      {/* Keeping the result comes first, above the list ("Save to case" was under every lead),
+          with the one report to hand over (ADR-0089). The other formats are in the Export menu. */}
+      <div className="actions keep-actions">
+        {save && <SaveToCase save={save} />}
+        <PoliceButton police={police} />
+        {/* The check was under every lead, found only by those told it exists. Its progress and
+            result stay below the list and are scrolled to when it starts. */}
+        <button
+          type="button"
+          className="btn"
+          onClick={check.start}
+          data-verify-facts
+          disabled={!target || !!verifying}
+          title={
+            target
+              ? "Check every fact this trace read (transactions, amounts, addresses, blocks, spends) against independent sources, live"
+              : "This trace has no record of the facts it read (saved before ChainTrail kept them): run it again to verify it"
+          }
+        >
+          {verification ? "Verify facts again" : "Verify facts"}
+        </button>
       </div>
-      {verifying && (
-        <div className="verify-progress small" ref={verifyRef}>
-          <span>
-            Checking every fact this trace read against independent sources
-            {verifying.progress ? `: ${verifyProgressText(verifying.progress)}` : "…"}
-            {verifying.left ? `; ${verifying.left}` : ""} ({verifyPace(trace.chain)})
-          </span>
-          <button type="button" className="btn small" onClick={verifying.stop}>
-            Stop
-          </button>
+      <PoliceStatus police={police} check={check} chain={trace.chain} />
+      {saved && <p className="small saved-note">{saved}</p>}
+      {error ? <ErrorBox error={error} /> : null}
+      {partial.length > 0 && (
+        <div className="partial-banner" role="note">
+          {partial.map((t) => (
+            <p key={t}>{t}</p>
+          ))}
         </div>
       )}
-      <ErrorBox error={check.error} />
-      {verification && !verifying && <VerifyPanel v={verification} />}
+      {actionsOnly ? (
+        <>
+          {checkBlock}
+          <p className="small side-start">
+            {trace.direction === "forward" ? "Traced forward from" : "Traced back from"}{" "}
+            <strong>
+              <Amount units={trace.seedAmount} asset={trace.seedAsset} />
+            </strong>{" "}
+            <Id value={trace.seed.split(" ")[0]!} short copy={false} />
+          </p>
+          {/* The Story tells the breakdown; the list is one click away. */}
+          <details className="fold side-leads">
+            <summary>
+              The {trace.leads.length === 1 ? "lead" : `${trace.leads.length} leads`}, one by one
+            </summary>
+            {leads}
+          </details>
+        </>
+      ) : (
+        <>
+          {leads}
+          <div className="callout">
+            <Glossed
+              text="Leads are leads, not proof. Anything inferred or taken from a label is marked as such; check it before acting on it."
+              terms={["lead", "inference", "label"]}
+            />
+          </div>
+          {checkBlock}
+        </>
+      )}
       <p className="sr-only sr-fixed" role="status">
         {said}
       </p>

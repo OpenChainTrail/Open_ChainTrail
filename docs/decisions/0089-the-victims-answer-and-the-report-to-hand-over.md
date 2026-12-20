@@ -1,0 +1,118 @@
+# 0089: The victim's answer in their own money, and the one report to hand over
+
+Status: Accepted (2026-12-20)
+
+## Context
+
+An outside review watched a person who had been scammed use the app, and a designer checked the screens.
+What they found, in short:
+
+- The Story's answer was in shares: "87.60% reached services: 84.26% at ones no label names …". The person
+  read it three times and still asked what had happened to their 2,000 USDT.
+- The Story opened with four paragraphs, and the results panel beside it repeated the leads in full.
+- The Export menu had eight save buttons, two of them PDFs, and nothing said which one the police want.
+- A Tron transaction id pasted under the Trace page's default chain, Bitcoin, gave "Not found on the
+  blockchain (check for a typo)". The id was right; the chain was wrong.
+- The start page said nothing to a person who had just been scammed about where a transaction id is.
+- "Label an exchange from your own withdrawal" (ADR-0050, ADR-0086) sat in a fold of "What you can do now".
+- Five tabs at the Standard level, two of them pictures (River and 3D), were more than a first visit needs.
+- The graph's captions shrank to 7 to 9 px when the whole graph was shown. Cytoscape's own
+  "min-zoomed-font-size" goes by texture levels in powers of two, so ADR-0082's 9 px floor still drew captions
+  down to half their size.
+- At 1024 and 1280 px the Route tab's amount column was cut off beside the results panel.
+- Contrast: the Story's "Route to" list in the dark theme was 2.05:1 (the browser drew the page's light text on
+  a white box); the grey zeros of an amount inside a dark button 2.74:1 (2.02:1 dark); placeholders used the
+  browser's own grey.
+- Reports: a case report gave a page to its notes alone; the appendix listed every label pack's digest, more
+  than a hundred rows that bore on nothing in the trace; a trace's Excel workbook printed on 23 pages (24 for a
+  case), its tables cut across them.
+
+## Decision
+
+1. **The answer in the person's money** (`lib/storyMoney.ts`). Where a trace starts from the person's own
+   payment (forward, the whole payment, not taken on from another trace: no share, no mixing, no trail it
+   continues, no look past a service, `fromOwnPayment`), the Story's headline is the largest end in the
+   payment's own asset: "About 1,685 of your 2,000 USDT reached addresses labelled or detected as exchanges."
+   Then one sentence: "That is 84.26% of your payment; 250 USDT (12.50%) … and 65 USDT (3.25%) …".
+   - Nothing new is worked out: each amount is a bar's seed equivalent (ADR-0064's bars, in their order), or,
+     for services some named and some not, a part of that bar, used first only where no other bar is larger.
+     Amounts are said as "about", four significant digits, whole units from 1,000 (integer maths only).
+   - The words keep what is certain apart from what is not: "labelled or detected as exchanges", "wallets that
+     behave like a service … no label names them", "a label calls it “X” (possibly, to be confirmed)", "stopped
+     at an address labelled “X” (not followed further)". Where amounts are shares, a chip beside the line says
+     "Amounts are shares" and opens its sentence (`sharesNote`); under the Poison rule every amount is said
+     "up to" and the chip says "Amounts are upper bounds".
+   - "Your" only at the Standard level and never for a documented case the start page offers (`lib/documented.ts`,
+     a test keeps the list equal to the start page's cards): there it is "the 75 BTC paid".
+   - A backward trace and a trace past a service keep the answer in shares. The full answer in shares stays in
+     the fold "More about this answer". Reports keep their answer as it was (their wording is the reports' own
+     decision, ADR-0047 and ADR-0064).
+2. **The Story opens on one headline and one sentence.** The rest is in folds: the full answer, the start's
+   label and sanctions listings ("More about this answer"), what a busy start means (`BusyStart`). At an end no
+   label names, the end's own buttons offer "Name the exchange from your own withdrawal" beside the next step.
+   Beside the Story, at the Standard level, the results panel shows the actions (Save to case, Report for the
+   police, Verify facts), the check's progress and result, one line with the traced amount, and the leads in a
+   fold ("The 4 leads, one by one"); the other tabs and the Advanced level show the panel as before.
+3. **"Report for the police (PDF)"** (`lib/policeReport.ts`, `components/board/police.tsx`), first in the
+   results panel, where "Save report (PDF)" was, and first in the Export menu under "For the police", with
+   "Details for page one". One press runs "Verify facts" through `lib/tasks.ts` (listed at the bottom of every
+   page, it goes on when the page is left, and joins a check already running for the trace), and when the
+   check ends saves the short report (ADR-0061) with the check's result printed. The line under the actions
+   shows the check's progress, "Save it now, without the check" (that copy says its facts were not checked;
+   the checked one follows) and "Do not save it when the check ends". Where the facts are checked already it
+   saves at once; where the trace kept no record of its facts it saves at once and says why it is unchecked.
+   The check is given to the store as `ReportCheck` (`done`, `start`): a quicker check of the facts the answer
+   rests on can take its place without changing the store.
+4. **The Export menu says which one the police want.** Its groups: For the police, Full reports ("Save full
+   report (PDF)", HTML, Excel, the 3D picture choice), Data, Evidence, Picture. "Save short report (PDF)" is
+   gone: the police report is that report, its facts checked.
+5. **"Not found" offers the other chains** (`lib/otherChains.ts`, `components/OtherChains.tsx`). Under a not-found
+   on a trace page, where the id's shape fits other chains (64 hex digits: Bitcoin and Tron; 0x and 64: Ethereum
+   and its rollups), one button, "Look it up on Tron", asks each in turn and opens the transaction page of the
+   one that has it. It is a button, never automatic: the line under it names the hosts each lookup tells, from
+   `lib/privacy.ts`, with a link to "Who sees your lookups". No new host.
+6. **"Were you scammed? Start here"** on the start page (`components/ScamStart.tsx`): three steps (find the
+   transaction id in the wallet's history or the exchange's withdrawals; paste it and press Look it up; press
+   "Report for the police" and give the file with your own records), and a fold with two made-up drawings of
+   where the id is and what it looks like.
+7. **Tabs at the Standard level: Story, Graph and Route, then River and 3D under "More views"** on the same row
+   (`STANDARD_MORE_VIEWS`, `moreViews` in `lib/boardView.ts`; `components/board/Tabs.tsx`). They stay tabs in the
+   one tab list (arrow keys, Home and End as before), quieter, after a label that each describes. The owner
+   values both pictures, so they stay one click away at the Standard level and are not moved to Advanced; the
+   label tells a first visit which three tabs carry the answer. Advanced shows all six tabs as before. The docs'
+   lists are written by `tools/check_architecture.py --write` (`<!-- tabs:standard-more -->`).
+8. **Graph captions are never drawn under 11 px** (amends ADR-0082 point 5). The canvas hides captions and
+   amounts itself, by the zoom (`captionsShown` in `lib/graph.ts`: the stylesheet without them while the zoom
+   would draw them under 11 px; they keep their room, so views and layout are unchanged). Amounts are drawn at
+   13 graph units, as captions are. Every view the app works out keeps them at 11 to 14 px: ADR-0082's whole
+   main route at 10 px is dropped (a route that long opens from its end). Where the person shows the whole of a
+   large graph, the line above it says "At this size names and amounts are not drawn: point at one to read it,
+   or zoom in", and the caption of the point or amount under the pointer, else of the selected point (the
+   keyboard's way), is shown over the graph at the page's text size. A picture of the graph (PNG, a snip) has
+   every caption, whatever the zoom.
+9. **The Route table shows the amount second**, after the hop, so a board narrower than the table still shows
+   it; below 1100 px the date goes over the time, and the table fits beside the results panel at 1280 px.
+10. **Contrast.** Every list box takes the app's colours (`select`: surface, ink, the field border); every
+    placeholder the muted text's colour; the zeros and unit of an amount inside a dark button take the button's
+    text at 78% (9.4:1 light, 6.6:1 dark).
+11. **Slimmer reports.** (a) A PDF page break never leaves a page less than a third full: the next part goes
+    on below a rule (`NEAR_EMPTY` in `lib/pdf.ts`), unless a figure waits for its page. (b) The appendix of
+    label packs lists only the packs whose labels the trace shows (`usedPacks`: the labels it met, its ends', its
+    start's); the others are counted, and every pack's id and full digest stays in the trace's JSON export, its
+    evidence bundle and under the label data digest. (c) Every Excel sheet prints fitted to the page width,
+    landscape where wider than an upright page, the header row (and, on a sheet too wide for one page, the
+    first column) on every page, a page per 200 characters of width at most, each page numbered
+    (`printsLandscape`, `pagesWide`, `printTitles` in `lib/xlsx.ts`).
+
+## Consequences
+
+- The person reads what happened to their money in their money, and the words still say what is a label, an
+  inference or a share. The full answer in shares is one click away; reports are unchanged in their answer.
+- The report to hand over is one button, and its facts are checked before it is saved unless the person
+  chooses not to wait.
+- A Tron id under Bitcoin finds its chain in one press, and the person is told who is asked first.
+- River and 3D are one click away at the Standard level, as before, under a label.
+- On a large graph shown whole, no caption is drawn too small to read; names are read one at a time.
+- Printed workbooks: 23 pages for a trace's (24 for a case's) became 11 for each; the data sheets of up to 28
+  columns print a page across per 200 characters, the first column on each, rather than at a size no one can
+  read (fitted to one page across, they printed on 5 pages, too small to read).

@@ -69,9 +69,22 @@ export const DIM_TEXT_OPACITY = 0.72;
  * reads as there, in the dark theme too (ADR-0082; it was 0.28). */
 export const DIM_SHAPE_OPACITY = 0.5;
 
-/** Captions drawn smaller than this on screen are hidden rather than shown as a blur
- * (ADR-0082; it was 7). The views the app works out keep them at 10 px or more. */
-export const MIN_CAPTION_PX = 9;
+/** Captions drawn smaller than this on screen are hidden rather than shown as a blur (ADR-0089;
+ * it was 9, and 7 before ADR-0082). The canvas hides them itself, by the zoom (`captionsShown`):
+ * Cytoscape's own "min-zoomed-font-size" goes by texture levels in powers of two, so it drew
+ * captions down to half their size. The views the app works out keep them at this size or more;
+ * a smaller view, such as the whole of a large graph, shows a point's caption where the pointer
+ * is or on the selected point (GraphCanvas). */
+export const MIN_CAPTION_PX = 11;
+
+/** Captions and amounts are drawn at this size in the graph's own units. */
+export const CAPTION_UNITS = 13;
+
+/** Whether captions are drawn at a zoom: at `MIN_CAPTION_PX` on screen or more (a hair's
+ * allowance for rounding, so that a view worked out at exactly that size shows them). */
+export function captionsShown(zoom: number): boolean {
+  return zoom * CAPTION_UNITS >= MIN_CAPTION_PX - 0.01;
+}
 
 /** Graphs with more original nodes than this start with small flows hidden. */
 export const LARGE_GRAPH_NODES = 40;
@@ -99,9 +112,9 @@ const MAX_TURN = 200;
 const STUB_GAP = 8;
 const ARROW_ROOM = 8;
 
-/** Width of an edge amount label (12px monospace, with its background padding). */
+/** Width of an edge amount label (13px monospace, with its background padding). */
 export function labelWidth(label: string): number {
-  return label.length * 7.4 + 6;
+  return label.length * 8 + 6;
 }
 
 const max = (...xs: bigint[]): bigint => xs.reduce((a, b) => (b > a ? b : a));
@@ -767,8 +780,10 @@ export function defaultMinShareBp(view: AnyTrace): number {
 
 // ---- style ------------------------------------------------------------------------------
 
-export function graphStyle(p: Palette, still = false): StylesheetJsonBlock[] {
+export function graphStyle(p: Palette, still = false, captions = true): StylesheetJsonBlock[] {
   // `still`: the system asks for reduced motion, so nothing fades (ADR-0036 stage 6).
+  // `captions`: false at a zoom that would draw them under `MIN_CAPTION_PX` (ADR-0089); they keep
+  // their room (the views and the layout measure them), only they are not drawn.
   const fade = still ? 0 : 150;
   const nodeColor = (k: NodeStyleKey) => {
     // The kind's picture inside the point, in the paper's colour (display only, lib/glyphs.ts).
@@ -792,8 +807,7 @@ export function graphStyle(p: Palette, still = false): StylesheetJsonBlock[] {
         height: "data(size)",
         label: "data(label)",
         "font-family": "Atkinson Hyperlegible Next, system-ui, sans-serif",
-        "font-size": 13,
-        "min-zoomed-font-size": MIN_CAPTION_PX,
+        "font-size": CAPTION_UNITS,
         color: p.ink,
         "text-wrap": "wrap",
         // Narrow labels: wide ones reach under neighbouring edges.
@@ -874,8 +888,7 @@ export function graphStyle(p: Palette, still = false): StylesheetJsonBlock[] {
         opacity: 0.8,
         label: "data(label)",
         "font-family": "Atkinson Hyperlegible Mono, ui-monospace, monospace",
-        "font-size": 12,
-        "min-zoomed-font-size": MIN_CAPTION_PX,
+        "font-size": CAPTION_UNITS,
         color: p.ink,
         "text-rotation": "autorotate",
         "text-margin-y": "data(labelDy)" as never,
@@ -987,6 +1000,7 @@ export function graphStyle(p: Palette, still = false): StylesheetJsonBlock[] {
       selector: ":selected",
       style: { "overlay-color": p.amber, "overlay-opacity": 0.18, "overlay-padding": 6 },
     },
+    ...(captions ? [] : [{ selector: "node, edge", style: { "text-opacity": 0, "text-background-opacity": 0 } }]),
   ];
 }
 
