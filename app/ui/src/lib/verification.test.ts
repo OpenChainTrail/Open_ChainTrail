@@ -44,6 +44,23 @@ describe("the verdict of a verification", () => {
     expect(wrong.text).toContain("Do not rely on this trace");
   });
 
+  it("says a quick check's pass as the facts behind the answer, never as the full check (ADR-0093)", () => {
+    const quick: Verification = { ...base, chain: "tron", scope: "answer" };
+    const v = verdict(quick);
+    expect(v.kind).toBe("answer");
+    expect(v.title).toBe("The facts behind the answer: checked, none wrong");
+    expect(v.text).toContain("Only the facts behind the answer were checked");
+    expect(v.title).not.toMatch(/every fact|verified/i);
+    // Its wrong fact, its unverified fact and its gap say they come from the quick check.
+    const wrong = verdict({ ...quick, findings: [{ severity: "mismatch", subject: "t", detail: "d" }] });
+    expect(wrong.kind).toBe("wrong");
+    expect(wrong.title).toBe("1 fact behind the answer is wrong");
+    expect(verdict({ ...quick, gaps: ["g"] }).text).toContain("Only the facts behind the answer");
+    expect(verdict({ ...quick, findings: [{ severity: "unverified", subject: "t", detail: "d" }] }).text).toContain("Only the facts behind the answer");
+    // The full check is never said as the quick one.
+    expect(verdict({ ...base, scope: "all" }).kind).toBe("passed");
+  });
+
   it("never passes a saved result its facts do not give, and says where it differs (ADR-0088 part B)", () => {
     const differs = verdict({ ...base, remade: { outcome: "differs", at: "its leads (the 1st: amount)" } });
     expect(differs.kind).toBe("differs");
@@ -116,7 +133,7 @@ describe("the progress of a facts check", () => {
     // The pace is the chain's own: a Bitcoin check is never told "one to three seconds a transaction".
     expect(verifyPace("bitcoin")).toContain("a minute or two");
     expect(verifyPace("bitcoin")).not.toContain("Tron");
-    expect(verifyPace("tron")).toContain("one to three seconds");
+    expect(verifyPace("tron")).toContain("read once for all the transactions it holds");
     expect(verifyProgressText({ txs_examined: 1, pending: 1, leads: 0, checking: "addresses" })).toBe(
       "1 of 2 checked; checking an address: counting a busy address's activity can take a few minutes",
     );
@@ -141,6 +158,10 @@ describe("the progress of a facts check", () => {
     // No pace yet, or nothing left: no estimate.
     expect(verifyLeftText({ txs_examined: 0, pending: 8, leads: 0 }, 5_000)).toBeNull();
     expect(verifyLeftText({ txs_examined: 8, pending: 0, leads: 0 }, 5_000)).toBeNull();
+    // The service's own reckoning wins (ADR-0093): a long count weighs as its requests.
+    expect(verifyLeftText({ txs_examined: 40, pending: 10, leads: 0, seconds_left: 300 }, 10_000)).toBe("about 5 minutes left at the pace so far");
+    expect(verifyLeftText({ txs_examined: 40, pending: 0, leads: 0, seconds_left: 3 }, 10_000)).toBeNull();
+    expect(verifyLeftText({ txs_examined: 3, pending: 6, leads: 0, seconds_left: null }, 30_000)).toBe("about a minute left at the pace so far");
   });
   it("has words for every kind of fact", () => {
     for (const s of ["transactions", "spends", "addresses", "balances", "histories"] as const)

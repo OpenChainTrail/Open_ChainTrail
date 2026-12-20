@@ -70,6 +70,29 @@ pub struct Verification {
     /// existed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub remade: Option<Remade>,
+    /// Which facts were checked: all the trace read, or only those its answer rests on (the
+    /// quick check, ADR-0093). A quick check never passes as a full one.
+    #[serde(default, skip_serializing_if = "CheckScope::is_all")]
+    pub scope: CheckScope,
+}
+
+/// Which facts a check covers (ADR-0093).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CheckScope {
+    /// Every fact the trace read.
+    #[default]
+    All,
+    /// The facts the answer rests on: the transactions of the routes the result shows and the
+    /// facts of the addresses on them; not the whole histories its shares were worked out
+    /// from, nor the other facts the trace read.
+    Answer,
+}
+
+impl CheckScope {
+    pub fn is_all(&self) -> bool {
+        *self == CheckScope::All
+    }
 }
 
 /// A saved trace's result made again from the facts it kept (ADR-0088 part B).
@@ -95,8 +118,19 @@ impl Verification {
     }
 
     /// Every fact checked, none wrong, and where the result was made again from them, the
-    /// same result.
+    /// same result. Never a quick check (ADR-0093): it did not check every fact.
     pub fn passed(&self) -> bool {
+        self.scope == CheckScope::All && self.clean()
+    }
+
+    /// A quick check of the facts the answer rests on, all of them right (ADR-0093): "the
+    /// facts behind the answer: checked", never "every fact".
+    pub fn answer_passed(&self) -> bool {
+        self.scope == CheckScope::Answer && self.clean()
+    }
+
+    /// Nothing wrong, nothing unverified, no gap, and no other result from the facts.
+    fn clean(&self) -> bool {
         self.count(Severity::Mismatch) == 0
             && self.count(Severity::Unverified) == 0
             && self.gaps.is_empty()
@@ -116,4 +150,10 @@ pub struct Progress {
     pub total: usize,
     /// The kind of fact checked now (sent as each starts, and after each).
     pub step: ct_trace::CheckStep,
+    /// The work done and the work in all, in about one request a unit (ADR-0093): what the
+    /// time left is reckoned from, since facts differ in cost (a busy address's count takes
+    /// dozens of requests, a transaction a list confirmed none). Revised as the check learns
+    /// what it needs; never less than `work_done`.
+    pub work_done: u64,
+    pub work_total: u64,
 }

@@ -313,6 +313,9 @@ pub struct Progress {
     /// show it while a slow request runs (a busy address's history takes many pages; review
     /// 5: a count that stays at 0 looks like a hang). `None` in Bitcoin traces and checks.
     pub reading: Option<Reading>,
+    /// "Verify facts" only: the time left, in seconds, reckoned from the work done so far and
+    /// the work left (ADR-0093). `None` before any work is done, and in traces.
+    pub seconds_left: Option<u64>,
 }
 
 /// What a running account trace is reading now: the request that has started and not yet

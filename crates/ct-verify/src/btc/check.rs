@@ -694,6 +694,9 @@ pub async fn verify_recording_stoppable(
         done,
         total,
         step: CheckStep::Transactions,
+        // Each fact costs about the same here: a proof and a block header.
+        work_done: done as u64,
+        work_total: total as u64,
     });
     let mut out = Verification {
         chain: ct_core::Chain::Bitcoin,
@@ -709,6 +712,7 @@ pub async fn verify_recording_stoppable(
         notes: Vec::new(),
         requests: None,
         remade: None,
+        scope: Default::default(),
     };
 
     // The trace's tip cannot be past the chain's.
@@ -736,6 +740,9 @@ pub async fn verify_recording_stoppable(
             done,
             total,
             step: CheckStep::Transactions,
+            // Each fact costs about the same here: a proof and a block header.
+            work_done: done as u64,
+            work_total: total as u64,
         });
     }
 
@@ -751,6 +758,9 @@ pub async fn verify_recording_stoppable(
             done,
             total,
             step: CheckStep::Spends,
+            // Each fact costs about the same here: a proof and a block header.
+            work_done: done as u64,
+            work_total: total as u64,
         });
     }
 
@@ -766,6 +776,9 @@ pub async fn verify_recording_stoppable(
             done,
             total,
             step: CheckStep::Addresses,
+            // Each fact costs about the same here: a proof and a block header.
+            work_done: done as u64,
+            work_total: total as u64,
         });
     }
 
@@ -789,6 +802,9 @@ pub async fn verify_recording_stoppable(
             done,
             total,
             step: CheckStep::Histories,
+            // Each fact costs about the same here: a proof and a block header.
+            work_done: done as u64,
+            work_total: total as u64,
         });
     }
 

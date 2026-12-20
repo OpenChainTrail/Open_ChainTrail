@@ -233,6 +233,10 @@ pub struct CheckTally {
     /// A saved trace's result made again from its facts is not the one it shows (ADR-0088
     /// part B).
     pub differs: bool,
+    /// A quick check of the facts the answer rests on only (ADR-0093): `passed` is then always
+    /// false, and `answer_passed` says whether those facts were all right.
+    pub quick: bool,
+    pub answer_passed: bool,
 }
 
 /// One trace's evidence, with the latest check of exactly these facts in this run.
@@ -250,6 +254,8 @@ struct Held {
     /// The answers as received that name the report's transactions (ADR-0072): held for the
     /// newest [`crate::answers::ANSWERS_KEEP`] traces only, never written anywhere.
     answers: Option<Arc<crate::answers::HeldAnswers>>,
+    /// The facts its answer rests on (account traces): what a quick check checks (ADR-0093).
+    answer: Option<Arc<ct_verify::account::AnswerFacts>>,
 }
 
 #[derive(Default)]
@@ -275,6 +281,7 @@ impl EvidenceStore {
             verification: None,
             saved: Vec::new(),
             answers: None,
+            answer: None,
         });
         while items.len() > KEEP {
             items.pop_front();
@@ -289,6 +296,24 @@ impl EvidenceStore {
             .iter()
             .find(|h| h.id == id)
             .map(|h| h.evidence.clone())
+    }
+
+    /// Keep the facts a held account trace's answer rests on (ADR-0093), for its quick check.
+    pub fn set_answer(&self, id: &str, answer: ct_verify::account::AnswerFacts) {
+        let mut items = self.items.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(held) = items.iter_mut().find(|h| h.id == id) {
+            held.answer = Some(Arc::new(answer));
+        }
+    }
+
+    /// The facts a held account trace's answer rests on, when kept.
+    pub fn answer(&self, id: &str) -> Option<Arc<ct_verify::account::AnswerFacts>> {
+        self.items
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+            .find(|h| h.id == id)
+            .and_then(|h| h.answer.clone())
     }
 
     /// Remember the latest check of a held trace's facts, so that saving the trace into a

@@ -116,6 +116,13 @@ describe("a check of a saved trace's facts, as the activity log records it", () 
     expect(verificationRecord(logged(10, { passed: true, wrong: 0, unverified: 0, gaps: 0, verified_at: 9 }))).toEqual({ at: 9, outcome: "passed", wrong: 0, unverified: 0, gaps: 0 });
     expect(verificationRecord(logged(10, { passed: false, wrong: 2, unverified: 1, gaps: 0, verified_at: 9 }))?.outcome).toBe("wrong");
     expect(verificationRecord(logged(10, { passed: false, wrong: 0, unverified: 3, gaps: 1, verified_at: 9 }))).toMatchObject({ outcome: "incomplete", unverified: 3, gaps: 1 });
+    // A quick check (ADR-0093) is its own outcome, never a pass of every fact.
+    const quick = verificationRecord(logged(10, { passed: false, answer_passed: true, scope: "answer", wrong: 0, unverified: 0, gaps: 0, verified_at: 9 }));
+    expect(quick?.outcome).toBe("answer");
+    expect(verificationText(quick)).toContain("Not every fact it read was checked");
+    expect(verificationText(quick)).not.toContain("every fact it read was checked against");
+    expect(verificationRecord(logged(10, { passed: true, scope: "answer", wrong: 0, unverified: 0, gaps: 0 }))?.outcome).toBe("incomplete");
+    expect(verificationRecord(logged(10, { passed: false, answer_passed: true, scope: "answer", wrong: 1, unverified: 0, gaps: 0 }))?.outcome).toBe("wrong");
     // Any other entry about the trace is not a check.
     expect(verificationRecord(logged(10, { passed: true, wrong: 0, unverified: 0, gaps: 0 }, "trace_saved"))).toBeNull();
     // The log's own time when the entry carries none.

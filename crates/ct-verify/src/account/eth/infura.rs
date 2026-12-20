@@ -86,6 +86,7 @@ impl EthRpc {
                         moves.push(Listed {
                             tx_hash: id.0.to_ascii_lowercase(),
                             block,
+                            time: None,
                             m,
                         });
                     }

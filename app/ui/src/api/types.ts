@@ -681,7 +681,13 @@ export interface Verification {
   /** A saved trace's result made again from these facts by this version (ADR-0088 part B).
    * Absent where it was not tried: a trace of this app run, or a check made before. */
   remade?: Remade | null;
+  /** Which facts were checked (ADR-0093): absent, every fact the trace read; `answer`, the quick
+   * check of the facts its answer rests on only, which never passes as a full check. */
+  scope?: CheckScope;
 }
+
+/** Which facts a check covers (`ct_verify::CheckScope`, ADR-0093). */
+export type CheckScope = "all" | "answer";
 
 /** A saved trace's result made again from the facts kept with it (ADR-0088 part B). */
 export type Remade =
@@ -696,6 +702,9 @@ export interface VerifyRequest {
   evidence?: string | null;
   case?: string | null;
   trace?: string | null;
+  /** `answer`: the quick check of the facts the answer rests on (account chains; a Bitcoin check
+   * is always whole). Absent: every fact (ADR-0093). */
+  scope?: CheckScope;
 }
 
 /** The settings as the app shows them: never the key itself. */
@@ -774,6 +783,9 @@ export interface TraceProgress {
   /** Account traces: what is being read now (`ct_trace::Reading`), told as each request
    * starts. */
   reading?: Reading | null;
+  /** "Verify facts" only: the time left in seconds, from the work done and the work left
+   * (ADR-0093); absent before any is done. */
+  seconds_left?: number | null;
 }
 
 /** What a running account trace is reading now: the request that has started and not yet

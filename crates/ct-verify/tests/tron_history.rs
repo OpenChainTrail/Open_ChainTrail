@@ -107,6 +107,15 @@ async fn the_recorded_histories_are_whole_and_the_counts_agree() {
     assert_eq!(v.addresses.checked, 3);
     assert_eq!(v.addresses.agreed, 3);
     assert_eq!(v.transactions.agreed, 16);
+    // Those read only in the histories were confirmed by Tronscan's lists of them, their
+    // blocks dated by the node's headers (ADR-0093), not one request each.
+    assert!(
+        v.notes.iter().any(|n| n
+            .contains("confirmed by the lists apilist.tronscanapi.com gives of those histories")
+            && n.contains("dated by api.trongrid.io (node API)")),
+        "{:?}",
+        v.notes
+    );
     // Only the missing tip is left, and (a recording made before they were kept) that it
     // does not say which source answered each fact (audit LA-5).
     assert_eq!(v.gaps.len(), 2, "{:?}", v.gaps);
@@ -220,6 +229,7 @@ async fn older_rows_take_their_fee_from_the_node() {
         vec![ListedFee {
             tx_hash: PAYMENT.into(),
             block: 29_525_131,
+            time: Some(1_619_017_356),
             amount: 2_048_340,
         }]
     );

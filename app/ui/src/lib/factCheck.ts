@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { call, isMock, startTrace } from "../api/client";
-import type { TraceProgress, Verification, VerifyRequest } from "../api/types";
+import type { CheckScope, TraceProgress, Verification, VerifyRequest } from "../api/types";
 import { CHAIN_NAMES } from "./assets";
 import { shortId } from "./format";
 import type { Trace } from "./model";
@@ -23,6 +23,10 @@ export interface FactCheck {
   /** Starts the check, or joins the one running, and gives its result (for "Report for the
    * police", ADR-0089); null when the trace has nothing to check. Throws when too much runs. */
   run: () => Promise<Verification> | null;
+  /** The quick check (ADR-0093): only the facts behind the answer, said as such. Bitcoin's
+   * check is always whole, so there it is the full check. A quick result never takes the place
+   * of a full check already shown. */
+  startQuick: () => void;
 }
 
 /** What the check of a trace is: a saved trace's own target, else the evidence it kept. */
@@ -77,7 +81,7 @@ export function useFactCheck(
     t.result.then(
       (v) => {
         if (!mine()) return;
-        setVerification(v);
+        setVerification((now) => (v.scope === "answer" && now && now.scope !== "answer" ? now : v));
         setVerifying(null);
         onRef.current.said?.(verifySpoken(v));
         onRef.current.verified?.(v);
@@ -90,34 +94,40 @@ export function useFactCheck(
       },
     );
   };
-  /** Starts the check (or finds the one running for this trace) and shows it on this page. */
-  const launch = (): Task<Verification> | null => {
+  /** Starts the check (or finds the one running for this trace) and shows it on this page. The
+   * quick check (ADR-0093) is its own task, never joined as the full one. */
+  const launch = (scope: CheckScope): Task<Verification> | null => {
     if (!target || !key) return null;
-    const running = tasks.find<Verification>(key);
+    const quick = scope === "answer" && trace.chain !== "bitcoin";
+    const asked: VerifyRequest = quick ? { ...target, scope: "answer" } : target;
+    const taskKey = quick ? checkKeyOf(trace, asked)! : key;
+    const running = tasks.find<Verification>(taskKey);
     if (running) return running;
     setError(null);
     const t = tasks.start<Verification>({
-      key,
+      key: taskKey,
       kind: "verify",
-      title: `Facts of ${trace.direction === "backward" ? "backward" : "forward"} from ${shortId(trace.seed)}, ${CHAIN_NAMES[trace.chain]}`,
+      title: `${quick ? "Facts behind the answer" : "Facts"} of ${trace.direction === "backward" ? "backward" : "forward"} from ${shortId(trace.seed)}, ${CHAIN_NAMES[trace.chain]}`,
       href: window.location.hash || "#/",
-      run: (onProgress) => startTrace("verify_trace", target, onProgress),
+      run: (onProgress) => startTrace("verify_trace", asked, onProgress),
       // The verdict says it where the check was stopped: it is then not a full check.
       summary: (v) => verdict(v).title,
     });
     follow(t);
     return t;
   };
-  const start = () => {
+  const begin = (scope: CheckScope) => {
     if (!target || !key || verifying) return;
     try {
-      launch();
+      launch(scope);
     } catch (e) {
       // As many traces or checks as may run at once are running.
       setError(e);
     }
   };
-  const run = () => launch()?.result ?? null;
+  const start = () => begin("all");
+  const startQuick = () => begin("answer");
+  const run = () => launch("all")?.result ?? null;
   useEffect(() => {
     if (!key) return;
     const kept = tasks.take<Verification>(key);
@@ -145,5 +155,5 @@ export function useFactCheck(
     };
     // Once per trace (the board is keyed by it).
   }, [key]);
-  return { target, verification, verifying, error, start, run };
+  return { target, verification, verifying, error, start, startQuick, run };
 }

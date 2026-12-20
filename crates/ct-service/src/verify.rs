@@ -6,9 +6,9 @@ use std::sync::atomic::AtomicBool;
 use ct_core::Chain;
 use ct_providers::ProviderError;
 use ct_trace::Progress;
+use ct_verify::account::FactSource;
 use ct_verify::account::eth::{EthRpc, is_alchemy_key, is_infura_key};
 use ct_verify::account::tron::{TronNode, Tronscan};
-use ct_verify::account::{FactSource, verify_account_recording_stoppable};
 use ct_verify::btc::{EsploraProofs, ProofSource, verify_recording_stoppable};
 
 use crate::error::{ErrorKind, Result, ServiceError};
@@ -64,10 +64,16 @@ pub(crate) fn facts_checked_text(
     t: &crate::evidence::CheckTally,
     before_saving: bool,
 ) -> String {
-    let what = if before_saving {
-        format!("Facts of saved trace {trace} checked before it was saved")
+    let facts = if t.quick {
+        // Never to be read as the full check (ADR-0093).
+        "Facts behind the answer (a quick check) of saved trace"
     } else {
-        format!("Facts of saved trace {trace} checked")
+        "Facts of saved trace"
+    };
+    let what = if before_saving {
+        format!("{facts} {trace} checked before it was saved")
+    } else {
+        format!("{facts} {trace} checked")
     };
     if t.wrong > 0 {
         format!("{what}: {} wrong (do not rely on it)", t.wrong)
@@ -77,6 +83,10 @@ pub(crate) fn facts_checked_text(
         )
     } else if t.passed {
         format!("{what}: all verified, none wrong")
+    } else if t.answer_passed {
+        format!(
+            "{what}: all verified, none wrong; the full check of every fact the trace read was not run"
+        )
     } else {
         format!(
             "{what}: none wrong, but not everything could be checked ({} not verified, {} kinds of fact not checked yet)",
@@ -103,7 +113,41 @@ pub(crate) fn facts_checked_entry(
         "gaps": t.gaps,
         "verified_at": t.verified_at,
         "result_differs": t.differs,
+        "scope": if t.quick { "answer" } else { "all" },
+        "answer_passed": t.answer_passed,
     }))
+}
+
+/// The facts an account trace's answer rests on (ADR-0093): the transaction it starts from,
+/// every transaction of the routes its result shows (each transfer drawn, each lead's route and
+/// the transfer that reached it), and the addresses on those routes (each transfer's ends, each
+/// lead's address). A quick check checks these and no others.
+pub(crate) fn answer_facts(
+    report: &ct_trace::account::AccountTraceReport,
+) -> ct_verify::account::AnswerFacts {
+    let mut a = ct_verify::account::AnswerFacts::default();
+    a.txs.insert(report.seed_tx.clone());
+    a.addresses.insert(report.seed_to.to_string());
+    for f in &report.flows {
+        a.txs.insert(f.tx_hash.clone());
+        a.addresses.insert(f.from.to_string());
+        a.addresses.insert(f.to.to_string());
+    }
+    for l in &report.leads {
+        a.txs.extend(l.path.iter().cloned());
+        a.txs.extend(l.tx_hash.iter().cloned());
+        a.addresses.extend(l.address.iter().map(|x| x.to_string()));
+    }
+    a
+}
+
+/// The time left of a check, in seconds, at its pace so far: the time the work done took, for
+/// the work left (ADR-0093). `None` before any work is done.
+pub(crate) fn seconds_left(elapsed: std::time::Duration, done: u64, total: u64) -> Option<u64> {
+    (done > 0).then(|| {
+        let left = total.saturating_sub(done) as u128;
+        (elapsed.as_millis() * left / done as u128 / 1000) as u64
+    })
 }
 
 impl AppService {
@@ -191,6 +235,33 @@ impl AppService {
             .as_ref()
             .is_none_or(|s| evidence_fits(&evidence, &s.request));
         let http = self.http()?;
+        // The quick check (ADR-0093): of an account trace's answer only, named from its result
+        // (a saved trace's, or one of this run's kept with its facts). A Bitcoin check is whole.
+        let answer = match (req.scope, evidence.as_ref()) {
+            (ct_verify::CheckScope::Answer, Evidence::Account { .. }) => {
+                let held = req
+                    .evidence
+                    .as_deref()
+                    .filter(|_| saved.is_none())
+                    .and_then(|id| self.evidence.answer(id));
+                let from_saved = || {
+                    saved.as_ref().and_then(|s| {
+                        serde_json::from_value::<ct_trace::account::AccountTraceReport>(
+                            s.view["report"].clone(),
+                        )
+                        .ok()
+                        .map(|r| std::sync::Arc::new(answer_facts(&r)))
+                    })
+                };
+                Some(held.or_else(from_saved).ok_or_else(|| {
+                    ServiceError::invalid(
+                        "The quick check needs this trace's result, which is no longer held: check every fact instead",
+                    )
+                })?)
+            }
+            _ => None,
+        };
+        let started = std::time::Instant::now();
         let mut on_progress = |p: ct_verify::Progress| {
             progress(Progress {
                 txs_examined: p.done as u32,
@@ -198,6 +269,7 @@ impl AppService {
                 leads: 0,
                 checking: Some(p.step),
                 reading: None,
+                seconds_left: seconds_left(started.elapsed(), p.work_done, p.work_total),
             })
         };
         let verified_at = now_secs();
@@ -260,12 +332,13 @@ impl AppService {
                     }
                 }
                 let refs: Vec<&dyn FactSource> = sources.iter().map(|s| s.as_ref()).collect();
-                let mut v = verify_account_recording_stoppable(
+                let mut v = ct_verify::account::verify_account_recording_with(
                     recording,
                     &refs,
                     verified_at,
                     &mut on_progress,
                     stop,
+                    answer.as_deref(),
                 )
                 .await;
                 if chain == Chain::Ethereum && settings.infura_key.is_none() {
@@ -314,6 +387,8 @@ impl AppService {
             gaps: v.gaps.len(),
             verified_at: v.verified_at,
             differs: v.result_differs(),
+            quick: v.scope == ct_verify::CheckScope::Answer,
+            answer_passed: v.answer_passed(),
         };
         // A trace of this run: its check is kept with its facts, and goes into the case's
         // activity log when the trace is saved (a check before "Save to case" must not be
@@ -879,6 +954,7 @@ mod tests {
             notes: vec![],
             requests: None,
             remade: Some(Remade::Same),
+            scope: Default::default(),
         };
         assert!(v.passed());
         v.remade = Some(Remade::Differs { at: "x".into() });
@@ -890,6 +966,8 @@ mod tests {
             gaps: 0,
             verified_at: 1,
             differs: true,
+            quick: false,
+            answer_passed: false,
         };
         assert_eq!(
             facts_checked_text("t2", &tally, false),
@@ -954,6 +1032,61 @@ mod tests {
         );
     }
 
+    /// The quick check (ADR-0093) checks what a trace of this run kept as its answer's facts:
+    /// the seed, every transfer the result shows and every lead's route, never fewer.
+    #[tokio::test]
+    async fn a_trace_keeps_the_facts_its_answer_rests_on() {
+        use ct_trace::account::testing::{MemoryAccount, atx, eth, ether, hash};
+        let p = MemoryAccount::new((1..=4u32).map(|n| {
+            atx(
+                n,
+                100 + u64::from(n),
+                0,
+                &eth(n as u16),
+                21_000,
+                &[(eth(n as u16), eth(n as u16 + 1), ether(), 10u128.pow(18))],
+            )
+        }));
+        let dir = tempfile::tempdir().unwrap();
+        let s = service(dir.path()).with_account_provider(Box::new(p));
+        let request = crate::views::AccountTraceRequest {
+            chain: ct_core::Chain::Ethereum,
+            hash: hash(1),
+            to: eth(2).to_string(),
+            token: None,
+            direction: ct_trace::Direction::Forward,
+            max_hops: None,
+            max_addresses: None,
+            max_history: None,
+            min_units: Some("1".into()),
+            rule: None,
+            check_addresses: Some(false),
+            share_units: None,
+            mixed_in: None,
+            continued_from: None,
+            as_of_height: None,
+        };
+        let t = s.account_trace(request, &mut |_| {}).await.unwrap();
+        let id = t.data.as_ref().unwrap().evidence.clone().unwrap();
+        let answer = s.evidence.answer(&id).expect("the answer's facts are kept");
+        assert_eq!(*answer, answer_facts(&t.report));
+        assert!(answer.txs.contains(&hash(1)));
+        for f in &t.report.flows {
+            assert!(answer.txs.contains(&f.tx_hash), "{}", f.tx_hash);
+            assert!(answer.addresses.contains(&f.to.to_string()));
+        }
+        assert!(!t.report.flows.is_empty());
+    }
+
+    #[test]
+    fn the_time_left_is_the_work_left_at_the_pace_of_the_work_done() {
+        use std::time::Duration;
+        assert_eq!(seconds_left(Duration::from_secs(10), 0, 100), None);
+        assert_eq!(seconds_left(Duration::from_secs(10), 10, 100), Some(90));
+        assert_eq!(seconds_left(Duration::from_secs(10), 100, 100), Some(0));
+        assert_eq!(seconds_left(Duration::from_secs(10), 120, 100), Some(0));
+    }
+
     /// "Verify facts" before "Save to case" (the natural order): the case's activity log
     /// records that check for the saved trace, with the time it ran, so the case report
     /// does not print a verified trace as not verified (review 4, M3).
@@ -970,6 +1103,8 @@ mod tests {
             gaps: 0,
             verified_at: 1_700_000_000,
             differs: false,
+            quick: false,
+            answer_passed: false,
         };
         s.evidence.set_check(&id, tally);
         let case = s
@@ -1124,6 +1259,8 @@ mod tests {
             gaps: 0,
             verified_at: 1_700_000_500,
             differs: false,
+            quick: false,
+            answer_passed: false,
         };
         assert!(s.record_check_where_saved(&id, &tally));
         let entries = checks();

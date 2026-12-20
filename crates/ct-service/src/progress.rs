@@ -119,6 +119,7 @@ mod tests {
                     asset: "USDT".into(),
                     page: n,
                 }),
+                seconds_left: None,
             },
         )
     }
@@ -189,6 +190,7 @@ mod tests {
                 leads: 0,
                 checking: None,
                 reading: None,
+                seconds_left: None,
             });
         }
         let id = Some("t1".to_string());

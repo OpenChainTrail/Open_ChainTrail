@@ -155,6 +155,9 @@ pub struct Span {
 pub struct Listed {
     pub tx_hash: String,
     pub block: u64,
+    /// The block's time as the list gives it (Unix seconds), when it gives one: a row the trace
+    /// read is confirmed by a list only where the list states its time too (ADR-0093).
+    pub time: Option<u64>,
     pub m: Move,
 }
 
@@ -163,6 +166,8 @@ pub struct Listed {
 pub struct ListedFee {
     pub tx_hash: String,
     pub block: u64,
+    /// The block's time as the list gives it (Unix seconds), when it gives one.
+    pub time: Option<u64>,
     pub amount: u128,
 }
 
@@ -286,6 +291,19 @@ pub trait FactSource: Send + Sync {
         let _ = (hash, index);
         Err(ProviderError::Unsupported(format!(
             "{}: bridge deliveries",
+            self.name()
+        )))
+    }
+    /// The time (Unix seconds) of each of `blocks`, as this source reads it from the chain's
+    /// own block headers (ADR-0093): every block asked for, or an error. `Unsupported` from a
+    /// source that cannot date blocks.
+    async fn block_times(
+        &self,
+        blocks: &std::collections::BTreeSet<u64>,
+    ) -> Result<std::collections::BTreeMap<u64, u64>> {
+        let _ = blocks;
+        Err(ProviderError::Unsupported(format!(
+            "{}: block times",
             self.name()
         )))
     }

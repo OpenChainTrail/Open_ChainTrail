@@ -178,6 +178,7 @@ impl FactSource for Scripted {
                 .map(|t| Listed {
                     tx_hash: t.tx_hash.clone(),
                     block: t.block_height,
+                    time: Some(t.time),
                     m: moved(t),
                 })
                 .collect(),

@@ -300,8 +300,8 @@ export async function mockCall<K extends keyof Commands>(
     }
     case "verify_trace": {
       await delay(500);
-      const q = req as { evidence?: string | null; case?: string | null; trace?: string | null };
-      const v = mockVerification(q);
+      const q = req as { evidence?: string | null; case?: string | null; trace?: string | null; scope?: string };
+      const v = { ...mockVerification(q), ...(q.scope === "answer" ? { scope: "answer" as const } : {}) };
       if (q.case && q.trace) (await import("./mockCases")).mockLogVerification(q.case, q.trace, v);
       return v;
     }

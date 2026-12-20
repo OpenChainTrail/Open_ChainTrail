@@ -8,7 +8,7 @@
 //! - Activity counts: TronGrid's `/v1` lists, counted the way the recorded counts (Tronscan's
 //!   account view) count.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 use async_trait::async_trait;
@@ -22,6 +22,9 @@ use super::facts::{
     Activity, FactSource, HistoryFacts, Listed, ListedFee, Move, Sees, Span, TxFacts,
     UnaddressedFact, hex_u128, word_address,
 };
+
+/// Milliseconds between Tron's block slots (java-tron's `BLOCK_PRODUCED_INTERVAL`).
+const SLOT_MS: u64 = 3_000;
 
 const TRANSFER_TOPIC: &str = "ddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 
@@ -869,6 +872,62 @@ impl FactSource for TronNode {
         Ok(c.get("contract_address").is_some())
     }
 
+    /// Each block's time from the node's block headers (ADR-0093), reading as few headers as the
+    /// chain allows: Tron makes one block per 3-second slot, each in a later slot than its
+    /// parent and stamped with its slot's time (java-tron's DPoS rules), so two blocks whose
+    /// times are exactly 3 seconds a block apart have every block between them in the slots
+    /// between, and those blocks' times follow. Otherwise the blocks asked for between them are
+    /// split at the middle one, whose header is read. Every header read must keep to that rule
+    /// (times in whole slots, at least one slot a block): one that does not is an error, never
+    /// a guess.
+    async fn block_times(&self, blocks: &BTreeSet<u64>) -> Result<BTreeMap<u64, u64>> {
+        let b: Vec<u64> = blocks.iter().copied().collect();
+        let mut read: HashMap<u64, u64> = HashMap::new();
+        let mut out: BTreeMap<u64, u64> = BTreeMap::new();
+        if b.is_empty() {
+            return Ok(out);
+        }
+        let mut stack = vec![(0usize, b.len() - 1)];
+        while let Some((i, j)) = stack.pop() {
+            for k in [i, j] {
+                if let std::collections::hash_map::Entry::Vacant(e) = read.entry(b[k]) {
+                    e.insert(self.block_time_ms(b[k]).await?);
+                }
+            }
+            let (ti, tj) = (read[&b[i]], read[&b[j]]);
+            if j <= i + 1 {
+                continue;
+            }
+            let blocks_between = b[j] - b[i];
+            let slots = tj
+                .checked_sub(ti)
+                .filter(|d| d % SLOT_MS == 0 && *d / SLOT_MS >= blocks_between)
+                .map(|d| d / SLOT_MS)
+                .ok_or_else(|| {
+                    bad(
+                        &self.name,
+                        format!(
+                            "blocks {} and {}: times {ti} and {tj} do not keep to 3-second slots",
+                            b[i], b[j]
+                        ),
+                    )
+                })?;
+            if slots == blocks_between {
+                for &n in &b[i + 1..j] {
+                    out.insert(n, (ti + (n - b[i]) * SLOT_MS) / 1000);
+                }
+            } else {
+                let m = i + (j - i) / 2;
+                stack.push((i, m));
+                stack.push((m, j));
+            }
+        }
+        for (n, t) in read {
+            out.insert(n, t / 1000);
+        }
+        Ok(out)
+    }
+
     /// Counted from TronGrid's lists as the recorded counts (Tronscan's account view) count:
     /// token transfers are the TRC-20 `Transfer` rows (not `Approval`); transactions are the
     /// distinct transactions of the transaction list (less resource delegations made to the
@@ -1155,6 +1214,7 @@ impl Tronscan {
                     fees.push(ListedFee {
                         tx_hash: hash.to_string(),
                         block,
+                        time: r["timestamp"].as_u64().map(|t| t / 1000),
                         amount: fee,
                     });
                 }
@@ -1219,6 +1279,7 @@ impl Tronscan {
                     moves.push(Listed {
                         tx_hash: hash.to_string(),
                         block,
+                        time: r["timestamp"].as_u64().map(|t| t / 1000),
                         m: Move {
                             kind: TransferKind::Native,
                             from: owner.to_string(),
@@ -1289,6 +1350,7 @@ impl Tronscan {
                     moves.push(Listed {
                         tx_hash: hash.to_string(),
                         block,
+                        time: r["timestamp"].as_u64().map(|t| t / 1000),
                         m: Move {
                             kind: TransferKind::Internal,
                             from: from.to_string(),
@@ -1379,6 +1441,7 @@ impl Tronscan {
                 moves.push(Listed {
                     tx_hash: hash.to_string(),
                     block,
+                    time: r["block_ts"].as_u64().map(|t| t / 1000),
                     m: Move {
                         kind: TransferKind::Token,
                         from: from.to_string(),
@@ -1916,5 +1979,75 @@ mod tests {
             n.activity_at_least(a, Activity::Transactions, 1, 10).await,
             Err(ProviderError::Unsupported(_))
         ));
+    }
+
+    /// Block headers as a scripted chain has them: block `n` at `time(n)` ms; the blocks read.
+    struct Headers {
+        time: fn(u64) -> u64,
+        read: Mutex<Vec<u64>>,
+    }
+
+    #[async_trait]
+    impl Transport for Headers {
+        async fn get_text(&self, _: &str, url: &str) -> Result<String> {
+            let n: u64 = url
+                .split("id_or_num=")
+                .nth(1)
+                .and_then(|r| r.split('&').next())
+                .and_then(|n| n.parse().ok())
+                .unwrap();
+            self.read.lock().unwrap().push(n);
+            Ok(format!(
+                r#"{{"block_header":{{"raw_data":{{"number":{n},"timestamp":{}}}}}}}"#,
+                (self.time)(n)
+            ))
+        }
+    }
+
+    fn headers(time: fn(u64) -> u64) -> (Arc<Headers>, TronNode) {
+        let t = Arc::new(Headers {
+            time,
+            read: Mutex::new(Vec::new()),
+        });
+        let n = TronNode::new("node", "https://node.example", t.clone());
+        (t, n)
+    }
+
+    #[tokio::test]
+    async fn block_times_follow_from_the_slots_between_headers_read() {
+        // Every slot filled up to block 1,000, then two slots missed (a maintenance period).
+        fn time(n: u64) -> u64 {
+            1_600_000_000_000 + n * SLOT_MS + if n > 1_000 { 2 * SLOT_MS } else { 0 }
+        }
+        let (t, n) = headers(time);
+        let blocks: BTreeSet<u64> = [10, 20, 300, 999, 1_001, 1_500, 2_000].into();
+        let got = n.block_times(&blocks).await.unwrap();
+        // Every block dated as its own header says.
+        for b in &blocks {
+            assert_eq!(got[b], time(*b) / 1000, "block {b}");
+        }
+        assert_eq!(got.len(), blocks.len());
+        // Fewer headers read than blocks: between two read 3 s a block apart, none is.
+        let read = t.read.lock().unwrap().clone();
+        assert!(read.len() < blocks.len(), "{read:?}");
+        assert!(!read.contains(&20) || !read.contains(&300), "{read:?}");
+    }
+
+    #[tokio::test]
+    async fn headers_off_the_slots_are_an_error_never_a_guess() {
+        // Two blocks less than a slot apart a block: not Tron's rule; nothing is derived.
+        fn time(n: u64) -> u64 {
+            1_600_000_000_000 + n * 2_000
+        }
+        let (_, n) = headers(time);
+        let e = n.block_times(&[10, 20, 30].into()).await.unwrap_err();
+        assert!(e.to_string().contains("3-second slots"), "{e}");
+        // A time not on a slot boundary from the first read.
+        fn uneven(n: u64) -> u64 {
+            1_600_000_000_000 + n * SLOT_MS + if n == 30 { 1_500 } else { 0 }
+        }
+        let (_, n) = headers(uneven);
+        let e = n.block_times(&[10, 20, 30].into()).await.unwrap_err();
+        assert!(e.to_string().contains("3-second slots"), "{e}");
     }
 }

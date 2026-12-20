@@ -63,8 +63,9 @@ export const CHECKED =
 export interface VerificationRecord {
   /** When the check ran. */
   at: number;
-  /** `unclear`: an entry this version cannot read the outcome of. */
-  outcome: "passed" | "wrong" | "differs" | "incomplete" | "unclear";
+  /** `unclear`: an entry this version cannot read the outcome of. `answer`: a quick check
+   * found the facts behind the answer right (ADR-0093), not every fact. */
+  outcome: "passed" | "answer" | "wrong" | "differs" | "incomplete" | "unclear";
   wrong: number;
   unverified: number;
   /** Kinds of fact that could not be checked yet. */
@@ -92,6 +93,8 @@ export function verificationRecord(e: ActivityView): VerificationRecord | null {
     gaps?: unknown;
     verified_at?: unknown;
     result_differs?: unknown;
+    scope?: unknown;
+    answer_passed?: unknown;
   };
   const wrong = count(d.wrong);
   const unverified = count(d.unverified);
@@ -102,14 +105,22 @@ export function verificationRecord(e: ActivityView): VerificationRecord | null {
     return { at: when, outcome: "unclear", wrong: 0, unverified: 0, gaps: 0 };
   // Never a pass while anything is wrong, unverified or not checked, whatever the flag says.
   // ADR-0088 part B: the saved result made again from its facts was another result.
+  // A quick check (ADR-0093) is never a pass of every fact, whatever its flags say.
+  const quick = d.scope === "answer";
   const outcome =
     wrong > 0
       ? "wrong"
       : d.result_differs === true
         ? "differs"
-        : d.passed && unverified === 0 && gaps === 0
-          ? "passed"
-          : "incomplete";
+        : unverified > 0 || gaps > 0
+          ? "incomplete"
+          : quick
+            ? d.answer_passed === true
+              ? "answer"
+              : "incomplete"
+            : d.passed
+              ? "passed"
+              : "incomplete";
   return { at: when, outcome, wrong, unverified, gaps };
 }
 
@@ -135,6 +146,8 @@ export function verificationText(r: VerificationRecord | null): string {
       return `${when}: made again from them, its result is not the one this saved trace shows. Do not rely on this trace: run it again, and verify the new one.`;
     case "passed":
       return `${when}: every fact it read was checked against independent sources, and none was wrong.`;
+    case "answer":
+      return `The facts behind its answer were checked ${formatUtc(r.at)} (a quick check: the transactions of its routes and the addresses on them), and none was wrong. Not every fact it read was checked: "Verify facts" on the saved trace checks them all.`;
     case "incomplete": {
       const parts = [
         r.unverified > 0 ? `${formatInt(r.unverified)} could not be verified` : "",

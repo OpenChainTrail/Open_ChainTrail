@@ -173,6 +173,7 @@ impl EthRpc {
             moves.push(Listed {
                 tx_hash: r.hash,
                 block: r.block,
+                time: None,
                 m: r.m,
             });
         }
