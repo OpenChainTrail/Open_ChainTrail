@@ -37,6 +37,14 @@ function asViewState(v: unknown): ViewState | null {
   };
 }
 
+/** When the trace was found, and to which block, in a few words. */
+export function foundWhen(view: TraceView | AccountTraceView): string {
+  const when = view.generated_at ? `found ${formatUtc(view.generated_at)}` : "found at a time that was not recorded";
+  const d = view.data;
+  const block = d?.as_of_height ?? d?.tip_height ?? null;
+  return block !== null && block !== undefined && d ? `${when}, ${CHAIN_NAMES[d.chain]} block ${formatInt(block)}` : when;
+}
+
 /** What the trace was made with, in words. */
 export function recordText(view: TraceView | AccountTraceView): string {
   const d: TraceData | null | undefined = view.data;
@@ -216,28 +224,41 @@ function SavedTrace({ saved, workspace, lead }: { saved: Saved; workspace: CaseW
             </span>
           )}
           {isImported(entry) && (
-            <p className="continuation imported-trace" role="note">
-              <strong>{IMPORTED_BADGE}.</strong> What it shows is what the file said. Verify facts checks it against the
-              chains from here; once every fact passes, this note says so.{" "}
+            <div className="continuation imported-trace" role="note">
+              <p>
+                <strong>{IMPORTED_BADGE}.</strong> What it shows is what the file said.
+              </p>
               <button
                 type="button"
-                className="btn"
+                className="btn small"
                 onClick={() => document.querySelector<HTMLButtonElement>("[data-verify-facts]")?.click()}
               >
                 Verify facts
               </button>
-            </p>
+              <details className="fold">
+                <summary>What that does</summary>
+                <p>Verify facts checks it against the chains from here; once every fact passes, this note says so.</p>
+              </details>
+            </div>
           )}
           {isImportedChecked(entry) && (
             <p className="continuation imported-trace checked" role="note">
               <strong>{IMPORTED_CHECKED_BADGE}.</strong> Run it again to make the result here.
             </p>
           )}
-          <p className="continuation saved-record" role="note">
-            <strong>Saved trace, not updated.</strong> {recordText(saved.view)}. Saved into the case {formatUtc(entry.saved_at)}.
-            Funds may have moved and labels may have changed since: run it again to see today's picture (the saved one stays
-            as it is).
-          </p>
+          {/* One line, the record in a fold (ADR-0085): the short form still says it is not updated. */}
+          <div className="continuation saved-record" role="note">
+            <p>
+              <strong>Saved trace, not updated:</strong> {foundWhen(saved.view)}; funds may have moved and labels may have changed since.
+            </p>
+            <details className="fold">
+              <summary>How it was made</summary>
+              <p>
+                {recordText(saved.view)}. Saved into the case {formatUtc(entry.saved_at)}. Run it again to see today's picture (the
+                saved one stays as it is).
+              </p>
+            </details>
+          </div>
         </div>
         <TraceBoard
           trace={trace}

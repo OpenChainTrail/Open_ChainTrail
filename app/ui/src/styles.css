@@ -287,6 +287,30 @@ p {
   border-bottom: 1px solid var(--rule);
 }
 
+/* Narrower and lower windows: the bars above the work take less room, and nothing is hidden
+   (ADR-0085). */
+@media (max-width: 1280px) {
+  .topbar {
+    gap: 8px 14px;
+  }
+}
+
+@media (max-height: 820px) {
+  .topbar {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .mock-banner {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  .trace-form {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    gap: 8px 14px;
+  }
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -340,6 +364,12 @@ p {
   display: flex;
   min-width: min(300px, 100%);
   max-width: 760px;
+}
+
+@media (max-width: 1280px) {
+  .search-box {
+    min-width: min(240px, 100%);
+  }
 }
 
 /* The button that stands for the box in a narrow window (review 5, m9). */
@@ -2217,8 +2247,24 @@ td > .row-actions {
   overflow-wrap: anywhere;
 }
 
-.saved-record {
+/* One line: what it is, then its record in a fold that opens under it (ADR-0085). */
+.saved-record,
+div.imported-trace {
   overflow-wrap: anywhere;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+}
+
+.saved-record > p,
+.imported-trace > p {
+  margin: 0;
+}
+
+.saved-record > details[open],
+.imported-trace > details[open] {
+  flex-basis: 100%;
 }
 
 /* A trace from an imported case file, not yet checked on this computer (lib/imported.ts). */

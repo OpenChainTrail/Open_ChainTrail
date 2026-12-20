@@ -172,7 +172,7 @@ try {
   await page.getByLabel("Name of the new case").fill("Snips case");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await page.waitForSelector("text=Saved in case", { timeout: 10000 });
-  await page.getByRole("link", { name: /^Case: Snips case/ }).first().click();
+  await page.locator(".current-case, .breadcrumbs a").filter({ hasText: /Snips case/ }).first().click();
   const pics = page.locator("[data-act=case-pictures]");
   await pics.locator(".tray-item").first().waitFor({ timeout: 10000 });
   check((await pics.locator(".tray-item").count()) === kept, `the case page lists the ${kept} pictures`);

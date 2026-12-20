@@ -234,7 +234,7 @@ try {
   check(traceHtmlText.includes("<title>Trace report</title>") && traceHtmlText.includes("Leads are leads, not proof") && /<h2[^>]*>/.test(traceHtmlText), "the HTML report has the trace report's title, headings and disclaimer");
 
   // The case page lists the trace and the note; case notes save.
-  await page.getByRole("link", { name: /^Case: Colonial/ }).first().click();
+  await page.locator(".current-case, .breadcrumbs a").filter({ hasText: /Colonial Pipeline ransom/ }).first().click();
   await page.waitForSelector(".case-trace", { timeout: 5000 });
   check((await page.$$(".case-trace")).length === 1, "the case lists one saved trace");
   check((await page.$$(".case-note")).length === 1, "the case lists one note on an address");
@@ -290,7 +290,7 @@ try {
   check(true, "it is added as a new finding");
 
   // The case page: the finding with its two records, written up and kept apart from the assessment.
-  await page.getByRole("link", { name: /^Case: Colonial/ }).first().click();
+  await page.locator(".current-case, .breadcrumbs a").filter({ hasText: /Colonial Pipeline ransom/ }).first().click();
   await page.waitForSelector(".case-trace", { timeout: 5000 });
   const finding = page.locator(".finding").first();
   check((await finding.locator(".record-list li").count()) === 2, "the finding lists the address or transaction and the lead");
@@ -338,7 +338,7 @@ try {
   await page.waitForSelector(".saved-record", { timeout: 10000 });
   await page.waitForTimeout(600);
   check((await selectedLead()) === moved, "a lead in a finding opens the saved trace on that lead");
-  await page.getByRole("link", { name: /^Case: Colonial/ }).first().click();
+  await page.locator(".current-case, .breadcrumbs a").filter({ hasText: /Colonial Pipeline ransom/ }).first().click();
   await page.waitForSelector(".case-trace", { timeout: 5000 });
 
   // A removed finding can be added again from the activity log.
@@ -459,7 +459,7 @@ try {
   check((await page.title()) === "Saved trace · ChainTrail", "the window's title names the page");
   await page.getByRole("button", { name: "Verify facts" }).click();
   await page.waitForSelector(".verify-panel", { timeout: 10000 });
-  await page.getByRole("link", { name: /^Case: Colonial/ }).first().click();
+  await page.locator(".current-case, .breadcrumbs a").filter({ hasText: /Colonial Pipeline ransom/ }).first().click();
   await page.waitForSelector(".case-trace", { timeout: 5000 });
   await openReport();
   check(
@@ -509,7 +509,7 @@ try {
   );
   await page.locator(".case-trace").first().getByRole("link", { name: "Open as saved" }).click();
   await page.waitForSelector(".saved-record", { timeout: 10000 });
-  const mark = page.locator("p.imported-trace");
+  const mark = page.locator(".continuation.imported-trace");
   check((await mark.count()) === 1, "the imported trace's page carries the mark");
   await mark.getByRole("button", { name: "Verify facts" }).click();
   await page.waitForSelector(".verify-panel", { timeout: 10000 });
@@ -531,6 +531,29 @@ try {
   check(recentText.includes("Saved trace") && recentText.includes("Trace, Bitcoin"), "the start page lists recent traces and saved traces");
   const recentTrace = await page.locator(".recent-list a").filter({ hasText: /^Forward from/ }).first().getAttribute("href");
   check(!!recentTrace && !recentTrace.includes("run="), "a recent trace reopens with its settings, without running");
+
+  // At 1024 x 768 with its case open, the bars above a saved trace leave the board most of the
+  // window (ADR-0085): the top bar one row (the breadcrumb names the case), the record one line.
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto(`${BASE}/?mock=1#/cases`);
+  await page.getByRole("link", { name: "Colonial Pipeline ransom", exact: true }).first().click();
+  await page.waitForSelector(".case-trace", { timeout: 5000 });
+  await page.locator(".case-trace a").first().click();
+  await page.waitForSelector(".saved-record", { timeout: 10000 });
+  await page.waitForTimeout(500);
+  const chrome = await page.evaluate(() => ({
+    bar: document.querySelector(".topbar").getBoundingClientRect().height,
+    record: document.querySelector(".saved-record").getBoundingClientRect().height,
+    // An imported copy adds its own one-line mark; the rest is measured without it.
+    board: document.querySelector('[role="tablist"]').getBoundingClientRect().top - (document.querySelector(".continuation.imported-trace")?.getBoundingClientRect().height ?? 0),
+    imported: Math.round(document.querySelector(".continuation.imported-trace")?.getBoundingClientRect().height ?? 0),
+    chip: document.querySelectorAll(".current-case").length,
+    crumb: [...document.querySelectorAll(".breadcrumbs a")].some((a) => a.textContent === "Colonial Pipeline ransom"),
+  }));
+  check(chrome.chip === 0 && chrome.crumb && chrome.bar < 60, `the top bar stays one row, the case named in the breadcrumb (${JSON.stringify(chrome)})`);
+  check(chrome.record < 50 && chrome.imported < 50 && chrome.board < 260, `the saved trace's notes are one line each, and the board starts in the top third (${JSON.stringify(chrome)})`);
+  await page.locator(".saved-record summary").click();
+  check((await page.locator(".saved-record details").textContent()).includes("Saved into the case"), "the record's details open in place");
 
   // A narrow window keeps the current case reachable.
   await page.setViewportSize({ width: 390, height: 844 });

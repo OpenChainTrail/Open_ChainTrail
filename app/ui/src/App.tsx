@@ -332,7 +332,8 @@ export function App() {
             </svg>
             <span className="sr-only">Settings</span>
           </a>
-          {current && (
+          {/* On the case's own pages the breadcrumb names it, so the bar stays one row at 1024 px (ADR-0085). */}
+          {current && !((route.page === "case" || route.page === "ctrace") && route.id === current.id) && (
             <a
               className="current-case"
               href={href({ page: "case", id: current.id })}
