@@ -1021,6 +1021,35 @@ details.caution-fold > .label-caution {
   margin-top: 10px;
 }
 
+/* "Add another payment" (ADR-0095): more starts of the same trace, a row each, under the
+   form's first row. */
+.trace-form .more-payments {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.trace-form .more-payments.open {
+  flex-basis: 100%;
+  order: 9;
+}
+.trace-form .more-payments-head,
+.trace-form .more-payments-note {
+  margin: 0;
+}
+.trace-form .more-payments-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.trace-form .more-payment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 16px;
+}
+
 /* Graph, the bar between, results. The panel's width is the investigator's (`--side`, set by
    the bar) or the default; it gives way before the graph has less than 320px. */
 .board {

@@ -35,7 +35,8 @@ import {
 } from "../lib/format";
 import { useAdvanced } from "../lib/level";
 import { readingNow } from "../lib/progress";
-import { type AccountField, DEFAULT_LIMITS, type FormState, customLimits, fromParams, toAccountRequest } from "../lib/accountForm";
+import { type AccountField, DEFAULT_LIMITS, type FormState, customLimits, filledRows, fromParams, toAccountRequest } from "../lib/accountForm";
+import { MoreAccountPayments } from "../components/MorePayments";
 import { invalidProps, showFieldError } from "../lib/formError";
 import { RULE_HELP, RULE_NAMES, toTrace, traceTokens } from "../lib/model";
 import {
@@ -157,6 +158,9 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         hash: req.hash,
         to: req.to,
         token: req.token ?? undefined,
+        ...(req.more && req.more.length > 0
+          ? { more: req.more.map((m) => ({ hash: m.hash, to: m.to, ...(m.share_units ? { share: m.share_units } : {}), ...(m.mixed_in ? { mixed: m.mixed_in } : {}) })) }
+          : {}),
         direction: req.direction,
         rule: req.rule ?? undefined,
         maxHops: req.max_hops ?? undefined,
@@ -335,13 +339,18 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         ...f,
         ...(reset ? { ...DEFAULT_LIMITS, linkLimits: false } : {}),
         [k]: v,
+        // The other payments of a continuation lose their shares with it: every start is whole again.
         ...(seedChanged ? { share: undefined, mixed: undefined, from: undefined, asOf: undefined, look: undefined, through: undefined } : {}),
+        ...(seedChanged && f.more ? { more: f.more.map((m) => ({ hash: m.hash, to: m.to })) } : {}),
         ...(limit ? { linkLimits: false } : {}),
       };
     });
   };
 
   const trace = useMemo(() => (view ? toTrace(view) : null), [view]);
+  // A continuation of a whole lead (ADR-0095): the other transfers' shares, with the first's.
+  const shared = (form.more ?? []).filter((m) => m.share).length;
+  const shareOfAll = ((form.more ?? []).reduce((s, m) => s + BigInt(m.share ?? "0"), BigInt(form.share ?? "0"))).toString();
   // The transfers of the typed transaction that can be traced (not to itself).
   const picks = (tx?.transfers ?? []).filter((t) => t.from !== t.to);
   const pickKey = (to: string, token: string | null) => `${isEvm(chain) ? to.toLowerCase() : to}|${(token ?? "").toLowerCase()}`;
@@ -381,7 +390,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
       {askAgain && !running && <RetraceAsk onRun={() => void run(form, true)} />}
       {trace && !running && !editing && !formError ? (
         <FoldedForm
-          facts={{ chain: CHAIN_NAMES[chain], direction: form.direction, id: form.hash.trim(), to: form.to.trim() || null, amount: `${formatUnitsShort(trace.seedAmount, trace.seedAsset.decimals)} ${trace.seedAsset.symbol}` }}
+          facts={{ chain: CHAIN_NAMES[chain], direction: form.direction, id: form.hash.trim(), to: form.to.trim() || null, more: filledRows(form).length, amount: `${formatUnitsShort(trace.seedAmount, trace.seedAsset.decimals)} ${trace.seedAsset.symbol}` }}
           onEdit={() => {
             setEditing(true);
             requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".trace-form input")?.focus());
@@ -482,6 +491,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         <button type="submit" className="btn primary" disabled={running}>
           {running ? "Tracing…" : "Trace"}
         </button>
+        <MoreAccountPayments rows={form.more ?? []} onChange={(rows) => set("more", rows)} error={fieldError} errorId={errorId} evm={isEvm(chain)} />
         {showRule && (
         <div id="rule-help" className={form.rule === "poison" ? "upper-bound rule-help" : "rule-help"}>
           {/* An upper bound is said on the screen; what the rule does opens in place (ADR-0055). */}
@@ -542,11 +552,16 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
               "an earlier trace"
             )}
             : following only{" "}
-            {decimals !== null ? <Amount units={form.share} asset={{ symbol, decimals }} /> : `${form.share} base units`} of this
-            transfer, the share that came from it
+            {decimals !== null ? <Amount units={shareOfAll} asset={{ symbol, decimals }} /> : `${shareOfAll} base units`} of{" "}
+            {shared > 0 ? `these ${shared + 1} transfers together, the shares that came from it` : "this transfer, the share that came from it"}
             {form.mixed ? ` (already mixed with other funds or swapped, so amounts are allocations under the ${RULE_NAMES[form.rule]} rule)` : ""}.{" "}
-            <button type="button" className="btn subtle" disabled={running} onClick={() => void run({ ...form, share: undefined, mixed: undefined })}>
-              Trace the whole transfer instead
+            <button
+              type="button"
+              className="btn subtle"
+              disabled={running}
+              onClick={() => void run({ ...form, share: undefined, mixed: undefined, ...(form.more ? { more: form.more.map((m) => ({ hash: m.hash, to: m.to })) } : {}) })}
+            >
+              {shared > 0 ? "Trace the whole transfers instead" : "Trace the whole transfer instead"}
             </button>
           </p>
         )}

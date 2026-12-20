@@ -44,7 +44,9 @@ export function recentEntry(route: Route): Omit<RecentItem, "at"> | null {
       const link = href({ page: "trace", params: { ...p, run: undefined } });
       const dir = p.direction === "backward" ? "Backward" : "Forward";
       const at = p.vout !== undefined ? `:${p.vout}` : p.to ? ` to ${shortId(p.to)}` : "";
-      return { href: link, kind: "trace", chain: "bitcoin", label: `${dir} from ${shortId(p.txid)}${at}` };
+      // A trace from several starts (ADR-0095) is named by its first and how many more.
+      const more = p.more && p.more.length > 0 ? ` + ${p.more.length} more` : "";
+      return { href: link, kind: "trace", chain: "bitcoin", label: `${dir} from ${shortId(p.txid)}${at}${more}` };
     }
     case "atrace": {
       const p = route.params;
@@ -55,7 +57,7 @@ export function recentEntry(route: Route): Omit<RecentItem, "at"> | null {
         href: link,
         kind: "trace",
         chain: route.chain,
-        label: `${dir} from ${shortId(p.hash)} to ${shortId(p.to)}`,
+        label: `${dir} from ${shortId(p.hash)} to ${shortId(p.to)}${p.more && p.more.length > 0 ? ` + ${p.more.length} more` : ""}`,
       };
     }
     default:
