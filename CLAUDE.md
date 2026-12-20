@@ -5,6 +5,9 @@ Owner has limited time: Claude does most of the implementation. Keep docs curren
 next session can continue without re-deriving context.
 
 ## Read first
+- `AGENTS.md` – more than one AI works here (Claude and GitHub Copilot CLI, ADR-0097): branch names, lanes, claiming
+  a task by its draft pull request, messages on GitHub, the handover note `docs/handoff/<branch>.md` kept current on
+  every branch in progress; `.github/hooks/guard.*` is Copilot's seat belt (`node --test .github/hooks/guard.test.mjs`)
 - `docs/ROADMAP.md` – what is done, what is next (tick boxes as you finish items)
 - `docs/ARCHITECTURE.md` – crates and data model (`docs/HOW_A_TRACE_FLOWS.md` is the one-page way in for a
   person: keep its file and function names true when they move)

@@ -1214,6 +1214,13 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       a Starts sheet; a made-up trace of three payments with one paying into another for the demo, tests and
       `e2e/starts.e2e.mjs`
 
+## Working with more than one AI (ADR-0097)
+- [x] Rules for Claude sessions and GitHub Copilot CLI on one repository: `AGENTS.md`, `.github/copilot-instructions.md`,
+      the handover note template `docs/handoff/README.md`, the hook `.github/hooks/guard.*` with its tests
+- [x] A rule on `main`, set by the owner (2026-12-20): changes only by pull request, six CI checks required (the
+      advisories job is not one: an outside advisory would block every merge), no force-push, no deletion
+- [ ] A first Copilot task that tries the hook and the handover end to end; Copilot's training opt-out (the owner's)
+
 ## Later
 - Several starts (ADR-0095), not done: starts chosen by a typed date range on an address page; several Bitcoin
   starts traced backward; a sampled short-trace set of traces from several starts
