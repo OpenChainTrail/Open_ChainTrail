@@ -1058,6 +1058,15 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       release); both Tornado Cash packs carry OFAC's 2022 listing and 2025 removal
 - [ ] OKX's earlier snapshot files read back with `--replay`, as HTX's and Bybit's are
 - [ ] More RECAP searches for exchanges' own statements of their wallets (ADR-0078 lists the gaps)
+- [x] The inference rules under mutation testing (ADR-0079): `.github/workflows/mutants.yml` runs cargo-mutants on
+      ct-heuristics and ct-trace's engines weekly, in nine parts, missed mutants listed in the run's summary; tests
+      for the CoinJoin one-address condition (a 14th boundary mode in the Bitcoin reference) and the tip margin
+- [x] Small fixes with it (ADR-0079): the version check reads the release list, pre-releases included; parser
+      errors kept to 200 characters (`short_reason` in `ct-service/src/error.rs`, `lib/errorText.ts`); CORP on
+      `chaintrail serve`; no backup copy of a removed own label; the Accuracy page and README counts as stated
+- [ ] Read the first weekly mutation run's missed mutants and add a test for each that matters
+- [ ] Mutation runs for ct-verify's checkers and the reference implementations
+- [ ] A mutation run on a pull request that changes a rule, limited to the files it changes
 
 ## Later
 - Watchlists and alerts when traced funds move

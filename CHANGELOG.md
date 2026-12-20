@@ -40,6 +40,21 @@ GitHub also say what the accuracy gate checked on that commit.
 - Tornado Cash labels now say that OFAC removed Tornado Cash from its sanctions list on 2025-03-21: the label
   says the contracts are Tornado Cash's, not that they are sanctioned now.
 
+**Checks and small fixes**
+- Settings' "Check for a newer version" now finds releases marked as pre-releases, which every ChainTrail release
+  is, instead of saying that none has been published.
+- An error from a damaged file shows at most a short excerpt of what the reader could not read, so a broken case
+  file can no longer freeze the page.
+- Removing one of your own labels no longer leaves a backup copy of it on disk, and "Forget my data" says that
+  your own labels are kept, like your case files, and where to remove one.
+- `chaintrail serve` sends `Cross-Origin-Resource-Policy: same-origin`, so another website cannot tell that it is
+  running.
+- The Accuracy page says how a trace got into the fact-checked set: a wrong fact stops the sampling until it is
+  fixed; only traces whose facts could not all be checked are left out, each with its reason.
+- The README gives the number of built-in labels as the app holds it (about 39.4 million), checked by a test.
+- New tests pin the CoinJoin rules' "inputs from two or more addresses" condition and the Bitcoin fact checker's
+  tip margin, and a weekly mutation run checks that the inference rules' tests catch a changed rule (ADR-0079).
+
 **Fixed: what the app says past a service**
 - "Look one step past the sweep" is offered only where the trace stopped at a deposit address that a service
   sweeps, and it now goes one step: where the deposit was swept, and how long after the payment. If the wallet
