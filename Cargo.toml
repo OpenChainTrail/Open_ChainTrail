@@ -28,3 +28,8 @@ opt-level = 3
 
 [profile.dev.package.keccak]
 opt-level = 3
+
+# The label tests decode and search every built-in address set, tens of millions of records
+# (ADR-0087): the crate is built optimized in test builds too, so they take seconds.
+[profile.dev.package.ct-labels]
+opt-level = 3

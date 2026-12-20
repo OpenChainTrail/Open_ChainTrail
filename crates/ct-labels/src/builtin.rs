@@ -7,7 +7,8 @@ pub fn builtin_packs() -> &'static [(&'static str, &'static str)] {
 
 const BUILTIN: &[(&str, &str)] = include!(concat!(env!("OUT_DIR"), "/builtin_packs.rs"));
 
-/// `(file name, contents)` of every built-in address set, `data/labels/sets/*.bin` (ADR-0062).
+/// `(file name, contents)` of every built-in address set, `data/labels/sets/*.bin` (ADR-0062),
+/// the contents in the compact form `build.rs` writes them in (ADR-0087), not the file's bytes.
 pub fn builtin_sets() -> &'static [(&'static str, &'static [u8])] {
     BUILTIN_SETS
 }

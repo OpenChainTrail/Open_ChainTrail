@@ -14,6 +14,10 @@ sha3 = "0.12.0"
 thiserror = "2.0.21"
 toml = "1.2.3"
 
+[build-dependencies]
+# Reads the packs' [[set]] entries for each set's record width (build.rs).
+toml = "1.2.3"
+
 [lints]
 workspace = true
 
