@@ -161,7 +161,12 @@ engine returned it, with what it was made with (app version, data source, chain 
 label pack). A saved trace is never re-run in place. `workspace.json` remembers what was on screen, and
 `activity.jsonl` is the case's append-only log (ADR-0036). `pictures/p<n>.png` (or `.jpg`) are the
 investigator's snips and supplied pictures, each listed in `case.json` with its SHA-256, checked every time
-it is read ([ADR-0075](decisions/0075-snips.md)).
+it is read ([ADR-0075](decisions/0075-snips.md)); a picture is kept without the details its file hides
+(position, camera, name), taken out part by part by `cases/pictures/clean.rs` unless the person keeps the
+original, and the SHA-256 is of the file as kept ([ADR-0090](decisions/0090-hidden-details-and-imported-text.md)).
+An exported case file is imported into typed records, its traces kept as the text received and read one at
+a time, and every string in it is checked for text that reads as something it is not (`ct_core::text`,
+`cases/imported_text.rs`), as label packs are when they load.
 
 ## Networking
 

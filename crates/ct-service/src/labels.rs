@@ -82,7 +82,6 @@ pub fn add_user_label(
     // invisible (zero-width) characters can make a name read differently from what it is,
     // or two different names look the same. A name and a source are one line; a note may
     // have several (review 5, security m6: a name with line breaks was accepted).
-    let bidi = invisible_or_direction;
     for (name, text, max, lines) in [
         ("entity name", Some(entity), 200, false),
         ("note", note.as_deref(), 1_000, true),
@@ -99,9 +98,15 @@ pub fn add_user_label(
                     "the {name} must be one line"
                 )));
             }
-            if bidi(t) || t.chars().any(|c| c.is_control() && c != '\n') {
+            if let Some(c) = ct_core::text::hidden_char(t) {
+                return Err(ServiceError::invalid(ct_core::text::refusal(
+                    &format!("The {name}"),
+                    c,
+                )));
+            }
+            if t.chars().any(|c| c.is_control() && c != '\n') {
                 return Err(ServiceError::invalid(format!(
-                    "the {name} contains invisible or direction-changing characters"
+                    "the {name} contains control characters"
                 )));
             }
         }
@@ -208,22 +213,11 @@ fn plain_or_web_source(s: &str) -> bool {
     !(scheme_link || script)
 }
 
-/// Whether text holds a direction-override or invisible (zero-width) character: such text can
-/// read differently from what it is, or two different texts look the same.
+/// Whether text holds a direction-changing or invisible (zero-width) character: such text can
+/// read differently from what it is, or two different texts look the same. The one check, shared
+/// with label packs and imported case files (`ct_core::text`, ADR-0090).
 pub(crate) fn invisible_or_direction(s: &str) -> bool {
-    s.chars().any(|c| {
-        matches!(
-            c,
-            '\u{202A}'..='\u{202E}'
-                | '\u{2066}'..='\u{2069}'
-                | '\u{200B}'..='\u{200F}'
-                | '\u{2060}'..='\u{2064}'
-                | '\u{FEFF}'
-                | '\u{00AD}'
-                | '\u{061C}'
-                | '\u{180E}'
-        )
-    })
+    ct_core::text::hidden_char(s).is_some()
 }
 
 /// Build the OFAC pack from `xml` and write it to `out`.

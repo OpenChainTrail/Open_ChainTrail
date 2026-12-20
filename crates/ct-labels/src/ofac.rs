@@ -13,7 +13,9 @@ use quick_xml::events::Event;
 use crate::error::LabelError;
 use crate::pack::{Basis, Group, PackFile, PackMeta};
 
-/// Official download location (redirects to the current file).
+/// Official download location. It redirects to the current file in OFAC's store at Amazon Web
+/// Services (wc2h-sls-prod-public-published.s3.us-gov-west-1.amazonaws.com, seen 2026-12-20),
+/// which so sees the request too: PRIVACY.md and the UI's `lib/privacy.ts` name both hosts.
 pub const OFAC_SDN_URL: &str =
     "https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/SDN.XML";
 

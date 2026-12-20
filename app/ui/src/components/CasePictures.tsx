@@ -4,9 +4,10 @@
 
 import { type DragEvent, useEffect, useId, useRef, useState } from "react";
 import { call } from "../api/client";
-import type { CaseFile, CasePicture, CaseTraceView, PictureFormat } from "../api/types";
+import type { CaseFile, CasePicture, CaseTraceView, HiddenKind, PictureFormat } from "../api/types";
 import { formatInt } from "../lib/format";
 import { toTrace } from "../lib/model";
+import { cleanPicture, hiddenWords } from "../lib/pictureClean";
 import { caseSource } from "../lib/pictureSource";
 import { routeLeads } from "../lib/reportParts";
 import { MAX_BYTES, MAX_SIDE, MAX_WORDS, SUPPLIED_GUIDE, SUPPLIED_HEADING, type TrayPart, inOrder, pictureHeader, trayParts } from "../lib/snips";
@@ -23,6 +24,8 @@ export interface SuppliedDraft {
   width: number;
   height: number;
   name: string;
+  /** The details a camera or phone hides in its file (ADR-0090); empty when it holds none. */
+  hidden: HiddenKind[];
 }
 
 /** Reads a pasted, dropped or chosen file as a picture the case can keep; a reason in words when
@@ -33,7 +36,7 @@ export async function readSupplied(f: File): Promise<SuppliedDraft | string> {
   const head = pictureHeader(data);
   if (!head) return "Only PNG and JPEG pictures can be added.";
   if (head.width > MAX_SIDE || head.height > MAX_SIDE) return `The picture is wider or taller than ${formatInt(MAX_SIDE)} pixels.`;
-  return { data, ...head, name: f.name };
+  return { data, ...head, name: f.name, hidden: cleanPicture(data, head.format)?.found ?? [] };
 }
 
 /** The picture files among what was pasted or dropped. */
@@ -74,6 +77,8 @@ function SuppliedSheet({ file, draft, onClose, opener }: { file: CaseFile; draft
   const id = useId();
   const url = usePictureUrl(draft.data, draft.format);
   const [words, setWords] = useState("");
+  // Off unless the person ticks it (ADR-0090).
+  const [keepDetails, setKeepDetails] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const keep = async () => {
@@ -83,7 +88,11 @@ function SuppliedSheet({ file, draft, onClose, opener }: { file: CaseFile; draft
     }
     setBusy(true);
     setError(null);
-    const problem = await caseSource(file, null, caseChanged).add({ kind: "supplied", shows: "", words, taken_at: Math.floor(Date.now() / 1000) }, draft.data);
+    const problem = await caseSource(file, null, caseChanged).add(
+      { kind: "supplied", shows: "", words, taken_at: Math.floor(Date.now() / 1000) },
+      draft.data,
+      draft.hidden.length > 0 && keepDetails,
+    );
     setBusy(false);
     if (problem) setError(problem);
     else onClose();
@@ -98,6 +107,26 @@ function SuppliedSheet({ file, draft, onClose, opener }: { file: CaseFile; draft
       >
         {url && <img className="supplied-preview" src={url} alt={`The picture to add: ${draft.name || "pasted"}`} />}
         <p className="small muted">{SUPPLIED_GUIDE}</p>
+        {draft.hidden.length > 0 && (
+          <div className="hidden-details" data-act="hidden-details">
+            <p className="small">
+              <strong>This file also holds {hiddenWords(draft.hidden)}.</strong> ChainTrail takes these out when it adds the picture; what the picture shows does
+              not change.
+            </p>
+            <details className="fold">
+              <summary className="small">Why</summary>
+              <p className="small muted">
+                A phone or camera writes these details into the file, often without saying so. Kept, they would go with the picture into every report and
+                exported case file, and could tell whoever reads them where you were and what phone you have. Keep the original only if you need them, for
+                example as evidence of when a photo was taken.
+              </p>
+            </details>
+            <label className="check small">
+              <input type="checkbox" checked={keepDetails} disabled={busy} data-act="keep-details" onChange={(e) => setKeepDetails(e.target.checked)} />
+              Keep the original file, with its hidden details (they may say where the picture was taken and with what phone)
+            </label>
+          </div>
+        )}
         <label className="field" htmlFor={`${id}-words`}>
           <span>What it shows, in your words</span>
           <textarea

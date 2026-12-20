@@ -5,6 +5,7 @@
 
 import { type DragEvent, useEffect, useId, useState } from "react";
 import type { CasePicture, PictureCrop } from "../api/types";
+import { hiddenWords } from "../lib/pictureClean";
 import type { PictureBytes, PictureSource } from "../lib/pictureSource";
 import { MAX_WORDS, type TrayPart, canMoveToOwn, takenText } from "../lib/snips";
 import { ErrorBox } from "./bits";
@@ -148,9 +149,16 @@ function TrayItem({
             }}
           />
         </label>
-        <p className="small muted mono" title="SHA-256 of the picture as taken: the reports and the evidence bundle print it">
+        <p className="small muted mono" title="SHA-256 of the picture as kept: the reports and the evidence bundle print it">
           SHA-256 {p.sha256.slice(0, 16)}…
         </p>
+        {p.hidden && (
+          <p className="small muted" data-act="picture-hidden">
+            {p.hidden.kept
+              ? `Kept with the details its file hides (${hiddenWords(p.hidden.found)}), as you chose: they go with it into reports and exports.`
+              : `The details its file hid (${hiddenWords(p.hidden.found)}) were taken out when it was added.`}
+          </p>
+        )}
         {cropping ? (
           <CropEditor
             source={source}

@@ -5986,6 +5986,17 @@ a.mono,
   margin: 0 auto;
   border: 1px solid var(--rule);
 }
+/* What a supplied picture's file hides besides the picture, and the choice to keep it (ADR-0090). */
+.hidden-details {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border-left: 3px solid var(--trail);
+  background: var(--paper);
+}
+.hidden-details p {
+  margin: 0;
+}
 .picture-tray {
   display: grid;
   gap: 14px;

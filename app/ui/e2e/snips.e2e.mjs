@@ -4,8 +4,9 @@
 // after the main route; the Excel report prints it on its Pictures sheet; River and 3D take a
 // picture too, the Story says why it has none, and Ctrl+Shift+S does what the button does; Save to
 // case takes the pictures into the case, whose page lists them in report order, leaves one out and
-// adds a picture from a file with the person's words; the case's HTML report prints that one in a
-// part of its own, and the saved trace's evidence bundle holds each picture with its checksum.
+// adds a picture from a file with the person's words (a phone's photo without the details its file
+// hides, unless the person keeps the original); the case's HTML report prints those in a part of
+// their own, and the saved trace's evidence bundle holds each picture with its checksum.
 // Run after `npm run build`:  npm run e2e
 
 import { spawn } from "node:child_process";
@@ -197,6 +198,30 @@ try {
   await pics.scrollIntoViewIfNeeded();
   await shot("case");
   check((await pics.locator(".tray-part[data-part=supplied] h4").textContent()) === "Pictures supplied by the person making this report", "it is listed in a part of its own, as supplied");
+  check((await pics.locator("[data-act=picture-hidden]").count()) === 0, "a file that hid nothing says nothing of hidden details");
+
+  // A phone's photo hides where it was taken and with what (ADR-0090): the sheet says so, and the
+  // case keeps it without them unless the person ticks the box, which starts unticked.
+  const phone = await readFile(join(root, "../../crates/ct-service/tests/fixtures/pictures/phone.jpg"));
+  check(phone.includes("FixtureCam") && phone.includes("Fixture Artist"), "the phone's photo holds its camera and a name");
+  const addPhone = async (keepOriginal, words) => {
+    await page.locator("[data-act=add-picture-file]").setInputFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer: phone });
+    await sheet.waitFor({ timeout: 5000 });
+    const note = (await sheet.locator("[data-act=hidden-details]").textContent()) ?? "";
+    check(/This file also holds where it was taken, the camera or phone, a name and other details\./.test(note), `the sheet says what the file hides (${note.slice(0, 90)})`);
+    check(!(await sheet.locator("[data-act=keep-details]").isChecked()), "keeping the original is not ticked to begin with");
+    if (!keepOriginal) await shot("hidden-details");
+    if (keepOriginal) await sheet.locator("[data-act=keep-details]").check();
+    await sheet.locator("[data-act=supplied-words]").fill(words);
+    await sheet.locator("[data-act=supplied-keep]").click();
+    await sheet.waitFor({ state: "detached", timeout: 10000 });
+    await pics.locator(".tray-part[data-part=supplied] .tray-item", { hasText: words }).waitFor({ timeout: 5000 });
+    return ((await pics.locator(".tray-part[data-part=supplied] .tray-item", { hasText: words }).locator("[data-act=picture-hidden]").textContent()) ?? "");
+  };
+  const cleanedSaid = await addPhone(false, "A photo of the cash machine");
+  check(/^The details its file hid \(where it was taken, the camera or phone, a name and other details\) were taken out/.test(cleanedSaid), `the tray says they were taken out (${cleanedSaid})`);
+  const keptSaid = await addPhone(true, "The same photo, as it came");
+  check(/^Kept with the details its file hides .* as you chose/.test(keptSaid), `the tray says the original was kept, as chosen (${keptSaid})`);
 
   // The trace's removal says its pictures go with it (and nothing is removed here).
   await page.locator(".case-trace").getByRole("button", { name: "Remove…" }).click();
@@ -211,11 +236,23 @@ try {
   check(supplied > 0 && html.indexOf("reply, page 2") > supplied, "the HTML report prints the supplied picture in its own part, with the person's words");
   check(html.includes("In the words of the person who took it: The first hops after the start") && html.includes('src="data:image/png;base64,'), "and the snip with its caption, as a picture in the file");
   check(!html.includes("River,"), "the picture left out is not in it");
+  const jpegs = [...html.matchAll(/src="data:image\/jpeg;base64,([A-Za-z0-9+/=]+)"/g)].map((m) => Buffer.from(m[1], "base64"));
+  const hiding = jpegs.filter((b) => b.includes("FixtureCam") || b.includes("Fixture Artist") || b.includes("FixturePhone"));
+  check(jpegs.length === 2 && hiding.length === 1, `the report's photos: the one added without its details hides nothing, the original kept by choice still does (${jpegs.length} photos, ${hiding.length} with details)`);
+  check(
+    html.includes("ChainTrail took out the details a camera or phone hides in a file") && html.includes(`SHA-256 of the file as added: ${createHash("sha256").update(phone).digest("hex")}`),
+    "the report says the details were taken out, and gives the fingerprint of the file as added too",
+  );
+  check(html.includes("as the person making this report chose"), "and that the other kept them, as chosen");
 
   // Removed only after a second press; the part goes with its last picture.
-  const suppliedItem = pics.locator(".tray-part[data-part=supplied] .tray-item");
-  await suppliedItem.getByRole("button", { name: "Remove…" }).click();
-  await suppliedItem.locator("[data-act=picture-remove]").click();
+  const suppliedItems = pics.locator(".tray-part[data-part=supplied] .tray-item");
+  for (let n = await suppliedItems.count(); n > 0; n--) {
+    const first = suppliedItems.first();
+    await first.getByRole("button", { name: "Remove…" }).click();
+    await first.locator("[data-act=picture-remove]").click();
+    if (n > 1) await page.waitForFunction((left) => document.querySelectorAll("[data-act=case-pictures] .tray-part[data-part=supplied] .tray-item").length === left, n - 1, { timeout: 5000 });
+  }
   await pics.locator(".tray-part[data-part=supplied]").waitFor({ state: "detached", timeout: 5000 });
   check((await pics.locator(".tray-item").count()) === kept, "a picture is removed after a second press, and the others stay");
 

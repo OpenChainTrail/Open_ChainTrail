@@ -352,6 +352,7 @@ impl PackFile {
         if self.pack.source.trim().is_empty() || self.pack.licence.trim().is_empty() {
             return Err(self.invalid("source and licence are required"));
         }
+        self.check_text()?;
         if self.pack.confidence == Confidence::Certain
             || self
                 .groups
@@ -431,6 +432,66 @@ impl PackFile {
         Ok(())
     }
 
+    /// Every text of the pack is plain (ADR-0090): no character that reorders the text around it
+    /// or shows nothing, which could make a label read as another name ("Coinbase" from other
+    /// letters). A pack the user adds is checked as the built-in ones are; one that fails is
+    /// skipped with the reason, never shown.
+    fn check_text(&self) -> Result<(), LabelError> {
+        use ct_core::text::{hidden_char, refusal, visible};
+        let m = &self.pack;
+        let meta = [
+            ("title", Some(&m.title)),
+            ("source", Some(&m.source)),
+            ("publisher", m.publisher.as_ref()),
+            ("licence", Some(&m.licence)),
+            ("as_of", m.as_of.as_ref()),
+            ("via", m.via.as_ref()),
+            ("description", m.description.as_ref()),
+            ("caution", m.caution.as_ref()),
+        ];
+        for (field, text) in meta {
+            if let Some(c) = text.and_then(|t| hidden_char(t)) {
+                return Err(self.invalid(refusal(&format!("Its {field}"), c)));
+            }
+        }
+        // Addresses are checked by their chain's own form (`group_addresses`), which takes none.
+        let fields = |entity: &str, list: [(&'static str, Option<&String>); 4]| {
+            let named = format!("entity \"{}\"", visible(entity));
+            if let Some(c) = hidden_char(entity) {
+                return Err(self.invalid(refusal(&format!("The name of {named}"), c)));
+            }
+            for (field, text) in list {
+                if let Some(c) = text.and_then(|t| hidden_char(t)) {
+                    return Err(self.invalid(refusal(&format!("The {field} of {named}"), c)));
+                }
+            }
+            Ok(())
+        };
+        for g in &self.groups {
+            fields(
+                &g.entity,
+                [
+                    ("source", g.source.as_ref()),
+                    ("note", g.note.as_ref()),
+                    ("role", g.role.as_ref()),
+                    ("caution", g.caution.as_ref()),
+                ],
+            )?;
+        }
+        for s in &self.sets {
+            fields(
+                &s.entity,
+                [
+                    ("source", s.source.as_ref()),
+                    ("note", s.note.as_ref()),
+                    ("role", s.role.as_ref()),
+                    ("caution", s.caution.as_ref()),
+                ],
+            )?;
+        }
+        Ok(())
+    }
+
     /// Validate every address and flatten into labels. Any invalid address fails the whole
     /// pack, so bad data is caught by the tests instead of silently ignored.
     /// Each group with its addresses, parsed: the addresses a group lists, each checked.
@@ -500,6 +561,46 @@ confidence = "medium"
 source = "https://example.org/mixer"
 tron = ["TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"]
 "#;
+
+    /// A pack's text may hold no character that reorders text or shows nothing (ADR-0090):
+    /// "Coin" + RLO + "esab" would show as "Coinbase". The pack is refused with the reason.
+    #[test]
+    fn refuses_text_that_reads_as_another() {
+        for (from, to) in [
+            (
+                "entity = \"Example Exchange\"",
+                "entity = \"Coin\u{202E}esab\u{202C}\"",
+            ),
+            ("entity = \"Example Mixer\"", "entity = \"Bin\u{200B}ance\""),
+            (
+                "source = \"https://example.org/mixer\"",
+                "source = \"https://example.org/\u{2066}x\"",
+            ),
+            ("title = \"Sample\"", "title = \"Sam\u{FEFF}ple\""),
+            (
+                "confidence = \"medium\"",
+                "confidence = \"medium\"\nnote = \"a\u{200F}b\"",
+            ),
+            (
+                "confidence = \"medium\"",
+                "confidence = \"medium\"\ncaution = \"x\u{202B}\"",
+            ),
+        ] {
+            let text = SAMPLE.replacen(from, to, 1);
+            assert_ne!(text, SAMPLE, "{to}");
+            let e = PackFile::parse(&text, "mine.toml").unwrap_err().to_string();
+            assert!(
+                e.contains("text-direction character") || e.contains("invisible character"),
+                "{to}: {e}"
+            );
+            assert!(e.contains("ChainTrail does not take it"), "{e}");
+            // The message names the character by its code, never reordered by it.
+            assert!(!e.contains(['\u{202E}', '\u{200B}', '\u{2066}']), "{e}");
+        }
+        // Letters of any script are plain text.
+        let other = SAMPLE.replace("Example Mixer", "Нобитекс نوبیتکس");
+        assert!(PackFile::parse(&other, "mine.toml").is_ok());
+    }
 
     #[test]
     fn parses_and_flattens() {

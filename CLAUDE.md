@@ -50,7 +50,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
 - Never put personal data, API keys or the owner's identity in code, commits or requests.
 
 ## Layout
-- `crates/ct-core` – domain types, no I/O
+- `crates/ct-core` – domain types, no I/O; `text.rs` the one check of text-direction and invisible characters
+  (label packs, typed labels, imported cases; ADR-0090)
 - `crates/ct-providers` – API adapters → `ct-core` types; fixtures in `tests/fixtures`; Ethereum from
   Alchemy, the user's free key required (`alchemy.rs` histories, paging, nonce completeness;
   `alchemy/reads.rs` transactions, address facts, balances; contract and method names from Sourcify,
@@ -129,7 +130,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   their shared address checks (EIP-55, Base58Check)
 - `crates/ct-service` – `AppService`: every UI command; `views.rs` is the UI contract; `busy_start.rs` says when a forward account trace's start address is itself a busy wallet (ADR-0066: from the summary the trace read, an inference under the trace's own rule, no lead changed; UI `lib/busyStart.ts`, `components/BusyStart.tsx`, first in the Story and the reports; `historyLimit` in `lib/meaning.ts` words a history past the trace's limit as a limit); `label_notes.rs` what the label data says beside a trace (the start's label, which the engine never looks up backward, sanctions labels' listing dates, and every label the trace shows with its own record, basis and caution, ADR-0083: UI `labelRecord` and `traceLabels` in `lib/model.ts`; display only, UI `lib/labelNotes.ts`, `components/LabelNotes.tsx`); `cases.rs` keeps
   case files (ADR-0013) in `<app data>/cases`, with findings and bookmarks in `cases/memory.rs` (the finding form's simple way at Standard, "What happened, in your words", `lib/findingForm.ts`, ADR-0068), the
-  activity log in `cases/activity.rs`, whether a saved result hangs together in `cases/integrity.rs` (checked
+  activity log in `cases/activity.rs`, an import read into typed records with each trace kept as received text and every
+  string checked by `cases/imported_text.rs` (ADR-0090; its tests in `cases/tests_import.rs`), whether a saved result hangs together in `cases/integrity.rs` (checked
   at saving, importing and opening; a damaged one is refused in plain words) and search across cases in `cases/search.rs` (ADR-0036; UI
   `components/CaseMemory.tsx`, `lib/memory.ts`, `components/Search.tsx`, `lib/search.ts`); `evidence.rs` keeps what each trace read (and where it was saved, so a check run after "Save to case" is logged in that case too), `recent.rs` the last finished traces in memory so a reopened link shows its result with "Trace again" instead of running again (commands `*_trace_recall`; where neither holds it any more, after a restart, the page asks before tracing again, `asksBeforeRetrace` in `lib/formFold.ts`), and `verify.rs`
   runs "Verify facts" (ADR-0016); every request a trace or a check sends is noted by the shared HTTP client (`ct_providers::requests`: time, host, SHA-256 of the answer, never a URL) and kept in `TraceData::requests` / `Verification::requests` for the evidence bundle (ADR-0060: UI `lib/bundle.ts` what is in the ZIP and its README, `lib/bundleExport.ts`, `lib/sha256.ts`; `trace_evidence` hands out the evidence file's text; ADR-0072, both off unless ticked in the Export menu: a trace's log also keeps the answers as received, `answers.rs` holds those naming its report for the newest four traces in memory, `trace_answers` hands out the main route's, never one holding a key; `timestamp.rs` sends one hash of the fingerprint with random bytes to two OpenTimestamps calendars, `lib/ots.ts` writes the `.ots` proof); `withdrawal.rs` the rules of "Label an exchange from your own withdrawal" (ADR-0050: who paid the user's address in a transaction; UI `components/WithdrawalSeed.tsx`, `lib/withdrawalSeed.ts`; the label goes to the user's own pack, never over a source's label); `settings.rs` keeps the Alchemy and Infura keys (asked for in place where a page needs them, ADR-0042: UI
@@ -221,7 +223,10 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   any trace on a board; reports take them as `TraceContext.followed` (`e2e/follow.e2e.mjs`); snips (ADR-0075):
   `lib/snips.ts` a picture's record, caption, placement and order (pure) and those kept until the app closes,
   `lib/pictureSource.ts` the same calls in a case (`ct-service/src/cases/pictures.rs`, `case.json` version 4
-  only with pictures, the fingerprint checked on every read) or outside one, `lib/svgPicture.ts` a drawn view
+  only with pictures, the fingerprint checked on every read) or outside one; a picture added is kept without
+  the details its file hides unless the person keeps the original, its fingerprint of the file as kept
+  (ADR-0090: `cases/pictures/clean.rs` and `lib/pictureClean.ts` give the same bytes on
+  `crates/ct-service/tests/fixtures/pictures`, made by its `make_fixtures.py`); `lib/svgPicture.ts` a drawn view
   as a PNG, `lib/reportPictures.ts` read for a report (`TraceContext.pictures`, an `image` block with
   `picture`), `components/Snips.tsx` Snip on the board, `SnipSheet.tsx`, `PictureTray.tsx`, `CasePictures.tsx`
   the case page's part with pictures the person supplies (`e2e/snips.e2e.mjs`); the "?" sheet `components/Shortcuts.tsx` prints the help `lib/help.ts` (plain steps, no numbers), then lists `lib/shortcuts.ts`

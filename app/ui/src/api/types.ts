@@ -823,6 +823,7 @@ export interface Commands {
   case_set_workspace: [CaseWorkspaceRequest, CaseWorkspace];
   case_annotate: [CaseAnnotateRequest, CaseFile];
   case_export: [{ id: string }, CaseExport];
+  /** `bundle`: the case file's text (what the app sends), or its JSON (`cases.rs` `ImportText`). */
   case_import: [{ bundle: unknown }, CaseFile];
   verify_trace: [VerifyRequest, Verification];
   trace_evidence: [VerifyRequest, EvidenceTextView];
@@ -915,6 +916,19 @@ export interface CasePicture {
   own?: boolean;
   /** The investigator's place for it in its part (1 first). */
   place?: number;
+  /** The details a camera or phone hid in the file as added (ADR-0090); absent: it held none. */
+  hidden?: HiddenDetails;
+}
+
+/** What a picture's file held besides the picture (`cases/pictures/clean.rs`). */
+export type HiddenKind = "location" | "camera" | "author" | "other";
+
+export interface HiddenDetails {
+  found: HiddenKind[];
+  /** Kept in the file by the choice of the person who added it; else they were taken out. */
+  kept?: boolean;
+  /** SHA-256 of the file as added, before they were taken out (`sha256` is of the file as kept). */
+  added_sha256?: string;
 }
 
 export interface CasePictureAddRequest {
@@ -930,6 +944,9 @@ export interface CasePictureAddRequest {
   taken_at?: number | null;
   /** The file, base64. */
   data: string;
+  /** Keep the file as it is, with the details a camera or phone hides in it (only when the
+   * person ticks it; ADR-0090). */
+  keep_details?: boolean;
 }
 
 export interface CasePictureUpdateRequest {

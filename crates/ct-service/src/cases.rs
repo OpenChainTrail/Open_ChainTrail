@@ -35,12 +35,14 @@ use ct_providers::bitcoin::normalize_txid;
 use ct_trace::Direction;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use serde_json::value::RawValue;
 
 use crate::error::{ErrorKind, Result, ServiceError, short_reason};
 use crate::fsutil::{FileLock, write_atomic, write_atomic_no_backup};
 use crate::views::{AccountTraceRequest, AccountTraceView, TraceRequest, TraceView};
 
 mod activity;
+mod imported_text;
 mod integrity;
 mod memory;
 mod pictures;
@@ -400,7 +402,98 @@ pub struct CaseAnnotateRequest {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct CaseImportRequest {
-    pub bundle: Value,
+    /// The exported case: the file's text as one string (what the app sends), or the file's JSON
+    /// itself. Kept as text, never as a generic tree: it is read straight into its typed parts
+    /// (ADR-0090).
+    pub bundle: Box<RawValue>,
+}
+
+/// An exported case as an import reads it: the file's JSON text.
+#[derive(Debug, Clone)]
+pub struct ImportText(String);
+
+impl ImportText {
+    /// The text a request carries: a JSON string holds the file's text, anything else is the
+    /// file's JSON itself.
+    pub fn from_request(bundle: Box<RawValue>) -> Result<Self> {
+        if bundle.get().starts_with('"') {
+            let text: String = serde_json::from_str(bundle.get())
+                .map_err(|e| ServiceError::invalid(format!("bad request: {}", short_reason(e))))?;
+            Ok(ImportText(text))
+        } else {
+            Ok(ImportText(String::from(Box::<str>::from(bundle))))
+        }
+    }
+}
+
+impl From<String> for ImportText {
+    fn from(text: String) -> Self {
+        ImportText(text)
+    }
+}
+
+impl From<&str> for ImportText {
+    fn from(text: &str) -> Self {
+        ImportText(text.to_string())
+    }
+}
+
+impl From<Value> for ImportText {
+    fn from(v: Value) -> Self {
+        ImportText(v.to_string())
+    }
+}
+
+/// What an import reads first: whether the file says it is a case export, of a version this
+/// ChainTrail reads. Every other field is skipped unread.
+#[derive(Deserialize)]
+struct ImportHead<'a> {
+    #[serde(default, borrow)]
+    format: Option<std::borrow::Cow<'a, str>>,
+    #[serde(default)]
+    version: Option<u64>,
+}
+
+/// An exported case read into its typed parts: each saved trace's request and result stay the
+/// file's own text until they are checked one by one, so a large file is never held as a
+/// generic tree at once (an outside review measured 9 to 19 times the file's size).
+#[derive(Deserialize)]
+struct ImportBody<'a> {
+    exported_at: u64,
+    app_version: String,
+    case: CaseFile,
+    #[serde(borrow)]
+    traces: Vec<ImportTrace<'a>>,
+    #[serde(default)]
+    evidence: std::collections::BTreeMap<String, String>,
+    #[serde(default, borrow)]
+    pictures: std::collections::BTreeMap<String, std::borrow::Cow<'a, str>>,
+}
+
+#[derive(Deserialize)]
+struct ImportTrace<'a> {
+    id: String,
+    kind: TraceKind,
+    #[serde(borrow)]
+    request: &'a RawValue,
+    #[serde(borrow)]
+    view: &'a RawValue,
+    #[serde(default, borrow)]
+    view_state: Option<&'a RawValue>,
+}
+
+/// A saved trace's file as an import writes it: the fields of [`SavedTrace`], in its order, with
+/// the request and the result written as the case file gave them.
+#[derive(Serialize)]
+struct ImportedTraceFile<'a> {
+    format: &'static str,
+    version: u32,
+    id: String,
+    kind: TraceKind,
+    saved_at: u64,
+    request: &'a RawValue,
+    view: &'a RawValue,
+    view_state: Option<Value>,
 }
 
 /// Where the investigator was in a case: `workspace.json` (ADR-0036). What the UI had on
@@ -476,13 +569,19 @@ fn check_text(what: &str, s: &str, max: usize, multiline: bool) -> Result<String
             "The {what} is too long (at most {max} characters)."
         )));
     }
-    let bad = s.chars().any(|c| {
-        (c.is_control() && !(multiline && (c == '\n' || c == '\t')))
-            || matches!(c, '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}')
-    });
-    if bad {
+    // A person's own words may need the invisible joiners and marks of their script; no text may
+    // reorder what is shown around it (the one check, `ct_core::text`, ADR-0090).
+    if let Some(c) = ct_core::text::reordering_char(&s) {
         return Err(ServiceError::invalid(format!(
-            "The {what} contains control or text-direction characters; remove them."
+            "{} Remove it.",
+            ct_core::text::refusal(&format!("The {what}"), c)
+        )));
+    }
+    if s.chars()
+        .any(|c| c.is_control() && !(multiline && (c == '\n' || c == '\t')))
+    {
+        return Err(ServiceError::invalid(format!(
+            "The {what} contains control characters; remove them."
         )));
     }
     Ok(s)
@@ -599,6 +698,12 @@ fn damaged_trace_text(trace: &str, what: &str) -> String {
 /// The file says what it is, and a version this ChainTrail can read.
 fn check_format(value: &Value, format: &str, name: &str) -> Result<()> {
     let f = value.get("format").and_then(Value::as_str);
+    let v = value.get("version").and_then(Value::as_u64).unwrap_or(0);
+    check_head(f, v, format, name)
+}
+
+/// [`check_format`] on what the file says it is (`f`) and its version (`v`).
+fn check_head(f: Option<&str>, v: u64, format: &str, name: &str) -> Result<()> {
     if f != Some(format) {
         return Err(ServiceError::invalid(format!(
             "{name} is not a ChainTrail {} file",
@@ -610,7 +715,6 @@ fn check_format(value: &Value, format: &str, name: &str) -> Result<()> {
             }
         )));
     }
-    let v = value.get("version").and_then(Value::as_u64).unwrap_or(0);
     let max = match format {
         CASE_FORMAT | EXPORT_FORMAT => CASE_VERSION,
         _ => FORMAT_VERSION,
@@ -1555,10 +1659,27 @@ impl CaseStore {
     }
 
     /// Adds an exported case as a new case (a new id: an import never replaces a case). Every
-    /// trace and note is checked as if it were saved here.
-    pub fn import(&self, bundle: Value) -> Result<CaseFile> {
-        check_format(&bundle, EXPORT_FORMAT, "This file")?;
-        let export = CaseExport::deserialize(&bundle).map_err(|e| {
+    /// trace and note is checked as if it were saved here, and every string it brings as text
+    /// typed here is (ADR-0090). The file is read straight into its typed parts; each trace's
+    /// result is read whole only while it is checked.
+    pub fn import(&self, bundle: impl Into<ImportText>) -> Result<CaseFile> {
+        let text = bundle.into();
+        let text = text.0.as_str();
+        // What it is, and its version, before anything else is read into memory.
+        let head: ImportHead = serde_json::from_str(text).map_err(|e| {
+            ServiceError::invalid(if e.is_syntax() || e.is_eof() {
+                "This file is not a ChainTrail case file (it is not JSON)."
+            } else {
+                "This file is not a ChainTrail case export file"
+            })
+        })?;
+        check_head(
+            head.format.as_deref(),
+            head.version.unwrap_or(0),
+            EXPORT_FORMAT,
+            "This file",
+        )?;
+        let export: ImportBody = serde_json::from_str(text).map_err(|e| {
             ServiceError::invalid(format!("This case file is damaged: {}", short_reason(e)))
         })?;
         let src = export.case;
@@ -1617,28 +1738,45 @@ impl CaseStore {
                 )));
             }
             case.next_trace = case.next_trace.max(src.next_trace).max(id_number(&id) + 1);
-            let mut e =
-                summarize(id.clone(), saved.kind, &saved.request, &saved.view).map_err(|e| {
-                    ServiceError::invalid(format!(
-                        "This case file is damaged or was changed after it was exported, so \
-                         nothing was imported: its trace {id}: {}.",
-                        e.message
-                    ))
-                })?;
+            let damaged = |what: String| {
+                ServiceError::invalid(format!(
+                    "This case file is damaged or was changed after it was exported, so \
+                     nothing was imported: its trace {id}: {what}."
+                ))
+            };
+            let unreadable = |e: serde_json::Error| damaged(short_reason(e));
+            // One trace's request and result read whole at a time, and let go once checked.
+            let request: Value = serde_json::from_str(saved.request.get()).map_err(unreadable)?;
+            let view: Value = serde_json::from_str(saved.view.get()).map_err(unreadable)?;
+            for (part, v) in [("request", &request), ("result", &view)] {
+                if let Some((at, c)) = imported_text::hidden_in_result(v) {
+                    return Err(hidden_text_refused(&id, part, &at, c));
+                }
+            }
+            let mut e = summarize(id.clone(), saved.kind, &request, &view)
+                .map_err(|e| damaged(e.message))?;
+            drop(view);
             e.title = check_title("trace", &entry.title)?;
             e.note = check_text("trace note", &entry.note, MAX_TRACE_NOTE, true)?;
             e.saved_at = entry.saved_at;
             // Shown as the file's, not this computer's, until its facts are checked here.
             e.imported = true;
-            let file = SavedTrace {
-                format: TRACE_FORMAT.into(),
+            let view_state = import_view_state(saved.view_state)?;
+            if let Some((at, c)) = view_state
+                .as_ref()
+                .and_then(imported_text::hidden_in_screen)
+            {
+                return Err(hidden_text_refused(&id, "screen state", &at, c));
+            }
+            let file = ImportedTraceFile {
+                format: TRACE_FORMAT,
                 version: FORMAT_VERSION,
                 id: id.clone(),
                 kind: saved.kind,
                 saved_at: entry.saved_at,
-                request: saved.request.clone(),
-                view: saved.view.clone(),
-                view_state: check_view_state(saved.view_state.clone())?,
+                request: saved.request,
+                view: saved.view,
+                view_state,
             };
             case.traces.push(e);
             // Its evidence comes along when it is a well-formed evidence file.
@@ -1667,11 +1805,17 @@ impl CaseStore {
         // Pictures whose file does not give their fingerprint are not kept (ADR-0075).
         let mut picture_files = Vec::new();
         let mut dropped_pictures: Vec<String> = Vec::new();
+        // Pictures whose hidden details were taken out here (ADR-0090).
+        let mut cleaned_pictures: Vec<String> = Vec::new();
         for p in &src.pictures {
-            match pictures::import_picture(&case, p, export.pictures.get(&p.id))? {
-                Some((q, bytes)) => {
-                    case.pictures.push(q.clone());
-                    picture_files.push((q, bytes));
+            let data = export.pictures.get(&p.id).map(|d| d.as_ref());
+            match pictures::import_picture(&case, p, data)? {
+                Some(f) => {
+                    if f.cleaned_here {
+                        cleaned_pictures.push(f.record.id.clone());
+                    }
+                    case.pictures.push(f.record.clone());
+                    picture_files.push(f);
                 }
                 None => dropped_pictures.push(p.id.clone()),
             }
@@ -1706,20 +1850,48 @@ impl CaseStore {
                 ActivityKind::CaseImported,
                 "case",
                 format!(
-                    "Case imported from a case file exported {} (ChainTrail {}){}{}",
+                    "Case imported from a case file exported {} (ChainTrail {}){}{}{}",
                     ct_core::time::format_utc(export.exported_at),
                     export
                         .app_version
                         .chars()
-                        .filter(|c| !c.is_control())
+                        .filter(|&c| !c.is_control()
+                            && !ct_core::text::reorders(c)
+                            && !ct_core::text::invisible(c))
                         .take(40)
                         .collect::<String>(),
                     dropped_evidence_note(&dropped),
-                    dropped_pictures_note(&dropped_pictures)
+                    dropped_pictures_note(&dropped_pictures),
+                    cleaned_pictures_note(&cleaned_pictures)
                 ),
             )],
         );
         Ok(case)
+    }
+}
+
+/// An import refused for a string with a hidden character (ADR-0090), in plain words.
+fn hidden_text_refused(id: &str, part: &str, at: &str, c: char) -> ServiceError {
+    ServiceError::invalid(format!(
+        "This case file was not imported: {} Run that trace again on this computer instead, or ask for the file again without it.",
+        ct_core::text::refusal(&format!("the {part} of its trace {id} (at {at})"), c)
+    ))
+}
+
+/// An imported trace's screen state, checked as one saved here is: refused unread when its text
+/// is far larger than a screen state can be.
+fn import_view_state(raw: Option<&RawValue>) -> Result<Option<Value>> {
+    match raw {
+        None => Ok(None),
+        Some(r) if r.get().len() > 8 * MAX_VIEW_STATE => {
+            Err(ServiceError::invalid("the saved screen state is too large"))
+        }
+        Some(r) => check_view_state(Some(serde_json::from_str(r.get()).map_err(|e| {
+            ServiceError::invalid(format!(
+                "This case file is damaged: a saved screen state cannot be read ({})",
+                short_reason(e)
+            ))
+        })?)),
     }
 }
 
@@ -1732,6 +1904,21 @@ fn dropped_evidence_note(dropped: &[String]) -> String {
         ),
         many => format!(
             "; the records of facts of traces {} were damaged or written by a newer ChainTrail and were not kept: run them again to check them",
+            many.join(", ")
+        ),
+    }
+}
+
+/// What the import's log entry says of pictures whose hidden details were taken out on import:
+/// their fingerprints are those of the files as kept here, not as the case file gave them.
+fn cleaned_pictures_note(cleaned: &[String]) -> String {
+    match cleaned {
+        [] => String::new(),
+        [one] => format!(
+            "; the details a camera or phone hides in a file were taken out of picture {one}, so its fingerprint here is of the file as kept (the case file's is in its record)"
+        ),
+        many => format!(
+            "; the details a camera or phone hides in a file were taken out of pictures {}, so their fingerprints here are of the files as kept (the case file's are in their records)",
             many.join(", ")
         ),
     }
@@ -1753,3 +1940,5 @@ fn dropped_pictures_note(dropped: &[String]) -> String {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_import;

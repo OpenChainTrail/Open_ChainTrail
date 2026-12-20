@@ -29,7 +29,9 @@ export interface PictureSource {
   /** Where a new picture is kept, in words. */
   where: string;
   list: CasePicture[];
-  add(rec: NewPicture, data: Uint8Array): Promise<string | null>;
+  /** `keepDetails`: keep the file as it is, with the details a camera or phone hides in it
+   * (only when the person ticks it, ADR-0090; else the case takes them out). */
+  add(rec: NewPicture, data: Uint8Array, keepDetails?: boolean): Promise<string | null>;
   bytes(p: CasePicture): Promise<PictureBytes>;
   change(p: CasePicture, c: PictureChange): Promise<void>;
   /** The investigator's order for one part's pictures. */
@@ -47,7 +49,7 @@ export function caseSource(file: CaseFile, trace: string | null, update: (f: Cas
     inCase: true,
     where: CASE_WHERE,
     list,
-    async add(rec, data) {
+    async add(rec, data, keepDetails = false) {
       try {
         update(
           await call("case_picture_add", {
@@ -62,6 +64,7 @@ export function caseSource(file: CaseFile, trace: string | null, update: (f: Cas
             words: rec.words,
             taken_at: rec.taken_at,
             data: toBase64(data),
+            keep_details: keepDetails,
           }),
         );
         return null;

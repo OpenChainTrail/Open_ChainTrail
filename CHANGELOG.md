@@ -6,6 +6,18 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ## Unreleased (on main)
 
+**Safer case files**
+- A picture you add to a case no longer carries the details a phone or camera hides in its file: where it was
+  taken, the phone, a name, the time. The app takes them out and says so; what the picture shows is unchanged.
+  To keep the original file, tick the box on the sheet (unticked to begin with). Pictures in a case file you
+  import are cleaned the same way.
+- A label pack or a case file with a hidden character that can make text read as something else (for example
+  "Coinbase" made of other letters in another order) is refused, and the message says where it is.
+- Importing a large case file takes much less memory.
+- "Who sees your lookups" also lists the explorers you can open from a trace and the server the OFAC list is
+  downloaded from; the privacy statement no longer says there is no update check (there is one, when you press
+  it). The README now says to check a download against the release's checksums before opening it.
+
 **A calmer screen**
 - River names no longer print over each other or off the edge; a crowded name is shortened, its share always
   shown. The bands are ordered so they do not cross, and with motion stopped no moving dots are left on them.

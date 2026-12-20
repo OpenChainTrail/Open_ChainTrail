@@ -82,6 +82,16 @@ describe("a snip's caption (ADR-0075 point 3)", () => {
     expect(supplied).toContain(SUPPLIED_NOTE);
     expect(SUPPLIED_NOTE).toContain("ChainTrail did not make or check it");
   });
+
+  it("gives a supplied picture's fingerprints: of the file as kept, and as added where details were taken out (ADR-0090)", () => {
+    const base = { kind: "supplied" as const, trace: undefined, view: undefined, shows: "", words: "photo" };
+    expect(pictureCaption(snip(base)).at(-1)).toBe(`SHA-256 of the file as added: ${"ab".repeat(32)}`);
+    const cleaned = pictureCaption(snip({ ...base, hidden: { found: ["location"], added_sha256: "cd".repeat(32) } }));
+    expect(cleaned.at(-2)).toMatch(/^SHA-256 of the file as kept: (ab){32}\. ChainTrail took out the details a camera or phone hides in a file/);
+    expect(cleaned.at(-1)).toBe(`SHA-256 of the file as added: ${"cd".repeat(32)}`);
+    const kept = pictureCaption(snip({ ...base, hidden: { found: ["location", "camera"], kept: true } }));
+    expect(kept.at(-1)).toBe(`SHA-256 of the file as added: ${"ab".repeat(32)}. The file keeps the details a camera or phone hides in it, as the person making this report chose.`);
+  });
 });
 
 describe("where a picture goes and in what order (ADR-0075 point 6)", () => {
