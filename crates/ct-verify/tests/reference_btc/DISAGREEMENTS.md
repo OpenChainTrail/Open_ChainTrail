@@ -101,6 +101,22 @@ differ; the rule tried 135 times, held 77, its read failed 19 times and was skip
 budget once; each of the 51 mutations is caught by a difference (the four new ones in 20, 19,
 19 and 19 synthetic cases). Nothing is OPEN.
 
+The CoinJoin kinds' "inputs from 2+ addresses" (§3.3, 2026-12-19). Deleting that condition from
+the engine's Whirlpool-style, chip-split or generic rule, or from the reference's, failed no
+comparison, even over 10,000 graphs: no template paid equal outputs from inputs at one address,
+so the condition never decided. `rules.rs` is unchanged as a reading of the text (it already
+had `din >= 2` for the three kinds); what is new is test data and three mutations, written by a
+session that had read the engine, so this part checks the comparison, not the reading. A 14th
+boundary mode (`one_address` in `boundaries.rs`) builds a round of each of the three kinds with
+every other rule of the kind met and the inputs at one address, at two, or each at its own;
+three mutations ("Whirlpool from one input address", "chip split from one input address",
+"generic from one input address") let one address be enough, and the reference counts where the
+condition decided. Re-run: synthetic, default 3,200 graphs: 2,989 compared, 211 refused by both,
+none differ; the condition decided 13, 15 and 30 times, and each new mutation is caught in as
+many synthetic cases; 10,000 graphs: 9,300 compared, 700 refused by both, none differ (48, 50
+and 106). The engine with `>= 1` in each kind's rule in turn differs from the reference in 13,
+15 and 30 cases. All 56 mutations are caught by a difference. Nothing is OPEN.
+
 ## D1. A 2-of-2 witness script whose key is not 33 bytes is a channel close to the engine
 
 - **Status:** RESOLVED (adjudicated in round 1: DOC GAP). The reference now follows §3.3 as

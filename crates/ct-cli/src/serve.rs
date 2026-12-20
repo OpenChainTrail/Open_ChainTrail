@@ -249,7 +249,9 @@ async fn this_computer_only(req: axum::extract::Request, next: axum::middleware:
 }
 
 /// The page may load only its own files, never be framed by another site, and its files are
-/// never reinterpreted as another type.
+/// never reinterpreted as another type. No answer may be read by a page of another site, not
+/// even as an image or a script (`Cross-Origin-Resource-Policy`): without it a site could tell
+/// that ChainTrail runs here from whether a `no-cors` request to the port succeeds.
 async fn security_headers(mut res: Response) -> Response {
     let h = res.headers_mut();
     h.insert(
@@ -270,6 +272,10 @@ async fn security_headers(mut res: Response) -> Response {
     h.insert(
         "referrer-policy",
         axum::http::HeaderValue::from_static("no-referrer"),
+    );
+    h.insert(
+        "cross-origin-resource-policy",
+        axum::http::HeaderValue::from_static("same-origin"),
     );
     res
 }
@@ -381,7 +387,13 @@ async fn serve_connections(
 
 fn parse<T: DeserializeOwned>(body: &Bytes) -> Result<T, ServiceError> {
     let body: &[u8] = if body.is_empty() { b"{}" } else { body };
-    serde_json::from_slice(body).map_err(|e| ServiceError::invalid(format!("bad request: {e}")))
+    // The parser's words are cut: they hold the value it could not read, whole.
+    serde_json::from_slice(body).map_err(|e| {
+        ServiceError::invalid(format!(
+            "bad request: {}",
+            ct_service::error::short_reason(e)
+        ))
+    })
 }
 
 fn json<T: serde::Serialize>(v: T) -> Result<Value, ServiceError> {
@@ -789,6 +801,76 @@ mod tests {
         assert_eq!(status_of(&addr, page(&addr)).await, 200);
         assert_eq!(status_of(&addr, api(&addr, "wrong-token")).await, 401);
         assert_eq!(status_of(&addr, api(&addr, &token)).await, 200);
+    }
+
+    /// Every answer, the page's files, the API's and every refusal, carries the same headers:
+    /// a page of another site may not read or embed any of them (`same-origin`), nor frame the
+    /// page, nor have a file taken for another type.
+    #[tokio::test]
+    async fn every_answer_carries_the_security_headers() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let (addr, token) = start_with_page(HEADER_READ_TIMEOUT).await;
+        let raw = async |request: String| {
+            let mut s = tokio::net::TcpStream::connect(&addr).await.unwrap();
+            s.write_all(request.as_bytes()).await.unwrap();
+            let mut out = String::new();
+            s.read_to_string(&mut out).await.unwrap();
+            let head = out
+                .split("\r\n\r\n")
+                .next()
+                .unwrap_or("")
+                .to_ascii_lowercase();
+            (out[9..12].parse::<u16>().unwrap(), head)
+        };
+        let api = |host: &str, token: &str| {
+            format!(
+                "POST /api/status HTTP/1.1\r\nHost: {host}\r\n{TOKEN_HEADER}: {token}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            )
+        };
+        let page =
+            |host: &str| format!("GET / HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n");
+        for (request, status) in [
+            (page(&addr), 200),
+            (api(&addr, &token), 200),
+            (api(&addr, "wrong-token"), 401),
+            (page("evil.example"), 403),
+        ] {
+            let (got, head) = raw(request).await;
+            assert_eq!(got, status, "{head}");
+            for line in [
+                "cross-origin-resource-policy: same-origin",
+                "x-frame-options: deny",
+                "x-content-type-options: nosniff",
+                "referrer-policy: no-referrer",
+                "content-security-policy: default-src 'self';",
+            ] {
+                assert!(head.contains(line), "{status}: no {line:?} in\n{head}");
+            }
+        }
+    }
+
+    /// The parser's message names the value it could not read, whole: what is sent back is
+    /// cut to a few hundred characters (a 1 MiB value made a 1 MiB error before).
+    #[test]
+    fn a_bad_request_s_error_is_short() {
+        #[derive(Debug, serde::Deserialize)]
+        struct Numbered {
+            #[allow(dead_code)]
+            n: u32,
+        }
+        let body = format!(r#"{{"n":"{}"}}"#, "A".repeat(1 << 20));
+        let e = parse::<Numbered>(&Bytes::from(body)).unwrap_err();
+        assert!(
+            e.message.starts_with("bad request: invalid type: string"),
+            "{}",
+            e.message
+        );
+        assert!(
+            e.message.ends_with("expected u32 at line 1 column 1048583"),
+            "{}",
+            e.message
+        );
+        assert!(e.message.len() < 260, "{} bytes", e.message.len());
     }
 
     /// A connection that sends half a request's headers and stops is closed (review 5,

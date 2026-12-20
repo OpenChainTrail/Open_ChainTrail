@@ -149,9 +149,11 @@ cargo run -p ct-cli -- labels lookup 1Kr6QSydW9bFQG1mXiPNNu6WpJGmUa9i1g
 cargo run -p ct-cli -- labels update-ofac
 ```
 
-About 1,095,000 labelled addresses ship with the app (about 545,000 of them the customer deposit
-addresses OKX publishes as its own, and about 336,000 the addresses of BitMEX's 2022 reserve file), each with a link to its source (see
-[data/labels/SOURCES.md](data/labels/SOURCES.md)). Add your own from the Labels page or
+About 39.4 million labelled addresses ship with the app (about 38.3 million of them the Bitcoin
+addresses of the wallets WalletExplorer.com names, about 545,000 the customer deposit addresses OKX
+publishes as its own, and about 336,000 the addresses of BitMEX's 2022 reserve file), each with a link
+to its source (see [data/labels/SOURCES.md](data/labels/SOURCES.md); a test checks these numbers
+against the built-in data). Add your own from the Labels page or
 with `labels add` (a `0x` address needs its chain, `--chain ethereum|arbitrum|optimism|base`: labels
 are kept per chain, and one hex address is often another party's on each). If you once withdrew from an exchange to
 your own wallet, "Label an exchange from your own withdrawal" on the Labels page reads which wallet
@@ -226,7 +228,7 @@ as Settings → *Who sees your lookups* lists it:
 
 A provider you use with your own free API key can tie the lookups to your account and shows them
 in its dashboard. Settings → *Forget my data* deletes the cache, the log and the recent list
-(case files are kept). Full-disk encryption protects case files on a lost computer. Running your
+(case files and your own labels are kept). Full-disk encryption protects case files on a lost computer. Running your
 own node is planned.
 
 ## License and credits

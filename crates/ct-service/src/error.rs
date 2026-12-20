@@ -48,6 +48,25 @@ impl ServiceError {
     }
 }
 
+/// At most this many characters of a parser's own words reach the user. serde copies the value
+/// it could not read into its message: one wrong-typed field of 20 MiB in a case file made an
+/// error of 20 MiB, and the page froze printing it.
+pub const REASON_MAX_CHARS: usize = 200;
+
+/// `reason` (a parser's or another library's message) cut to [`REASON_MAX_CHARS`] characters:
+/// its start and its end, where serde names the line and column, with " … " between them.
+pub fn short_reason(reason: impl std::fmt::Display) -> String {
+    let s = reason.to_string();
+    let n = s.chars().count();
+    if n <= REASON_MAX_CHARS {
+        return s;
+    }
+    const TAIL: usize = 48;
+    let head: String = s.chars().take(REASON_MAX_CHARS - TAIL - 3).collect();
+    let tail: String = s.chars().skip(n - TAIL).collect();
+    format!("{head} … {tail}")
+}
+
 impl From<ct_providers::ProviderError> for ServiceError {
     fn from(e: ct_providers::ProviderError) -> Self {
         use ct_providers::ProviderError as P;
@@ -102,3 +121,28 @@ impl From<std::io::Error> for ServiceError {
 }
 
 pub type Result<T, E = ServiceError> = std::result::Result<T, E>;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_reason_is_cut_to_its_start_and_end() {
+        assert_eq!(
+            short_reason("expected u32 at line 1 column 9"),
+            "expected u32 at line 1 column 9"
+        );
+        let long = format!(
+            "invalid type: string \"{}\", expected u32 at line 1 column 1048711",
+            "é".repeat(1 << 20)
+        );
+        let r = short_reason(&long);
+        assert_eq!(r.chars().count(), REASON_MAX_CHARS);
+        assert!(r.starts_with("invalid type: string \"ééé"), "{r}");
+        assert!(r.contains(" … "));
+        assert!(r.ends_with("expected u32 at line 1 column 1048711"), "{r}");
+        // Exactly at the limit: kept whole.
+        let at = "x".repeat(REASON_MAX_CHARS);
+        assert_eq!(short_reason(&at), at);
+    }
+}

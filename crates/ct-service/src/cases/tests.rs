@@ -1341,6 +1341,44 @@ async fn a_removal_that_cannot_be_written_keeps_the_trace() {
 
 /// A record of facts that an import cannot keep is named in the import's log entry
 /// (audit ER-10); one written by a newer version likewise (ST-11).
+/// A case file with one field of the wrong type, a megabyte long: the parser copies the value
+/// into its message, and the page froze printing a message that size. What the user reads is
+/// short, and still says what the parser found and where.
+#[tokio::test]
+async fn a_huge_wrong_field_gives_a_short_error() {
+    let (_d, s) = store();
+    let c = create(&s, "Case");
+    let (request, view) = btc_trace().await;
+    add(&s, &c.id, &request, &view).unwrap();
+    let bundle = serde_json::to_value(s.export(&c.id).unwrap()).unwrap();
+    let huge = "A".repeat(1 << 20);
+
+    let mut bad = bundle.clone();
+    bad["case"]["next_trace"] = json!(huge);
+    let e = s.import(bad).unwrap_err();
+    assert!(
+        e.message
+            .starts_with("This case file is damaged: invalid type: string")
+    );
+    assert!(e.message.contains("expected u32"), "{}", e.message);
+    assert!(
+        e.message.chars().count() < 260,
+        "{} characters",
+        e.message.len()
+    );
+
+    // A trace's request: refused when the trace is saved, in as few words.
+    let mut req = request.clone();
+    req["direction"] = json!(huge);
+    let e = add(&s, &c.id, &req, &view).unwrap_err();
+    assert!(e.message.contains("unknown variant"), "{}", e.message);
+    assert!(
+        e.message.chars().count() < 300,
+        "{} characters",
+        e.message.len()
+    );
+}
+
 #[tokio::test]
 async fn an_import_says_which_records_of_facts_it_did_not_keep() {
     let (_d, s) = store();

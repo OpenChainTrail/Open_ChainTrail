@@ -12,7 +12,8 @@ next session can continue without re-deriving context.
 - `docs/DATA_SOURCES.md` – free APIs, limits, what is not allowed (no scraping)
 - `docs/decisions/` – ADRs; add a new one for any significant decision
 - `docs/decisions/0015-accuracy-standard.md` – facts verified independently, release gate; no
-  release without it (test builds come from `.github/workflows/test-build.yml` on every push to main)
+  release without it (test builds come from `.github/workflows/test-build.yml` on every push to main;
+  `.github/workflows/mutants.yml` runs cargo-mutants on the heuristics and trace engines weekly, ADR-0079)
 - `docs/decisions/0034-release-pipeline.md` – how to release: bump the version in every manifest (a release is a
   new commit; the 0.4.0 bump lists the files), merge, run `accuracy-gate.yml` on the commit to be released (Actions
   tab, keys as repository secrets; Ethereum and Tron in parallel jobs, Bitcoin in parts one after another, ~6 h),
@@ -132,9 +133,11 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   runs "Verify facts" (ADR-0016); every request a trace or a check sends is noted by the shared HTTP client (`ct_providers::requests`: time, host, SHA-256 of the answer, never a URL) and kept in `TraceData::requests` / `Verification::requests` for the evidence bundle (ADR-0060: UI `lib/bundle.ts` what is in the ZIP and its README, `lib/bundleExport.ts`, `lib/sha256.ts`; `trace_evidence` hands out the evidence file's text; ADR-0072, both off unless ticked in the Export menu: a trace's log also keeps the answers as received, `answers.rs` holds those naming its report for the newest four traces in memory, `trace_answers` hands out the main route's, never one holding a key; `timestamp.rs` sends one hash of the fingerprint with random bytes to two OpenTimestamps calendars, `lib/ots.ts` writes the `.ots` proof); `withdrawal.rs` the rules of "Label an exchange from your own withdrawal" (ADR-0050: who paid the user's address in a transaction; UI `components/WithdrawalSeed.tsx`, `lib/withdrawalSeed.ts`; the label goes to the user's own pack, never over a source's label); `settings.rs` keeps the Alchemy and Infura keys (asked for in place where a page needs them, ADR-0042: UI
   `components/KeySetup.tsx`, `lib/keys.ts`; a pasted endpoint address gives its key, `key_from_paste` in `verify.rs`) and the optional TronGrid
   and Tronscan keys (ADR-0020; sent in a header by the shared HTTP client, `ct_providers::HostKeys`)
-  (`<app data>/settings.json`, never sent to the UI, logs or exports); `update.rs` the version check, one request to api.github.com only when the user presses Settings' "Check for a newer version" (ADR-0065; UI `components/UpdateCheck.tsx`, never on its own); `privacy.rs` the proxy setting (applied to the
+  (`<app data>/settings.json`, never sent to the UI, logs or exports); `update.rs` the version check, one request to api.github.com only when the user presses Settings' "Check for a newer version" (ADR-0065; UI `components/UpdateCheck.tsx`, never on its own; it reads the release list, pre-releases included, ADR-0079); `privacy.rs` the proxy setting (applied to the
   shared HTTP client at start, `ct_providers::set_proxy`) and "Forget my data" (`ct_store::Store::clear`, the log);
-  `logfile.rs` the log file kept small (one older copy); log warnings never carry addresses or hashes
+  `logfile.rs` the log file kept small (one older copy); `error.rs` `short_reason` keeps a parser's words to 200 characters
+  wherever they reach a message (UI `lib/errorText.ts` cuts any message too); the user's own label pack is written
+  without a `.bak` copy (ADR-0079); log warnings never carry addresses or hashes
   (`ct_providers::redact_ids`); an imported case's traces carry `imported` until Verify facts passes here
 - Bitcoin address page: `views/AddressView.tsx` with `lib/addressPage.ts` (older pages by `btc_address`'s `after`, "Only payments out" over the rows loaded)
 - Bitcoin transaction page: `views/TxView.tsx` asks "Which address did you pay?" where it finds likely change, one

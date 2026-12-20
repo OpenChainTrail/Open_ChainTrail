@@ -57,8 +57,9 @@ export function UpdateSection({ version }: { version: string | null }) {
       <details className="fold">
         <summary>What the check sends</summary>
         <p className="small" style={{ maxWidth: "75ch" }}>
-          One request to api.github.com for the number of this project’s latest published version. GitHub sees your internet address (or your
-          proxy’s) and nothing about your lookups. Nothing is downloaded or installed: a newer version is fetched by you, from the releases page.
+          One request to api.github.com for the list of this project’s releases; the newest published one counts, also when the releases page marks it a
+          pre-release. GitHub sees your internet address (or your proxy’s) and nothing about your lookups. Nothing is downloaded or installed: a newer
+          version is fetched by you, from the releases page.
         </p>
       </details>
     </section>

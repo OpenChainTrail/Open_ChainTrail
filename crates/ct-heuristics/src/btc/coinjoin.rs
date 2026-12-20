@@ -587,6 +587,133 @@ mod tests {
         assert!(change_pairs(&w, &detect_coinjoin(&w).unwrap()).is_empty());
     }
 
+    /// A distinct P2PKH address for each `k`.
+    fn addr(k: u8) -> ct_core::Address {
+        let mut h = [0u8; 20];
+        h[0] = k;
+        h[19] = 0x5a;
+        ct_core::Address::bitcoin_p2pkh(h)
+    }
+
+    /// A confirmed transaction with one input of `input_value` at `addr(k)` for each `k` in
+    /// `inputs` (each spending its own earlier output), and outputs of `outputs`, each to an
+    /// address of its own.
+    fn round(inputs: &[u8], input_value: u64, outputs: &[u64]) -> UtxoTx {
+        use ct_core::{BlockRef, Chain, ScriptType, TxInput, TxOutput};
+        UtxoTx {
+            chain: Chain::Bitcoin,
+            txid: "r".into(),
+            block: Some(BlockRef {
+                height: 800_000,
+                hash: String::new(),
+                time: 1_700_000_000,
+            }),
+            version: 2,
+            locktime: 0,
+            inputs: inputs
+                .iter()
+                .enumerate()
+                .map(|(i, k)| TxInput {
+                    prev_txid: Some(format!("p{i}")),
+                    prev_vout: 0,
+                    address: Some(addr(*k)),
+                    value: input_value,
+                    script_type: Some(ScriptType::P2pkh),
+                    is_coinbase: false,
+                    sequence: u32::MAX,
+                    witness_script: None,
+                })
+                .collect(),
+            outputs: outputs
+                .iter()
+                .enumerate()
+                .map(|(i, v)| TxOutput {
+                    index: i as u32,
+                    address: Some(addr(100 + i as u8)),
+                    value: *v,
+                    script_type: ScriptType::P2pkh,
+                    script_pubkey: String::new(),
+                })
+                .collect(),
+            fee: 0,
+            vsize: 0,
+        }
+    }
+
+    fn kind(tx: &UtxoTx) -> Option<CoinJoinKind> {
+        detect_coinjoin(tx).map(|i| i.kind)
+    }
+
+    /// TRACING.md §3.3: the Whirlpool-style, chip-split and generic kinds each need inputs
+    /// from 2 or more addresses. One wallet paying equal amounts from coins at one address is
+    /// one owner, not a mix: none of the kinds may match it. Each case below fails when its
+    /// kind's condition is deleted or loosened to one address (none did before).
+    #[test]
+    fn equal_outputs_from_one_input_address_are_not_a_coinjoin() {
+        // Whirlpool-style: 5 inputs, 5 outputs of one value (not a chip value).
+        let e = 1_000_003;
+        let whirlpool = [e; 5];
+        assert_eq!(
+            kind(&round(&[1, 1, 1, 1, 2], e + 97, &whirlpool)),
+            Some(CoinJoinKind::Whirlpool)
+        );
+        assert_eq!(kind(&round(&[1; 5], e + 97, &whirlpool)), None);
+        // 8 inputs, the most a Whirlpool-style round has: the same.
+        assert_eq!(
+            kind(&round(&[1, 2, 2, 2, 2, 2, 2, 2], e + 97, &[e; 8])),
+            Some(CoinJoinKind::Whirlpool)
+        );
+        assert_eq!(kind(&round(&[2; 8], e + 97, &[e; 8])), None);
+
+        // Chip split: 5 chips of 4 × 0.001 BTC and a small remainder, from 3 inputs.
+        let chips = [400_000, 400_000, 400_000, 400_000, 400_000, 1_234];
+        let info = detect_coinjoin(&round(&[1, 1, 2], 700_000, &chips)).unwrap();
+        assert_eq!(
+            (info.kind, info.confidence),
+            (CoinJoinKind::ChipSplit, Confidence::Medium)
+        );
+        assert_eq!(kind(&round(&[1; 3], 700_000, &chips)), None);
+        // 6 inputs, as many as the chips: one address is still not a chip split (nor, with
+        // the inputs to cover them, a generic round).
+        assert_eq!(kind(&round(&[3; 6], 400_000, &chips)), None);
+
+        // Generic: 3 equal outputs, each participant's change, 4 inputs.
+        let generic = [e, e, e, 499_000, 498_000, 497_000];
+        let info = detect_coinjoin(&round(&[1, 1, 1, 2], 1_500_000, &generic)).unwrap();
+        assert_eq!(
+            (info.kind, info.confidence),
+            (CoinJoinKind::Generic, Confidence::Medium)
+        );
+        assert_eq!(kind(&round(&[1; 4], 1_500_000, &generic)), None);
+        // 5 equal outputs (High when it is a CoinJoin) from 5 inputs at one address.
+        let five = [e, e, e, e, e, 499_000];
+        assert_eq!(
+            detect_coinjoin(&round(&[4, 4, 4, 4, 5, 4], 1_500_000, &five)).map(|i| i.confidence),
+            Some(Confidence::High)
+        );
+        assert_eq!(kind(&round(&[4; 6], 1_500_000, &five)), None);
+    }
+
+    /// The same on real rounds: every input moved to the first input's address, the round is
+    /// no longer a CoinJoin of any kind.
+    #[test]
+    fn real_rounds_from_one_input_address_are_not_coinjoins() {
+        for (name, kind_of) in [
+            ("coinjoin_joinmarket", CoinJoinKind::Generic),
+            ("chip_split_42in", CoinJoinKind::ChipSplit),
+            ("coinjoin_wasabi1_161out", CoinJoinKind::Generic),
+        ] {
+            let mut tx = fixtures::tx(name);
+            assert_eq!(kind(&tx), Some(kind_of), "{name}");
+            let first = tx.inputs[0].address.clone();
+            assert!(first.is_some(), "{name}");
+            for i in &mut tx.inputs {
+                i.address = first.clone();
+            }
+            assert_eq!(kind(&tx), None, "{name} from one address");
+        }
+    }
+
     #[test]
     fn ordinary_payments_are_not_coinjoins() {
         for name in [

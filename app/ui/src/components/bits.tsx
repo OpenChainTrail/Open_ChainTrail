@@ -5,6 +5,7 @@ import type { Claim, Confidence, EntityCategory, LabelView } from "../api/types"
 import { ApiError } from "../api/client";
 import { btcParts, shortId, unitsParts } from "../lib/format";
 import { safeHref } from "../lib/route";
+import { shortMessage } from "../lib/errorText";
 import {
   CONFIDENCE_MEANING,
   CONFIDENCE_NAMES,
@@ -229,7 +230,7 @@ export function ErrorBox({ error, id }: { error: unknown; id?: string }) {
   // A missing key is not a dead end: its setup is shown here, and the page carries on once the
   // key is saved (ADR-0042; `useLoad` and the trace pages listen for it).
   if (isKeyRequired(error)) return <KeySetup which="alchemy" />;
-  const message = friendlyError(error instanceof ApiError || error instanceof Error ? error.message : String(error));
+  const message = friendlyError(shortMessage(error instanceof ApiError || error instanceof Error ? error.message : String(error)));
   return (
     <div className="error" role="alert" id={id}>
       {message}

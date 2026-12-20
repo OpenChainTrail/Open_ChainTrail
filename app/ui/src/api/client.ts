@@ -6,6 +6,7 @@
 import { CASE_WRITES, LAYOUT_WRITES, trackSave } from "../lib/saveStatus";
 import type { AccountTraceRequest, Commands, Reading, ServiceError, TraceProgress } from "./types";
 import { NATIVE } from "../lib/assets";
+import { shortMessage } from "../lib/errorText";
 
 type Req<K extends keyof Commands> = Commands[K][0];
 type Res<K extends keyof Commands> = Commands[K][1];
@@ -50,7 +51,8 @@ function token(): string | null {
 export class ApiError extends Error implements ServiceError {
   kind: ServiceError["kind"];
   constructor(e: ServiceError) {
-    super(e.message);
+    // Cut where it comes in: every page prints these (`lib/errorText.ts`).
+    super(shortMessage(e.message));
     this.kind = e.kind;
   }
 }

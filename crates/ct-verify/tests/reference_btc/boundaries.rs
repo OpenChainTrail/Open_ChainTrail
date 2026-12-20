@@ -12,7 +12,7 @@
 use super::*;
 
 /// How many modes [`case`] has.
-pub const MODES: usize = 13;
+pub const MODES: usize = 14;
 
 pub fn case(mode: usize, turn: usize, w: &mut World) -> Case {
     match mode {
@@ -28,7 +28,8 @@ pub fn case(mode: usize, turn: usize, w: &mut World) -> Case {
         9 => start(w, turn),
         10 => samourai(w),
         11 => repeats(w, turn),
-        _ => deposit(w, turn),
+        12 => deposit(w, turn),
+        _ => one_address(w, turn),
     }
 }
 
@@ -754,6 +755,136 @@ fn generic(w: &mut World) -> Case {
         );
     }
     into_or_out_of(w, "coinjoin-change-shared", seed, &t, h, cfg)
+}
+
+/// Whose coins a round's inputs are (§3.3: the Whirlpool-style, chip-split and generic kinds
+/// need "inputs from 2+ addresses").
+#[derive(Clone, Copy, PartialEq)]
+enum Owners {
+    /// Every input at the seed coin's address: one wallet paying equal amounts, no mix.
+    One,
+    /// Every input there but the last, which is at another address: 2, the fewest a mix has.
+    Two,
+    /// Every input at an address of its own.
+    Each,
+}
+
+/// The address of the `k`-th input (counted from 1, after the seed coin's at `first`).
+fn owner(w: &mut World, owners: Owners, first: &Address, k: usize, n: usize) -> Address {
+    match owners {
+        Owners::One => first.clone(),
+        Owners::Two if k + 1 < n => first.clone(),
+        _ => w.addr(),
+    }
+}
+
+/// Equal-output rounds of each kind that needs 2 input addresses (Whirlpool-style, chip
+/// split, generic; `turn` picks the kind), with every other rule of the kind met, the inputs
+/// from one address, from two, or each from its own: with one, the 2-address condition alone
+/// decides that the round is no CoinJoin. Ordinary payments the generator's templates make
+/// never have equal outputs from one address, so without this mode deleting the condition
+/// from the engine and the reference alike was caught by no comparison.
+fn one_address(w: &mut World, turn: usize) -> Case {
+    let h = w.rng.range(20_000, 60_000);
+    let owners = w
+        .rng
+        .weighted(&[(Owners::One, 50), (Owners::Two, 25), (Owners::Each, 25)]);
+    let (name, seed, t) = match turn % 3 {
+        0 => {
+            // Whirlpool-style: n inputs, n outputs of one odd value at their own addresses.
+            let n = w.rng.range(5, 8) as usize;
+            let e = 1_000_000 + 2 * w.rng.below(200_000) + 1;
+            let (seed, x) = fed(w, e + 1_500, h - 1);
+            let first = x.address.clone().expect("a fed coin has an address");
+            let mut ins = vec![x];
+            for k in 1..n {
+                let a = owner(w, owners, &first, k, n);
+                let v = e + w.rng.range(500, 2_000);
+                ins.push(coin_at(w, &a, v, h - 2, false));
+            }
+            let outs: Vec<OutSpec> = (0..n)
+                .map(|_| {
+                    let a = w.addr();
+                    out(&a, e)
+                })
+                .collect();
+            let (t, _) = w.make(&ins, outs, Some(h), |_| {});
+            ("one-address-whirlpool", seed, t)
+        }
+        1 => {
+            // Chip split: 5 to 8 chips of 2^k × 0.001 BTC, no other output or one under a
+            // tenth of a chip.
+            let e = 100_000u64 << w.rng.range(0, 6);
+            let n_e = w.rng.range(5, 9) as usize;
+            let others: Vec<u64> = if w.rng.chance(50) {
+                vec![]
+            } else {
+                vec![w.rng.range(1, e / 10 - 1)]
+            };
+            let extra = w.rng.range(1, 4) as usize;
+            let need = e * n_e as u64 + others.iter().sum::<u64>() + 3_000;
+            let (seed, x) = fed(w, need - 20_000 * extra as u64, h - 1);
+            let first = x.address.clone().expect("a fed coin has an address");
+            let mut ins = vec![x];
+            for k in 1..=extra {
+                let a = owner(w, owners, &first, k, extra + 1);
+                ins.push(coin_at(w, &a, 20_000, h - 2, false));
+            }
+            let mut outs: Vec<OutSpec> = (0..n_e)
+                .map(|_| {
+                    let a = w.addr();
+                    out(&a, e)
+                })
+                .collect();
+            for v in others {
+                let a = w.addr();
+                outs.push(out(&a, v));
+            }
+            let (t, _) = w.make(&ins, outs, Some(h), |_| {});
+            ("one-address-chip", seed, t)
+        }
+        _ => {
+            // Generic: q equal outputs (3 to 5: Medium and High), q to q + 2 inputs, the first
+            // q inputs' change, the rest to one more output (a coordinator's fee).
+            let q = w.rng.range(3, 6) as usize;
+            let n_in = q + w.rng.below(3) as usize;
+            let e = 3_000_000 + 2 * w.rng.below(100_000) + 1;
+            let v0 = e + w.rng.range(100_000, 900_000);
+            let (seed, x) = fed(w, v0, h - 1);
+            let first = x.address.clone().expect("a fed coin has an address");
+            let mut ins = vec![x];
+            for k in 1..n_in {
+                let a = owner(w, owners, &first, k, n_in);
+                let v = e + w.rng.range(100_000, 900_000);
+                ins.push(coin_at(w, &a, v, h - 2, false));
+            }
+            let mut outs: Vec<OutSpec> = (0..q)
+                .map(|_| {
+                    let a = w.addr();
+                    out(&a, e)
+                })
+                .collect();
+            for c in &ins[..q] {
+                let a = w.addr();
+                outs.push(out(&a, c.value - e - 1_000));
+            }
+            let rest: u64 = ins[q..].iter().map(|c| c.value).sum();
+            if rest > 0 {
+                let a = w.addr();
+                outs.push(out(&a, rest - 1_000));
+            }
+            let n = outs.len();
+            for i in 0..n {
+                let j = w.rng.below(n as u64) as usize;
+                outs.swap(i, j);
+            }
+            let (t, _) = w.make(&ins, outs, Some(h), |_| {});
+            ("one-address-generic", seed, t)
+        }
+    };
+    w.used.push(name);
+    let cfg = config_varied(w, Direction::Forward);
+    into_or_out_of(w, name, seed, &t, h, cfg)
 }
 
 /// §3.3 "Change in a CoinJoin" with an equal amount under the tolerance of 10,000 sats: the

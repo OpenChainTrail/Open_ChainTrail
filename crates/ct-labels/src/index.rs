@@ -549,6 +549,59 @@ mod tests {
     use super::*;
     use ct_core::Chain;
 
+    /// "About 39.4 million" or "about 545,000" as a number.
+    fn about(text: &str) -> Option<f64> {
+        let mut words = text.split_whitespace();
+        let n: f64 = words.next()?.replace(',', "").parse().ok()?;
+        Some(match words.next() {
+            Some("million") => n * 1e6,
+            _ => n,
+        })
+    }
+
+    /// The README's count of the labelled addresses that ship with the app, and the three
+    /// largest sets it names, are what the built-in index holds, to within 2% (the README says
+    /// "about"): the count was a refresh behind the 38 million addresses added at once.
+    #[test]
+    fn the_readme_states_the_number_of_built_in_labels() {
+        let readme = include_str!("../../../README.md");
+        let start = readme
+            .find("labelled addresses ship with the app")
+            .expect("README.md states how many labelled addresses ship");
+        let sentence_start = readme[..start].rfind("About ").expect("About N") + "About ".len();
+        let end = start + readme[start..].find(')').expect("the parenthesis closes");
+        let figures: Vec<f64> = std::iter::once(&readme[sentence_start..start])
+            .chain(readme[start..end].split("about ").skip(1))
+            .map(|t| about(t).unwrap_or_else(|| panic!("a number in {t:?}")))
+            .collect();
+        let index = LabelIndex::with_builtin().unwrap();
+        let pack = |id: &str| {
+            index
+                .packs()
+                .iter()
+                .find(|p| p.meta.id == id)
+                .unwrap_or_else(|| panic!("{id} is built in"))
+                .labels as f64
+        };
+        let actual = [
+            ("all built-in packs", index.len() as f64),
+            ("walletexplorer-wallets", pack("walletexplorer-wallets")),
+            ("okx-deposits", pack("okx-deposits")),
+            ("bitmex-reserves", pack("bitmex-reserves")),
+        ];
+        assert_eq!(
+            figures.len(),
+            actual.len(),
+            "README.md's figures {figures:?} for {actual:?}, in that order"
+        );
+        for (stated, (what, n)) in figures.iter().zip(actual) {
+            assert!(
+                (stated - n).abs() <= n * 0.02,
+                "README.md says about {stated} for {what}; the built-in index has {n}"
+            );
+        }
+    }
+
     /// The built-in address sets (ADR-0062): each file is what its pack states (count and
     /// SHA3-256), its records ascend without a repeat, and every address in one is found with
     /// the set's label, on its own chain only.
