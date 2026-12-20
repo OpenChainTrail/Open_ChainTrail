@@ -648,6 +648,7 @@ fn write(dir: &Path, name: &str, value: &impl serde::Serialize) {
 
 fn trace_req(chain: Chain, hash: String, to: &Address, token: &Asset) -> AccountTraceRequest {
     AccountTraceRequest {
+        more: Vec::new(),
         chain,
         hash,
         to: to.to_string(),

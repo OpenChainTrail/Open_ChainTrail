@@ -188,6 +188,10 @@ pub struct TraceRequest {
     pub vout: Option<u32>,
     /// Start from the outputs paying this address.
     pub to: Option<String>,
+    /// More starts of the same trace (ADR-0095): with any, every start names one output or
+    /// one recipient, and the trace has one accounting.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub more: Vec<TraceStart>,
     pub direction: Direction,
     pub max_hops: Option<u32>,
     pub max_txs: Option<u32>,
@@ -210,6 +214,23 @@ pub struct TraceRequest {
     /// later spends are ignored.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub as_of_height: Option<u64>,
+}
+
+/// One more start of a Bitcoin trace from several: an output, or the payment to an address.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct TraceStart {
+    pub txid: String,
+    #[serde(default)]
+    pub vout: Option<u32>,
+    #[serde(default)]
+    pub to: Option<String>,
+}
+
+/// One more start of an account trace from several: what a transaction paid an address.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AccountTraceStart {
+    pub hash: String,
+    pub to: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -716,6 +737,9 @@ pub struct AccountTraceRequest {
     /// Token contract; `None` or empty for the native coin.
     #[serde(default)]
     pub token: Option<String>,
+    /// More starts of the same trace, in the same asset (ADR-0095).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub more: Vec<AccountTraceStart>,
     pub direction: ct_trace::Direction,
     #[serde(default)]
     pub max_hops: Option<u32>,

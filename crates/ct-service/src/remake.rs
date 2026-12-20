@@ -297,25 +297,34 @@ fn ordinal(n: usize) -> String {
 
 /// The start a Bitcoin trace request names, as `btc_trace` reads it.
 pub(crate) fn bitcoin_seed(req: &TraceRequest) -> crate::error::Result<Seed> {
-    let txid = ct_providers::bitcoin::normalize_txid(&req.txid)?;
-    Ok(
-        match (
-            req.vout,
-            req.to.as_deref().map(str::trim).filter(|s| !s.is_empty()),
-        ) {
-            (Some(_), Some(_)) => {
-                return Err(crate::error::ServiceError::invalid(
-                    "choose either an output number or a recipient address, not both",
-                ));
-            }
-            (Some(vout), None) => Seed::Output { txid, vout },
-            (None, Some(to)) => Seed::Payment {
-                txid,
-                address: Address::parse(ct_core::Chain::Bitcoin, to)?,
-            },
-            (None, None) => Seed::Tx { txid },
+    let first = bitcoin_start(&req.txid, req.vout, req.to.as_deref())?;
+    if req.more.is_empty() {
+        return Ok(first);
+    }
+    // Several starts (ADR-0095), the request's own first.
+    let mut starts = vec![first];
+    for s in &req.more {
+        starts.push(bitcoin_start(&s.txid, s.vout, s.to.as_deref())?);
+    }
+    Ok(Seed::Several { starts })
+}
+
+/// One start: an output, the payment to an address, or the whole transaction.
+fn bitcoin_start(txid: &str, vout: Option<u32>, to: Option<&str>) -> crate::error::Result<Seed> {
+    let txid = ct_providers::bitcoin::normalize_txid(txid)?;
+    Ok(match (vout, to.map(str::trim).filter(|s| !s.is_empty())) {
+        (Some(_), Some(_)) => {
+            return Err(crate::error::ServiceError::invalid(
+                "choose either an output number or a recipient address, not both",
+            ));
+        }
+        (Some(vout), None) => Seed::Output { txid, vout },
+        (None, Some(to)) => Seed::Payment {
+            txid,
+            address: Address::parse(ct_core::Chain::Bitcoin, to)?,
         },
-    )
+        (None, None) => Seed::Tx { txid },
+    })
 }
 
 /// The start an account trace request names, as `account_trace` reads it.
@@ -330,11 +339,18 @@ pub(crate) fn account_seed(req: &AccountTraceRequest) -> crate::error::Result<Ac
         None => None,
         Some(t) => Some(Address::parse(chain, t)?),
     };
+    let mut more = Vec::new();
+    for s in &req.more {
+        more.push(ct_trace::account::AccountStart {
+            tx_hash: ct_providers::account::normalize_tx_hash(chain, &s.hash)?,
+            to: Address::parse(chain, s.to.trim())?,
+        });
+    }
     Ok(AccountSeed {
         tx_hash: ct_providers::account::normalize_tx_hash(chain, &req.hash)?,
         to: Address::parse(chain, req.to.trim())?,
         token,
-        more: Vec::new(),
+        more,
     })
 }
 

@@ -184,6 +184,11 @@ enum BtcCommand {
         /// Start from the outputs of the transaction paying this address.
         #[arg(long)]
         to: Option<String>,
+        /// One more start of the same trace, forward: `txid:vout` (an output) or
+        /// `txid=address` (the payment to an address). Repeat for each; with any, the first
+        /// start needs --vout or --to, and all are traced as one, with one accounting.
+        #[arg(long, value_name = "START")]
+        also: Vec<String>,
         /// Trace backwards: where did the funds come from?
         #[arg(long)]
         backward: bool,
@@ -246,6 +251,11 @@ enum AccountCommand {
         /// Token contract of the funds (default: the chain's own coin, ETH or TRX).
         #[arg(long)]
         token: Option<String>,
+        /// One more start of the same trace, in the same coin or token: `hash=address` (what
+        /// that transaction paid that address). Repeat for each; all are traced as one, with
+        /// one accounting.
+        #[arg(long, value_name = "START")]
+        also: Vec<String>,
         /// Trace backwards: where did the funds come from?
         #[arg(long)]
         backward: bool,
@@ -399,6 +409,7 @@ async fn main() -> Result<()> {
                     txid,
                     vout,
                     to,
+                    also,
                     backward,
                     max_hops,
                     max_txs,
@@ -413,6 +424,7 @@ async fn main() -> Result<()> {
                         txid,
                         vout,
                         to,
+                        also,
                         backward,
                         max_hops,
                         max_txs,
@@ -513,6 +525,7 @@ async fn run_account(o: &Opts, chain: ct_core::Chain, cmd: AccountCommand) -> Re
             hash,
             to,
             token,
+            also,
             backward,
             max_hops,
             max_addresses,
@@ -530,6 +543,7 @@ async fn run_account(o: &Opts, chain: ct_core::Chain, cmd: AccountCommand) -> Re
                 hash,
                 to,
                 token,
+                also,
                 backward,
                 max_hops,
                 max_addresses,
