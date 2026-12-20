@@ -1125,8 +1125,9 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [ ] Read the first Stryker runs of `model.ts`, `routeTable.ts` and `report.ts`, and what is left of `format.ts`
       (53 of 517 after the sample, most equivalent: a `BigInt` that throws the check's own `RangeError`, message
       words; `distinctShortIds`' round limit and `shortSeed`'s optional groups to look at)
-- [ ] `esplora.rs` survivors the sample found (`name`, `tip_height` answering a constant): need a recorded answer
-      served locally to test
+- [x] `esplora.rs` survivors the sample found (`name`, `tip_height` answering a constant): tested against a listener
+      on 127.0.0.1 that serves saved answers by path (the tip height recorded 2026-12-20); cargo-mutants on the file
+      now misses none (12 caught, 16 unviable)
 - [x] The verifier's `facts::hex_u128` and zero: looked at, and the note in ADR-0094 was wrong (see its correction):
       `0x0` and an all-zero word always read as zero, held now by tests on saved answers (a zero token balance, a
       log at index 0) and on a transfer and a bridge delivery of zero; a transfer of zero is asked of no history,

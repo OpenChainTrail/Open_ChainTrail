@@ -412,12 +412,189 @@ mod tests {
         assert_eq!(s.balance(), 44_411_447);
     }
 
+    /// The saved answer's address with unconfirmed movements (its mempool figures set by
+    /// hand): what is on its way out is taken from what is on its way in.
+    #[test]
+    fn unconfirmed_movements_are_received_less_spent() {
+        let mut v: serde_json::Value =
+            serde_json::from_str(&fixture("address_stats.json")).unwrap();
+        v["mempool_stats"]["tx_count"] = 3.into();
+        v["mempool_stats"]["funded_txo_sum"] = 700.into();
+        v["mempool_stats"]["spent_txo_sum"] = 1_000.into();
+        let raw: EAddress = serde_json::from_value(v).unwrap();
+        let addr = Address::parse(Chain::Bitcoin, "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S").unwrap();
+        let s = raw.into_summary(addr);
+        assert_eq!((s.unconfirmed_tx_count, s.unconfirmed_delta), (3, -300));
+        assert_eq!(s.received, 44_411_447);
+    }
+
+    #[test]
+    fn saved_documents_parse_by_the_public_functions() {
+        let spends = parse_outspends_json(&fixture("outspends_block170.json")).unwrap();
+        assert_eq!(spends.len(), 2);
+        assert_eq!(spends[0].block.as_ref().unwrap().height, 92_240);
+        assert!(parse_outspends_json("{}").is_err());
+        let tx = parse_tx_json(&fixture("tx_p2pk_block170.json")).unwrap();
+        assert_eq!(tx.block.unwrap().height, 170);
+        assert!(parse_tx_json("[]").is_err());
+    }
+
     #[test]
     fn address_txs_page() {
         let raw: Vec<ETx> = serde_json::from_str(&fixture("address_txs_page.json")).unwrap();
         let txs: Vec<UtxoTx> = raw.into_iter().map(|t| t.into_tx().unwrap()).collect();
         assert_eq!(txs.len(), 2);
         assert!(txs.iter().all(|t| t.block.is_some()));
+    }
+
+    /// A listener on 127.0.0.1 that answers each request by its path with a saved answer of
+    /// mempool.space (any other path: 404), and the adapter reading from it. The handle gives
+    /// the paths asked, in order, once `requests` of them were answered.
+    async fn served(
+        name: &str,
+        answers: &[(&str, &str)],
+        requests: usize,
+    ) -> (Esplora, tokio::task::JoinHandle<Vec<String>>) {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = l.local_addr().unwrap();
+        let answers: Vec<(String, String)> = answers
+            .iter()
+            .map(|(path, body)| (path.to_string(), body.to_string()))
+            .collect();
+        let h = tokio::spawn(async move {
+            let mut asked = Vec::new();
+            for _ in 0..requests {
+                let (mut s, _) = l.accept().await.unwrap();
+                let mut buf = vec![0u8; 8192];
+                let n = s.read(&mut buf).await.unwrap();
+                let head = String::from_utf8_lossy(&buf[..n]).to_string();
+                let path = head.split(' ').nth(1).unwrap_or_default().to_string();
+                let (status, body) = match answers.iter().find(|(p, _)| *p == path) {
+                    Some((_, body)) => ("200 OK", body.as_str()),
+                    None => ("404 Not Found", "Transaction not found"),
+                };
+                let resp = format!(
+                    "HTTP/1.1 {status}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                s.write_all(resp.as_bytes()).await.unwrap();
+                asked.push(path);
+            }
+            asked
+        });
+        let http = HttpClient::new(crate::http::HttpConfig {
+            min_interval: std::time::Duration::ZERO,
+            initial_backoff: std::time::Duration::from_millis(10),
+            direct: true,
+            ..Default::default()
+        })
+        .unwrap();
+        // A trailing slash on the base is dropped: no path is asked with two.
+        let api = Esplora::new(name, format!("http://{addr}/api/"), http);
+        (api, h)
+    }
+
+    /// The chain tip as mempool.space answered it (2026-12-20, `tip_height.txt`): the number in
+    /// the answer, from the path the API documents; and the adapter's name is the one it was
+    /// given, in its answers' errors too.
+    #[tokio::test]
+    async fn the_tip_height_is_the_number_the_host_answers() {
+        let saved = fixture("tip_height.txt");
+        let (api, h) = served("served.example", &[("/api/blocks/tip/height", &saved)], 1).await;
+        assert_eq!(api.name(), "served.example");
+        assert_eq!(api.tip_height().await.unwrap(), 980_941);
+        assert_eq!(h.await.unwrap(), ["/api/blocks/tip/height"]);
+
+        // The same answer with the line end some hosts add.
+        let (api, _h) = served("t", &[("/api/blocks/tip/height", "980941\n")], 1).await;
+        assert_eq!(api.tip_height().await.unwrap(), 980_941);
+
+        // An answer that is no number is an error naming the source, never a height.
+        // (Hand-made: an error page where the number should be.)
+        let (api, _h) = served("served.example", &[("/api/blocks/tip/height", "<html>")], 1).await;
+        match api.tip_height().await {
+            Err(ProviderError::BadResponse {
+                source_name,
+                detail,
+            }) => {
+                assert_eq!(source_name, "served.example");
+                assert!(
+                    detail.contains("tip height not a number: <html>"),
+                    "{detail}"
+                );
+            }
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(
+            Esplora::mempool_space(HttpClient::new(Default::default()).unwrap()).name(),
+            "mempool.space"
+        );
+        assert_eq!(
+            Esplora::blockstream(HttpClient::new(Default::default()).unwrap()).name(),
+            "blockstream.info"
+        );
+    }
+
+    /// Every reading asks the path the API documents and gives what the saved answer holds.
+    #[tokio::test]
+    async fn readings_come_from_the_documented_paths() {
+        let txid = "f4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16";
+        let address = "12cbQLTFMXRnSzktFkuoG3eHoMeFtpTu3S";
+        let after = "a".repeat(64);
+        let tx_path = format!("/api/tx/{txid}");
+        let spends_path = format!("/api/tx/{txid}/outspends");
+        let address_path = format!("/api/address/{address}");
+        let first_page = format!("/api/address/{address}/txs/chain");
+        let next_page = format!("/api/address/{address}/txs/chain/{after}");
+        let (tx, spends, stats, page) = (
+            fixture("tx_p2pk_block170.json"),
+            fixture("outspends_block170.json"),
+            fixture("address_stats.json"),
+            fixture("address_txs_page.json"),
+        );
+        let (api, h) = served(
+            "served.example",
+            &[
+                (&tx_path, &tx),
+                (&spends_path, &spends),
+                (&address_path, &stats),
+                (&first_page, &page),
+                (&next_page, "[]"),
+            ],
+            6,
+        )
+        .await;
+        // A transaction id in capitals is asked in the form the API takes.
+        let t = api.tx(&txid.to_ascii_uppercase()).await.unwrap();
+        assert_eq!((t.txid.as_str(), t.block.unwrap().height), (txid, 170));
+        let s = api.outspends(txid).await.unwrap();
+        assert_eq!(s.len(), 2);
+        assert_eq!(s[0].block.as_ref().unwrap().height, 92_240);
+        let a = Address::parse(Chain::Bitcoin, address).unwrap();
+        let summary = api.address_summary(&a).await.unwrap();
+        assert_eq!((summary.tx_count, summary.received), (134, 44_411_447));
+        assert_eq!(summary.address, a);
+        assert_eq!(api.address_txs(&a, None).await.unwrap().len(), 2);
+        // The next page is asked after the last transaction of the one before.
+        assert!(api.address_txs(&a, Some(&after)).await.unwrap().is_empty());
+        // What the host does not have is "not found", not an empty answer.
+        let missing = api.tx(&"0".repeat(64)).await;
+        assert!(
+            matches!(missing, Err(ProviderError::NotFound(_))),
+            "{missing:?}"
+        );
+        assert_eq!(
+            h.await.unwrap(),
+            [
+                tx_path,
+                spends_path,
+                address_path,
+                first_page,
+                next_page,
+                format!("/api/tx/{}", "0".repeat(64)),
+            ]
+        );
     }
 
     /// Live check against mempool.space. Run with `cargo test -- --ignored`.
