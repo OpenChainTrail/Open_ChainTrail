@@ -133,6 +133,43 @@ try {
   await stop.click();
   // The button's name says what it does next (no aria-pressed: a pressed "Start motion" contradicts itself, audit A11Y-13).
   check((await stop.getAttribute("aria-pressed")) === null && /Start motion/.test(await stop.innerText()) && /\bpressed\b/.test((await stop.getAttribute("class")) ?? ""), "the motion can be stopped");
+  // A calmer river (ADR-0085): at rest the lights are gone, and the names never cover each other,
+  // a bar or the picture's edge.
+  check((await page.locator(".river .flow-bits").count()) === 0, "a still river draws no lights");
+  const riverNames = (p) =>
+    p.evaluate(() => {
+      const svg = document.querySelector(".river-svg").getBoundingClientRect();
+      const names = [...document.querySelectorAll(".river-label")].map((t) => t.getBoundingClientRect());
+      const bars = [...document.querySelectorAll(".river-bar")].map((r) => r.getBoundingClientRect());
+      const meet = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+      let over = 0;
+      names.forEach((a, i) => names.slice(i + 1).forEach((b) => (over += meet(a, b) ? 1 : 0)));
+      return {
+        count: names.length,
+        over,
+        onBars: names.filter((n) => bars.some((b) => meet(n, b))).length,
+        outside: names.filter((n) => n.left < svg.left - 0.5 || n.right > svg.right + 0.5 || n.top < svg.top - 0.5 || n.bottom > svg.bottom + 0.5).length,
+      };
+    });
+  const named = await riverNames(page);
+  check(named.count >= 2 && named.over === 0 && named.onBars === 0 && named.outside === 0, `the river's names stand clear (${JSON.stringify(named)})`);
+  {
+    // The made-up Ethereum trace, whose names sat on each other and whose bands crossed.
+    const eth = await fresh();
+    await eth.goto(
+      `${BASE}/?mock=1#/trace?chain=ethereum&hash=0xd4fb772dab980fe6d6d59e2f414e7b499cddd8616e6edb272316fc8e57a73635&to=0x57efff6c3ef1891662c04adfd0fb92aeda736456&token=0xdac17f958d2ee523a2206206994597c13d831ec7&dir=forward&run=1`,
+    );
+    await eth.getByRole("tab", { name: "River", exact: true }).click();
+    await eth.locator(".river-svg").waitFor();
+    await eth.waitForTimeout(400);
+    const n = await riverNames(eth);
+    check(n.count >= 8 && n.over === 0 && n.onBars === 0 && n.outside === 0, `every end of a branching trace is named, clear of the others and the edge (${JSON.stringify(n)})`);
+    await eth.setViewportSize({ width: 1024, height: 768 });
+    await eth.waitForTimeout(400);
+    const narrow = await riverNames(eth);
+    check(narrow.over === 0 && narrow.onBars === 0 && narrow.outside === 0, `and at 1024 px too (${JSON.stringify(narrow)})`);
+    await eth.close();
+  }
 
   // ---- The transit map on the Route tab (ADR-0056): a line per route, its end chooses the lead ----
   await tab("Route").click();

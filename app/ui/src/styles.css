@@ -3947,10 +3947,16 @@ details.story-step-body[open] > .story-line {
   filter: drop-shadow(0 0 5px currentColor);
 }
 
+/* A name keeps a rim of the panel's own colour, so where it must cross a band it is still read
+   (ADR-0085: names are placed off the bands where they can be). */
 .river-label {
   fill: var(--ink);
   font-size: var(--text-s);
   pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--night-ground);
+  stroke-width: 4px;
+  stroke-linejoin: round;
 }
 
 .river-share {
