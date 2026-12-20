@@ -550,7 +550,12 @@ Dates are not committed; quality is.
       a busy USDT trace of 2,181 facts: 1,996 s and 6,689 requests → 464–508 s and 827; its quick check 271 s.
       Not yet through a gate run
 - [ ] Activity counts beside the history lists, or several at once (ADR-0093 "Measured": about 150 s more off a
-      busy Tron check; the address step has to run apart from the run's state)
+      busy Tron check; the address step has to run apart from the run's state). Looked at on 2026-12-20, not
+      done: the lists are Tronscan's (about 54 requests on the measured trace), so the time to win is TronGrid's on
+      both sides, the block headers `settle_by_lists` reads and the count pages; running them together means two
+      requests to TronGrid in flight at its pace. Whether TronGrid answers that without suspending the key, and
+      what it saves, only a live run with keys can show; `check_address` also writes the run's tallies and
+      progress as it goes and would first have to return its outcome instead
 - [x] The "Report for the police" action starts the quick check first (`useFactCheck().runQuick`), saves the
       report with its result said as a quick check, then runs the full one and saves it again, never both checks
       at once (ADR-0093 point 5 and addendum; `PoliceReports`, `ReportCheck::quick`)
