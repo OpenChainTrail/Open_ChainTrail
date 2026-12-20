@@ -23,6 +23,7 @@ import {
   endingKind,
   lookPastResult,
   lookups,
+  nameOffer,
   nextSteps,
   offersLookPast,
   pastServiceNote,
@@ -195,6 +196,26 @@ describe("what you can do now", () => {
     // A likely exchange keeps its inferred name in the question.
     const likely = lookups(t, lead(busy, { title: "Likely Binance (deposit address)" }), "exchange_likely");
     expect(likely.find((k) => k.kind === "withdrawal")?.text).toMatch(/^Have an account at Binance\?/);
+  });
+
+  it("the answer's own unnamed end gets the withdrawal offer in one line, and no other end does (ADR-0086)", () => {
+    const t = account(ethExchange);
+    const inf: Claim = { kind: "inference", heuristic: "service.busy_wallet", confidence: "medium", evidence: [] };
+    const busy = lead(t.leads[0]!, { kind: { kind: "endpoint" }, category: null, claim: inf });
+    const offer = nameOffer(t, busy)!;
+    expect(offer.chain).toBe("ethereum");
+    // The short line says what is missing and whose word a name would be; the rest opens on click.
+    expect(offer.line).toMatch(/^No label names this end\./);
+    expect(offer.line).toContain("you can name it yourself");
+    expect(offer.line.length).toBeLessThan(120);
+    expect(offer.more).toContain("as your statement");
+    // Never backward, never past a service, never without an end.
+    expect(nameOffer({ ...t, direction: "backward" }, busy)).toBeNull();
+    expect(nameOffer(t, busy, "service")).toBeNull();
+    expect(nameOffer(t, busy, "sweep")).toBeNull();
+    expect(nameOffer(t, undefined)).toBeNull();
+    // Never where a label names the end.
+    for (const [, x] of traces) for (const l of x.leads) if (l.claim.kind === "attribution") expect(nameOffer(x, l)).toBeNull();
   });
 
   it("an end a label names, and every end past a service, offers no lookups (ADR-0086)", () => {

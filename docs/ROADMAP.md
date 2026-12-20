@@ -158,8 +158,20 @@ Dates are not committed; quality is.
       notice names, many times in its hours, each busy before; KuCoin's two Ethereum hot wallets of 2020 and CoinEx's three of 2023 at Medium
       as our match, until the notice's date (`tools/import_exchange_incidents.py`, `exchange-incident-wallets`);
       the next notices are listed in the ADR
+- [x] The ShapeShift DAO's treasury addresses from its app's own source (`tools/import_shapeshift.py`, pack
+      `shapeshift-dao-treasury`: 4 multisig contracts on Ethereum, OP Mainnet, Arbitrum One and Base, 1 Bitcoin
+      address; the DAO's own statement, High, category DeFi protocol, with a caution that it is not the
+      2014-2021 exchange)
+- [x] One more round on exchange names with no allowed source (2026-12-20, every source in the register): built in
+      KuCoin's wallets on Arbitrum One and OP Mainnet from its own list of 2022 (`kucoin-rollup-wallets-2022`, 6
+      labels, Medium; the chain read from the post's block heights and confirmed by the balances there) and the
+      Bitget Protection Fund's three Bitcoin wallets from Bitget's page (`ex-bitget`); the Etherscan-derived packs
+      state one date
 - [ ] Still to find a route for: the full wbtc.network list, Tronscan's tags, ProBit's wallets (no list of its own,
-      no court record found, 2026-12-20)
+      no court record found, 2026-12-20; ProBit closed in February 2026), and anything above Low for the hot
+      wallets of Coinbase, Gemini, MEXC and Upbit (Upbit's 2019 theft notice would fit ADR-0091 once it can be
+      read: its site answers our client with a browser check), fixed Bitcoin addresses of Changelly or the old
+      ShapeShift (none exists by their own word; no filing prints one)
 - [x] Address sets in one data file installed with the program (ADR-0092): `chaintrail-address-sets.bin`, made at
       build time, an installer resource of every kind, its digests compiled in and checked at start, memory-mapped
       and searched in place with the same answers; `chaintrail` 271 MB to 31 MB plus the file, a workspace test

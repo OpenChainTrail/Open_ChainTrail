@@ -34,6 +34,11 @@ def parse(source):
         return spec["parse"]({spec["file"]: f.read()})
 
 
+def fixture(source):
+    with open(os.path.join(FIXTURES, SPECS[source]["file"]), "rb") as f:
+        return f.read()
+
+
 def chains(parsed):
     return {r.chain for r in parsed.rows}
 
@@ -123,6 +128,42 @@ class Parsers(unittest.TestCase):
         self.assertIn("kBTC", p.rows[0].role)
         with self.assertRaises(ValueError):
             ie.parse_kraken({"kraken.html": b"<p>kBTC contracts only</p>"})
+
+    def test_bitget_takes_the_protection_funds_bitcoin_wallets(self):
+        p = parse("bitget")
+        self.assertEqual([(r.chain, r.address) for r in p.rows], [
+            ("bitcoin", "3AZHcgLnJL5C5xKo33mspyHpQX7x4H5bBw"),
+            ("bitcoin", "3KUwtHc5UhWQ76z6WrZRQHHVTZMuUWiZcU"),
+            ("bitcoin", "3H6JnFoz5jcoATKQ83BuQ3cUUCHswqfgtG"),
+        ])
+        self.assertEqual(p.invalid, [])
+        self.assertIn("Protection Fund", p.rows[0].role)
+        script = fixture("bitget")
+        # No list, or a link of another form in it: an error, never an empty or partial pack.
+        with self.assertRaises(ValueError):
+            ie.parse_bitget({"bitget.js": script.replace(b"walletList", b"wallets")})
+        with self.assertRaises(ValueError):
+            ie.parse_bitget({"bitget.js": script.replace(
+                b"https://blockchair.com/bitcoin/address/3KUw", b"https://example.org/address/3KUw")})
+
+    def test_bitget_finds_the_script_the_fund_page_names(self):
+        asked = []
+
+        def get(url):
+            asked.append(url)
+            if url.endswith("/protection-fund"):
+                return b'<script src="/general-landing-static/client/js/pages-protection-fund.c412f16f7e2d244cc4d6.chunk.js">'
+            return b"the script"
+
+        saved, ie.PAUSE_SECONDS = ie.PAUSE_SECONDS, 0
+        try:
+            self.assertEqual(ie.fetch_bitget(None, get), {"bitget.js": b"the script"})
+            with self.assertRaises(ValueError):
+                ie.fetch_bitget(None, lambda _url: b"<html>no script</html>")
+        finally:
+            ie.PAUSE_SECONDS = saved
+        self.assertEqual(asked[1], "https://www.bitget.com/general-landing-static/client/js/"
+                                   "pages-protection-fund.c412f16f7e2d244cc4d6.chunk.js")
 
     def test_block_takes_the_real_inputs_of_its_proofs(self):
         p = parse("block")
