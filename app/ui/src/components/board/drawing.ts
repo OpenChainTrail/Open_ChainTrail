@@ -1,0 +1,192 @@
+// What the board's graph draws. `useGraphSettings`: the "Hide flows under" slider and "Group
+// small branches", with "Arranging…" said first where redrawing a big graph blocks the page.
+// `useDrawing`: the graph as drawn from those, the routes revealed so far, the points found, and
+// what the workspace leaves out (ADR-0073); the chosen route, the marks and the selection as the
+// drawn graph has them.
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { buildDisplay, displayPath, isGroupId, leadPath, leadSpine, nodeForLead } from "../../lib/graph";
+import type { Trace } from "../../lib/model";
+import { routeLines } from "../../lib/routeTable";
+import { EMPTY_WORKSPACE, type Workspace, leftOut, routesTo } from "../../lib/workspace";
+import type { Selection } from "../GraphCanvas";
+
+/** Graphs with more addresses than this show "Arranging…" before a redraw. */
+const BIG_VIEW = 300;
+
+/** Points and lines, by id. */
+interface Ids {
+  nodes: ReadonlySet<string>;
+  edges: ReadonlySet<string>;
+}
+
+/** The slider and the grouping. `points`: how many the graph has (a big one says so first). */
+export function useGraphSettings(initial: { hideBp: number; simplify: boolean }, points: number) {
+  const [hideBp, setHideBp] = useState(initial.hideBp);
+  // The slider moves freely; the graph follows once it settles (each change re-lays out).
+  const [sliderBp, setSliderBp] = useState(initial.hideBp);
+  // Redrawing a big graph blocks the page for a moment: say so first, then do it.
+  const [busy, setBusy] = useState(false);
+  const bigRef = useRef(false);
+  bigRef.current = points > BIG_VIEW;
+  const heavy = useCallback((apply: () => void) => {
+    if (!bigRef.current) return apply();
+    setBusy(true);
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        apply();
+        setBusy(false);
+      }, 0),
+    );
+  }, []);
+  useEffect(() => setSliderBp(hideBp), [hideBp]);
+  useEffect(() => {
+    if (sliderBp === hideBp) return;
+    const t = setTimeout(() => heavy(() => setHideBp(sliderBp)), 250);
+    return () => clearTimeout(t);
+  }, [sliderBp, hideBp, heavy]);
+  const [simplify, setSimplify] = useState(initial.simplify);
+  /** The checkbox follows the click at once; the graph follows `simplify`. */
+  const [simplifyBox, setSimplifyBox] = useState(initial.simplify);
+  useEffect(() => setSimplifyBox(simplify), [simplify]);
+  return { hideBp, sliderBp, setSliderBp, busy, heavy, simplify, setSimplify, simplifyBox, setSimplifyBox };
+}
+
+export type GraphSettings = ReturnType<typeof useGraphSettings>;
+
+/** The graph as drawn, from the trace on the board (`bt`) and what is chosen on it. */
+export function useDrawing(
+  bt: Trace,
+  o: { selectedLead: number | null; selection: Selection; ws: Workspace; expanded: ReadonlySet<string>; hideBp: number; simplify: boolean },
+) {
+  const { selectedLead, selection, ws, expanded, hideBp, simplify } = o;
+  /** Nodes found with "Find in graph", drawn with their route from the start. */
+  const [found, setFound] = useState<Ids>({
+    nodes: new Set(),
+    edges: new Set(),
+  });
+  // What is drawn: small flows hidden, small branches grouped. The main route to every lead
+  // selected so far is revealed and stays revealed, so selecting leads does not reshuffle
+  // the graph (it only changes when a route that was hidden has to be drawn).
+  const reportPath = useMemo(() => (selectedLead !== null && selectedLead < bt.leads.length ? leadPath(bt, selectedLead) : null), [bt, selectedLead]);
+  const revealedRef = useRef<{ nodes: Set<string>; edges: Set<string> }>({ nodes: new Set(), edges: new Set() });
+  // The lead whose every route is drawn, not only its main one: a row of its route table was
+  // chosen whose line the graph was hiding as a small flow.
+  const [wholeRoute, setWholeRoute] = useState<number | null>(null);
+  const revealed = useMemo(() => {
+    let r = revealedRef.current;
+    if (selectedLead !== null && selectedLead < bt.leads.length) {
+      const s = wholeRoute === selectedLead ? routeLines(bt, selectedLead) : leadSpine(bt, selectedLead);
+      const missing = [...s.nodes].some((n) => !r.nodes.has(n)) || [...s.edges].some((e) => !r.edges.has(e));
+      if (missing) r = { nodes: new Set([...r.nodes, ...s.nodes]), edges: new Set([...r.edges, ...s.edges]) };
+    }
+    revealedRef.current = r;
+    return r;
+  }, [bt, selectedLead, wholeRoute]);
+  // What the workspace leaves out (ADR-0073): never the chosen lead's own route, nor a point
+  // just found.
+  const kept = useMemo(() => {
+    const k = new Set<string>(found.nodes);
+    if (selectedLead !== null && selectedLead < bt.leads.length)
+      for (const id of (wholeRoute === selectedLead ? routeLines(bt, selectedLead) : leadSpine(bt, selectedLead)).nodes) k.add(id);
+    return k;
+  }, [bt, selectedLead, wholeRoute, found]);
+  // Only what hides points redraws the graph: a mark or a highlight leaves it as it is.
+  const wsCut = ws.cut;
+  const wsOnly = ws.only;
+  const out = useMemo(() => leftOut(bt, { ...EMPTY_WORKSPACE, cut: wsCut, only: wsOnly }, kept), [bt, wsCut, wsOnly, kept]);
+  const cutSet = useMemo(() => new Set(ws.cut), [ws.cut]);
+  const display = useMemo(
+    () =>
+      buildDisplay(bt, {
+        minShareBp: hideBp,
+        simplify,
+        expanded,
+        keep: found.nodes.size ? new Set([...revealed.nodes, ...found.nodes]) : revealed.nodes,
+        keepEdges: found.edges.size ? new Set([...revealed.edges, ...found.edges]) : revealed.edges,
+        leftOut: out,
+        cut: cutSet,
+      }),
+    [bt, hideBp, simplify, expanded, revealed, found, out, cutSet],
+  );
+  // "Highlight its route" takes the place of the chosen lead's route while it is on.
+  const litPath = useMemo(() => (ws.lit !== null ? routesTo(bt, ws.lit) : null), [bt, ws.lit]);
+  const shownPath = litPath ?? reportPath;
+  const path = useMemo(() => (shownPath ? displayPath(display, shownPath) : null), [display, shownPath]);
+  // The marks of the points drawn one by one (a group or run has none of its own).
+  const drawnMarks = useMemo(() => {
+    const m: Record<string, (typeof ws.marks)[string]> = {};
+    for (const [id, c] of Object.entries(ws.marks)) if (display.nodeOf.get(id) === id) m[id] = c;
+    return m;
+  }, [ws.marks, display]);
+  const focusId = useMemo(() => {
+    if (selectedLead === null) return null;
+    const n = nodeForLead(bt, selectedLead);
+    return n ? (display.nodeOf.get(n.id) ?? null) : null;
+  }, [bt, display, selectedLead]);
+  // The selection as each view knows it: the graph by the line it draws (several transfers
+  // can be one line), the route table by the transfers themselves.
+  const graphSelection: Selection =
+    selection?.type === "edge" ? { type: "edge", id: display.edgeOf.get(selection.id) ?? selection.id } : selection;
+  const selectedEdges = useMemo(() => {
+    if (!selection) return new Set<string>();
+    if (selection.type === "edge") return new Set(display.edgeMembers.get(selection.id) ?? [selection.id]);
+    // The point a cross-chain link leads to: its links.
+    return new Set(bt.graph.edges.filter((e) => e.cross && e.target === selection.id).map((e) => e.id));
+  }, [selection, display, bt]);
+  /** The opened group or run a drawn point comes out of, to close it again. */
+  const openedGroupOf = (id: string): string | null => {
+    for (const g of expanded) {
+      const without = new Set(expanded);
+      without.delete(g);
+      const d = buildDisplay(bt, {
+        minShareBp: hideBp,
+        simplify,
+        expanded: without,
+        keep: revealed.nodes,
+        keepEdges: revealed.edges,
+        leftOut: out,
+        cut: cutSet,
+      });
+      if (d.nodeOf.get(id) === g) return g;
+    }
+    return null;
+  };
+  /** The groups opened once every group or run of addresses that still stands in for a point
+   * found is opened too (`next`: the points found with it, and their routes). */
+  const openingFor = (id: string, next: { nodes: Set<string>; edges: Set<string> }): Set<string> => {
+    const open = new Set(expanded);
+    for (let k = 0; k < 4; k++) {
+      const d = buildDisplay(bt, {
+        minShareBp: hideBp,
+        simplify,
+        expanded: open,
+        keep: new Set([...revealed.nodes, ...next.nodes]),
+        keepEdges: new Set([...revealed.edges, ...next.edges]),
+        leftOut: leftOut(bt, ws, new Set([...kept, ...next.nodes])),
+        cut: cutSet,
+      });
+      const at = d.nodeOf.get(id);
+      if (!at || !isGroupId(at)) break;
+      open.add(at);
+    }
+    return open;
+  };
+  return {
+    found,
+    setFound,
+    setWholeRoute,
+    out,
+    display,
+    shownPath,
+    path,
+    drawnMarks,
+    focusId,
+    graphSelection,
+    selectedEdges,
+    openedGroupOf,
+    openingFor,
+  };
+}
+
+export type Drawing = ReturnType<typeof useDrawing>;

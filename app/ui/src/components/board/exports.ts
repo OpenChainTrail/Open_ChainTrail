@@ -1,0 +1,190 @@
+// Every file the board saves, for its Export menu (ExportMenu.tsx) and the "Save report (PDF)"
+// beside "Save to case": the reports with what they print beside the trace (the case's notes,
+// the check of the facts, the details for page one, the pictures), the data, the evidence
+// bundle with its two choices, and the graph as a picture; where the last one went, said once
+// for screen readers; and the menu closing on a click anywhere else, as a menu does.
+
+import { type RefObject, useEffect, useId, useRef, useState } from "react";
+import { call } from "../../api/client";
+import type { CaseAbout, VerifyRequest } from "../../api/types";
+import { exportCsv, exportJson, exportPng } from "../../lib/export";
+import type { FactCheck } from "../../lib/factCheck";
+import type { Display } from "../../lib/graph";
+import type { Trace } from "../../lib/model";
+import type { PictureSource } from "../../lib/pictureSource";
+import { sessionAbout, setSessionAbout } from "../../lib/reportAbout";
+import type { FollowedPart, TraceContext } from "../../lib/report";
+import { boardPictures } from "../../lib/reportPictures";
+import { sceneInReports, setSceneInReports } from "../../lib/scenePref";
+import { type CaseCtx, caseChanged } from "../CaseNotes";
+import type { GraphControls } from "../GraphCanvas";
+import { pastService } from "../NextSteps";
+
+export function useExports(o: {
+  trace: Trace;
+  /** For the reports: the saved trace's case title, note and when it was saved. */
+  report?: TraceContext;
+  caseCtx: CaseCtx | null;
+  savedTrace: string | null;
+  check: FactCheck;
+  verifyTarget?: VerifyRequest | null;
+  pictures: PictureSource;
+  /** The traces followed on from its points (ADR-0074). */
+  followed: FollowedPart[];
+  said: (text: string) => void;
+  /** The graph as drawn, for its picture. */
+  graph: { controls: RefObject<GraphControls | null>; display: Display; hideBp: number };
+}) {
+  const { trace, report, caseCtx, savedTrace, check, verifyTarget, pictures, followed, said, graph } = o;
+  const { verification, target } = check;
+  /** Where the last export went ("Saved to …"). */
+  const [saved, setSaved] = useState("");
+  const ref = useRef<HTMLDetailsElement>(null);
+  const id = useId();
+  // The details for a report's first page (ADR-0068): the case's, for a trace saved in the case
+  // on screen; otherwise this window's, kept until ChainTrail closes.
+  const aboutCase = savedTrace && caseCtx ? caseCtx.file : null;
+  const [windowAbout, setWindowAbout] = useState<CaseAbout>(sessionAbout);
+  const about: CaseAbout | null = aboutCase ? (aboutCase.about ?? null) : windowAbout;
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [picturesOpen, setPicturesOpen] = useState(false);
+  /** The report's pictures, read when a report is made. */
+  const reportPictures = () => boardPictures(pictures, followed);
+  const [scene, setScene] = useState(sceneInReports);
+  // The evidence bundle's two choices (ADR-0072): off each time, never remembered.
+  const [withAnswers, setWithAnswers] = useState(false);
+  const [withStamp, setWithStamp] = useState(false);
+  const keepAbout = async (a: CaseAbout) => {
+    if (aboutCase) {
+      caseChanged(await call("case_update", { id: aboutCase.id, about: a }));
+    } else {
+      setSessionAbout(a);
+      setWindowAbout(sessionAbout());
+    }
+  };
+  // The Export menu closes on a click anywhere else, as a menu does.
+  useEffect(() => {
+    const close = (e: PointerEvent) => {
+      const menu = ref.current;
+      if (menu?.open && !menu.contains(e.target as Node)) menu.removeAttribute("open");
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, []);
+  const exporting = (p: Promise<string> | null) => {
+    if (!p) {
+      setSaved("There is no graph to save at the current setting.");
+      said("There is no graph to save at the current setting.");
+      return;
+    }
+    setSaved("Saving…");
+    const done = (text: string) => {
+      setSaved(text);
+      said(text);
+    };
+    p.then(done, (e: unknown) => done(`Not saved: ${e instanceof Error ? e.message : String(e)}`));
+  };
+  /** What a report prints beside the trace: the case's notes, the check, page one, the pictures. */
+  const reportContext = async (): Promise<TraceContext> => ({
+    ...report,
+    past: report?.past ?? pastService(),
+    caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
+    annotations: caseCtx?.file.annotations ?? [],
+    verification: verification ?? undefined,
+    about,
+    ...(await reportPictures()),
+  });
+  /** A saved trace's case and its id there, for the case's activity log. */
+  const logIn = () => (verifyTarget?.case && verifyTarget.trace ? { case: verifyTarget.case, trace: verifyTarget.trace } : undefined);
+  return {
+    ref,
+    id,
+    saved,
+    about,
+    /** The details for page one are the case's. */
+    inCase: !!aboutCase,
+    keepAbout,
+    aboutOpen,
+    setAboutOpen,
+    picturesOpen,
+    setPicturesOpen,
+    scene,
+    /** "Put the 3D picture in reports", remembered for the next report. */
+    chooseScene: (on: boolean) => {
+      setSceneInReports(on);
+      setScene(on);
+    },
+    withAnswers,
+    setWithAnswers,
+    withStamp,
+    setWithStamp,
+    /** The full report as a PDF: in the Export menu, and beside "Save to case" at the top of the results. */
+    savePdf: () =>
+      exporting(
+        (async () => {
+          const { exportTracePdf } = await import("../../lib/pdfExport");
+          return exportTracePdf(trace, await reportContext(), logIn());
+        })(),
+      ),
+    saveShortPdf: () =>
+      exporting(
+        (async () => {
+          const { exportShortPdf } = await import("../../lib/pdfExport");
+          return exportShortPdf(trace, await reportContext(), logIn());
+        })(),
+      ),
+    saveHtml: () =>
+      exporting(
+        (async () => {
+          const { exportTraceHtml } = await import("../../lib/htmlExport");
+          return exportTraceHtml(trace, await reportContext(), logIn());
+        })(),
+      ),
+    saveXlsx: () =>
+      exporting(
+        (async () => {
+          const { exportTraceXlsx } = await import("../../lib/xlsxExport");
+          return exportTraceXlsx(trace, await reportContext(), logIn());
+        })(),
+      ),
+    saveJson: () => exporting(exportJson(trace, verification)),
+    saveCsv: () => exporting(exportCsv(trace)),
+    saveBundle: () =>
+      exporting(
+        (async () => {
+          const { exportBundle } = await import("../../lib/bundleExport");
+          return exportBundle(
+            trace,
+            {
+              ...report,
+              past: report?.past ?? pastService(),
+              caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
+              annotations: caseCtx?.file.annotations ?? [],
+              about,
+              // The bundle is the trace's own (ADR-0074): its pictures, without the followed traces.
+              pictures: (await reportPictures()).pictures,
+            },
+            verification,
+            target,
+            logIn(),
+            { answers: withAnswers, timestamp: withStamp },
+          );
+        })(),
+      ),
+    savePng: () => {
+      const png = graph.controls.current?.png() ?? "";
+      exporting(exportPng(trace, png, pngNote(trace, graph.display, graph.hideBp, followed.length)));
+    },
+  };
+}
+
+export type Exports = ReturnType<typeof useExports>;
+
+/** What the graph's picture says under it: what it draws of the trace, and how to read its lines. */
+function pngNote(trace: Trace, display: Display, hideBp: number, followed: number): string {
+  const account = trace.chain !== "bitcoin";
+  const linesNote = account
+    ? `Amounts on lines are in the asset of the point they leave (lines out of a swap say their asset); line widths use the share of the traced ${trace.seedAsset.symbol} they stand for.`
+    : "Amounts on lines are BTC.";
+  return `Drawn: ${display.shown} of ${display.total} ${account ? "points (addresses, one per asset, and swaps)" : "addresses"}${display.hidden > 0 ? `; ${display.hidden} with flows under ${(hideBp / 100).toFixed(hideBp % 100 ? 1 : 0)}% of the traced amount hidden` : ""}${display.groups.size > 0 ? "; smaller branches grouped and runs of addresses collapsed" : ""}. ${linesNote}${followed > 0 ? ` Dotted lines and points with a number by the name: ${followed === 1 ? "a trace" : `${followed} traces`} you followed on from its points, each its own result (in the PDF report, not in the CSV and JSON exports).` : ""} Every lead is in the CSV and JSON exports.`;
+}

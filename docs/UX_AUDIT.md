@@ -36,7 +36,7 @@ stage of ROADMAP Phase 6 has since changed say so ("stage N"); the rest describe
 | Consistent primary navigation | Done | Top bar nav: Trace, Cases, Labels, Glossary, Settings (`App.tsx`); it takes a second line in a narrow window (stage 6). No left nav: not adopted, five sections fit the bar (ADR-0036). |
 | Persistent top bar with current investigation | Done (stage 6) | Current case named in the top bar (`App.tsx`, `lib/cases.ts`); save status for every case write (stage 1, `lib/saveStatus.ts`); a count of running traces and checks leading to the strip, and "Shortcuts" (stage 6, `TaskStrip.tsx`, `Shortcuts.tsx`). Help is the glossary and the shortcut sheet; there is no manual in the app. |
 | Breadcrumbs | Done (stage 3) | Cases / case / saved trace on case pages (`Breadcrumbs` in `bits.tsx`). Live trace pages are reached from the top bar, not a hierarchy. |
-| App-level back/forward preserving state | Done | Hash routes (`lib/route.ts`); the trace board keeps its view state in the history entry (`TraceBoard.tsx` `ViewState`); Back reuses the trace (6 most recent kept in memory). |
+| App-level back/forward preserving state | Done | Hash routes (`lib/route.ts`); the trace board keeps its view state in the history entry (`components/board/viewState.ts` `ViewState`); Back reuses the trace (6 most recent kept in memory). |
 | Global search (address, tx) with network | Done (stage 3) | Ctrl+K (⌘K) to the top bar search: an id is looked up on its chain as before (`resolve`); any text searches the cases' titles, notes, saved traces, findings and bookmarks, and an id also the data of saved traces (`cases/search.rs`, `Search.tsx`). Each result names its case, place and chain. Recent items are on the start page (stage 1). |
 | Same string on two networks kept apart | Done | `resolve` returns the chain; EVM addresses show "other EVM chains" links (`components/account.tsx`). |
 
@@ -48,7 +48,7 @@ stage of ROADMAP Phase 6 has since changed say so ("stage N"); the rest describe
 | Right panel by selected object | Done | Details panel for addresses, transactions, leads, groups, with claims and evidence (`DetailsPanel.tsx`). |
 | Persist selection, filters, expansion | Partial | `ViewState` {lead, hideBp, simplify, expanded, view (graph or route), camera (zoom and pan, `lib/camera.ts`)} kept in history and in saved traces (`view_state`, `SaveToCase.tsx`, `CaseTraceView.tsx`). Not kept: dragged positions, scroll. The last trace opened in a case is kept (stage 1, `workspace.json`). |
 | Restore last workspace on reopen | Partial (stage 1) | Offered, not done by itself: the start page lists what was recently opened and names the current case, and the case page's "Pick up where you left off" opens the last trace as it was left (`workspace.json`). The board's layout is remembered (stage 6). A trace that was running does not survive the window (ADR-0036 point 4). |
-| Reset view without deleting data | Done | "Lay out again" button (`TraceBoard.tsx`). |
+| Reset view without deleting data | Done | "Lay out again" button (`components/board/Tools.tsx`). |
 | Layout preferences remembered | Done (stage 6) | The results panel's width, hidden or shown, and the details' share (`lib/layout.ts`); the legend open or closed (`Legend.tsx`); Standard or Advanced; the report's parts. All in local storage, per window. |
 
 ## Investigation memory (spec §6)

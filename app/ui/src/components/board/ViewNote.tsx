@@ -1,0 +1,67 @@
+// The line above the graph, never over it (ADR-0082): what the opening view shows (the start and
+// the main route at a size to read, with "Show the whole graph"), then what the graph leaves out
+// (flows hidden under the slider's share, groups and runs, points not linked to the start, points
+// hidden by the investigator); closed for this board with its ×. Nothing while there is nothing
+// to say.
+
+import { formatInt } from "../../lib/format";
+import type { Display } from "../../lib/graph";
+import type { OpeningFit } from "../GraphCanvas";
+
+export function ViewNote({
+  display,
+  openFit,
+  account,
+  onFit,
+  onShowAll,
+  onClose,
+}: {
+  display: Display;
+  /** What the graph's opening view shows (null once anything else moved it). */
+  openFit: OpeningFit | null;
+  /** An Ethereum, rollup or Tron trace: its graph has points, not addresses. */
+  account: boolean;
+  /** Show the whole graph. */
+  onFit: () => void;
+  /** Draw every flow, with none hidden under the slider's share. */
+  onShowAll: () => void;
+  onClose: () => void;
+}) {
+  const countsNote = display.hidden > 0 || display.unlinked > 0 || display.groups.size > 0 || display.leftOut > 0;
+  const fitNote = openFit === "main" || openFit === "end";
+  if (!countsNote && !fitNote) return null;
+  const inGroups = display.total - display.shown - display.hidden - display.unlinked;
+  return (
+    <div className="view-note" role="status">
+      <p>
+        {fitNote && (
+          <span className="fit-note">
+            {openFit === "main" ? "The start and the main route" : "The end of the main route and the part before it"}, at a size to read.{" "}
+            <button type="button" className="linklike" onClick={onFit}>
+              Show the whole graph
+            </button>
+            {countsNote && ". "}
+          </span>
+        )}
+        {countsNote && (
+          <>
+            Showing {formatInt(display.shown)} of {formatInt(display.total)} {account ? "points" : "addresses"}
+            {inGroups > 0 && ` (${formatInt(inGroups)} more in groups and runs, which open on click)`}
+            {display.hidden > 0 && `; ${formatInt(display.hidden)} with smaller flows hidden (slider below)`}
+            {display.unlinked > 0 && `; ${formatInt(display.unlinked)} not linked to the start`}
+            {display.leftOut > 0 && `; ${formatInt(display.leftOut)} hidden by you`}.
+            {inGroups === 0 && display.groups.size > 0 && " Groups and runs open on click."} Every lead is listed with the results.
+          </>
+        )}
+      </p>
+      {countsNote && display.hidden > 0 && (
+        <button type="button" className="btn small" onClick={onShowAll} title="Draw every address, with no flow hidden (a large graph takes a moment)">
+          Show all
+        </button>
+      )}
+      <button type="button" className="note-close" aria-label="Close this note" onClick={onClose}>
+        <span aria-hidden="true">×</span>
+      </button>
+    </div>
+  );
+}
