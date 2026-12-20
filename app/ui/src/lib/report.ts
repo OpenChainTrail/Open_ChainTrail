@@ -32,7 +32,8 @@ import { amountBasis, exactAmount, partialNotes, settingsText } from "./export";
 import { formatInt, formatShare, formatUnits, formatUtc, formatUtcDate } from "./format";
 import { AMBER, DANGER, MUTED, OK } from "./reportStyle";
 import type { AnyTrace } from "./graph";
-import { CONFIDENCE_MEANING, CONFIDENCE_NAMES, categoryName, describeClaim, leadKindName } from "./meaning";
+import { AT_START_NAME, CONFIDENCE_MEANING, CONFIDENCE_NAMES, atStartText, categoryName, describeClaim, leadKindName } from "./meaning";
+import { startsNote, startsTableBlocks } from "./starts";
 import {
   type MLead,
   type Trace,
@@ -48,6 +49,10 @@ import {
   labelRecord,
   toTrace,
   traceLabels,
+  countedTwice,
+  isAtStart,
+  leadShare,
+  severalStarts,
 } from "./model";
 import { basisTag, labelCaution, labelStatement } from "./labelBasis";
 import { CONFIDENCE_NAMES as FINDING_CONFIDENCE, recordLine } from "./memory";
@@ -357,7 +362,7 @@ export interface ScenePicture {
 
 /** The heading of a trace: its direction, its chain and where it starts. */
 export function traceHeading(t: Trace): string {
-  return `${t.direction === "forward" ? "Forward" : "Backward"} trace${t.chain !== "bitcoin" ? ` on ${CHAIN_NAMES[t.chain]}` : ""} from ${t.seed}`;
+  return `${t.direction === "forward" ? "Forward" : "Backward"} trace${t.chain !== "bitcoin" ? ` on ${CHAIN_NAMES[t.chain]}` : ""} from ${severalStarts(t) ? `${formatInt(t.starts.length)} payments (${t.seedAsset.symbol})` : t.seed}`;
 }
 
 /** Whether the trace's facts were checked, in a few words for the key figures; the part
@@ -474,12 +479,14 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
       ...(ctx.caseTitle && !ctx.inCase ? [{ label: "Case", value: ctx.caseTitle }] : []),
       { label: "Direction", value: DIRECTION_TEXT[t.direction] },
       { label: "Chain", value: CHAIN_NAMES[t.chain] },
-      { label: "Start", value: t.seed, mono: true },
+      ...(startsNote(t) !== null
+        ? [{ label: "Starts", value: `${startsNote(t)} Each is listed in the table below.` }]
+        : [{ label: "Start", value: t.seed, mono: true }]),
       // The start's label where the record has none (a backward trace's start; review 5).
       ...(startLabelText(t) ? [{ label: "Start address", value: startLabelText(t)! }] : []),
       {
         label: "Traced amount",
-        value: `${amount(t.seedAmount)}${t.seedAsset.contract ? ` (token contract ${t.seedAsset.contract})` : ""}`,
+        value: `${amount(t.seedAmount)}${severalStarts(t) ? " (the starts added up)" : ""}${t.seedAsset.contract ? ` (token contract ${t.seedAsset.contract})` : ""}`,
       },
       {
         label: "Allocation",
@@ -490,6 +497,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
       { label: "Settings", value: settingsText(t) },
     ],
   });
+  out.push(...startsTableBlocks(t));
 
   // The record: what it was made with.
   out.push({ kind: "heading", level: 2, text: "Record: what this trace was made with" });
@@ -586,12 +594,18 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
 
   // Accounting: leads + fees + small branches = the traced amount.
   out.push({ kind: "heading", level: 2, text: "Accounting" });
-  const leadsTotal = t.leads.reduce((a, l) => a + l.equiv, 0n);
-  const total = leadsTotal + t.fees + t.belowThreshold - t.overAllocated;
+  // Money counted at another start is no end (ADR-0095): its own row, never a share.
+  const atStart = t.leads.filter(isAtStart);
+  const twice = countedTwice(t);
+  const leadsTotal = t.leads.reduce((a, l) => (isAtStart(l) ? a : a + l.equiv), 0n);
+  const total = leadsTotal + twice + t.fees + t.belowThreshold - t.overAllocated;
   out.push({
     kind: "fields",
     rows: [
-      { label: `Leads (${formatInt(t.leads.length)})`, value: `${amount(leadsTotal)} (${formatShare(leadsTotal, t.shareBase)})` },
+      { label: `Leads (${formatInt(t.leads.length - atStart.length)})`, value: `${amount(leadsTotal)} (${formatShare(leadsTotal, t.shareBase)})` },
+      ...(atStart.length > 0
+        ? [{ label: AT_START_NAME, value: `${amount(twice)} in ${formatInt(atStart.length)} payment${atStart.length === 1 ? "" : "s"} from one start into another: followed from that start, so not counted or followed twice` }]
+        : []),
       { label: "Fees", value: t.chain === "bitcoin" && t.fees > 0n ? `${amount(t.fees)} (transaction fees, and the few satoshis rounding leaves)` : amount(t.fees) },
       { label: "Small branches", value: `${amount(t.belowThreshold)} in branches under ${amount(t.minAmount)}, not followed` },
       ...(t.overAllocated > 0n
@@ -601,7 +615,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
         label: "Total",
         value:
           total === t.seedAmount
-            ? `${amount(total)}, the traced amount`
+            ? `${amount(total)}, the traced amount${severalStarts(t) ? " (the starts added up)" : ""}`
             : t.rule === "poison"
               ? `${amount(total)}: more than the traced amount ${amount(t.seedAmount)}, as the Poison rule counts every payment made while traced funds are held (upper bounds)`
               : `${amount(total)} (the traced amount is ${amount(t.seedAmount)})`,
@@ -633,7 +647,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
           String(i + 1),
           `${l.title}\n${leadKindName(l.kind, t.chain)}${l.category ? `, ${categoryName(l.category)}` : ""}${l.address ? `\n${l.address}` : ""}`,
           amountText(l),
-          formatShare(l.equiv, t.shareBase),
+          leadShare(t, l) ?? "not a share",
           CONFIDENCE_NAMES[l.confidence],
           `${describeClaim(l.claim).kind}; amount ${isAllocated(t, l) ? "allocated" : "on-chain"}`,
         ]),
@@ -671,7 +685,9 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
           { label: "Kind", value: `${leadKindName(l.kind, t.chain)}${l.category ? `, ${categoryName(l.category)}` : ""}` },
           ...(l.address ? [{ label: "Address", value: l.address, mono: true }] : []),
           { label: "Amount", value: amountText(l) },
-          { label: "Share", value: `${formatShare(l.equiv, t.shareBase)} of the traced amount` },
+          isAtStart(l)
+            ? { label: "Why no share", value: atStartText(t.direction) }
+            : { label: "Share", value: `${formatShare(l.equiv, t.shareBase)} of ${twice > 0n ? `the ${amount(t.shareBase)} the starts hold once` : "the traced amount"}` },
           { label: "Amount basis", value: amountBasis(t, l) },
           ...(part !== null && isAllocated(t, l)
             ? [{ label: "At least", value: `${amount(part, l.asset)} of it whatever the allocation rule` }]

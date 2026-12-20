@@ -23,6 +23,8 @@ import {
   labelRecord,
   toTrace,
   fileSeed,
+  isAtStart,
+  leadShare,
 } from "./model";
 import { labelCaution, labelStatement } from "./labelBasis";
 
@@ -330,7 +332,8 @@ export function leadsTable(view: AnyTrace, meta?: Provenance): { header: string[
       ...(account
         ? [l.asset.symbol, l.asset.contract ?? "", plainUnits(l.amount, l.asset.decimals), plainUnits(l.equiv, t.seedAsset.decimals), t.seedAsset.symbol]
         : [plainUnits(l.amount, 8)]),
-      plainShare(l.equiv, t.shareBase),
+      // Money counted at another start is no share of anything (ADR-0095).
+      isAtStart(l) ? "" : plainShare(l.equiv, t.shareBase),
       l.hops,
       l.first_time !== null ? formatUtc(l.first_time) : "",
       l.confidence,
@@ -466,7 +469,7 @@ export function exportPng(view: AnyTrace, dataUrl: string, drawnNote: string): P
       `Largest leads (${leads.length} of ${t.leads.length}; all are in the CSV and JSON exports):`,
       ...leads.map(
         ({ l }, k) =>
-          `${k + 1}. ${exact(t, l.amount, l.asset)}${account && assetKey(l.asset) !== assetKey(t.seedAsset) ? ` (= ${exact(t, l.equiv)} of the traced amount)` : ""} (${formatShare(l.equiv, t.shareBase)}): ${l.title}; ${l.confidence} confidence, ${describeClaim(l.claim).kind.toLowerCase()}${isAllocated(t, l) && (account || l.mixed_in) ? `, ${allocationTag(t)}` : ""}${l.address ? `; ${l.address}` : ""}${l.first_time !== null ? `; ${formatUtc(l.first_time)}` : ""}`,
+          `${k + 1}. ${exact(t, l.amount, l.asset)}${account && assetKey(l.asset) !== assetKey(t.seedAsset) ? ` (= ${exact(t, l.equiv)} of the traced amount)` : ""} (${leadShare(t, l) ?? "counted at another start"}): ${l.title}; ${l.confidence} confidence, ${describeClaim(l.claim).kind.toLowerCase()}${isAllocated(t, l) && (account || l.mixed_in) ? `, ${allocationTag(t)}` : ""}${l.address ? `; ${l.address}` : ""}${l.first_time !== null ? `; ${formatUtc(l.first_time)}` : ""}`,
       ),
     ].filter(Boolean);
     const scale = Math.max(1, Math.min(2, img.width / 1200));

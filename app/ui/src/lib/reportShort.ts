@@ -10,7 +10,8 @@ import { exactAmount, partialNotes } from "./export";
 import { formatInt, formatShare, formatUtc } from "./format";
 import type { AnyTrace } from "./graph";
 import { categoryName, describeClaim } from "./meaning";
-import { type MLead, type Trace, isAllocated, toTrace } from "./model";
+import { type MLead, type Trace, isAllocated, isAtStart, severalStarts, toTrace } from "./model";
+import { isStartsNote, startsShortRows } from "./starts";
 import {
   type Block,
   type ReportDoc,
@@ -61,7 +62,10 @@ function isService(l: MLead): boolean {
 /** The lead whose route the short report pictures: the largest exchange or service, the one a
  * records request would go to; without one, the largest lead. */
 export function shortRouteLead(t: Trace): number | null {
-  const order = t.leads.map((l, i) => ({ l, i })).sort((a, b) => byEquivDesc(a.l, b.l));
+  const order = t.leads
+    .map((l, i) => ({ l, i }))
+    .filter((x) => !isAtStart(x.l))
+    .sort((a, b) => byEquivDesc(a.l, b.l));
   return (order.find((x) => isService(x.l)) ?? order[0])?.i ?? null;
 }
 
@@ -161,7 +165,7 @@ export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
     ...aboutBlocks(ctx.about),
     // The start in full, as the full report's "What was traced" gives it: a heading may shorten it
     // (ADR-0085).
-    { kind: "fields", rows: [{ label: "Start", value: t.seed, mono: true }] },
+    { kind: "fields", rows: severalStarts(t) ? startsShortRows(t) : [{ label: "Start", value: t.seed, mono: true }] },
   ];
   // Warnings are in no part: what the trace could not finish is said first, as in the full report.
   blocks.push(...importedBlocks(ctx.imported));
@@ -171,7 +175,8 @@ export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
   // ADR-0066: a busy wallet at the start is the first thing a reader must know; the basis line
   // is in the full report.
   blocks.push(...busyStartBlocks(t).filter((b) => !(b.kind === "text" && b.style === "small")));
-  blocks.push(...answerBlocks(t));
+  // The starts line is in the start block above, a few lines up: once is enough on two pages.
+  blocks.push(...answerBlocks(t).filter((b) => !(b.kind === "text" && isStartsNote(b.text))));
   // Sanctions labels' listing dates, as in the full report (review 5, finding 8).
   blocks.push(...listingBlocks(t));
   blocks.push(...freezeRouteBlocks(t));

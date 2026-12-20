@@ -6,7 +6,8 @@
 import { CRIME_CATEGORIES, categoryName, describeClaim, roleText } from "./meaning";
 import { exactAmount } from "./export";
 import { formatInt, formatShare, formatUtc, formatUtcDate } from "./format";
-import { type MLead, type MRole, type Trace, isAllocated, traceHops } from "./model";
+import { type MLead, type MRole, type Trace, isAllocated, isAtStart, severalStarts, traceHops } from "./model";
+import { startsNote } from "./starts";
 import { type RouteEnd, type RouteRow, routeTable, rowWhat, serviceTransfers } from "./routeTable";
 import { type Outcome, outcomeGroup, storyAnswer } from "./story";
 import type { Block, RouteStep, ScenePicture } from "./report";
@@ -72,6 +73,8 @@ export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } |
     });
   return [
     ...(heading ? [{ kind: "heading", ...heading } as Block] : []),
+    // Several starts (ADR-0095): how many, their sum and what is counted once, before the answer.
+    ...(startsNote(t) !== null ? [{ kind: "text", text: startsNote(t)! } as Block] : []),
     { kind: "callout", tone: "info", text: a.headline },
     ...(rows.length > 0 ? [{ kind: "bars", rows } as Block] : []),
     ...(guide ? [{ kind: "text", style: "small", text: ANSWER_GUIDE } as Block] : []),
@@ -113,6 +116,8 @@ export function statBlocks(t: Trace, facts: { value: string; detail: string; acc
   // Counted as a lead's hops are (review 5: the cover said "up to 1 hop" of a lead its details
   // said was 2 hops away, the second the sweep that showed it is a service).
   const hops = traceHops(t);
+  // Money counted at another start is no lead to count (ADR-0095).
+  const ends = t.leads.filter((l) => !isAtStart(l)).length;
   const span =
     times.length === 0
       ? ""
@@ -126,7 +131,7 @@ export function statBlocks(t: Trace, facts: { value: string; detail: string; acc
         {
           label: "Traced amount",
           value: exactAmount(t, t.seedAmount),
-          detail: `${t.direction === "forward" ? "Followed forward" : "Followed backward"} on ${CHAIN_NAMES[t.chain]}`,
+          detail: `${severalStarts(t) ? `${formatInt(t.starts.length)} payments, ` : ""}${t.direction === "forward" ? (severalStarts(t) ? "followed forward" : "Followed forward") : severalStarts(t) ? "followed backward" : "Followed backward"} on ${CHAIN_NAMES[t.chain]}`,
           accent: INK,
         },
         ...(top
@@ -135,7 +140,7 @@ export function statBlocks(t: Trace, facts: { value: string; detail: string; acc
         {
           label: "Followed",
           value: `${formatInt(t.flows.length)} transfer${t.flows.length === 1 ? "" : "s"}`,
-          detail: `${formatInt(t.leads.length)} lead${t.leads.length === 1 ? "" : "s"}, up to ${formatInt(hops)} hop${hops === 1 ? "" : "s"} from the start${span}`,
+          detail: `${formatInt(ends)} lead${ends === 1 ? "" : "s"}, up to ${formatInt(hops)} hop${hops === 1 ? "" : "s"} from the start${span}`,
           accent: TRAIL,
         },
         { label: "Facts", ...facts },
@@ -166,7 +171,10 @@ export function graphBlocks(t: Trace, scene: ScenePicture | null): Block[] {
 
 /** The leads whose routes are pictured: the largest, and the largest exchange or service. */
 export function routeLeads(t: Trace): number[] {
-  const order = t.leads.map((l, i) => ({ l, i })).sort((a, b) => byEquivDesc(a.l, b.l));
+  const order = t.leads
+    .map((l, i) => ({ l, i }))
+    .filter((x) => !isAtStart(x.l))
+    .sort((a, b) => byEquivDesc(a.l, b.l));
   const picked: number[] = [];
   if (order[0]) picked.push(order[0].i);
   const service = order.find((x) => {

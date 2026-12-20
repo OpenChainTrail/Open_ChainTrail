@@ -16,7 +16,12 @@ import { MAX_STARTS, countedTwice, fromBtc, isAtStart, leadShare, severalStarts,
 import { backwardSummary, endingKind, nextSteps } from "./nextSteps";
 import { recentEntry } from "./recent";
 import { continuationTrail, href, moreUnreadable, paramsForAccountSeed, paramsForSeed, parseRoute, sameAccountTrace, sameTrace, trailSeed } from "./route";
-import { startRows, startsAnswer } from "./starts";
+import { startRows, startsAnswer, startsShortRows, startsTableBlocks } from "./starts";
+import { type Block, traceBlocks } from "./report";
+import { routeLeads } from "./reportParts";
+import { shortReport, shortRouteLead } from "./reportShort";
+import { startsTable, summaryBlocks, traceWorkbook } from "./workbook";
+import { leadsTable, provenance } from "./export";
 import { storyAnswer, storyRoute } from "./story";
 import { fromOwnPayment, moneyAnswer } from "./storyMoney";
 import { accountKey, accountPlan, bitcoinPlan } from "./tickStarts";
@@ -341,5 +346,85 @@ describe("ticking payments on an address page", () => {
     const twin = [row("1", "in", "1"), row("1", "in", "7"), row("2", "in", "2")];
     const p = accountPlan("ethereum", X, twin, new Set(twin.map((t) => accountKey("ethereum", X, t)!)));
     expect(p.count).toBe(2);
+  });
+});
+
+describe("a trace from several starts (ADR-0095): the reports", () => {
+  const view = several as unknown as AccountTraceView;
+  const when = new Date("2026-12-20T00:00:00Z");
+  const texts = (blocks: Block[]) => blocks.flatMap((b) => (b.kind === "text" || b.kind === "callout" ? [b.text] : []));
+  const fields = (blocks: Block[]) => blocks.flatMap((b) => (b.kind === "fields" ? b.rows : []));
+  const NOTE =
+    "3 payments, 65,000.00 USDT in all. 25,000.00 USDT of that passed from one start into another, so it is counted once: 40,000.00 USDT is followed here, and every share is a share of that.";
+
+  it("the full report says the starts before the answer, lists every one, and keeps the counted-twice money out of the shares", () => {
+    const blocks = traceBlocks(view);
+    const said = texts(blocks);
+    expect(said.indexOf(NOTE)).toBeGreaterThanOrEqual(0);
+    expect(said.indexOf(NOTE)).toBeLessThan(said.indexOf(storyAnswer(fwd()).headline));
+    const rows = fields(blocks);
+    expect(rows.find((r) => r.label === "Starts")?.value).toBe(`${NOTE} Each is listed in the table below.`);
+    expect(rows.some((r) => r.label === "Start")).toBe(false);
+    expect(rows.find((r) => r.label === "Traced amount")?.value).toContain("(the starts added up)");
+    expect(rows.find((r) => r.label === "Counted at another start")?.value).toMatch(/^25,000\.00 USDT in 1 payment /);
+    expect(rows.find((r) => r.label === "Leads (4)")?.value).toBe("40,000.00 USDT (100.00%)");
+    expect(rows.find((r) => r.label === "Total")?.value).toBe("65,000.00 USDT, the traced amount (the starts added up)");
+    const at = blocks.findIndex((b) => b.kind === "heading" && b.text === "The 3 starts");
+    const table = blocks[at + 1]!;
+    if (table.kind !== "table") throw new Error("no table of the starts");
+    expect(table.rows).toHaveLength(3);
+    expect(table.rows.map((r) => r[1])).toEqual(fwd().starts.map((s) => s.txid));
+    // The leads table: an amount, never a share, for the money counted at another start.
+    const leads = blocks.find((b) => b.kind === "table" && b.columns[1]?.title === "Lead");
+    if (leads?.kind !== "table") throw new Error("no leads table");
+    const row = leads.rows.find((r) => r[1]!.startsWith("Counted at another start"))!;
+    expect(row[3]).toBe("not a share");
+    expect(leads.rows.filter((r) => r[3] !== "not a share").map((r) => r[3])).toContain("85.00%");
+  });
+
+  it("the short report names the first starts and the sum, and pictures no route to the counted-twice money", () => {
+    const doc = shortReport(view, {}, when);
+    const rows = fields(doc.blocks);
+    expect(rows.find((r) => r.label === "Starts")?.value).toBe(NOTE);
+    expect(rows.find((r) => r.label === "The payments")?.value.split("\n")).toHaveLength(3);
+    // Said once: in the start block, not again over the answer.
+    expect(texts(doc.blocks)).not.toContain(NOTE);
+    expect(doc.blocks.some((b) => b.kind === "cover" && b.subtitle === "Forward trace on Ethereum from 3 payments (USDT)")).toBe(true);
+    const t = fwd();
+    expect(isAtStart(t.leads[shortRouteLead(t)!]!)).toBe(false);
+    for (const i of routeLeads(t)) expect(isAtStart(t.leads[i]!)).toBe(false);
+  });
+
+  it("a long list of starts is cut in the short report and whole in the full one", () => {
+    const t = fwd();
+    const many = { ...t, starts: Array.from({ length: 9 }, (_, i) => ({ ...t.starts[0]!, txid: H(String(i)) })) };
+    const lines = startsShortRows(many)[1]!.value.split("\n");
+    expect(lines).toHaveLength(6);
+    expect(lines[5]).toBe("and 4 more: the full report lists every one.");
+    const table = startsTableBlocks(many)[1]!;
+    expect(table.kind === "table" && table.rows.length).toBe(9);
+  });
+
+  it("the workbook has the starts line on its report sheet and a sheet of the starts", () => {
+    const t = fwd();
+    const { doc, sheets } = traceWorkbook(view, {}, provenance(t, null, when), when);
+    expect(texts(summaryBlocks(doc.blocks))).toContain(NOTE);
+    const starts = sheets.find((s) => s.name === "Starts")!;
+    expect(starts.rows).toHaveLength(4);
+    expect(starts.rows[0]!.map((c) => (typeof c === "object" && c !== null ? c.v : c))).toContain("paid_to");
+    expect(startsTable(view).rows.map((r) => r[6])).toEqual(["30000.000000", "25000.000000", "10000.000000"]);
+    // A trace from one start: no such sheet, and its report still says "Start".
+    const single = toTrace(one as unknown as AccountTraceView);
+    expect(traceWorkbook(one as unknown as AccountTraceView, {}, provenance(single, null, when), when).sheets.some((s) => s.name === "Starts")).toBe(false);
+    expect(fields(traceBlocks(one as unknown as AccountTraceView)).some((r) => r.label === "Start")).toBe(true);
+  });
+
+  it("the leads CSV gives the counted-twice money an amount and no share", () => {
+    const table = leadsTable(view);
+    const share = table.header.indexOf("share_of_traced");
+    const kind = table.header.indexOf("kind");
+    const row = table.rows.find((r) => r[kind] === "Counted at another start")!;
+    expect(row[share]).toBe("");
+    expect(table.rows.filter((r) => r !== row).every((r) => r[share] !== "")).toBe(true);
   });
 });

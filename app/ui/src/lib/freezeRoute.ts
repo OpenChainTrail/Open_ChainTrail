@@ -5,7 +5,7 @@
 import type { AccountChain, FreezeView, TokenBalanceView } from "../api/types";
 import { knownToken } from "./assets";
 import { formatUnitsShort } from "./format";
-import type { Trace } from "./model";
+import { type Trace, severalStarts } from "./model";
 import type { Block } from "./report";
 
 /** What the issuer's freeze list said, read now: on it, not on it, the two sources disagreeing,
@@ -64,12 +64,14 @@ export function freezeRouteBlocks(t: Trace): Block[] {
   if (t.chain === "bitcoin" || t.direction !== "forward") return [];
   const token = knownToken(t.chain, t.seedAsset.contract);
   if (!token?.issuer) return [];
-  const paid = t.graph.nodes.find((n) => n.seed)?.address;
+  // Several starts (ADR-0095): several addresses were paid; the report's table of the starts names each.
+  const paid = severalStarts(t) ? null : t.graph.nodes.find((n) => n.seed)?.address;
+  const went = severalStarts(t) ? "The addresses the traced payments went to" : "The address the traced payment went to";
   return [
     {
       kind: "callout",
       tone: "caution",
-      text: `${token.issuer} can freeze ${token.symbol} at an address when the police ask. ${paid ? `The address the traced payment went to (${paid})` : "The address the traced payment went to"} and any address still holding traced funds may hold ${token.symbol} now: ChainTrail's address page reads the balance and ${token.issuer}'s freeze list when it is opened. Ask quickly: funds can move at any time.`,
+      text: `${token.issuer} can freeze ${token.symbol} at an address when the police ask. ${paid ? `${went} (${paid})` : went} and any address still holding traced funds may hold ${token.symbol} now: ChainTrail's address page reads the balance and ${token.issuer}'s freeze list when it is opened. Ask quickly: funds can move at any time.`,
     },
   ];
 }
