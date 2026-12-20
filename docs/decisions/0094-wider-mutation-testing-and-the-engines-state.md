@@ -96,5 +96,13 @@ invariant would panic the trace rather than fail to compile.
   bridge event at log index 0 is not decoded. Both fail safe (a check that cannot confirm, never a
   wrong fact), and the same function skips zero-value transfers on purpose, so changing it needs its
   own look at what the checker compares; it is a ROADMAP item.
+  Correction, 2026-12-20: this reading was wrong. `hex_u128` answered zero for `0x0` and for an all-zero
+  word then as now; the saved answers show it (a token balance of 32 zero bytes in `inf_token.json`, logs
+  at index `0x0` in the Optimism receipts) and tests now hold it: the parser's own, a zero balance read
+  from the saved answer, the first log of a saved receipt, a delivery of zero. A transfer of zero is read
+  as a move of zero and the checker asks no history for it (`check.rs` compares amounts above zero), as
+  the app's reader keeps none; that is on purpose and tested too. What did change: the parser was looser
+  than a node's quantity. A text without a digit (`0x`, empty) read as zero and a sign or a second `0x`
+  was accepted; these are now no number, so a malformed answer is an error, never a zero.
 - The mutation and coverage reports need someone to read them; no list of known survivors is kept
   in the repository yet (ADR-0079).

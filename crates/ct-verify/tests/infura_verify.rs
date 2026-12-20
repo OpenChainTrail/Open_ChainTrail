@@ -204,6 +204,13 @@ async fn a_wide_token_history_is_checked_by_its_balance_and_says_so() {
 }
 
 #[tokio::test]
+async fn a_token_balance_of_zero_is_read_as_zero() {
+    // The node's saved answer for the sender's balance at the window's far end: 32 zero bytes.
+    let inf = infura("inf_token");
+    assert_eq!(inf.token_balance_at(EOA, CCV2, 0x1959d12).await.unwrap(), 0);
+}
+
+#[tokio::test]
 async fn token_logs_within_a_window() {
     let inf = infura("inf_logs");
     let span = Span {

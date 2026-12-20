@@ -1126,9 +1126,10 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       words; `distinctShortIds`' round limit and `shortSeed`'s optional groups to look at)
 - [ ] `esplora.rs` survivors the sample found (`name`, `tip_height` answering a constant): need a recorded answer
       served locally to test
-- [ ] The verifier's `facts::hex_u128` reads `0x0` as no number: a zero token balance at a block is reported as an
-      error and a bridge event at log index 0 is not decoded (both fail safe); fix with a look at the zero-value
-      transfers it skips on purpose (ADR-0094)
+- [x] The verifier's `facts::hex_u128` and zero: looked at, and the note in ADR-0094 was wrong (see its correction):
+      `0x0` and an all-zero word always read as zero, held now by tests on saved answers (a zero token balance, a
+      log at index 0) and on a transfer and a bridge delivery of zero; a transfer of zero is asked of no history,
+      as the reader keeps none. Tightened: no digit (`0x`, empty), a sign or a second `0x` is no number
 - [ ] A mutation run on a pull request that changes a rule, limited to the files it changes
 - [x] The 3D view's stage split into its parts (`components/scene3d/`: `createStage` in `stage.ts` wires set-up, points,
       links, names, camera, map, input and picture), behaviour unchanged (`e2e/space`, `fp`, `snips` the same)

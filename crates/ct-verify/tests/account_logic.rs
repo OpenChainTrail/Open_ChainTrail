@@ -258,6 +258,19 @@ async fn a_transfer_the_history_lacks_is_wrong_when_its_transaction_confirms_it(
     assert_eq!(v.count(Severity::Mismatch), 0, "{:#?}", v.findings);
 }
 
+/// A transfer of nothing (the address-poisoning kind): the app's reader keeps none in a
+/// history, since it moves nothing, so the checker asks for none, in the list or in the
+/// transaction. With one unit it is a transfer like any other.
+#[tokio::test]
+async fn a_transfer_of_zero_a_source_lists_is_not_asked_of_the_history() {
+    let v = verify(&recording(Some(200), 12), &with(transfer(3, C, A, 0, 150))).await;
+    assert!(v.passed(), "{:#?} {:?}", v.findings, v.gaps);
+    assert_eq!(v.histories.agreed, 1);
+
+    let v = verify(&recording(Some(200), 12), &with(transfer(3, C, A, 1, 150))).await;
+    assert_eq!(v.histories.mismatched, 1, "{:#?}", v.findings);
+}
+
 /// A source that also lists `extra` in A's history of TOK and its transaction.
 fn with(extra: Transfer) -> Scripted {
     let mut on_chain = chain();
