@@ -13,7 +13,9 @@ next session can continue without re-deriving context.
 - `docs/decisions/` – ADRs; add a new one for any significant decision
 - `docs/decisions/0015-accuracy-standard.md` – facts verified independently, release gate; no
   release without it (test builds come from `.github/workflows/test-build.yml` on every push to main;
-  `.github/workflows/mutants.yml` runs cargo-mutants on the heuristics and trace engines weekly, ADR-0079)
+  `.github/workflows/mutants.yml` runs cargo-mutants on the heuristics, trace engines, fact checker, parsers and labels
+  and StrykerJS on `lib/{format,model,routeTable,report}.ts` weekly, ADR-0079, ADR-0094; `coverage.yml` a weekly
+  coverage report, never a gate)
 - `docs/decisions/0034-release-pipeline.md` – how to release: bump the version in every manifest (a release is a
   new commit; the 0.4.0 bump lists the files), merge, run `accuracy-gate.yml` on the commit to be released (Actions
   tab, keys as repository secrets; Ethereum and Tron in parallel jobs, Bitcoin in parts one after another, ~6 h),
@@ -71,7 +73,10 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   address poisoning" always Low; shown by `ct-service/src/lookalike.rs` on the address page and at an account trace's
   start, beside the report, never in it; UI `lib/lookalike.ts`, `components/Lookalike.tsx`)
 - `crates/ct-trace` – trace engine + `testing` module (in-memory provider, tx builders); the Bitcoin engine `btc.rs`, its
-  forward walk in `btc/forward.rs` and backward one in `btc/backward.rs`, each step a method; `sums.rs` whether a
+  forward walk in `btc/forward.rs` and backward one in `btc/backward.rs`, each step a method; the account engine in
+  `account/engine/` (`mod.rs` the tracer and `trace_account`, `state.rs` its per-key state `Keys`, a held key's state
+  never missing, then `reads.rs`, `leads.rs`, `forward.rs`, `deposit.rs`, `backward.rs`, `finish.rs`, `replay.rs`,
+  ADR-0094); `sums.rs` whether a
   result's amounts add up (the engine's accounting and every amount its graph shows, against the graph its report
   gives; checked on saving, importing and opening a saved trace, ADR-0088 part B); `account/unlisted.rs`
   places ether Arbitrum/OP Mainnet histories do not list by the balance at blocks (ADR-0026 point 9; balances

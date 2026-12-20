@@ -168,6 +168,12 @@ GitHub also say what the accuracy gate checked on that commit.
 - The README gives the number of built-in labels as the app holds it (about 39.4 million), checked by a test.
 - New tests pin the CoinJoin rules' "inputs from two or more addresses" condition and the Bitcoin fact checker's
   tip margin, and a weekly mutation run checks that the inference rules' tests catch a changed rule (ADR-0079).
+- The weekly mutation run now also checks the fact checker, the code that reads each data source's answers, the
+  label lists and the screen's code for amounts, routes and reports; the bugs it planted that no test caught
+  now have tests, among them a method name from a signature database, which can never be shown as a fact. A
+  weekly report shows which code the tests run; it is for reading, never a pass or fail (ADR-0094).
+- A malformed address in a data source's answer is refused instead of stopping the trace.
+- For contributors: the Ethereum and Tron trace engine is in parts by what each does, with the same results.
 
 **Fixed: what the app says past a service**
 - "Look one step past the sweep" is offered only where the trace stopped at a deposit address that a service
