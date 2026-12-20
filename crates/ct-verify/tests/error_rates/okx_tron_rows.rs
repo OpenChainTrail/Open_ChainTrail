@@ -159,8 +159,8 @@ pub async fn okx_tron_row(c: &OkxTronCorpus, failures: &mut Vec<String>) -> Row 
              is in the corpus). Drawn: the first {} in the order of \
              SHA-256(\"chaintrail/error-rates/v1/okx-tron/\" + the address's 20 bytes in hex); \
              {left}. Read {} through the app's own keyless reader up to block {}, and checked \
-             by \"Verify facts\" against {}; every case replays from its recording to the same \
-             answer. This sample is not the one ADR-0053 measured the rule on, which stays out \
+             by \"Verify facts\" against {}{}; every case replays from its recording to the \
+             same answer. This sample is not the one ADR-0053 measured the rule on, which stays out \
              of the repository as a held-out set.",
             thousands(c.population),
             c.drawn.len(),
@@ -174,6 +174,14 @@ pub async fn okx_tron_row(c: &OkxTronCorpus, failures: &mut Vec<String>) -> Row 
                 "no second source".to_string()
             } else {
                 checked_by.iter().copied().collect::<Vec<_>>().join(" and ")
+            },
+            match c.cases.iter().filter(|k| k.checked_by.is_empty()).count() {
+                0 => String::new(),
+                k => format!(
+                    " ({k} of the {} read were not checked: their recordings hold more \
+                     transactions than the builder checks on a keyless source)",
+                    c.cases.len()
+                ),
             },
         ),
         truth: "OKX's own monthly reserve files (`tools/import_address_sets.py`, \

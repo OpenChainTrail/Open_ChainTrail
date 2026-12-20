@@ -14,6 +14,16 @@ use ct_trace::account::testing::{AccountRecorder, AccountReplay, UpTo};
 use ct_trace::account::{AccountTraceConfig, deposit_probe};
 use ct_verify::account::FactSource;
 
+/// Transactions a recording may hold for "Verify facts" to check it here.
+const MAX_TO_CHECK: usize = 60;
+
+fn recorded(probe: &ct_trace::account::DepositProbe) -> String {
+    match probe.confidence {
+        Some(c) => format!("{}, {c:?}", probe.outcome),
+        None => probe.outcome.clone(),
+    }
+}
+
 /// Blocks below the tip the histories are read up to (Tron: about a minute).
 const BELOW_TIP: u64 = 20;
 
@@ -149,6 +159,27 @@ impl Builder {
                 again.outcome, probe.outcome
             ));
         }
+        // "Verify facts" on a keyless Tron source takes about a second a transaction: a
+        // recording that holds more is kept unchecked, and says so.
+        let mut all: BTreeSet<&str> = recording.txs.keys().map(|k| k.as_str()).collect();
+        for page in recording.history.values() {
+            all.extend(page.transfers.iter().map(|t| t.tx_hash.as_str()));
+            all.extend(page.fees.iter().map(|f| f.tx_hash.as_str()));
+        }
+        if all.len() > MAX_TO_CHECK {
+            return Ok(Ok(OkxTronCase {
+                address: address.as_str().to_string(),
+                config: config.clone(),
+                recording: recording.clone(),
+                recorded: recorded(&probe),
+                checked_by: Vec::new(),
+                notes: vec![format!(
+                    "not checked by a second source: the recording holds {} transactions, over \
+                     the {MAX_TO_CHECK} the check reads here",
+                    all.len()
+                )],
+            }));
+        }
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
@@ -177,10 +208,7 @@ impl Builder {
             address: address.as_str().to_string(),
             config: config.clone(),
             recording,
-            recorded: match probe.confidence {
-                Some(c) => format!("{}, {c:?}", probe.outcome),
-                None => probe.outcome.clone(),
-            },
+            recorded: recorded(&probe),
             checked_by: v.sources.clone(),
             notes,
         }))
