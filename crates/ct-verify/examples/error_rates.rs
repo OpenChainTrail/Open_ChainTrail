@@ -12,6 +12,8 @@
 //!                                                   # busy wallets on Ethereum and Tron (keys: Ethereum)
 //! CT_ALCHEMY_KEY=… CT_INFURA_KEY=… cargo run -p ct-verify --example error_rates -- court-accounts
 //!                                                   # deposit addresses on Ethereum (needs pdftotext)
+//! cargo run -p ct-verify --example error_rates -- wbtc       # change detection (about 40 min; ADR-0096)
+//! cargo run -p ct-verify --example error_rates -- okx-tron   # deposit addresses on Tron (no key; ADR-0096 B)
 //! cargo test -p ct-verify --test error_rates                 # then: the rows, the section, the baseline
 //! ```
 //!
@@ -31,6 +33,10 @@ mod corpus;
 mod court_accounts;
 #[path = "../tests/error_rates/court_text.rs"]
 mod court_text;
+#[path = "error_rates/okx_tron.rs"]
+mod okx_tron;
+#[path = "error_rates/wbtc.rs"]
+mod wbtc;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write as _;
@@ -707,7 +713,7 @@ async fn main() {
     let what: Vec<String> = std::env::args().skip(1).collect();
     if what.is_empty() {
         eprintln!(
-            "usage: error_rates <wasabi|wasabi-sources|court|bitfinex|bitfinex-accounts|court-accounts|all>..."
+            "usage: error_rates <wasabi|wasabi-sources|court|bitfinex|bitfinex-accounts|court-accounts|wbtc|okx-tron|all>..."
         );
         std::process::exit(2);
     }
@@ -721,6 +727,8 @@ async fn main() {
             "bitfinex" => b.bitfinex().await,
             "bitfinex-accounts" => b.bitfinex_accounts().await,
             "court-accounts" => b.court_accounts().await,
+            "wbtc" => b.wbtc().await,
+            "okx-tron" => b.okx_tron().await,
             "all" => {
                 let r = b.bitfinex().await;
                 let r = match r {

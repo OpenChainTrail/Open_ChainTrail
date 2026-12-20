@@ -651,7 +651,9 @@ describe("a case report's parts (ADR-0036 stage 5)", () => {
     expect(s).toContain("recorded traces were checked fact by fact");
     expect(s).toContain("not the chance that a lead in your trace is right");
     expect(s).toMatch(/No percentage yet|Wrong in |None of the rules this report used has a measured result yet/);
-    expect(s).toMatch(/Not measured: [^.]*Change detection/);
+    // Change detection is measured (ADR-0096): its rows are worded, and it is no longer listed as not measured.
+    expect(s).toContain("outputs it marked as change were the one the sender kept");
+    expect(s).not.toMatch(/Not measured: [^.]*Change detection/);
   });
 });
 

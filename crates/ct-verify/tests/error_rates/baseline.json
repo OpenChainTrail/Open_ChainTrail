@@ -1,6 +1,6 @@
 {
   "note": "Each row's errors and decided cases (n) as of the last release (ADR-0035 B.5). The test fails when a row's errors rise above these or its n falls below, unless accepted_adr is an ADR directly under docs/decisions/ (path from the repository root) whose status is Accepted and which states \"`<id>`: k of n\" exactly once; the row then passes with at most k errors and at least n decided cases. Update at a release, in its commit; TRACING.md's section prints what it was compared against.",
-  "as_of": "release 0.5.0: the counts measured on its commit; since release 0.4.0 only `service-stop-court-accounts` changed (27 to 7 of 37, the deposit-forwarding rule, ADR-0045, tuned on that row); the court rows were redefined after the audits of 2026-12-10 (ADR-0035 B.2); the Ethereum and Tron rows as first measured, 2026-12-11 (B.7)",
+  "as_of": "release 0.5.0: the counts measured on its commit; since release 0.4.0 only `service-stop-court-accounts` changed (27 to 7 of 37, the deposit-forwarding rule, ADR-0045, tuned on that row); the court rows were redefined after the audits of 2026-12-10 (ADR-0035 B.2); the Ethereum and Tron rows as first measured, 2026-12-11 (B.7); the change-detection rows as first measured, 2026-12-20 (ADR-0096)",
   "rows": [
     { "id": "coinjoin-wasabi-1x", "errors": 0, "n": 400, "accepted_adr": null },
     { "id": "service-stop-court-accounts", "errors": 7, "n": 37, "accepted_adr": null },
@@ -9,6 +9,8 @@
     { "id": "busy-bitfinex-cold", "errors": 2, "n": 3, "accepted_adr": null },
     { "id": "deposit-court-accounts-eth", "errors": 3, "n": 16, "accepted_adr": null },
     { "id": "busy-bitfinex-accounts-hot", "errors": 0, "n": 3, "accepted_adr": null },
-    { "id": "busy-bitfinex-accounts-cold", "errors": 0, "n": 3, "accepted_adr": null }
+    { "id": "busy-bitfinex-accounts-cold", "errors": 0, "n": 3, "accepted_adr": null },
+    { "id": "change-wbtc-mints", "errors": 7, "n": 484, "accepted_adr": null },
+    { "id": "change-wbtc-burns", "errors": 17, "n": 405, "accepted_adr": null }
   ]
 }

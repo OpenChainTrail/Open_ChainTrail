@@ -56,7 +56,8 @@ describe("accuracy (ADR-0040)", () => {
 
   it("links a rule's verdicts to the tests that measured it", () => {
     expect(itemsForRule("coinjoin").map((x) => x.row.id)).toContain("coinjoin-wasabi-1x");
-    expect(itemsForRule("change")).toEqual([]);
+    expect(itemsForRule("change").map((x) => x.row.id)).toEqual(["change-wbtc-mints", "change-wbtc-burns"]);
+    expect(itemsForRule("peel")).toEqual([]);
     // Every rule a measured row names is a rule of the engine.
     for (const p of Object.values(PLAIN)) for (const r of p.rules) expect(RULES.some((x) => x.id === r)).toBe(true);
   });
