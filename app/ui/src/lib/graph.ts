@@ -23,7 +23,7 @@ import { CROSS_SHORT, type CrossStatus } from "./cross";
 import { distinctShortIds, formatUnitsShort, parseUnits, shareBasisPoints } from "./format";
 import { glyphUri } from "./glyphs";
 import { NODE_STYLES, type NodeStyleKey, nodeStyleKey } from "./meaning";
-import { type MAsset, type MEdge, type MNode, type Trace, assetKey, groupByAsset, nodeAmountText, toTrace } from "./model";
+import { type MAsset, type MEdge, type MNode, type Trace, assetKey, groupByAsset, isAtStart, nodeAmountText, toTrace } from "./model";
 import { shortLabel } from "./names";
 import { MARK_COLOURS, type MarkColour } from "./workspace";
 import { nodeSpoken } from "./spoken";
@@ -264,7 +264,18 @@ export function leadSpine(view: AnyTrace, leadIndex: number): { nodes: Set<strin
 
 /** The graph node where a lead ends (several leads can end at one address). */
 export function nodeForLead(view: AnyTrace, leadIndex: number): MNode | undefined {
-  return toTrace(view).graph.nodes.find((n) => n.lead && (n.lead.index === leadIndex || n.lead.others.includes(leadIndex)));
+  const t = toTrace(view);
+  const at = t.graph.nodes.find((n) => n.lead && (n.lead.index === leadIndex || n.lead.others.includes(leadIndex)));
+  if (at) return at;
+  // Money counted at another start (ADR-0095) is no end at a point: it is shown at the start
+  // it reached, by that start's address (in the lead's asset), else its transaction.
+  const l = t.leads[leadIndex];
+  if (!l || !isAtStart(l)) return undefined;
+  const same = (n: MNode) => n.asset === null || n.asset.contract === l.asset.contract;
+  return (
+    t.graph.nodes.find((n) => n.address !== null && n.address === l.address && same(n)) ??
+    t.graph.nodes.find((n) => n.kind === "transaction" && n.txid !== null && n.txid === l.txid)
+  );
 }
 
 export function edgeById(view: AnyTrace, id: string): MEdge | undefined {
