@@ -241,7 +241,7 @@ const NO_PAGE = "00";
 
 /** Said under a report's cover: this file has no tags for a screen reader to follow. */
 export const PDF_UNTAGGED =
-  "For a screen reader: this PDF has no tags for its headings and tables. A case's report saved as HTML (Report on this case, Save as HTML) has the same content with headings and tables a screen reader can follow.";
+  "For a screen reader: this PDF has no tags for its headings and tables. The same report saved as HTML (a trace's Export menu, Save report (HTML); a case's Report on this case, Save as HTML) has the same content with headings and tables a screen reader can follow.";
 
 /** Places blocks on pages, top to bottom. */
 class Layout {

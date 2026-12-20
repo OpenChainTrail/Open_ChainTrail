@@ -204,6 +204,34 @@ try {
     ["Report", "Leads", "Small branches", "Transfers", "Labels"].every((n) => traceXml.includes(`<sheet name="${n}"`)) && traceXml.includes("Leads are leads, not proof"),
     "the workbook has the report and the trace's tables",
   );
+  // The Export menu in groups (ADR-0085): each group's choices under its own actions.
+  if (!(await page.locator(".export-items").isVisible())) await page.locator(".export-menu > summary").click();
+  const groups = await page.locator(".export-group").evaluateAll((els) =>
+    els.map((g) => ({
+      head: g.querySelector(".export-head")?.textContent?.trim(),
+      named: !!g.getAttribute("aria-labelledby") && document.getElementById(g.getAttribute("aria-labelledby"))?.textContent?.trim() === g.querySelector(".export-head")?.textContent?.trim(),
+      actions: [...g.querySelectorAll(":scope > .btn")].map((b) => b.textContent.trim()),
+      options: [...g.querySelectorAll(":scope > .export-options > *")].length,
+    })),
+  );
+  check(groups.map((g) => g.head).join(",") === "Reports,Data,Evidence,Picture" && groups.every((g) => g.named), `the Export menu is grouped as Reports, Data, Evidence and Picture (${groups.map((g) => g.head).join(",")})`);
+  check(
+    groups[0]?.actions.join("|") === "Save short report (PDF)|Save report (PDF)|Save report (HTML)|Save report (Excel)" && groups[1]?.actions.join("|") === "Save report (JSON)|Save leads (CSV)",
+    "Reports holds the PDFs, HTML and Excel; Data the JSON and CSV",
+  );
+  check(
+    (await page.locator(".export-items .export-check").count()) === 3 && (await page.locator(".export-items .export-options .export-check").count()) === 3,
+    "every option sits under its own group's actions, none between them",
+  );
+  await page.keyboard.press("Escape");
+  // The same report as one HTML file, for a screen reader (ADR-0085): it loads and runs nothing.
+  const traceHtml = await saved("Save report (HTML)");
+  const traceHtmlText = traceHtml.bytes.toString("utf8");
+  check(
+    traceHtml.name.startsWith("chaintrail-report") && traceHtml.name.endsWith(".html") && traceHtmlText.startsWith("<!doctype html>") && traceHtmlText.includes("Content-Security-Policy") && !/<script/i.test(traceHtmlText),
+    "a saved trace saves its report as one HTML file that loads nothing",
+  );
+  check(traceHtmlText.includes("<title>Trace report</title>") && traceHtmlText.includes("Leads are leads, not proof") && /<h2[^>]*>/.test(traceHtmlText), "the HTML report has the trace report's title, headings and disclaimer");
 
   // The case page lists the trace and the note; case notes save.
   await page.getByRole("link", { name: /^Case: Colonial/ }).first().click();

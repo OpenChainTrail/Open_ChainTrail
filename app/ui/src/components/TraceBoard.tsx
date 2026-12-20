@@ -454,6 +454,7 @@ function Board({
 
   const partial = partialNotes(trace);
   const exportRef = useRef<HTMLDetailsElement>(null);
+  const exportId = useId();
   // The details for a report's first page (ADR-0068): the case's, for a trace saved in the case
   // on screen; otherwise this window's, kept until ChainTrail closes.
   const aboutCase = savedTrace && caseCtx ? caseCtx.file : null;
@@ -1232,27 +1233,15 @@ function Board({
               exportRef.current.querySelector("summary")?.focus();
             }}
           >
-            <summary className="btn" title="Save this trace as a report to read, file or send: PDF, Excel, JSON, the leads as CSV, an evidence bundle, or the graph as a picture">
+            <summary className="btn" title="Save this trace as a report to read, file or send: PDF, HTML or Excel; the data as JSON or CSV; an evidence bundle; or the graph as a picture">
               Export <span aria-hidden="true">▾</span>
             </summary>
+            {/* Grouped by what the file is for, each group's choices under its own actions (ADR-0085). */}
             <div className="export-items" role="group" aria-label="Export" onClick={() => exportRef.current?.removeAttribute("open")}>
-        <button
-          type="button"
-          className="btn"
-          data-act="your-pictures"
-          title="The pictures you took of this trace's views (Snip), in the order the reports print them: put them in another order, leave one out, crop or remove one"
-          onClick={() => setPicturesOpen(true)}
-        >
-          Your pictures ({formatInt(pictures.list.length)})…
-        </button>
-        <button
-          type="button"
-          className="btn"
-          title="A name, a police reference, your own address and what happened, printed on the first page of the reports (PDF, Excel and the evidence bundle's). Kept on this computer only"
-          onClick={() => setAboutOpen(true)}
-        >
-          {about && Object.values(about).some((x) => x.trim()) ? "Details for page one (given)…" : "Details for page one…"}
-        </button>
+              <div className="export-group" role="group" aria-labelledby={`${exportId}-reports`}>
+                <span className="export-head" id={`${exportId}-reports`}>
+                  Reports
+                </span>
         <button
           type="button"
           className="btn"
@@ -1283,18 +1272,33 @@ function Board({
         <button type="button" className="btn" title={PDF_TITLE} onClick={savePdf}>
           Save report (PDF)
         </button>
-        {/* Review 5, m8: the 3D picture said nothing to a police reader; in reports only when chosen. */}
-        <label className="export-check" title={SCENE_CHOICE_WHY} onClick={(e) => e.stopPropagation()}>
-          <input
-            type="checkbox"
-            checked={scene}
-            onChange={(e) => {
-              setSceneInReports(e.target.checked);
-              setScene(e.target.checked);
-            }}
-          />
-          {SCENE_CHOICE}
-        </label>
+        <button
+          type="button"
+          className="btn"
+          title="The same report as the PDF, as one web page: it opens in any browser, a screen reader reads it, and it loads and runs nothing"
+          onClick={() =>
+            exporting(
+              (async () => {
+                const { exportTraceHtml } = await import("../lib/htmlExport");
+                return exportTraceHtml(
+                  trace,
+                  {
+                    ...report,
+                    past: report?.past ?? pastService(),
+                    caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
+                    annotations: caseCtx?.file.annotations ?? [],
+                    verification: verification ?? undefined,
+                    about,
+                    ...(await reportPictures()),
+                  },
+                  verifyTarget?.case && verifyTarget.trace ? { case: verifyTarget.case, trace: verifyTarget.trace } : undefined,
+                );
+              })(),
+            )
+          }
+        >
+          Save report (HTML)
+        </button>
         <button
           type="button"
           className="btn"
@@ -1322,12 +1326,44 @@ function Board({
         >
           Save report (Excel)
         </button>
+                <div className="export-options">
+        <button
+          type="button"
+          className="btn"
+          title="A name, a police reference, your own address and what happened, printed on the first page of the reports (PDF, HTML, Excel and the evidence bundle's). Kept on this computer only"
+          onClick={() => setAboutOpen(true)}
+        >
+          {about && Object.values(about).some((x) => x.trim()) ? "Details for page one (given)…" : "Details for page one…"}
+        </button>
+        {/* Review 5, m8: the 3D picture said nothing to a police reader; in reports only when chosen. */}
+        <label className="export-check" title={SCENE_CHOICE_WHY} onClick={(e) => e.stopPropagation()}>
+          <input
+            type="checkbox"
+            checked={scene}
+            onChange={(e) => {
+              setSceneInReports(e.target.checked);
+              setScene(e.target.checked);
+            }}
+          />
+          {SCENE_CHOICE}
+        </label>
+                </div>
+              </div>
+              <div className="export-group" role="group" aria-labelledby={`${exportId}-data`}>
+                <span className="export-head" id={`${exportId}-data`}>
+                  Data
+                </span>
         <button type="button" className="btn" onClick={() => exporting(exportJson(trace, verification))}>
           Save report (JSON)
         </button>
         <button type="button" className="btn" onClick={() => exporting(exportCsv(trace))}>
           Save leads (CSV)
         </button>
+              </div>
+              <div className="export-group" role="group" aria-labelledby={`${exportId}-evidence`}>
+                <span className="export-head" id={`${exportId}-evidence`}>
+                  Evidence
+                </span>
         <button
           type="button"
           className="btn"
@@ -1358,6 +1394,7 @@ function Board({
         >
           Save evidence bundle (ZIP)
         </button>
+                <div className="export-options">
         <label
           className="export-check"
           title="Adds to the evidence bundle the answers the data sources sent for the main route's transactions, byte for byte, each named by the SHA-256 its request lists. Held in memory for the newest four traces of this run only; an answer holding a key is never included"
@@ -1374,6 +1411,12 @@ function Board({
           <input type="checkbox" checked={withStamp} onChange={(e) => setWithStamp(e.target.checked)} />
           Bundle: add a timestamp (sends one hash)
         </label>
+                </div>
+              </div>
+              <div className="export-group" role="group" aria-labelledby={`${exportId}-picture`}>
+                <span className="export-head" id={`${exportId}-picture`}>
+                  Picture
+                </span>
         <button
           type="button"
           className="btn"
@@ -1385,6 +1428,18 @@ function Board({
         >
           Save graph (PNG)
         </button>
+                <div className="export-options">
+        <button
+          type="button"
+          className="btn"
+          data-act="your-pictures"
+          title="The pictures you took of this trace's views (Snip), in the order the reports print them: put them in another order, leave one out, crop or remove one"
+          onClick={() => setPicturesOpen(true)}
+        >
+          Your pictures ({formatInt(pictures.list.length)})…
+        </button>
+                </div>
+              </div>
             </div>
           </details>
           {snip && (
