@@ -23,7 +23,7 @@ import { CROSS_SHORT, type CrossStatus } from "./cross";
 import { distinctShortIds, formatUnitsShort, parseUnits, shareBasisPoints } from "./format";
 import { glyphUri } from "./glyphs";
 import { NODE_STYLES, type NodeStyleKey, nodeStyleKey } from "./meaning";
-import { type MAsset, type MEdge, type MNode, type Trace, assetKey, groupByAsset, isAtStart, nodeAmountText, toTrace } from "./model";
+import { type MAsset, type MEdge, type MNode, type Trace, assetKey, groupByAsset, isAtStart, nodeAmountText, seedAmountAt, toTrace } from "./model";
 import { shortLabel } from "./names";
 import { MARK_COLOURS, type MarkColour } from "./workspace";
 import { nodeSpoken } from "./spoken";
@@ -178,7 +178,7 @@ export function nodeAmount(n: MNode): bigint {
 export function startAmount(t: Trace, n: MNode): bigint {
   const amount = nodeAmount(n);
   if (!n.seed || !n.asset || assetKey(n.asset) !== assetKey(t.seedAsset)) return amount;
-  return max(amount, t.seedAmount);
+  return max(amount, seedAmountAt(t, n));
 }
 
 /** "1.20 ETH", or "1.20 ETH + 300.00 USDT" for transfers in several assets. Bitcoin lines
@@ -518,8 +518,8 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     // The traced transaction (all-outputs traces) stands for the whole traced amount,
     // including outputs too small to follow.
     const whole = n.seed && n.kind === "transaction";
-    const equiv = whole ? seedAmount : nodeEquiv(n);
-    const amount = whole ? seedAmount : startAmount(t, n);
+    const equiv = whole ? seedAmountAt(t, n) : nodeEquiv(n);
+    const amount = whole ? seedAmountAt(t, n) : startAmount(t, n);
     if (!whole)
       onward.set(id, { equiv: fwd ? n.equivOut : n.equivIn, amount: fwd ? n.amountOut : n.amountIn, asset: n.asset });
     shown++;

@@ -23,6 +23,7 @@ import {
   paramsForSeed,
   parseRoute,
   sameTrace,
+  moreUnreadable,
 } from "../lib/route";
 import { openedTraces } from "../lib/openedTraces";
 import { type BitcoinField, DEFAULT_LIMITS, type FormState, customLimits, filledRows, fromParams, toRequest } from "../lib/btcForm";
@@ -230,6 +231,12 @@ export function TraceView({ params }: { params: TraceParams | null }) {
   useEffect(() => {
     const f = fromParams(params);
     setForm(f);
+    // More payments the link does not give whole (a link cut off on the way): said, never
+    // run as a trace of fewer payments than it named.
+    if (params && moreUnreadable(window.location.hash)) {
+      setErrorField(null);
+      setFormError("This link names more payments to trace together, but they could not be read (the link may be cut off). Nothing was traced: add the payments below, or open the whole link.");
+    }
     if (params?.run) {
       void run(f);
     } else if (!params) {

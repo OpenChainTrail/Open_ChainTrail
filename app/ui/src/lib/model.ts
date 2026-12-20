@@ -345,6 +345,21 @@ export function countedTwice(t: Trace): bigint {
   return t.seedAmount - t.shareBase;
 }
 
+/** What a start point of the graph stands for: the traced amount in a trace from one start; in a
+ * trace from several, what the starts at this point (its address, or its transaction on
+ * Bitcoin) trace. */
+export function seedAmountAt(t: Trace, n: { kind: string; address: string | null; txid: string | null }): bigint {
+  if (!severalStarts(t)) return t.seedAmount;
+  const mine = t.starts.filter((s) => (n.address !== null ? s.address === n.address : n.txid !== null && s.txid === n.txid));
+  return mine.reduce((sum, s) => sum + s.traced, 0n);
+}
+
+/** The seed as a saved file's name takes it: as the report writes it, or, for a trace from
+ * several starts, the first start's transaction and how many starts ("<txid> 3starts"). */
+export function fileSeed(t: Trace): string {
+  return severalStarts(t) ? `${t.starts[0]!.txid} ${t.starts.length}starts` : t.seed;
+}
+
 /** A lead's share of the traced amount as text, of `shareBase`; null for money counted at
  * another start, which has an amount and no share. */
 export function leadShare(t: Trace, l: { kind: LeadKind; equiv: bigint }): string | null {

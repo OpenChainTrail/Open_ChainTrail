@@ -8,7 +8,7 @@
 import { leadPath } from "./graph";
 import { distinctShortIds } from "./format";
 import { type NodeStyleKey, nodeStyleKey } from "./meaning";
-import type { MNode, Trace } from "./model";
+import { type MNode, type Trace, isAtStart } from "./model";
 import { traceNames } from "./names";
 
 /** At most this many lines; the other leads are counted under the map. */
@@ -72,17 +72,20 @@ function depths(t: Trace): Map<string, number> {
     const [a, b] = forward ? [e.source, e.target] : [e.target, e.source];
     (next.get(a) ?? next.set(a, []).get(a)!).push(b);
   }
-  const seed = t.graph.nodes.find((n) => n.seed);
   const d = new Map<string, number>();
-  if (!seed) return d;
-  d.set(seed.id, 0);
-  const queue = [seed.id];
-  while (queue.length) {
-    const id = queue.shift()!;
-    for (const b of next.get(id) ?? []) {
-      if (!d.has(b)) {
-        d.set(b, d.get(id)! + 1);
-        queue.push(b);
+  // From every start (a trace from several has several, ADR-0095): one the walk from an
+  // earlier start reached keeps the depth it got there.
+  for (const seed of t.graph.nodes.filter((n) => n.seed)) {
+    if (d.has(seed.id)) continue;
+    d.set(seed.id, 0);
+    const queue = [seed.id];
+    while (queue.length) {
+      const id = queue.shift()!;
+      for (const b of next.get(id) ?? []) {
+        if (!d.has(b)) {
+          d.set(b, d.get(id)! + 1);
+          queue.push(b);
+        }
       }
     }
   }
@@ -162,7 +165,7 @@ export function transitLayout(t: Trace, maxLines = TRANSIT_MAX_LINES): TransitLa
   for (const x of named) stations.get(x.key)!.name = x.id ? shortIds.get(x.key)! : x.label;
   const lanes = [...stations.values()].map((s) => s.lane);
   const drawnLeads = new Set(shown.map((x) => x.i));
-  const restLeads = t.leads.filter((_, i) => !drawnLeads.has(i) && !shown.some((x) => x.node!.lead!.others.includes(i) || x.node!.lead!.index === i));
+  const restLeads = t.leads.filter((l, i) => !isAtStart(l) && !drawnLeads.has(i) && !shown.some((x) => x.node!.lead!.others.includes(i) || x.node!.lead!.index === i));
   return {
     columns: Math.max(0, ...[...stations.values()].map((s) => s.column)) + 1,
     stations,

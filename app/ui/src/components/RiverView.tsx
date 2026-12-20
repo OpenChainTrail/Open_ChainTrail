@@ -9,7 +9,7 @@ import { formatShare, formatUnits } from "../lib/format";
 import { GLYPHS } from "../lib/glyphs";
 import { leadPath } from "../lib/graph";
 import { NODE_STYLES, leadKindName } from "../lib/meaning";
-import { type Trace, isAllocated } from "../lib/model";
+import { type Trace, isAllocated, seedAmountAt, severalStarts } from "../lib/model";
 import { endSpoken } from "../lib/spoken";
 import {
   type Box,
@@ -125,7 +125,13 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
   const measure = useMeasure();
   // What ended at a point, which is less than what passed where the way goes on.
   const endedAt = useMemo(() => new Map(ends.filter((e) => e.node).map((e) => [e.node, e.equiv])), [ends]);
-  const shareOf = (n: RiverNode) => (n.style === "seed" ? amount(total) : formatShare(n.lead !== null && endedAt.has(n.id) ? endedAt.get(n.id)! : n.value, total));
+  // A start says what it starts with: the traced amount, or its own part of it in a trace from several.
+  const startOf = (n: RiverNode) =>
+    n.members.reduce((s, m) => {
+      const g = trace.graph.nodes.find((x) => x.id === m);
+      return g?.seed ? s + seedAmountAt(trace, g) : s;
+    }, 0n);
+  const shareOf = (n: RiverNode) => (n.style === "seed" ? amount(severalStarts(trace) ? startOf(n) : trace.seedAmount) : formatShare(n.lead !== null && endedAt.has(n.id) ? endedAt.get(n.id)! : n.value, total));
 
   // The names: beside each end and the start, placed so they never cover each other, a bar or the
   // picture's edge, and off the bands where they can be (ADR-0085). The start first, then the

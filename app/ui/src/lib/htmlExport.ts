@@ -7,7 +7,7 @@ import { type CaseReportData, caseReportDoc, caseScenes, loadCaseReportData, log
 import { download } from "./export";
 import type { AnyTrace } from "./graph";
 import { renderHtml } from "./html";
-import { toTrace } from "./model";
+import { toTrace, fileSeed } from "./model";
 import { type ReportSection, type TraceContext, traceReport } from "./report";
 import { scenePicture } from "./scenePicture";
 import { sceneInReports } from "./scenePref";
@@ -17,7 +17,7 @@ export async function exportTraceHtml(view: AnyTrace, ctx: TraceContext = {}, lo
   const t = toTrace(view);
   const recorded = log && !ctx.verification ? await recordedFor(log.case, log.trace) : {};
   const doc = traceReport(t, { ...ctx, ...recorded, scene: sceneInReports() ? await scenePicture(t) : null });
-  const seed = t.seed.split(/[^0-9a-zA-Z]+/).filter(Boolean);
+  const seed = fileSeed(t).split(/[^0-9a-zA-Z]+/).filter(Boolean);
   const name = reportFileName(["chaintrail-report", ...(t.chain === "bitcoin" ? [] : [t.chain]), t.direction, seed[0]?.slice(0, 16) ?? "trace"], "html");
   const result = await download(name, renderHtml(doc), "text/html;charset=utf-8");
   await logReport(log?.case, `Report on saved trace ${log?.trace ?? ""} saved (HTML)`, result);

@@ -22,6 +22,7 @@ import {
   isAllocated,
   labelRecord,
   toTrace,
+  fileSeed,
 } from "./model";
 import { labelCaution, labelStatement } from "./labelBasis";
 
@@ -80,7 +81,7 @@ export function partialNotes(view: AnyTrace): string[] {
 }
 
 function baseName(t: Trace): string {
-  const parts = t.seed.split(/[^0-9a-zA-Z]+/).filter(Boolean);
+  const parts = fileSeed(t).split(/[^0-9a-zA-Z]+/).filter(Boolean);
   const seed = [parts[0]?.slice(0, 16), ...parts.slice(1).map((p) => p.slice(0, 12))].filter(Boolean).join("-");
   return t.chain === "bitcoin" ? `chaintrail-${t.direction}-${seed}` : `chaintrail-${t.chain}-${t.direction}-${seed}`;
 }
