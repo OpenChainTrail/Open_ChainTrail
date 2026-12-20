@@ -154,7 +154,12 @@ Dates are not committed; quality is.
       bytes, the rest as it is, searched in place with the same answers (`crates/ct-labels/src/compact.rs`,
       written by `build.rs`); the files in `data/labels/sets` unchanged; embedded sets 326 MB to 239 MB, the
       program 357 MB to 271 MB, lookups about twice as fast (`examples/set_lookup.rs`)
-- [ ] Still to find a route for: the full wbtc.network list, Tronscan's tags
+- [x] Exchange wallets from the exchange's own notice of a theft (ADR-0091): the wallets that paid the address the
+      notice names, many times in its hours, each busy before; KuCoin's two Ethereum hot wallets of 2020 and CoinEx's three of 2023 at Medium
+      as our match, until the notice's date (`tools/import_exchange_incidents.py`, `exchange-incident-wallets`);
+      the next notices are listed in the ADR
+- [ ] Still to find a route for: the full wbtc.network list, Tronscan's tags, ProBit's wallets (no list of its own,
+      no court record found, 2026-12-20)
 
 ## Phase 3: Desktop app
 - [x] Shared service layer (`ct-service`) and local browser mode (`chaintrail serve`, token-protected)

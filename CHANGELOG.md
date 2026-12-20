@@ -89,6 +89,10 @@ GitHub also say what the accuracy gate checked on that commit.
   says the contracts are Tornado Cash's, not that they are sanctioned now.
 - Bitstamp's own wallet list is read in full: 653 wallets on Bitcoin, Ethereum, Tron and Base (11 before), the
   first Bitcoin ones among them.
+- KuCoin's two best-known Ethereum hot wallets are now labelled KuCoin at Medium confidence, until 2020-09-26: they
+  paid the address KuCoin's own notice of its 2020 theft names. The label says this match is ChainTrail's, not
+  KuCoin's list, and that KuCoin retired the wallets that day. Before, only a weak label named them. Three of
+  CoinEx's Ethereum hot wallets are named the same way from its notice of its 2023 theft.
 - THORChain's vault addresses are refreshed (62 now), and the other bridge and swap services' lists rechecked.
 
 **Checks and small fixes**

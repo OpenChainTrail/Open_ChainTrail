@@ -124,7 +124,10 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `tools/import_incidents.py` writes `defihacklabs-attackers.toml` (attackers kept only as the sender of the
   attack transaction named, read from a node); `tools/import_thefts.py` writes `tayvano-thefts.toml` from one
   researcher's public theft notes (theft roles only, named by date, never by victim) and
-  `tayvano-service-deposits.toml`, the addresses those notes call a named service's deposit address
+  `tayvano-service-deposits.toml`, the addresses those notes call a named service's deposit address;
+  `tools/import_exchange_incidents.py` writes `exchange-incident-wallets.toml` (ADR-0091: the wallets that paid the
+  address an exchange's own theft notice names, Medium, `derived`, until the notice's date; one entry per notice in
+  the tool, the ledger's answers saved in `tools/fixtures/exchange_incidents`)
 - `tools/import_official.py` – regenerates Ethereum/rollup/Tron packs from official protocol sources
   (DEX, bridge, mixer contracts, the rollups' own bridge contracts; USDT issuer from the ledger); `tools/label_addresses.py` is
   their shared address checks (EIP-55, Base58Check)
@@ -283,6 +286,8 @@ cargo run -p ct-cli -- labels from-withdrawal <chain> <hash> --to ADDR --exchang
 # regenerate the Relay, Meson, rhino.fi and deBridge packs (live, one request each): python3 -B tools/import_bridge_apis.py data/labels [--only relay,meson,rhino,debridge]
 # regenerate the UK sanctions pack: curl -L -o UK.xml https://sanctionslist.fcdo.gov.uk/docs/UK-Sanctions-List.xml && python3 -B tools/import_uk_sanctions.py UK.xml data/labels
 # regenerate the EU sanctions pack (2026-12-19: the download redirected to EU Login; see docs/LABEL_SOURCES.md for the check by the acts): curl -L -o eu.xml "https://webgate.ec.europa.eu/fsd/fsf/public/files/xmlFullSanctionsList_1_1/content?token=dG9rZW4tMjAxNw" && python3 -B tools/import_eu_sanctions.py eu.xml data/labels
+# exchange wallets from the exchanges' own theft notices (live, public Ethereum nodes, a pause between requests; ADR-0091):
+#   python3 -B tools/import_exchange_incidents.py data/labels [--eth-rpc URL] [--save FILE | --from FILE] && python3 -B tools/test_import_exchange_incidents.py
 # add this week's official forfeiture notices (live, eight PDFs with a pause; needs pdftotext): python3 -B tools/import_forfeiture_notices.py data/labels --eth-rpc URL [--save DIR | --from DIR]
 # add the newest OKX file's deposit addresses to the built-in set (live, two requests, about 110 MB; before a release, not more often: each run adds about 11 MB to the repository):
 #   python3 -B tools/import_address_sets.py data/labels [--save DIR | --from DIR] && python3 -B tools/test_import_address_sets.py
