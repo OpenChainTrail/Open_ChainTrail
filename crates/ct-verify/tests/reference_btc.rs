@@ -686,10 +686,9 @@ const INTERPRETED: &[&str] = &[
     "refused: no output to the address",
 ];
 
-/// DISAGREEMENTS.md D5 is OPEN: a case that differs only in the `via` of leads the reference
-/// ends at a start of the trace is counted apart, not failed. Set to `false` once D5 is
-/// adjudicated (and the reference or the engine follows).
-const D5_OPEN: bool = true;
+/// DISAGREEMENTS.md D5 is resolved (the engine fixed): a case differing in the `via` of a lead
+/// at a start of the trace fails like any other. `true` counted such cases apart while it was open.
+const D5_OPEN: bool = false;
 
 fn at_start(l: &ct_trace::Lead) -> bool {
     l.kind

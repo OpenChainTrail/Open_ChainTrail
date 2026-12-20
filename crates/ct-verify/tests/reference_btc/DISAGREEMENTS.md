@@ -138,7 +138,8 @@ reaching a seed output queued anyway" (5 cases: those that agree, which D5 leave
 "at_start lead with the seed output's own route" (5), "default minimum from the first of
 several starts" (209), "start addresses of the first of several starts only" (143). 10,000 + 2,000 graphs
 (`CT_REFERENCE_CASES=10000`): 10,925 compared, 1,075 refused by both, none differ but as D5 (476
-cases). OPEN: D5.
+cases). D5 was then adjudicated (ENGINE BUG, fixed): with it closed, the default run has none that
+differ.
 
 ## D1. A 2-of-2 witness script whose key is not 33 bytes is a channel close to the engine
 
@@ -316,7 +317,8 @@ counts above; every synthetic case that differed only as D3 now agrees.
 
 ## D5. The `via` of a lead at a start of the trace
 
-- **Status:** OPEN.
+- **Status:** RESOLVED (ENGINE BUG and DOC GAP: the engine now gives the seed output's own address,
+  reading (a); §2 says so; `D5_OPEN` is `false`, so such a case fails like any other).
 - **Smallest case:** `d5_case` in `generator.rs` (test `d5_smallest_case`). S pays 9,990,000
   sats to A (S:0). D spends S:0 alone and pays 9,980,000 sats to B (D:0), unspent. Forward from
   the two starts S:0 and D:0, address checks off.
@@ -495,3 +497,8 @@ and each is reached at least once; "agrees" means no compared case differs on it
     starts …". Agrees in every refused case.
 31. **`seed` as text** (§2 "The report": "*N* starts: "): *N* is the number of starts given
     (not of seed outputs or transactions). Agrees.
+
+Adjudication: ENGINE BUG, with a DOC GAP. The lead is at the seed output, one more lead at a coin, and a
+reader of a report expects `via` to mean the same at every such lead. The engine stamped the address of
+the coin being spent because the part is never queued; it now stamps the seed output's address. §2 "A
+part that reaches a seed output" now reads "its `via` that same address, as for every lead at a coin".
