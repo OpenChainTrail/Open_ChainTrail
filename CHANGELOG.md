@@ -19,6 +19,18 @@ GitHub also say what the accuracy gate checked on that commit.
 - A label from an official list that was later withdrawn says both dates.
 - Ether amounts in lists show six decimals; the exact amount is on hover.
 
+**Trace your payment, not your change**
+- A Bitcoin transaction with likely change back to the sender now asks "Which address did you pay?" and its main
+  button traces that payment alone. Tracing every output is still there, and says it includes the change.
+- The trace form warns when it would trace every output of such a transaction, and offers a trace of each payment.
+
+**A steadier board**
+- The window no longer scrolls the whole app away when you scroll over the header or choose a lead.
+- The Graph opens on the whole main route, start to end, where it can be read; on a very long route it opens on
+  the end, the answer. What it shows is said in the one line above the graph, never over it.
+- "Not followed" points are easier to see (3:1 contrast or more), and points outside the chosen route are drawn at
+  half strength, in both themes.
+
 **Fixed: what the app says past a service**
 - "Look one step past the sweep" is offered only where the trace stopped at a deposit address that a service
   sweeps, and it now goes one step: where the deposit was swept, and how long after the payment. If the wallet

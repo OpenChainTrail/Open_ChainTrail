@@ -36,7 +36,7 @@ export const NODE_COLOURS: Record<NodeStyleKey, string> = {
   service: "#4d6b7f",
   unidentified: "#7a7f9a",
   at_rest: "#2d6e8e",
-  unexplored: "#9aa7b1",
+  unexplored: "#73818d",
   transaction: "#6b4fa0",
   swap: "#2e62b5",
   origin: "#8a6a2a",

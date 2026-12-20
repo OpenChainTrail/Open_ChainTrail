@@ -69,7 +69,12 @@ try {
   const graph = () =>
     page.evaluate(() => {
       const cy = window.__chaintrailCy;
-      return { zoom: cy.zoom(), x: cy.pan().x, y: cy.pan().y, moving: cy.animated() || cy.nodes().some((n) => n.animated()), width: cy.width() };
+      // The point at the canvas's middle, in screen pixels at this zoom: the line above the
+      // graph may come or go and change the canvas's height (ADR-0082), the place shown stays.
+      const z = cy.zoom();
+      const x = cy.width() / 2 - cy.pan().x;
+      const y = cy.height() / 2 - cy.pan().y;
+      return { zoom: z, x, y, moving: cy.animated() || cy.nodes().some((n) => n.animated()), width: cy.width() };
     });
   const moved = (a, b) => !near(a.zoom * 1000, b.zoom * 1000, 1) || !near(a.x, b.x, 1) || !near(a.y, b.y, 1);
   const settled = async () => {

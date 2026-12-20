@@ -568,6 +568,10 @@ function Board({
       }),
     [bt, hideBp, simplify, expanded, revealed, found, out, cutSet],
   );
+  /** The line above the graph: what it leaves out, and what its opening view shows (ADR-0082). */
+  const countsNote = !noteClosed && (display.hidden > 0 || display.unlinked > 0 || display.groups.size > 0 || display.leftOut > 0);
+  const fitNote = !noteClosed && (openFit === "main" || openFit === "end");
+  const inGroups = display.total - display.shown - display.hidden - display.unlinked;
   // "Highlight its route" takes the place of the chosen lead's route while it is on.
   const litPath = useMemo(() => (ws.lit !== null ? routesTo(bt, ws.lit) : null), [bt, ws.lit]);
   const shownPath = litPath ?? reportPath;
@@ -1418,25 +1422,38 @@ function Board({
             ))}
           </div>
         )}
-        {view === "graph" && !noteClosed && (display.hidden > 0 || display.unlinked > 0 || display.groups.size > 0 || display.leftOut > 0) && (
+        {view === "graph" && (countsNote || fitNote) && (
+          // One line above the canvas, never over it (ADR-0082): what the opening view shows, then
+          // what the graph leaves out; closed for this board with its ×.
           <div className="view-note" role="status">
             <p>
+              {fitNote && (
+                <span className="fit-note">
+                  {openFit === "main" ? "The start and the main route" : "The end of the main route and the part before it"}, at a size to read.{" "}
+                  <button type="button" className="linklike" onClick={() => controls.current?.fit()}>
+                    Show the whole graph
+                  </button>
+                  {countsNote && ". "}
+                </span>
+              )}
+              {countsNote && (
+                <>
               Showing {formatInt(display.shown)} of {formatInt(display.total)} {account ? "points" : "addresses"}
-              {display.total - display.shown - display.hidden - display.unlinked > 0 &&
-                ` (and ${formatInt(display.total - display.shown - display.hidden - display.unlinked)} more inside groups and runs)`}
-              {display.hidden > 0 &&
-                `; ${formatInt(display.hidden)} with smaller flows ${display.hidden === 1 ? "is" : "are"} hidden (slider below)`}
+              {inGroups > 0 && ` (${formatInt(inGroups)} more in groups and runs, which open on click)`}
+              {display.hidden > 0 && `; ${formatInt(display.hidden)} with smaller flows hidden (slider below)`}
               {display.unlinked > 0 && `; ${formatInt(display.unlinked)} not linked to the start`}
               {display.leftOut > 0 && `; ${formatInt(display.leftOut)} hidden by you`}.
-              {display.groups.size > 0 && " Groups and runs of addresses open on click."} Every lead is listed with the results.
+              {inGroups === 0 && display.groups.size > 0 && " Groups and runs open on click."} Every lead is listed with the results.
+                </>
+              )}
             </p>
-            {display.hidden > 0 && (
+            {countsNote && display.hidden > 0 && (
               <button type="button" className="btn small" onClick={() => setSliderBp(0)} title="Draw every address, with no flow hidden (a large graph takes a moment)">
                 Show all
               </button>
             )}
             <button type="button" className="note-close" aria-label="Close this note" onClick={() => setNoteClosed(true)}>
-              ×
+              <span aria-hidden="true">×</span>
             </button>
           </div>
         )}
@@ -1476,14 +1493,6 @@ function Board({
                 />
               </Suspense>
             </ErrorBoundary>
-            {(openFit === "main" || openFit === "start") && (
-              <p className="fit-note" role="status">
-                {openFit === "main" ? "The start and the main route" : "The start and the first part of the main route"}, at a size to read.{" "}
-                <button type="button" className="linklike" onClick={() => controls.current?.fit()}>
-                  Show the whole graph
-                </button>
-              </p>
-            )}
             <Legend trace={bt} />
           </div>
           {view === "story" && (

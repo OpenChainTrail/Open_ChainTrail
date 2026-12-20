@@ -109,9 +109,14 @@ function readPalette(): Palette {
 type Eles = Pick<cytoscape.Collection, "boundingBox" | "empty" | "nonempty">;
 
 /** What the opening view shows: the whole graph, or, when the whole graph would only fit with
- * captions too small to read, the start and the main route (the selected lead's), or, when even
- * that is longer than the canvas, the start and the first part of the main route. */
-export type OpeningFit = "whole" | "main" | "start";
+ * captions too small to read, the start and the main route (the selected lead's, the answer's
+ * route by ADR-0080), or, when even that is longer than the canvas, the end of the main route
+ * and the part before it: the answer on screen (ADR-0082). */
+export type OpeningFit = "whole" | "main" | "end";
+
+/** The main route may open a little smaller than other views, captions at 10 px, so that it
+ * shows from start to end (ADR-0082). */
+const ROUTE_MIN_ZOOM = 10 / CAPTION_PX;
 
 /** The opening view (review 5, M4). The whole graph, captions included, with a margin, if
  * that keeps them readable; else the start and the main route at a readable size; and if
@@ -133,26 +138,35 @@ function openingView(cy: Core): OpeningFit {
     return "main";
   }
   const mb = main.boundingBox();
-  const zoom = Math.max(MIN_READABLE_ZOOM, Math.min(MAX_FIT_ZOOM, fitOf(mb)));
   if (fitOf(mb) >= MIN_READABLE_ZOOM) {
     view(cy, main, seed, false);
     return "main";
   }
-  // From the start: it sits at the edge it starts from (the left going forward, the right
-  // going back), the route reaching across the canvas from there.
   const sb = seed.boundingBox();
+  const fromLeft = (sb.x1 + sb.x2) / 2 <= (mb.x1 + mb.x2) / 2;
+  cy.stop(true);
+  if (fitOf(mb) >= ROUTE_MIN_ZOOM) {
+    // The whole main route, start to end, a little smaller.
+    const zoom = fitOf(mb);
+    cy.viewport({ zoom, pan: { x: PAD.left + w / 2 - zoom * (mb.x1 + mb.w / 2), y: PAD.top + h / 2 - zoom * (mb.y1 + mb.h / 2) } });
+    return "main";
+  }
+  // From the end: the answer sits at the edge the route ends at (the right going forward, the
+  // left going back), the route reaching back across the canvas towards the start.
+  const zoom = MIN_READABLE_ZOOM;
   const halfW = w / 2 / zoom;
   const halfH = h / 2 / zoom;
-  const fromLeft = (sb.x1 + sb.x2) / 2 <= (mb.x1 + mb.x2) / 2;
-  const cx = fromLeft ? sb.x1 + halfW : sb.x2 - halfW;
-  // Down the page: the route's middle, unless that would cut the start.
+  const pathNodes = main.nodes();
+  const far = pathNodes.max((n) => (fromLeft ? n.boundingBox().x2 : -n.boundingBox().x1)).ele;
+  const eb = (far ?? seed).boundingBox();
+  const cx = fromLeft ? eb.x2 - halfW + 24 / zoom : eb.x1 + halfW - 24 / zoom;
+  // Down the page: the route's middle, unless that would cut the end.
   const mid = (mb.y1 + mb.y2) / 2;
-  const lo = sb.y2 - halfH;
-  const hi = sb.y1 + halfH;
-  const cyy = lo > hi ? (sb.y1 + sb.y2) / 2 : Math.min(hi, Math.max(lo, mid));
-  cy.stop(true);
+  const lo = eb.y2 - halfH;
+  const hi = eb.y1 + halfH;
+  const cyy = lo > hi ? (eb.y1 + eb.y2) / 2 : Math.min(hi, Math.max(lo, mid));
   cy.viewport({ zoom, pan: { x: PAD.left + w / 2 - zoom * cx, y: PAD.top + h / 2 - zoom * cyy } });
-  return "start";
+  return "end";
 }
 
 /**
@@ -656,7 +670,7 @@ export function GraphCanvas({
    * it then goes back where it was instead of staying where it was let go. */
   onDragNode?: (id: string, phase: "move" | "end", at: { x: number; y: number } | null) => boolean;
   /** Told what the view shows while it is the opening view ("main": the start and the main
-   * route only, to keep the text readable; "start": the start and the first part of that
+   * route only, to keep the text readable; "end": the end of that route and the part before
    * route), and null once anything else moves it. */
   onFit?: (fit: OpeningFit | null) => void;
   /** Open the menu of a drawn point (ADR-0073) at a place in the window: a right-click, or the

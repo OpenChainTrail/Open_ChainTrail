@@ -136,6 +136,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `logfile.rs` the log file kept small (one older copy); log warnings never carry addresses or hashes
   (`ct_providers::redact_ids`); an imported case's traces carry `imported` until Verify facts passes here
 - Bitcoin address page: `views/AddressView.tsx` with `lib/addressPage.ts` (older pages by `btc_address`'s `after`, "Only payments out" over the rows loaded)
+- Bitcoin transaction page: `views/TxView.tsx` asks "Which address did you pay?" where it finds likely change, one
+  trace per payment output (ADR-0081); `components/ChangeWarning.tsx` warns on the trace form before every output of
+  such a transaction is traced
 - Privacy in the UI: `lib/privacy.ts` is the one list of hosts per chain and action (Settings' "Who sees your
   lookups", `components/Privacy.tsx`, linked from the start page; a new host in the code needs its line there,
   in PRIVACY.md and in the README: `privacy.test.ts` checks all three); `lib/imported.ts` the imported-trace mark
@@ -304,6 +307,8 @@ Linux GUI testing: `xvfb-run` + `import -window root` screenshots; Playwright is
   word in the UI's glossary (`app/ui/src/lib/glossary.ts`, a test fails without one); glossary entries
   state no numbers (the rule under the word has them).
 - Dependency licences: see ADR-0007 (no copyleft without a decision).
+- UI layout: the app shell never scrolls as a whole; a panel that scrolls is a containing block (`position:
+  relative`) so nothing inside it stretches the page; marks that carry meaning are 3:1 or more (ADR-0082).
 - UI text sizes: a rule in `styles.css` takes one of the steps `--text-xs` … `--text-xxl`, never a size of its own
   (the start page's headings and the 3D scene's floating names keep theirs).
 - UI: answer first, details on click (ADR-0055): a screen shows the short form, longer sentences open in

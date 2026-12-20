@@ -22,6 +22,8 @@ const BASE = `http://127.0.0.1:${PORT}`;
 /** Readable (ADR-0067 point 2): captions are drawn at 13 px, and every view the app works out
  * keeps them between 11 and 14 px on screen (a little allowance for rounding). */
 const MIN_ZOOM = 11 / 13 - 0.005;
+// The whole main route may open with captions at 10 px, so that it shows start to end (ADR-0082).
+const MIN_ROUTE_ZOOM = 10 / 13 - 0.005;
 /** The first view's share of the canvas, and the zoom a small graph may open at (GraphCanvas). */
 const MIN_FILL = 0.5;
 const MAX_FIT_ZOOM = 14 / 13;
@@ -174,9 +176,13 @@ try {
     await page.waitForSelector(".summary-amount", { timeout: 30000 });
     await page.waitForTimeout(900);
     const m = await page.evaluate(measure);
-    if (m.zoom < MIN_ZOOM) fail(`opens at zoom ${m.zoom.toFixed(2)} (labels too small to read)`);
+    const wholeRoute = /^The start and the main route/.test(m.note ?? "");
+    const fromEnd = /^The end of the main route/.test(m.note ?? "");
+    if (m.zoom < (wholeRoute ? MIN_ROUTE_ZOOM : MIN_ZOOM)) fail(`opens at zoom ${m.zoom.toFixed(2)} (labels too small to read)`);
     if (m.zoom > MAX_FIT_ZOOM + 0.005) fail(`opens at zoom ${m.zoom.toFixed(2)} (captions over 14 px)`);
-    if (m.seedInView === false) fail("the start is off screen");
+    // The start is on screen, unless the view says it opens on the end of a route too long to
+    // show whole (ADR-0082: the answer on screen first).
+    if (m.seedInView === false && !fromEnd) fail("the start is off screen");
     // Not the whole graph: one line says so, and says whether the whole main route is shown.
     if (m.note === null && m.fill >= 0.999) fail("the graph is cut at the canvas edge and nothing says so");
     // The first view uses the canvas (review rerun 2026-12-13: small traces filled a fifth of
@@ -184,8 +190,8 @@ try {
     if (m.fill < MIN_FILL && m.zoom < MAX_FIT_ZOOM - 0.05) fail(`the graph opens on ${Math.round(m.fill * 100)}% of the canvas at zoom ${m.zoom.toFixed(2)}`);
     if (m.nodeOverlaps.length) fail(`overlapping nodes: ${m.nodeOverlaps.slice(0, 3).join("; ")}`);
     if (m.labelOverlaps.length > MAX_LABEL_OVERLAPS) fail(`${m.labelOverlaps.length} overlapping labels: ${m.labelOverlaps.slice(0, 3).join("; ")}`);
-    // The selected lead is on screen, unless the view says it shows only the first part of its route.
-    if (m.leadInView === false && !/first part of the main route/.test(m.note ?? "")) fail("the selected lead is off screen");
+    // The selected lead, the answer's end, is always on screen (ADR-0082).
+    if (m.leadInView === false) fail("the selected lead is off screen");
     if (account) {
       // Every lead is listed (the branches not followed open on request), each amount with
       // its asset, and every swap is drawn as its own node.
