@@ -1020,6 +1020,10 @@ at least 5% of the traced amount, the largest first, and a run all of whose lead
 already under a run said is left out. The note names the address paid, the run's length and
 its longest gap.
 
+**In the answer** (ADR-0099, display only): those leads are one group of their own, with the
+note's share, whatever each ended at; every other group, exchanges first, counts only the leads
+reached another way. The group's sentence says how much of it ended at exchanges.
+
 ## 4. Ethereum and Tron (account) heuristics
 
 Arbitrum One, OP Mainnet and Base (ADR-0026) are traced like Ethereum, with the limit in §8

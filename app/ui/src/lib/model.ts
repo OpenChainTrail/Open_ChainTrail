@@ -213,6 +213,9 @@ export interface MLead {
   path: string[];
   /** At a labelled bridge: each transfer into it and the deposit recorded for it. */
   bridgeExits?: MBridgeExit[];
+  /** Reached through what is possibly a service's payout chain (ADR-0098): the answer counts it
+   * apart from the ends reached another way (ADR-0099). The lead itself is unchanged. */
+  pastChain?: boolean;
   /** A lead of a trace the person followed on from a point (ADR-0074): its number on the board. */
   followed?: number;
 }
@@ -548,6 +551,8 @@ export function fromBtc(view: TraceView): Trace {
     path: l.path,
   }));
   const leads = nameLeads(r.direction, r.config.max_hops, unnamed, labelsSeen, view.label_notes?.labels ?? []);
+  if (r.direction === "forward")
+    for (const i of new Set((view.payout_chains ?? []).flatMap((c) => c.leads))) if (leads[i]) leads[i] = { ...leads[i], pastChain: true };
   const node = (n: GraphNode): MNode => ({
     id: n.id,
     chain: "bitcoin",

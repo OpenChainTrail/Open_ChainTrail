@@ -54,6 +54,7 @@ export const BAR_COLOURS: Record<BarTone, string> = {
   flagged: NODE_COLOURS.sanctioned,
   held: NODE_COLOURS.at_rest,
   open: NODE_COLOURS.unexplored,
+  past_chain: NODE_COLOURS.unexplored,
   origin: NODE_COLOURS.mining,
   rest: "#c3ccd3",
 };

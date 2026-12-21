@@ -340,6 +340,7 @@ function outcomeColour(t: Trace, o: Outcome): string {
     case "held":
       return "var(--n-at_rest)";
     case "open":
+    case "past_chain":
       return "var(--n-unexplored)";
     case "exchange":
       return categoryColor("exchange");

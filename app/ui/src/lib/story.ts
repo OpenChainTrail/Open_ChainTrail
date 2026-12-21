@@ -28,7 +28,7 @@ export const QUICK_STEP = 3600;
 export const REST_SAID = 86_400;
 
 /** What an end of the trace is, for the short answer. */
-export type OutcomeGroup = "exchange" | "service" | "mixer" | "flagged" | "held" | "open" | "origin";
+export type OutcomeGroup = "exchange" | "service" | "mixer" | "flagged" | "held" | "open" | "origin" | "past_chain";
 
 export interface Outcome {
   group: OutcomeGroup;
@@ -183,6 +183,8 @@ function groupLabel(g: OutcomeGroup, forward: boolean): string {
       return forward ? "Not followed to its end" : "Not traced further back";
     case "origin":
       return forward ? "Destroyed (burned)" : "Newly created (mined or issued)";
+    case "past_chain":
+      return "Went on through what is possibly a service's payout chain (inferred)";
   }
 }
 
@@ -210,6 +212,8 @@ function groupText(g: OutcomeGroup, share: string, forward: boolean): string {
       return forward ? `${share} was not followed further.` : `${share} was not traced further back.`;
     case "origin":
       return forward ? `${share} was destroyed (burned).` : `${share} was newly created (mined or issued).`;
+    case "past_chain":
+      return `${share} went on through what is possibly a service's payout chain (inferred).`;
   }
 }
 
@@ -247,6 +251,15 @@ function serviceParts(t: Trace, leads: number[], share: string, forward: boolean
     full: `${share} ${verb} services: ${behave}, and ${formatShare(named, total)} at services other than exchanges that a label names or the trace identified (${cats}).`,
     short: `${share} ${verb} services: ${formatShare(unnamed, total)} at ones ${anyLabel ? "found by behaviour" : "no label names"} (an exchange or similar), ${formatShare(named, total)} at named ones other than exchanges.`,
   };
+}
+
+/** The ends past a possible payout chain (ADR-0099), as one part of the answer: what share went
+ * through it, how much of that ended at exchanges (never lost from the answer), and why it is
+ * counted apart. */
+function pastChainText(t: Trace, leads: number[], share: string): string {
+  const atExchanges = leads.filter((i) => outcomeGroup(t.leads[i]!) === "exchange").reduce((s, i) => s + t.leads[i]!.equiv, 0n);
+  const of = atExchanges > 0n ? `, ${formatShare(atExchanges, t.shareBase)} of the traced amount to addresses labelled or detected as exchanges` : "";
+  return `${groupText("past_chain", share, true).slice(0, -1)}${of}. If it is one, the ends after it are that service's payments to other people, so they are counted apart.`;
 }
 
 /** "Still held", with what it counts: only the traced share sits there by the trace's count,
@@ -368,7 +381,7 @@ export function storyAnswer(t: Trace): StoryAnswer {
   t.leads.forEach((l, i) => {
     // Money counted at another start is no end: it is in the ends that start's money reached.
     if (isAtStart(l)) return;
-    const g = outcomeGroup(l);
+    const g = l.pastChain ? "past_chain" : outcomeGroup(l);
     by.set(g, [...(by.get(g) ?? []), i]);
   });
   const byEquiv = byPlaceThenEquiv(t);
@@ -390,6 +403,8 @@ export function storyAnswer(t: Trace): StoryAnswer {
     const text =
       group === "open"
         ? openText(t, leads, share)
+        : group === "past_chain"
+          ? pastChainText(t, leads, share)
         : group === "held"
           ? heldText(t, share)
           : unnamed
@@ -847,7 +862,7 @@ function namedEntity(t: Trace): Named | null {
   const by = new Map<string, { open: bigint; service: bigint; category: MLead["category"]; claim: Claim; openLeads: number[]; serviceLeads: number[] }>();
   t.leads.forEach((l, i) => {
     const service = unnamedService(l);
-    if ((outcomeGroup(l) !== "open" && !service) || !l.address || isAtStart(l)) return;
+    if ((outcomeGroup(l) !== "open" && !service) || !l.address || isAtStart(l) || l.pastChain) return;
     const label = labels.get(l.address);
     if (!label?.entity) return;
     const e = by.get(label.entity) ?? { open: 0n, service: 0n, category: label.category ?? null, claim: label.claim, openLeads: [], serviceLeads: [] };

@@ -384,7 +384,7 @@ export function requestBlocks(t: Trace): Block[] {
   for (const { l, i } of leads.slice(0, REQUEST_LEADS)) {
     const c = describeClaim(l.claim);
     const unknown = l.category === "unknown_service" || l.category === null;
-    const who = `${l.title}${l.category ? `\n${categoryName(l.category)}` : ""}\n${c.kind}${unknown ? "; owner not named: identify it first" : ""}`;
+    const who = `${l.title}${l.category ? `\n${categoryName(l.category)}` : ""}\n${c.kind}${unknown ? "; owner not named: identify it first" : ""}${l.pastChain ? "\nPast a possible payout chain: may be another person's payment" : ""}`;
     const into = serviceTransfers(t, i);
     const basis = isAllocated(t, l) ? "allocated" : "on-chain";
     if (into.length === 0) {
