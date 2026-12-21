@@ -1,0 +1,108 @@
+// One name for one end, everywhere (ADR-0080 addendum): what a lead is called in the lead lists,
+// the Route heading, the Story's "Route to" list, the details, the spoken summary and the reports.
+//
+// Three cases the engine's own title does not say, each worked out from the trace's record and
+// nothing else (`labels_seen`, the label's own record), display only:
+// - A lead the trace did not follow past (a limit) at an address a label names: "Stopped at a
+//   labelled address: <label> (hop limit reached, not followed further)", the Story's own words
+//   for it. It is not an end by the trace's rules (the label's category does not end a trace, or
+//   its confidence is too low to), so it is "stopped at", never "ended at" or "reached".
+// - An end the trace found by behaviour (a busy wallet, a deposit address) whose address carries
+//   a label the trace did not stop on: the name is said with who says it and how sure, "…; one
+//   low-confidence source calls it Coinbase". The end stays an inferred one.
+// - At the Standard level a limit is said in plain words ("the trace stops after 3 steps"); the
+//   exact term ("hop limit reached") stays at Advanced and in reports.
+
+import type { Claim, Direction, EntityCategory, LabelView, LeadKind, StopReason } from "../api/types";
+import { CONFIDENCE_NAMES, historyLimit } from "./meaning";
+import { shortLabel } from "./names";
+
+/** A label as a trace's record carries it. */
+export interface LeadLabel {
+  address: string;
+  entity: string;
+  category: EntityCategory;
+  claim: Claim;
+}
+
+/** Why a lead was not followed, in a few words. `plain`: the Standard level's words. */
+export function stopWords(stop: StopReason, plain: boolean): string {
+  if (historyLimit(stop)) return "too busy to follow";
+  switch (stop.reason) {
+    case "hop_limit":
+      return plain ? "step limit reached" : "hop limit reached";
+    case "budget":
+      return "transaction budget used up";
+    case "error":
+      return "data error";
+    case "stopped":
+      return "trace stopped by you";
+    case "unlisted":
+      return "not listed by the data source";
+    case "at_start":
+      return "counted at another start";
+  }
+}
+
+const isLow = (c: Claim) => c.kind !== "fact" && c.confidence === "low";
+
+/** The kind of a lead that stopped at a labelled address, for lists and tables. */
+export function labelledStopKind(direction: Direction): string {
+  return direction === "forward" ? "Stopped at a labelled address" : "Came from a labelled address";
+}
+
+/** The title of a lead not followed past an address a label names. */
+export function labelledStopTitle(direction: Direction, label: LeadLabel, stop: StopReason, plain: boolean): string {
+  const low = isLow(label.claim) ? " (low-confidence label)" : "";
+  const tail = direction === "forward" ? "not followed further" : "not traced further back";
+  return `${labelledStopKind(direction)}${low}: ${shortLabel(label.entity)} (${stopWords(stop, plain)}, ${tail})`;
+}
+
+/** A hop-limit stop in the Standard level's words, or null where the engine's title stands. */
+export function plainStopTitle(direction: Direction, kind: LeadKind, maxHops: number): string | null {
+  if (kind.kind !== "unexplored" || kind.stop.reason !== "hop_limit") return null;
+  const steps = `the trace stops after ${maxHops} step${maxHops === 1 ? "" : "s"}`;
+  return direction === "forward" ? `Not followed further (${steps})` : `Not traced further back (${steps})`;
+}
+
+/** Who stands behind a label, in two or three words, from its own record (`lib/labelBasis.ts`
+ * says the same at length). */
+function sourceKind(record: Pick<LabelView, "basis"> | null): string {
+  switch (record?.basis ?? null) {
+    case "entity_published":
+      return "the entity's own list";
+    case "official_act":
+      return "an official record";
+    case "research":
+      return "published research";
+    case "derived":
+      return "ChainTrail's own match";
+    case "user":
+      return "your own label";
+    case "ledger":
+      return "read from the ledger";
+    default:
+      return "a third-party label";
+  }
+}
+
+/** "one low-confidence source (published research) calls it “Coinbase”": a label on an end the
+ * trace found by behaviour, said with how sure its source is and who that is. Never the owner. */
+export function possiblyWords(label: LeadLabel, record: Pick<LabelView, "basis"> | null): string {
+  const conf = label.claim.kind === "fact" ? "" : `${CONFIDENCE_NAMES[label.claim.confidence].toLowerCase()}-confidence `;
+  return `one ${conf}source (${sourceKind(record)}) calls it ${shortLabel(label.entity)}`;
+}
+
+/** The title of an end found by behaviour whose address carries a label the trace did not stop on. */
+export function possiblyTitle(title: string, label: LeadLabel, record: Pick<LabelView, "basis"> | null): string {
+  return `${title}; ${possiblyWords(label, record)}`;
+}
+
+const BUSY_RULES = new Set(["service.busy_address", "service.busy_wallet"]);
+
+/** What an end found by behaviour is, in a few words for a sentence that then says a label on it:
+ * "a busy wallet" where the busy-wallet rules found it, else "a wallet that behaves like a service". */
+export function behaviourWords(claim: { kind: string; heuristic?: string }): string {
+  return claim.kind === "inference" && claim.heuristic && BUSY_RULES.has(claim.heuristic) ? "a busy wallet" : "a wallet that behaves like a service";
+}
+

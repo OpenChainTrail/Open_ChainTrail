@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { call } from "../api/client";
 import type { AccountTraceRequest, AccountTraceView, CaseFile, CaseSummary, TraceKind, TraceRequest, TraceView } from "../api/types";
 import { setCurrentCase, useCurrentCase } from "../lib/cases";
-import { aboutEmpty, sessionAbout } from "../lib/reportAbout";
+import { aboutEmpty, sessionAbout, noteSavedTo } from "../lib/reportAbout";
 import { type HeldPicture, restoreHeld, takeHeld, toBase64, traceKey } from "../lib/snips";
 import { toTrace } from "../lib/model";
 import { formatUtcDate } from "../lib/format";
@@ -173,6 +173,8 @@ export function SaveToCase({ save }: { save: Saveable }) {
       // Details given for the reports while the trace was outside a case go with it into a case
       // that has none (ADR-0068); a case's own details are never replaced from here.
       const kept = sessionAbout();
+      // Details typed for it later, still outside the case, follow it there (`carryAbout`).
+      noteSavedTo(id);
       const withAbout = !aboutEmpty(kept) && aboutEmpty(file.about) ? await call("case_update", { id, about: kept }).catch(() => file) : file;
       // Saved traces are appended.
       const added = file.traces[file.traces.length - 1]!;

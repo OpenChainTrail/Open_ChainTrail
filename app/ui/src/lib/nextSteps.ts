@@ -19,6 +19,7 @@ import { formatShare, formatUnitsShort, formatUtc, shortId } from "./format";
 import { CRIME_CATEGORIES, categoryName, historyLimit } from "./meaning";
 import { type MLead, type Trace, isAllocated, isAtStart } from "./model";
 import { duration, serviceTransfers } from "./routeTable";
+import { quoted } from "./names";
 
 /** The kinds of end, for the advice. */
 export type EndingKind =
@@ -376,6 +377,11 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
       );
       break;
     case "limit":
+      // A stop at a labelled address: what the label says first, as a label (one name for one end).
+      if (l.stopLabel)
+        steps.push(
+          `${forward ? "The funds reached" : "The funds came from"} an address labelled ${quoted(l.stopLabel.entity)} (${categoryName(l.stopLabel.category).toLowerCase()}): a label, a lead and not proof of who controls it. Its source and caution are in the details.`,
+        );
       steps.push(
         forward
           ? "The trace stopped at its limit here, not at the end of the trail: continue from there with “Trace onward from here”."
@@ -421,6 +427,8 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
  * into is labelled as an exchange (ADR-0077). A lead, never a fact. */
 export interface LookPastResult {
   reached: boolean;
+  /** No step was taken: the wallet has more movements than a short look reads. */
+  tooBusy?: boolean;
   text: string;
   /** The exchanges the sweep went into, largest first (indexes into `Trace.leads`). */
   leads: number[];
@@ -452,6 +460,7 @@ export function lookPastResult(t: Trace): LookPastResult {
     if (busy)
       return {
         reached: false,
+        tooBusy: true,
         leads,
         text: "This wallet is too busy for a short look past it: it has more movements than the trace reads, so no step was taken and trying again gives the same result. The service stays unnamed here; the police or the service's records may still identify it.",
       };
@@ -479,9 +488,18 @@ export function lookPastResult(t: Trace): LookPastResult {
 export const THROUGH_SERVICE_TEXT =
   "From the service on, each payment is the service's own, made from many customers' pooled funds. The ends below show where the service sent money, not where these funds went: a lead at most. The service's own records say what happened to the deposit; ask the service first.";
 
+/** The same for a backward trace taken further back past a service ("Trace further back anyway"). */
+export const BEHIND_SERVICE_TEXT =
+  "This trace went back past a service, which pools many customers' funds. What lies behind it is the service wallet's own sources: where that wallet got money from, not where the traced money came from as separate coins. Each source is a lead at most. The service's own records say whose account sent the payment; ask the service first.";
+
+/** What "Trace further back anyway" says before it is pressed. */
+export const BEHIND_SERVICE_CAUTION =
+  "A service pools many customers' funds: behind its wallet, which payments in carried these funds is an allocation, not a link. The result shows the wallet's own sources. Records from the service are more reliable. ";
+
 /** The heading and words said first on a trace past a service, or null. */
 export function pastServiceNote(t: Trace, past: PastService): { title: string; text: string } | null {
-  if (!past || t.direction !== "forward") return null;
+  if (!past) return null;
+  if (t.direction !== "forward") return past === "service" ? { title: "Traced further back past a service.", text: BEHIND_SERVICE_TEXT } : null;
   return past === "sweep"
     ? { title: "One step past the sweep.", text: lookPastResult(t).text }
     : { title: "Traced on past a service.", text: THROUGH_SERVICE_TEXT };

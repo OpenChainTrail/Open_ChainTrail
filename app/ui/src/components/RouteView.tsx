@@ -5,11 +5,13 @@
 // The rows are the lines the graph highlights for the lead (lib/routeTable.ts): choosing a
 // row selects its line, and a line chosen on the graph marks its row.
 
-import { useId, useMemo } from "react";
+import { mainRouteHops, routeLengthText } from "../lib/story";
+import { type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import { CHAIN_NAMES } from "../lib/assets";
 import { CROSS_NAMES, crossLabel } from "../lib/cross";
 import { formatShare, formatUtc, shortId } from "../lib/format";
-import { type Trace, RULE_NAMES, addressHref, assetKey, foundBySpend, txHref } from "../lib/model";
+import { type Trace, RULE_NAMES, changeAlsoEnd, addressHref, assetKey, foundBySpend, leadName, txHref } from "../lib/model";
+import { useAdvanced } from "../lib/level";
 import { hopsBeyond } from "../lib/meaning";
 import { shortLabel } from "../lib/names";
 import { type RouteEnd, type RouteRow, LONG_GAP, basisWords, days, routeTable, rowWhat } from "../lib/routeTable";
@@ -78,6 +80,28 @@ function When({ trace, row }: { trace: Trace; row: RouteRow }) {
   );
 }
 
+/** Whether a box that scrolls sideways has more to its right now: for the cue beside the Route
+ * table, so a cut-off table is never a silent one (the UI layout convention: a panel scrolls
+ * inside itself, with a visible sign). */
+function useMoreRight(ref: RefObject<HTMLElement | null>, dep: unknown): boolean {
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const box = ref.current;
+    if (!box) return void setMore(false);
+    const read = () => setMore(box.scrollLeft + box.clientWidth < box.scrollWidth - 1);
+    read();
+    box.addEventListener("scroll", read, { passive: true });
+    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(read);
+    watch?.observe(box);
+    if (box.firstElementChild) watch?.observe(box.firstElementChild);
+    return () => {
+      box.removeEventListener("scroll", read);
+      watch?.disconnect();
+    };
+  }, [ref, dep]);
+  return more;
+}
+
 export function RouteView({
   trace,
   lead: leadIndex,
@@ -98,6 +122,9 @@ export function RouteView({
 }) {
   const t = trace;
   const heading = useId();
+  const scroll = useRef<HTMLDivElement>(null);
+  const moreRight = useMoreRight(scroll, leadIndex);
+  const advanced = useAdvanced();
   const dragProps = useFindingDrag();
   // Built once per trace and lead, not at every render (a selection or a hover).
   const table = useMemo(() => (leadIndex !== null ? routeTable(t, leadIndex) : null), [t, leadIndex]);
@@ -135,7 +162,7 @@ export function RouteView({
     <section className="route-view" aria-labelledby={heading}>
       {map}
       <div className="route-head">
-        <h3 id={heading}>Route to: {lead.title}</h3>
+        <h3 id={heading}>Route to: {leadName(lead, advanced)}</h3>
         <p className="small">
           <Amount units={lead.amount} asset={lead.asset} /> <span className="muted">{formatShare(lead.equiv, t.shareBase)}</span>
           {/* Beside its own share, so the map's larger one for the point does not read as a contradiction. */}
@@ -151,9 +178,7 @@ export function RouteView({
             <>
               {" "}
               after{" "}
-              <Term id="hop">
-                {lead.hops} hop{lead.hops === 1 ? "" : "s"}
-              </Term>
+              <Term id="hop">{routeLengthText(lead.hops, mainRouteHops(table.rows))}</Term>
                 {hopsBeyond(lead.hops, t.config.maxHops)}
               {spend && (
                 <>
@@ -192,7 +217,13 @@ export function RouteView({
       {table.rows.length === 0 ? (
         <p className="muted">No transfer lies between the start of the trace and this lead: the funds are where the trace starts.</p>
       ) : (
-        <div className="route-scroll" role="region" aria-label="Route table" tabIndex={0}>
+        <div className={`route-scroll-wrap${moreRight ? " more-right" : ""}`}>
+        {moreRight && (
+          <p className="route-more-cue small" data-route-more>
+            More columns to the right: scroll the table sideways <span aria-hidden="true">→</span>
+          </p>
+        )}
+        <div className="route-scroll" role="region" aria-label="Route table" tabIndex={0} ref={scroll}>
           <table className={`ledger route-table${crossing ? " route-crossing" : ""}`}>
             <thead>
               <tr>
@@ -217,7 +248,7 @@ export function RouteView({
             <tbody>
               {table.rows.flatMap((r, i) => {
                 const on = selected.has(r.edge);
-                const what = rowWhat(r);
+                const what = rowWhat(r) + changeAlsoEnd(t, r.role, r.to.address);
                 const known = (
                   <>
                     <span className={r.basis === "allocation" ? "tag-allocated" : "route-fact"}>{basisWords(t, r.basis)}</span>
@@ -330,6 +361,7 @@ export function RouteView({
               })}
             </tbody>
           </table>
+        </div>
         </div>
       )}
     </section>

@@ -116,3 +116,27 @@ What they found, in short:
 - Printed workbooks: 23 pages for a trace's (24 for a case's) became 11 for each; the data sheets of up to 28
   columns print a page across per 200 characters, the first column on each, rather than at a size no one can
   read (fitted to one page across, they printed on 5 pages, too small to read).
+
+## Addendum (2026-12-21): the route the report draws, its first page, and links
+
+- **The main route is one path, in order.** The reports' "main route" used to print the first rows of the
+  route's table, which mixed several paths, and then "N more transfers on this route: see the transfer table",
+  a table the short report does not have. It now draws the largest single path of the lead (`routeWays`' first
+  way, as the Story tells it), each step following the one before (`waySteps`, `routeSteps` in
+  `lib/reportParts.ts`). A path longer than the picture holds (`ROUTE_STEPS`, 24) keeps its first and last
+  steps and says in the gap how many steps are left out and where they are. One note says that this is the
+  largest single path, how many other paths and transfers the traced funds also took, and where they are:
+  "in the full report" in the short report, "in the transfer table" in the full one, the workbook's Transfers
+  sheet where the table is cut. Where two pages cannot hold even one step drawn, the short report says the
+  route in one sentence. Nothing is stated that the route table does not state.
+- **Page one's details are asked once.** The first press of "Report for the police" on a trace opens "Details
+  for page one" before the report is made, with "Skip: make the report without them" beside "Keep these and
+  make the report" (`asksAboutFirst` in `lib/reportAbout.ts`, `components/board/police.tsx`). It is asked once
+  for a trace; the Export menu's sheet stays the place to change them. Details given before the trace is saved
+  are carried into the case it is saved to, unless that case already has its own (`carryAbout`).
+- **A link asks before it traces.** A trace page opened by a link, a bookmark or the address bar, with nothing
+  the person pressed in this window, shows the form filled in and one "Trace" button and sends nothing until it
+  is pressed, also when the result is still in memory under another form of the link; a press inside the app
+  traces at once as before (`lib/linkIntent.ts`, `asksBeforeRetrace` in `lib/formFold.ts`). The program keeps
+  the last 16 finished traces, as many as it keeps facts for, and among them a trace whose facts were checked
+  is the last to be dropped (`recent.rs`, `evidence.rs`).

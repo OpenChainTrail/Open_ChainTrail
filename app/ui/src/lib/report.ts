@@ -13,7 +13,7 @@
 // are laid out as a PDF (`pdf.ts`) or written as an HTML file (`html.ts`).
 
 import { busyStartNote, busyStartReportLines } from "./busyStart";
-import { freezeRouteBlocks } from "./freezeRoute";
+import { type FreezeReading, freezeRouteBlocks } from "./freezeRoute";
 import { lookalikeReportLines } from "./lookalike";
 import { FACT_CHECKS, NOT_A_PROMISE, factCheckLine, itemsForRules, rateText } from "./accuracy";
 import { bridgeExitText, cap } from "./bridge";
@@ -32,7 +32,7 @@ import { amountBasis, exactAmount, partialNotes, settingsText } from "./export";
 import { formatInt, formatShare, formatUnits, formatUtc, formatUtcDate } from "./format";
 import { AMBER, DANGER, MUTED, OK } from "./reportStyle";
 import type { AnyTrace } from "./graph";
-import { AT_START_NAME, CONFIDENCE_MEANING, CONFIDENCE_NAMES, atStartText, categoryName, describeClaim, leadKindName } from "./meaning";
+import { AT_START_NAME, CONFIDENCE_MEANING, CONFIDENCE_NAMES, atStartText, categoryName, describeClaim } from "./meaning";
 import { startsNote, startsTableBlocks } from "./starts";
 import {
   type MLead,
@@ -53,6 +53,7 @@ import {
   isAtStart,
   leadShare,
   severalStarts,
+  leadKind,
 } from "./model";
 import { basisTag, labelCaution, labelStatement } from "./labelBasis";
 import { CONFIDENCE_NAMES as FINDING_CONFIDENCE, recordLine } from "./memory";
@@ -102,14 +103,17 @@ export type Block =
   | { kind: "note"; title: string; text: string }
   /** Share bars: one per outcome, its width in thousandths of the traced amount. */
   | { kind: "bars"; rows: { label: string; share: string; permille: number; detail: string; tone?: BarTone }[] }
-  /** A route as boxes and arrows, top to bottom (ADR-0047); `more` rows are not drawn. */
-  | { kind: "route"; title: string; steps: RouteStep[]; more: number }
+  /** A route as boxes and arrows, top to bottom (ADR-0047): one path, start to end; `notes`
+   * say in a line each what else reached the lead and where that is. */
+  | { kind: "route"; title: string; steps: RouteStep[]; notes: string[] }
   | { kind: "pagebreak" };
 
 /** A point of a route and the transfer from it to the next point; a step without a link
- * that is not the last is a gap (the route goes on from another point). */
+ * that is not the last is a gap: `gap` says what is between (steps of the same path left out). */
 export interface RouteStep {
   point: { name: string; address: string | null };
+  /** Said in a gap after this point. */
+  gap?: string;
   link: {
     amount: string;
     what: string;
@@ -286,6 +290,9 @@ export interface TraceContext {
   past?: PastService;
   /** The details the person making the report gave for its first page (ADR-0068). */
   about?: CaseAbout | null;
+  /** What the app read at the address the traced payment went to (ADR-0084, `lib/freezeRead.ts`):
+   * the balance and freeze state with their time; "not_read": asked for and not got. */
+  freeze?: FreezeReading | "not_read" | null;
   /** The traces the person followed on from points of this one on its board (ADR-0074), each
    * printed after it as a part of its own. */
   followed?: FollowedPart[];
@@ -458,7 +465,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   out.push(...busyStartBlocks(t));
   if (!ctx.answered) out.push(...answerBlocks(t));
   out.push(...listingBlocks(t));
-  out.push(...freezeRouteBlocks(t));
+  out.push(...freezeRouteBlocks(t, ctx.freeze));
   // The investigator's pictures, by what they show (ADR-0075): a main route's after it, the 3D
   // view's after the scene, a lead's in its details, the rest under "Your pictures".
   const placed = placeInTrace(ctx.pictures ?? [], t, routeLeads(t), has("lead_details"));
@@ -645,7 +652,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
         ],
         rows: leads.map((l, i) => [
           String(i + 1),
-          `${l.title}\n${leadKindName(l.kind, t.chain)}${l.category ? `, ${categoryName(l.category)}` : ""}${l.address ? `\n${l.address}` : ""}`,
+          `${l.title}\n${leadKind(t, l)}${l.category ? `, ${categoryName(l.category)}` : ""}${l.address ? `\n${l.address}` : ""}`,
           amountText(l),
           leadShare(t, l) ?? "not a share",
           CONFIDENCE_NAMES[l.confidence],
@@ -682,7 +689,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
       out.push({
         kind: "fields",
         rows: [
-          { label: "Kind", value: `${leadKindName(l.kind, t.chain)}${l.category ? `, ${categoryName(l.category)}` : ""}` },
+          { label: "Kind", value: `${leadKind(t, l)}${l.category ? `, ${categoryName(l.category)}` : ""}` },
           ...(l.address ? [{ label: "Address", value: l.address, mono: true }] : []),
           { label: "Amount", value: amountText(l) },
           isAtStart(l)

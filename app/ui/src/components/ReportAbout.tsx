@@ -63,12 +63,16 @@ export function AboutSheet({
   save,
   onClose,
   opener,
+  onSkip,
 }: {
   initial: CaseAbout;
   inCase: boolean;
   save: (a: CaseAbout) => Promise<void>;
   onClose: () => void;
   opener: HTMLElement | null;
+  /** Asked before "Report for the police" is made: the report follows either way, and "Skip"
+   * makes it without them. `save` then keeps the details and makes the report. */
+  onSkip?: () => void;
 }) {
   const [value, setValue] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -79,7 +83,7 @@ export function AboutSheet({
     setError(null);
     try {
       await save(value);
-      onClose();
+      if (!onSkip) onClose();
     } catch (e) {
       setError(e);
     } finally {
@@ -90,7 +94,13 @@ export function AboutSheet({
   // The focus goes back to the Export menu's button: the item that opened the sheet is in the
   // menu, closed by then.
   return (
-    <FormSheet title="Details for page one" onClose={onClose} opener={opener} className="about-sheet">
+    <FormSheet title={onSkip ? "Before the report: details for its first page" : "Details for page one"} onClose={onClose} opener={opener} className="about-sheet">
+      {onSkip && (
+        <p>
+          The police will want to know who the report is for and what happened. All four are optional: fill in what you have, or skip
+          them. You can add or change them later under Export, “Details for page one”.
+        </p>
+      )}
       <p className="muted small">{aboutKeptText(inCase)}</p>
       <form
         onSubmit={(e) => {
@@ -101,11 +111,17 @@ export function AboutSheet({
         <AboutFields value={value} onChange={setValue} disabled={busy} />
         <div className="actions">
           <button type="submit" className="btn primary" disabled={busy}>
-            {busy ? "Saving…" : "Keep these details"}
+            {busy ? "Saving…" : onSkip ? "Keep these and make the report" : "Keep these details"}
           </button>
-          <button type="button" className="btn subtle" disabled={busy} onClick={onClose}>
-            Cancel
-          </button>
+          {onSkip ? (
+            <button type="button" className="btn" disabled={busy} onClick={onSkip} data-about-skip>
+              Skip: make the report without them
+            </button>
+          ) : (
+            <button type="button" className="btn subtle" disabled={busy} onClick={onClose}>
+              Cancel
+            </button>
+          )}
         </div>
         <ErrorBox error={error} />
       </form>

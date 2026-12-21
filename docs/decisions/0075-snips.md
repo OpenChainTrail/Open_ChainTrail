@@ -114,3 +114,8 @@ A picture's file is kept without the details a camera or phone hides in it (posi
 unless the person ticks "Keep the original file"; the fingerprint of point 5 is of the file as kept, and the
 one of the file as added is kept beside it. Imported pictures are cleaned the same way unless their record
 says the original was kept by choice ([ADR-0090](0090-hidden-details-and-imported-text.md)).
+
+## Addendum (2026-12-21)
+
+On the Story the Snip button is off, and why was only in its hover title. The reason now stands beside the
+button ("Not on the Story: it is words"), with the full sentence for screen readers (`components/board/snip.tsx`).

@@ -4,6 +4,11 @@ ChainTrail is a desktop app with no server of its own. **The project collects no
 account, no analytics, no telemetry, no crash reports, and no update check of its own accord (it
 asks for the latest version only when you press "Check for a newer version", below).
 
+One short lookup starts by itself: when a trace ends at a deposit address that a service empties
+and no label names, the app reads one step further (the sweep, and the wallet it went into) from
+the same services the trace asked, about the next transaction. It is listed with the running work
+and can be stopped there.
+
 ## What stays on your computer
 
 - Your case files, notes, findings, bookmarks, activity log, saved traces and their evidence,
@@ -32,6 +37,7 @@ app (kept in `app/ui/src/lib/privacy.ts`; a test checks that this file names eve
 |---|---|---|---|
 | Bitcoin | lookups and traces | mempool.space, then blockstream.info if it does not answer | transactions, addresses and their histories |
 | Bitcoin | Verify facts | mempool.space and blockstream.info (both must agree) | raw transactions, Merkle proofs, block headers |
+| Bitcoin | Verify facts, only when the program was started with a Blockstream key in `CT_BLOCKSTREAM_CLIENT_ID` and `CT_BLOCKSTREAM_CLIENT_SECRET` (no setting does this) | enterprise.blockstream.info in place of blockstream.info; login.blockstream.com | the same facts; the key itself goes to login.blockstream.com, which is told no transaction or address |
 | Ethereum | lookups and traces | eth-mainnet.g.alchemy.com (your key) | transactions, addresses, balances, histories |
 | Ethereum | Verify facts | mainnet.infura.io (your key); ethereum-rpc.publicnode.com when no Infura key is saved; eth-mainnet.g.alchemy.com for traces saved before Ethereum was read from Alchemy | every fact the trace read |
 | Arbitrum, OP Mainnet, Base | lookups and traces | arb-mainnet.g.alchemy.com, opt-mainnet.g.alchemy.com, base-mainnet.g.alchemy.com (your key) | as for Ethereum |
@@ -71,7 +77,8 @@ and terms apply to what it receives. The app identifies itself to these services
 Settings → *Proxy* sends every request through an HTTP, HTTPS, SOCKS5 or SOCKS5h proxy (for
 Tor, `socks5h://127.0.0.1:9050`; socks5h lets the proxy look up host names too). It is saved in
 `settings.json`, a password in it is never shown again, and it applies when ChainTrail starts
-again. A proxy hides your internet address, not what you look up, nor that ChainTrail is asking (the
+again. Until then nothing is sent at all: a proxy you set or change stops every lookup, so none goes out
+around it (removing the proxy does not stop them). A proxy hides your internet address, not what you look up, nor that ChainTrail is asking (the
 User-Agent above). If the saved proxy cannot be read or used when ChainTrail starts, nothing is
 sent until it is put right (Settings then says "Nothing is sent: the proxy in Settings cannot be
 used."); ChainTrail never connects directly instead. Running your own node is

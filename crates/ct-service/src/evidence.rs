@@ -176,6 +176,45 @@ mod tests {
         );
     }
 
+    /// When the store is full, facts without a check go before checked ones, however old.
+    #[test]
+    fn checked_facts_are_not_dropped_before_unchecked_ones() {
+        let store = EvidenceStore::default();
+        let put = || {
+            store.put(Evidence::Bitcoin {
+                recording: Recording::default(),
+            })
+        };
+        let tally = CheckTally {
+            passed: true,
+            wrong: 0,
+            unverified: 0,
+            gaps: 0,
+            verified_at: 1,
+            differs: false,
+            quick: false,
+            answer_passed: false,
+        };
+        let checked = put();
+        store.set_check(&checked, tally);
+        assert!(store.has_check(&checked));
+        let second = put();
+        assert!(!store.has_check(&second));
+        let rest: Vec<String> = (0..KEEP).map(|_| put()).collect();
+        // KEEP + 2 were put: the two oldest unchecked went, the checked one stayed.
+        assert!(store.get(&checked).is_some());
+        assert!(store.get(&second).is_none());
+        assert!(store.get(&rest[0]).is_none());
+        assert!(rest[1..].iter().all(|id| store.get(id).is_some()));
+        // All checked: the oldest goes, never the one just put.
+        for id in &rest[1..] {
+            store.set_check(id, tally);
+        }
+        let newest = put();
+        assert!(store.get(&checked).is_none());
+        assert!(store.get(&newest).is_some());
+    }
+
     /// The borrowing writer writes the same bytes as the owned layout, for both kinds, and
     /// they read back (audit PERF-7).
     #[test]
@@ -283,10 +322,26 @@ impl EvidenceStore {
             answers: None,
             answer: None,
         });
+        // The oldest facts without a check go first: a trace whose facts were checked is
+        // never dropped before an unchecked one (the newest, just put, always stays).
         while items.len() > KEEP {
-            items.pop_front();
+            let older = items.len() - 1;
+            let unchecked = items
+                .iter()
+                .take(older)
+                .position(|h| h.check.is_none() && h.verification.is_none());
+            items.remove(unchecked.unwrap_or(0));
         }
         id
+    }
+
+    /// Whether a check of these facts is held (a quick one counts: it is a check the person ran).
+    pub fn has_check(&self, id: &str) -> bool {
+        self.items
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+            .any(|h| h.id == id && (h.check.is_some() || h.verification.is_some()))
     }
 
     pub fn get(&self, id: &str) -> Option<Arc<Evidence>> {

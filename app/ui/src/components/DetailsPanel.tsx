@@ -4,12 +4,14 @@
 // records and freeze blocks that look transactions up) and account-only parts (assets,
 // swaps, allocation rules, transfers as on chain) are chosen by `trace.source.kind`.
 
+import { routeTable } from "../lib/routeTable";
+import { mainRouteHops, routeLengthText } from "../lib/story";
 import { useEffect, useRef } from "react";
 import type { AccountChain, Claim, LabelView, LeadKind } from "../api/types";
 import { rawEdge, rawLead, rawNode } from "../lib/advanced";
-import { formatInt, formatShare, formatUnitsShort, formatUtc, shortId } from "../lib/format";
+import { formatInt, formatShare, formatUnitsShort, formatUtc, shortId, plural } from "../lib/format";
 import { type Display, edgeById, isGroupId, leadPath, nodeById, nodeForLead } from "../lib/graph";
-import { categoryName, describeClaim, historyLimit, hopsBeyond, leadKindExplanation, leadKindName, roleText } from "../lib/meaning";
+import { categoryName, describeClaim, historyLimit, hopsBeyond, roleText } from "../lib/meaning";
 import {
   type MEdge,
   type MLead,
@@ -26,10 +28,15 @@ import {
   isAtStart,
   isCertain,
   labelRecord,
+  leadKind,
+  leadMeaning,
+  leadName,
   leadShare,
   seedOutputTime,
   txHref,
+  changeAlsoEnd,
 } from "../lib/model";
+import { useAdvanced } from "../lib/level";
 import { DEFAULT_MAX_HISTORY, MAX_STARTS, type Route, continuationTrail, href } from "../lib/route";
 import { LONG_GAP, days } from "../lib/routeTable";
 import { claimRule, combinedReasons, edgeMixed, edgeReasons, leadReasons, leadRecords, reasons, ruleById } from "../lib/rules";
@@ -44,6 +51,7 @@ import { CrossDetails } from "./CrossDetails";
 import { continueRoute } from "../lib/cross";
 import { CHAIN_NAMES } from "../lib/assets";
 import { FreezeBlock } from "./FreezeBlock";
+import { BEHIND_SERVICE_CAUTION } from "../lib/nextSteps";
 import { NextStepsBlock, pastService } from "./NextSteps";
 import { RequestBlock, useOnChainAmount } from "./RequestBlock";
 import type { Selection } from "./GraphCanvas";
@@ -160,9 +168,24 @@ export function nextTrace(t: Trace, node: MNode, lead: MLead | undefined): Next 
 function throughService(n: Next | null): Next | null {
   if (!n) return n;
   const r = n.route;
-  if (r.page === "trace" && r.params?.direction === "forward") return { ...n, route: { ...r, params: { ...r.params, through: true } } };
-  if (r.page === "atrace" && r.params?.direction === "forward") return { ...n, route: { ...r, params: { ...r.params, through: true } } };
+  // Backward too: further back from a trace behind a service is still behind it.
+  if (r.page === "trace" && r.params) return { ...n, route: { ...r, params: { ...r.params, through: true } } };
+  if (r.page === "atrace" && r.params) return { ...n, route: { ...r, params: { ...r.params, through: true } } };
   return n;
+}
+
+/** A backward continuation from an end at a service: named and marked as behind it (ADR-0077). */
+function behindService(n: Next | null, lead: MLead): Next | null {
+  if (!n || n.route.page !== "trace" || !n.route.params) return null;
+  return {
+    ...n,
+    label: "Trace further back anyway",
+    caution:
+      (lead.category === "sanctioned" ? "A sanctioned service: check legal and reporting obligations before acting on these funds. " : "") +
+      BEHIND_SERVICE_CAUTION +
+      (n.caution ?? ""),
+    route: { ...n.route, params: { ...n.route.params, through: true } },
+  };
 }
 
 function nextBitcoin(t: Trace, node: MNode, lead: MLead | undefined): Next | null {
@@ -193,8 +216,10 @@ function nextBitcoin(t: Trace, node: MNode, lead: MLead | undefined): Next | nul
       };
     }
     if (k === "endpoint") {
-      // Backward, an endpoint is where the funds came from: the end of the trail.
-      if (!forward || !node.address) return null;
+      if (!node.address) return null;
+      // Backward, an endpoint is where the funds came from. Further back lies the service
+      // wallet's own sources: the coin it spent on the way, followed with that said first.
+      if (!forward) return behindService(nextBitcoin(t, node, undefined), lead);
       // One deposit transaction: the traced funds it paid to the address (all routes in
       // that transaction), with that deposit's own mixing, not the lead's total.
       const deposits = new Map<string, bigint>();
@@ -519,7 +544,22 @@ function nextAccount(t: Trace, node: MNode, lead: MLead | undefined): Next | nul
       return choose(again, "transfer", all, (p) => seed(p.txid, via, a.contract, p.amount, lead.mixed_in ?? p.mixed));
     }
     if (k === "endpoint") {
-      if (!forward) return null;
+      if (!forward) {
+        // Backward, an end is where the funds came from. Behind a service's wallet lie its own
+        // sources, pooled: offered with that said first, and marked so its result says it too.
+        const via = lead.via;
+        if (!via) return null;
+        const made = partsOf(t.flows.filter((f) => f.from === address && f.to === via && same(f)));
+        const all = made.length > 0 ? made : lead.txid ? [{ txid: lead.txid, to: via, amount: lead.amount, mixed: null }] : [];
+        return choose(
+          "Trace further back anyway",
+          "transfer",
+          all,
+          (p) => through(seed(p.txid, via, a.contract, p.amount, lead.mixed_in ?? p.mixed)),
+          (lead.category === "sanctioned" ? "A sanctioned service: check legal and reporting obligations before acting on these funds. " : "") +
+            BEHIND_SERVICE_CAUTION,
+        );
+      }
       const parts = partsOf(t.flows.filter((f) => f.to === address && same(f)));
       return choose(
         "Trace onward through this service",
@@ -800,7 +840,7 @@ function EdgeDetails({ trace, edgeId, onClose }: { trace: Trace; edgeId: string;
       </p>
       {e.role.role !== "swap" && e.role.role !== "seed" && e.role.role !== "bridge" && (
         <p className="small">
-          <Glossed text={roleText(e.role)} terms={["change"]} />
+          <Glossed text={roleText(e.role) + changeAlsoEnd(trace, e.role, to?.address)} terms={["change"]} />
         </p>
       )}
       {e.note && <p className="small muted">{e.note}</p>}
@@ -1020,7 +1060,7 @@ function RouteTimeline({ trace, lead, onShowRoute }: { trace: Trace; lead: MLead
   return (
     <details className="route-timeline" open={steps.length <= 6}>
       <summary className="small">
-        Route in time ({steps.length} transactions{steps[0]?.time && steps.at(-1)?.time ? `, ${days(Math.abs(steps.at(-1)!.time! - steps[0]!.time!))}` : ""})
+        Route in time ({plural(steps.length, "transaction")}{steps[0]?.time && steps.at(-1)?.time ? `, ${days(Math.abs(steps.at(-1)!.time! - steps[0]!.time!))}` : ""})
       </summary>
       <ol className="evidence">
         {steps.map((st, i) => {
@@ -1070,6 +1110,7 @@ function NodeDetails({
   follow?: FollowHooks;
 }) {
   const t = trace;
+  const advanced = useAdvanced();
   const node =
     selection?.type === "node" ? nodeById(t, selection.id) : selectedLead !== null ? nodeForLead(t, selectedLead) : undefined;
   if (!node) return null;
@@ -1127,7 +1168,7 @@ function NodeDetails({
   // The chosen lead's own title: several leads can end at one address (one per sweep, say),
   // and the node's name is only one of them.
   const title =
-    lead?.title ?? node.entity ?? (node.seed ? "Start of the trace" : node.kind === "transaction" ? "Transaction" : "Address");
+    (lead ? leadName(lead, advanced) : null) ?? node.entity ?? (node.seed ? "Start of the trace" : node.kind === "transaction" ? "Transaction" : "Address");
   const btcView = t.source.kind === "bitcoin" ? t.source.view : null;
   const btcNode = btcView?.graph.nodes.find((n) => n.id === node.id);
   const nodeAsset = node.asset ?? t.seedAsset;
@@ -1146,7 +1187,7 @@ function NodeDetails({
           how sure the identification of this address is. */}
       {lead ? (
         <div className="lead-meta">
-          {(lead.category ?? node.category) && <CategoryTag category={(lead.category ?? node.category)!} />}
+          {(lead.category ?? lead.stopLabel?.category ?? node.category) && <CategoryTag category={(lead.category ?? lead.stopLabel?.category ?? node.category)!} />}
           <Meter confidence={lead.confidence} term />
           <Basis claim={lead.claim} term />
           <RecordTags record={record} />
@@ -1253,7 +1294,7 @@ function NodeDetails({
       {lead && (
         <p className="details-amount">
           <strong>
-            <Term id={leadKindTerm(lead.kind, t.chain === "bitcoin")}>{leadKindName(lead.kind, t.chain)}</Term>:
+            <Term id={leadKindTerm(lead.kind, t.chain === "bitcoin")}>{leadKind(t, lead)}</Term>:
           </strong>{" "}
           <Amount units={lead.amount} asset={lead.asset} />{" "}
           {leadShare(t, lead) !== null && <span className="muted small">{leadShare(t, lead)}</span>}
@@ -1296,7 +1337,7 @@ function NodeDetails({
             </p>
           )}
           <p className="small muted">
-            <Glossed text={leadKindExplanation(lead.kind, lead.category, t.direction, t.chain, lead.title)} terms={EXPLANATION_TERMS} />
+            <Glossed text={leadMeaning(t, lead)} terms={EXPLANATION_TERMS} />
           </p>
           {lead.category && (
             <p className="small">
@@ -1330,9 +1371,7 @@ function NodeDetails({
             ) : (
               <>
                 {spend ? "Found after" : "Reached after"}{" "}
-                <Term id="hop">
-                  {lead.hops} hop{lead.hops === 1 ? "" : "s"}
-                </Term>
+                <Term id="hop">{routeLengthText(lead.hops, leadIndex !== undefined ? mainRouteHops(routeTable(t, leadIndex)?.rows ?? []) : 0)}</Term>
                 {hopsBeyond(lead.hops, t.config.maxHops)}
               </>
             )}

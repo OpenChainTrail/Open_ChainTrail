@@ -48,6 +48,8 @@ export const SHORT_FITS: ShortFit[] = [
   { steps: 2, services: 2 },
   { steps: 2, services: 1 },
   { steps: 1, services: 1 },
+  // The tightest: the route in one line of words, its picture left to the full report.
+  { steps: 0, services: 1 },
 ];
 
 function byEquivDesc(a: MLead, b: MLead): number {
@@ -141,7 +143,7 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
 /** Said at the end: what the short report is and is not. */
 export const SHORT_GUIDE = [
   "Leads are leads, not proof. A name on an address is a label from a third-party source or an inference from behaviour, as stated beside it, never a fact read from the blockchain. Transactions, addresses, times and amounts marked on-chain are facts anyone can look up; an amount marked allocated is a share under the trace's rule, where the traced funds were mixed with other funds.",
-  "This is the short version. The full report from the same trace (Export, “Save report (PDF)”) holds every lead and transfer, the graph, the rules behind each inference, the check of the facts and what the trace could not follow. Hand both over where you can.",
+  "This is the short version. The full report from the same trace (Export, “Save full report (PDF)”) holds every lead and transfer, the graph, the rules behind each inference, the check of the facts and what the trace could not follow. Hand both over where you can.",
 ];
 
 /** The short report on one trace. */
@@ -179,7 +181,7 @@ export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
   blocks.push(...answerBlocks(t).filter((b) => !(b.kind === "text" && isStartsNote(b.text))));
   // Sanctions labels' listing dates, as in the full report (review 5, finding 8).
   blocks.push(...listingBlocks(t));
-  blocks.push(...freezeRouteBlocks(t));
+  blocks.push(...freezeRouteBlocks(t, ctx.freeze));
   // The traces followed on from it are in the full report only (ADR-0074): said, never left out unsaid.
   const followed = ctx.followed ?? [];
   if (followed.length > 0)
@@ -197,15 +199,27 @@ export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
       text: `The full report has ${formatInt(pictures)} picture${pictures === 1 ? "" : "s"} of this trace's views taken by the person making this report, each with what it shows and its fingerprint.`,
     });
   const lead = shortRouteLead(t);
-  const route = lead !== null ? routeSteps(t, lead, fit.steps) : null;
-  if (lead !== null && route) {
+  const route = lead !== null ? routeSteps(t, lead, Math.max(1, fit.steps), true) : null;
+  if (lead !== null && route && fit.steps === 0) {
+    const l = t.leads[lead]!;
+    const whole = routeSteps(t, lead, Number.MAX_SAFE_INTEGER, true)!;
+    const n = whole.steps.filter((x) => x.link).length;
+    const first = whole.steps[0]!.point;
+    const last = whole.steps[whole.steps.length - 1]!.point;
+    const at = (p: typeof first) => (p.address ? `${p.name} (${p.address})` : p.name);
+    blocks.push({ kind: "heading", level: 2, text: "The main route" });
+    blocks.push({
+      kind: "text",
+      text: `The route ${t.direction === "backward" ? "from" : "to"} the lead “${l.title}” (${formatShare(l.equiv, t.shareBase)} of the traced amount) runs from ${at(first)} to ${at(last)} in ${formatInt(n)} step${n === 1 ? "" : "s"}. The full report pictures each step with its transaction, amount and time.`,
+    });
+  } else if (lead !== null && route) {
     const l = t.leads[lead]!;
     blocks.push({ kind: "heading", level: 2, text: "The main route" });
     blocks.push({
       kind: "route",
       title: `Route ${t.direction === "backward" ? "from" : "to"} the lead “${l.title}” (${formatShare(l.equiv, t.shareBase)} of the traced amount)`,
       steps: route.steps,
-      more: route.more,
+      notes: route.notes,
     });
     blocks.push({
       kind: "text",

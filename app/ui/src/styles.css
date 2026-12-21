@@ -3727,6 +3727,13 @@ kbd {
   font-size: var(--text-l);
 }
 
+/* A line under the answer that is not the trace's own: a document's claim, a look one step on. */
+.story-note {
+  color: var(--muted);
+  font-size: var(--text-m);
+  max-width: 90ch;
+}
+
 /* The one sentence under the headline and, beside it, "Amounts are shares" as a chip that opens
    its sentence in place (ADR-0089). */
 .story-lede {
@@ -3752,6 +3759,22 @@ details.fold.story-chip > summary {
 
 details.fold.story-chip[open] {
   flex-basis: 100%;
+}
+
+/* A documented case: what its court document says of the addresses reached, marked as the
+   document's claim (never the trace's finding). */
+.story-document {
+  display: grid;
+  gap: 4px;
+  max-width: 78ch;
+}
+.story-document ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+}
+.story-end-place {
+  margin: 0;
 }
 
 details.fold.story-chip > p {
@@ -5810,6 +5833,16 @@ table.ledger td.tick-cell input {
 .freeze-route p {
   margin: 0;
 }
+/* First in the Story: its place is kept while the address is read, about the height of its line
+   and fold at the Story's width, so the answer below does not jump (ADR-0084 addendum). */
+.story-freeze-first > .freeze-route {
+  margin: 0 0 12px;
+  max-width: 90ch;
+}
+.freeze-route-wait {
+  min-height: 7.5em;
+  align-content: start;
+}
 
 /* A look-alike address (ADR-0059): both addresses in full, what they share strong and what
    differs plain, so the difference is where the eye lands. */
@@ -6327,4 +6360,124 @@ a.mono,
   .tray-item {
     grid-template-columns: 1fr;
   }
+}
+
+/* An account transaction page opens with what it paid and "Follow it" (ADR-0081 addendum). */
+.follow-box {
+  display: grid;
+  gap: 10px;
+}
+.follow-one {
+  font-size: var(--text-l);
+}
+.follow-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.follow-rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+.follow-tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.follow-tick input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex: none;
+}
+.follow-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* The Route table beside the results panel at 1024 and 1280 px, and at 200% zoom: smaller
+   cells, the date over the time and words that wrap, so it fits its box; where a table still
+   does not (a long label, a narrower board), the box scrolls and says so (ADR-0082 addendum). */
+.route-scroll-wrap {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.route-more-cue {
+  margin: 0;
+  justify-self: end;
+  color: var(--ink);
+  font-weight: 600;
+}
+.route-scroll-wrap.more-right .route-scroll {
+  border-right: 3px solid var(--amber);
+}
+.route-scroll-wrap {
+  container-type: inline-size;
+}
+@container (max-width: 800px) {
+  table.route-table {
+    min-width: 0;
+    font-size: var(--text-s);
+  }
+  table.route-table td,
+  table.route-table th {
+    padding: 6px 6px;
+  }
+  table.route-table td:nth-child(4),
+  table.route-table td:nth-child(5),
+  table.route-table td:nth-child(6),
+  table.route-table td:nth-child(7) {
+    min-width: 0;
+  }
+  table.route-table td:nth-child(3) {
+    min-width: 9ch;
+  }
+  /* The date over the time (never inside either: each is one word). */
+  table.route-table td:nth-child(3) .mono {
+    white-space: normal;
+  }
+  table.route-table .route-known-under {
+    min-width: 0;
+  }
+}
+
+/* The trace forms' id field shows the whole id (64 or 66 characters): it takes the room left on
+   its row and goes to a row of its own where that is too little (ADR-0082 addendum). */
+.trace-form .field:has(> input[data-field="hash"]),
+.trace-form .field:has(> input[name="txid"]) {
+  flex: 1 1 64ch;
+  min-width: min(64ch, 100%);
+  max-width: 80ch;
+}
+.trace-form .field input[data-field="hash"],
+.trace-form .field input[name="txid"] {
+  width: 100%;
+  font-family: var(--mono);
+  font-size: var(--text-s);
+}
+
+
+/* Why Snip is greyed on this tab, beside it (never only a hover title). */
+.snip-why {
+  align-self: center;
+  padding: 4px 6px 0;
+  color: var(--muted);
+}
+
+/* The question before a link traces stands above the form: the form keeps its own height and
+   the board below takes the rest. */
+.workspace:has(> .retrace-ask) {
+  grid-template-rows: auto auto 1fr;
 }

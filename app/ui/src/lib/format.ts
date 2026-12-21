@@ -180,6 +180,12 @@ export function formatInt(n: number | bigint): string {
   return s.startsWith("-") ? "-" + groupThousands(s.slice(1)) : groupThousands(s);
 }
 
+/** "1 lead", "3 leads", "1,204 leads": the one helper for a count with its word, on screen and
+ * in a spoken line (never "1 leads"). */
+export function plural(n: number, one: string, many = `${one}s`): string {
+  return `${formatInt(n)} ${n === 1 ? one : many}`;
+}
+
 /** A count as the source gave it: "at least N" when the source counted only that far. */
 export function formatCount(n: number, atLeast?: boolean): string {
   return atLeast ? `at least ${formatInt(n)}` : formatInt(n);

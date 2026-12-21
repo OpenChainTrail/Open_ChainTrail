@@ -748,6 +748,8 @@ export interface SettingsView {
   proxy_in_use?: string | null;
   /** The saved proxy could not be read or used at start: this run sends nothing. */
   proxy_unusable?: boolean;
+  /** A proxy was set or changed since the start: nothing is sent until ChainTrail starts again. */
+  proxy_pending?: boolean;
 }
 
 /** What "Forget my data" removed. */

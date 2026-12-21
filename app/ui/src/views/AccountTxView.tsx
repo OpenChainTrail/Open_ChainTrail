@@ -1,16 +1,18 @@
 // An Ethereum or Tron transaction: who sent it, whether it succeeded, its fee and method, and
 // every value movement in it (native, internal and token transfers), each traceable.
 
+import { useEffect, useRef, useState } from "react";
 import { call } from "../api/client";
 import type { AccountChain, AccountTxView as View, TransferView } from "../api/types";
 import { AccountWho, AssetTag, OtherEvmChains, transferKindHelp, transferKindName } from "../components/account";
 import { SourceLine } from "../components/Advanced";
 import { Amount, CopyButton, ErrorBox, Loading, useLoad } from "../components/bits";
 import { CHAIN_NAMES, sameAsset } from "../lib/assets";
-import { describeMethod, formatAmount, formatInt, formatUtc, shortId } from "../lib/format";
+import { describeMethod, formatAmount, formatInt, formatUnitsShort, formatUtc, shortId } from "../lib/format";
 import { calledText, standardMethod } from "../lib/methods";
 import { href } from "../lib/route";
 import { useAdvanced } from "../lib/level";
+import { type TxStart, startRoute, togetherPlan, txStarts } from "../lib/txStarts";
 
 /** Net change per asset for one address in the transaction (from its transfers). */
 function netChanges(tx: View, address: string): { asset: TransferView["asset"]; net: bigint }[] {
@@ -66,6 +68,109 @@ function TraceButtons({ chain, tx, t }: { chain: AccountChain; tx: View; t: Tran
   );
 }
 
+/** The box that opens the page (as the Bitcoin page's "Which address did you pay?", ADR-0081):
+ * what the transaction paid, with "Follow it" as the main action. One start: said in a
+ * sentence. Several: a row each, and the ticked ones together as one trace (ADR-0095). */
+function FollowBox({ chain, tx }: { chain: AccountChain; tx: View }) {
+  const starts = txStarts(chain, tx);
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
+  const primary = useRef<HTMLAnchorElement>(null);
+  const one = starts.length === 1;
+  // A looked-up transaction with one payment: the focus is on "Follow it", ready for Enter.
+  // Nothing starts by itself; a focus the person put somewhere on the page is left alone.
+  useEffect(() => {
+    const at = document.activeElement;
+    if (one && (!at || at === document.body || at.id === "main" || !at.closest(".page"))) primary.current?.focus({ preventScroll: true });
+  }, [one, tx.hash]);
+  if (starts.length === 0) return null;
+  const plan = togetherPlan(chain, tx, starts, ticked);
+  const tick = (key: string, on: boolean) => {
+    const next = new Set(ticked);
+    if (on) next.add(key);
+    else next.delete(key);
+    setTicked(next);
+  };
+  const buttons = (s: TxStart, first: boolean) => (
+    <span className="follow-actions">
+      <a ref={first ? primary : undefined} className={first ? "btn primary" : "btn"} data-act="follow" href={href(startRoute(chain, tx, s, "forward"))} title={`Follow the ${s.asset.symbol} this transaction paid to ${s.to}`}>
+        Follow it
+      </a>
+      <a className="btn" data-act="came-from" href={href(startRoute(chain, tx, s, "backward"))} title={`Trace back where the ${s.asset.symbol} paid to ${s.to} came from`}>
+        Where it came from
+      </a>
+    </span>
+  );
+  const paid = (s: TxStart) => (
+    <>
+      <strong>
+        {formatUnitsShort(s.amount, s.asset.decimals)} {s.asset.symbol}
+      </strong>{" "}
+      to{" "}
+      <span className="mono nowrap" title={s.to}>
+        {shortId(s.to, 8, 6)}
+      </span>
+      {s.transfers > 1 ? ` in ${formatInt(s.transfers)} transfers` : ""}
+    </>
+  );
+  return (
+    <section className="panel which-paid follow-box" aria-labelledby="follow-head">
+      {one ? (
+        <>
+          <h2 id="follow-head">Follow this payment</h2>
+          <p className="follow-one">This transaction paid {paid(starts[0]!)}.</p>
+          <div className="actions">{buttons(starts[0]!, true)}</div>
+        </>
+      ) : (
+        <>
+          <h2 id="follow-head">Which payment do you want to follow?</h2>
+          <p className="small">
+            This transaction made {formatInt(starts.length)} payments. Follow the one you made; tick two or more of one asset to follow them
+            together as one trace.
+          </p>
+          <ul className="follow-rows">
+            {starts.map((s, k) => (
+              <li key={s.key}>
+                <label className="follow-tick">
+                  <input type="checkbox" checked={ticked.has(s.key)} onChange={(e) => tick(s.key, e.target.checked)} />
+                  <span>{paid(s)}</span>
+                </label>
+                {buttons(s, k === 0)}
+              </li>
+            ))}
+          </ul>
+          {plan.count > 0 && (
+            <div className="tick-bar" role="status" aria-label="Payments ticked">
+              {plan.forward && plan.backward ? (
+                <>
+                  <a className="btn primary" data-act="trace-together" href={href(plan.forward)}>
+                    Follow these {formatInt(plan.count)} payments together
+                  </a>
+                  <a className="btn" data-act="together-came-from" href={href(plan.backward)}>
+                    Where they came from
+                  </a>
+                  <span className="small tick-bar-line">{plan.line}</span>
+                </>
+              ) : (
+                <span className="small tick-bar-line">{plan.refusal ?? `${formatInt(plan.count)} payment ticked. Tick one more to follow them together.`}</span>
+              )}
+              <button type="button" className="btn subtle" onClick={() => setTicked(new Set())}>
+                Clear ticks
+              </button>
+            </div>
+          )}
+        </>
+      )}
+      <details className="fold">
+        <summary>What following does</summary>
+        <p className="small muted">
+          “Follow it” traces where that money went next, step by step; “Where it came from” traces the sender's funds back. The transfers are
+          on-chain facts; names on addresses come from third-party labels. Nothing is sent until you press one.
+        </p>
+      </details>
+    </section>
+  );
+}
+
 export function AccountTxView({ chain, hash }: { chain: AccountChain; hash: string }) {
   const { data: tx, error, loading } = useLoad(() => call("account_tx", { chain, hash }), [chain, hash]);
   const sender = tx ? netChanges(tx, tx.from) : [];
@@ -91,6 +196,7 @@ export function AccountTxView({ chain, hash }: { chain: AccountChain; hash: stri
         <ErrorBox error={error} />
         {tx && (
           <>
+            <FollowBox chain={chain} tx={tx} />
             <section className="panel">
               <dl className="facts">
                 <div className="fact">

@@ -753,7 +753,9 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [x] Privacy controls (independent review 2026-12-13, suggestion 9; security m1–m4): Settings lists who sees
       your lookups, per chain and action, from one list (`lib/privacy.ts`; each chain on the start page links
       to its part; PRIVACY.md and the README print the same hosts, a test checks them against the code); a
-      proxy (HTTP, HTTPS, SOCKS5, SOCKS5h) for every request, checked, saved, applied from the next start;
+      proxy (HTTP, HTTPS, SOCKS5, SOCKS5h) for every request, checked, saved, applied from the next start
+      (from 2026-12-21, until that start no request is sent at all: a proxy set or changed stops every lookup,
+      and Settings says so; removing one does not);
       Forget my data (cache, log and recent list; case files kept, with where they are); no addresses or
       hashes in log warnings, the log kept under 2 MiB with one older copy; traces from an imported case
       file marked until Verify facts passes on this computer
@@ -1097,6 +1099,20 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       of the whole trace and a compass to the start; speed capped, level horizon, no bobbing, the rings still,
       reduce motion jumps from stop to stop, far points simpler past 150 points (`lib/firstPerson.ts`,
       `components/Scene3D.tsx`, `e2e/fp.e2e.mjs`)
+- [x] The look past a sweep without being asked (ADR-0077 addendum of 2026-12-21): where the answer's first lead is
+      an unnamed swept deposit address, the one-step look starts when the trace finishes, as its own task in the
+      strip, its outcome one line under the headline (`lib/autoLook.ts`, `components/AutoLook.tsx`; the demo's
+      `&sweep=1`)
+- [x] Further back from a service, backward (ADR-0077 addendum of 2026-12-21): "Trace further back anyway" at a
+      backward end at a service, with the pooled-funds warning, marked `via=service`; its result says first that
+      what lies behind is the wallet's own sources (`nextTrace`, `BEHIND_SERVICE_TEXT`)
+- [x] The freeze route first in the Story, its place kept; a busy start said in a sentence of the answer there
+      (ADR-0084 and ADR-0066 addenda of 2026-12-21: `storyFreezeAddress`, `busyClause`)
+- [x] One name for one end (ADR-0080 addendum of 2026-12-21): `lib/leadNames.ts`, `leadName`/`leadKind`/
+      `leadMeaning` in `lib/model.ts`; the results panel's groups are the Story's bars; a place reached through
+      many coins once in "Route to" (`routeChoices`); a documented case's court document said as its claim
+      (`documentSays` in `lib/documented.ts`); a Low name on a busy wallet with its caveat (`possiblySays`);
+      change at an end said in one line (`changeAlsoEnd`), hop counts by `routeLengthText`, counts by `plural`
 - [x] Past a service, a payment is the service's own (ADR-0077): "Look one step past the sweep" only at a sweep of
       deposits (deposit-address rules, a consolidation), one step, with the time between the payment and its
       sweep; never at a busy wallet or a payout; a trace taken on through a service (`via=service`) says so first
@@ -1233,6 +1249,22 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       out, else a plain refusal); the reports list the starts, their sum and what is counted once, the workbook
       a Starts sheet; a made-up trace of three payments with one paying into another for the demo, tests and
       `e2e/starts.e2e.mjs`
+
+- [x] Fixes from outside reviews of the pages and reports (2026-12-21): the reports' main route is the largest
+      single path in order, with the steps and paths left out counted and where they are (`routeSteps` in
+      `lib/reportParts.ts`, ADR-0089 addendum); a report prints the freeze reading with its time and source
+      (`lib/freezeRead.ts`, ADR-0084 addendum); "Details for page one" asked on the first press of the police
+      report and carried into the case (`lib/reportAbout.ts`); an Ethereum or Tron transaction page opens with
+      "Follow this payment" (`lib/txStarts.ts`, ADR-0081 addendum); a link asks before it traces, 16 finished
+      traces kept, a checked one dropped last (`lib/linkIntent.ts`, `recent.rs`); the Route table fits or says
+      there is more to the right, the id field shows the whole id (ADR-0082 addendum); Snip's reason on the
+      Story is in sight (ADR-0075 addendum); a proxy set since the start stops every request until the next
+      start (`ct_providers::set_proxy_pending`); the privacy list names enterprise.blockstream.info and
+      login.blockstream.com, asked only with a Blockstream key in the environment; messages name a file by
+      its name, never its whole path (`short_path` in `ct-service/src/error.rs`)
+- [ ] Still open from the same reviews: a shortened address can break across two lines in the Story and the
+      lead panels (it is plain text there); the graph at 200% zoom shows part of itself; the PDF reports are
+      not tagged for screen readers
 
 ## Working with more than one AI (ADR-0097)
 - [x] Rules for Claude sessions and GitHub Copilot CLI on one repository: `AGENTS.md`, `.github/copilot-instructions.md`,

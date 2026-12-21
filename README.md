@@ -218,7 +218,9 @@ set a proxy (Settings → *Proxy*: HTTP, HTTPS, SOCKS5 or SOCKS5h, for example T
 as Settings → *Who sees your lookups* lists it:
 
 - Bitcoin: mempool.space, and blockstream.info (as a fallback, and as the second source for
-  *Verify facts*).
+  *Verify facts*). Only when the program is started with a Blockstream key in its environment
+  (`CT_BLOCKSTREAM_CLIENT_ID`, `CT_BLOCKSTREAM_CLIENT_SECRET`; no setting does this), *Verify facts* asks
+  enterprise.blockstream.info in its place, and login.blockstream.com is sent the key.
 - Ethereum: eth-mainnet.g.alchemy.com with your key; *Verify facts* mainnet.infura.io with your key
   (ethereum-rpc.publicnode.com without one).
 - Arbitrum, OP Mainnet, Base: arb-mainnet.g.alchemy.com, opt-mainnet.g.alchemy.com,

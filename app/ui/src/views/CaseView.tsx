@@ -15,7 +15,7 @@ import { Announce } from "../components/Announce";
 import { CHAIN_NAMES } from "../lib/assets";
 import { currentCase, rerunRoute, setCurrentCase, shortDigest } from "../lib/cases";
 import { download } from "../lib/export";
-import { formatInt, formatUtc, shortSeed } from "../lib/format";
+import { formatInt, formatUtc, shortSeed, plural } from "../lib/format";
 import { noteSubject } from "../lib/memory";
 import { type Route, go, href } from "../lib/route";
 import { neighbourControl, useFocusLater } from "../lib/focus";
@@ -438,7 +438,7 @@ function SavedTraceItem({ file, entry: t, onError }: { file: CaseFile; entry: Ca
       <p className="small">
         {CHAIN_NAMES[t.chain]}, {t.direction === "forward" ? "where the funds went" : "where the funds came from"}:{" "}
         <span className="mono">{shortSeed(t.seed)}</span>, <Amount units={t.seed_amount} asset={{ symbol: t.symbol, decimals: t.decimals }} />.{" "}
-        {formatInt(t.leads)} lead{t.leads === 1 ? "" : "s"}, {formatInt(t.endpoints)} endpoint{t.endpoints === 1 ? "" : "s"}.
+        {plural(t.leads, "lead")}, {plural(t.endpoints, "endpoint")}.
         {t.partial && <strong> Partial results (stopped, or data errors).</strong>}
       </p>
       {isImported(t) && (

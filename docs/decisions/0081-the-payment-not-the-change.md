@@ -37,3 +37,11 @@ Display only: the change rule, its confidence and the trace are unchanged.
 - A whole-transaction trace is still one click away, and it says plainly what it includes.
 - The change rule can be wrong (it is an inference). The page says so, and every output keeps its own
   "Trace this output".
+
+## Addendum (2026-12-21): Ethereum and Tron transaction pages
+
+An account transaction's page had two small links for tracing. It now opens with one box, "Follow this
+payment" (or "Which payment do you want to follow?" where the transaction moves several amounts), a row per
+transfer with "Follow it" and "Where it came from"; with exactly one transfer the button has the focus. Several
+transfers of one asset can be ticked and traced together as one trace (ADR-0095); ticks of different assets
+are refused in plain words (`lib/txStarts.ts`, `FollowBox` in `views/AccountTxView.tsx`).

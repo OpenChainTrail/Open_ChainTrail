@@ -14,7 +14,7 @@ import { type Provenance, leadsTable, provenance } from "./export";
 import { formatUtc, plainUnits } from "./format";
 import type { AnyTrace } from "./graph";
 import { CONFIDENCE_NAMES, categoryName, describeClaim } from "./meaning";
-import { type Trace, LABEL_PLACE_WORDS, labelPlace, labelRecord, severalStarts, toTrace, traceLabels } from "./model";
+import { type Trace, changeAlsoEnd, LABEL_PLACE_WORDS, labelPlace, labelRecord, severalStarts, toTrace, traceLabels } from "./model";
 import { isStartsNote, startRows } from "./starts";
 import { labelCaution, labelStatement } from "./labelBasis";
 import { ABOUT_HEADING } from "./reportAbout";
@@ -181,6 +181,8 @@ export function reportSheet(doc: ReportDoc): Sheet {
         let step = 0;
         b.steps.forEach((s, i) => {
           const next = b.steps[i + 1];
+          // Steps of the path left out here: said in a row of its own, in the picture's words.
+          if (!s.link && next && s.gap) line(s.gap, "small");
           if (!s.link || !next) return;
           step += 1;
           const at = (p: typeof s.point) => (p.address ? `${p.name}\n${p.address}` : p.name);
@@ -193,7 +195,7 @@ export function reportSheet(doc: ReportDoc): Sheet {
             { v: `${s.link.when}\n${s.link.tx}`, style: "mono" },
           ]);
         });
-        if (b.more > 0) line(`${b.more} more transfer${b.more === 1 ? "" : "s"} on this route: see the Transfers sheet.`, "small");
+        for (const n of b.notes) line(n, "small");
         break;
       }
       case "pagebreak":
@@ -317,7 +319,7 @@ export function transfersTable(view: AnyTrace): Table {
           f.certain !== null && f.certain !== undefined ? plainUnits(f.certain, f.asset.decimals) : "",
         ]
       : [f.from_coin ?? "", f.to_coin ?? "", plainUnits(f.amount, 8)]),
-    flowRoleText(f.role),
+    flowRoleText(f.role) + changeAlsoEnd(t, f.role, f.to),
     f.peel ? "yes" : "",
     f.mixed_in ?? "",
     f.note ?? "",

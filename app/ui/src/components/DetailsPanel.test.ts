@@ -7,6 +7,10 @@ import { nodeForLead } from "../lib/graph";
 import { MAX_STARTS, isAtStart, toTrace } from "../lib/model";
 import { href, parseRoute } from "../lib/route";
 import several from "../../fixtures/synthetic-eth_trace_several.json";
+import btcBackward from "../../fixtures/btc_trace_backward.json";
+import type { TraceView } from "../api/types";
+import { BEHIND_SERVICE_TEXT, pastServiceNote } from "../lib/nextSteps";
+import { pastServiceBlocks } from "../lib/report";
 import { busyForm, nextTrace, tooBusyToFollow } from "./DetailsPanel";
 
 describe("continuing a trace from a node", () => {
@@ -171,3 +175,51 @@ describe("no trace on where the history limit stops it at once (ADR-0088 part C)
     expect(tooBusyToFollow(t, t.leads[1])).toBeNull();
   });
 });
+
+describe("further back from a backward trace that stopped at a service (ADR-0077)", () => {
+  it("offers “Trace further back anyway” at a likely service, with the pooled-funds warning, marked", () => {
+    const t = toTrace(tronSdny as unknown as AccountTraceView);
+    const ends = t.leads.map((l, i) => ({ l, i })).filter((x) => x.l.kind.kind === "endpoint" && /busy wallet/.test(x.l.title));
+    expect(ends.length).toBe(5);
+    // One of the five has more token transfers than the trace's history limit reads: there the
+    // page says so and offers the form with the limit to raise, marked the same way.
+    const busy = ends.filter((x) => tooBusyToFollow(t, x.l) !== null);
+    expect(busy.length).toBe(1);
+    expect(nextTrace(t, nodeForLead(t, busy[0]!.i)!, busy[0]!.l)).toBeNull();
+    expect(href(busyForm(t, nodeForLead(t, busy[0]!.i)!, busy[0]!.l)!)).toContain("via=service");
+    for (const { l, i } of ends.filter((x) => !busy.includes(x))) {
+      const next = nextTrace(t, nodeForLead(t, i)!, l)!;
+      expect(next).not.toBeNull();
+      expect(next.label).toMatch(/^Trace further back anyway/);
+      expect(next.caution).toContain("A service pools many customers' funds");
+      expect(next.caution).toContain("the wallet's own sources");
+      const r = next.route;
+      if (r.page !== "atrace" || !r.params) throw new Error("no params");
+      expect(r.params.direction).toBe("backward");
+      expect(r.params.through).toBe(true);
+      expect(BigInt(r.params.share ?? "0")).toBeGreaterThan(0n);
+      expect(href(r)).toContain("via=service");
+      // The trace it starts is the transfer the service's wallet made on the way.
+      expect(t.flows.some((f) => f.txid === r.params!.hash && f.from === l.address && f.to === r.params!.to)).toBe(true);
+    }
+  });
+
+  it("Bitcoin too: the coin the service's wallet spent on the way, marked", () => {
+    const t = toTrace(btcBackward as unknown as TraceView);
+    const i = t.leads.findIndex((l) => l.kind.kind === "endpoint" && l.category !== "mixer");
+    expect(i).toBeGreaterThan(-1);
+    const next = nextTrace(t, nodeForLead(t, i)!, t.leads[i]!);
+    expect(next?.label).toBe("Trace further back anyway");
+    expect(next?.caution).toContain("A service pools many customers' funds");
+    expect(next && href(next.route)).toMatch(/dir=backward.*via=service|via=service.*dir=backward/);
+  });
+
+  it("its result says first that what lies behind is the wallet's own sources", () => {
+    const t = toTrace(tronSdny as unknown as AccountTraceView);
+    expect(pastServiceNote(t, "service")).toEqual({ title: "Traced further back past a service.", text: BEHIND_SERVICE_TEXT });
+    expect(BEHIND_SERVICE_TEXT).toContain("not where the traced money came from as separate coins");
+    expect(pastServiceNote(t, "sweep")).toBeNull();
+    expect(JSON.stringify(pastServiceBlocks(t, "service"))).toContain("Traced further back past a service.");
+  });
+});
+

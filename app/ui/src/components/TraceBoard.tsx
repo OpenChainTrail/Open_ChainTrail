@@ -23,7 +23,7 @@ import { type BoardView, levelViews, moreViews, shownView, storeBoardView } from
 import { type Camera, sameCamera } from "../lib/camera";
 import { partialNotes } from "../lib/export";
 import { useFactCheck } from "../lib/factCheck";
-import { formatInt } from "../lib/format";
+import { plural } from "../lib/format";
 import { isGroupId, nodeForLead } from "../lib/graph";
 import { type UnderView, useLayout } from "../lib/layout";
 import { useAdvanced } from "../lib/level";
@@ -367,7 +367,7 @@ function Board({
   // Hidden, the bar says what is waiting in the panel.
   const waiting = [
     detailsShown && (selection || selectedLead !== null) ? "details of what is selected" : null,
-    `${formatInt(trace.leads.length)} lead${trace.leads.length === 1 ? "" : "s"}`,
+    plural(trace.leads.length, "lead"),
     check.verifying ? "the facts are being checked" : checked ? "the result of the check of the facts" : null,
   ]
     .filter((x) => x !== null)
@@ -399,6 +399,9 @@ function Board({
               onClose={() => ex.setPicturesOpen(false)}
               opener={opener}
             />
+          )}
+          {police.asking !== false && (
+            <AboutSheet initial={ex.about ?? EMPTY_ABOUT} inCase={ex.inCase} save={police.keepAndMake} onSkip={police.skip} onClose={police.cancel} opener={police.asking ?? opener} />
           )}
           {ex.aboutOpen && (
             <AboutSheet initial={ex.about ?? EMPTY_ABOUT} inCase={ex.inCase} save={ex.keepAbout} onClose={() => ex.setAboutOpen(false)} opener={opener} />

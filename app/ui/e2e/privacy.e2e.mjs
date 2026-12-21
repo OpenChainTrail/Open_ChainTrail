@@ -90,9 +90,13 @@ try {
   await proxy.getByLabel("Proxy address").fill("socks5h://me:secret@127.0.0.1:9050");
   await proxy.getByRole("button", { name: "Save", exact: true }).click();
   await proxy.getByText("applies when ChainTrail starts again").waitFor({ timeout: 5000 });
+  check(
+    ((await proxy.locator("[data-proxy-pending]").textContent()) ?? "").startsWith("Nothing is sent until ChainTrail starts again"),
+    "a proxy saved while ChainTrail runs: the page says nothing is sent until the next start",
+  );
   const proxyText = (await proxy.textContent()) ?? "";
   check(proxyText.includes("socks5h://me:(password hidden)@127.0.0.1:9050") && !proxyText.includes("secret"), "a saved proxy is shown without its password");
-  check(proxyText.includes("This run connects directly"), "it says this run still connects directly");
+  check(!proxyText.includes("This run connects directly"), "it no longer says this run connects directly: nothing goes out around the proxy");
   await proxy.getByRole("button", { name: "Remove proxy" }).click();
   await proxy.getByLabel("Proxy address").waitFor({ timeout: 5000 });
   check(!((await proxy.textContent()) ?? "").includes("127.0.0.1:9050 is saved"), "the proxy can be removed");

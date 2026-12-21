@@ -6,6 +6,80 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ## Unreleased (on main)
 
+**Reports and pages that say what they mean**
+- The route picture in a report is now one path from start to end, in order: the largest single path the money
+  took. Where steps or other paths are left out, the report says how many and where to find them. It used to
+  mix several paths and point to a table the short report does not have.
+- A report of a trace of a token its issuer can freeze (USDT, for one) prints what ChainTrail read at the address the payment went to: what it held,
+  whether the issuer had frozen it, and the time of that reading.
+- The first time you press "Report for the police", ChainTrail asks for the details of its first page (who
+  made it, a reference). You can skip them. Details you give before saving a trace go into the case with it.
+- An Ethereum or Tron transaction's page opens with "Follow this payment": one button where the transaction
+  moved one amount, a short list where it moved several.
+- Opening a link to a trace no longer starts the trace by itself. The page shows what it would trace and one
+  "Trace" button; nothing is sent before you press it. ChainTrail also keeps the last 16 results in memory
+  (it was 8), so going back to a result shows it again without a new trace.
+- The Route table no longer cuts its last columns off without a word: it fits where it can, and says "More
+  columns to the right" where it cannot. The transaction id field on the trace forms shows the whole id.
+- On the Story, the greyed Snip button says why beside it.
+
+**Privacy**
+- A proxy you set or change in Settings now stops every lookup until you start ChainTrail again. Before, the
+  lookups went on without the proxy until the restart.
+- "Who sees your lookups" also names two Blockstream hosts that are asked only when the program is started
+  with a Blockstream key (no setting does this).
+- Error messages name a file by its name only, never the whole path with your account's name in it.
+
+**The look past a deposit address runs by itself**
+- When a trace's answer is a deposit address that a service empties and no label names, the short look one
+  step past it now starts on its own when the trace finishes. It is listed with the running work and can be
+  stopped. What it found is one line under the answer: the wallet it was swept into is labelled as an exchange
+  (a label, not proof), or it is not labelled either. The trace's own answer and report do not change, and a
+  busy wallet is still never looked past.
+
+**A weak name on a busy wallet is said, with its caveat**
+- Where the trace finds a busy wallet by its behaviour and a low-confidence source names that address, the
+  answer and the lead now say so: "reached a busy wallet; one low-confidence source (a third-party label) calls
+  it Coinbase (possibly, not confirmed)". The end stays an inference and no confidence is raised.
+
+**Further back from a service**
+- A trace back in time that ends at a service's wallet now offers "Trace further back anyway". It warns first
+  that a service pools many customers' funds, and its result says first that what lies behind is the wallet's
+  own sources, not the traced money as separate coins.
+
+**Words that agree with themselves**
+- Where an output is called likely change and its address is also one of the trace's ends, the Route table, the
+  details and the reports' transfer tables say both in one line instead of two things in two places.
+- A lead's hop count and its main route's are said together where they differ ("shortest route 2 hops, main
+  route 4"), in the Route heading, the details and the Story.
+- Counts are singular where there is one ("1 lead", "1 transaction").
+- At the Standard level an end is headed "Where it ended", a limit is "step limit reached", and the chip beside
+  the answer reads "Amounts are split by share". The exact terms stay at Advanced and in reports.
+
+**What to do today comes first**
+- On a trace of a token its issuer can freeze (USDT, USDC), the line that says the address paid still holds it
+  and can be frozen now stands first in the Story, and its place is kept while it loads so the page does not
+  jump. Where that address is also a busy wallet, the answer says so in one sentence ("These amounts are
+  shares, because the address you paid behaves like a busy wallet (inferred)") with the explanation a click away.
+
+**One name for one end**
+- Where a trace stops at an address a label names before its limits let it go on, every place now calls it the
+  same thing the Story does: "Stopped at a labelled address: … (step limit reached, not followed further)". That
+  is the lead's name in the lists, the Route heading, the "Route to" list, the details, the spoken summary and
+  the reports. It is still not an end by the trace's rules, and it is never counted as an exchange.
+- The results panel's summary groups are the Story's own bars, with the same words and shares. The line read
+  out when a trace finishes names the answer's first bar instead of "0 endpoints".
+- A trace back in time that reaches the same address through many coins lists that address once in "Route to",
+  with its whole share and the number of coins, and the board opens on the largest source.
+- A backward headline no longer prints two nearly equal shares side by side: it says how far back the money was
+  traced, then what it passed through on the way.
+- For the documented cases on the start page, the Story says what the court document says about the addresses
+  the trace reaches, marked "The document's claim", never as the app's finding. The three addresses of the Silk
+  Road forfeiture complaint carry labels from that document (low confidence, with a caution, never an end).
+- Several coins at one address are one line in "Route to", with their share together, and the Story opens on
+  the largest place.
+- At the Standard level a step limit is said in plain words ("the trace stops after 3 steps"); the exact term
+  stays at Advanced and in reports.
 **More of the guesses are measured**
 - The Accuracy page has three new measured rows. Bitcoin change detection is measured on 1,010 payments
   where a public contract (WBTC's) states which output was the payment: of the guesses the trace uses, 7 of

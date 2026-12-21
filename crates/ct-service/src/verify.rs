@@ -488,6 +488,7 @@ impl AppService {
                 .as_deref()
                 .map(ct_providers::proxy_for_display),
             proxy_unusable: ct_providers::configured_proxy_error().is_some(),
+            proxy_pending: ct_providers::proxy_pending().is_some(),
         }
     }
 

@@ -48,7 +48,10 @@ import type {
 import { NATIVE } from "./assets";
 import { type CrossFacts, type CrossStatus, crossFacts, crossLabel } from "./cross";
 import { formatShare, formatUnitsShort, shortId } from "./format";
-import { leadTitle } from "./meaning";
+import { leadKindExplanation, leadKindName, leadTitle } from "./meaning";
+import { labelledStopKind, labelledStopTitle, plainStopTitle, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
+import { quoted } from "./names";
+import { categoryName } from "./meaning";
 import { href } from "./route";
 
 export interface MAsset {
@@ -175,7 +178,20 @@ export interface MBridgeExit {
 
 export interface MLead {
   kind: LeadKind;
+  /** Its name in every list, heading and report (`lib/leadNames.ts`): the engine's title, or
+   * the words for a stop at a labelled address or a label on an end found by behaviour. */
   title: string;
+  /** The same in the Standard level's plain words, where they differ ("the trace stops after
+   * 3 steps" for "hop limit reached"); read through `leadName`. */
+  plain?: string;
+  /** Not followed past this address (a limit), and a label names it: the label. Not an end by
+   * the trace's rules; said as "stopped at a labelled address", in the label's colour. */
+  stopLabel?: MLabelSeen | null;
+  /** An end the trace found by behaviour whose address carries a label the trace did not stop
+   * on (a low-confidence one): the label, said with its source. The end stays inferred. */
+  possibly?: MLabelSeen | null;
+  /** That label in words for a sentence: "one low-confidence source (a third-party label) calls it Coinbase". */
+  possiblySays?: string;
   category: EntityCategory | null;
   address: string | null;
   via: string | null;
@@ -324,6 +340,78 @@ function withStartLabels(nodes: MNode[], labels: MLabelSeen[]): MNode[] {
   });
 }
 
+// ---- one name for one end (lib/leadNames.ts) ---------------------------------------------------
+
+/** A lead's name on screen: the plain words at the Standard level, the exact ones at Advanced. */
+export function leadName(l: Pick<MLead, "title" | "plain">, advanced: boolean): string {
+  return advanced ? l.title : (l.plain ?? l.title);
+}
+
+/** Names every lead once, from the trace's own record: a stop at a labelled address, a label on
+ * an end found by behaviour, a limit in plain words. Nothing but the names changes. */
+function nameLeads(
+  direction: Direction,
+  maxHops: number,
+  leads: MLead[],
+  seen: MLabelSeen[],
+  records: { address: string; label: LabelView }[],
+): MLead[] {
+  const labels = new Map(seen.filter((l) => l.entity && l.claim.kind !== "fact").map((l) => [l.address, l]));
+  return leads.map((l) => {
+    const label = l.address ? labels.get(l.address) : undefined;
+    if (l.kind.kind === "unexplored" && !isAtStart(l)) {
+      if (label)
+        return {
+          ...l,
+          stopLabel: label,
+          title: labelledStopTitle(direction, label, l.kind.stop, false),
+          plain: labelledStopTitle(direction, label, l.kind.stop, true),
+        };
+      const plain = plainStopTitle(direction, l.kind, maxHops);
+      return plain ? { ...l, plain } : l;
+    }
+    const byBehaviour = l.kind.kind === "endpoint" && l.claim.kind === "inference" && (l.category === null || l.category === "unknown_service");
+    if (byBehaviour && label) {
+      const record = label.claim.kind === "attribution" ? (records.find((r) => r.address === label.address && r.label.pack === (label.claim as { source: string }).source)?.label ?? null) : null;
+      return { ...l, possibly: label, possiblySays: possiblyWords(label, record), title: possiblyTitle(l.title, label, record) };
+    }
+    return l;
+  });
+}
+
+/** Said after "likely change" where the address the output paid is also one of the trace's ends
+ * (a service found by its behaviour or named by a label): both findings in one line, since the
+ * change rule reads one transaction's shape and the end rule the address, and neither rules the
+ * other out. Empty where the two do not meet. */
+export function changeAlsoEnd(t: Pick<Trace, "leads">, role: { role: string }, to: string | null | undefined): string {
+  if (role.role !== "change" || !to) return "";
+  const end = t.leads.find((l) => l.kind.kind === "endpoint" && l.address === to);
+  if (!end) return "";
+  const conf = end.claim.kind === "fact" ? "" : `, ${end.claim.confidence} confidence`;
+  return `; the same address is also an end of this trace (${end.title}${conf}): two findings about one address, by different rules`;
+}
+
+/** A lead's kind in a word or two, for lists and tables: a stop at a labelled address is called
+ * that, never only "Not followed". */
+export function leadKind(t: Pick<Trace, "chain" | "direction">, l: Pick<MLead, "kind" | "stopLabel">): string {
+  return l.stopLabel ? labelledStopKind(t.direction) : leadKindName(l.kind, t.chain);
+}
+
+/** What a lead's kind means, in a sentence or two (the details and the Story's end). */
+export function leadMeaning(t: Pick<Trace, "chain" | "direction">, l: MLead, plain = false): string {
+  // At the Standard level a limit is said without the trade's words (the exact ones at Advanced
+  // and in reports).
+  if (plain && !l.stopLabel && l.kind.kind === "unexplored" && !isAtStart(l) && (l.kind.stop.reason === "hop_limit" || l.kind.stop.reason === "budget"))
+    return `The trace did not ${t.direction === "backward" ? "trace this money further back" : "follow this money further"} (${stopWords(l.kind.stop, true)}). That is a limit of the trace, not a place the money ${t.direction === "backward" ? "came from" : "ended"}.`;
+  if (l.stopLabel && l.kind.kind === "unexplored") {
+    const s = l.stopLabel;
+    const conf = s.claim.kind === "fact" ? "" : `, ${s.claim.confidence} confidence`;
+    const back = t.direction === "backward";
+    return `${back ? "These funds came from" : "These funds reached"} an address labelled ${quoted(s.entity)} (${categoryName(s.category).toLowerCase()}${conf}; a label, not a finding), and the trace did not ${back ? "trace them further back" : "follow them further"} (${stopWords(l.kind.stop, false)}). The trace stopped here; by its rules this is not an end, so the funds may have ${back ? "come from further back" : "moved on"}.`;
+  }
+  return leadKindExplanation(l.kind, l.category, t.direction, t.chain, l.title);
+}
+
 // ---- several starts (ADR-0095) ----------------------------------------------------------------
 
 /** The most starts one trace takes (`ct_trace::btc::MAX_STARTS`). */
@@ -439,7 +527,8 @@ const big = (n: number | string | null | undefined): bigint => BigInt(n ?? 0);
 
 export function fromBtc(view: TraceView): Trace {
   const r = view.report;
-  const leads: MLead[] = r.leads.map((l) => ({
+  const labelsSeen: MLabelSeen[] = r.labels_seen.map((l) => ({ address: l.address.value, entity: l.entity, category: l.category, claim: l.claim }));
+  const unnamed: MLead[] = r.leads.map((l) => ({
     kind: l.kind,
     title: leadTitle(l.title, l.kind),
     category: l.category,
@@ -458,6 +547,7 @@ export function fromBtc(view: TraceView): Trace {
     claim: l.claim,
     path: l.path,
   }));
+  const leads = nameLeads(r.direction, r.config.max_hops, unnamed, labelsSeen, view.label_notes?.labels ?? []);
   const node = (n: GraphNode): MNode => ({
     id: n.id,
     chain: "bitcoin",
@@ -475,7 +565,7 @@ export function fromBtc(view: TraceView): Trace {
         ? {
             index: n.lead.index,
             kind: n.lead.kind,
-            title: n.lead.title,
+            title: leads[n.lead.index]?.title ?? n.lead.title,
             confidence: n.lead.confidence,
             equiv: big(n.lead.amount),
             others: n.lead.others,
@@ -519,7 +609,7 @@ export function fromBtc(view: TraceView): Trace {
       note: f.note,
       mixed_in: f.mixed_in ?? null,
     })),
-    labelsSeen: r.labels_seen.map((l) => ({ address: l.address.value, entity: l.entity, category: l.category, claim: l.claim })),
+    labelsSeen,
     startLabels: startLabels(view.label_notes),
     listings: view.label_notes?.listings ?? [],
     labelRecords: view.label_notes?.labels ?? [],
@@ -689,7 +779,8 @@ export function fromAccount(view: AccountTraceView): Trace {
         }
       : c;
   const certainOf = (v: string | undefined): bigint | null => (v === undefined ? null : big(v));
-  const leads: MLead[] = r.leads.map((l) => {
+  const labelsSeen: MLabelSeen[] = r.labels_seen.map((l) => ({ address: l.address.value, entity: l.entity, category: l.category, claim: l.claim }));
+  const unnamed: MLead[] = r.leads.map((l) => {
     const certain = certainOf(l.certain);
     const claim = claimOf(l.claim, certain !== null && certain > 0n && certain >= big(l.amount));
     return {
@@ -720,6 +811,7 @@ export function fromAccount(view: AccountTraceView): Trace {
       })),
     };
   });
+  const leads = nameLeads(r.direction, r.config.max_hops, unnamed, labelsSeen, view.label_notes?.labels ?? []);
 
   // Swaps, and the edges they replace.
   const swaps = findSwaps(view);
@@ -958,7 +1050,9 @@ export function fromAccount(view: AccountTraceView): Trace {
       n.entity = l.title;
       n.category = l.category;
       n.confidence = l.confidence;
-      n.label = (l.title.split(":")[0] ?? l.title).trim();
+      // The point's own name: without what a label on it possibly says (that is in its details).
+      const own = l.possibly ? (l.title.split(";")[0] ?? l.title) : l.title;
+      n.label = (own.split(":")[0] ?? own).trim();
     }
     if (!n.lead) {
       n.lead = { index: i, kind: l.kind, title: l.title, confidence: l.confidence, equiv: l.equiv, others: [] };
@@ -1080,7 +1174,7 @@ export function fromAccount(view: AccountTraceView): Trace {
       note: f.note,
       mixed_in: f.mixed_in ?? null,
     })),
-    labelsSeen: r.labels_seen.map((l) => ({ address: l.address.value, entity: l.entity, category: l.category, claim: l.claim })),
+    labelsSeen,
     startLabels: startLabels(view.label_notes),
     listings: view.label_notes?.listings ?? [],
     labelRecords: view.label_notes?.labels ?? [],

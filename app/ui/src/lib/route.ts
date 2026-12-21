@@ -7,6 +7,7 @@
 // Glossary: #/glossary  #/glossary/<term>
 // Accuracy: #/accuracy  #/accuracy/<measured row id>
 
+import { noteIntent } from "./linkIntent";
 import { CHAIN_NAMES, isEvm, NATIVE } from "./assets";
 import { useEffect, useState } from "react";
 import type { AccountChain, AllocationRule, Chain, Direction } from "../api/types";
@@ -530,6 +531,8 @@ export function sameTrace(a: TraceParams, b: TraceParams): boolean {
 }
 
 export function go(route: Route): void {
+  // Asked for here, now (a button, the lookup): a trace link among them may start by itself.
+  noteIntent(href(route));
   window.location.hash = href(route);
 }
 

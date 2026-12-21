@@ -2,7 +2,9 @@
 // the results panel and the Export menu, and its line: the check's progress while the report
 // waits for it, "Save it now, without the check", and where the report went.
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { CaseAbout } from "../../api/types";
+import { aboutAsked, aboutEmpty, asksAboutFirst } from "../../lib/reportAbout";
 import { type FactCheck, checkKeyOf } from "../../lib/factCheck";
 import type { Trace } from "../../lib/model";
 import { POLICE_TITLE, type ReportCheck, policeReports, policeText } from "../../lib/policeReport";
@@ -31,9 +33,33 @@ export function usePoliceReport(trace: Trace, check: FactCheck, ex: Exports, sai
     last.current = state;
     if (state.kind === "saved" || state.kind === "failed" || (state.kind === "checking" && state.early)) said(policeText(state) ?? "");
   }, [state, said]);
+  // The details for page one (ADR-0068) are asked for the first time the report is made for a
+  // trace, with a plain "Skip": a report downloaded at once never said they exist.
+  const [asking, setAsking] = useState<HTMLElement | null | false>(false);
+  const make = () => policeReports.run(key, reportCheck(), ex.shortPdfWith);
   return {
     state,
-    run: () => policeReports.run(key, reportCheck(), ex.shortPdfWith),
+    run: () => {
+      if (!asksAboutFirst(key, ex.about)) return make();
+      setAsking(document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    },
+    /** The details are being asked for before the report: the control to give the focus back to. */
+    asking,
+    /** Keeps the details where they belong, then makes the report. */
+    keepAndMake: async (a: CaseAbout) => {
+      if (!aboutEmpty(a)) await ex.keepAbout(a);
+      aboutAsked(key);
+      setAsking(false);
+      make();
+    },
+    /** Makes the report without them, and does not ask again for this trace. */
+    skip: () => {
+      aboutAsked(key);
+      setAsking(false);
+      make();
+    },
+    /** Closes the question: no report is made, and it is asked again the next time. */
+    cancel: () => setAsking(false),
     saveNow: () => void policeReports.saveUnchecked(key, ex.shortPdfWith),
     forget: () => policeReports.forget(key),
   };

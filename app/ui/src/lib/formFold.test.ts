@@ -33,14 +33,16 @@ describe("a trace shown again", () => {
   });
 });
 
-describe("a trace link opened again (review 5, m9)", () => {
-  it("asks before reading everything anew, only where it was shown before and is no longer held", () => {
-    expect(asksBeforeRetrace(true, false, false)).toBe(true);
-    // Followed for the first time, still held, or the demo's recorded traces: no question.
-    expect(asksBeforeRetrace(false, false, false)).toBe(false);
-    expect(asksBeforeRetrace(true, true, false)).toBe(false);
-    expect(asksBeforeRetrace(true, false, true)).toBe(false);
-    expect(RETRACE_ASK).toContain("nothing has been read yet");
+describe("a trace link opened without a click here", () => {
+  it("asks before reading anything unless it was asked for in this window just now, is still held, or is the demo's", () => {
+    // A new window, a reload, the history, a pasted link: asked first.
+    expect(asksBeforeRetrace(false, false, false)).toBe(true);
+    // A "Trace…" link pressed here, a result still held, the demo's recorded traces: no question.
+    expect(asksBeforeRetrace(true, false, false)).toBe(false);
+    expect(asksBeforeRetrace(false, true, false)).toBe(false);
+    expect(asksBeforeRetrace(false, false, true)).toBe(false);
+    expect(RETRACE_ASK).toContain("Nothing has been read yet");
+    expect(RETRACE_ASK).toContain("pressing Trace sends the trace's lookups");
   });
 });
 

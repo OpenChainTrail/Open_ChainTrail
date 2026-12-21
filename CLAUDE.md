@@ -181,6 +181,25 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   only); a lead of several transfers followed whole, `nextTrace` in `components/DetailsPanel.tsx`; address pages'
   ticked payments, `lib/tickStarts.ts` + `components/TickBar.tsx`; the workbook's Starts sheet; the made-up traces
   `fixtures/synthetic-eth_trace_several*.json`, checked by `lib/starts.test.ts` and `e2e/starts.e2e.mjs`
+- Pages and reports that start or state a trace: the account transaction page's "Follow this payment" box, `lib/txStarts.ts`
+  + `FollowBox` in `views/AccountTxView.tsx`; a trace link not pressed in this window asks before tracing, `lib/linkIntent.ts`
+  with `asksBeforeRetrace` (mock mode only with `&ask=1`); `recent.rs` keeps the last 16 finished traces, a checked one
+  dropped last; the reports' main route is the largest single path in order, `routeSteps` in `lib/reportParts.ts` (from
+  `routeWays`' first way); `lib/freezeRead.ts` the one read of the address paid, shared by the Story and the reports
+  (`TraceContext.freeze`); the police button asks for the page-one details once per trace (`asksAboutFirst`, `carryAbout`
+  in `lib/reportAbout.ts`); a proxy set or changed since start stops every request until the next start
+  (`ct_providers::set_proxy_pending`, `SettingsView.proxy_pending`); a message names a file, never its whole path
+  (`short_path`, `file_name` in `ct-service/src/error.rs`)
+- One name for one end (ADR-0080 addendum): `lib/leadNames.ts` (`leadName`, `leadKind`, `leadMeaning`, `changeAlsoEnd`),
+  applied by `nameLeads` in `lib/model.ts`, so lists, the Route heading, "Route to", details, the spoken summary and
+  reports say a not-followed lead at a labelled address as the Story does ("Stopped at a labelled address…", never an
+  end, never counted as an exchange; a Low name on a busy wallet said with its caveat); `routeChoices`,
+  `routeLengthText`, `finishedSummary` in `lib/story.ts`; `documentSays` in `lib/documented.ts`, a documented case's
+  court claims in the Story, as the document's; `lib/autoLook.ts` + `components/AutoLook.tsx`, the look one step past a
+  sweep made by itself after a trace that just finished (ADR-0077 addendum; the demo's `&sweep=1`); backward
+  "Trace further back anyway" past a service, `BEHIND_SERVICE_TEXT` in `lib/nextSteps.ts`; the freeze route first in a
+  forward Story of a freezable token, its place kept, `storyFreezeAddress` in `components/FreezeRoute.tsx`, the busy
+  start folded into a sentence, `busyClause` in `lib/busyStart.ts` (ADR-0084 and ADR-0066 addenda)
 - Privacy in the UI: `lib/privacy.ts` is the one list of hosts per chain and action (Settings' "Who sees your
   lookups", `components/Privacy.tsx`, linked from the start page; a new host in the code needs its line there,
   in PRIVACY.md and in the README: `privacy.test.ts` checks all three); `lib/imported.ts` the imported-trace mark;

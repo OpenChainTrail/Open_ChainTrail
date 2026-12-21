@@ -11,10 +11,11 @@
 // is "labelled", a service found by behaviour "behaves like" one, "possibly" where a label is
 // only a possibility; where amounts are shares the Story says so beside the headline (`sharesNote`).
 
+import { behaviourWords } from "./leadNames";
 import { formatInt, formatShare, formatUnits, formatUnitsShort } from "./format";
 import { categoryName } from "./meaning";
 import type { Trace } from "./model";
-import { quoted, shortLabel } from "./names";
+import { labelName, quoted, shortLabel } from "./names";
 import type { PastService } from "./nextSteps";
 import { type Outcome, type StoryAnswer, unnamedService } from "./story";
 
@@ -83,11 +84,17 @@ const sum = (t: Trace, leads: number[]) => leads.reduce((s, i) => s + t.leads[i]
 function points(t: Trace, o: Outcome, labelled: Map<string, string>): Point[] {
   if (o.named)
     return [
-      {
-        equiv: o.equiv,
-        phrase: `stopped at an address labelled ${quoted(shortLabel(o.named.entity))} (not followed further)`,
-        brief: `stopped at an address labelled ${quoted(shortLabel(o.named.entity))}`,
-      },
+      o.named.count > 1
+        ? {
+            equiv: o.equiv,
+            phrase: `stopped at ${o.named.count} addresses that labels name and was not followed further`,
+            brief: `stopped at ${o.named.count} addresses that labels name`,
+          }
+        : {
+            equiv: o.equiv,
+            phrase: `stopped at an address labelled ${labelName(o.named.entity)} and was not followed further`,
+            brief: `stopped at an address labelled ${labelName(o.named.entity)}`,
+          },
     ];
   switch (o.group) {
     case "exchange":
@@ -127,10 +134,11 @@ function servicePoints(t: Trace, o: Outcome, labelled: Map<string, string>): Poi
   if (possibly.length > 0) {
     const entities = [...new Set(possibly.map((i) => labelled.get(t.leads[i]!.address ?? "")!))];
     const one = entities.length === 1 ? quoted(shortLabel(entities[0]!)) : null;
+    const first = t.leads[possibly[0]!]!;
     out.push({
       equiv: sum(t, possibly),
       phrase: one
-        ? `reached a wallet that behaves like a service; a label calls it ${one} (possibly, to be confirmed)`
+        ? `reached ${behaviourWords(first.claim)}; ${first.possiblySays ?? `a label calls it ${one}`} (possibly, not confirmed)`
         : "reached wallets that behave like a service (an exchange or similar); a label on some of them is only a possibility",
       brief: one ? `reached a service a label calls ${one} (possibly)` : "reached wallets that behave like a service, a label on some only a possibility",
     });

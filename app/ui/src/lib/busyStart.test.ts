@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AccountTraceView, BusyStartView } from "../api/types";
 import ethExchange from "../../fixtures/eth_trace_exchange10.json";
 import ethBackward from "../../fixtures/synthetic-eth_trace_backward.json";
-import { busyCounts, busyStartNote, busyStartReportLines } from "./busyStart";
+import { busyClause, busyCounts, busyStartNote, busyStartReportLines } from "./busyStart";
 import { fromAccount } from "./model";
 import { busyStartBlocks, traceBlocks } from "./report";
 import { shortReport } from "./reportShort";
@@ -37,6 +37,15 @@ describe("a busy wallet at the start of a trace (ADR-0066)", () => {
     expect(n.means).toContain("this address and this payment");
     // Never a fact about the owner.
     expect(`${n.short} ${n.means}`).not.toMatch(/\bis an exchange\b|belongs to|is owned by/);
+  });
+
+  it("in a sentence of the answer it is still an inference, and never \"you\" for someone else's payment", () => {
+    const n = busyStartNote(fromAccount(busyView))!;
+    expect(busyClause(n, true)).toBe("These amounts are shares, because the address you paid behaves like a busy wallet (inferred).");
+    expect(busyClause(n, false)).toBe("These amounts are shares, because the address paid behaves like a busy wallet (inferred).");
+    expect(busyClause({ ...n, stopped: true }, false)).toBe(
+      "The trace could not go past the address paid: it behaves like a busy wallet (inferred) with more movements than this trace reads.",
+    );
   });
 
   it("a trace that stopped there says the funds were not followed, and that a retry gives the same", () => {

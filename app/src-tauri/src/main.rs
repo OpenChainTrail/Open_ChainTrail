@@ -512,7 +512,7 @@ async fn save_case_export(
             .map_err(|e| ServiceError::internal(e.to_string()))?;
         // Through a temporary file: a file already there is replaced whole or not at all.
         ct_service::write_export(&path, json).map_err(|e| {
-            ServiceError::internal(format!("could not save {}: {e}", path.display()))
+            ServiceError::internal(format!("could not save {}: {e}", path.file_name().unwrap_or_default().to_string_lossy()))
         })?;
         Ok(Some(path.display().to_string()))
     })
@@ -545,7 +545,7 @@ async fn save_export(app: tauri::AppHandle, req: SaveRequest) -> Result<Option<S
         };
         let path = path.into_path().map_err(|e| e.to_string())?;
         ct_service::write_export(&path, &bytes)
-            .map_err(|e| format!("could not save {}: {e}", path.display()))?;
+            .map_err(|e| format!("could not save {}: {e}", path.file_name().unwrap_or_default().to_string_lossy()))?;
         Ok(Some(path.display().to_string()))
     })
     .await

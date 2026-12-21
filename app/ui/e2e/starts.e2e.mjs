@@ -187,6 +187,32 @@ try {
   const wide = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
   check(wide, "the page does not scroll sideways with the bar shown");
 
+  // An account transaction's page opens with the box that follows its payment: one transfer,
+  // one button with the focus; several transfers, a row each, and ticks of different assets
+  // are refused in words.
+  await page.goto(`${BASE}/?mock=1#/tron/tx/26e235cb572f4241f3d6d87970baed8f169cca5b138d1b377441a4831c0ebd13`);
+  await page.waitForSelector(".follow-box", { timeout: 15000 });
+  check((await page.locator('.follow-box [data-act="follow"]').count()) === 1, "a transaction of one transfer has one \"Follow it\" button");
+  await page.goto(`${BASE}/?mock=1#/ethereum/tx/0xa6af382cafb137182c399f5172663c94e1bad6ccdadf2c495ccf2938d1398b1e`);
+  await page.waitForSelector(".follow-box .follow-rows input", { timeout: 15000 });
+  const ticks = page.locator(".follow-rows input");
+  check((await ticks.count()) >= 2, "a transaction of several transfers lists each with a tick box");
+  await ticks.nth(0).check();
+  await ticks.nth(1).check();
+  check((await page.locator('.follow-box [data-act="trace-together"]').count()) === 0 && ((await page.locator(".follow-box .tick-bar").textContent()) ?? "").trim().length > 0, "ticked transfers of two assets are not traced together, and the box says why");
+
+  // A link opened from outside asks before it traces (mock mode asks only with &ask=1): the form
+  // is filled in, one "Trace" button, no result until it is pressed.
+  {
+    const cold = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await cold.goto(`${BASE}/?mock=1&ask=1#/trace?${TRACE}&run=1`);
+    await cold.waitForSelector(".retrace-ask", { timeout: 15000 });
+    check((await cold.locator(".story-headline").count()) === 0, "a trace link opened from outside shows no result and asks first");
+    await cold.locator(".retrace-ask button").click();
+    check(await cold.waitForSelector(".story-headline", { timeout: 30000 }).then(() => true, () => false), "\"Trace\" then runs it");
+    await cold.close();
+  }
+
   check(errors.length === 0, `no errors in the page${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
   await browser.close();
 } catch (e) {

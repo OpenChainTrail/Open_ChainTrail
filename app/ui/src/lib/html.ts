@@ -173,7 +173,7 @@ function block(b: Block, next: () => number, h: Heading): string {
     case "bars":
       return barsHtml(b.rows);
     case "route":
-      return routeSvg(b.title, b.steps, b.more);
+      return routeSvg(b.title, b.steps, b.notes);
     case "pagebreak":
       return `<hr class="page">`;
 
@@ -242,12 +242,15 @@ function lines(text: string, n: number): string[] {
   return out;
 }
 
+/** Said in a gap that carries no words of its own. */
+const ROUTE_GAP = "(the route goes on from another point)";
+
 const ROUTE_STYLE =
   ".box{fill:#f4f7f9;stroke:#cfd8de;stroke-width:1}.box.end{fill:#f7e7cc}.edge{fill:#2d6e8e}.edge.start{fill:#14283a}.edge.end{fill:#b5700f}.name{font:700 12px system-ui,sans-serif;fill:#14283a}.addr{font:11px ui-monospace,Menlo,Consolas,monospace;fill:#5c6b78}.what{font:700 12px system-ui,sans-serif;fill:#14283a}.arrow{stroke:#2d6e8e;stroke-width:1.8}.arrow.inferred{stroke:#5c6b78;stroke-width:1.2;stroke-dasharray:5 4}.head{fill:#2d6e8e}.head.inferred{fill:#5c6b78}.gap{stroke:#5c6b78;stroke-dasharray:1 4}";
 
 /** A route as an SVG of boxes and arrows, top to bottom; dashed where a step is not wholly an
  * on-chain fact. Every piece of text is escaped. */
-function routeSvg(title: string, steps: RouteStep[], more: number): string {
+function routeSvg(title: string, steps: RouteStep[], notes: string[]): string {
   const W = 760;
   const boxW = 470;
   const ax = 30;
@@ -269,8 +272,11 @@ function routeSvg(title: string, steps: RouteStep[], more: number): string {
     if (i === steps.length - 1) return;
     const link = step.link;
     if (!link) {
-      parts.push(`<line x1="${ax}" y1="${y}" x2="${ax}" y2="${y + 22}" class="gap"/>`, text(tx, y + 15, "(the route goes on from another point)", "addr"));
-      y += 22;
+      const said = lines(step.gap ?? ROUTE_GAP, 96);
+      const gh = said.length * lh + 7;
+      parts.push(`<line x1="${ax}" y1="${y}" x2="${ax}" y2="${y + gh}" class="gap"/>`);
+      said.forEach((l, k) => parts.push(text(tx, y + 15 + k * lh, l, "addr")));
+      y += gh;
       return;
     }
     const first = lines(`${link.amount} · ${link.what} (${link.basis})`, 96);
@@ -288,7 +294,7 @@ function routeSvg(title: string, steps: RouteStep[], more: number): string {
   });
   const H = y + 2;
   const svg = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${escapeHtml(title)}"><style>${ROUTE_STYLE}</style>${parts.join("")}</svg>`;
-  const tail = more > 0 ? `\n<p class="small">${more} more transfer${more === 1 ? "" : "s"} on this route: see the transfer table.</p>` : "";
+  const tail = notes.map((n) => `\n<p class="small">${escapeHtml(n)}</p>`).join("");
   return `<figure class="route">\n<figcaption>${escapeHtml(title)}</figcaption>\n${svg}${tail}\n</figure>`;
 }
 

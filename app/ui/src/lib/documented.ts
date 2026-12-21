@@ -17,3 +17,64 @@ export function isDocumentedCase(seed: string): boolean {
   const id = seed.split(/[:\s]/)[0]?.toLowerCase() ?? "";
   return DOCUMENTED_SEEDS.has(id);
 }
+
+/** What a case's document says about an address a trace of it can reach. */
+export interface DocumentClaim {
+  address: string;
+  /** In the document's own words where it has them, with the paragraph. */
+  says: string;
+}
+
+export interface CaseDocument {
+  /** The document, as a report would cite it. */
+  document: string;
+  /** One sentence for the screen: what the document says of the addresses, as its claim. */
+  short: string;
+  claims: DocumentClaim[];
+}
+
+/** For the documented cases whose trace ends at addresses the built-in labels may not name in
+ * the recording: what the court document itself says about them. Written by hand from the
+ * documents (read 2026-12-20); each is the document's claim, an allegation, never a finding of
+ * the trace, and is shown marked as such. */
+const DOCUMENTS: Record<string, CaseDocument> = {
+  "3f036ff88bb851b57a1e28780dbce35a6457a8b57995c095b55b3b0cf48ba9fd": {
+    document: "Complaint for forfeiture, United States v. Approximately 69,370 Bitcoin (N.D. Cal. 3:20-cv-07811), paragraphs 15 to 17",
+    short: "The forfeiture complaint says the two addresses this trace goes back to received the bitcoin from Silk Road, and that it appears to have been stolen from the market.",
+    claims: [
+      {
+        address: "1BBqjKsYuLEUE9Y5WzdbzCtYzCiQgHqtPN",
+        says: "One of the two addresses to which, the complaint says, “54 transactions … were sent from Bitcoin addresses controlled by Silk Road” (paragraph 15); the transfers “appear to represent Bitcoin that was stolen from Silk Road” (paragraph 16).",
+      },
+      {
+        address: "1BADznNF3W1gi47R65MQs754KB7zTaGuYZ",
+        says: "The other of those two addresses (paragraph 15), with the same allegation (paragraph 16).",
+      },
+      {
+        address: "1HQ3Go3ggs8pFnXuHVHRytPCq5fGG8Hbhx",
+        says: "The address the two “sent 69,471.082201” BTC to on about 9 April 2013 (paragraph 17), and from which the government seized about 69,370 BTC in November 2020 (paragraph 1).",
+      },
+    ],
+  },
+  fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264: {
+    document: "Affidavit in support of a seizure warrant, N.D. Cal. 3:21-mj-70945-LB, paragraphs 28 to 34",
+    short: "The seizure affidavit calls the address most of this stopped at the “Subject Address”, and says the FBI holds its private key.",
+    claims: [
+      {
+        address: "bc1qq2euq8pw950klpjcawuy4uj39ym43hs6cfsegq",
+        says: "The affidavit says 69.60422177 BTC, including 63.7 BTC of the ransom, “was transferred to” the address it calls the “Subject Address” (paragraph 33), whose private key the FBI holds. The affidavit prints only the end of the address; matching it to this address is this project's reading.",
+      },
+    ],
+  },
+};
+
+/** What the case's document says about the addresses this trace reached (its ends, then the
+ * points on the way), or null: not a documented case, or none of its addresses is in the trace. */
+export function documentSays(seed: string, reached: Iterable<string>): CaseDocument | null {
+  const id = seed.split(/[:\s]/)[0]?.toLowerCase() ?? "";
+  const doc = DOCUMENTS[id];
+  if (!doc) return null;
+  const at = new Set(reached);
+  const claims = doc.claims.filter((c) => at.has(c.address));
+  return claims.length > 0 ? { ...doc, claims } : null;
+}

@@ -52,6 +52,57 @@ export function setSessionAbout(a: CaseAbout): void {
   session = aboutTrimmed(a);
 }
 
+/** The traces whose "Report for the police" already asked for the details (given or skipped):
+ * asked once for a trace while the app runs, never again. */
+const asked = new Set<string>();
+
+/** Whether the police report of the trace `key` asks for the details first: only the first
+ * time, and only while none are given (those of its case, or this window's). */
+export function asksAboutFirst(key: string, about: CaseAbout | null | undefined): boolean {
+  return !asked.has(key) && aboutEmpty(about);
+}
+
+/** The details were asked for on the trace `key` (kept or skipped). */
+export function aboutAsked(key: string): void {
+  asked.add(key);
+}
+
+/** The cases that took a trace from this window: details typed for that trace afterwards, outside
+ * the case, belong in them too. */
+const savedTo = new Set<string>();
+
+export function noteSavedTo(caseId: string): void {
+  savedTo.add(caseId);
+}
+
+/** Carries details typed outside a case into every case this window saved a trace to that has
+ * none of its own; a case's own details are never replaced. Gives the files it changed. A case
+ * that cannot be read (deleted since) is left alone. */
+export async function carryAbout<F extends { about?: CaseAbout | null }>(
+  a: CaseAbout,
+  io: { get: (id: string) => Promise<F>; update: (id: string, about: CaseAbout) => Promise<F> },
+  ids: Iterable<string> = savedTo,
+): Promise<F[]> {
+  const out: F[] = [];
+  if (aboutEmpty(a)) return out;
+  for (const id of [...ids]) {
+    try {
+      const file = await io.get(id);
+      if (aboutEmpty(file.about)) out.push(await io.update(id, aboutTrimmed(a)));
+    } catch {
+      // Not there any more, or not writable: the details stay with this window.
+    }
+  }
+  return out;
+}
+
+/** For tests: nothing asked, nothing saved. */
+export function forgetAboutState(): void {
+  asked.clear();
+  savedTo.clear();
+  session = EMPTY_ABOUT;
+}
+
 /** The details as the first blocks after a report's cover; nothing when none was given. */
 export function aboutBlocks(a: CaseAbout | null | undefined): Block[] {
   if (!a || aboutEmpty(a)) return [];

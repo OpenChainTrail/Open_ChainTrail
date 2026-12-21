@@ -18,6 +18,9 @@ export function WhoSees() {
         services below, and each one sees the addresses and transactions it is asked about and your internet address
         (or your proxy's, below). A service asked with your own free API key can also tie those requests to your
         account and shows them in its dashboard. Nothing else is sent: not your cases, notes, findings or labels.
+        One short lookup starts by itself: when a trace ends at a deposit address that a service empties and no
+        label names, ChainTrail reads one step further from the same services, listed with the running work, where
+        you can stop it.
       </p>
       {AREAS.map((area) => (
         <div key={area} id={privacyAnchor(area)} style={{ display: "grid", gap: 4 }}>
@@ -57,7 +60,8 @@ export function WhoSees() {
   );
 }
 
-/** The proxy every request goes through: saved now, used from the next start. */
+/** The proxy every request goes through: saved now, used from the next start; a proxy set or
+ * changed stops this run's lookups until then (none goes around it). */
 export function ProxySection({ settings, onSaved }: { settings: SettingsView | null; onSaved: (s: SettingsView) => void }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -90,7 +94,12 @@ export function ProxySection({ settings, onSaved }: { settings: SettingsView | n
       </p>
       {settings && (
         <p className="small" role="status">
-          {settings.proxy_unusable ? (
+          {settings.proxy_pending ? (
+            <strong data-proxy-pending>
+              Nothing is sent until ChainTrail starts again: the proxy you saved applies from the next start, and no lookup goes out around
+              it meanwhile. Close ChainTrail and open it again to go on.
+            </strong>
+          ) : settings.proxy_unusable ? (
             // Never "connects directly": a proxy that cannot be used stops every request (audit SEC-2).
             <>Nothing is sent: the proxy in Settings cannot be used.</>
           ) : inUse ? (

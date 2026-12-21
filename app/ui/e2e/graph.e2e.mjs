@@ -321,7 +321,15 @@ try {
     // fields and the data record. The leads, the accounting and the graph stay as they were.
     const shown = () =>
       page.evaluate(() => ({
-        leads: [...document.querySelectorAll(".side-scroll .lead")].map((e) => e.textContent).join("\n"),
+        // A lead's name is worded by level (a limit in plain words at Standard): everything else
+        // of every lead, and how many there are, stays.
+        leads: [...document.querySelectorAll(".side-scroll .lead")]
+          .map((e) => {
+            const c = e.cloneNode(true);
+            c.querySelector(".lead-title")?.remove();
+            return c.textContent;
+          })
+          .join("\n"),
         accounting: document.querySelector(".accounting")?.textContent ?? "",
         graph: JSON.stringify(window.__chaintrailCy.nodes().map((n) => [n.id(), n.position()])),
       }));

@@ -9,7 +9,7 @@ import { call, isDesktop } from "../api/client";
 import type { StatusView, Verification } from "../api/types";
 import { csvCell, formatShare, formatUnits, formatUtc, plainUnits } from "./format";
 import type { AnyTrace } from "./graph";
-import { categoryName, describeClaim, historyLimit, leadKindName } from "./meaning";
+import { categoryName, describeClaim, historyLimit } from "./meaning";
 import {
   type MAsset,
   type MBridgeExit,
@@ -25,6 +25,7 @@ import {
   fileSeed,
   isAtStart,
   leadShare,
+  leadKind,
 } from "./model";
 import { labelCaution, labelStatement } from "./labelBasis";
 
@@ -325,7 +326,7 @@ export function leadsTable(view: AnyTrace, meta?: Provenance): { header: string[
     const c = describeClaim(l.claim);
     return [
       l.title,
-      leadKindName(l.kind, t.chain),
+      leadKind(t, l),
       l.category ? categoryName(l.category) : "",
       l.address ?? "",
       l.txid ?? "",

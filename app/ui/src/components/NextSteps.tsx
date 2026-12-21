@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 import type { MLead, MNode, Trace } from "../lib/model";
-import { type BackwardSummary, type Lookup, type PastService, THROUGH_SERVICE_TEXT, lookPastResult, nextSteps, pastServiceOf } from "../lib/nextSteps";
+import { type BackwardSummary, type Lookup, type PastService, BEHIND_SERVICE_TEXT, THROUGH_SERVICE_TEXT, lookPastResult, nextSteps, pastServiceOf } from "../lib/nextSteps";
 import { type Route, href, parseRoute } from "../lib/route";
 import { nextTrace } from "./DetailsPanel";
 
@@ -163,10 +163,18 @@ export function LookPastBox({ trace }: { trace: Trace }) {
   );
 }
 
-export function ThroughServiceBox() {
+export function ThroughServiceBox({ backward }: { backward?: boolean }) {
   return (
     <p className="callout look-past" role="note">
-      <strong>Traced on past a service.</strong> {THROUGH_SERVICE_TEXT}
+      {backward ? (
+        <>
+          <strong>Traced further back past a service.</strong> {BEHIND_SERVICE_TEXT}
+        </>
+      ) : (
+        <>
+          <strong>Traced on past a service.</strong> {THROUGH_SERVICE_TEXT}
+        </>
+      )}
     </p>
   );
 }

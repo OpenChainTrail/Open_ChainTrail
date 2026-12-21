@@ -5,7 +5,7 @@ import { fontFiles } from "./fonts";
 import { renderHtml } from "./html";
 import { renderPdfCounted } from "./pdf";
 import { type Block, caseReport, traceReport } from "./report";
-import { ABOUT_GUIDE, EMPTY_ABOUT, aboutBlocks, aboutEmpty, sameAbout, sessionAbout, setSessionAbout } from "./reportAbout";
+import { ABOUT_GUIDE, EMPTY_ABOUT, aboutBlocks, aboutEmpty, sameAbout, sessionAbout, setSessionAbout, aboutAsked, asksAboutFirst, carryAbout, forgetAboutState, noteSavedTo } from "./reportAbout";
 import { SHORT_FITS, SHORT_PAGES, shortReport } from "./reportShort";
 import { summarySheet } from "./workbook";
 
@@ -98,5 +98,43 @@ describe("details for a report's first page (review 5, m7; ADR-0068)", () => {
     expect(sameAbout(sessionAbout(), about)).toBe(true);
     expect(sameAbout(undefined, EMPTY_ABOUT)).toBe(true);
     setSessionAbout(EMPTY_ABOUT);
+  });
+});
+
+describe("asking for the details before the police report, and carrying them into a case", () => {
+  const given = { name: "A. Person", reference: "CR-1", own_address: "", what_happened: "" };
+
+  it("asks the first time for a trace, never again once kept or skipped, and never when some are given", () => {
+    forgetAboutState();
+    expect(asksAboutFirst("trace-1", null)).toBe(true);
+    expect(asksAboutFirst("trace-1", EMPTY_ABOUT)).toBe(true);
+    expect(asksAboutFirst("trace-1", given)).toBe(false);
+    aboutAsked("trace-1");
+    expect(asksAboutFirst("trace-1", null)).toBe(false);
+    // Another trace is asked for on its own.
+    expect(asksAboutFirst("trace-2", null)).toBe(true);
+  });
+
+  it("puts details typed outside a case into the cases this window saved to, never over a case's own", async () => {
+    forgetAboutState();
+    const files: Record<string, { id: string; about?: typeof given | null }> = { a: { id: "a" }, b: { id: "b", about: { ...given, name: "The case's own" } }, c: { id: "c", about: EMPTY_ABOUT } };
+    const updates: string[] = [];
+    const io = {
+      get: async (id: string) => {
+        if (!files[id]) throw new Error("not found");
+        return files[id]!;
+      },
+      update: async (id: string, about: typeof given) => {
+        updates.push(id);
+        return (files[id] = { id, about });
+      },
+    };
+    for (const id of ["a", "b", "c", "gone"]) noteSavedTo(id);
+    const changed = await carryAbout({ ...given, name: "  A. Person " }, io);
+    expect(updates).toEqual(["a", "c"]);
+    expect(changed.map((f) => f.about?.name)).toEqual(["A. Person", "A. Person"]);
+    expect(files.b!.about!.name).toBe("The case's own");
+    // Empty details change nothing.
+    expect(await carryAbout(EMPTY_ABOUT, io, ["a"])).toEqual([]);
   });
 });

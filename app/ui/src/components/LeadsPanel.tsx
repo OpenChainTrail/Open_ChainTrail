@@ -9,7 +9,7 @@ import type { AccountChain } from "../api/types";
 import { arrivalShort, bridgeExitText } from "../lib/bridge";
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 import { formatShare, formatUnits, formatUtcDate, shareBasisPoints, shortId } from "../lib/format";
-import { categoryName, hopsBeyond, hopsText, leadKindName } from "../lib/meaning";
+import { categoryName, hopsBeyond, hopsText } from "../lib/meaning";
 import {
   type MLead,
   type Trace,
@@ -24,6 +24,8 @@ import {
   isCertain,
   labelPlace,
   labelRecord,
+  leadKind,
+  leadName,
   severalStarts,
   traceLabels,
 } from "../lib/model";
@@ -37,7 +39,8 @@ import { leadDragged } from "../lib/findingDrop";
 import { exactText } from "../lib/spoken";
 import { useAdvanced } from "../lib/level";
 import { ListingNotice } from "./LabelNotes";
-import { namedStop } from "../lib/story";
+import { type Outcome, storyAnswer } from "../lib/story";
+import { plural } from "../lib/format";
 
 /** React keys for the small branches: a coin or address can be listed twice (reached on two
  * branches), so the position is part of the key; the list is never reordered in place. */
@@ -69,13 +72,17 @@ function LeadRow({
   const twice = isAtStart(lead);
   const pct = Math.min(100, Number(shareBasisPoints(lead.equiv, total)) / 100);
   const swapped = assetKey(lead.asset) !== assetKey(trace.seedAsset);
+  // A stop at a labelled address wears its label's colour, as on the graph and in the Story's bar.
   const colour =
     lead.kind.kind === "at_rest"
       ? "var(--n-at_rest)"
-      : lead.kind.kind === "unexplored"
-        ? "var(--n-unexplored)"
-        : categoryColor(lead.category);
+      : lead.stopLabel
+        ? categoryColor(lead.stopLabel.category)
+        : lead.kind.kind === "unexplored"
+          ? "var(--n-unexplored)"
+          : categoryColor(lead.category);
   const account = trace.chain !== "bitcoin";
+  const advanced = useAdvanced();
   const dragProps = useFindingDrag();
   const savedTrace = useSavedTraceInCase();
   return (
@@ -102,7 +109,7 @@ function LeadRow({
       <div className="lead-top">
         <span className="lead-title">
           <span className="swatch" style={{ background: colour }} />
-          {lead.title}
+          {leadName(lead, advanced)}
           {count !== undefined && (
             <span className="muted small">
               {" "}
@@ -131,8 +138,9 @@ function LeadRow({
         </div>
       )}
       <div className="lead-meta">
-        <span>{leadKindName(lead.kind, trace.chain)}</span>
+        <span>{leadKind(trace, lead)}</span>
         {lead.category && <span>{categoryName(lead.category)}</span>}
+        {lead.stopLabel && <span>Label: {categoryName(lead.stopLabel.category)}</span>}
         <Meter confidence={lead.confidence} />
         <Basis claim={lead.claim} />
         {isAllocated(trace, lead) && (
@@ -313,7 +321,8 @@ function LeadList({
   );
 }
 
-/** One slice of the result: an endpoint category, funds at rest, not followed, or fees. */
+/** One slice of the result: a bar of the Story's answer (the same groups, words and shares; one
+ * taxonomy on the screen), or the small branches and fees. */
 interface Bucket {
   key: string;
   name: string;
@@ -323,50 +332,38 @@ interface Bucket {
   leads: number;
 }
 
-function bucketOf(lead: { kind: MLead["kind"]; category: MLead["category"] }): string {
-  return lead.kind.kind === "endpoint" ? `cat:${lead.category ?? "unknown_service"}` : lead.kind.kind;
+/** A bar's colour: its label's where it is a stop at a labelled address, its category's where
+ * the bar is one category, else its group's. The words beside it always say what it is. */
+function outcomeColour(t: Trace, o: Outcome): string {
+  if (o.named) return categoryColor(o.named.category);
+  switch (o.group) {
+    case "held":
+      return "var(--n-at_rest)";
+    case "open":
+      return "var(--n-unexplored)";
+    case "exchange":
+      return categoryColor("exchange");
+    case "mixer":
+      return categoryColor("mixer");
+    case "origin":
+      return t.chain === "bitcoin" ? "var(--n-mining)" : "var(--n-origin)";
+    case "flagged":
+    case "service": {
+      const cats = new Set(o.leads.map((i) => t.leads[i]!.category ?? "unknown_service"));
+      return cats.size === 1 ? categoryColor([...cats][0]!) : categoryColor(o.group === "flagged" ? "scam" : "unknown_service");
+    }
+  }
+}
+
+/** Which bar each lead is in. */
+function bucketKeys(t: Trace): Map<number, string> {
+  const m = new Map<number, string>();
+  for (const o of storyAnswer(t).outcomes) for (const i of o.leads) m.set(i, o.key);
+  return m;
 }
 
 function buckets(t: Trace): Bucket[] {
-  const map = new Map<string, Bucket>();
-  for (const l of t.leads) {
-    // Money counted at another start is in the ends that start's money reached, not a slice.
-    if (isAtStart(l)) continue;
-    const key = bucketOf(l);
-    const b =
-      map.get(key) ??
-      map
-        .set(key, {
-          key,
-          name:
-            l.kind.kind === "endpoint"
-              ? categoryName(l.category ?? "unknown_service")
-              : l.kind.kind === "at_rest"
-                ? t.chain === "bitcoin"
-                  ? "At rest (unspent)"
-                  : "At rest (still held)"
-                : l.kind.kind === "mined"
-                  ? t.chain === "bitcoin"
-                    ? "Mined"
-                    : "Newly issued or credited"
-                  : l.kind.kind === "burned"
-                    ? "Destroyed (burned)"
-                    : "Not followed",
-          colour:
-            l.kind.kind === "at_rest"
-              ? "var(--n-at_rest)"
-              : l.kind.kind === "unexplored"
-                ? "var(--n-unexplored)"
-                : categoryColor(l.category),
-          amount: 0n,
-          leads: 0,
-        })
-        .get(key)!;
-    b.amount += l.equiv;
-    b.leads += 1;
-  }
-  const order = (b: Bucket) => (b.key.startsWith("cat:") ? 0 : b.key === "mined" ? 1 : b.key === "at_rest" ? 2 : 3);
-  const list = [...map.values()].sort((a, b) => order(a) - order(b) || (b.amount > a.amount ? 1 : b.amount < a.amount ? -1 : 0));
+  const list: Bucket[] = storyAnswer(t).outcomes.map((o) => ({ key: o.key, name: o.label, colour: outcomeColour(t, o), amount: o.equiv, leads: o.leads.length }));
   if (t.belowThreshold > 0n)
     list.push({
       key: "small",
@@ -428,7 +425,7 @@ function Exposure({
               <span className="swatch" style={{ background: b.colour }} />
               <span className="exposure-name">
                 {b.name}
-                {b.leads > 0 && <span className="muted small"> · {b.leads} lead{b.leads === 1 ? "" : "s"}</span>}
+                {b.leads > 0 && <span className="muted small"> · {plural(b.leads, "lead")}</span>}
               </span>
               <span className="exposure-amount">
                 <Amount units={b.amount} asset={trace.seedAsset} />
@@ -711,10 +708,14 @@ export function LeadsPanel({
   useEffect(() => setFilter(null), [t]);
   // Recomputed only when the leads shown change (a group's opened members stay open).
   const { found, open, twice } = useMemo(() => {
-    const indexed = t.leads.map((lead, index) => ({ lead, index })).filter((x) => filter === null || bucketOf(x.lead) === filter);
+    const keys = bucketKeys(t);
+    const indexed = t.leads.map((lead, index) => ({ lead, index })).filter((x) => filter === null || keys.get(x.index) === filter);
+    // A stop at a labelled address is listed with what the trace found, under the name the
+    // Story gives it; "Not followed" holds the stops no label names.
+    const stopped = (l: MLead) => l.kind.kind === "unexplored" && !l.stopLabel;
     return {
-      found: indexed.filter((x) => x.lead.kind.kind !== "unexplored"),
-      open: indexed.filter((x) => x.lead.kind.kind === "unexplored" && !isAtStart(x.lead)),
+      found: indexed.filter((x) => !stopped(x.lead) && !isAtStart(x.lead)),
+      open: indexed.filter((x) => stopped(x.lead) && !isAtStart(x.lead)),
       // Several starts (ADR-0095): money one start paid into another, never "not followed".
       twice: t.leads.map((lead, index) => ({ lead, index })).filter((x) => isAtStart(x.lead)),
     };
@@ -725,17 +726,17 @@ export function LeadsPanel({
     if (selectedLead !== null && t.leads[selectedLead] && isAtStart(t.leads[selectedLead]!)) setShowTwice(true);
   }, [selectedLead, t.leads]);
   const openTotal = open.reduce((s, x) => s + x.lead.equiv, 0n);
-  const stop = useMemo(() => namedStop(t), [t]);
   const foundGroups = useMemo(() => groupLeads<bigint, MLead>(found), [found]);
   const openGroups = useMemo(() => groupLeads<bigint, MLead>(open), [open]);
   // With no endpoint reached, the branches not followed are the result: show them.
   useEffect(() => setShowOpen(found.length === 0), [t, found.length]);
   useEffect(() => {
-    if (filter === "unexplored") setShowOpen(true);
+    if (filter === "open") setShowOpen(true);
   }, [filter]);
   // Keep a selected branch visible.
   useEffect(() => {
-    if (selectedLead !== null && t.leads[selectedLead]?.kind.kind === "unexplored" && !isAtStart(t.leads[selectedLead]!)) setShowOpen(true);
+    const l = selectedLead !== null ? t.leads[selectedLead] : undefined;
+    if (l && l.kind.kind === "unexplored" && !l.stopLabel && !isAtStart(l)) setShowOpen(true);
   }, [selectedLead, t.leads]);
   const forward = t.direction === "forward";
   const account = t.chain !== "bitcoin";
@@ -845,11 +846,14 @@ export function LeadsPanel({
           </p>
         )}
         {found.length === 0 && filter === null && open.length > 0 && (
+          <p className="muted small">No end reached within the limits: raise them, or continue a branch below.</p>
+        )}
+        {filter === null && found.length > 0 && found.every((x) => x.lead.stopLabel) && (
+          // Said beside a stop at a labelled address (one name for one end): where the trace
+          // stopped, and that by its rules this is not an end.
           <p className="muted small">
-            {stop
-              ? // The Story's own words for the labelled stop it leads with (ADR-0080).
-                `No end reached within the limits. ${stop.share}: ${stop.label}, under “Not followed” below. Raise the limits, or continue a branch.`
-              : "No end reached within the limits: raise them, or continue a branch below."}
+            The trace stopped at {found.length === 1 ? "an address a label names" : "addresses labels name"} before its limits let it go
+            on: not an end by the trace's rules. Raise the limits, or trace onward from there.
           </p>
         )}
         {t.leads.length === 0 && (
@@ -873,8 +877,8 @@ export function LeadsPanel({
         <section aria-label="Not followed">
           <button type="button" className="btn group-toggle" aria-expanded={showOpen} onClick={() => setShowOpen((v) => !v)}>
             <span>
-              Not followed: {open.length} branch{open.length === 1 ? "" : "es"}
-              {openGroups.length < open.length && ` at ${openGroups.length} places`}
+              Not followed: {plural(open.length, "branch", "branches")}
+              {openGroups.length < open.length && ` at ${plural(openGroups.length, "place")}`}
             </span>
             <span>
               <Amount units={openTotal} asset={t.seedAsset} />{" "}
@@ -899,7 +903,7 @@ export function LeadsPanel({
         <section aria-label={AT_START_NAME}>
           <button type="button" className="btn group-toggle" aria-expanded={showTwice} onClick={() => setShowTwice((v) => !v)}>
             <span>
-              {AT_START_NAME}: {twice.length} payment{twice.length === 1 ? "" : "s"}
+              {AT_START_NAME}: {plural(twice.length, "payment")}
             </span>
             <span>
               <Amount units={twiceTotal} asset={t.seedAsset} />
