@@ -1,6 +1,6 @@
 # 0037: Excel export
 
-**Status:** Proposed (2026-12-11)
+**Status:** Accepted (2026-12-11)
 
 ## Context
 ROADMAP Phase 5 asks for report export as "PDF + CSV/XLSX with path, amounts, evidence,

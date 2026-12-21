@@ -1,6 +1,6 @@
 # 0047: Reports open with the answer and a picture of the route
 
-**Status:** Proposed (2026-12-13). Amends ADR-0014 (PDF reports) and ADR-0036 stage 5 (case reports).
+**Status:** Accepted (2026-12-13). Amends ADR-0014 (PDF reports) and ADR-0036 stage 5 (case reports).
 
 ## Context
 The independent review of 2026-12-13 (suggestion 5; the designer's, the investigator's m4 and the

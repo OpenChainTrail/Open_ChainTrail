@@ -1,6 +1,6 @@
 # 0041: The story view: a trace in plain words, first for newcomers
 
-**Status:** Proposed (2026-12-11)
+**Status:** Accepted (2026-12-11)
 
 ## Context
 The owner's goal (2026-12-11): anyone should be able to trace Bitcoin, Ethereum and Tron funds to

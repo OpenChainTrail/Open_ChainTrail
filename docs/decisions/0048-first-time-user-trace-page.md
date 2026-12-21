@@ -1,6 +1,6 @@
 # 0048: A trace page a first-time user can act on
 
-**Status:** Proposed (2026-12-13).
+**Status:** Accepted (2026-12-13).
 
 ## Context
 The independent review of 2026-12-13 (first-time user M3–M4, designer M1, M4 and m2,

@@ -1,6 +1,6 @@
 # 0045: Bitcoin deposit forwarding: stop at an exchange deposit address by its history
 
-**Status:** Proposed (2026-12-13).
+**Status:** Accepted (2026-12-13).
 
 ## Context
 The measured error rates (TRACING.md, "Measured error rates") showed the Bitcoin trace missing

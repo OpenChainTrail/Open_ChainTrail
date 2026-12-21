@@ -1,6 +1,6 @@
 # 0056: The River as a Stream, and a transit map on the Route tab
 
-**Status:** Proposed (2026-12-17)
+**Status:** Accepted (2026-12-17)
 
 ## Context
 The owner found the River tab (ADR-0041 point 7) "bland and confusing", in the same words as the
