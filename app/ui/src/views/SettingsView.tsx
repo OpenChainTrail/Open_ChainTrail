@@ -64,8 +64,8 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           }
           privacy={
             <>
-              The key stays on this computer (a settings file in your ChainTrail data folder, readable by your account
-              only). It is sent only to Alchemy's hosts (eth-, arb-, opt- and base-mainnet.g.alchemy.com): in a request
+              The key is saved as plain text on this computer (in a settings file in your ChainTrail data folder, readable
+              by your account only). It is sent only to Alchemy's hosts (eth-, arb-, opt- and base-mainnet.g.alchemy.com): in a request
               header when traces read these chains, and
               in the request address when Verify facts checks traces made before ChainTrail read Ethereum from Alchemy.
               It is never shown again, and never goes into reports, exports or logs. Alchemy's free plan allows 30
@@ -102,7 +102,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           }
           privacy={
             <>
-              The key stays on this computer, like the others. It is sent only to Infura (mainnet.infura.io, and the
+              The key is saved as plain text on this computer, like the others. It is sent only to Infura (mainnet.infura.io, and the
               arbitrum-, optimism- and base-mainnet.infura.io nodes for those traces), in the address of the requests Verify facts makes, which is the only way Infura reads keys. It is never shown again, and
               never goes into reports, exports or logs. Infura's free plan allows 3 million credits a day; ChainTrail
               keeps under its per-second limit, and verifying a trace of 100 transactions uses a few tens of thousands.
@@ -150,7 +150,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           }
           privacy={
             <>
-              The key stays on this computer, like the others. It is sent only to api.trongrid.io, in the
+              The key is saved as plain text on this computer, like the others. It is sent only to api.trongrid.io, in the
               TRON-PRO-API-KEY header of its requests, which is how TronGrid reads keys. It is never shown again, and
               never goes into reports, exports or logs.
             </>
@@ -199,7 +199,7 @@ export function SettingsView({ section, version = null }: { section?: string; ve
           }
           privacy={
             <>
-              The key stays on this computer, like the others. It is sent only to apilist.tronscanapi.com, in the
+              The key is saved as plain text on this computer, like the others. It is sent only to apilist.tronscanapi.com, in the
               TRON-PRO-API-KEY header of its requests. It is never shown again, and never goes into reports, exports or
               logs.
             </>
