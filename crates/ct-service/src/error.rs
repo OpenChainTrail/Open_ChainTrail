@@ -88,6 +88,26 @@ impl From<ct_providers::ProviderError> for ServiceError {
     }
 }
 
+/// A file as a message names it: its name with the folder it is in (`<case id>/case.json`),
+/// never the whole path. A full path holds the name of the person's account on the computer
+/// (`/home/<name>/…`, `C:\\Users\\<name>\\…`), and a message is copied into reports of a
+/// problem, the log and screenshots.
+pub fn short_path(path: &std::path::Path) -> String {
+    let name = |p: &std::path::Path| p.file_name().map(|n| n.to_string_lossy().into_owned());
+    match (path.parent().and_then(name), name(path)) {
+        (Some(folder), Some(file)) => format!("{folder}/{file}"),
+        (None, Some(file)) => file,
+        _ => "the file".to_string(),
+    }
+}
+
+/// The file's own name alone.
+pub fn file_name(path: &std::path::Path) -> String {
+    path.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "the file".to_string())
+}
+
 impl From<ct_core::AddressError> for ServiceError {
     /// In plain words first; the parser's own reason ("bech32: decoding segwit address
     /// failed") follows in brackets for whoever can use it (review 4).
@@ -104,6 +124,10 @@ impl From<ct_core::AddressError> for ServiceError {
 
 impl From<ct_labels::LabelError> for ServiceError {
     fn from(e: ct_labels::LabelError) -> Self {
+        if let ct_labels::LabelError::Io { path, source } = &e {
+            let name = file_name(std::path::Path::new(path));
+            return Self::internal(format!("{name}: {source}"));
+        }
         Self::internal(e.to_string())
     }
 }
@@ -125,6 +149,22 @@ pub type Result<T, E = ServiceError> = std::result::Result<T, E>;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_message_names_a_file_without_the_folders_above_it() {
+        let p = std::path::Path::new("/home/someone/.local/share/chaintrail/cases/c-12/case.json");
+        assert_eq!(short_path(p), "c-12/case.json");
+        assert_eq!(file_name(p), "case.json");
+        assert_eq!(short_path(std::path::Path::new("case.json")), "case.json");
+        assert_eq!(short_path(std::path::Path::new("/")), "the file");
+        let e: ServiceError = ct_labels::LabelError::Io {
+            path: "/home/someone/labels/user.toml".to_string(),
+            source: std::io::Error::other("denied"),
+        }
+        .into();
+        assert_eq!(e.message, "user.toml: denied");
+        assert!(!e.message.contains("someone"));
+    }
 
     #[test]
     fn a_reason_is_cut_to_its_start_and_end() {

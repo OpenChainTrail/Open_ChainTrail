@@ -677,12 +677,12 @@ fn read_json<T: serde::de::DeserializeOwned>(path: &Path, format: &str) -> Resul
     let damaged = |e: serde_json::Error| {
         ServiceError::internal(format!(
             "{} is damaged ({})",
-            path.display(),
+            crate::error::short_path(path),
             short_reason(e)
         ))
     };
     let value: Value = serde_json::from_slice(&bytes).map_err(damaged)?;
-    check_format(&value, format, &path.display().to_string())?;
+    check_format(&value, format, &crate::error::short_path(path))?;
     T::deserialize(&value).map_err(damaged)
 }
 
@@ -943,7 +943,7 @@ impl CaseStore {
         if !counters_in_range(&case) {
             return Err(ServiceError::internal(format!(
                 "{} is damaged (its counters are out of range)",
-                path.display()
+                crate::error::short_path(&path)
             )));
         }
         Ok(case)
@@ -1007,12 +1007,7 @@ impl CaseStore {
         let mut problems = Vec::new();
         // No folder yet is no cases; a folder that cannot be read is said, never shown as
         // "no cases".
-        let unreadable = |err: std::io::Error| {
-            format!(
-                "The cases folder {} could not be read: {err}",
-                self.dir.display()
-            )
-        };
+        let unreadable = |err: std::io::Error| format!("The cases folder could not be read: {err}");
         let entries = match std::fs::read_dir(&self.dir) {
             Ok(entries) => Some(entries),
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => None,

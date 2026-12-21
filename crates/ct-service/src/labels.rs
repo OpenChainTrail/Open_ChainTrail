@@ -122,7 +122,7 @@ pub fn add_user_label(
     let path = dir.join(format!("{USER_PACK_ID}.toml"));
     let _lock = lock_labels(&path)?;
     let mut pack = match std::fs::read_to_string(&path) {
-        Ok(text) => PackFile::parse(&text, &path.display().to_string())?,
+        Ok(text) => PackFile::parse(&text, &crate::error::file_name(&path))?,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => PackFile {
             pack: PackMeta {
                 id: USER_PACK_ID.into(),
@@ -177,7 +177,7 @@ pub fn remove_user_label(dir: &Path, address: &Address, entity: &str) -> Result<
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Err(none()),
         Err(e) => return Err(e.into()),
     };
-    let mut pack = PackFile::parse(&text, &path.display().to_string())?;
+    let mut pack = PackFile::parse(&text, &crate::error::file_name(&path))?;
     let entity = entity.trim();
     let mut removed = 0;
     for g in pack.groups.iter_mut().filter(|g| g.entity.trim() == entity) {

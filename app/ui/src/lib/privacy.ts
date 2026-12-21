@@ -63,6 +63,16 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
     hosts: [
       { host: "mempool.space", what: "raw transactions, Merkle proofs and block headers" },
       { host: "blockstream.info", what: "the same again: both must agree" },
+      {
+        host: "enterprise.blockstream.info",
+        what: "the same, in place of blockstream.info, only when the program was started with a Blockstream key in CT_BLOCKSTREAM_CLIENT_ID and CT_BLOCKSTREAM_CLIENT_SECRET (no setting does this; the accuracy gate does)",
+        key: "optional",
+      },
+      {
+        host: "login.blockstream.com",
+        what: "that key, to be given a pass for those requests; no transaction or address",
+        key: "optional",
+      },
     ],
   },
   {

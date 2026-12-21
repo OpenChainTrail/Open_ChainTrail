@@ -83,7 +83,7 @@ impl SettingsStore {
         let unusable = |why: String| {
             ServiceError::internal(format!(
                 "the settings file {} cannot be used ({why}); it was left as it is: repair or delete it",
-                p.display()
+                crate::error::file_name(p)
             ))
         };
         let bytes = match std::fs::read(p) {

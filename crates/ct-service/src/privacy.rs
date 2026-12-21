@@ -24,9 +24,9 @@ impl AppService {
         // never goes out directly, or through the old proxy, after another was asked for.
         // A proxy removed leaves the run as it is (its requests still go through it).
         let pending = match &proxy {
-            Some(saved) if ct_providers::configured_proxy().as_ref() != Some(saved) => Some(
-                PROXY_PENDING.to_string(),
-            ),
+            Some(saved) if ct_providers::configured_proxy().as_ref() != Some(saved) => {
+                Some(PROXY_PENDING.to_string())
+            }
             _ => None,
         };
         ct_providers::set_proxy_pending(pending);

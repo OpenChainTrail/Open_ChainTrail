@@ -32,6 +32,7 @@ app (kept in `app/ui/src/lib/privacy.ts`; a test checks that this file names eve
 |---|---|---|---|
 | Bitcoin | lookups and traces | mempool.space, then blockstream.info if it does not answer | transactions, addresses and their histories |
 | Bitcoin | Verify facts | mempool.space and blockstream.info (both must agree) | raw transactions, Merkle proofs, block headers |
+| Bitcoin | Verify facts, only when the program was started with a Blockstream key in `CT_BLOCKSTREAM_CLIENT_ID` and `CT_BLOCKSTREAM_CLIENT_SECRET` (no setting does this) | enterprise.blockstream.info in place of blockstream.info; login.blockstream.com | the same facts; the key itself goes to login.blockstream.com, which is told no transaction or address |
 | Ethereum | lookups and traces | eth-mainnet.g.alchemy.com (your key) | transactions, addresses, balances, histories |
 | Ethereum | Verify facts | mainnet.infura.io (your key); ethereum-rpc.publicnode.com when no Infura key is saved; eth-mainnet.g.alchemy.com for traces saved before Ethereum was read from Alchemy | every fact the trace read |
 | Arbitrum, OP Mainnet, Base | lookups and traces | arb-mainnet.g.alchemy.com, opt-mainnet.g.alchemy.com, base-mainnet.g.alchemy.com (your key) | as for Ethereum |

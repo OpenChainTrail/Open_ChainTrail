@@ -1720,8 +1720,8 @@ fn open_cache(path: &std::path::Path, warnings: &mut Vec<String>) -> Option<ct_s
             match ct_store::Store::open(path) {
                 Ok(s) => {
                     warnings.push(format!(
-                        "The cache was damaged ({first}); it was moved to {} and a new one started.",
-                        aside.display()
+                        "The cache was damaged ({first}); it was kept beside the new one as {} and a new one started.",
+                        crate::error::file_name(&aside)
                     ));
                     return Some(s);
                 }

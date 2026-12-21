@@ -15,8 +15,8 @@ const sources = import.meta.glob(
   { query: "?raw", import: "default", eager: true },
 ) as Record<string, string>;
 
-/** Hosts the app never asks: test addresses, and the accuracy gate's own CI-only source. */
-const NOT_THE_APP = new Set(["x", "u", "example.org", "login.blockstream.com", "enterprise.blockstream.info"]);
+/** Hosts the app never asks: test addresses. */
+const NOT_THE_APP = new Set(["x", "u", "example.org"]);
 
 function codeHosts(): string[] {
   const found = new Set<string>();
