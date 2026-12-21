@@ -181,6 +181,15 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   only); a lead of several transfers followed whole, `nextTrace` in `components/DetailsPanel.tsx`; address pages'
   ticked payments, `lib/tickStarts.ts` + `components/TickBar.tsx`; the workbook's Starts sheet; the made-up traces
   `fixtures/synthetic-eth_trace_several*.json`, checked by `lib/starts.test.ts` and `e2e/starts.e2e.mjs`
+- Pages and reports that start or state a trace: the account transaction page's "Follow this payment" box, `lib/txStarts.ts`
+  + `FollowBox` in `views/AccountTxView.tsx`; a trace link not pressed in this window asks before tracing, `lib/linkIntent.ts`
+  with `asksBeforeRetrace` (mock mode only with `&ask=1`); `recent.rs` keeps the last 16 finished traces, a checked one
+  dropped last; the reports' main route is the largest single path in order, `routeSteps` in `lib/reportParts.ts` (from
+  `routeWays`' first way); `lib/freezeRead.ts` the one read of the address paid, shared by the Story and the reports
+  (`TraceContext.freeze`); the police button asks for the page-one details once per trace (`asksAboutFirst`, `carryAbout`
+  in `lib/reportAbout.ts`); a proxy set or changed since start stops every request until the next start
+  (`ct_providers::set_proxy_pending`, `SettingsView.proxy_pending`); a message names a file, never its whole path
+  (`short_path`, `file_name` in `ct-service/src/error.rs`)
 - Privacy in the UI: `lib/privacy.ts` is the one list of hosts per chain and action (Settings' "Who sees your
   lookups", `components/Privacy.tsx`, linked from the start page; a new host in the code needs its line there,
   in PRIVACY.md and in the README: `privacy.test.ts` checks all three); `lib/imported.ts` the imported-trace mark;
