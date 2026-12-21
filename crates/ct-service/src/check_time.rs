@@ -156,7 +156,7 @@ impl<'p> Clock<'p> {
 /// for [`WAITS_AFTER`].
 fn waiting(still: Duration, oldest: Option<(String, Duration)>) -> Option<Waiting> {
     let (source, asked) = oldest?;
-    (still >= WAITS_AFTER && asked >= WAITS_AFTER).then(|| Waiting {
+    (still >= WAITS_AFTER && asked >= WAITS_AFTER).then_some(Waiting {
         source,
         seconds: asked.as_secs(),
     })
