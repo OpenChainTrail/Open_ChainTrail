@@ -45,6 +45,8 @@ export interface FormState {
   through?: boolean;
   /** Limits came with a link: a new transaction starts from the defaults again. */
   linkLimits?: boolean;
+  /** This is the person's own payment (display only). */
+  own?: boolean;
 }
 
 export const DEFAULT_LIMITS = {
@@ -74,6 +76,7 @@ export function fromParams(p: AccountTraceParams | null): FormState {
     asOf: p?.asOf,
     look: p?.look,
     through: p?.through,
+    own: p?.own,
     linkLimits:
       p !== null &&
       ((p.maxHops ?? DEFAULT_MAX_HOPS) !== DEFAULT_MAX_HOPS ||

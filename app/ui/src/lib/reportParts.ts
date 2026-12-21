@@ -10,6 +10,9 @@ import { type MLead, type MRole, type Trace, changeAlsoEnd, isAllocated, isAtSta
 import { startsNote } from "./starts";
 import { type RouteEnd, type RouteRow, paidFrom, routeTable, rowWhat, serviceTransfers } from "./routeTable";
 import { type Outcome, outcomeGroup, routeWays, storyAnswer } from "./story";
+import { moneyAnswer } from "./storyMoney";
+import type { PastService } from "./nextSteps";
+import { isDocumentedCase, sentFromFlagged } from "./documented";
 import type { Block, RouteStep, ScenePicture } from "./report";
 import { CHAIN_NAMES } from "./assets";
 import { graphCaption, graphPicture } from "./reportGraph";
@@ -55,8 +58,10 @@ export const ANSWER_GUIDE =
   "Shares of the traced amount. Where an end is named by a label, the label is a lead from a third-party source, not proof of ownership; each lead's basis is in the tables below.";
 
 /** The answer first: the Story's headline sentence and a bar for each outcome. */
-export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } | null = { level: 2, text: "The answer" }, guide = true): Block[] {
+export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } | null = { level: 2, text: "The answer" }, guide = true, own = false, past: PastService = null): Block[] {
   const a = storyAnswer(t);
+  const ownPayment = own && !isDocumentedCase(t.seed) && !sentFromFlagged(t);
+  const money = ownPayment ? moneyAnswer(t, a, { past, own: true }) : null;
   const rows = a.outcomes.map((o) => ({
     label: o.label,
     share: formatShare(o.equiv, a.total),
@@ -76,7 +81,7 @@ export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } |
     ...(heading ? [{ kind: "heading", ...heading } as Block] : []),
     // Several starts (ADR-0095): how many, their sum and what is counted once, before the answer.
     ...(startsNote(t) !== null ? [{ kind: "text", text: startsNote(t)! } as Block] : []),
-    { kind: "callout", tone: "info", text: a.headline },
+    { kind: "callout", tone: "info", text: money?.headline ?? a.headline },
     ...(rows.length > 0 ? [{ kind: "bars", rows } as Block] : []),
     ...(guide ? [{ kind: "text", style: "small", text: ANSWER_GUIDE } as Block] : []),
   ];

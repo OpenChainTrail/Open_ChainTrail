@@ -5,7 +5,7 @@ const T = "fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264";
 
 describe("trace links", () => {
   it("round-trip through href and parseRoute, including run", () => {
-    const params = { txid: T, vout: 1, direction: "forward" as const, maxHops: 8, run: true };
+    const params = { txid: T, vout: 1, direction: "forward" as const, maxHops: 8, run: true, own: true };
     const r = parseRoute(href({ page: "trace", params }));
     expect(r.page).toBe("trace");
     if (r.page === "trace") expect(r.params).toMatchObject(params);

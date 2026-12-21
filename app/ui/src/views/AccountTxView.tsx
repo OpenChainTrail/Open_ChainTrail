@@ -36,7 +36,7 @@ function seedSiblings(tx: View, t: TransferView): number {
   return tx.transfers.filter((x) => x !== t && x.to === t.to && x.from !== x.to && sameAsset(x.asset, t.asset)).length;
 }
 
-function TraceButtons({ chain, tx, t }: { chain: AccountChain; tx: View; t: TransferView }) {
+function TraceButtons({ chain, tx, t, own }: { chain: AccountChain; tx: View; t: TransferView; own: boolean }) {
   if (t.from === t.to) return <span className="muted small">Paid to itself</span>;
   const params = (direction: "forward" | "backward") => ({
     chain,
@@ -45,6 +45,7 @@ function TraceButtons({ chain, tx, t }: { chain: AccountChain; tx: View; t: Tran
     token: t.asset.contract ?? undefined,
     direction,
     run: true,
+    own,
   });
   const more = seedSiblings(tx, t);
   const together = more > 0 ? ` (with the other ${more} ${t.asset.symbol} transfer${more === 1 ? "" : "s"} to this address in this transaction)` : "";
@@ -171,7 +172,7 @@ function FollowBox({ chain, tx }: { chain: AccountChain; tx: View }) {
   );
 }
 
-export function AccountTxView({ chain, hash }: { chain: AccountChain; hash: string }) {
+export function AccountTxView({ chain, hash, own = false }: { chain: AccountChain; hash: string; own?: boolean }) {
   const { data: tx, error, loading } = useLoad(() => call("account_tx", { chain, hash }), [chain, hash]);
   const sender = tx ? netChanges(tx, tx.from) : [];
   const gave = sender.filter((r) => r.net < 0n);
@@ -357,7 +358,7 @@ export function AccountTxView({ chain, hash }: { chain: AccountChain; hash: stri
                           </td>
                           <td>
                             <div className="row-actions">
-                              <TraceButtons chain={chain} tx={tx} t={t} />
+                              <TraceButtons chain={chain} tx={tx} t={t} own={own} />
                             </div>
                           </td>
                         </tr>

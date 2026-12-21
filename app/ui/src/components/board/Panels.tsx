@@ -29,6 +29,7 @@ export function ViewPanels({
   view,
   tabs,
   trace,
+  own,
   bt,
   lead,
   onChooseLead,
@@ -42,6 +43,8 @@ export function ViewPanels({
   /** The tabs' id: each panel is `${tabs}-${view}-panel`, named by its tab `${tabs}-${view}`. */
   tabs: string;
   trace: Trace;
+  /** The person marked this as their own payment (display only). */
+  own: boolean;
   /** The trace on the board, with the traces followed on from it: the graph and the 3D view draw it. */
   bt: Trace;
   /** The chosen lead as this trace's own views know it. */
@@ -75,7 +78,7 @@ export function ViewPanels({
       </div>
       {view === "story" && (
         <div className="route-layer story-layer" role="tabpanel" id={`${tabs}-story-panel`} aria-labelledby={`${tabs}-story`} tabIndex={-1}>
-          <StoryView trace={trace} lead={lead} onChooseLead={onChooseLead} onShowRoute={onShowRoute} />
+          <StoryView trace={trace} lead={lead} onChooseLead={onChooseLead} onShowRoute={onShowRoute} own={own} />
         </div>
       )}
       {view === "river" && (
