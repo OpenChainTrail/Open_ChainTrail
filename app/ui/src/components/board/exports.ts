@@ -24,6 +24,7 @@ import { pastService } from "../NextSteps";
 
 export function useExports(o: {
   trace: Trace;
+  own?: boolean;
   /** For the reports: the saved trace's case title, note and when it was saved. */
   report?: TraceContext;
   caseCtx: CaseCtx | null;
@@ -102,6 +103,7 @@ export function useExports(o: {
   /** What a report prints beside the trace: the case's notes, the check, page one, the pictures. */
   const reportContextWith = async (checked: Verification | null): Promise<TraceContext> => ({
     ...report,
+    own: o.own,
     past: report?.past ?? pastService(),
     caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
     annotations: caseCtx?.file.annotations ?? [],

@@ -84,6 +84,22 @@ try {
   check((await scam.locator(".scam-steps > li").count()) === 3 && !(await scam.locator("details").evaluate((d) => d.open)), "it gives three steps, and where the id is in a fold");
   check(/Report for the police/.test((await scam.textContent()) ?? ""), "its last step names the report to hand over");
 
+  // ---- "Your payment" only where the person said the payment is theirs ---------------------------
+  for (const mine of [true, false]) {
+    const p = await fresh();
+    await p.goto(`${BASE}/?mock=1#/`);
+    const tick = p.locator(".scam-start").getByRole("checkbox", { name: /This is my own payment/ });
+    check(!(await tick.isChecked()), "the start page does not take a payment as the person's own by itself");
+    if (mine) await tick.check();
+    await p.locator(".home input").first().fill("26e235cb572f4241f3d6d87970baed8f169cca5b138d1b377441a4831c0ebd13");
+    await p.keyboard.press("Enter");
+    await p.locator(".follow-box [data-act=follow]").first().click();
+    await p.locator(".story-headline").waitFor({ timeout: 30000 });
+    const said = (await p.locator(".story-answer").textContent()) ?? "";
+    check(/\byour (payment|[\d,.]+ )/.test(said) === mine && /own=1/.test(await p.evaluate(() => location.hash)) === mine, `the Story ${mine ? "says" : "does not say"} "your" (${said.slice(0, 160)})`);
+    await p.close();
+  }
+
   // ---- "Not found" on one chain offers the others (ADR-0089) -------------------------------------
   {
     const p = await fresh();
@@ -252,6 +268,18 @@ try {
     const small = await browser.newPage({ viewport: { width: 360, height: 800 } });
     await small.goto(`${BASE}/?mock=1${trace()}`);
     await small.locator(".story-headline").waitFor({ timeout: 15000 });
+    await small.locator(".story-line").first().click();
+    const shortened = await small.evaluate(() => {
+      const el = document.querySelector(".story-text .nowrap");
+      if (!el) return { found: 0, rects: 0, text: "" };
+      const text = el.textContent ?? "";
+      return {
+        found: /(?:0x)?[A-Za-z0-9]{2,12}\u2026[A-Za-z0-9]{2,12}/.test(text) ? 1 : 0,
+        rects: el.getClientRects().length,
+        text,
+      };
+    });
+    check(shortened.found === 1 && shortened.rects === 1, `at 360 px a shortened address stays on one line (${JSON.stringify(shortened)})`);
     for (const name of ["Story", "Graph", "Route", "River"]) {
       await small.getByRole("tab", { name, exact: true }).click();
       await small.waitForTimeout(600);

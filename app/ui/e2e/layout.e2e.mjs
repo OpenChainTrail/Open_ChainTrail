@@ -540,6 +540,33 @@ try {
     await tabsPage.close();
   }
 
+  // At 200% zoom the Graph is stacked above the results: it keeps a usable height and does not
+  // widen the page.
+  {
+    const zoom = watch(await browser.newPage({ viewport: { width: 512, height: 768 } }));
+    await zoom.addInitScript(() => localStorage.setItem("chaintrail-board-view", "graph"));
+    await zoom.goto(`${BASE}/?mock=1${trace(3)}`);
+    await zoom.getByRole("tab", { name: "Graph", exact: true }).click();
+    await zoom.locator(".canvas").waitFor({ timeout: 20000 });
+    const size = await zoom.evaluate(() => {
+      const canvas = document.querySelector(".canvas");
+      const wrap = document.querySelector(".canvas-wrap");
+      const r = canvas?.getBoundingClientRect();
+      const w = wrap?.getBoundingClientRect();
+      return {
+        canvasHeight: r?.height ?? 0,
+        wrapHeight: w?.height ?? 0,
+        pageWidth: document.documentElement.scrollWidth,
+        windowWidth: window.innerWidth,
+      };
+    });
+    check(
+      size.canvasHeight >= 360 && size.wrapHeight >= 360 && size.pageWidth <= size.windowWidth,
+      `at 200% zoom the Graph canvas keeps its height and the page has no horizontal overflow (${JSON.stringify(size)})`,
+    );
+    await zoom.close();
+  }
+
   // Label in name (WCAG 2.5.3): a chosen end in the River and the Route map is named by words that
   // start with the words drawn on it (the drawn name may be cut, so it is not read twice).
   {

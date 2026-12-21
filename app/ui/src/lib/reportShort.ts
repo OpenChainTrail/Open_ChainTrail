@@ -51,6 +51,8 @@ export const SHORT_FITS: ShortFit[] = [
   { steps: 1, services: 1 },
   // The tightest: the route in one line of words, its picture left to the full report.
   { steps: 0, services: 1 },
+  // No room for the service table either: how many there are, and that the full report lists them.
+  { steps: 0, services: 0 },
 ];
 
 function byEquivDesc(a: MLead, b: MLead): number {
@@ -81,7 +83,7 @@ export function shortFactsBlock(ctx: TraceContext): Block {
     "Partly checked": { tone: "caution", then: " The full report lists what could not be checked." },
     "Not checked": {
       tone: "caution",
-      then: " Before handing this over, open the trace in ChainTrail, press “Verify facts” and save the report again: it then says how the check came out.",
+      then: " Press “Verify facts” in ChainTrail and save the report again before handing this over.",
     },
   };
   const s = said[f.value] ?? { tone: "caution" as Tone, then: " Run “Verify facts” in ChainTrail and save the report again." };
@@ -96,6 +98,13 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
     .filter((x) => isService(x.l))
     .sort((a, b) => byEquivDesc(a.l, b.l));
   const out: Block[] = [{ kind: "heading", level: 2, text: "Who to ask for records" }];
+  if (leads.length > 0 && services === 0) {
+    out.push({
+      kind: "text",
+      text: `${formatInt(leads.length)} service${leads.length === 1 ? "" : "s"} could be asked for records; the full report lists ${leads.length === 1 ? "it" : "each"} with its address, transaction and time.`,
+    });
+    return out;
+  }
   if (leads.length === 0) {
     out.push({ kind: "text", text: "The trace reached no exchange or other service that could be asked for records." });
     return out;
@@ -181,7 +190,7 @@ export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
   // is in the full report.
   blocks.push(...busyStartBlocks(t).filter((b) => !(b.kind === "text" && b.style === "small")));
   // The starts line is in the start block above, a few lines up: once is enough on two pages.
-  blocks.push(...answerBlocks(t).filter((b) => !(b.kind === "text" && isStartsNote(b.text))));
+  blocks.push(...answerBlocks(t, { level: 2, text: "The answer" }, true, ctx.own === true, ctx.past ?? null).filter((b) => !(b.kind === "text" && isStartsNote(b.text))));
   // ADR-0098: possibly a service on the way, in its one sentence; the full report has the rest.
   blocks.push(...payoutChainBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
   // Sanctions labels' listing dates, as in the full report (review 5, finding 8).

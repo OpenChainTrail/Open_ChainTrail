@@ -6,8 +6,9 @@
 // its name too, on the side nearest the viewer.
 
 import * as THREE from "three";
-import { formatAmount, shortId } from "../../lib/format";
+import { formatAmount } from "../../lib/format";
 import { traceMark } from "../../lib/join";
+import { clipName } from "../../lib/names";
 import type { SceneGraph } from "../../lib/scene3d";
 import { MARK_WORDS } from "../../lib/workspace";
 import type { Shared } from "./shared";
@@ -20,8 +21,7 @@ export const NAME_H = 21;
 function pointName(g: SceneGraph, k: number): string {
   const n = g.points[k]!.node;
   if (n.seed) return "Start";
-  const name = n.entity ?? n.lead?.title ?? n.label;
-  const own = name.split(":")[0] || (n.address ? shortId(n.address) : n.label);
+  const own = clipName(g.names.get(n.id) ?? n.label);
   // A point of a trace the person followed on (ADR-0074) carries that trace's number.
   return n.followed !== undefined ? `${traceMark(n.followed)} ${own}` : own;
 }

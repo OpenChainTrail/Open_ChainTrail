@@ -22,7 +22,7 @@ import { STARTS_SHOWN, startText } from "../lib/starts";
 import { href } from "../lib/route";
 import { type Outcome, type StepBasis, type StoryStep, basisText, endHeading, plainKind, routeChoices, sharesNote, storyAnswer, storyRoute } from "../lib/story";
 import { categoryName } from "../lib/meaning";
-import { shortLabel } from "../lib/names";
+import { shortAddressPieces, shortLabel } from "../lib/names";
 import { Amount, Basis, Id, Meter, categoryColor } from "./bits";
 import { OtherTransfers, TooBusy, busyForm, nextTrace, tooBusyToFollow } from "./DetailsPanel";
 import { LookalikeNotice } from "./Lookalike";
@@ -57,6 +57,23 @@ function basisWord(b: StepBasis): string | null {
   return b.kind === "allocation" ? "share" : b.kind === "inferred" ? "inferred" : null;
 }
 
+/** Shortened ids stay in one inline piece, while the rest of the sentence wraps normally. */
+function StoryText({ text }: { text: string }) {
+  return (
+    <>
+      {shortAddressPieces(text).map((piece, i) =>
+        piece.address ? (
+          <span className="nowrap" key={i}>
+            {piece.text}
+          </span>
+        ) : (
+          piece.text
+        ),
+      )}
+    </>
+  );
+}
+
 function Step({ trace, step, index }: { trace: Trace; step: StoryStep; index: number }) {
   const exact = `${formatUnits(step.amount, step.asset.decimals)} ${step.asset.symbol}`;
   const word = basisWord(step.basis);
@@ -67,7 +84,9 @@ function Step({ trace, step, index }: { trace: Trace; step: StoryStep; index: nu
       </span>
       <details className="story-step-body">
         <summary className="story-line">
-          <span className="story-line-text">{step.line}</span>
+          <span className="story-line-text">
+            <StoryText text={step.line} />
+          </span>
           <span className="story-line-amount" title={`Exact amount: ${exact}`}>
             {formatUnitsShort(step.amount, step.asset.decimals)} {step.asset.symbol}
           </span>
@@ -78,9 +97,13 @@ function Step({ trace, step, index }: { trace: Trace; step: StoryStep; index: nu
             </span>
           )}
         </summary>
-        {step.rest && <p className="story-rest">{step.rest}</p>}
+        {step.rest && (
+          <p className="story-rest">
+            <StoryText text={step.rest} />
+          </p>
+        )}
         <p className="story-text" title={`Exact amount: ${exact}`}>
-          {step.text}
+          <StoryText text={step.text} />
         </p>
         <div className="story-meta">
           <StepBadge basis={step.basis} />
@@ -135,6 +158,7 @@ export function StoryView({
   lead: chosen,
   onChooseLead,
   onShowRoute,
+  own = false,
 }: {
   trace: Trace;
   /** The lead whose route is told (null: the first of the short answer). */
@@ -142,6 +166,8 @@ export function StoryView({
   onChooseLead: (lead: number) => void;
   /** Absent at the Standard level, which has no Route tab. */
   onShowRoute?: () => void;
+  /** The person said this is their own payment (display only). */
+  own?: boolean;
 }) {
   const t = trace;
   const answerHead = useId();
@@ -184,14 +210,14 @@ export function StoryView({
   // "your" at the Standard level, which speaks to the person whose payment it is, never of the
   // start page's documented cases.
   const advanced = useAdvanced();
-  const own = !advanced && !isDocumentedCase(t.seed) && !sentFromFlagged(t);
+  const ownPayment = own && !advanced && !isDocumentedCase(t.seed) && !sentFromFlagged(t);
   // Where the payment was of a token its issuer can freeze, the freeze route is the Story's first line.
   const freezeFirst = past === null && storyFreezeAddress(t) !== null;
   // With the freeze route first, the busy wallet has no notice of its own above the answer:
   // the answer itself then opens with what to report.
   const ledByBusy = busy !== null && t.chain !== "bitcoin" && freezeFirst;
   const says = useMemo(() => documentSays(t.seed, [...t.leads.flatMap((l) => (l.address ? [l.address] : [])), ...t.graph.nodes.flatMap((n) => (n.address ? [n.address] : []))]), [t]);
-  const money = useMemo(() => moneyAnswer(t, answer, { past, own }), [t, answer, past, own]);
+  const money = useMemo(() => moneyAnswer(t, answer, { past, own: ownPayment }), [t, answer, past, ownPayment]);
   const line = money?.line ?? answer.sub;
   // Whether "More about this answer" holds anything.
   const more = money !== null || answer.headline !== answer.short || t.startLabels.length > 0 || listingNotes(t).length > 0;
@@ -239,13 +265,17 @@ export function StoryView({
           // The address paid is a busy wallet: what to report comes first, as on the report's
           // page one; the shares are the second sentence, said as estimates.
           <>
-            <p className="story-headline">{busyHeadline(own)}</p>
+            <p className="story-headline">
+              <StoryText text={busyHeadline(own)} />
+            </p>
             <p className="story-sub story-after-busy">
-              {busyAfter(busy)} {money?.headline ?? answer.short}
+              <StoryText text={`${busyAfter(busy)} ${money?.headline ?? answer.short}`} />
             </p>
           </>
         ) : (
-          <p className="story-headline">{money?.headline ?? answer.short}</p>
+          <p className="story-headline">
+            <StoryText text={money?.headline ?? answer.short} />
+          </p>
         )}
         {past === null && chains.map((n) => <PayoutChainNotice key={n.found.first} note={n} />)}
         {busy && t.chain !== "bitcoin" && freezeFirst && (
@@ -257,7 +287,11 @@ export function StoryView({
         )}
         {(line || shares) && (
           <div className="story-lede">
-            {line && <p className="story-sub">{line}</p>}
+            {line && (
+              <p className="story-sub">
+                <StoryText text={line} />
+              </p>
+            )}
             {shares && (
               // What is a share is said beside the answer in a word, its sentence on click.
               <details className="fold story-chip">
@@ -339,11 +373,13 @@ export function StoryView({
                         Label: {categoryName(o.named.category)}
                       </span>
                     )}
-                    <strong>{o.label}</strong>
+                    <strong>
+                      <StoryText text={o.label} />
+                    </strong>
                     {outcomeNames(o, advanced) && (
                       <span className="muted small story-outcome-names" title={(advanced ? o.names : o.plainNames).join("; ")}>
                         {" · "}
-                        {outcomeNames(o, advanced)}
+                        <StoryText text={outcomeNames(o, advanced)!} />
                       </span>
                     )}
                   </span>
@@ -405,7 +441,7 @@ export function StoryView({
                     {story.others.map((w, k) => (
                       <section key={w.steps[0]?.rows[0]?.edge ?? k} className="story-way" aria-label={`Route ${k + 2}: ${w.line}`}>
                         <p className="small story-way-line">
-                          Route {k + 2}: {w.line}
+                          Route {k + 2}: <StoryText text={w.line} />
                         </p>
                         <ol className="story-steps">
                           {w.steps.map((s, i) => (
@@ -426,7 +462,9 @@ export function StoryView({
                 <div className="story-step-body">
                   <p className="story-text">
                     <strong>
-                      {endHeading({ kind: advanced ? story.end.kind : plainKind(story.end.kind, t.direction), title: advanced ? story.end.title : story.end.plain })}
+                      <StoryText
+                        text={endHeading({ kind: advanced ? story.end.kind : plainKind(story.end.kind, t.direction), title: advanced ? story.end.title : story.end.plain })}
+                      />
                     </strong>
                   </p>
                   <p className="story-end-amount">

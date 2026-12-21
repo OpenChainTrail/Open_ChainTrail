@@ -10,7 +10,7 @@ import { Amount, CopyButton, ErrorBox, Loading, useLoad } from "../components/bi
 import { CHAIN_NAMES, sameAsset } from "../lib/assets";
 import { describeMethod, formatAmount, formatInt, formatUnitsShort, formatUtc, shortId } from "../lib/format";
 import { calledText, standardMethod } from "../lib/methods";
-import { href } from "../lib/route";
+import { href, ownRoute } from "../lib/route";
 import { useAdvanced } from "../lib/level";
 import { type TxStart, startRoute, togetherPlan, txStarts } from "../lib/txStarts";
 
@@ -36,7 +36,7 @@ function seedSiblings(tx: View, t: TransferView): number {
   return tx.transfers.filter((x) => x !== t && x.to === t.to && x.from !== x.to && sameAsset(x.asset, t.asset)).length;
 }
 
-function TraceButtons({ chain, tx, t }: { chain: AccountChain; tx: View; t: TransferView }) {
+function TraceButtons({ chain, tx, t, own }: { chain: AccountChain; tx: View; t: TransferView; own: boolean }) {
   if (t.from === t.to) return <span className="muted small">Paid to itself</span>;
   const params = (direction: "forward" | "backward") => ({
     chain,
@@ -45,6 +45,7 @@ function TraceButtons({ chain, tx, t }: { chain: AccountChain; tx: View; t: Tran
     token: t.asset.contract ?? undefined,
     direction,
     run: true,
+    own,
   });
   const more = seedSiblings(tx, t);
   const together = more > 0 ? ` (with the other ${more} ${t.asset.symbol} transfer${more === 1 ? "" : "s"} to this address in this transaction)` : "";
@@ -71,7 +72,7 @@ function TraceButtons({ chain, tx, t }: { chain: AccountChain; tx: View; t: Tran
 /** The box that opens the page (as the Bitcoin page's "Which address did you pay?", ADR-0081):
  * what the transaction paid, with "Follow it" as the main action. One start: said in a
  * sentence. Several: a row each, and the ticked ones together as one trace (ADR-0095). */
-function FollowBox({ chain, tx }: { chain: AccountChain; tx: View }) {
+function FollowBox({ chain, tx, own }: { chain: AccountChain; tx: View; own: boolean }) {
   const starts = txStarts(chain, tx);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const primary = useRef<HTMLAnchorElement>(null);
@@ -92,10 +93,10 @@ function FollowBox({ chain, tx }: { chain: AccountChain; tx: View }) {
   };
   const buttons = (s: TxStart, first: boolean) => (
     <span className="follow-actions">
-      <a ref={first ? primary : undefined} className={first ? "btn primary" : "btn"} data-act="follow" href={href(startRoute(chain, tx, s, "forward"))} title={`Follow the ${s.asset.symbol} this transaction paid to ${s.to}`}>
+      <a ref={first ? primary : undefined} className={first ? "btn primary" : "btn"} data-act="follow" href={href(ownRoute(startRoute(chain, tx, s, "forward"), own))} title={`Follow the ${s.asset.symbol} this transaction paid to ${s.to}`}>
         Follow it
       </a>
-      <a className="btn" data-act="came-from" href={href(startRoute(chain, tx, s, "backward"))} title={`Trace back where the ${s.asset.symbol} paid to ${s.to} came from`}>
+      <a className="btn" data-act="came-from" href={href(ownRoute(startRoute(chain, tx, s, "backward"), own))} title={`Trace back where the ${s.asset.symbol} paid to ${s.to} came from`}>
         Where it came from
       </a>
     </span>
@@ -142,10 +143,10 @@ function FollowBox({ chain, tx }: { chain: AccountChain; tx: View }) {
             <div className="tick-bar" role="status" aria-label="Payments ticked">
               {plan.forward && plan.backward ? (
                 <>
-                  <a className="btn primary" data-act="trace-together" href={href(plan.forward)}>
+                  <a className="btn primary" data-act="trace-together" href={href(ownRoute(plan.forward, own))}>
                     Follow these {formatInt(plan.count)} payments together
                   </a>
-                  <a className="btn" data-act="together-came-from" href={href(plan.backward)}>
+                  <a className="btn" data-act="together-came-from" href={href(ownRoute(plan.backward, own))}>
                     Where they came from
                   </a>
                   <span className="small tick-bar-line">{plan.line}</span>
@@ -171,7 +172,7 @@ function FollowBox({ chain, tx }: { chain: AccountChain; tx: View }) {
   );
 }
 
-export function AccountTxView({ chain, hash }: { chain: AccountChain; hash: string }) {
+export function AccountTxView({ chain, hash, own = false }: { chain: AccountChain; hash: string; own?: boolean }) {
   const { data: tx, error, loading } = useLoad(() => call("account_tx", { chain, hash }), [chain, hash]);
   const sender = tx ? netChanges(tx, tx.from) : [];
   const gave = sender.filter((r) => r.net < 0n);
@@ -196,7 +197,7 @@ export function AccountTxView({ chain, hash }: { chain: AccountChain; hash: stri
         <ErrorBox error={error} />
         {tx && (
           <>
-            <FollowBox chain={chain} tx={tx} />
+            <FollowBox chain={chain} tx={tx} own={own} />
             <section className="panel">
               <dl className="facts">
                 <div className="fact">
@@ -357,7 +358,7 @@ export function AccountTxView({ chain, hash }: { chain: AccountChain; hash: stri
                           </td>
                           <td>
                             <div className="row-actions">
-                              <TraceButtons chain={chain} tx={tx} t={t} />
+                              <TraceButtons chain={chain} tx={tx} t={t} own={own} />
                             </div>
                           </td>
                         </tr>
