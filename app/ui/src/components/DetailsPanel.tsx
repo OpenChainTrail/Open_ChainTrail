@@ -58,6 +58,7 @@ import type { Selection } from "./GraphCanvas";
 import { Glossed, Term } from "./Term";
 import { Why } from "./Why";
 import { MARK_WORDS, type MarkColour } from "../lib/workspace";
+import { ownPageLabel } from "../lib/pointMenu";
 
 /** The glossary entry for a kind of lead. */
 function leadKindTerm(kind: LeadKind, bitcoin: boolean): string {
@@ -1251,7 +1252,7 @@ function NodeDetails({
         )}
         {next && (
           <a className="btn" href={href(next.route)} title={next.caution}>
-            {canFollow || followedHere !== null ? "Start a new trace from here (new page)" : next.label}
+            {canFollow || followedHere !== null ? ownPageLabel(next.label) : next.label}
           </a>
         )}
         {/* A deposit into a bridge that arrived: the trace goes on there (moved here from the
