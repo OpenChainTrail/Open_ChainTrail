@@ -96,7 +96,7 @@ try {
   );
   const proxyText = (await proxy.textContent()) ?? "";
   check(proxyText.includes("socks5h://me:(password hidden)@127.0.0.1:9050") && !proxyText.includes("secret"), "a saved proxy is shown without its password");
-  check(proxyText.includes("This run connects directly"), "it says this run still connects directly");
+  check(!proxyText.includes("This run connects directly"), "it no longer says this run connects directly: nothing goes out around the proxy");
   await proxy.getByRole("button", { name: "Remove proxy" }).click();
   await proxy.getByLabel("Proxy address").waitFor({ timeout: 5000 });
   check(!((await proxy.textContent()) ?? "").includes("127.0.0.1:9050 is saved"), "the proxy can be removed");

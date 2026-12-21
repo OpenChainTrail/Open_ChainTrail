@@ -17,6 +17,16 @@ import { chromium } from "playwright";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 /** The police report's action (ADR-0089), in the Export menu and the results panel. */
 const POLICE = "Report for the police (PDF)";
+/** The first press of the police report asks for page one's details: `page`'s sheet is skipped,
+ * and whether it was asked is returned. */
+const aboutSheets = new Map();
+async function skipAbout(page) {
+  const skip = page.locator("[data-about-skip]");
+  const shown = await skip.waitFor({ timeout: 3000 }).then(() => true, () => false);
+  aboutSheets.set(page, shown);
+  if (shown) await skip.click();
+  return shown;
+}
 const PORT = 4180;
 const BASE = `http://127.0.0.1:${PORT}`;
 const TXID = "fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264";
@@ -139,7 +149,7 @@ try {
     // police report is in the results panel too: the menu's is pressed.
     const target = () => (button === POLICE ? page.locator(".export-items [data-police-report]") : page.getByRole("button", { name: button }));
     if (!(await target().isVisible())) await page.locator(".export-menu > summary").click();
-    const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }), target().click()]);
+    const [dl] = await Promise.all([page.waitForEvent("download", { timeout: 30000 }), target().click().then(() => (button === POLICE ? skipAbout(page) : false))]);
     const bytes = await readFile(await dl.path());
     // CT_E2E_PDF_DIR=<folder> keeps the reports, to read them (e.g. with pdftotext).
     if (process.env.CT_E2E_PDF_DIR) await writeFile(join(process.env.CT_E2E_PDF_DIR, dl.suggestedFilename()), bytes);
@@ -615,6 +625,11 @@ try {
   // "Report for the police" (ADR-0089): the short report (ADR-0061), the same trace on two pages
   // at most. Its facts are checked here already: it is saved at once, with that check's result.
   const shortPdf = await pdfOf(POLICE);
+  check(aboutSheets.get(page) === true, "the first press of the police report asks for the details of its first page, with a way to skip them");
+  {
+    const again = await pdfOf(POLICE);
+    check(aboutSheets.get(page) === false && again.name === shortPdf.name, "a second press makes the report at once: the details are asked once for a trace");
+  }
   check(
     shortPdf.name.startsWith("chaintrail-short-report") && shortPdf.doc.getPageCount() <= 2 && shortPdf.doc.getTitle() === "Short trace report",
     "the police report is the short report, of two pages at most",
@@ -633,6 +648,7 @@ try {
     await slow.goto(`${BASE}/?mock=1&delay=3000#/trace?${TRACE}&run=1`);
     await slow.waitForSelector(".story-headline", { timeout: 30000 });
     await slow.locator("aside.side .keep-actions [data-police-report]").click();
+    await skipAbout(slow);
     const waiting = await slow.locator(".police-status").filter({ hasText: "Checking the facts first" }).waitFor({ timeout: 5000 }).then(() => true, () => false);
     check(waiting, "the police report on a trace not checked yet waits for the check, and says so");
     const [early] = await Promise.all([slow.waitForEvent("download", { timeout: 15000 }), slow.getByRole("button", { name: "Save it now, without the check" }).click()]);
@@ -655,6 +671,7 @@ try {
     const status = (text) => acct.locator(".police-status").filter({ hasText: text }).first().waitFor({ timeout: 8000 }).then(() => true, () => false);
     const first = acct.waitForEvent("download", { timeout: 20000 }).then((d) => d, () => null);
     await acct.locator("aside.side .keep-actions [data-police-report]").click();
+    await skipAbout(acct);
     check(await status("Checking the facts behind the answer first (a quick check)"), "on an account trace the police report starts with the quick check of the answer's facts, and says so");
     const quickCopy = await first;
     const second = acct.waitForEvent("download", { timeout: 20000 }).then((d) => d, () => null);
