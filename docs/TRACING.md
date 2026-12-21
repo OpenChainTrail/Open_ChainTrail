@@ -10,6 +10,50 @@ The app's "Why am I seeing this?" shows the same rules from `ct_trace::rules`, w
 section of this document for each and prints the thresholds from the code's constants: a rule
 changed here is changed there too (tests check the ids and the sections, not the wording).
 
+## In short
+
+This page is a map of the rest of the document. It adds no rule: every sentence below points to the section
+that holds the exact wording, and where the two differ, the section is right. For a two-page version in plain
+words, read [TRACING_SUMMARY.md](TRACING_SUMMARY.md).
+
+**What a trace is.** A trace starts from a seed (an address, a transaction, or one output or transfer) and goes
+forward (where did the funds go?) or backward (where did they come from?). It produces leads, funds at rest, dead
+ends with their reasons, the graph, and a record of what it was made with ([§1](#1-what-a-trace-produces)). It
+stops at the kinds of place listed in [§2](#2-endpoints-where-tracing-stops).
+
+**The rules, one line each.**
+- Bitcoin, common-input ownership: inputs spent together are usually one wallet, except in CoinJoins
+  ([§3.1](#31-common-input-ownership-clustering)).
+- Bitcoin, change detection: signals vote for the output that returns to the sender, and conflicting votes end
+  as Low ([§3.2](#32-change-detection)).
+- Bitcoin, CoinJoin detection: the shapes of Whirlpool-style, WabiSabi and other rounds ([§3.3](#33-coinjoin-detection)).
+- Bitcoin, service detection by behaviour: consolidation and hot-wallet spending patterns
+  ([§3.3a](#33a-service-detection-by-behaviour)).
+- Bitcoin, peel chains: a repeated small payment and large change, followed along the change
+  ([§3.4](#34-peel-chains)).
+- Ethereum and Tron, the general rules: [§4](#4-ethereum-and-tron-account-heuristics); the exact rules that
+  reproduce an account trace are in [§4.5](#45-exact-rules-for-reproducing-an-account-trace).
+- Deposit addresses: an address that receives and forwards its balance to one busy wallet
+  ([§4.1](#41-deposit-address-detection)).
+- Swaps and bridges: the trace continues in the output token, and bridge deposits and withdrawals are matched to
+  the bridge's own records ([§4.3](#43-value-through-defi), [§4.4](#44-bridge-deposits-and-withdrawals)).
+- Look-alike addresses (address poisoning): stated as a fact about shared characters, never as a finding about
+  anyone ([§4.6](#46-look-alike-addresses-address-poisoning)).
+- Mixed wallets: how the traced part of a mixed balance is shared out, with the rule the trace used
+  ([§5](#5-allocation-in-mixed-wallets), exact rules in [§5.1](#51-exact-rules-on-account-chains)).
+- The exact rules of a Bitcoin trace are under [Exact rules for a Bitcoin trace](#exact-rules-for-a-bitcoin-trace).
+
+**What the confidence levels mean.** Certain is an on-chain fact. High is a deterministic protocol match or
+several strong signals that agree. Medium is one strong signal, or several weak ones that agree. Low is weak, shown
+but never followed automatically. A path is as sure as its least sure hop. An amount after mixing is an allocation,
+not a fact ([§6](#6-confidence)).
+
+**Where the checks and limits are.** Documented fund flows replayed on every test run are in
+[§7](#7-golden-cases). What the method cannot do (Monero, instant swappers, and so on) is in
+[§8](#8-known-limits). How often a decision was wrong on cases with independent ground truth is in
+[Measured error rates](#measured-error-rates), with the decisions nobody could measure listed under "Not measured".
+These rates are not the chance that a lead in your trace is right.
+
 ## 1. What a trace produces
 
 A trace starts from a **seed** (an address, a transaction, or a specific output/transfer)
