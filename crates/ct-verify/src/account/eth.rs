@@ -244,17 +244,19 @@ impl EthRpc {
             );
             // A node that refuses for the moment (a limit, an internal error) may answer later.
             // Pruned or archive-only history is unavailable here, not absent from the chain.
-            return Err(if matches!(e["code"].as_i64(), Some(-32005 | -32603 | 429)) {
-                ProviderError::Unavailable {
-                    source_name,
-                    detail,
-                }
-            } else {
-                ProviderError::NotHeld {
-                    source_name,
-                    detail,
-                }
-            });
+            return Err(
+                if matches!(e["code"].as_i64(), Some(-32005 | -32603 | 429)) {
+                    ProviderError::Unavailable {
+                        source_name,
+                        detail,
+                    }
+                } else {
+                    ProviderError::NotHeld {
+                        source_name,
+                        detail,
+                    }
+                },
+            );
         }
         Ok(v["result"].clone())
     }

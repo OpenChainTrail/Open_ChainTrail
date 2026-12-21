@@ -925,10 +925,7 @@ impl Verifier<'_> {
             // on a page proved like any other, and the page complete: every source lists the
             // same transactions of the address between the page's oldest and newest blocks.
             Fact::PageTx { address, tx } => {
-                vec![(
-                    tx.txid.clone(),
-                    self.check_page_tx(address, tx, tips).await,
-                )]
+                vec![(tx.txid.clone(), self.check_page_tx(address, tx, tips).await)]
             }
             Fact::Page { address, page } => {
                 let meter = &mut self.meter;
@@ -1379,18 +1376,24 @@ mod tests {
             floor: None,
         };
         assert!(matches!(
-            page_complete(&s, "A", &full, ended(Some(25)), &mut || {}).await.0,
+            page_complete(&s, "A", &full, ended(Some(25)), &mut || {})
+                .await
+                .0,
             Outcome::Agreed
         ));
         // A transaction left out between its blocks.
         let gap = page(&[("a", 20), ("b", 20), ("d", 10)]);
         assert!(matches!(
-            page_complete(&s, "A", &gap, ended(Some(25)), &mut || {}).await.0,
+            page_complete(&s, "A", &gap, ended(Some(25)), &mut || {})
+                .await
+                .0,
             Outcome::Wrong(_)
         ));
         // A newer transaction by the trace's tip: not known to be the newest page.
         assert!(matches!(
-            page_complete(&s, "A", &full, ended(Some(30)), &mut || {}).await.0,
+            page_complete(&s, "A", &full, ended(Some(30)), &mut || {})
+                .await
+                .0,
             Outcome::Unchecked(_)
         ));
         // One in a block after the tip the trace began at (ADR-0088): it may have arrived
@@ -1415,7 +1418,9 @@ mod tests {
         // One the source does not list.
         let extra = page(&[("a", 20), ("x", 20), ("b", 20), ("c", 15), ("d", 10)]);
         assert!(matches!(
-            page_complete(&s, "A", &extra, ended(None), &mut || {}).await.0,
+            page_complete(&s, "A", &extra, ended(None), &mut || {})
+                .await
+                .0,
             Outcome::Wrong(_)
         ));
     }

@@ -1096,7 +1096,11 @@ impl<'r> Plan<'r> {
         lists
             + self.dating()
             + alone as u64 * TX_WORK
-            + self.accounts.iter().map(|(_, a)| account_work(a)).sum::<u64>()
+            + self
+                .accounts
+                .iter()
+                .map(|(_, a)| account_work(a))
+                .sum::<u64>()
             + self.balances.len() as u64 * BALANCE_WORK
     }
 }

@@ -125,7 +125,7 @@ pub async fn verify_account(
             }
         }
         let refs: Vec<&dyn FactSource> = l2.iter().map(|s| s.as_ref()).collect();
-        ct_verify::account::verify_arrivals(rec, &refs, &mut v).await;
+        ct_verify::account::verify_arrivals(rec, &refs, &mut v, &false.into()).await;
     }
     if show {
         eprintln!();
