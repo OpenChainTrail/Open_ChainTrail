@@ -458,8 +458,11 @@ try {
   const top1 = await busy.locator(".story-headline").evaluate((e) => e.getBoundingClientRect().top);
   check(Math.abs(top1 - top0) <= 40, `the headline keeps its place when the freeze line arrives (moved ${Math.round(top1 - top0)}px)`);
   check((await busy.locator(".callout.busy-start").count()) === 0, "the busy-wallet box does not stand before the freeze route");
-  const clause = (await busy.locator(".story-answer .story-busy").textContent()) ?? "";
-  check(/^These amounts are shares, because the address you paid behaves like a busy wallet \(inferred\)\.$/.test(clause), `the answer says the busy wallet in a sentence, as an inference (${clause})`);
+  // The answer opens with what to report, as the report's page one does; the shares come second.
+  const clause = (await busy.locator(".story-answer .story-headline").textContent()) ?? "";
+  check(/^Report this first: the address (you )?paid, and (your|the) payment to it\. It behaves like a service's busy wallet \(inferred\)/.test(clause), `the answer opens with what to report, the busy wallet an inference (${clause})`);
+  const after = (await busy.locator(".story-answer .story-after-busy").textContent()) ?? "";
+  check(/^Past that address(, as estimated shares| the trace could not go):/.test(after), `the shares follow as the second sentence (${after.slice(0, 80)})`);
   const busyFold = busy.locator(".story-answer details.busy-start-fold");
   await busyFold.locator("> summary").click();
   const busyText = (await busyFold.textContent()) ?? "";

@@ -11,7 +11,7 @@ import { claimRule, reasons } from "../lib/rules";
 import { Basis, Meter } from "./bits";
 import { Why } from "./Why";
 
-/** `folded`: the Story said it in the answer's own sentence (`busyClause`); the whole note opens in place. */
+/** `folded`: the Story said it in the answer's first sentence (`busyHeadline`); the whole note opens in place. */
 export function BusyStartNotice({ chain, note, folded }: { chain: AccountChain; note: BusyStartNote; folded?: boolean }) {
   const c = note.found.claim;
   const confidence = c.kind === "fact" ? "certain" : c.confidence;
