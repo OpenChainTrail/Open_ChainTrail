@@ -184,7 +184,7 @@ try {
   });
   await page.waitForSelector("aside.side.details-full", { timeout: 5000 });
   check(!(await under.isVisible()) && !(await page.locator(".side-scroll").isVisible()), "an end chosen on the graph opens its details at full height, the list folded away");
-  await page.getByRole("button", { name: "Show the list of leads again" }).click();
+  await page.getByRole("button", { name: "Show the list again" }).click();
   check((await stored())?.detailsFull === false && (await under.isVisible()), "the control brings the list back, and the choice is remembered");
   await page.locator("li[data-lead]").first().click();
   await page.waitForSelector(".side-details .details");
