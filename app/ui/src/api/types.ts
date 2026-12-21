@@ -737,9 +737,23 @@ export interface VerifyRequest {
   evidence?: string | null;
   case?: string | null;
   trace?: string | null;
-  /** `answer`: the quick check of the facts the answer rests on (account chains; a Bitcoin check
-   * is always whole). Absent: every fact (ADR-0093). */
+  /** `answer`: only the facts the answer rests on, on every chain. Absent: every fact (ADR-0093). */
   scope?: CheckScope;
+}
+
+/** How long a check of a trace's facts takes, from the work its facts need; no request is sent
+ * to say it (ADR-0093). `ct_service::views::CheckPlanView`. */
+export interface CheckPlanView {
+  /** Every fact the trace read. */
+  all: CheckBand;
+  /** Only the facts behind its answer; null where that is not much less work. */
+  answer: CheckBand | null;
+}
+
+/** A time in seconds, from a quick to a slow run. */
+export interface CheckBand {
+  low: number;
+  high: number;
 }
 
 /** The settings as the app shows them: never the key itself. */
@@ -821,8 +835,18 @@ export interface TraceProgress {
    * starts. */
   reading?: Reading | null;
   /** "Verify facts" only: the time left in seconds, from the work done and the work left
-   * (ADR-0093); absent before any is done. */
+   * (ADR-0093); the last such time while the check waits for a source. */
   seconds_left?: number | null;
+  /** "Verify facts" only: how much of the work is done, 0 to 99. */
+  percent?: number | null;
+  /** "Verify facts" only: the source it waits for, when nothing has moved for a while. */
+  waiting?: Waiting | null;
+}
+
+/** A source asked and not answering yet, and for how long (`ct_trace::Waiting`). */
+export interface Waiting {
+  source: string;
+  seconds: number;
 }
 
 /** What a running account trace is reading now: the request that has started and not yet
@@ -834,8 +858,9 @@ export type Reading =
   | { kind: "balances"; address: string }
   | { kind: "finishing" };
 
-/** The kind of fact "Verify facts" is checking. */
-export type CheckStep = "transactions" | "spends" | "addresses" | "balances" | "histories";
+/** The kind of fact "Verify facts" is checking; `second_try`: the facts a source did not answer
+ * for the first time, asked once more. */
+export type CheckStep = "transactions" | "spends" | "addresses" | "balances" | "histories" | "second_try";
 
 // ---- commands -------------------------------------------------------------------------
 
@@ -886,6 +911,7 @@ export interface Commands {
   /** `bundle`: the case file's text (what the app sends), or its JSON (`cases.rs` `ImportText`). */
   case_import: [{ bundle: unknown }, CaseFile];
   verify_trace: [VerifyRequest, Verification];
+  verify_plan: [VerifyRequest, CheckPlanView];
   trace_evidence: [VerifyRequest, EvidenceTextView];
   verify_recall: [VerifyRequest, Verification | null];
   trace_answers: [TraceAnswersRequest, TraceAnswersView];

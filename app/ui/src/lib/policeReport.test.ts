@@ -1,7 +1,7 @@
 // "Report for the police" (ADR-0089): the short report, its facts checked first.
 import { describe, expect, it } from "vitest";
 import type { Verification } from "../api/types";
-import { PoliceReports, policeText } from "./policeReport";
+import { PoliceReports, SAVE_NOW_AFTER, saveNowFirst, policeText } from "./policeReport";
 import { verdict } from "./verification";
 
 const zero = { checked: 0, proved: 0, agreed: 0, mismatched: 0, unverified: 0 };
@@ -100,9 +100,9 @@ describe("the report for the police", () => {
   });
 });
 
-// ADR-0093 point 5: the quick check of the answer's facts first, its result said as soon as it
+// ADR-0093 point 5: the check of the answer only of the answer's facts first, its result said as soon as it
 // is in and never as the full check; then the full check, and the report again.
-describe("the report for the police with a quick check first", () => {
+describe("the report for the police with a check of the answer only first", () => {
   const quick: Verification = { ...checked, chain: "tron", sources: ["tronscan"], scope: "answer" };
   const full: Verification = { ...checked, chain: "tron", sources: ["tronscan"] };
 
@@ -131,7 +131,7 @@ describe("the report for the police with a quick check first", () => {
     // One check at a time: the full one is not started beside the quick one.
     expect(c.started).toEqual(["quick"]);
     expect(r.state("k")).toEqual({ kind: "checking", quick: true, early: null });
-    expect(policeText(r.state("k"))).toMatch(/^Checking the facts behind the answer first \(a quick check\); the report is saved when it ends\. Then every fact is checked/);
+    expect(policeText(r.state("k"))).toMatch(/^Checking the facts behind the answer first; the report is saved when that ends\. Then every fact is checked/);
     c.q.end(quick);
     await settle();
     await settle();
@@ -140,7 +140,7 @@ describe("the report for the police with a quick check first", () => {
     expect(r.state("k")).toEqual({ kind: "checking", quick: false, early: { where: "Saved copy 1.", quick: verdict(quick).title } });
     const waiting = policeText(r.state("k"))!;
     expect(waiting).toBe(
-      `Saved copy 1. That copy prints a quick check: only the facts behind the answer were checked (${verdict(quick).title}), not every fact the trace read. Every fact is being checked now: when it ends, the report is saved again with its result.`,
+      `Saved copy 1. In that copy only the facts behind the answer were checked (${verdict(quick).title}), not every fact the trace read. Every fact is being checked now: when it ends, the report is saved again with its result.`,
     );
     c.f.end(full);
     await settle();
@@ -149,7 +149,7 @@ describe("the report for the police with a quick check first", () => {
     expect(policeText(r.state("k"))).toBe(`Saved copy 2. The report prints the check of its facts: ${verdict(full).title}.`);
   });
 
-  it("never says a quick check's copy as checked in full, whatever its verdict", async () => {
+  it("never says a check of the answer only's copy as checked in full, whatever its verdict", async () => {
     const gap: Verification = { ...quick, gaps: ["demo"] };
     const wrong: Verification = { ...quick, findings: [{ severity: "mismatch", subject: "x", detail: "y" } as Verification["findings"][number]] };
     for (const v of [quick, gap, wrong]) {
@@ -160,7 +160,7 @@ describe("the report for the police with a quick check first", () => {
       await settle();
       await settle();
       const said = policeText(r.state("k"))!;
-      expect(said).toContain("a quick check: only the facts behind the answer were checked");
+      expect(said).toContain("In that copy only the facts behind the answer were checked");
       expect(said).toContain(verdict(v).title);
       expect(said).not.toContain("The report prints the check of its facts");
       expect(r.state("k")).toMatchObject({ kind: "checking", quick: false });
@@ -223,7 +223,7 @@ describe("the report for the police with a quick check first", () => {
     const c = twoPart();
     r.run("k", c.check, s.save);
     await r.saveUnchecked("k", s.save);
-    expect(policeText(r.state("k"))).toMatch(/^Saved copy 1\. That copy says its facts were not checked\. The quick check of the facts behind the answer goes on/);
+    expect(policeText(r.state("k"))).toMatch(/^Saved copy 1\. That copy says its facts were not checked\. The check of the facts behind the answer goes on/);
     r.forget("k");
     c.q.end(quick);
     await settle();
@@ -249,11 +249,20 @@ describe("the report for the police with a quick check first", () => {
     await settle();
     expect(s.saved).toEqual([quick]);
     expect(policeText(r.state("k"))).toBe(
-      `Saved copy 1. That copy prints a quick check: only the facts behind the answer were checked (${verdict(quick).title}), not every fact the trace read. The report for the police: the check of every fact did not start (three checks and traces are running); the report was not saved again.`,
+      `Saved copy 1. In that copy only the facts behind the answer were checked (${verdict(quick).title}), not every fact the trace read. The report for the police: the check of every fact did not start (three checks and traces are running); the report was not saved again.`,
     );
     // Pressed again: it starts over.
     const c = twoPart();
     r.run("k", c.check, s.save);
     expect(c.started).toEqual(["quick"]);
+  });
+});
+
+describe("saving without the check", () => {
+  it("comes first once the check has run for a minute, not before", () => {
+    expect(saveNowFirst(null, 1_000_000)).toBe(false);
+    expect(saveNowFirst(1_000, 1_000 + SAVE_NOW_AFTER - 1)).toBe(false);
+    expect(saveNowFirst(1_000, 1_000 + SAVE_NOW_AFTER)).toBe(true);
+    expect(SAVE_NOW_AFTER).toBe(60_000);
   });
 });

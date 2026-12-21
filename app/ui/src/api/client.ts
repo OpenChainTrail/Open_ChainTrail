@@ -229,7 +229,13 @@ function mockRun<K extends TraceCommand>(name: K, req: Req<K>, onProgress: (p: T
         txs_examined: Math.floor(spent / 100),
         pending: Math.max(1, Math.floor((ms - spent) / 100)),
         leads: Math.floor(spent / 500),
-        ...(name === "verify_trace" ? { checking: spent < ms / 2 ? "transactions" : "addresses" } : {}),
+        ...(name === "verify_trace"
+          ? {
+              checking: spent < ms / 2 ? ("transactions" as const) : ("addresses" as const),
+              percent: Math.floor((spent / ms) * 100),
+              seconds_left: Math.round((ms - spent) / 1000),
+            }
+          : {}),
         // An account trace says what it reads: the start's history, a page every 0.7 s.
         ...(name === "account_trace" ? { reading: mockReading(req as AccountTraceRequest, spent) } : {}),
       });

@@ -2536,10 +2536,23 @@ div.imported-trace {
   color: var(--danger);
 }
 .verify-progress {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0;
+}
+.verify-line {
   display: flex;
   gap: 8px;
   align-items: center;
-  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.verify-progress > progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--trail);
+}
+.check-time {
+  margin: 4px 0;
 }
 
 /* ---- glossary, terms and Advanced view (ADR-0036 stage 4) ------------------------------- */

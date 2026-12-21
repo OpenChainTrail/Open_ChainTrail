@@ -380,9 +380,9 @@ export function traceHeading(t: Trace): string {
 export function factsFigure(ctx: TraceContext): { value: string; detail: string; accent: string } {
   const figure = (kind: "passed" | "answer" | "wrong" | "differs" | "incomplete" | "unverified" | "unclear" | "none" | "unknown", when: string) => {
     switch (kind) {
-      // The quick check (ADR-0093): never "Checked", which says every fact was.
+      // The check of the answer only (ADR-0093): never "Checked", which says every fact was.
       case "answer":
-        return { value: "Answer's facts checked", detail: `A quick check${when}: the facts the answer rests on (the transactions of its routes and the addresses on them) were checked against independent sources, and none was wrong. Not every fact the trace read was checked.`, accent: OK };
+        return { value: "Answer's facts checked", detail: `The facts the answer rests on (the transactions of its routes and the addresses on them) were checked against independent sources${when}, and none was wrong. Not every fact the trace read was checked.`, accent: OK };
       case "differs":
         return { value: "Result differs", detail: `Made again from its facts${when}, its result is not the one shown: do not rely on this trace.`, accent: DANGER };
       case "passed":

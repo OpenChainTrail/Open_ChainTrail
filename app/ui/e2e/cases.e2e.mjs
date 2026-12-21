@@ -651,6 +651,12 @@ try {
     await skipAbout(slow);
     const waiting = await slow.locator(".police-status").filter({ hasText: "Checking the facts first" }).waitFor({ timeout: 5000 }).then(() => true, () => false);
     check(waiting, "the police report on a trace not checked yet waits for the check, and says so");
+    // One line with a bar, in one place on the page; the reasons are behind a fold.
+    const line = slow.locator("aside.side .verify-progress");
+    await line.waitFor({ timeout: 5000 });
+    check((await line.count()) === 1 && (await line.locator("progress").count()) === 1, "the check's progress is one line with a bar");
+    check((await slow.locator(".police-status").textContent()).match(/\d+ of \d+ checked/) === null, "and the report's line does not repeat it");
+    check(!(await line.locator("details").evaluate((d) => d.open)) && (await line.locator("summary").textContent()) === "Why does it take this long?", "why it takes this long is behind a fold");
     const [early] = await Promise.all([slow.waitForEvent("download", { timeout: 15000 }), slow.getByRole("button", { name: "Save it now, without the check" }).click()]);
     check(early.suggestedFilename().startsWith("chaintrail-short-report"), "it can be saved at once, without waiting for the check");
     const again = await slow.waitForEvent("download", { timeout: 20000 }).then((d) => d, () => null);
@@ -668,17 +674,20 @@ try {
       `${BASE}/?mock=1&delay=3000#/trace?chain=ethereum&hash=0xd4fb772dab980fe6d6d59e2f414e7b499cddd8616e6edb272316fc8e57a73635&to=0x57efff6c3ef1891662c04adfd0fb92aeda736456&token=0xdac17f958d2ee523a2206206994597c13d831ec7&dir=forward&run=1`,
     );
     await acct.waitForSelector(".story-headline", { timeout: 30000 });
+    const before = acct.locator("aside.side .check-time");
+    await before.waitFor({ timeout: 5000 });
+    check((await before.textContent()) === "Checking every fact takes 1 to 3 minutes. Check only the facts behind the answer (under a minute).", "before a check starts, the panel says how long it takes and offers the check of the answer's facts");
     const status = (text) => acct.locator(".police-status").filter({ hasText: text }).first().waitFor({ timeout: 8000 }).then(() => true, () => false);
     const first = acct.waitForEvent("download", { timeout: 20000 }).then((d) => d, () => null);
     await acct.locator("aside.side .keep-actions [data-police-report]").click();
     await skipAbout(acct);
-    check(await status("Checking the facts behind the answer first (a quick check)"), "on an account trace the police report starts with the quick check of the answer's facts, and says so");
+    check(await status("Checking the facts behind the answer first"), "on an account trace the police report starts with the check of the answer's facts, and says so");
     const quickCopy = await first;
     const second = acct.waitForEvent("download", { timeout: 20000 }).then((d) => d, () => null);
-    check(quickCopy !== null && quickCopy.suggestedFilename().startsWith("chaintrail-short-report"), "the report is saved as soon as the quick check is in");
+    check(quickCopy !== null && quickCopy.suggestedFilename().startsWith("chaintrail-short-report"), "the report is saved as soon as that check is in");
     check(
-      await status("That copy prints a quick check: only the facts behind the answer were checked") && await status("Every fact is being checked now"),
-      "its line says that copy as a quick check, not as the check of every fact, and that the full check runs now",
+      await status("In that copy only the facts behind the answer were checked") && await status("Every fact is being checked now"),
+      "its line says that only the answer's facts were checked in that copy, and that the full check runs now",
     );
     const fullCopy = await second;
     check(fullCopy !== null, "when the full check ends, the report is saved again");
