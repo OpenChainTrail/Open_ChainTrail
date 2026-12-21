@@ -6419,3 +6419,19 @@ a.mono,
     min-width: 0;
   }
 }
+
+/* The trace forms' id field shows the whole id (64 or 66 characters): it takes the room left on
+   its row and goes to a row of its own where that is too little (ADR-0082 addendum). */
+.trace-form .field:has(> input[data-field="hash"]),
+.trace-form .field:has(> input[name="txid"]) {
+  flex: 1 1 64ch;
+  min-width: min(64ch, 100%);
+  max-width: 80ch;
+}
+.trace-form .field input[data-field="hash"],
+.trace-form .field input[name="txid"] {
+  width: 100%;
+  font-family: var(--mono);
+  font-size: var(--text-s);
+}
+
