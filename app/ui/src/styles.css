@@ -6435,3 +6435,11 @@ a.mono,
   font-size: var(--text-s);
 }
 
+
+/* Why Snip is greyed on this tab, beside it (never only a hover title). */
+.snip-why {
+  align-self: center;
+  padding: 4px 6px 0;
+  color: var(--muted);
+  white-space: nowrap;
+}

@@ -2,7 +2,7 @@
 // written from (`useSnip`: taken by the Snip button or Ctrl+Shift+S, kept or discarded on its
 // sheet), and the Snip button with what it last said beside it (`SnipButton`).
 
-import { type RefObject, useRef, useState } from "react";
+import { type RefObject, useId, useRef, useState } from "react";
 import type { PictureCrop } from "../../api/types";
 import type { BoardView } from "../../lib/boardView";
 import { leadOrigin } from "../../lib/join";
@@ -117,7 +117,12 @@ export function useSnip({
 
 export type BoardSnip = ReturnType<typeof useSnip>;
 
+/** Said beside the greyed Snip on a tab that has no picture to take. */
+export const SNIP_WHY_SHORT = "Not on the Story: it is words";
+
 export function SnipButton({ snip, view }: { snip: BoardSnip; view: BoardView }) {
+  const why = snipUnavailable(view);
+  const whyId = useId();
   return (
     <>
       <button
@@ -125,13 +130,22 @@ export function SnipButton({ snip, view }: { snip: BoardSnip; view: BoardView })
         ref={snip.button}
         className="btn snip-btn"
         data-act="snip"
-        aria-disabled={snipUnavailable(view) ? true : undefined}
-        title={snipUnavailable(view) ?? "Take a picture of this view as it is now, for the reports (Ctrl+Shift+S, ⌘⇧S on a Mac)"}
+        aria-disabled={why ? true : undefined}
+        aria-describedby={why && snip.note !== why ? whyId : undefined}
+        title={why ?? "Take a picture of this view as it is now, for the reports (Ctrl+Shift+S, ⌘⇧S on a Mac)"}
         onClick={() => snip.now()}
       >
         Snip
       </button>
-      {snip.note && (
+      {/* Why it is greyed, in sight and read with the button: a hover title alone reaches neither
+          a keyboard nor a touch screen. A press gives the whole reason in the line after it. */}
+      {why && snip.note !== why && (
+        <span className="snip-why small" id={whyId} data-snip-why>
+          {SNIP_WHY_SHORT}
+          <span className="sr-only"> {why}</span>
+        </span>
+      )}
+      {snip.note && (!why || snip.note === why) && (
         <span className="snip-note small" role="status">
           {snip.note}
         </span>
