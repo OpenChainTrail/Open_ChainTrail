@@ -117,6 +117,8 @@ export function statBlocks(t: Trace, facts: { value: string; detail: string; acc
   // Counted as a lead's hops are (review 5: the cover said "up to 1 hop" of a lead its details
   // said was 2 hops away, the second the sweep that showed it is a service).
   const hops = traceHops(t);
+  // Past the hop limit set: said, so the two numbers do not read as a contradiction.
+  const past = hops > t.config.maxHops && t.flows.some((f) => f.peel) ? ` (the limit of ${formatInt(t.config.maxHops)} does not count peel steps)` : "";
   // Money counted at another start is no lead to count (ADR-0095).
   const ends = t.leads.filter((l) => !isAtStart(l)).length;
   const span =
@@ -141,7 +143,7 @@ export function statBlocks(t: Trace, facts: { value: string; detail: string; acc
         {
           label: "Followed",
           value: `${formatInt(t.flows.length)} transfer${t.flows.length === 1 ? "" : "s"}`,
-          detail: `${formatInt(ends)} lead${ends === 1 ? "" : "s"}, up to ${formatInt(hops)} hop${hops === 1 ? "" : "s"} from the start${span}`,
+          detail: `${formatInt(ends)} lead${ends === 1 ? "" : "s"}, up to ${formatInt(hops)} hop${hops === 1 ? "" : "s"} from the start${past}${span}`,
           accent: TRAIL,
         },
         { label: "Facts", ...facts },
