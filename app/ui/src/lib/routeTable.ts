@@ -315,3 +315,30 @@ export function serviceTransfers(t: Trace, leadIndex: number): RouteRow[] {
   // A transfer with no time (not yet confirmed) is the newest: last.
   return [...rows].sort((a, b) => (a.time === null ? (b.time === null ? 0 : 1) : b.time === null ? -1 : a.time - b.time));
 }
+
+/** The address a service's wallet was paid from, one step before a forward lead's end, with the
+ * transfers into that address. A service finds an account by the address its customer paid (the
+ * deposit address); where it gathers deposits into a wallet of its own, the labelled end is that
+ * wallet and the deposit address is this one. A fact of the route, said as "paid from": whether
+ * it is a deposit address the trace does not know. Null backward, where the end was paid from
+ * more than one address, or where the route shows no transfer into that address. */
+export interface PaidFrom {
+  address: string;
+  /** The transfers into `address` on the lead's route, oldest first. */
+  into: RouteRow[];
+}
+
+export function paidFrom(t: Trace, leadIndex: number): PaidFrom | null {
+  if (t.direction !== "forward") return null;
+  const lead = t.leads[leadIndex];
+  const table = routeTable(t, leadIndex);
+  if (!lead?.address || !table) return null;
+  const last = table.rows.filter((r) => r.to.address === lead.address && r.from.address !== lead.address);
+  const from = [...new Set(last.map((r) => r.from.address))];
+  const address = from.length === 1 ? from[0] : null;
+  if (!address) return null;
+  const into = table.rows
+    .filter((r) => r.to.address === address && r.from.address !== address)
+    .sort((a, b) => (a.time === null ? (b.time === null ? 0 : 1) : b.time === null ? -1 : a.time - b.time));
+  return into.length > 0 ? { address, into } : null;
+}

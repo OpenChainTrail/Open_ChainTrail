@@ -172,15 +172,16 @@ export function SaveToCase({ save }: { save: Saveable }) {
       );
       // Details given for the reports while the trace was outside a case go with it into a case
       // that has none (ADR-0068); a case's own details are never replaced from here.
-      const kept = sessionAbout();
+      const key = traceKey(toTrace(save.view));
+      const kept = sessionAbout(key);
       // Details typed for it later, still outside the case, follow it there (`carryAbout`).
-      noteSavedTo(id);
+      noteSavedTo(id, key);
       const withAbout = !aboutEmpty(kept) && aboutEmpty(file.about) ? await call("case_update", { id, about: kept }).catch(() => file) : file;
       // Saved traces are appended.
       const added = file.traces[file.traces.length - 1]!;
       // The pictures taken of it in this window go with it (ADR-0075); a followed trace saved
       // from its section has none of its own (they stay with the board's first trace).
-      caseChanged(save.viewState === null ? withAbout : await movePictures(withAbout, added.id, traceKey(toTrace(save.view))));
+      caseChanged(save.viewState === null ? withAbout : await movePictures(withAbout, added.id, key));
       setCurrentCase({ id, title: caseTitle });
       setDone({ id, title: caseTitle, trace: added.id });
       setOpen(false);

@@ -7,6 +7,17 @@ GitHub also say what the accuracy gate checked on that commit.
 ## Unreleased (on main)
 
 **Reports and pages that say what they mean**
+- "Look one step past the sweep" names an exchange as the likely holder of a deposit address only where that
+  one exchange took nearly all of the money. Where it was paid on to several places, the page now says who
+  was paid and that this does not show who runs the address. It used to name every exchange among them.
+- A records request now also gives the address one step before an exchange's wallet, with the transaction and
+  the on-chain amount into it: the deposit address, where the exchange gathered the payment into its own
+  wallet. An exchange finds the account by that address.
+- The details for a report's first page stay with the trace they were typed for. Another trace's report no
+  longer prints them; its form opens with the name and the reference only.
+- A saved trace opened from its case says when its facts were last checked, as its reports do.
+- The app's own trace buttons start the trace again. For a short time on main they showed the "press Trace"
+  bar meant for links opened from outside.
 - The route picture in a report is now one path from start to end, in order: the largest single path the money
   took. Where steps or other paths are left out, the report says how many and where to find them. It used to
   mix several paths and point to a table the short report does not have.

@@ -27,7 +27,7 @@ import {
 import { aboutBlocks } from "./reportAbout";
 import { answerBlocks, listingBlocks, routeSteps, statBlocks } from "./reportParts";
 import type { Tone } from "./reportStyle";
-import { serviceTransfers } from "./routeTable";
+import { paidFrom, serviceTransfers } from "./routeTable";
 import { outcomeGroup } from "./story";
 
 /** The pages the short report is laid out to fit. */
@@ -102,7 +102,7 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
   out.push({
     kind: "text",
     style: "small",
-    text: `An exchange or service can say who holds the account behind an address, usually only to the police or a court. How each is known is stated: a label is a third party's statement and an inferred service is a guess from behaviour, so confirm who runs it before a request is sent.${t.direction === "backward" ? " In a backward trace these are the services the funds came from." : ""}`,
+    text: `An exchange or service can say who holds the account behind an address, usually only to the police or a court. How each is known is stated: a label is a third party's statement and an inferred service is a guess from behaviour, so confirm who runs it before a request is sent. “Paid from” is the address one step before a service's wallet: the deposit address, if the service gathered it into that wallet.${t.direction === "backward" ? " In a backward trace these are the services the funds came from." : ""}`,
   });
   const rows = leads.slice(0, services).map(({ l, i }) => {
     const c = describeClaim(l.claim);
@@ -110,11 +110,13 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
     const who = `${l.title}${l.category ? `\n${categoryName(l.category)}` : ""}\n${c.kind}${unknown ? "; owner not named: identify it first" : ""}`;
     const into = serviceTransfers(t, i);
     const first = into[0];
+    // The address before the service's wallet: the deposit address where the service gathered it.
+    const before = paidFrom(t, i);
     const txid = first?.txid ?? l.txid ?? "";
     const time = first ? first.time : l.first_time;
     return [
       who,
-      l.address ?? first?.to.address ?? "",
+      `${l.address ?? first?.to.address ?? ""}${before ? `\npaid from ${before.address}` : ""}`,
       `${txid}${into.length > 1 ? `\nand ${formatInt(into.length - 1)} more in the full report` : ""}`,
       time !== null && time !== undefined ? formatUtc(time) : "not known",
       `${exactAmount(t, l.amount, l.asset)} (${isAllocated(t, l) ? "allocated" : "on-chain"})\n${formatShare(l.equiv, t.shareBase)} of the traced amount`,
