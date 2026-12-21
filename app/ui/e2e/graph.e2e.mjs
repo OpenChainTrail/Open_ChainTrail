@@ -553,6 +553,9 @@ try {
     if (account && account.arrivals.length > 0) {
       const before = page.url();
       const bridged = page.locator('[role="option"]').filter({ has: page.locator(".lead-bridge") });
+      // The tap above opened the details at full height with the list folded away: bring the list back.
+      const listBack = page.getByRole("button", { name: "Show the list of leads again" });
+      if (await listBack.isVisible()) await listBack.click();
       for (let k = 0; k < (await bridged.count()); k++) {
         await bridged.nth(k).click();
         await page.waitForTimeout(200);

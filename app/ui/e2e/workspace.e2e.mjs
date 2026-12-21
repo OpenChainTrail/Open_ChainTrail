@@ -207,7 +207,7 @@ try {
   // ---- Kept with the view ------------------------------------------------------------------------
   await page.waitForTimeout(600);
   await page.reload();
-  await page.waitForSelector(".summary-amount", { timeout: 30000 });
+  await page.waitForSelector(".board .canvas", { timeout: 30000 });
   await settled();
   check(await page.evaluate((id) => window.__chaintrailCy.getElementById(id).hasClass("mark-red"), target.id), "the mark is kept with the view (reload)");
   const back = await page.evaluate((id) => {

@@ -174,14 +174,20 @@ try {
   check(!(await under.isVisible()), "with nothing selected there is no bar");
   await page.locator("li[data-lead]").first().click();
   await page.waitForSelector(".side-details .details");
-  // Details a person opens take the whole panel by default (the list is folded away); the control
-  // brings the list back, and that choice is remembered.
-  check(
-    (await page.locator("aside.side.details-full").count()) === 1 && !(await under.isVisible()) && !(await page.locator(".side-scroll").isVisible()),
-    "details a person opens take the whole panel, the list folded away",
-  );
+  // A lead chosen in the list leaves the list in sight (it is where the person is working); an end
+  // chosen on the graph opens its details at the panel's full height, the list folded away, and the
+  // control brings the list back, the choice being remembered.
+  check((await page.locator("aside.side.details-full").count()) === 0 && (await page.locator(".side-scroll").isVisible()), "a lead chosen in the list leaves the list in sight");
+  await page.evaluate(() => {
+    const cy = window.__chaintrailCy;
+    cy.nodes().filter((n) => !n.data("seed") && !n.isParent()).first().emit("tap");
+  });
+  await page.waitForSelector("aside.side.details-full", { timeout: 5000 });
+  check(!(await under.isVisible()) && !(await page.locator(".side-scroll").isVisible()), "an end chosen on the graph opens its details at full height, the list folded away");
   await page.getByRole("button", { name: "Show the list of leads again" }).click();
   check((await stored())?.detailsFull === false && (await under.isVisible()), "the control brings the list back, and the choice is remembered");
+  await page.locator("li[data-lead]").first().click();
+  await page.waitForSelector(".side-details .details");
   const detailsBefore = (await page.locator(".side-details").boundingBox()).height;
   await under.focus();
   await page.keyboard.press("Home");
