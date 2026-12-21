@@ -195,7 +195,7 @@ export function RequestBlock({ view, node, lead }: { view: TraceView; node: Grap
 
   return (
     <section className="request" aria-label="For a records request">
-      <h3>For a records request</h3>
+      <h3 tabIndex={-1}>For a records request</h3>
       {unknownOwner && suggested && <p className="callout small">{suggested}</p>}
       {unknownOwner && !suggested && (
         <p className="callout small">

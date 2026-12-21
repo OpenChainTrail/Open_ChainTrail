@@ -123,7 +123,7 @@ export function AccountRequestBlock({ trace: t, node, lead }: { trace: Trace; no
 
   return (
     <section className="request" aria-label="For a records request">
-      <h3>For a records request</h3>
+      <h3 tabIndex={-1}>For a records request</h3>
       {contract && (
         <p className="callout small">
           A contract, not a service account: funds sent to it are pooled by its code. If it belongs to a company (a bridge,

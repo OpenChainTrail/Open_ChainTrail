@@ -1074,6 +1074,52 @@ details.caution-fold > .label-caution {
   }
 }
 
+/* The Story at the Standard level (ADR-0089, addendum of 2026-12-21): the whole width is the
+   Story's, and the results panel is a slim bar of actions under it. It grows with what is
+   opened in it, up to half the window, and scrolls past that. */
+.board.story-wide {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.board.story-wide > .side {
+  grid-column: 1;
+  flex-direction: row-reverse;
+  max-height: 50vh;
+  border-top: 1px solid var(--rule);
+}
+.board.story-wide > .side > .splitter {
+  display: none;
+}
+.board.story-wide .side-scroll {
+  flex: 1 1 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  padding: 10px 20px;
+}
+.board.story-wide .side-scroll > * {
+  flex: 1 1 100%;
+}
+.board.story-wide .side-scroll > .keep-actions,
+.board.story-wide .side-scroll > .side-start,
+.board.story-wide .side-scroll > details:not([open]) {
+  flex: 0 1 auto;
+  margin: 0;
+}
+.board.story-wide .side-scroll > .sr-fixed {
+  flex: none;
+}
+.board.story-wide .side-details {
+  flex: 1 1 50%;
+  max-height: none;
+  border-bottom: 0;
+  border-left: 1px solid var(--rule);
+}
+.board.story-wide .details-size {
+  display: none;
+}
+
 .canvas-wrap {
   position: relative;
   min-height: 0;
@@ -1768,6 +1814,13 @@ table.ledger a:hover,
   .board {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(565px, 65vh) auto;
+  }
+  .board.story-wide {
+    grid-template-rows: minmax(565px, 65vh) auto;
+  }
+  .board.story-wide > .side {
+    flex-direction: column;
+    max-height: none;
   }
   /* Stacked: nothing to share sideways, and the results are always there. */
   .board > .canvas-wrap,
@@ -3321,6 +3374,40 @@ table.route-table tr.route-cross td {
   white-space: nowrap;
 }
 
+/* A short window (200% zoom on a laptop, ADR-0082, addendum of 2026-12-21): the page scrolls,
+   the banner, the header and the trace's line go up out of the way, and the board has a window's
+   height of its own, so the picture keeps most of it. */
+@media (max-height: 560px) {
+  .app,
+  .workspace {
+    height: auto;
+    min-height: 100%;
+  }
+  .app {
+    grid-template-rows: auto auto auto;
+  }
+  .board,
+  .board.story-wide {
+    grid-template-rows: 100vh auto;
+  }
+  .board > .side:not(.story-wide > .side) {
+    max-height: 100vh;
+  }
+  .canvas-tools {
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  .view-note {
+    padding-top: 1px;
+    padding-bottom: 1px;
+  }
+}
+@media (max-height: 560px) and (max-width: 900px) {
+  .board > .side:not(.story-wide > .side) {
+    max-height: none;
+  }
+}
+
 /* ---- the board's bars (ADR-0036 stage 6): sizes set by the investigator ------------------- */
 
 .board-rail {
@@ -3722,10 +3809,6 @@ kbd {
   font-size: var(--text-m);
 }
 
-.story-name-offer > details.fold {
-  flex: 1 1 100%;
-}
-
 .story-sub {
   color: var(--muted);
   font-size: var(--text-l);
@@ -3738,8 +3821,7 @@ kbd {
   max-width: 90ch;
 }
 
-/* The one sentence under the headline and, beside it, "Amounts are shares" as a chip that opens
-   its sentence in place (ADR-0089). */
+/* The one sentence under the headline and, beside it, the mark "Amounts are shares" (ADR-0089). */
 .story-lede {
   display: flex;
   flex-wrap: wrap;
@@ -3752,17 +3834,42 @@ kbd {
   max-width: 70ch;
 }
 
-details.fold.story-chip > summary {
-  display: inline-block;
+/* A mark that says what kind of amount or statement this is, and opens nothing: flat, no outline,
+   no arrow. What opens has the link colour and an arrow (ADR-0089, addendum of 2026-12-21). */
+.story-mark,
+.story-line-basis {
+  justify-self: start;
+  padding: 0 8px;
+  border-radius: var(--radius-s);
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.story-mark {
   font-size: var(--text-s);
-  color: var(--ink);
-  border: 1px dashed var(--field-border);
-  border-radius: 999px;
-  padding: 1px 10px;
 }
 
-details.fold.story-chip[open] {
-  flex-basis: 100%;
+/* What the answer holds back, in one place. */
+details.fold.story-more[open] {
+  display: grid;
+  gap: 8px;
+  max-width: 80ch;
+  padding: 10px 14px 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-m);
+  background: var(--surface);
+}
+.story-more-part {
+  display: grid;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--rule);
+}
+.story-more-part > h3 {
+  font-size: var(--text-m);
+}
+.story-more-part ul {
+  margin: 0;
+  padding-left: 18px;
 }
 
 /* A documented case: what its court document says of the addresses reached, marked as the
@@ -3779,10 +3886,6 @@ details.fold.story-chip[open] {
 }
 .story-end-place {
   margin: 0;
-}
-
-details.fold.story-chip > p {
-  color: var(--muted);
 }
 
 /* A fold: longer words that open in place (ADR-0055, answer first, details on click). */
@@ -3982,14 +4085,6 @@ details[open] > .story-line .story-line-text::after {
   text-align: right;
 }
 
-.story-line-basis {
-  justify-self: start;
-  border: 1px dashed var(--muted);
-  border-radius: 10px;
-  padding: 0 7px;
-  color: var(--muted);
-}
-
 details.story-step-body[open] > .story-line {
   margin-bottom: 4px;
 }
@@ -4058,6 +4153,36 @@ details.story-step-body[open] > .story-line {
   display: grid;
   gap: 6px;
   font-size: var(--text-m);
+}
+
+/* A wide board: the answer on the left, the way to the end it tells on the right, each a
+   comfortable line long, so both are read without scrolling. */
+@container (min-width: 1160px) {
+  .story-view {
+    grid-template-columns: minmax(0, 11fr) minmax(0, 13fr);
+    grid-auto-rows: max-content;
+    gap: 18px 36px;
+    max-width: 1500px;
+    margin-inline: auto;
+    align-items: start;
+  }
+  .story-view > * {
+    grid-column: 1 / -1;
+  }
+  .story-view > .story-answer {
+    grid-column: 1;
+  }
+  .story-line {
+    grid-template-columns: minmax(0, 1fr) auto 6rem 3.6rem;
+    gap: 4px 10px;
+  }
+  .story-view > .story-route {
+    grid-column: 2;
+    border-top: 0;
+    padding-top: 6px;
+    border-left: 1px solid var(--rule);
+    padding-left: 36px;
+  }
 }
 
 /* A narrow board: a step's date and basis go under its line. */

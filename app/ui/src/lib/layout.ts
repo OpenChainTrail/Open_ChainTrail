@@ -2,13 +2,14 @@
 // it is shown, and how much of it the details of a selection may take. A preference of this
 // window, kept in local storage; it changes only where things are drawn, never a trace.
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 export interface Layout {
   /** Width of the results panel in pixels; null: the default for the window's width. */
   side: number | null;
-  /** The results panel is hidden (the graph or route table takes the whole board). */
-  sideHidden: boolean;
+  /** The results panel is hidden (the graph or route table takes the whole board); null: the
+   * person has not chosen, and the window's width decides (`sideIsHidden`). */
+  sideHidden: boolean | null;
   /** The most of the panel's height the details of a selection take, in percent. */
   details: number;
   /** The details of a selection take the whole panel (the list of leads is folded away); on unless turned off. */
@@ -35,6 +36,17 @@ export const NARROW_WINDOW = 1180;
 export function defaultSide(windowWidth: number): number {
   return windowWidth <= NARROW_WINDOW ? SIDE_DEFAULT_NARROW : SIDE_DEFAULT;
 }
+/** Below this width the results panel starts folded to its bar, so the graph has the room
+ * (ADR-0082, addendum of 2026-12-21). At `STACKED_WINDOW` and below the two are stacked and
+ * nothing is folded. */
+export const FOLDED_WINDOW = 1100;
+export const STACKED_WINDOW = 900;
+/** At this height and below the page scrolls and the board has a window's height of its own (the styles agree). */
+export const SHORT_WINDOW = 560;
+/** Whether the results panel is folded to its bar: as the person chose, else by the window's width. */
+export function sideIsHidden(layout: Pick<Layout, "sideHidden">, windowWidth: number): boolean {
+  return layout.sideHidden ?? (windowWidth < FOLDED_WINDOW && windowWidth > STACKED_WINDOW);
+}
 /** What the graph keeps whatever the panel's width (the styles hold the panel to this too). */
 export const CANVAS_MIN = 320;
 /** The bar between the graph and the panel. */
@@ -50,7 +62,7 @@ export const UNDER_MAX = 70;
 export const UNDER_STEP = 5;
 export const UNDER_DEFAULT = 40;
 
-export const DEFAULT_LAYOUT: Layout = { side: null, sideHidden: false, details: DETAILS_DEFAULT, detailsFull: true, under: null, underSize: UNDER_DEFAULT, minimap: true };
+export const DEFAULT_LAYOUT: Layout = { side: null, sideHidden: null, details: DETAILS_DEFAULT, detailsFull: true, under: null, underSize: UNDER_DEFAULT, minimap: true };
 
 const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
 
@@ -78,7 +90,7 @@ export function parseLayout(text: string | null): Layout {
     const number = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
     return {
       side: number(v.side) ? clampSide(v.side) : null,
-      sideHidden: v.sideHidden === true,
+      sideHidden: typeof v.sideHidden === "boolean" ? v.sideHidden : null,
       details: number(v.details) ? clampDetails(v.details) : DETAILS_DEFAULT,
       detailsFull: v.detailsFull !== false,
       under: v.under === "route" || v.under === "timeline" ? v.under : null,
@@ -140,4 +152,14 @@ export function useLayout(): [Layout, (patch: Partial<Layout>) => void] {
     return () => window.removeEventListener(EVENT, changed);
   }, []);
   return [layout, patchLayout];
+}
+
+function onResize(changed: () => void): () => void {
+  window.addEventListener("resize", changed);
+  return () => window.removeEventListener("resize", changed);
+}
+
+/** `sideIsHidden` for this window, kept right while it is resized. */
+export function useSideHidden(layout: Layout): boolean {
+  return useSyncExternalStore(onResize, () => sideIsHidden(layout, window.innerWidth));
 }

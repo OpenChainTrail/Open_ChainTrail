@@ -17,6 +17,7 @@ import {
   clampSide,
   defaultSide,
   parseLayout,
+  sideIsHidden,
   splitterKey,
 } from "./layout";
 
@@ -58,6 +59,17 @@ describe("the board's layout (ADR-0036 stage 6)", () => {
     expect(defaultSide(1181)).toBe(SIDE_DEFAULT);
     expect(defaultSide(1180)).toBe(340);
     expect(defaultSide(950)).toBe(340);
+  });
+
+  it("folds the results panel in a window too narrow for both, unless the person chose", () => {
+    expect(sideIsHidden({ sideHidden: null }, 1440)).toBe(false);
+    expect(sideIsHidden({ sideHidden: null }, 1100)).toBe(false);
+    expect(sideIsHidden({ sideHidden: null }, 1024)).toBe(true);
+    // Stacked under the graph: always there.
+    expect(sideIsHidden({ sideHidden: null }, 900)).toBe(false);
+    expect(sideIsHidden({ sideHidden: false }, 1024)).toBe(false);
+    expect(sideIsHidden({ sideHidden: true }, 1440)).toBe(true);
+    expect(parseLayout(JSON.stringify({ sideHidden: false })).sideHidden).toBe(false);
   });
 
   it("moves a splitter by the keyboard: a step per arrow, Home and End to the limits", () => {
