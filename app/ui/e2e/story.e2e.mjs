@@ -254,32 +254,16 @@ try {
     await small.locator(".story-headline").waitFor({ timeout: 15000 });
     await small.locator(".story-line").first().click();
     const shortened = await small.evaluate(() => {
-      const text = document.querySelector(".story-text");
-      if (!text) return { found: 0, parts: [] };
-      const match = /[0-9A-Za-z]+\u2026+[0-9A-Za-z]+/.exec(text.textContent ?? "");
-      if (!match) return { found: 0, parts: [] };
-      const start = match.index;
-      const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
-      let node;
-      let offset = start;
-      let target = null;
-      while ((node = walker.nextNode())) {
-        if (offset <= node.textContent.length) {
-          target = node;
-          break;
-        }
-        offset -= node.textContent.length;
-      }
-      if (!target) return { found: 1, parts: [] };
-      const range = document.createRange();
-      range.setStart(target, offset);
-      range.setEnd(target, offset + match[0].length);
+      const el = document.querySelector(".story-text .nowrap");
+      if (!el) return { found: 0, rects: 0, text: "" };
+      const text = el.textContent ?? "";
       return {
-        found: 1,
-        parts: [...range.getClientRects()].map((r) => ({ top: r.top, width: r.width })),
+        found: /(?:0x)?[A-Za-z0-9]{2,12}\u2026[A-Za-z0-9]{2,12}/.test(text) ? 1 : 0,
+        rects: el.getClientRects().length,
+        text,
       };
     });
-    check(shortened.found === 1 && shortened.parts.length === 1, `at 360 px a shortened address stays on one line (${JSON.stringify(shortened)})`);
+    check(shortened.found === 1 && shortened.rects === 1, `at 360 px a shortened address stays on one line (${JSON.stringify(shortened)})`);
     for (const name of ["Story", "Graph", "Route", "River"]) {
       await small.getByRole("tab", { name, exact: true }).click();
       await small.waitForTimeout(600);
