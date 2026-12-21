@@ -495,6 +495,10 @@ pub struct SettingsView {
     /// (never direct connections instead).
     #[serde(default)]
     pub proxy_unusable: bool,
+    /// A proxy was set or changed since the start: it applies at the next start, and until
+    /// then this run sends nothing (never around the proxy asked for).
+    #[serde(default)]
+    pub proxy_pending: bool,
 }
 
 /// Save (or, empty, remove) the proxy every request goes through.

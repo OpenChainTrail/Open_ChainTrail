@@ -5,6 +5,9 @@ use crate::error::{Result, ServiceError};
 use crate::views::{ForgetView, SetProxyRequest, SettingsView};
 use crate::{AppService, logfile};
 
+/// Said by every lookup refused because a proxy was saved that this run does not use yet.
+pub const PROXY_PENDING: &str = "the proxy in Settings was set or changed since ChainTrail started, and it applies when ChainTrail starts again. Start ChainTrail again to go on (or put the proxy back as it was); until then no lookup is sent, so none goes around the proxy you asked for";
+
 impl AppService {
     /// Save the proxy every request goes through (an empty one removes it). It is checked
     /// first, and applies when the app starts again: the clients of this run are already made.
@@ -15,7 +18,18 @@ impl AppService {
         } else {
             Some(ct_providers::parse_proxy(text).map_err(ServiceError::invalid)?)
         };
-        self.settings.update(|s| s.proxy = proxy)?;
+        self.settings.update(|s| s.proxy = proxy.clone())?;
+        // The clients already made keep the connection of the start. A proxy set or changed
+        // now applies when the app starts again, and until then nothing is sent: a lookup
+        // never goes out directly, or through the old proxy, after another was asked for.
+        // A proxy removed leaves the run as it is (its requests still go through it).
+        let pending = match &proxy {
+            Some(saved) if ct_providers::configured_proxy().as_ref() != Some(saved) => Some(
+                PROXY_PENDING.to_string(),
+            ),
+            _ => None,
+        };
+        ct_providers::set_proxy_pending(pending);
         Ok(self.settings_get())
     }
 
@@ -146,10 +160,20 @@ mod tests {
         );
         let file = std::fs::read_to_string(dir.path().join("settings.json")).unwrap();
         assert!(file.contains("socks5h://me:secret@127.0.0.1:9150"));
+        // Saved while the run connects another way: from now on nothing is sent, and the
+        // settings say so.
+        assert!(v.proxy_pending);
+        assert!(
+            ct_providers::proxy_pending()
+                .is_some_and(|r| r.contains("applies when ChainTrail starts again"))
+        );
         let v = svc
             .settings_set_proxy(SetProxyRequest { proxy: " ".into() })
             .unwrap();
         assert!(v.proxy.is_none());
+        // Removed again: the run is as it started, and lookups go on.
+        assert!(!v.proxy_pending);
+        assert!(ct_providers::proxy_pending().is_none());
     }
 
     /// "Forget my data" also deletes the copies of a damaged cache moved aside earlier: they

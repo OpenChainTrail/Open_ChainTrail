@@ -56,7 +56,7 @@ pub fn redact_ids(text: &str) -> String {
 
 pub use http::{
     HostKeys, HttpClient, HttpConfig, Transport, configured_proxy, configured_proxy_error,
-    parse_proxy, proxy_for_display, set_proxy, set_proxy_error,
+    parse_proxy, proxy_for_display, proxy_pending, set_proxy, set_proxy_error, set_proxy_pending,
 };
 pub use network::Network;
 pub use requests::{

@@ -94,6 +94,8 @@ function mockSettings() {
     proxy_in_use: null,
     // `&proxyunusable=1`: as when the saved proxy could not be used at start (audit SEC-2).
     proxy_unusable: new URLSearchParams(window.location.search).has("proxyunusable"),
+    // As the app: a proxy saved while the run connects another way stops the run's lookups.
+    proxy_pending: mockProxy !== null,
   };
 }
 

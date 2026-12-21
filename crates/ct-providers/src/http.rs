@@ -77,6 +77,39 @@ pub fn configured_proxy_error() -> Option<String> {
         .clone()
 }
 
+static PROXY_PENDING: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
+
+/// States that a proxy was saved in Settings that the clients already made do not use (they
+/// keep the connection settings of the start): from now until the app starts again, every
+/// client that follows the app's settings sends nothing and fails each request with this
+/// reason. Read at every request, so it holds for the clients made before it was set. `None`:
+/// the saved proxy is the one in use again.
+pub fn set_proxy_pending(reason: Option<String>) {
+    *PROXY_PENDING
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = reason;
+}
+
+/// The reason set with [`set_proxy_pending`], if any.
+pub fn proxy_pending() -> Option<String> {
+    PROXY_PENDING
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone()
+}
+
+/// The refusal of a request while a saved proxy waits for the restart (`pending`), for a
+/// client that follows the app's settings (`direct` clients do not).
+fn pending_refusal(direct: bool, pending: Option<String>, source_name: &str) -> Result<()> {
+    match pending {
+        Some(reason) if !direct => Err(ProviderError::Unavailable {
+            source_name: source_name.to_string(),
+            detail: format!("nothing was sent: {reason}"),
+        }),
+        _ => Ok(()),
+    }
+}
+
 /// The default of [`HttpConfig::max_body`]: far above any real answer (the largest are the
 /// sanctions files of about 30 MB and full history pages of a few MB), so that only a broken
 /// or hostile answer reaches it.
@@ -392,6 +425,10 @@ impl HttpClient {
     /// Refuses every request while the saved proxy cannot be used: nothing is sent directly
     /// in its place.
     fn proxy_usable(&self, source_name: &str) -> Result<()> {
+        // A proxy saved since the start that this client does not use: nothing goes out
+        // around it (a client told to connect directly, as a test's to 127.0.0.1, is not the
+        // app's and follows no setting).
+        pending_refusal(self.config.direct, proxy_pending(), source_name)?;
         match &self.config.proxy_error {
             Some(reason) => Err(ProviderError::Unavailable {
                 source_name: source_name.to_string(),
@@ -899,6 +936,22 @@ mod tests {
     }
 
     /// A proxy that cannot be used stops every request: the host is never contacted.
+    /// A proxy saved while the app runs stops the clients made before it: every request is
+    /// refused before anything is sent (`proxy_usable` asks at each request), until the
+    /// restart that applies it. A client told to connect directly (a test's) follows no
+    /// setting. The app-wide state itself is set by the service (its own test).
+    #[test]
+    fn a_proxy_saved_since_the_start_refuses_every_request() {
+        let reason = "the proxy in Settings was changed; it applies when ChainTrail starts again";
+        let e = pending_refusal(false, Some(reason.into()), "test")
+            .unwrap_err()
+            .to_string();
+        assert!(e.contains("nothing was sent"), "{e}");
+        assert!(e.contains(reason), "{e}");
+        assert!(pending_refusal(false, None, "test").is_ok());
+        assert!(pending_refusal(true, Some(reason.into()), "test").is_ok());
+    }
+
     #[tokio::test]
     async fn a_proxy_that_cannot_be_used_sends_nothing() {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
