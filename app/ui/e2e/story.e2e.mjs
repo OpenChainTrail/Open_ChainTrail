@@ -118,7 +118,7 @@ try {
   check(/^About [\d,.]+ of the 75 BTC paid /.test(headline), `the headline says the money in the payment's own asset ("${headline}")`);
   const lede = (await page.locator(".story-answer .story-sub").textContent()) ?? "";
   check(/^That is [\d.]+% of the payment/.test(lede) && lede.split(". ").length === 1, `one sentence under it ("${lede}")`);
-  check((await page.locator(".story-answer .story-lede .story-chip > summary").textContent()) === "Amounts are shares", "a chip beside it says the amounts are shares, its sentence on click");
+  check((await page.locator(".story-answer .story-lede .story-chip > summary").textContent()) === "Amounts are split by share", "a chip beside it says the amounts are shares, its sentence on click");
   check(!(await page.locator(".story-answer details.story-more").evaluate((d) => d.open)), "the rest of the answer is in a fold");
   // The results panel beside the Story holds the actions; the leads are one click away.
   check(

@@ -112,6 +112,8 @@ export interface StoryEnd {
   place: { count: number; amount: bigint; share: string } | null;
   /** What the end means, as the details panel says it. */
   meaning: string;
+  /** The same at the Standard level: a limit without the trade's words. */
+  meaningPlain: string;
   /** How the end's verdict is known: "On-chain fact", "Inferred", "Label". */
   claimKind: string;
   claimText: string;
@@ -348,6 +350,11 @@ function openText(t: Trace, leads: number[], share: string, after: { saidWhy: st
 
 /** A lead end's heading: its kind, then its title, without saying the kind twice (a "Not
  * followed" lead's title already starts "Not followed: …"). */
+/** A lead's kind at the Standard level: "Endpoint" is the trade's word for where the money ended. */
+export function plainKind(kind: string, direction: Trace["direction"]): string {
+  return kind === "Endpoint" ? (direction === "backward" ? "Where it came from" : "Where it ended") : kind;
+}
+
 export function endHeading(end: { kind: string; title: string }): string {
   return end.title.toLowerCase().startsWith(end.kind.toLowerCase()) ? end.title : `${end.kind}: ${end.title}`;
 }
@@ -919,6 +926,22 @@ function rowText(r: RouteRow): string {
   }
 }
 
+/** How far a lead is from the start, said one way wherever a count is shown: a lead's own
+ * count is its shortest route; the route told and tabled (the main one, `routeWays`) can be
+ * longer, and then both are said, so "2 hops" beside a table that ends at hop 4 is not read as
+ * a mistake. */
+export function routeLengthText(shortest: number, main: number): string {
+  if (shortest === 0 && main === 0) return "at the start";
+  if (main <= shortest) return plural(shortest, "hop");
+  return `shortest route ${plural(shortest, "hop")}, main route ${main}`;
+}
+
+/** The hop the main route to a lead ends at (the Route table's last hop on that way). */
+export function mainRouteHops(rows: RouteRow[]): number {
+  const [main = []] = routeWays(rows.filter((r) => !r.cross));
+  return main.reduce((m, r) => Math.max(m, r.hop), 0);
+}
+
 /** A lead's route split into ways (review 5, investigator 4: a backward story told a 0.19 BTC
  * side route and the 63.69 BTC main route as one numbered list, its dates going back and
  * forth). A way is a run of points the funds passed in turn. The first is the main way: of the
@@ -1124,12 +1147,15 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
       : ` on its main route; ${others.length === 1 ? "another route" : `${others.length} other routes`} (${transfersText(others.reduce((s, w) => s + w.transfers, 0))}) ${others.length === 1 ? "is" : "are"} told below it`;
   // An end at the start itself (nothing could be followed from it) is said as such, never as
   // "0 transfers to this end" (review 5).
+  // Where the lead's own count (its shortest route) is less than the main route's, both are said.
+  const reach = mainRouteHops(rows);
+  const both = reach > lead.hops && lead.hops > 0 ? ` (${routeLengthText(lead.hops, reach)})` : "";
   const intro =
     main.length === 0
       ? `The trace starts from ${seedText} ${forward ? "paid" : "received"}${date}; it ended here, at its start, without following a transfer.`
       : forward
-        ? `The trace starts from ${seedText} paid${date} and follows ${it} forward, ${transfersText(main.length)}${inSteps} to this end${more}.`
-        : `The trace starts from ${seedText} received${date} and follows where ${it === "it" ? "it" : "they"} came from, ${transfersText(main.length)}${inSteps} back to this end${more}.`;
+        ? `The trace starts from ${seedText} paid${date} and follows ${it} forward, ${transfersText(main.length)}${inSteps} to this end${both}${more}.`
+        : `The trace starts from ${seedText} received${date} and follows where ${it === "it" ? "it" : "they"} came from, ${transfersText(main.length)}${inSteps} back to this end${both}${more}.`;
 
   const claim = describeClaim(lead.claim);
   const end: StoryEnd = {
@@ -1138,6 +1164,7 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
     title: lead.title,
     plain: leadName(lead, false),
     meaning: leadMeaning(t, lead),
+    meaningPlain: leadMeaning(t, lead, true),
     place: placeOf(t, leadIndex),
     claimKind: claim.kind,
     claimText: claim.headline,

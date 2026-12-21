@@ -4,10 +4,12 @@
 // records and freeze blocks that look transactions up) and account-only parts (assets,
 // swaps, allocation rules, transfers as on chain) are chosen by `trace.source.kind`.
 
+import { routeTable } from "../lib/routeTable";
+import { mainRouteHops, routeLengthText } from "../lib/story";
 import { useEffect, useRef } from "react";
 import type { AccountChain, Claim, LabelView, LeadKind } from "../api/types";
 import { rawEdge, rawLead, rawNode } from "../lib/advanced";
-import { formatInt, formatShare, formatUnitsShort, formatUtc, shortId } from "../lib/format";
+import { formatInt, formatShare, formatUnitsShort, formatUtc, shortId, plural } from "../lib/format";
 import { type Display, edgeById, isGroupId, leadPath, nodeById, nodeForLead } from "../lib/graph";
 import { categoryName, describeClaim, historyLimit, hopsBeyond, roleText } from "../lib/meaning";
 import {
@@ -32,6 +34,7 @@ import {
   leadShare,
   seedOutputTime,
   txHref,
+  changeAlsoEnd,
 } from "../lib/model";
 import { useAdvanced } from "../lib/level";
 import { DEFAULT_MAX_HISTORY, MAX_STARTS, type Route, continuationTrail, href } from "../lib/route";
@@ -837,7 +840,7 @@ function EdgeDetails({ trace, edgeId, onClose }: { trace: Trace; edgeId: string;
       </p>
       {e.role.role !== "swap" && e.role.role !== "seed" && e.role.role !== "bridge" && (
         <p className="small">
-          <Glossed text={roleText(e.role)} terms={["change"]} />
+          <Glossed text={roleText(e.role) + changeAlsoEnd(trace, e.role, to?.address)} terms={["change"]} />
         </p>
       )}
       {e.note && <p className="small muted">{e.note}</p>}
@@ -1057,7 +1060,7 @@ function RouteTimeline({ trace, lead, onShowRoute }: { trace: Trace; lead: MLead
   return (
     <details className="route-timeline" open={steps.length <= 6}>
       <summary className="small">
-        Route in time ({steps.length} transactions{steps[0]?.time && steps.at(-1)?.time ? `, ${days(Math.abs(steps.at(-1)!.time! - steps[0]!.time!))}` : ""})
+        Route in time ({plural(steps.length, "transaction")}{steps[0]?.time && steps.at(-1)?.time ? `, ${days(Math.abs(steps.at(-1)!.time! - steps[0]!.time!))}` : ""})
       </summary>
       <ol className="evidence">
         {steps.map((st, i) => {
@@ -1368,9 +1371,7 @@ function NodeDetails({
             ) : (
               <>
                 {spend ? "Found after" : "Reached after"}{" "}
-                <Term id="hop">
-                  {lead.hops} hop{lead.hops === 1 ? "" : "s"}
-                </Term>
+                <Term id="hop">{routeLengthText(lead.hops, leadIndex !== undefined ? mainRouteHops(routeTable(t, leadIndex)?.rows ?? []) : 0)}</Term>
                 {hopsBeyond(lead.hops, t.config.maxHops)}
               </>
             )}

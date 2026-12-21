@@ -5,11 +5,12 @@
 // The rows are the lines the graph highlights for the lead (lib/routeTable.ts): choosing a
 // row selects its line, and a line chosen on the graph marks its row.
 
+import { mainRouteHops, routeLengthText } from "../lib/story";
 import { useId, useMemo } from "react";
 import { CHAIN_NAMES } from "../lib/assets";
 import { CROSS_NAMES, crossLabel } from "../lib/cross";
 import { formatShare, formatUtc, shortId } from "../lib/format";
-import { type Trace, RULE_NAMES, addressHref, assetKey, foundBySpend, leadName, txHref } from "../lib/model";
+import { type Trace, RULE_NAMES, changeAlsoEnd, addressHref, assetKey, foundBySpend, leadName, txHref } from "../lib/model";
 import { useAdvanced } from "../lib/level";
 import { hopsBeyond } from "../lib/meaning";
 import { shortLabel } from "../lib/names";
@@ -153,9 +154,7 @@ export function RouteView({
             <>
               {" "}
               after{" "}
-              <Term id="hop">
-                {lead.hops} hop{lead.hops === 1 ? "" : "s"}
-              </Term>
+              <Term id="hop">{routeLengthText(lead.hops, mainRouteHops(table.rows))}</Term>
                 {hopsBeyond(lead.hops, t.config.maxHops)}
               {spend && (
                 <>
@@ -219,7 +218,7 @@ export function RouteView({
             <tbody>
               {table.rows.flatMap((r, i) => {
                 const on = selected.has(r.edge);
-                const what = rowWhat(r);
+                const what = rowWhat(r) + changeAlsoEnd(t, r.role, r.to.address);
                 const known = (
                   <>
                     <span className={r.basis === "allocation" ? "tag-allocated" : "route-fact"}>{basisWords(t, r.basis)}</span>

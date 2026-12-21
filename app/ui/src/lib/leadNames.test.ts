@@ -6,10 +6,12 @@ import ethExchange from "../../fixtures/eth_trace_exchange10.json";
 import type { AccountTraceView, Claim, TraceView } from "../api/types";
 import { plural } from "./format";
 import { labelledStopTitle, plainStopTitle, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
-import { fromAccount, fromBtc, leadKind, leadMeaning, leadName } from "./model";
+import { changeAlsoEnd, fromAccount, fromBtc, leadKind, leadMeaning, leadName } from "./model";
 import { nextSteps } from "./nextSteps";
 import { moneyAnswer } from "./storyMoney";
 import { traceBlocks } from "./report";
+import { mainRouteHops, plainKind, routeLengthText } from "./story";
+import { routeTable } from "./routeTable";
 import { finishedSummary, leadsCountText, routeChoices, storyAnswer, storyRoute } from "./story";
 
 const low: Claim = { kind: "attribution", source: "walletexplorer", confidence: "low", as_of: "2026-12-01" };
@@ -155,6 +157,53 @@ describe("a low-confidence name on a busy wallet the trace found by behaviour", 
     // Never as a fact, never as an exchange reached.
     for (const said of [a.short, m?.headline ?? ""]) expect(said).not.toMatch(/reached (an address labelled|Coinbase|an exchange)/);
     expect(JSON.stringify(traceBlocks(t, {}))).toContain("one low-confidence source (a third-party label) calls it Coinbase");
+  });
+});
+
+describe("wording that agreed with itself", () => {
+  it("an output called change whose address is also an end says both in one line", () => {
+    const t = fromAccount(ethExchange as unknown as AccountTraceView);
+    const end = t.leads.find((l) => l.kind.kind === "endpoint")!;
+    const change = { role: "change", confidence: "medium" };
+    const said = changeAlsoEnd(t, change, end.address);
+    expect(said).toContain("the same address is also an end of this trace");
+    expect(said).toContain(end.title);
+    expect(said).toContain("two findings about one address, by different rules");
+    // Only for change, and only where the address is an end.
+    expect(changeAlsoEnd(t, { role: "payment" }, end.address)).toBe("");
+    expect(changeAlsoEnd(t, change, "0x0000000000000000000000000000000000000001")).toBe("");
+    expect(changeAlsoEnd(t, change, null)).toBe("");
+  });
+
+  it("a lead's count and its main route's are said together where they differ", () => {
+    expect(routeLengthText(2, 4)).toBe("shortest route 2 hops, main route 4");
+    expect(routeLengthText(1, 3)).toBe("shortest route 1 hop, main route 3");
+    expect(routeLengthText(3, 3)).toBe("3 hops");
+    expect(routeLengthText(1, 1)).toBe("1 hop");
+    expect(routeLengthText(2, 0)).toBe("2 hops");
+    expect(routeLengthText(0, 0)).toBe("at the start");
+    // On a recorded trace the main route never ends before the lead's own count.
+    const t = fromAccount(tronSdny as unknown as AccountTraceView);
+    t.leads.forEach((l, i) => {
+      const rows = routeTable(t, i)?.rows ?? [];
+      if (rows.length > 0 && l.hops > 0) expect(mainRouteHops(rows)).toBeGreaterThanOrEqual(1);
+    });
+    const story = storyRoute(t, 0)!;
+    const reach = mainRouteHops(routeTable(t, 0)!.rows);
+    if (reach > t.leads[0]!.hops) expect(story.intro).toContain(routeLengthText(t.leads[0]!.hops, reach));
+    else expect(story.intro).not.toContain("shortest route");
+  });
+
+  it("the Standard level says a limit and an end without the trade's words", () => {
+    const t = fromBtc(btcSilkRoad as unknown as TraceView);
+    const l = t.leads.find((x) => x.kind.kind === "unexplored" && !x.stopLabel)!;
+    const plain = leadMeaning(t, l, true);
+    expect(plain).toBe("The trace did not trace this money further back (step limit reached). That is a limit of the trace, not a place the money came from.");
+    expect(plain).not.toMatch(/hop|endpoint/i);
+    expect(leadMeaning(t, l)).toContain("hop limit reached");
+    expect(plainKind("Endpoint", "forward")).toBe("Where it ended");
+    expect(plainKind("Endpoint", "backward")).toBe("Where it came from");
+    expect(plainKind("Funds at rest", "forward")).toBe("Funds at rest");
   });
 });
 

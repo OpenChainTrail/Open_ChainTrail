@@ -379,6 +379,18 @@ function nameLeads(
   });
 }
 
+/** Said after "likely change" where the address the output paid is also one of the trace's ends
+ * (a service found by its behaviour or named by a label): both findings in one line, since the
+ * change rule reads one transaction's shape and the end rule the address, and neither rules the
+ * other out. Empty where the two do not meet. */
+export function changeAlsoEnd(t: Pick<Trace, "leads">, role: { role: string }, to: string | null | undefined): string {
+  if (role.role !== "change" || !to) return "";
+  const end = t.leads.find((l) => l.kind.kind === "endpoint" && l.address === to);
+  if (!end) return "";
+  const conf = end.claim.kind === "fact" ? "" : `, ${end.claim.confidence} confidence`;
+  return `; the same address is also an end of this trace (${end.title}${conf}): two findings about one address, by different rules`;
+}
+
 /** A lead's kind in a word or two, for lists and tables: a stop at a labelled address is called
  * that, never only "Not followed". */
 export function leadKind(t: Pick<Trace, "chain" | "direction">, l: Pick<MLead, "kind" | "stopLabel">): string {
@@ -386,7 +398,11 @@ export function leadKind(t: Pick<Trace, "chain" | "direction">, l: Pick<MLead, "
 }
 
 /** What a lead's kind means, in a sentence or two (the details and the Story's end). */
-export function leadMeaning(t: Pick<Trace, "chain" | "direction">, l: MLead): string {
+export function leadMeaning(t: Pick<Trace, "chain" | "direction">, l: MLead, plain = false): string {
+  // At the Standard level a limit is said without the trade's words (the exact ones at Advanced
+  // and in reports).
+  if (plain && !l.stopLabel && l.kind.kind === "unexplored" && !isAtStart(l) && (l.kind.stop.reason === "hop_limit" || l.kind.stop.reason === "budget"))
+    return `The trace did not ${t.direction === "backward" ? "trace this money further back" : "follow this money further"} (${stopWords(l.kind.stop, true)}). That is a limit of the trace, not a place the money ${t.direction === "backward" ? "came from" : "ended"}.`;
   if (l.stopLabel && l.kind.kind === "unexplored") {
     const s = l.stopLabel;
     const conf = s.claim.kind === "fact" ? "" : `, ${s.claim.confidence} confidence`;

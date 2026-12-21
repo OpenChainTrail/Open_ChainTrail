@@ -4,7 +4,7 @@
 // beside the counts: whose history and which page of it, which transaction, which address.
 
 import type { Reading, TraceProgress } from "../api/types";
-import { formatInt, looksLikeAccountAddress, shortId } from "./format";
+import { formatInt, looksLikeAccountAddress, shortId, plural } from "./format";
 
 /** A token's name as the trace knows it: its symbol, or its contract (shortened). */
 function assetName(asset: string): string {
@@ -52,6 +52,6 @@ export function readingShort(r: Reading): string {
 
 /** A running trace in the strip of running work: what it reads, then its counts. */
 export function traceTaskText(p: TraceProgress): string {
-  const counts = `${formatInt(p.txs_examined)} read, ${formatInt(p.leads)} lead${p.leads === 1 ? "" : "s"} so far`;
+  const counts = `${formatInt(p.txs_examined)} read, ${plural(p.leads, "lead")} so far`;
   return p.reading ? `${readingShort(p.reading)} · ${counts}` : counts;
 }

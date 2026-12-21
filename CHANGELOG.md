@@ -23,6 +23,15 @@ GitHub also say what the accuracy gate checked on that commit.
   that a service pools many customers' funds, and its result says first that what lies behind is the wallet's
   own sources, not the traced money as separate coins.
 
+**Words that agree with themselves**
+- Where an output is called likely change and its address is also one of the trace's ends, the Route table, the
+  details and the reports' transfer tables say both in one line instead of two things in two places.
+- A lead's hop count and its main route's are said together where they differ ("shortest route 2 hops, main
+  route 4"), in the Route heading, the details and the Story.
+- Counts are singular where there is one ("1 lead", "1 transaction").
+- At the Standard level an end is headed "Where it ended", a limit is "step limit reached", and the chip beside
+  the answer reads "Amounts are split by share". The exact terms stay at Advanced and in reports.
+
 **One name for one end**
 - Where a trace stops at an address a label names before its limits let it go on, every place now calls it the
   same thing the Story does: "Stopped at a labelled address: … (step limit reached, not followed further)". That

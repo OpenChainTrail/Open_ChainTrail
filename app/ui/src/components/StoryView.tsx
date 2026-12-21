@@ -18,7 +18,7 @@ import { nodeForLead } from "../lib/graph";
 import { type Trace, leadName, txHref } from "../lib/model";
 import { STARTS_SHOWN, startText } from "../lib/starts";
 import { href } from "../lib/route";
-import { type Outcome, type StepBasis, type StoryStep, basisText, endHeading, routeChoices, sharesNote, storyAnswer, storyRoute } from "../lib/story";
+import { type Outcome, type StepBasis, type StoryStep, basisText, endHeading, plainKind, routeChoices, sharesNote, storyAnswer, storyRoute } from "../lib/story";
 import { categoryName } from "../lib/meaning";
 import { shortLabel } from "../lib/names";
 import { Amount, Basis, Id, Meter, categoryColor } from "./bits";
@@ -227,7 +227,7 @@ export function StoryView({
             {shares && (
               // What is a share is said beside the answer in a word, its sentence on click.
               <details className="fold story-chip">
-                <summary>{t.chain !== "bitcoin" && t.rule === "poison" ? "Amounts are upper bounds" : "Amounts are shares"}</summary>
+                <summary>{t.chain !== "bitcoin" && t.rule === "poison" ? "Amounts are upper bounds" : advanced ? "Amounts are shares" : "Amounts are split by share"}</summary>
                 <p>{shares}</p>
               </details>
             )}
@@ -394,7 +394,7 @@ export function StoryView({
                 <div className="story-step-body">
                   <p className="story-text">
                     <strong>
-                      {endHeading({ kind: story.end.kind, title: advanced ? story.end.title : story.end.plain })}
+                      {endHeading({ kind: advanced ? story.end.kind : plainKind(story.end.kind, t.direction), title: advanced ? story.end.title : story.end.plain })}
                     </strong>
                   </p>
                   <p className="story-end-amount">
@@ -446,7 +446,7 @@ export function StoryView({
                   {tooBusy && node && <TooBusy text={tooBusy} form={busyForm(t, node, lead)} />}
                   <details className="fold" open>
                     <summary>What this end means and what you can do</summary>
-                    <p>{story.end.meaning}</p>
+                    <p>{advanced ? story.end.meaning : story.end.meaningPlain}</p>
                     <NextStepsBlock trace={t} lead={lead} node={node} lookShown={!!look} />
                   </details>
                 </div>
