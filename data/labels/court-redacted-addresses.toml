@@ -17,6 +17,8 @@ basis = "derived"
 
 [[group]]
 entity = "Colonial Pipeline ransom (2021): the FBI's \"Subject Address\""
+# Named as where the ransom was seized, not as a ransomware wallet: the category says only that.
+category = "forfeiture"
 role = "address the ransom was traced to and seized at"
 source = "https://www.justice.gov/opa/press-release/file/1402056/download"
 note = "Affidavit in support of a seizure warrant, N.D. Cal. 3:21-mj-70945-LB (filed 2021-06-07), paragraph 33: 69.60422177 BTC, including 63.7 BTC of the ransom, \"was transferred to address XXXXXXXXXXXX950klpjcawuy4uj39ym43hs6cfsegq (the 'Subject Address')\"; the FBI held its private key. The affidavit redacts the first 12 characters; this address ends with the 30 it prints and received that amount."

@@ -123,7 +123,7 @@ describe("story: the short answer", () => {
     // rest of what was not followed as "another" share, never a total holding the stop too.
     expect(a.short).toBe("84.92% stopped at an address labelled FBI's ‘Subject Address’ and was not followed further. Another 15.00% was not followed further.");
     expect(a.headline).toBe(
-      "84.92% stopped at an address labelled “Colonial Pipeline ransom (2021): the FBI's ‘Subject Address’” (ransomware; a label, not a finding), where the trace reached its hop limit of 3 hops. Another 15.00% was not followed further, at address bc1qvya3…nvu7rm. A higher limit, or a new trace from there, can follow it further.",
+      "84.92% stopped at an address labelled “Colonial Pipeline ransom (2021): the FBI's ‘Subject Address’” (named in a forfeiture case; a label, not a finding), where the trace reached its hop limit of 3 hops. Another 15.00% was not followed further, at address bc1qvya3…nvu7rm. A higher limit, or a new trace from there, can follow it further.",
     );
     // The bars say the same, in the same order: the labelled stop is its own bar, in its
     // label's colour, before the rest of what was not followed.
@@ -131,7 +131,7 @@ describe("story: the short answer", () => {
       ["open:named", "84.92%"],
       ["open", "15.00%"],
     ]);
-    expect(a.outcomes[0]!.named).toEqual({ entity: "Colonial Pipeline ransom (2021): the FBI's \"Subject Address\"", category: "ransomware", count: 1 });
+    expect(a.outcomes[0]!.named).toEqual({ entity: "Colonial Pipeline ransom (2021): the FBI's \"Subject Address\"", category: "forfeiture", count: 1 });
     expect(a.outcomes[0]!.label).toBe("Stopped at an address labelled FBI's ‘Subject Address’, not followed further");
     // One name for one end: the lead itself is called what the bar and the headline call it.
     const stop = btc(btcColonial).leads[a.outcomes[0]!.leads[0]!]!;

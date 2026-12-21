@@ -79,6 +79,16 @@ const DOCUMENTS: Record<string, CaseDocument> = {
       },
     ],
   },
+  "80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6": {
+    document: "Verified complaint, United States v. All USD Tether held in ten TRON addresses (S.D.N.Y. 1:26-cv-08010), paragraphs 44 and 51",
+    short: "This trace goes back through the address the complaint calls “Entity A”: the complaint says the USDT came from there, by way of pass-through addresses.",
+    claims: [
+      {
+        address: "TWzSiPtNaievW4n7ibFNkVK2ZSPkKBqchq",
+        says: "The complaint says the frozen addresses “received large incoming transfers of USDT that were sent from the TWzSi Entity A address, by way of pass-through addresses” (paragraph 51c). It prints only the first characters of the address (“TWzSi”, paragraph 44); matching them to this address is this project's reading.",
+      },
+    ],
+  },
 };
 
 /** What the case's document says about the addresses this trace reached (its ends, then the
