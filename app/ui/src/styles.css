@@ -579,6 +579,7 @@ p {
 /* ---- controls ---------------------------------------------------------------------------- */
 
 .btn {
+  max-width: 100%;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -6483,4 +6484,21 @@ a.mono,
    the board below takes the rest. */
 .workspace:has(> .retrace-ask) {
   grid-template-rows: auto auto 1fr;
+}
+
+/* A button in the details panel shrinks to the panel and wraps its words. */
+.details .btn {
+  white-space: normal;
+  text-align: left;
+}
+
+/* A date or time in a table cell stays on one line. */
+td.when {
+  white-space: nowrap;
+}
+
+/* A host name is one word: it never breaks inside. */
+td.host {
+  white-space: nowrap;
+  overflow-wrap: normal;
 }

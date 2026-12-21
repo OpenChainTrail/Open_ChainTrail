@@ -40,7 +40,7 @@ export function WhoSees() {
                 row.hosts.map((h, i) => (
                   <tr key={`${row.action}-${h.host}`}>
                     <td>{i === 0 ? row.action : ""}</td>
-                    <td className="mono">{h.host}</td>
+                    <td className="mono host">{h.host}</td>
                     <td>
                       {h.what}
                       {h.key === "required" && " (with your API key)"}
