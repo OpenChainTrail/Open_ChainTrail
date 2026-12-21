@@ -44,6 +44,10 @@ describe("the board's layout (ADR-0036 stage 6)", () => {
     // Out of range or of the wrong kind: clamped, or the default.
     expect(parseLayout(JSON.stringify({ side: 99999, sideHidden: "yes", details: "half" }))).toEqual({ ...DEFAULT_LAYOUT, side: SIDE_MAX });
     expect(parseLayout(JSON.stringify({ side: null }))).toEqual(DEFAULT_LAYOUT);
+    // Details at full height unless the person turned it off.
+    expect(DEFAULT_LAYOUT.detailsFull).toBe(true);
+    expect(parseLayout(JSON.stringify({ detailsFull: false })).detailsFull).toBe(false);
+    expect(parseLayout(JSON.stringify({ detailsFull: "no" })).detailsFull).toBe(true);
     // The overview is on unless it was turned off.
     expect(parseLayout(JSON.stringify({ minimap: false })).minimap).toBe(false);
     expect(parseLayout(JSON.stringify({ minimap: "no" })).minimap).toBe(true);

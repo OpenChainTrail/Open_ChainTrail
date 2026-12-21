@@ -12,6 +12,14 @@ import { timelineLayout } from "../lib/timeline";
 import { useWidth } from "./RiverView";
 
 const NAMES = 210;
+/** A name within the column: a long one is cut in the middle, so the short address that tells two
+ * alike names apart (at its end) stays. */
+/** A caption cut to the room it has (about 6.5 px a character), so it never runs into a name or past the edge. */
+const fitText = (text: string, room: number) => {
+  const chars = Math.max(8, Math.floor(room / 6.5));
+  return text.length > chars ? `${text.slice(0, chars - 1)}…` : text;
+};
+const cutName = (name: string) => (name.length > 28 ? `${name.slice(0, 14)}…${name.slice(-13)}` : name);
 const LANE = 40;
 const AXIS = 54;
 const PAD_X = 18;
@@ -75,7 +83,7 @@ export function TimelineView({
               <g key={ln.node} className={i % 2 ? "timeline-lane odd" : "timeline-lane"}>
                 <rect className="timeline-stripe" x={0} y={i * LANE} width={width} height={LANE} />
                 <text x={NAMES - 10} y={laneY(i)} dy="0.35em" textAnchor="end" className="timeline-name">
-                  {ln.name.length > 28 ? `${ln.name.slice(0, 27)}…` : ln.name}
+                  {cutName(ln.name)}
                   <title>{ln.name}</title>
                 </text>
                 <g transform={`translate(${NAMES + PAD_X} 0)`}>
@@ -109,7 +117,8 @@ export function TimelineView({
                       textAnchor={ln.x0 > inner - 160 ? "end" : "start"}
                       className="timeline-held"
                     >
-                      {l.title}
+                      {fitText(l.title, ln.x0 > inner - 160 ? ln.x0 - 14 : inner - ln.x0 - 12)}
+                      <title>{l.title}</title>
                     </text>
                   )}
                 </g>

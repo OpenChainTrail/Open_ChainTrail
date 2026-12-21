@@ -183,7 +183,6 @@ function Board({
   const detailsRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   /** The details of the selection take the whole side panel (the list is hidden). */
-  const [detailsFull, setDetailsFull] = useState(false);
   const [selectedLead, setSelectedLead] = useState<number | null>(initial.lead);
   // The chosen lead as this trace's own views know it: a followed trace's lead is not one of them.
   const firstLead = selectedLead !== null && selectedLead < trace.leads.length ? selectedLead : null;
@@ -191,6 +190,8 @@ function Board({
   // investigator chooses something; until then the list of results has the whole panel (the
   // Story already tells the chosen lead's story). The Advanced level always has them.
   const [picked, setPicked] = useState(initial.details);
+  /** The last choice was made in the list of leads: the list stays in sight, it is where the person is working. */
+  const [fromList, setFromList] = useState(false);
   // What is selected: a point or a line of the graph. A line chosen in the route table is
   // named by its own id even when the graph draws it combined with others.
   const [selection, setSelection] = useState<Selection>(null);
@@ -200,6 +201,9 @@ function Board({
   const underId = useId();
   const advanced = useAdvanced();
   const detailsShown = advanced || picked;
+  // Details the person opened take the whole panel (the list is folded away) unless they chose otherwise;
+  // the lead selected when a trace opens does not fold the list, so the actions stay in sight.
+  const detailsFull = layout.detailsFull && picked && !fromList;
   const views = levelViews(advanced ? "advanced" : "standard");
   const more = moreViews(advanced ? "advanced" : "standard");
   const view = shownView(advanced ? "advanced" : "standard", chosenView);
@@ -244,6 +248,7 @@ function Board({
     const id = seed ? (display.nodeOf.get(seed.id) ?? seed.id) : null;
     if (!id) return;
     setPicked(true);
+    setFromList(false);
     setSelection({ type: "node", id });
     controls.current?.focus(id);
   };
@@ -251,6 +256,7 @@ function Board({
   const goToPoint = (id: string) => {
     const at = display.nodeOf.get(id) ?? id;
     setPicked(true);
+    setFromList(false);
     setSelection({ type: "node", id: at });
     controls.current?.focus(at);
   };
@@ -265,6 +271,7 @@ function Board({
     setSelectedLead(i);
     setSelection(null);
     setPicked(true);
+    setFromList(true);
     steps.unlight();
   };
   const clearLead = () => {
@@ -274,6 +281,7 @@ function Board({
   // A transfer chosen in the Route table or the timeline.
   const selectEdge = (edge: string) => {
     setPicked(true);
+    setFromList(false);
     setSelection({ type: "edge", id: edge });
     // A line the graph is hiding (a flow under the "Hide flows under" share): draw this lead's
     // routes in full, so the line is there on going back to the graph.
@@ -282,7 +290,10 @@ function Board({
   // A point or a line chosen in the graph or the 3D view: the lead that ends there is chosen with it.
   const onPick = (s: Selection) => {
     setSelection(s);
-    if (s) setPicked(true);
+    if (s) {
+      setPicked(true);
+      setFromList(false);
+    }
     if (s?.type === "node" && !isGroupId(s.id)) {
       const n = bt.graph.nodes.find((x) => x.id === s.id);
       // The point a cross-chain link leads to: the lead at its bridge stays chosen.
@@ -304,8 +315,8 @@ function Board({
   const closeDetails = () => {
     setSelection(null);
     setSelectedLead(null);
-    setDetailsFull(false);
     setPicked(false);
+    setFromList(false);
     // Keep keyboard users in place: back to the graph (or the route table).
     focusView(view);
   };
@@ -512,7 +523,11 @@ function Board({
           sideId={sideId}
           detailsRef={detailsRef}
           full={detailsFull}
-          onFull={() => setDetailsFull((f) => !f)}
+          onFull={() => {
+            setLayout({ detailsFull: !detailsFull });
+            setFromList(false);
+            if (!detailsFull) setPicked(true);
+          }}
           trace={trace}
           fl={fl}
           savedCtx={savedCtx}

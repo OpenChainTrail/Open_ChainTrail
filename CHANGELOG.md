@@ -7,6 +7,14 @@ GitHub also say what the accuracy gate checked on that commit.
 ## Unreleased (on main)
 
 **Reports and pages that say what they mean**
+- Details of an end chosen on the graph, the Story, the Route or the 3D view open at full height, so the
+  answer and "What you can do now" are in sight without scrolling a small panel. A click in the list of ends
+  keeps the list in sight. The choice is kept, as before.
+- The row of view tabs wraps on a narrow window. The Snip button no longer covers the last tab.
+- The Timeline names its rows as the Story does, with the short address where two rows would read the same.
+- A screen reader says an end on the River and on the Route map once, starting with the name that is drawn.
+- The evidence bundle holds the trace's report as a web page too (`report.html`), listed in its readme and
+  its checksums.
 - "Verify facts" says its time left from the pace of the last minute and a half, so it no longer promises
   minutes and then keeps rising when the slow last facts begin. A Tron check says first that it can take half
   an hour through busy wallets.

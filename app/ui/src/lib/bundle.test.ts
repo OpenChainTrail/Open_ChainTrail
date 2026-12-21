@@ -30,6 +30,7 @@ const parts = (over: Partial<BundleParts> = {}): BundleParts => ({
   subject: "forward from abc:0",
   made: new Date(Date.UTC(2026, 11, 18, 21, 0, 0)),
   pdf: new Uint8Array([37, 80, 68, 70]),
+  html: "<!doctype html><title>report</title>",
   json: '{"a":1}',
   leads: "lead,kind\r\n1,endpoint\r\n",
   facts: '{"format":"chaintrail-evidence"}',
@@ -51,7 +52,7 @@ describe("the evidence bundle", () => {
 
   it("gives every file a checksum sha256sum can check, and a fingerprint over them", () => {
     const { files, fingerprint } = bundleFiles(parts());
-    expect(files.map(([n]) => n)).toEqual(["README.txt", "report.pdf", "trace.json", "leads.csv", "facts.json", "requests-trace.csv", "requests-check.csv", SUMS_NAME]);
+    expect(files.map(([n]) => n)).toEqual(["README.txt", "report.pdf", "report.html", "trace.json", "leads.csv", "facts.json", "requests-trace.csv", "requests-check.csv", SUMS_NAME]);
     const sums = files.at(-1)?.[1] ?? new Uint8Array();
     const lines = dec.decode(sums).trimEnd().split("\n");
     expect(lines).toHaveLength(files.length - 1);
@@ -66,6 +67,13 @@ describe("the evidence bundle", () => {
     expect(groupedFingerprint(fingerprint).split(" ")).toHaveLength(8);
   });
 
+  it("holds the report as a web page too, listed in the readme", () => {
+    const { files } = bundleFiles(parts());
+    const html = files.find(([n]) => n === "report.html")?.[1];
+    expect(dec.decode(html)).toBe("<!doctype html><title>report</title>");
+    expect(bundleReadme(parts())).toContain("The same report as a web page, readable by a screen reader.");
+  });
+
   it("says what the checksums show and what they do not", () => {
     const text = bundleReadme(parts());
     expect(text).toContain("That the trace is right. A checksum says a file was not changed");
@@ -78,7 +86,7 @@ describe("the evidence bundle", () => {
 
   it("names what it could not include, and leaves those files out", () => {
     const p = parts({ facts: null, traceRequests: null, check: null });
-    expect(bundleFiles(p).files.map(([n]) => n)).toEqual(["README.txt", "report.pdf", "trace.json", "leads.csv", SUMS_NAME]);
+    expect(bundleFiles(p).files.map(([n]) => n)).toEqual(["README.txt", "report.pdf", "report.html", "trace.json", "leads.csv", SUMS_NAME]);
     const text = bundleReadme(p);
     expect(text).toContain("Not in this bundle");
     expect(text).toContain("facts.json: the facts this trace read are no longer held");
