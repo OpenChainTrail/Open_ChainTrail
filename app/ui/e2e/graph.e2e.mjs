@@ -365,7 +365,7 @@ try {
       leads: v.leads
         .replace(/Where it (ended|came from)/g, "Endpoint")
         .replace(/split by share/g, "proportional share")
-        .replace(/(\d+) step(s?)(?=\D|$)/g, "$1 hop$2")
+        .replace(/(\d+) step(s?)/g, "$1 hop$2")
         .replace(/ payments, total/g, " leads, total"),
       accounting: v.accounting.replace(/^Where it (went|came from)/, "Leads").replace("in proportion to value, rounded", "in proportion to value (pro-rata), rounded"),
     });
