@@ -183,7 +183,6 @@ function Board({
   const detailsRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   /** The details of the selection take the whole side panel (the list is hidden). */
-  const [detailsFull, setDetailsFull] = useState(false);
   const [selectedLead, setSelectedLead] = useState<number | null>(initial.lead);
   // The chosen lead as this trace's own views know it: a followed trace's lead is not one of them.
   const firstLead = selectedLead !== null && selectedLead < trace.leads.length ? selectedLead : null;
@@ -200,6 +199,9 @@ function Board({
   const underId = useId();
   const advanced = useAdvanced();
   const detailsShown = advanced || picked;
+  // Details the person opened take the whole panel (the list is folded away) unless they chose otherwise;
+  // the lead selected when a trace opens does not fold the list, so the actions stay in sight.
+  const detailsFull = layout.detailsFull && picked;
   const views = levelViews(advanced ? "advanced" : "standard");
   const more = moreViews(advanced ? "advanced" : "standard");
   const view = shownView(advanced ? "advanced" : "standard", chosenView);
@@ -304,7 +306,6 @@ function Board({
   const closeDetails = () => {
     setSelection(null);
     setSelectedLead(null);
-    setDetailsFull(false);
     setPicked(false);
     // Keep keyboard users in place: back to the graph (or the route table).
     focusView(view);
@@ -512,7 +513,10 @@ function Board({
           sideId={sideId}
           detailsRef={detailsRef}
           full={detailsFull}
-          onFull={() => setDetailsFull((f) => !f)}
+          onFull={() => {
+            setLayout({ detailsFull: !detailsFull });
+            if (!detailsFull) setPicked(true);
+          }}
           trace={trace}
           fl={fl}
           savedCtx={savedCtx}
