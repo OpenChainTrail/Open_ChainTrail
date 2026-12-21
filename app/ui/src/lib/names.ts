@@ -61,6 +61,21 @@ export function shortLabel(name: string): string {
   return `${(cut > LINE_MAX / 2 ? words.slice(0, cut) : words).replace(/[\s,;:—–-]+$/, "")}…`;
 }
 
+/** Split a sentence around shortened ids so the UI can keep each id in one piece. */
+export function shortAddressPieces(text: string): { text: string; address: boolean }[] {
+  const pieces: { text: string; address: boolean }[] = [];
+  const re = /(?:0x)?[A-Za-z0-9]{2,12}…[A-Za-z0-9]{2,12}/g;
+  let from = 0;
+  for (const match of text.matchAll(re)) {
+    const start = match.index;
+    if (start > from) pieces.push({ text: text.slice(from, start), address: false });
+    pieces.push({ text: match[0], address: true });
+    from = start + match[0].length;
+  }
+  if (from < text.length) pieces.push({ text: text.slice(from), address: false });
+  return pieces.length > 0 ? pieces : [{ text, address: false }];
+}
+
 /** `"a term"` inside a name as `‘a term’`, and a lone straight quote between letters as `’`. */
 export function innerQuotes(name: string): string {
   return name.replace(/"([^"]+)"/g, "‘$1’").replace(/(\p{L})"(\p{L})/gu, "$1’$2");

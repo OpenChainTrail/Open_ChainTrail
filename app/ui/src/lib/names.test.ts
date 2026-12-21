@@ -2,9 +2,18 @@ import { describe, expect, it } from "vitest";
 import type { AccountTraceView } from "../api/types";
 import ethExchange from "../../fixtures/eth_trace_exchange10.json";
 import { fromAccount } from "./model";
-import { LINE_MAX, distinctNames, isShortened, shortLabel, traceNames } from "./names";
+import { LINE_MAX, distinctNames, isShortened, shortAddressPieces, shortLabel, traceNames } from "./names";
 
 describe("names for lines (review 5, designer M1)", () => {
+  it("marks shortened addresses as pieces that must stay together", () => {
+    expect(shortAddressPieces("at address bc1qpx7v…h77gls, then 0x8bb6…1fc5")).toEqual([
+      { text: "at address ", address: false },
+      { text: "bc1qpx7v…h77gls", address: true },
+      { text: ", then ", address: false },
+      { text: "0x8bb6…1fc5", address: true },
+    ]);
+  });
+
   it("cuts a court caption to its first words, and leaves any other name as it is", () => {
     expect(shortLabel("Defendant property, United States v. 280 Virtual Currency Accounts (D.D.C. 1:20-cv-02396)")).toBe("Defendant property");
     expect(shortLabel("Property in a US forfeiture notice (US Attorney's Offices, court case 8:25-CR-00106)")).toBe("Property in a US forfeiture notice");
