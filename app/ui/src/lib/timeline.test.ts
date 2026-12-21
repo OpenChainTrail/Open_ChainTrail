@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AccountTraceView, TraceView } from "../api/types";
 import btcForward from "../../fixtures/btc_trace_forward.json";
+import btcColonial from "../../fixtures/btc_trace_colonial.json";
 import btcBackward from "../../fixtures/btc_trace_backward.json";
 import btcLarge from "../../fixtures/btc_trace_large.json";
 import btcFanin from "../../fixtures/btc_trace_fanin.json";
@@ -20,6 +21,7 @@ import tronHamas from "../../fixtures/tron_trace_hamas.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { type Trace, fromAccount, fromBtc } from "./model";
 import { TIMELINE_GAP_SAID, timelineLayout } from "./timeline";
+import { traceNames } from "./names";
 import { routeTable } from "./routeTable";
 import { nodeForLead } from "./graph";
 
@@ -89,5 +91,26 @@ describe("timeline", () => {
     expect(tl.summary).toMatch(/^\d+ transfers over .* from the start of the trace/);
     const xs = tl.ticks.map((k) => k.x);
     for (let k = 1; k < xs.length; k++) expect(xs[k]! - xs[k - 1]!).toBeGreaterThan(10);
+  });
+
+  it("names the lanes as the Story does: no two lanes read the same, and none is the long court caption", () => {
+    for (const fixture of [btcForward, btcColonial, btcLarge, btcFanin, btcChain]) {
+      const t = btc(fixture);
+      for (let lead = 0; lead < t.leads.length; lead++) {
+        const tl = timelineLayout(t, lead, 700);
+        if (!tl) continue;
+        const names = tl.lanes.map((l) => l.name);
+        expect(new Set(names).size).toBe(names.length);
+        for (const l of tl.lanes) expect(l.name).toBe(traceNames(t).get(l.node) ?? l.name);
+      }
+    }
+    // Two points of one court case read alike by name: the short address tells them apart.
+    const t = btc(btcColonial);
+    const named = t.graph.nodes.filter((n) => /Colonial Pipeline ransom/.test(n.label));
+    expect(named.length).toBeGreaterThan(1);
+    {
+      const shown = named.map((n) => traceNames(t).get(n.id)!);
+      expect(new Set(shown).size).toBe(shown.length);
+    }
   });
 });

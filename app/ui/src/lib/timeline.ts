@@ -12,6 +12,7 @@ import { type RouteEnd, type RouteRow, routeTable } from "./routeTable";
 import { duration, endName } from "./story";
 import type { Trace } from "./model";
 import { nodeForLead } from "./graph";
+import { traceNames } from "./names";
 
 /** A wait at least this long is written on the axis, in words. */
 export const TIMELINE_GAP_SAID = 86_400;
@@ -90,10 +91,12 @@ export function timelineLayout(t: Trace, leadIndex: number, width: number): Time
   // The lead's own point: the last point forward, the first source backward (the route table
   // lists a backward route sources first, so its last row ends at the start).
   const leadNode = rows.length ? (nodeForLead(t, leadIndex)?.id ?? null) : null;
+  // The names the Story uses: a short label, with the short address where two points would read alike.
+  const names = traceNames(t);
   const lane = (e: RouteEnd) => {
     if (!laneOf.has(e.node)) {
       laneOf.set(e.node, lanes.length);
-      lanes.push({ node: e.node, name: endName(e), seed: e.seed, end: false, arrive: null, leave: null, x0: 0, x1: 0 });
+      lanes.push({ node: e.node, name: names.get(e.node) ?? endName(e), seed: e.seed, end: false, arrive: null, leave: null, x0: 0, x1: 0 });
     }
     return laneOf.get(e.node)!;
   };
