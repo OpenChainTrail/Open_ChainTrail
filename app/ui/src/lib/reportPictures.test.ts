@@ -142,6 +142,7 @@ describe("pictures in the evidence bundle", () => {
       subject: "forward",
       made: new Date(Date.UTC(2026, 11, 19)),
       pdf: new Uint8Array([37, 80, 68, 70]),
+      html: "<!doctype html><title>report</title>",
       json: "{}",
       leads: "",
       facts: null,

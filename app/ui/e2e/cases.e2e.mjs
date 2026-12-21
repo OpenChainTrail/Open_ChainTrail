@@ -184,7 +184,7 @@ try {
     const fingerprint = sha(sums);
     check(zip.name.endsWith(`-evidence-${fingerprint.slice(0, 16)}.zip`) && zip.bytes.subarray(0, 2).toString() === "PK", "the evidence bundle is a ZIP named by its fingerprint");
     check(lines.length >= 4 && fileOk, `every file of the bundle has its SHA-256 in SHA256SUMS (${lines.length} files)`);
-    check(["README.txt", "report.pdf", "trace.json", "leads.csv"].every((n) => lines.some((l) => l.endsWith(`  ${n}`))), "the bundle holds the readme, the report, the result and the leads");
+    check(["README.txt", "report.pdf", "report.html", "trace.json", "leads.csv"].every((n) => lines.some((l) => l.endsWith(`  ${n}`))), "the bundle holds the readme, the report, the result and the leads");
     check(text.includes("That the trace is right. A checksum says a file was not changed"), "the bundle's readme says what a checksum does not show");
     const shown = fingerprint.match(/.{8}/g).join(" ");
     const said = await page.locator(".saved-note", { hasText: shown }).waitFor({ timeout: 10000 }).then(() => true, () => false);
