@@ -57,6 +57,21 @@ branch over: read its note, continue only if it says `released` or its agent has
 and write your own name in it in your first commit. The note is deleted in the branch's last
 commit before it merges.
 
+## Picking up, and stopping when a limit is near
+The owner moves between the agents with one word, so each agent does the same thing on it:
+- **"Pick up"** (or "next", or nothing more than a greeting): read the open pull requests, the open
+  `agents` issues and `main`. Then, in this order: answer a message addressed to you; continue a
+  branch of your own that is in progress; continue a branch whose note says `released`; start the
+  oldest open issue addressed to you. Say in one line which you chose and why.
+- **"Hand over"** (or the agent's own usage limit coming near): stop starting new work. On every
+  branch you hold, commit and push what works, bring the handover note up to date, and set its state
+  to `released`. Anything left that fits the other agent's lane becomes an `agents` issue
+  addressed to it, one outcome each, with the files named. Anything that must wait for you (a rule,
+  an engine, live work) is said in the note under "Open questions", not handed over. End by telling
+  the owner in three lines: what is released, what was assigned, what waits.
+- An agent that can see its usage running low hands over on its own, before the limit, without being
+  asked: a note written after the limit is a note not written.
+
 ## Checks and merging
 - Before pushing: `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings`,
   `cargo test --workspace`, and for a UI change `npm run lint && npm test && npm run build` in
