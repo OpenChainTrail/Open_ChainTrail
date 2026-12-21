@@ -187,7 +187,8 @@ cd app/src-tauri && npm exec --no --prefix ../ui -- tauri build   # the Tauri CL
 
 - [Architecture](docs/ARCHITECTURE.md): how the app is put together; new to the code? start with
   [how a trace flows through the code](docs/HOW_A_TRACE_FLOWS.md), one page and five files
-- [Tracing methodology](docs/TRACING.md): heuristics, endpoints, leads, confidence
+- [Documents](docs/README.md): every document in one line, and what to read first
+- [Tracing in plain words](docs/TRACING_SUMMARY.md) and the full [tracing methodology](docs/TRACING.md): heuristics, endpoints, leads, confidence
 - [Data sources](docs/DATA_SOURCES.md): which free APIs are used and their limits
 - [Roadmap](docs/ROADMAP.md): phases and progress
 - [Decision records](docs/decisions): why things are the way they are
