@@ -69,6 +69,11 @@ Dates are not committed; quality is.
       `ct-verify --example change_eval` measures the rules on stored transactions with known change (rarely
       wrong, no usable guess for about half); fresh address, read once for them, added 32 guesses of which the
       4 checkable were 1 right, 3 wrong, and it contradicts address reuse; fiat-round is noise at daily prices
+- [x] Possibly a service's payout chain on Bitcoin (ADR-0098): a run of quick single-coin payments at one fee rate,
+      entered by a payment at another, said under the answer as a Low possibility with both readings; never a stop
+      (a documented thief's own chain shows the shape too)
+- [ ] A measured row for payout chains (chains whose owner a court record or the service states), before any
+      rule stops at one or folds the ends behind it
 - [x] Change detection measured against a truth the rule does not read (ADR-0096): the payments the WBTC
       Factory contract's approved mint and burn requests state, two rows in TRACING.md's "Measured error rates"
       with counts per confidence level (`ct-verify --example error_rates -- wbtc`)

@@ -317,6 +317,8 @@ export async function mockCall<K extends keyof Commands>(
         fc78327d: () => (card ? import("../../fixtures/btc_trace_colonial.json") : Promise.resolve({ default: traceForward })),
         a82d6098: () => import("../../fixtures/btc_trace_chain.json"),
         "628fb3f0": () => import("../../fixtures/btc_trace_alloutputs.json"),
+        // The WannaCry cash-out of August 2017: a run of quick payments after one address (ADR-0098).
+        "409803bb": () => import("../../fixtures/btc_trace_payout_chain.json"),
       };
       const load = big[r.txid.slice(0, 8)];
       if (load) return withEvidence((await load()).default);

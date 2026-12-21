@@ -189,7 +189,7 @@ describe("story: the short answer", () => {
     expect(a.headline).toBe(
       "87.00% reached services: 84.00% at wallets that behave like a service (an exchange or similar), which no label names, and 3.00% at services other than exchanges that a label names or the trace identified (decentralised exchange (DEX) 3.00%).",
     );
-    expect(a.outcomes[0]!.label).toBe("Reached services: some no label names, some named other than exchanges");
+    expect(a.outcomes[0]!.label).toBe("Reached services, named and unnamed");
     expect(`${a.short} ${a.headline} ${a.outcomes[0]!.label}`).not.toMatch(/services other than exchanges: /);
   });
 

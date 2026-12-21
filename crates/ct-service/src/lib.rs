@@ -14,6 +14,7 @@ mod label_notes;
 pub mod labels;
 pub mod logfile;
 mod lookalike;
+mod payout_chain;
 mod privacy;
 pub mod progress;
 pub mod recent;
@@ -652,6 +653,8 @@ impl AppService {
         let mut recording = recorder.into_recording();
         recording.tip_height = req.as_of_height.or(tip_height);
         recording.start_height = start_height;
+        // Possibly a service's payout chain on the way (ADR-0098): beside the report.
+        let payout_chains = payout_chain::found(&report, &recording.txs);
         let evidence = self.evidence.put(evidence::Evidence::Bitcoin { recording });
         let data = TraceData {
             app_version: app_version(),
@@ -673,6 +676,7 @@ impl AppService {
             generated_at,
             data: Some(data),
             label_notes,
+            payout_chains,
         })
     }
 

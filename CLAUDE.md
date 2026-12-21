@@ -74,6 +74,10 @@ Rough guide (name the current models in chat; no model IDs in the repository):
 - `crates/ct-store` – SQLite cache wrapping any provider (`CachedBitcoin`, `CachedAccount`)
 - `crates/ct-heuristics` – pure heuristics (CoinJoin, change, shape, services, clusters; `btc/deposit.rs` the Bitcoin
   deposit-forwarding rule on one history page, ADR-0045: pages kept in `Recording::histories`, checked by the verifier;
+  `btc/payout_chain.rs` a run of quick single-coin payments at one fee rate entered by a payment at another, ADR-0098:
+  "possibly a service's payout chain", always Low, never a stop, said beside a forward Bitcoin trace by
+  `ct-service/src/payout_chain.rs` (`TraceView::payout_chains`), UI `lib/payoutChain.ts`, `components/PayoutChain.tsx`,
+  under the Story's answer and in the reports;
   `lookalike.rs` look-alike addresses among one wallet's counterparties, ADR-0059: the shared characters a fact, "possibly
   address poisoning" always Low; shown by `ct-service/src/lookalike.rs` on the address page and at an account trace's
   start, beside the report, never in it; UI `lib/lookalike.ts`, `components/Lookalike.tsx`)

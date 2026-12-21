@@ -17,6 +17,7 @@ import {
   type ReportDoc,
   type TraceContext,
   busyStartBlocks,
+  payoutChainBlocks,
   factsFigure,
   footerText,
   importedBlocks,
@@ -181,6 +182,8 @@ export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
   blocks.push(...busyStartBlocks(t).filter((b) => !(b.kind === "text" && b.style === "small")));
   // The starts line is in the start block above, a few lines up: once is enough on two pages.
   blocks.push(...answerBlocks(t).filter((b) => !(b.kind === "text" && isStartsNote(b.text))));
+  // ADR-0098: possibly a service on the way, in its one sentence; the full report has the rest.
+  blocks.push(...payoutChainBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
   // Sanctions labels' listing dates, as in the full report (review 5, finding 8).
   blocks.push(...listingBlocks(t));
   blocks.push(...freezeRouteBlocks(t, ctx.freeze));

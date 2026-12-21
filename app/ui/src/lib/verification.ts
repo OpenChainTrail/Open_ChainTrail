@@ -39,8 +39,9 @@ export function verdict(v: Verification): Verdict {
   if (unverified > 0)
     return {
       kind: "unverified",
-      title: `${formatInt(unverified)} fact${unverified === 1 ? "" : "s"} could not be verified`,
-      text: `Nothing checked was wrong, but these could not be checked (a source could not answer, or the sources disagree). Treat them as unconfirmed.${quick ? ` ${QUICK_ONLY}` : ""}`,
+      // What a reader needs first is that nothing was wrong; the few left open come second.
+      title: `Nothing checked was wrong; ${formatInt(unverified)} fact${unverified === 1 ? "" : "s"} could not be checked`,
+      text: `Every other fact was confirmed. ${unverified === 1 ? "This one" : "These"} could not be checked (a source could not answer, or the sources disagree): treat ${unverified === 1 ? "it" : "them"} as unconfirmed.${quick ? ` ${QUICK_ONLY}` : ""}`,
     };
   if (v.gaps.length > 0)
     return {
@@ -172,7 +173,7 @@ export function verifyPace(chain: Chain): string {
   return chain === "bitcoin"
     ? "a Bitcoin check often takes a minute or two, since each fact is proved from its block and the block headers; you can leave this page"
     : chain === "tron"
-      ? "each address history is read once for all the transactions it holds; the busiest addresses are checked last and are slow, so a Tron check through busy wallets can take half an hour and the time left can jump; you can leave this page"
+      ? "each address history is read once for all the transactions it holds; the busiest addresses are checked last and are slow, so a Tron check through busy wallets can take half an hour; you can leave this page, and a report can be saved unchecked meanwhile"
       : "each address history is read once for all the transactions it holds; a busy address's activity count can take a minute or more; you can leave this page";
 }
 
@@ -207,9 +208,12 @@ function aboutTime(s: number): string {
   if (s < 15) return "a few seconds";
   if (s < 55) return `about ${Math.round(s / 10) * 10} seconds`;
   if (s < 90) return "about a minute";
-  if (s < 75 * 60) return `about ${Math.round(s / 60)} minutes`;
-  const h = Math.round(s / 3600);
-  return `about ${h} hour${h === 1 ? "" : "s"}`;
+  if (s < 5 * 60) return `about ${Math.round(s / 60)} minutes`;
+  // Past a few minutes the pace of a check swings (its last facts are its slowest), and a clock
+  // that jumps from 12 minutes to 3 hours tells nobody anything: a band holds still.
+  if (s < 15 * 60) return "5 to 15 minutes";
+  if (s < 45 * 60) return "15 to 45 minutes";
+  return "more than 45 minutes";
 }
 
 /** The one sentence a screen reader hears when "Verify facts" ends (audit A11Y-7): the

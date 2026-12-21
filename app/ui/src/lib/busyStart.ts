@@ -46,6 +46,19 @@ export function busyStartNote(t: Trace): BusyStartNote | null {
   return { found, short, means, stopped };
 }
 
+/** The answer's first sentence where the address paid is a busy wallet: what to report first,
+ * as page one of the report says it. The reading is still marked inferred. `own`: the Story
+ * speaks to the person whose payment it is. */
+export function busyHeadline(own: boolean): string {
+  const what = own ? "the address you paid, and your payment to it" : "the address paid, and the payment to it";
+  return `Report this first: ${what}. It behaves like a service's busy wallet (inferred), and only that service's records say whose account was credited.`;
+}
+
+/** What the answer's amounts are after that sentence: estimates, or nothing past the wallet. */
+export function busyAfter(n: Pick<BusyStartNote, "stopped">): string {
+  return n.stopped ? "Past that address the trace could not go:" : "Past that address, as estimated shares:";
+}
+
 /** The same in a clause for the answer's own sentence, where the Story leads with something
  * more urgent (the freeze route) and keeps the long form in a fold: still "inferred". `own`: the
  * Story speaks to the person whose payment it is. */

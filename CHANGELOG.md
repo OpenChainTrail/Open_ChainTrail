@@ -25,6 +25,12 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ### In full
 
+**Possibly a service on the way**
+- Where a Bitcoin trace goes on from an address through a run of quick payments at one fee rate, the Story and the
+  reports now say, under the answer, that this is possibly a service paying its customers, and that the ends after
+  it would then be other people's payments. It is marked inferred, with low confidence: one holder paying out in
+  parts looks the same, so no amount and no end is changed (ADR-0098).
+
 **A finished trace is still there after a restart**
 - The last finished traces are kept on your computer with the facts they read, so a result you had not saved to a
   case is shown again when ChainTrail starts again, and "Verify facts" still works on it. "Forget my data" deletes

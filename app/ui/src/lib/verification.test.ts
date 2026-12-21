@@ -156,13 +156,13 @@ describe("the progress of a facts check", () => {
     expect(verifyLeftText({ txs_examined: 2, pending: 7, leads: 0 }, 20_000)).toBe("about a minute left at the pace so far");
     expect(verifyLeftText({ txs_examined: 1, pending: 1, leads: 0 }, 2_000)).toBe("a few seconds left at the pace so far");
     expect(verifyLeftText({ txs_examined: 4, pending: 4, leads: 0 }, 40_000)).toBe("about 40 seconds left at the pace so far");
-    expect(verifyLeftText({ txs_examined: 10, pending: 90, leads: 0 }, 60_000)).toBe("about 9 minutes left at the pace so far");
-    expect(verifyLeftText({ txs_examined: 1, pending: 500, leads: 0 }, 60_000)).toBe("about 8 hours left at the pace so far");
+    expect(verifyLeftText({ txs_examined: 10, pending: 90, leads: 0 }, 60_000)).toBe("5 to 15 minutes left at the pace so far");
+    expect(verifyLeftText({ txs_examined: 1, pending: 500, leads: 0 }, 60_000)).toBe("more than 45 minutes left at the pace so far");
     // No pace yet, or nothing left: no estimate.
     expect(verifyLeftText({ txs_examined: 0, pending: 8, leads: 0 }, 5_000)).toBeNull();
     expect(verifyLeftText({ txs_examined: 8, pending: 0, leads: 0 }, 5_000)).toBeNull();
     // The service's own reckoning wins (ADR-0093): a long count weighs as its requests.
-    expect(verifyLeftText({ txs_examined: 40, pending: 10, leads: 0, seconds_left: 300 }, 10_000)).toBe("about 5 minutes left at the recent pace");
+    expect(verifyLeftText({ txs_examined: 40, pending: 10, leads: 0, seconds_left: 300 }, 10_000)).toBe("5 to 15 minutes left at the recent pace");
     expect(verifyLeftText({ txs_examined: 40, pending: 0, leads: 0, seconds_left: 3 }, 10_000)).toBeNull();
     expect(verifyLeftText({ txs_examined: 3, pending: 6, leads: 0, seconds_left: null }, 30_000)).toBe("about a minute left at the pace so far");
   });
