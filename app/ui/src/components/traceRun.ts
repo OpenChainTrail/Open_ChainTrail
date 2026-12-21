@@ -18,7 +18,7 @@ import { toTrace } from "../lib/model";
 import { openedTraces } from "../lib/openedTraces";
 import { addRecent, recentEntry } from "../lib/recent";
 import { type Route, href, parseRoute } from "../lib/route";
-import { finishedSummary } from "../lib/story";
+import { finishedSummary, leadsCountText } from "../lib/story";
 import { tasks } from "../lib/tasks";
 import { startAutoLook } from "./AutoLook";
 import { type ViewState, savedViewState } from "./TraceBoard";
@@ -199,7 +199,7 @@ export function useTraceRun<Form, Req, View extends TraceView | AccountTraceView
             href: url,
             run: ask.start,
             stopped: wasStopped,
-            summary: (r) => `${r.report.leads.length} lead${r.report.leads.length === 1 ? "" : "s"}`,
+            summary: (r) => leadsCountText(toTrace(r), loadLevel() === "advanced"),
           });
           setStarted(t.started);
           setProgress(t.progress() as TraceProgress | null);

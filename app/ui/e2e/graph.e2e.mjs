@@ -358,9 +358,20 @@ try {
     if ((await page.getByRole("tab", { name: "Timeline", exact: true }).count()) !== 0) fail("the Standard level shows the Timeline tab");
     if ((await page.getByRole("tab", { name: "Graph", exact: true }).getAttribute("aria-selected")) !== "true")
       fail("the Standard level does not keep the graph chosen");
-    const standardShown = await shown();
+    // The Standard level says the same in the Story's words (`lib/panelWords.ts`): exactly those
+    // words are put back, so any other difference, an amount or a count, still fails.
+    const tradeWords = (v) => ({
+      ...v,
+      leads: v.leads
+        .replace(/Where it (ended|came from)/g, "Endpoint")
+        .replace(/split by share/g, "proportional share")
+        .replace(/(\d+) step(s?)(?=\D|$)/g, "$1 hop$2")
+        .replace(/ payments, total/g, " leads, total"),
+      accounting: v.accounting.replace(/^Where it (went|came from)/, "Leads").replace("in proportion to value, rounded", "in proportion to value (pro-rata), rounded"),
+    });
+    const standardShown = tradeWords(await shown());
     if (standardShown.leads !== advancedShown.leads || standardShown.accounting !== advancedShown.accounting || standardShown.graph !== advancedShown.graph)
-      fail("Standard view changed the leads, the accounting or the graph");
+      fail(`Standard view changed ${["leads", "accounting", "graph"].filter((k) => standardShown[k] !== advancedShown[k]).join(", ")}`);
     await page.click(".level-switch");
     await page.waitForTimeout(150);
     if ((await page.getByRole("tab", { name: "Graph", exact: true }).getAttribute("aria-selected")) !== "true")

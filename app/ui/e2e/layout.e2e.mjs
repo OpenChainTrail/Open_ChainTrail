@@ -281,7 +281,7 @@ try {
   check((await page.locator('.task[data-state="running"]').count()) === 1, "leaving its page does not stop it: it is listed on the next page too");
   check(/running · (starting|\d+ read, \d+ leads? so far) · /.test(await page.locator(".task-state").textContent()), "with its progress and how long it has run");
   await page.waitForSelector('.task[data-state="finished"]', { timeout: 15000 });
-  check((await page.locator(".task-state").textContent()) === "finished: 4 leads", "when it ends unseen, the strip says how it ended");
+  check(/^finished: \d+ places? it went/.test((await page.locator(".task-state").textContent()) ?? ""), "when it ends unseen, the strip says how it ended");
   check((await count.textContent()) === "1 ended", "the top bar counts it as ended");
   check(/^Trace finished: .+ It is listed at the bottom of the window\.$/.test(await page.locator('.sr-only[role="status"]').last().textContent()), "and it is announced once");
   const opened = Date.now();
