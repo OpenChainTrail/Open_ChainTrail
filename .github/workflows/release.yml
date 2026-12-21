@@ -49,6 +49,8 @@ jobs:
       accuracy: ${{ steps.gate.outputs.accuracy }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       # ADR-0015 point 4 asks for more than the golden cases: zero wrong facts over a large set
       # of short real traces, and current error rates. The owner decided (ADR-0034 point 3) that
       # nothing is released without both. Both exist since 2026-12-10 (ADR-0035): the short-trace
@@ -101,6 +103,8 @@ jobs:
       skip: ${{ steps.draft.outputs.skip }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Find or make the draft release of this version
         id: draft
         env:
