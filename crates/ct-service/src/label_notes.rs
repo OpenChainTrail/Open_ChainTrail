@@ -119,16 +119,13 @@ pub(crate) fn notes<'a>(
             });
         }
     }
-    (!start.is_empty()
-        || !listings.is_empty()
-        || !shown_labels.is_empty()
-        || !senders.is_empty())
-    .then_some(LabelNotesView {
-        start,
-        listings,
-        labels: shown_labels,
-        senders,
-    })
+    (!start.is_empty() || !listings.is_empty() || !shown_labels.is_empty() || !senders.is_empty())
+        .then_some(LabelNotesView {
+            start,
+            listings,
+            labels: shown_labels,
+            senders,
+        })
 }
 
 /// [`notes`] for a Bitcoin trace: it starts at its seed outputs' addresses.
@@ -301,7 +298,13 @@ ethereum = ["0x098b716b8aaf21512996dc57eb0615e2383e2f96"]
         assert!(super::notes(&index, [&unlabelled], &[], []).is_none());
         // Who sent the payment, where a label names them: noted apart from the start, and an
         // unlabelled sender is not noted.
-        let sent = super::notes(&index, [&unlabelled], &[], [&lazarus, &unlabelled, &lazarus]).unwrap();
+        let sent = super::notes(
+            &index,
+            [&unlabelled],
+            &[],
+            [&lazarus, &unlabelled, &lazarus],
+        )
+        .unwrap();
         assert!(sent.start.is_empty());
         assert_eq!(sent.senders.len(), 1);
         assert_eq!(sent.senders[0].entity, "LAZARUS GROUP");

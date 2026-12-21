@@ -25,6 +25,10 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ### In full
 
+**Browser testing server**
+- `chaintrail serve` refuses a request that another website's page sends, even one carrying the token. "Who sees your
+  lookups" says that "Forget my data" does not clear the browser's own history.
+
 **Possibly a service on the way**
 - Where a Bitcoin trace goes on from an address through a run of quick payments at one fee rate, the Story and the
   reports now say, under the answer, that this is possibly a service paying its customers, and that the ends after

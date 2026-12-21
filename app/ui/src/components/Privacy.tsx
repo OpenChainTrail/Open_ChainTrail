@@ -176,7 +176,8 @@ export function ForgetSection() {
       <h2 id="forget">Forget my data</h2>
       <p className="small" style={{ maxWidth: "75ch" }}>
         Deletes what ChainTrail keeps on its own: the cache of everything read from the chains, the log file, the
-        last finished traces it keeps to show again, and the list of recent lookups. Your API keys, the proxy, your case files and your own labels are kept.
+        last finished traces it keeps to show again, and the list of recent lookups. In a web browser, the pages you
+        opened stay in the browser's own history: clear that there, or use a private window. Your API keys, the proxy, your case files and your own labels are kept.
       </p>
       {!asking && (
         <div>
