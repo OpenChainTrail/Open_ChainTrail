@@ -3702,6 +3702,26 @@ kbd {
 .story-starts-list > li {
   overflow-wrap: anywhere;
 }
+/* Where the answer's end has no name: what the person can do about it, in one line with its
+   button, before the route (ADR-0086). */
+.story-name-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  max-width: 90ch;
+}
+
+.story-name-offer > p {
+  flex: 0 1 auto;
+  max-width: 60ch;
+  font-size: var(--text-m);
+}
+
+.story-name-offer > details.fold {
+  flex: 1 1 100%;
+}
+
 .story-sub {
   color: var(--muted);
   font-size: var(--text-l);

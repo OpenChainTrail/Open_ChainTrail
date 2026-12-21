@@ -45,6 +45,14 @@ Dates are not committed; quality is.
       `ct-verify --example change_eval` measures the rules on stored transactions with known change (rarely
       wrong, no usable guess for about half); fresh address, read once for them, added 32 guesses of which the
       4 checkable were 1 right, 3 wrong, and it contradicts address reuse; fiat-round is noise at daily prices
+- [x] Change detection measured against a truth the rule does not read (ADR-0096): the payments the WBTC
+      Factory contract's approved mint and burn requests state, two rows in TRACING.md's "Measured error rates"
+      with counts per confidence level (`ct-verify --example error_rates -- wbtc`)
+- [x] Deposit addresses on Tron measured (ADR-0096 part B): rule 15 alone, labels off, on 150 addresses drawn
+      from OKX's own list (`ct-verify --example error_rates -- okx-tron`); ADR-0053's sample stays held out
+- [ ] The same row for OKX's Ethereum deposit addresses (needs the keys; about 300 addresses for 35 decided)
+- [ ] Change detection at ordinary wallets: still not measured (published test seeds' wallets hold too few
+      payments with change, ADR-0096); needs wallets whose own descriptor is published and used
 - [ ] Let the user "continue through" a detected service or CoinJoin from a lead
 
 ## Phase 2: Labels
@@ -158,8 +166,20 @@ Dates are not committed; quality is.
       notice names, many times in its hours, each busy before; KuCoin's two Ethereum hot wallets of 2020 and CoinEx's three of 2023 at Medium
       as our match, until the notice's date (`tools/import_exchange_incidents.py`, `exchange-incident-wallets`);
       the next notices are listed in the ADR
+- [x] The ShapeShift DAO's treasury addresses from its app's own source (`tools/import_shapeshift.py`, pack
+      `shapeshift-dao-treasury`: 4 multisig contracts on Ethereum, OP Mainnet, Arbitrum One and Base, 1 Bitcoin
+      address; the DAO's own statement, High, category DeFi protocol, with a caution that it is not the
+      2014-2021 exchange)
+- [x] One more round on exchange names with no allowed source (2026-12-20, every source in the register): built in
+      KuCoin's wallets on Arbitrum One and OP Mainnet from its own list of 2022 (`kucoin-rollup-wallets-2022`, 6
+      labels, Medium; the chain read from the post's block heights and confirmed by the balances there) and the
+      Bitget Protection Fund's three Bitcoin wallets from Bitget's page (`ex-bitget`); the Etherscan-derived packs
+      state one date
 - [ ] Still to find a route for: the full wbtc.network list, Tronscan's tags, ProBit's wallets (no list of its own,
-      no court record found, 2026-12-20)
+      no court record found, 2026-12-20; ProBit closed in February 2026), and anything above Low for the hot
+      wallets of Coinbase, Gemini, MEXC and Upbit (Upbit's 2019 theft notice would fit ADR-0091 once it can be
+      read: its site answers our client with a browser check), fixed Bitcoin addresses of Changelly or the old
+      ShapeShift (none exists by their own word; no filing prints one)
 - [x] Address sets in one data file installed with the program (ADR-0092): `chaintrail-address-sets.bin`, made at
       build time, an installer resource of every kind, its digests compiled in and checked at start, memory-mapped
       and searched in place with the same answers; `chaintrail` 271 MB to 31 MB plus the file, a workspace test
@@ -1213,6 +1233,13 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       out, else a plain refusal); the reports list the starts, their sum and what is counted once, the workbook
       a Starts sheet; a made-up trace of three payments with one paying into another for the demo, tests and
       `e2e/starts.e2e.mjs`
+
+## Working with more than one AI (ADR-0097)
+- [x] Rules for Claude sessions and GitHub Copilot CLI on one repository: `AGENTS.md`, `.github/copilot-instructions.md`,
+      the handover note template `docs/handoff/README.md`, the hook `.github/hooks/guard.*` with its tests
+- [x] A rule on `main`, set by the owner (2026-12-20): changes only by pull request, six CI checks required (the
+      advisories job is not one: an outside advisory would block every merge), no force-push, no deletion
+- [ ] A first Copilot task that tries the hook and the handover end to end; Copilot's training opt-out (the owner's)
 
 ## Later
 - Several starts (ADR-0095), not done: starts chosen by a typed date range on an address page; several Bitcoin

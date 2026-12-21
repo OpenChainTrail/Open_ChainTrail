@@ -5,6 +5,9 @@ Owner has limited time: Claude does most of the implementation. Keep docs curren
 next session can continue without re-deriving context.
 
 ## Read first
+- `AGENTS.md` – more than one AI works here (Claude and GitHub Copilot CLI, ADR-0097): branch names, lanes, claiming
+  a task by its draft pull request, messages on GitHub, the handover note `docs/handoff/<branch>.md` kept current on
+  every branch in progress; `.github/hooks/guard.*` is Copilot's seat belt (`node --test .github/hooks/guard.test.mjs`)
 - `docs/ROADMAP.md` – what is done, what is next (tick boxes as you finish items)
 - `docs/ARCHITECTURE.md` – crates and data model (`docs/HOW_A_TRACE_FLOWS.md` is the one-page way in for a
   person: keep its file and function names true when they move)
@@ -98,7 +101,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   on saved real responses (`tests/fixtures`); a busy Tron trace's history rows confirmed by the lists of its histories, read once before the
   transactions, their blocks dated by `TronNode::block_times` (Tron's 3-second slots), anything else checked alone (`settle_by_lists` in
   `account/check.rs`, tests `tests/account_lists.rs`, ADR-0093); `tests/error_rates/` is the measured-error-rate corpus (`wasabi`/`court`/
-  `bitfinex`/`bitfinex-accounts`/`court-accounts` `.json.gz`, `SOURCES.md`, `baseline.json`; format in `corpus.rs`; made by `examples/error_rates.rs`,
+  `bitfinex`/`bitfinex-accounts`/`court-accounts`/`wbtc`/`okx-tron` `.json.gz`, `SOURCES.md`, `baseline.json`; format in `corpus.rs`; made by `examples/error_rates.rs`
+  (`wbtc`: change detection on the payments the WBTC Factory contract's mint and burn requests state, ADR-0096, builder `examples/error_rates/wbtc.rs`, rows `tests/error_rates/wbtc_rows.rs`; `okx-tron`: the deposit check alone on 150 Tron addresses drawn from OKX's own list, ADR-0096 part B, `examples/error_rates/okx_tron.rs`, `tests/error_rates/okx_tron_rows.rs`),
   recomputed by `tests/error_rates.rs`, which checks TRACING.md's "Measured error rates" and writes it with
   `CT_WRITE_ERROR_RATES=1`, ADR-0035 B)
 - `crates/ct-cli` – `chaintrail` binary
@@ -117,7 +121,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   regenerates `romiti-mining-pools-2019.toml` (the authors' CC BY 4.0 Zenodo release; never the unlicensed GitHub copy); `tools/import_thorchain.py`
   regenerates `thorchain.toml` and `mayachain.toml` (vault addresses and routers from a node of each network, earlier vaults kept
   with their dates); `tools/import_bridge_apis.py` regenerates `relay.toml`, `meson.toml`, `rhino.toml` and `debridge.toml` (addresses the services state through
-  their own interfaces or documentation; the place for the next such service); `tools/import_justlend.py` regenerates `justlend.toml` (Tron lending markets from the protocol's own directory); `tools/import_oss_directory.py` regenerates `oss-directory.toml` (addresses open-source projects file in OSS Directory; Low, never an end, ADR-0063); `tools/import_address_sets.py` adds to the address sets (ADR-0062: lists too long for a pack file, a pack's `[[set]]` naming a file of sorted 20-byte records in `data/labels/sets`, written by `build.rs` in its compact form (ADR-0087) into the data file installed with the program (ADR-0092) and searched in place by `LabelIndex`; `okx-deposits`, OKX's customer deposit addresses, never removes; `--graphsense <checkout>` writes `bitmex-reserves`, `sextortion-spam` and `samourai-coinjoin-users`, Bitcoin sets of one address form each; `--walletexplorer DIR [--fetch]` writes `walletexplorer-wallets`, every address of every wallet WalletExplorer.com's front page names, from the site's CSV export, each kept as its first 8 bytes (`key_bytes`, ADR-0062 point 9), ADR-0063 addenda); `tools/import_uk_sanctions.py`
+  their own interfaces or documentation; the place for the next such service); `tools/import_justlend.py` regenerates `justlend.toml` (Tron lending markets from the protocol's own directory); `tools/import_shapeshift.py` regenerates `shapeshift-dao-treasury.toml` (the ShapeShift DAO's treasury addresses from its app's own source; a DAO's treasury, never worded as the old exchange); `tools/import_oss_directory.py` regenerates `oss-directory.toml` (addresses open-source projects file in OSS Directory; Low, never an end, ADR-0063); `tools/import_address_sets.py` adds to the address sets (ADR-0062: lists too long for a pack file, a pack's `[[set]]` naming a file of sorted 20-byte records in `data/labels/sets`, written by `build.rs` in its compact form (ADR-0087) into the data file installed with the program (ADR-0092) and searched in place by `LabelIndex`; `okx-deposits`, OKX's customer deposit addresses, never removes; `--graphsense <checkout>` writes `bitmex-reserves`, `sextortion-spam` and `samourai-coinjoin-users`, Bitcoin sets of one address form each; `--walletexplorer DIR [--fetch]` writes `walletexplorer-wallets`, every address of every wallet WalletExplorer.com's front page names, from the site's CSV export, each kept as its first 8 bytes (`key_bytes`, ADR-0062 point 9), ADR-0063 addenda); `tools/import_uk_sanctions.py`
   regenerates `uk-sanctions.toml` (addresses in the free text of UK designations); `tools/import_ofac_dates.py` gives each
   address of `ofac-sdn.toml` its `listed_from`, the day OFAC's yearly change file first prints it (run after `labels update-ofac`); `tools/import_eu_sanctions.py`
   the same for the EU's consolidated list (`eu-sanctions.toml`); `tools/import_forfeiture_notices.py` adds to
@@ -128,7 +132,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   end a trace, ADR-0063; `court-order-deposits-unconfirmed.toml` is one of them, the confirmed ones are
   `court-order-deposits.toml`, ADR-0044 addendum of 2026-12-14; before that, 2026-12-13: the owner approved the first six sets, now built in with a caution each; the court packs
   `court-*.toml` and `fbi-notices.toml` are written by hand from the documents named in each group (`court-exchange-statements.toml`
-  an exchange's own statement of its wallets in a court record, `entity_published`, Medium, dated, ADR-0078), and addresses
+  an exchange's own statement of its wallets in a court record, `entity_published`, Medium, dated, ADR-0078); `kucoin-rollup-wallets-2022.toml` is written by hand the same way from KuCoin's own wallet list of 2022 (its rows on Arbitrum One and OP Mainnet, the chain read from the post's block heights and checked by the balance there), and addresses
   a case caption names without stating a crime have the category `forfeiture`, not an endpoint);
   `tools/import_incidents.py` writes `defihacklabs-attackers.toml` (attackers kept only as the sender of the
   attack transaction named, read from a node); `tools/import_thefts.py` writes `tayvano-thefts.toml` from one
@@ -220,7 +224,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `onThemeChange`; a report's 3D picture is always the night one, `.scene-night`);
   "What you can do now" at every end of a trace (ADR-0048): `lib/nextSteps.ts` the words by kind of end (at an end no label
   names, `lookups`: a free explorer's page from `lib/explorer.ts`, opened by the person and never read, and the
-  withdrawal label at `#/labels?withdrawal=<chain>`, ADR-0086), the busy-wallet
+  withdrawal label at `#/labels?withdrawal=<chain>`, ADR-0086; the same offer in one line under the Story's answer where the answer's own end has no name, `nameOffer`), the busy-wallet
   sentence, "Look one step past the sweep" (a one-step trace marked `look=sweep`, its result a lead; only at a sweep of deposits, never at a busy wallet, ADR-0077; a trace taken on through a service is marked `via=service` and says first that its ends are the service's own payments, `pastService` in `components/NextSteps.tsx`, `pastServiceBlocks` in reports) and the backward
   summary (main sources, pass-throughs), laid out by `components/NextSteps.tsx` in the Story and the lead details (a new
   kind of end needs its words there); the trace form folds to one line after a run (`lib/formFold.ts`,
@@ -288,7 +292,7 @@ cargo run -p ct-verify --example short_traces -- refresh <set> "<commit>: <why>"
 cargo run -p ct-verify --example change_eval [read]   # Bitcoin change detection on stored transactions with known change, offline (ADR-0038); `read` refetches the fresh-address corpus tests/change_signals/ live from mempool.space, slowly
 CT_ALCHEMY_KEY=… [CT_TRONGRID_KEY=… CT_TRONSCAN_KEY=…] cargo run -p ct-verify --example deposit_eval -- <sample.jsonl> <results.jsonl> [cache.sqlite]   # rule 15 (account deposit addresses) alone on addresses whose holder is known, labels on and off, through the app's readers and a cache (ADR-0053; the sample lists stay out of the repository)
 cargo test -p ct-verify --test error_rates    # measured error rates offline: recomputes TRACING.md's section and app/ui/src/lib/errorRates.json from tests/error_rates/ (CT_WRITE_ERROR_RATES=1 writes both); fails if a row's errors rise or its decided cases fall against baseline.json without an accepted ADR naming the row (ADR-0035 B)
-cargo run -p ct-verify --example error_rates -- <wasabi|wasabi-sources|court|bitfinex|all>   # rebuild that corpus live (no keys; both Esplora hosts must agree; court needs pdftotext, takes an hour or more, resumes after a stop; `court-histories` then adds the history pages the court traces read, ADR-0045)
+cargo run -p ct-verify --example error_rates -- <wasabi|wasabi-sources|court|bitfinex|wbtc|okx-tron|all>   # rebuild that corpus live (no keys; `wbtc` and `okx-tron` are not part of `all`: the first reads the WBTC contract's requests from two keyless Ethereum nodes, about 40 min, the second the Tron deposit sample through the keyless reader, about 2 h, resumable, ADR-0096; both Esplora hosts must agree; court needs pdftotext, takes an hour or more, resumes after a stop; `court-histories` then adds the history pages the court traces read, ADR-0045)
 CT_ALCHEMY_KEY=… CT_INFURA_KEY=… cargo run -p ct-verify --example error_rates -- <bitfinex-accounts|court-accounts>   # the Ethereum/Tron rows (ADR-0035 B.7): read through the app's reader, checked by "Verify facts"; court-accounts needs pdftotext; not while the gate's Ethereum job runs (shared Infura credits)
 cargo run -p ct-verify --example short_traces -- <bitcoin|ethereum|tron> <count>   # sample/extend the short-trace set live (ADR-0035; resumable; Ethereum: CT_ALCHEMY_KEY + CT_INFURA_KEY; Tron keys optional; a wrong fact stops it)
 cargo run -p ct-verify --example short_traces -- <ethereum|arbitrum|optimism|base|tron>-scenarios 0   # the account scenario sets (ADR-0035 A.14: labels and address checks on; queries and paths in examples/short_traces/scenarios.rs; resumable; keys as above, the rollups too)
@@ -328,6 +332,7 @@ cargo run -p ct-cli -- labels from-withdrawal <chain> <hash> --to ADDR --exchang
 #   python3 -B tools/import_address_sets.py data/labels --walletexplorer DIR --fetch   # every wallet WalletExplorer names, one request a wallet, 15 s apart (~380 requests, ~1.7 GB, two hours, resumable; into an empty DIR to refresh, before a release only: each refresh adds ~306 MB)
 # regenerate the OSS Directory pack (no request): python3 -B tools/import_oss_directory.py <clone of opensource-observer/oss-directory> data/labels && python3 -B tools/test_import_oss_directory.py
 # regenerate the JustLend pack (live, one request; or give a saved contracts.json): python3 -B tools/import_justlend.py data/labels [contracts.json]
+# regenerate the ShapeShift DAO treasury pack (no request without --check-chain; clone commands in the tool's first lines): python3 -B tools/import_shapeshift.py <clone of shapeshift/web> data/labels [--check-chain] && python3 -B tools/test_import_shapeshift.py
 # regenerate the mining-pool pack (payout addresses no other pack labels): python3 -B tools/import_pools.py <clone of bitcoin-data/mining-pools> data/labels
 # mining pools read from the chain (live, ~65,000 requests to mempool.space at a pause, resumable; parts may run apart and be joined):
 #   python3 -B tools/import_coinbase_pools.py read DIR [--from H --to H] && python3 -B tools/import_coinbase_pools.py check DIR && python3 -B tools/import_coinbase_pools.py build DIR[,DIR2…] <clone> data/labels

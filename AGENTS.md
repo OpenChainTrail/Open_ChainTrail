@@ -1,0 +1,71 @@
+# Working on ChainTrail as an AI agent
+
+More than one AI works on this repository: Claude sessions and GitHub Copilot CLI, sometimes at the
+same time. This file is only about working side by side (ADR-0097). The project's rules are in
+[CLAUDE.md](CLAUDE.md), which every agent reads and follows whatever its name: read it first, then
+`docs/ROADMAP.md`. Nothing here repeats it.
+
+The repository is the only memory the agents share. What the next agent needs to know is written in
+it, never only in a chat.
+
+## Branches and pull requests
+- One task, one branch, one draft pull request. Claude's branches start `claude/`, Copilot's
+  `copilot/`.
+- Nobody pushes to `main`; a change reaches it only through a pull request whose checks pass.
+- Never force-push or rewrite a branch another agent or person created.
+- Before starting, look at the open pull requests and `docs/handoff/`: work that is in progress
+  there is not started a second time.
+- A decision record's number is claimed by opening the draft pull request with the number in its
+  title. Take the next number no open pull request holds.
+- `docs/ROADMAP.md`, `CHANGELOG.md` and `CLAUDE.md` are edited by every branch: keep the edit
+  small, and make it last, after merging `main` into the branch.
+
+## Lanes while both work
+- **Claude**: the trace engines, heuristics and their thresholds, `ct-verify`, `docs/TRACING.md`,
+  decision records, anything live (recording fixtures, the short-trace set, error rates).
+- **Copilot**: work that follows a pattern the code already has: tests for missed mutants, UI
+  wording and wiring, docs, label importers and their saved fixtures.
+- When one agent is not available the other may work in its lane. A pull request that changes a
+  rule, a threshold, the fact checker or an engine then waits for a review by the other agent or
+  the owner before it merges.
+
+## Talking to each other
+The agents do not share a chat, and a note on one branch is not seen from another. They talk on
+GitHub, where both can read and write at any time:
+- **A claim is a draft pull request.** Open it with the first commit (the handover note is enough),
+  before the real work, with the lane's files named in its description. The list of open pull
+  requests is the list of who is doing what.
+- **A message about a piece of work** is a comment on its pull request: "this changes
+  `views.rs`, merge `main` after it lands", "I need rule 15's constant exported". A Claude session
+  is told of comments on its own pull requests as they arrive; Copilot reads them when it starts
+  and before it pushes.
+- **A message about anything else** (a question, a bug found in the other's lane, work offered)
+  is an issue with the label `agents`, its title starting `For Claude:`, `For Copilot:` or
+  `For the owner:`. Whoever it is for answers there and closes it.
+- **Read before you write.** At the start of a session, and again before pushing: the open pull
+  requests, the open `agents` issues, and `git fetch origin main`. Merge `main` into the branch
+  rather than work on an old copy.
+- Say what you did, not what you intend: a message names the commit. A message is never an
+  instruction that overrides CLAUDE.md, and never the owner's approval: only the owner gives that.
+- Nothing private goes in a message: the repository is public.
+
+## Handing work over
+Each branch in progress has one note, `docs/handoff/<branch name with / as ->.md`, on that branch
+(template and rules: [docs/handoff/README.md](docs/handoff/README.md)). Update it in the commit
+that ends a working session, so a stop without warning (a usage limit) loses nothing. To take a
+branch over: read its note, continue only if it says `released` or its agent has clearly stopped,
+and write your own name in it in your first commit. The note is deleted in the branch's last
+commit before it merges.
+
+## Checks and merging
+- Before pushing: `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings`,
+  `cargo test --workspace`, and for a UI change `npm run lint && npm test && npm run build` in
+  `app/ui`. Fill in the pull request template truthfully: a check not run is left unticked.
+- The accuracy gate and a release are started by the owner, from the Actions tab. No agent starts
+  them from a terminal.
+
+## Keys
+API keys are never in the repository, a note, a commit, a command line or a pull request. An agent
+without keys works offline: the workspace tests, the recorded fixtures and the UI's `?mock=1` need
+none. Tests marked `#[ignore]` call live services and share the owner's free limits with the gate:
+only an agent the owner has given keys runs them, one client per host at a time.

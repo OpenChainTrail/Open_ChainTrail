@@ -279,6 +279,31 @@ def parse_kraken(files):
     return out
 
 
+BITGET_CHUNK = re.compile(r'"(/general-landing-static/client/js/pages-protection-fund\.[0-9a-f]+\.chunk\.js)"')
+BITGET_FUND = re.compile(r'\{index:\d+,id:"btx",smallTitle:"BTC",countKey:"protectFundBtcCount",[^{}]*?'
+                         r'walletList:\[([^\]]*)\]')
+BITGET_LINK = re.compile(r'"https://blockchair\.com/bitcoin/address/([0-9A-Za-z]+)"')
+
+
+def parse_bitget(files):
+    """Bitget's Protection Fund page: its script holds the fund's parts, the bitcoin part with a
+    `walletList` of explorer links, one per wallet. Only those links are taken; the fund's other
+    part is on a chain the app does not read. A script without that list is an error, never an
+    empty pack. These are the fund's wallets, not the exchange's deposit or payout wallets."""
+    out = Parsed()
+    script = files["bitget.js"].decode("utf-8", "replace")
+    fund = BITGET_FUND.search(script)
+    if not fund or "protection-fund" not in script:
+        raise ValueError("Bitget: the Protection Fund's bitcoin wallet list is not in the page's script")
+    links = [x.strip() for x in fund.group(1).split(",") if x.strip()]
+    found = BITGET_LINK.findall(fund.group(1))
+    if not found or len(found) != len(links):
+        raise ValueError("Bitget: a wallet link of another form in the Protection Fund's list")
+    for address in found:
+        out.add("bitcoin", address, "wallet of the Bitget Protection Fund, on Bitget's page of the fund")
+    return out
+
+
 BLOCK_ROLES = {
     "CUSTOMER": "cold wallet holding Cash App customers' bitcoin, in Block's proof of reserves",
     "SQUARE": 'cold wallet of the reserve Block names "SQUARE", in Block\'s proof of reserves',
@@ -460,6 +485,17 @@ def fetch_kraken(_date):
     return {"kraken.html": http_get("https://www.kraken.com/kbtc/whitepaper")}
 
 
+def fetch_bitget(_date, get=None):
+    """The fund page names its script; the script holds the wallet list. Two requests."""
+    get = get or http_get
+    page = get("https://www.bitget.com/protection-fund").decode("utf-8", "replace")
+    chunk = BITGET_CHUNK.search(page)
+    if not chunk:
+        raise ValueError("Bitget: the Protection Fund page names no script of its own")
+    time.sleep(PAUSE_SECONDS)
+    return {"bitget.js": get("https://www.bitget.com" + chunk.group(1))}
+
+
 def fetch_block(_date):
     """The proof-of-reserves page links the newest quarter's archive."""
     page = http_get("https://block.xyz/proof-of-reserves").decode("utf-8", "replace")
@@ -571,6 +607,16 @@ SOURCES = [
         "fetch": fetch_kraken, "parse": parse_kraken,
     },
     {
+        "id": "bitget", "entity": "Bitget", "file": "bitget.js",
+        "source": "https://www.bitget.com/protection-fund",
+        "read_from": "the script that page loads",
+        "publisher": "Bitget",
+        "what": "the Bitcoin wallets of the Bitget Protection Fund, as Bitget's page of the fund "
+                "links them: the fund's own reserve, not deposit or payout wallets; Bitget's "
+                "proof-of-reserves page states totals and no address",
+        "fetch": fetch_bitget, "parse": parse_bitget,
+    },
+    {
         "id": "block", "entity": "Cash App (Block)", "file": "block.zip",
         "source": "https://block.xyz/proof-of-reserves",
         "read_from": "the proof archive that page links",
@@ -594,7 +640,8 @@ NOT_USED = [
      "(`tools/import_address_sets.py`, ADR-0062)"),
     ("KuCoin, Bitget, CoinEx, MEXC, Gate proof-of-reserves pages",
      "the address lists sit behind a login, a browser check or an undocumented request; no "
-     "public file found (2026-12-12)"),
+     "public file found (2026-12-12; Bitget's Protection Fund wallets are read from its own "
+     "page of the fund, `ex-bitget`)"),
     ("Coinbase cbBTC reserves",
      "custody of a wrapped token, not exchange wallets; a later pack (the file sits behind a "
      "browser check)"),

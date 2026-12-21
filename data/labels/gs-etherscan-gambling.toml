@@ -11,7 +11,7 @@ description = "Cryptocurrency addresses associated with gambling"
 category = "gambling"
 confidence = "low"
 basis = "third_party"
-caution = "Etherscan, a block explorer, showed this name tag in 2021; Etherscan does not say how it knows, and the name may be out of date."
+caution = "Etherscan, a block explorer, showed this name tag by September 2022, when GraphSense copied it; Etherscan does not say how it knows, and the name may be out of date."
 
 [[group]]
 entity = "1Million Token (1MT)"

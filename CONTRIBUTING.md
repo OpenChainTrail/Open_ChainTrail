@@ -60,6 +60,12 @@ sparingly; the free services we use are shared by everyone.
   both together.
 - **A significant decision gets a decision record** in `docs/decisions` (copy the shape of a recent one).
 
+## AI agents
+
+Claude sessions and GitHub Copilot CLI both work on this repository. [AGENTS.md](AGENTS.md) says how they share
+it: one draft pull request per task, a handover note on each branch in progress, and the same checks and
+review as any other change. An AI's pull request is held to every rule on this page.
+
 ## Good first contributions
 
 - A label source we do not have yet, with a licence that allows it (add it to

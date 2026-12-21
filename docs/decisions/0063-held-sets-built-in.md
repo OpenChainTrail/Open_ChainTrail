@@ -129,3 +129,11 @@ date, and chose every named wallet of the site, kept compact.
    search each, not a decoding each. The short-trace set and the measured error rates replay with
    the labels recorded in them and do not change.
 
+## Addendum, 2026-12-20: the dates of the Etherscan copies
+Point 1 says Etherscan's tags were "crawled in 2021". The TagPacks repository's history says more exactly:
+the label cloud (`gs-etherscan-labels`) was added on 2021-03-29 and is dated 2021-11-04; the five lists by
+kind (`gs-etherscan-exchanges`, `-gambling`, `-markets`, `-miners`, `-mixers`) were added on 2022-09-05 and
+2022-09-06. GraphSense's file of exchange names carries the date 2023-08-16, the day it last linked "actors"
+to the tags; its 646 addresses and names are unchanged from 2022-09-06. The packs now state the date their
+tags entered the repository (`tools/import_graphsense.py`), and the five lists' caution says "by September
+2022" where it said "in 2021". No label, confidence or category changes.
