@@ -1,6 +1,7 @@
 // The graph's overview in the corner of the board: every point drawn small, the selected
 // lead's route in the trail colour, and a frame where the view is. A click or a drag on it
-// moves the view there. It appears only while part of the graph is out of view, and it is
+// moves the view there. It appears only while part of the graph is out of view and in a corner
+// with no point under it, and it is
 // display only (lib/minimap.ts): a point's place in it states nothing the graph does not.
 //
 // The keyboard has the same moves in the graph itself (arrows, F, the Fit and Start buttons),
@@ -54,19 +55,23 @@ export function Minimap({ cy }: { cy: Core }) {
       const graph: Box | null = nodes.length >= MINIMAP_MIN_NODES ? nodes.boundingBox({ includeLabels: false }) : null;
       const extent = viewExtent(cy.zoom(), cy.pan(), w, h);
       const roomy = w >= MINIMAP_MIN_CANVAS.w && h >= MINIMAP_MIN_CANVAS.h;
-      const show = graph !== null && roomy && partlyOutOfView(graph, extent, SLACK);
+      // Off the points: a corner with none under it, else not drawn at all.
+      const at =
+        graph !== null && roomy && partlyOutOfView(graph, extent, SLACK)
+          ? overviewPlace(
+              nodes.map((n) => n.renderedBoundingBox({ includeLabels: false, includeOverlays: false })),
+              w,
+              h,
+              nodes.map((n) => n.renderedBoundingBox({ includeLabels: true, includeOverlays: false })),
+            )
+          : null;
+      const show = at !== null;
       if (show !== shownRef.current) {
         shownRef.current = show;
         setShown(show);
       }
       const el = canvas.current;
       if (!show || !graph || !el) return;
-      // Off the points: a corner with none under it, else drawn faint (review 5, M4).
-      const at = overviewPlace(
-        nodes.map((n) => n.renderedBoundingBox({ includeLabels: true, includeOverlays: false })),
-        w,
-        h,
-      );
       if (at !== placeRef.current) {
         placeRef.current = at;
         setPlace(at);

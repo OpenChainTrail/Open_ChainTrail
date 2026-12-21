@@ -5642,6 +5642,30 @@ details.story-step-body[open] > .story-line {
   overflow-wrap: anywhere;
   pointer-events: none;
 }
+/* The captions that matter most in a view too small for all of them (lib/graphFit.ts): at the
+   marks' size whatever the zoom, each clear of the others and of every point. */
+.graph-names {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.graph-name {
+  position: absolute;
+  display: grid;
+  max-width: 178px;
+  padding: 1px 4px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border-radius: var(--radius-s);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  text-align: center;
+  white-space: nowrap;
+}
+.graph-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .graph-peek.edge {
   transform: translate(-50%, -100%);
   font-family: var(--mono);
@@ -5663,17 +5687,16 @@ details.story-step-body[open] > .story-line {
   display: none;
 }
 /* Off the graph's points (lib/minimap.ts overviewPlace): the top corner when a point is under
-   the bottom one, else faint over them, solid again under the pointer. */
+   the bottom one, else not drawn. */
 .minimap.top-right {
   top: 12px;
   bottom: auto;
 }
-.minimap.faint {
-  opacity: 0.35;
-  transition: opacity 0.15s;
-}
-.minimap.faint:hover {
-  opacity: 1;
+.minimap.top-left {
+  top: 12px;
+  bottom: auto;
+  right: auto;
+  left: 12px;
 }
 .minimap canvas {
   display: block;

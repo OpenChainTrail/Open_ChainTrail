@@ -74,7 +74,8 @@ export const DIM_SHAPE_OPACITY = 0.5;
  * Cytoscape's own "min-zoomed-font-size" goes by texture levels in powers of two, so it drew
  * captions down to half their size. The views the app works out keep them at this size or more;
  * a smaller view, such as the whole of a large graph, shows a point's caption where the pointer
- * is or on the selected point (GraphCanvas). */
+ * is, and those of the start, the main route and the ends at a size to read wherever they
+ * are clear of each other (lib/graphFit.ts, GraphCanvas). */
 export const MIN_CAPTION_PX = 11;
 
 /** Captions and amounts are drawn at this size in the graph's own units. */
@@ -536,6 +537,8 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
       data: {
         id,
         label: n.entity ? `${name}\n${ids.get(id)!}\n${text}` : `${name}\n${text}`,
+        // Its name and amount alone, for a view too small for whole captions (lib/graphFit.ts).
+        short: `${name}\n${text}`,
         // What the keyboard walk says: the full name, and the marks the drawing shows only as a
         // border (basis) or a colour (kind, category), in their visible words (audit A11Y-3).
         said: nodeSpoken(t, n, n.entity ? `${spokenName}\n${ids.get(id)!}\n${text}` : `${spokenName}\n${text}`),

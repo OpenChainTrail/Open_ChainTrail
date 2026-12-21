@@ -10,16 +10,14 @@ import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 
 import { onThemeChange } from "../lib/theme";
 import { CAMERA_MAX_ZOOM, CAMERA_MIN_ZOOM, type Camera, cameraOf, panFor } from "../lib/camera";
 import cytoscape, { type Core, type EdgeSingular, type Position } from "cytoscape";
-import dagre from "cytoscape-dagre";
-import { CAPTION_UNITS, type Display, MIN_CAPTION_PX, type Palette, captionsShown, graphStyle, isGroupId, labelWidth } from "../lib/graph";
+import { CAPTION_UNITS, type Display, type Palette, captionsShown, graphStyle, isGroupId, labelWidth } from "../lib/graph";
+import { MIN_READABLE_ZOOM, PAD, type PlacedCaption, type Positions, SMALL_GRAPH_NODES, USUAL, layoutToFit, placeCaptions } from "../lib/graphFit";
 import { graphKey } from "../lib/shortcuts";
 import type { NodeStyleKey } from "../lib/meaning";
 import { NODE_STYLES } from "../lib/meaning";
 import { MARK_COLOURS, MARK_WORDS, type MarkColour, type Pins } from "../lib/workspace";
 import { Minimap } from "./Minimap";
 import { type LayoutRequest, type LayoutResult, isLatestLayout, nextLayout, supersedeLayouts } from "./layoutWork";
-
-cytoscape.use(dagre);
 
 /** Where a drawn point is in the window (its centre), or null where it is not drawn. */
 function placeOf(cy: Core, id: string): { x: number; y: number } | null {
@@ -51,42 +49,53 @@ export interface GraphControls {
 
 /** A point's caption and an amount are drawn at this size in the graph's own units (lib/graph.ts). */
 const CAPTION_PX = CAPTION_UNITS;
-/** The views the app works out (opening, a lead chosen, F) keep captions between 11 and 14 px
+/* The views the app works out (opening, a lead chosen, F) keep captions between 11 and 14 px
  * on screen (review 5, M4: they ranged from 9.6 to 20.8 px; ADR-0067). Below the lower bound a
- * view shows less of the graph instead; "Fit" can still show the whole graph as an overview,
- * its captions hidden then and shown one at a time where the pointer is (ADR-0089). */
-const MIN_READABLE_ZOOM = MIN_CAPTION_PX / CAPTION_PX;
+ * view of a larger graph shows less of it instead; a small one (`SMALL_GRAPH_NODES`), and "Fit",
+ * show it whole, the captions that matter most drawn over it at a readable size
+ * (`placeCaptions` in lib/graphFit.ts) and any other where the pointer is (ADR-0089). */
 /** Small graphs fill the canvas up to this zoom; above it, captions would outgrow the page's text. */
 const MAX_FIT_ZOOM = 14 / CAPTION_PX;
 /** "Fit" shows even the largest graph whole (as an overview: labels are not readable). */
 const MIN_OVERVIEW_ZOOM = CAMERA_MIN_ZOOM;
 /** Above this many nodes the view is not adjusted to avoid cutting nodes (cost). */
 const UNCUT_MAX_NODES = 1500;
-/** Room around the graph; more at the bottom (the legend's button). A view never puts a
- * caption closer to the canvas's edge than this. */
-const PAD = { top: 28, bottom: 60, left: 48, right: 48 };
 const MOVE_MS = 350;
 /** Edge amounts on lines steeper than this (30°) are drawn level. */
 const STEEP_LABEL_RAD = Math.PI / 6;
 /** `?debug=1`: the graph is exposed for tests and layout decisions are logged. */
 const DEBUG = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("debug");
 
-const LAYOUT = {
-  name: "dagre",
-  rankDir: "LR",
-  // Node sizes include their labels, so a tall label never touches the node below it.
-  nodeDimensionsIncludeLabels: true,
-  nodeSep: 28,
-  // Room for a fan's trunk between two columns of labels, and for an amount between two
-  // nodes when one wears the ring of a label (SDNY demo, court labels since 0.4.0).
-  rankSep: 130,
-  edgeSep: 18,
-  padding: 40,
-  fit: false,
-  animate: false,
-  // Heavier flows pull straighter, so the main trail reads as a line.
-  edgeWeight: (e: EdgeSingular) => Number(e.data("weight") ?? 1),
-};
+/** Lays the graph out from left to right (lib/graphFit.ts: tighter where that shows it whole). */
+function layOut(cy: Core) {
+  const nodes = cy.nodes().map((n) => {
+    // With its caption, so a tall caption never touches the point below it.
+    const d = n.layoutDimensions({ nodeDimensionsIncludeLabels: true });
+    return { id: n.id(), size: Math.max(n.outerWidth(), n.outerHeight()), w: d.w, h: d.h };
+  });
+  const edges = cy.edges().map((e) => {
+    const turn: unknown = e.data("turn");
+    return {
+      id: e.id(),
+      source: e.source().id(),
+      target: e.target().id(),
+      // Heavier flows pull straighter, so the main trail reads as a line.
+      weight: Number(e.data("weight") ?? 1),
+      label: e.style("label") || e.style("source-label") || e.style("target-label") ? String(e.data("label") ?? "") : "",
+      ...(typeof turn === "number" ? { turn } : {}),
+    };
+  });
+  moveTo(cy, layoutToFit(nodes, edges));
+}
+
+function moveTo(cy: Core, at: Positions) {
+  cy.batch(() => {
+    cy.nodes().forEach((n) => {
+      const p = at.get(n.id());
+      if (p) n.position({ x: p.x, y: p.y });
+    });
+  });
+}
 
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
@@ -127,14 +136,66 @@ function peekOf(cy: Core, id: string | null): Peek | null {
   return { id, text, x: m.x, y: m.y - 6, edge: true };
 }
 
+/** A caption drawn over the graph while the view is too small for them all: its lines, and where
+ * its top left corner is on the canvas. */
+type Named = PlacedCaption & { lines: string[] };
+
+/** The most captions looked at for a place (the rest are the smallest points of a large graph). */
+const NAMED_MOST = 60;
+/** The legend's button, in the bottom left corner. */
+const legendBox = (h: number) => ({ x1: 0, y1: h - PAD.bottom, x2: 116, y2: h });
+let measuring: CanvasRenderingContext2D | null = null;
+
+/** The captions of the points that matter most, where they are clear of each other: what is
+ * chosen, the start, the main route, then the ends and the other points, the largest first. */
+function namedPoints(cy: Core): Named[] {
+  measuring ??= document.createElement("canvas").getContext("2d");
+  if (!measuring) return [];
+  measuring.font = `${NAMED_PX}px "Atkinson Hyperlegible Next", system-ui, sans-serif`;
+  const ctx = measuring;
+  const rank = (n: cytoscape.NodeSingular) => (n.selected() ? 0 : n.hasClass("seed") ? 1 : n.hasClass("path") ? 2 : n.hasClass("lead") ? 3 : 4);
+  const w = cy.width();
+  const h = cy.height();
+  const visible: cytoscape.NodeSingular[] = [];
+  cy.nodes().forEach((n) => {
+    const p = n.renderedPosition();
+    if (p.x >= 0 && p.y >= 0 && p.x <= w && p.y <= h) visible.push(n);
+  });
+  const points = visible.map((n) => {
+    const p = n.renderedPosition();
+    const rx = n.renderedOuterWidth() / 2;
+    const ry = n.renderedOuterHeight() / 2;
+    return { id: n.id(), box: { x1: p.x - rx, x2: p.x + rx, y1: p.y - ry, y2: p.y + ry } };
+  });
+  const lines = new Map<string, string[]>();
+  const items = [...visible]
+    .sort((a, b) => rank(a) - rank(b) || Number(b.data("size") ?? 0) - Number(a.data("size") ?? 0))
+    .slice(0, NAMED_MOST)
+    .map((n) => {
+      const text = String(n.data("short") ?? n.data("label") ?? "").split("\n");
+      lines.set(n.id(), text);
+      const p = n.renderedPosition();
+      const wide = Math.max(...text.map((l) => ctx.measureText(l).width));
+      return { id: n.id(), x: p.x, y: p.y, r: n.renderedOuterHeight() / 2, w: Math.min(NAMED_WIDEST, Math.ceil(wide)) + 8, h: text.length * NAMED_LINE + 2 };
+    });
+  return placeCaptions(items, points, { width: w, height: h }, [legendBox(h)]).map((p) => ({ ...p, lines: lines.get(p.id)! }));
+}
+/** Their size on screen (the styles' `--text-xs`), the height of a line and the widest one. */
+const NAMED_PX = 13;
+const NAMED_LINE = 16;
+const NAMED_WIDEST = 170;
+
 /** What the opening view shows: the whole graph, or, when the whole graph would only fit with
  * captions too small to read, the start and the main route (the selected lead's, the answer's
  * route by ADR-0080), or, when even that is longer than the canvas, the end of the main route
  * and the part before it: the answer on screen (ADR-0082). */
 export type OpeningFit = "whole" | "main" | "end";
 
-/** The opening view (review 5, M4). The whole graph, captions included, with a margin, if
- * that keeps them readable; else the start and the main route at a readable size; and if
+/** A graph small enough to be shown whole on any canvas, its start and its ends never cut off. */
+const isSmall = (cy: Core) => cy.nodes().length <= SMALL_GRAPH_NODES;
+
+/** The opening view (review 5, M4). The whole graph, captions included, with a margin, if it is
+ * small or if that keeps them readable; else the start and the main route at a readable size; and if
  * even that is longer than the canvas, the start with as much of the route as fits. */
 function openingView(cy: Core): OpeningFit {
   const all = cy.elements();
@@ -142,6 +203,10 @@ function openingView(cy: Core): OpeningFit {
   const w = Math.max(cy.width() - PAD.left - PAD.right, 100);
   const h = Math.max(cy.height() - PAD.top - PAD.bottom, 100);
   const fitOf = (b: { w: number; h: number }) => Math.min(w / Math.max(b.w, 1), h / Math.max(b.h, 1));
+  if (isSmall(cy)) {
+    view(cy, all, null, false, true);
+    return "whole";
+  }
   if (fitOf(all.boundingBox()) >= MIN_READABLE_ZOOM) {
     view(cy, all, null, false);
     return "whole";
@@ -555,19 +620,19 @@ function placeNear(cy: Core, added: cytoscape.NodeCollection, pinned: ReadonlySe
   return ok;
 }
 
-/** Graphs with more nodes than this are laid out in a worker (dagre takes 1–2 s at 1,500+). The
- * worker runs another dagre build than cytoscape-dagre's bundled copy: see layout.worker.ts. */
+/** Graphs with more nodes than this are laid out in a worker (dagre takes 1–2 s at 1,500+), by the
+ * same code as the smaller ones here (layoutWork.ts). */
 const BIG_GRAPH = 300;
 let layoutWorker: Worker | null = null;
 
-/** The same layout as LAYOUT, computed off the main thread. Resolves to null when a newer
+/** The same layout as `layOut`, computed off the main thread. Resolves to null when a newer
  * layout was requested, or the graph drawn another way, meanwhile (its result would be stale).
  * If the worker fails, the layout is made on this thread instead. */
 function layoutOffThread(cy: Core): Promise<Map<string, Position> | null> {
   const id = nextLayout();
   const onThread = (): Map<string, Position> | null => {
     if (!isLatestLayout(id) || cy.destroyed()) return null;
-    cy.layout(LAYOUT as unknown as cytoscape.LayoutOptions).run();
+    layOut(cy);
     return new Map(cy.nodes().map((n) => [n.id(), { ...n.position() }]));
   };
   let worker: Worker;
@@ -610,7 +675,7 @@ function layoutOffThread(cy: Core): Promise<Map<string, Position> | null> {
     worker.addEventListener("messageerror", broken);
     worker.postMessage({
       id,
-      options: { rankDir: LAYOUT.rankDir, nodeSep: LAYOUT.nodeSep, rankSep: LAYOUT.rankSep, edgeSep: LAYOUT.edgeSep },
+      options: { rankDir: "LR", ...USUAL },
       nodes,
       edges,
     } satisfies LayoutRequest);
@@ -735,13 +800,23 @@ export function GraphCanvas({
   const selectedRef = useRef(selected);
   selectedRef.current = selected;
   const [peek, setPeek] = useState<Peek | null>(null);
+  const [named, setNamed] = useState<Named[]>([]);
   const peekFrame = useRef(0);
   /** Show the caption of what is under the pointer, else of the selection (next frame). */
   const showPeek = (cy: Core) => {
     cancelAnimationFrame(peekFrame.current);
     peekFrame.current = requestAnimationFrame(() => {
       if (cyRef.current !== cy) return;
-      setPeek(far.current ? peekOf(cy, hovered.current ?? selectedRef.current?.id ?? null) : null);
+      if (!far.current) {
+        setNamed([]);
+        setPeek(null);
+        return;
+      }
+      const drawn = namedPoints(cy);
+      setNamed(drawn);
+      // What is chosen has its caption among those drawn, if it had room: not twice.
+      const chosen = selectedRef.current?.id ?? null;
+      setPeek(peekOf(cy, hovered.current ?? (drawn.some((n) => n.id === chosen) ? null : chosen)));
     });
   };
   /** Captions drawn or not, by the zoom; the stylesheet changes only when that changes. */
@@ -797,6 +872,7 @@ export function GraphCanvas({
   // Create the graph once.
   useEffect(() => {
     if (!host.current || cyRef.current) return;
+    far.current = false;
     const cy = cytoscape({
       container: host.current,
       elements: [],
@@ -959,19 +1035,14 @@ export function GraphCanvas({
           routeAroundNodes(cy);
           leftOpening();
           const path = cy.elements(".path");
-          view(cy, path.nonempty() ? path : cy.elements(), focus(), true);
+          view(cy, path.nonempty() && !isSmall(cy) ? path : cy.elements(), focus(), true, isSmall(cy));
           glide(cy, before);
         };
         if (cy.nodes().length > BIG_GRAPH) {
           setArranging(true);
           void layoutOffThread(cy).then((pos) => {
             if (!pos || cyRef.current !== cy) return;
-            cy.batch(() => {
-              cy.nodes().forEach((n) => {
-                const p = pos.get(n.id());
-                if (p) n.position(p);
-              });
-            });
+            moveTo(cy, pos);
             finish();
             setArranging(false);
           });
@@ -980,7 +1051,7 @@ export function GraphCanvas({
         // Drawn here and now: a worker's answer still on its way is out of date.
         supersedeLayouts();
         setArranging(false);
-        cy.layout(LAYOUT as unknown as cytoscape.LayoutOptions).run();
+        layOut(cy);
         finish();
       },
       // Sharp but within the browser's canvas size limit (a too-large canvas silently
@@ -1166,7 +1237,7 @@ export function GraphCanvas({
     } else if (nodesChanged) {
       supersedeLayouts();
       setArranging(false);
-      cy.layout(LAYOUT as unknown as cytoscape.LayoutOptions).run();
+      layOut(cy);
       pins();
       // New nodes appear from a neighbour that was already drawn.
       cy.nodes().forEach((n) => {
@@ -1180,7 +1251,7 @@ export function GraphCanvas({
       // The first view waits for the main route to be marked (the effect below).
       if (!(first && restoreCamera(cy)) && !needOpening.current) {
         leftOpening();
-        view(cy, cy.elements(), focus, !first);
+        view(cy, cy.elements(), focus, !first, isSmall(cy));
       }
     }
     // Re-route only when lines were added or removed (labels changing alone keep their place).
@@ -1236,6 +1307,7 @@ export function GraphCanvas({
         el.addClass(on ? "path" : "dim");
       });
     });
+    showPeek(cy);
     // The opening view, once the graph is laid out and its main route marked.
     if (needOpening.current) {
       if (laidOut.current) openUp(cy);
@@ -1249,7 +1321,7 @@ export function GraphCanvas({
       leftOpening();
       const eles = cy.elements(".path");
       const focus = focusId ? cy.getElementById(focusId) : null;
-      view(cy, eles.nonempty() ? eles : cy.elements(), focus, true);
+      view(cy, eles.nonempty() ? eles : cy.elements(), focus, true, isSmall(cy));
     }
   }, [display, path, focusId]);
 
@@ -1395,6 +1467,21 @@ export function GraphCanvas({
       <div className="sr-only" aria-live="polite">
         {said}
       </div>
+      {named.length > 0 && (
+        // The same words as each point's own caption, which the walk with the keys says.
+        <div className="graph-names" aria-hidden="true">
+          {named
+            .filter((n) => n.id !== peek?.id)
+            .map((n) => (
+              <div key={n.id} className="graph-name" data-id={n.id} style={{ left: n.x, top: n.y }}>
+                {n.lines.map((l, i) => (
+                  // eslint-disable-next-line react/no-array-index-key
+                  <span key={i}>{l}</span>
+                ))}
+              </div>
+            ))}
+        </div>
+      )}
       {peek && (
         <div
           className={peek.edge ? "graph-peek edge" : "graph-peek"}
