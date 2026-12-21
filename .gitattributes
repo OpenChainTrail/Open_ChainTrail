@@ -1,1 +1,6 @@
+# Text files are LF in every checkout, Windows too: tests read some of them as text (the UI's theme test
+# reads styles.css), and a CRLF checkout made them fail there (found by the first Copilot session, #88).
+* text=auto eol=lf
+# Saved answers and other fixtures stay byte for byte as they were saved.
+**/fixtures/** -text
 data/labels/sets/*.bin binary
