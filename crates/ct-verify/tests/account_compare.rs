@@ -243,6 +243,35 @@ async fn a_changed_time_position_sender_or_fee_is_wrong() {
     }
 }
 
+/// A transfer's amount is the source's exactly: one unit less is as wrong as one unit more.
+/// Only the amount differs (the transaction and the history hold the same claim), so the match
+/// of the move itself has to catch it.
+#[tokio::test]
+async fn a_transfer_one_unit_off_either_way_is_not_the_one_the_source_reads() {
+    for (claimed, token) in [
+        (499u128, None),
+        (501, None),
+        (499, Some(TOKEN)),
+        (501, Some(TOKEN)),
+    ] {
+        let kind = if token.is_some() {
+            TransferKind::Token
+        } else {
+            TransferKind::Native
+        };
+        let stated = vec![transfer(kind, A, B, token, claimed)];
+        let read = vec![transfer(kind, A, B, token, 500)];
+        let v = verify(&recording(stated), facts(&read)).await;
+        // Said by the match of the move itself, whatever a history adds.
+        let w = wrong(&v).unwrap_or_default();
+        assert!(
+            w.contains("has no "),
+            "{claimed} of {token:?} passed against 500: {w} {:#?}",
+            v.findings
+        );
+    }
+}
+
 #[tokio::test]
 async fn the_fee_a_history_records_is_compared_by_itself() {
     // The transaction's fee is right; the fee A's history records for it is not.
@@ -253,6 +282,15 @@ async fn the_fee_a_history_records_is_compared_by_itself() {
     let w = wrong(&v).expect("caught");
     assert!(
         w.contains(&format!("fee {} (source: {FEE})", FEE + 5)),
+        "{w}"
+    );
+    // A fee the history under-states is as wrong as one it over-states.
+    let mut rec = recording(paid.clone());
+    rec.history.get_mut(&format!("{A}||")).unwrap().fees = vec![fee(A, FEE - 5)];
+    let v = verify(&rec, facts(&paid)).await;
+    let w = wrong(&v).expect("an under-stated fee is caught");
+    assert!(
+        w.contains(&format!("fee {} (source: {FEE})", FEE - 5)),
         "{w}"
     );
     // Paid by another address than the sender, in the trace's record.

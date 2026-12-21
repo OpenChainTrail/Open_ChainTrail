@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Verification } from "../api/types";
-import { SEVERITY_NAMES, VERIFICATION_GUIDE, keysAskedFor, notRemadeText, tallies, verdict, whenAndWhere } from "../lib/verification";
+import { SEVERITY_NAMES, VERIFICATION_GUIDE, findingGroups, keysAskedFor, notRemadeText, tallies, verdict, whenAndWhere } from "../lib/verification";
 import { Term } from "./Term";
 import { KeySetup } from "./KeySetup";
 
@@ -12,7 +12,11 @@ const SHOW = 12;
 export function VerifyPanel({ v }: { v: Verification }) {
   const [all, setAll] = useState(false);
   const d = verdict(v);
-  const shown = all ? v.findings : v.findings.slice(0, SHOW);
+  // A wrong fact is always shown by itself; the rest is said by reason first.
+  const wrong = v.findings.filter((f) => f.severity === "mismatch");
+  const others = v.findings.filter((f) => f.severity !== "mismatch");
+  const groups = findingGroups(v);
+  const shown = all ? others : others.slice(0, SHOW);
   const keys = keysAskedFor(v);
   return (
     <section className={`verify-panel verify-${d.kind}`} aria-label="Verification of the facts">
@@ -49,22 +53,47 @@ export function VerifyPanel({ v }: { v: Verification }) {
           ))}
         </div>
       )}
-      {v.findings.length > 0 && (
+      {wrong.length > 0 && (
         <div className="small">
-          <strong>Findings ({v.findings.length}):</strong>
+          <strong>Wrong ({wrong.length}):</strong>
           <ul className="verify-findings">
-            {shown.map((f, i) => (
+            {wrong.map((f, i) => (
               <li key={`${f.subject}-${i}`} className={`finding-${f.severity}`}>
-                <span className="finding-kind">{SEVERITY_NAMES[f.severity]}</span>{" "}
-                <span className="mono">{f.subject}</span>: {f.detail}
+                <span className="finding-kind">{SEVERITY_NAMES[f.severity]}</span> <span className="mono">{f.subject}</span>: {f.detail}
               </li>
             ))}
           </ul>
-          {v.findings.length > SHOW && (
-            <button type="button" className="btn small" onClick={() => setAll(!all)}>
-              {all ? "Show fewer" : `Show all ${v.findings.length}`}
-            </button>
-          )}
+        </div>
+      )}
+      {others.length > 0 && (
+        <div className="small">
+          {/* What was not verified, by reason: one line for many findings that say the same. */}
+          <strong>
+            {others.length === 1 ? "One finding" : `${others.length} findings`} that {others.length === 1 ? "is" : "are"} not a wrong fact, by reason:
+          </strong>
+          <ul className="verify-findings verify-groups">
+            {groups.map((g) => (
+              <li key={`${g.severity} ${g.reason}`} className={`finding-${g.severity}`}>
+                <span className="finding-kind">{SEVERITY_NAMES[g.severity]}</span> {g.count > 1 ? `${g.count} times: ` : ""}
+                {g.reason}
+              </li>
+            ))}
+          </ul>
+          <details className="fold" onToggle={(e) => !e.currentTarget.open && setAll(false)}>
+            <summary>Each one, with its transaction or address ({others.length})</summary>
+            <ul className="verify-findings">
+              {shown.map((f, i) => (
+                <li key={`${f.subject}-${i}`} className={`finding-${f.severity}`}>
+                  <span className="finding-kind">{SEVERITY_NAMES[f.severity]}</span> <span className="mono">{f.subject}</span>: {f.detail}
+                </li>
+              ))}
+            </ul>
+            {others.length > SHOW && (
+              <button type="button" className="btn small" onClick={() => setAll(!all)}>
+                {all ? "Show fewer" : `Show all ${others.length}`}
+              </button>
+            )}
+          </details>
         </div>
       )}
       <p className="muted small">{whenAndWhere(v)}</p>

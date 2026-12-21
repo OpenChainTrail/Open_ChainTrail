@@ -9,6 +9,7 @@ import {
   verdict,
   verifyLeftText,
   verifyPace,
+  findingGroups,
   verifyProgressText,
   verifySpoken,
 } from "./verification";
@@ -134,6 +135,8 @@ describe("the progress of a facts check", () => {
     expect(verifyPace("bitcoin")).toContain("a minute or two");
     expect(verifyPace("bitcoin")).not.toContain("Tron");
     expect(verifyPace("tron")).toContain("read once for all the transactions it holds");
+    expect(verifyPace("tron")).toContain("can take half an hour");
+    expect(verifyPace("ethereum")).not.toContain("half an hour");
     expect(verifyProgressText({ txs_examined: 1, pending: 1, leads: 0, checking: "addresses" })).toBe(
       "1 of 2 checked; checking an address: counting a busy address's activity can take a few minutes",
     );
@@ -159,7 +162,7 @@ describe("the progress of a facts check", () => {
     expect(verifyLeftText({ txs_examined: 0, pending: 8, leads: 0 }, 5_000)).toBeNull();
     expect(verifyLeftText({ txs_examined: 8, pending: 0, leads: 0 }, 5_000)).toBeNull();
     // The service's own reckoning wins (ADR-0093): a long count weighs as its requests.
-    expect(verifyLeftText({ txs_examined: 40, pending: 10, leads: 0, seconds_left: 300 }, 10_000)).toBe("about 5 minutes left at the pace so far");
+    expect(verifyLeftText({ txs_examined: 40, pending: 10, leads: 0, seconds_left: 300 }, 10_000)).toBe("about 5 minutes left at the recent pace");
     expect(verifyLeftText({ txs_examined: 40, pending: 0, leads: 0, seconds_left: 3 }, 10_000)).toBeNull();
     expect(verifyLeftText({ txs_examined: 3, pending: 6, leads: 0, seconds_left: null }, 30_000)).toBe("about a minute left at the pace so far");
   });
@@ -176,5 +179,23 @@ describe("what a screen reader hears when Verify facts ends (audit A11Y-7)", () 
     expect(verifySpoken({ ...base, gaps: ["g"] })).toBe("Verify facts finished: No wrong fact found, but not everything could be checked.");
     const wrong = verifySpoken({ ...base, findings: [{ severity: "mismatch", subject: "t", detail: "d" }] });
     expect(wrong).toBe("Verify facts finished: 1 fact the trace used is wrong. Do not rely on this trace.");
+  });
+});
+
+describe("findings that say the same thing", () => {
+  it("are said once by reason, with their count; a wrong fact is never grouped", () => {
+    const finding = (severity: "mismatch" | "unverified" | "note", subject: string, detail: string) => ({ severity, subject, detail });
+    const v = {
+      findings: [
+        finding("unverified", "aa11", "no source sees its internal transfers (internal TCFNp179aaaaaaaa → TAHEH1ojbbbbbbbb 186193144605); balance check: no source reads past balances"),
+        finding("unverified", "bb22", "no source sees its internal transfers (internal TXyz1234cccccccc → TAHEH1ojbbbbbbbb 5); balance check: no source reads past balances"),
+        finding("note", "cc33", "the address has 1,204 transactions now (the trace read 1,198)"),
+        finding("mismatch", "dd44", "fee 21000 (source: 21001)"),
+      ],
+    } as unknown as Parameters<typeof findingGroups>[0];
+    expect(findingGroups(v)).toEqual([
+      { severity: "unverified", reason: "no source sees its internal transfers; balance check: no source reads past balances", count: 2 },
+      { severity: "note", reason: "the address has … transactions now", count: 1 },
+    ]);
   });
 });

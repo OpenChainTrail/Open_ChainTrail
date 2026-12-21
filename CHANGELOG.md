@@ -7,6 +7,11 @@ GitHub also say what the accuracy gate checked on that commit.
 ## Unreleased (on main)
 
 **Reports and pages that say what they mean**
+- "Verify facts" says its time left from the pace of the last minute and a half, so it no longer promises
+  minutes and then keeps rising when the slow last facts begin. A Tron check says first that it can take half
+  an hour through busy wallets.
+- The result of "Verify facts" says what could not be verified once for each reason, with a count. The line
+  for each transaction or address opens under it. A wrong fact is still shown by itself.
 - "Look one step past the sweep" names an exchange as the likely holder of a deposit address only where that
   one exchange took nearly all of the money. Where it was paid on to several places, the page now says who
   was paid and that this does not show who runs the address. It used to name every exchange among them.
@@ -35,6 +40,9 @@ GitHub also say what the accuracy gate checked on that commit.
 - On the Story, the greyed Snip button says why beside it.
 
 **Privacy**
+- The privacy page and PRIVACY.md now say exactly which lookups start by themselves. There are two, not one:
+  the look one step past a sweep, and the read of the address a payment of a freezable token went to, which
+  is also made when such a trace is opened again from a case.
 - A proxy you set or change in Settings now stops every lookup until you start ChainTrail again. Before, the
   lookups went on without the proxy until the restart.
 - "Who sees your lookups" also names two Blockstream hosts that are asked only when the program is started

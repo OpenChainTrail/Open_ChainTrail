@@ -171,7 +171,9 @@ export function checkingText(step: CheckStep | null | undefined): string | null 
 export function verifyPace(chain: Chain): string {
   return chain === "bitcoin"
     ? "a Bitcoin check often takes a minute or two, since each fact is proved from its block and the block headers; you can leave this page"
-    : "each address history is read once for all the transactions it holds; a busy address's activity count can take a minute or more; you can leave this page";
+    : chain === "tron"
+      ? "each address history is read once for all the transactions it holds; the busiest addresses are checked last and are slow, so a Tron check through busy wallets can take half an hour and the time left can jump; you can leave this page"
+      : "each address history is read once for all the transactions it holds; a busy address's activity count can take a minute or more; you can leave this page";
 }
 
 /** "8 facts to check" before the first is done, then "12 of 40 checked", then what is being
@@ -194,7 +196,7 @@ export function verifyLeftText(p: TraceProgress, elapsed: number): string | null
   // The service's own reckoning, from the work done and the work left (ADR-0093): a busy
   // address's count weighs as the requests it takes, not as one fact.
   if (p.seconds_left !== undefined && p.seconds_left !== null)
-    return p.pending === 0 ? null : `${aboutTime(p.seconds_left)} left at the pace so far`;
+    return p.pending === 0 ? null : `${aboutTime(p.seconds_left)} left at the recent pace`;
   if (p.txs_examined === 0 || p.pending === 0 || elapsed <= 0) return null;
   const s = (elapsed / p.txs_examined) * p.pending / 1000;
   return `${aboutTime(s)} left at the pace so far`;
@@ -215,4 +217,40 @@ function aboutTime(s: number): string {
 export function verifySpoken(v: Verification): string {
   const d = verdict(v);
   return `Verify facts finished: ${d.title}.${d.kind === "wrong" || d.kind === "differs" ? " Do not rely on this trace." : ""}`;
+}
+
+/** Findings of one severity that say the same thing about different transactions or addresses. */
+export interface FindingGroup {
+  severity: Severity;
+  /** What they say, without the ids and amounts that differ from one to the next. */
+  reason: string;
+  count: number;
+}
+
+/** A finding's words without what differs from one to the next: what stands in brackets, ids
+ * (hashes, addresses, shortened or whole) and numbers. */
+function reasonOf(detail: string): string {
+  return detail
+    .replace(/\s*\([^()]*\)/g, "")
+    .replace(/\b(?:0x[0-9a-fA-F]{6,}|[0-9a-fA-F]{16,}|T[1-9A-HJ-NP-Za-km-z]{7,}|(?:bc1|[13])[0-9A-Za-z]{7,})…?/g, "…")
+    .replace(/\b\d[\d,.]*\b/g, "…")
+    .replace(/(?:…\s*)+/g, "… ")
+    .replace(/\s+([;:,.])/g, "$1")
+    .trim();
+}
+
+/** The findings that are not wrong facts, by what they say: a check that could not verify 24
+ * facts for one reason says the reason once, with the count (the list of each stays under it).
+ * Largest group first. Wrong facts are never grouped: each is shown by itself. */
+export function findingGroups(v: Verification): FindingGroup[] {
+  const groups = new Map<string, FindingGroup>();
+  for (const f of v.findings) {
+    if (f.severity === "mismatch") continue;
+    const reason = reasonOf(f.detail);
+    const key = `${f.severity} ${reason}`;
+    const g = groups.get(key);
+    if (g) g.count += 1;
+    else groups.set(key, { severity: f.severity, reason, count: 1 });
+  }
+  return [...groups.values()].sort((a, b) => b.count - a.count);
 }

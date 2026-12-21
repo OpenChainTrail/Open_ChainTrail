@@ -161,6 +161,9 @@ pub fn new_token() -> Result<String> {
     Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
 }
 
+/// Said when the token is given with `--token`.
+pub const TOKEN_FLAG_WARNING: &str = "Warning: a token given with --token shows in this computer's process list, where its other users can read it. Use --token-file PATH or the CT_SERVE_TOKEN environment variable instead.";
+
 /// The access token: from `--token`, else the first line of `--token-file`, else
 /// `CT_SERVE_TOKEN`, else a random one. A chosen token has 8 to 256 letters, digits, `-` or `_`
 /// (what the page reads from its address).

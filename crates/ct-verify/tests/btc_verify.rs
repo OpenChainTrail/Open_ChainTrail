@@ -115,6 +115,37 @@ async fn a_fee_one_satoshi_off_either_way_is_caught() {
     }
 }
 
+/// An output or input value one satoshi off is wrong in either direction: a trace that states
+/// less than the chain holds must fail as surely as one that states more. Only the one value is
+/// changed, so no other comparison can catch it.
+#[tokio::test]
+async fn a_value_one_satoshi_off_either_way_is_caught() {
+    for delta in [-1i64, 1] {
+        let mut rec = colonial();
+        let t = rec.txs.get_mut(HOP_1).unwrap();
+        let chain = t.outputs[0].value;
+        t.outputs[0].value = chain.checked_add_signed(delta).unwrap();
+        let v = verify(&rec, None).await;
+        assert!(!v.passed(), "an output {delta:+} sat passed");
+        let wrong = mismatch_on(&v, HOP_1).join(" | ");
+        assert!(
+            wrong.contains(&format!(
+                "output 0: {} sats (chain: {chain})",
+                chain as i64 + delta
+            )),
+            "{wrong}"
+        );
+
+        let mut rec = colonial();
+        let t = rec.txs.get_mut(HOP_1).unwrap();
+        t.inputs[1].value = t.inputs[1].value.checked_add_signed(delta).unwrap();
+        let v = verify(&rec, None).await;
+        assert!(!v.passed(), "an input {delta:+} sat passed");
+        let wrong = mismatch_on(&v, HOP_1).join(" | ");
+        assert!(wrong.contains("input 1:"), "{wrong}");
+    }
+}
+
 /// Each field the verifier compares with the chain's bytes, changed alone, is reported wrong
 /// on its own transaction, with what the chain says (review 5: a sweep of planted bugs found
 /// each of these comparisons could be removed with no test failing).
