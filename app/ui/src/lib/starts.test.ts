@@ -411,7 +411,7 @@ describe("a trace from several starts (ADR-0095): the reports", () => {
     expect(texts(summaryBlocks(doc.blocks))).toContain(NOTE);
     const starts = sheets.find((s) => s.name === "Starts")!;
     expect(starts.rows).toHaveLength(4);
-    expect(starts.rows[0]!.map((c) => (typeof c === "object" && c !== null ? c.v : c))).toContain("paid_to");
+    expect(starts.rows[0]!.map((c) => (typeof c === "object" && c !== null ? c.v : c))).toContain("Paid to");
     expect(startsTable(view).rows.map((r) => r[6])).toEqual(["30000.000000", "25000.000000", "10000.000000"]);
     // A trace from one start: no such sheet, and its report still says "Start".
     const single = toTrace(one as unknown as AccountTraceView);
