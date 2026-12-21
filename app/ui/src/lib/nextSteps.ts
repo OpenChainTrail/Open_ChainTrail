@@ -15,10 +15,10 @@
 import type { Chain } from "../api/types";
 import { crossFacts } from "./cross";
 import { type ExplorerLink, explorerLink } from "./explorer";
-import { formatShare, formatUnitsShort, formatUtc, shortId } from "./format";
+import { formatShare, formatUnits, formatUnitsShort, formatUtc, shortId } from "./format";
 import { CRIME_CATEGORIES, categoryName, historyLimit } from "./meaning";
 import { type MLead, type Trace, isAllocated, isAtStart } from "./model";
-import { duration, serviceTransfers } from "./routeTable";
+import { duration, paidFrom, serviceTransfers } from "./routeTable";
 import { quoted } from "./names";
 
 /** The kinds of end, for the advice. */
@@ -39,6 +39,9 @@ export type EndingKind =
   /** Several starts (ADR-0095): money counted at another start, followed from there. */
   | "at_start"
   | "origin";
+
+/** The ends that are a service's own address: a records request goes to whoever runs it. */
+const SERVICE_ENDS: ReadonlySet<EndingKind> = new Set<EndingKind>(["exchange_named", "exchange_likely", "service_named", "service_likely"]);
 
 export interface Detail {
   label: string;
@@ -217,7 +220,9 @@ function pastServiceSteps(t: Trace, l: MLead, kind: EndingKind, past: PastServic
   const labelled = l.claim.kind === "attribution";
   // One step past a sweep: the wallet the deposit address was swept into is the service's own,
   // so its label likely names the service that runs the deposit address.
-  if (past === "sweep" && l.hops <= 1 && (kind === "exchange_named" || kind === "exchange_likely")) {
+  // Only where it took nearly all of it (`lookPastResult`): one of several places paid is no holder.
+  const holder = past === "sweep" && l.claim.kind === "attribution" ? lookPastResult(t).reached && lookPastResult(t).leads.includes(t.leads.indexOf(l)) : true;
+  if (past === "sweep" && holder && l.hops <= 1 && (kind === "exchange_named" || kind === "exchange_likely")) {
     const who = kind === "exchange_likely" ? (/^Likely (.+?) \(/.exec(name)?.[1] ?? "the exchange") : name;
     const deposit = startAddress(t);
     return [
@@ -267,6 +272,18 @@ function details(t: Trace, l: MLead, index: number): Detail[] {
     if (l.first_time !== null) out.push({ label: "Time", value: formatUtc(l.first_time) });
   }
   out.push({ label: "Amount", value: amountText(t, l) });
+  // A service finds the account by the address its customer paid. Where the end is a wallet
+  // the service gathers deposits into, that address is the one before it on the route.
+  const before = index >= 0 && SERVICE_ENDS.has(endingKind(l)) ? paidFrom(t, index) : null;
+  if (before) {
+    const ids = [...new Set(before.into.map((r) => r.txid))];
+    const exact = before.into.every((r) => r.basis !== "allocation");
+    const sum = before.into.reduce((x, r) => x + r.amount, 0n);
+    const asset = before.into[0]!.asset;
+    out.push({ label: "Paid from (the deposit address, if the service gathered it into this wallet)", value: before.address });
+    out.push({ label: ids.length > 1 ? "Transactions into that address" : "Transaction into that address", value: ids.length > 3 ? `${ids.slice(0, 3).join(", ")} and ${ids.length - 3} more (in the route)` : ids.join(", ") });
+    out.push({ label: "Amount into that address", value: `${formatUnits(sum, asset.decimals)} ${asset.symbol}${exact ? " (on-chain)" : " (a share counted by the allocation rule)"}` });
+  }
   return out;
 }
 
@@ -429,10 +446,16 @@ export interface LookPastResult {
   reached: boolean;
   /** No step was taken: the wallet has more movements than a short look reads. */
   tooBusy?: boolean;
+  /** It was paid on to several places, none taking nearly all: who was paid, no holder named. */
+  split?: boolean;
   text: string;
   /** The exchanges the sweep went into, largest first (indexes into `Trace.leads`). */
   leads: number[];
 }
+
+/** The share of the short trace one labelled exchange must take, one step on, to be named as
+ * the likely holder of the deposit address (ADR-0077 addendum). */
+export const SWEEP_HOLDER_PERCENT = 90n;
 
 const byEquiv = (t: Trace) => (a: number, b: number) => {
   const x = t.leads[a]!.equiv;
@@ -472,15 +495,27 @@ export function lookPastResult(t: Trace): LookPastResult {
       text: `${from} was swept${gapWords(t)}${where}. No labelled exchange took the sweep, so the service stays unnamed here; the police or the service's records may still identify it.${past}`,
     };
   }
-  const names = [...new Set(leads.map((i) => t.leads[i]!.title))];
-  const share = formatShare(
-    leads.reduce((s, i) => s + t.leads[i]!.equiv, 0n),
-    t.shareBase,
-  );
+  // What each named exchange took, largest first. A sweep gathers a deposit into the service's
+  // own wallet: one party takes nearly all of it. A payment split among several recipients is
+  // not that (a service paying its customers looks the same), so it names who was paid and no
+  // holder.
+  const took = new Map<string, bigint>();
+  for (const i of leads) took.set(t.leads[i]!.title, (took.get(t.leads[i]!.title) ?? 0n) + t.leads[i]!.equiv);
+  const named = [...took].sort((x, y) => (y[1] > x[1] ? 1 : y[1] < x[1] ? -1 : 0));
+  const [top, most] = named[0]!;
+  if (t.shareBase <= 0n || most * 100n < t.shareBase * SWEEP_HOLDER_PERCENT) {
+    const paid = named.map(([n, v]) => `${n} (${formatShare(v, t.shareBase)})`).join(", ");
+    return {
+      reached: false,
+      split: true,
+      leads,
+      text: `${from} was paid on${gapWords(t)} to several places, among them ${named.length === 1 ? "an address" : "addresses"} labelled ${paid}. This says who was paid, not who runs the deposit address: no one party took nearly all of it, as a sweep into a service's own wallet would show, and a service paying its customers looks like this. The service stays unnamed here; the police or the service's records may still identify it.${past}`,
+    };
+  }
   return {
     reached: true,
-    leads,
-    text: `${from} was swept${gapWords(t)} into ${names.length === 1 ? "an address" : "addresses"} labelled ${names.join(", ")} (${share} of what this short trace followed), so ${names.length === 1 ? "that exchange" : "one of them"} likely runs the deposit address: ask whose account it was credited to. A label and an inference: a lead, not proof that these are your funds.${past}`,
+    leads: leads.filter((i) => t.leads[i]!.title === top),
+    text: `${from} was swept${gapWords(t)} into an address labelled ${top} (${formatShare(most, t.shareBase)} of what this short trace followed), so that exchange likely runs the deposit address: ask whose account it was credited to. A label and an inference: a lead, not proof that these are your funds.${past}`,
   };
 }
 

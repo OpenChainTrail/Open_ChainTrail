@@ -21,6 +21,7 @@ import {
   backwardSummary,
   busyWalletNote,
   endingKind,
+  SWEEP_HOLDER_PERCENT,
   lookPastResult,
   lookups,
   nameOffer,
@@ -259,12 +260,35 @@ describe("what you can do now", () => {
 });
 
 describe("look one step past the sweep", () => {
-  it("names labelled exchanges reached, as a lead", () => {
+  // The labelled exchange one step on, taking `percent` of what the short trace followed.
+  const swept = (percent: bigint) => {
     const t = account(tronForward);
-    const r = lookPastResult(t);
+    const ex = t.leads.findIndex((l) => l.category === "exchange" && l.claim.kind === "attribution" && l.kind.kind === "endpoint");
+    return { ex, t: { ...t, leads: t.leads.map((l, i) => (i === ex ? { ...l, hops: 1, equiv: (t.shareBase * percent) / 100n } : l)) } };
+  };
+  it("names the labelled exchange that took nearly all of it, as a lead", () => {
+    const r = lookPastResult(swept(100n).t);
     expect(r.reached).toBe(true);
     expect(r.text).toContain("labelled");
     expect(r.text).toContain("not proof");
+    expect(lookPastResult(swept(SWEEP_HOLDER_PERCENT).t).reached).toBe(true);
+  });
+  it("names no holder where the money was paid on to several places", () => {
+    // A payout to several recipients, two of them exchanges: who was paid, never who runs it.
+    const { t, ex } = swept(31n);
+    const other = { ...t.leads[ex]!, title: "Another Exchange", equiv: (t.shareBase * 11n) / 100n };
+    const r = lookPastResult({ ...t, leads: [...t.leads, other] });
+    expect(r.reached).toBe(false);
+    expect(r.split).toBe(true);
+    expect(r.text).toContain(`${t.leads[ex]!.title} (31.00%)`);
+    expect(r.text).toContain("Another Exchange (11.00%)");
+    expect(r.text).toContain("who was paid, not who runs the deposit address");
+    expect(r.text).not.toContain("likely runs");
+    expect(r.text).not.toContain("was swept");
+    // One exchange just under the share: still no holder.
+    const under = lookPastResult(swept(SWEEP_HOLDER_PERCENT - 1n).t);
+    expect(under.reached).toBe(false);
+    expect(under.text).not.toContain("likely runs");
   });
   it("says so when none was reached", () => {
     const t = btc(btcBackward);
@@ -273,9 +297,8 @@ describe("look one step past the sweep", () => {
     expect(r.text).toContain("No labelled exchange took the sweep");
   });
   it("names only the wallet the sweep went into, with the time between (ADR-0077)", () => {
-    const t = account(tronForward);
-    const ex = t.leads.findIndex((l) => l.category === "exchange" && l.claim.kind === "attribution" && l.kind.kind === "endpoint");
-    const one = { ...t, leads: t.leads.map((l, i) => (i === ex ? { ...l, hops: 1 } : l)) };
+    const { t, ex } = swept(100n);
+    const one = t;
     const r = lookPastResult(one);
     expect(r.reached).toBe(true);
     expect(r.text).toMatch(/was swept .*after it arrived into an address labelled/);
@@ -317,8 +340,15 @@ describe("past a service (ADR-0077)", () => {
   it("one step past a sweep: the exchange the sweep went into likely runs the deposit address", () => {
     const t = account(tronForward);
     const l = t.leads.find((x) => x.category === "exchange" && x.claim.kind === "attribution" && x.kind.kind === "endpoint")!;
-    const n = nextSteps(t, { ...l, hops: 1 }, "sweep");
+    const at = (percent: bigint) => {
+      const one = { ...l, hops: 1, equiv: (t.shareBase * percent) / 100n };
+      return nextSteps({ ...t, leads: t.leads.map((x) => (x === l ? one : x)) }, one, "sweep");
+    };
+    const n = at(100n);
     expect(n.steps[0]).toContain("likely runs that deposit address");
+    // One of several places paid is asked about nothing but the service's own payment.
+    expect(at(31n).steps.join(" ")).not.toContain("likely runs");
+    expect(at(31n).steps[0]).toContain("the service's own");
     expect(n.steps[0]).toContain(startAddress(t)!);
     expect(n.steps.join(" ")).not.toMatch(/\bhold\b/);
     expect(n.steps.join(" ")).toContain("a lead, not proof");

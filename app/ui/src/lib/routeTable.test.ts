@@ -20,7 +20,7 @@ import tronHamas from "../../fixtures/tron_trace_hamas.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { buildDisplay, leadPath, nodeForLead } from "./graph";
 import { type Trace, assetKey, fromAccount, fromBtc, isAllocated } from "./model";
-import { LONG_GAP, days, routeLines, routeTable, rowWhat, serviceTransfers } from "./routeTable";
+import { LONG_GAP, days, paidFrom, routeLines, routeTable, rowWhat, serviceTransfers } from "./routeTable";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
@@ -295,5 +295,29 @@ describe("service transfers", () => {
       });
     }
     expect(found).toBe(true);
+  });
+});
+
+describe("the address a service's wallet was paid from", () => {
+  it("is the address one step before the end, with the on-chain transfer into it", () => {
+    // A deposit gathered with others into a wallet found to be an exchange's: the request needs
+    // the address the payment went to, one step before, and the exact amount that reached it.
+    const t = fromBtc(btcAllOutputs as unknown as TraceView);
+    const i = t.leads.findIndex((l) => l.category === "exchange" && l.hops === 2);
+    const p = paidFrom(t, i)!;
+    expect(p.address).not.toBe(t.leads[i]!.address);
+    expect(serviceTransfers(t, i).every((r) => r.from.address === p.address)).toBe(true);
+    expect(p.into.length).toBeGreaterThan(0);
+    expect(p.into.every((r) => r.to.address === p.address && r.basis === "fact")).toBe(true);
+    // The amount into it is the on-chain one, not the share that went on.
+    expect(p.into.reduce((x, r) => x + r.amount, 0n)).toBeGreaterThanOrEqual(serviceTransfers(t, i).reduce((x, r) => x + r.amount, 0n));
+  });
+  it("is not said backward, or where the route shows no transfer into that address", () => {
+    const back = fromBtc(btcBackward as unknown as TraceView);
+    expect(back.leads.map((_, i) => paidFrom(back, i)).every((p) => p === null)).toBe(true);
+    // The start address itself paid the exchange: the transfer into it is not on the route.
+    const tron = fromAccount(tronForward as unknown as AccountTraceView);
+    const ex = tron.leads.findIndex((l) => l.category === "exchange" && l.hops === 1);
+    expect(paidFrom(tron, ex)).toBeNull();
   });
 });

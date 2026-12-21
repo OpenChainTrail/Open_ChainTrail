@@ -11,7 +11,8 @@ import ethBack from "../../fixtures/synthetic-eth_trace_backward.json";
 import tronBack from "../../fixtures/synthetic-tron_trace_backward.json";
 import { isAllocated, isCertain, toTrace } from "./model";
 import { type Block, traceBlocks, traceReport } from "./report";
-import { ROUTE_STEPS, TRANSFER_ROWS, answerBlocks, mainRouteTxids, requestBlocks, routeLeads, routeSteps, transferBlocks } from "./reportParts";
+import { ROUTE_STEPS, TRANSFER_ROWS, answerBlocks, mainRouteTxids, PAID_FROM_NOTE,
+  requestBlocks, routeLeads, routeSteps, transferBlocks } from "./reportParts";
 import { routeTable } from "./routeTable";
 import { routeWays, storyAnswer } from "./story";
 import { shortRouteLead } from "./reportShort";
@@ -158,7 +159,11 @@ describe("for a records request", () => {
   it("lists each service with every transfer into it, and how the service is known", () => {
     const table = requestBlocks(eth).find((b) => b.kind === "table");
     if (table?.kind !== "table") throw new Error("no table");
-    expect(table.rows).toHaveLength(3);
+    // The service's own rows, then the address that paid it with the transfers into that one.
+    const before = table.rows.findIndex((r) => r[0] === PAID_FROM_NOTE);
+    expect(before).toBeGreaterThan(0);
+    expect(table.rows[before]![1]).not.toBe(table.rows[0]![1]);
+    expect(String(table.rows[before]![4])).toMatch(/\((on-chain|allocated)\)$/);
     expect(table.rows[0]![0]).toContain("Inferred; owner not named: identify it first");
     expect(table.rows[0]![1]).toBe("0xf71afe21cd32959113fc47ae2ef886b43a9413d5");
     expect(table.rows[0]![4]).toBe("90,010.00 USDT (on-chain)");

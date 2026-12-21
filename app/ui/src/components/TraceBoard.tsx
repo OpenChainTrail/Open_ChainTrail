@@ -29,7 +29,6 @@ import { type UnderView, useLayout } from "../lib/layout";
 import { useAdvanced } from "../lib/level";
 import type { Trace } from "../lib/model";
 import type { TraceContext } from "../lib/report";
-import { EMPTY_ABOUT } from "../lib/reportAbout";
 import { verdict } from "../lib/verification";
 import type { Pins } from "../lib/workspace";
 import { SavedTraceContext } from "./CaseMemory";
@@ -401,10 +400,10 @@ function Board({
             />
           )}
           {police.asking !== false && (
-            <AboutSheet initial={ex.about ?? EMPTY_ABOUT} inCase={ex.inCase} save={police.keepAndMake} onSkip={police.skip} onClose={police.cancel} opener={police.asking ?? opener} />
+            <AboutSheet initial={ex.aboutStart} inCase={ex.inCase} save={police.keepAndMake} onSkip={police.skip} onClose={police.cancel} opener={police.asking ?? opener} />
           )}
           {ex.aboutOpen && (
-            <AboutSheet initial={ex.about ?? EMPTY_ABOUT} inCase={ex.inCase} save={ex.keepAbout} onClose={() => ex.setAboutOpen(false)} opener={opener} />
+            <AboutSheet initial={ex.aboutStart} inCase={ex.inCase} save={ex.keepAbout} onClose={() => ex.setAboutOpen(false)} opener={opener} />
           )}
         </div>
         {partial.length > 0 && (

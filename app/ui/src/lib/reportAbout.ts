@@ -43,13 +43,28 @@ export const ABOUT_HEADING = "About this report";
 export const ABOUT_GUIDE =
   "Given by the person who made this report, in their own words. ChainTrail did not check any of it; the trace below does not rest on it.";
 
-/** Not for a trace outside a case: the details typed for it, kept until ChainTrail closes. */
-let session: CaseAbout = EMPTY_ABOUT;
-export function sessionAbout(): CaseAbout {
-  return session;
+/** Not for a trace in a case: the details typed for a trace, by the trace (`traceKey`), kept
+ * until ChainTrail closes. They are that trace's: another trace's report never prints them (the
+ * address the funds left from and the account of what happened are about one payment). */
+const session = new Map<string, CaseAbout>();
+/** Who the last details were for: the next trace's form opens with these two, to keep or change. */
+let person: Pick<CaseAbout, "name" | "reference"> = { name: "", reference: "" };
+
+export function sessionAbout(key: string): CaseAbout {
+  return session.get(key) ?? EMPTY_ABOUT;
 }
-export function setSessionAbout(a: CaseAbout): void {
-  session = aboutTrimmed(a);
+export function setSessionAbout(key: string, a: CaseAbout): void {
+  const t = aboutTrimmed(a);
+  session.set(key, t);
+  if (!aboutEmpty(t)) person = { name: t.name, reference: t.reference };
+}
+
+/** What the form opens with for a trace outside a case: its own details, or the name and the
+ * reference last given (the same person's next trace) with the rest empty. Nothing of it is in
+ * a report until the person keeps it. */
+export function aboutStart(key: string): CaseAbout {
+  const own = session.get(key);
+  return own && !aboutEmpty(own) ? own : { ...EMPTY_ABOUT, ...person };
 }
 
 /** The traces whose "Report for the police" already asked for the details (given or skipped):
@@ -67,21 +82,26 @@ export function aboutAsked(key: string): void {
   asked.add(key);
 }
 
-/** The cases that took a trace from this window: details typed for that trace afterwards, outside
- * the case, belong in them too. */
-const savedTo = new Set<string>();
+/** The cases that took a trace from this window, by the trace: details typed for that trace
+ * afterwards, outside the case, belong in them too. */
+const savedTo = new Map<string, Set<string>>();
 
-export function noteSavedTo(caseId: string): void {
-  savedTo.add(caseId);
+export function noteSavedTo(caseId: string, key: string): void {
+  savedTo.set(key, (savedTo.get(key) ?? new Set()).add(caseId));
 }
 
-/** Carries details typed outside a case into every case this window saved a trace to that has
+/** The cases this window saved the trace `key` to. */
+export function savedCases(key: string): string[] {
+  return [...(savedTo.get(key) ?? [])];
+}
+
+/** Carries details typed outside a case into every case this window saved that trace to that has
  * none of its own; a case's own details are never replaced. Gives the files it changed. A case
  * that cannot be read (deleted since) is left alone. */
 export async function carryAbout<F extends { about?: CaseAbout | null }>(
   a: CaseAbout,
   io: { get: (id: string) => Promise<F>; update: (id: string, about: CaseAbout) => Promise<F> },
-  ids: Iterable<string> = savedTo,
+  ids: Iterable<string>,
 ): Promise<F[]> {
   const out: F[] = [];
   if (aboutEmpty(a)) return out;
@@ -100,7 +120,8 @@ export async function carryAbout<F extends { about?: CaseAbout | null }>(
 export function forgetAboutState(): void {
   asked.clear();
   savedTo.clear();
-  session = EMPTY_ABOUT;
+  session.clear();
+  person = { name: "", reference: "" };
 }
 
 /** The details as the first blocks after a report's cover; nothing when none was given. */

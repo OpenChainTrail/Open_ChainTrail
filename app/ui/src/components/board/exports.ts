@@ -13,9 +13,10 @@ import { freezeReadingFor } from "../../lib/freezeRead";
 import type { Display } from "../../lib/graph";
 import type { Trace } from "../../lib/model";
 import type { PictureSource } from "../../lib/pictureSource";
-import { aboutTrimmed, carryAbout, sessionAbout, setSessionAbout } from "../../lib/reportAbout";
+import { EMPTY_ABOUT, aboutStart, aboutTrimmed, carryAbout, savedCases, sessionAbout, setSessionAbout } from "../../lib/reportAbout";
 import type { FollowedPart, TraceContext } from "../../lib/report";
 import { boardPictures } from "../../lib/reportPictures";
+import { traceKey } from "../../lib/snips";
 import { sceneInReports, setSceneInReports } from "../../lib/scenePref";
 import { type CaseCtx, caseChanged } from "../CaseNotes";
 import type { GraphControls } from "../GraphCanvas";
@@ -45,8 +46,10 @@ export function useExports(o: {
   // The details for a report's first page (ADR-0068): the case's, for a trace saved in the case
   // on screen; otherwise this window's, kept until ChainTrail closes.
   const aboutCase = savedTrace && caseCtx ? caseCtx.file : null;
-  const [windowAbout, setWindowAbout] = useState<CaseAbout>(sessionAbout);
-  const about: CaseAbout | null = aboutCase ? (aboutCase.about ?? null) : windowAbout;
+  // This window's are the trace's own: another trace's report never prints them.
+  const aboutKey = traceKey(trace);
+  const [, aboutKept] = useState(0);
+  const about: CaseAbout | null = aboutCase ? (aboutCase.about ?? null) : sessionAbout(aboutKey);
   // What a report prints is read when it is made: details kept a moment ago (the police report
   // asks for them and is made at once) are in it before the next render.
   const aboutNow = useRef(about);
@@ -66,12 +69,12 @@ export function useExports(o: {
       caseChanged(await call("case_update", { id: aboutCase.id, about: a }));
       aboutNow.current = aboutTrimmed(a);
     } else {
-      setSessionAbout(a);
-      setWindowAbout(sessionAbout());
-      aboutNow.current = sessionAbout();
+      setSessionAbout(aboutKey, a);
+      aboutKept((n) => n + 1);
+      aboutNow.current = sessionAbout(aboutKey);
       // The trace was saved to a case from this window before the details were typed: they go
       // into that case too, unless it has its own (ADR-0068).
-      for (const file of await carryAbout(a, { get: (id) => call("case_get", { id }), update: (id, about) => call("case_update", { id, about }) })) caseChanged(file);
+      for (const file of await carryAbout(a, { get: (id) => call("case_get", { id }), update: (id, about) => call("case_update", { id, about }) }, savedCases(aboutKey))) caseChanged(file);
     }
   };
   // The Export menu closes on a click anywhere else, as a menu does.
@@ -117,6 +120,9 @@ export function useExports(o: {
     id,
     saved,
     about,
+    /** What the form for them opens with: the case's, the trace's own, or the name and reference
+     * last given in this window. */
+    aboutStart: aboutCase ? (aboutCase.about ?? EMPTY_ABOUT) : aboutStart(aboutKey),
     /** The details for page one are the case's. */
     inCase: !!aboutCase,
     keepAbout,

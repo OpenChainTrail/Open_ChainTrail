@@ -8,7 +8,7 @@ import { exactAmount } from "./export";
 import { formatInt, formatShare, formatUtc, formatUtcDate } from "./format";
 import { type MLead, type MRole, type Trace, changeAlsoEnd, isAllocated, isAtStart, severalStarts, traceHops } from "./model";
 import { startsNote } from "./starts";
-import { type RouteEnd, type RouteRow, routeTable, rowWhat, serviceTransfers } from "./routeTable";
+import { type RouteEnd, type RouteRow, paidFrom, routeTable, rowWhat, serviceTransfers } from "./routeTable";
 import { type Outcome, outcomeGroup, routeWays, storyAnswer } from "./story";
 import type { Block, RouteStep, ScenePicture } from "./report";
 import { CHAIN_NAMES } from "./assets";
@@ -349,6 +349,9 @@ export function routeBlocks(t: Trace, after: (lead: number) => Block[] = () => [
   return out;
 }
 
+/** Said in a records request beside the address one step before a service's wallet. */
+export const PAID_FROM_NOTE = "Paid from this address: the deposit address, if the service gathered it into the wallet above. A service finds the account by it.";
+
 /** The transfers into a lead's address: those a records request names. */
 /** What to ask which service for: for each exchange or service the trace reached, its address
  * and each transfer into it (a backward trace: out of it) (transaction, time, traced amount), with the basis of the name. */
@@ -385,6 +388,18 @@ export function requestBlocks(t: Trace): Block[] {
       rows.push([
         k === 0 ? who : "",
         k === 0 ? (l.address ?? r.to.address ?? "") : "",
+        r.txid,
+        r.time !== null ? formatUtc(r.time) : "not known",
+        `${exactAmount(t, r.amount, r.asset)} (${r.basis === "allocation" ? "allocated" : "on-chain"})`,
+      ]),
+    );
+    // The address that paid the service's wallet, and the transfers into it: the deposit address
+    // where the service gathered deposits into the wallet named above.
+    const before = paidFrom(t, i);
+    before?.into.forEach((r, k) =>
+      rows.push([
+        k === 0 ? PAID_FROM_NOTE : "",
+        k === 0 ? before.address : "",
         r.txid,
         r.time !== null ? formatUtc(r.time) : "not known",
         `${exactAmount(t, r.amount, r.asset)} (${r.basis === "allocation" ? "allocated" : "on-chain"})`,

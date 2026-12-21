@@ -5,7 +5,7 @@ import { fontFiles } from "./fonts";
 import { renderHtml } from "./html";
 import { renderPdfCounted } from "./pdf";
 import { type Block, caseReport, traceReport } from "./report";
-import { ABOUT_GUIDE, EMPTY_ABOUT, aboutBlocks, aboutEmpty, sameAbout, sessionAbout, setSessionAbout, aboutAsked, asksAboutFirst, carryAbout, forgetAboutState, noteSavedTo } from "./reportAbout";
+import { ABOUT_GUIDE, EMPTY_ABOUT, aboutBlocks, aboutEmpty, sameAbout, sessionAbout, setSessionAbout, aboutStart, savedCases, aboutAsked, asksAboutFirst, carryAbout, forgetAboutState, noteSavedTo } from "./reportAbout";
 import { SHORT_FITS, SHORT_PAGES, shortReport } from "./reportShort";
 import { summarySheet } from "./workbook";
 
@@ -91,13 +91,20 @@ describe("details for a report's first page (review 5, m7; ADR-0068)", () => {
     expect(pages).toBeLessThanOrEqual(SHORT_PAGES);
   }, 60_000);
 
-  it("outside a case are kept in this window only, trimmed", () => {
-    expect(aboutEmpty(sessionAbout())).toBe(true);
-    setSessionAbout({ ...about, name: "  A. Person  " });
-    expect(sessionAbout().name).toBe("A. Person");
-    expect(sameAbout(sessionAbout(), about)).toBe(true);
+  it("outside a case are kept in this window only, trimmed, and with their own trace", () => {
+    forgetAboutState();
+    expect(aboutEmpty(sessionAbout("tron"))).toBe(true);
+    setSessionAbout("tron", { ...about, name: "  A. Person  " });
+    expect(sessionAbout("tron").name).toBe("A. Person");
+    expect(sameAbout(sessionAbout("tron"), about)).toBe(true);
     expect(sameAbout(undefined, EMPTY_ABOUT)).toBe(true);
-    setSessionAbout(EMPTY_ABOUT);
+    // Another trace's report prints none of them: the address and the account are about one
+    // payment. Its form opens with the name and the reference only, to keep or change.
+    expect(aboutEmpty(sessionAbout("bitcoin"))).toBe(true);
+    expect(aboutStart("bitcoin")).toEqual({ name: "A. Person", reference: about.reference, own_address: "", what_happened: "" });
+    expect(sameAbout(aboutStart("tron"), about)).toBe(true);
+    forgetAboutState();
+    expect(aboutStart("bitcoin")).toEqual(EMPTY_ABOUT);
   });
 });
 
@@ -129,8 +136,11 @@ describe("asking for the details before the police report, and carrying them int
         return (files[id] = { id, about });
       },
     };
-    for (const id of ["a", "b", "c", "gone"]) noteSavedTo(id);
-    const changed = await carryAbout({ ...given, name: "  A. Person " }, io);
+    for (const id of ["a", "b", "c", "gone"]) noteSavedTo(id, "trace-1");
+    // Only the cases that trace was saved to.
+    noteSavedTo("d", "trace-2");
+    expect(savedCases("trace-2")).toEqual(["d"]);
+    const changed = await carryAbout({ ...given, name: "  A. Person " }, io, savedCases("trace-1"));
     expect(updates).toEqual(["a", "c"]);
     expect(changed.map((f) => f.about?.name)).toEqual(["A. Person", "A. Person"]);
     expect(files.b!.about!.name).toBe("The case's own");

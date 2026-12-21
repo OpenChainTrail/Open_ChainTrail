@@ -27,10 +27,12 @@ export function autoLookLine(result: Trace): { reached: boolean; line: string; t
     const names = [...new Set(r.leads.map((i) => labelName(result.leads[i]!.title)))];
     return {
       reached: true,
-      line: `Looked one step further: it was swept into ${names.length === 1 ? "a wallet" : "wallets"} labelled ${names.join(", ")} (a label, not proof).`,
+      line: `Looked one step further: it was swept into a wallet labelled ${names.join(", ")} (a label, not proof).`,
       text: r.text,
     };
   }
+  if (r.split)
+    return { reached: false, line: "Looked one step further: it was paid on to several places, which does not show who runs it, so it stays unnamed.", text: r.text };
   if (r.tooBusy) return { reached: false, line: "Looked one step further: the wallet is too busy for a short look, so it stays unnamed.", text: r.text };
   return { reached: false, line: "Looked one step further: the wallet it was swept into is not labelled either.", text: r.text };
 }
