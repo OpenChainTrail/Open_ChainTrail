@@ -800,8 +800,8 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       (boxes and arrows, dashed where a step is inferred or allocated; vector in the PDF, inline SVG in the
       HTML file, a route table in Excel); "For a records request" (service, how it is known, address, each
       transfer into it) and "Transfers" are parts of their own; the label packs are one line of digests
-- [ ] Later (security p4): open links from the desktop window only in the system browser, never a new
-      app window
+- [x] Links from the desktop window open only in the system browser, never in the window or a new one
+      (`app/src-tauri/src/links.rs`: `https` only, one argument, no shell)
 - [x] Bitcoin lower bound (review 2026-12-13, investigator M1; ADR-0046): forward leads state `certain`, the part
       that is traced funds whatever the allocation rule, so one dust input no longer leaves only "pro-rata,
       Medium" (Colonial's Subject Address: at least 63.69 BTC whatever the rule, asserted by the golden case);

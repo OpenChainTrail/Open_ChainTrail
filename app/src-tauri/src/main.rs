@@ -5,6 +5,7 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod links;
 mod runs;
 
 use ct_service::progress::{PROGRESS_EVERY, ProgressPump};
@@ -512,7 +513,10 @@ async fn save_case_export(
             .map_err(|e| ServiceError::internal(e.to_string()))?;
         // Through a temporary file: a file already there is replaced whole or not at all.
         ct_service::write_export(&path, json).map_err(|e| {
-            ServiceError::internal(format!("could not save {}: {e}", path.file_name().unwrap_or_default().to_string_lossy()))
+            ServiceError::internal(format!(
+                "could not save {}: {e}",
+                path.file_name().unwrap_or_default().to_string_lossy()
+            ))
         })?;
         Ok(Some(path.display().to_string()))
     })
@@ -544,8 +548,12 @@ async fn save_export(app: tauri::AppHandle, req: SaveRequest) -> Result<Option<S
             return Ok(None);
         };
         let path = path.into_path().map_err(|e| e.to_string())?;
-        ct_service::write_export(&path, &bytes)
-            .map_err(|e| format!("could not save {}: {e}", path.file_name().unwrap_or_default().to_string_lossy()))?;
+        ct_service::write_export(&path, &bytes).map_err(|e| {
+            format!(
+                "could not save {}: {e}",
+                path.file_name().unwrap_or_default().to_string_lossy()
+            )
+        })?;
         Ok(Some(path.display().to_string()))
     })
     .await
@@ -596,6 +604,22 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .manage(service)
         .manage(TraceRuns::default())
+        .setup(|app| {
+            // The window of `tauri.conf.json`, made here (`create: false` there) so that a link
+            // out of the app opens in the system browser.
+            let config = app.config().app.windows[0].clone();
+            tauri::WebviewWindowBuilder::from_config(app.handle(), &config)?
+                .on_navigation(|url| {
+                    links::open_in_browser(url);
+                    links::target(url) == links::Target::App
+                })
+                .on_new_window(|url, _| {
+                    links::open_in_browser(&url);
+                    tauri::webview::NewWindowResponse::Deny
+                })
+                .build()?;
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             save_export,
             save_case_export,

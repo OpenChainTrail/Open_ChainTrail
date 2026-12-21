@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { call } from "../api/client";
 import type { ForgetView, SettingsView } from "../api/types";
+import { setCurrentCase } from "../lib/cases";
 import { forgetOpenedTraces } from "../lib/openedTraces";
 import { clearRecent } from "../lib/recent";
 import { AREA_NAMES, type PrivacyArea, privacyAnchor, rowsFor } from "../lib/privacy";
@@ -163,6 +164,8 @@ export function ForgetSection() {
       const v = await call("data_forget", {});
       clearRecent();
       forgetOpenedTraces();
+      // The case being worked in is remembered by its title in this window: that goes too.
+      setCurrentCase(null);
       setDone(v);
       setAsking(false);
     } catch (err) {
@@ -176,7 +179,7 @@ export function ForgetSection() {
       <h2 id="forget">Forget my data</h2>
       <p className="small" style={{ maxWidth: "75ch" }}>
         Deletes what ChainTrail keeps on its own: the cache of everything read from the chains, the log file, the
-        last finished traces it keeps to show again, and the list of recent lookups. In a web browser, the pages you
+        last finished traces it keeps to show again, the list of recent lookups, and which case you were working in. In a web browser, the pages you
         opened stay in the browser's own history: clear that there, or use a private window. Your API keys, the proxy, your case files and your own labels are kept.
       </p>
       {!asking && (
