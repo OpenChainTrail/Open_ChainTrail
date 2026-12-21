@@ -1767,7 +1767,7 @@ table.ledger a:hover,
   }
   .board {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(360px, 65vh) auto;
+    grid-template-rows: minmax(565px, 65vh) auto;
   }
   /* Stacked: nothing to share sideways, and the results are always there. */
   .board > .canvas-wrap,
