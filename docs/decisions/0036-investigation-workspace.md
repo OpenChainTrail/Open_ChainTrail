@@ -1,6 +1,6 @@
 # 0036: Investigation workspace: what we take from the UX specification
 
-**Status:** Proposed (2026-12-10)
+**Status:** Accepted (2026-12-10)
 
 ## Context
 The owner wrote a UX specification ("Master UX/UI and product implementation guide", v1,

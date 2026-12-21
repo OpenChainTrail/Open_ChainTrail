@@ -37,6 +37,9 @@ use ct_heuristics::btc::deposit::{
     DEPOSIT_SWEPT_PERCENT, DEPOSIT_SWEPT_WITHIN_DAYS,
 };
 use ct_heuristics::btc::dormancy::{DORMANT_AFTER_DAYS, SAMPLE_INPUTS};
+use ct_heuristics::btc::payout_chain::{
+    PAYOUT_CHAIN_FEE_RATE_PERCENT, PAYOUT_CHAIN_MAX_GAP_SECS, PAYOUT_CHAIN_MIN_STEPS,
+};
 use ct_heuristics::btc::service::{
     SERVICE_HIGH_SPENDS, SERVICE_HIGH_TXS, SERVICE_MEDIUM_SPENDS, SERVICE_MEDIUM_TXS,
 };
@@ -59,6 +62,11 @@ use crate::btc::{
 use crate::report::TraceConfig;
 
 /// Pages of the payer's recent activity the service reads for the look-alike check at a
+/// A payout chain (TRACING.md §3.4a, ADR-0098) is said beside a forward Bitcoin trace only when
+/// the ends reached through it hold at least this share of the traced amount
+/// (`ct_service::payout_chain`, which uses this constant).
+pub const PAYOUT_CHAIN_MIN_SHARE_PERCENT: u64 = 5;
+
 /// trace's start (`ct_service::lookalike`, which uses this constant).
 pub const SEED_LOOKALIKE_PAGES: usize = 2;
 
@@ -686,6 +694,39 @@ fn amounts_and_accounts() -> Vec<Rule> {
             limits: "Which of the two is the copy, who made it, or that any payment was a mistake: one owner can \
                      hold two similar addresses, and \"earlier\" is the order among the movements read, not in \
                      the wallet's whole history. Nothing shown does not mean no look-alike exists."
+                .into(),
+        },
+        Rule {
+            id: "service.payout_chain",
+            name: "Possibly a service's payout chain",
+            chains: BITCOIN,
+            section: "3.4a",
+            detects: "The trace went on from an address through a run of quick payments, each spending one coin \
+                      into a payment and its change, all at one fee rate. A swap service's or an exchange's wallet \
+                      paying its customers looks like this, and so does one holder paying out in parts by script."
+                .into(),
+            thresholds: vec![
+                format!(
+                    "At least {PAYOUT_CHAIN_MIN_STEPS} transactions in a row, each with one input and two outputs that can carry \
+                     value, each spending an output of the one before and confirmed at most {} minutes after it, at \
+                     its fee rate to within {PAYOUT_CHAIN_FEE_RATE_PERCENT}%. These are facts read from the transactions.",
+                    PAYOUT_CHAIN_MAX_GAP_SECS / 60
+                ),
+                "The transaction that paid the coin the run starts from was made at another fee rate: the hand \
+                 that paid in is not, by that sign, the hand that pays out."
+                    .into(),
+                format!(
+                    "Said only on a forward trace, and only where the ends reached through the run hold at least \
+                     {PAYOUT_CHAIN_MIN_SHARE_PERCENT}% of the traced amount."
+                ),
+                "That the run is a service's is an inference and always Low: shown as \"possibly\", it stops no \
+                 trace and changes no amount or end."
+                    .into(),
+            ],
+            limits: "Whose the run is. If it is a service's, the ends after it are that service's payments to \
+                     other people and the address paid just before it is the one to ask about; if it is one \
+                     holder's, the ends are where that holder sent the funds. The shape cannot tell which: a \
+                     documented thief's own chain shows it too."
                 .into(),
         },
     ]

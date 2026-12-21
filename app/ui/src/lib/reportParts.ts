@@ -8,7 +8,7 @@ import { exactAmount } from "./export";
 import { formatInt, formatShare, formatUtc, formatUtcDate } from "./format";
 import { type MLead, type MRole, type Trace, changeAlsoEnd, isAllocated, isAtStart, severalStarts, traceHops } from "./model";
 import { startsNote } from "./starts";
-import { type RouteEnd, type RouteRow, routeTable, rowWhat, serviceTransfers } from "./routeTable";
+import { type RouteEnd, type RouteRow, paidFrom, routeTable, rowWhat, serviceTransfers } from "./routeTable";
 import { type Outcome, outcomeGroup, routeWays, storyAnswer } from "./story";
 import type { Block, RouteStep, ScenePicture } from "./report";
 import { CHAIN_NAMES } from "./assets";
@@ -117,6 +117,8 @@ export function statBlocks(t: Trace, facts: { value: string; detail: string; acc
   // Counted as a lead's hops are (review 5: the cover said "up to 1 hop" of a lead its details
   // said was 2 hops away, the second the sweep that showed it is a service).
   const hops = traceHops(t);
+  // Past the hop limit set: said, so the two numbers do not read as a contradiction.
+  const past = hops > t.config.maxHops && t.flows.some((f) => f.peel) ? ` (the limit of ${formatInt(t.config.maxHops)} does not count peel steps)` : "";
   // Money counted at another start is no lead to count (ADR-0095).
   const ends = t.leads.filter((l) => !isAtStart(l)).length;
   const span =
@@ -141,7 +143,7 @@ export function statBlocks(t: Trace, facts: { value: string; detail: string; acc
         {
           label: "Followed",
           value: `${formatInt(t.flows.length)} transfer${t.flows.length === 1 ? "" : "s"}`,
-          detail: `${formatInt(ends)} lead${ends === 1 ? "" : "s"}, up to ${formatInt(hops)} hop${hops === 1 ? "" : "s"} from the start${span}`,
+          detail: `${formatInt(ends)} lead${ends === 1 ? "" : "s"}, up to ${formatInt(hops)} hop${hops === 1 ? "" : "s"} from the start${past}${span}`,
           accent: TRAIL,
         },
         { label: "Facts", ...facts },
@@ -349,6 +351,9 @@ export function routeBlocks(t: Trace, after: (lead: number) => Block[] = () => [
   return out;
 }
 
+/** Said in a records request beside the address one step before a service's wallet. */
+export const PAID_FROM_NOTE = "Paid from this address: the deposit address, if the service gathered it into the wallet above. A service finds the account by it.";
+
 /** The transfers into a lead's address: those a records request names. */
 /** What to ask which service for: for each exchange or service the trace reached, its address
  * and each transfer into it (a backward trace: out of it) (transaction, time, traced amount), with the basis of the name. */
@@ -385,6 +390,18 @@ export function requestBlocks(t: Trace): Block[] {
       rows.push([
         k === 0 ? who : "",
         k === 0 ? (l.address ?? r.to.address ?? "") : "",
+        r.txid,
+        r.time !== null ? formatUtc(r.time) : "not known",
+        `${exactAmount(t, r.amount, r.asset)} (${r.basis === "allocation" ? "allocated" : "on-chain"})`,
+      ]),
+    );
+    // The address that paid the service's wallet, and the transfers into it: the deposit address
+    // where the service gathered deposits into the wallet named above.
+    const before = paidFrom(t, i);
+    before?.into.forEach((r, k) =>
+      rows.push([
+        k === 0 ? PAID_FROM_NOTE : "",
+        k === 0 ? before.address : "",
         r.txid,
         r.time !== null ? formatUtc(r.time) : "not known",
         `${exactAmount(t, r.amount, r.asset)} (${r.basis === "allocation" ? "allocated" : "on-chain"})`,

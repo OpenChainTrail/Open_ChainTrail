@@ -1,6 +1,6 @@
 # 0049: The UI contract is checked against the Rust types, not generated
 
-**Status:** Proposed (2026-12-13).
+**Status:** Accepted (2026-12-13).
 
 ## Context
 `app/ui/src/api/types.ts` (about 1,500 lines) mirrors the Rust types the UI receives

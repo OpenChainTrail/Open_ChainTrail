@@ -330,6 +330,10 @@ async fn main() -> Result<()> {
                 let d = std::path::PathBuf::from("app/ui/dist");
                 d.join("index.html").exists().then_some(d)
             });
+            if token.is_some() {
+                // Said every time: a token on the command line is not a secret on a shared computer.
+                eprintln!("{}", serve::TOKEN_FLAG_WARNING);
+            }
             let token = serve::choose_token(
                 token,
                 token_file.as_deref(),

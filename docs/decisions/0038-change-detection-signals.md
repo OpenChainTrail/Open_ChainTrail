@@ -1,6 +1,6 @@
 # 0038: New change-detection signals: measured, neither adopted
 
-**Status:** Proposed (2026-12-11). The owner chose to measure fresh-address before building
+**Status:** Accepted (2026-12-11). The owner chose to measure fresh-address before building
 it (2026-12-11); the measurement (point 2) decided against it.
 
 ## Context

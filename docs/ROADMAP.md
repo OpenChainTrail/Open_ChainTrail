@@ -1,5 +1,29 @@
 # Roadmap
 
+## Where things stand
+
+A map of the lists below, which hold the detail and are the record. Open means a box not yet ticked.
+
+**Done:** [Phase 0](#phase-0-foundations) foundations; [Phase 1](#phase-1-bitcoin-tracing-cli) Bitcoin tracing
+from the command line; [Phase 2](#phase-2-labels) label packs and address sets; [Phase 3](#phase-3-desktop-app)
+the desktop app, installers and case files; [Phase 4](#phase-4-ethereum-and-tron) Ethereum, Tron and the rollups;
+[Phase 5](#phase-5-cross-chain-and-reports) bridges and the PDF, web page and Excel reports;
+[Accuracy control](#accuracy-control-adr-0015) the fact checker, short-trace set, error rates and release gate;
+[Phase 6](#phase-6-investigation-workspace-adr-0036-after-the-release-gate) the Story, views, findings, search and
+graph workspace; [more than one AI](#working-with-more-than-one-ai-adr-0097) the rules for Claude and Copilot.
+
+**Open, grouped:**
+- Releases: code signing for the installers (macOS needs Apple's paid programme; Windows may use a free route).
+- Measuring more: change detection at ordinary wallets, more truth for the account rows, more scenario paths and
+  golden cases ([Accuracy control](#accuracy-control-adr-0015), [Phase 1](#phase-1-bitcoin-tracing-cli)).
+- Fact checks that go further: bridge arrivals and deposits compared more fully, EIP-7702 wallets, the order of
+  internal transfers, fewer requests for activity counts.
+- Labels: the next sources in the label register, exchange lists refreshed, OKX's earlier files ([Phase 2](#phase-2-labels)).
+- Tests of the tests: missed mutants of the first mutation runs, runs for the reference implementations and for a
+  changed rule.
+- The app: a few small items on the 3D view, the graph engine, the desktop window's permissions and one scroll region.
+- Not started: [Later](#later), such as watchlists, more chains and a mobile app.
+
 Each phase ends with something usable and must pass its tests before the next starts.
 Dates are not committed; quality is.
 
@@ -45,6 +69,11 @@ Dates are not committed; quality is.
       `ct-verify --example change_eval` measures the rules on stored transactions with known change (rarely
       wrong, no usable guess for about half); fresh address, read once for them, added 32 guesses of which the
       4 checkable were 1 right, 3 wrong, and it contradicts address reuse; fiat-round is noise at daily prices
+- [x] Possibly a service's payout chain on Bitcoin (ADR-0098): a run of quick single-coin payments at one fee rate,
+      entered by a payment at another, said under the answer as a Low possibility with both readings; never a stop
+      (a documented thief's own chain shows the shape too)
+- [ ] A measured row for payout chains (chains whose owner a court record or the service states), before any
+      rule stops at one or folds the ends behind it
 - [x] Change detection measured against a truth the rule does not read (ADR-0096): the payments the WBTC
       Factory contract's approved mint and burn requests state, two rows in TRACING.md's "Measured error rates"
       with counts per confidence level (`ct-verify --example error_rates -- wbtc`)

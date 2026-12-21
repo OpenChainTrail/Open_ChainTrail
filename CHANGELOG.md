@@ -6,7 +6,65 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ## Unreleased (on main)
 
+### In short
+
+- **Tracing:** one trace can start from several payments. A Bitcoin transaction with likely change asks which
+  address you paid, so the payment is traced and not the change. "Look one step past the sweep" and "Trace further
+  back" past a service say that what follows are the service's own payments. Guesses about change are now measured
+  against payments the WBTC contract itself states.
+- **Labels:** more exchange wallets are named, with the dates they were listed, and every label travels with its
+  basis and its caution. The built-in address lists are stored in a smaller file and the program is smaller.
+  Where no label names an end, the page says how to find the name.
+- **Reports:** a report opens with the answer in the victim's own money, then the main route as a picture. There is
+  a short report for the police, and the evidence bundle also holds the report as a web page.
+- **Views:** a calmer screen with a theme choice, River and Route map drawn as a stream and a transit map, a
+  workspace on the graph and the 3D view, snips, "Follow from here", and a first-person ride in 3D.
+- **Safety:** "Verify facts" holds on busy addresses and says its time left. Saved case files must add up and are
+  refused in plain words when damaged. Pictures lose their hidden details and imported text is checked. SECURITY.md
+  says how to report a vulnerability privately.
+
+### In full
+
+**Browser testing server**
+- `chaintrail serve` refuses a request that another website's page sends, even one carrying the token. "Who sees your
+  lookups" says that "Forget my data" does not clear the browser's own history.
+
+**Possibly a service on the way**
+- Where a Bitcoin trace goes on from an address through a run of quick payments at one fee rate, the Story and the
+  reports now say, under the answer, that this is possibly a service paying its customers, and that the ends after
+  it would then be other people's payments. It is marked inferred, with low confidence: one holder paying out in
+  parts looks the same, so no amount and no end is changed (ADR-0098).
+
+**A finished trace is still there after a restart**
+- The last finished traces are kept on your computer with the facts they read, so a result you had not saved to a
+  case is shown again when ChainTrail starts again, and "Verify facts" still works on it. "Forget my data" deletes
+  them, and with the cache switched off none is kept.
+
 **Reports and pages that say what they mean**
+- Details of an end chosen on the graph, the Story, the Route or the 3D view open at full height, so the
+  answer and "What you can do now" are in sight without scrolling a small panel. A click in the list of ends
+  keeps the list in sight. The choice is kept, as before.
+- The row of view tabs wraps on a narrow window. The Snip button no longer covers the last tab.
+- The Timeline names its rows as the Story does, with the short address where two rows would read the same.
+- A screen reader says an end on the River and on the Route map once, starting with the name that is drawn.
+- The evidence bundle holds the trace's report as a web page too (`report.html`), listed in its readme and
+  its checksums.
+- "Verify facts" says its time left from the pace of the last minute and a half, so it no longer promises
+  minutes and then keeps rising when the slow last facts begin. A Tron check says first that it can take half
+  an hour through busy wallets.
+- The result of "Verify facts" says what could not be verified once for each reason, with a count. The line
+  for each transaction or address opens under it. A wrong fact is still shown by itself.
+- "Look one step past the sweep" names an exchange as the likely holder of a deposit address only where that
+  one exchange took nearly all of the money. Where it was paid on to several places, the page now says who
+  was paid and that this does not show who runs the address. It used to name every exchange among them.
+- A records request now also gives the address one step before an exchange's wallet, with the transaction and
+  the on-chain amount into it: the deposit address, where the exchange gathered the payment into its own
+  wallet. An exchange finds the account by that address.
+- The details for a report's first page stay with the trace they were typed for. Another trace's report no
+  longer prints them; its form opens with the name and the reference only.
+- A saved trace opened from its case says when its facts were last checked, as its reports do.
+- The app's own trace buttons start the trace again. For a short time on main they showed the "press Trace"
+  bar meant for links opened from outside.
 - The route picture in a report is now one path from start to end, in order: the largest single path the money
   took. Where steps or other paths are left out, the report says how many and where to find them. It used to
   mix several paths and point to a table the short report does not have.
@@ -24,6 +82,9 @@ GitHub also say what the accuracy gate checked on that commit.
 - On the Story, the greyed Snip button says why beside it.
 
 **Privacy**
+- The privacy page and PRIVACY.md now say exactly which lookups start by themselves. There are two, not one:
+  the look one step past a sweep, and the read of the address a payment of a freezable token went to, which
+  is also made when such a trace is opened again from a case.
 - A proxy you set or change in Settings now stops every lookup until you start ChainTrail again. Before, the
   lookups went on without the proxy until the restart.
 - "Who sees your lookups" also names two Blockstream hosts that are asked only when the program is started

@@ -75,3 +75,15 @@ describe("a busy wallet at the start of a trace (ADR-0066)", () => {
     expect(traceBlocks(view).some((b) => b.kind === "heading" && b.text === "The address paid is a busy wallet")).toBe(false);
   });
 });
+
+describe("the answer led by what to report (the freeze route above it)", () => {
+  it("says the address and the payment first, the reading marked inferred", async () => {
+    const { busyAfter, busyHeadline } = await import("./busyStart");
+    expect(busyHeadline(true)).toBe(
+      "Report this first: the address you paid, and your payment to it. It behaves like a service's busy wallet (inferred), and only that service's records say whose account was credited.",
+    );
+    expect(busyHeadline(false)).toContain("the address paid, and the payment to it");
+    expect(busyAfter({ stopped: false })).toBe("Past that address, as estimated shares:");
+    expect(busyAfter({ stopped: true })).toBe("Past that address the trace could not go:");
+  });
+});

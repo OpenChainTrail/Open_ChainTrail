@@ -174,6 +174,20 @@ try {
   check(!(await under.isVisible()), "with nothing selected there is no bar");
   await page.locator("li[data-lead]").first().click();
   await page.waitForSelector(".side-details .details");
+  // A lead chosen in the list leaves the list in sight (it is where the person is working); an end
+  // chosen on the graph opens its details at the panel's full height, the list folded away, and the
+  // control brings the list back, the choice being remembered.
+  check((await page.locator("aside.side.details-full").count()) === 0 && (await page.locator(".side-scroll").isVisible()), "a lead chosen in the list leaves the list in sight");
+  await page.evaluate(() => {
+    const cy = window.__chaintrailCy;
+    cy.nodes().filter((n) => !n.data("seed") && !n.isParent()).first().emit("tap");
+  });
+  await page.waitForSelector("aside.side.details-full", { timeout: 5000 });
+  check(!(await under.isVisible()) && !(await page.locator(".side-scroll").isVisible()), "an end chosen on the graph opens its details at full height, the list folded away");
+  await page.getByRole("button", { name: "Show the list of leads again" }).click();
+  check((await stored())?.detailsFull === false && (await under.isVisible()), "the control brings the list back, and the choice is remembered");
+  await page.locator("li[data-lead]").first().click();
+  await page.waitForSelector(".side-details .details");
   const detailsBefore = (await page.locator(".side-details").boundingBox()).height;
   await under.focus();
   await page.keyboard.press("Home");
@@ -506,6 +520,50 @@ try {
       bar < 20 && broken === 0 && overlap < 0,
       `${width} px: the top bar is one row (${bar} px apart), the search ends before the links (${Math.round(overlap)} px), no short id broken (${broken})`,
     );
+  }
+
+  // At 1024 px and at 200% zoom (a 512 px window) every tab of the Story's row is whole and
+  // clickable: nothing, the greyed Snip button and its hint least, covers a tab's right end.
+  for (const width of [1024, 512]) {
+    const tabsPage = watch(await browser.newPage({ viewport: { width, height: 768 } }));
+    await tabsPage.addInitScript(() => localStorage.setItem("chaintrail-board-view", "story"));
+    await tabsPage.goto(`${BASE}/?mock=1${trace(3)}`);
+    await tabsPage.locator("[role=tab]").first().waitFor({ timeout: 20000 });
+    const tabs = await tabsPage.locator("[role=tab]").evaluateAll((els) =>
+      els.map((e) => {
+        const r = e.getBoundingClientRect();
+        const at = document.elementFromPoint(r.right - 2, r.top + r.height / 2);
+        return { name: e.textContent, free: at === e || e.contains(at), whole: r.right <= innerWidth + 1 || e.parentElement.scrollWidth > e.parentElement.clientWidth };
+      }),
+    );
+    check(tabs.length >= 5 && tabs.every((t) => t.free), `${width} px: no tab's right end is covered (${tabs.filter((t) => !t.free).map((t) => t.name).join(", ") || "none"})`);
+    await tabsPage.close();
+  }
+
+  // Label in name (WCAG 2.5.3): a chosen end in the River and the Route map is named by words that
+  // start with the words drawn on it (the drawn name may be cut, so it is not read twice).
+  {
+    const namePage = watch(await browser.newPage({ viewport: { width: 1280, height: 900 } }));
+    await namePage.addInitScript(() => localStorage.setItem("chaintrail-level", "advanced"));
+    await namePage.goto(`${BASE}/?mock=1${trace(3)}`);
+    await namePage.locator("[role=tab]").first().waitFor({ timeout: 20000 });
+    for (const tab of ["River", "Route"]) {
+      await namePage.getByRole("tab", { name: tab, exact: true }).click();
+      await namePage.locator("svg [role=button][aria-label]").first().waitFor({ timeout: 10000 });
+      const bad = await namePage.evaluate(() => {
+        const norm = (x) => x.replace(/\s+/g, " ").trim().toLowerCase();
+        return [...document.querySelectorAll("a[aria-label], button[aria-label], [role=button][aria-label]")]
+          .map((e) => {
+            const seen = e instanceof SVGElement ? [...e.querySelectorAll("text")].filter((t) => !t.closest("[aria-hidden=true]")).map((t) => t.textContent).join(" ") : e.innerText;
+            return { name: norm(e.getAttribute("aria-label")), seen: norm(seen), label: e.getAttribute("aria-label").slice(0, 40) };
+          })
+          .filter((x) => x.seen && x.seen !== "?" && !x.name.startsWith(x.seen) && !x.name.includes(x.seen))
+          .filter((x) => !/^hop \d/.test(x.name))
+          .map((x) => x.label);
+      });
+      check(bad.length === 0, `${tab}: the chosen end's name starts with its drawn words${bad.length ? ` (${bad.join(" | ")})` : ""}`);
+    }
+    await namePage.close();
   }
 
   check(errors.length === 0, `no console errors${errors.length ? `: ${errors.slice(0, 2).join(" | ")}` : ""}`);

@@ -1,6 +1,6 @@
 # 0058: Reports that read like a finished document, with the graph in them
 
-**Status:** Proposed (2026-12-18). Amends ADR-0014 (PDF reports), ADR-0036 stage 5 (case reports) and
+**Status:** Accepted (2026-12-18). Amends ADR-0014 (PDF reports), ADR-0036 stage 5 (case reports) and
 ADR-0047 (the answer first); takes up the "scene as a picture in reports" left open by ADR-0043/0054.
 
 ## Context

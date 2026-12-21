@@ -287,6 +287,22 @@
         "That the later address was made to be mistaken for the earlier one is an inference and always Low: shown as \"possibly\", never followed or acted on by a trace.",
         "On an address's page only the movements listed are compared. On a trace, the payer's most recent activity is read (2 pages at most) and only the address the trace starts at is checked."
       ]
+    },
+    {
+      "chains": [
+        "bitcoin"
+      ],
+      "detects": "The trace went on from an address through a run of quick payments, each spending one coin into a payment and its change, all at one fee rate. A swap service's or an exchange's wallet paying its customers looks like this, and so does one holder paying out in parts by script.",
+      "id": "service.payout_chain",
+      "limits": "Whose the run is. If it is a service's, the ends after it are that service's payments to other people and the address paid just before it is the one to ask about; if it is one holder's, the ends are where that holder sent the funds. The shape cannot tell which: a documented thief's own chain shows it too.",
+      "name": "Possibly a service's payout chain",
+      "section": "3.4a",
+      "thresholds": [
+        "At least 4 transactions in a row, each with one input and two outputs that can carry value, each spending an output of the one before and confirmed at most 60 minutes after it, at its fee rate to within 2%. These are facts read from the transactions.",
+        "The transaction that paid the coin the run starts from was made at another fee rate: the hand that paid in is not, by that sign, the hand that pays out.",
+        "Said only on a forward trace, and only where the ends reached through the run hold at least 5% of the traced amount.",
+        "That the run is a service's is an inference and always Low: shown as \"possibly\", it stops no trace and changes no amount or end."
+      ]
     }
   ]
 }

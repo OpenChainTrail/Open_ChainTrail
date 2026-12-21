@@ -2,6 +2,9 @@
 // cases, not the person's own payment. The Story says "your" money only of a trace that is not one
 // of them (ADR-0089); `documented.test.ts` keeps this list and the start page's cards the same.
 
+import { CRIME_CATEGORIES } from "./meaning";
+import type { Trace } from "./model";
+
 export const DOCUMENTED_SEEDS: ReadonlySet<string> = new Set([
   "fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264",
   "3f036ff88bb851b57a1e28780dbce35a6457a8b57995c095b55b3b0cf48ba9fd",
@@ -16,6 +19,16 @@ export const DOCUMENTED_SEEDS: ReadonlySet<string> = new Set([
 export function isDocumentedCase(seed: string): boolean {
   const id = seed.split(/[:\s]/)[0]?.toLowerCase() ?? "";
   return DOCUMENTED_SEEDS.has(id);
+}
+
+/** Whether a forward trace's money was sent from an address a label calls sanctioned or links
+ * to crime (the view's `label_notes.senders`): such a trace follows a perpetrator's funds, so
+ * the Story never says "your" of it. A victim's own payment is sent from the victim's wallet;
+ * a label on the address they paid changes nothing here. A label, read as one: it only chooses
+ * "the" over "your". */
+export function sentFromFlagged(t: Pick<Trace, "direction" | "source">): boolean {
+  if (t.direction !== "forward") return false;
+  return (t.source.view.label_notes?.senders ?? []).some((l) => l.category === "sanctioned" || CRIME_CATEGORIES.has(l.category));
 }
 
 /** What a case's document says about an address a trace of it can reach. */

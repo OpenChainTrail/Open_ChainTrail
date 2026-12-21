@@ -218,7 +218,7 @@ export function AddressView({ address }: { address: string }) {
                           />
                         )}
                       </td>
-                      <td className="small">{formatUtc(t.time, "unconfirmed")}</td>
+                      <td className="small when">{formatUtc(t.time, "unconfirmed")}</td>
                       <td>
                         <a className="mono small nowrap" href={href({ page: "tx", txid: t.txid })} title={t.txid}>
                           {shortId(t.txid, 12, 8)}

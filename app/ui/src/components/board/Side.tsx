@@ -6,7 +6,10 @@
 // take the whole panel. Beside the Story at the Standard level the panel holds the actions only
 // (ADR-0089: the Story already tells the breakdown), with the start and the leads in a fold.
 
-import type { ReactNode, RefObject } from "react";
+import { type ReactNode, type RefObject, useEffect, useState } from "react";
+import type { VerifyRequest } from "../../api/types";
+import { recordedFor } from "../../lib/caseReportData";
+import { type VerificationRecord, verificationText } from "../../lib/caseChecks";
 import type { FactCheck } from "../../lib/factCheck";
 import type { Display } from "../../lib/graph";
 import type { BoardView } from "../../lib/boardView";
@@ -161,6 +164,7 @@ export function ResultsList({
   said: string;
 }) {
   const { target, verification, verifying } = check;
+  const recorded = useRecordedCheck(target, !verification && !verifying);
   const checkBlock = (
     <>
       {verifying && (
@@ -232,6 +236,11 @@ export function ResultsList({
         </button>
       </div>
       <PoliceStatus police={police} check={check} chain={trace.chain} />
+      {recorded && (
+        <p className="small saved-note recorded-check" role="note">
+          {verificationText(recorded)} From this case's activity log; “Verify facts” checks it again now.
+        </p>
+      )}
       {saved && <p className="small saved-note">{saved}</p>}
       {error ? <ErrorBox error={error} /> : null}
       {partial.length > 0 && (
@@ -279,4 +288,24 @@ export function ResultsList({
       <DataRecord view={trace.source.view} />
     </div>
   );
+}
+
+/** A saved trace's latest check as its case's activity log records it, while this window holds
+ * no check of its own: a trace opened from its case says it was checked, as its reports do. */
+function useRecordedCheck(target: VerifyRequest | null | undefined, wanted: boolean): VerificationRecord | null {
+  const [found, setFound] = useState<{ of: string; record: VerificationRecord } | null>(null);
+  const caseId = target?.case ?? null;
+  const trace = target?.trace ?? null;
+  const of = caseId && trace ? `${caseId}/${trace}` : null;
+  useEffect(() => {
+    if (!wanted || !caseId || !trace || !of) return;
+    let gone = false;
+    void recordedFor(caseId, trace).then((r) => {
+      if (!gone && r.recorded && r.recorded !== "unknown") setFound({ of, record: r.recorded });
+    });
+    return () => {
+      gone = true;
+    };
+  }, [wanted, caseId, trace, of]);
+  return wanted && found && found.of === of ? found.record : null;
 }

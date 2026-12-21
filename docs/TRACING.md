@@ -10,6 +10,52 @@ The app's "Why am I seeing this?" shows the same rules from `ct_trace::rules`, w
 section of this document for each and prints the thresholds from the code's constants: a rule
 changed here is changed there too (tests check the ids and the sections, not the wording).
 
+## In short
+
+This page is a map of the rest of the document. It adds no rule: every sentence below points to the section
+that holds the exact wording, and where the two differ, the section is right. For a two-page version in plain
+words, read [TRACING_SUMMARY.md](TRACING_SUMMARY.md).
+
+**What a trace is.** A trace starts from a seed (an address, a transaction, or one output or transfer) and goes
+forward (where did the funds go?) or backward (where did they come from?). It produces leads, funds at rest, dead
+ends with their reasons, the graph, and a record of what it was made with ([§1](#1-what-a-trace-produces)). It
+stops at the kinds of place listed in [§2](#2-endpoints-where-tracing-stops).
+
+**The rules, one line each.**
+- Bitcoin, common-input ownership: inputs spent together are usually one wallet, except in CoinJoins
+  ([§3.1](#31-common-input-ownership-clustering)).
+- Bitcoin, change detection: signals vote for the output that returns to the sender, and conflicting votes end
+  as Low ([§3.2](#32-change-detection)).
+- Bitcoin, CoinJoin detection: the shapes of Whirlpool-style, WabiSabi and other rounds ([§3.3](#33-coinjoin-detection)).
+- Bitcoin, service detection by behaviour: consolidation and hot-wallet spending patterns
+  ([§3.3a](#33a-service-detection-by-behaviour)).
+- Bitcoin, peel chains: a repeated small payment and large change, followed along the change
+  ([§3.4](#34-peel-chains)).
+- Bitcoin, possibly a service's payout chain: a run of quick single-coin payments at one fee rate, said as a
+  possibility beside the result and never a stop ([§3.4a](#34a-possibly-a-services-payout-chain-a-note-never-a-stop)).
+- Ethereum and Tron, the general rules: [§4](#4-ethereum-and-tron-account-heuristics); the exact rules that
+  reproduce an account trace are in [§4.5](#45-exact-rules-for-reproducing-an-account-trace).
+- Deposit addresses: an address that receives and forwards its balance to one busy wallet
+  ([§4.1](#41-deposit-address-detection)).
+- Swaps and bridges: the trace continues in the output token, and bridge deposits and withdrawals are matched to
+  the bridge's own records ([§4.3](#43-value-through-defi), [§4.4](#44-bridge-deposits-and-withdrawals)).
+- Look-alike addresses (address poisoning): stated as a fact about shared characters, never as a finding about
+  anyone ([§4.6](#46-look-alike-addresses-address-poisoning)).
+- Mixed wallets: how the traced part of a mixed balance is shared out, with the rule the trace used
+  ([§5](#5-allocation-in-mixed-wallets), exact rules in [§5.1](#51-exact-rules-on-account-chains)).
+- The exact rules of a Bitcoin trace are under [Exact rules for a Bitcoin trace](#exact-rules-for-a-bitcoin-trace).
+
+**What the confidence levels mean.** Certain is an on-chain fact. High is a deterministic protocol match or
+several strong signals that agree. Medium is one strong signal, or several weak ones that agree. Low is weak, shown
+but never followed automatically. A path is as sure as its least sure hop. An amount after mixing is an allocation,
+not a fact ([§6](#6-confidence)).
+
+**Where the checks and limits are.** Documented fund flows replayed on every test run are in
+[§7](#7-golden-cases). What the method cannot do (Monero, instant swappers, and so on) is in
+[§8](#8-known-limits). How often a decision was wrong on cases with independent ground truth is in
+[Measured error rates](#measured-error-rates), with the decisions nobody could measure listed under "Not measured".
+These rates are not the chance that a lead in your trace is right.
+
 ## 1. What a trace produces
 
 A trace starts from a **seed** (an address, a transaction, or a specific output/transfer)
@@ -941,6 +987,38 @@ of the part that made it (§2, exact rules): whether fetching that transaction i
 is decided by the first part that reached it since it was last taken from the queue. This
 decides only whether that one fetch counts against the chain allowance or needs the budget
 (past the budget, whether it is made at all); the hops counted are the route's.
+
+### 3.4a Possibly a service's payout chain (a note, never a stop)
+A wallet that pays out by machine spends one coin, pays one receiver, keeps the change, and
+spends that change in its next payment minutes later at the same fee rate. A swap service's
+or an exchange's wallet paying its customers looks like this. So does one holder paying out
+in parts by script: the 2018 Lazarus peel chain of the golden cases (§7) shows the shape many
+times. The shape cannot tell the two apart, so it is **never a stop and never above Low**
+(ADR-0098): the trace goes on as §3.4 says, no lead, amount or end changes, and the reading
+is said beside the result as a possibility with both meanings. It is not among the measured
+error rates: no source was found that states, for a set of such chains, whose they are.
+
+What it is for: if the run is a service's, the ends after it are that service's payments to
+other people, not the traced funds' ends, and the address paid just before the run is the
+one whose holder's records say what happened to the money.
+
+**Exact rule** (`ct_heuristics::btc::payout_chains`, over the transactions the trace read).
+A *link* is a confirmed transaction with exactly one input and exactly two outputs that are
+not OP_RETURN. A link *follows* another when its input spends an output of the other, its
+block time is not earlier and at most 3,600 seconds later, and its fee rate is the other's
+to within 2% (|fee₁ × vsize₂ − fee₂ × vsize₁| × 100 ≤ 2 × fee₁ × vsize₂, the earlier one
+first). A *run* starts at a link that does not follow the transaction that created its input
+and goes on while exactly one link follows its last transaction. It counts when it has at
+least 4 transactions and the transaction that created its first input is among those read
+and has another fee rate than the run's first link by the same test (a run whose paying
+transaction was not read says nothing).
+
+**When it is said** (`ct_service::payout_chain`): on a forward trace, for each such run, the
+leads whose route holds the paying transaction directly followed by the run's first
+transaction are "reached through the run"; the run is said when their amounts together are
+at least 5% of the traced amount, the largest first, and a run all of whose leads are
+already under a run said is left out. The note names the address paid, the run's length and
+its longest gap.
 
 ## 4. Ethereum and Tron (account) heuristics
 

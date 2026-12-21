@@ -109,16 +109,24 @@ export function pointMenu(c: MenuContext): Menu {
     else if (!c.follow.full)
       work.push({
         action: "follow",
-        label: "Follow from here",
+        label: "Follow from here, on this board",
         title: `${c.next.label} and draw it on from this point, as a trace of its own with its own leads and facts check${c.next.title ? `. ${c.next.title}` : ""}`,
       });
   }
-  if (c.next) work.push({ action: "trace", label: c.follow ? `${c.next.label}, on its own page` : c.next.label, href: c.next.href, ...(c.next.title ? { title: c.next.title } : {}) });
+  if (c.next) work.push({ action: "trace", label: c.follow ? ownPageLabel(c.next.label) : c.next.label, href: c.next.href, ...(c.next.title ? { title: c.next.title } : {}) });
   if (c.caseOpen && (c.address || c.txid)) work.push({ action: "finding", label: "Add to a finding…" });
   if (c.address && c.addressHref) work.push({ action: "address", label: "Open address", href: c.addressHref });
   if (c.address || c.txid) work.push({ action: "copy", label: c.address ? "Copy the address" : "Copy the transaction id" });
   if (work.length) menu.push(work);
   return menu;
+}
+
+/** A next trace's link where "Follow from here, on this board" is offered beside it: it opens a
+ * page of its own. The label's own words (a lead of several transfers says so) are kept. */
+export function ownPageLabel(label: string): string {
+  return label.startsWith("Trace onward from here")
+    ? `${label.replace("Trace onward from here", "Start a new trace from here")} (new page)`
+    : `${label} (new page)`;
 }
 
 /** The items in the order the arrow keys go through them. */

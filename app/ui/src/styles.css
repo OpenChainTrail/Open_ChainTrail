@@ -579,6 +579,7 @@ p {
 /* ---- controls ---------------------------------------------------------------------------- */
 
 .btn {
+  max-width: 100%;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1658,7 +1659,7 @@ table.ledger a:hover,
   flex: 1 1 auto;
   max-height: none;
 }
-.side.details-full .side-scroll {
+.side.details-full:has(.side-details .details) .side-scroll {
   display: none;
 }
 .side-scroll {
@@ -1789,7 +1790,7 @@ table.ledger a:hover,
     overflow: visible;
     box-shadow: none;
   }
-  .side.details-full .side-scroll {
+  .side.details-full:has(.side-details .details) .side-scroll {
     display: grid;
   }
   .details-size {
@@ -2751,6 +2752,8 @@ div.imported-trace {
 .view-bar {
   flex: none;
   display: flex;
+  /* A narrow board wraps the Snip button, its hint and Export under the tabs: no tab is ever covered. */
+  flex-wrap: wrap;
   align-items: stretch;
   min-width: 0;
   background: var(--surface);
@@ -2758,7 +2761,8 @@ div.imported-trace {
 }
 
 .view-bar > .view-tabs {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
+  max-width: 100%;
   border-bottom: none;
 }
 
@@ -3399,7 +3403,7 @@ table.route-table tr.route-cross td {
 }
 /* No bar where there is nothing to share: no selection, or its details at full height. */
 .side-details:not(:has(.details)) + .splitter,
-.side.details-full > .splitter {
+.side.details-full:has(.side-details .details) > .splitter {
   display: none;
 }
 @media (min-width: 901px) {
@@ -6481,4 +6485,21 @@ a.mono,
    the board below takes the rest. */
 .workspace:has(> .retrace-ask) {
   grid-template-rows: auto auto 1fr;
+}
+
+/* A button in the details panel shrinks to the panel and wraps its words. */
+.details .btn {
+  white-space: normal;
+  text-align: left;
+}
+
+/* A date or time in a table cell stays on one line. */
+td.when {
+  white-space: nowrap;
+}
+
+/* A host name is one word: it never breaks inside. */
+td.host {
+  white-space: nowrap;
+  overflow-wrap: normal;
 }

@@ -20,7 +20,7 @@ import { Amount, ErrorBox } from "../components/bits";
 import { isKeyRequired, onKeysChanged } from "../lib/keys";
 import { FoldedForm, RetraceAsk } from "../components/FoldedForm";
 import { asksBeforeRetrace, runningText, waitNote } from "../lib/formFold";
-import { askedHere } from "../lib/linkIntent";
+import { askedHere, noteIntent } from "../lib/linkIntent";
 import { TraceBoard, type ViewState, savedViewState } from "../components/TraceBoard";
 import { CHAIN_NAMES, isEvm, knownDecimals, NATIVE, sameAsset } from "../lib/assets";
 import { partialNotes } from "../lib/export";
@@ -140,7 +140,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
   );
 
   const run = useCallback(
-    async (f: FormState, fresh = false) => {
+    async (f: FormState, fresh = false, pressed = false) => {
       let decimals = decimalsFor(f, txRef.current);
       if (decimals === null && f.min.trim()) {
         // A link with a minimum for an unknown token: the transaction says its decimals.
@@ -182,6 +182,11 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
       };
       const current = parseRoute(window.location.hash);
       const url = href({ page: "atrace", chain, params: target });
+      // Whether the person asked for this trace here, now: a button of this page, or the link that
+      // led here. Read before the address bar takes the trace's full link, which is spelled
+      // differently from the link clicked (limits, direction), and noted under the new spelling so
+      // a second look within the moment answers the same.
+      const asked = fresh || pressed || askedHere(window.location.hash);
       let restoreState: ViewState | null = null;
       if (current.page === "atrace" && current.params && sameAccountTrace(current.params, target)) {
         restoreState = savedViewState();
@@ -189,6 +194,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
       } else {
         history.pushState(null, "", url);
       }
+      if (asked) noteIntent(url);
       // Listed on the start page (the address bar changed without a page change).
       const listed = recentEntry({ page: "atrace", chain, params: target });
       const limits = customLimits(f, f.token.trim() ? "of the token" : NATIVE[chain].symbol);
@@ -230,7 +236,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
             again = true;
           }
         }
-        if (!v && !fresh && !tasks.find(work) && asksBeforeRetrace(askedHere(window.location.hash), false, isMock && !asksInDemo())) {
+        if (!v && !fresh && !tasks.find(work) && asksBeforeRetrace(asked, false, isMock && !asksInDemo())) {
           // Not asked for in this window just now, and its result is not held: the form filled in,
           // with "Trace" to press; nothing is sent unasked.
           setAskAgain(true);
@@ -387,7 +393,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
     const m = BigInt(r.min_amount) / 10n;
     const min = formatUnits(m > 0n ? m : 1n, r.seed_asset.decimals, 0);
     const current = parseRoute(window.location.hash);
-    void run({ ...fromParams(current.page === "atrace" ? current.params : null), min });
+    void run({ ...fromParams(current.page === "atrace" ? current.params : null), min }, false, true);
   };
 
   return (
@@ -534,7 +540,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
           <p className="continuation" role="note">
             <strong>As of block {formatInt(form.asOf)}:</strong> movements in later blocks are ignored, so funds are shown
             where they were then. Address activity, contract checks and labels are today's.{" "}
-            <button type="button" className="btn subtle" disabled={running} onClick={() => void run({ ...form, asOf: undefined })}>
+            <button type="button" className="btn subtle" disabled={running} onClick={() => void run({ ...form, asOf: undefined }, false, true)}>
               Trace on today's chain instead
             </button>
           </p>
@@ -571,7 +577,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
               type="button"
               className="btn subtle"
               disabled={running}
-              onClick={() => void run({ ...form, share: undefined, mixed: undefined, ...(form.more ? { more: form.more.map((m) => ({ hash: m.hash, to: m.to })) } : {}) })}
+              onClick={() => void run({ ...form, share: undefined, mixed: undefined, ...(form.more ? { more: form.more.map((m) => ({ hash: m.hash, to: m.to })) } : {}) }, false, true)}
             >
               {shared > 0 ? "Trace the whole transfers instead" : "Trace the whole transfer instead"}
             </button>
@@ -631,17 +637,22 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         canvasEmpty={
           <div className="canvas-empty">
             <div>
-              <h2>Follow a payment on {CHAIN_NAMES[chain]}</h2>
-              <p>Enter a transaction hash, then choose the transfer to follow.</p>
-              <details className="fold">
-                <summary>How it works</summary>
-                <p>
-                  Choose the address the transfer paid, and the token if it was not {NATIVE[chain].symbol}. ChainTrail replays
-                  each address's history in order and follows the money until it reaches an exchange, a contract or another
-                  service, or until the limits you set. Swaps continue in the asset received.
-                </p>
-                <p>Easiest: open a transaction from the search at the top and use “Where it went” on one of its transfers.</p>
-              </details>
+              {/* A not-found says what it found where the prompt would be: the prompt is left out then. */}
+              {!(isNotFound(error) && failedId) && (
+                <>
+                <h2>Follow a payment on {CHAIN_NAMES[chain]}</h2>
+                <p>Enter a transaction hash, then choose the transfer to follow.</p>
+                <details className="fold">
+                  <summary>How it works</summary>
+                  <p>
+                    Choose the address the transfer paid, and the token if it was not {NATIVE[chain].symbol}. ChainTrail replays
+                    each address's history in order and follows the money until it reaches an exchange, a contract or another
+                    service, or until the limits you set. Swaps continue in the asset received.
+                  </p>
+                  <p>Easiest: open a transaction from the search at the top and use “Where it went” on one of its transfers.</p>
+                </details>
+                </>
+              )}
               <ErrorBox error={error} />
               {isNotFound(error) && failedId && <OtherChains id={failedId} chain={chain} />}
             </div>

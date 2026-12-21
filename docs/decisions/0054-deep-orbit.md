@@ -1,6 +1,6 @@
 # 0054: Deep Orbit, the one 3D scene
 
-**Status:** Proposed (2026-12-16)
+**Status:** Accepted (2026-12-16)
 
 ## Context
 ADR-0043 gave the board a 3D tab with two scenes, Skyline and Orbits, chosen by the owner from a

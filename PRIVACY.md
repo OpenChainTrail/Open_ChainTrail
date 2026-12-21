@@ -4,17 +4,23 @@ ChainTrail is a desktop app with no server of its own. **The project collects no
 account, no analytics, no telemetry, no crash reports, and no update check of its own accord (it
 asks for the latest version only when you press "Check for a newer version", below).
 
-One short lookup starts by itself: when a trace ends at a deposit address that a service empties
-and no label names, the app reads one step further (the sweep, and the wallet it went into) from
-the same services the trace asked, about the next transaction. It is listed with the running work
-and can be stopped there.
+Two short lookups start by themselves, both to the services the trace itself asks:
+
+- When a trace ends at a deposit address that a service empties and no label names, the app reads
+  one step further (the sweep, and the wallet it went into), about the next transaction. It is
+  listed with the running work and can be stopped there.
+- When a forward trace of a token its issuer can freeze (USDT, for one) is on screen, the app
+  reads the address the traced payment went to, once while it runs: what it holds now and
+  whether it is frozen. This also happens when you open such a trace again later: one you saved
+  in a case, or one in a case file you imported. The chain's reader then sees that address.
 
 ## What stays on your computer
 
 - Your case files, notes, findings, bookmarks, activity log, saved traces and their evidence,
   the details you give for a report's first page (a name, a reference, your own address, what
   happened: in the case file, or for a trace outside a case only until the app closes),
-  your own labels and the cache of chain data, in the app's data folder. On Linux and macOS the
+  your own labels, the cache of chain data and the last finished traces with the facts they read
+  (so a result you did not save is still there when you start the app again), in the app's data folder. On Linux and macOS the
   app makes that folder, and each folder and file it creates in it, readable by your user account
   only; on Windows it sits in your own profile.
 - Your API keys (Alchemy, Infura, TronGrid, Tronscan), in `settings.json` in the same folder.
@@ -88,7 +94,7 @@ planned.
 
 Settings → *Forget my data* deletes the cache of chain data (with any copy of a damaged cache
 that ChainTrail moved aside, `cache.broken-…`), empties the log file (and its one older copy),
-and clears the list of recent lookups and the answers held in memory for evidence bundles. Your keys, the proxy, your case files and
+deletes the last finished traces kept to be shown again (the `recent` folder), and clears the list of recent lookups and the answers held in memory for evidence bundles. Your keys, the proxy, your case files and
 your own labels are kept: delete a case from its page, or delete its file from the `cases` folder the app names, and remove one of
 your labels on the Labels page. A label you remove is gone from the disk: your labels file is written without a backup copy.
 The log file holds no addresses or transaction hashes in its warnings, and is kept under 2 MiB

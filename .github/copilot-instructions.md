@@ -17,3 +17,5 @@ Copilot.
 - Say so plainly when something could not be checked. Never tick a box for a check you did not run.
 - "Pick up" and "hand over" from the owner mean the routines of those names in `AGENTS.md`. With no task
   given, do "pick up".
+- On Windows, never put a pull request's or an issue's text on the command line: PowerShell reads a backtick inside
+  double quotes as an escape and the text loses its code marks. Write it to a file and pass `--body-file`.

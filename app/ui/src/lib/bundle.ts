@@ -52,6 +52,8 @@ export interface BundleParts {
   made: Date;
   /** `report.pdf`: the report as "Save report (PDF)" makes it. */
   pdf: Uint8Array;
+  /** `report.html`: the same report as one web page, readable by a screen reader. */
+  html: string;
   /** `trace.json`: the result as "Save report (JSON)" writes it. */
   json: string;
   /** `leads.csv`: the leads as "Save leads (CSV)" writes them. */
@@ -227,6 +229,8 @@ export function bundleReadme(p: BundleParts): string {
     "----------------------",
     "  report.pdf",
     "      The report on this trace, as \"Save report (PDF)\" makes it.",
+    "  report.html",
+    "      The same report as a web page, readable by a screen reader.",
     "  trace.json",
     "      The trace's result and its record: every lead with its basis, the settings, the",
     "      data source and the label data used.",
@@ -325,6 +329,7 @@ export function bundleFiles(p: BundleParts): { files: [string, Uint8Array][]; fi
   const files: [string, Uint8Array][] = [
     ["README.txt", enc.encode(bundleReadme(p))],
     ["report.pdf", p.pdf],
+    ["report.html", enc.encode(p.html)],
     ["trace.json", enc.encode(p.json)],
     // A byte-order mark so spreadsheet programs read the file as UTF-8, as the CSV export does.
     ["leads.csv", enc.encode("\uFEFF" + p.leads)],

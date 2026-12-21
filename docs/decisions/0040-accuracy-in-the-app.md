@@ -1,6 +1,6 @@
 # 0040: Accuracy shown in the app and in reports
 
-**Status:** Proposed (2026-12-11)
+**Status:** Accepted (2026-12-11)
 
 ## Context
 The owner's goal is a tracing tool anyone can use and trust. Trust has to be visible: a user

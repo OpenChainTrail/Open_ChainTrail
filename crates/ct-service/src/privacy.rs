@@ -40,7 +40,12 @@ impl AppService {
     pub fn data_forget(&self) -> Result<ForgetView> {
         // Traces held to be shown again are lookups too, and so are the answers held as
         // received for evidence bundles (ADR-0072).
-        self.recent.clear();
+        self.recent.clear().map_err(|e| {
+            ServiceError::internal(format!(
+                "a finished trace kept to be shown again could not be deleted: {}",
+                e.kind()
+            ))
+        })?;
         self.evidence.forget_answers();
         let cache_rows = match &self.store {
             Some(store) => Some(store.clear().map_err(|e| {

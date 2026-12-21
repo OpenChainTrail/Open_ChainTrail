@@ -27,6 +27,7 @@ const STARTS = [
 // The recorded Tron trace of a documented case, backward (fixtures/tron_trace_sdny.json).
 const SDNY =
   "chain=tron&hash=80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6&to=TVmYFoST9AGCoxryWJCfMSa6wB2fzkqm2d&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&dir=backward&hops=3";
+const BTC_TX = "fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264";
 const TRACE = `chain=ethereum&hash=${STARTS[0][0]}&to=${STARTS[0][1]}&dir=forward&token=${USDT}&more=${STARTS.slice(1)
   .map((s) => s.join("~"))
   .join(",")}`;
@@ -108,7 +109,7 @@ try {
   const cardText = ((await card.textContent()) ?? "").replace(/\s+/g, " ");
   check(/Counted at another start/.test(cardText) && /This money came from one of the trace's starts and went into a payment that is itself another start\./.test(cardText), "its card says what it is, in the words of the rule");
   check(
-    (await card.locator("[data-act=follow]").count()) === 0 && (await card.getByRole("link", { name: /Trace (onward|further)/ }).count()) === 0,
+    (await card.locator("[data-act=follow]").count()) === 0 && (await card.getByRole("link", { name: /Trace (onward|further)|Start a new trace/ }).count()) === 0,
     "its card offers no trace onward",
   );
 
@@ -211,6 +212,28 @@ try {
     await cold.locator(".retrace-ask button").click();
     check(await cold.waitForSelector(".story-headline", { timeout: 30000 }).then(() => true, () => false), "\"Trace\" then runs it");
     await cold.close();
+  }
+
+  // A trace asked for in this window starts by itself, also where an opened link would ask
+  // (&ask=1): the link clicked and the trace's full link are spelled differently, and the
+  // press still counts.
+  {
+    const warm = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const ran = async (what) => {
+      const done = await warm.waitForSelector(".story-headline", { timeout: 30000 }).then(() => true, () => false);
+      check(done && (await warm.locator(".retrace-ask").count()) === 0, `${what} starts the trace without asking again`);
+    };
+    await warm.goto(`${BASE}/?mock=1&ask=1#/ethereum/tx/${STARTS[0][0]}`);
+    await warm.waitForSelector('.follow-box [data-act="follow"]', { timeout: 15000 });
+    await warm.locator('.follow-box [data-act="follow"]').first().click();
+    await ran("\"Follow it\" on a transaction page");
+    await warm.goto(`${BASE}/?mock=1&ask=1#/`);
+    await warm.locator('a[aria-label^="Run trace"]').first().click();
+    await ran("the start page's \"Run trace\"");
+    await warm.goto(`${BASE}/?mock=1&ask=1#/tx/${BTC_TX}`);
+    await warm.locator("a", { hasText: "Trace the payment to" }).first().click();
+    await ran("Bitcoin's \"Trace the payment to\"");
+    await warm.close();
   }
 
   check(errors.length === 0, `no errors in the page${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);

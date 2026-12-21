@@ -12,14 +12,21 @@ import { type ReportSection, type TraceContext, traceReport } from "./report";
 import { scenePicture } from "./scenePicture";
 import { sceneInReports } from "./scenePref";
 
-/** Saves an HTML report on one trace: the blocks of its PDF report. `log` as for `exportTracePdf`. */
-export async function exportTraceHtml(view: AnyTrace, ctx: TraceContext = {}, log?: { case: string; trace: string }): Promise<string> {
+/** The HTML report on one trace as text (the report that is saved, and the evidence bundle's). */
+export async function traceReportHtml(view: AnyTrace, ctx: TraceContext = {}, log?: { case: string; trace: string }): Promise<string> {
   const t = toTrace(view);
   const recorded = log && !ctx.verification ? await recordedFor(log.case, log.trace) : {};
   const doc = traceReport(t, { ...ctx, ...recorded, scene: sceneInReports() ? await scenePicture(t) : null });
+  return renderHtml(doc);
+}
+
+/** Saves an HTML report on one trace: the blocks of its PDF report. `log` as for `exportTracePdf`. */
+export async function exportTraceHtml(view: AnyTrace, ctx: TraceContext = {}, log?: { case: string; trace: string }): Promise<string> {
+  const t = toTrace(view);
+  const html = await traceReportHtml(view, ctx, log);
   const seed = fileSeed(t).split(/[^0-9a-zA-Z]+/).filter(Boolean);
   const name = reportFileName(["chaintrail-report", ...(t.chain === "bitcoin" ? [] : [t.chain]), t.direction, seed[0]?.slice(0, 16) ?? "trace"], "html");
-  const result = await download(name, renderHtml(doc), "text/html;charset=utf-8");
+  const result = await download(name, html, "text/html;charset=utf-8");
   await logReport(log?.case, `Report on saved trace ${log?.trace ?? ""} saved (HTML)`, result);
   return result;
 }

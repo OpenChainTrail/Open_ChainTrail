@@ -1,6 +1,6 @@
 # 0057: Replaying an imported trace to check its result, not only its facts
 
-**Status:** Proposed (2026-12-18). Until it is decided, the wording below under "Now" is in force.
+**Status:** Accepted (2026-12-18). Built as part B of ADR-0088: "Verify facts" makes a saved trace's result again from its facts (`ct-service/src/remake.rs`) and the mark is cleared only when the result is the same.
 
 ## Context
 A case file can be imported from another computer (ADR-0013). Its traces come with their result
@@ -35,7 +35,7 @@ imported traces, so only a re-run clears it; (c) word the mark for what is true 
 another ChainTrail version whose engine gives a different report keeps its mark for good, which
 the wording above names.
 
-## Consequences (if accepted)
+## Consequences
 - `ct-service` gains a replay step after "Verify facts" for imported traces (the replay provider
   the short-trace tests use), and a comparison that leaves out only the record of what the
   report was made with (app version, data source, time: TRACING.md §1 point 5).

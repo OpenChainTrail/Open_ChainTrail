@@ -9,7 +9,7 @@ import { asksInDemo, call, isMock, startTrace } from "../api/client";
 import { Btc, ErrorBox } from "../components/bits";
 import { FoldedForm, RetraceAsk } from "../components/FoldedForm";
 import { asksBeforeRetrace, runningText, waitNote } from "../lib/formFold";
-import { askedHere } from "../lib/linkIntent";
+import { askedHere, noteIntent } from "../lib/linkIntent";
 import { TraceBoard, type ViewState, savedViewState } from "../components/TraceBoard";
 import { ChainSwitch } from "../components/account";
 import { partialNotes } from "../lib/export";
@@ -78,7 +78,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
   const runId = useRef(0);
 
   /** `fresh`: asked for with the Trace button, so never answered from this window's memory. */
-  const run = useCallback(async (f: FormState, fresh = false) => {
+  const run = useCallback(async (f: FormState, fresh = false, pressed = false) => {
     const req = toRequest(f);
     if ("message" in req) {
       setErrorField(req.field);
@@ -111,6 +111,11 @@ export function TraceView({ params }: { params: TraceParams | null }) {
     };
     const current = parseRoute(window.location.hash);
     const url = href({ page: "trace", params: target });
+    // Whether the person asked for this trace here, now: a button of this page, or the link that
+    // led here. Read before the address bar takes the trace's full link, which is spelled
+    // differently from the link clicked (limits, direction), and noted under the new spelling so
+    // a second look within the moment answers the same.
+    const asked = fresh || pressed || askedHere(window.location.hash);
     // Reopening the same trace (Back, Forward, reload) keeps what was on screen.
     let restore: ViewState | null = null;
     if (current.page === "trace" && current.params && sameTrace(current.params, target)) {
@@ -119,6 +124,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
     } else {
       history.pushState(null, "", url);
     }
+    if (asked) noteIntent(url);
     // Listed on the start page (the address bar changed without a page change).
     const listed = recentEntry({ page: "trace", params: target });
     const limits = customLimits(f);
@@ -161,7 +167,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
           again = true;
         }
       }
-      if (!v && !fresh && !tasks.find(work) && asksBeforeRetrace(askedHere(window.location.hash), false, isMock && !asksInDemo())) {
+      if (!v && !fresh && !tasks.find(work) && asksBeforeRetrace(asked, false, isMock && !asksInDemo())) {
         // Not asked for in this window just now, and its result is not held: the form filled in,
         // with "Trace" to press; nothing is sent unasked.
         setAskAgain(true);
@@ -295,7 +301,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
     if (!view) return;
     const min = Math.max(1, Math.floor(view.report.min_amount / 10));
     const current = parseRoute(window.location.hash);
-    void run({ ...fromParams(current.page === "trace" ? current.params : null), minBtc: formatBtc(min, 8) });
+    void run({ ...fromParams(current.page === "trace" ? current.params : null), minBtc: formatBtc(min, 8) }, false, true);
   };
 
   // Every output of a transaction with likely change: the payment to trace instead (ADR-0081),
@@ -391,7 +397,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
           <p className="continuation" role="note">
             <strong>As of block {formatInt(form.asOf)}:</strong> spends in later blocks are ignored, so funds are shown where
             they were then. Address activity (busy-wallet checks) and labels are today's.{" "}
-            <button type="button" className="btn subtle" disabled={running} onClick={() => void run({ ...form, asOf: undefined })}>
+            <button type="button" className="btn subtle" disabled={running} onClick={() => void run({ ...form, asOf: undefined }, false, true)}>
               Trace on today's chain instead
             </button>
           </p>
@@ -426,7 +432,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
               type="button"
               className="btn subtle"
               disabled={running}
-              onClick={() => void run({ ...form, share: undefined, mixed: undefined })}
+              onClick={() => void run({ ...form, share: undefined, mixed: undefined }, false, true)}
             >
               Trace the whole output instead
             </button>
@@ -476,15 +482,20 @@ export function TraceView({ params }: { params: TraceParams | null }) {
         canvasEmpty={
           <div className="canvas-empty">
             <div>
-              <h2>Follow a payment</h2>
-              <p>Enter a transaction id above.</p>
-              <details className="fold">
-                <summary>How it works</summary>
-                <p>
-                  To follow one payment, add the output number or the address it paid. ChainTrail follows the money until it
-                  reaches an exchange, a mixer or another service, or until the limits you set.
-                </p>
-              </details>
+              {/* A not-found says what it found where the prompt would be: the prompt is left out then. */}
+              {!(isNotFound(error) && failedId) && (
+                <>
+                <h2>Follow a payment</h2>
+                <p>Enter a transaction id above.</p>
+                <details className="fold">
+                  <summary>How it works</summary>
+                  <p>
+                    To follow one payment, add the output number or the address it paid. ChainTrail follows the money until it
+                    reaches an exchange, a mixer or another service, or until the limits you set.
+                  </p>
+                </details>
+                </>
+              )}
               <ErrorBox error={error} />
               {isNotFound(error) && failedId && <OtherChains id={failedId} chain="bitcoin" />}
             </div>

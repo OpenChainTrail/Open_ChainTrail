@@ -18,9 +18,11 @@ export function WhoSees() {
         services below, and each one sees the addresses and transactions it is asked about and your internet address
         (or your proxy's, below). A service asked with your own free API key can also tie those requests to your
         account and shows them in its dashboard. Nothing else is sent: not your cases, notes, findings or labels.
-        One short lookup starts by itself: when a trace ends at a deposit address that a service empties and no
-        label names, ChainTrail reads one step further from the same services, listed with the running work, where
-        you can stop it.
+        Two short lookups start by themselves, both to the services the trace itself asks. When a trace ends at a
+        deposit address that a service empties and no label names, ChainTrail reads one step further, listed with
+        the running work, where you can stop it. And when a forward trace of a token its issuer can freeze is on
+        screen, also a saved or imported one opened again, it reads the address the payment went to once: what it
+        holds now and whether it is frozen.
       </p>
       {AREAS.map((area) => (
         <div key={area} id={privacyAnchor(area)} style={{ display: "grid", gap: 4 }}>
@@ -38,7 +40,7 @@ export function WhoSees() {
                 row.hosts.map((h, i) => (
                   <tr key={`${row.action}-${h.host}`}>
                     <td>{i === 0 ? row.action : ""}</td>
-                    <td className="mono">{h.host}</td>
+                    <td className="mono host">{h.host}</td>
                     <td>
                       {h.what}
                       {h.key === "required" && " (with your API key)"}
@@ -173,8 +175,9 @@ export function ForgetSection() {
     <section className="panel" style={{ display: "grid", gap: 12 }} aria-labelledby="forget">
       <h2 id="forget">Forget my data</h2>
       <p className="small" style={{ maxWidth: "75ch" }}>
-        Deletes what ChainTrail keeps on its own: the cache of everything read from the chains, the log file, and the
-        list of recent lookups. Your API keys, the proxy, your case files and your own labels are kept.
+        Deletes what ChainTrail keeps on its own: the cache of everything read from the chains, the log file, the
+        last finished traces it keeps to show again, and the list of recent lookups. In a web browser, the pages you
+        opened stay in the browser's own history: clear that there, or use a private window. Your API keys, the proxy, your case files and your own labels are kept.
       </p>
       {!asking && (
         <div>

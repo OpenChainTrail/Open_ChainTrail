@@ -103,3 +103,22 @@ sources. Decision 4's mark and warning apply backward too:
    records say whose account sent the payment.
 
 No rule of the engine changed. Tests: `components/DetailsPanel.test.ts`, `e2e/story.e2e.mjs`.
+
+## Addendum (2026-12-21): a holder is named only where one party took nearly all of it
+
+Decision 2 named any address labelled as an exchange one step on as the service that likely runs the
+deposit address, and with several said "one of them likely runs" it. That reasoning holds for a sweep and
+for nothing else: a service gathers a deposit into a wallet of its own, so one party takes nearly all of
+it. A payment split among several recipients is not that. A service paying its customers looks the same,
+and the exchanges among the recipients are where other people withdrew to. A reader would send a records
+request to the wrong company.
+
+1. The look names a likely holder only where one labelled exchange took at least 90% of what the short
+   trace followed, one step on (`SWEEP_HOLDER_PERCENT` in `lib/nextSteps.ts`).
+2. Otherwise it says who was paid, each with its share, and that this does not show who runs the deposit
+   address; the service stays unnamed. The one line under the headline says the same ("paid on to several
+   places"), and the result is not marked as reached.
+3. An end's own "What you can do now" on such a short trace follows the same rule: the exchange is asked
+   about its own deposit, never as the holder of the address before it.
+
+No rule of the engine changed. Tests: `lib/nextSteps.test.ts`, `lib/autoLook.test.ts`.

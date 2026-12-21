@@ -207,7 +207,7 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
                   <title>{text}</title>
                   <rect className="transit-hit" x={x - 6} y={y - 6} width={w + 12} height={h + 12} />
                   {pill}
-                  <text className="transit-label" x={tx} y={ty} dy={vertical ? "0.35em" : 0} textAnchor={vertical ? "end" : "middle"}>
+                  <text className="transit-label" aria-hidden="true" x={tx} y={ty} dy={vertical ? "0.35em" : 0} textAnchor={vertical ? "end" : "middle"}>
                     <tspan className="transit-share">{shown}</tspan>
                   </text>
                 </g>
@@ -236,7 +236,7 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
                   {glyph ? <path d={glyph} /> : st.style === "unexplored" ? <circle cx="12" cy="12" r="7" strokeDasharray="3 3" /> : <circle cx="12" cy="12" r="5" className="solid" />}
                 </g>
                 {vertical ? (
-                  <text className="transit-label" x={gx} y={gy + side * 24} textAnchor="middle" dy="0.35em">
+                  <text className="transit-label" aria-hidden="true" x={gx} y={gy + side * 24} textAnchor="middle" dy="0.35em">
                     <tspan className="transit-share">{shown}</tspan>
                     {names && (
                       <tspan x={gx} dy={side * 16} className="transit-name">
@@ -245,7 +245,7 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
                     )}
                   </text>
                 ) : (
-                  <text className="transit-label" x={gx + side * 16} y={gy} dy={stacked ? "-0.3em" : "0.35em"} textAnchor={backward ? "end" : "start"}>
+                  <text className="transit-label" aria-hidden="true" x={gx + side * 16} y={gy} dy={stacked ? "-0.3em" : "0.35em"} textAnchor={backward ? "end" : "start"}>
                     <tspan className="transit-share">{shown}</tspan>
                     {stacked ? (
                       <tspan x={gx + side * 16} dy="1.25em" className="transit-name">

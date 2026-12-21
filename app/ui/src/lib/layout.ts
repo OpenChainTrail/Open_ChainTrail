@@ -11,6 +11,8 @@ export interface Layout {
   sideHidden: boolean;
   /** The most of the panel's height the details of a selection take, in percent. */
   details: number;
+  /** The details of a selection take the whole panel (the list of leads is folded away); on unless turned off. */
+  detailsFull: boolean;
   /** Advanced level, investigator board (ADR-0041 point 9): a second view under the graph, so the
    * graph and the route table or the timeline are seen at once; null: the graph alone. */
   under: UnderView | null;
@@ -48,7 +50,7 @@ export const UNDER_MAX = 70;
 export const UNDER_STEP = 5;
 export const UNDER_DEFAULT = 40;
 
-export const DEFAULT_LAYOUT: Layout = { side: null, sideHidden: false, details: DETAILS_DEFAULT, under: null, underSize: UNDER_DEFAULT, minimap: true };
+export const DEFAULT_LAYOUT: Layout = { side: null, sideHidden: false, details: DETAILS_DEFAULT, detailsFull: true, under: null, underSize: UNDER_DEFAULT, minimap: true };
 
 const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
 
@@ -78,6 +80,7 @@ export function parseLayout(text: string | null): Layout {
       side: number(v.side) ? clampSide(v.side) : null,
       sideHidden: v.sideHidden === true,
       details: number(v.details) ? clampDetails(v.details) : DETAILS_DEFAULT,
+      detailsFull: v.detailsFull !== false,
       under: v.under === "route" || v.under === "timeline" ? v.under : null,
       underSize: number(v.underSize) ? clampUnder(v.underSize) : UNDER_DEFAULT,
       minimap: v.minimap !== false,

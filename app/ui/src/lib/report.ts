@@ -13,6 +13,7 @@
 // are laid out as a PDF (`pdf.ts`) or written as an HTML file (`html.ts`).
 
 import { busyStartNote, busyStartReportLines } from "./busyStart";
+import { payoutChainNotes } from "./payoutChain";
 import { type FreezeReading, freezeRouteBlocks } from "./freezeRoute";
 import { lookalikeReportLines } from "./lookalike";
 import { FACT_CHECKS, NOT_A_PROMISE, factCheckLine, itemsForRules, rateText } from "./accuracy";
@@ -446,6 +447,33 @@ export function busyStartBlocks(t: Trace): Block[] {
   ];
 }
 
+/** ADR-0098: the trace went on through what is possibly a service's payout chain. The run is
+ * read from the transactions; whose it is, is not, and both readings are printed. After the
+ * answer, whose ends it speaks of. */
+export function payoutChainBlocks(t: Trace): Block[] {
+  return payoutChainNotes(t).flatMap((n): Block[] => {
+    const c = n.found.claim;
+    return [
+      { kind: "heading", level: 2, text: "Possibly a service on the way" },
+      { kind: "text", text: n.short, style: "warn" },
+      ...n.means.map((text): Block => ({ kind: "text", text })),
+      {
+        kind: "fields",
+        rows: [
+          { label: "Address paid", value: n.found.address, mono: true },
+          { label: "Paid by transaction", value: n.found.paid_in, mono: true },
+          { label: "Run starts at", value: n.found.first, mono: true },
+        ],
+      },
+      {
+        kind: "text",
+        text: c.kind === "inference" ? `Inferred from the shape of the transactions (confidence ${c.confidence}); no label names this address here and this is not a finding about who owns it.` : "",
+        style: "small",
+      },
+    ];
+  });
+}
+
 /** One trace: what was traced, what it was made with, the accounting, every lead and its
  * path, and the investigator's notes. */
 export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
@@ -464,6 +492,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   out.push(...statBlocks(t, factsFigure(ctx)));
   out.push(...busyStartBlocks(t));
   if (!ctx.answered) out.push(...answerBlocks(t));
+  out.push(...payoutChainBlocks(t));
   out.push(...listingBlocks(t));
   out.push(...freezeRouteBlocks(t, ctx.freeze));
   // The investigator's pictures, by what they show (ADR-0075): a main route's after it, the 3D

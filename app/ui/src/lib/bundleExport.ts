@@ -11,6 +11,7 @@ import type { AnyTrace } from "./graph";
 import { toTrace } from "./model";
 import { commitment, bytesHex, hexBytes } from "./ots";
 import { traceReportPdf } from "./pdfExport";
+import { traceReportHtml } from "./htmlExport";
 import { mainRouteTxids } from "./reportParts";
 import type { TraceContext } from "./report";
 import { zipStored } from "./xlsx";
@@ -53,6 +54,7 @@ export async function exportBundle(
     subject: meta.settings,
     made,
     pdf: await traceReportPdf(view, { ...ctx, verification: verification ?? undefined }, log),
+    html: await traceReportHtml(view, { ...ctx, verification: verification ?? undefined }, log),
     json: jsonExportText(t, verification, s, made),
     leads: leadsCsvWithProvenance(t, meta),
     facts,
