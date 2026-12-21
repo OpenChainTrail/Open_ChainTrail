@@ -21,6 +21,43 @@ export function shownRows(rows: readonly TxBrief[], outOnly: boolean): TxBrief[]
   return outOnly ? rows.filter(isPaymentOut) : [...rows];
 }
 
+export interface OlderBatch {
+  transactions: readonly TxBrief[];
+  more: boolean;
+}
+
+export interface OlderSearch {
+  rows: TxBrief[];
+  more: boolean;
+  pages: number;
+  found: boolean;
+  stopped: boolean;
+}
+
+/** Load older pages one at a time until a payment out is found, the history ends, or Stop. */
+export async function findOlderPayments(
+  initial: readonly TxBrief[],
+  load: (after: string) => Promise<OlderBatch>,
+  shouldStop: () => boolean = () => false,
+): Promise<OlderSearch> {
+  let rows = [...initial];
+  let more = true;
+  let pages = 0;
+  while (!shouldStop()) {
+    const last = rows[rows.length - 1];
+    if (!last) return { rows, more: false, pages, found: false, stopped: false };
+    const batch = await load(last.txid);
+    pages++;
+    rows = mergeRows(rows, batch.transactions);
+    more = batch.more;
+    if (shownRows(batch.transactions, true).length > 0) {
+      return { rows, more, pages, found: true, stopped: false };
+    }
+    if (!more) return { rows, more: false, pages, found: false, stopped: false };
+  }
+  return { rows, more, pages, found: false, stopped: true };
+}
+
 /** "Showing the 50 most recent of 250 transactions", and what the filter leaves of them. */
 export function listNote(loaded: number, total: number, more: boolean, outOnly: boolean, shown: number): string {
   const base = !more

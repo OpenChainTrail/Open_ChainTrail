@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { call } from "../api/client";
 import type { LabelView, TxBrief } from "../api/types";
 import { SourceLine } from "../components/Advanced";
 import { Btc, CategoryTag, ErrorBox, Id, Loading, Meter, useLoad } from "../components/bits";
 import { Why } from "../components/Why";
-import { listNote, mergeRows, shownRows } from "../lib/addressPage";
+import { findOlderPayments, listNote, mergeRows, shownRows } from "../lib/addressPage";
 import { TickBar } from "../components/TickBar";
 import { bitcoinPlan, bitcoinTickable } from "../lib/tickStarts";
 import { formatInt, formatUtc, shortId } from "../lib/format";
@@ -96,6 +96,11 @@ export function AddressView({ address, own = false }: { address: string; own?: b
   const [more, setMore] = useState(false);
   const [moreError, setMoreError] = useState<unknown>(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  /** Automatically seek older payment-out rows only until found, stopped, or the history ends. */
+  const [findingPayments, setFindingPayments] = useState(false);
+  const [searchedPages, setSearchedPages] = useState(0);
+  const [stoppedSearching, setStoppedSearching] = useState(false);
+  const stopFindingPayments = useRef(false);
   /** Only the rows that spent from the address. */
   const [outOnly, setOutOnly] = useState(false);
   /** Payments ticked to trace together (ADR-0095), by transaction id. */
@@ -105,7 +110,14 @@ export function AddressView({ address, own = false }: { address: string; own?: b
     setMoreError(null);
     setMore(data?.more ?? false);
     setTicked(new Set());
+    setFindingPayments(false);
+    setSearchedPages(0);
+    setStoppedSearching(false);
+    stopFindingPayments.current = false;
   }, [data]);
+  useEffect(() => () => {
+    stopFindingPayments.current = true;
+  }, [address]);
   const rows = data ? mergeRows(data.transactions, older) : [];
   const plan = bitcoinPlan(address, rows, ticked);
   const tick = (txid: string, on: boolean) =>
@@ -129,6 +141,31 @@ export function AddressView({ address, own = false }: { address: string; own?: b
       setMoreError(e);
     } finally {
       setLoadingMore(false);
+    }
+  };
+  const findPaymentsOut = async () => {
+    stopFindingPayments.current = false;
+    setFindingPayments(true);
+    setSearchedPages(0);
+    setStoppedSearching(false);
+    setMoreError(null);
+    try {
+      const result = await findOlderPayments(
+        rows,
+        async (after) => {
+          const v = await call("btc_address", { address, pages: 2, after });
+          setOlder((o) => mergeRows(o, v.transactions));
+          setMore(v.more);
+          setSearchedPages((n) => n + 1);
+          return { transactions: v.transactions, more: v.more };
+        },
+        () => stopFindingPayments.current,
+      );
+      setStoppedSearching(result.stopped);
+    } catch (e) {
+      setMoreError(e);
+    } finally {
+      setFindingPayments(false);
     }
   };
   return (
@@ -191,6 +228,31 @@ export function AddressView({ address, own = false }: { address: string; own?: b
                 {listNote(rows.length, data.summary.tx_count, more, outOnly, shown.length)}
                 {rows.some(bitcoinTickable) ? " Tick payments in to trace several together." : ""}
               </p>
+              {outOnly && more && shown.length === 0 && (
+                <div className="actions" style={{ marginTop: 8 }}>
+                  {findingPayments ? (
+                    <>
+                      <button type="button" className="btn subtle" onClick={() => { stopFindingPayments.current = true; }}>
+                        Stop looking
+                      </button>
+                      <p className="small muted" role="status">
+                        Searched {formatInt(searchedPages)} older page{searchedPages === 1 ? "" : "s"}.
+                      </p>
+                    </>
+                  ) : (
+                    <button type="button" className="btn" onClick={() => void findPaymentsOut()}>
+                      Find older payments out
+                    </button>
+                  )}
+                </div>
+              )}
+              {outOnly && !findingPayments && searchedPages > 0 && shown.length === 0 && (
+                <p className="small muted" role="status">
+                  {stoppedSearching
+                    ? `Stopped after ${formatInt(searchedPages)} older page${searchedPages === 1 ? "" : "s"}.`
+                    : `Searched ${formatInt(searchedPages)} older page${searchedPages === 1 ? "" : "s"}; no payment out found.`}
+                </p>
+              )}
               <table className="ledger">
                 <thead>
                   <tr>

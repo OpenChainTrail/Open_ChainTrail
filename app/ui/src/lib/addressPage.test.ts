@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { TxBrief } from "../api/types";
-import { isPaymentOut, listNote, mergeRows, shownRows } from "./addressPage";
+import { findOlderPayments, isPaymentOut, listNote, mergeRows, shownRows } from "./addressPage";
 
 const row = (txid: string, net: number): TxBrief => ({ txid, height: 1, time: 1, net, fee: 0, inputs: 1, outputs: 1 });
 
@@ -24,5 +24,32 @@ describe("the Bitcoin address page's list", () => {
     expect(listNote(4, 4, false, true, 1)).toBe("All 4 transactions: 1 of them is a payment out.");
     // The count can lag behind what was loaded (new transactions): never "50 of 48".
     expect(listNote(50, 48, true, false, 50)).toBe("The 50 most recent transactions.");
+  });
+
+  it("loads older pages once in order until a payment out is found", async () => {
+    const loaded = [row("b", 5), row("c", 1)];
+    let after = "";
+    const result = await findOlderPayments([row("a", 5)], async (txid) => {
+      after = txid;
+      return { transactions: loaded, more: false };
+    });
+    expect(after).toBe("a");
+    expect(result.rows.map((r) => r.txid)).toEqual(["a", "b", "c"]);
+    expect(result.pages).toBe(1);
+    expect(result.found).toBe(false);
+  });
+
+  it("stops at the first older payment out and stops on request", async () => {
+    const stop = vi.fn(() => false);
+    const found = await findOlderPayments([row("a", 5)], async () => ({ transactions: [row("b", -5)], more: true }), stop);
+    expect(found.found).toBe(true);
+    expect(found.pages).toBe(1);
+
+    let stopNow = false;
+    const stopped = await findOlderPayments([row("a", 5)], async () => {
+      stopNow = true;
+      return { transactions: [row("b", 5)], more: true };
+    }, () => stopNow);
+    expect(stopped.stopped).toBe(true);
   });
 });
