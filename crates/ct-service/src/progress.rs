@@ -120,6 +120,8 @@ mod tests {
                     page: n,
                 }),
                 seconds_left: None,
+                percent: None,
+                waiting: None,
             },
         )
     }
@@ -191,6 +193,8 @@ mod tests {
                 checking: None,
                 reading: None,
                 seconds_left: None,
+                percent: None,
+                waiting: None,
             });
         }
         let id = Some("t1".to_string());

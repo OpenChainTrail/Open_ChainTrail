@@ -14,7 +14,7 @@
 
 use std::future::Future;
 use std::sync::{Arc, Mutex};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -51,6 +51,10 @@ struct Inner {
     dropped: u64,
     /// The answers as received, when the log keeps them.
     answers: Option<KeptAnswers>,
+    /// Requests under way now, oldest first: the source's name and when it was asked.
+    under_way: Vec<(u64, String, Instant)>,
+    /// The number the next request under way gets.
+    next: u64,
 }
 
 /// One answer as received: the bytes whose SHA-256 the request list holds.
@@ -164,6 +168,16 @@ impl RequestLog {
         }
     }
 
+    /// The source asked longest ago that has not answered yet, and how long ago that was (its
+    /// retries and pauses included): what the work waits for. `None`: no request is under way.
+    pub fn waiting(&self) -> Option<(String, Duration)> {
+        let inner = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        inner
+            .under_way
+            .first()
+            .map(|(_, name, since)| (name.clone(), since.elapsed()))
+    }
+
     /// The answers kept so far, taken out of the log (`None`: the log does not keep them).
     pub fn take_answers(&self) -> Option<KeptAnswers> {
         let mut inner = self.0.lock().unwrap_or_else(|e| e.into_inner());
@@ -189,6 +203,35 @@ tokio::task_local! {
 /// task; work it hands to another task is not noted either).
 pub async fn with_request_log<F: Future>(log: &RequestLog, work: F) -> F::Output {
     CURRENT.scope(log.clone(), work).await
+}
+
+/// A request under way in a log, until it is dropped (answered, failed or given up).
+pub(crate) struct UnderWay(Option<(RequestLog, u64)>);
+
+impl Drop for UnderWay {
+    fn drop(&mut self) {
+        if let Some((log, id)) = self.0.take() {
+            let mut inner = log.0.lock().unwrap_or_else(|e| e.into_inner());
+            inner.under_way.retain(|(i, ..)| *i != id);
+        }
+    }
+}
+
+/// Notes in the current work's log, if it has one, that `source_name` is being asked.
+pub(crate) fn asking(source_name: &str) -> UnderWay {
+    UnderWay(
+        CURRENT
+            .try_with(|log| {
+                let mut inner = log.0.lock().unwrap_or_else(|e| e.into_inner());
+                let id = inner.next;
+                inner.next += 1;
+                inner
+                    .under_way
+                    .push((id, source_name.to_string(), Instant::now()));
+                (log.clone(), id)
+            })
+            .ok(),
+    )
 }
 
 fn now_ms() -> u64 {
@@ -278,6 +321,25 @@ mod tests {
         assert_eq!(serde_json::from_str::<RequestList>(&json).unwrap(), list);
         // A plain log keeps no answer.
         assert_eq!(one.take_answers(), None);
+    }
+
+    #[tokio::test]
+    async fn the_oldest_request_under_way_is_what_the_work_waits_for() {
+        let log = RequestLog::new();
+        assert_eq!(log.waiting(), None);
+        with_request_log(&log, async {
+            let first = asking("Tronscan");
+            let second = asking("TronGrid");
+            assert_eq!(log.waiting().unwrap().0, "Tronscan");
+            drop(first);
+            assert_eq!(log.waiting().unwrap().0, "TronGrid");
+            drop(second);
+            assert_eq!(log.waiting(), None);
+        })
+        .await;
+        // Outside any log nothing is noted.
+        let _none = asking("Tronscan");
+        assert_eq!(log.waiting(), None);
     }
 
     #[tokio::test]

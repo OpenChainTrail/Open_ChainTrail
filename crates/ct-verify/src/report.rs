@@ -36,6 +36,27 @@ pub struct Tally {
     pub unverified: u32,
 }
 
+impl Tally {
+    /// What was counted since `before`.
+    pub(crate) fn since(&self, before: &Tally) -> Tally {
+        Tally {
+            checked: self.checked - before.checked,
+            proved: self.proved - before.proved,
+            agreed: self.agreed - before.agreed,
+            mismatched: self.mismatched - before.mismatched,
+            unverified: self.unverified - before.unverified,
+        }
+    }
+
+    pub(crate) fn add(&mut self, more: &Tally) {
+        self.checked += more.checked;
+        self.proved += more.proved;
+        self.agreed += more.agreed;
+        self.mismatched += more.mismatched;
+        self.unverified += more.unverified;
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Verification {
     pub chain: Chain,

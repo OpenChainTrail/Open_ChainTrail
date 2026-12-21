@@ -18,7 +18,7 @@ pub use btc::{Seed, trace_bitcoin};
 pub use graph::{GraphEdge, GraphNode, GraphView, NodeKind};
 pub use labels::{LabelLookup, MemoryLabels, NoLabels};
 pub use report::{
-    CheckStep, Direction, Flow, FlowRole, LabelSeen, Lead, LeadKind, Progress, Reading,
+    CheckStep, Direction, Flow, FlowRole, LabelSeen, Lead, LeadKind, Progress, Reading, Waiting,
     SMALL_BRANCHES_LISTED, SeedOutput, SmallBranch, StopReason, TraceConfig, TraceReport,
     TraceStats,
 };

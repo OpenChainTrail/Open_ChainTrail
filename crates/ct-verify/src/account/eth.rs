@@ -237,13 +237,23 @@ impl EthRpc {
     /// A call's `result`; its `error` as the source being unavailable.
     fn call_result(&self, v: Value, method: &str) -> Result<Value> {
         if let Some(e) = v.get("error") {
+            let source_name = self.name.clone();
+            let detail = format!(
+                "{method}: {}",
+                self.redact(e["message"].as_str().unwrap_or("error"))
+            );
+            // A node that refuses for the moment (a limit, an internal error) may answer later.
             // Pruned or archive-only history is unavailable here, not absent from the chain.
-            return Err(ProviderError::Unavailable {
-                source_name: self.name.clone(),
-                detail: format!(
-                    "{method}: {}",
-                    self.redact(e["message"].as_str().unwrap_or("error"))
-                ),
+            return Err(if matches!(e["code"].as_i64(), Some(-32005 | -32603 | 429)) {
+                ProviderError::Unavailable {
+                    source_name,
+                    detail,
+                }
+            } else {
+                ProviderError::NotHeld {
+                    source_name,
+                    detail,
+                }
             });
         }
         Ok(v["result"].clone())
@@ -271,7 +281,11 @@ impl EthRpc {
                     status,
                     body: self.redact(&body),
                 },
-                e => ProviderError::Unavailable {
+                e if e.is_transient() => ProviderError::Unavailable {
+                    source_name: self.name.clone(),
+                    detail: self.redact(&e.to_string()),
+                },
+                e => ProviderError::NotHeld {
                     source_name: self.name.clone(),
                     detail: self.redact(&e.to_string()),
                 },
@@ -479,7 +493,7 @@ impl FactSource for EthRpc {
             // Unknown here: absent from the chain only if the named block is available and
             // does not hold it.
             let Some(b) = block else {
-                return Err(ProviderError::Unavailable {
+                return Err(ProviderError::NotHeld {
                     source_name: self.name.clone(),
                     detail: format!("{hash}: not in this node's history"),
                 });
@@ -492,7 +506,7 @@ impl FactSource for EthRpc {
                     .any(|x| x.as_str().map(str::to_ascii_lowercase) == Some(hash.clone()))
             });
             if blk.is_null() || holds {
-                return Err(ProviderError::Unavailable {
+                return Err(ProviderError::NotHeld {
                     source_name: self.name.clone(),
                     detail: format!("{hash}: not in this node's transaction index"),
                 });
@@ -503,7 +517,7 @@ impl FactSource for EthRpc {
             .call("eth_getTransactionReceipt", json!([hash]))
             .await?;
         if r.is_null() {
-            return Err(ProviderError::Unavailable {
+            return Err(ProviderError::NotHeld {
                 source_name: self.name.clone(),
                 detail: format!(
                     "{hash}: no receipt here (beyond this node's history, or unconfirmed)"
@@ -524,7 +538,7 @@ impl FactSource for EthRpc {
         // Receipts before Byzantium (block 4,370,000) carry a state root, not a status: whether
         // the transaction succeeded is not in them, so it is not guessed.
         let Some(status) = r["status"].as_str() else {
-            return Err(ProviderError::Unavailable {
+            return Err(ProviderError::NotHeld {
                 source_name: self.name.clone(),
                 detail: format!("{hash}: its receipt has no status (before Byzantium)"),
             });
@@ -660,7 +674,7 @@ impl FactSource for EthRpc {
             .call("eth_getTransactionReceipt", json!([hash]))
             .await?;
         if r.is_null() {
-            return Err(ProviderError::Unavailable {
+            return Err(ProviderError::NotHeld {
                 source_name: self.name.clone(),
                 detail: format!("{hash}: no receipt here"),
             });
@@ -688,7 +702,7 @@ impl FactSource for EthRpc {
             .call("eth_getTransactionReceipt", json!([hash]))
             .await?;
         if r.is_null() {
-            return Err(ProviderError::Unavailable {
+            return Err(ProviderError::NotHeld {
                 source_name: self.name.clone(),
                 detail: format!("{hash}: no receipt here"),
             });

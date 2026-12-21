@@ -7,7 +7,12 @@
 //! picking one answer.
 
 pub mod account;
+mod answer;
 pub mod btc;
 mod report;
+mod second_try;
+
+pub use answer::AnswerFacts;
 
 pub use report::{CheckScope, Finding, Progress, Remade, Severity, Tally, Verification};
+pub use second_try::SECOND_TRY_PAUSE;

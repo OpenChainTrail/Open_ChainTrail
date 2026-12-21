@@ -73,9 +73,10 @@ impl From<ct_providers::ProviderError> for ServiceError {
         let kind = match &e {
             P::InvalidInput(_) => ErrorKind::InvalidInput,
             P::NotFound(_) => ErrorKind::NotFound,
-            P::RateLimited(_) | P::Unavailable { .. } | P::BadResponse { .. } => {
-                ErrorKind::Unavailable
-            }
+            P::RateLimited(_)
+            | P::Unavailable { .. }
+            | P::NotHeld { .. }
+            | P::BadResponse { .. } => ErrorKind::Unavailable,
             P::Rejected { .. } | P::Unsupported(_) => ErrorKind::Internal,
             P::Cancelled => ErrorKind::Cancelled,
             P::KeyRequired(_) => ErrorKind::KeyRequired,

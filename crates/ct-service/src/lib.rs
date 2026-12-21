@@ -1047,6 +1047,8 @@ impl AppService {
             checking: None,
             reading: Some(ct_trace::Reading::Finishing),
             seconds_left: None,
+            percent: None,
+            waiting: None,
         });
         // Each deposit a bridge recorded, looked up on the chain it went to (ADR-0026), and each
         // withdrawal from a rollup on Ethereum (ADR-0027).
