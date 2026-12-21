@@ -48,8 +48,10 @@ export async function findOlderPayments(
     if (!last) return { rows, more: false, pages, found: false, stopped: false };
     const batch = await load(last.txid);
     pages++;
+    const before = rows.length;
     rows = mergeRows(rows, batch.transactions);
-    more = batch.more;
+    // A page that adds nothing would be asked for again for ever.
+    more = batch.more && rows.length > before;
     if (shownRows(batch.transactions, true).length > 0) {
       return { rows, more, pages, found: true, stopped: false };
     }

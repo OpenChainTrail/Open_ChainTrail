@@ -67,7 +67,7 @@ describe("the short report (ADR-0061)", () => {
     const about = {
       ...EMPTY_ABOUT,
       name: "Case owner",
-      reference: "Police reference 2026-123",
+      reference: "Case reference 2026-123",
       own_address: "1ExampleOwnAddress",
       what_happened: "Funds were sent to an address and the victim wants the route recorded for a report.",
     };

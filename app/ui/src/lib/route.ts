@@ -328,6 +328,14 @@ export function externalHref(target: string | null | undefined): string | undefi
   }
 }
 
+/** The route with the person's word that the payment is theirs carried on (display only). */
+export function ownRoute(route: Route, own: boolean): Route {
+  if (!own) return route;
+  if (route.page === "trace") return route.params ? { ...route, params: { ...route.params, own: true } } : route;
+  if (route.page === "atrace") return route.params ? { ...route, params: { ...route.params, own: true } } : route;
+  return route;
+}
+
 export function href(route: Route): string {
   switch (route.page) {
     case "home":

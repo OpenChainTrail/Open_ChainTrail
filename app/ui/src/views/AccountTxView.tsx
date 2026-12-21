@@ -10,7 +10,7 @@ import { Amount, CopyButton, ErrorBox, Loading, useLoad } from "../components/bi
 import { CHAIN_NAMES, sameAsset } from "../lib/assets";
 import { describeMethod, formatAmount, formatInt, formatUnitsShort, formatUtc, shortId } from "../lib/format";
 import { calledText, standardMethod } from "../lib/methods";
-import { href } from "../lib/route";
+import { href, ownRoute } from "../lib/route";
 import { useAdvanced } from "../lib/level";
 import { type TxStart, startRoute, togetherPlan, txStarts } from "../lib/txStarts";
 
@@ -72,7 +72,7 @@ function TraceButtons({ chain, tx, t, own }: { chain: AccountChain; tx: View; t:
 /** The box that opens the page (as the Bitcoin page's "Which address did you pay?", ADR-0081):
  * what the transaction paid, with "Follow it" as the main action. One start: said in a
  * sentence. Several: a row each, and the ticked ones together as one trace (ADR-0095). */
-function FollowBox({ chain, tx }: { chain: AccountChain; tx: View }) {
+function FollowBox({ chain, tx, own }: { chain: AccountChain; tx: View; own: boolean }) {
   const starts = txStarts(chain, tx);
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const primary = useRef<HTMLAnchorElement>(null);
@@ -93,10 +93,10 @@ function FollowBox({ chain, tx }: { chain: AccountChain; tx: View }) {
   };
   const buttons = (s: TxStart, first: boolean) => (
     <span className="follow-actions">
-      <a ref={first ? primary : undefined} className={first ? "btn primary" : "btn"} data-act="follow" href={href(startRoute(chain, tx, s, "forward"))} title={`Follow the ${s.asset.symbol} this transaction paid to ${s.to}`}>
+      <a ref={first ? primary : undefined} className={first ? "btn primary" : "btn"} data-act="follow" href={href(ownRoute(startRoute(chain, tx, s, "forward"), own))} title={`Follow the ${s.asset.symbol} this transaction paid to ${s.to}`}>
         Follow it
       </a>
-      <a className="btn" data-act="came-from" href={href(startRoute(chain, tx, s, "backward"))} title={`Trace back where the ${s.asset.symbol} paid to ${s.to} came from`}>
+      <a className="btn" data-act="came-from" href={href(ownRoute(startRoute(chain, tx, s, "backward"), own))} title={`Trace back where the ${s.asset.symbol} paid to ${s.to} came from`}>
         Where it came from
       </a>
     </span>
@@ -143,10 +143,10 @@ function FollowBox({ chain, tx }: { chain: AccountChain; tx: View }) {
             <div className="tick-bar" role="status" aria-label="Payments ticked">
               {plan.forward && plan.backward ? (
                 <>
-                  <a className="btn primary" data-act="trace-together" href={href(plan.forward)}>
+                  <a className="btn primary" data-act="trace-together" href={href(ownRoute(plan.forward, own))}>
                     Follow these {formatInt(plan.count)} payments together
                   </a>
-                  <a className="btn" data-act="together-came-from" href={href(plan.backward)}>
+                  <a className="btn" data-act="together-came-from" href={href(ownRoute(plan.backward, own))}>
                     Where they came from
                   </a>
                   <span className="small tick-bar-line">{plan.line}</span>
@@ -197,7 +197,7 @@ export function AccountTxView({ chain, hash, own = false }: { chain: AccountChai
         <ErrorBox error={error} />
         {tx && (
           <>
-            <FollowBox chain={chain} tx={tx} />
+            <FollowBox chain={chain} tx={tx} own={own} />
             <section className="panel">
               <dl className="facts">
                 <div className="fact">

@@ -334,7 +334,7 @@ export function AddressView({ address, own = false }: { address: string; own?: b
                   ))}
                 </tbody>
               </table>
-              <TickBar plan={plan} onClear={() => setTicked(new Set())} />
+              <TickBar plan={plan} own={own} onClear={() => setTicked(new Set())} />
               <ErrorBox error={moreError} />
               {more && (
                 <button type="button" className="btn" onClick={() => void loadOlder()} disabled={loadingMore} style={{ marginTop: 10 }}>

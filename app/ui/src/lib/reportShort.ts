@@ -51,7 +51,7 @@ export const SHORT_FITS: ShortFit[] = [
   { steps: 1, services: 1 },
   // The tightest: the route in one line of words, its picture left to the full report.
   { steps: 0, services: 1 },
-  // One page less room for a service table: say that the full report holds every service.
+  // No room for the service table either: how many there are, and that the full report lists them.
   { steps: 0, services: 0 },
 ];
 
@@ -98,6 +98,13 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
     .filter((x) => isService(x.l))
     .sort((a, b) => byEquivDesc(a.l, b.l));
   const out: Block[] = [{ kind: "heading", level: 2, text: "Who to ask for records" }];
+  if (leads.length > 0 && services === 0) {
+    out.push({
+      kind: "text",
+      text: `${formatInt(leads.length)} service${leads.length === 1 ? "" : "s"} could be asked for records; the full report lists ${leads.length === 1 ? "it" : "each"} with its address, transaction and time.`,
+    });
+    return out;
+  }
   if (leads.length === 0) {
     out.push({ kind: "text", text: "The trace reached no exchange or other service that could be asked for records." });
     return out;

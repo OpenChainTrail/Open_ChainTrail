@@ -305,11 +305,13 @@ function RecentSection() {
 
 /** The start page. Its big box is the page's one search (the top bar has none here): the
  * look-up's error is said under it, not at the top of the page. */
-export function Home({ onLookup, lookupError = null }: { onLookup?: (query: string) => void; lookupError?: unknown }) {
+export function Home({ onLookup, lookupError = null }: { onLookup?: (query: string, own: boolean) => void; lookupError?: unknown }) {
   const demos = useAccountDemos();
   const keys = useKeys();
   const evmLocked = keys !== null && !keys.alchemy_key_set;
   const cardId = useId();
+  /** The person ticked "This is my own payment": the looked-up page and its traces say "your". */
+  const [own, setOwn] = useState(false);
   return (
     <div className="page">
       <div className="home">
@@ -319,12 +321,12 @@ export function Home({ onLookup, lookupError = null }: { onLookup?: (query: stri
             Paste a Bitcoin, Ethereum or Tron transaction or address. ChainTrail follows the money and shows how sure it
             is of each step.
           </p>
-          {onLookup && <Search hero onLookup={onLookup} error={lookupError} />}
+          {onLookup && <Search hero onLookup={(q) => onLookup(q, own)} error={lookupError} />}
         </header>
 
         {keys && <Readiness keys={keys} />}
 
-        <ScamStart />
+        <ScamStart own={own} onOwn={setOwn} />
 
         <RecentSection />
 

@@ -84,6 +84,22 @@ try {
   check((await scam.locator(".scam-steps > li").count()) === 3 && !(await scam.locator("details").evaluate((d) => d.open)), "it gives three steps, and where the id is in a fold");
   check(/Report for the police/.test((await scam.textContent()) ?? ""), "its last step names the report to hand over");
 
+  // ---- "Your payment" only where the person said the payment is theirs ---------------------------
+  for (const mine of [true, false]) {
+    const p = await fresh();
+    await p.goto(`${BASE}/?mock=1#/`);
+    const tick = p.locator(".scam-start").getByRole("checkbox", { name: /This is my own payment/ });
+    check(!(await tick.isChecked()), "the start page does not take a payment as the person's own by itself");
+    if (mine) await tick.check();
+    await p.locator(".home input").first().fill("26e235cb572f4241f3d6d87970baed8f169cca5b138d1b377441a4831c0ebd13");
+    await p.keyboard.press("Enter");
+    await p.locator(".follow-box [data-act=follow]").first().click();
+    await p.locator(".story-headline").waitFor({ timeout: 30000 });
+    const said = (await p.locator(".story-answer").textContent()) ?? "";
+    check(/\byour (payment|[\d,.]+ )/.test(said) === mine && /own=1/.test(await p.evaluate(() => location.hash)) === mine, `the Story ${mine ? "says" : "does not say"} "your" (${said.slice(0, 160)})`);
+    await p.close();
+  }
+
   // ---- "Not found" on one chain offers the others (ADR-0089) -------------------------------------
   {
     const p = await fresh();

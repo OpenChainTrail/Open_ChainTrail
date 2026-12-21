@@ -306,7 +306,7 @@ export function AccountAddressView({ chain, address, own = false }: { chain: Acc
                   </tbody>
                 </table>
               )}
-              <TickBar plan={plan} onClear={() => setTicked(new Set())} />
+              <TickBar plan={plan} own={own} onClear={() => setTicked(new Set())} />
               <ErrorBox error={moreError} />
               {next && (
                 <button type="button" className="btn" onClick={() => void more()} disabled={loadingMore} style={{ marginTop: 10 }}>
