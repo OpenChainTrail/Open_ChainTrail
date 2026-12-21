@@ -12,7 +12,10 @@ import ethForward from "../../fixtures/synthetic-eth_trace_forward.json";
 import ethBackward from "../../fixtures/synthetic-eth_trace_backward.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { levelViews, parseBoardView } from "./boardView";
+import { buildDisplay } from "./graph";
 import { type Trace, fromAccount, fromBtc } from "./model";
+import { clipName, traceNames } from "./names";
+import { traceMark } from "./join";
 import { BITS_MOST, MAIN_ROUTES, ORBIT_BOB, ORBIT_SWAY, ORBIT_TURN, SCENE_SHAPES, bitCount, mainRoutes, orbitAt, orbitLayout, playMoment, sceneGraph, timeAt, tourEnds, wayToStart } from "./scene3d";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
@@ -32,6 +35,29 @@ const traces: [string, Trace][] = [
 ];
 
 describe("sceneGraph", () => {
+  it.each(traces)("%s: every point name matches the Graph tab's shared name", (_, t) => {
+    const g = sceneGraph(t);
+    const names = traceNames(t);
+    const display = buildDisplay(t, {
+      minShareBp: 0,
+      simplify: false,
+      expanded: new Set(),
+      keep: new Set(),
+      keepEdges: new Set(),
+    });
+    const graphNames = new Map(
+      display.elements
+        .filter((e) => e.group === "nodes")
+        .map((e) => [String(e.data?.id), String(e.data?.label).split("\n")[0]!]),
+    );
+    g.points.forEach((p) => {
+      const shared = names.get(p.node.id) ?? p.node.label;
+      const mark = p.node.followed !== undefined ? `${traceMark(p.node.followed)} ` : "";
+      const sceneName = p.node.seed ? "Start" : `${mark}${clipName(shared)}`;
+      expect(graphNames.get(p.id)).toBe(sceneName);
+    });
+  });
+
   it.each(traces)("%s: every point is drawn once, on a tree that leads back to a start", (_, t) => {
     const g = sceneGraph(t);
     expect(g.points.length).toBe(t.graph.nodes.length);
