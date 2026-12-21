@@ -8,6 +8,8 @@ next session can continue without re-deriving context.
 - `AGENTS.md` – more than one AI works here (Claude and GitHub Copilot CLI, ADR-0097): branch names, lanes, claiming
   a task by its draft pull request, messages on GitHub, the handover note `docs/handoff/<branch>.md` kept current on
   every branch in progress; `.github/hooks/guard.*` is Copilot's seat belt (`node --test .github/hooks/guard.test.mjs`)
+  When usage is running low, or the owner says "hand over": do AGENTS.md's hand-over routine before the limit (notes
+  pushed and `released`, the rest assigned as `agents` issues); "pick up" is its other half
 - `docs/ROADMAP.md` – what is done, what is next (tick boxes as you finish items)
 - `docs/ARCHITECTURE.md` – crates and data model (`docs/HOW_A_TRACE_FLOWS.md` is the one-page way in for a
   person: keep its file and function names true when they move)

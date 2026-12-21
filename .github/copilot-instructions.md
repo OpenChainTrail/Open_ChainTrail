@@ -15,3 +15,5 @@ Copilot.
   files). When it refuses one, do not look for another way to do the same thing: write what you
   needed in the handover note.
 - Say so plainly when something could not be checked. Never tick a box for a check you did not run.
+- "Pick up" and "hand over" from the owner mean the routines of those names in `AGENTS.md`. With no task
+  given, do "pick up".
