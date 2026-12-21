@@ -37,3 +37,13 @@ not exercise. Nothing here is a label or changes a trace.
 - The one action that can still return a victim's USDT is said where they look first.
 - A forward USDT trace's Story makes one more read of the address paid (once per session).
 - "It may be a service's wallet" keeps the line from presenting the holder as the scammer.
+
+## Addendum (2026-12-21): the reading in the reports
+
+The Story reads the address paid (its balance of the token and whether the issuer's list holds it); the reports
+printed only the general sentence. A report of a forward trace of a freezable token now prints that reading
+with its time and its source: "ChainTrail read the address … on <date and time, UTC>: it held … and it was not
+on Tether's freeze list. A reading at that time …: a fact then, not now" (`freezeReading`, `freezeReadingText`
+in `lib/freezeRoute.ts`). The read is shared with the Story's (`lib/freezeRead.ts`: one request per address in
+a session); a report waits at most 8 seconds for it and otherwise says that the address was not read. The
+reading is a fact from the token's contract; it says nothing about who holds the address.

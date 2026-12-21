@@ -6,6 +6,30 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ## Unreleased (on main)
 
+**Reports and pages that say what they mean**
+- The route picture in a report is now one path from start to end, in order: the largest single path the money
+  took. Where steps or other paths are left out, the report says how many and where to find them. It used to
+  mix several paths and point to a table the short report does not have.
+- A report of a trace of a token its issuer can freeze (USDT, for one) prints what ChainTrail read at the address the payment went to: what it held,
+  whether the issuer had frozen it, and the time of that reading.
+- The first time you press "Report for the police", ChainTrail asks for the details of its first page (who
+  made it, a reference). You can skip them. Details you give before saving a trace go into the case with it.
+- An Ethereum or Tron transaction's page opens with "Follow this payment": one button where the transaction
+  moved one amount, a short list where it moved several.
+- Opening a link to a trace no longer starts the trace by itself. The page shows what it would trace and one
+  "Trace" button; nothing is sent before you press it. ChainTrail also keeps the last 16 results in memory
+  (it was 8), so going back to a result shows it again without a new trace.
+- The Route table no longer cuts its last columns off without a word: it fits where it can, and says "More
+  columns to the right" where it cannot. The transaction id field on the trace forms shows the whole id.
+- On the Story, the greyed Snip button says why beside it.
+
+**Privacy**
+- A proxy you set or change in Settings now stops every lookup until you start ChainTrail again. Before, the
+  lookups went on without the proxy until the restart.
+- "Who sees your lookups" also names two Blockstream hosts that are asked only when the program is started
+  with a Blockstream key (no setting does this).
+- Error messages name a file by its name only, never the whole path with your account's name in it.
+
 **More of the guesses are measured**
 - The Accuracy page has three new measured rows. Bitcoin change detection is measured on 1,010 payments
   where a public contract (WBTC's) states which output was the payment: of the guesses the trace uses, 7 of

@@ -55,3 +55,12 @@ Display only: no trace, rule or report changes.
   whole graph" is in the line above it.
 - Not-followed points and dimmed points are easier to see; the colours still say nothing a word beside
   them does not.
+
+## Addendum (2026-12-21): the Route table and the id field
+
+- The Route table cut its last columns off at 1024 and 1280 px with nothing saying so. In a narrow panel its
+  cells are set smaller and the time goes under the date; where columns are still out of sight, a line above
+  the table says "More columns to the right: scroll the table sideways" and the table's right edge is marked
+  (`useMoreRight` in `components/RouteView.tsx`).
+- The trace forms' transaction id field is as wide as an id (64 characters) where the row has the room, and
+  takes a row of its own where it has not, so the whole id can be read and checked.
