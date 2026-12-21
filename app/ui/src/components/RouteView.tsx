@@ -5,11 +5,13 @@
 // The rows are the lines the graph highlights for the lead (lib/routeTable.ts): choosing a
 // row selects its line, and a line chosen on the graph marks its row.
 
+import { mainRouteHops, routeLengthText } from "../lib/story";
 import { type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import { CHAIN_NAMES } from "../lib/assets";
 import { CROSS_NAMES, crossLabel } from "../lib/cross";
 import { formatShare, formatUtc, shortId } from "../lib/format";
-import { type Trace, RULE_NAMES, addressHref, assetKey, foundBySpend, txHref } from "../lib/model";
+import { type Trace, RULE_NAMES, changeAlsoEnd, addressHref, assetKey, foundBySpend, leadName, txHref } from "../lib/model";
+import { useAdvanced } from "../lib/level";
 import { hopsBeyond } from "../lib/meaning";
 import { shortLabel } from "../lib/names";
 import { type RouteEnd, type RouteRow, LONG_GAP, basisWords, days, routeTable, rowWhat } from "../lib/routeTable";
@@ -122,6 +124,7 @@ export function RouteView({
   const heading = useId();
   const scroll = useRef<HTMLDivElement>(null);
   const moreRight = useMoreRight(scroll, leadIndex);
+  const advanced = useAdvanced();
   const dragProps = useFindingDrag();
   // Built once per trace and lead, not at every render (a selection or a hover).
   const table = useMemo(() => (leadIndex !== null ? routeTable(t, leadIndex) : null), [t, leadIndex]);
@@ -159,7 +162,7 @@ export function RouteView({
     <section className="route-view" aria-labelledby={heading}>
       {map}
       <div className="route-head">
-        <h3 id={heading}>Route to: {lead.title}</h3>
+        <h3 id={heading}>Route to: {leadName(lead, advanced)}</h3>
         <p className="small">
           <Amount units={lead.amount} asset={lead.asset} /> <span className="muted">{formatShare(lead.equiv, t.shareBase)}</span>
           {/* Beside its own share, so the map's larger one for the point does not read as a contradiction. */}
@@ -175,9 +178,7 @@ export function RouteView({
             <>
               {" "}
               after{" "}
-              <Term id="hop">
-                {lead.hops} hop{lead.hops === 1 ? "" : "s"}
-              </Term>
+              <Term id="hop">{routeLengthText(lead.hops, mainRouteHops(table.rows))}</Term>
                 {hopsBeyond(lead.hops, t.config.maxHops)}
               {spend && (
                 <>
@@ -247,7 +248,7 @@ export function RouteView({
             <tbody>
               {table.rows.flatMap((r, i) => {
                 const on = selected.has(r.edge);
-                const what = rowWhat(r);
+                const what = rowWhat(r) + changeAlsoEnd(t, r.role, r.to.address);
                 const known = (
                   <>
                     <span className={r.basis === "allocation" ? "tag-allocated" : "route-fact"}>{basisWords(t, r.basis)}</span>

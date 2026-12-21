@@ -8,8 +8,8 @@ import { useMemo, useEffect, useRef, useState } from "react";
 import { formatShare, formatUnits } from "../lib/format";
 import { GLYPHS } from "../lib/glyphs";
 import { leadPath } from "../lib/graph";
-import { NODE_STYLES, leadKindName } from "../lib/meaning";
-import { type Trace, isAllocated, seedAmountAt, severalStarts } from "../lib/model";
+import { NODE_STYLES } from "../lib/meaning";
+import { type Trace, isAllocated, leadKind, seedAmountAt, severalStarts } from "../lib/model";
 import { endSpoken } from "../lib/spoken";
 import {
   type Box,
@@ -194,7 +194,7 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
     const share = formatShare(n.value, total);
     if (n.style === "other") return `${n.name === "Smaller flows" ? `Smaller flows: ${n.members.length} points` : n.name}, ${share} of the traced amount together`;
     const l = n.lead !== null ? trace.leads[n.lead] : undefined;
-    const kind = l ? `, ${leadKindName(l.kind).toLowerCase()}` : "";
+    const kind = l ? `, ${leadKind(trace, l).toLowerCase()}` : "";
     return `${n.name}${kind}: ${share} of the traced amount (${amount(n.value)})`;
   };
   // The name a screen reader gives a point that chooses a lead: the lead's marks too (the

@@ -83,7 +83,7 @@ const BTC_EXAMPLES = [
   },
   {
     title: "Silk Road “Individual X”, seized November 2020",
-    text: "Trace 69,370 BTC back to the two addresses that took it from Silk Road in 2012 (forfeiture complaint, ¶¶ 15–17).",
+    text: "Trace 69,370 BTC back to the two addresses the forfeiture complaint says received it from Silk Road (¶¶ 15–17).",
     params: {
       txid: "3f036ff88bb851b57a1e28780dbce35a6457a8b57995c095b55b3b0cf48ba9fd",
       vout: 0,

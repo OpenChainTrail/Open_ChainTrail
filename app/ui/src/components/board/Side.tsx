@@ -11,6 +11,7 @@ import type { FactCheck } from "../../lib/factCheck";
 import type { Display } from "../../lib/graph";
 import type { BoardView } from "../../lib/boardView";
 import type { Trace } from "../../lib/model";
+import { leadsCountText } from "../../lib/story";
 import { verifyPace, verifyProgressText } from "../../lib/verification";
 import type { Workspace, WorkspaceChange } from "../../lib/workspace";
 import { DataRecord } from "../Advanced";
@@ -254,7 +255,8 @@ export function ResultsList({
           {/* The Story tells the breakdown; the list is one click away. */}
           <details className="fold side-leads">
             <summary>
-              The {trace.leads.length === 1 ? "lead" : `${trace.leads.length} leads`}, one by one
+              {/* "The 18 places it went, one by one": the Standard level's words for the leads. */}
+              The {leadsCountText(trace, false).replace(/^1 /, "")}, one by one
             </summary>
             {leads}
           </details>

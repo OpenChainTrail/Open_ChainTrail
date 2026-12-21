@@ -7,17 +7,18 @@
 // in their money (`moneyAnswer`), with "amounts are shares" beside it where they are; the rest
 // of the answer in a fold.
 
-import { busyStartNote } from "../lib/busyStart";
+import { AutoLookLine, useLookShown } from "./AutoLook";
+import { busyClause, busyStartNote } from "../lib/busyStart";
 import { BusyStartNotice } from "./BusyStart";
 import { ListingNotice, StartLabelLine } from "./LabelNotes";
-import { StoryFreezeRoute } from "./FreezeRoute";
+import { StoryFreezeRoute, storyFreezeAddress } from "./FreezeRoute";
 import { useId, useMemo } from "react";
 import { formatShare, formatUnits, formatUnitsShort, formatUtcDate, shortId } from "../lib/format";
 import { nodeForLead } from "../lib/graph";
-import { type Trace, isAtStart, txHref } from "../lib/model";
+import { type Trace, leadName, txHref } from "../lib/model";
 import { STARTS_SHOWN, startText } from "../lib/starts";
 import { href } from "../lib/route";
-import { type StepBasis, type StoryStep, basisText, endHeading, sharesNote, storyAnswer, storyRoute } from "../lib/story";
+import { type Outcome, type StepBasis, type StoryStep, basisText, endHeading, plainKind, routeChoices, sharesNote, storyAnswer, storyRoute } from "../lib/story";
 import { categoryName } from "../lib/meaning";
 import { shortLabel } from "../lib/names";
 import { Amount, Basis, Id, Meter, categoryColor } from "./bits";
@@ -36,7 +37,7 @@ import {
 import { backwardSummary, nameOffer, nextSteps } from "../lib/nextSteps";
 import { useAdvanced } from "../lib/level";
 import { moneyAnswer } from "../lib/storyMoney";
-import { isDocumentedCase } from "../lib/documented";
+import { documentSays, isDocumentedCase } from "../lib/documented";
 import { listingNotes } from "../lib/labelNotes";
 
 function StepBadge({ basis }: { basis: StepBasis }) {
@@ -108,6 +109,25 @@ function Step({ trace, step, index }: { trace: Trace; step: StoryStep; index: nu
 /** Ends offered in the Story's "Route to" list. */
 const ROUTE_CHOICES = 8;
 
+/** What a bar says after its words: the name of its end, or how many ends and the largest. Not
+ * the bar's own words again (a labelled stop's bar already names it; "Not traced further back ·
+ * Not traced further back (…)" said one thing twice): then only what the name adds. */
+function outcomeNames(o: Outcome, advanced: boolean): string | null {
+  const names = advanced ? o.names : o.plainNames;
+  const first = names[0];
+  if (!first) return null;
+  if (o.named) return o.leads.length > 1 ? `${o.leads.length} ends` : null;
+  const added = /^Not (?:followed further|traced further back) \((.+)\)$/.exec(first)?.[1] ?? first;
+  return names.length === 1 ? added : `${o.leads.length} ends, largest ${first}`;
+}
+
+/** A lead's name in the "Route to" list: a stop at a labelled address keeps its first words and
+ * the label (the reason is in the end's heading below); any other long name is cut. */
+function routeChoiceName(title: string): string {
+  const stop = /^((?:Stopped at|Came from) a labelled address(?: \(low-confidence label\))?: .+?) \([^()]*\)$/.exec(title);
+  return stop ? stop[1]! : shortLabel(title);
+}
+
 export function StoryView({
   trace,
   lead: chosen,
@@ -130,19 +150,17 @@ export function StoryView({
   const story = useMemo(() => (leadIndex !== null ? storyRoute(t, leadIndex) : null), [t, leadIndex]);
   const lead = leadIndex !== null ? t.leads[leadIndex] : undefined;
   // The largest ends, and the one told, to choose a route from.
-  const choices = useMemo(() => {
-    // Money counted at another start is no end to tell a route to, unless it is the one chosen.
-    const order = t.leads.map((_, i) => i).filter((i) => !isAtStart(t.leads[i]!) || i === leadIndex).sort((a, b) => (t.leads[b]!.equiv > t.leads[a]!.equiv ? 1 : t.leads[b]!.equiv < t.leads[a]!.equiv ? -1 : a - b));
-    const top = order.slice(0, ROUTE_CHOICES);
-    if (leadIndex !== null && !top.includes(leadIndex)) top.push(leadIndex);
-    return top;
-  }, [t, leadIndex]);
+  const choices = useMemo(() => routeChoices(t, leadIndex, ROUTE_CHOICES), [t, leadIndex]);
   const node = useMemo(() => (leadIndex !== null ? nodeForLead(t, leadIndex) : undefined), [t, leadIndex]);
   const next = useMemo(() => (node && lead ? nextTrace(t, node, lead) : null), [t, node, lead]);
   const tooBusy = useMemo(() => tooBusyToFollow(t, lead), [t, lead]);
   // At an unnamed service the short look past its sweep is the main thing to try (it may name
   // an exchange); following everything onward stays beside it.
   const look = useMemo(() => (lead ? lookPastRoute(t, node, lead) : null), [t, node, lead]);
+  // The look already made by itself for the answer's lead (ADR-0077 addendum): its line is under
+  // the headline, so the button is not shown a second time at that end.
+  const lookedHere = useLookShown(t);
+  const looked = lookedHere && leadIndex !== null && leadIndex === answer.outcomes[0]?.leads[0];
   const forward = t.direction === "forward";
   const back = useMemo(() => backwardSummary(t), [t]);
   // At an end no label names, naming it from the person's own withdrawal is one of the end's
@@ -162,7 +180,11 @@ export function StoryView({
   // ADR-0089: the answer in the person's own money where the trace starts from their payment;
   // "your" at the Standard level, which speaks to the person whose payment it is, never of the
   // start page's documented cases.
-  const own = !useAdvanced() && !isDocumentedCase(t.seed);
+  const advanced = useAdvanced();
+  const own = !advanced && !isDocumentedCase(t.seed);
+  // Where the payment was of a token its issuer can freeze, the freeze route is the Story's first line.
+  const freezeFirst = past === null && storyFreezeAddress(t) !== null;
+  const says = useMemo(() => documentSays(t.seed, [...t.leads.flatMap((l) => (l.address ? [l.address] : [])), ...t.graph.nodes.flatMap((n) => (n.address ? [n.address] : []))]), [t]);
   const money = useMemo(() => moneyAnswer(t, answer, { past, own }), [t, answer, past, own]);
   const line = money?.line ?? answer.sub;
   // Whether "More about this answer" holds anything.
@@ -170,8 +192,15 @@ export function StoryView({
 
   return (
     <div className="story-view">
-      {past === "sweep" ? <LookPastBox trace={t} /> : past === "service" ? <ThroughServiceBox /> : null}
-      {busy && t.chain !== "bitcoin" && past === null && <BusyStartNotice chain={t.chain} note={busy} />}
+      {past === "sweep" ? <LookPastBox trace={t} /> : past === "service" ? <ThroughServiceBox backward={!forward} /> : null}
+      {/* A token its issuer can freeze, perhaps still at the address paid (ADR-0084): what to do today
+          comes first, its place kept while the address is read. */}
+      {freezeFirst && (
+        <div className="story-freeze-first">
+          <StoryFreezeRoute trace={t} />
+        </div>
+      )}
+      {busy && t.chain !== "bitcoin" && past === null && !freezeFirst && <BusyStartNotice chain={t.chain} note={busy} />}
       <section className="story-answer" aria-labelledby={answerHead}>
         <h2 id={answerHead} className="sr-only">
           The short answer
@@ -201,16 +230,46 @@ export function StoryView({
           </div>
         )}
         <p className="story-headline">{money?.headline ?? answer.short}</p>
+        {busy && t.chain !== "bitcoin" && freezeFirst && (
+          // The freeze route leads: the busy wallet is said in a sentence of the answer, the
+          // whole note a click away (ADR-0066 addendum).
+          <div className="story-lede">
+            <p className="story-note story-busy">{busyClause(busy, own)}</p>
+            <BusyStartNotice chain={t.chain} note={busy} folded />
+          </div>
+        )}
         {(line || shares) && (
           <div className="story-lede">
             {line && <p className="story-sub">{line}</p>}
             {shares && (
               // What is a share is said beside the answer in a word, its sentence on click.
               <details className="fold story-chip">
-                <summary>{t.chain !== "bitcoin" && t.rule === "poison" ? "Amounts are upper bounds" : "Amounts are shares"}</summary>
+                <summary>{t.chain !== "bitcoin" && t.rule === "poison" ? "Amounts are upper bounds" : advanced ? "Amounts are shares" : "Amounts are split by share"}</summary>
                 <p>{shares}</p>
               </details>
             )}
+          </div>
+        )}
+        {/* The look one step past a swept deposit address, made when the trace finished (ADR-0077 addendum). */}
+        {past === null && <AutoLookLine trace={t} />}
+        {says && (
+          // A documented case (the start page's cards): what its court document says about the
+          // addresses the trace reached, as the document's claim, never the trace's finding.
+          <div className="story-document">
+            <p className="story-note">
+              <span className="basis attribution">The document&apos;s claim</span> {says.short}
+            </p>
+            <details className="fold story-chip">
+              <summary>What the document says, address by address</summary>
+              <p className="small muted">{says.document}. A court filing is an allegation, not a judgment, and not a finding of this trace.</p>
+              <ul className="small">
+                {says.claims.map((c) => (
+                  <li key={c.address}>
+                    <Id value={c.address} short copy={false} />: {c.says}
+                  </li>
+                ))}
+              </ul>
+            </details>
           </div>
         )}
         {offer && (
@@ -225,8 +284,6 @@ export function StoryView({
             </details>
           </div>
         )}
-        {/* A token its issuer can freeze still at the address paid (ADR-0084): what to do today. */}
-        {past === null && <StoryFreezeRoute trace={t} />}
         {more && (
           <details className="fold story-more">
             <summary>More about this answer</summary>
@@ -266,10 +323,12 @@ export function StoryView({
                       </span>
                     )}
                     <strong>{o.label}</strong>
-                    <span className="muted small story-outcome-names" title={o.names.join("; ")}>
-                      {" · "}
-                      {o.names.length === 1 ? o.names[0] : `${o.leads.length} ends, largest ${o.names[0]}`}
-                    </span>
+                    {outcomeNames(o, advanced) && (
+                      <span className="muted small story-outcome-names" title={(advanced ? o.names : o.plainNames).join("; ")}>
+                        {" · "}
+                        {outcomeNames(o, advanced)}
+                      </span>
+                    )}
                   </span>
                 </button>
               </li>
@@ -295,11 +354,13 @@ export function StoryView({
               <label className="small story-route-for">
                 Route to{" "}
                 <select value={leadIndex ?? ""} onChange={(e) => onChooseLead(Number(e.currentTarget.value))}>
-                  {choices.map((i) => (
-                    <option key={i} value={i}>
-                      {isAtStart(t.leads[i]!) ? "" : `${formatShare(t.leads[i]!.equiv, t.shareBase)} · `}
-                      {shortLabel(t.leads[i]!.title)}
-                      {t.leads[i]!.address ? ` (${shortId(t.leads[i]!.address!, 6, 4)})` : ""}
+                  {choices.map((c) => (
+                    // A place's leads together (twenty coins at one source are one line).
+                    <option key={c.lead} value={c.lead}>
+                      {c.share === null ? "" : `${c.share} · `}
+                      {routeChoiceName(leadName(t.leads[c.lead]!, advanced))}
+                      {t.leads[c.lead]!.address ? ` (${shortId(t.leads[c.lead]!.address!, 6, 4)})` : ""}
+                      {c.leads.length > 1 ? ` · ${c.leads.length} ${t.chain === "bitcoin" ? "coins" : "leads"}` : ""}
                     </option>
                   ))}
                 </select>
@@ -348,18 +409,26 @@ export function StoryView({
                 <div className="story-step-body">
                   <p className="story-text">
                     <strong>
-                      {endHeading(story.end)}
+                      {endHeading({ kind: advanced ? story.end.kind : plainKind(story.end.kind, t.direction), title: advanced ? story.end.title : story.end.plain })}
                     </strong>
                   </p>
                   <p className="story-end-amount">
                     <Amount units={story.end.amount} asset={story.end.asset} /> {story.end.share !== null && <span className="muted">· {story.end.share} of the traced amount</span>}
                   </p>
+                  {story.end.place && (
+                    // One of several leads at this address: what they are together (the share the
+                    // answer and the "Route to" list say for the place).
+                    <p className="small muted story-end-place">
+                      One of {story.end.place.count} {t.chain === "bitcoin" ? "coins" : "leads"} at this address: together{" "}
+                      <Amount units={story.end.place.amount} asset={story.end.asset} />, {story.end.place.share} of the traced amount.
+                    </p>
+                  )}
                   <div className="story-meta">
                     <Basis claim={lead.claim} term />
                     <Meter confidence={story.end.confidence} term />
                   </div>
                   <div className="story-actions">
-                    {look && (
+                    {look && !looked && (
                       <a className="btn primary" href={href(look)} title={LOOK_PAST_HINT}>
                         Look one step past the sweep
                       </a>
@@ -385,14 +454,14 @@ export function StoryView({
                       </button>
                     )}
                   </div>
-                  {look && <p className="small muted story-look">{LOOK_PAST_SHORT}</p>}
+                  {look && !looked && <p className="small muted story-look">{LOOK_PAST_SHORT}</p>}
                   {/* A trace on from one of several transfers says so (ADR-0088 part C). */}
                   {next?.others?.length ? <p className="small muted">{next.caution}</p> : null}
                   {next && <OtherTransfers next={next} />}
                   {tooBusy && node && <TooBusy text={tooBusy} form={busyForm(t, node, lead)} />}
                   <details className="fold" open>
                     <summary>What this end means and what you can do</summary>
-                    <p>{story.end.meaning}</p>
+                    <p>{advanced ? story.end.meaning : story.end.meaningPlain}</p>
                     <NextStepsBlock trace={t} lead={lead} node={node} lookShown={!!look} />
                   </details>
                 </div>

@@ -14,7 +14,7 @@ import { type Provenance, leadsTable, provenance } from "./export";
 import { formatUtc, plainUnits } from "./format";
 import type { AnyTrace } from "./graph";
 import { CONFIDENCE_NAMES, categoryName, describeClaim } from "./meaning";
-import { type Trace, LABEL_PLACE_WORDS, labelPlace, labelRecord, severalStarts, toTrace, traceLabels } from "./model";
+import { type Trace, changeAlsoEnd, LABEL_PLACE_WORDS, labelPlace, labelRecord, severalStarts, toTrace, traceLabels } from "./model";
 import { isStartsNote, startRows } from "./starts";
 import { labelCaution, labelStatement } from "./labelBasis";
 import { ABOUT_HEADING } from "./reportAbout";
@@ -319,7 +319,7 @@ export function transfersTable(view: AnyTrace): Table {
           f.certain !== null && f.certain !== undefined ? plainUnits(f.certain, f.asset.decimals) : "",
         ]
       : [f.from_coin ?? "", f.to_coin ?? "", plainUnits(f.amount, 8)]),
-    flowRoleText(f.role),
+    flowRoleText(f.role) + changeAlsoEnd(t, f.role, f.to),
     f.peel ? "yes" : "",
     f.mixed_in ?? "",
     f.note ?? "",

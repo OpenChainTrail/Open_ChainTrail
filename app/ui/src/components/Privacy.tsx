@@ -18,6 +18,9 @@ export function WhoSees() {
         services below, and each one sees the addresses and transactions it is asked about and your internet address
         (or your proxy's, below). A service asked with your own free API key can also tie those requests to your
         account and shows them in its dashboard. Nothing else is sent: not your cases, notes, findings or labels.
+        One short lookup starts by itself: when a trace ends at a deposit address that a service empties and no
+        label names, ChainTrail reads one step further from the same services, listed with the running work, where
+        you can stop it.
       </p>
       {AREAS.map((area) => (
         <div key={area} id={privacyAnchor(area)} style={{ display: "grid", gap: 4 }}>

@@ -38,10 +38,18 @@ export function FreezeRouteNote({ chain, view, who }: { chain: AccountChain; vie
 
 /** In the Story of a forward trace of a token its issuer can freeze: what the address the traced
  * payment went to holds now, and whether the issuer has frozen it. */
-export function StoryFreezeRoute({ trace: t }: { trace: Trace }) {
+/** The address the Story's freeze route is read for: where a forward trace's payment of a token
+ * its issuer can freeze went. Known from the trace alone, before anything is read, so the Story
+ * can put the freeze route first and keep its place (ADR-0084 addendum). */
+export function storyFreezeAddress(t: Trace): string | null {
   const chain = t.chain === "bitcoin" ? null : t.chain;
   const token = chain ? knownToken(chain, t.seedAsset.contract) : undefined;
-  const address = t.direction === "forward" && token?.issuer ? (t.graph.nodes.find((n) => n.seed)?.address ?? null) : null;
+  return t.direction === "forward" && token?.issuer ? (t.graph.nodes.find((n) => n.seed)?.address ?? null) : null;
+}
+
+export function StoryFreezeRoute({ trace: t }: { trace: Trace }) {
+  const chain = t.chain === "bitcoin" ? null : t.chain;
+  const address = storyFreezeAddress(t);
   const [view, setView] = useState<AccountAddressView | null>(null);
   useEffect(() => {
     let live = true;
@@ -52,6 +60,14 @@ export function StoryFreezeRoute({ trace: t }: { trace: Trace }) {
     };
   }, [chain, address]);
   // An answer for another address never shows: the effect drops a read it no longer waits for.
-  if (!chain || !address || !view) return null;
+  if (!chain || !address) return null;
+  // Its place is kept while the address is read, so the answer under it does not jump when the
+  // line arrives. The line itself says nothing until then.
+  if (!view)
+    return (
+      <div className="freeze-route freeze-route-wait" role="status">
+        <p className="small muted">Reading what the address paid holds now…</p>
+      </div>
+    );
   return <FreezeRouteNote chain={chain} view={view} who={`The address ${t.starts.length > 1 ? "one of the traced payments" : "the traced payment"} went to (${shortId(address, 8, 6)})`} />;
 }

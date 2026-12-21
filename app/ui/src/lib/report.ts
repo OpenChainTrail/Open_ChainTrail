@@ -32,7 +32,7 @@ import { amountBasis, exactAmount, partialNotes, settingsText } from "./export";
 import { formatInt, formatShare, formatUnits, formatUtc, formatUtcDate } from "./format";
 import { AMBER, DANGER, MUTED, OK } from "./reportStyle";
 import type { AnyTrace } from "./graph";
-import { AT_START_NAME, CONFIDENCE_MEANING, CONFIDENCE_NAMES, atStartText, categoryName, describeClaim, leadKindName } from "./meaning";
+import { AT_START_NAME, CONFIDENCE_MEANING, CONFIDENCE_NAMES, atStartText, categoryName, describeClaim } from "./meaning";
 import { startsNote, startsTableBlocks } from "./starts";
 import {
   type MLead,
@@ -53,6 +53,7 @@ import {
   isAtStart,
   leadShare,
   severalStarts,
+  leadKind,
 } from "./model";
 import { basisTag, labelCaution, labelStatement } from "./labelBasis";
 import { CONFIDENCE_NAMES as FINDING_CONFIDENCE, recordLine } from "./memory";
@@ -651,7 +652,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
         ],
         rows: leads.map((l, i) => [
           String(i + 1),
-          `${l.title}\n${leadKindName(l.kind, t.chain)}${l.category ? `, ${categoryName(l.category)}` : ""}${l.address ? `\n${l.address}` : ""}`,
+          `${l.title}\n${leadKind(t, l)}${l.category ? `, ${categoryName(l.category)}` : ""}${l.address ? `\n${l.address}` : ""}`,
           amountText(l),
           leadShare(t, l) ?? "not a share",
           CONFIDENCE_NAMES[l.confidence],
@@ -688,7 +689,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
       out.push({
         kind: "fields",
         rows: [
-          { label: "Kind", value: `${leadKindName(l.kind, t.chain)}${l.category ? `, ${categoryName(l.category)}` : ""}` },
+          { label: "Kind", value: `${leadKind(t, l)}${l.category ? `, ${categoryName(l.category)}` : ""}` },
           ...(l.address ? [{ label: "Address", value: l.address, mono: true }] : []),
           { label: "Amount", value: amountText(l) },
           isAtStart(l)

@@ -118,7 +118,8 @@ try {
   check(/^About [\d,.]+ of the 75 BTC paid /.test(headline), `the headline says the money in the payment's own asset ("${headline}")`);
   const lede = (await page.locator(".story-answer .story-sub").textContent()) ?? "";
   check(/^That is [\d.]+% of the payment/.test(lede) && lede.split(". ").length === 1, `one sentence under it ("${lede}")`);
-  check((await page.locator(".story-answer .story-chip > summary").textContent()) === "Amounts are shares", "a chip beside it says the amounts are shares, its sentence on click");
+  const chip = (await page.locator(".story-answer .story-lede .story-chip > summary").textContent()) ?? "";
+  check(chip === "Amounts are split by share", `a chip beside it says the amounts are shares, its sentence on click ("${chip}")`);
   check(!(await page.locator(".story-answer details.story-more").evaluate((d) => d.open)), "the rest of the answer is in a fold");
   // The results panel beside the Story holds the actions; the leads are one click away.
   check(
@@ -373,13 +374,21 @@ try {
   await acct.locator(".story-headline").waitFor();
   check(/reached addresses labelled or detected as exchanges/.test(await acct.locator(".story-headline").textContent()), "an exchange reached is the headline, named as labelled or detected");
   // The freeze route (ADR-0084): USDT still at the address paid, not frozen, said in one line.
-  const freezeLine = acct.locator(".story-answer .freeze-route .callout");
+  const freezeLine = acct.locator(".story-view .freeze-route .callout");
   await freezeLine.waitFor({ timeout: 10000 }).catch(() => {});
   check(
     /^The address the traced payment went to \(.+\) holds 21,836\.00 USDT now, and it is not on Tether's freeze list\. Tether can freeze USDT at an address when the police ask/.test(
       (await freezeLine.textContent().catch(() => "")) ?? "",
     ),
     "the Story says the address paid still holds USDT, not frozen, and that Tether can freeze it when the police ask",
+  );
+  check(
+    await acct.evaluate(() => {
+      const line = document.querySelector(".story-view .freeze-route");
+      const head = document.querySelector(".story-headline");
+      return !!line && !!head && !!(line.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING);
+    }),
+    "the freeze route stands first, before the headline",
   );
   // The window never scrolls the app away (ADR-0082): after a lead is chosen in the results
   // panel and the wheel turns over the top bar, the page is the window's height, unmoved.
@@ -441,18 +450,28 @@ try {
   const busy = await fresh();
   await busy.goto(`${BASE}/?mock=1&busy=1#/`);
   await busy.locator("a.example", { hasText: "Tron: a USDT (TRC-20) payment followed onward" }).click();
-  const busyNote = busy.locator(".callout.busy-start");
-  await busyNote.waitFor();
-  const busyText = await busyNote.textContent();
+  // A payment of a token its issuer can freeze: the freeze route leads, its place kept while the
+  // address is read, and the busy wallet is a sentence of the answer with its note in a fold.
+  await busy.locator(".story-headline").waitFor();
+  const top0 = await busy.locator(".story-headline").evaluate((e) => e.getBoundingClientRect().top);
+  await busy.locator(".story-view .freeze-route .callout").waitFor({ timeout: 10000 }).catch(() => {});
+  const top1 = await busy.locator(".story-headline").evaluate((e) => e.getBoundingClientRect().top);
+  check(Math.abs(top1 - top0) <= 40, `the headline keeps its place when the freeze line arrives (moved ${Math.round(top1 - top0)}px)`);
+  check((await busy.locator(".callout.busy-start").count()) === 0, "the busy-wallet box does not stand before the freeze route");
+  const clause = (await busy.locator(".story-answer .story-busy").textContent()) ?? "";
+  check(/^These amounts are shares, because the address you paid behaves like a busy wallet \(inferred\)\.$/.test(clause), `the answer says the busy wallet in a sentence, as an inference (${clause})`);
+  const busyFold = busy.locator(".story-answer details.busy-start-fold");
+  await busyFold.locator("> summary").click();
+  const busyText = (await busyFold.textContent()) ?? "";
   check(/behaves like a service's busy wallet \(inferred\)/.test(busyText), "a busy wallet at the start is said as an inference");
   check(/2,002 transactions/.test(busyText) && /this address and this payment/.test(busyText), "with the counts and what to report");
   check(
     await busy.evaluate(() => {
-      const note = document.querySelector(".callout.busy-start");
+      const line = document.querySelector(".story-view .freeze-route");
       const head = document.querySelector(".story-headline");
-      return !!note && !!head && !!(note.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING);
+      return !!line && !!head && !!(line.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING);
     }),
-    "it stands before the headline",
+    "the freeze route stands before the headline",
   );
   if (process.env.CT_E2E_PDF_DIR) await busy.screenshot({ path: join(process.env.CT_E2E_PDF_DIR, "busy-start-story.png") });
 
@@ -531,6 +550,70 @@ try {
       const said = (await p.locator(".story-view .callout.look-past").textContent()) ?? "";
       check(/^One step past the sweep\. The payment into the deposit address.* was swept/.test(said), `the short trace says where the deposit address was swept (${said.slice(0, 160)})`);
       check(!/\bhold\b/.test((await p.locator(".story-view").textContent()) ?? ""), "it asks no one to hold the funds");
+    }
+    await p.close();
+  }
+  // ---- The look past a sweep starts by itself where the answer is an unnamed deposit address (ADR-0077 addendum) ----
+  {
+    const SWEEP =
+      "#/trace?chain=ethereum&hash=0xd4fb772dab980fe6d6d59e2f414e7b499cddd8616e6edb272316fc8e57a73635&to=0x57efff6c3ef1891662c04adfd0fb92aeda736456&dir=forward&token=0xdac17f958d2ee523a2206206994597c13d831ec7&hops=8&addrs=60&hist=2000&run=1";
+    const p = await fresh();
+    // `&sweep=1`: the demo's largest end is a deposit address no label names; `&delay`: work takes that long.
+    await p.goto(`${BASE}/?mock=1&sweep=1&delay=2500${SWEEP}`);
+    await p.waitForSelector(".story-headline", { timeout: 30000 });
+    const running = p.locator(".story-view .auto-look", { hasText: "Looking one step past the deposit address" });
+    await running.waitFor({ timeout: 10000 });
+    check((await running.locator("button", { hasText: "Stop" }).count()) === 1, "the look past the sweep starts by itself and can be stopped where it is said");
+    const listed = await p
+      .locator(".task-strip li", { hasText: "One step past the sweep, Ethereum" })
+      .waitFor({ timeout: 5000 })
+      .then(() => true, () => false);
+    check(listed, "it is listed with the running work as its own task");
+    const line = p.locator(".story-view .auto-look", { hasText: "Looked one step further" });
+    await line.waitFor({ timeout: 20000 });
+    const said = (await line.textContent()) ?? "";
+    check(/^A lead\s*Looked one step further: /.test(said.trim()), `its outcome is one line under the headline, marked a lead (${said.slice(0, 120)})`);
+    check(/not labelled either|\(a label, not proof\)|too busy/.test(said), "the line says a label as a label, or that nothing is labelled");
+    check((await p.locator(".story-actions a", { hasText: "Look one step past the sweep" }).count()) === 0, "the button is not shown a second time at that end");
+    check((await p.locator(".story-view .auto-look a", { hasText: "Open the short trace" }).count()) === 1, "the short trace itself opens from the line's fold");
+    const head = (await p.locator(".story-headline").textContent()) ?? "";
+    check(!/Looked one step/.test(head) && /no label names them/.test(head), "the trace's own answer is unchanged");
+    await p.close();
+    // Where the answer's end is named, or is a busy wallet, nothing starts.
+    const q = await fresh();
+    await q.goto(`${BASE}/?mock=1${SWEEP}`);
+    await q.waitForSelector(".story-headline", { timeout: 30000 });
+    await q.waitForTimeout(800);
+    check((await q.locator(".story-view .auto-look").count()) === 0, "no look starts where a label already names the answer's end");
+    await q.close();
+  }
+  // ---- Backward, an end at a likely service offers "Trace further back anyway", marked (ADR-0077 addendum) ----
+  {
+    const p = await fresh();
+    await p.goto(
+      `${BASE}/?mock=1#/trace?chain=tron&hash=80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6&to=TVmYFoST9AGCoxryWJCfMSa6wB2fzkqm2d&dir=backward&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&hops=3&addrs=20&hist=2000&run=1`,
+    );
+    await p.waitForSelector(".story-headline", { timeout: 30000 });
+    await openLeads(p);
+    const ends = p.locator(".lead", { hasText: "busy wallet" });
+    let link = "";
+    let title = "";
+    for (let i = 0; i < (await ends.count()) && !link; i++) {
+      await ends.nth(i).click();
+      await p.waitForTimeout(250);
+      const a = p.locator(".story-actions a", { hasText: "Trace further back anyway" });
+      if ((await a.count()) > 0) {
+        link = (await a.first().getAttribute("href")) ?? "";
+        title = (await a.first().getAttribute("title")) ?? "";
+      }
+    }
+    check(/dir=backward/.test(link) && /via=service/.test(link), "a backward end at a likely service offers “Trace further back anyway”, marked as past a service");
+    check(/pools many customers' funds/.test(title), "with the pooled-funds warning before it is pressed");
+    if (link) {
+      await p.goto(`${BASE}/?mock=1${link}`);
+      await p.waitForSelector(".story-view .callout.look-past", { timeout: 30000 });
+      const said = (await p.locator(".story-view .callout.look-past").first().textContent()) ?? "";
+      check(/^Traced further back past a service\..*the service wallet's own sources.*not where the traced money came from as separate coins/.test(said), `its result says first what lies behind a service (${said.slice(0, 120)})`);
     }
     await p.close();
   }

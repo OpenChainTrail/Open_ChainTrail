@@ -2,6 +2,7 @@
 // It is the very trace the link would open: the same request, so the trace's own page and the
 // board share the work (one task in the strip) and its result.
 
+import { plural } from "./format";
 import type { AccountTraceRequest, AccountTraceView, TraceRequest, TraceView } from "../api/types";
 import { call, startTrace } from "../api/client";
 import { fromParams as btcForm, toRequest } from "./btcForm";
@@ -55,7 +56,7 @@ export function startFollow(r: FollowRoute, what: string): Task<FollowView> | nu
   const w = followWork(r);
   if (!w) return null;
   const stopped = (v: FollowView) => v.report.leads.some((l) => l.kind.kind === "unexplored" && l.kind.stop.reason === "stopped");
-  const summary = (v: FollowView) => `${v.report.leads.length} ${v.report.leads.length === 1 ? "lead" : "leads"}`;
+  const summary = (v: FollowView) => plural(v.report.leads.length, "lead");
   const title = `${what}, ${w.chain === "bitcoin" ? "Bitcoin" : CHAIN_NAMES[(w.req as AccountTraceRequest).chain]}`;
   if (w.chain === "bitcoin")
     return tasks.start<FollowView>({

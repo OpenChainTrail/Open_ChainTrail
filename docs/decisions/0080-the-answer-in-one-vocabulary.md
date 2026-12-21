@@ -88,3 +88,33 @@ Display only: no rule of the trace, no label and no lead changes.
   the largest end comes first.
 - Short names are display only and can read alike: `distinctNames` still adds the short address where they
   do.
+
+## Addendum (2026-12-21): one name for one end, everywhere
+
+An outside reader of the Colonial Pipeline case saw the Story say that 84.92% stopped at an address labelled
+by the FBI's affidavit, while the lead list, the Route heading, the panel's summary and the line read out at
+the end said "Not followed: hop limit reached" and "0 endpoints". Decisions:
+
+1. A lead the trace did not follow past, at an address a label names, is called the same in every place:
+   "Stopped at a labelled address: <label> (hop limit reached, not followed further)", backward "Came from a
+   labelled address: … (not traced further back)"; a low-confidence label says so in the name. It is the
+   lead's title in the lists, the Route heading, "Route to", the details, the spoken summary and the reports
+   (`lib/leadNames.ts`, applied once in `lib/model.ts`). It stays "stopped at", is never an end by the trace's
+   rules, and is never counted as an exchange.
+2. The results panel's summary groups are the Story's own bars (`storyAnswer(t).outcomes`), with their words,
+   shares and colours.
+3. An end the trace found by behaviour whose address carries a label it did not stop on says the name with
+   its caveat in the title and the headline: "a busy wallet; one low-confidence source (a third-party label)
+   calls it Coinbase (possibly, not confirmed)". The end stays an inference; no confidence changes.
+4. Several leads at one address are one line in "Route to", with their share together (`routeChoices`), and
+   the board opens on the largest place, backward too.
+5. A backward headline says how far back the money was traced, then what it passed through, instead of two
+   nearly equal shares side by side.
+6. For the start page's documented cases the Story says what the court document says of the addresses the
+   trace reached, marked "The document's claim" (`documentSays` in `lib/documented.ts`), never as a finding.
+7. At the Standard level a limit and an end are said without the trade's words ("the trace stops after 3
+   steps", "Where it ended"); the exact terms stay at Advanced and in reports. A hop count that differs from
+   its main route's says both (`routeLengthText`); an output called change whose address is also an end says
+   both findings in one line (`changeAlsoEnd`).
+
+Display only: no rule of the engine changed.

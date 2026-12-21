@@ -3727,6 +3727,13 @@ kbd {
   font-size: var(--text-l);
 }
 
+/* A line under the answer that is not the trace's own: a document's claim, a look one step on. */
+.story-note {
+  color: var(--muted);
+  font-size: var(--text-m);
+  max-width: 90ch;
+}
+
 /* The one sentence under the headline and, beside it, "Amounts are shares" as a chip that opens
    its sentence in place (ADR-0089). */
 .story-lede {
@@ -3752,6 +3759,22 @@ details.fold.story-chip > summary {
 
 details.fold.story-chip[open] {
   flex-basis: 100%;
+}
+
+/* A documented case: what its court document says of the addresses reached, marked as the
+   document's claim (never the trace's finding). */
+.story-document {
+  display: grid;
+  gap: 4px;
+  max-width: 78ch;
+}
+.story-document ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+}
+.story-end-place {
+  margin: 0;
 }
 
 details.fold.story-chip > p {
@@ -5809,6 +5832,16 @@ table.ledger td.tick-cell input {
 }
 .freeze-route p {
   margin: 0;
+}
+/* First in the Story: its place is kept while the address is read, about the height of its line
+   and fold at the Story's width, so the answer below does not jump (ADR-0084 addendum). */
+.story-freeze-first > .freeze-route {
+  margin: 0 0 12px;
+  max-width: 90ch;
+}
+.freeze-route-wait {
+  min-height: 7.5em;
+  align-content: start;
 }
 
 /* A look-alike address (ADR-0059): both addresses in full, what they share strong and what

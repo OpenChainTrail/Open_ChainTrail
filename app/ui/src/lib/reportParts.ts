@@ -6,7 +6,7 @@
 import { CRIME_CATEGORIES, categoryName, describeClaim, roleText } from "./meaning";
 import { exactAmount } from "./export";
 import { formatInt, formatShare, formatUtc, formatUtcDate } from "./format";
-import { type MLead, type MRole, type Trace, isAllocated, isAtStart, severalStarts, traceHops } from "./model";
+import { type MLead, type MRole, type Trace, changeAlsoEnd, isAllocated, isAtStart, severalStarts, traceHops } from "./model";
 import { startsNote } from "./starts";
 import { type RouteEnd, type RouteRow, routeTable, rowWhat, serviceTransfers } from "./routeTable";
 import { type Outcome, outcomeGroup, routeWays, storyAnswer } from "./story";
@@ -431,7 +431,7 @@ export function transferBlocks(t: Trace): Block[] {
       f.from ?? "",
       f.to ?? "",
       `${exactAmount(t, f.amount, f.asset)}${isAllocated(t, f) ? " (allocated)" : ""}`,
-      `${flowRoleText(f.role)}${f.peel ? "; peel step" : ""}`,
+      `${flowRoleText(f.role)}${changeAlsoEnd(t, f.role, f.to)}${f.peel ? "; peel step" : ""}`,
     ]),
   });
   if (t.flows.length > flows.length)

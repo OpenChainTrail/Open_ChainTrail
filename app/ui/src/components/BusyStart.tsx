@@ -11,9 +11,35 @@ import { claimRule, reasons } from "../lib/rules";
 import { Basis, Meter } from "./bits";
 import { Why } from "./Why";
 
-export function BusyStartNotice({ chain, note }: { chain: AccountChain; note: BusyStartNote }) {
+/** `folded`: the Story said it in the answer's own sentence (`busyClause`); the whole note opens in place. */
+export function BusyStartNotice({ chain, note, folded }: { chain: AccountChain; note: BusyStartNote; folded?: boolean }) {
   const c = note.found.claim;
   const confidence = c.kind === "fact" ? "certain" : c.confidence;
+  if (folded)
+    return (
+      <details className="fold story-chip busy-start-fold">
+        <summary>About the busy wallet</summary>
+        <p>
+          <Basis claim={c} term /> <Meter confidence={confidence} term />
+        </p>
+        <p>
+          {note.short}{" "}
+          <a className="mono" href={href({ page: "aaddress", chain, address: note.found.address })} title={`Open ${note.found.address}`}>
+            {shortId(note.found.address)}
+          </a>
+        </p>
+        <p>{note.means}</p>
+        {c.kind === "inference" && (
+          <ul className="small">
+            {c.evidence.map((e) => (
+              <li key={e}>{e}</li>
+            ))}
+          </ul>
+        )}
+        <p className="small">No label names this address here. That it behaves like a service is read from its activity alone and says nothing about who owns it.</p>
+        <Why reasons={reasons(claimRule(c))} />
+      </details>
+    );
   return (
     <section className="callout busy-start" aria-label="The address paid is a busy wallet">
       <h3>

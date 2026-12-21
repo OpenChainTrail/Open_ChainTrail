@@ -47,3 +47,23 @@ on Tether's freeze list. A reading at that time …: a fact then, not now" (`fre
 in `lib/freezeRoute.ts`). The read is shared with the Story's (`lib/freezeRead.ts`: one request per address in
 a session); a report waits at most 8 seconds for it and otherwise says that the address was not read. The
 reading is a fact from the token's contract; it says nothing about who holds the address.
+
+## Addendum (2026-12-21): first in the Story, its place kept
+
+An outside reader of a Tron result met a box about a busy wallet first, then the answer, and the one line
+that asks for action today (the token is still there and can be frozen) arrived a moment later under both,
+pushing the page down.
+
+1. In the Story of a forward trace of a token its issuer can freeze, the freeze route is the first thing,
+   before the answer (`storyFreezeAddress` says from the trace alone whether there is an address to read).
+2. Its place is kept while the address is read ("Reading what the address paid holds now…", the height of
+   the line and its fold), so the headline does not move when the line arrives. Where the address holds
+   none of the token, the place closes.
+3. Where the address paid is also a busy wallet (ADR-0066), that note no longer stands above it: the answer
+   says it in a sentence, "These amounts are shares, because the address you paid behaves like a busy wallet
+   (inferred)", with the whole note (counts, what it means, what to report, the rule) in a fold beside it,
+   `busyClause` in `lib/busyStart.ts`. A trace of any other asset keeps ADR-0066's box before the answer, and
+   the reports are unchanged.
+
+Tests: `lib/busyStart.test.ts`, `e2e/story.e2e.mjs` (the freeze route before the headline, the headline's
+place kept, the sentence and its fold).

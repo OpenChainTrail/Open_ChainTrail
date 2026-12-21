@@ -352,3 +352,23 @@ role = "defendant property (named in the case caption)"
 source = "https://www.courtlistener.com/docket/73695194/"
 note = "The caption names the address. The Justice Department's release of 2026-07-31 (justice.gov/usao-ma/pr/united-states-attorneys-office-files-civil-forfeiture-action-recover-crypto-involved) calls the USDT proceeds of an online fraud that sent victims to cryptocurrency ATMs. The caption gives no chain: on Ethereum the address received USDT from July 2025. The complaint itself was not opened. An allegation, not a judgment."
 ethereum = ["0x1ea3eb07180e408d2742821aa7d94f6c06064fcd"]
+
+[[group]]
+entity = "Defendant property, United States v. Approximately 69,370 Bitcoin (N.D. Cal. 3:20-cv-07811)"
+category = "hack"
+role = "address the defendant property was seized from (caption and paragraphs 1 and 17 of a forfeiture complaint)"
+source = "https://www.justice.gov/usao-ndca/press-release/file/1334771/dl"
+note = "Complaint for forfeiture filed 2020-11-05: about 69,370 BTC \"seized from\" this address, which the complaint (paragraph 22) says a person it calls Individual X stole from the Silk Road market. The caption and paragraph 1 print the address without its last character; paragraph 17 prints it in full (\"1HQ3Go3ggs8pFnXuHVHRytPCq5fGG8Hbhx (hereafter '1HQ3')\"). The government held the funds after 2020-11-03 at another address; this one is where they were seized from."
+bitcoin = ["1HQ3Go3ggs8pFnXuHVHRytPCq5fGG8Hbhx"]
+
+[[group]]
+entity = "Silk Road (2012): addresses a forfeiture complaint says received bitcoin taken from the market"
+category = "hack"
+role = "address paragraph 15 of a forfeiture complaint names as receiving the transfers from Silk Road"
+caution = "A US forfeiture complaint says transfers to this address from Silk Road \"appear to represent Bitcoin that was stolen from Silk Road\". That is the complaint's allegation, not a judgment, and it does not say who held this address."
+source = "https://www.justice.gov/usao-ndca/press-release/file/1334771/dl"
+note = "Complaint for forfeiture, N.D. Cal. 3:20-cv-07811 (filed 2020-11-05), paragraph 15: \"54 transactions that were sent from Bitcoin addresses controlled by Silk Road, to two Bitcoin addresses: 1BADznNF3W1gi47R65MQs754KB7zTaGuYZ and 1BBqjKsYuLEUE9Y5WzdbzCtYzCiQgHqtPN totaling 70,411.46 BTC\"; paragraph 16: the transfers \"appear to represent Bitcoin that was stolen from Silk Road\"; paragraph 17: on about 2013-04-09 the two addresses sent 69,471.082201 BTC on. Both addresses are printed in full. Not defendant property themselves: addresses the complaint's account of the funds names."
+bitcoin = [
+    "1BADznNF3W1gi47R65MQs754KB7zTaGuYZ",
+    "1BBqjKsYuLEUE9Y5WzdbzCtYzCiQgHqtPN",
+]

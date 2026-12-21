@@ -251,6 +251,18 @@ export async function mockCall<K extends keyof Commands>(
             : r.rule === "poison"
               ? import("../../fixtures/synthetic-eth_trace_forward_poison.json")
               : import("../../fixtures/synthetic-eth_trace_forward.json");
+      // `&sweep=1`: the largest end is a deposit address no label names, to try the look one step
+      // past its sweep that starts by itself (ADR-0077 addendum).
+      if (!back && r.chain !== "tron" && new URLSearchParams(window.location.search).has("sweep")) {
+        const v = (await file).default as unknown as { report: { leads: Record<string, unknown>[] } };
+        return withEvidence({
+          ...v,
+          report: {
+            ...v.report,
+            leads: v.report.leads.map((l, i) => (i === 0 ? { ...l, category: "unknown_service", title: "Likely service: deposit address" } : l)),
+          },
+        } as never);
+      }
       // `&busy=1`: the start address answers as a busy wallet does (ADR-0066), to try the note.
       if (!back && new URLSearchParams(window.location.search).has("busy")) {
         const v = (await file).default as unknown as { report: { seed_to: { value: string } } };
