@@ -6,6 +6,25 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ## Unreleased (on main)
 
+### In short
+
+- **Tracing:** one trace can start from several payments. A Bitcoin transaction with likely change asks which
+  address you paid, so the payment is traced and not the change. "Look one step past the sweep" and "Trace further
+  back" past a service say that what follows are the service's own payments. Guesses about change are now measured
+  against payments the WBTC contract itself states.
+- **Labels:** more exchange wallets are named, with the dates they were listed, and every label travels with its
+  basis and its caution. The built-in address lists are stored in a smaller file and the program is smaller.
+  Where no label names an end, the page says how to find the name.
+- **Reports:** a report opens with the answer in the victim's own money, then the main route as a picture. There is
+  a short report for the police, and the evidence bundle also holds the report as a web page.
+- **Views:** a calmer screen with a theme choice, River and Route map drawn as a stream and a transit map, a
+  workspace on the graph and the 3D view, snips, "Follow from here", and a first-person ride in 3D.
+- **Safety:** "Verify facts" holds on busy addresses and says its time left. Saved case files must add up and are
+  refused in plain words when damaged. Pictures lose their hidden details and imported text is checked. SECURITY.md
+  says how to report a vulnerability privately.
+
+### In full
+
 **Reports and pages that say what they mean**
 - Details of an end chosen on the graph, the Story, the Route or the 3D view open at full height, so the
   answer and "What you can do now" are in sight without scrolling a small panel. A click in the list of ends
