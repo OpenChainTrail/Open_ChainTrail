@@ -2,23 +2,16 @@
 
 import { OtherChains, isNotFound } from "../components/OtherChains";
 import { ChangeWarning } from "../components/ChangeWarning";
-import { addRecent, recentEntry } from "../lib/recent";
 import { type FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
-import type { TraceProgress, TraceRequest, TraceView as View } from "../api/types";
-import { asksInDemo, call, isMock, startTrace } from "../api/client";
+import type { TraceRequest, TraceView as View } from "../api/types";
+import { call, startTrace } from "../api/client";
 import { Btc, ErrorBox } from "../components/bits";
 import { FoldedForm, RetraceAsk } from "../components/FoldedForm";
-import { asksBeforeRetrace, runningText, waitNote } from "../lib/formFold";
-import { askedHere, noteIntent } from "../lib/linkIntent";
-import { TraceBoard, type ViewState, savedViewState } from "../components/TraceBoard";
+import { runningText, waitNote } from "../lib/formFold";
+import { TraceBoard } from "../components/TraceBoard";
 import { ChainSwitch } from "../components/account";
-import { partialNotes } from "../lib/export";
 import { toTrace } from "../lib/model";
-import { startAutoLook } from "../components/AutoLook";
-import { finishedSummary } from "../lib/story";
-import { loadLevel } from "../lib/level";
 import { invalidProps, showFieldError } from "../lib/formError";
-import { tasks } from "../lib/tasks";
 import { extractId, formatBtc, formatElapsed, formatInt, formatUnitsShort, shortSeed } from "../lib/format";
 import {
   DEFAULT_MAX_TXS,
@@ -29,30 +22,15 @@ import {
   sameTrace,
   moreUnreadable,
 } from "../lib/route";
-import { openedTraces } from "../lib/openedTraces";
 import { type BitcoinField, DEFAULT_LIMITS, type FormState, customLimits, filledRows, fromParams, toRequest } from "../lib/btcForm";
 import { MoreBitcoinPayments } from "../components/MorePayments";
-
-/** Traces opened in this window, newest last: Back and Forward reopen them at once. */
-const recent = openedTraces<View>();
-const RECENT_MAX = 6;
-
-function plural(n: number, one: string, many = `${one}s`): string {
-  return `${n} ${n === 1 ? one : many}`;
-}
+import { useTraceRun } from "../components/traceRun";
 
 export function TraceView({ params }: { params: TraceParams | null }) {
   const [form, setForm] = useState<FormState>(() => fromParams(params));
-  const [view, setView] = useState<View | null>(null);
-  /** When the result on screen was traced, if it is shown from memory; else null. */
-  const [shownAgain, setShownAgain] = useState<number | null>(null);
-  /** A reopened trace whose result is no longer held waits for "Trace again" (review 5, m9). */
-  const [askAgain, setAskAgain] = useState(false);
-  /** The request that made the trace on screen (to save it into a case). */
-  const [shownRequest, setShownRequest] = useState<TraceRequest | null>(null);
-  const [error, setError] = useState<unknown>(null);
-  // The id of a trace that failed, for "look it up on the other chains" under a not-found (ADR-0089).
-  const [failedId, setFailedId] = useState("");
+  const page = useTraceRun<FormState, TraceRequest, View>();
+  const { shown, askAgain, error, failedId, running, progress, started, now, editing, setEditing, keepOnly, clear } = page;
+  const view = shown?.view ?? null;
   /** A problem with what was typed: shown under the form, the results stay as they were. */
   const [formError, setFormError] = useState("");
   // The field the error is about: marked, opened and focused (audit A11Y-12).
@@ -63,181 +41,59 @@ export function TraceView({ params }: { params: TraceParams | null }) {
   useEffect(() => {
     if (formError) showFieldError(formEl.current, { field: errorField, message: formError });
   }, [formError, errorField]);
-  const [running, setRunning] = useState(false);
-  const [progress, setProgress] = useState<TraceProgress | null>(null);
-  /** The budget of the trace running now, for the progress line. */
-  const [runningTxs, setRunningTxs] = useState(DEFAULT_MAX_TXS);
-  const [started, setStarted] = useState(0);
-  const [now, setNow] = useState(0);
-  /** What was on screen for the trace being shown, when it is reopened (Back, reload). */
-  const [restore, setRestore] = useState<ViewState | null>(null);
-  /** Said to screen readers when a trace finishes or fails. */
-  const [announce, setAnnounce] = useState("");
-  /** The form is open again after a run (it folds to one line once a trace is shown). */
-  const [editing, setEditing] = useState(false);
-  const runId = useRef(0);
-
   /** `fresh`: asked for with the Trace button, so never answered from this window's memory. */
-  const run = useCallback(async (f: FormState, fresh = false, pressed = false) => {
-    const req = toRequest(f);
-    if ("message" in req) {
-      setErrorField(req.field);
-      setFormError(req.message);
-      return;
-    }
-    setFormError("");
-    // Every trace gets its own history entry and a link that reproduces it: Back and
-    // Forward re-open earlier traces (instantly, from the local cache), and reloading or
-    // sharing the link shows the same results.
-    const target: TraceParams = {
-      txid: req.txid,
-      vout: req.vout ?? undefined,
-      to: req.to ?? undefined,
-      ...(req.more && req.more.length > 0
-        ? { more: req.more.map((m) => ({ txid: m.txid, ...(m.vout !== null && m.vout !== undefined ? { vout: m.vout } : {}), ...(m.to ? { to: m.to } : {}) })) }
-        : {}),
-      direction: req.direction,
-      maxHops: req.max_hops ?? undefined,
-      maxTxs: req.max_txs ?? undefined,
-      minBtc: f.minBtc.trim() || undefined,
-      checkAddresses: req.check_addresses ?? undefined,
-      share: f.share,
-      mixed: f.mixed,
-      from: f.from,
-      asOf: f.asOf,
-      look: f.look,
-      through: f.through,
-      own: f.own,
-      run: true,
-    };
-    const current = parseRoute(window.location.hash);
-    const url = href({ page: "trace", params: target });
-    // Whether the person asked for this trace here, now: a button of this page, or the link that
-    // led here. Read before the address bar takes the trace's full link, which is spelled
-    // differently from the link clicked (limits, direction), and noted under the new spelling so
-    // a second look within the moment answers the same.
-    const asked = fresh || pressed || askedHere(window.location.hash);
-    // Reopening the same trace (Back, Forward, reload) keeps what was on screen.
-    let restore: ViewState | null = null;
-    if (current.page === "trace" && current.params && sameTrace(current.params, target)) {
-      restore = savedViewState();
-      history.replaceState(history.state, "", url);
-    } else {
-      history.pushState(null, "", url);
-    }
-    if (asked) noteIntent(url);
-    // Listed on the start page (the address bar changed without a page change).
-    const listed = recentEntry({ page: "trace", params: target });
-    const limits = customLimits(f);
-    if (listed) addRecent(listed);
-    const id = ++runId.current;
-    setRunning(true);
-    // Said once; the box with the running counts is not a live region (audit A11Y-6).
-    setAnnounce("Trace started.");
-    setEditing(false);
-    setError(null);
-    // Old results never stay on screen under a new request (it may fail).
-    setView(null);
-      setShownAgain(null);
-      setAskAgain(false);
-    setProgress(null);
-    setStarted(Date.now());
-    setRunningTxs(req.max_txs ?? DEFAULT_MAX_TXS);
-    // A trace this page was showing goes on without it: it stays listed in the strip at the
-    // bottom of the window, where it can be stopped or opened again (ADR-0036 stage 6).
-    release();
-    try {
-      const key = JSON.stringify(req);
-      const work = `btc_trace:${key}`;
-      let v = !fresh ? recent.get(key) : undefined;
-      // Shown from memory (this window's or the app's): the page says so, with "Trace again".
-      let again = v !== undefined;
-      if (!v && !fresh) {
-        // It ended while no page was showing it: taken as it ended, a failure too.
-        const kept = tasks.take<View>(work);
-        if (kept && "error" in kept) throw kept.error;
-        if (kept) v = kept.value;
-      }
-      if (!v && !fresh && !tasks.find(work)) {
-        // Its link opened again (a reload, a new window): the app still holds the finished
-        // result, so nothing is read a second time. A partial result is traced anew.
-        const earlier = await call("btc_trace_recall", req).catch(() => null);
-        if (id !== runId.current) return;
-        if (earlier && partialNotes(earlier).length === 0) {
-          v = earlier;
-          again = true;
-        }
-      }
-      if (!v && !fresh && !tasks.find(work) && asksBeforeRetrace(asked, false, isMock && !asksInDemo())) {
-        // Not asked for in this window just now, and its result is not held: the form filled in,
-        // with "Trace" to press; nothing is sent unasked.
-        setAskAgain(true);
-        setEditing(true);
-        setAnnounce("This link names a trace whose result is not held here. Nothing has been read: press Trace to run it.");
+  const start = page.run;
+  const run = useCallback(
+    async (f: FormState, fresh = false, pressed = false) => {
+      const req = toRequest(f);
+      if ("message" in req) {
+        setErrorField(req.field);
+        setFormError(req.message);
         return;
       }
-      if (!v) {
-        // Started here, or joined where the same trace is already running.
-        const t = tasks.start<View>({
-          key: work,
-          kind: "trace",
+      setFormError("");
+      const params: TraceParams = {
+        txid: req.txid,
+        vout: req.vout ?? undefined,
+        to: req.to ?? undefined,
+        ...(req.more && req.more.length > 0
+          ? { more: req.more.map((m) => ({ txid: m.txid, ...(m.vout !== null && m.vout !== undefined ? { vout: m.vout } : {}), ...(m.to ? { to: m.to } : {}) })) }
+          : {}),
+        direction: req.direction,
+        maxHops: req.max_hops ?? undefined,
+        maxTxs: req.max_txs ?? undefined,
+        minBtc: f.minBtc.trim() || undefined,
+        checkAddresses: req.check_addresses ?? undefined,
+        share: f.share,
+        mixed: f.mixed,
+        from: f.from,
+        asOf: f.asOf,
+        look: f.look,
+        through: f.through,
+        own: f.own,
+        run: true,
+      };
+      const limits = customLimits(f);
+      await start(
+        f,
+        {
+          req,
+          command: "btc_trace",
+          target: { page: "trace", params },
+          same: (r) => r.page === "trace" && r.params !== null && sameTrace(r.params, params),
+          id: req.txid,
+          budget: req.max_txs ?? DEFAULT_MAX_TXS,
           // The limits that are not the defaults are part of its name: the same payment traced
           // twice with different limits is two lines in the strip.
-          title: `${listed?.label ?? "Trace"}, Bitcoin${limits.length ? ` (${limits.join(", ")})` : ""}`,
-          href: url,
-          run: (onProgress) => startTrace("btc_trace", req, onProgress),
-          stopped: (r) => r.report.leads.some((l) => l.kind.kind === "unexplored" && l.kind.stop.reason === "stopped"),
-          summary: (r) => plural(r.report.leads.length, "lead"),
-        });
-        setStarted(t.started);
-        setProgress(t.progress());
-        const unwatch = t.watch((p) => id === runId.current && setProgress(p));
-        held.current = { stop: t.stop, unwatch };
-        try {
-          v = await t.result;
-        } finally {
-          if (held.current?.unwatch === unwatch) release();
-        }
-      }
-      if (id !== runId.current) return;
-      const stopped = v.report.leads.some((l) => l.kind.kind === "unexplored" && l.kind.stop.reason === "stopped");
-      recent.delete(key);
-      // A partial trace (stopped, or branches lost to data errors) is shown but not kept for
-      // reopening: Back or reload traces it again.
-      if (partialNotes(v).length === 0) recent.set(key, v);
-      if (recent.size > RECENT_MAX) recent.delete(recent.keys().next().value!);
-      setRestore(restore);
-      setView(v);
-      setShownAgain(again ? (v.generated_at ?? null) : null);
-      setShownRequest(req);
-      setAnnounce(finishedSummary(toTrace(v), stopped, loadLevel() === "advanced"));
-      // ADR-0077 addendum: where the answer is a swept deposit address, the look one step past it
-      // starts by itself, as its own task; shown again from memory, only a look already held.
-      startAutoLook(toTrace(v), !again && partialNotes(v).length === 0);
-    } catch (e) {
-      if (id === runId.current) {
-        setError(e);
-        setFailedId(req.txid);
-        setAnnounce("The trace failed; the reason is shown under the form.");
-      }
-    } finally {
-      if (id === runId.current) setRunning(false);
-    }
-  }, []);
-  /** The running trace this page is showing: how to stop it, and how to let go of it. */
-  const held = useRef<{ stop: () => void; unwatch: () => void } | null>(null);
-  const release = () => {
-    held.current?.unwatch();
-    held.current = null;
-  };
-  // Leaving the page lets go of a running trace without stopping it: it stays in the strip
-  // (closing or reloading the window stops everything, `App.tsx`).
-  useEffect(
-    () => () => {
-      runId.current += 1;
-      release();
+          title: (listed) => `${listed ?? "Trace"}, Bitcoin${limits.length ? ` (${limits.join(", ")})` : ""}`,
+          start: (onProgress) => startTrace("btc_trace", req, onProgress),
+          recall: () => call("btc_trace_recall", req),
+        },
+        fresh,
+        pressed,
+      );
     },
-    [],
+    [start],
   );
 
   // Start immediately when opened from a "Trace…" link.
@@ -252,21 +108,14 @@ export function TraceView({ params }: { params: TraceParams | null }) {
     }
     if (params?.run) {
       void run(f);
-    } else if (!params) {
-      // A fresh trace page: drop the previous result. A trace still running goes on in the strip.
-      runId.current += 1;
-      release();
-      setRunning(false);
-      setView(null);
-      setError(null);
+    } else if (params) {
+      // A link that names a trace without running it: another trace's result never stays under it.
+      const req = toRequest(f);
+      keepOnly("message" in req ? null : req);
+    } else {
+      clear();
     }
-  }, [params, run]);
-
-  useEffect(() => {
-    if (!running) return;
-    const t = setInterval(() => setNow(Date.now()), 500);
-    return () => clearInterval(t);
-  }, [running]);
+  }, [params, run, keepOnly, clear]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -296,7 +145,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
   const elapsed = (now - started) / 1000;
   const pace =
     progress && elapsed >= 5 && progress.txs_examined >= 5 ? progress.txs_examined / elapsed : null;
-  const left = pace && progress ? Math.max(0, runningTxs - progress.txs_examined) / pace : null;
+  const left = pace && progress ? Math.max(0, page.budget - progress.txs_examined) / pace : null;
   // Many small branches were not followed: trace again with a tenth of the minimum.
   const lowerMinimum = () => {
     if (!view) return;
@@ -320,17 +169,17 @@ export function TraceView({ params }: { params: TraceParams | null }) {
       </button>
       <h1 className="sr-only">Trace</h1>
       <p className="sr-only" role="status" aria-live="polite">
-        {announce}
+        {page.announce}
       </p>
       {askAgain && !running && <RetraceAsk onRun={() => void run(form, true)} />}
-      {trace && !running && !editing && !formError ? (
+      {trace && shown && !running && !editing && !formError ? (
         <FoldedForm
-          facts={{ chain: "Bitcoin", direction: form.direction, id: form.txid.trim(), to: form.to.trim() || null, vout: form.vout.trim() ? Number(form.vout.trim()) : null, more: filledRows(form).length, amount: `${formatUnitsShort(trace.seedAmount, trace.seedAsset.decimals)} ${trace.seedAsset.symbol}` }}
+          facts={{ chain: "Bitcoin", direction: shown.form.direction, id: shown.form.txid.trim(), to: shown.form.to.trim() || null, vout: shown.form.vout.trim() ? Number(shown.form.vout.trim()) : null, more: filledRows(shown.form).length, amount: `${formatUnitsShort(trace.seedAmount, trace.seedAsset.decimals)} ${trace.seedAsset.symbol}` }}
           onEdit={() => {
             setEditing(true);
             requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".trace-form input")?.focus());
           }}
-          again={shownAgain !== null ? { tracedAt: shownAgain, run: () => void run(form, true) } : null}
+          again={shown.again !== null ? { tracedAt: shown.again, run: () => void run(shown.form, true) } : null}
         >
           {changeWarning}
         </FoldedForm>
@@ -480,10 +329,10 @@ export function TraceView({ params }: { params: TraceParams | null }) {
       <TraceBoard
         trace={trace}
         own={form.own === true}
-        save={view && shownRequest ? { kind: "bitcoin", request: shownRequest, view } : null}
+        save={shown ? { kind: "bitcoin", request: shown.req, view: shown.view } : null}
         running={running}
         error={error}
-        restore={restore}
+        restore={page.restore}
         onLowerMinimum={running ? undefined : lowerMinimum}
         canvasEmpty={
           <div className="canvas-empty">
@@ -516,7 +365,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
                 {runningText(
                   "bitcoin",
                   progress && { read: progress.txs_examined, waiting: progress.pending, leads: progress.leads },
-                  runningTxs,
+                  page.budget,
                 )}
               </span>
               <span className="small">{waitNote("bitcoin")}</span>
@@ -529,7 +378,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
                   .
                 </span>
               )}
-              <button type="button" className="btn" onClick={() => held.current?.stop()}>
+              <button type="button" className="btn" onClick={() => page.stop()}>
                 Stop and show what was found
               </button>
             </div>

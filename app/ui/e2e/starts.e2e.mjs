@@ -236,6 +236,38 @@ try {
     await warm.close();
   }
 
+  // A link to another trace that does not run by itself (the start page's recent list, Back to
+  // it) never leaves the earlier trace's result under it, on either trace page.
+  {
+    const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const other = "4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b";
+    const line = () => p.locator(".fold-text").innerText();
+    await p.goto(`${BASE}/?mock=1#/trace?txid=${other}&dir=forward`);
+    await p.waitForSelector(".trace-form input[name=txid]");
+    await p.fill(".trace-form input[name=txid]", BTC_TX);
+    await p.click(".trace-form button[type=submit]");
+    await p.waitForSelector(".story-headline");
+    check((await line()).includes(BTC_TX.slice(0, 8)), "the line above a result names its own trace");
+    await p.goBack();
+    await p.waitForSelector(".trace-form input[name=txid]");
+    check((await p.locator(".story-headline").count()) === 0, "Back to a trace that was never run shows no other trace's result");
+    check((await p.inputValue(".trace-form input[name=txid]")) === other, "and its own transaction in the form");
+    await p.goForward();
+    await p.waitForSelector(".story-headline");
+    check((await line()).includes(BTC_TX.slice(0, 8)), "Forward shows the result again under its own name");
+    await p.goto(`${BASE}/?mock=1#/trace?${TRACE}&run=1`);
+    await p.waitForSelector(".story-headline");
+    await p.goto(`${BASE}/?mock=1#/trace?${SDNY}`);
+    await p.waitForSelector(".trace-form input[name=hash]");
+    check((await p.locator(".story-headline").count()) === 0, "the same on the page for Ethereum and Tron");
+    await p.goto(`${BASE}/?mock=1#/trace?${SDNY}&run=1`);
+    await p.waitForSelector(".story-headline");
+    await p.goto(`${BASE}/?mock=1#/trace?${SDNY}`);
+    await p.waitForTimeout(500);
+    check((await p.locator(".story-headline").count()) === 1, "a result stays under its own link");
+    await p.close();
+  }
+
   check(errors.length === 0, `no errors in the page${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);
   await browser.close();
 } catch (e) {
