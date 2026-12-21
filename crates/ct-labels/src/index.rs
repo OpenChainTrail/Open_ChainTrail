@@ -853,6 +853,37 @@ bitcoin = ["1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"]
         assert_eq!(i.len(), 1);
     }
 
+    /// Among labels of one confidence a sanctions list's comes first, whatever order the packs
+    /// load in and whoever else speaks: the user's own label or the entity's own list.
+    #[test]
+    fn a_sanctions_label_leads_its_equals_in_any_load_order() {
+        let packs = || {
+            let mut published = pack("c", "Exchange One", "exchange", "high");
+            published.pack.basis = Some(Basis::EntityPublished);
+            vec![
+                pack("b", "Sanctioned One", "sanctioned", "high"),
+                pack(USER_PACK_ID, "My Own", "exchange", "high"),
+                published,
+            ]
+        };
+        for first in 0..3 {
+            for flip in [false, true] {
+                let mut order = packs();
+                order.rotate_left(first);
+                if flip {
+                    order.reverse();
+                }
+                let mut i = LabelIndex::new();
+                for p in order {
+                    i.add_pack(p, "test").unwrap();
+                }
+                let all = i.all(&genesis());
+                let names: Vec<&str> = all.iter().map(|r| r.entity.as_str()).collect();
+                assert_eq!(names, ["Sanctioned One", "My Own", "Exchange One"]);
+            }
+        }
+    }
+
     /// The built-in index is parsed once and cloned: a copy equals a fresh parse, and a pack
     /// added over a copy (one with a built-in id replacing it) leaves the next copy untouched.
     #[test]

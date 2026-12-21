@@ -251,6 +251,27 @@ mod tests {
         assert_eq!(g.confidence, Confidence::Medium);
     }
 
+    /// The two edges of "round" and "not round", by their constants: a payment with exactly
+    /// `ROUND_MIN_ZEROS` zeros is round and one zero fewer is not; change with exactly
+    /// `NOT_ROUND_MAX_ZEROS` zeros is not round and one zero more is.
+    #[test]
+    fn the_edges_of_a_round_amount() {
+        let votes = |payment: u64, change: u64| {
+            let mut tx = fixtures::tx("change_round_only");
+            assert_eq!(tx.outputs.len(), 2);
+            tx.outputs[0].value = change;
+            tx.outputs[1].value = payment;
+            detect_change(&tx).is_some_and(|g| {
+                g.output == 0 && g.evidence.iter().any(|e| e.contains("round amounts"))
+            })
+        };
+        let round = 3 * 10u64.pow(ROUND_MIN_ZEROS);
+        let plain = 7 * 10u64.pow(NOT_ROUND_MAX_ZEROS);
+        assert!(votes(round, plain));
+        assert!(!votes(round / 10, plain));
+        assert!(!votes(round, plain * 10));
+    }
+
     #[test]
     fn script_type_only_is_medium() {
         let g = detect_change(&fixtures::tx("change_type_only")).unwrap();

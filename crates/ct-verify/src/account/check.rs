@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use ct_core::{AccountTx, FeePayment, Transfer, TransferKind, UnaddressedNative};
-use ct_heuristics::account::{ACCOUNT_SERVICE_HIGH, ACCOUNT_SERVICE_MEDIUM, contract_wallet};
+use ct_heuristics::account::contract_wallet;
 use ct_trace::account::testing::AccountRecording;
 
 use super::facts::{
@@ -1021,9 +1021,9 @@ fn list_work(h: &History) -> u64 {
 }
 
 /// The work of an address's facts: its contract check, and its activity counted as far as the
-/// busy-wallet bands need (up to [`ACCOUNT_SERVICE_HIGH`] of each kind), from what it recorded.
+/// busy-wallet bands need (up to [`BUSY_HIGH`] of each kind), from what it recorded.
 fn account_work(a: &ct_core::AccountSummary) -> u64 {
-    let rows = (a.tx_count + a.token_transfer_count).min(2 * ACCOUNT_SERVICE_HIGH);
+    let rows = (a.tx_count + a.token_transfer_count).min(2 * BUSY_HIGH);
     1 + rows / COUNT_ROWS + 2
 }
 
@@ -2170,12 +2170,18 @@ fn block_times(rec: &AccountRecording) -> HashMap<u64, u64> {
     m
 }
 
+/// The busy-wallet limits as TRACING.md §4 states them, written here again: the checker's own
+/// numbers, so a wrong one in the engine is found and not agreed with. A test holds the two
+/// and the document together.
+const BUSY_MEDIUM: u64 = 1_000;
+const BUSY_HIGH: u64 = 10_000;
+
 /// The busy-wallet band of a count: 0 below Medium, 1 Medium, 2 High
 /// (`ct_heuristics::account::service_from_account`).
 fn band(activity: u64) -> u8 {
-    if activity >= ACCOUNT_SERVICE_HIGH {
+    if activity >= BUSY_HIGH {
         2
-    } else if activity >= ACCOUNT_SERVICE_MEDIUM {
+    } else if activity >= BUSY_MEDIUM {
         1
     } else {
         0
@@ -2210,47 +2216,16 @@ async fn source_band(
     tip: u64,
     tick: &mut (dyn FnMut(u64) + Send),
 ) -> ct_providers::Result<u8> {
-    let tx_m = counted_at_least(
-        s,
-        address,
-        Activity::Transactions,
-        ACCOUNT_SERVICE_MEDIUM,
-        tip,
-        tick,
-    )
-    .await?;
-    let tok_m = counted_at_least(
-        s,
-        address,
-        Activity::TokenTransfers,
-        ACCOUNT_SERVICE_MEDIUM,
-        tip,
-        tick,
-    )
-    .await?;
+    let tx_m = counted_at_least(s, address, Activity::Transactions, BUSY_MEDIUM, tip, tick).await?;
+    let tok_m =
+        counted_at_least(s, address, Activity::TokenTransfers, BUSY_MEDIUM, tip, tick).await?;
     if !tx_m && !tok_m {
         return Ok(0);
     }
-    let tx_h = tx_m
-        && counted_at_least(
-            s,
-            address,
-            Activity::Transactions,
-            ACCOUNT_SERVICE_HIGH,
-            tip,
-            tick,
-        )
-        .await?;
+    let tx_h =
+        tx_m && counted_at_least(s, address, Activity::Transactions, BUSY_HIGH, tip, tick).await?;
     let tok_h = tok_m
-        && counted_at_least(
-            s,
-            address,
-            Activity::TokenTransfers,
-            ACCOUNT_SERVICE_HIGH,
-            tip,
-            tick,
-        )
-        .await?;
+        && counted_at_least(s, address, Activity::TokenTransfers, BUSY_HIGH, tip, tick).await?;
     Ok(if tx_h || tok_h { 2 } else { 1 })
 }
 
@@ -3338,6 +3313,20 @@ mod tests {
     /// Audit LA-5: TronGrid's node API source reads the lists and the contract call TronGrid's
     /// reader gave an address's facts from, so it never checks those; Tronscan's own answers
     /// are never checked against Tronscan.
+    /// The checker's limits are its own numbers (never the engine's constants): equal to the
+    /// engine's and to what TRACING.md prints, and each band starts exactly at its limit.
+    #[test]
+    fn the_busy_wallet_bands_start_exactly_at_their_limits() {
+        use ct_heuristics::account::{ACCOUNT_SERVICE_HIGH, ACCOUNT_SERVICE_MEDIUM};
+        assert_eq!(
+            (BUSY_MEDIUM, BUSY_HIGH),
+            (ACCOUNT_SERVICE_MEDIUM, ACCOUNT_SERVICE_HIGH)
+        );
+        assert_eq!([band(0), band(999), band(1_000), band(1_001)], [0, 0, 1, 1]);
+        assert_eq!([band(9_999), band(10_000), band(10_001)], [1, 2, 2]);
+        assert!(band_name(1).starts_with("1,000 to 9,999") && band_name(2).starts_with("10,000"));
+    }
+
     #[test]
     fn the_same_service_never_checks_its_own_answer() {
         let (grid, node, scan) = (
