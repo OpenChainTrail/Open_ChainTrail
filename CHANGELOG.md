@@ -38,6 +38,15 @@ GitHub also say what the accuracy gate checked on that commit.
 - Where the address you paid is a busy wallet, the answer opens with one short instruction and that address, ready
   to copy.
 
+**A facts check you can plan around**
+- "Verify facts" says how long it will take before it starts, worked out for each trace.
+- Its progress is one line with a bar. When a source stops answering, it says which one it waits for, and the time
+  left no longer jumps.
+- On Bitcoin too, you can check only the facts behind the answer, where that is much faster. It is never shown as
+  the full check.
+- Facts a source did not answer the first time are asked once more at the end, after a short pause.
+- When a check has run for a minute, saving the report without it is offered first.
+
 **The desktop app**
 - A link to an outside page opens in your own browser, and the app stays where it was.
 - "Forget my data" also forgets the title of the case last in hand.
