@@ -19,7 +19,7 @@ first trace's, its rule ran again from a new seed, and a reader must always tell
 trace from the person's later steps.
 
 ## Decision
-1. **What it is.** "Follow from here", in a point's menu (ADR-0073) and on its card beside the
+1. **What it is.** "Follow from here, on this board" (worded "Follow from here" when first written; the link beside it reads "Start a new trace from here (new page)"), in a point's menu (ADR-0073) and on its card beside the
    next trace's link, at a lead's point (an end or a stopped point) wherever the details offer a
    next trace there (the same rules: never at a point at rest, mined, burned or at a mixer; through
    a service with the same caution). A point on the way is not offered it: the trace already goes

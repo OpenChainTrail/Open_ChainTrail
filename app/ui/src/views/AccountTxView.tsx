@@ -229,7 +229,7 @@ export function AccountTxView({ chain, hash }: { chain: AccountChain; hash: stri
                   </dd>
                 </div>
                 <div className="fact">
-                  <dt>Method</dt>
+                  <dt>What it did</dt>
                   <dd className="small">
                     {method ? (
                       <>
@@ -278,7 +278,7 @@ export function AccountTxView({ chain, hash }: { chain: AccountChain; hash: stri
               </section>
               <section className="panel">
                 <div className="panel-head">
-                  <h2>{tx.method ? "Called" : "To"}</h2>
+                  <h2>{tx.method ? "Contract called" : "To"}</h2>
                 </div>
                 <AccountWho chain={chain} address={tx.to} label={tx.to_label} />
                 {tx.method && <p className="small muted" style={{ marginTop: 6 }}>{calledText(chain, tx, method?.text ?? null, advanced)}</p>}

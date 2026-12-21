@@ -159,7 +159,7 @@ try {
     await page.mouse.click(at.x, at.y, { button: "right" });
     const menu = page.getByRole("menu");
     await menu.waitFor({ timeout: 3000 });
-    const item = menu.getByRole("menuitem", { name: "Follow from here", exact: true });
+    const item = menu.getByRole("menuitem", { name: "Follow from here, on this board", exact: true });
     check(await item.isVisible(), "the point's menu offers “Follow from here”");
     await item.click();
     await page.locator(".followed li.lead").first().waitFor({ timeout: 15000 });

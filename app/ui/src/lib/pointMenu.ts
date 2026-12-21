@@ -109,11 +109,11 @@ export function pointMenu(c: MenuContext): Menu {
     else if (!c.follow.full)
       work.push({
         action: "follow",
-        label: "Follow from here",
+        label: "Follow from here, on this board",
         title: `${c.next.label} and draw it on from this point, as a trace of its own with its own leads and facts check${c.next.title ? `. ${c.next.title}` : ""}`,
       });
   }
-  if (c.next) work.push({ action: "trace", label: c.follow ? `${c.next.label}, on its own page` : c.next.label, href: c.next.href, ...(c.next.title ? { title: c.next.title } : {}) });
+  if (c.next) work.push({ action: "trace", label: c.follow ? "Start a new trace from here (new page)" : c.next.label, href: c.next.href, ...(c.next.title ? { title: c.next.title } : {}) });
   if (c.caseOpen && (c.address || c.txid)) work.push({ action: "finding", label: "Add to a finding…" });
   if (c.address && c.addressHref) work.push({ action: "address", label: "Open address", href: c.addressHref });
   if (c.address || c.txid) work.push({ action: "copy", label: c.address ? "Copy the address" : "Copy the transaction id" });
