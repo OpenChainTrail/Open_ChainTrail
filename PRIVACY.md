@@ -4,6 +4,11 @@ ChainTrail is a desktop app with no server of its own. **The project collects no
 account, no analytics, no telemetry, no crash reports, and no update check of its own accord (it
 asks for the latest version only when you press "Check for a newer version", below).
 
+One short lookup starts by itself: when a trace ends at a deposit address that a service empties
+and no label names, the app reads one step further (the sweep, and the wallet it went into) from
+the same services the trace asked, about the next transaction. It is listed with the running work
+and can be stopped there.
+
 ## What stays on your computer
 
 - Your case files, notes, findings, bookmarks, activity log, saved traces and their evidence,

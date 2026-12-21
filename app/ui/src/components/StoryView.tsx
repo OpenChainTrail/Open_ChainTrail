@@ -239,7 +239,7 @@ export function StoryView({
           // A documented case (the start page's cards): what its court document says about the
           // addresses the trace reached, as the document's claim, never the trace's finding.
           <div className="story-document">
-            <p className="story-sub">
+            <p className="story-note">
               <span className="basis attribution">The document&apos;s claim</span> {says.short}
             </p>
             <details className="fold story-chip">

@@ -56,3 +56,31 @@ Display only: no rule of the engine changed, and every number shown is the one t
   never asking to hold funds, the reports' first block and no records request); `e2e/story.e2e.mjs` (a
   busy wallet's end offers no look, the marked continuation's first words, a consolidation's one-step
   look).
+
+## Addendum (2026-12-21): the look is made without being asked
+
+An outside first-time reader did not find the button: the answer said "no label names them" and the one
+step that could name the service waited behind a click at the end of the page.
+
+1. Where a forward trace's answer (the first lead of the Story's first bar) is an end the button is
+   offered at under point 1, the one-step look starts by itself when the trace finishes. Nothing about
+   where it is allowed changes: never at a busy wallet, never at a batch payout, never from a trace that is
+   itself past a service.
+2. It is the button's own request (`lookPastRoute`), run through `lib/tasks.ts` as its own listed task,
+   "One step past the sweep": it shows in the strip of running work, can be stopped there or where the
+   Story says it is running, and counts toward the limit of work at once (where that limit is reached
+   nothing is queued and the button stays). It asks the same hosts as the trace, about the next
+   transaction; Settings' "Who sees your lookups" and PRIVACY.md say that it starts by itself.
+3. It starts only for a trace that has just finished whole on this page. A trace shown again from memory,
+   a saved trace opened from a case, and a partial trace read nothing by themselves: a look already held
+   is shown, otherwise the button stays.
+4. Its outcome is one line under the headline, marked "A lead": swept into a wallet labelled X "(a label,
+   not proof)", or that the wallet it was swept into is not labelled either, or that the wallet is too
+   busy for a short look. The sentence the short trace's own page says first opens under it, with a link
+   to that trace. The trace's own answer, amounts, ends and reports are not rewritten; a report says a look
+   only as it already did, from the short trace's own page.
+
+Code: `lib/autoLook.ts` (`autoLookLead`, `autoLookLine`, `beginLook`, kept by the trace's own result),
+`components/AutoLook.tsx` (`startAutoLook` called by both trace pages, `AutoLookLine` in the Story). Tests:
+`lib/autoLook.test.ts`; `e2e/story.e2e.mjs` on the demo's `&sweep=1`, which makes the made-up Ethereum
+trace's largest end a deposit address no label names.

@@ -6,6 +6,13 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ## Unreleased (on main)
 
+**The look past a deposit address runs by itself**
+- When a trace's answer is a deposit address that a service empties and no label names, the short look one
+  step past it now starts on its own when the trace finishes. It is listed with the running work and can be
+  stopped. What it found is one line under the answer: the wallet it was swept into is labelled as an exchange
+  (a label, not proof), or it is not labelled either. The trace's own answer and report do not change, and a
+  busy wallet is still never looked past.
+
 **One name for one end**
 - Where a trace stops at an address a label names before its limits let it go on, every place now calls it the
   same thing the Story does: "Stopped at a labelled address: … (step limit reached, not followed further)". That

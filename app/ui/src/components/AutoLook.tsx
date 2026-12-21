@@ -32,7 +32,7 @@ export function AutoLookLine({ trace }: { trace: Trace }) {
   const route = autoLookRoute(trace);
   if (look.state === "running")
     return (
-      <p className="story-sub auto-look" role="status">
+      <p className="story-note auto-look" role="status">
         Looking one step past the deposit address, at the wallet it was swept into…{" "}
         <button type="button" className="linklike" onClick={look.stop}>
           Stop
@@ -41,7 +41,7 @@ export function AutoLookLine({ trace }: { trace: Trace }) {
     );
   if (look.state === "stopped")
     return (
-      <p className="story-sub auto-look" role="status">
+      <p className="story-note auto-look" role="status">
         The look one step past the deposit address was stopped before it finished.
       </p>
     );
@@ -49,7 +49,7 @@ export function AutoLookLine({ trace }: { trace: Trace }) {
   if (!said) return null;
   return (
     <div className="auto-look" role="status">
-      <p className="story-sub">
+      <p className="story-note">
         <span className="basis inference">A lead</span> {said.line}
       </p>
       <details className="fold story-chip">

@@ -3727,6 +3727,13 @@ kbd {
   font-size: var(--text-l);
 }
 
+/* A line under the answer that is not the trace's own: a document's claim, a look one step on. */
+.story-note {
+  color: var(--muted);
+  font-size: var(--text-m);
+  max-width: 90ch;
+}
+
 /* The one sentence under the headline and, beside it, "Amounts are shares" as a chip that opens
    its sentence in place (ADR-0089). */
 .story-lede {

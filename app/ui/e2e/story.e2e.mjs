@@ -118,7 +118,7 @@ try {
   check(/^About [\d,.]+ of the 75 BTC paid /.test(headline), `the headline says the money in the payment's own asset ("${headline}")`);
   const lede = (await page.locator(".story-answer .story-sub").textContent()) ?? "";
   check(/^That is [\d.]+% of the payment/.test(lede) && lede.split(". ").length === 1, `one sentence under it ("${lede}")`);
-  check((await page.locator(".story-answer .story-chip > summary").textContent()) === "Amounts are shares", "a chip beside it says the amounts are shares, its sentence on click");
+  check((await page.locator(".story-answer .story-lede .story-chip > summary").textContent()) === "Amounts are shares", "a chip beside it says the amounts are shares, its sentence on click");
   check(!(await page.locator(".story-answer details.story-more").evaluate((d) => d.open)), "the rest of the answer is in a fold");
   // The results panel beside the Story holds the actions; the leads are one click away.
   check(
@@ -533,6 +533,40 @@ try {
       check(!/\bhold\b/.test((await p.locator(".story-view").textContent()) ?? ""), "it asks no one to hold the funds");
     }
     await p.close();
+  }
+  // ---- The look past a sweep starts by itself where the answer is an unnamed deposit address (ADR-0077 addendum) ----
+  {
+    const SWEEP =
+      "#/trace?chain=ethereum&hash=0xd4fb772dab980fe6d6d59e2f414e7b499cddd8616e6edb272316fc8e57a73635&to=0x57efff6c3ef1891662c04adfd0fb92aeda736456&dir=forward&token=0xdac17f958d2ee523a2206206994597c13d831ec7&hops=8&addrs=60&hist=2000&run=1";
+    const p = await fresh();
+    // `&sweep=1`: the demo's largest end is a deposit address no label names; `&delay`: work takes that long.
+    await p.goto(`${BASE}/?mock=1&sweep=1&delay=2500${SWEEP}`);
+    await p.waitForSelector(".story-headline", { timeout: 30000 });
+    const running = p.locator(".story-view .auto-look", { hasText: "Looking one step past the deposit address" });
+    await running.waitFor({ timeout: 10000 });
+    check((await running.locator("button", { hasText: "Stop" }).count()) === 1, "the look past the sweep starts by itself and can be stopped where it is said");
+    const listed = await p
+      .locator(".task-strip li", { hasText: "One step past the sweep, Ethereum" })
+      .waitFor({ timeout: 5000 })
+      .then(() => true, () => false);
+    check(listed, "it is listed with the running work as its own task");
+    const line = p.locator(".story-view .auto-look", { hasText: "Looked one step further" });
+    await line.waitFor({ timeout: 20000 });
+    const said = (await line.textContent()) ?? "";
+    check(/^A lead\s*Looked one step further: /.test(said.trim()), `its outcome is one line under the headline, marked a lead (${said.slice(0, 120)})`);
+    check(/not labelled either|\(a label, not proof\)|too busy/.test(said), "the line says a label as a label, or that nothing is labelled");
+    check((await p.locator(".story-actions a", { hasText: "Look one step past the sweep" }).count()) === 0, "the button is not shown a second time at that end");
+    check((await p.locator(".story-view .auto-look a", { hasText: "Open the short trace" }).count()) === 1, "the short trace itself opens from the line's fold");
+    const head = (await p.locator(".story-headline").textContent()) ?? "";
+    check(!/Looked one step/.test(head) && /no label names them/.test(head), "the trace's own answer is unchanged");
+    await p.close();
+    // Where the answer's end is named, or is a busy wallet, nothing starts.
+    const q = await fresh();
+    await q.goto(`${BASE}/?mock=1${SWEEP}`);
+    await q.waitForSelector(".story-headline", { timeout: 30000 });
+    await q.waitForTimeout(800);
+    check((await q.locator(".story-view .auto-look").count()) === 0, "no look starts where a label already names the answer's end");
+    await q.close();
   }
   // ---- A trace on from a lead of several transfers, and none where the history limit stops it (ADR-0088 part C) ----
   {

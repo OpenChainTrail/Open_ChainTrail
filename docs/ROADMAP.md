@@ -1097,6 +1097,10 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       of the whole trace and a compass to the start; speed capped, level horizon, no bobbing, the rings still,
       reduce motion jumps from stop to stop, far points simpler past 150 points (`lib/firstPerson.ts`,
       `components/Scene3D.tsx`, `e2e/fp.e2e.mjs`)
+- [x] The look past a sweep without being asked (ADR-0077 addendum of 2026-12-21): where the answer's first lead is
+      an unnamed swept deposit address, the one-step look starts when the trace finishes, as its own task in the
+      strip, its outcome one line under the headline (`lib/autoLook.ts`, `components/AutoLook.tsx`; the demo's
+      `&sweep=1`)
 - [x] Past a service, a payment is the service's own (ADR-0077): "Look one step past the sweep" only at a sweep of
       deposits (deposit-address rules, a consolidation), one step, with the time between the payment and its
       sweep; never at a busy wallet or a payout; a trace taken on through a service (`via=service`) says so first
