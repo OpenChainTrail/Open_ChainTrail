@@ -70,7 +70,7 @@ export function AboutSheet({
   save: (a: CaseAbout) => Promise<void>;
   onClose: () => void;
   opener: HTMLElement | null;
-  /** Asked before "Report for the police" is made: the report follows either way, and "Skip"
+  /** Asked before "Report to hand over" is made: the report follows either way, and "Skip"
    * makes it without them. `save` then keeps the details and makes the report. */
   onSkip?: () => void;
 }) {
@@ -97,7 +97,7 @@ export function AboutSheet({
     <FormSheet title={onSkip ? "Before the report: details for its first page" : "Details for page one"} onClose={onClose} opener={opener} className="about-sheet">
       {onSkip && (
         <p>
-          The police will want to know who the report is for and what happened. All four are optional: fill in what you have, or skip
+          Whoever reads the report will want to know who it is for and what happened. All four are optional: fill in what you have, or skip
           them. You can add or change them later under Export, “Details for page one”.
         </p>
       )}

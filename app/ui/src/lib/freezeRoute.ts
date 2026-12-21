@@ -55,7 +55,7 @@ export function freezeRouteLine(h: HeldNow, who: string): string {
       : h.state === "unsure"
         ? `; whether it is on ${h.issuer}'s freeze list is not known (the sources disagree)`
         : `; ${h.issuer}'s freeze list was not read`;
-  return `${who} holds ${amount} now${state}. ${h.issuer} can freeze ${h.symbol} at an address when the police ask: tell them quickly, with this address. It may be a service's wallet that holds other people's funds too.`;
+  return `${who} holds ${amount} now${state}. ${h.issuer} can freeze ${h.symbol} at an address on an official request: report it quickly, with this address. It may be a service's wallet that holds other people's funds too.`;
 }
 
 /** The address a forward trace's freeze route is about: where the traced payment went, when the
@@ -131,8 +131,8 @@ export function freezeReadingText(r: FreezeReading): string {
   const basis = ` A reading at that time, from the token's contract${r.source ? ` as ${r.source} answered` : ""}: a fact then, not now. The balance and the list can change at any time; neither says who holds the address.`;
   const act =
     r.state === "frozen" || r.amount === 0n
-      ? ` ${r.issuer} can freeze ${r.symbol} at an address when the police ask; any address still holding traced funds may hold ${r.symbol} now.`
-      : ` ${r.issuer} can freeze ${r.symbol} at an address when the police ask: tell them quickly, with this address. It may be a service's wallet that holds other people's funds too.`;
+      ? ` ${r.issuer} can freeze ${r.symbol} at an address on an official request; any address still holding traced funds may hold ${r.symbol} now.`
+      : ` ${r.issuer} can freeze ${r.symbol} at an address on an official request: report it quickly, with this address. It may be a service's wallet that holds other people's funds too.`;
   return `${read}${basis}${act}`;
 }
 
@@ -153,7 +153,7 @@ export function freezeRouteBlocks(t: Trace, reading?: FreezeReading | "not_read"
     {
       kind: "callout",
       tone: "caution",
-      text: `${unread}${token.issuer} can freeze ${token.symbol} at an address when the police ask. ${paid ? `${went} (${paid})` : went} and any address still holding traced funds may hold ${token.symbol} now: ChainTrail's address page reads the balance and ${token.issuer}'s freeze list when it is opened. Ask quickly: funds can move at any time.`,
+      text: `${unread}${token.issuer} can freeze ${token.symbol} at an address on an official request. ${paid ? `${went} (${paid})` : went} and any address still holding traced funds may hold ${token.symbol} now: ChainTrail's address page reads the balance and ${token.issuer}'s freeze list when it is opened. Ask quickly: funds can move at any time.`,
     },
   ];
 }

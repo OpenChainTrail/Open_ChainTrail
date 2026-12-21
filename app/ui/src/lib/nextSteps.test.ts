@@ -101,14 +101,14 @@ describe("what you can do now", () => {
     }
   });
 
-  it("an exchange named by a label: contact it, report to the police, the label is a lead", () => {
+  it("an exchange named by a label: contact it, report the theft, the label is a lead", () => {
     const t = account(tronForward);
     const l = t.leads.find((x) => x.category === "exchange" && x.claim.kind === "attribution" && x.kind.kind === "endpoint");
     expect(l).toBeDefined();
     const n = nextSteps(t, l!);
     expect(n.kind).toBe("exchange_named");
     expect(n.steps[0]).toContain("compliance");
-    expect(n.steps.join(" ")).toContain("police");
+    expect(n.steps.join(" ")).toContain("report the theft");
     expect(n.steps.join(" ")).toContain("not proof");
     expect(n.give.map((d) => d.label)).toEqual(expect.arrayContaining(["Address", "Amount"]));
     expect(n.lookPast).toBe(false);

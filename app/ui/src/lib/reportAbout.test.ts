@@ -108,7 +108,7 @@ describe("details for a report's first page (review 5, m7; ADR-0068)", () => {
   });
 });
 
-describe("asking for the details before the police report, and carrying them into a case", () => {
+describe("asking for the details before the handover report, and carrying them into a case", () => {
   const given = { name: "A. Person", reference: "CR-1", own_address: "", what_happened: "" };
 
   it("asks the first time for a trace, never again once kept or skipped, and never when some are given", () => {

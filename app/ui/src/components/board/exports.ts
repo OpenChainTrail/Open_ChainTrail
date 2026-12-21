@@ -1,5 +1,5 @@
-// Every file the board saves, for its Export menu (ExportMenu.tsx) and "Report for the police"
-// beside "Save to case" (police.tsx, the short report): the reports with what they print beside the trace (the case's notes,
+// Every file the board saves, for its Export menu (ExportMenu.tsx) and "Report to hand over"
+// beside "Save to case" (handover.tsx, the short report): the reports with what they print beside the trace (the case's notes,
 // the check of the facts, the details for page one, the pictures), the data, the evidence
 // bundle with its two choices, and the graph as a picture; where the last one went, said once
 // for screen readers; and the menu closing on a click anywhere else, as a menu does.
@@ -51,7 +51,7 @@ export function useExports(o: {
   const aboutKey = traceKey(trace);
   const [, aboutKept] = useState(0);
   const about: CaseAbout | null = aboutCase ? (aboutCase.about ?? null) : sessionAbout(aboutKey);
-  // What a report prints is read when it is made: details kept a moment ago (the police report
+  // What a report prints is read when it is made: details kept a moment ago (the handover report
   // asks for them and is made at once) are in it before the next render.
   const aboutNow = useRef(about);
   useEffect(() => {
@@ -150,8 +150,8 @@ export function useExports(o: {
           return exportTracePdf(trace, await reportContext(), logIn());
         })(),
       ),
-    /** The short report with this check's result, or none (not checked): "Report for the
-     * police" (ADR-0089), which may save it after its page was left, so it says where it went
+    /** The short report with this check's result, or none (not checked): "Report to hand
+     * over" (ADR-0089), which may save it after its page was left, so it says where it went
      * itself. Built from what the board holds when it is asked. */
     shortPdfWith: async (checked: Verification | null): Promise<string> => {
       const { exportShortPdf } = await import("../../lib/pdfExport");

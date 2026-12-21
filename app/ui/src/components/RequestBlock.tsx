@@ -200,7 +200,7 @@ export function RequestBlock({ view, node, lead }: { view: TraceView; node: Grap
       {unknownOwner && !suggested && (
         <p className="callout small">
           Owner unknown: this service was detected by its behaviour, not named. Identify who runs it (labels, its other
-          activity, a commercial or law-enforcement source) before sending a request.
+          activity, a commercial source) before sending a request.
         </p>
       )}
       {sanctioned && (
@@ -209,7 +209,7 @@ export function RequestBlock({ view, node, lead }: { view: TraceView; node: Grap
           {sanctions.length > 0 && <>: {sanctions.map((l) => l.entity).join("; ")}</>}. Dealings with listed persons and
           entities are restricted, and blocked funds may have to be reported (for example under OFAC rules). Check your
           legal and reporting obligations with your legal or compliance team before contacting anyone. A sanctioned
-          service may also be shut down or seized, so records may have to come from the authority that holds them.
+          service may also be shut down or seized, so records may have to come from whoever holds them now.
         </p>
       )}
       {labels.length > 1 && (

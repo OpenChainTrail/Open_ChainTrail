@@ -44,7 +44,7 @@ go with its redesign; the 3D view's overlays with the Deep Orbit work.
 
 ## Addendum, 2026-12-19 (review 4)
 The Story's "What this end means and what you can do" fold is **open** when the page loads. The
-fourth independent review's first-time reader did not find the advice on reporting to the police
+fourth independent review's first-time reader did not find the advice on reporting the theft
 while it was folded shut, and that advice is the next step the short form promises ("A fact a
 reader needs to act on is never only in a fold"). It stays a fold, so it can be closed; the
 side panel's copy for a chosen lead stays as it was.

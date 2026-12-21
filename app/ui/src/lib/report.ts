@@ -804,7 +804,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   }
 
   // The label packs. A one-trace report says them in one line here (review 5, m8: half a page of
-  // digests meant nothing to a police reader); each pack's id and the start of its digest are a
+  // digests meant nothing to its reader); each pack's id and the start of its digest are a
   // table in the report's appendix (`packAppendix`, review 5, m7), the one place a case report
   // lists them. The record above has their combined digest, and only the labels that matched
   // (above) bear on the trace.

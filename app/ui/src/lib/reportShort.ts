@@ -1,4 +1,4 @@
-// The short report (ADR-0061): a trace on two pages, to hand over (to the police, a bank, a
+// The short report (ADR-0061): a trace on two pages, to hand over (to an exchange, a bank, a
 // lawyer) beside the full report. It holds the answer, the route that matters most, who to ask
 // for records, and how to read it. Every sentence and figure is the full report's own
 // (`reportParts.ts`, `report.ts`): the short report leaves things out and says so, and it
@@ -112,7 +112,7 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
   out.push({
     kind: "text",
     style: "small",
-    text: `An exchange or service can say who holds the account behind an address, usually only to the police or a court. How each is known is stated: a label is a third party's statement and an inferred service is a guess from behaviour, so confirm who runs it before a request is sent. “Paid from” is the address one step before a service's wallet: the deposit address, if the service gathered it into that wallet.${t.direction === "backward" ? " In a backward trace these are the services the funds came from." : ""}`,
+    text: `An exchange or service can say who holds the account behind an address, usually only on an official request or a court order. How each is known is stated: a label is a third party's statement and an inferred service is a guess from behaviour, so confirm who runs it before a request is sent. “Paid from” is the address one step before a service's wallet: the deposit address, if the service gathered it into that wallet.${t.direction === "backward" ? " In a backward trace these are the services the funds came from." : ""}`,
   });
   const rows = leads.slice(0, services).map(({ l, i }) => {
     const c = describeClaim(l.claim);

@@ -20,8 +20,8 @@ export interface FactCheck {
   verifying: { progress: TraceProgress | null; left: string | null; stop: () => void } | null;
   error: unknown;
   start: () => void;
-  /** Starts the check, or joins the one running, and gives its result (for "Report for the
-   * police", ADR-0089); null when the trace has nothing to check. Throws when too much runs.
+  /** Starts the check, or joins the one running, and gives its result (for "Report to hand
+   * over", ADR-0089); null when the trace has nothing to check. Throws when too much runs.
    * `href`: the page that shows it, where the caller may no longer be on it. */
   run: (href?: string) => Promise<Verification> | null;
   /** The quick check, started the same way; null also while the full check runs (never both at
@@ -79,7 +79,7 @@ export function useFactCheck(
   const targetRef = useRef(target);
   targetRef.current = target;
   // Whether this page is still shown: a check started for it after it was left (the full check
-  // that follows a police report's quick one) is listed in the strip, not shown here.
+  // that follows a handover report's quick one) is listed in the strip, not shown here.
   const shown = useRef(false);
   const quickKey = quickKeyOf(trace, target);
   const follow = (t: Task<Verification>) => {

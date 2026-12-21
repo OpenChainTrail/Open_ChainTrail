@@ -8,7 +8,7 @@ A Bitcoin transaction a victim made usually has two outputs: the payment to the 
 own change. The transaction page already marks the likely change ("Output #2 is likely change returned to
 the sender", ADR-0038). Its main button, "Trace where it went", traced every output all the same. In an
 outside test, the button would have followed all three outputs, 0.6066 BTC, of which 0.5363 BTC was the
-output the same page called likely change. The trace, and the police report made from it, would have been
+output the same page called likely change. The trace, and the handover report made from it, would have been
 many times the loss and would have followed the victim's own coins. The right action, "Trace this output" beside the scammer's address,
 was a small link further down the page, and nothing warned. The trace form did not warn either when its
 "Output #" was left at "all".

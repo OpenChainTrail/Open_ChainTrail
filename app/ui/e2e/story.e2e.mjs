@@ -82,7 +82,7 @@ try {
   const scam = page.locator(".scam-start");
   check((await scam.locator("h2").textContent()) === "Were you scammed? Start here", "the start page has a card for a scammed person");
   check((await scam.locator(".scam-steps > li").count()) === 3 && !(await scam.locator("details").evaluate((d) => d.open)), "it gives three steps, and where the id is in a fold");
-  check(/Report for the police/.test((await scam.textContent()) ?? ""), "its last step names the report to hand over");
+  check(/Report to hand over/.test((await scam.textContent()) ?? ""), "its last step names the report to hand over");
 
   // ---- "Your payment" only where the person said the payment is theirs ---------------------------
   for (const mine of [true, false]) {
@@ -139,7 +139,7 @@ try {
   check(!(await page.locator(".story-answer details.story-more").evaluate((d) => d.open)), "the rest of the answer is in a fold");
   // The results panel beside the Story holds the actions; the leads are one click away.
   check(
-    (await page.locator("aside.side .keep-actions [data-police-report]").count()) === 1 &&
+    (await page.locator("aside.side .keep-actions [data-handover-report]").count()) === 1 &&
       (await page.locator("aside.side details.side-leads").count()) === 1 &&
       !(await page.locator("aside.side details.side-leads").evaluate((d) => d.open)),
     "beside the Story the results panel shows its actions, the leads in a fold",
@@ -405,10 +405,10 @@ try {
   const freezeLine = acct.locator(".story-view .freeze-route .callout");
   await freezeLine.waitFor({ timeout: 10000 }).catch(() => {});
   check(
-    /^The address the traced payment went to \(.+\) holds 21,836\.00 USDT now, and it is not on Tether's freeze list\. Tether can freeze USDT at an address when the police ask/.test(
+    /^The address the traced payment went to \(.+\) holds 21,836\.00 USDT now, and it is not on Tether's freeze list\. Tether can freeze USDT at an address on an official request/.test(
       (await freezeLine.textContent().catch(() => "")) ?? "",
     ),
-    "the Story says the address paid still holds USDT, not frozen, and that Tether can freeze it when the police ask",
+    "the Story says the address paid still holds USDT, not frozen, and that Tether can freeze it on an official request",
   );
   check(
     await acct.evaluate(() => {

@@ -1,24 +1,24 @@
 // The board's Export menu, above the views: every file a trace saves, in headed groups by what
-// the file is for (ADR-0085), each group's choices under its own actions. First the one the
-// police want (ADR-0089): "Report for the police", the short report with its facts checked
-// (police.tsx), with the details for page one; then the full reports (PDF, HTML, Excel; the 3D
+// the file is for (ADR-0085), each group's choices under its own actions. First the one
+// to hand over (ADR-0089): "Report to hand over", the short report with its facts checked
+// (handover.tsx), with the details for page one; then the full reports (PDF, HTML, Excel; the 3D
 // picture), Data (JSON, CSV), Evidence (the bundle, with the answers as received and a
 // timestamp) and Picture (the graph as a PNG; your pictures). What each saves is in exports.ts.
 
 import { formatInt } from "../../lib/format";
 import { SCENE_CHOICE, SCENE_CHOICE_WHY } from "../../lib/scenePref";
 import type { Exports } from "./exports";
-import { type Police, PoliceButton } from "./police";
+import { type Handover, HandoverButton } from "./handover";
 
 export const PDF_TITLE = "A report to read and file: what was traced, what it was made with, every lead with its basis and path, and your notes";
 
 export function ExportMenu({
   ex,
-  police,
+  handover,
   pictures,
 }: {
   ex: Exports;
-  police: Police;
+  handover: Handover;
   /** How many pictures of this trace are kept. */
   pictures: number;
 }) {
@@ -40,17 +40,17 @@ export function ExportMenu({
       {/* Grouped by what the file is for, each group's choices under its own actions (ADR-0085). */}
       <div className="export-items" role="group" aria-label="Export" onClick={() => ref.current?.removeAttribute("open")}>
         {/* The one to hand over, first and said so (ADR-0089). */}
-        <div className="export-group export-police" role="group" aria-labelledby={`${id}-police`}>
-          <span className="export-head" id={`${id}-police`}>
-            For the police
+        <div className="export-group export-handover" role="group" aria-labelledby={`${id}-handover`}>
+          <span className="export-head" id={`${id}-handover`}>
+            To hand over
           </span>
-          <PoliceButton police={police} />
+          <HandoverButton handover={handover} />
           <p className="export-note small muted">Two pages to give them. Its facts are checked first; you can save it without waiting.</p>
           <div className="export-options">
             <button
               type="button"
               className="btn"
-              title="A name, a police reference, your own address and what happened, printed on the first page of the reports (PDF, HTML, Excel and the evidence bundle's). Kept on this computer only"
+              title="A name, a case reference, your own address and what happened, printed on the first page of the reports (PDF, HTML, Excel and the evidence bundle's). Kept on this computer only"
               onClick={() => ex.setAboutOpen(true)}
             >
               {about && Object.values(about).some((x) => x.trim()) ? "Details for page one (given)…" : "Details for page one…"}
@@ -81,7 +81,7 @@ export function ExportMenu({
             Save report (Excel)
           </button>
           <div className="export-options">
-            {/* The 3D picture said nothing to a police reader; in reports only when chosen. */}
+            {/* The 3D picture said nothing to its reader; in reports only when chosen. */}
             <label className="export-check" title={SCENE_CHOICE_WHY} onClick={(e) => e.stopPropagation()}>
               <input type="checkbox" checked={ex.scene} onChange={(e) => ex.chooseScene(e.target.checked)} />
               {SCENE_CHOICE}

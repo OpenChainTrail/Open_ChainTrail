@@ -605,9 +605,9 @@ Dates are not committed; quality is.
       requests to TronGrid in flight at its pace. Whether TronGrid answers that without suspending the key, and
       what it saves, only a live run with keys can show; `check_address` also writes the run's tallies and
       progress as it goes and would first have to return its outcome instead
-- [x] The "Report for the police" action starts the quick check first (`useFactCheck().runQuick`), saves the
+- [x] The "Report to hand over" action starts the quick check first (`useFactCheck().runQuick`), saves the
       report with its result said as a quick check, then runs the full one and saves it again, never both checks
-      at once (ADR-0093 point 5 and addendum; `PoliceReports`, `ReportCheck::quick`)
+      at once (ADR-0093 point 5 and addendum; `HandoverReports`, `ReportCheck::quick`)
 
 ## Phase 6: Investigation workspace (ADR-0036, after the release gate)
 Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
@@ -793,9 +793,9 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       reports (vectors; a wide one on a landscape page), a picture of the 3D scene where the computer can draw
       one, clearer headings, tables and panels, a contents list in case reports. What a report states is unchanged.
 - [x] Short report (review 2026-12-18, package F; ADR-0061): "Save short report (PDF)" in the Export menu, a trace on
-  two pages to hand to the police beside the full report: key figures, the answer, the route to the largest service,
+  two pages to hand over beside the full report: key figures, the answer, the route to the largest service,
   who to ask for records, whether the facts were checked and what to do if not (`lib/reportShort.ts`).
-- [x] Reports for an officer or prosecutor (independent review 2026-12-13, suggestion 5; ADR-0047): trace
+- [x] Reports for a professional reader (independent review 2026-12-13, suggestion 5; ADR-0047): trace
       and case reports open with the Story's answer and its share bars, then a picture of the main route
       (boxes and arrows, dashed where a step is inferred or allocated; vector in the PDF, inline SVG in the
       HTML file, a route table in Excel); "For a records request" (service, how it is known, address, each
@@ -946,7 +946,7 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       transfer: a token payment" by the standard's method id, and the called contract is named where it is an
       issuer's own (`lib/methods.ts`), otherwise by the name it gives itself; "Active … to ?" says which end is
       not known; "Shown as traced at", "Saved" and the recent list in UTC; "Report the theft" only "if these
-      funds were stolen or taken in a scam"; an unnamed service says how the police may find its name; an end at
+      funds were stolen or taken in a scam"; an unnamed service says how its name may still be found; an end at
       the start is not "0 transfers to this end"; "checked 1 address"
 - [x] Review 5, m9: a trace link opened again (Back, a reload) whose result neither the window nor the app holds
       any more (a restart, a partial result) asks "Trace again" instead of reading everything anew unasked
@@ -956,7 +956,7 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       the PDF and Verify facts stay first in that panel (review 4 and 5), the other formats in the Export menu
 - [x] Review 5, m8 (ADR-0068 point 10): the 3D picture is in reports only when chosen (`lib/scenePref.ts`; the
       Export menu and the case report's parts); a one-trace report says the label packs in one line (each pack's
-      digest in the JSON export and the bundle); the Export menu offers the short report first, "for the police"
+      digest in the JSON export and the bundle); the Export menu offers the short report first, "to hand over"
 - [x] Review 5, m1: a running trace's line says what it waits on before the first count ("Reading the first
       address's history… page by page") and then the counts in plain words, the limit named as the form names it
       ("it stops at 60, the “Max addresses” limit"), never "budget" or "queued" (`runningText` in `lib/formFold.ts`)
@@ -1229,7 +1229,7 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       "Caution" row; the labels table and the Excel "Labels" sheet list the ends too, with basis and caution; CSV
       and Excel leads gain `label_stated_by` and `label_caution` (`labelRecord`, `traceLabels` in `lib/model.ts`)
 - [x] The freeze route (ADR-0084): an address holding an official token its issuer can freeze says so first on its
-      page ("holds 21,836.00 USDT now, and it is not on Tether's freeze list … tell the police quickly"), and the
+      page ("holds 21,836.00 USDT now, and it is not on Tether's freeze list … report it quickly"), and the
       Story of a forward trace of such a token says it for the address paid (read once per session); reports say
       the route and where the balance is read (`lib/freezeRoute.ts`, `components/FreezeRoute.tsx`)
 - [x] Where the labels run out (ADR-0086): at an end no label names, "What you can do now" links to a free
@@ -1257,8 +1257,8 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [x] The victim's answer and the report to hand over (ADR-0089): the Story's headline in the money paid where a
       trace starts from the person's own payment (`lib/storyMoney.ts`; "your" at Standard, never for a documented
       case, `lib/documented.ts`), one sentence under it, the rest in folds, the panel beside it to its actions;
-      "Report for the police (PDF)" runs Verify facts through `lib/tasks.ts` and saves the short report with the
-      result, or at once unchecked (`lib/policeReport.ts`, `components/board/police.tsx`), first in the Export menu;
+      "Report to hand over (PDF)" runs Verify facts through `lib/tasks.ts` and saves the short report with the
+      result, or at once unchecked (`lib/handoverReport.ts`, `components/board/handover.tsx`), first in the Export menu;
       "Look it up on Tron" under a not-found (`lib/otherChains.ts`, `components/OtherChains.tsx`); "Were you
       scammed? Start here" (`components/ScamStart.tsx`); River and 3D under "More views" (`moreViews`); captions
       never under 11 px, the one under the pointer shown when the graph is too small (`captionsShown`); the Route
@@ -1282,8 +1282,8 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [x] Fixes from outside reviews of the pages and reports (2026-12-21): the reports' main route is the largest
       single path in order, with the steps and paths left out counted and where they are (`routeSteps` in
       `lib/reportParts.ts`, ADR-0089 addendum); a report prints the freeze reading with its time and source
-      (`lib/freezeRead.ts`, ADR-0084 addendum); "Details for page one" asked on the first press of the police
-      report and carried into the case (`lib/reportAbout.ts`); an Ethereum or Tron transaction page opens with
+      (`lib/freezeRead.ts`, ADR-0084 addendum); "Details for page one" asked on the first press of the report
+      to hand over and carried into the case (`lib/reportAbout.ts`); an Ethereum or Tron transaction page opens with
       "Follow this payment" (`lib/txStarts.ts`, ADR-0081 addendum); a link asks before it traces, 16 finished
       traces kept, a checked one dropped last (`lib/linkIntent.ts`, `recent.rs`); the Route table fits or says
       there is more to the right, the id field shows the whole id (ADR-0082 addendum); Snip's reason on the

@@ -27,8 +27,8 @@ export function FreezeRouteNote({ chain, view, who }: { chain: AccountChain; vie
       <details className="fold">
         <summary>What a freeze does</summary>
         <p className="small muted">
-          The issuer of an official token can stop an address from sending it in the token's contract. It does so on a request from the
-          police or a court, not from a person. {FREEZE_CAVEAT} The balance and the <Term id="freeze-list">freeze list</Term> are read now,
+          The issuer of an official token can stop an address from sending it in the token's contract. It does so on an
+          official request or a court order, not when a person asks. {FREEZE_CAVEAT} The balance and the <Term id="freeze-list">freeze list</Term> are read now,
           and either can change at any time.
         </p>
       </details>

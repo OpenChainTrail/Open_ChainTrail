@@ -1,5 +1,5 @@
 // The details the person making a report gives for its first page (review 5, m7; ADR-0068): a
-// name, a police or case reference, their own address the funds left from, and what happened.
+// name, a case reference, their own address the funds left from, and what happened.
 // Kept in the case file (`CaseFile.about`) for a trace saved in a case, otherwise only in this
 // window's memory until ChainTrail closes; never sent anywhere. Every report prints them as the
 // person's own words, which ChainTrail did not check.
@@ -31,7 +31,7 @@ export function sameAbout(a: CaseAbout | null | undefined, b: CaseAbout | null |
 /** The fields' names, on the form and in the reports. */
 export const ABOUT_FIELDS: { key: keyof CaseAbout; label: string; hint: string }[] = [
   { key: "name", label: "Victim or complainant", hint: "The name of the person this report is for, for example your own" },
-  { key: "reference", label: "Reference", hint: "A police crime number or another case reference" },
+  { key: "reference", label: "Reference", hint: "A report number or another case reference" },
   { key: "own_address", label: "Own address the funds left from", hint: "The victim's own wallet address the funds were sent from" },
   { key: "what_happened", label: "What happened", hint: "A few sentences: what was sent, when, and to whom it was meant to go" },
 ];
@@ -67,11 +67,11 @@ export function aboutStart(key: string): CaseAbout {
   return own && !aboutEmpty(own) ? own : { ...EMPTY_ABOUT, ...person };
 }
 
-/** The traces whose "Report for the police" already asked for the details (given or skipped):
+/** The traces whose "Report to hand over" already asked for the details (given or skipped):
  * asked once for a trace while the app runs, never again. */
 const asked = new Set<string>();
 
-/** Whether the police report of the trace `key` asks for the details first: only the first
+/** Whether the handover report of the trace `key` asks for the details first: only the first
  * time, and only while none are given (those of its case, or this window's). */
 export function asksAboutFirst(key: string, about: CaseAbout | null | undefined): boolean {
   return !asked.has(key) && aboutEmpty(about);
