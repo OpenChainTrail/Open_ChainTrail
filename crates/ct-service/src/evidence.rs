@@ -335,6 +335,24 @@ impl EvidenceStore {
         id
     }
 
+    /// Hold again the facts of a result kept from an earlier run (`recent.rs`), under the id
+    /// the result carries. Nothing held is dropped for them: they are put before this run's.
+    pub fn restore(&self, id: &str, e: Evidence) {
+        let mut items = self.items.lock().unwrap_or_else(|e| e.into_inner());
+        if items.len() >= KEEP || items.iter().any(|h| h.id == id) {
+            return;
+        }
+        items.push_front(Held {
+            id: id.to_string(),
+            evidence: Arc::new(e),
+            check: None,
+            verification: None,
+            saved: Vec::new(),
+            answers: None,
+            answer: None,
+        });
+    }
+
     /// Whether a check of these facts is held (a quick one counts: it is a check the person ran).
     pub fn has_check(&self, id: &str) -> bool {
         self.items

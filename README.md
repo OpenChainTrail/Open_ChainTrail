@@ -245,7 +245,7 @@ as Settings → *Who sees your lookups* lists it:
   hashed with random bytes first).
 
 A provider you use with your own free API key can tie the lookups to your account and shows them
-in its dashboard. Settings → *Forget my data* deletes the cache, the log and the recent list
+in its dashboard. Settings → *Forget my data* deletes the cache, the log, the last finished traces and the recent list
 (case files and your own labels are kept). Full-disk encryption protects case files on a lost computer. Running your
 own node is planned.
 

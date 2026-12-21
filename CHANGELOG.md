@@ -25,6 +25,11 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ### In full
 
+**A finished trace is still there after a restart**
+- The last finished traces are kept on your computer with the facts they read, so a result you had not saved to a
+  case is shown again when ChainTrail starts again, and "Verify facts" still works on it. "Forget my data" deletes
+  them, and with the cache switched off none is kept.
+
 **Reports and pages that say what they mean**
 - Details of an end chosen on the graph, the Story, the Route or the 3D view open at full height, so the
   answer and "What you can do now" are in sight without scrolling a small panel. A click in the list of ends

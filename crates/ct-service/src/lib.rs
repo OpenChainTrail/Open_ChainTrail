@@ -60,6 +60,9 @@ pub struct ServiceConfig {
     /// Folder of the user's own label packs and downloaded updates; `None` uses `labels` in
     /// the app's data folder.
     pub user_labels: Option<PathBuf>,
+    /// Folder of the last finished traces (`recent.rs`); `None` uses `recent` in the app's
+    /// data folder, and with `no_cache` nothing is kept on disk at all.
+    pub recent: Option<PathBuf>,
 }
 
 impl ServiceConfig {
@@ -231,6 +234,19 @@ impl AppService {
         let alchemy_key = Arc::new(RwLock::new(saved.alchemy_key));
         let host_keys = ct_providers::HostKeys::default();
         ct_providers::set_tron_keys(&host_keys, saved.trongrid_key, saved.tronscan_key);
+        let evidence = evidence::EvidenceStore::default();
+        // Finished traces are lookups like the cache's: on disk only where a cache is kept.
+        let recent = config
+            .recent
+            .clone()
+            .or_else(|| {
+                (!config.no_cache)
+                    .then(ct_store::app_data_dir)
+                    .flatten()
+                    .map(|d| d.join("recent"))
+            })
+            .map(|dir| recent::RecentTraces::open(dir, &evidence))
+            .unwrap_or_default();
         Ok(AppService {
             alchemy_key,
             method_names: None,
@@ -242,8 +258,8 @@ impl AppService {
             config,
             warnings: RwLock::new(problems),
             cases,
-            evidence: evidence::EvidenceStore::default(),
-            recent: recent::RecentTraces::default(),
+            evidence,
+            recent,
             settings,
             store: None,
             cache_file: cache_path.clone(),
@@ -570,8 +586,7 @@ impl AppService {
         }
         // A trace the user stopped is not the answer to its request: never shown again as one.
         if !stop.load(std::sync::atomic::Ordering::Relaxed) {
-            self.recent
-                .put_bitcoin(key, &view, &|id| self.evidence.has_check(id));
+            self.recent.put_bitcoin(key, &view, &self.evidence);
         }
         Ok(view)
     }
@@ -836,8 +851,7 @@ impl AppService {
         let key = recent::key("account", &req);
         let view = self.account_trace_on(&stoppable, p, req, progress).await?;
         if !stop.load(std::sync::atomic::Ordering::Relaxed) {
-            self.recent
-                .put_account(key, &view, &|id| self.evidence.has_check(id));
+            self.recent.put_account(key, &view, &self.evidence);
         }
         Ok(view)
     }
@@ -2151,6 +2165,104 @@ mod tests {
         assert!(s.account_trace_recall(request(Some(4))).is_some());
         s.data_forget().unwrap();
         assert!(s.account_trace_recall(request(Some(1))).is_none());
+    }
+
+    /// A finished trace is still there when the app starts again, with the facts it read; a
+    /// file changed by hand is not shown, and "Forget my data" removes the files.
+    #[tokio::test]
+    async fn a_finished_trace_is_kept_across_a_restart() {
+        use ct_trace::account::testing::{MemoryAccount, atx, eth, ether, hash};
+        let chain = || {
+            MemoryAccount::new((1..=6u32).map(|n| {
+                atx(
+                    n,
+                    100 + u64::from(n),
+                    0,
+                    &eth(n as u16),
+                    21_000,
+                    &[(eth(n as u16), eth(n as u16 + 1), ether(), 10u128.pow(18))],
+                )
+            }))
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let start = || {
+            AppService::new(ServiceConfig {
+                recent: Some(dir.path().join("recent")),
+                ..ServiceConfig::in_folder(dir.path())
+            })
+            .unwrap()
+            .with_account_provider(Box::new(chain()))
+        };
+        let request = |hops: Option<u32>| -> AccountTraceRequest {
+            serde_json::from_value(serde_json::json!({
+                "chain": "ethereum", "hash": hash(1), "to": eth(2).to_string(),
+                "direction": "forward", "min_units": "1", "check_addresses": false,
+                "max_hops": hops,
+            }))
+            .unwrap()
+        };
+        let go = std::sync::atomic::AtomicBool::new(false);
+        let files = || {
+            std::fs::read_dir(dir.path().join("recent"))
+                .unwrap()
+                .count()
+        };
+        let traced = {
+            let s = start();
+            for hops in [None, Some(2)] {
+                s.account_trace_stoppable(request(hops), &mut |_| {}, &go)
+                    .await
+                    .unwrap();
+            }
+            s.account_trace_recall(request(None)).unwrap()
+        };
+        assert_eq!(files(), 4, "a result and its facts for each");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = |p: &std::path::Path| std::fs::metadata(p).unwrap().permissions().mode();
+            assert_eq!(mode(&dir.path().join("recent")) & 0o777, 0o700);
+            for f in std::fs::read_dir(dir.path().join("recent")).unwrap() {
+                assert_eq!(mode(&f.unwrap().path()) & 0o777, 0o600);
+            }
+        }
+        // Started again: the same result as it was traced, and its facts to verify.
+        let s = start();
+        let again = s.account_trace_recall(request(None)).unwrap();
+        assert_eq!(
+            serde_json::to_value(&again).unwrap(),
+            serde_json::to_value(&traced).unwrap()
+        );
+        let id = again.data.as_ref().unwrap().evidence.clone().unwrap();
+        assert!(s.evidence.get(&id).is_some());
+        assert!(s.account_trace_recall(request(Some(3))).is_none());
+        drop(s);
+        // One result's amounts changed by hand: it is not shown and its files are gone; the
+        // other still is.
+        let changed = std::fs::read_dir(dir.path().join("recent"))
+            .unwrap()
+            .map(|f| f.unwrap().path())
+            .find(|p| {
+                !p.to_string_lossy().ends_with(".facts.json")
+                    && std::fs::read_to_string(p)
+                        .unwrap()
+                        .contains("\"max_hops\":2")
+            })
+            .unwrap();
+        let mut file: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(&changed).unwrap()).unwrap();
+        let amount = file.pointer_mut("/account/report/seed_amount").unwrap();
+        *amount = serde_json::json!(amount.as_str().map(|a| format!("{a}0")));
+        std::fs::write(&changed, serde_json::to_vec(&file).unwrap()).unwrap();
+        let s = start();
+        assert!(s.account_trace_recall(request(Some(2))).is_none());
+        assert!(s.account_trace_recall(request(None)).is_some());
+        assert_eq!(files(), 2);
+        // Forgotten: nothing in memory, nothing on disk, nothing at the next start.
+        s.data_forget().unwrap();
+        assert!(s.account_trace_recall(request(None)).is_none());
+        assert_eq!(files(), 0);
+        assert!(start().account_trace_recall(request(None)).is_none());
     }
 
     /// A stopped account trace keeps the chain tip in the facts it read, the same one its
