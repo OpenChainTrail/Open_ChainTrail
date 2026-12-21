@@ -362,7 +362,9 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
               >
                 <title>{describe(n)}</title>
                 <rect className="river-hit" x={x - 6} y={y - 6} width={w + 12} height={h + 12} />
-                {label}
+                {/* The drawn words may be cut to fit; the name above starts with the share and gives the whole name, so
+                    the drawn text is not read a second time (label in name, WCAG 2.5.3). */}
+                <g aria-hidden="true">{label}</g>
               </g>
             );
           })}
