@@ -1,18 +1,26 @@
 # Keep shortened Story addresses on one line
 
 - **Branch:** `copilot/story-short-address`
-- **State:** in progress by Copilot
+- **State:** ready for review
 - **Updated:** 2026-12-20
 - **Asked for by:** issue 93
 
 ## Done
-No implementation has started. The branch is claimed for the shortened-address Story layout item.
+Changed Story text containers from `overflow-wrap: anywhere` to `break-word`, so shortened addresses keep their pieces together while ordinary words continue to wrap. Added a 360 px Story e2e assertion that measures a shortened address's rendered line boxes.
+Draft PR #95 is open for issue 93.
 
 ## Next step
-Find the Story CSS and narrow-width e2e pattern, add a focused check, and prevent shortened addresses from wrapping across lines.
+Review the CSS/e2e diff and run the Story browser check in an environment with Playwright Chromium installed.
 
 ## Checks
-Not run yet. Rust checks are not applicable unless the implementation crosses outside the UI.
+`npm run lint`: passed.
+`npx vitest run src/lib/names.test.ts src/lib/story.test.ts`: passed, 60 tests.
+`npx vitest run src/lib/graph.test.ts`: passed, 71 tests.
+`npm run build`: passed.
+`npm test`: 1429 passed, 2 failed: the known CRLF theme test and one large-fan-out timeout; the graph suite passed in isolation.
+`node --check e2e/story.e2e.mjs`: passed.
+`node e2e/story.e2e.mjs`: not run successfully because Playwright Chromium is not installed in this environment.
+Rust checks: not run, because this is an UI-only change.
 
 ## Open questions
 None.
