@@ -28,7 +28,6 @@ import {
   isAtStart,
   isCertain,
   labelRecord,
-  leadKind,
   leadMeaning,
   leadName,
   leadShare,
@@ -37,6 +36,7 @@ import {
   changeAlsoEnd,
 } from "../lib/model";
 import { useAdvanced } from "../lib/level";
+import { kindWords, sameplaceWords, shareTag } from "../lib/panelWords";
 import { DEFAULT_MAX_HISTORY, MAX_STARTS, type Route, continuationTrail, href } from "../lib/route";
 import { LONG_GAP, days } from "../lib/routeTable";
 import { claimRule, combinedReasons, edgeMixed, edgeReasons, leadReasons, leadRecords, reasons, ruleById } from "../lib/rules";
@@ -635,7 +635,7 @@ function GroupDetails({
               ` The other ${shortAmounts([{ asset: g.amounts[0]!.asset, amount: g.amounts[0]!.amount - g.amountsOut[0]!.amount }])} left in smaller branches (hidden at the current setting) or went to transaction fees.`}
           </>
         ) : (
-          "These branches are drawn as one point to keep the graph readable. Each is still listed with the leads."
+          "These branches are drawn as one point to keep the graph readable. Each is still in the list of places."
         )}
       </p>
       <ul className="evidence" style={{ maxHeight: 220, overflow: "auto" }}>
@@ -1194,7 +1194,7 @@ function NodeDetails({
           <RecordTags record={record} />
           {isAllocated(t, lead) && (
             <span className="small muted">
-              <Term id="allocation">{allocationTag(t)}</Term>
+              <Term id="allocation">{shareTag(t, advanced)}</Term>
             </span>
           )}
         </div>
@@ -1231,7 +1231,7 @@ function NodeDetails({
       {/* A trace the person followed on from this point (ADR-0074): its own result, apart. */}
       {followedHere !== null && (
         <p className="small followed-line">
-          Followed on by you: trace {followedHere}, with its own leads.{" "}
+          Followed on by you: trace {followedHere}, with its own results.{" "}
           <button type="button" className="linklike" onClick={() => follow?.show(followedHere)}>
             Show them
           </button>
@@ -1245,7 +1245,7 @@ function NodeDetails({
             className="btn primary"
             data-act="follow"
             onClick={() => follow?.start(node.id, next, leadIndex ?? null)}
-            title={`${next.label} and draw it on from this point on this graph, as a trace of its own: its own leads, amounts and facts check, apart from this one's`}
+            title={`${next.label} and draw it on from this point on this graph, as a trace of its own: its own places, amounts and facts check, apart from this one's`}
           >
             Follow from here, on this board
           </button>
@@ -1295,7 +1295,7 @@ function NodeDetails({
       {lead && (
         <p className="details-amount">
           <strong>
-            <Term id={leadKindTerm(lead.kind, t.chain === "bitcoin")}>{leadKind(t, lead)}</Term>:
+            <Term id={leadKindTerm(lead.kind, t.chain === "bitcoin")}>{kindWords(t, lead, advanced)}</Term>:
           </strong>{" "}
           <Amount units={lead.amount} asset={lead.asset} />{" "}
           {leadShare(t, lead) !== null && <span className="muted small">{leadShare(t, lead)}</span>}
@@ -1361,7 +1361,7 @@ function NodeDetails({
           )}
           {account && isAllocated(t, lead) && lead.claim.kind !== "inference" && (
             <p className="small muted">
-              The amount is {t.rule === "poison" ? "an upper bound under the Poison rule" : `an allocation under the ${RULE_NAMES[t.rule]} rule`}
+              The amount is {t.rule === "poison" ? "an upper bound under the Poison rule" : `${!advanced && t.rule === "pro_rata" ? "a share, split in proportion to value" : `an allocation under the ${RULE_NAMES[t.rule]} rule`}`}
               {lead.mixed_in ? `: the traced funds were mixed with other funds (or swapped); mixing point: transaction ${shortId(lead.mixed_in)}` : ""}
               . The identification above has its own confidence.
             </p>
@@ -1372,7 +1372,7 @@ function NodeDetails({
             ) : (
               <>
                 {spend ? "Found after" : "Reached after"}{" "}
-                <Term id="hop">{routeLengthText(lead.hops, leadIndex !== undefined ? mainRouteHops(routeTable(t, leadIndex)?.rows ?? []) : 0)}</Term>
+                <Term id="hop">{routeLengthText(lead.hops, leadIndex !== undefined ? mainRouteHops(routeTable(t, leadIndex)?.rows ?? []) : 0, advanced ? "hop" : "step")}</Term>
                 {hopsBeyond(lead.hops, t.config.maxHops)}
               </>
             )}
@@ -1396,7 +1396,7 @@ function NodeDetails({
             <div className="small">
               Funds also reached this address by {otherLeads.length === 1 ? "another route" : `${otherLeads.length} other routes`} (in
               all, <Amount units={here.reduce((sum, i) => sum + (t.leads[i]?.amount ?? 0n), 0n)} asset={lead.asset} /> in{" "}
-              {here.length} leads here):
+              {sameplaceWords(t, here.length, advanced)} here):
               <ul className="evidence">
                 {[
                   ...otherLeads
@@ -1411,7 +1411,7 @@ function NodeDetails({
                 ].map((g) => (
                   <li key={g.title}>
                     {g.title}: <Amount units={g.amount} asset={g.asset} />
-                    {g.n > 1 && <span className="muted"> ({g.n} {account ? "leads" : "coins"})</span>}
+                    {g.n > 1 && <span className="muted"> ({sameplaceWords(t, g.n, advanced)})</span>}
                   </li>
                 ))}
               </ul>

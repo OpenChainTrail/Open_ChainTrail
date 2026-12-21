@@ -23,12 +23,12 @@ The rules that are never bent:
 
 ## Build and test
 
-You need Rust 1.89 or later and Node.js 22.
+You need Node.js 22 and Rust 1.89 or later (1.90 or later for the desktop shell in `app/src-tauri`).
 
 ```sh
 cargo fmt --all
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace                       # offline, about 6 minutes cold
+cargo test --workspace                       # offline; about 10 minutes the first time, build included
 (cd app/ui && npm ci && npm test && npm run build && npm run e2e)
 ```
 

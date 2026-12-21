@@ -86,7 +86,7 @@ export function SelectionDetails({
   return (
     <div className="side-details" id={`${sideId}-details`} ref={detailsRef}>
       <button type="button" className="linklike small details-size" onClick={onFull}>
-        {full ? "Show the list of leads again" : "Details at full height"}
+        {full ? "Show the list again" : "Details at full height"}
       </button>
       {of && of.n > 1 && (
         <p className="small followed-line">

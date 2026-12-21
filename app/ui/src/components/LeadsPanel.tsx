@@ -9,13 +9,13 @@ import type { AccountChain } from "../api/types";
 import { arrivalShort, bridgeExitText } from "../lib/bridge";
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 import { formatShare, formatUnits, formatUtcDate, shareBasisPoints, shortId } from "../lib/format";
-import { categoryName, hopsBeyond, hopsText } from "../lib/meaning";
+import { categoryName, hopsBeyond } from "../lib/meaning";
+import { barCount, kindWords, ruleWords, sameplaceWords, shareTag, stepsText } from "../lib/panelWords";
 import {
   type MLead,
   type Trace,
   LABEL_PLACE_WORDS,
   RULE_NAMES,
-  allocationTag,
   assetKey,
   certainPart,
   countedTwice,
@@ -24,7 +24,6 @@ import {
   isCertain,
   labelPlace,
   labelRecord,
-  leadKind,
   leadName,
   severalStarts,
   traceLabels,
@@ -113,7 +112,7 @@ function LeadRow({
           {count !== undefined && (
             <span className="muted small">
               {" "}
-              · {count} {account ? "leads" : "coins"}, total
+              · {sameplaceWords(trace, count, advanced)}, total
             </span>
           )}
         </span>
@@ -138,7 +137,7 @@ function LeadRow({
         </div>
       )}
       <div className="lead-meta">
-        <span>{leadKind(trace, lead)}</span>
+        <span>{kindWords(trace, lead, advanced)}</span>
         {lead.category && <span>{categoryName(lead.category)}</span>}
         {lead.stopLabel && <span>Label: {categoryName(lead.stopLabel.category)}</span>}
         <Meter confidence={lead.confidence} />
@@ -154,7 +153,7 @@ function LeadRow({
                   : `The traced funds were mixed with other funds${lead.mixed_in ? ` (or swapped) in transaction ${lead.mixed_in}` : ""}: this amount is their share under the ${RULE_NAMES[trace.rule]} rule, not an on-chain fact.`
             }
           >
-            {allocationTag(trace)}
+            {shareTag(trace, advanced)}
           </span>
         )}
         {lead.mixed_in && isCertain(lead) && (
@@ -175,9 +174,9 @@ function LeadRow({
         )}
         {/* Bitcoin hops are transactions, account hops are transfers. */}
         <span
-          title={`${account ? "Transfers between the start of the trace and this lead" : "Transactions between the start of the trace and this lead"}${hopsBeyond(lead.hops, trace.config.maxHops)}`}
+          title={`${account ? "Transfers between the start of the trace and this place" : "Transactions between the start of the trace and this place"}${hopsBeyond(lead.hops, trace.config.maxHops)}`}
         >
-          {hopsText(lead.hops, trace.config.maxHops)}
+          {stepsText(lead.hops, trace.config.maxHops, advanced)}
         </span>
         {lead.first_time !== null && <span>{formatUtcDate(lead.first_time)}</span>}
       </div>
@@ -329,7 +328,7 @@ interface Bucket {
   colour: string;
   /** Seed equivalent. */
   amount: bigint;
-  leads: number;
+  leads: readonly number[];
 }
 
 /** A bar's colour: its label's where it is a stop at a labelled address, its category's where
@@ -364,16 +363,16 @@ function bucketKeys(t: Trace): Map<number, string> {
 }
 
 function buckets(t: Trace): Bucket[] {
-  const list: Bucket[] = storyAnswer(t).outcomes.map((o) => ({ key: o.key, name: o.label, colour: outcomeColour(t, o), amount: o.equiv, leads: o.leads.length }));
+  const list: Bucket[] = storyAnswer(t).outcomes.map((o) => ({ key: o.key, name: o.label, colour: outcomeColour(t, o), amount: o.equiv, leads: o.leads }));
   if (t.belowThreshold > 0n)
     list.push({
       key: "small",
       name: "Small branches not followed",
       colour: "repeating-linear-gradient(135deg, var(--rule) 0 3px, var(--surface-2) 3px 6px)",
       amount: t.belowThreshold,
-      leads: 0,
+      leads: [],
     });
-  if (t.fees > 0n) list.push({ key: "fees", name: "Fees", colour: "var(--rule)", amount: t.fees, leads: 0 });
+  if (t.fees > 0n) list.push({ key: "fees", name: "Fees", colour: "var(--rule)", amount: t.fees, leads: [] });
   return list;
 }
 
@@ -391,6 +390,7 @@ function Exposure({
 }) {
   const total = trace.shareBase;
   const list = buckets(trace);
+  const advanced = useAdvanced();
   return (
     <section aria-label="Summary" className="exposure">
       <div className="exposure-bar" aria-hidden="true">
@@ -416,17 +416,17 @@ function Exposure({
               disabled={b.key === "fees" || b.key === "small"}
               title={
                 b.key === "fees"
-                  ? "Not a lead: paid as transaction fees (and, on Bitcoin, the few satoshis rounding leaves)"
+                  ? "Paid as transaction fees (and, on Bitcoin, the few satoshis rounding leaves)"
                   : b.key === "small"
-                    ? `Not a lead: branches under the minimum of ${exactText(trace, trace.minAmount, trace.seedAsset)} were not followed`
-                    : "Show only these leads"
+                    ? `Branches under the minimum of ${exactText(trace, trace.minAmount, trace.seedAsset)} were not followed`
+                    : "Show only these"
               }
               onClick={() => onFilter(filter === b.key ? null : b.key)}
             >
               <span className="swatch" style={{ background: b.colour }} />
               <span className="exposure-name">
                 {b.name}
-                {b.leads > 0 && <span className="muted small"> · {plural(b.leads, "lead")}</span>}
+                {b.leads.length > 0 && <span className="muted small"> · {barCount(trace, b.leads, advanced)}</span>}
               </span>
               <span className="exposure-amount">
                 <Amount units={b.amount} asset={trace.seedAsset} />
@@ -438,8 +438,8 @@ function Exposure({
       </ul>
       {trace.chain !== "bitcoin" && trace.leads.some((l) => assetKey(l.asset) !== assetKey(trace.seedAsset)) && (
         <p className="small muted">
-          Amounts here are in {trace.seedAsset.symbol}: leads reached after a swap count with the share of the traced{" "}
-          {trace.seedAsset.symbol} they stand for.
+          Amounts here are in {trace.seedAsset.symbol}: what was reached after a swap counts with the share of the traced{" "}
+          {trace.seedAsset.symbol} it stands for.
         </p>
       )}
       <PassedThrough trace={trace} />
@@ -618,6 +618,8 @@ function listKeys(onSelect: (i: number) => void, onClear?: () => void) {
 
 /** Leads + fees + small branches = the traced amount (seed equivalents for account chains). */
 function Accounting({ trace }: { trace: Trace }) {
+  const advanced = useAdvanced();
+  const forward = trace.direction === "forward";
   // What one start paid into another is its own line: it is in the traced amount (the starts
   // added up) and in no end (ADR-0095).
   const twice = countedTwice(trace);
@@ -630,7 +632,7 @@ function Accounting({ trace }: { trace: Trace }) {
     <section className="accounting" aria-label="Accounting">
       <div className="row">
         <span>
-          <Term id="lead">Leads</Term>
+          {advanced ? <Term id="lead">Leads</Term> : forward ? "Where it went" : "Where it came from"}
         </span>
         <Amount units={leadsTotal} asset={a} />
       </div>
@@ -668,15 +670,15 @@ function Accounting({ trace }: { trace: Trace }) {
       {account ? (
           <p className="muted small">
             In {a.symbol}
-            {trace.leads.some((l) => assetKey(l.asset) !== assetKey(a)) ? " equivalents: leads after a swap count with the share of the traced amount they stand for" : ""}
+            {trace.leads.some((l) => assetKey(l.asset) !== assetKey(a)) ? " equivalents: what was reached after a swap counts with the share of the traced amount it stands for" : ""}
             . Fees are the traced part of the fees paid on the way.{" "}
             {poison
-              ? "Under the Poison rule the lead amounts are upper bounds (every payment made while traced funds were held counts in full): their totals in each asset can exceed the traced amount. This line splits the traced amount over them so it still adds up."
+              ? "Under the Poison rule these amounts are upper bounds (every payment made while traced funds were held counts in full): their totals in each asset can exceed the traced amount. This line splits the traced amount over them so it still adds up."
               : `Where traced funds were mixed with other funds, amounts follow the ${RULE_NAMES[trace.rule]} rule.`}
           </p>
         ) : (
           <p className="muted small">
-            Every satoshi is accounted for. Mixed funds are split in proportion to value (pro-rata), rounded down; the few satoshis
+            Every satoshi is accounted for. Mixed funds are split in proportion to value{advanced ? " (pro-rata)" : ""}, rounded down; the few satoshis
             rounding leaves are counted with fees.
           </p>
         )}
@@ -820,8 +822,7 @@ export function LeadsPanel({
         )}
         {account && (
           <p className="small muted">
-            <Term id="allocation">Allocation</Term>: <strong>{RULE_NAMES[t.rule]}</strong>
-            {t.rule === "pro_rata" ? " (default)" : ""}
+            <Term id="allocation">{ruleWords(t, advanced).term}</Term>: <strong>{ruleWords(t, advanced).rule}</strong>
           </p>
         )}
       </section>
@@ -836,13 +837,13 @@ export function LeadsPanel({
 
       <Exposure trace={t} filter={filter} onFilter={setFilter} onLowerMinimum={onLowerMinimum} />
 
-      <section aria-label="Leads">
+      <section aria-label={advanced ? "Leads" : "Places"}>
         <h2 style={{ marginBottom: 8 }}>{forward ? "Where the funds ended up" : "Where the funds came from"}</h2>
         {filter !== null && (
           <p className="small">
             Showing one kind only.{" "}
             <button type="button" className="btn subtle" onClick={() => setFilter(null)}>
-              Show all leads
+              Show all
             </button>
           </p>
         )}
@@ -867,7 +868,7 @@ export function LeadsPanel({
         <LeadList
           trace={t}
           groups={foundGroups}
-          label="Leads"
+          label={advanced ? "Leads" : "Places"}
           selectedLead={selectedLead}
           onSelect={onSelectLead}
           onClear={onClearLead}
@@ -878,8 +879,8 @@ export function LeadsPanel({
         <section aria-label="Not followed">
           <button type="button" className="btn group-toggle" aria-expanded={showOpen} onClick={() => setShowOpen((v) => !v)}>
             <span>
-              Not followed: {plural(open.length, "branch", "branches")}
-              {openGroups.length < open.length && ` at ${plural(openGroups.length, "place")}`}
+              Not followed: {advanced ? plural(open.length, "branch", "branches") : plural(openGroups.length, "place")}
+              {advanced && openGroups.length < open.length && ` at ${plural(openGroups.length, "place")}`}
             </span>
             <span>
               <Amount units={openTotal} asset={t.seedAsset} />{" "}

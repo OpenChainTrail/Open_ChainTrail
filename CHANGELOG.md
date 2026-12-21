@@ -25,6 +25,23 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ### In full
 
+**The right result under the right name**
+- A trace link, or "Back" after a new trace, never shows an earlier trace's result under another trace's header.
+- Where a Bitcoin trace goes on past a possible payout chain, the ends after it are counted apart in the answer, and
+  no longer in what "reached exchanges": they may be other people's payments (ADR-0099).
+- The documented cases say what their documents say about the end; the address in the Colonial Pipeline affidavit
+  is shown as named in a forfeiture case, not as ransomware.
+
+**Plainer words beside the answer**
+- The results panel speaks as the Story does: places, steps and shares. The trade's words (leads, hops, endpoint,
+  allocation) stay at the Advanced level, and both count the same places.
+- Where the address you paid is a busy wallet, the answer opens with one short instruction and that address, ready
+  to copy.
+
+**The desktop app**
+- A link to an outside page opens in your own browser, and the app stays where it was.
+- "Forget my data" also forgets the title of the case last in hand.
+
 **Smaller screen fixes**
 - The answer says "your payment" only when you ticked "This is my own payment" on the start page or a trace form.
 - On a Bitcoin address page, "Find older payments out" reads older pages until it finds one, and can be stopped.

@@ -80,9 +80,9 @@ describe("the answer led by what to report (the freeze route above it)", () => {
   it("says the address and the payment first, the reading marked inferred", async () => {
     const { busyAfter, busyHeadline } = await import("./busyStart");
     expect(busyHeadline(true)).toBe(
-      "Report this first: the address you paid, and your payment to it. It behaves like a service's busy wallet (inferred), and only that service's records say whose account was credited.",
+      "Report the address you paid first. It looks like the wallet of an exchange or another service (inferred), so only they know whose account got your money.",
     );
-    expect(busyHeadline(false)).toContain("the address paid, and the payment to it");
+    expect(busyHeadline(false)).toContain("Report the address paid first.");
     expect(busyAfter({ stopped: false })).toBe("Past that address, as estimated shares:");
     expect(busyAfter({ stopped: true })).toBe("Past that address the trace could not go:");
   });

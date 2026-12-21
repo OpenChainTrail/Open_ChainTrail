@@ -579,6 +579,11 @@ export function placeCount(t: Trace): number {
   return new Set(t.leads.flatMap((l, i) => (isAtStart(l) ? [] : [placeKey(l, i)]))).size;
 }
 
+/** The places among these leads (by index). */
+export function placesOf(t: Trace, leads: readonly number[]): number {
+  return new Set(leads.map((i) => placeKey(t.leads[i]!, i))).size;
+}
+
 /** A lead so small that its share reads "<0.01%": counted apart from the places, never hidden. */
 export function isDust(t: Trace, l: MLead): boolean {
   return !isAtStart(l) && l.equiv * 10_000n < t.shareBase;
@@ -597,7 +602,7 @@ export function leadsCountText(t: Trace, advanced: boolean): string {
   const small = real === 0 ? 0 : dust;
   const what = t.direction === "forward" ? (places === 1 ? "place it went" : "places it went") : places === 1 ? "place it came from" : "places it came from";
   const counted = leads - small;
-  return `${plural(places, what, what)}${counted > places ? ` (${plural(counted, t.chain === "bitcoin" ? "coin" : "lead")})` : ""}${small > 0 ? `, and ${plural(small, "amount")} under 0.01%` : ""}`;
+  return `${plural(places, what, what)}${counted > places ? ` (${plural(counted, t.chain === "bitcoin" ? "coin" : "payment")})` : ""}${small > 0 ? `, and ${plural(small, "amount")} under 0.01%` : ""}`;
 }
 
 /** The line said aloud when a trace ends (and shown above its result): how many places, and the
@@ -957,10 +962,10 @@ function rowText(r: RouteRow): string {
  * count is its shortest route; the route told and tabled (the main one, `routeWays`) can be
  * longer, and then both are said, so "2 hops" beside a table that ends at hop 4 is not read as
  * a mistake. */
-export function routeLengthText(shortest: number, main: number): string {
+export function routeLengthText(shortest: number, main: number, unit: "hop" | "step" = "hop"): string {
   if (shortest === 0 && main === 0) return "at the start";
-  if (main <= shortest) return plural(shortest, "hop");
-  return `shortest route ${plural(shortest, "hop")}, main route ${main}`;
+  if (main <= shortest) return plural(shortest, unit);
+  return `shortest route ${plural(shortest, unit)}, main route ${main}`;
 }
 
 /** The hop the main route to a lead ends at (the Route table's last hop on that way). */

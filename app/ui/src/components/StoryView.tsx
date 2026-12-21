@@ -268,6 +268,10 @@ export function StoryView({
             <p className="story-headline">
               <StoryText text={busyHeadline(own)} />
             </p>
+            {/* What to report, ready to copy. */}
+            <p className="story-sub">
+              <Id value={busy.found.address} />
+            </p>
             <p className="story-sub story-after-busy">
               <StoryText text={`${busyAfter(busy)} ${money?.headline ?? answer.short}`} />
             </p>

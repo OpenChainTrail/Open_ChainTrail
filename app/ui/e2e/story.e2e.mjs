@@ -488,7 +488,7 @@ try {
   check((await busy.locator(".callout.busy-start").count()) === 0, "the busy-wallet box does not stand before the freeze route");
   // The answer opens with what to report, as the report's page one does; the shares come second.
   const clause = (await busy.locator(".story-answer .story-headline").textContent()) ?? "";
-  check(/^Report this first: the address (you )?paid, and (your|the) payment to it\. It behaves like a service's busy wallet \(inferred\)/.test(clause), `the answer opens with what to report, the busy wallet an inference (${clause})`);
+  check(/^Report the address (you )?paid first\. It looks like the wallet of an exchange or another service \(inferred\)/.test(clause), `the answer opens with what to report, the busy wallet an inference (${clause})`);
   const after = (await busy.locator(".story-answer .story-after-busy").textContent()) ?? "";
   check(/^Past that address(, as estimated shares| the trace could not go):/.test(after), `the shares follow as the second sentence (${after.slice(0, 80)})`);
   const busyFold = busy.locator(".story-answer details.busy-start-fold");
