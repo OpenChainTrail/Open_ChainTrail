@@ -6442,3 +6442,9 @@ a.mono,
   padding: 4px 6px 0;
   color: var(--muted);
 }
+
+/* The question before a link traces stands above the form: the form keeps its own height and
+   the board below takes the rest. */
+.workspace:has(> .retrace-ask) {
+  grid-template-rows: auto auto 1fr;
+}
