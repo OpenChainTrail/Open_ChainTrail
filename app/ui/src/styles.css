@@ -3846,11 +3846,12 @@ li.story-outcome-rest {
 }
 
 .story-outcome-text {
-  overflow-wrap: anywhere;
+  /* Shortened addresses are one piece; ordinary words and labels still wrap. */
+  overflow-wrap: break-word;
 }
 
 .story-outcome-names {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .story-route {
@@ -3935,7 +3936,7 @@ li.story-outcome-rest {
 }
 
 .story-way-line {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   font-weight: 700;
 }
 
@@ -3945,7 +3946,7 @@ li.story-outcome-rest {
 }
 
 .story-text {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* A step's one line; its sentence, basis and transaction open under it. */
@@ -3963,7 +3964,7 @@ li.story-outcome-rest {
 }
 
 .story-line-text {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .story-line-text::after {

@@ -252,6 +252,18 @@ try {
     const small = await browser.newPage({ viewport: { width: 360, height: 800 } });
     await small.goto(`${BASE}/?mock=1${trace()}`);
     await small.locator(".story-headline").waitFor({ timeout: 15000 });
+    await small.locator(".story-line").first().click();
+    const shortened = await small.evaluate(() => {
+      const el = document.querySelector(".story-text .nowrap");
+      if (!el) return { found: 0, rects: 0, text: "" };
+      const text = el.textContent ?? "";
+      return {
+        found: /(?:0x)?[A-Za-z0-9]{2,12}\u2026[A-Za-z0-9]{2,12}/.test(text) ? 1 : 0,
+        rects: el.getClientRects().length,
+        text,
+      };
+    });
+    check(shortened.found === 1 && shortened.rects === 1, `at 360 px a shortened address stays on one line (${JSON.stringify(shortened)})`);
     for (const name of ["Story", "Graph", "Route", "River"]) {
       await small.getByRole("tab", { name, exact: true }).click();
       await small.waitForTimeout(600);
