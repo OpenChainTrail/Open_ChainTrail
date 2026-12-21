@@ -1101,6 +1101,9 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
       an unnamed swept deposit address, the one-step look starts when the trace finishes, as its own task in the
       strip, its outcome one line under the headline (`lib/autoLook.ts`, `components/AutoLook.tsx`; the demo's
       `&sweep=1`)
+- [x] Further back from a service, backward (ADR-0077 addendum of 2026-12-21): "Trace further back anyway" at a
+      backward end at a service, with the pooled-funds warning, marked `via=service`; its result says first that
+      what lies behind is the wallet's own sources (`nextTrace`, `BEHIND_SERVICE_TEXT`)
 - [x] Past a service, a payment is the service's own (ADR-0077): "Look one step past the sweep" only at a sweep of
       deposits (deposit-address rules, a consolidation), one step, with the time between the payment and its
       sweep; never at a busy wallet or a payout; a trace taken on through a service (`via=service`) says so first

@@ -190,7 +190,7 @@ export function StoryView({
 
   return (
     <div className="story-view">
-      {past === "sweep" ? <LookPastBox trace={t} /> : past === "service" ? <ThroughServiceBox /> : null}
+      {past === "sweep" ? <LookPastBox trace={t} /> : past === "service" ? <ThroughServiceBox backward={!forward} /> : null}
       {busy && t.chain !== "bitcoin" && past === null && <BusyStartNotice chain={t.chain} note={busy} />}
       <section className="story-answer" aria-labelledby={answerHead}>
         <h2 id={answerHead} className="sr-only">

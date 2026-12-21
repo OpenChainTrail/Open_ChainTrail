@@ -568,6 +568,36 @@ try {
     check((await q.locator(".story-view .auto-look").count()) === 0, "no look starts where a label already names the answer's end");
     await q.close();
   }
+  // ---- Backward, an end at a likely service offers "Trace further back anyway", marked (ADR-0077 addendum) ----
+  {
+    const p = await fresh();
+    await p.goto(
+      `${BASE}/?mock=1#/trace?chain=tron&hash=80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6&to=TVmYFoST9AGCoxryWJCfMSa6wB2fzkqm2d&dir=backward&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&hops=3&addrs=20&hist=2000&run=1`,
+    );
+    await p.waitForSelector(".story-headline", { timeout: 30000 });
+    await openLeads(p);
+    const ends = p.locator(".lead", { hasText: "busy wallet" });
+    let link = "";
+    let title = "";
+    for (let i = 0; i < (await ends.count()) && !link; i++) {
+      await ends.nth(i).click();
+      await p.waitForTimeout(250);
+      const a = p.locator(".story-actions a", { hasText: "Trace further back anyway" });
+      if ((await a.count()) > 0) {
+        link = (await a.first().getAttribute("href")) ?? "";
+        title = (await a.first().getAttribute("title")) ?? "";
+      }
+    }
+    check(/dir=backward/.test(link) && /via=service/.test(link), "a backward end at a likely service offers “Trace further back anyway”, marked as past a service");
+    check(/pools many customers' funds/.test(title), "with the pooled-funds warning before it is pressed");
+    if (link) {
+      await p.goto(`${BASE}/?mock=1${link}`);
+      await p.waitForSelector(".story-view .callout.look-past", { timeout: 30000 });
+      const said = (await p.locator(".story-view .callout.look-past").first().textContent()) ?? "";
+      check(/^Traced further back past a service\..*the service wallet's own sources.*not where the traced money came from as separate coins/.test(said), `its result says first what lies behind a service (${said.slice(0, 120)})`);
+    }
+    await p.close();
+  }
   // ---- A trace on from a lead of several transfers, and none where the history limit stops it (ADR-0088 part C) ----
   {
     const p = await fresh();

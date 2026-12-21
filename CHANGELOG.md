@@ -18,6 +18,11 @@ GitHub also say what the accuracy gate checked on that commit.
   answer and the lead now say so: "reached a busy wallet; one low-confidence source (a third-party label) calls
   it Coinbase (possibly, not confirmed)". The end stays an inference and no confidence is raised.
 
+**Further back from a service**
+- A trace back in time that ends at a service's wallet now offers "Trace further back anyway". It warns first
+  that a service pools many customers' funds, and its result says first that what lies behind is the wallet's
+  own sources, not the traced money as separate coins.
+
 **One name for one end**
 - Where a trace stops at an address a label names before its limits let it go on, every place now calls it the
   same thing the Story does: "Stopped at a labelled address: … (step limit reached, not followed further)". That

@@ -84,3 +84,22 @@ Code: `lib/autoLook.ts` (`autoLookLead`, `autoLookLine`, `beginLook`, kept by th
 `components/AutoLook.tsx` (`startAutoLook` called by both trace pages, `AutoLookLine` in the Story). Tests:
 `lib/autoLook.test.ts`; `e2e/story.e2e.mjs` on the demo's `&sweep=1`, which makes the made-up Ethereum
 trace's largest end a deposit address no label names.
+
+## Addendum (2026-12-21): further back from a service, backward
+
+A backward trace that ends at a service (a label, or "Likely service (busy wallet)") offered nothing: the
+details said only that the source's records are the way on. An investigator may still want the wallet's own
+sources. Decision 4's mark and warning apply backward too:
+
+1. At a backward end at a service the lead's details and the Story offer "Trace further back anyway": the
+   transfers that address made on the way, with the traced share (Bitcoin: the coin it spent). The button's
+   own words say before it is pressed that a service pools many customers' funds, so what lies behind its
+   wallet is an allocation, not a link, and the result shows the wallet's own sources. Never at a mixer, and
+   not where the address has more movements than the trace's history limit reads (the page says so there and
+   offers the form with the limit to raise, as forward).
+2. The trace it starts carries `via=service`, as does every continuation from it. Its Story and its reports
+   say first "Traced further back past a service": what lies behind is where the service's wallet got money
+   from, not where the traced money came from as separate coins; each source a lead at most; the service's
+   records say whose account sent the payment.
+
+No rule of the engine changed. Tests: `components/DetailsPanel.test.ts`, `e2e/story.e2e.mjs`.

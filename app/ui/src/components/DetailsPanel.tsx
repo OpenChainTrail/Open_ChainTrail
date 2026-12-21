@@ -48,6 +48,7 @@ import { CrossDetails } from "./CrossDetails";
 import { continueRoute } from "../lib/cross";
 import { CHAIN_NAMES } from "../lib/assets";
 import { FreezeBlock } from "./FreezeBlock";
+import { BEHIND_SERVICE_CAUTION } from "../lib/nextSteps";
 import { NextStepsBlock, pastService } from "./NextSteps";
 import { RequestBlock, useOnChainAmount } from "./RequestBlock";
 import type { Selection } from "./GraphCanvas";
@@ -164,9 +165,24 @@ export function nextTrace(t: Trace, node: MNode, lead: MLead | undefined): Next 
 function throughService(n: Next | null): Next | null {
   if (!n) return n;
   const r = n.route;
-  if (r.page === "trace" && r.params?.direction === "forward") return { ...n, route: { ...r, params: { ...r.params, through: true } } };
-  if (r.page === "atrace" && r.params?.direction === "forward") return { ...n, route: { ...r, params: { ...r.params, through: true } } };
+  // Backward too: further back from a trace behind a service is still behind it.
+  if (r.page === "trace" && r.params) return { ...n, route: { ...r, params: { ...r.params, through: true } } };
+  if (r.page === "atrace" && r.params) return { ...n, route: { ...r, params: { ...r.params, through: true } } };
   return n;
+}
+
+/** A backward continuation from an end at a service: named and marked as behind it (ADR-0077). */
+function behindService(n: Next | null, lead: MLead): Next | null {
+  if (!n || n.route.page !== "trace" || !n.route.params) return null;
+  return {
+    ...n,
+    label: "Trace further back anyway",
+    caution:
+      (lead.category === "sanctioned" ? "A sanctioned service: check legal and reporting obligations before acting on these funds. " : "") +
+      BEHIND_SERVICE_CAUTION +
+      (n.caution ?? ""),
+    route: { ...n.route, params: { ...n.route.params, through: true } },
+  };
 }
 
 function nextBitcoin(t: Trace, node: MNode, lead: MLead | undefined): Next | null {
@@ -197,8 +213,10 @@ function nextBitcoin(t: Trace, node: MNode, lead: MLead | undefined): Next | nul
       };
     }
     if (k === "endpoint") {
-      // Backward, an endpoint is where the funds came from: the end of the trail.
-      if (!forward || !node.address) return null;
+      if (!node.address) return null;
+      // Backward, an endpoint is where the funds came from. Further back lies the service
+      // wallet's own sources: the coin it spent on the way, followed with that said first.
+      if (!forward) return behindService(nextBitcoin(t, node, undefined), lead);
       // One deposit transaction: the traced funds it paid to the address (all routes in
       // that transaction), with that deposit's own mixing, not the lead's total.
       const deposits = new Map<string, bigint>();
@@ -523,7 +541,22 @@ function nextAccount(t: Trace, node: MNode, lead: MLead | undefined): Next | nul
       return choose(again, "transfer", all, (p) => seed(p.txid, via, a.contract, p.amount, lead.mixed_in ?? p.mixed));
     }
     if (k === "endpoint") {
-      if (!forward) return null;
+      if (!forward) {
+        // Backward, an end is where the funds came from. Behind a service's wallet lie its own
+        // sources, pooled: offered with that said first, and marked so its result says it too.
+        const via = lead.via;
+        if (!via) return null;
+        const made = partsOf(t.flows.filter((f) => f.from === address && f.to === via && same(f)));
+        const all = made.length > 0 ? made : lead.txid ? [{ txid: lead.txid, to: via, amount: lead.amount, mixed: null }] : [];
+        return choose(
+          "Trace further back anyway",
+          "transfer",
+          all,
+          (p) => through(seed(p.txid, via, a.contract, p.amount, lead.mixed_in ?? p.mixed)),
+          (lead.category === "sanctioned" ? "A sanctioned service: check legal and reporting obligations before acting on these funds. " : "") +
+            BEHIND_SERVICE_CAUTION,
+        );
+      }
       const parts = partsOf(t.flows.filter((f) => f.to === address && same(f)));
       return choose(
         "Trace onward through this service",
