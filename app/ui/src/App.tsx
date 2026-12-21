@@ -192,7 +192,7 @@ export function App() {
   // Only the latest look-up answers: a slow answer to an earlier one is dropped (review rerun
   // 2026-12-13: a typo's "no transaction has this id" showed on the next attempt).
   const lookups = useRef(0);
-  const lookup = async (text: string, from: "top" | "home" = "top") => {
+  const lookup = async (text: string, from: "top" | "home" = "top", own = false) => {
     // Explorer links are accepted: the transaction id or address is taken from them.
     const q = extractId(text);
     const mine = ++lookups.current;
@@ -203,11 +203,11 @@ export function App() {
       if (mine !== lookups.current) return;
       if (r.kind === "transaction") {
         // Bitcoin and Tron ids look alike: the service says which chain has it.
-        if (r.chain === "bitcoin") go({ page: "tx", txid: r.txid });
-        else go({ page: "atx", chain: r.chain, hash: r.txid });
+        if (r.chain === "bitcoin") go({ page: "tx", txid: r.txid, own });
+        else go({ page: "atx", chain: r.chain, hash: r.txid, own });
       } else if (!r.supported) go({ page: "labels", address: r.address });
-      else if (r.chain === "bitcoin") go({ page: "address", address: r.address });
-      else go({ page: "aaddress", chain: r.chain, address: r.address });
+      else if (r.chain === "bitcoin") go({ page: "address", address: r.address, own });
+      else go({ page: "aaddress", chain: r.chain, address: r.address, own });
     } catch (err) {
       if (mine === lookups.current) setSearchError({ error: err, from });
     }
@@ -216,25 +216,25 @@ export function App() {
   let page;
   switch (route.page) {
     case "home":
-      page = <Home onLookup={(q) => void lookup(q, "home")} lookupError={searchError?.from === "home" ? searchError.error : null} />;
+      page = <Home onLookup={(q, own) => void lookup(q, "home", own)} lookupError={searchError?.from === "home" ? searchError.error : null} />;
       break;
     case "address":
-      page = <AddressView key={route.address} address={route.address} />;
+      page = <AddressView key={route.address} address={route.address} own={route.own === true} />;
       break;
     case "tx":
-      page = <TxView key={route.txid} txid={route.txid} />;
+      page = <TxView key={route.txid} txid={route.txid} own={route.own === true} />;
       break;
     case "trace":
       page = <TraceView params={route.params} />;
       break;
     case "atx":
-      page = <AccountTxView key={`${route.chain}:${route.hash}`} chain={route.chain} hash={route.hash} />;
+      page = <AccountTxView key={`${route.chain}:${route.hash}`} chain={route.chain} hash={route.hash} own={route.own === true} />;
       break;
     case "atrace":
       page = <AccountTraceView key={route.chain} chain={route.chain} params={route.params} />;
       break;
     case "aaddress":
-      page = <AccountAddressView key={`${route.chain}:${route.address}`} chain={route.chain} address={route.address} />;
+      page = <AccountAddressView key={`${route.chain}:${route.address}`} chain={route.chain} address={route.address} own={route.own === true} />;
       break;
     case "labels":
       page = (

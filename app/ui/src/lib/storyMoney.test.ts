@@ -63,4 +63,10 @@ describe("the answer in the person's money", () => {
     expect(fromOwnPayment({ ...t, config: { ...t.config, seedShare: 5000n } } as Trace, null)).toBe(false);
     expect(fromOwnPayment({ ...t, config: { ...t.config, continuedFrom: "earlier" } } as Trace, null)).toBe(false);
   });
+
+  it("uses the payment wording only when the person marked it as their own", () => {
+    const t = trace(tronForward);
+    expect(money(t, true)?.headline).toContain("of your ");
+    expect(money(t, false)?.headline).toContain("of the ");
+  });
 });

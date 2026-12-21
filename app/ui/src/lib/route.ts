@@ -113,6 +113,8 @@ export interface TraceParams {
   through?: boolean;
   /** Start the trace immediately. */
   run?: boolean;
+  /** The person said this is their own payment (display only). */
+  own?: boolean;
 }
 
 /** A trace on Ethereum or Tron: what one transaction paid one address in one asset. */
@@ -148,6 +150,8 @@ export interface AccountTraceParams {
   /** As in `TraceParams`. */
   through?: boolean;
   run?: boolean;
+  /** The person said this is their own payment (display only). */
+  own?: boolean;
 }
 
 export const ACCOUNT_CHAINS: readonly AccountChain[] = ["ethereum", "tron", "arbitrum", "optimism", "base"];
@@ -160,11 +164,11 @@ const RULES: readonly AllocationRule[] = ["pro_rata", "fifo", "lifo", "libr", "p
 
 export type Route =
   | { page: "home" }
-  | { page: "address"; address: string }
-  | { page: "tx"; txid: string }
+  | { page: "address"; address: string; own?: boolean }
+  | { page: "tx"; txid: string; own?: boolean }
   | { page: "trace"; params: TraceParams | null }
-  | { page: "atx"; chain: AccountChain; hash: string }
-  | { page: "aaddress"; chain: AccountChain; address: string }
+  | { page: "atx"; chain: AccountChain; hash: string; own?: boolean }
+  | { page: "aaddress"; chain: AccountChain; address: string; own?: boolean }
   | { page: "atrace"; chain: AccountChain; params: AccountTraceParams | null }
   /** `chain`: the chain the address is on, where the link knows it (labels are kept per chain).
    * `withdrawal`: open on "Label an exchange from your own withdrawal" with that chain chosen (ADR-0086). */
@@ -200,8 +204,8 @@ export function parseRoute(hash: string): Route {
   };
   if (isAccountChain(parts[0])) {
     const chain = parts[0];
-    if (parts[1] === "tx" && parts[2]) return { page: "atx", chain, hash: parts[2] };
-    if (parts[1] === "address" && parts[2]) return { page: "aaddress", chain, address: parts[2] };
+    if (parts[1] === "tx" && parts[2]) return { page: "atx", chain, hash: parts[2], ...(q.get("own") === "1" ? { own: true } : {}) };
+    if (parts[1] === "address" && parts[2]) return { page: "aaddress", chain, address: parts[2], ...(q.get("own") === "1" ? { own: true } : {}) };
     return { page: "home" };
   }
   if (parts[0] === "trace" && isAccountChain(q.get("chain"))) {
@@ -234,6 +238,7 @@ export function parseRoute(hash: string): Route {
         asOf: num("asof"),
         look: q.get("look") === "sweep" ? true : undefined,
         through: q.get("via") === "service" ? true : undefined,
+        own: q.get("own") === "1" ? true : undefined,
         // More starts the link does not give whole: the form opens, nothing runs.
         run: q.get("run") === "1" && (more !== undefined || !q.get("more")),
       },
@@ -253,9 +258,9 @@ export function parseRoute(hash: string): Route {
       }
       return { page: "case", id: parts[1] };
     case "address":
-      return parts[1] ? { page: "address", address: parts[1] } : { page: "home" };
+      return parts[1] ? { page: "address", address: parts[1], ...(q.get("own") === "1" ? { own: true } : {}) } : { page: "home" };
     case "tx":
-      return parts[1] ? { page: "tx", txid: parts[1] } : { page: "home" };
+      return parts[1] ? { page: "tx", txid: parts[1], ...(q.get("own") === "1" ? { own: true } : {}) } : { page: "home" };
     case "labels": {
       const chain = q.get("chain");
       const withdrawal = q.get("withdrawal");
@@ -294,6 +299,7 @@ export function parseRoute(hash: string): Route {
           asOf: num("asof"),
           look: q.get("look") === "sweep" ? true : undefined,
           through: q.get("via") === "service" ? true : undefined,
+          own: q.get("own") === "1" ? true : undefined,
           run: q.get("run") === "1" && (more !== undefined || !q.get("more")),
         },
       };
@@ -322,14 +328,22 @@ export function externalHref(target: string | null | undefined): string | undefi
   }
 }
 
+/** The route with the person's word that the payment is theirs carried on (display only). */
+export function ownRoute(route: Route, own: boolean): Route {
+  if (!own) return route;
+  if (route.page === "trace") return route.params ? { ...route, params: { ...route.params, own: true } } : route;
+  if (route.page === "atrace") return route.params ? { ...route, params: { ...route.params, own: true } } : route;
+  return route;
+}
+
 export function href(route: Route): string {
   switch (route.page) {
     case "home":
       return "#/";
     case "address":
-      return `#/address/${encodeURIComponent(route.address)}`;
+      return `#/address/${encodeURIComponent(route.address)}${route.own ? "?own=1" : ""}`;
     case "tx":
-      return `#/tx/${encodeURIComponent(route.txid)}`;
+      return `#/tx/${encodeURIComponent(route.txid)}${route.own ? "?own=1" : ""}`;
     case "labels":
       if (route.withdrawal) return `#/labels?withdrawal=${route.withdrawal}`;
       return route.address
@@ -367,13 +381,14 @@ export function href(route: Route): string {
       if (p.asOf !== undefined) q.set("asof", String(p.asOf));
       if (p.look) q.set("look", "sweep");
       if (p.through) q.set("via", "service");
+      if (p.own) q.set("own", "1");
       if (p.run) q.set("run", "1");
       return `#/trace?${q.toString()}`;
     }
     case "atx":
-      return `#/${route.chain}/tx/${encodeURIComponent(route.hash)}`;
+      return `#/${route.chain}/tx/${encodeURIComponent(route.hash)}${route.own ? "?own=1" : ""}`;
     case "aaddress":
-      return `#/${route.chain}/address/${encodeURIComponent(route.address)}`;
+      return `#/${route.chain}/address/${encodeURIComponent(route.address)}${route.own ? "?own=1" : ""}`;
     case "atrace": {
       const p = route.params;
       if (!p) return `#/trace?chain=${route.chain}`;
@@ -393,6 +408,7 @@ export function href(route: Route): string {
       if (p.asOf !== undefined) q.set("asof", String(p.asOf));
       if (p.look) q.set("look", "sweep");
       if (p.through) q.set("via", "service");
+      if (p.own) q.set("own", "1");
       if (p.run) q.set("run", "1");
       return `#/trace?${q.toString()}`;
     }

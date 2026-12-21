@@ -12,6 +12,7 @@ import { shareBasisPoints } from "./format";
 import { nodeEquiv, startAmount } from "./graph";
 import { type NodeStyleKey, nodeStyleKey } from "./meaning";
 import type { MEdge, MNode, Trace } from "./model";
+import { traceNames } from "./names";
 
 /** A scene draws at most this many points: the ones that carried the most, with every point on
  * their way back to the start. The rest are counted in `SceneGraph.left`. */
@@ -86,6 +87,8 @@ export interface SceneLine {
 export interface SceneGraph {
   points: ScenePoint[];
   lines: SceneLine[];
+  /** Every point's name, from the shared trace naming used by the Graph and text views. */
+  names: Map<string, string>;
   /** Index of each graph node id drawn. */
   index: Map<string, number>;
   starts: number[];
@@ -246,6 +249,7 @@ export function sceneGraph(t: Trace, maxPoints = SCENE_MAX_POINTS): SceneGraph {
   return {
     points,
     lines,
+    names: traceNames(t),
     index,
     starts: sceneStarts,
     steps,

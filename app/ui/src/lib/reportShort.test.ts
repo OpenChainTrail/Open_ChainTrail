@@ -16,6 +16,7 @@ import { toTrace } from "./model";
 import { renderPdfCounted } from "./pdf";
 import { type Block, traceReport } from "./report";
 import { SHORT_FITS, SHORT_PAGES, shortFactsBlock, shortReport, shortRequestBlocks } from "./reportShort";
+import { EMPTY_ABOUT } from "./reportAbout";
 import { outcomeGroup } from "./story";
 
 const when = new Date(Date.UTC(2026, 0, 1));
@@ -57,6 +58,22 @@ describe("the short report (ADR-0061)", () => {
     let pages = Infinity;
     for (const fit of SHORT_FITS) {
       pages = (await renderPdfCounted(shortReport(view, {}, when, fit), fontFiles())).pages;
+      if (pages <= SHORT_PAGES) break;
+    }
+    expect(pages).toBeLessThanOrEqual(SHORT_PAGES);
+  }, 60_000);
+
+  it.each(traces)("unchecked with page-one details fits two pages: %s", async (_name, view) => {
+    const about = {
+      ...EMPTY_ABOUT,
+      name: "Case owner",
+      reference: "Case reference 2026-123",
+      own_address: "1ExampleOwnAddress",
+      what_happened: "Funds were sent to an address and the victim wants the route recorded for a report.",
+    };
+    let pages = Infinity;
+    for (const fit of SHORT_FITS) {
+      pages = (await renderPdfCounted(shortReport(view, { about }, when, fit), fontFiles())).pages;
       if (pages <= SHORT_PAGES) break;
     }
     expect(pages).toBeLessThanOrEqual(SHORT_PAGES);

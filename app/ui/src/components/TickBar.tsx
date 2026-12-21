@@ -3,16 +3,16 @@
 // words and the route are `lib/tickStarts.ts`'s.
 
 import { formatInt } from "../lib/format";
-import { href } from "../lib/route";
+import { href, ownRoute } from "../lib/route";
 import type { TickPlan } from "../lib/tickStarts";
 
-export function TickBar({ plan, onClear }: { plan: TickPlan; onClear: () => void }) {
+export function TickBar({ plan, onClear, own = false }: { plan: TickPlan; onClear: () => void; own?: boolean }) {
   if (plan.count === 0) return null;
   return (
     <div className="tick-bar" role="status" aria-label="Payments ticked">
       {plan.route ? (
         <>
-          <a className="btn primary" data-act="trace-together" href={href(plan.route)}>
+          <a className="btn primary" data-act="trace-together" href={href(ownRoute(plan.route, own))}>
             Trace these {formatInt(plan.count)} payments together
           </a>
           <span className="small tick-bar-line">{plan.line}</span>

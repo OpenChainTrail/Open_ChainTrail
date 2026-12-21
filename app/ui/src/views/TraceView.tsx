@@ -107,6 +107,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
       asOf: f.asOf,
       look: f.look,
       through: f.through,
+      own: f.own,
       run: true,
     };
     const current = parseRoute(window.location.hash);
@@ -461,6 +462,10 @@ export function TraceView({ params }: { params: TraceParams | null }) {
                 <span className="muted small">Detects busy exchange and service wallets. Slower on first run.</span>
               </span>
             </label>
+            <label className="check">
+              <input type="checkbox" checked={form.own === true} onChange={(e) => set("own", e.target.checked)} />
+              <span>This is my own payment</span>
+            </label>
           </div>
         </details>
         {formError && (
@@ -474,6 +479,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
 
       <TraceBoard
         trace={trace}
+        own={form.own === true}
         save={view && shownRequest ? { kind: "bitcoin", request: shownRequest, view } : null}
         running={running}
         error={error}

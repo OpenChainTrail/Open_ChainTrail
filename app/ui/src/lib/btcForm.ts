@@ -40,6 +40,8 @@ export interface FormState {
   /** Limits came with a link (an example, a shared trace): a new transaction id starts
    * from the defaults again instead of quietly keeping them. */
   linkLimits?: boolean;
+  /** This is the person's own payment (display only). */
+  own?: boolean;
 }
 
 /** Limits that differ from the defaults, in words ("max hops 3"). */
@@ -78,6 +80,7 @@ export function fromParams(p: TraceParams | null): FormState {
     asOf: p?.asOf,
     look: p?.look,
     through: p?.through,
+    own: p?.own,
     linkLimits:
       p !== null &&
       ((p.maxHops ?? DEFAULT_MAX_HOPS) !== DEFAULT_MAX_HOPS ||

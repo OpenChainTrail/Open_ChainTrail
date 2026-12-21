@@ -25,6 +25,13 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ### In full
 
+**Smaller screen fixes**
+- The answer says "your payment" only when you ticked "This is my own payment" on the start page or a trace form.
+- On a Bitcoin address page, "Find older payments out" reads older pages until it finds one, and can be stopped.
+- The 3D view names every point as the Graph tab does.
+- Settings and PRIVACY.md say that API keys are saved as plain text on your computer.
+- An unchecked short report stays within two pages when the page-one details are filled in.
+
 **Browser testing server**
 - `chaintrail serve` refuses a request that another website's page sends, even one carrying the token. "Who sees your
   lookups" says that "Forget my data" does not clear the browser's own history.

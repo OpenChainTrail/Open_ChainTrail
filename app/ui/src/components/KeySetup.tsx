@@ -271,7 +271,7 @@ export function KeySetup({
         </form>
         <ErrorBox error={error} />
         <p id={`${id}-p`} className="muted small">
-          The key stays on this computer, is sent only to {name}, and never goes into reports, exports or logs. More in{" "}
+          The key is saved as plain text on this computer, is sent only to {name}, and never goes into reports, exports or logs. More in{" "}
           <a href={href({ page: "settings" })}>Settings</a>.
         </p>
       </section>

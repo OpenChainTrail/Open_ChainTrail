@@ -257,6 +257,8 @@ function noteTitle(a: Annotation): string {
 }
 
 export interface TraceContext {
+  /** The person marked this as their own payment (display only). */
+  own?: boolean;
   /** Heading of the trace's section (default: direction and seed). */
   heading?: string;
   /** The case it is saved in, and the investigator's notes on the case. */
@@ -491,7 +493,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   // the whole graph and the scene (ADR-0047, ADR-0058).
   out.push(...statBlocks(t, factsFigure(ctx)));
   out.push(...busyStartBlocks(t));
-  if (!ctx.answered) out.push(...answerBlocks(t));
+  if (!ctx.answered) out.push(...answerBlocks(t, { level: 2, text: "The answer" }, true, ctx.own === true, ctx.past ?? null));
   out.push(...payoutChainBlocks(t));
   out.push(...listingBlocks(t));
   out.push(...freezeRouteBlocks(t, ctx.freeze));

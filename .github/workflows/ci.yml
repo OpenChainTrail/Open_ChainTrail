@@ -1,7 +1,10 @@
 name: CI
 
+# A branch is checked by its pull request, once. Checking each push too ran every job twice, and
+# GitHub drops macOS jobs that wait too long for a machine, which blocks the merge.
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:

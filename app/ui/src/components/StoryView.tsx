@@ -158,6 +158,7 @@ export function StoryView({
   lead: chosen,
   onChooseLead,
   onShowRoute,
+  own = false,
 }: {
   trace: Trace;
   /** The lead whose route is told (null: the first of the short answer). */
@@ -165,6 +166,8 @@ export function StoryView({
   onChooseLead: (lead: number) => void;
   /** Absent at the Standard level, which has no Route tab. */
   onShowRoute?: () => void;
+  /** The person said this is their own payment (display only). */
+  own?: boolean;
 }) {
   const t = trace;
   const answerHead = useId();
@@ -207,14 +210,14 @@ export function StoryView({
   // "your" at the Standard level, which speaks to the person whose payment it is, never of the
   // start page's documented cases.
   const advanced = useAdvanced();
-  const own = !advanced && !isDocumentedCase(t.seed) && !sentFromFlagged(t);
+  const ownPayment = own && !advanced && !isDocumentedCase(t.seed) && !sentFromFlagged(t);
   // Where the payment was of a token its issuer can freeze, the freeze route is the Story's first line.
   const freezeFirst = past === null && storyFreezeAddress(t) !== null;
   // With the freeze route first, the busy wallet has no notice of its own above the answer:
   // the answer itself then opens with what to report.
   const ledByBusy = busy !== null && t.chain !== "bitcoin" && freezeFirst;
   const says = useMemo(() => documentSays(t.seed, [...t.leads.flatMap((l) => (l.address ? [l.address] : [])), ...t.graph.nodes.flatMap((n) => (n.address ? [n.address] : []))]), [t]);
-  const money = useMemo(() => moneyAnswer(t, answer, { past, own }), [t, answer, past, own]);
+  const money = useMemo(() => moneyAnswer(t, answer, { past, own: ownPayment }), [t, answer, past, ownPayment]);
   const line = money?.line ?? answer.sub;
   // Whether "More about this answer" holds anything.
   const more = money !== null || answer.headline !== answer.short || t.startLabels.length > 0 || listingNotes(t).length > 0;

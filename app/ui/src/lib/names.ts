@@ -76,6 +76,11 @@ export function shortAddressPieces(text: string): { text: string; address: boole
   return pieces.length > 0 ? pieces : [{ text, address: false }];
 }
 
+/** A point name's display cap, shared by 2D and 3D so their words stay equally short. */
+export function clipName(name: string, max = 32): string {
+  return name.length > max ? `${name.slice(0, max - 1).trimEnd()}…` : name;
+}
+
 /** `"a term"` inside a name as `‘a term’`, and a lone straight quote between letters as `’`. */
 export function innerQuotes(name: string): string {
   return name.replace(/"([^"]+)"/g, "‘$1’").replace(/(\p{L})"(\p{L})/gu, "$1’$2");
