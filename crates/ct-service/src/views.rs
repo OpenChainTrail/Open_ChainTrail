@@ -372,11 +372,27 @@ pub struct VerifyRequest {
     pub case: Option<String>,
     #[serde(default)]
     pub trace: Option<String>,
-    /// `answer`: the quick check, of the facts the trace's answer rests on only (ADR-0093;
-    /// Ethereum, its rollups and Tron: a Bitcoin check is always whole, it takes a minute or
-    /// two). Absent: every fact.
+    /// `answer`: only the facts the trace's answer rests on (ADR-0093). Absent: every fact.
     #[serde(default)]
     pub scope: ct_verify::CheckScope,
+}
+
+/// How long a check of a trace's facts takes, said before it starts (ADR-0093): from the work
+/// its facts need, no request sent.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CheckPlanView {
+    /// Every fact the trace read.
+    pub all: CheckBand,
+    /// Only the facts its answer rests on. `None` where that is not much less work, or the
+    /// trace's result is not held.
+    pub answer: Option<CheckBand>,
+}
+
+/// A time in seconds, from a quick to a slow run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct CheckBand {
+    pub low: u64,
+    pub high: u64,
 }
 
 /// Progress of a running trace or facts check, as both shells send it: the desktop app in its
@@ -399,9 +415,15 @@ pub struct TraceProgress {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reading: Option<ct_trace::Reading>,
     /// "Verify facts" only: the time left in seconds, from the work done and the work left
-    /// (ADR-0093); absent before any is done.
+    /// (ADR-0093); the last such time while the check waits for a source.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seconds_left: Option<u64>,
+    /// "Verify facts" only: how much of the work is done, 0 to 99.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub percent: Option<u8>,
+    /// "Verify facts" only: the source it waits for, when nothing has moved for a while.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub waiting: Option<ct_trace::Waiting>,
 }
 
 impl TraceProgress {
@@ -414,6 +436,8 @@ impl TraceProgress {
             checking: p.checking,
             reading: p.reading.clone(),
             seconds_left: p.seconds_left,
+            percent: p.percent,
+            waiting: p.waiting.clone(),
         }
     }
 }

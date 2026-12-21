@@ -118,6 +118,9 @@ fn recording(rows: Vec<Transfer>) -> AccountRecording {
 /// A second source: lists A's history (with times) and answers transactions as `chain` has
 /// them; counts every request for a transaction.
 struct Lister {
+    /// Lists asked for so far, of which the first `refused` were refused for the moment.
+    list_requests: AtomicUsize,
+    refused: usize,
     chain: Vec<Transfer>,
     /// `false`: listing fails.
     lists: bool,
@@ -130,6 +133,8 @@ struct Lister {
 impl Lister {
     fn new(chain: Vec<Transfer>) -> Self {
         Lister {
+            list_requests: AtomicUsize::new(0),
+            refused: 0,
             chain,
             lists: true,
             tx_requests: AtomicUsize::new(0),
@@ -190,6 +195,9 @@ impl FactSource for Lister {
         token: Option<&str>,
         span: Span,
     ) -> Result<HistoryFacts> {
+        if self.list_requests.fetch_add(1, Ordering::Relaxed) < self.refused {
+            return Err(ProviderError::RateLimited("lister".into()));
+        }
         if !self.lists {
             return Err(ProviderError::Unavailable {
                 source_name: "lister".into(),
@@ -366,7 +374,7 @@ async fn without_a_node_that_dates_blocks_each_transaction_is_checked_on_its_own
     assert!(v.notes.is_empty(), "{:?}", v.notes);
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn a_history_no_source_could_list_leaves_every_transaction_to_its_own_check() {
     let mut lister = Lister::new(chain());
     lister.lists = false;
@@ -375,6 +383,47 @@ async fn a_history_no_source_could_list_leaves_every_transaction_to_its_own_chec
     assert!(!v.passed());
     assert_eq!(v.transactions.agreed, 2, "{:#?}", v.findings);
     assert_eq!(lister.tx_requests.load(Ordering::Relaxed), 2);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_list_refused_for_the_moment_is_asked_once_more() {
+    // At the end of the check, where its transactions do not wait for it (Ethereum).
+    let mut lister = Lister::new(chain());
+    lister.refused = 1;
+    let node = Node::new(chain());
+    let v = verify(&recording(chain()), &lister, &node).await;
+    assert!(v.passed(), "{:#?} {:?}", v.findings, v.gaps);
+    assert_eq!((v.histories.checked, v.histories.agreed), (1, 1));
+    assert_eq!(v.transactions.checked, 2);
+    assert_eq!(lister.list_requests.load(Ordering::Relaxed), 2);
+    // Refused every time: twice asked, not verified, said once.
+    let mut lister = Lister::new(chain());
+    lister.refused = usize::MAX;
+    let v = verify(&recording(chain()), &lister, &node).await;
+    assert!(!v.passed());
+    assert_eq!((v.histories.checked, v.histories.unverified), (1, 1));
+    assert_eq!(v.findings.len(), 1, "{:#?}", v.findings);
+    assert_eq!(lister.list_requests.load(Ordering::Relaxed), 2);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_tron_list_refused_is_asked_again_before_the_transactions_it_confirms() {
+    let mut lister = Lister::new(chain());
+    lister.refused = 1;
+    let node = Node::new(chain());
+    let mut rec = recording(chain());
+    rec.chain = Some(Chain::Tron);
+    let v = verify(&rec, &lister, &node).await;
+    assert_eq!(lister.list_requests.load(Ordering::Relaxed), 2);
+    // The list came the second time, so no transaction was asked for on its own.
+    assert_eq!(lister.tx_requests.load(Ordering::Relaxed), 0);
+    assert_eq!((v.transactions.agreed, v.histories.agreed), (2, 1));
+    // Refused both times: no third.
+    let mut lister = Lister::new(chain());
+    lister.refused = usize::MAX;
+    let v = verify(&rec, &lister, &node).await;
+    assert_eq!(lister.list_requests.load(Ordering::Relaxed), 2);
+    assert_eq!(v.histories.unverified, 1);
 }
 
 #[tokio::test]

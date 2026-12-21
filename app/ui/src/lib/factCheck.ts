@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { call, isMock, startTrace } from "../api/client";
-import type { CheckScope, TraceProgress, Verification, VerifyRequest } from "../api/types";
+import type { CheckPlanView, CheckScope, TraceProgress, Verification, VerifyRequest } from "../api/types";
 import { CHAIN_NAMES } from "./assets";
 import { shortId } from "./format";
 import type { Trace } from "./model";
@@ -16,20 +16,22 @@ export interface FactCheck {
   /** What is checked: the trace's kept evidence (null: it has none to check). */
   target: VerifyRequest | null;
   verification: Verification | null;
-  /** While it runs: its progress, the time left at its pace so far, and Stop. */
-  verifying: { progress: TraceProgress | null; left: string | null; stop: () => void } | null;
+  /** While it runs: when it started, its progress, the time left, whether only the answer's
+   * facts are checked, and Stop. */
+  verifying: { started: number; answerOnly: boolean; progress: TraceProgress | null; left: string | null; stop: () => void } | null;
+  /** How long a check takes, before it starts (null: not known). */
+  plan: CheckPlanView | null;
   error: unknown;
   start: () => void;
   /** Starts the check, or joins the one running, and gives its result (for "Report for the
    * police", ADR-0089); null when the trace has nothing to check. Throws when too much runs.
    * `href`: the page that shows it, where the caller may no longer be on it. */
   run: (href?: string) => Promise<Verification> | null;
-  /** The quick check, started the same way; null also while the full check runs (never both at
-   * once: they ask the same hosts) and on Bitcoin, whose check is always whole. */
+  /** The check of the answer's facts only, started the same way; null while the full check runs
+   * (never both at once: they ask the same hosts) and where it is not much less work. */
   runQuick: (href?: string) => Promise<Verification> | null;
-  /** The quick check (ADR-0093): only the facts behind the answer, said as such. Bitcoin's
-   * check is always whole, so there it is the full check. A quick result never takes the place
-   * of a full check already shown. */
+  /** The check of the facts behind the answer only (ADR-0093), said as such. Its result never
+   * takes the place of a full check already shown. */
   startQuick: () => void;
 }
 
@@ -52,9 +54,9 @@ export function checkKeyOf(trace: Trace, target: VerifyRequest | null): string |
   return target ? `verify_trace:${JSON.stringify(target)}:${trace.chain}:${trace.direction}:${trace.seed}` : null;
 }
 
-/** The quick check's own key (ADR-0093); null where the check is always whole (Bitcoin). */
+/** The key of the check of the answer's facts only (ADR-0093). */
 export function quickKeyOf(trace: Trace, target: VerifyRequest | null): string | null {
-  return target && trace.chain !== "bitcoin" ? checkKeyOf(trace, { ...target, scope: "answer" }) : null;
+  return target ? checkKeyOf(trace, { ...target, scope: "answer" }) : null;
 }
 
 /** Whether the service may hold an earlier check of this target: a trace of this app run's. */
@@ -72,6 +74,7 @@ export function useFactCheck(
   const [verification, setVerification] = useState<Verification | null>(null);
   const [verifying, setVerifying] = useState<FactCheck["verifying"]>(null);
   const [error, setError] = useState<unknown>(null);
+  const [plan, setPlan] = useState<CheckPlanView | null>(null);
   const watching = useRef<(() => void) | null>(null);
   const onRef = useRef(on);
   onRef.current = on;
@@ -79,13 +82,13 @@ export function useFactCheck(
   const targetRef = useRef(target);
   targetRef.current = target;
   // Whether this page is still shown: a check started for it after it was left (the full check
-  // that follows a police report's quick one) is listed in the strip, not shown here.
+  // that follows a report's check of the answer) is listed in the strip, not shown here.
   const shown = useRef(false);
   const quickKey = quickKeyOf(trace, target);
   const follow = (t: Task<Verification>) => {
     const left = (p: TraceProgress | null) => (p ? verifyLeftText(p, Date.now() - t.started) : null);
     const first = t.progress();
-    setVerifying({ progress: first, left: left(first), stop: t.stop });
+    setVerifying({ started: t.started, answerOnly: t.key === quickKeyOf(trace, target), progress: first, left: left(first), stop: t.stop });
     onRef.current.said?.("Checking the facts started.");
     // Held before `watch`, which tells the store's listeners (`join` below among them).
     const hold: { unwatch: () => void } = { unwatch: () => {} };
@@ -115,7 +118,7 @@ export function useFactCheck(
     );
   };
   /** Shows a check of this trace that was started elsewhere (by a report waiting for it, after
-   * this page was left and opened again): the full one, else the quick one. */
+   * this page was left and opened again): the full one, else the answer's. */
   const join = () => {
     if (!shown.current || !key || watching.current) return;
     const running = tasks.find<Verification>(key) ?? (quickKey ? tasks.find<Verification>(quickKey) : null);
@@ -158,12 +161,13 @@ export function useFactCheck(
   const live = useRef({ join, quickKey });
   live.current = { join, quickKey };
   const run = (href?: string) => launch("all", href)?.result ?? null;
-  const runQuick = (href?: string) => (!key || !quickKey || tasks.find(key) ? null : (launch("answer", href)?.result ?? null));
+  const runQuick = (href?: string) => (!key || !quickKey || tasks.find(key) || (plan && !plan.answer) ? null : (launch("answer", href)?.result ?? null));
   useEffect(() => {
     if (!key) return;
     shown.current = true;
+    setPlan(null);
     const kept = tasks.take<Verification>(key);
-    // A quick check that ended while nobody looked: shown unless the full one's outcome is here.
+    // A check of the answer only that ended while nobody looked: shown unless the full one's outcome is here.
     const quickKey = live.current.quickKey;
     const keptQuick = quickKey ? tasks.take<Verification>(quickKey) : null;
     let gone = false;
@@ -183,6 +187,14 @@ export function useFactCheck(
           () => {},
         );
     }
+    // How long a check takes, said before it starts; where it cannot be said, nothing is.
+    if (targetRef.current)
+      void call("verify_plan", targetRef.current).then(
+        (p) => {
+          if (!gone) setPlan(p);
+        },
+        () => {},
+      );
     const off = tasks.subscribe(() => live.current.join());
     return () => {
       gone = true;
@@ -193,5 +205,5 @@ export function useFactCheck(
     };
     // Once per trace (the board is keyed by it).
   }, [key]);
-  return { target, verification, verifying, error, start, startQuick, run, runQuick };
+  return { target, verification, verifying, plan, error, start, startQuick, run, runQuick };
 }

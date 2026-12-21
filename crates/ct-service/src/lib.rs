@@ -6,6 +6,7 @@
 mod answers;
 mod busy_start;
 pub mod cases;
+mod check_time;
 pub mod error;
 pub mod evidence;
 mod freezes;
@@ -671,7 +672,10 @@ impl AppService {
         } else {
             Vec::new()
         };
+        // What a check of its answer only checks (ADR-0093).
+        let answer = verify::bitcoin_answer_facts(&report, &recording);
         let evidence = self.evidence.put(evidence::Evidence::Bitcoin { recording });
+        self.evidence.set_answer(&evidence, answer);
         let data = TraceData {
             app_version: app_version(),
             chain: Chain::Bitcoin,
@@ -1047,6 +1051,8 @@ impl AppService {
             checking: None,
             reading: Some(ct_trace::Reading::Finishing),
             seconds_left: None,
+            percent: None,
+            waiting: None,
         });
         // Each deposit a bridge recorded, looked up on the chain it went to (ADR-0026), and each
         // withdrawal from a rollup on Ethereum (ADR-0027).
@@ -1078,7 +1084,7 @@ impl AppService {
         recording.tx_source = Some(provider.name().to_string());
         recording.arrivals = arrivals;
         let evidence = self.evidence.put(evidence::Evidence::Account { recording });
-        // What its quick check checks: the facts its answer rests on (ADR-0093).
+        // What a check of its answer only checks (ADR-0093).
         self.evidence
             .set_answer(&evidence, verify::answer_facts(&report));
         let data = TraceData {

@@ -63,7 +63,7 @@ export const CHECKED =
 export interface VerificationRecord {
   /** When the check ran. */
   at: number;
-  /** `unclear`: an entry this version cannot read the outcome of. `answer`: a quick check
+  /** `unclear`: an entry this version cannot read the outcome of. `answer`: a check of the answer only
    * found the facts behind the answer right (ADR-0093), not every fact. */
   outcome: "passed" | "answer" | "wrong" | "differs" | "incomplete" | "unclear";
   wrong: number;
@@ -105,7 +105,7 @@ export function verificationRecord(e: ActivityView): VerificationRecord | null {
     return { at: when, outcome: "unclear", wrong: 0, unverified: 0, gaps: 0 };
   // Never a pass while anything is wrong, unverified or not checked, whatever the flag says.
   // ADR-0088 part B: the saved result made again from its facts was another result.
-  // A quick check (ADR-0093) is never a pass of every fact, whatever its flags say.
+  // A check of the answer only (ADR-0093) is never a pass of every fact, whatever its flags say.
   const quick = d.scope === "answer";
   const outcome =
     wrong > 0
@@ -147,7 +147,7 @@ export function verificationText(r: VerificationRecord | null): string {
     case "passed":
       return `${when}: every fact it read was checked against independent sources, and none was wrong.`;
     case "answer":
-      return `The facts behind its answer were checked ${formatUtc(r.at)} (a quick check: the transactions of its routes and the addresses on them), and none was wrong. Not every fact it read was checked: "Verify facts" on the saved trace checks them all.`;
+      return `The facts behind its answer were checked ${formatUtc(r.at)} (the transactions of its routes and the addresses on them), and none was wrong. Not every fact it read was checked: "Verify facts" on the saved trace checks them all.`;
     case "incomplete": {
       const parts = [
         r.unverified > 0 ? `${formatInt(r.unverified)} could not be verified` : "",

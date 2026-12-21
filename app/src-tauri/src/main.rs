@@ -350,6 +350,14 @@ async fn verify_recall(
 }
 
 #[tauri::command]
+async fn verify_plan(
+    app: tauri::AppHandle,
+    req: ct_service::views::VerifyRequest,
+) -> Res<ct_service::views::CheckPlanView> {
+    blocking(app, move |s| s.verify_plan(req)).await
+}
+
+#[tauri::command]
 async fn trace_evidence(
     app: tauri::AppHandle,
     req: ct_service::views::VerifyRequest,
@@ -660,6 +668,7 @@ fn main() {
             case_trace,
             trace_evidence,
             verify_recall,
+            verify_plan,
             case_update_trace,
             case_remove_trace,
             case_save_finding,

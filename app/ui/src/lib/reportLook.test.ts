@@ -56,7 +56,7 @@ describe("how a trace report opens (ADR-0058)", () => {
     expect(factsFigure({ recorded: record("wrong") }).value).toBe("Wrong facts");
     expect(factsFigure({ recorded: record("incomplete") }).value).toBe("Partly checked");
     expect(factsFigure({ recorded: record("unclear") }).value).toBe("Not clear");
-    // The quick check (ADR-0093) is said as the answer's facts, never as "Checked".
+    // The check of the answer only (ADR-0093) is said as the answer's facts, never as "Checked".
     const quick = factsFigure({ recorded: record("answer") });
     expect(quick.value).toBe("Answer's facts checked");
     expect(quick.detail).toContain("Not every fact the trace read was checked");

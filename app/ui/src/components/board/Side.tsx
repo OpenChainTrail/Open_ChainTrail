@@ -15,11 +15,11 @@ import type { Display } from "../../lib/graph";
 import type { BoardView } from "../../lib/boardView";
 import type { Trace } from "../../lib/model";
 import { leadsCountText } from "../../lib/story";
-import { verifyPace, verifyProgressText } from "../../lib/verification";
 import type { Workspace, WorkspaceChange } from "../../lib/workspace";
 import { DataRecord } from "../Advanced";
 import { ErrorBox } from "../bits";
 import { SavedTraceContext } from "../CaseMemory";
+import { BeforeCheck, CheckProgress } from "../CheckProgress";
 import { DetailsPanel, type FollowHooks } from "../DetailsPanel";
 import { FollowedSection, type Follows } from "../Follows";
 import type { Selection } from "../GraphCanvas";
@@ -167,18 +167,6 @@ export function ResultsList({
   const recorded = useRecordedCheck(target, !verification && !verifying);
   const checkBlock = (
     <>
-      {verifying && (
-        <div className="verify-progress small" ref={verifyRef}>
-          <span>
-            Checking every fact this trace read against independent sources
-            {verifying.progress ? `: ${verifyProgressText(verifying.progress)}` : "…"}
-            {verifying.left ? `; ${verifying.left}` : ""} ({verifyPace(trace.chain)})
-          </span>
-          <button type="button" className="btn small" onClick={verifying.stop}>
-            Stop
-          </button>
-        </div>
-      )}
       <ErrorBox error={check.error} />
       {verification && !verifying && <VerifyPanel v={verification} />}
     </>
@@ -218,8 +206,8 @@ export function ResultsList({
       <div className="actions keep-actions">
         {save && <SaveToCase save={save} />}
         <PoliceButton police={police} />
-        {/* The check was under every lead, found only by those told it exists. Its progress and
-            result stay below the list and are scrolled to when it starts. */}
+        {/* The check was under every lead, found only by those told it exists. Its progress
+            is under it; its result stays below the list. */}
         <button
           type="button"
           className="btn"
@@ -235,7 +223,9 @@ export function ResultsList({
           {verification ? "Verify facts again" : "Verify facts"}
         </button>
       </div>
-      <PoliceStatus police={police} check={check} chain={trace.chain} />
+      <BeforeCheck check={check} />
+      <CheckProgress check={check} chain={trace.chain} ref={verifyRef} />
+      <PoliceStatus police={police} started={verifying?.started ?? null} />
       {recorded && (
         <p className="small saved-note recorded-check" role="note">
           {verificationText(recorded)} From this case's activity log; “Verify facts” checks it again now.

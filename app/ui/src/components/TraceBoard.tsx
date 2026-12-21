@@ -171,7 +171,7 @@ function Board({
   const bt = fl.board.trace;
   // "Verify facts" (ADR-0016): every fact the trace read, checked against independent sources.
   const check = useFactCheck(trace, verifyTarget, { said: setSaid, verified: (v) => onVerified?.(v) });
-  // The check's progress and result are below the list; its button is above it.
+  // The check's progress is under its button, its result below the list.
   const verifyRef = useRef<HTMLDivElement>(null);
   const checking = !!check.verifying;
   useEffect(() => {

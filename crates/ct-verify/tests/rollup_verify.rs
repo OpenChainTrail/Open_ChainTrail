@@ -172,7 +172,7 @@ async fn check(rec: &AccountRecording, sources: &[&dyn FactSource]) -> Verificat
         ..Default::default()
     };
     let mut v = verify(&empty, sources[0]).await;
-    ct_verify::account::verify_arrivals(rec, sources, &mut v).await;
+    ct_verify::account::verify_arrivals(rec, sources, &mut v, &false.into()).await;
     v
 }
 
@@ -343,7 +343,7 @@ async fn withdrawals_and_their_finalization_agree_with_infura() {
         let rollup = infura(chain, &format!("inf_withdrawals_{}", chain.as_str()));
         let sources: [&dyn FactSource; 2] = [&rollup, &eth];
         let mut v = verify(&rec, &rollup).await;
-        ct_verify::account::verify_arrivals(&rec, &sources, &mut v).await;
+        ct_verify::account::verify_arrivals(&rec, &sources, &mut v, &false.into()).await;
         assert_eq!(
             v.transactions.agreed,
             2 * hashes.len() as u32,

@@ -1,21 +1,21 @@
 // "Report for the police" on the board (ADR-0089, `lib/policeReport.ts`): the action, first in
-// the results panel and the Export menu, and its line: the check's progress while the report
-// waits for it, "Save it now, without the check", and where the report went.
+// the results panel and the Export menu, and its line: what the report waits for (the check's own
+// progress stands above it, `components/CheckProgress.tsx`), "Save it now, without the check", and
+// where the report went.
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CaseAbout } from "../../api/types";
 import { aboutAsked, aboutEmpty, asksAboutFirst } from "../../lib/reportAbout";
 import { type FactCheck, checkKeyOf } from "../../lib/factCheck";
 import type { Trace } from "../../lib/model";
-import { POLICE_TITLE, type ReportCheck, policeReports, policeText } from "../../lib/policeReport";
-import { verifyPace, verifyProgressText } from "../../lib/verification";
+import { POLICE_TITLE, type ReportCheck, SAVE_NOW_AFTER, policeReports, policeText, saveNowFirst } from "../../lib/policeReport";
 import type { Exports } from "./exports";
 
 export function usePoliceReport(trace: Trace, check: FactCheck, ex: Exports, said: (text: string) => void) {
   // One report per check: the trace's own facts check, joined wherever it runs.
   const key = checkKeyOf(trace, check.target) ?? `police:${trace.chain}:${trace.direction}:${trace.seed}`;
   const state = useSyncExternalStore(policeReports.subscribe, () => policeReports.state(key));
-  // The checks the report waits for (ADR-0093 point 5): the quick check of the answer's facts
+  // The checks the report waits for (ADR-0093 point 5): the check of the answer's facts
   // first, its result said as soon as it is in, then "Verify facts" in full. Both are for the
   // page the report was asked on, also when the second starts after that page was left.
   const reportCheck = (): ReportCheck => {
@@ -77,8 +77,17 @@ export function PoliceButton({ police, className = "btn primary" }: { police: Po
 }
 
 /** The report's line under the actions: what it is waiting for, and where it went. */
-export function PoliceStatus({ police, check, chain }: { police: Police; check: FactCheck; chain: Trace["chain"] }) {
+export function PoliceStatus({ police, started }: { police: Police; started: number | null }) {
   const s = police.state;
+  // A check that has run for a minute: saving without it stops being the small button.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (started === null) return;
+    setNow(Date.now());
+    const t = setTimeout(() => setNow(Date.now()), Math.max(0, started + SAVE_NOW_AFTER - Date.now()));
+    return () => clearTimeout(t);
+  }, [started]);
+  const long = s.kind === "checking" && !s.early && saveNowFirst(started, now);
   const text = policeText(s);
   if (!text) return null;
   return (
@@ -86,15 +95,10 @@ export function PoliceStatus({ police, check, chain }: { police: Police; check: 
       <p>{text}</p>
       {s.kind === "checking" && (
         <>
-          {check.verifying?.progress && (
-            <p className="muted">
-              {verifyProgressText(check.verifying.progress)}
-              {check.verifying.left ? `; ${check.verifying.left}` : ""}. {verifyPace(chain)}.
-            </p>
-          )}
+          {long && <p>You need not wait: the report can be saved now. It then says its facts were not checked.</p>}
           <div className="actions">
             {!s.early && (
-              <button type="button" className="btn small" onClick={police.saveNow}>
+              <button type="button" className={long ? "btn primary" : "btn small"} onClick={police.saveNow}>
                 Save it now, without the check
               </button>
             )}
