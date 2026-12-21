@@ -34,6 +34,7 @@ import {
   shortSeed,
 } from "../lib/format";
 import { loadLevel, useAdvanced } from "../lib/level";
+import { startAutoLook } from "../components/AutoLook";
 import { finishedSummary } from "../lib/story";
 import { readingNow } from "../lib/progress";
 import { type AccountField, DEFAULT_LIMITS, type FormState, customLimits, filledRows, fromParams, toAccountRequest } from "../lib/accountForm";
@@ -267,6 +268,9 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         setShownAgain(again ? (v.generated_at ?? null) : null);
         setShownRequest(req);
         setAnnounce(finishedSummary(toTrace(v), stopped, loadLevel() === "advanced"));
+        // ADR-0077 addendum: where the answer is a swept deposit address, the look one step past it
+        // starts by itself, as its own task; shown again from memory, only a look already held.
+        startAutoLook(toTrace(v), !again && partialNotes(v).length === 0);
       } catch (e) {
         if (id === runId.current) {
           setError(e);

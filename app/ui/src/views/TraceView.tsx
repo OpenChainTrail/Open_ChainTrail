@@ -13,6 +13,7 @@ import { TraceBoard, type ViewState, savedViewState } from "../components/TraceB
 import { ChainSwitch } from "../components/account";
 import { partialNotes } from "../lib/export";
 import { toTrace } from "../lib/model";
+import { startAutoLook } from "../components/AutoLook";
 import { finishedSummary } from "../lib/story";
 import { loadLevel } from "../lib/level";
 import { invalidProps, showFieldError } from "../lib/formError";
@@ -200,6 +201,9 @@ export function TraceView({ params }: { params: TraceParams | null }) {
       setShownAgain(again ? (v.generated_at ?? null) : null);
       setShownRequest(req);
       setAnnounce(finishedSummary(toTrace(v), stopped, loadLevel() === "advanced"));
+      // ADR-0077 addendum: where the answer is a swept deposit address, the look one step past it
+      // starts by itself, as its own task; shown again from memory, only a look already held.
+      startAutoLook(toTrace(v), !again && partialNotes(v).length === 0);
     } catch (e) {
       if (id === runId.current) {
         setError(e);

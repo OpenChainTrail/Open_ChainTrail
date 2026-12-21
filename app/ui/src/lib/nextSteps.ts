@@ -414,6 +414,8 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
  * into is labelled as an exchange (ADR-0077). A lead, never a fact. */
 export interface LookPastResult {
   reached: boolean;
+  /** No step was taken: the wallet has more movements than a short look reads. */
+  tooBusy?: boolean;
   text: string;
   /** The exchanges the sweep went into, largest first (indexes into `Trace.leads`). */
   leads: number[];
@@ -445,6 +447,7 @@ export function lookPastResult(t: Trace): LookPastResult {
     if (busy)
       return {
         reached: false,
+        tooBusy: true,
         leads,
         text: "This wallet is too busy for a short look past it: it has more movements than the trace reads, so no step was taken and trying again gives the same result. The service stays unnamed here; the police or the service's records may still identify it.",
       };

@@ -7,6 +7,7 @@
 // in their money (`moneyAnswer`), with "amounts are shares" beside it where they are; the rest
 // of the answer in a fold.
 
+import { AutoLookLine, useLookShown } from "./AutoLook";
 import { busyStartNote } from "../lib/busyStart";
 import { BusyStartNotice } from "./BusyStart";
 import { ListingNotice, StartLabelLine } from "./LabelNotes";
@@ -156,6 +157,10 @@ export function StoryView({
   // At an unnamed service the short look past its sweep is the main thing to try (it may name
   // an exchange); following everything onward stays beside it.
   const look = useMemo(() => (lead ? lookPastRoute(t, node, lead) : null), [t, node, lead]);
+  // The look already made by itself for the answer's lead (ADR-0077 addendum): its line is under
+  // the headline, so the button is not shown a second time at that end.
+  const lookedHere = useLookShown(t);
+  const looked = lookedHere && leadIndex !== null && leadIndex === answer.outcomes[0]?.leads[0];
   const forward = t.direction === "forward";
   const back = useMemo(() => backwardSummary(t), [t]);
   // At an end no label names, naming it from the person's own withdrawal is one of the end's
@@ -224,6 +229,8 @@ export function StoryView({
             )}
           </div>
         )}
+        {/* The look one step past a swept deposit address, made when the trace finished (ADR-0077 addendum). */}
+        {past === null && <AutoLookLine trace={t} />}
         {says && (
           // A documented case (the start page's cards): what its court document says about the
           // addresses the trace reached, as the document's claim, never the trace's finding.
@@ -390,7 +397,7 @@ export function StoryView({
                     <Meter confidence={story.end.confidence} term />
                   </div>
                   <div className="story-actions">
-                    {look && (
+                    {look && !looked && (
                       <a className="btn primary" href={href(look)} title={LOOK_PAST_HINT}>
                         Look one step past the sweep
                       </a>
@@ -415,7 +422,7 @@ export function StoryView({
                       </button>
                     )}
                   </div>
-                  {look && <p className="small muted story-look">{LOOK_PAST_SHORT}</p>}
+                  {look && !looked && <p className="small muted story-look">{LOOK_PAST_SHORT}</p>}
                   {/* A trace on from one of several transfers says so (ADR-0088 part C). */}
                   {next?.others?.length ? <p className="small muted">{next.caution}</p> : null}
                   {next && <OtherTransfers next={next} />}

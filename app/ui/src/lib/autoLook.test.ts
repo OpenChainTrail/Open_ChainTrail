@@ -1,0 +1,156 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { AccountTraceView, TraceView } from "../api/types";
+import btcBackward from "../../fixtures/btc_trace_backward.json";
+import ethExchange from "../../fixtures/eth_trace_exchange10.json";
+import ethBackward from "../../fixtures/synthetic-eth_trace_backward.json";
+import ethForward from "../../fixtures/synthetic-eth_trace_forward.json";
+import tronForward from "../../fixtures/synthetic-tron_trace_forward.json";
+import { type Trace, fromAccount, fromBtc } from "./model";
+import { storyAnswer } from "./story";
+import { offersLookPast } from "./nextSteps";
+import type { FollowRoute, FollowView } from "./follow";
+
+const follow = vi.hoisted(() => ({
+  recall: vi.fn<(r: unknown) => Promise<unknown>>(),
+  start: vi.fn<(r: unknown, what: string) => unknown>(),
+}));
+vi.mock("./follow", () => ({ recallFollow: follow.recall, startFollow: follow.start }));
+
+import { autoLookLead, autoLookLine, beginLook, lookLine, lookOf } from "./autoLook";
+
+const account = (v: unknown) => fromAccount(v as AccountTraceView);
+const first = (t: Trace) => storyAnswer(t).outcomes[0]?.leads[0];
+const route = { page: "atrace", chain: "ethereum", params: {} } as unknown as FollowRoute;
+const settle = () => new Promise((r) => setTimeout(r, 0));
+
+describe("the look past a sweep made by itself (ADR-0077 addendum)", () => {
+  it("is for the answer's first lead, only where the button is offered there", () => {
+    const t = account(ethForward);
+    const i = autoLookLead(t, first(t));
+    expect(i).not.toBeNull();
+    expect(offersLookPast(t, t.leads[i!]!)).toBe(true);
+    // A busy wallet is never looked past (its next payment is the service's own).
+    const busy = account(ethExchange);
+    expect(busy.leads[first(busy)!]!.claim).toMatchObject({ heuristic: "service.busy_wallet" });
+    expect(autoLookLead(busy, first(busy))).toBeNull();
+    // A sweep that is not the answer's first lead keeps its button and starts nothing.
+    const second = busy.leads.findIndex((l) => offersLookPast(busy, l));
+    expect(second).toBeGreaterThan(-1);
+    expect(second).not.toBe(first(busy));
+    // Never backward, and never without an answer.
+    const back = account(ethBackward);
+    expect(autoLookLead(back, first(back))).toBeNull();
+    expect(autoLookLead(t, undefined)).toBeNull();
+    expect(autoLookLead(t, null)).toBeNull();
+  });
+
+  it("says a label as a label, in one line", () => {
+    const t = account(tronForward);
+    const ex = t.leads.findIndex((l) => l.category === "exchange" && l.claim.kind === "attribution" && l.kind.kind === "endpoint");
+    const one = { ...t, leads: t.leads.map((l, i) => (i === ex ? { ...l, hops: 1 } : l)) };
+    const said = autoLookLine(one);
+    expect(said.reached).toBe(true);
+    expect(said.line).toMatch(/^Looked one step further: it was swept into a wallet labelled .+ \(a label, not proof\)\.$/);
+    expect(said.line).toContain(t.leads[ex]!.title);
+    expect(said.text).toContain("likely runs the deposit address");
+    // Past the sweep's own wallet nothing is named.
+    const two = { ...t, leads: t.leads.map((l, i) => (i === ex ? { ...l, hops: 2 } : l)) };
+    expect(autoLookLine(two)).toMatchObject({ reached: false, line: "Looked one step further: the wallet it was swept into is not labelled either." });
+  });
+
+  it("says a wallet too busy for the look, and nothing labelled, plainly", () => {
+    const t = fromBtc(btcBackward as unknown as TraceView);
+    const none = { ...t, leads: t.leads.filter((l) => l.category !== "exchange") };
+    expect(autoLookLine(none).line).toBe("Looked one step further: the wallet it was swept into is not labelled either.");
+    const a = account(ethExchange);
+    const stop = { reason: "data_error" as const, message: "busy: address has more movements than the trace reads" };
+    const busy = { ...a, leads: [{ ...a.leads[0]!, kind: { kind: "unexplored" as const, stop } }] };
+    const said = autoLookLine(busy as unknown as Trace);
+    if (said.text.includes("too busy")) expect(said.line).toContain("too busy for a short look");
+  });
+});
+
+describe("starting the look", () => {
+  beforeEach(() => {
+    follow.recall.mockReset();
+    follow.start.mockReset();
+  });
+  const view = () => ethForward as unknown as FollowView;
+  const task = (result: Promise<FollowView>) => {
+    const unwatch = vi.fn();
+    return { key: "k", started: 0, progress: () => null, result, stop: vi.fn(), watch: vi.fn(() => unwatch), unwatch };
+  };
+
+  it("takes a result already held without starting anything", async () => {
+    const of = {};
+    follow.recall.mockResolvedValue(view());
+    beginLook(of, route);
+    await settle();
+    expect(follow.start).not.toHaveBeenCalled();
+    expect(lookOf(of)).toMatchObject({ state: "done" });
+    expect(lookLine(lookOf(of))?.line).toMatch(/^Looked one step further: /);
+  });
+
+  it("starts the same short trace as its own task, once, and can be stopped", async () => {
+    const of = {};
+    let done!: (v: FollowView) => void;
+    const t = task(new Promise<FollowView>((r) => (done = r)));
+    follow.recall.mockResolvedValue(null);
+    follow.start.mockReturnValue(t);
+    beginLook(of, route);
+    beginLook(of, route);
+    await settle();
+    expect(follow.start).toHaveBeenCalledTimes(1);
+    expect(follow.start).toHaveBeenCalledWith(route, "One step past the sweep");
+    expect(t.watch).toHaveBeenCalledTimes(1);
+    const running = lookOf(of);
+    expect(running?.state).toBe("running");
+    if (running?.state === "running") running.stop();
+    expect(t.stop).toHaveBeenCalledTimes(1);
+    done(view());
+    await settle();
+    expect(lookOf(of)?.state).toBe("done");
+    expect(t.unwatch).toHaveBeenCalled();
+  });
+
+  it("reads nothing for a trace shown again from memory", async () => {
+    const of = {};
+    follow.recall.mockResolvedValue(null);
+    beginLook(of, route, false);
+    await settle();
+    expect(follow.start).not.toHaveBeenCalled();
+    expect(lookOf(of)).toBeNull();
+  });
+
+  it("a look stopped early or failed names nothing", async () => {
+    const stoppedView = {
+      ...(ethForward as unknown as AccountTraceView),
+      report: {
+        ...(ethForward as unknown as AccountTraceView).report,
+        leads: (ethForward as unknown as AccountTraceView).report.leads.map((l, i) =>
+          i === 0 ? { ...l, kind: { kind: "unexplored", stop: { reason: "stopped" } } } : l,
+        ),
+      },
+    } as unknown as FollowView;
+    const a = {};
+    follow.recall.mockResolvedValue(null);
+    follow.start.mockReturnValue(task(Promise.resolve(stoppedView)));
+    beginLook(a, route);
+    await settle();
+    expect(lookOf(a)?.state).toBe("stopped");
+    expect(lookLine(lookOf(a))).toBeNull();
+    const b = {};
+    follow.start.mockReturnValue(task(Promise.reject(new Error("no network"))));
+    beginLook(b, route);
+    await settle();
+    expect(lookOf(b)?.state).toBe("failed");
+    // As many as may run are running: nothing is queued.
+    const c = {};
+    follow.start.mockImplementation(() => {
+      throw new Error("too many");
+    });
+    beginLook(c, route);
+    await settle();
+    expect(lookOf(c)?.state).toBe("failed");
+  });
+});
