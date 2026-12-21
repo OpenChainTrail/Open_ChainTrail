@@ -4,7 +4,7 @@ title = "2016 Bitfinex hack: stolen coins dormant for 6 years, consolidated on 2
 document = "Statement of facts, Case 1:22-mj-00022-RMM (D.D.C.), filed 02/07/22, ¶¶ 4–6: https://www.justice.gov/archives/opa/press-release/file/1470211/dl?inline="
 quote = """¶4: "the hacker was able to initiate over 2,000 unauthorized BTC transactions, in which \
 approximately 119,754 BTC was transferred from Victim VCE's wallets to an outside wallet \
-(Wallet 1CGA4s)" ¶6: "Between January 31, 2022, and February 1, 2022, law enforcement [...] \
+(Wallet 1CGA4s)" ¶6: "Between January 31, 2022, and February 1, 2022, [...] \
 used the private keys from LICHTENSTEIN's file to seize Wallet 1CGA4's remaining balance of \
 approximately 94,636 BTC\""""
 status = """Read against the statement of facts (2026-11-26): it confirms the hack and the \
