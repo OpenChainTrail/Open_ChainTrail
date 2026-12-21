@@ -51,6 +51,8 @@ export const SHORT_FITS: ShortFit[] = [
   { steps: 1, services: 1 },
   // The tightest: the route in one line of words, its picture left to the full report.
   { steps: 0, services: 1 },
+  // One page less room for a service table: say that the full report holds every service.
+  { steps: 0, services: 0 },
 ];
 
 function byEquivDesc(a: MLead, b: MLead): number {
@@ -81,7 +83,7 @@ export function shortFactsBlock(ctx: TraceContext): Block {
     "Partly checked": { tone: "caution", then: " The full report lists what could not be checked." },
     "Not checked": {
       tone: "caution",
-      then: " Before handing this over, open the trace in ChainTrail, press “Verify facts” and save the report again: it then says how the check came out.",
+      then: " Press “Verify facts” in ChainTrail and save the report again before handing this over.",
     },
   };
   const s = said[f.value] ?? { tone: "caution" as Tone, then: " Run “Verify facts” in ChainTrail and save the report again." };
