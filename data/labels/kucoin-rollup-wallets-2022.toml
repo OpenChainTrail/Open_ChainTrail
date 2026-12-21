@@ -1,0 +1,41 @@
+# Written by hand on 2026-12-20 from KuCoin's own post named below, read once; see docs/LABEL_SOURCES.md.
+# The post's table gives each wallet with a balance and a block height, and no chain. The chain is read
+# from the height (the post says its snapshot covers "BTC, ETH, TRX, KCC, ALGO, ABR, OPT, EOS") and was
+# then checked on the ledger: each address held the printed amount of USDT or USDC at the printed block
+# on the chain named here (archive calls of 2026-12-20, nine rows, all equal to the last whole token).
+# The post's Bitcoin, Ethereum and Tron wallets are in gs-kucoin-reserves (through GraphSense); this
+# pack holds the Arbitrum One and OP Mainnet ones, which that pack does not label on those chains.
+[pack]
+id = "kucoin-rollup-wallets-2022"
+title = "KuCoin: the Arbitrum One and OP Mainnet wallets of its 2022 wallet list"
+source = "https://www.kucoin.com/blog/transparency-and-trust-a-detailed-list-of-kucoin-s-wallets"
+publisher = "KuCoin"
+licence = "Published by the exchange so that anyone can verify its holdings; only the addresses and the exchange's own description of them are taken (facts)"
+as_of = "2022-11-11"
+description = "The wallets on Arbitrum One and OP Mainnet in the list of \"our hot and cold wallet addresses\" KuCoin published on 11 November 2022. The post gives a block height, not a chain, for each row: the chain is read from the height and confirmed by the balance the ledger shows at that block. KuCoin's statement of that date; it has published no list of wallets since."
+category = "exchange"
+confidence = "medium"
+basis = "entity_published"
+caution = "KuCoin listed this address among its hot and cold wallets on 11 November 2022. That held then; KuCoin has published no list since, and may have retired the wallet. The post names no chain: ChainTrail read it from the block height beside the address, and the balance at that block agrees."
+
+[[group]]
+entity = "KuCoin"
+role = "wallet in KuCoin's list of its hot and cold wallets of 11 November 2022 (rows at Arbitrum One block 37143156)"
+listed_from = "2022-11-11"
+note = "Rows \"USDT\" and \"USDC\" with height 37143156. Balances printed and found on Arbitrum One at that block: 0xd6216fc1… 5,300,000 USDT and 19,100,000 USDC; 0x03e6fa59… 3,165,763 USDT and 728,526 USDC; 0xf3f09448… 1,957,557 USDT and 60,904 USDC (USDT 0xfd086bc7…, bridged USDC 0xff970a61…)."
+arbitrum = [
+    "0xd6216fc19db775df9774a6e33526131da7d19a2c",
+    "0x03e6fa590cadcf15a38e86158e9b3d06ff3399ba",
+    "0xf3f094484ec6901ffc9681bcb808b96bafd0b8a8",
+]
+
+[[group]]
+entity = "KuCoin"
+role = "wallet in KuCoin's list of its hot and cold wallets of 11 November 2022 (rows at OP Mainnet block 37005748)"
+listed_from = "2022-11-11"
+note = "Rows \"USDC\" with height 37005748. Balances printed and found on OP Mainnet at that block: 0xa3f45e61… 1,314,873 USDC; 0xebb8ea12… 237,676 USDC; 0xd6216fc1… 7,000,000 USDC (bridged USDC 0x7f5c764c…)."
+optimism = [
+    "0xa3f45e619ce3aae2fa5f8244439a66b203b78bcc",
+    "0xebb8ea128bbdff9a1780a4902a9380022371d466",
+    "0xd6216fc19db775df9774a6e33526131da7d19a2c",
+]

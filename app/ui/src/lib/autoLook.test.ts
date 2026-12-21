@@ -19,15 +19,27 @@ vi.mock("./follow", () => ({ recallFollow: follow.recall, startFollow: follow.st
 import { autoLookLead, autoLookLine, beginLook, lookLine, lookOf } from "./autoLook";
 
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
+/** The made-up forward trace with its largest end unnamed: a deposit address found by behaviour
+ * that no label ties to an exchange (what the demo's `&sweep=1` shows). */
+const unnamedSweep = () => {
+  const v = ethForward as unknown as AccountTraceView;
+  return account({
+    ...v,
+    report: { ...v.report, leads: v.report.leads.map((l, i) => (i === 0 ? { ...l, category: "unknown_service", title: "Likely service: deposit address" } : l)) },
+  });
+};
 const first = (t: Trace) => storyAnswer(t).outcomes[0]?.leads[0];
 const route = { page: "atrace", chain: "ethereum", params: {} } as unknown as FollowRoute;
 const settle = () => new Promise((r) => setTimeout(r, 0));
 
 describe("the look past a sweep made by itself (ADR-0077 addendum)", () => {
   it("is for the answer's first lead, only where the button is offered there", () => {
-    const t = account(ethForward);
+    const t = unnamedSweep();
     const i = autoLookLead(t, first(t));
     expect(i).not.toBeNull();
+    // An end a label already ties to an exchange has its name: nothing is looked up.
+    const named = account(ethForward);
+    expect(autoLookLead(named, first(named))).toBeNull();
     expect(offersLookPast(t, t.leads[i!]!)).toBe(true);
     // A busy wallet is never looked past (its next payment is the service's own).
     const busy = account(ethExchange);

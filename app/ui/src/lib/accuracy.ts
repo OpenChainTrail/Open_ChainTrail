@@ -149,6 +149,35 @@ export const PLAIN: Record<string, PlainRow> = {
     caveat:
       "One exchange and only a handful of wallets; cold wallets move rarely by design. The Tron wallets' activity counts were checked against TronGrid's lists only; which service gave them was not recorded.",
   },
+  "change-wbtc-mints": {
+    ask: "When it marks an output as change, is that right? (payments into WBTC)",
+    rules: ["change"],
+    cases:
+      "Bitcoin payments to the WBTC custodian. The WBTC contract on Ethereum records which output was the payment, so the other one is what the sender kept.",
+    outcome: (right, n) => `${right} of ${n} outputs it marked as change were the one the sender kept.`,
+    ifWrong: "The payment is drawn as the sender's own change, and a trace along a peel chain can follow the person who was paid instead of the sender.",
+    caveat:
+      "Only payments with exactly two outputs, made by institutions. It counts the outputs the app marked; where it marked none, nothing wrong was stated. Ordinary wallets were not measured.",
+  },
+  "change-wbtc-burns": {
+    ask: "When it marks an output as change, is that right? (payments out of WBTC)",
+    rules: ["change"],
+    cases:
+      "Bitcoin payments by the WBTC custodian to its merchants. The WBTC contract on Ethereum records which output was the payment, so the other one is what the custodian kept.",
+    outcome: (right, n) => `${right} of ${n} outputs it marked as change were the one the sender kept.`,
+    ifWrong: "The payment is drawn as the sender's own change, and a trace along a peel chain can follow the person who was paid instead of the sender.",
+    caveat:
+      "Every payment comes from one custodian's wallets, and only those with exactly two outputs count. Where the app marked no output, nothing wrong was stated. Ordinary wallets were not measured.",
+  },
+  "deposit-okx-tron": {
+    ask: "Does it recognise an exchange deposit address on Tron?",
+    rules: ["account.deposit_address"],
+    cases: "Tron addresses that the exchange OKX lists as its own in its published reserve files, which are customers' deposit addresses as a rule.",
+    outcome: (right, n) => `${right} of ${n} were recognised as a deposit address. The other ${n - right} were not.`,
+    ifWrong: "The trace keeps going into the exchange's collecting wallets as if the customer still had the funds.",
+    caveat:
+      "One exchange, one token (USDT), and labels were switched off: with labels on, the app also knows OKX's wallets by name. Addresses that never paid out could not be judged.",
+  },
 };
 
 /** A measured row with its wording. */

@@ -98,13 +98,26 @@ DEFI_REVIEW = {
         for a in ("0xf30cf8d373d78d7964a2f7793b730bf7ae0970a8", "0x312a8e33d78d3ab79e62971e86e5e8c9c5e28d64")}),
 }
 
-# Etherscan's public name tags as GraphSense crawled them in 2021 (ADR-0063).
-ETHERSCAN = dict(
-    basis="third_party", confidence="low",
-    licence="MIT (GraphSense TagPacks); the tags are Etherscan's, whose terms of service restrict reuse "
-    "of its content (built in by the owner's decision, ADR-0063)",
-    caution="Etherscan, a block explorer, showed this name tag in 2021; Etherscan does not say how "
-    "it knows, and the name may be out of date.")
+# Etherscan's public name tags as GraphSense copied them (ADR-0063). Two copies, by the repository's
+# history: the label cloud (added 2021-03-29, its file dated 2021-11-04) and the five lists by kind
+# (exchange, gambling, market, miner, mixing service), added on 2022-09-05 and 2022-09-06. GraphSense's
+# later edits of those files linked "actors" and changed no tag, so the date of a pack is the date its
+# tags entered the repository, not the file's `lastmod` (the exchange file's says 2023-08-16: the same
+# 646 addresses and names as on 2022-09-06).
+def etherscan(when, as_of=None):
+    spec = dict(
+        basis="third_party", confidence="low",
+        licence="MIT (GraphSense TagPacks); the tags are Etherscan's, whose terms of service restrict reuse "
+        "of its content (built in by the owner's decision, ADR-0063)",
+        caution=f"Etherscan, a block explorer, showed this name tag {when}; Etherscan does not say how "
+        "it knows, and the name may be out of date.")
+    if as_of:
+        spec["as_of"] = as_of
+    return spec
+
+
+ETHERSCAN_2021 = etherscan("in 2021")
+ETHERSCAN_2022 = etherscan("by September 2022, when GraphSense copied it", as_of="2022-09-06")
 
 # OFAC listed Tornado Cash and lifted the listing; shown beside every Tornado Cash label (this
 # tool's pack and tools/import_official.py's tornado-cash-pools say the same).
@@ -222,12 +235,12 @@ PACKS = [
          licence="MIT (GraphSense TagPacks); CryptoScamDB (cryptoscamdb.org) states no licence for its data",
          caution="Reported to CryptoScamDB by a member of the public as a scam or phishing address; "
          "a single report, not verified."),
-    dict(file="etherscan-label-word-cloud.yaml", id="gs-etherscan-labels", **ETHERSCAN),
-    dict(file="etherscan-wordcloud-exchange.yaml", id="gs-etherscan-exchanges", **ETHERSCAN),
-    dict(file="etherscan-wordcloud-gambling.yaml", id="gs-etherscan-gambling", **ETHERSCAN),
-    dict(file="etherscan-wordcloud-market.yaml", id="gs-etherscan-markets", **ETHERSCAN),
-    dict(file="etherscan-wordcloud-miner.yaml", id="gs-etherscan-miners", **ETHERSCAN),
-    dict(file="etherscan-wordcloud-mixing_service.yaml", id="gs-etherscan-mixers", **ETHERSCAN),
+    dict(file="etherscan-label-word-cloud.yaml", id="gs-etherscan-labels", **ETHERSCAN_2021),
+    dict(file="etherscan-wordcloud-exchange.yaml", id="gs-etherscan-exchanges", **ETHERSCAN_2022),
+    dict(file="etherscan-wordcloud-gambling.yaml", id="gs-etherscan-gambling", **ETHERSCAN_2022),
+    dict(file="etherscan-wordcloud-market.yaml", id="gs-etherscan-markets", **ETHERSCAN_2022),
+    dict(file="etherscan-wordcloud-miner.yaml", id="gs-etherscan-miners", **ETHERSCAN_2022),
+    dict(file="etherscan-wordcloud-mixing_service.yaml", id="gs-etherscan-mixers", **ETHERSCAN_2022),
     dict(file="defi-fraud-masterthesis.yaml", id="gs-defi-fraud-thesis", basis="research", confidence="low",
          category="scam",
          caution="A 2022 master's thesis lists this address as fraudulent, mostly after Etherscan's "
@@ -401,8 +414,9 @@ def convert(gs_dir, spec, known=frozenset()):
         f"publisher = {toml_str(d.get('creator') or 'GraphSense')}",
         f"licence = {toml_str(spec.get('licence') or 'MIT (GraphSense TagPacks); facts attributed to the original source')}",
     ]
-    if d.get("lastmod"):
-        lines.append(f"as_of = {toml_str(d['lastmod'])}")
+    as_of = spec.get("as_of") or d.get("lastmod")  # a spec's date where the file's is not the tags'
+    if as_of:
+        lines.append(f"as_of = {toml_str(as_of)}")
     lines.append(f"via = {toml_str(VIA)}")
     description = " ".join(
         x for x in (" ".join(str(d.get("description") or "").split()), spec.get("description_note")) if x

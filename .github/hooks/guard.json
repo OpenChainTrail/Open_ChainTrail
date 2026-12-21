@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "matcher": "bash|powershell|view|edit|create",
+        "exec": "node",
+        "args": [".github/hooks/guard.mjs"],
+        "cwd": ".",
+        "timeoutSec": 10
+      }
+    ]
+  }
+}

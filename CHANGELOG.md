@@ -24,6 +24,11 @@ GitHub also say what the accuracy gate checked on that commit.
   the largest place.
 - At the Standard level a step limit is said in plain words ("the trace stops after 3 steps"); the exact term
   stays at Advanced and in reports.
+**More of the guesses are measured**
+- The Accuracy page has three new measured rows. Bitcoin change detection is measured on 1,010 payments
+  where a public contract (WBTC's) states which output was the payment: of the guesses the trace uses, 7 of
+  484 were wrong on merchants' payments. Deposit addresses on Tron are measured on 150 addresses from OKX's
+  own published list. What is still not measured (change detection at ordinary wallets) is said there too.
 
 **Trace several payments as one**
 - A trace can start from several payments at once: add payments on the trace form, or tick them on an address
@@ -44,6 +49,23 @@ GitHub also say what the accuracy gate checked on that commit.
   instead of inside it. Every label still ships with ChainTrail and gives the same answers; the download is the
   same size. The program checks the file is the one it was built with before it uses it, and if the file is
   missing or changed it says so and asks you to reinstall, rather than running without those labels.
+
+**Naming an exchange yourself, said where you need it**
+- When a trace's answer ends at an exchange or busy wallet no label names, the Story now says so right under the
+  answer with a button, "Name the exchange from your own withdrawal", instead of only after the route. It opens
+  the form with the chain already chosen.
+
+**One more name: the ShapeShift DAO's treasury**
+- The ShapeShift DAO's treasury addresses on Ethereum, OP Mainnet, Arbitrum One, Base and Bitcoin are named, from
+  the DAO's own open-source app. The label says beside it that this is the DAO's own wallet, not the ShapeShift
+  exchange that closed in 2021 and not a customer's deposit.
+
+- KuCoin's wallets on Arbitrum One and OP Mainnet are named, from the list KuCoin itself published in November
+  2022; the label says it is KuCoin's statement of that date. The three Bitcoin wallets of Bitget's Protection
+  Fund are named from Bitget's own page.
+- The names taken from Etherscan's lists of exchanges, markets, miners, mixers and gambling sites now state one
+  date: September 2022, when the open collection they come through copied them. The label's caution said 2021
+  and the exchange list's own date said 2023 before; no name or confidence changes.
 
 **Safer case files**
 - A picture you add to a case no longer carries the details a phone or camera hides in its file: where it was

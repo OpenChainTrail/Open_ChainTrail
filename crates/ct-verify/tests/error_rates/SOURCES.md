@@ -2,7 +2,7 @@
 
 The corpus behind `docs/TRACING.md`'s "Measured error rates" section (ADR-0015 point 2,
 ADR-0035 Part B). Each file here is gzip-compressed JSON written by
-`cargo run -p ct-verify --example error_rates -- <wasabi|court|bitfinex>` (`wasabi-sources`
+`cargo run -p ct-verify --example error_rates -- <wasabi|court|bitfinex|wbtc>` (`wasabi-sources`
 re-checks the pinned Wasabi files without reading the chain again) and read by
 `cargo test -p ct-verify --test error_rates`, which recomputes every row from it. The format
 is `corpus.rs`. Every source file is pinned by its SHA-256 in the builder, so a changed
@@ -15,6 +15,8 @@ document stops the run until it has been read again.
 | `bitfinex.json.gz` | Busy-wallet detection, hot and cold | Bitfinex's own wallet list |
 | `bitfinex-accounts.json.gz` | Busy-wallet detection on Ethereum and Tron, hot and cold | The same list, its Ethereum and Tron lines |
 | `court-accounts.json.gz` | Service stop at Ethereum exchange accounts | The two complaints above and a 2025 complaint |
+| `wbtc.json.gz` | Change detection, at mints and at burns | The WBTC Factory contract's mint and burn requests (ADR-0096) |
+| `okx-tron.json.gz` | Deposit-address detection on Tron | OKX's own reserve files, as the built-in set `okx-deposits` holds them (ADR-0096 part B) |
 | `baseline.json` | All | Each row's errors and decided cases (k of n) as of the last release (ADR-0035 B.5) |
 
 Bitcoin chain data was read from two independent operators of the Esplora API,
@@ -350,7 +352,46 @@ typical deposits. Pseudonyms in the 2020 complaints (VCE1–12, Exchange 1–13)
 exchange as each other or as OKX. The documented transfer is found on its date or the next,
 not by its time.
 
-## 6. Baseline (`baseline.json`)
+## 6. WBTC mint and burn requests (`wbtc.json.gz`)
+
+Change detection (ADR-0096). The truth is the state of the WBTC Factory contract on Ethereum,
+`0xe5a5f138005e19a3e6d0fe68b039397eeef2322b`: every mint and burn request, read with
+`getMintRequest(n)` and `getBurnRequest(n)` for every n below `getMintRequestsLength()` and
+`getBurnRequestsLength()`, at one block (kept in the file) from two keyless nodes of different
+operators, ethereum-rpc.publicnode.com and cloudflare-eth.com, which had to return the same
+bytes for every call. Nothing is taken from wbtc.network (its terms forbid automated access).
+
+| Id | File | SHA-256 | Relied on for |
+|---|---|---|---|
+| `wbtc-factory-sol` | [`ethereum/contracts/factory/Factory.sol`](https://github.com/WrappedBTC/bitcoin-token-smart-contracts/blob/41dc747a4649b524b583e93f734351a331e766d4/ethereum/contracts/factory/Factory.sol) of WrappedBTC/bitcoin-token-smart-contracts (MIT), commit `41dc747` | `9b8024edd40ce052e6561e60b7ea5a6909c9e2f1785c662400fb7ea570625f97` | What a request's fields are ("custodian's btc address in mint, merchant's btc address in burn"); `addMintRequest` accepts only the deposit address the custodian set for the merchant; only the custodian calls `confirmMintRequest` and `confirmBurnRequest`, and the second writes the Bitcoin transaction id |
+
+The file is the contract's source as its authors publish it; that the deployed contract is this
+source was not checked against a verification service here (the app's WBTC label pack reads the
+same contract, `tools/import_wbtc.py`). Only facts are kept from it and from the ledger: no
+text of the source is stored.
+
+Each Bitcoin transaction an approved request names was read from mempool.space and
+blockstream.info and is stored only where both gave the same, confirmed. Which requests are
+cases is decided by the offline test from the stored requests and transactions
+(`wbtc_rows.rs`): the rule is ADR-0096's. The merchants are the contract's member addresses;
+the contract states no names and none is added.
+
+## 7. OKX's deposit addresses on Tron (`okx-tron.json.gz`)
+
+Deposit-address detection on Tron (ADR-0096 part B). The truth is the built-in address set
+`data/labels/sets/okx-deposits.tron.bin` (`data/labels/okx-deposits.toml`, ADR-0062): the rows
+of OKX's monthly proof-of-reserves files, each signed "I am an OKX address", that held under
+10,000 USDT when listed, as `tools/import_address_sets.py` reads them from OKX's own download
+(`docs/LABEL_SOURCES.md`). The corpus keeps the set file's SHA-256 and record count as they
+were when the sample was drawn; the set grows with every refresh, so a rebuild on a later set
+draws another sample (a new version of the row).
+
+150 addresses are drawn in hash order. Each was read through the app's own keyless Tron reader
+(Tronscan and TronGrid) up to one block and checked by "Verify facts" against TronGrid's node
+API and Tronscan; an address with a fact found wrong is left out with the finding. The sample
+ADR-0053 measured the rule on is another draw and stays out of the repository.
+
+## 8. Baseline (`baseline.json`)
 
 The errors (k) and the decided cases (n) of every row as of the last release (ADR-0035 B.5).
 The test fails when a row's errors rise above the baseline's or its decided cases fall below

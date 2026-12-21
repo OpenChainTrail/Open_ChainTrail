@@ -95,6 +95,19 @@ export function lookups(t: Trace, l: MLead, kind: EndingKind): Lookup[] {
   return out;
 }
 
+/** The offer under the Story's answer where the answer's own end is one no label names (ADR-0086,
+ * as amended 2026-12-20): one short line and the way to the withdrawal form, with why it helps on
+ * click. The same condition as the line under "What you can do now", so it is never shown where a
+ * label names the end, backward, or past a service. */
+export type NameOffer = { chain: Chain; line: string; more: string };
+
+export function nameOffer(t: Trace, l: MLead | undefined, past: PastService = null): NameOffer | null {
+  if (!l || past !== null) return null;
+  const w = nextSteps(t, l, past).lookups.find((k) => k.kind === "withdrawal");
+  if (!w || w.kind !== "withdrawal") return null;
+  return { chain: w.chain, line: "No label names this end. If you have an account at the exchange you think it is, you can name it yourself.", more: w.text };
+}
+
 /** Of those, the ones whose address collects from many people. */
 const BUSY = new Set(["service.busy_address", "service.busy_wallet"]);
 /** Where a trace is past a service (ADR-0077): "sweep", one step past a deposit address's

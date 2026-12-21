@@ -34,7 +34,7 @@ import {
   lookPastRoute,
   pastService,
 } from "./NextSteps";
-import { backwardSummary, nextSteps } from "../lib/nextSteps";
+import { backwardSummary, nameOffer, nextSteps } from "../lib/nextSteps";
 import { useAdvanced } from "../lib/level";
 import { moneyAnswer } from "../lib/storyMoney";
 import { documentSays, isDocumentedCase } from "../lib/documented";
@@ -166,6 +166,10 @@ export function StoryView({
   // At an end no label names, naming it from the person's own withdrawal is one of the end's
   // buttons (ADR-0089; the way itself is ADR-0050 and ADR-0086).
   const withdrawal = useMemo(() => (lead ? (nextSteps(t, lead, pastService()).lookups.find((k) => k.kind === "withdrawal") ?? null) : null), [t, lead]);
+  // The same offer under the answer itself, where the answer's own end has no name: a first-time
+  // reader sees what to do before the route (ADR-0086, amended 2026-12-20).
+  const answerIndex = answer.outcomes[0]?.leads[0];
+  const offer = useMemo(() => nameOffer(t, answerIndex === undefined ? undefined : t.leads[answerIndex], pastService()), [t, answerIndex]);
   // ADR-0059: the start looks like another address its payer dealt with (account traces).
   const lookalike = t.source.kind === "account" ? t.source.view.lookalike : null;
   const shares = useMemo(() => sharesNote(t), [t]);
@@ -248,6 +252,18 @@ export function StoryView({
                   </li>
                 ))}
               </ul>
+            </details>
+          </div>
+        )}
+        {offer && (
+          <div className="story-name-offer">
+            <p>{offer.line}</p>
+            <a className="btn" href={href({ page: "labels", withdrawal: offer.chain })}>
+              Name the exchange from your own withdrawal
+            </a>
+            <details className="fold">
+              <summary>How this helps</summary>
+              <p>{offer.more}</p>
             </details>
           </div>
         )}
@@ -407,7 +423,8 @@ export function StoryView({
                         {next.label}
                       </a>
                     )}
-                    {withdrawal && (
+                    {/* Under the answer already where this end is the answer's own. */}
+                    {withdrawal && !(offer && leadIndex === answerIndex) && (
                       <a
                         className="btn"
                         href={href({ page: "labels", withdrawal: withdrawal.chain })}

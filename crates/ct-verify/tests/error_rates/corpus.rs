@@ -28,8 +28,9 @@ use sha2::{Digest, Sha256};
 /// 8 MiB to 10 MiB for the Ethereum rows (ADR-0035 B.7): each court-account case keeps its whole
 /// trace recording (about 1.2 MB for the 20 cases); raised to 24 MiB for the deposit-forwarding
 /// rule (ADR-0045): the court rows keep the first history page of every address their traces
-/// checked (283 pages, about 14.6 MB).
-pub const MAX_BYTES: u64 = 24 * 1024 * 1024;
+/// checked (283 pages, about 14.6 MB); raised to 26 MiB for the change-detection rows and the
+/// Tron deposit row (ADR-0096: about 1.6 MB of transactions and 0.8 MB of recordings).
+pub const MAX_BYTES: u64 = 26 * 1024 * 1024;
 
 pub const WASABI: &str = "wasabi.json.gz";
 pub const COURT: &str = "court.json.gz";
@@ -822,4 +823,108 @@ pub fn at_account(report: &ct_trace::account::AccountTraceReport, address: &str)
         return AtAccount::NotDecided("the trace did not reach it".into());
     }
     AtAccount::NotDecided("no lead at the address".into())
+}
+
+// ---- Change detection: payments the WBTC contract on Ethereum states (ADR-0096) ----
+
+pub const WBTC: &str = "wbtc.json.gz";
+
+/// The WBTC Factory contract on Ethereum.
+pub const WBTC_FACTORY: &str = "0xe5a5f138005e19a3e6d0fe68b039397eeef2322b";
+
+/// Every mint and burn request of the WBTC Factory as two Ethereum nodes gave it at one block,
+/// and every Bitcoin transaction an approved request names, as both Esplora hosts gave it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WbtcCorpus {
+    /// The date the ledger and the chain were read (UTC).
+    pub read: String,
+    pub sources: Vec<SourceFile>,
+    pub factory: String,
+    /// The Ethereum block the requests were read at, from every node in `nodes`.
+    pub block: u64,
+    /// The hosts of the Ethereum nodes, which had to give the same answer to every call.
+    pub nodes: Vec<String>,
+    /// `getMintRequest(0..getMintRequestsLength())`: a merchant's payment to the custodian.
+    pub mints: Vec<WbtcRequest>,
+    /// `getBurnRequest(0..getBurnRequestsLength())`: the custodian's payment to a merchant.
+    pub burns: Vec<WbtcRequest>,
+    /// The Bitcoin transactions the approved requests name (both hosts the same, confirmed).
+    pub txs: BTreeMap<String, CTx>,
+}
+
+/// One request as the contract returns it (`Factory.sol`, `getMintRequest`/`getBurnRequest`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct WbtcRequest {
+    pub nonce: u64,
+    /// The merchant's Ethereum address.
+    pub requester: String,
+    /// The amount of WBTC, in its base units (satoshis).
+    pub amount: String,
+    /// `btcDepositAddress`: the custodian's address in a mint, the merchant's in a burn.
+    pub address: String,
+    /// `btcTxid` as the contract holds it (the merchant's text in a mint, the custodian's in a
+    /// burn).
+    pub txid: String,
+    pub timestamp: u64,
+    /// `pending`, `canceled`, `approved` or `rejected`.
+    pub status: String,
+    /// Why the builder holds no transaction for an approved request whose text is a
+    /// transaction id no earlier request named (not found, not confirmed, the hosts differ).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unread: Option<String>,
+}
+
+/// The transaction id a request's text gives: 64 hex digits, with or without `0x`, in any
+/// case, spaces around it ignored. Anything else is not one.
+pub fn wbtc_txid(text: &str) -> Option<String> {
+    let t = text.trim();
+    let t = t
+        .strip_prefix("0x")
+        .or_else(|| t.strip_prefix("0X"))
+        .unwrap_or(t);
+    (t.len() == 64 && t.bytes().all(|b| b.is_ascii_hexdigit())).then(|| t.to_ascii_lowercase())
+}
+
+// ---- Deposit addresses on Tron: OKX's own list (ADR-0096 part B) ----
+
+pub const OKX_TRON: &str = "okx-tron.json.gz";
+
+/// The built-in set of OKX's customer deposit addresses on Tron (ADR-0062), from the
+/// repository root.
+pub const OKX_TRON_SET: &str = "data/labels/sets/okx-deposits.tron.bin";
+
+/// USDT on Tron: the asset the set's rows held when OKX listed them.
+pub const TRON_USDT: &str = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
+
+/// Addresses drawn from the set (ADR-0096 part B).
+pub const OKX_TRON_SAMPLE: usize = 150;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OkxTronCorpus {
+    /// The date the chain was read (UTC).
+    pub read: String,
+    /// The set file as it was when the sample was drawn: its SHA-256 and record count.
+    pub set_sha256: String,
+    pub population: u64,
+    pub token: String,
+    pub sample_size: usize,
+    /// The drawn addresses in draw order: each is a case or in `excluded`.
+    pub drawn: Vec<String>,
+    pub cases: Vec<OkxTronCase>,
+    pub excluded: Vec<Exclusion>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OkxTronCase {
+    pub address: String,
+    pub config: ct_trace::account::AccountTraceConfig,
+    /// Everything the deposit check read, through the app's reader, up to the config's block.
+    pub recording: ct_trace::account::testing::AccountRecording,
+    /// What the check said when the case was recorded, for reading the file: the test
+    /// recomputes every case and does not use this.
+    pub recorded: String,
+    /// The sources "Verify facts" checked the recording against, and what it noted.
+    pub checked_by: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub notes: Vec<String>,
 }
