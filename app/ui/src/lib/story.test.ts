@@ -23,7 +23,7 @@ import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { type Trace, fromAccount, fromBtc } from "./model";
 import { routeTable } from "./routeTable";
 import { formatShare } from "./format";
-import { QUICK_STEP, basisText, heldText, endHeading, outcomeGroup, sharesNote, storyAnswer, storyRoute, suggestedOwner } from "./story";
+import { QUICK_STEP, basisText, heldText, endHeading, mainRouteHops, outcomeGroup, routeLengthText, sharesNote, storyAnswer, storyRoute, suggestedOwner } from "./story";
 
 const btc = (v: unknown) => fromBtc(v as TraceView);
 const account = (v: unknown) => fromAccount(v as AccountTraceView);
@@ -314,6 +314,14 @@ describe("story: the route to one end", () => {
       const table = routeTable(t, i);
       expect(s === null).toBe(table === null);
       if (!s || !table) return;
+      // The Story and Route tab use the same shortest/main count and wording.
+      const reach = mainRouteHops(table.rows);
+      const count = routeLengthText(t.leads[i]!.hops, reach);
+      if (reach > t.leads[i]!.hops && t.leads[i]!.hops > 0) {
+        expect(s.intro).toContain(count);
+      } else {
+        expect(s.intro).not.toContain("shortest route");
+      }
       // Every transfer once, in the main way or another one (review 5: one way per list).
       const ways = [s.steps, ...s.others.map((w) => w.steps)];
       expect(ways.flat().flatMap((x) => x.rows.map((r) => r.edge)).sort()).toEqual(table.rows.map((r) => r.edge).sort());
