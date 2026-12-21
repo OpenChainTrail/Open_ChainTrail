@@ -39,7 +39,7 @@ import {
 import { backwardSummary, nameOffer, nextSteps } from "../lib/nextSteps";
 import { useAdvanced } from "../lib/level";
 import { moneyAnswer } from "../lib/storyMoney";
-import { documentSays, isDocumentedCase } from "../lib/documented";
+import { documentSays, isDocumentedCase, sentFromFlagged } from "../lib/documented";
 import { listingNotes } from "../lib/labelNotes";
 
 function StepBadge({ basis }: { basis: StepBasis }) {
@@ -184,7 +184,7 @@ export function StoryView({
   // "your" at the Standard level, which speaks to the person whose payment it is, never of the
   // start page's documented cases.
   const advanced = useAdvanced();
-  const own = !advanced && !isDocumentedCase(t.seed);
+  const own = !advanced && !isDocumentedCase(t.seed) && !sentFromFlagged(t);
   // Where the payment was of a token its issuer can freeze, the freeze route is the Story's first line.
   const freezeFirst = past === null && storyFreezeAddress(t) !== null;
   // With the freeze route first, the busy wallet has no notice of its own above the answer:

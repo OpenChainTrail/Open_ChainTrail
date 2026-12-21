@@ -71,3 +71,26 @@ describe("the count of places leaves dust apart", () => {
     expect(leadsCountText(all, false)).not.toContain("under 0.01%");
   });
 });
+
+describe("money sent from a labelled perpetrator's address is never \"your\" money", () => {
+  it("reads the sender's label, and only the sender's", async () => {
+    const { sentFromFlagged } = await import("./documented");
+    const view = chain as unknown as TraceView;
+    const label = (category: string) => ({
+      address: { chain: "bitcoin", value: "12t9YDPgwueZ9NyMgw519p7AA8isjr6SMw" },
+      entity: "WannaCry",
+      category,
+      claim: { kind: "attribution", source: "a-pack", confidence: "high", as_of: null, url: null },
+    });
+    const sentBy = (category: string | null) =>
+      fromBtc({ ...view, label_notes: { ...view.label_notes!, senders: category ? [label(category)] : [] } } as unknown as TraceView);
+    expect(sentFromFlagged(sentBy("ransomware"))).toBe(true);
+    expect(sentFromFlagged(sentBy("sanctioned"))).toBe(true);
+    // An exchange paying out is no perpetrator; no label says nothing.
+    expect(sentFromFlagged(sentBy("exchange"))).toBe(false);
+    expect(sentFromFlagged(sentBy(null))).toBe(false);
+    expect(sentFromFlagged({ ...sentBy("ransomware"), direction: "backward" })).toBe(false);
+    // A label on an address that was paid (a lead's) is not the sender's.
+    expect(sentFromFlagged(t)).toBe(false);
+  });
+});

@@ -655,6 +655,22 @@ impl AppService {
         recording.start_height = start_height;
         // Possibly a service's payout chain on the way (ADR-0098): beside the report.
         let payout_chains = payout_chain::found(&report, &recording.txs);
+        // Who sent a forward trace's payment: the addresses its start transactions spent from.
+        let paid_by: Vec<ct_core::Address> = if report.direction == ct_trace::Direction::Forward {
+            let mut seeds: Vec<&str> = report
+                .seed_outputs
+                .iter()
+                .map(|o| o.txid.as_str())
+                .collect();
+            seeds.dedup();
+            seeds
+                .iter()
+                .filter_map(|t| recording.txs.get(*t))
+                .flat_map(|t| t.inputs.iter().filter_map(|i| i.address.clone()))
+                .collect()
+        } else {
+            Vec::new()
+        };
         let evidence = self.evidence.put(evidence::Evidence::Bitcoin { recording });
         let data = TraceData {
             app_version: app_version(),
@@ -669,7 +685,7 @@ impl AppService {
         };
         // What the label data says of the start and of the sanctions labels' dates (review
         // 5, findings 6 and 8): beside the report, never in it.
-        let label_notes = label_notes::bitcoin(&labels, &report);
+        let label_notes = label_notes::bitcoin(&labels, &report, paid_by.iter());
         Ok(TraceView {
             report,
             graph,

@@ -562,6 +562,9 @@ export interface LabelNotesView {
   /** Each label the trace shows, as the label data records it (ADR-0083): who stands behind
    * it and its caution. Absent in traces saved before it. */
   labels?: TraceLabelView[];
+  /** The labels of the addresses that sent a forward trace's payment, where the label data
+   * names them (the engine never looks the payer up). Absent: none, or a trace made before. */
+  senders?: LabelSeen[];
 }
 
 /** A label a trace shows, with the label data's whole record of it (ADR-0083). */

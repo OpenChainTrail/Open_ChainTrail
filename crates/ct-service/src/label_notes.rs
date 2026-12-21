@@ -25,7 +25,25 @@ pub(crate) fn notes<'a>(
     labels: &LabelIndex,
     starts: impl IntoIterator<Item = &'a Address>,
     shown: &[(&'a Address, Option<EntityCategory>, &'a Claim)],
+    paid_by: impl IntoIterator<Item = &'a Address>,
 ) -> Option<LabelNotesView> {
+    // Who sent a forward trace's payment, where a label names them: the engine never looks the
+    // payer up (it follows the payment), and the UI must not call a perpetrator's funds "your"
+    // money. Labels, with their claims: never findings.
+    let mut senders: Vec<LabelSeen> = Vec::new();
+    for a in paid_by {
+        if senders.iter().any(|l| &l.address == a) {
+            continue;
+        }
+        if let Some(l) = labels.lookup(a) {
+            senders.push(LabelSeen {
+                address: l.address,
+                entity: l.entity,
+                category: l.category,
+                claim: l.claim,
+            });
+        }
+    }
     let mut start: Vec<LabelSeen> = Vec::new();
     for a in starts {
         if shown.iter().any(|(s, _, _)| *s == a) || start.iter().any(|l| &l.address == a) {
@@ -101,17 +119,25 @@ pub(crate) fn notes<'a>(
             });
         }
     }
-    (!start.is_empty() || !listings.is_empty() || !shown_labels.is_empty()).then_some(
-        LabelNotesView {
-            start,
-            listings,
-            labels: shown_labels,
-        },
-    )
+    (!start.is_empty()
+        || !listings.is_empty()
+        || !shown_labels.is_empty()
+        || !senders.is_empty())
+    .then_some(LabelNotesView {
+        start,
+        listings,
+        labels: shown_labels,
+        senders,
+    })
 }
 
 /// [`notes`] for a Bitcoin trace: it starts at its seed outputs' addresses.
-pub(crate) fn bitcoin(labels: &LabelIndex, r: &ct_trace::TraceReport) -> Option<LabelNotesView> {
+/// `paid_by`: the addresses the seed transactions spent from (forward; none backward).
+pub(crate) fn bitcoin<'a>(
+    labels: &LabelIndex,
+    r: &'a ct_trace::TraceReport,
+    paid_by: impl IntoIterator<Item = &'a Address>,
+) -> Option<LabelNotesView> {
     let mut shown: Vec<(&Address, Option<EntityCategory>, &Claim)> = r
         .leads
         .iter()
@@ -127,6 +153,7 @@ pub(crate) fn bitcoin(labels: &LabelIndex, r: &ct_trace::TraceReport) -> Option<
         labels,
         r.seed_outputs.iter().filter_map(|o| o.address.as_ref()),
         &shown,
+        paid_by,
     )
 }
 
@@ -147,7 +174,13 @@ pub(crate) fn account(
             .iter()
             .map(|l| (&l.address, Some(l.category), &l.claim)),
     );
-    notes(labels, std::iter::once(&r.seed_to), &shown)
+    let forward = r.direction == ct_trace::Direction::Forward;
+    notes(
+        labels,
+        std::iter::once(&r.seed_to),
+        &shown,
+        forward.then_some(&r.seed_from),
+    )
 }
 
 #[cfg(test)]
@@ -219,6 +252,7 @@ ethereum = ["0x098b716b8aaf21512996dc57eb0615e2383e2f96"]
             &index,
             [&pool],
             &[(&lazarus, Some(EntityCategory::Sanctioned), &claim)],
+            [],
         )
         .unwrap();
         assert_eq!(found.start.len(), 1);
@@ -254,16 +288,23 @@ ethereum = ["0x098b716b8aaf21512996dc57eb0615e2383e2f96"]
             &index,
             [&lazarus],
             &[(&lazarus, Some(EntityCategory::Sanctioned), &claim)],
+            [],
         )
         .unwrap();
         assert!(found.start.is_empty());
         assert_eq!(found.listings.len(), 1);
-        let notes = super::notes(&index, [&lazarus], &[]).unwrap();
+        let notes = super::notes(&index, [&lazarus], &[], []).unwrap();
         assert_eq!(notes.start[0].entity, "LAZARUS GROUP");
         assert_eq!(notes.listings[0].listed_from.as_deref(), Some("2022-04-14"));
         // Nothing to say: no note at all.
         let unlabelled = eth("0x1111111111111111111111111111111111111111");
-        assert!(super::notes(&index, [&unlabelled], &[]).is_none());
+        assert!(super::notes(&index, [&unlabelled], &[], []).is_none());
+        // Who sent the payment, where a label names them: noted apart from the start, and an
+        // unlabelled sender is not noted.
+        let sent = super::notes(&index, [&unlabelled], &[], [&lazarus, &unlabelled, &lazarus]).unwrap();
+        assert!(sent.start.is_empty());
+        assert_eq!(sent.senders.len(), 1);
+        assert_eq!(sent.senders[0].entity, "LAZARUS GROUP");
         // A label from another pack than the one the trace used carries no date of its own.
         let other = Claim::Attribution {
             source: "another-pack".into(),
@@ -275,7 +316,8 @@ ethereum = ["0x098b716b8aaf21512996dc57eb0615e2383e2f96"]
             super::notes(
                 &index,
                 [&unlabelled],
-                &[(&lazarus, Some(EntityCategory::Sanctioned), &other)]
+                &[(&lazarus, Some(EntityCategory::Sanctioned), &other)],
+                [],
             )
             .is_none()
         );

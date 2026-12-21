@@ -304,6 +304,12 @@ pub struct LabelNotesView {
     /// the lead's details, the Story and every export say what the label's own page says.
     #[serde(default)]
     pub labels: Vec<TraceLabelView>,
+    /// The labels of the addresses that sent a forward trace's payment (Bitcoin: the addresses
+    /// its start transactions spent from), where the label data names them. The engine never
+    /// looks the payer up; the UI reads this so that funds sent from a labelled perpetrator's
+    /// address are never called "your" money. Labels, never findings.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub senders: Vec<ct_trace::LabelSeen>,
 }
 
 /// A label a trace shows, with the label data's whole record of it (ADR-0083).
