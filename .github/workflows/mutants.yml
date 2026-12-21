@@ -47,9 +47,9 @@ jobs:
         part:
           - { name: heuristics, id: heuristics-0, shard: 0/2, args: "-p ct-heuristics" }
           - { name: heuristics, id: heuristics-1, shard: 1/2, args: "-p ct-heuristics" }
-          - { name: Bitcoin engine, id: btc-0, shard: 0/3, args: "-p ct-trace -f crates/ct-trace/src/btc.rs -f 'crates/ct-trace/src/btc/*.rs'" }
-          - { name: Bitcoin engine, id: btc-1, shard: 1/3, args: "-p ct-trace -f crates/ct-trace/src/btc.rs -f 'crates/ct-trace/src/btc/*.rs'" }
-          - { name: Bitcoin engine, id: btc-2, shard: 2/3, args: "-p ct-trace -f crates/ct-trace/src/btc.rs -f 'crates/ct-trace/src/btc/*.rs'" }
+          - { name: Bitcoin engine, id: btc-0, shard: 0/3, args: "-p ct-trace -f crates/ct-trace/src/btc.rs -f 'crates/ct-trace/src/btc/*.rs' -f crates/ct-trace/src/sums.rs" }
+          - { name: Bitcoin engine, id: btc-1, shard: 1/3, args: "-p ct-trace -f crates/ct-trace/src/btc.rs -f 'crates/ct-trace/src/btc/*.rs' -f crates/ct-trace/src/sums.rs" }
+          - { name: Bitcoin engine, id: btc-2, shard: 2/3, args: "-p ct-trace -f crates/ct-trace/src/btc.rs -f 'crates/ct-trace/src/btc/*.rs' -f crates/ct-trace/src/sums.rs" }
           - { name: account engine, id: account-0, shard: 0/4, args: "-p ct-trace -f 'crates/ct-trace/src/account/*.rs' -f 'crates/ct-trace/src/account/engine/*.rs' -e crates/ct-trace/src/account/testing.rs" }
           - { name: account engine, id: account-1, shard: 1/4, args: "-p ct-trace -f 'crates/ct-trace/src/account/*.rs' -f 'crates/ct-trace/src/account/engine/*.rs' -e crates/ct-trace/src/account/testing.rs" }
           - { name: account engine, id: account-2, shard: 2/4, args: "-p ct-trace -f 'crates/ct-trace/src/account/*.rs' -f 'crates/ct-trace/src/account/engine/*.rs' -e crates/ct-trace/src/account/testing.rs" }

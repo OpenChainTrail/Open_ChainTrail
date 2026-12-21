@@ -33,7 +33,7 @@ invariant would panic the trace rather than fail to compile.
    Actions tab, never on a push or a pull request, each part under GitHub's 6-hour job limit
    (`timeout-minutes: 350`) by `--shard`, sized from local runs (seconds per mutant: parsers about
    10, the fact checker about 20 with the tests below, the labels about 40):
-   - `ct-heuristics` (2 parts), the Bitcoin engine (3), the account engine (4: `account/*.rs` and
+   - `ct-heuristics` (2 parts), the Bitcoin engine (3, with `sums.rs`, the check that a result adds up), the account engine (4: `account/*.rs` and
      `account/engine/*.rs`, `testing.rs` left out), as in ADR-0079;
    - the parsers (3): `ct-providers/src/{evm,esplora,trongrid,alchemy}.rs` and `alchemy/*.rs`
      (`alchemy/tests.rs` left out), with ct-providers' tests;

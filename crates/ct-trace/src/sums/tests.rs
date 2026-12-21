@@ -238,3 +238,33 @@ fn an_earlier_drawing_of_a_seed_output_traced_as_nothing_is_the_same_result() {
     other.edges[0].amount += 1;
     assert!(bitcoin_fault(&r, &other).is_some());
 }
+
+#[test]
+fn a_transfer_carrying_more_than_it_holds_is_caught_on_either_side_alone() {
+    let base = named("tron_trace_hamas.json");
+    let wanted = "carries more traced funds than the transfer holds";
+    let flow = |v: &Value, key: &str| -> u128 {
+        v.pointer(&format!("/report/flows/0/{key}"))
+            .unwrap()
+            .as_str()
+            .unwrap()
+            .parse()
+            .unwrap()
+    };
+    assert_eq!(fault(&base), None);
+    assert!(flow(&base, "amount") > 1 && flow(&base, "certain") <= flow(&base, "amount"));
+    // Only the first side: more traced than the transfer holds, the certain part within it.
+    let mut v = base.clone();
+    let amount = flow(&v, "amount");
+    v["report"]["flows"][0]["transfer_amount"] = (amount - 1).to_string().into();
+    assert!(flow(&v, "certain") <= flow(&v, "amount"));
+    let said = fault(&v).expect("caught");
+    assert!(said.contains(wanted), "{said}");
+    // Only the second side: the certain part above the amount, the amount within the transfer.
+    let mut v = base;
+    let amount = flow(&v, "amount");
+    v["report"]["flows"][0]["certain"] = (amount + 1).to_string().into();
+    assert!(flow(&v, "amount") <= flow(&v, "transfer_amount"));
+    let said = fault(&v).expect("caught");
+    assert!(said.contains(wanted), "{said}");
+}
