@@ -97,3 +97,12 @@ export function possiblyWords(label: LeadLabel, record: Pick<LabelView, "basis">
 export function possiblyTitle(title: string, label: LeadLabel, record: Pick<LabelView, "basis"> | null): string {
   return `${title}; ${possiblyWords(label, record)}`;
 }
+
+const BUSY_RULES = new Set(["service.busy_address", "service.busy_wallet"]);
+
+/** What an end found by behaviour is, in a few words for a sentence that then says a label on it:
+ * "a busy wallet" where the busy-wallet rules found it, else "a wallet that behaves like a service". */
+export function behaviourWords(claim: { kind: string; heuristic?: string }): string {
+  return claim.kind === "inference" && claim.heuristic && BUSY_RULES.has(claim.heuristic) ? "a busy wallet" : "a wallet that behaves like a service";
+}
+

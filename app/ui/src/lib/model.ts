@@ -49,7 +49,7 @@ import { NATIVE } from "./assets";
 import { type CrossFacts, type CrossStatus, crossFacts, crossLabel } from "./cross";
 import { formatShare, formatUnitsShort, shortId } from "./format";
 import { leadKindExplanation, leadKindName, leadTitle } from "./meaning";
-import { labelledStopKind, labelledStopTitle, plainStopTitle, possiblyTitle, stopWords } from "./leadNames";
+import { labelledStopKind, labelledStopTitle, plainStopTitle, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
 import { quoted } from "./names";
 import { categoryName } from "./meaning";
 import { href } from "./route";
@@ -190,6 +190,8 @@ export interface MLead {
   /** An end the trace found by behaviour whose address carries a label the trace did not stop
    * on (a low-confidence one): the label, said with its source. The end stays inferred. */
   possibly?: MLabelSeen | null;
+  /** That label in words for a sentence: "one low-confidence source (a third-party label) calls it Coinbase". */
+  possiblySays?: string;
   category: EntityCategory | null;
   address: string | null;
   via: string | null;
@@ -371,7 +373,7 @@ function nameLeads(
     const byBehaviour = l.kind.kind === "endpoint" && l.claim.kind === "inference" && (l.category === null || l.category === "unknown_service");
     if (byBehaviour && label) {
       const record = label.claim.kind === "attribution" ? (records.find((r) => r.address === label.address && r.label.pack === (label.claim as { source: string }).source)?.label ?? null) : null;
-      return { ...l, possibly: label, title: possiblyTitle(l.title, label, record) };
+      return { ...l, possibly: label, possiblySays: possiblyWords(label, record), title: possiblyTitle(l.title, label, record) };
     }
     return l;
   });

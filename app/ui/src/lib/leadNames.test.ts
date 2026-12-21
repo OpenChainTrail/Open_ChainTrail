@@ -2,11 +2,14 @@ import { describe, expect, it } from "vitest";
 import btcColonial from "../../fixtures/btc_trace_colonial.json";
 import btcSilkRoad from "../../fixtures/btc_trace_silkroad.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
+import ethExchange from "../../fixtures/eth_trace_exchange10.json";
 import type { AccountTraceView, Claim, TraceView } from "../api/types";
 import { plural } from "./format";
 import { labelledStopTitle, plainStopTitle, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
 import { fromAccount, fromBtc, leadKind, leadMeaning, leadName } from "./model";
 import { nextSteps } from "./nextSteps";
+import { moneyAnswer } from "./storyMoney";
+import { traceBlocks } from "./report";
 import { finishedSummary, leadsCountText, routeChoices, storyAnswer, storyRoute } from "./story";
 
 const low: Claim = { kind: "attribution", source: "walletexplorer", confidence: "low", as_of: "2026-12-01" };
@@ -123,3 +126,35 @@ describe("places: several leads at one address are one line", () => {
     expect(leadsCountText(fromAccount(tronSdny as unknown as AccountTraceView), false)).toBe("6 places it came from");
   });
 });
+
+describe("a low-confidence name on a busy wallet the trace found by behaviour", () => {
+  // No recorded trace has one: the Exchange 10 trace's busy wallet with a Low label added to what
+  // the trace saw (the engine lists a label it met and did not stop on in `labels_seen`).
+  const v = ethExchange as unknown as AccountTraceView;
+  const address = v.report.leads[0]!.address!;
+  const seen = { address, entity: "Coinbase", category: "exchange", claim: { kind: "attribution", source: "some-pack", url: null, confidence: "low", as_of: null } };
+  const t = fromAccount({ ...v, report: { ...v.report, labels_seen: [...v.report.labels_seen, seen] } } as unknown as AccountTraceView);
+  const lead = t.leads[0]!;
+
+  it("says the name in the lead's title with its caveat, and the end stays inferred", () => {
+    expect(lead.title).toBe("Likely service (busy wallet); one low-confidence source (a third-party label) calls it Coinbase");
+    expect(lead.claim).toEqual(fromAccount(v).leads[0]!.claim);
+    expect(lead.claim).toMatchObject({ kind: "inference", heuristic: "service.busy_wallet" });
+    expect(lead.confidence).toBe(fromAccount(v).leads[0]!.confidence);
+    expect(lead.category).toBe(fromAccount(v).leads[0]!.category);
+  });
+
+  it("says it in the headline, the money answer and the report's lead table", () => {
+    const a = storyAnswer(t);
+    expect(a.short).toContain("reached a busy wallet; one low-confidence source (a third-party label) calls it Coinbase (possibly, not confirmed).");
+    expect(a.headline).toContain("a low-confidence label calls its address “Coinbase”");
+    const m = moneyAnswer(t, a, { past: null, own: true });
+    expect(m?.headline).toBe(
+      "About 194,491 of your 194,591.33 USDT reached a busy wallet; one low-confidence source (a third-party label) calls it Coinbase (possibly, not confirmed).",
+    );
+    // Never as a fact, never as an exchange reached.
+    for (const said of [a.short, m?.headline ?? ""]) expect(said).not.toMatch(/reached (an address labelled|Coinbase|an exchange)/);
+    expect(JSON.stringify(traceBlocks(t, {}))).toContain("one low-confidence source (a third-party label) calls it Coinbase");
+  });
+});
+

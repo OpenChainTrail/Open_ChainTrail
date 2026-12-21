@@ -11,6 +11,7 @@
 // is "labelled", a service found by behaviour "behaves like" one, "possibly" where a label is
 // only a possibility; where amounts are shares the Story says so beside the headline (`sharesNote`).
 
+import { behaviourWords } from "./leadNames";
 import { formatInt, formatShare, formatUnits, formatUnitsShort } from "./format";
 import { categoryName } from "./meaning";
 import type { Trace } from "./model";
@@ -133,10 +134,11 @@ function servicePoints(t: Trace, o: Outcome, labelled: Map<string, string>): Poi
   if (possibly.length > 0) {
     const entities = [...new Set(possibly.map((i) => labelled.get(t.leads[i]!.address ?? "")!))];
     const one = entities.length === 1 ? quoted(shortLabel(entities[0]!)) : null;
+    const first = t.leads[possibly[0]!]!;
     out.push({
       equiv: sum(t, possibly),
       phrase: one
-        ? `reached a wallet that behaves like a service; a label calls it ${one} (possibly, to be confirmed)`
+        ? `reached ${behaviourWords(first.claim)}; ${first.possiblySays ?? `a label calls it ${one}`} (possibly, not confirmed)`
         : "reached wallets that behave like a service (an exchange or similar); a label on some of them is only a possibility",
       brief: one ? `reached a service a label calls ${one} (possibly)` : "reached wallets that behave like a service, a label on some only a possibility",
     });

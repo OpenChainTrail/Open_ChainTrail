@@ -14,6 +14,7 @@ import { CONFIDENCE_NAMES, CRIME_CATEGORIES, categoryName, describeClaim, histor
 import { type MAsset, type MLead, type Trace, RULE_NAMES, assetKey, isAllocated, isAtStart, leadKind, leadMeaning, leadName, leadShare, severalStarts } from "./model";
 import { plural } from "./format";
 import { type StartsAnswer, startsAnswer } from "./starts";
+import { behaviourWords } from "./leadNames";
 import { labelName, quoted, shortLabel } from "./names";
 import { backwardSummary } from "./nextSteps";
 import { type RouteEnd, type RouteRow, LONG_GAP, days, duration, routeTable } from "./routeTable";
@@ -761,10 +762,14 @@ function namedLead(t: Trace, n: Named): { full: string; short: string; whys: str
  * "possibly". A stop the trace did not follow past says so, as its bar and its details do. */
 function namedShort(t: Trace, n: Named, within: boolean): string {
   const forward = t.direction === "forward";
-  if (n.group === "service")
-    return forward
-      ? `${n.share} reached a service a label calls ${quoted(shortLabel(n.entity))} (possibly, to be confirmed).`
-      : `${n.share} came from a service a label calls ${quoted(shortLabel(n.entity))} (possibly, to be confirmed).`;
+  if (n.group === "service") {
+    // The end stays what the trace found (a busy wallet, inferred); the name is one source's, said
+    // with how sure that source is.
+    const l = t.leads[n.leads[0]!];
+    const says = l?.possiblySays ?? `a label calls it ${quoted(shortLabel(n.entity))}`;
+    const what = l ? behaviourWords(l.claim) : "a wallet that behaves like a service";
+    return `${n.share} ${forward ? "reached" : "came from"} ${what}; ${says} (possibly, not confirmed).`;
+  }
   const of = within ? `Of that, ${n.share} of the traced amount` : n.share;
   return forward
     ? `${of} stopped at an address labelled ${labelName(n.entity)}${within ? "" : " and was not followed further"}.`

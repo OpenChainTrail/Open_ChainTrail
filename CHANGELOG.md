@@ -13,6 +13,11 @@ GitHub also say what the accuracy gate checked on that commit.
   (a label, not proof), or it is not labelled either. The trace's own answer and report do not change, and a
   busy wallet is still never looked past.
 
+**A weak name on a busy wallet is said, with its caveat**
+- Where the trace finds a busy wallet by its behaviour and a low-confidence source names that address, the
+  answer and the lead now say so: "reached a busy wallet; one low-confidence source (a third-party label) calls
+  it Coinbase (possibly, not confirmed)". The end stays an inference and no confidence is raised.
+
 **One name for one end**
 - Where a trace stops at an address a label names before its limits let it go on, every place now calls it the
   same thing the Story does: "Stopped at a labelled address: … (step limit reached, not followed further)". That

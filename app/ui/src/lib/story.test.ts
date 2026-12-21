@@ -112,7 +112,7 @@ describe("story: the short answer", () => {
     // At 12% it is said, after the main end, still as a possibility.
     const more = storyAnswer({ ...side, leads: leads.map((l, i) => (i === 1 ? { ...l, equiv: share(12n) } : l)) });
     expect(more.short).toBe(
-      "91.00% reached addresses that behave like a service (an exchange or similar); a label on some of them is only a possibility. 12.00% reached a service a label calls “Crypto.com” (possibly, to be confirmed).",
+      "91.00% reached addresses that behave like a service (an exchange or similar); a label on some of them is only a possibility. 12.00% reached a wallet that behaves like a service; a label calls it “Crypto.com” (possibly, not confirmed).",
     );
     expect(more.headline.indexOf("Crypto.com")).toBeGreaterThan(more.headline.indexOf("behave like a service"));
   });
