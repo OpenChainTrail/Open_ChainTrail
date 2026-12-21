@@ -178,6 +178,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         asOf: f.asOf,
       look: f.look,
       through: f.through,
+        own: f.own,
         run: true,
       };
       const current = parseRoute(window.location.hash);
@@ -610,6 +611,10 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
                 <span className="muted small">Detects contracts, busy service wallets and deposit addresses.</span>
               </span>
             </label>
+            <label className="check">
+              <input type="checkbox" checked={form.own === true} onChange={(e) => set("own", e.target.checked)} />
+              <span>This is my own payment</span>
+            </label>
             <details className="fold" style={{ flexBasis: "100%" }}>
               <summary>About the history limit</summary>
               <p className="small muted" style={{ margin: 0 }}>
@@ -629,6 +634,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
 
       <TraceBoard
         trace={trace}
+        own={form.own === true}
         save={view && shownRequest ? { kind: "account", request: shownRequest, view } : null}
         running={running}
         error={error}

@@ -62,7 +62,7 @@ function TokenBalances({ chain, tokens, error }: { chain: AccountChain; tokens?:
   );
 }
 
-function TraceLinks({ chain, address, t }: { chain: AccountChain; address: string; t: AddressTransferView }) {
+function TraceLinks({ chain, address, t, own }: { chain: AccountChain; address: string; t: AddressTransferView; own: boolean }) {
   if (t.direction === "self") return <span className="muted small">Paid itself</span>;
   // A trace starts from what the transaction paid one address in one asset: this address for
   // a payment in, the counterparty for a payment out.
@@ -74,6 +74,7 @@ function TraceLinks({ chain, address, t }: { chain: AccountChain; address: strin
     token: t.asset.contract ?? undefined,
     direction,
     run: true,
+    own,
   });
   const incoming = t.direction === "in";
   return (
@@ -96,7 +97,7 @@ function TraceLinks({ chain, address, t }: { chain: AccountChain; address: strin
   );
 }
 
-export function AccountAddressView({ chain, address }: { chain: AccountChain; address: string }) {
+export function AccountAddressView({ chain, address, own = false }: { chain: AccountChain; address: string; own?: boolean }) {
   const { data, error, loading } = useLoad(() => call("account_address", { chain, address }), [chain, address]);
   /** Older pages loaded with "Show older". */
   const [older, setOlder] = useState<AddressTransferView[]>([]);
@@ -297,7 +298,7 @@ export function AccountAddressView({ chain, address }: { chain: AccountChain; ad
                         </td>
                         <td>
                           <div className="row-actions">
-                            <TraceLinks chain={chain} address={shown} t={t} />
+                            <TraceLinks chain={chain} address={shown} t={t} own={own} />
                           </div>
                         </td>
                       </tr>

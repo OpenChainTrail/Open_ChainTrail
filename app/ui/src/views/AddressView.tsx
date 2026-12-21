@@ -89,7 +89,7 @@ function LabelSource({ l, address }: { l: LabelView; address?: string }) {
   );
 }
 
-export function AddressView({ address }: { address: string }) {
+export function AddressView({ address, own = false }: { address: string; own?: boolean }) {
   const { data, error, loading } = useLoad(() => call("btc_address", { address, pages: 2 }), [address]);
   /** Older pages loaded with "Show older transactions". */
   const [older, setOlder] = useState<TxBrief[]>([]);
@@ -235,14 +235,14 @@ export function AddressView({ address }: { address: string }) {
                           <>
                             <a
                               className="btn subtle"
-                              href={href({ page: "trace", params: { txid: t.txid, to: address, direction: "forward", run: true } })}
+                              href={href({ page: "trace", params: { txid: t.txid, to: address, direction: "forward", run: true, own } })}
                               title="Follow what this transaction paid to this address"
                             >
                               Where it went
                             </a>
                             <a
                               className="btn subtle"
-                              href={href({ page: "trace", params: { txid: t.txid, to: address, direction: "backward", run: true } })}
+                              href={href({ page: "trace", params: { txid: t.txid, to: address, direction: "backward", run: true, own } })}
                               title="Trace back where this payment to this address came from"
                             >
                               Where it came from
@@ -252,14 +252,14 @@ export function AddressView({ address }: { address: string }) {
                           <>
                             <a
                               className="btn subtle"
-                              href={href({ page: "trace", params: { txid: t.txid, direction: "forward", run: true } })}
+                              href={href({ page: "trace", params: { txid: t.txid, direction: "forward", run: true, own } })}
                               title="Follow every output of this transaction (the change back to this address too)"
                             >
                               Where it went
                             </a>
                             <a
                               className="btn subtle"
-                              href={href({ page: "trace", params: { txid: t.txid, direction: "backward", run: true } })}
+                              href={href({ page: "trace", params: { txid: t.txid, direction: "backward", run: true, own } })}
                               title="Trace back where this transaction's funds came from"
                             >
                               Where it came from

@@ -74,6 +74,7 @@ function traceKey(t: Trace): number {
 
 export function TraceBoard(props: {
   trace: Trace | null;
+  own?: boolean;
   running: boolean;
   /** The canvas before any result (the start screen, with any error). */
   canvasEmpty: ReactNode;
@@ -124,6 +125,7 @@ export function TraceBoard(props: {
 
 function Board({
   trace,
+  own = false,
   error,
   restore,
   onLowerMinimum,
@@ -136,6 +138,7 @@ function Board({
   focusLead,
 }: {
   trace: Trace;
+  own?: boolean;
   error: unknown;
   restore: ViewState | null;
   onLowerMinimum?: () => void;
@@ -231,7 +234,7 @@ function Board({
   useKeepViewState({ lead: selectedLead, hideBp, simplify, expanded, view: chosenView, camera, picked, ws, pins, follows: fl.kept }, onViewState);
   // Snips (ADR-0075) and the reports: the board's pictures.
   const pictures = useBoardPictures(trace, savedTrace, caseCtx);
-  const ex = useExports({ trace, report, caseCtx, savedTrace, check, verifyTarget, pictures, followed: fl.parts, said: setSaid, graph: { controls, display, hideBp } });
+  const ex = useExports({ trace, own, report, caseCtx, savedTrace, check, verifyTarget, pictures, followed: fl.parts, said: setSaid, graph: { controls, display, hideBp } });
   // "Report for the police" (ADR-0089): the short report, its facts checked first.
   const police = usePoliceReport(trace, check, ex, setSaid);
   const snip = useSnip({ view, tabs, controls, trace, fl, selectedLead, firstLead, out: drawing.out, savedTrace, pictures });
@@ -439,6 +442,7 @@ function Board({
           view={view}
           tabs={tabs}
           trace={trace}
+          own={own}
           bt={bt}
           lead={firstLead}
           onChooseLead={selectLead}

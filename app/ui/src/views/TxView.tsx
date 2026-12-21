@@ -49,7 +49,7 @@ function ShowAll({ total, shown, onClick }: { total: number; shown: number; onCl
   );
 }
 
-export function TxView({ txid }: { txid: string }) {
+export function TxView({ txid, own = false }: { txid: string; own?: boolean }) {
   const { data: tx, error, loading } = useLoad(() => call("btc_tx", { txid }), [txid]);
   const [allIn, setAllIn] = useState(false);
   const [allOut, setAllOut] = useState(false);
@@ -93,7 +93,7 @@ export function TxView({ txid }: { txid: string }) {
                     <a
                       key={o.index}
                       className={k === 0 ? "btn primary" : "btn"}
-                      href={href({ page: "trace", params: { txid: tx.txid, vout: o.index, direction: "forward", run: true } })}
+                      href={href({ page: "trace", params: { txid: tx.txid, vout: o.index, direction: "forward", run: true, own } })}
                       title={o.address!}
                     >
                       Trace the payment to {shortId(o.address!, 8, 6)} (<Btc sats={o.value} />)
@@ -104,20 +104,20 @@ export function TxView({ txid }: { txid: string }) {
                   <p className="small muted">Another output? Each one in the list below has its own “Trace this output”.</p>
                 )}
                 <div className="actions">
-                  <a className="btn subtle" href={href({ page: "trace", params: { txid: tx.txid, direction: "forward", run: true } })}>
+                  <a className="btn subtle" href={href({ page: "trace", params: { txid: tx.txid, direction: "forward", run: true, own } })}>
                     Trace every output, the likely change too
                   </a>
-                  <a className="btn subtle" href={href({ page: "trace", params: { txid: tx.txid, direction: "backward", run: true } })}>
+                  <a className="btn subtle" href={href({ page: "trace", params: { txid: tx.txid, direction: "backward", run: true, own } })}>
                     Trace where it came from
                   </a>
                 </div>
               </section>
             ) : (
               <div className="actions">
-                <a className="btn primary" href={href({ page: "trace", params: { txid: tx.txid, direction: "forward", run: true } })}>
+                <a className="btn primary" href={href({ page: "trace", params: { txid: tx.txid, direction: "forward", run: true, own } })}>
                   Trace where it went
                 </a>
-                <a className="btn" href={href({ page: "trace", params: { txid: tx.txid, direction: "backward", run: true } })}>
+                <a className="btn" href={href({ page: "trace", params: { txid: tx.txid, direction: "backward", run: true, own } })}>
                   Trace where it came from
                 </a>
               </div>
@@ -266,7 +266,7 @@ export function TxView({ txid }: { txid: string }) {
                             {o.spendable && o.spent && (
                               <a
                                 className="btn subtle"
-                                href={href({ page: "trace", params: { txid: tx.txid, vout: o.index, direction: "forward", run: true } })}
+                                href={href({ page: "trace", params: { txid: tx.txid, vout: o.index, direction: "forward", run: true, own } })}
                               >
                                 Trace this output
                               </a>

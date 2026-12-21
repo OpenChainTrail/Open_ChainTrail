@@ -203,11 +203,11 @@ export function App() {
       if (mine !== lookups.current) return;
       if (r.kind === "transaction") {
         // Bitcoin and Tron ids look alike: the service says which chain has it.
-        if (r.chain === "bitcoin") go({ page: "tx", txid: r.txid });
-        else go({ page: "atx", chain: r.chain, hash: r.txid });
+        if (r.chain === "bitcoin") go({ page: "tx", txid: r.txid, own: from === "home" });
+        else go({ page: "atx", chain: r.chain, hash: r.txid, own: from === "home" });
       } else if (!r.supported) go({ page: "labels", address: r.address });
-      else if (r.chain === "bitcoin") go({ page: "address", address: r.address });
-      else go({ page: "aaddress", chain: r.chain, address: r.address });
+      else if (r.chain === "bitcoin") go({ page: "address", address: r.address, own: from === "home" });
+      else go({ page: "aaddress", chain: r.chain, address: r.address, own: from === "home" });
     } catch (err) {
       if (mine === lookups.current) setSearchError({ error: err, from });
     }
@@ -219,22 +219,22 @@ export function App() {
       page = <Home onLookup={(q) => void lookup(q, "home")} lookupError={searchError?.from === "home" ? searchError.error : null} />;
       break;
     case "address":
-      page = <AddressView key={route.address} address={route.address} />;
+      page = <AddressView key={route.address} address={route.address} own={route.own === true} />;
       break;
     case "tx":
-      page = <TxView key={route.txid} txid={route.txid} />;
+      page = <TxView key={route.txid} txid={route.txid} own={route.own === true} />;
       break;
     case "trace":
       page = <TraceView params={route.params} />;
       break;
     case "atx":
-      page = <AccountTxView key={`${route.chain}:${route.hash}`} chain={route.chain} hash={route.hash} />;
+      page = <AccountTxView key={`${route.chain}:${route.hash}`} chain={route.chain} hash={route.hash} own={route.own === true} />;
       break;
     case "atrace":
       page = <AccountTraceView key={route.chain} chain={route.chain} params={route.params} />;
       break;
     case "aaddress":
-      page = <AccountAddressView key={`${route.chain}:${route.address}`} chain={route.chain} address={route.address} />;
+      page = <AccountAddressView key={`${route.chain}:${route.address}`} chain={route.chain} address={route.address} own={route.own === true} />;
       break;
     case "labels":
       page = (
