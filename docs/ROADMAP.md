@@ -1104,6 +1104,13 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [x] Further back from a service, backward (ADR-0077 addendum of 2026-12-21): "Trace further back anyway" at a
       backward end at a service, with the pooled-funds warning, marked `via=service`; its result says first that
       what lies behind is the wallet's own sources (`nextTrace`, `BEHIND_SERVICE_TEXT`)
+- [x] The freeze route first in the Story, its place kept; a busy start said in a sentence of the answer there
+      (ADR-0084 and ADR-0066 addenda of 2026-12-21: `storyFreezeAddress`, `busyClause`)
+- [x] One name for one end (ADR-0080 addendum of 2026-12-21): `lib/leadNames.ts`, `leadName`/`leadKind`/
+      `leadMeaning` in `lib/model.ts`; the results panel's groups are the Story's bars; a place reached through
+      many coins once in "Route to" (`routeChoices`); a documented case's court document said as its claim
+      (`documentSays` in `lib/documented.ts`); a Low name on a busy wallet with its caveat (`possiblySays`);
+      change at an end said in one line (`changeAlsoEnd`), hop counts by `routeLengthText`, counts by `plural`
 - [x] Past a service, a payment is the service's own (ADR-0077): "Look one step past the sweep" only at a sweep of
       deposits (deposit-address rules, a consolidation), one step, with the time between the payment and its
       sweep; never at a busy wallet or a payout; a trace taken on through a service (`via=service`) says so first

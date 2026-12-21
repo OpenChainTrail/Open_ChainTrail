@@ -8,10 +8,10 @@
 // of the answer in a fold.
 
 import { AutoLookLine, useLookShown } from "./AutoLook";
-import { busyStartNote } from "../lib/busyStart";
+import { busyClause, busyStartNote } from "../lib/busyStart";
 import { BusyStartNotice } from "./BusyStart";
 import { ListingNotice, StartLabelLine } from "./LabelNotes";
-import { StoryFreezeRoute } from "./FreezeRoute";
+import { StoryFreezeRoute, storyFreezeAddress } from "./FreezeRoute";
 import { useId, useMemo } from "react";
 import { formatShare, formatUnits, formatUnitsShort, formatUtcDate, shortId } from "../lib/format";
 import { nodeForLead } from "../lib/graph";
@@ -182,6 +182,8 @@ export function StoryView({
   // start page's documented cases.
   const advanced = useAdvanced();
   const own = !advanced && !isDocumentedCase(t.seed);
+  // Where the payment was of a token its issuer can freeze, the freeze route is the Story's first line.
+  const freezeFirst = past === null && storyFreezeAddress(t) !== null;
   const says = useMemo(() => documentSays(t.seed, [...t.leads.flatMap((l) => (l.address ? [l.address] : [])), ...t.graph.nodes.flatMap((n) => (n.address ? [n.address] : []))]), [t]);
   const money = useMemo(() => moneyAnswer(t, answer, { past, own }), [t, answer, past, own]);
   const line = money?.line ?? answer.sub;
@@ -191,7 +193,14 @@ export function StoryView({
   return (
     <div className="story-view">
       {past === "sweep" ? <LookPastBox trace={t} /> : past === "service" ? <ThroughServiceBox backward={!forward} /> : null}
-      {busy && t.chain !== "bitcoin" && past === null && <BusyStartNotice chain={t.chain} note={busy} />}
+      {/* A token its issuer can freeze, perhaps still at the address paid (ADR-0084): what to do today
+          comes first, its place kept while the address is read. */}
+      {freezeFirst && (
+        <div className="story-freeze-first">
+          <StoryFreezeRoute trace={t} />
+        </div>
+      )}
+      {busy && t.chain !== "bitcoin" && past === null && !freezeFirst && <BusyStartNotice chain={t.chain} note={busy} />}
       <section className="story-answer" aria-labelledby={answerHead}>
         <h2 id={answerHead} className="sr-only">
           The short answer
@@ -221,6 +230,14 @@ export function StoryView({
           </div>
         )}
         <p className="story-headline">{money?.headline ?? answer.short}</p>
+        {busy && t.chain !== "bitcoin" && freezeFirst && (
+          // The freeze route leads: the busy wallet is said in a sentence of the answer, the
+          // whole note a click away (ADR-0066 addendum).
+          <div className="story-lede">
+            <p className="story-note story-busy">{busyClause(busy, own)}</p>
+            <BusyStartNotice chain={t.chain} note={busy} folded />
+          </div>
+        )}
         {(line || shares) && (
           <div className="story-lede">
             {line && <p className="story-sub">{line}</p>}
@@ -267,8 +284,6 @@ export function StoryView({
             </details>
           </div>
         )}
-        {/* A token its issuer can freeze still at the address paid (ADR-0084): what to do today. */}
-        {past === null && <StoryFreezeRoute trace={t} />}
         {more && (
           <details className="fold story-more">
             <summary>More about this answer</summary>

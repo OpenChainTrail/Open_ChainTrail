@@ -32,6 +32,12 @@ GitHub also say what the accuracy gate checked on that commit.
 - At the Standard level an end is headed "Where it ended", a limit is "step limit reached", and the chip beside
   the answer reads "Amounts are split by share". The exact terms stay at Advanced and in reports.
 
+**What to do today comes first**
+- On a trace of a token its issuer can freeze (USDT, USDC), the line that says the address paid still holds it
+  and can be frozen now stands first in the Story, and its place is kept while it loads so the page does not
+  jump. Where that address is also a busy wallet, the answer says so in one sentence ("These amounts are
+  shares, because the address you paid behaves like a busy wallet (inferred)") with the explanation a click away.
+
 **One name for one end**
 - Where a trace stops at an address a label names before its limits let it go on, every place now calls it the
   same thing the Story does: "Stopped at a labelled address: … (step limit reached, not followed further)". That

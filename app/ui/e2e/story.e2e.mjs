@@ -118,7 +118,8 @@ try {
   check(/^About [\d,.]+ of the 75 BTC paid /.test(headline), `the headline says the money in the payment's own asset ("${headline}")`);
   const lede = (await page.locator(".story-answer .story-sub").textContent()) ?? "";
   check(/^That is [\d.]+% of the payment/.test(lede) && lede.split(". ").length === 1, `one sentence under it ("${lede}")`);
-  check((await page.locator(".story-answer .story-lede .story-chip > summary").textContent()) === "Amounts are split by share", "a chip beside it says the amounts are shares, its sentence on click");
+  const chip = (await page.locator(".story-answer .story-lede .story-chip > summary").textContent()) ?? "";
+  check(chip === "Amounts are split by share", `a chip beside it says the amounts are shares, its sentence on click ("${chip}")`);
   check(!(await page.locator(".story-answer details.story-more").evaluate((d) => d.open)), "the rest of the answer is in a fold");
   // The results panel beside the Story holds the actions; the leads are one click away.
   check(
@@ -373,13 +374,21 @@ try {
   await acct.locator(".story-headline").waitFor();
   check(/reached addresses labelled or detected as exchanges/.test(await acct.locator(".story-headline").textContent()), "an exchange reached is the headline, named as labelled or detected");
   // The freeze route (ADR-0084): USDT still at the address paid, not frozen, said in one line.
-  const freezeLine = acct.locator(".story-answer .freeze-route .callout");
+  const freezeLine = acct.locator(".story-view .freeze-route .callout");
   await freezeLine.waitFor({ timeout: 10000 }).catch(() => {});
   check(
     /^The address the traced payment went to \(.+\) holds 21,836\.00 USDT now, and it is not on Tether's freeze list\. Tether can freeze USDT at an address when the police ask/.test(
       (await freezeLine.textContent().catch(() => "")) ?? "",
     ),
     "the Story says the address paid still holds USDT, not frozen, and that Tether can freeze it when the police ask",
+  );
+  check(
+    await acct.evaluate(() => {
+      const line = document.querySelector(".story-view .freeze-route");
+      const head = document.querySelector(".story-headline");
+      return !!line && !!head && !!(line.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING);
+    }),
+    "the freeze route stands first, before the headline",
   );
   // The window never scrolls the app away (ADR-0082): after a lead is chosen in the results
   // panel and the wheel turns over the top bar, the page is the window's height, unmoved.
@@ -441,18 +450,28 @@ try {
   const busy = await fresh();
   await busy.goto(`${BASE}/?mock=1&busy=1#/`);
   await busy.locator("a.example", { hasText: "Tron: a USDT (TRC-20) payment followed onward" }).click();
-  const busyNote = busy.locator(".callout.busy-start");
-  await busyNote.waitFor();
-  const busyText = await busyNote.textContent();
+  // A payment of a token its issuer can freeze: the freeze route leads, its place kept while the
+  // address is read, and the busy wallet is a sentence of the answer with its note in a fold.
+  await busy.locator(".story-headline").waitFor();
+  const top0 = await busy.locator(".story-headline").evaluate((e) => e.getBoundingClientRect().top);
+  await busy.locator(".story-view .freeze-route .callout").waitFor({ timeout: 10000 }).catch(() => {});
+  const top1 = await busy.locator(".story-headline").evaluate((e) => e.getBoundingClientRect().top);
+  check(Math.abs(top1 - top0) <= 40, `the headline keeps its place when the freeze line arrives (moved ${Math.round(top1 - top0)}px)`);
+  check((await busy.locator(".callout.busy-start").count()) === 0, "the busy-wallet box does not stand before the freeze route");
+  const clause = (await busy.locator(".story-answer .story-busy").textContent()) ?? "";
+  check(/^These amounts are shares, because the address you paid behaves like a busy wallet \(inferred\)\.$/.test(clause), `the answer says the busy wallet in a sentence, as an inference (${clause})`);
+  const busyFold = busy.locator(".story-answer details.busy-start-fold");
+  await busyFold.locator("> summary").click();
+  const busyText = (await busyFold.textContent()) ?? "";
   check(/behaves like a service's busy wallet \(inferred\)/.test(busyText), "a busy wallet at the start is said as an inference");
   check(/2,002 transactions/.test(busyText) && /this address and this payment/.test(busyText), "with the counts and what to report");
   check(
     await busy.evaluate(() => {
-      const note = document.querySelector(".callout.busy-start");
+      const line = document.querySelector(".story-view .freeze-route");
       const head = document.querySelector(".story-headline");
-      return !!note && !!head && !!(note.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING);
+      return !!line && !!head && !!(line.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING);
     }),
-    "it stands before the headline",
+    "the freeze route stands before the headline",
   );
   if (process.env.CT_E2E_PDF_DIR) await busy.screenshot({ path: join(process.env.CT_E2E_PDF_DIR, "busy-start-story.png") });
 

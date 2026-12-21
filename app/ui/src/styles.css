@@ -5833,6 +5833,16 @@ table.ledger td.tick-cell input {
 .freeze-route p {
   margin: 0;
 }
+/* First in the Story: its place is kept while the address is read, about the height of its line
+   and fold at the Story's width, so the answer below does not jump (ADR-0084 addendum). */
+.story-freeze-first > .freeze-route {
+  margin: 0 0 12px;
+  max-width: 90ch;
+}
+.freeze-route-wait {
+  min-height: 7.5em;
+  align-content: start;
+}
 
 /* A look-alike address (ADR-0059): both addresses in full, what they share strong and what
    differs plain, so the difference is where the eye lands. */

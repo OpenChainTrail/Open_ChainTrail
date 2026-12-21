@@ -64,3 +64,9 @@ Independent review 5 (2026-12-19) found what this does to the person the app is 
 - A view field, `busy_start`, optional and absent from traces made before; a saved trace opened
   later shows no note, never a wrong one.
 - The note rests on counts over the address's whole history to date, as the rule's evidence says.
+
+## Addendum (2026-12-21)
+
+Where the trace is of a token its issuer can freeze, the Story leads with the freeze route and says the busy
+wallet in a sentence of the answer, the whole note in a fold: ADR-0084's addendum of the same day. Still an
+inference in both forms; the reports are unchanged.

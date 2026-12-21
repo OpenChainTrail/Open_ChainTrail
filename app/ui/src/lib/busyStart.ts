@@ -46,6 +46,16 @@ export function busyStartNote(t: Trace): BusyStartNote | null {
   return { found, short, means, stopped };
 }
 
+/** The same in a clause for the answer's own sentence, where the Story leads with something
+ * more urgent (the freeze route) and keeps the long form in a fold: still "inferred". `own`: the
+ * Story speaks to the person whose payment it is. */
+export function busyClause(n: BusyStartNote, own: boolean): string {
+  const paid = own ? "the address you paid" : "the address paid";
+  return n.stopped
+    ? `The trace could not go past ${paid}: it behaves like a busy wallet (inferred) with more movements than this trace reads.`
+    : `These amounts are shares, because ${paid} behaves like a busy wallet (inferred).`;
+}
+
 /** The lines a report prints, the inference marked as one. */
 export function busyStartReportLines(n: BusyStartNote): { reading: string; means: string; basis: string } {
   const c = n.found.claim;
