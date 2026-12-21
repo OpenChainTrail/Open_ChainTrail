@@ -6351,3 +6351,51 @@ a.mono,
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* The Route table beside the results panel at 1024 and 1280 px, and at 200% zoom: smaller
+   cells, the date over the time and words that wrap, so it fits its box; where a table still
+   does not (a long label, a narrower board), the box scrolls and says so (ADR-0082 addendum). */
+.route-scroll-wrap {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.route-more-cue {
+  margin: 0;
+  justify-self: end;
+  color: var(--ink);
+  font-weight: 600;
+}
+.route-scroll-wrap.more-right .route-scroll {
+  border-right: 3px solid var(--amber);
+}
+.route-scroll-wrap {
+  container-type: inline-size;
+}
+@container (max-width: 800px) {
+  table.route-table {
+    min-width: 0;
+    font-size: var(--text-s);
+  }
+  table.route-table td,
+  table.route-table th {
+    padding: 6px 6px;
+  }
+  table.route-table td:nth-child(4),
+  table.route-table td:nth-child(5),
+  table.route-table td:nth-child(6),
+  table.route-table td:nth-child(7) {
+    min-width: 0;
+  }
+  table.route-table td:nth-child(3) {
+    min-width: 9ch;
+  }
+  /* The date over the time (never inside either: each is one word). */
+  table.route-table td:nth-child(3) .mono {
+    white-space: normal;
+  }
+  table.route-table .route-known-under {
+    min-width: 0;
+  }
+}
