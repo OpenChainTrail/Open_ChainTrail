@@ -292,6 +292,19 @@ fn local_host(headers: &HeaderMap) -> bool {
         .is_some_and(is_local_name)
 }
 
+/// Whether the request names no `Origin`, or one on this computer (`http://localhost:7979`,
+/// the development page on another port). `null` and anything unreadable are refused.
+fn local_origin(headers: &HeaderMap) -> bool {
+    match headers.get(axum::http::header::ORIGIN) {
+        None => true,
+        Some(v) => v.to_str().ok().is_some_and(|o| {
+            o.strip_prefix("http://")
+                .or_else(|| o.strip_prefix("https://"))
+                .is_some_and(is_local_name)
+        }),
+    }
+}
+
 /// "localhost", "127.0.0.1" or "[::1]", with or without a port, in any letter case.
 fn is_local_name(host: &str) -> bool {
     let name = if let Some(rest) = host.strip_prefix('[') {
@@ -438,6 +451,16 @@ async fn guard(
         .is_some_and(|t| constant_time_eq(t.as_bytes(), state.token.as_bytes()));
     if !authorised {
         return (StatusCode::UNAUTHORIZED, "missing or wrong token").into_response();
+    }
+    // A second line behind the token: a browser names the page a request comes from, and a
+    // page of another site has no business here even with a token it somehow holds. A request
+    // without `Origin` (the command line, a test) and one from a page on this computer pass.
+    if !local_origin(headers) {
+        return (
+            StatusCode::FORBIDDEN,
+            "only a page on this computer may use ChainTrail",
+        )
+            .into_response();
     }
     // A body announced larger than its command may send is refused before it is read (the
     // routes' own limits stop one that announces no length).
@@ -805,6 +828,33 @@ mod tests {
         assert_eq!(status_of(&addr, page(&addr)).await, 200);
         assert_eq!(status_of(&addr, api(&addr, "wrong-token")).await, 401);
         assert_eq!(status_of(&addr, api(&addr, &token)).await, 200);
+    }
+
+    /// Behind the token, a request a browser sends for a page of another site is refused; a
+    /// page on this computer (this server's, the development page's) and no `Origin` pass.
+    #[tokio::test]
+    async fn a_foreign_origin_is_refused_even_with_the_token() {
+        let (addr, token) = start_with_page(HEADER_READ_TIMEOUT).await;
+        let api = |origin: &str| {
+            format!(
+                "POST /api/status HTTP/1.1\r\nHost: {addr}\r\nOrigin: {origin}\r\n{TOKEN_HEADER}: {token}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            )
+        };
+        for bad in [
+            "https://evil.example",
+            "http://127.0.0.1.evil.example",
+            "null",
+            "file://",
+        ] {
+            assert_eq!(status_of(&addr, api(bad)).await, 403, "{bad}");
+        }
+        for ok in [
+            format!("http://{addr}"),
+            "http://localhost:5173".to_string(),
+            "http://[::1]:7979".to_string(),
+        ] {
+            assert_eq!(status_of(&addr, api(&ok)).await, 200, "{ok}");
+        }
     }
 
     /// Every answer, the page's files, the API's and every refusal, carries the same headers:

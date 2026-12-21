@@ -238,9 +238,31 @@ function joinTables(parts: { id: string | null; table: Table }[], numeric: Reado
   return { header, rows };
 }
 
+/** Titles that are not just the column's id with spaces. */
+const COLUMN_TITLES: Readonly<Record<string, string>> = {
+  amount_btc: "Amount (BTC)",
+  time_utc: "Time (UTC)",
+  first_seen_utc: "First seen (UTC)",
+  taken_utc: "Taken (UTC)",
+  sha256_as_taken: "SHA-256 as taken",
+  source_url: "Source URL",
+  as_of: "As of",
+  at_least_traced_whatever_the_rule: "At least traced, whatever the rule",
+};
+
+/** The heading a data sheet shows over a column. The ids (the CSV's names) stay what the code
+ * and the CSV use; only the sheet's first row is written for a person. */
+export function columnTitle(id: string): string {
+  const known = COLUMN_TITLES[id];
+  if (known) return known;
+  const words = id.replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /** A data sheet: header row frozen and filtered, widths from the content. */
 function dataSheet(name: string, t: Table): Sheet {
-  const widths = t.header.map((h, i) => {
+  const titles = t.header.map(columnTitle);
+  const widths = titles.map((h, i) => {
     let w = h.length + 2;
     for (const r of t.rows.slice(0, 200)) {
       const v = r[i];
@@ -249,7 +271,7 @@ function dataSheet(name: string, t: Table): Sheet {
     }
     return Math.min(60, Math.max(8, w));
   });
-  return { name, header: true, widths, rows: [t.header, ...t.rows] };
+  return { name, header: true, widths, rows: [titles, ...t.rows] };
 }
 
 /** Columns written as numbers. */

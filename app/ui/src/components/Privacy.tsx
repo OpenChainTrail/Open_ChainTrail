@@ -40,7 +40,7 @@ export function WhoSees() {
                 row.hosts.map((h, i) => (
                   <tr key={`${row.action}-${h.host}`}>
                     <td>{i === 0 ? row.action : ""}</td>
-                    <td className="mono">{h.host}</td>
+                    <td className="mono host">{h.host}</td>
                     <td>
                       {h.what}
                       {h.key === "required" && " (with your API key)"}
@@ -175,8 +175,9 @@ export function ForgetSection() {
     <section className="panel" style={{ display: "grid", gap: 12 }} aria-labelledby="forget">
       <h2 id="forget">Forget my data</h2>
       <p className="small" style={{ maxWidth: "75ch" }}>
-        Deletes what ChainTrail keeps on its own: the cache of everything read from the chains, the log file, and the
-        list of recent lookups. Your API keys, the proxy, your case files and your own labels are kept.
+        Deletes what ChainTrail keeps on its own: the cache of everything read from the chains, the log file, the
+        last finished traces it keeps to show again, and the list of recent lookups. In a web browser, the pages you
+        opened stay in the browser's own history: clear that there, or use a private window. Your API keys, the proxy, your case files and your own labels are kept.
       </p>
       {!asking && (
         <div>

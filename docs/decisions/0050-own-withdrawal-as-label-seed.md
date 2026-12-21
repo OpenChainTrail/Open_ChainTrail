@@ -1,6 +1,6 @@
 # 0050: A user's own exchange withdrawal as a label seed
 
-**Status:** Proposed (2026-12-13).
+**Status:** Accepted (2026-12-13).
 
 ## Context
 Both independent reviews of 2026-12-13 scored labels lowest: a trace rarely ends at a named

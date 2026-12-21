@@ -1,6 +1,6 @@
 # 0042: First run without a setup wall
 
-**Status:** Proposed (2026-12-11)
+**Status:** Accepted (2026-12-11)
 
 ## Context
 The owner's goal is a tool anyone can use. Bitcoin and Tron need no key and no account: they

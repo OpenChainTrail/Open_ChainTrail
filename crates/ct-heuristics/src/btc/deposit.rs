@@ -317,6 +317,28 @@ mod tests {
     }
 
     #[test]
+    fn a_sweep_at_exactly_the_limit_is_swept_soon() {
+        let limit = DEPOSIT_SWEPT_WITHIN_DAYS * DAY;
+        let at = deposits(4, limit);
+        let d = deposit_forwarding(&addr(A), &at).unwrap();
+        assert_eq!((d.timed, d.swept_soon), (4, 4));
+        // One second more, for every receipt: none is swept soon.
+        assert!(deposit_forwarding(&addr(A), &deposits(4, limit + 1)).is_none());
+        // Five receipts, one a second late: 4 of 5 is the least that holds; two late do not.
+        let late = |page: &mut Vec<UtxoTx>, n: usize| {
+            for t in page.iter_mut().filter(|t| t.txid == format!("s{n}")) {
+                t.block.as_mut().unwrap().time += 1;
+            }
+        };
+        let mut page = deposits(5, limit);
+        late(&mut page, 0);
+        let d = deposit_forwarding(&addr(A), &page).unwrap();
+        assert_eq!((d.timed, d.swept_soon), (5, 4));
+        late(&mut page, 1);
+        assert!(deposit_forwarding(&addr(A), &page).is_none());
+    }
+
+    #[test]
     fn a_full_pages_oldest_block_is_left_out() {
         // 12 deposits and sweeps, then a 25th transaction: the oldest block (the first
         // deposit's) is dropped, and 11 deposits are left, each with its sweep.

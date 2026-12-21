@@ -7,7 +7,7 @@ import { caseChecks } from "./caseChecks";
 import { leadsTable, provenance } from "./export";
 import { toTrace } from "./model";
 import { type Block, ALL_SECTIONS, type ReportSection, traceReport } from "./report";
-import { WORKBOOK_GUIDE, caseWorkbook, reportSheet, summaryBlocks, traceWorkbook } from "./workbook";
+import { WORKBOOK_GUIDE, caseWorkbook, columnTitle, reportSheet, summaryBlocks, traceWorkbook } from "./workbook";
 import { crc32, writeXlsx } from "./xlsx";
 import { sheetRows, unzip } from "./xlsxRead.test-util";
 
@@ -97,7 +97,7 @@ describe("a trace's workbook", () => {
       // The leads: the CSV's columns and cells, amounts exact text, shares and hops numbers.
       const table = leadsTable(t, meta);
       const leads = book.get("Leads")!;
-      expect(leads[0]).toEqual(table.header);
+      expect(leads[0]).toEqual(table.header.map(columnTitle));
       expect(leads).toHaveLength(table.rows.length + 1);
       const share = table.header.indexOf("share_of_traced");
       const hops = table.header.indexOf("hops");
@@ -120,7 +120,7 @@ describe("a trace's workbook", () => {
       const t = toTrace(view);
       const { sheets } = traceWorkbook(t, {}, provenance(t, null, when), when);
       const leads = readBack(sheets).get("Leads")!;
-      const col = leads[0]!.indexOf(t.chain === "bitcoin" ? "amount_btc" : "seed_equivalent");
+      const col = leads[0]!.indexOf(columnTitle(t.chain === "bitcoin" ? "amount_btc" : "seed_equivalent"));
       const decimals = t.seedAsset.decimals;
       const units = (s: string) => {
         const neg = s.startsWith("-");
@@ -142,7 +142,7 @@ describe("a trace's workbook", () => {
     let longest = 0;
     for (const name of ["Leads", "Transfers"]) {
       const rows = book.get(name)!;
-      const col = rows[0]!.indexOf("amount");
+      const col = rows[0]!.indexOf("Amount");
       for (const r of rows.slice(1)) {
         expect(typeof r[col]).toBe("string");
         longest = Math.max(longest, digits(r[col]));
@@ -239,10 +239,10 @@ describe("a case's workbook", () => {
     const { sheets } = caseWorkbook(file, data, undefined, when);
     const book = readBack(sheets);
     const leads = book.get("Leads")!;
-    expect(leads[0]![0]).toBe("trace");
+    expect(leads[0]![0]).toBe("Trace");
     // Bitcoin's and Ethereum's columns are both there.
-    expect(leads[0]).toContain("amount_btc");
-    expect(leads[0]).toContain("seed_equivalent");
+    expect(leads[0]).toContain("Amount (BTC)");
+    expect(leads[0]).toContain("Seed equivalent");
     const ids = leads.slice(1).map((r) => r[0]);
     expect(ids.filter((x) => x === "t1")).toHaveLength(leadsTable(btc).rows.length);
     expect(ids.filter((x) => x === "t2")).toHaveLength(leadsTable(eth).rows.length);

@@ -1,6 +1,6 @@
 # 0046: Bitcoin lower bound: the part of a lead that is traced funds whatever the rule
 
-**Status:** Proposed (2026-12-13).
+**Status:** Accepted (2026-12-13).
 
 ## Context
 A review of the Colonial Pipeline case (golden case `colonial-pipeline-2021`, investigator

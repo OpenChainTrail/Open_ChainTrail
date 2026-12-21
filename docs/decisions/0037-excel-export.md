@@ -1,6 +1,6 @@
 # 0037: Excel export
 
-**Status:** Proposed (2026-12-11)
+**Status:** Accepted (2026-12-11)
 
 ## Context
 ROADMAP Phase 5 asks for report export as "PDF + CSV/XLSX with path, amounts, evidence,
@@ -25,6 +25,8 @@ licences (ADR-0007).
 - **Then the data as tables** (header row frozen, with a filter):
   - *Leads*: the CSV's columns and cells (`leadsTable` in `export.ts`, which the CSV is now
     made from, so the two cannot differ), with the provenance columns on every row.
+    Every data sheet's header row is written for a person ("Amount (BTC)", "Time (UTC)", `columnTitle`
+    in `workbook.ts`); the CSV keeps the column ids.
   - *Small branches*: what the trace did not follow (under its minimum), largest first.
   - *Transfers*: every transfer the trace followed: hop, transaction, time, from, to, amount
     (account chains: asset, contract, seed equivalent, the whole transfer, the part that is

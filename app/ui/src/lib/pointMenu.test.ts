@@ -71,9 +71,9 @@ describe("the menu of a point", () => {
   it("offers to follow the next trace on this board at an end, once, and never past the limit (ADR-0074)", () => {
     const next = { label: "Trace onward from here", href: "#/trace?x" };
     const offered = menuItems(pointMenu({ ...base, next, follow: { followed: null, full: false } }));
-    expect(offered.find((i) => i.action === "follow")?.label).toBe("Follow from here");
+    expect(offered.find((i) => i.action === "follow")?.label).toBe("Follow from here, on this board");
     // The link stays, saying it opens a page of its own.
-    expect(offered.find((i) => i.action === "trace")?.label).toBe("Trace onward from here, on its own page");
+    expect(offered.find((i) => i.action === "trace")?.label).toBe("Start a new trace from here (new page)");
     const done = menuItems(pointMenu({ ...base, next, follow: { followed: 2, full: false } }));
     expect(done.some((i) => i.action === "follow")).toBe(false);
     expect(done.find((i) => i.action === "show-follow")?.label).toBe("Show trace 2, followed from it");

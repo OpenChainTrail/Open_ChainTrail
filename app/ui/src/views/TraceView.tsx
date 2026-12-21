@@ -482,15 +482,20 @@ export function TraceView({ params }: { params: TraceParams | null }) {
         canvasEmpty={
           <div className="canvas-empty">
             <div>
-              <h2>Follow a payment</h2>
-              <p>Enter a transaction id above.</p>
-              <details className="fold">
-                <summary>How it works</summary>
-                <p>
-                  To follow one payment, add the output number or the address it paid. ChainTrail follows the money until it
-                  reaches an exchange, a mixer or another service, or until the limits you set.
-                </p>
-              </details>
+              {/* A not-found says what it found where the prompt would be: the prompt is left out then. */}
+              {!(isNotFound(error) && failedId) && (
+                <>
+                <h2>Follow a payment</h2>
+                <p>Enter a transaction id above.</p>
+                <details className="fold">
+                  <summary>How it works</summary>
+                  <p>
+                    To follow one payment, add the output number or the address it paid. ChainTrail follows the money until it
+                    reaches an exchange, a mixer or another service, or until the limits you set.
+                  </p>
+                </details>
+                </>
+              )}
               <ErrorBox error={error} />
               {isNotFound(error) && failedId && <OtherChains id={failedId} chain="bitcoin" />}
             </div>

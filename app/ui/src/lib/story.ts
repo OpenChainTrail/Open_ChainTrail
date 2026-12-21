@@ -409,8 +409,8 @@ export function storyAnswer(t: Trace): StoryAnswer {
           : "Came from services found by behaviour (an exchange or similar; a label only a possibility)"
         : parts
           ? forward
-            ? "Reached services: some no label names, some named other than exchanges"
-            : "Came from services: some no label names, some named other than exchanges"
+            ? "Reached services, named and unnamed"
+            : "Came from services, named and unnamed"
           : groupLabel(group, forward);
     if (parts) shorts.set(group, parts.short);
     return { group, key: group, named: null, leads, equiv, names, plainNames, text, label };
@@ -564,13 +564,25 @@ export function placeCount(t: Trace): number {
   return new Set(t.leads.flatMap((l, i) => (isAtStart(l) ? [] : [placeKey(l, i)]))).size;
 }
 
-/** "18 places it went" (the Standard level's words) or "18 leads" (the exact term). */
+/** A lead so small that its share reads "<0.01%": counted apart from the places, never hidden. */
+export function isDust(t: Trace, l: MLead): boolean {
+  return !isAtStart(l) && l.equiv * 10_000n < t.shareBase;
+}
+
+/** "14 places it went, and 4 amounts under 0.01%" (the Standard level's words; a few base
+ * units of dust are not "places" to a reader) or "18 leads" (the exact term). */
 export function leadsCountText(t: Trace, advanced: boolean): string {
   const leads = t.leads.filter((l) => !isAtStart(l)).length;
   if (advanced) return plural(leads, "lead");
-  const places = placeCount(t);
+  const all = placeCount(t);
+  const real = new Set(t.leads.flatMap((l, i) => (isAtStart(l) || isDust(t, l) ? [] : [placeKey(l, i)]))).size;
+  const dust = t.leads.filter((l) => isDust(t, l)).length;
+  // Every lead dust (a trace of dust): say the places as they are.
+  const places = real === 0 ? all : real;
+  const small = real === 0 ? 0 : dust;
   const what = t.direction === "forward" ? (places === 1 ? "place it went" : "places it went") : places === 1 ? "place it came from" : "places it came from";
-  return `${plural(places, what, what)}${leads > places ? ` (${plural(leads, t.chain === "bitcoin" ? "coin" : "lead")})` : ""}`;
+  const counted = leads - small;
+  return `${plural(places, what, what)}${counted > places ? ` (${plural(counted, t.chain === "bitcoin" ? "coin" : "lead")})` : ""}${small > 0 ? `, and ${plural(small, "amount")} under 0.01%` : ""}`;
 }
 
 /** The line said aloud when a trace ends (and shown above its result): how many places, and the

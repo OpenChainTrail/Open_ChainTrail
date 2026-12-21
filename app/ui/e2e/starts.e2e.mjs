@@ -109,7 +109,7 @@ try {
   const cardText = ((await card.textContent()) ?? "").replace(/\s+/g, " ");
   check(/Counted at another start/.test(cardText) && /This money came from one of the trace's starts and went into a payment that is itself another start\./.test(cardText), "its card says what it is, in the words of the rule");
   check(
-    (await card.locator("[data-act=follow]").count()) === 0 && (await card.getByRole("link", { name: /Trace (onward|further)/ }).count()) === 0,
+    (await card.locator("[data-act=follow]").count()) === 0 && (await card.getByRole("link", { name: /Trace (onward|further)|Start a new trace/ }).count()) === 0,
     "its card offers no trace onward",
   );
 

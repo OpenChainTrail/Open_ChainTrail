@@ -1,6 +1,6 @@
 # 0044: Label sources, second generation: who says so, and for which time
 
-**Status:** Proposed (2026-12-13)
+**Status:** Accepted (2026-12-13)
 
 ## Context
 Version 0.4.0 ships 56,204 labels, but only 191 exchange addresses at 8 exchanges, all read in late

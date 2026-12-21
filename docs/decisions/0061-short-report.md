@@ -1,6 +1,6 @@
 # 0061: A short report beside the full one
 
-**Status:** Proposed (2026-12-18). Adds to ADR-0014 (PDF reports), ADR-0047 (the answer first) and
+**Status:** Accepted (2026-12-18). Adds to ADR-0014 (PDF reports), ADR-0047 (the answer first) and
 ADR-0058 (report design).
 
 ## Context

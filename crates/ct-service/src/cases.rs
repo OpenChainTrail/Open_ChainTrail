@@ -43,7 +43,7 @@ use crate::views::{AccountTraceRequest, AccountTraceView, TraceRequest, TraceVie
 
 mod activity;
 mod imported_text;
-mod integrity;
+pub(crate) mod integrity;
 mod memory;
 mod pictures;
 mod search;

@@ -530,6 +530,25 @@ export interface TraceView {
   /** What the label data says of the start and of sanctions labels' dates, beside the report
    * (views.rs `LabelNotesView`). Missing: nothing to say, or a trace made before. */
   label_notes?: LabelNotesView | null;
+  /** Where a forward trace went on through what is possibly a service's automated payout
+   * chain (views.rs `PayoutChainView`, ADR-0098): beside the report. Missing: none. */
+  payout_chains?: PayoutChainView[];
+}
+
+/** A run of quick single-coin payments at one fee rate, entered by a payment made at another
+ * (TRACING.md §3.4a). The transactions and counts are facts; `claim` is the reading "possibly
+ * a service paying its customers", never above Low. */
+export interface PayoutChainView {
+  address: string;
+  paid_in: string;
+  first: string;
+  steps: number;
+  longest_gap: number;
+  /** Indexes into the report's leads. */
+  leads: number[];
+  /** Sats. */
+  amount: number;
+  claim: Claim;
 }
 
 /** What the label data a trace used says about its points beyond its record (review 5,
@@ -543,6 +562,9 @@ export interface LabelNotesView {
   /** Each label the trace shows, as the label data records it (ADR-0083): who stands behind
    * it and its caution. Absent in traces saved before it. */
   labels?: TraceLabelView[];
+  /** The labels of the addresses that sent a forward trace's payment, where the label data
+   * names them (the engine never looks the payer up). Absent: none, or a trace made before. */
+  senders?: LabelSeen[];
 }
 
 /** A label a trace shows, with the label data's whole record of it (ADR-0083). */

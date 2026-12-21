@@ -409,6 +409,15 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     words: ["peel chain"],
   },
   {
+    id: "payout-chain",
+    term: "Payout chain",
+    group: "bitcoin",
+    short: "A run of quick payments, each from one coin, at one fee rate. A service paying its customers looks like this, and so does one holder paying out in parts, so it is only ever a possibility.",
+    rules: ["service.payout_chain"],
+    see: ["peel-chain", "inference", "unidentified-service"],
+    words: ["payout chain"],
+  },
+  {
     id: "coinjoin",
     term: "CoinJoin",
     group: "bitcoin",

@@ -255,6 +255,34 @@ pub struct TraceView {
     /// report ([`LabelNotesView`]). `None`: nothing to say, or a trace made before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label_notes: Option<LabelNotesView>,
+    /// Where a forward trace went on through what is possibly a service's automated payout
+    /// chain (ADR-0098): said beside the trace, it changes no lead. Empty: none found, a
+    /// backward trace, or a trace made before.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub payout_chains: Vec<PayoutChainView>,
+}
+
+/// A run of quick single-coin payments at one fee rate that a forward Bitcoin trace followed,
+/// entered by a payment made at another fee rate (TRACING.md §3.4a, ADR-0098). The
+/// transactions and counts are facts; `claim` is the reading "possibly a service paying its
+/// customers", an inference that is never above Low.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PayoutChainView {
+    /// The address paid just before the run: its coin is the run's first input.
+    pub address: String,
+    /// The transaction that paid it.
+    pub paid_in: String,
+    /// The run's first transaction.
+    pub first: String,
+    /// Transactions in the run.
+    pub steps: u32,
+    /// The longest time between two of them (seconds).
+    pub longest_gap: u64,
+    /// The leads reached through the run (indexes into the report's leads).
+    pub leads: Vec<u32>,
+    /// Their amounts together (sats).
+    pub amount: u64,
+    pub claim: ct_core::Claim,
 }
 
 /// What the label data a trace used says about its points beyond what the trace's record
@@ -276,6 +304,12 @@ pub struct LabelNotesView {
     /// the lead's details, the Story and every export say what the label's own page says.
     #[serde(default)]
     pub labels: Vec<TraceLabelView>,
+    /// The labels of the addresses that sent a forward trace's payment (Bitcoin: the addresses
+    /// its start transactions spent from), where the label data names them. The engine never
+    /// looks the payer up; the UI reads this so that funds sent from a labelled perpetrator's
+    /// address are never called "your" money. Labels, never findings.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub senders: Vec<ct_trace::LabelSeen>,
 }
 
 /// A label a trace shows, with the label data's whole record of it (ADR-0083).

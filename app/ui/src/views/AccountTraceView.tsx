@@ -637,17 +637,22 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
         canvasEmpty={
           <div className="canvas-empty">
             <div>
-              <h2>Follow a payment on {CHAIN_NAMES[chain]}</h2>
-              <p>Enter a transaction hash, then choose the transfer to follow.</p>
-              <details className="fold">
-                <summary>How it works</summary>
-                <p>
-                  Choose the address the transfer paid, and the token if it was not {NATIVE[chain].symbol}. ChainTrail replays
-                  each address's history in order and follows the money until it reaches an exchange, a contract or another
-                  service, or until the limits you set. Swaps continue in the asset received.
-                </p>
-                <p>Easiest: open a transaction from the search at the top and use “Where it went” on one of its transfers.</p>
-              </details>
+              {/* A not-found says what it found where the prompt would be: the prompt is left out then. */}
+              {!(isNotFound(error) && failedId) && (
+                <>
+                <h2>Follow a payment on {CHAIN_NAMES[chain]}</h2>
+                <p>Enter a transaction hash, then choose the transfer to follow.</p>
+                <details className="fold">
+                  <summary>How it works</summary>
+                  <p>
+                    Choose the address the transfer paid, and the token if it was not {NATIVE[chain].symbol}. ChainTrail replays
+                    each address's history in order and follows the money until it reaches an exchange, a contract or another
+                    service, or until the limits you set. Swaps continue in the asset received.
+                  </p>
+                  <p>Easiest: open a transaction from the search at the top and use “Where it went” on one of its transfers.</p>
+                </details>
+                </>
+              )}
               <ErrorBox error={error} />
               {isNotFound(error) && failedId && <OtherChains id={failedId} chain={chain} />}
             </div>
