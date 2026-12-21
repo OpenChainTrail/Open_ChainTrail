@@ -4,10 +4,15 @@ ChainTrail is a desktop app with no server of its own. **The project collects no
 account, no analytics, no telemetry, no crash reports, and no update check of its own accord (it
 asks for the latest version only when you press "Check for a newer version", below).
 
-One short lookup starts by itself: when a trace ends at a deposit address that a service empties
-and no label names, the app reads one step further (the sweep, and the wallet it went into) from
-the same services the trace asked, about the next transaction. It is listed with the running work
-and can be stopped there.
+Two short lookups start by themselves, both to the services the trace itself asks:
+
+- When a trace ends at a deposit address that a service empties and no label names, the app reads
+  one step further (the sweep, and the wallet it went into), about the next transaction. It is
+  listed with the running work and can be stopped there.
+- When a forward trace of a token its issuer can freeze (USDT, for one) is on screen, the app
+  reads the address the traced payment went to, once while it runs: what it holds now and
+  whether it is frozen. This also happens when you open such a trace again later: one you saved
+  in a case, or one in a case file you imported. The chain's reader then sees that address.
 
 ## What stays on your computer
 

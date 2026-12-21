@@ -150,6 +150,54 @@ pub(crate) fn seconds_left(elapsed: std::time::Duration, done: u64, total: u64) 
     })
 }
 
+/// How far back the recent pace of a check looks.
+const PACE_WINDOW: std::time::Duration = std::time::Duration::from_secs(90);
+/// The shortest stretch a recent pace is taken from.
+const PACE_MIN: std::time::Duration = std::time::Duration::from_secs(20);
+
+/// The time left of a check as it is said: the longer of what the whole run's pace gives and
+/// what the pace of the last minute and a half gives. A check's last facts are its slowest (a
+/// busy address's activity count, read after the lists): the whole run's pace then promises
+/// minutes for work that takes many more, and the time said kept rising. The recent pace says
+/// the slow part as soon as it starts.
+#[derive(Default)]
+pub(crate) struct Pace {
+    /// Earlier reports (time since the start, work done), oldest first.
+    marks: std::collections::VecDeque<(std::time::Duration, u64)>,
+}
+
+impl Pace {
+    pub(crate) fn left(
+        &mut self,
+        elapsed: std::time::Duration,
+        done: u64,
+        total: u64,
+    ) -> Option<u64> {
+        let whole = seconds_left(elapsed, done, total)?;
+        // One mark a second at most; the newest mark at or before the window's start is kept.
+        if self
+            .marks
+            .back()
+            .is_none_or(|(at, _)| elapsed.saturating_sub(*at).as_secs() >= 1)
+        {
+            self.marks.push_back((elapsed, done));
+        }
+        while self.marks.len() > 1 && elapsed.saturating_sub(self.marks[1].0) >= PACE_WINDOW {
+            self.marks.pop_front();
+        }
+        let recent = self.marks.front().and_then(|&(at, then)| {
+            let span = elapsed.saturating_sub(at);
+            (span >= PACE_MIN).then(|| {
+                let left = total.saturating_sub(done) as u128;
+                // No unit finished in the stretch: each takes at least that long.
+                let made = done.saturating_sub(then).max(1) as u128;
+                (span.as_millis() * left / made / 1000) as u64
+            })
+        });
+        Some(whole.max(recent.unwrap_or(0)))
+    }
+}
+
 impl AppService {
     /// Check every fact a trace read against independent sources. Progress counts facts
     /// checked (`txs_examined`) and left (`pending`); `stop` ends it early (what was not
@@ -262,6 +310,7 @@ impl AppService {
             _ => None,
         };
         let started = std::time::Instant::now();
+        let mut pace = Pace::default();
         let mut on_progress = |p: ct_verify::Progress| {
             progress(Progress {
                 txs_examined: p.done as u32,
@@ -269,7 +318,7 @@ impl AppService {
                 leads: 0,
                 checking: Some(p.step),
                 reading: None,
-                seconds_left: seconds_left(started.elapsed(), p.work_done, p.work_total),
+                seconds_left: pace.left(started.elapsed(), p.work_done, p.work_total),
             })
         };
         let verified_at = now_secs();
@@ -1089,6 +1138,31 @@ mod tests {
         assert_eq!(seconds_left(Duration::from_secs(10), 10, 100), Some(90));
         assert_eq!(seconds_left(Duration::from_secs(10), 100, 100), Some(0));
         assert_eq!(seconds_left(Duration::from_secs(10), 120, 100), Some(0));
+    }
+
+    #[test]
+    fn the_time_left_follows_the_recent_pace_once_the_check_slows() {
+        use std::time::Duration;
+        let secs = Duration::from_secs;
+        let mut p = Pace::default();
+        // Fast at first: 4,400 of 4,500 units in four minutes. The whole run's pace stands.
+        assert_eq!(p.left(secs(0), 0, 4500), None);
+        assert_eq!(p.left(secs(120), 2200, 4500), Some(125));
+        assert_eq!(p.left(secs(240), 4400, 4500), Some(5));
+        // Then slow: two units in the next two minutes. The whole run's pace would still say
+        // seconds; the recent pace says the hour and a half the rest takes at this rate.
+        let slow = p.left(secs(360), 4402, 4500).unwrap();
+        assert_eq!(slow, 120 * 98 / 2);
+        assert!(seconds_left(secs(360), 4402, 4500).unwrap() < 10);
+        // No unit finished in the stretch: never less than the stretch for each unit left.
+        let mut q = Pace::default();
+        q.left(secs(10), 10, 20);
+        assert_eq!(q.left(secs(40), 10, 20), Some(300));
+        // Never under the whole run's pace, and nothing left is nothing.
+        let mut r = Pace::default();
+        r.left(secs(100), 10, 100);
+        assert_eq!(r.left(secs(130), 90, 100), Some(14));
+        assert_eq!(r.left(secs(140), 100, 100), Some(0));
     }
 
     /// "Verify facts" before "Save to case" (the natural order): the case's activity log
