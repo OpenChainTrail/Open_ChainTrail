@@ -24,7 +24,7 @@ import { distinctShortIds, formatUnitsShort, parseUnits, shareBasisPoints } from
 import { glyphUri } from "./glyphs";
 import { NODE_STYLES, type NodeStyleKey, nodeStyleKey } from "./meaning";
 import { type MAsset, type MEdge, type MNode, type Trace, assetKey, groupByAsset, isAtStart, nodeAmountText, seedAmountAt, toTrace } from "./model";
-import { shortLabel } from "./names";
+import { clipName, shortLabel, traceNames } from "./names";
 import { MARK_COLOURS, type MarkColour } from "./workspace";
 import { nodeSpoken } from "./spoken";
 import { traceMark } from "./join";
@@ -509,6 +509,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
         return { key: id, id: n.address ?? n.txid ?? id, group: clip(n.label) };
       }),
   );
+  const traceName = traceNames(t);
   for (const id of visible) {
     if (nodeOf.has(id)) continue;
     nodeOf.set(id, id);
@@ -528,7 +529,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     // (ADR-0068); the short id under it tells points with one name apart.
     // A point of a trace the person followed on (ADR-0074) carries that trace's number.
     const mark = n.followed !== undefined ? `${traceMark(n.followed)} ` : "";
-    const name = mark + clip(shortLabel(n.label));
+    const name = n.seed ? "Start" : mark + clipName(traceName.get(n.id) ?? clip(shortLabel(n.label)));
     const spokenName = n.followed !== undefined ? `${n.label} (trace ${n.followed}, followed on by you)` : n.label;
     elements.push({
       group: "nodes",
