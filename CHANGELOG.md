@@ -25,6 +25,24 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ### In full
 
+**Small windows, plainer words, clearer names**
+- On a low or narrow window the answer's bars stay on the first screen: the bar under the Story is one or two
+  lines, the list of places opens beside the Story and no longer over it, and a check's result there is its
+  verdict, with what was checked one press away. While the results panel is folded away, Save, Report and
+  Verify stand above the view.
+- The Story of a documented case says most of the money stopped at the document's address only where more
+  than half of it did. A backward trace's transfers are said as before the payment. A swap's payment is told
+  before its payout.
+- On the graph, points that share a name keep the short address that tells them apart, the start says its
+  address, and a name never stands right under another point.
+- The Route table and the reports say "steps", as the Story does ("hops" stays at the Advanced level).
+  "Amounts are split by share" opens its explanation again, and the document's claim links to what it says
+  address by address. "This is my own payment" stands right under the look-up box.
+- Before a Tron check the page says that a busy wallet can make it much longer. In the demo a check that
+  confirmed nothing no longer advises running it again, every file saved there carries the demo mark in its
+  name, an id one character short is refused, and the line above a result says that result's own direction.
+- A report's share strip is never left at the foot of a page with its rows over the leaf.
+
 **More exchanges named on Tron and Ethereum**
 - On Tron, a trace now ends at a name at 445 more wallets of 74 exchanges, payment and swap services (Gate, MEXC,
   Bitget, Kraken, Upbit, WhiteBIT and others) and at the deposit addresses that pay into them. The name is the public

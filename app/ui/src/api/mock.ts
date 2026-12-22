@@ -206,7 +206,9 @@ export async function mockCall<K extends keyof Commands>(
         return { kind: "transaction", txid: q.toLowerCase(), chain: TRON_TXS.has(q.toLowerCase()) ? "tron" : "bitcoin" };
       if (/^0x[0-9a-fA-F]{40}$/i.test(q)) return { kind: "address", chain: "ethereum", address: q.toLowerCase(), supported: true };
       if (/^T[1-9A-HJ-NP-Za-km-z]{33}$/.test(q)) return { kind: "address", chain: "tron", address: q, supported: true };
-      if (q.length > 25) return { ...resolveAddress, address: q };
+      // Only what has a Bitcoin address's form: an id one character short is refused, as the
+      // app refuses it (the demo opened it as an address page).
+      if (/^(bc1[02-9ac-hj-np-z]{11,71}|[13][1-9A-HJ-NP-Za-km-z]{25,34})$/i.test(q)) return { ...resolveAddress, address: q };
       throw { kind: "invalid_input", message: "This is not a transaction id or an address ChainTrail can read. Check that you copied all of it, with nothing added or cut off. ChainTrail reads Bitcoin, Ethereum (with Arbitrum, OP Mainnet and Base) and Tron." };
     }
     case "account_tx": {

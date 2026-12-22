@@ -20,7 +20,7 @@
 import type { ElementDefinition, StylesheetJsonBlock } from "cytoscape";
 import type { AccountTraceView, TraceView } from "../api/types";
 import { CROSS_SHORT, type CrossStatus } from "./cross";
-import { distinctShortIds, formatUnitsShort, parseUnits, shareBasisPoints } from "./format";
+import { distinctShortIds, formatUnitsShort, parseUnits, shareBasisPoints, shortId } from "./format";
 import { glyphUri } from "./glyphs";
 import { NODE_STYLES, type NodeStyleKey, nodeStyleKey } from "./meaning";
 import { type MAsset, type MEdge, type MNode, type Trace, assetKey, groupByAsset, isAtStart, nodeAmountText, seedAmountAt, toTrace } from "./model";
@@ -533,17 +533,25 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     // Where two points read the same, the name already ends in the short address that tells them
     // apart: it is not printed a second time under it. The start has its label's name under the
     // word, where another point has its short address (one line more would widen every column).
+    // A shared name too long to show that address beside it keeps its own words, and the address
+    // stands under it as under any labelled point: three points all reading "Addresses on the
+    // affidavit's tr…" could not be told apart (an outside comparison, 2026-12-22). One line
+    // holding both would widen the column, and a report's graph with it.
     const told = traceName.get(n.id);
-    const own = clipName(told ?? clip(shortLabel(n.label)));
-    const name = n.seed ? "Start" : mark + own;
-    const idTold = told !== undefined && told.includes(ids.get(id)!);
+    const shortIdOf = ids.get(id);
+    const toldId = told !== undefined && shortIdOf !== undefined && told.includes(shortIdOf);
+    const idTold = toldId && told === clipName(told);
+    const own = clipName(toldId && !idTold ? clip(shortLabel(n.label)) : (told ?? clip(shortLabel(n.label))));
+    // The start says which address or transaction it is beside the word, in few enough
+    // characters for one line: a line more under it moved the columns of a fitted graph.
+    const startId = n.address ?? n.txid;
+    const name = n.seed ? (n.entity || !startId ? "Start" : `Start ${shortId(startId, 4, 4)}`) : mark + own;
     const spokenName = n.followed !== undefined ? `${n.label} (trace ${n.followed}, followed on by you)` : n.label;
     elements.push({
       group: "nodes",
       data: {
         id,
-        // The start says which address or transaction it is under the word, as every other point does.
-        label: n.entity && !idTold ? `${name}\n${n.seed ? own : ids.get(id)!}\n${text}` : n.seed && !n.entity ? `${name}\n${own}\n${text}` : `${name}\n${text}`,
+        label: n.entity && !idTold ? `${name}\n${n.seed ? own : ids.get(id)!}\n${text}` : `${name}\n${text}`,
         // Its name and amount alone, for a view too small for whole captions (lib/graphFit.ts).
         short: `${name}\n${text}`,
         // What the keyboard walk says: the full name, and the marks the drawing shows only as a

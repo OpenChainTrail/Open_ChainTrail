@@ -628,18 +628,22 @@ try {
       await low.getByRole("link", { name: /USDT seized/ }).first().click();
       await low.locator(".story-headline").waitFor({ timeout: 30000 });
       await low.locator(".story-outcome").first().waitFor();
+      // With the check's time in it (a Tron trace: the longest such line).
+      await low.locator("aside.side .check-time").waitFor();
       const bar = await box(low, "aside.side");
       const first = await box(low, ".story-outcome");
-      check(bar.height <= 100, `${w}x${h}: the bar under the Story is slim (${Math.round(bar.height)} px)`);
+      check(bar.height <= 120, `${w}x${h}: the bar under the Story is slim (${Math.round(bar.height)} px)`);
       check(first.bottom <= bar.top, `${w}x${h}: the answer's first bar is on the first screen, above the bar (${Math.round(first.bottom)} against ${Math.round(bar.top)})`);
       // The list opened stands beside the Story, which keeps its height.
       const before = await box(low, ".story-layer");
       await low.locator("aside.side details.side-leads > summary").click();
       await low.locator("li[data-lead]").first().waitFor();
+      await low.locator(".board.list-beside").waitFor();
       const after = await box(low, ".story-layer");
       check(after.height >= before.height - 40, `${w}x${h}: opening the list leaves the Story its height (${Math.round(before.height)} to ${Math.round(after.height)} px)`);
       await low.locator("aside.side details.side-leads > summary").click();
-      check((await box(low, "aside.side")).height <= 100, `${w}x${h}: closed again, the list is the slim bar`);
+      await low.locator(".board:not(.list-beside)").waitFor();
+      check((await box(low, "aside.side")).height <= 120, `${w}x${h}: closed again, the list is the slim bar`);
       // A check's result in the bar is its verdict; the tallies open on a press.
       await low.locator("aside.side [data-verify-facts]").click();
       await low.locator(".verify-panel").waitFor({ timeout: 30000 });

@@ -262,7 +262,7 @@ export function bandText(b: CheckBand): string {
 const LONG_CHECK = 120;
 
 /** Said before every Tron check: its time is the usual one, never a promise. */
-export const TRON_CAN_BE_LONG = "Through a busy Tron wallet it can take much longer, up to half an hour.";
+export const TRON_CAN_BE_LONG = "A busy Tron wallet can make it much longer, up to half an hour.";
 
 /** What is said before a check starts: how long it takes, and whether to offer the check of
  * the facts behind the answer beside it (its own time). */

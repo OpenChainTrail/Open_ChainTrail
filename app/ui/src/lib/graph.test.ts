@@ -287,9 +287,9 @@ describe("a point's caption", () => {
     const c = captions(colonial);
     expect(c.filter((l) => l.startsWith("Addresses on the a")).length).toBeGreaterThan(1);
     expect(new Set(c.map((l) => l.split("\n").slice(0, -1).join("\n"))).size).toBe(c.length);
-    for (const l of c.filter((x) => x.startsWith("Addresses on the a"))) expect(l.split("\n")[0]).toMatch(/… \w{6}…\w{4}$/);
-    const start = captions(silk).find((l) => l.startsWith("Start\n"))!;
-    expect(start.split("\n")).toHaveLength(3);
-    expect(start.split("\n")[1]).toMatch(/^bc1\w+…\w+$/);
+    for (const l of c.filter((x) => x.startsWith("Addresses on the a"))) expect(l.split("\n")[1]).toMatch(/^\w{6}…\w{4}$/);
+    const start = captions(silk).find((l) => l.startsWith("Start "))!;
+    expect(start.split("\n")).toHaveLength(2);
+    expect(start.split("\n")[0]).toMatch(/^Start bc1q…\w{4}$/);
   });
 });
