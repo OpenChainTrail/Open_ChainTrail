@@ -10,7 +10,7 @@ use crate::label_commands::label_view;
 use crate::requests::{check_as_of, normalize_trail};
 use crate::views::*;
 use crate::{AppService, app_version, now_secs};
-use crate::{evidence, label_notes, payout_chain, recent, remake, verify};
+use crate::{evidence, label_notes, payout_chain, recent, remake, swaps, verify};
 
 impl AppService {
     pub async fn btc_address(&self, req: AddressRequest) -> Result<AddressView> {
@@ -233,6 +233,18 @@ impl AppService {
         recording.start_height = start_height;
         // Possibly a service's payout chain on the way (ADR-0098): beside the report.
         let payout_chains = payout_chain::found(&report, &recording.txs);
+        // Payments into THORChain and what the network paid out for them (ADR-0104): beside
+        // the report. Not for a trace as of an earlier block, nor one the user stopped.
+        let swaps = match &self.swap_node {
+            Some(node)
+                if req.as_of_height.is_none()
+                    && !stop.load(std::sync::atomic::Ordering::Relaxed) =>
+            {
+                let found = swaps::bitcoin_deposits(&labels, &report, &recording.txs);
+                swaps::notes(&self.swap_readers(node), found).await
+            }
+            _ => Vec::new(),
+        };
         // Who sent a forward trace's payment: the addresses its start transactions spent from.
         let paid_by: Vec<ct_core::Address> = if report.direction == ct_trace::Direction::Forward {
             let mut seeds: Vec<&str> = report
@@ -274,6 +286,7 @@ impl AppService {
             data: Some(data),
             label_notes,
             payout_chains,
+            swaps,
         })
     }
 }

@@ -13,6 +13,9 @@ import { BusyStartNotice } from "./BusyStart";
 import { PayoutChainNotice } from "./PayoutChain";
 import { payoutChainNotes } from "../lib/payoutChain";
 import { PaysIntoNotice } from "./PaysInto";
+import { SwapNotice } from "./Swaps";
+import { CarryOnLines } from "./CarryOn";
+import { swapNotes } from "../lib/swaps";
 import { paysIntoNotes } from "../lib/paysInto";
 import { ListingNotice, StartLabelLine } from "./LabelNotes";
 import { StoryFreezeRoute, storyFreezeAddress } from "./FreezeRoute";
@@ -214,6 +217,7 @@ export function StoryView({
   const chains = useMemo(() => payoutChainNotes(t), [t]);
   // ADR-0100: a busy end that is possibly an address at a named exchange; said under the answer.
   const paysInto = useMemo(() => paysIntoNotes(t), [t]);
+  const swaps = useMemo(() => swapNotes(t), [t]);
   // ADR-0077: a trace past a service says first that its ends are the service's own payments.
   const past = pastService();
   // ADR-0089: the answer in the person's own money where the trace starts from their payment;
@@ -308,6 +312,9 @@ export function StoryView({
         )}
         {past === null && chains.map((n) => <PayoutChainNotice key={n.found.first} note={n} />)}
         {past === null && paysInto.map((n) => t.chain !== "bitcoin" && <PaysIntoNotice key={n.found.address} chain={t.chain} note={n} />)}
+        {/* ADR-0104: a payment into a swap network, its record and what the other chain shows. */}
+        {past === null && swaps.map((n) => <SwapNotice key={n.found.deposit_tx} note={n} />)}
+        {past === null && <CarryOnLines trace={t} />}
         {(line || shares || sayOwn) && (
           <div className="story-lede">
             {line && (

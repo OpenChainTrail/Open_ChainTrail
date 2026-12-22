@@ -1,0 +1,274 @@
+{
+  "report": {
+    "direction": "forward",
+    "seed": "66383fee723268ac0dedb769ffc66c6445aad9d2820d0a4b46f15c123941e6df:0",
+    "seed_amount": 191799016,
+    "seed_outputs": [
+      {
+        "txid": "66383fee723268ac0dedb769ffc66c6445aad9d2820d0a4b46f15c123941e6df",
+        "vout": 0,
+        "address": {
+          "chain": "bitcoin",
+          "value": "bc1qhr9tl5fdtq950ktr9ppap8nfng6zuam9juvhmp"
+        },
+        "amount": 191799016,
+        "time": 1797942055,
+        "traced": 191799016
+      }
+    ],
+    "allocation": "pro_rata",
+    "min_amount": 191799,
+    "config": {
+      "direction": "forward",
+      "max_hops": 8,
+      "max_txs": 100,
+      "min_amount": null,
+      "check_addresses": true,
+      "stop_confidence": "medium",
+      "seed_share": null,
+      "mixed_in": null,
+      "continued_from": null
+    },
+    "leads": [
+      {
+        "kind": {
+          "kind": "endpoint"
+        },
+        "title": "THORChain (bridge)",
+        "category": "bridge",
+        "address": {
+          "chain": "bitcoin",
+          "value": "bc1q62jdkwdwxhuxrtdz85e2gftc50fshnf3u7ze8w"
+        },
+        "via": {
+          "chain": "bitcoin",
+          "value": "bc1q62jdkwdwxhuxrtdz85e2gftc50fshnf3u7ze8w"
+        },
+        "txid": "2cc9b437e2d4a82f81834641577167d1cd86c674077d701e6a1204403e6357b5",
+        "vout": null,
+        "mixed_in": "2cc9b437e2d4a82f81834641577167d1cd86c674077d701e6a1204403e6357b5",
+        "amount": 191771419,
+        "certain": 191771415,
+        "first_time": 1797942655,
+        "hops": 1,
+        "confidence": "high",
+        "claim": {
+          "kind": "attribution",
+          "source": "thorchain",
+          "confidence": "high",
+          "as_of": null,
+          "url": "https://example.org"
+        },
+        "path": [
+          "66383fee723268ac0dedb769ffc66c6445aad9d2820d0a4b46f15c123941e6df",
+          "2cc9b437e2d4a82f81834641577167d1cd86c674077d701e6a1204403e6357b5"
+        ]
+      }
+    ],
+    "flows": [
+      {
+        "txid": "2cc9b437e2d4a82f81834641577167d1cd86c674077d701e6a1204403e6357b5",
+        "hop": 1,
+        "time": 1797942655,
+        "from": {
+          "chain": "bitcoin",
+          "value": "bc1qhr9tl5fdtq950ktr9ppap8nfng6zuam9juvhmp"
+        },
+        "to": {
+          "chain": "bitcoin",
+          "value": "bc1q62jdkwdwxhuxrtdz85e2gftc50fshnf3u7ze8w"
+        },
+        "from_coin": "66383fee723268ac0dedb769ffc66c6445aad9d2820d0a4b46f15c123941e6df:0",
+        "to_coin": "2cc9b437e2d4a82f81834641577167d1cd86c674077d701e6a1204403e6357b5:0",
+        "mixed_in": "2cc9b437e2d4a82f81834641577167d1cd86c674077d701e6a1204403e6357b5",
+        "amount": 191771419,
+        "role": {
+          "role": "payment"
+        },
+        "peel": false,
+        "note": null
+      },
+      {
+        "txid": "2cc9b437e2d4a82f81834641577167d1cd86c674077d701e6a1204403e6357b5",
+        "hop": 1,
+        "time": 1797942655,
+        "from": {
+          "chain": "bitcoin",
+          "value": "bc1qhr9tl5fdtq950ktr9ppap8nfng6zuam9juvhmp"
+        },
+        "to": {
+          "chain": "bitcoin",
+          "value": "bc1qhr9tl5fdtq950ktr9ppap8nfng6zuam9juvhmp"
+        },
+        "from_coin": "66383fee723268ac0dedb769ffc66c6445aad9d2820d0a4b46f15c123941e6df:0",
+        "to_coin": "2cc9b437e2d4a82f81834641577167d1cd86c674077d701e6a1204403e6357b5:2",
+        "mixed_in": "2cc9b437e2d4a82f81834641577167d1cd86c674077d701e6a1204403e6357b5",
+        "amount": 25285,
+        "role": {
+          "role": "change",
+          "confidence": "high",
+          "evidence": [
+            "sends back to an input address (address reuse)",
+            "other output(s) are round amounts, this one is not",
+            "only output smaller than every input"
+          ]
+        },
+        "peel": false,
+        "note": null
+      }
+    ],
+    "labels_seen": [],
+    "stats": {
+      "txs_examined": 2,
+      "addresses_checked": 0,
+      "fees": 2312,
+      "below_threshold": 25285,
+      "peel_steps": 0,
+      "budget_exhausted": false,
+      "address_checks_failed": 0,
+      "address_checks_skipped": 0,
+      "start_input_checks_failed": 0,
+      "chain_txs": 0
+    },
+    "small_branches": [
+      {
+        "txid": "2cc9b437e2d4a82f81834641577167d1cd86c674077d701e6a1204403e6357b5",
+        "vout": 2,
+        "address": {
+          "chain": "bitcoin",
+          "value": "bc1qhr9tl5fdtq950ktr9ppap8nfng6zuam9juvhmp"
+        },
+        "amount": 25285,
+        "hop": 1,
+        "mixed_in": "2cc9b437e2d4a82f81834641577167d1cd86c674077d701e6a1204403e6357b5"
+      }
+    ]
+  },
+  "graph": {
+    "nodes": [
+      {
+        "id": "bc1qhr9tl5fdtq950ktr9ppap8nfng6zuam9juvhmp",
+        "kind": "address",
+        "address": "bc1qhr9tl5fdtq950ktr9ppap8nfng6zuam9juvhmp",
+        "txid": null,
+        "label": "bc1qhr9t…juvhmp",
+        "seed": true,
+        "hop": 0,
+        "entity": null,
+        "category": null,
+        "confidence": null,
+        "lead": null,
+        "amount_in": 0,
+        "amount_out": 191771419
+      },
+      {
+        "id": "bc1q62jdkwdwxhuxrtdz85e2gftc50fshnf3u7ze8w",
+        "kind": "address",
+        "address": "bc1q62jdkwdwxhuxrtdz85e2gftc50fshnf3u7ze8w",
+        "txid": null,
+        "label": "THORChain (bridge)",
+        "seed": false,
+        "hop": 1,
+        "entity": "THORChain (bridge)",
+        "category": "bridge",
+        "confidence": "high",
+        "lead": {
+          "index": 0,
+          "kind": {
+            "kind": "endpoint"
+          },
+          "title": "THORChain (bridge)",
+          "amount": 191771419,
+          "confidence": "high",
+          "others": []
+        },
+        "amount_in": 191771419,
+        "amount_out": 0
+      }
+    ],
+    "edges": [
+      {
+        "id": "2cc9b437e2d4a82f81834641577167d1cd86c674077d701e6a1204403e6357b5|bc1qhr9tl5fdtq950ktr9ppap8nfng6zuam9juvhmp|bc1q62jdkwdwxhuxrtdz85e2gftc50fshnf3u7ze8w",
+        "source": "bc1qhr9tl5fdtq950ktr9ppap8nfng6zuam9juvhmp",
+        "target": "bc1q62jdkwdwxhuxrtdz85e2gftc50fshnf3u7ze8w",
+        "txid": "2cc9b437e2d4a82f81834641577167d1cd86c674077d701e6a1204403e6357b5",
+        "hop": 1,
+        "time": 1797942655,
+        "amount": 191771419,
+        "role": {
+          "role": "payment"
+        },
+        "peel": false,
+        "note": null
+      },
+      {
+        "id": "2cc9b437e2d4a82f81834641577167d1cd86c674077d701e6a1204403e6357b5|bc1qhr9tl5fdtq950ktr9ppap8nfng6zuam9juvhmp|bc1qhr9tl5fdtq950ktr9ppap8nfng6zuam9juvhmp",
+        "source": "bc1qhr9tl5fdtq950ktr9ppap8nfng6zuam9juvhmp",
+        "target": "bc1qhr9tl5fdtq950ktr9ppap8nfng6zuam9juvhmp",
+        "txid": "2cc9b437e2d4a82f81834641577167d1cd86c674077d701e6a1204403e6357b5",
+        "hop": 1,
+        "time": 1797942655,
+        "amount": 25285,
+        "role": {
+          "role": "change",
+          "confidence": "high",
+          "evidence": [
+            "sends back to an input address (address reuse)",
+            "other output(s) are round amounts, this one is not",
+            "only output smaller than every input"
+          ]
+        },
+        "peel": false,
+        "note": null
+      }
+    ]
+  },
+  "generated_at": 1797950000,
+  "data": null,
+  "swaps": [
+    {
+      "service": "THORChain",
+      "leads": [
+        0
+      ],
+      "address": "bc1q62jdkwdwxhuxrtdz85e2gftc50fshnf3u7ze8w",
+      "deposit_tx": "2cc9b437e2d4a82f81834641577167d1cd86c674077d701e6a1204403e6357b5",
+      "asset": {
+        "symbol": "BTC",
+        "decimals": 8,
+        "contract": null
+      },
+      "amount": "191800000",
+      "traced": "191771419",
+      "record": {
+        "status": "recorded",
+        "memo": "=:e:0x445eED1Ac16c0669c182fF2174E37cea7A069e65:5830336540/0/29:sto:0",
+        "pending": false,
+        "outs": [
+          {
+            "chain": "ethereum",
+            "chain_name": "Ethereum",
+            "recipient": "0x445eED1Ac16c0669c182fF2174E37cea7A069e65",
+            "tx": "0x220e5041b3dc804d30e004490cc835147da761deec197a4467565b5ec0963ba7",
+            "refund": false,
+            "symbol": "ETH",
+            "recorded": "5893605699",
+            "shown": {
+              "seen": "paid",
+              "asset": {
+                "symbol": "ETH",
+                "decimals": 18,
+                "contract": null
+              },
+              "amount": "58936056990000000000",
+              "traced": "58927274657128095985",
+              "time": 1797944363,
+              "confirmed": true,
+              "names_deposit": null
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
