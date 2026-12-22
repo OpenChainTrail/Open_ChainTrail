@@ -39,7 +39,7 @@ const ROW_ROOM = 58;
 const SIDE = 12;
 const NODE_WIDTH = 8;
 /** Room above the first point and under the last, so a name placed there is never cut off. */
-const PAD_Y = 28;
+const PAD_Y = 34;
 /** A name's line, and the space between the share and the name. */
 const LINE = 20;
 const NAME_GAP = 6;
