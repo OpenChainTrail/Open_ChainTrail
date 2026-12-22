@@ -225,7 +225,11 @@ Dates are not committed; quality is.
       (Bithumb, Coinbase Prime, Kraken, Coinbase, Huobi, HitBTC, OKX and others) that are accounts which have
       signed on Ethereum, so held by the same key; 165 of 165 agree with exchanges' own lists; of the sampled
       Ethereum payments that reach a service, 6 of 12 named (5 before)
-- [ ] The same step toward the rollups, and for every pack's labels of accounts (ADR-0103, "Not decided here")
+- [x] More service names in that table after the outside review (ProBit, Bybit, BingX, ShapeShift and about 90 more):
+      2,216 wallets taken for Ethereum, 201 of 201 agree with exchanges' own lists; and this pack's wallets that
+      are accounts which have signed on Ethereum named on Arbitrum One, OP Mainnet and Base too (2,828 wallets,
+      ADR-0103 addendum)
+- [ ] The same step for every other pack's labels of accounts (ADR-0103)
 - [ ] Rule 15 on ether: a sweep that leaves a fixed fee reserve fails the 1% test (36 of 37 tagged Binance deposit
       addresses missed); a change needs its own measurement and decision record (ADR-0101 point 7)
 - [ ] Still to find a route for: the full wbtc.network list, ProBit's wallets (no list of its own,
