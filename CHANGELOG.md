@@ -25,6 +25,13 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ### In full
 
+**Money followed through a THORChain swap to the other chain**
+- A trace that pays into THORChain (a network that swaps coins from one chain to another) no longer just stops
+  there. Under the answer it says what the network's own record states: what it paid out, on which chain and to
+  which address, and whether that chain itself shows the payment. "Continue on Ethereum" (or Bitcoin, Base, Tron)
+  follows the money on from there, and a trace that has just finished starts that next trace by itself, with a Stop
+  button. The same now happens where a bridge delivered the money on another chain. The network's record is said
+  as its statement, never as a fact of the ledger (ADR-0104).
 **More exchange addresses named on Bitcoin**
 - About 26,000 more Bitcoin addresses of 11 exchanges (OKX, Bybit, SwissBorg, Deribit, Bitstamp and others) now end
   a trace at the exchange's name. Each was spent in one transaction together with a wallet the exchange publishes

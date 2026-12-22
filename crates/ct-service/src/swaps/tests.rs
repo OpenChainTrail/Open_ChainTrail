@@ -82,7 +82,9 @@ fn labels(chain: &str, addresses: &[&str]) -> LabelIndex {
         list.join(", ")
     );
     let mut index = LabelIndex::new();
-    index.add_pack_text(&text, "thorchain.toml", "test").unwrap();
+    index
+        .add_pack_text(&text, "thorchain.toml", "test")
+        .unwrap();
     index
 }
 
