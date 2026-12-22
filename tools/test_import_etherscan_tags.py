@@ -16,6 +16,11 @@ CLONE = os.path.join(HERE, "fixtures", "etherscan_tags")
 KRAKEN = "0x012480c08d20a14cf3cb495e942a94dd926dcc8f"
 BITSTAMP = "0x00bdb5699745f5b860228c8f939abf1b9ae374ed"
 TWO = "0x3701f04e25b57e549a2a348c18e2d925c2805602"
+CHANGENOW = "0xeba88149813bec1cccccfdb0dacefaaa5de94cb1"  # tagged on Avalanche's and World Chain's pages only
+CONTRACT = "0x000000000000d5775ff7721cefb8097af62e52dd"  # the same, and a contract on Ethereum
+UNUSED = "0x001ceb373c83ae75b9f5cf78fc2aba3e185d09e2"  # the same, and never sent anything on Ethereum
+MEXC = "0x0162cd2ba40e23378bf0fd41f919e1be075f025f"  # tagged on Ethereum's page and on the others
+ANSWERS = {CHANGENOW: [False, 1312307], CONTRACT: [True, 1], UNUSED: [False, 0]}
 
 
 def rows():
@@ -122,6 +127,70 @@ class Pack(unittest.TestCase):
         self.assertTrue(any(g.get("arbitrum") for g in d["group"] if g["entity"] == "Coinbase"))
         with open(os.path.join(self.out, "SOURCES.md"), encoding="utf-8") as f:
             self.assertIn("Etherscan's name tags of exchange and service wallets", f.read())
+
+    def test_a_tag_on_another_chains_page_is_taken_for_an_account_that_signed_on_ethereum(self):
+        elsewhere = et.parse_elsewhere(rows())
+        # Only addresses without a row for Ethereum; an address tagged there is Etherscan's own page's.
+        self.assertEqual(set(elsewhere), {CHANGENOW, CONTRACT, UNUSED})
+        self.assertEqual(elsewhere[CHANGENOW], ("ChangeNOW 16", ["World Chain", "Avalanche"]))
+        groups, report = et.select_elsewhere(elsewhere, ANSWERS, et.other_packs(self.out))
+        self.assertEqual((report["taken"], report["contract"], report["unused"], report["unread"]), (1, 1, 1, 0))
+        (key, by), = groups.items()
+        self.assertEqual(key[:4], ("ChangeNOW", "swap_service", "ChangeNOW", "elsewhere"))
+        self.assertEqual(by, {"ethereum": [CHANGENOW]})
+        # Without the node's answer nothing is taken, and the run says how many it lacks.
+        groups, report = et.select_elsewhere(elsewhere, {}, et.other_packs(self.out))
+        self.assertEqual((groups, report["unread"]), ({}, 3))
+        # An address another pack names on Ethereum is left to it, after the agreement is counted.
+        with open(os.path.join(self.out, "ex-other.toml"), "w", encoding="utf-8") as f:
+            f.write(f'[pack]\nid = "ex-other"\n\n[[group]]\nentity = "Other"\nethereum = ["{CHANGENOW}"]\n')
+        groups, report = et.select_elsewhere(elsewhere, ANSWERS, et.other_packs(self.out))
+        self.assertEqual((groups, report["elsewhere"], report["agree"]), ({}, 1, 0))
+        self.assertEqual(report["differ"][0][:2], (CHANGENOW, "ChangeNOW 16"))
+
+    def test_a_tag_of_another_kind_or_of_two_services_is_not_carried_over(self):
+        text = rows() + f'"{CHANGENOW}",56,"exchange","Kraken 7"\n'
+        self.assertNotIn(CHANGENOW, et.parse_elsewhere(text))
+        text = rows() + f'"{CHANGENOW}",56,"exchange","ChangeNOW: Deployer"\n'
+        self.assertNotIn(CHANGENOW, et.parse_elsewhere(text))
+        text = rows() + f'"{CHANGENOW}",1,"exchange","Fund: 0xeba...cb1"\n'
+        self.assertNotIn(CHANGENOW, et.parse_elsewhere(text))
+
+    def test_both_pages_are_compared_where_both_tag_a_wallet(self):
+        same, differing = et.same_on_both(rows())
+        self.assertEqual(same, 1)  # MEXC 14 on both
+        self.assertEqual(differing, [(TWO, ["FTX", "FTX US"], ["FTX"])])
+
+    def test_the_node_is_asked_only_for_what_the_saved_answers_lack(self):
+        asked = []
+
+        def post(url, body):
+            asked.append([b["params"][0] for b in body if b["method"] == "eth_getCode"])
+            return [{"id": b["id"], "result": "0x" if b["method"] == "eth_getCode" else "0x5"} for b in body]
+
+        path = os.path.join(self.out, "accounts.json")
+        accounts = et.check_chain([CHANGENOW, UNUSED], {UNUSED: [False, 0]}, "http://node", path, 0, post)
+        self.assertEqual(asked, [[CHANGENOW]])
+        self.assertEqual(accounts[CHANGENOW], [False, 5])
+        self.assertEqual(et.read_accounts(path), {CHANGENOW: [False, 5], UNUSED: [False, 0]})
+        with self.assertRaises(SystemExit):
+            et.check_chain([CONTRACT], {}, "http://node", path, 0, lambda url, body: [{"id": 0, "error": {}}])
+
+    def test_the_pack_says_where_the_tag_stands_and_why_it_holds_on_ethereum(self):
+        tags, _ = et.parse(rows())
+        groups, report = et.select(tags, et.other_packs(self.out))
+        other, other_report = et.select_elsewhere(et.parse_elsewhere(rows()), ANSWERS, et.other_packs(self.out))
+        et.write(groups, report, "2026-09-25", self.out, "medium", (other, other_report, 1, [("x", [], [])]))
+        with open(os.path.join(self.out, "etherscan-tags.toml"), "rb") as f:
+            d = tomllib.load(f)
+        (g,) = [g for g in d["group"] if g["entity"] == "ChangeNOW"]
+        self.assertEqual(g["ethereum"], [CHANGENOW])
+        self.assertIn("on its page for Avalanche and World Chain", g["role"])
+        self.assertIn("the same key holds it on Ethereum", g["role"])
+        self.assertIn("carried no tag", g["caution"])
+        self.assertIn("1 of 2", d["pack"]["description"])
+        with open(os.path.join(self.out, "SOURCES.md"), encoding="utf-8") as f:
+            self.assertIn("1 contracts, 1 that never sent anything", f.read())
 
     def test_too_few_wallets_write_nothing(self):
         self.run_tool()

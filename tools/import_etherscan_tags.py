@@ -4,6 +4,7 @@ wallets of exchanges and other custodial services, from an open copy of 2026 (AD
 
     git clone --depth 1 https://github.com/dawsbot/eth-labels /tmp/eth-labels
     python3 -B tools/import_etherscan_tags.py /tmp/eth-labels data/labels [--date YYYY-MM-DD]
+        [--check-chain [--eth-rpc URL]]   (read from an Ethereum node what the saved file lacks)
 
 `gs-etherscan-exchanges` is GraphSense's copy of Etherscan's exchange tags of September 2022.
 The repository dawsbot/eth-labels (MIT) keeps a newer copy of the explorers' label pages:
@@ -27,16 +28,30 @@ often the tag and an exchange's own publication name the same exchange there: th
 behind the wallets' confidence. Deposit tags cannot be measured that way (no exchange but OKX
 publishes its deposit addresses); ADR-0101 says how they were checked.
 
+Tags on another chain's page (ADR-0103). The copy also holds the label pages of the sister
+explorers of chains the app does not read (Snowscan for Avalanche, Worldscan, BscScan and
+others), and they tag wallets of the same services that Etherscan's own page in the copy does
+not. An account that has signed a transaction on Ethereum is held by a key, and the same key
+holds the same address on every chain of this kind, so such a tag is taken for Ethereum where
+the address has no tag there in the copy, every tag it carries names one service, and a node
+says it has no code and a nonce of one or more on Ethereum. A contract, or an address that
+never sent anything on Ethereum, is not taken: the same address can be another party's
+contract there. The node's answers are kept in `tools/fixtures/etherscan_tags/
+ethereum-accounts.json`, so the pack is made again without a request; `--check-chain` reads
+the addresses the file lacks (batches of 20, a pause between) and adds them.
+
 Etherscan's terms of service restrict reuse of its content; its tags are built in by the owner's
 decision (ADR-0063), as facts with their source named. Basis `third_party`. Standard library only.
 """
 import csv
 import glob
 import io
+import json
 import os
 import re
 import subprocess
 import sys
+import time
 import tomllib
 
 import import_official as official
@@ -53,6 +68,17 @@ CHAINS = {
     "10": ("optimism", "https://optimistic.etherscan.io/address/"),
     "8453": ("base", "https://basescan.org/address/"),
 }
+# chainId -> (the chain, the sister explorer whose page shows the tag): chains the app does not
+# read. A wallet tag there is taken for Ethereum under the same-key rule (ADR-0103).
+OTHER_CHAINS = {
+    "43114": ("Avalanche", "Snowscan"), "480": ("World Chain", "Worldscan"), "56": ("BNB Smart Chain", "BscScan"),
+    "137": ("Polygon", "Polygonscan"), "100": ("Gnosis", "Gnosisscan"), "42220": ("Celo", "Celoscan"),
+    "5000": ("Mantle", "Mantlescan"), "59144": ("Linea", "Lineascan"), "81457": ("Blast", "Blastscan"),
+    "80094": ("Berachain", "Berascan"),
+}
+ACCOUNTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "etherscan_tags",
+                        "ethereum-accounts.json")
+BATCH, PAUSE_SECONDS = 20, 1.0
 E, P, S, W = "exchange", "payment_processor", "swap_service", "wallet_service"
 # The name in a tag (lower case) -> (the entity as the packs write it, its category). A person
 # extends it: a name is added only when it is a service that holds its customers' funds.
@@ -105,6 +131,13 @@ CAUTION = (
     "Etherscan, a block explorer (on a rollup: its sister explorer for that chain), showed this name tag by "
     "{date}, when an open copy of its label pages was made; Etherscan does not say how it knows, and the "
     "service has not confirmed the tag to this project. A tag can be out of date."
+)
+ELSEWHERE_CAUTION = (
+    "A sister explorer of Etherscan showed this name tag on the address's page for another chain ({chains}) by "
+    "{date}; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an "
+    "ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is "
+    "the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this "
+    "project. A tag can be out of date."
 )
 DEPOSIT_CAUTION = (
     "Etherscan, a block explorer, tags this address as a customer's deposit address at the exchange, by "
@@ -169,6 +202,125 @@ def parse(text):
     return tags, len(two)
 
 
+def parse_elsewhere(text):
+    """{address: (tag, [chain names])} of the wallet tags that stand on another chain's page
+    only: the address has no row for Ethereum in the file, and every tag it carries on any
+    chain is a wallet tag of one service. The tag kept is the first in the file's order."""
+    on_ethereum, tags, chains, mixed = set(), {}, {}, set()
+    for row in csv.DictReader(io.StringIO(text)):
+        chain_id = str(row.get("chainId", "")).strip()
+        tag = " ".join(str(row.get("nameTag") or "").split())
+        address = la.ethereum(str(row.get("address", "")).strip())
+        if address is None:
+            continue
+        address = address.lower()
+        if chain_id == "1":
+            on_ethereum.add(address)
+            continue
+        if not tag or tag == "null":
+            continue
+        c = classify(tag)
+        if c is None or c[3] != "wallet":
+            mixed.add(address)
+            continue
+        before = tags.get(address)
+        if before is not None and classify(before)[0] != c[0]:
+            mixed.add(address)
+            continue
+        tags.setdefault(address, tag)
+        name = OTHER_CHAINS.get(chain_id, CHAINS.get(chain_id, (None,)))[0]
+        if chain_id in OTHER_CHAINS and name not in chains.setdefault(address, []):
+            chains[address].append(name)
+    return {a: (tags[a], chains[a]) for a in tags
+            if a not in on_ethereum and a not in mixed and chains.get(a)}
+
+
+def same_on_both(text):
+    """(same, differing) over the addresses with a wallet tag on Ethereum's page and on another
+    chain's: how often both name one service. `differing` holds (address, Ethereum's, other)."""
+    here, there = {}, {}
+    for row in csv.DictReader(io.StringIO(text)):
+        chain_id = str(row.get("chainId", "")).strip()
+        c = classify(" ".join(str(row.get("nameTag") or "").split()))
+        address = str(row.get("address", "")).strip().lower()
+        if c is None or c[3] != "wallet" or not (chain_id == "1" or chain_id in OTHER_CHAINS):
+            continue
+        (here if chain_id == "1" else there).setdefault(address, set()).add(c[0])
+    both = sorted(set(here) & set(there))
+    differing = [(a, sorted(here[a]), sorted(there[a])) for a in both if here[a] != there[a]]
+    return len(both) - len(differing), differing
+
+
+def read_accounts(path=ACCOUNTS):
+    """{address: [has code, nonce]} as a node answered for Ethereum, from the saved file."""
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        return {a.lower(): v for a, v in json.load(f)["accounts"].items()}
+
+
+def check_chain(addresses, accounts, url, path=ACCOUNTS, pause=PAUSE_SECONDS, post=None):
+    """Ask the node for the code and the nonce of every address the saved answers lack, and
+    save after each batch (a stopped run carries on). An answer that is not a hex string stops
+    the run: nothing is guessed."""
+    post = post or official.post
+    missing = sorted(a for a in addresses if a not in accounts)
+    for i in range(0, len(missing), BATCH):
+        part = missing[i:i + BATCH]
+        body = []
+        for n, a in enumerate(part):
+            body.append({"jsonrpc": "2.0", "id": 2 * n, "method": "eth_getCode", "params": [a, "latest"]})
+            body.append({"jsonrpc": "2.0", "id": 2 * n + 1, "method": "eth_getTransactionCount",
+                         "params": [a, "latest"]})
+        answers = {r.get("id"): r.get("result") for r in post(url, body)}
+        for n, a in enumerate(part):
+            code, nonce = answers.get(2 * n), answers.get(2 * n + 1)
+            if not (isinstance(code, str) and code.startswith("0x") and isinstance(nonce, str)
+                    and re.match(r"^0x[0-9a-f]+$", nonce)):
+                sys.exit(f"the node gave no code or nonce for {a}: stopped, {len(accounts)} answers kept")
+            accounts[a] = [code != "0x", int(nonce, 16)]
+        la.write_text(path, json.dumps({"chain": "ethereum", "accounts": dict(sorted(accounts.items()))},
+                                       indent=0) + "\n")
+        time.sleep(pause)
+    return accounts
+
+
+def select_elsewhere(elsewhere, accounts, known):
+    """The other-chain tags the pack takes for Ethereum, and the counts the run reports.
+
+    Returns (groups, report): groups as `select` gives them with kind "elsewhere" and the
+    chains' names in the key; report with `taken`, `contract`, `unused` (no code, nonce 0),
+    `unread` (no saved answer), `elsewhere` (another pack names the address on Ethereum) and
+    `agree`/`differ` against the exchanges' own lists, measured before anything is left out."""
+    groups, report = {}, {"taken": 0, "contract": 0, "unused": 0, "unread": 0, "elsewhere": 0,
+                          "agree": 0, "differ": []}
+    for address in sorted(elsewhere):
+        tag, chains = elsewhere[address]
+        entity, category, role, _ = classify(tag)
+        key = ("ethereum", address)
+        own = [(p, SAME.get(e, e)) for p, e in known.get(key, []) if OWN_LISTS.match(p)]
+        if own:
+            if all(e.split(":")[0].split(" (")[0] == entity.split(" (")[0] or e == entity for _p, e in own):
+                report["agree"] += 1
+            else:
+                report["differ"].append((address, tag, own))
+        if key in known:
+            report["elsewhere"] += 1
+            continue
+        answer = accounts.get(address)
+        if answer is None:
+            report["unread"] += 1
+        elif answer[0]:
+            report["contract"] += 1
+        elif answer[1] < 1:
+            report["unused"] += 1
+        else:
+            report["taken"] += 1
+            groups.setdefault((entity, category, role, "elsewhere", tuple(sorted(chains))), {}) \
+                .setdefault("ethereum", []).append(address)
+    return groups, report
+
+
 def other_packs(out_dir):
     """{(chain, address): [(pack id, entity)]} of every other pack's lists in the folder."""
     known = {}
@@ -214,10 +366,29 @@ def select(tags, known):
                     "wallets": count("wallet"), "deposits": count("deposit")}
 
 
-def write(groups, report, as_of, out_dir, deposit_confidence="medium"):
+def write(groups, report, as_of, out_dir, deposit_confidence="medium", other=None):
+    """`other`: (groups, report, same, differing) of the other-chain tags, or None."""
     q = official.toml_str
     measured = report["agree"] + len(report["differ"])
     caution = CAUTION.format(date=as_of)
+    elsewhere_words, elsewhere_source = "", []
+    if other:
+        _, r, same, differing = other
+        elsewhere_words = (
+            f" On Ethereum, {r['taken']} more wallets carry the tag a sister explorer shows on the address's page "
+            "for another chain: ordinary accounts that have signed on Ethereum, so held by the same key. Where "
+            f"both pages tag a wallet they name the same service in {same} of {same + len(differing)} cases, and "
+            f"where an exchange lists such an address itself, the same exchange in {r['agree']} of "
+            f"{r['agree'] + len(r['differ'])}.")
+        elsewhere_source = [
+            "",
+            f"Tags on another chain's page (ADR-0103): {r['taken']} wallets on Ethereum, each an account with no code",
+            "and a nonce of one or more there (the node's answers in `tools/fixtures/etherscan_tags/",
+            f"ethereum-accounts.json`). Not taken: {r['contract']} contracts, {r['unused']} that never sent anything on",
+            f"Ethereum, {r['elsewhere']} another pack names, {r['unread']} without a saved answer. Both pages name the",
+            f"same service in {same} of {same + len(differing)} wallets tagged on both; an exchange's own list names the",
+            f"same exchange in {r['agree']} of {r['agree'] + len(r['differ'])}.",
+        ]
     lines = [
         f"# Generated by {TOOL} from an open copy of Etherscan's name tags; do not edit.",
         "[pack]",
@@ -235,14 +406,16 @@ def write(groups, report, as_of, out_dir, deposit_confidence="medium"):
             "exchanges, payment processors and custodians, and on customers' deposit addresses at exchanges, as "
             f"an open copy of its label pages held them on {as_of}. Only tags that name a wallet are taken. Where "
             f"an exchange also publishes the address itself, the tag named the same exchange in {report['agree']} "
-            f"of {measured} cases; those addresses are left to the exchange's own pack."),
+            f"of {measured} cases; those addresses are left to the exchange's own pack." + elsewhere_words),
         'category = "exchange"',
         'confidence = "medium"',
         'basis = "third_party"',
         f"caution = {q(caution)}",
     ]
-    for (entity, category, role, kind), by_chain in sorted(
-            groups.items(), key=lambda kv: (kv[0][0].lower(), kv[0][3], kv[0][2].lower())):
+    every = dict(groups)
+    every.update(other[0] if other else {})
+    for key, by_chain in sorted(every.items(), key=lambda kv: (kv[0][0].lower(), kv[0][3], kv[0][2].lower())):
+        entity, category, role, kind = key[:4]
         lines += ["", "[[group]]", f"entity = {q(entity)}"]
         if category != "exchange":
             lines.append(f"category = {q(category)}")
@@ -251,6 +424,10 @@ def write(groups, report, as_of, out_dir, deposit_confidence="medium"):
                 lines.append(f"confidence = {q(deposit_confidence)}")
             lines += [f"role = {q('deposit address of a customer, tagged ' + chr(34) + role + ': <address>' + chr(34) + ' by Etherscan')}",
                       f"caution = {q(DEPOSIT_CAUTION.format(date=as_of))}"]
+        elif kind == "elsewhere":
+            chains = " and ".join(key[4])
+            lines += [f"role = {q('tagged ' + chr(34) + role + chr(34) + ' on its page for ' + chains + ' by Etherscan' + chr(39) + 's sister explorer' + ('s' if len(key[4]) > 1 else '') + '; the same key holds it on Ethereum')}",
+                      f"caution = {q(ELSEWHERE_CAUTION.format(chains=chains, date=as_of))}"]
         else:
             lines.append(f"role = {q('tagged ' + chr(34) + role + chr(34) + ' by Etherscan')}")
         for chain, _ in CHAINS.values():
@@ -272,7 +449,7 @@ def write(groups, report, as_of, out_dir, deposit_confidence="medium"):
         f"As of {as_of}: {report['wallets']} wallets and {report['deposits']} customers' deposit addresses of",
         f"{services} services. Tagged wallets an exchange also lists itself: {measured}, the same exchange named in",
         f"{report['agree']}. Left out: {report['elsewhere']} another pack names.",
-    ])
+    ] + elsewhere_source)
     official.replace_section(os.path.join(out_dir, "SOURCES.md"), TOOL, body)
 
 
@@ -297,15 +474,37 @@ def main():
         return None
 
     as_of, deposits = option("--date"), option("--deposits") or "medium"
+    url = option("--eth-rpc") or official.ETH_RPC
+    check = "--check-chain" in argv
+    if check:
+        argv.remove("--check-chain")
     if len(argv) != 2 or deposits not in ("low", "medium"):
         sys.exit(__doc__)
     clone, out_dir = argv
     with open(os.path.join(clone, FILE), encoding="utf-8") as f:
-        tags, two = parse(f.read())
-    groups, report = select(tags, other_packs(out_dir))
+        text = f.read()
+    tags, two = parse(text)
+    known = other_packs(out_dir)
+    groups, report = select(tags, known)
     if report["wallets"] < 100:
         sys.exit(f"only {report['wallets']} wallets taken (format changed?): nothing written")
-    write(groups, report, as_of or copy_date(clone), out_dir, deposits)
+    elsewhere, accounts = parse_elsewhere(text), read_accounts()
+    if check:
+        check_chain(elsewhere, accounts, url)
+    other_groups, other_report = select_elsewhere(elsewhere, accounts, known)
+    same, differing = same_on_both(text)
+    if same < 20 * len(differing):
+        sys.exit(f"wallets tagged on both pages name the same service in only {same} of "
+                 f"{same + len(differing)}: nothing written")
+    write(groups, report, as_of or copy_date(clone), out_dir, deposits,
+          (other_groups, other_report, same, differing))
+    print(f"other chains' pages: {other_report['taken']} wallets taken for Ethereum; both pages agree in {same} of "
+          f"{same + len(differing)}, exchanges' own lists in {other_report['agree']} of "
+          f"{other_report['agree'] + len(other_report['differ'])}; not taken: {other_report['contract']} contracts, "
+          f"{other_report['unused']} never used on Ethereum, {other_report['elsewhere']} another pack names, "
+          f"{other_report['unread']} not read (--check-chain reads them)")
+    for address, tag, own in other_report["differ"]:
+        print(f"  differs: {address}: {tag!r} on another chain's page against {own}")
     measured = report["agree"] + len(report["differ"])
     print(f"{PACK}: {report['wallets']} wallets and {report['deposits']} deposit addresses of "
           f"{len({g[0] for g in groups})} services; {report['agree']} of {measured} wallet tags agree with an "

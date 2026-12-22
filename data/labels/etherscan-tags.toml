@@ -7,7 +7,7 @@ publisher = "Etherscan"
 licence = "MIT (the copy, dawsbot/eth-labels); the tags are Etherscan's, whose terms of service restrict reuse of its content (built in by the owner's decision, ADR-0063, ADR-0101)"
 as_of = "2026-09-25"
 via = "eth-labels (MIT licence), https://github.com/dawsbot/eth-labels"
-description = "The name tag Etherscan (and Arbiscan, Optimistic Etherscan and Basescan) shows on wallets of exchanges, payment processors and custodians, and on customers' deposit addresses at exchanges, as an open copy of its label pages held them on 2026-09-25. Only tags that name a wallet are taken. Where an exchange also publishes the address itself, the tag named the same exchange in 79 of 79 cases; those addresses are left to the exchange's own pack."
+description = "The name tag Etherscan (and Arbiscan, Optimistic Etherscan and Basescan) shows on wallets of exchanges, payment processors and custodians, and on customers' deposit addresses at exchanges, as an open copy of its label pages held them on 2026-09-25. Only tags that name a wallet are taken. Where an exchange also publishes the address itself, the tag named the same exchange in 79 of 79 cases; those addresses are left to the exchange's own pack. On Ethereum, 1607 more wallets carry the tag a sister explorer shows on the address's page for another chain: ordinary accounts that have signed on Ethereum, so held by the same key. Where both pages tag a wallet they name the same service in 841 of 846 cases, and where an exchange lists such an address itself, the same exchange in 165 of 165."
 category = "exchange"
 confidence = "medium"
 basis = "third_party"
@@ -71,6 +71,41 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Anycoin Direct"
+role = "tagged \"Anycoin Direct\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x3eebbebecde31d36d6aa7aa4fe2a06159119b659",
+]
+
+[[group]]
+entity = "Anycoin Direct"
+role = "tagged \"Anycoin Direct: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x2e9db1a176426062a546dbe7877e8a381f9a4171",
+]
+
+[[group]]
+entity = "AscendEX"
+role = "tagged \"AscendEX\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x4240781a9ebdb2eb14a183466e8820978b7da4e2",
+    "0x8fab0d3e5ee6ffdb73589c2c47dcd3802360694f",
+    "0x983873529f95132bd1812a3b52c98fb271d2f679",
+    "0xe5c186ce7ee210adfd297875d63e62527377e217",
+]
+
+[[group]]
+entity = "AscendEX"
+role = "tagged \"AscendEX: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x9715254754284a0b3e4c7bf8f57e790415041c1c",
+]
+
+[[group]]
 entity = "AscendEX"
 role = "tagged \"AscendEX: Deposit Funder\" by Etherscan"
 ethereum = [
@@ -86,10 +121,41 @@ ethereum = [
 ]
 
 [[group]]
+entity = "B2BinPay"
+category = "payment_processor"
+role = "tagged \"B2BinPay\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x0439812ac2f1b528071f9aab73c996c01e05139d",
+    "0x4e17e74db788f60dd16dd24bd222a05ba0ff0ade",
+    "0x832b52b8f40666f5c94b86ca7872b67045a7ddaf",
+    "0x849a02be4c2ec8bbd06052c5a0cd51147994ad96",
+    "0x9d77f034881121fe5915ba4088c556749de14ffc",
+    "0xa7fb5ca286fc3fd67525629048a4de3ba24cba2e",
+    "0xb2d513b9a54a999912a57b705bcadf7e71ed595c",
+]
+
+[[group]]
 entity = "BigONE"
 role = "tagged \"BigONE\" by Etherscan"
 ethereum = [
     "0x17bc58b788808dab201a9a90817ff3c168bf3d61",
+]
+
+[[group]]
+entity = "Bilaxy"
+role = "tagged \"Bilaxy\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0xd5000790f2378adb6efc7d4739308b67227e872a",
+]
+
+[[group]]
+entity = "Bilaxy"
+role = "tagged \"Bilaxy: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x4bb6e665e962ef2e0fd8400c43ebc7f9d2c24435",
 ]
 
 [[group]]
@@ -5125,6 +5191,60 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Binance"
+role = "tagged \"Binance\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x07b664c8af37eddaa7e3b6030ed1f494975e9dfb",
+    "0x1763f1a93815ee6e6bc3c4475d31cc9570716db2",
+    "0x294b9b133ca7bc8ed2cdd03ba661a4c6d3a834d9",
+    "0x3304e22ddaa22bcdc5fca2269b418046ae7b566a",
+    "0x3bce63c6c9abf7a47f52c9a3a7950867700b0158",
+    "0x4d072a68d0428a9a3054e03ad7ee61c557b537ab",
+    "0x5d7f34372fa8708e09689d400a613eee67f75543",
+    "0x7ab33ad1e91ddf6d5edf69a79d5d97a9c49015d4",
+    "0x7e278a68a35d76a7e4b2c9d8b778acd775c6d832",
+    "0x972bed5493f7e7bdc760265fbb4d8e73ea89e453",
+    "0xacd03d601e5bb1b275bb94076ff46ed9d753435a",
+    "0xb38e8c17e38363af6ebdcb3dae12e0243582891d",
+    "0xd9d93951896b4ef97d251334ef2a0e39f6f6d7d7",
+    "0xdee6238780f98c0ca2c2c28453149bea49a3abc9",
+    "0xe4b5b2667e049ac8c79ae6c5a7e3300815aa32be",
+    "0xe7804c37c13166ff0b37f5ae0bb07a3aebb6e245",
+    "0xf2de20dbf4b224af77aa4ff446f43318800bd6b4",
+    "0xfdd2ba77db02caa6a9869735dac577d809cadd11",
+]
+
+[[group]]
+entity = "Binance"
+role = "tagged \"Binance: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x15ece0d7de25436bcfcf3d62a9085ddc7838aee9",
+    "0x8f80c66c70cbc52009babb04c1cadf9b40109289",
+    "0x9430801ebaf509ad49202aabc5f5bc6fd8a3daf8",
+    "0x9cd1ac952951fe63c658589db0dde32fc55b815b",
+    "0xfe9cdb35f8c777e73ddd303efa4fdd7d6071b81f",
+]
+
+[[group]]
+entity = "Binance"
+role = "tagged \"Binance: Hot Wallet\" on its page for Avalanche and BNB Smart Chain and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and BNB Smart Chain and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x8894e0a0c962cb723c1976a4421c95949be2d4e3",
+    "0xbd612a3f30dca67bf60a39fd0d35e39b7ab80774",
+]
+
+[[group]]
+entity = "Bitbank"
+role = "tagged \"Bitbank\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0xef98b3ea352aac32d97ebd205519c070ea1c6492",
+]
+
+[[group]]
 entity = "Bitbank"
 role = "tagged \"Bitbank\" by Etherscan"
 ethereum = [
@@ -5137,11 +5257,31 @@ ethereum = [
 
 [[group]]
 entity = "Bitcoin Suisse"
+role = "tagged \"Bitcoin Suisse\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x4ebf51689228236ec55bcafef9d79663992a7fb6",
+    "0x821a08770c428fb15b49f562f606f209de535e80",
+    "0xc3ecba28af450e2ed469164766751130d93ecc36",
+    "0xdf552a7eadf42b5be39e71bfc662f1c39440e548",
+    "0xe20c0178c91050155f461685c24db0c0276c94b6",
+]
+
+[[group]]
+entity = "Bitcoin Suisse"
 role = "tagged \"Bitcoin Suisse\" by Etherscan"
 ethereum = [
     "0x31dff0cf605f9719b9171f6049150595cc1240f1",
     "0x3f262579e4332e1be2722684eaa1c1b111f7a8d8",
     "0x7b4576d06d0ce1f83f9a9b76bf8077bffd34fcb1",
+]
+
+[[group]]
+entity = "Bitfinex"
+role = "tagged \"Bitfinex\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x2a7f8fa32012ba83e77afa782fbc9267ab0967d5",
 ]
 
 [[group]]
@@ -5162,6 +5302,16 @@ entity = "Bitfinex"
 role = "tagged \"Bitfinex: Cold Storage\" by Etherscan"
 ethereum = [
     "0xf4b51b14b9ee30dc37ec970b50a486f37686e2a8",
+]
+
+[[group]]
+entity = "bitFlyer"
+role = "tagged \"bitFlyer\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x53c3584fb8867ed931917891d037f88af0218cc2",
+    "0x94c642fe0a4a6b0a993e4024ab8fd634a6f06de4",
+    "0xde04b56bb4d775ed648946276cccf2470e75be0a",
 ]
 
 [[group]]
@@ -24223,6 +24373,15 @@ ethereum = [
 
 [[group]]
 entity = "Bitget"
+role = "tagged \"Bitget\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0xbff5092f83bd810e0926068b89633bf66eaa037b",
+    "0xffa8db7b38579e6a2d14f9b347a9ace4d044cd54",
+]
+
+[[group]]
+entity = "Bitget"
 role = "tagged \"Bitget\" by Etherscan"
 ethereum = [
     "0x0639556f03714a74a5feeaf5736a4a64ff70d206",
@@ -24258,6 +24417,482 @@ ethereum = [
     "0xe2b406ec9227143a8830229eeb3eb6e24b5c60be",
     "0xe6a421f24d330967a3af2f4cdb5c34067e7e4d75",
     "0xf646d9b7d20babe204a89235774248ba18086dae",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "tagged \"Bithumb\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x0016c0d0343e8f2c3a7b6a51606b84b1545ec606",
+    "0x0052e0d92ea52580155e83b97ea57f7d093a192b",
+    "0x00f7cb1c6fea00c864392ad9d9c3e06fb175c2a7",
+    "0x0100b755fdfca195c3ac29fbdb567d92b952456d",
+    "0x0116e0f4e82e65b219ba2b53a622847af97ddcb7",
+    "0x014dcec5d0a124ed7de2ca305cd7157502806c93",
+    "0x01cc0c6c6c57707f89ab0c9a0c22139c501ffba5",
+    "0x025bc0c05c939bce0f738856e50f6ec07e9d1d49",
+    "0x025e7b3e7a24fc52d42d3de6b1e5eef0b656bcbd",
+    "0x02b95511fd25c71a5bf6ceae9a1b60167bf89e92",
+    "0x0402410477a03f05124dc1f82c75c8ec0ba9814f",
+    "0x0569439cebec7199149be90e2148ea1a9e898be8",
+    "0x05d3c095a58b0327f9c0ba8889a1e05432de6081",
+    "0x06b93279249ec9c4e3d36f6e38d74a2744e618af",
+    "0x06e11d8ef805f23c92e3ff02f061600139b2a5ea",
+    "0x0781dcbe84e92a321a95fa539f00efbd2358353d",
+    "0x07a98956df1b3a555f8f8408e280d6342451daaa",
+    "0x07c0788c6056b84ca27452108ada8ed4c54ba705",
+    "0x08b3b045da47c82585ae80fba9e4cab45e452354",
+    "0x08f14cfcc8f0b67bfac70d3f93623775577e0909",
+    "0x0a6347c319a00762eb69e438dc6256b1d2c60556",
+    "0x0bbdc1bf83cf32cd19ca56fba7adc327c2c51e5d",
+    "0x0bd4475fbc4309f27a49b323625126ffefd70029",
+    "0x0c03c24aea723972c0717d47ac1bc6c2fdde79dc",
+    "0x0e376350f2af39bdccbea79afbc81d3bcff04f29",
+    "0x0eec9ba7a7b670509d883625065452e7bf3d08b1",
+    "0x0f0a727298dc31ede3ebbdd8973d6c46f7b6a1d8",
+    "0x0f863d0bbc760d7ef8d47c43639c13fc4b0f2e04",
+    "0x10463e7fcff26639920e965e1c5c1a6ce0201faa",
+    "0x106c41d1c1965189a85a13d34dbdbaff70834db5",
+    "0x123bc014d05509959e2bd78500c6ecd888874854",
+    "0x128519584bec3b6b0c63dfa3975c9a7eb6fea5e4",
+    "0x12ec8a04124fa099448babab2f5346253740ba75",
+    "0x1350584e538781fafd7850f9f95a5a15eb300653",
+    "0x13b1f674fe68ad43a3fb8c6d9605799f2c2fafd6",
+    "0x1437036c9e6f7e9e26901e6bf8916c8cbd63f04d",
+    "0x143bba444c1384c1784a8cb00e924aca1a1f4637",
+    "0x158330bdbe0b2f5e269cecee2d9c9d4b337d5497",
+    "0x164dd100ff7f16b1e9ecbd027bf3a78bbcb92d18",
+    "0x16e97c8eca30d8f20d7c491c437aeecba78df9b4",
+    "0x16eb215495fd695b595b2416433d7df1c4da04ec",
+    "0x176906f0bee543e5ef287436827d04be134fc722",
+    "0x178999825299b432fd57b984f52eb027cd08f7f4",
+    "0x17a242944ff9a4aff9a24abad4b038019d65d118",
+    "0x17a55c64a515a4a299a5124d9eb70367b974dfb3",
+    "0x182b2ad652b11cf6bd03110bfe77d4dc2580285a",
+    "0x1861ecedd4d4e26d198695fa80949f585b955fc3",
+    "0x18623b12230e0b11b6cced686f59762ba052c5dc",
+    "0x1a94e5bfed5d301cf70449f78bf43150934b0eb3",
+    "0x1aabda2551c0b062f61ed57f103e0385ec051065",
+    "0x1ab8e89ae8df5a3e9a1b681b5a655aa638b1607c",
+    "0x1b1318c3ec104799de21e4ce2284c3de52a1e452",
+    "0x1b289df891929f7a9a5d69b5fe1250501dfef435",
+    "0x1c81d769f4ec2e2f73470e10de4aea55940a32a8",
+    "0x1ded2b871df60c8c369250f4fe5c77797c63d25c",
+    "0x1e9472c79fdc80901bbec9f38828a680eeecf476",
+    "0x1eb1c3e0f81afab04d60c0acc9dfac2af550d410",
+    "0x1f0a1d28766ded60ed16fde480e7abe68eb678c8",
+    "0x1f8bb0933147a92f6526e8e27d10b99dfa869280",
+    "0x20c9ca0edc13f4e28a469ca7fb7b1f76da058b0a",
+    "0x2220e4cf9259b593fd9df160058c2af3454245e1",
+    "0x2226f424ff9e018a126e40d4e390da6f6c69742c",
+    "0x223683a91ac37d1298e404640c83c964258422dd",
+    "0x22b84d5ffea8b801c0422afe752377a64aa738c2",
+    "0x23731b08a78c9b3579bdd3ddf39e1a73462ee1b1",
+    "0x23c49601e5ed926919b9273a13dffa81979d617a",
+    "0x2408d12d288865c58f160a15b491aa5b64643f95",
+    "0x24434ebf296c2f9cd59b14412aae5c4ca1d5aad2",
+    "0x251c0de47b181f392698a5e0390eff3c9686bb30",
+    "0x2546564d2a6edc20ec307ea8d74b166ef91f79af",
+    "0x25eab4edb9746a1c52ecae71bbd5205556227958",
+    "0x266c0a91c23b8d1e65540f7dce8f2a4941c129db",
+    "0x26bc3d0bb634e242359849fe257a4cf76444d504",
+    "0x26f7f51a4dd03cd989dbcab4ffc8d56b1f96cc51",
+    "0x28395f207ca3a0934324f63e5b731b9f785feba0",
+    "0x2853fe9619597bc4e3a589ef797d0f09d45c1f16",
+    "0x289c7c531436d48383b2e8344e8b1f093a378e13",
+    "0x28c0bb0b86b541df7aa0a1505622fe8eb3c3a604",
+    "0x28cea80c34396d0c4f3e1a3c5cbda49a6c3afa90",
+    "0x28d3220ebd66ac526f6e72a3412f29a7eed753b0",
+    "0x290158cf3a4974e5de4b9fb765531750c89f005e",
+    "0x2943e66ea4b10c5cfaaa1eb2c32910a74dfd4491",
+    "0x29b3f20da51d077780fe49082ec916bcd54b652a",
+    "0x2a0ddd8bb7595580344ed609b0293ba7944ff9e7",
+    "0x2a0fc49edd83181e548454ce659152c68af95ea7",
+    "0x2b66b43a6e31e9828536a9d1baa5fe0fac59e023",
+    "0x2ba094d1a26d39edfb404d5c55801a845f385fdd",
+    "0x2c2ffc440f1414bfac7b75068600db9179faf6bc",
+    "0x2c83a61b6450040c60c5b640d0c05f9effa77d4f",
+    "0x2cde81f6662935b77f91e5aaa5f4606344bf755b",
+    "0x2cf451e6856d9b8f04ff57b9100da5ae4923a6ce",
+    "0x2d942b84e52cdd67714779db54ef05970ddfa1bb",
+    "0x2ec0376324bb135cb146db25b54b03b93f75bdad",
+    "0x2ed6e641fe3b510571ba5ab42a646ac54ae073db",
+    "0x2f41ea745c67724fdc65ff909318edeb73cfd6e7",
+    "0x2fc6961b83192cf237dc6f6bdb387ab3134bcc5e",
+    "0x2fffb384d9bfb5f824958503b60d0d5962b080ce",
+    "0x310983cc148696430326180c6b6e6b98e5e5958a",
+    "0x311bb43fff9db87332c3b1b2f5695ce1e19d1300",
+    "0x3154f72f0a0b9023f1c18505c2b73f9cd1990cae",
+    "0x316378331e4e209f684d5feaab5a2412cdfe9206",
+    "0x322bf705ebebcdf1fc79ce59e07954e339b0152c",
+    "0x329229323ed29b524bafca68103a4910b6562306",
+    "0x32aaee6c7b416b46804b0f07b8225d87c768b581",
+    "0x32e761e51ec7e9a18fb9a30f349f402e0fb6c3d1",
+    "0x33a96bbc30381bd4e2ef802a6db278a266b04266",
+    "0x3513779d69ee4d1c063a229563c1063172cd47f8",
+    "0x352cb43e1ad312c8ecef7d1756ddec7f11aefaa3",
+    "0x36014fbe13fed6dbb2e24b85c0c2fa9d6b7863a4",
+    "0x37bce0e4f4d36b77b890581b88fd867a472d059e",
+    "0x3917ee024e689264c6617c6dad3f04402f687309",
+    "0x39244f3f90b2f67bf2f94d15ae071e128615679d",
+    "0x3a3494439f71e6968d4f517ef7ad08204c56eab2",
+    "0x3a44d5263a0c6dcc33537c014304cc9f1c511146",
+    "0x3abf6ea7f57bcd2578f33f5b3e75335e8455fd11",
+    "0x3cb6e6d75b81098428c89109c39e6c69f50843b0",
+    "0x3d7fa68469da832a7cb4ed80c9ed26584e0e1aa2",
+    "0x3d98c2bc991843710cc9746dcf838ba0c6d15d48",
+    "0x3f2d3d57895dc6c66fe7d8bb46a10f155e6b8c65",
+    "0x3f59b1c55d8974d30fe56068333630008a5edfbc",
+    "0x409e090f6256f6761f28ec41dbf156663bd73237",
+    "0x4290c5272d46f564ff585c6579bc536f8b13df67",
+    "0x42919d4f57f52b61ac749e61a8838efdfced0e8c",
+    "0x42fb3575f8a9f54b931fa9373d82702448088562",
+    "0x4301e505a1d34641c18955a39bab91875abc6ae1",
+    "0x431730b984520e480d2d7dfc4b056ea575d34c77",
+    "0x436aa7057c2f4a1694caec54842521cef26ed315",
+    "0x43cacb5e80416a4e130dbcda442a9e82cd498ba1",
+    "0x43f4ecbce3bac1050b12d539e31bb46dc91530c8",
+    "0x43fddf6aa37848e87bb176407dafef2b8ca20a8a",
+    "0x441814f5c48903c26656a2ff6766ad6a211ae031",
+    "0x44846f7117c600029cc4f7955b3d99440c2eab7c",
+    "0x449f07bab341b43834d8f883ebed035a732425ae",
+    "0x4511d18987b059ef940764ff85cde2a8841026f3",
+    "0x4680900fb91164ee22b9e8f7c66efc79d7c4e1f9",
+    "0x46b730ff07fd26f4eccae41704ad8cc2203c15a9",
+    "0x479257509888ef95c0706207a56ca4075abf4a62",
+    "0x47b0bb2571ff5fb22a4f8323a0fc9f52eae75706",
+    "0x4855b4b2361ffeb65c52d14ce74156c7e40cb481",
+    "0x498697892fd0e5e3a16bd40d7bf2644f33cbbbd4",
+    "0x49c6ae97052d6d24e9a58f7c6bad5e7267e202e5",
+    "0x49e53aa9935d86090dfd160d4a7c8b4e21bcba3e",
+    "0x49fb40a3c9172cf304c369d1c82197cc786f62d5",
+    "0x4a49700676ca4649c2c2631f771198fcb3abb438",
+    "0x4ac3a4f7a22429269d9d65efa747dec99623c05e",
+    "0x4cc35b06d2a85b85b4670c07311f30e9fa37bb77",
+    "0x4ceab31f864f9da3f8fbb572610de26febad04e4",
+    "0x4d62ab4e906c9e2474af3a2e1a7f4087618a48bd",
+    "0x4db9632532ad95b7c3a041397255341644b62905",
+    "0x4e90cf836ccfe215b4793dea9b19ecfc0b3fc615",
+    "0x4fd754edd8ad713fc4a6d500c17b99f8f1349e38",
+    "0x501df67d90246da512d358badb6afffd061e5f6c",
+    "0x501f154214da386c393e4b70cb085059676cd25b",
+    "0x50260de69a417e8e5400ac186c19d7d69be8f705",
+    "0x50b469999db025cf798f525434ddf62ee459be03",
+    "0x5168c3903300a79961d08fe6633cbe0676ae5d31",
+    "0x51a078232d65f56bda706ecff9d799d5bf9154f8",
+    "0x51b73dd023d6c889e708988e1f9949597b3714f2",
+    "0x51bc4ff2d8245b2702a1f5c0922876291154da6c",
+    "0x51cf85376ef6428a641d2de42142e3156ac71f46",
+    "0x51d34060fc9c650e1c3e580865d4d1f086e84322",
+    "0x524049e4a64dd53a8c504328fa8e44007e5497d8",
+    "0x533689508b49d3556aac5d998d3d2a12ab19ed0f",
+    "0x5432e78615b96c1dcc19d3ce68d01acb93edc54a",
+    "0x545c72c89d2432d52652c823edb395dc415bbd8d",
+    "0x54cc7ebd646bdd68aa6b81e573172a5b709dc79d",
+    "0x54d1774631980b22c85f13bfaf2f45291b22cbf9",
+    "0x5534e885f69fe3bb97222d0e50093221cdb6b8d8",
+    "0x55b19810880490beccc9a7de45079c4f71bb2ee6",
+    "0x55e69c5272d1dba99d85f053d21fb53728b27f75",
+    "0x562b851334ebda5359a972fa2ad2d4af12dc5b28",
+    "0x573551e765e1b90d5db1a19a036a9e6df5380b27",
+    "0x57d7424f5fe7d1fd52d75fa0cdf36066c45feafa",
+    "0x5895942d5226d48f949e4039b42c62393a226c89",
+    "0x58e7b0ea1bb75c2f25bac91f33c5186041a1d705",
+    "0x59723c4021103ed128981bd8467121c93b8256ae",
+    "0x5af7548324ead48bfa30415db6586c29dea137d9",
+    "0x5b11944cd309c4c4cac8251d821882c44b748b48",
+    "0x5b567d1426d74afdf001c4cb7bcabaee31b8f6d7",
+    "0x5c096943c87d74d2958980f6d1b5159aa295d630",
+    "0x5df3908f360a40d91b73e3e0a7f30b52c2c8411e",
+    "0x5e13803e4adcf60c1eecc5215f3ab6e43f3f2b92",
+    "0x5e84916278a627db42e06fa653d2d3faf000c04a",
+    "0x5ee8dd3eefd8dbe1b019e312bce563ff6d7d039e",
+    "0x5f01171c372649c598f5ba9b14f46b32ea2a76d3",
+    "0x5f2b9cef416dc2b4438f5d4c175b6d22aeb8164f",
+    "0x5f86cbd803ec448e2f14aa0369073c5730c2ef41",
+    "0x5f8885c741a7b4f564d0be2a179b70f3ab3ef6c2",
+    "0x5f99e419e477dcecf580e6fc375674fa555beac8",
+    "0x613ddb2371e30c5de7a38f87acdb6a39bfa4444d",
+    "0x614ff926dd0c351654265183b834acbbb14f52a4",
+    "0x6164406bdcc2bddf39142e1b794849bb94d79283",
+    "0x61811fb73ae3365043f26d25a0a89c7954afe643",
+    "0x61f1ad33104d399c60a70f0896a11da1a3d1d151",
+    "0x61f90d2b08d879cf24081024fb61880d27ed8c69",
+    "0x62cdf0e5e5f0fc3abb124f25ad41c9bf84fec4cf",
+    "0x647361050f6fef5c9265854319567d6a46dff91c",
+    "0x653bbbf23b8642c05152d7d0a0fb6b4101d19d87",
+    "0x657137744ffad35d6742df22497fc41fd10c8f72",
+    "0x65ce97afdec8c1e20e311ea9e13121ce9029c8b7",
+    "0x6672fda2343cfe902df9a6895a5264017b2ac80c",
+    "0x66be099888fbe737a8053deb6a39385874608073",
+    "0x66cd70d9ef25993ba22dcb073b40bcac64734aa8",
+    "0x67cdacacc9342b2f279333bccf48880f37cd4a69",
+    "0x6805e2007e690ac914c639ea90b1901030dc436c",
+    "0x688e7a9302c6f2b605b48066324c1cf1b48ad440",
+    "0x6899398c0b6190a3261a65c6773dcea507e5298b",
+    "0x697a6ce57fc39c5e9fba6d9521da56f547665354",
+    "0x69a1b14b290feb27425b849d03a6bf33eda2fa71",
+    "0x69ef4e8a1cd21ce860bc8f3ba00b37f8fa50adce",
+    "0x6a746dcccee33c94000547bd0051c55df703ad36",
+    "0x6ad16ae71f68814073e2bcb68780ac0337c40fd3",
+    "0x6beb0aff1c925e588ac3e5e83241277b8dc7a5f8",
+    "0x6bf95ae53500c3c9ed6e6413d9e67d682d09d06d",
+    "0x6d97b2607878f55fc72485be5b73bb6dbbeb808b",
+    "0x6dc5c694c44ad7ccfbbe1dbbdbfbd25dcedc080e",
+    "0x6eb80a5583c76dd1b131a912a593fc74ce9629b8",
+    "0x70797fdfa56c1017219ea815a57cb34e0f75c44c",
+    "0x70c97b7aa0100776aef41ca1a34645a8c3529f29",
+    "0x70cc1eee4bb9fcbb050c797cc9fd65d1ec1dfa22",
+    "0x7311ec0ce32aac8afe993c17bf3187d9d4eaaefe",
+    "0x7344bc430113271c36ae2bfd48780b7b16d600be",
+    "0x747607f04a54eecfdf81528884dfeea08380bbd5",
+    "0x749d9120ac151985184cb7c62ef608eaab1c8e07",
+    "0x749df1acbe93092ae9095884c09a9ecfa112ea18",
+    "0x74be0cf1c9972c00ed4ef290e0e5bcfd18873f13",
+    "0x75252a69676c2472edf9974476e9c636ca7a8af1",
+    "0x7543be1bb5da0080c8b31affde4042674ef6c234",
+    "0x7549884c00e3463947210dc3c726255fbe443145",
+    "0x75e9b8903c8ee0b01968d4fb6e8f3ce186a68b3c",
+    "0x7620be2aeb50c99a0c766c80315e4fb9f05a9724",
+    "0x7657c3f585bcf54e1d411ea2850a5d297129fe0a",
+    "0x76aa9e72b59750bf242bd1d10b6195303f712dc0",
+    "0x76f3cf8d1b1335bfccc89ea81ab761ebe34db810",
+    "0x771a2da83236a230c15ce3eb07be4de7164e3cff",
+    "0x776b155406e8dcb0e1fe2265ce081b427ee7d7cc",
+    "0x777ab3d1b2e087ce72b03595ece68b5601ea267b",
+    "0x78a6d5fe436a1ccf297822bb619b8eab8f82cf8a",
+    "0x78ab9bf80571272da06f4107ad28194ee463b0f9",
+    "0x791f5843271354e195c4dce87a1c0c63684bad7b",
+    "0x7ab0a00f34d575ae535d9d1e45950aff6f5f63e0",
+    "0x7b5a8d2844d5bdfd51d36732b2cdd852c87f73b1",
+    "0x7b6054d691857f28afc33accc2d7565af44c25f0",
+    "0x7be98e1d8f29d23338e61694007d50d67144c7ef",
+    "0x7d6b51dd2c27c36c20212293845346f4df89a1dd",
+    "0x7d96d2488402ded8e8f66b3f251b68258fcd42c3",
+    "0x7dffbfef028e9cae39304cf5422f63f49798d473",
+    "0x7f48d784f23149f9c5ef0e77a4b0ba926d1ee491",
+    "0x7f5c1d80db5198bff154e712ac1bb49fb8ef652f",
+    "0x7f9156b15d3f90d382dd9931bbb4cd7521056567",
+    "0x7fe6e8e00e50cefd6f2b05bf0ea9dc058d834c92",
+    "0x7fff0fc1fdc00d8b545bc3bf34237a0ff85550f4",
+    "0x80db079359286b770d6d1082f3b93fe9d169dcdc",
+    "0x80f6010a95a118b76b9fcead74f2db0272d6668e",
+    "0x80fc4c7ac05acb0c2b05866f43ce929a356ed49e",
+    "0x8125933e5d2ec1ca4c3fc338e7cdff76fab659f2",
+    "0x818526b6796297e80c65248c7336e78f1bec38e9",
+    "0x838f176d94990e06af9b57e470047f9978403195",
+    "0x848a7219f335083f0112679cbcabd8100d428757",
+    "0x84d74f2115c1fdc48da6368426d9f033bed75405",
+    "0x8573a502a2961b1837289c6f3e7d8e738b5189ac",
+    "0x8804a4cfcb84ab783d055da9960844738c9dac1c",
+    "0x885e84b7d671475dc3b5f90c5ea9ff2e9a035540",
+    "0x88ea004b6b3d7506286f7fbd4ee87b2452f6822a",
+    "0x89c905a63457dbbbb1e8551b0f25174bb9aad748",
+    "0x89cfdc34f61b8cdfe92fb90fe4e470a0d145c46e",
+    "0x89d647b1a87a6f61340b25350baa0f4ffe469942",
+    "0x8ccc21614035cd27e3fe0f7877f59a11c8900a19",
+    "0x8d04da44154f14cc0404cbee59bb75f29c8fa176",
+    "0x8d9dfc11ecc74cae1c4118cc1e9077f42e8c3df4",
+    "0x8dc7e2ff2c648ee0c29b5e9e0de8ef28728c1edd",
+    "0x8fcab1b9c72fcfaf1c1fa80184a6df08e7a9f486",
+    "0x902dcb971306756ed515abd3304612309b2aad10",
+    "0x90c8161ade96fc4c11295d012a20bdfd88eb039f",
+    "0x92045fd93e6152d7cee8a6844492e7953a3940d4",
+    "0x92816c08590c61110ad486c764de3faa1751d79b",
+    "0x928b5f4b66537b66777049ab700f8775b2bac2bd",
+    "0x92952992339e25dc6a319b34a3bb0673cdc93923",
+    "0x929c9864e52e40b5d9866961f0c16a58026cebbd",
+    "0x92a9c746debc9e1a9f5a6b10335d6c3d0211e78e",
+    "0x94278cbc4cb0c15ad23084502db7e6154eaf9b0d",
+    "0x95150288823135998db957e5364392282081e609",
+    "0x95637d07c46be50d1499a4042fdf3811e8077a1c",
+    "0x9664136fcd0ad5a09e49eaac2daa42fa55551c84",
+    "0x96b1392f2e9e6849b8598d51f0861ade4fda2885",
+    "0x96e6d4e67d36408c12c86655108e4b2eba52fd17",
+    "0x97122ddca38c29b7653d52b07998d06a7128fa0b",
+    "0x9778438a50af7d51ea351a367c6526f46fa4e0b1",
+    "0x977e00a35dce1548e0c6935d180c0493d013d52e",
+    "0x979d08767aee8bce351be64cfec646bf92293674",
+    "0x9836b9971a5a44070eccd7a30dc49b1d8a816333",
+    "0x98a84d0df4455082d8c26b8c716f6d6b7ace21d4",
+    "0x997e5f74f4c398a804a4a0ad1946dc8c95870c1e",
+    "0x9999d626007243a39d4774507fc3468aca15d321",
+    "0x999eff5a6e4584c6b73b207b012cf964385c8ec2",
+    "0x99cd2065b34f3c85b5b1debf8567e7f9ef4794d6",
+    "0x9b18e3fdba2dc8789bd2f9c6e92f65a2f8027ab8",
+    "0x9da2fbbf9171ee6617320db259839545e88a0fec",
+    "0x9e336b34bfa786ae0c56a776e13fb85a7e0cb234",
+    "0x9e9c4114c6feb14ad550cfeadc5c0364db4228f8",
+    "0x9ee3d7bd5465988e6c66398fae72a266e132da8b",
+    "0x9f85b1341abd84844da78370a7d04f812e6c25ba",
+    "0x9f85c654e7819546afda3df2ed3c5e8c423b31c0",
+    "0xa0db4a41949fd7c8a6528e645bc40e726d3ffe53",
+    "0xa17b4c8e0c153178ddc99c210e2b02d6eea91380",
+    "0xa2297dc881d9d5fbf988cca7fe692ab4c4c9f1d4",
+    "0xa2d568e8b555ca6cdda9fa90673dcb30939637d8",
+    "0xa2f02e081579d7fcbc257c96ccbadae4931f938d",
+    "0xa315ca75ec0b6d613f4a7ed25f8c4c55db22e0e7",
+    "0xa36a9867fb26c9650b1ddda645b827f80fd7a9d1",
+    "0xa395215984fca0c44089975408a11f86b8290857",
+    "0xa3b408eaedc966dd31b23057b67e1cd6d16fb695",
+    "0xa5d2ae589b4bf2c3a54987791f64402d6d18c1d1",
+    "0xa63eace47618b9677261b09b32e3ca2b5c0a0182",
+    "0xa7060aece919e4b7d9928b8418a9d30731471fa9",
+    "0xa756d3499f50b245f22719a6f21b5ceb46b913ef",
+    "0xa82bdc6e840d2512db19ed1d55d8cbe82cbe993b",
+    "0xa88bb1ad86b48e6e75eaeaa4ae23ff52b8377eda",
+    "0xa91a72e7508904d264c3cba16ecefe7cc7672585",
+    "0xa9616eb2c21f54ee219a56733ea80656c99c323e",
+    "0xa9a373c06856ed443cbd453f20656b16faa1a88c",
+    "0xaa4c3eea54567a82e8c50dec25eb9f4beec02696",
+    "0xaa9789268decdd4f51c32f3ebbe327a64a2b2bfc",
+    "0xaa97934f7fef8f5e153fd78cb16125f53d39310c",
+    "0xab5c8ab62a477c4b344d4c5e995b0112a3b14e64",
+    "0xabc5e8ff2434193cd85bc2f67dc8537e0c76e575",
+    "0xac8b63891325b295ded1debb3c38a2d3e1aa7012",
+    "0xae0c364acb9b105766fea91cfa5aaea31a1821c1",
+    "0xae3f48beb706a106298b08d2aa210dad4ba5357b",
+    "0xaeeef07f5547e4fa11c7529b99c7a5a12fc834c3",
+    "0xafbb5d191b143ee2835a37552116e984a6efc15a",
+    "0xb0415c62f5491db58c4b9c2e36409a6aa3ad637b",
+    "0xb08f3dc596fe40be860cee549b5c0a2f61de9f9f",
+    "0xb13135da9aa4d4bb1ab7be6f57a0fb68cdffbbbc",
+    "0xb1b8b43c9830242d06daa80f21433ab2616e8eb0",
+    "0xb2fb7d6999a23398971759b7dab949a4c5d7f677",
+    "0xb466fb15a250ff3fc9e2f97be6d32d31fdd1c52f",
+    "0xb4f256bc83022a5816c8dccdd393585b8a2c1be6",
+    "0xb5131089dfdc413a81c0ad4b3f9ed139bed5a7f2",
+    "0xb62731bbf15e1b31e111a5425d84a8aae3a4e0df",
+    "0xb73c2c660111eefa9fbd0a3efc63cb6de67dc8ee",
+    "0xb7ba288083cbc5c1034e1e821ab1229cd6bdf40d",
+    "0xb986b889d1de3ba7fe8c7a198e99573bedd612fe",
+    "0xba0a2750651ccba751d77467997f090ee4aa66e2",
+    "0xba49daa1a27824795bc52aeb8a305f51963b6271",
+    "0xba835e583e547d29ba293564d7a3babad719eb38",
+    "0xbae6feccd7194aedf20a3485b78dd77b977d5c3a",
+    "0xbb834748dd0fffc927fef223195703d39b862eb8",
+    "0xbe7e7aa36873e55c3cb8cfeca06135498b95dc7c",
+    "0xbef89f2cc3c1fa89d1929d10c2421caea3d793cc",
+    "0xbf539ae044669fcfdea3be1586e9bc7a8f0fd446",
+    "0xbf6295c3397ee37eb363071a05e9c63b7c5a1cf5",
+    "0xbf95fce17f49993ddbcf1c876eec2000a85519b4",
+    "0xbfdadd7d55feeffb5a43617bd837a9e8092f5eac",
+    "0xc03498cfcdb97aa2cf8e5939d7297c4496f4ee91",
+    "0xc080fee1b31cd0987fb40fd66af50dc75654dcd3",
+    "0xc0ee0bbcbf8b75134c53ac8e2e501b103059576e",
+    "0xc257274276a4e539741ca11b590b9447b26a8051",
+    "0xc28e2ff76e9384a116e285a686dd781a2c955f46",
+    "0xc2d1b078f122c60a02c5304b437fbfd92bdb647d",
+    "0xc2db2e30bf92397e5abaf0254177a7ba12da8eea",
+    "0xc460a953fadd4ca6f3888f93dff9dd6dadc99fc1",
+    "0xc4643a1fc5b7ae2d6baf26f871e7046a383d3e93",
+    "0xc55192a6c1d066b4cf4d9b70170897f124cbf664",
+    "0xc671b05671a7cd3080c6ceae79d284bdde0ef271",
+    "0xc70c1a16957cffe10f2ad3170b4a40d8426f7abe",
+    "0xc719fa9d2c4727e1bbb2f2941cfb1cffa24f23db",
+    "0xc7bc2c957a6465332135ea14518df766a476a1c3",
+    "0xc837aa0770eb5131c48549da6599fa8d61130e43",
+    "0xc914c42a626b9f8f6a4cd830c4129131894f9a58",
+    "0xc9b84901ad3a6d8c3b844b120949b3def79f27a8",
+    "0xca32d3637af9f06a816fd9f45bcac79b5c2f61ed",
+    "0xca5fef2a6ddff242f602a644ecc00ab42ffbbc26",
+    "0xcac918aa18872e4b5f6aaf01bf8364103f32065b",
+    "0xcb0238d7240981e7fc54cd5361a94ee3167e781c",
+    "0xcc2a61901cb2a11e0d3348b578a3e6e551b1b50e",
+    "0xcc41a265fa17969dd5deb5aa1f2afee4d2ad70c4",
+    "0xcc68fa9f3ddefc3f86307389d3efb146651cc03f",
+    "0xccfd27c31b3b1086ecc1ed4dd9088181db8357a1",
+    "0xcd10a936d5fe817f882d4f2c5f297ba9f694dacf",
+    "0xcda35f9119f83ca5a1de30288158b7ad2ee26f8e",
+    "0xcdd91d84e48b14d008d86de73dd6c58000261c84",
+    "0xce3c1e1b7d2f336a3e909c9e9bdde0f831886327",
+    "0xce963274a14920e9eb1f3142347ef0fc25dda111",
+    "0xd11b6d3a2c8a18c2330f4de6b88cefb89414fd51",
+    "0xd186409f8181608bb482332dc5dcbb191b3f69e3",
+    "0xd265a63806064885acb25e99ccbb76a3e7c96f4f",
+    "0xd26c2ac31f0daf70d90625218bcaf5a0cf183e2b",
+    "0xd28a925142fe871254f2f351b533cd73650aeb0c",
+    "0xd341dd814eb0937caf3517ff2203c6d26f306898",
+    "0xd45e453aefa9a34ad5e535bb68809bcb7ce2df04",
+    "0xd5a11a51fd0cda5f119b78d87eaeaa970d77c55e",
+    "0xd72d4d31087092a6eb83097428ddfdf29a59d712",
+    "0xd874e6bc44ff1fab6d0db8e7c347201834a35628",
+    "0xdab90fdf9dcbcd009e0caf51a11af6b5dafc1bf3",
+    "0xdaf01f6d502b4e7476b85bab0effd92b79f1c8cf",
+    "0xdb3a0dee0c2429f779f6493f966431cb7ea0b00f",
+    "0xdbb1ceb0250ed3d72862e6009806b5e2f6d75068",
+    "0xdbb53a6ef7afe05b7b009624fd6101333367372f",
+    "0xdc08ba458cd177e34fd5dd41a8026efd23bf6a29",
+    "0xddd6992cf0afa6bbeaf179113c580b72760d4cfc",
+    "0xde6ec72afc57a2cb554a11833235a87f54347592",
+    "0xdeaab8a5d77e4d450fd4a80ed2721652fda2aeb5",
+    "0xdec87ed2dcdf63043917df0712a5f8866e12cc24",
+    "0xdf62c06444a100b27ff067a7c965712a2368187f",
+    "0xe08de1b8154b482d7fe894478d2cb34a27d73030",
+    "0xe174c389249b0e3a4ec84d2a5667aa4920cb77de",
+    "0xe19b501cc89c6c963241b59a2c003aa316f1d3d2",
+    "0xe1d5ecf54b597e55e47f2b5eea3b237c5dc46bd3",
+    "0xe1e9acfd1b2370c1830c9843391ed0f4ca7be650",
+    "0xe320d449f11560ed9ff917799cb7cf10ffd7d6ba",
+    "0xe34fdb42c94c47e9f4447bb9ce49ff8700e8410c",
+    "0xe41a6e45784210786f3ac5ab9dc86939da120bf7",
+    "0xe429ad43f586bcbc07fde34c351e2db3aa6cf494",
+    "0xe4a2ea2e23eeef5fd4c6221506f3209ad5665138",
+    "0xe4abede9a1898b3ad860630bb98abb05677927d2",
+    "0xe598fa46b09ad4af90b23d60c817d83c99879f01",
+    "0xe65e21a72e74cd8d5e91ae6cccb0ece13262d4de",
+    "0xe6724c2ab8d0fe5784e72a4b8b2ee10b3de7e997",
+    "0xe759346c945381eef375fb6029360029a355340e",
+    "0xe7c3cdcea836e7e6a079074a43b324e00bae3580",
+    "0xe807a96916049ab99c2b829a11cb94bd2f485db9",
+    "0xeb8ee0503e0301720eb7616e0897f8ecdf751fc3",
+    "0xef978f507ec75fc2736852f66698ad48644b84c9",
+    "0xefb2e870b14d7e555a31b392541acf002dae6ae9",
+    "0xeffa447f8051a788297167e417a55f40f3a63bc3",
+    "0xf0550eb95352a577e275413693570e07c48158e5",
+    "0xf0b1ecfee4bce443931ad9ba4121ccadbd85a0bc",
+    "0xf18f6b0bc2f74763564869d3a1303970712906ec",
+    "0xf1b3a1a9042cfb764b824dae04a70e5a486f47b1",
+    "0xf1bafefded83fe7d2b754b3393445d01a7d3573b",
+    "0xf21ede4f46777d92b6786ba12f2ba77745da8b27",
+    "0xf2b86a4b2f4bf208aedab9ad51ebb9f777970577",
+    "0xf3330332f5224065d4da8b7019a726a1bf517f56",
+    "0xf4b9ed39dd183504252ee5995c58dac8197fa12d",
+    "0xf4c6dd29dbc806325fa65da4be9503e000af4a9e",
+    "0xf50c24849fd205936d114497853a2cf1a6d78dcb",
+    "0xf545111f268da07439550344d668ab272986778f",
+    "0xf5ef40b44dd81fb9f1f6fa0b904bea5e43cfa3df",
+    "0xf6f8aae5e5c3b2dd2366a7c597d2bd01a830619b",
+    "0xf7004a0e04fee539e089194f7fd94b6a89d5c40e",
+    "0xf76074d0eb4e3fd530bca58b92941758148d53a9",
+    "0xf8c34d3d450676fc356543d56b13c548f68f3e0d",
+    "0xf9014426eb806d7c2a6e52ceec299ad56ee16971",
+    "0xf9514c6787de3a014d3a48fccc7d2d3436fabda9",
+    "0xfa2f78edfc5dfa8f5dd54984dda715d2ace1e094",
+    "0xfa88deb799a65c95e07313252e6006025dbca7af",
+    "0xfaa7533347ae599744513979a02417831fe1d167",
+    "0xfb780791c6d9e460a8eda76142459188264e62da",
+    "0xfc75eb837179e658f9be417fdaa560d5f6032b49",
+    "0xfd45b404d60154f8ed8a9326b57fe561fc7fb46c",
+    "0xff67bf3eee0c7a6d5dc19e84d70ff3edb0aa2c7e",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "tagged \"Bithumb: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0xa84aa98ca1c5dbff58f825e28fad700653439d5f",
+    "0xbf0bddbd5093a1b36da11c810f7a0a88a80df114",
+]
+
+[[group]]
+entity = "Bithumb"
+role = "tagged \"Bithumb: Hot Wallet\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x17e5545b11b468072283cee1f066a059fb0dbf24",
 ]
 
 [[group]]
@@ -24301,11 +24936,84 @@ ethereum = [
 
 [[group]]
 entity = "Bitkub"
+role = "tagged \"Bitkub\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x3460427b53823beb759d7b6a4f1d5b7199209646",
+    "0x7a1cf8ce543f4838c964fb14d403cc6ed0bdbacc",
+    "0xdff73312bebe434f8258d623c9ce6de834abbcdd",
+    "0xe24568d364a170b9d768af5aab2e9bfffe628faa",
+    "0xfc8044a7a0f1dd3bc00446a44e4c1f644bf93a67",
+]
+
+[[group]]
+entity = "Bitkub"
+role = "tagged \"Bitkub: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x1fd9393359b825156e8353e390e23664bb5ab4b8",
+    "0x49876520c866d138dd749d6c2c33e4da5bfaec66",
+    "0x9be7b0f285d04701f27682f591a60417c47d095a",
+    "0xc488e4afec0414511d1518d8d6b8dc5f820fb92a",
+]
+
+[[group]]
+entity = "Bitkub"
+role = "tagged \"Bitkub: Hot Wallet\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x6254b927ecc25ddd233aaecd5296d746b1c006b4",
+    "0xb9c764114c5619a95d7f232594e3b8dddf95b9cf",
+]
+
+[[group]]
+entity = "Bitkub"
 role = "tagged \"Bitkub: Hot Wallet\" by Etherscan"
 ethereum = [
     "0x1579b5f6582c7a04f5ffeec683c13008c4b0a520",
     "0x3d1d8a1d418220fd53c18744d44c182c46f47468",
     "0x59e0cda5922efba00a57794faf09bf6252d64126",
+]
+
+[[group]]
+entity = "BitMart"
+role = "tagged \"BitMart\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x11fc614e2218b479f94636c234bc352ee490efd1",
+    "0x2982bb64bcd07ac3315c32cb2bb7e5e8a2de7d67",
+    "0x2fedfef485ef23b4b38d11d5a3ed8bd83f12ffcb",
+    "0x6d0d19bdddc5ed1dd501430c9621dd37ebd9062d",
+    "0x7563758243a262e96880f178aee7817dcf47ab0f",
+    "0x8eafee3d0df538a1e04487a43239c1c73b50032d",
+    "0xa9e4332448318da58cdd398286c0809684ed9bd4",
+    "0xd11616e66b128c0b756b91cc13466defaae67d07",
+    "0xe9ee9f2857b559c67dd03576a1c74589a6af6197",
+]
+
+[[group]]
+entity = "BitMart"
+role = "tagged \"BitMart: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x03ca1829f4d3839467701592b9adcc7babbd8769",
+    "0x3752a0f9bea7cdf593f46533e23853161233bd04",
+    "0x3b53e17e54c64e83185954726d251c040200d80f",
+    "0x4bd3f43c6bfbfda03664ee3ce4c2bcceae2aaab0",
+    "0x701f38c8c0ee48b4c1e5aefc0a3c6880f1d3d445",
+    "0x79288ac3525c4e7669481571658a867f7e18f0b2",
+    "0xa1f54002f695e79380c7a0a27b14c8e33f1e1228",
+    "0xabb239191ab5d0482ab7c74f412d2b117f4eed3a",
+    "0xf81bf0f6edbb71ed9b8ef865dd0cf4195f25042a",
+    "0xf8f21a32648a540dd8e982ff47bef6be2e823f9e",
+]
+
+[[group]]
+entity = "BitMart"
+role = "tagged \"Bitmart: Wallet\" on its page for Avalanche and BNB Smart Chain and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and BNB Smart Chain and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x8c128dba2cb66399341aa877315be1054be75da8",
 ]
 
 [[group]]
@@ -24327,9 +25035,48 @@ ethereum = [
 
 [[group]]
 entity = "Bitstamp"
+role = "tagged \"Bitstamp\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0xc3b7336d5a5158215599572012cedd4403a81629",
+]
+
+[[group]]
+entity = "Bitstamp"
 role = "tagged \"Bitstamp\" by Etherscan"
 ethereum = [
     "0x0b0f7ebf967146566799229394171fc47f1a765a",
+]
+
+[[group]]
+entity = "Bittrex"
+role = "tagged \"Bittrex\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x1a88c57a263f87c39ab07f02045f7bbe559d93bc",
+    "0x3abd6c09f6b4b8f7924d09ad9cc57516cb7f351b",
+]
+
+[[group]]
+entity = "Bittrex"
+role = "tagged \"Bittrex: Cold Wallet\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x429c8344c9b911e9a0a6e6ce257b28250bd3a90a",
+]
+
+[[group]]
+entity = "Bitvavo"
+role = "tagged \"Bitvavo\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x4fca851027b52ddcc7bbfad327a31287a00026e7",
+    "0xb2170202b050f0549b9d9733f8258bc917346f98",
+    "0xc1082d75e4a4f1e8dd425b1d541904e758a3a3e4",
+    "0xd2674da94285660c9b2353131bef2d8211369a4b",
+    "0xd43990f7ab8edca4689c177e9d40c5d763999988",
+    "0xf0d76d3b9042e7b01e647c9c24573b7d3ff8d650",
+    "0xfa5358d7fa71322b2f9828100f9c5ddf91348d04",
 ]
 
 [[group]]
@@ -24391,6 +25138,16 @@ ethereum = [
 [[group]]
 entity = "BlockFi"
 category = "wallet_service"
+role = "tagged \"BlockFi\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x26994d7c461a91ef5324f7058c10b18d9dd8d43a",
+    "0x49022d9719cf6526cead928ca9a7e12e932f2c63",
+]
+
+[[group]]
+entity = "BlockFi"
+category = "wallet_service"
 role = "tagged \"BlockFi\" by Etherscan"
 ethereum = [
     "0x04046027549f739edfd5b2a78efdbaf0f0bf4514",
@@ -24408,6 +25165,26 @@ entity = "BloFin"
 role = "tagged \"BloFin: Hot Wallet\" by Etherscan"
 ethereum = [
     "0x7ff8bbf9c8ab106db589e7863fb100525f61cce5",
+]
+
+[[group]]
+entity = "BtcTurk"
+role = "tagged \"BtcTurk\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x528e909cf72fcf835ece5bfd00c4a6126d485461",
+    "0x76ec5a0d3632b2133d9f1980903305b62678fbd3",
+    "0xb2b80fd6e8135ca7d38143bfb60fb8ba0712b4a6",
+    "0xc37962d62497aa750a94fcb481dfa6d9803b019c",
+    "0xde0f5f79dffd1e8daa6051bd960aefb964d9845f",
+]
+
+[[group]]
+entity = "BtcTurk"
+role = "tagged \"BtcTurk: Hot Wallet\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0xb5a46bc8b76fd2825aeb43db9c9e89e89158ecde",
 ]
 
 [[group]]
@@ -24435,6 +25212,15 @@ entity = "BtcTurk"
 role = "tagged \"BtcTurk: Cold\" by Etherscan"
 ethereum = [
     "0x46f80018211d5cbbc988e853a8683501fca4ee9b",
+]
+
+[[group]]
+entity = "BTSE"
+role = "tagged \"BTSE\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x8810bf9ad94c9b9ecf70b489bbed91239a1fc877",
+    "0xea396eea989d901446974f589a4db0a1f95ac485",
 ]
 
 [[group]]
@@ -24470,6 +25256,40 @@ entity = "Catex Exchange"
 role = "tagged \"Catex Exchange\" by Etherscan"
 ethereum = [
     "0x845437bd99dbe5595494077b6b0b6c6a16ec1878",
+]
+
+[[group]]
+entity = "Celsius Network"
+category = "wallet_service"
+role = "tagged \"Celsius\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x019c4935ff1c4945f046c6784c08a40f1ab632a3",
+    "0x0dd61ec950a36fc97c07a838662450030445eb87",
+    "0x278f4dd76bab8c09fa00417731417f733ae9bae9",
+    "0x2d187a560cfbd28e1eb2f68534754b0f120459a9",
+    "0x3b6543ebe26824bd8156a103063f56ce50f88080",
+    "0x40ff4a0b15f43aad0839ae2e60b63cd2e9bc0afd",
+    "0x4c232fdbe114a597531ff29bc79c72faa0698a55",
+    "0x53461e4fddcc1385f1256ae24ce3505be664f249",
+    "0x5fae4c088b1d8dddbdafff93a648dd87a71c6dea",
+    "0x62ffb5b8f6c6e3dc949f4e7b163831fe6d2ed423",
+    "0x63cdb19c13497383726ad6bbf7c6b6cf725a3164",
+    "0x66af9103aed76c0bf9045bf182516868f9f95b8f",
+    "0x767ecb395def19ab8d1b2fcc89b3ddfbed28fd6b",
+    "0x7bffa98b3588039e190dc2a348ee069de452146b",
+    "0x834e2fc05b55d60c8e78da2953794459dc49d037",
+    "0x8734822987193468d049bbb2175a926b7e57a022",
+    "0x8c861646ed0aa7897b66c0cff4428b19af4073ec",
+    "0x8dad4658ee06122fb9b105a8dea1d185ac428687",
+    "0xa00a531e796669b13a93bc4bb5f28fb8273960ed",
+    "0xb721a1dce5556fbf0195eea6330e206c76a562e8",
+    "0xbc8d100e2c7c1d6bbefc3128bd5185d226a1976a",
+    "0xc131701ea649afc0bfcc085dc13304dc0153dc2e",
+    "0xc7867a666241899b82ecf5d0d1846b651d3076a7",
+    "0xca9ac16b08e6aa1dac2c83fea1dddbd46c6e38d1",
+    "0xdb5aa12ad695ef2a28c6cdb69f2bb04bed20a48e",
+    "0xee4a34b676961cf7ebb77e0c9ac2defc07325129",
 ]
 
 [[group]]
@@ -24539,6 +25359,32 @@ ethereum = [
 [[group]]
 entity = "ChangeNOW"
 category = "swap_service"
+role = "tagged \"ChangeNOW\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x3525d3a883f743ca146288c146de7ccd59d48bf5",
+    "0x3c73868c9b9ba4d71dec73ff7798a980da996320",
+    "0x59855c07cdd4924609df4f5f175da3188699932f",
+    "0xa6ba490e1af9849b6220ab9f709a32f7a82afad6",
+    "0xd72cd83afba0dcfeff95d463adcb2b8def6aa623",
+    "0xd98cfe4a2b9fce9b884d2ec3698e775ee54753af",
+    "0xeba88149813bec1cccccfdb0dacefaaa5de94cb1",
+    "0xf78f74a0f9104aa62864b93802260c3469167a9a",
+]
+
+[[group]]
+entity = "ChangeNOW"
+category = "swap_service"
+role = "tagged \"ChangeNOW: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x458c2a06ba8dc3def078513ad98e9da8ced39e02",
+    "0x754993c330e8ae2ce276a9c792b40047ba9f8b1f",
+]
+
+[[group]]
+entity = "ChangeNOW"
+category = "swap_service"
 role = "tagged \"ChangeNOW\" by Etherscan"
 ethereum = [
     "0x3421230289980b8ea81781b170ef7d475673102b",
@@ -24566,6 +25412,38 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Cobinhood"
+role = "tagged \"Cobinhood: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x18a2111eb97884cae46beeb560b3e67fb0978773",
+    "0x2b58521c4493210c172862d22e630537b3b63302",
+    "0x2e6b57f24b7c0b1d4de8bc514b89234432d60221",
+    "0x3fc4163546e64b5c98eb18c2e6a35d84a601590f",
+    "0x41fced841a2c4dbaf9b31a2aaeeaec2c5fb655b3",
+    "0x4886d2e96abb131083b4072d9d102e77ffcff74b",
+    "0x69e9bf9b1e5a725f5910ead276dc6932f687dcd0",
+    "0x7917af9e9d49504956108d86537aa3de61fc9045",
+    "0x7a6ff2ac9a80d2fa56587bbec63b59bfaea31ae0",
+    "0x87a42198419c2381fe19d9028d794608b8e19a93",
+    "0x9a1a3e23e9c781d9f4a549d390f120c76751c245",
+    "0xa2daa486bb03c0eb966133345c8aba89bf114e50",
+    "0xa7e53b8de2620a8d0072b06eca271fd4ebd8d262",
+    "0xb2d0b80dceca962766c742630305066f700dc074",
+    "0xc5663294f16d3bef912ba06a62aec73c32d1bee4",
+]
+
+[[group]]
+entity = "Cobo"
+category = "wallet_service"
+role = "tagged \"Cobo\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x7d812b62dc15e6f4073eba8a2ba8db19c4e40704",
+    "0xb0b1177e8b32bfb9744c50f1350c6a614cc1aa77",
+]
+
+[[group]]
 entity = "Cobo"
 category = "wallet_service"
 role = "tagged \"Cobo\" by Etherscan"
@@ -24579,6 +25457,143 @@ category = "wallet_service"
 role = "tagged \"Cobo: Deposit Funder\" by Etherscan"
 ethereum = [
     "0xf1300cc9c2cf347f7902742fec4df9dba952fd7b",
+]
+
+[[group]]
+entity = "Coinbase"
+role = "tagged \"Coinbase\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x0068f06b31608d24efcff8aa98437227c6f549fc",
+    "0x01dbcbd257ce4332b570deba15b803337b0e9eee",
+    "0x02330d7966b3ed95c5a01340bbe88598b5367997",
+    "0x02a50cb5e39c3991278d357c966edce781e118ce",
+    "0x03e0e3190a815b1f7a6415fb9df042d45e0af501",
+    "0x082923d3b46ac98f734f9fc2a76d8bf7b2074e59",
+    "0x09bd4daa146dd9f03f0f955c429e4e1b388e3fd5",
+    "0x0d87fad42f40b7e465ef45033d35990dede1570a",
+    "0x0e86733eab26cfcc04bb1752a62ec88e910b4cf5",
+    "0x0fde51251d436783f11970b3d16aec5cb0145cde",
+    "0x0ff46f72b1e8b98342919ff7ecad1e9c59b33977",
+    "0x0ff64c53d295533a37f913bb78be9e2adc78f5fe",
+    "0x114c5be8151419fd30048299836d6685f5535884",
+    "0x14011b461b711b91d35d516d4964cfaae3f79a38",
+    "0x1bd3fc5ac794e7af8e834a8a4d25b08acd9266ce",
+    "0x1fb661181c0dde01a66f5fdeb722640e3accfc34",
+    "0x21236711e0668c231d29813becbe36fda27b240e",
+    "0x25e01082ab471f4325a45da9ea6b8f27b1f042ef",
+    "0x2a877632b49b017ce17c771d692af1d3442b36ae",
+    "0x2bdea3f43d22028096bed1fb38f3cbcc1e14c5c3",
+    "0x2c1baac5acdcc4822478d7c896682f9f1012092e",
+    "0x2caafa8cddac8dd753f927d9dd1816ad0063a422",
+    "0x2de960c016165cd9b48f8b8d51dddc5364f04d59",
+    "0x2dfb39711dbe2cf254c3f2915e03035a5affecae",
+    "0x2ebc2208a019a050015c37cedc54e8c282411bca",
+    "0x2ec90c4a7c4cc64d7f662ccb9d5ef94d3e556860",
+    "0x2f04879b1f1cfc4a8ac7574c78684ed18da45dd0",
+    "0x31c937157efa4c7b7390571f01b476922e43b10a",
+    "0x33c858fb6f2cc564a6412b38d049da2b26687d65",
+    "0x35aa5495f0d686fbb8318abeb5e42ec1da9bb0ce",
+    "0x35aeed3aa9657abf8b847038bb591b51e1e4c69f",
+    "0x368d43c23843ca9b49dc861d80251bda6a090367",
+    "0x3c1984f10cc306de7c3a8767a8aafcc0944bf5db",
+    "0x3c4db5abac91c3000bb675a8a1b0daae31947fee",
+    "0x42a6b8aa5a34ae6c1bcb7fe3790faa06c09bcbf7",
+    "0x43e5c286bbb8874b464ceaae274466f18dc4b7c9",
+    "0x441cacfd43856409b163b90e094bb42aeb70a70e",
+    "0x44cb1ebcc9d703ce505443fc653961ab151c6b73",
+    "0x46d06422b2718ea06042fbfa1c1712bd52896ef3",
+    "0x47073c804a591b0033aa0a7b1a1a35515481052f",
+    "0x48f86ae9f2f8b21e49f5b98cc4066fb421a39ab0",
+    "0x5682bd619c4a337fdeaa6116dd584ba944ceac5f",
+    "0x58aaf79cb86dd730fa008973d4c4b6fee8fb4d80",
+    "0x595faf77e533a5cd30ab5859c9a0116de8bad8db",
+    "0x5ca6488ecf405ad272275fabdf493fbce609764f",
+    "0x5fac951171b5c9f67cf3a111169887ae7ffefc0b",
+    "0x624417da5bbdd091f814a49b9cefae2c797a234d",
+    "0x6f46cf5569aefa1acc1009290c8e043747172d89",
+    "0x6fa197da931d05788360ec8609e507551d8afa45",
+    "0x71c35d3ce7cdc7855ec9d4ea0dd0abba91176ed1",
+    "0x73183c36e0ca0647e1ee2764b9024033bc5483c3",
+    "0x79f67f689b9925710d4dda2a39d680e9cea61c81",
+    "0x7c6af2faf3c74d968c558fa5431eaa5ee541b8aa",
+    "0x7db25dfaabc961808b482ea47dc6c26a3cbd5589",
+    "0x7e59903fcc0815738ae444e1449dcba9a344c102",
+    "0x7ead3a4361bd26a20deb89c9470be368ee9cb6f1",
+    "0x7fba67199ec67af97cc036963a23087809810b63",
+    "0x8134d518e0cef5388136c0de43d7e12278701ac5",
+    "0x81b044b81beaccff016591e71f4aa43405f2e4b2",
+    "0x82a8b86776ecd679c43cfccbb1988e7482ca3f45",
+    "0x8611962420bb541853c55a6e2cb55ba217272aed",
+    "0x88a8832f4fb9cd3c807d832f7618c779224254b7",
+    "0x88d9b2fb5fd9f5e0395c065205e83e7ee461802f",
+    "0x8c1323c2bc755030582c7f2d131c14296df8d30d",
+    "0x8ce6fbd8fe08770087d98f929f07786417de5db5",
+    "0x904383ea20adb9b590360341925c0ea724c8a57f",
+    "0x969e3afc5580f0bc3790d789781be4150c43d510",
+    "0x99e94ceb81df9e2092f200dd6094e59a8550022a",
+    "0x9d67adc2cc190d6a0378d52fac55319d8e0d6aed",
+    "0x9fabd6e7eb55af696736b1d16730ab7ff14af58a",
+    "0xa14d57f5ea867572b0d239798d2c1dde13153902",
+    "0xa4ffe11ec05b066d87762bc03f6b6728ab16811f",
+    "0xa6c7f0f4da642d8b95422753e65ee3c6165826a3",
+    "0xa8dcc0373822b94d7f57326be24ca67bafcaad6b",
+    "0xabfe11c8b2f32b45110cf25f17677e844ff0fc08",
+    "0xae61f9d00b24a79b9b48d88d5be40c29f6462af4",
+    "0xb042a4d45861d1a03d6a35903934614c5e372180",
+    "0xb82b1a1054d1318cd7d94f35968e7dc8d7745d7a",
+    "0xb8b6fe7f357adeab950ac6c270ce340a46989ce1",
+    "0xb93d8596ac840816bd366dc0561e8140afd0d1cb",
+    "0xb96efc9de547d90467a9cd512e09dc88338a994b",
+    "0xbc1373482071bec7421699d3a9a5a0e6066470e9",
+    "0xbcb883ab7f1cafc8c6c5fa7f5af9d064cce73ac1",
+    "0xbd87e285840477f297016019a8b1669f6c96b2ca",
+    "0xc181773f64b5fa21b373adae95e39e5e119039b1",
+    "0xc2dd39847ea6052c5a91abd967676a7844973eb9",
+    "0xc3cc5fc3ad43fcf1a203265b7179076fa3fa9605",
+    "0xc4438cb22169a32d395c7d2e6190ab312337951d",
+    "0xc803fd4aa37d4af52c9a5bdda5e62163f5cec859",
+    "0xca122e4f0ef0200d52bd62bc1f0b5cc468dce1be",
+    "0xcfc96b27bc175cdb353c231c662b28445ae9f01a",
+    "0xd35724edd7c6208e9050a97ce3ac89f15566abe9",
+    "0xd4239903418b6a55d7cec9cc2ba22a3b6aca7003",
+    "0xd47b4a4c6207b1ee0eb1dd4e5c46a19b50fec00b",
+    "0xd5268a476aadd1a6729df5b3e5e8f2c1004139af",
+    "0xd65fb7d4cb595833e84c3c094bd4779bab0d4c62",
+    "0xd8cb0c12b1d209507c64ac0b448a02497ca7c705",
+    "0xdb3c617cdd2fbf0bb4309c325f47678e37f096d9",
+    "0xe0b50a87ae35e3f7a87f1c3904d53bd93d29f1d1",
+    "0xe6fe4403f630acd3c8a5ed3f2a2d08ec03bbdbee",
+    "0xe90304b0409151a948c9950ed02c34427237ed37",
+    "0xec972cfa7386bbdee6f5610ec65e09133c8671f5",
+    "0xefd9096faef893f5f4e12481c0897ff1e6ade1a7",
+    "0xf45a300a5b7b3099ae11673559a6a81656b5dba4",
+    "0xf481b7fab9f5d0e74f21ae595a749634fb053619",
+    "0xf74443ada6c507eb1442acdf7d73be745e4e9868",
+    "0xfa518ddba9c954d863e8b9c0359a36e444f46802",
+    "0xfba18a1f22bc30f2e071d88ee58f8de9fc0f62fa",
+    "0xfeaeb8ddf11adf7c5209ae09cd42dff290cd8911",
+    "0xff9fc990ba8a647a37f16decd3f9f30e5a608348",
+]
+
+[[group]]
+entity = "Coinbase"
+role = "tagged \"Coinbase: Cold Wallet\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x2ee1717f0e49481c72b814e5778815b9fe3d92d1",
+    "0x64f23f66c82e6b77916ad435f09511d608fd8eea",
+    "0x6c13399d434e52c88a42a2a0b8bd787f4956166e",
+    "0xe5d6e9c76cd4972c3f5884edda8c4214318552bd",
+]
+
+[[group]]
+entity = "Coinbase"
+role = "tagged \"Coinbase: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x1846deb34cc19c11e7ddf0de48b13fd1f231ca7f",
+    "0x4a797a6fa930118b9bc267911751241b8c514faa",
 ]
 
 [[group]]
@@ -24728,6 +25743,183 @@ ethereum = [
 
 [[group]]
 entity = "Coinbase Prime"
+role = "tagged \"Coinbase Prime\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x00e5f41a9639ea92323042c6cbff4e0156733314",
+    "0x0328821945a4950015e16b80e40aed34515c35d6",
+    "0x0421ed724cf857c645dc23a352c0e887f6602468",
+    "0x06a80b58cf70724716bd4d8b805d5b6550a20f7e",
+    "0x07767d6bea2d6fe1174f5a2171c9aef0a011ed00",
+    "0x078f60fbc9e83a2da987248948e69d529bd96ad0",
+    "0x0895caced168f3ce9a8f255f0e49e5a0fd2d5c2f",
+    "0x0ae14a3b5b2cfc96fa598c39c69e3b8b38b18d32",
+    "0x0b7e099fc28d027313e48dc32c18502c43befce1",
+    "0x0f74b405e8bc457da5dc1e019a5d1e02f2e906e2",
+    "0x0fae62e1643f47dda3c5cab7eab1270b96339232",
+    "0x10376601b4ff85e8a89bb3dcc85d2d93d4cac00e",
+    "0x1199b42abca57ccbdca27f8ea2784ff402b25995",
+    "0x11cbfa3b00f66cfb928df038986d7527b16061ef",
+    "0x13e285e4949099eea8826ba0cbe2e9e22ee4e428",
+    "0x158f935a3be03d0739da3a50a77af185adae57d8",
+    "0x161eb1ea01565d4deeed1cf3f9389e0bd8b4aa58",
+    "0x17893b70a59a2489a2645c6fc7ecffcc1cf2ba01",
+    "0x178b5d76d1eccc7d34dfdbe08414a13e092eeba5",
+    "0x1cfbc6fff17dabfa70fe69708dc883a77b41df31",
+    "0x1f0a7cd3cf2e5ebb7c3261796cd19f24566909c1",
+    "0x210cfd778391f3623171ad4c283dd49339c58906",
+    "0x214f7f5c8e8bb664271d92e917e5a3bf91949923",
+    "0x21763d32489a4c6298bbc44a99994a77e5f19903",
+    "0x25617d1b5335e7ddb760430575ecab477248d2ad",
+    "0x25ef064291abeb0803112f8cbc2842574d399225",
+    "0x27cab699b0f128eb6dc5ded34196da828a629e96",
+    "0x2bb19257c350428ce8a3f9284e342a56eb38db6a",
+    "0x2dd4237a5e5f8221b5ec44ca299576e62629ede7",
+    "0x2e7422f82c71a5c99ccf5a67dd44e938b31b4df4",
+    "0x2ee9401ee097de023b0a9b2c4fa2894ef5514ab1",
+    "0x32a42cfcfe5ab553b7c5686a4a9f54168379118f",
+    "0x332619bbf617b4a7dfc7b964f914c758c55ddf34",
+    "0x35ef3d54231912c7d1450be0be96ce037f3d6408",
+    "0x372f261e570eb43a4b7dc536283b74f2187efed1",
+    "0x39b7792c640c0f17b6ceab062bc927cb944b136a",
+    "0x3c9ceb0f216682ff576add666aa9f6f5bc8aa182",
+    "0x3ce7e8f374c01740506a715780d444f933feb26e",
+    "0x3cf8a1bc58d6c5d6f5bad3f85e7f7066b452aed9",
+    "0x3de7ece96e376f622eb8984f84ffa566540ee4b0",
+    "0x3f0e9b199a5175187f6479216d467b05dd5f06e2",
+    "0x3f827dcf5830310bb0a4837e628fc4a151198915",
+    "0x41f2ae689e1ac342d84d8a602ef785ecbcd73b2a",
+    "0x41f78d7a8f568f6e5cc6acec1c2ca796c5f58a60",
+    "0x461293b0e1d0664f6cf8ca9f20dd0b898bed996b",
+    "0x469c45be41483480bc57a76572923576d8486fb7",
+    "0x472e81153d04774bfef07f1e053f0b7fe4c10867",
+    "0x4bef27e92bb61dc9b2fa9a414758cb778c655b44",
+    "0x4f33fe9df6b13b4d54c9e1268173f9dec8ba909d",
+    "0x4f39a36a56369ba6e3299ec5d7dee781ef047785",
+    "0x4fa9e8f236eb1891e2ac7b6fc49f5917bd2e0efc",
+    "0x533c8ca879fabadb8b6b1fefbd3d7f001da0f9be",
+    "0x533fb62862df8987a7c50c8c2730fc7c61cd3c3b",
+    "0x5389531947033f943b5ace43668f75a6deeba250",
+    "0x5483ed9d614c2facba807cc994af10d7f99def15",
+    "0x54a57fade3899fb79224f32fab57b3eb656125b1",
+    "0x56b576dffb98a5ec690ab8fc43c1ab701e2d3f72",
+    "0x58171f16a23c184104d4450622c7855808e145a4",
+    "0x59066500b2ba2be39adcfb046ca971aa30b0fa5b",
+    "0x59b2b4dca346900a7a1cea08a7cf672a4c999b32",
+    "0x59c29f7d6f16e8e82b04c4a84e43f67b1f45437e",
+    "0x5a9f2215f821b4a4ab2380a24ccb4e9fa3d4dd64",
+    "0x5ce305fa1beac74f1cc44a083e7c996246052f9e",
+    "0x5e143312cda68fc3316cc47c144a89ee10cf2de6",
+    "0x5fb6b61f8698ab13de8d679019e63356361046b8",
+    "0x61ccf6dd5bc0a24cf524ffbc5ce5842879bdeb33",
+    "0x639a88354e7b6579c5bc3b0a78404295846ea1d6",
+    "0x63db70679349150c9a7097706866344fa314120e",
+    "0x646ee498b8dad180257fdc26b22f423002515c0e",
+    "0x66c6d1bf2483574cd515d7b13c7c3eb5d87040f5",
+    "0x67b5f3a02c0be9dc1f867646e314861797207e67",
+    "0x6938010d7b633c707d224ff2c31a85f7340630a4",
+    "0x6938e9377e0ca9f9c215280940e1b522682a0f19",
+    "0x694c47f7b9fdc7dc91e404d707a21964743e1871",
+    "0x6be811dff3994bdfa703d832b83f8387813473f5",
+    "0x6dc20fa4f28223a55eea6f99629c12b93cf68e2f",
+    "0x6ec3fe46996e966b11f3f8d502493044d5c3cad7",
+    "0x70f9967562626f7b96b64f1dacdeac215875b7bd",
+    "0x761f471fc86e14e6e464b0353518776df1ad79ee",
+    "0x768fddbe9e7e253e3ed93b32f509e88c6edf819a",
+    "0x79b3a3d7b648f43780ac9b637d9375edcea23ce2",
+    "0x7a514e9a48c7c62f59567bd9e9525d95a579617e",
+    "0x7d0a0cde3c1f11d8e2f35c84638460b529ae8f60",
+    "0x82b4fb0c753720bb4245f0b046a49a456b87c5c8",
+    "0x834a02a81880dbc1b6793bece3c934473683674e",
+    "0x850ec749a066fa2da2556b7a594ae6f64e2f0a36",
+    "0x871498f31a262867d4797da40c9179ac3980ea3a",
+    "0x886487e87340e24c7bf8c5920e2fbbdbf808659c",
+    "0x8e0c148d6a2dd159345e407f97cda0bb3afc229c",
+    "0x90229967766bc7ce5d3b0564e887528c2d868ee7",
+    "0x93b0ae3af365a14322e141b001bf5078fa38afea",
+    "0x96c9e4ccf136789b682116fc32cda256c2af25d9",
+    "0x980238c36ce71305aeba1880f4b026e1bf22c092",
+    "0x98172720506a4676fa02f559a93f9a95d8ffc13c",
+    "0x9ab4c42949d9a4a05bd48d2395afc41cfd3c2f9e",
+    "0x9cadddf86cb6206adf1e3db98bee1e830572874c",
+    "0xa29f490808af6c7043d08e3f65505159123a102c",
+    "0xa5114717b86a6d1c22b725bc4894a5835aeed589",
+    "0xa562d463368c9334ccda3d2ed6500b43f3403c9a",
+    "0xa6c1f13d2680d78742c0e061338889b8b8baad69",
+    "0xa7a64339ddce970a619a09756f8b5664130b8a5b",
+    "0xa8abd2a3758c1fbda20b6e4b1e648b1ce9ce9e1c",
+    "0xa9335f73b460dedbd0cd649ea078c9f341b9c0a9",
+    "0xab862d97e60fd8ee26db7f4667995406d8e29179",
+    "0xac7d43a1e29b6dbadb53f39e757a0305bb6644cc",
+    "0xae090fe711f7b6130455809cae122485589c7be8",
+    "0xafa8deb8c87a8b6e51ff808e5bd9d6fdf6c704b2",
+    "0xafd83c9ef60c68d299de4901509988d83bbe8e8e",
+    "0xb086df2687c86a8139b661af80c50e2af0c05cd0",
+    "0xb1dcfbf0aac1113d2deae9bcb1f1711e5154d0c2",
+    "0xb2f0f1dcac493b5830ba3dba711383a97eba360c",
+    "0xb3afb7f3c0f7675a5503d03eff60b449f71bfdac",
+    "0xb3ba7af1bfda3b2f7bf08db01b5bc34f7463392d",
+    "0xb429adff1836c12e44a1742a8ab758ebc1fe7ecc",
+    "0xb5a4b3451094beaed077858ff4f793353fe2202c",
+    "0xb896d3df0d70c85c3e1aec168fa7e482bbbbb35e",
+    "0xbda57c9446f34f84c0bfcd1d52e2810ad1bf41bb",
+    "0xbe5fbcf97932ba9d05885d2b7fbba4cceb9e2836",
+    "0xbf3cc9bca6feb96699995fa7702c18548efd4d65",
+    "0xbfd7780c9d76aef077241f5e62d6fceee08d0c6a",
+    "0xc0543b2203ab4ae6dc0934885918ba5ec7a99cf1",
+    "0xc05ff719ee679b6c1e5ca4bb702f14a3103546e3",
+    "0xc0e9901d901c41edb89ff7996e10023c5039600b",
+    "0xc209d851557a8393f170e2399dc3d63d99438204",
+    "0xc4109d540ae6c922f9953499cbfa4b5b79fa6e0d",
+    "0xc532b16c5fb1405e22e425aa0811328018724911",
+    "0xc673fe2b39fe7d72fe7ee4f7230bf9d9c5353ecd",
+    "0xc7196fa549e7bff360e61308df2698b47a75c866",
+    "0xc7dc7afd8e0318e5839372bb9148ceaefb006304",
+    "0xca713b19bb279f1e54622e5bf1977db582030620",
+    "0xca987fdfd2f8847d520af897c3d922445d4c0916",
+    "0xccf5cf7c4be99291bb71dc6e1e40800f1ded4ca3",
+    "0xcd186f70be06d1974bf33d52a074a2e5ba2564dc",
+    "0xcd4dc62388365567bb85dbfa813dadac7766e683",
+    "0xcd531ae9efcce479654c4926dec5f6209531ca7b",
+    "0xcd699325143158d4f326752f86666546bab29b95",
+    "0xcddc840220b4e5cac9190842b63f94bb210a454a",
+    "0xcf3e4ce49e2df6afb7ebfcb31964597347c06860",
+    "0xd00cfab6ed43e32d8fb3968639d8283262201638",
+    "0xd300f9070e8f7aef96b008f6acb60688a2761af9",
+    "0xd33e404dc058bc454ebe6e1ae7da0a6a8c524b9a",
+    "0xd5bec1e065f06141f8c54624a3d99fabca7c9f93",
+    "0xd5e1a5fa3ff7039678c6cc3fb8b569bf9269789e",
+    "0xd6c156087acc6a40ee7d355aa56c776d2945b700",
+    "0xd6e3c39505af55265d10ba75355f7936341fe1b9",
+    "0xd8dc2191d8eed828b17db7da7d6d3520dfe83863",
+    "0xd9a27e959eea8924470d4735f88c10eba65e91b2",
+    "0xd9af552fea56c2dd0a8805bdd3caf54c6be229c0",
+    "0xda3c6e4f62bc8763a1ce5ba29cb31c3db8f73aac",
+    "0xe06c5b8c3cda10a58fb65bab6fb000b04d628c74",
+    "0xe18d30038b7022b874547fd7f5bff2229a21e977",
+    "0xe1f41bbc96d1e7dc7925d20d3b9f447d998afd5a",
+    "0xe2152acc979dfabda98ce445ca1e53686c12d581",
+    "0xe451a7430a75f8cad390fd0d2defcf3fd5884839",
+    "0xe604f73727c90af5482c51888ff299379c79fc6f",
+    "0xe7f440100b8bdceb5323efdb4627d4bf110be5d5",
+    "0xe864b304a3c0635dc673a760dc4145e6fbfbba19",
+    "0xe9eaf769192becc0d27f6d5b73d5dbd6cd06a430",
+    "0xed21da9b81a146e6678445401eaffbeea61a8f89",
+    "0xee9e2611fa4dae0776a64b92cbb42e73a9b5b3a1",
+    "0xf256cc86549c10f9256f046d9016ef3e12a91a33",
+    "0xf541ab879beb407a6863fd966afc49b1bd896593",
+    "0xf5a0c616dab7df9f73b1665f34a04270392da29a",
+    "0xf63b702df6c1e5843d64ef55a11fc8ccf1481984",
+    "0xf7890ce1a784d17161c120311aeaae7bb6e5b86e",
+    "0xf9cbf5824e9117071971983105937b8ad3785dca",
+    "0xf9ea91782144a21e7e8c240253081b0adc6f8bf6",
+    "0xfa0c342378147f92356a70a8fc563e1a36842458",
+    "0xfaf2910a6bb055a8c9505767ca985eabaf145b6a",
+    "0xff074a0a637cdc6b86c84656dc8b4cb65540aeb3",
+]
+
+[[group]]
+entity = "Coinbase Prime"
 role = "tagged \"Coinbase Prime\" by Etherscan"
 ethereum = [
     "0x1e7016f7c23859d097668c27b72c170ed7129a10",
@@ -24744,6 +25936,18 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Coinbene"
+role = "tagged \"CoinBene\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x0a33fa8d5037940c33bea55df21e3a101f16f784",
+    "0x194a0d4139bd1ea6f471dd6b7c3a241479292ac6",
+    "0x2e771b31e7a2da659f5ec05e3f5bff2eeb382aff",
+    "0x3788539703c1e469fe0eb408095e97b0c247042a",
+    "0x6a3eb79e1c4023f1610ff046c5dc30f9790d326f",
+]
+
+[[group]]
 entity = "Coincheck"
 role = "tagged \"Coincheck\" by Etherscan"
 ethereum = [
@@ -24757,6 +25961,23 @@ role = "tagged \"Coincheck Cold\" by Etherscan"
 ethereum = [
     "0x189b9cbd4aff470af2c0102f365fc1823d857965",
     "0x8696e84ab5e78983f2456bcb5c199eea9648c8c2",
+]
+
+[[group]]
+entity = "CoinDCX"
+role = "tagged \"CoinDCX\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x3698cc7f524bade1a05e02910538f436a3e94384",
+]
+
+[[group]]
+entity = "CoinDCX"
+role = "tagged \"CoinDCX: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x44a69d8443521969ffdc8a0721ad1013582d7097",
+    "0xc4e805208d8d25b71bdcfb558f29259544ec4fcc",
 ]
 
 [[group]]
@@ -24797,6 +26018,20 @@ ethereum = [
 
 [[group]]
 entity = "CoinEx"
+role = "tagged \"CoinEx\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x0802dd2edd3f9fad39a9173b4595be819f201d61",
+    "0x20145c5e27408b5c1cf2239d0115ee3bbc27cbd7",
+    "0x2659201f26584ef52824338a6ba5f6c509d19e91",
+    "0x38f6d5fb32f970fe60924b282704899411126336",
+    "0xbca34ed5875079cc561840f3409a790769821dbc",
+    "0xd4d2960e1e58a597723ae021cc811193f79153b1",
+    "0xf335788b2251dec93332310d96d15500cdc4c34b",
+]
+
+[[group]]
+entity = "CoinEx"
 role = "tagged \"CoinEx\" by Etherscan"
 ethereum = [
     "0x187e3534f461d7c59a7d6899a983a5305b48f93f",
@@ -24827,6 +26062,25 @@ ethereum = [
 
 [[group]]
 entity = "Coinhako"
+role = "tagged \"Coinhako\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x1562bd4f90eb997611b5d7579ab38e5a23acb33e",
+    "0x54a63836e920850f29eee0c98d1a2f851349451a",
+    "0xbfab6fa35e0e3dfee69c2176276a7d62130c4077",
+    "0xf4e6deea1b4da85c2d68db8d771d37ec1148b853",
+]
+
+[[group]]
+entity = "Coinhako"
+role = "tagged \"Coinhako: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x6e965a153aafd74840f0415d09ea61f505c4cbe1",
+]
+
+[[group]]
+entity = "Coinhako"
 role = "tagged \"Coinhako\" by Etherscan"
 ethereum = [
     "0xbb44e3349c23cc430cae6ebbaf0256c9f2a1872f",
@@ -24837,6 +26091,14 @@ entity = "Coinhako"
 role = "tagged \"Coinhako: Warm Wallet\" by Etherscan"
 ethereum = [
     "0xe66baa0b612003af308d78f066bbdb9a5e00ff6c",
+]
+
+[[group]]
+entity = "Coinjar"
+role = "tagged \"Coinjar\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x6e5bbe3f4fe7b0ccd74d7da1cbd5cfe3c868bbdc",
 ]
 
 [[group]]
@@ -24907,6 +26169,14 @@ ethereum = [
 
 [[group]]
 entity = "CoinSpot"
+role = "tagged \"CoinSpot\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x235186179440b58a23ccf2601529223ce7ce09ba",
+]
+
+[[group]]
+entity = "CoinSpot"
 role = "tagged \"CoinSpot\" by Etherscan"
 ethereum = [
     "0x09363887a4096b142f3f6b58a7eed2f1a0ff7343",
@@ -24937,6 +26207,22 @@ entity = "CoinSpot"
 role = "tagged \"CoinSpot: Deposit Funder\" by Etherscan"
 ethereum = [
     "0x20312e96b1a0568ac31c6630844a962383cc66c2",
+]
+
+[[group]]
+entity = "Coinsquare"
+role = "tagged \"Coinsquare\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x2f671a39613861ec17ad35de44f4f84e3d4c69f4",
+]
+
+[[group]]
+entity = "Coinsquare"
+role = "tagged \"Coinsquare: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0xd2e9d994a1c3f217656db51ecaac3ca7cfd9d42e",
 ]
 
 [[group]]
@@ -24973,10 +26259,57 @@ ethereum = [
 
 [[group]]
 entity = "Coinstore"
+role = "tagged \"Coinstore\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0xf83f7ae1403fad899108f99d9f427dc6981806c4",
+]
+
+[[group]]
+entity = "Coinstore"
+role = "tagged \"Coinstore: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x93639ba2c0138c9ef450c247d33c49ac9dbe97d5",
+    "0xa33ea0bacacb74800f89762779ac03073b1182a3",
+]
+
+[[group]]
+entity = "Coinstore"
 role = "tagged \"Coinstore\" by Etherscan"
 ethereum = [
     "0x86790abbaccd1b21f5ecfdaa67ec6282afbf3e83",
     "0xf2067abfab8bc621211935431519d41825d2f344",
+]
+
+[[group]]
+entity = "CoinW"
+role = "tagged \"CoinW\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x107c5b03713d85882b416fd864424d024175cd61",
+    "0x43b719b9c6cf849dca549765ba1af00f3dfc4ac1",
+    "0x4ab8d10c415233676ac9a51c9c5f81d4147cbd8c",
+    "0x4d468cf47eb6df39618dc9450be4b56a70a520c1",
+    "0x696cfd63f98dcd1fea2d6bd27f3cf85c2007a2fd",
+    "0x6a9f6ab41a90d59fc5ef0d373559f39002c22a0f",
+    "0x6b59ccadf83f485a8c6f3a407700fffec6bc39b9",
+    "0x7bda56d1d312fcf93c2f4c5f9993dc69ef9745d8",
+    "0xcc0f302a417fdc34b816276613da804496bd4f43",
+    "0xe0271dd9e54ba490bdcf8da7bd1bf69df081d4ea",
+    "0xe9be9f7baa071f06ad4293dd03f955207428972c",
+    "0xf6deb02e24858887d2adbc713bf086de776a4be3",
+]
+
+[[group]]
+entity = "CoinW"
+role = "tagged \"CoinW: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x64919eb2823e0dccb3bd29d24b7d4bc6ab992f0c",
+    "0x7009407b417759c34a35d63530d30a818661b857",
+    "0x9998d99daae38b87f0f43c40974720a0b3d3d95c",
+    "0xf110c5f6e04eea18e415c5753a43479851f27530",
 ]
 
 [[group]]
@@ -25011,6 +26344,50 @@ ethereum = [
 [[group]]
 entity = "Copper"
 category = "wallet_service"
+role = "tagged \"Copper\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x01b64ec97c01219d3462be8355855e14a9a036c4",
+    "0x0fc5186f980e0b3ee1fe522e737ebcea5d7fe9d0",
+    "0x10ef7a0d8e307dfb41ed27ce09da2f5c6871a3d6",
+    "0x139755dfda844a7e56f49c319ad4b7cb041f54f7",
+    "0x1a34f1b1860885f6b0946847894719711e43ca2c",
+    "0x293aa6f08a7820d97cd17d0ca7941141767d1a9b",
+    "0x33064d04d38164676fa9650294561169ad567458",
+    "0x3d31a92dc4416b24b5e2a96654a0cb519c92bcf5",
+    "0x410e226dfbf394b24a1ff599606c8894eb5d4596",
+    "0x45060f77491a404a261c37f77d2fdbc9633c8bd9",
+    "0x5774931069218c8e8ce9efce865a4371bd1a9ffd",
+    "0x625dcf6e65ddafdea28cdc2af25478df045e9c1b",
+    "0x6aadf6ea81d149f4409f904d4b23ea0b9c397668",
+    "0x76647c5a02f8383bf39b172cf317a4d0547d7199",
+    "0x76c3d516bc86f63c875c34c265a443dc83aae633",
+    "0x770dd189825227014a8dcf0d0d2c3656bd5e689a",
+    "0x772f7b3d5a7375eca229dd740b32dfece7b65f60",
+    "0x7c4ca4405041200f34e2f211cdf276948e3360c8",
+    "0x7fa9a18f72955a15f1e2d94ddf0a6d0485b1debb",
+    "0x8e9494b8b9a8fb885e7f5dcefbebf552054ccdd8",
+    "0x9182a3214056f0b13d9a26f54a1994f9178a8d84",
+    "0x9bc81baef5743eb49ef9ff2d19562080cb519d09",
+    "0x9e7174cad1a3c8cc479f44c397438e7d53a2d874",
+    "0x9ee74360a880032031d47897fb5fc6077c9fe92c",
+    "0xa5ef1bb0ffeb8af1f6852be2ac0cc0bf9d92df7e",
+    "0xad7983b56cbd97313107f4c1935f6a8c75e11f54",
+    "0xb937bf362cd897e05eb3d351575598c4f9b55839",
+    "0xc0e19abd7e913fdf00265b3846f30746b786c04c",
+    "0xdaa7143682fe59f6d2d541ff285d44b0ae3d37a2",
+    "0xe02b10dfe0626307b44c184075e4ee831ea9b189",
+    "0xe0d76d96d0dae82952dcc150b66f19a78dd5e045",
+    "0xf3173cadaf5274a03ba2d3baa5366166fa1ce32e",
+    "0xf61ccb7e1a1901428d0ec5dbdfa63b991b9c4b15",
+    "0xfa0ba3bb8a4b3c798f89d6bbd90a6fde3c09153f",
+    "0xfe99644d35926a7955f88eccfa52a13012fa984e",
+    "0xff762fa809eb3acc6dd3e25bccb8aaa80f8947e0",
+]
+
+[[group]]
+entity = "Copper"
+category = "wallet_service"
 role = "tagged \"Copper\" by Etherscan"
 ethereum = [
     "0x0349923ae2b35ff4f0099869aeea99d1f3fd12a9",
@@ -25028,6 +26405,26 @@ role = "tagged \"Copper: Deposit Funder\" by Etherscan"
 ethereum = [
     "0x7a1d38caca09f408d58837e60e172ea3785f9ff0",
     "0xb7a2d83d94fce4a4cc8f92c961af418d5c797565",
+]
+
+[[group]]
+entity = "Crypto.com"
+role = "tagged \"Crypto.com\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x09fa1f3461152d243ca1e5c59d0e228caaf1f2b8",
+    "0x17e49502febdf7b3bd3a9842a325036d729b7654",
+    "0x24eb3a39856723138796c5068a17ba4fb15cd25e",
+    "0x4c9df57276dc17dee5635ded208c07b0be32afd0",
+    "0x5b71d5fd6bb118665582dd87922bf3b9de6c75f9",
+    "0x8bc87020028a07e5ed17824b4fe0e2afcd823b2e",
+    "0x9a552417cfc942a5c88ab474756d3d9962f917c0",
+    "0x9fb538820d4fde2fcc509dc01ae73a192f36cfcc",
+    "0xa023f08c70a23abc7edfc5b6b5e171d78dfc947e",
+    "0xcbf25a7c3f305ce9d0747b933ea314568abee40b",
+    "0xce2cc46682e9c6d5f174af598fb4931a9c0be68e",
+    "0xf2e592f68e726cdd52a183659f49a407449b4c7e",
+    "0xf8422385032dcded2e8af849058ae32543a3665e",
 ]
 
 [[group]]
@@ -25062,6 +26459,16 @@ ethereum = [
 
 [[group]]
 entity = "Deribit"
+role = "tagged \"Deribit\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x1bae874af9f81b8f93315b27f080260da4702d3a",
+    "0x2563328d58ac7ee9e930e89c29ce96046a291207",
+    "0x866c9a77d8ab71d2874703e80cb7ad809b301e8e",
+]
+
+[[group]]
+entity = "Deribit"
 role = "tagged \"Deribit\" by Etherscan"
 ethereum = [
     "0x58f56615180a8eea4c462235d9e215f72484b4a3",
@@ -25086,10 +26493,28 @@ ethereum = [
 
 [[group]]
 entity = "DigiFinex"
+role = "tagged \"DigiFinex\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x13819886a3aa607d4d9eb93501b09bae75944158",
+    "0x3459afdb9b09d4ae5b6fa8842c97cd3f85223a6a",
+    "0x96c01fa1d6a732f7888b564453ced1cd6c1fa5b9",
+]
+
+[[group]]
+entity = "DigiFinex"
 role = "tagged \"DigiFinex\" by Etherscan"
 ethereum = [
     "0xb2ca9495f3e1972801c12a964fa344a6630f427a",
     "0xb37640f5f7ef7b0fdcce2c0c053db4f976945647",
+]
+
+[[group]]
+entity = "Fairdesk"
+role = "tagged \"Fairdesk\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x63295d75b5a01eff3d7f7cd199fa48f9c3de6395",
 ]
 
 [[group]]
@@ -25099,6 +26524,14 @@ ethereum = [
     "0x0f69fd9fee9d01034d612497fcf07e1f5ab9ed3c",
     "0xcc5f916c45e7a3506186fff370fb985ba93a5167",
     "0xffd0ecee885fcd2ebce0fec9add69bf1ed03194b",
+]
+
+[[group]]
+entity = "Fastex"
+role = "tagged \"FastEx: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0xc687717cf730a983b550c0dfc18fe0afd8530f24",
 ]
 
 [[group]]
@@ -25138,6 +26571,16 @@ ethereum = [
 
 [[group]]
 entity = "Gate"
+role = "tagged \"Gate\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x05ee546c1a62f90d7acbffd6d846c9c54c7cf94c",
+    "0xb7715cb185990a1d7fede7bb5a3c369296018279",
+    "0xeb01f8cdae433e7b55023ff0b2da44c4c712dce2",
+]
+
+[[group]]
+entity = "Gate"
 role = "tagged \"Gate.io\" by Etherscan"
 ethereum = [
     "0x234ee9e35f8e9749a002fc42970d570db716453b",
@@ -25149,6 +26592,24 @@ entity = "Gate"
 role = "tagged \"Gate.io: Deposit Funder\" by Etherscan"
 ethereum = [
     "0x6596da8b65995d5feacff8c2936f0b7a2051b0d0",
+]
+
+[[group]]
+entity = "Gemini"
+role = "tagged \"Gemini\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x3e6722f32cbe5b3c7bd3dca7017c7ffe1b9e5a2a",
+    "0xb1cce076e720300c4e49b529a7ce0e58d3c0e8fe",
+    "0xf51710015536957a01f32558402902a2d9c35d82",
+]
+
+[[group]]
+entity = "Gemini"
+role = "tagged \"Gemini: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x9d549ad2ce668271fb1354af19b1668fdb86d818",
 ]
 
 [[group]]
@@ -25191,6 +26652,121 @@ ethereum = [
 
 [[group]]
 entity = "HitBTC"
+role = "tagged \"HitBTC\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x030225feaf956e065a3bb9cb44646dec80d184c4",
+    "0x148fe29213eeebdb4f15607e1c2769147c109e5c",
+    "0x14aa0873b3a4c27f69d4e17e038b9e295d474eb6",
+    "0x1ef355a8f2780c905aa1e5b790a36d5c1d060fdb",
+    "0x26ecfd40b96b7e2725dfb5032b1f7f2796c42945",
+    "0x2e4baddd19fa782bc029bd566ea3cb8cad380d11",
+    "0x2e858bd2c972ec690cfa849c2a17a9e66d76a92b",
+    "0x3ccd70b22d2b45e2be8f4b84c34fa1c3c55ab474",
+    "0x435a477f1fe792197b09d0ccebeccb8a78fa9671",
+    "0x5a9db14705de520f5150d261eabf708acc8ecbac",
+    "0x64a521f12ff552abc2de2b64c01438085cf74f03",
+    "0x6655bc276e6451cc58bf8ed8fde99c40504cbba5",
+    "0x675380d07437b29d708ed492c1f29484c7728fe2",
+    "0x6e7aa701877ac89664712514e8ea3bf62f3ff564",
+    "0x85dbb799d2286bb79bc2524f39185cf79dc77000",
+    "0x86e33b0563e874e3603fd60b098e28ac713e62b8",
+    "0x9016fbb08ab503c6d5ef745e102380e992fef37c",
+    "0x92bf731a25ba1edfff7c7897b1c470b3385d4eb3",
+    "0x9b449b122efcc2781ad2e5fa74892c3f9453bf8d",
+    "0x9e084adf8aeb7cc093a6e25744795762b52f7586",
+    "0x9e1fb0694845e29412bca740e7f29a1f66775eda",
+    "0xa10d5531ef4fbfff688e1f075e4e2efc315a5a89",
+    "0xb7a378a2a783be42a60a362774cf2cf1694e7489",
+    "0xba0138411070f0cc868c0be3ce16d890d970067c",
+    "0xbbafcb07b317c1dfe838adf6460bd5fc279e2616",
+    "0xbc012d06adc5913be806fd4f7601b6d921c1c675",
+    "0xc25733263a9c379a42d382a4d3895bfa0de34874",
+    "0xd7554e45f867a50b0f5279d15e5711e0839771d7",
+    "0xdee41de15b86367d39a8bbd021bf6d527630fa74",
+    "0xeabe7df6b3f18cf7b10c0f66166a3ef9d091d803",
+    "0xebcbb2a153c914e0e3ff69c369b28267740fd980",
+    "0xede2d53cbfd409b5391a465456a060bd416b4f7b",
+    "0xf07b92ec8119e823be79f001d9407c31010b02fa",
+    "0xf09b642a2264664b28c80f6297767e6f1260f9cd",
+    "0xf291596a31215ec4b629ee2ae8a606ce2608f53e",
+]
+
+[[group]]
+entity = "HitBTC"
+role = "tagged \"HitBTC: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x05eac110625cb1715988b1757a94cb0f0548cf05",
+    "0x085489c3a85c51d5a443cfbdeaf9f13dda961ce0",
+    "0x09eb27139bbfe4b97458cb85875e94a3a4d74a2e",
+    "0x0dc1df88b06a437dd22c5ce0466ccbfe1a4c12a4",
+    "0x1366a2ca67594ffd5174d0216d60d9ea8deb511f",
+    "0x1484cadee1a93e04d02cab154bb84bc767270936",
+    "0x15c6a9291e296e5c91727d9c01c55337c6757a55",
+    "0x17be334446eeef539be497c297eb902be030d227",
+    "0x1ad9461fda9c678ea768b9161e9efe26b9965f64",
+    "0x1af06e390ec67cf9b14cc092558279aed0dd923a",
+    "0x1f07d0c207bbba4b7745c3604215b0262e56c6a0",
+    "0x24e54449c11aae288033b12746cf552071d449e8",
+    "0x265a9cb831eaa7fdd7cd2ff80afec4ea79e2ac7a",
+    "0x300615a4afdbefdc79819d7434defd18a16463c7",
+    "0x303c8f04773a7ef6608d9e6c7dfb497d0a0b0a9d",
+    "0x379e981f8e51628143bdbaf5464f9436b937d321",
+    "0x37d3e950dc5ceb6309cbc5bfa456caaedd179dd4",
+    "0x3a7d3565de0038e0aeee32c02d47d5d8b599e87a",
+    "0x3e3b18e821db7b6d44ea445730847eb18ff8135f",
+    "0x422026c9fe5dd65dc259ef1140735bdd952cc2eb",
+    "0x469a0efadf0a5404859f269a97459d6a48cb444a",
+    "0x487628d81ce77fa8ce5aebdef6eff7c940add15b",
+    "0x5255ecdc334c3d3f4d0deb0cb5657b64881db46f",
+    "0x5871fcc9af1016185f1f6732c518c73f4821c16f",
+    "0x644bc076f4a098445971e75be8fb887d7ec1c6fb",
+    "0x6543ea3d1eeaef316ef1d5ebef30a6a0b8f5dd76",
+    "0x688c09e6bb9be28ae7ae3bfeebc0a65d532b3305",
+    "0x6c18d587d762a347d025a4bd027d9f9cba2e0736",
+    "0x6e9470664abc929c1bb98f7860cef82e2ab7b678",
+    "0x6eb53062ef576df1c4eb5ca326b866590571bcbd",
+    "0x6f9e3de5f5cfc53a0cec58d5cec8c9abb99a4f78",
+    "0x6fd591eaee4aaf90aca728f3b02799b99b7fd18e",
+    "0x7516952ea89721cf97990cf232abbbd4c6a922f7",
+    "0x76d0f5ddb248f03d7d38444e15cee5161fa66adf",
+    "0x77d0c7f4ebcbb1e1d27036c7a9725391ab3ce8d7",
+    "0x78c1b2fc2484cd112cc980c3cb2f12c8e30b4c94",
+    "0x79be4dce73b64667ba06c05d011fabbc9fd240a8",
+    "0x7b8067d5ca62a9ba370360f72c951e821669ba0a",
+    "0x85cc44702763ade958bffd6f3257fa7cf2378d75",
+    "0x8c2c0235c9838a48be4585304d1aeddcc2eabc85",
+    "0x9089c54813a793ac6c911bf13e9909b6072790d4",
+    "0x93bc5582bc721f30f8279d03346a9e708ddb0672",
+    "0x9431003113aec4372d4fdfba08845f3939a1f8b2",
+    "0x97952751dc220aa755ca1b7bda9f0d3d8def660d",
+    "0x989d7a06345f89662de142b6f9eeb1f8c8022af4",
+    "0x9cb95ee6a4fba2c8898f32254a26cea74ad7e26f",
+    "0xa576830997f75a8e0502da2b6911a7f6038baff3",
+    "0xa8220ce798eb9a75883189fbdc9a8cf633ad1795",
+    "0xb02a5c8c7844bf6ce02ad55a95645b03e6bd5c9e",
+    "0xcb4a847db63fafa275e4f53114f4ddf09e600b65",
+    "0xd690a9f0909acb7fbee8f7915137000d2ff851ef",
+    "0xdca8b1e595708fb891009c541baffd376bafbb92",
+    "0xe18ce1fce73e6b8343b616c9ca0bd50727d9b357",
+    "0xe5cd51c7523d78c14b004e50526d6d532f56ba77",
+    "0xe6e7b66dab1a20a548fa100f4773a5904bb69158",
+    "0xf6ab4b2ef674911c3cbf2197334c72c57e070c33",
+    "0xf6b63e252ffb19b676410c966d23442e79709210",
+    "0xfba17b00768d9109045433aee66c70e5215f0b75",
+]
+
+[[group]]
+entity = "HitBTC"
+role = "tagged \"HitBTC: Hot Wallet\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x80787af194c33b74a811f5e5c549316269d7ee1a",
+]
+
+[[group]]
+entity = "HitBTC"
 role = "tagged \"HitBTC\" by Etherscan"
 ethereum = [
     "0x4c34ae54dc716808e94af3d1d638b8ea3a23fa9b",
@@ -25208,6 +26784,16 @@ ethereum = [
     "0x0113a6b755fbad36b4249fd63002e2035e401143",
     "0xad68942a95fdd56594aa5cf862b358790e37834c",
     "0xfdeda15e2922c5ed41fc1fdf36da2fb2623666b3",
+]
+
+[[group]]
+entity = "Hoo.com"
+role = "tagged \"Hoo.com\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x002471c86e9e97d393d84bddfa7d555a7fa2917a",
+    "0x0055e75217ca5cb5aa8290cd966f9d85751a7993",
+    "0x8090d19181deabd4b25823cd71bd249a461217aa",
 ]
 
 [[group]]
@@ -25231,6 +26817,15 @@ ethereum = [
 
 [[group]]
 entity = "Hotbit"
+role = "tagged \"Hotbit\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x2acdb44596e2b6ffbbf62614c9aad9cd04980248",
+    "0xab7f12cb08cac3db01ffbfb09fcd3d777a21cd20",
+]
+
+[[group]]
+entity = "Hotbit"
 role = "tagged \"Hotbit\" by Etherscan"
 ethereum = [
     "0x39aa02d6b499a76a70fab5f164e8be587c366141",
@@ -25248,6 +26843,134 @@ role = "tagged \"Hotbit: Deposit Funder\" by Etherscan"
 ethereum = [
     "0x5ecddc1ac099074ae965d140a7c62bd71b7fc80a",
     "0x66f7bbf25c07e5d407a80010b0e9ba96bf5a2a3e",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "tagged \"HTX\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x0420fffa47b02ecc06ee8b01894303cd054c5347",
+    "0x051e6c1579333d52424f955adde7de2561672ded",
+    "0x08deb6278d671e2a1adc7b00839b402b9cf3375d",
+    "0x0bee1c77233228ae02c6d8234d7eb334c1de9ad8",
+    "0x0f8672271c3a595e41e6f64b95f2e446eb7c584b",
+    "0x128aa9da185f5ee8d658cb8be4123fc61ee742e1",
+    "0x16e3898a72611581e01e2260ea93480153729ff4",
+    "0x1ff41b4d3db633f91cfa29d4bf8cff8903edefe2",
+    "0x21e2c48247a7f3ea3b404ffcfe606efea851c76d",
+    "0x24e78fda8251a6a11517b1efca8d4ae34218f478",
+    "0x27e9f4748a2eb776be193a1f7dec2bb6daafe9cf",
+    "0x296d69073d5d2e0dc51b768ee83c0f9f14a0bfe2",
+    "0x2b6489aa54cbe16bd87db4d9dd1e190ed2ebc677",
+    "0x304e2e6dd8785778f314e02ba214fb74d7d4101b",
+    "0x3567cafb8bf2a83bbea4e79f3591142fb4ebe86d",
+    "0x3857cc3b72a55583b6aac1113f8b2edec8a7148d",
+    "0x39d9f4640b98189540a9c0edcfa95c5e657706aa",
+    "0x3b0e20b3bea1fd1e24dfbbc9d3fcafd30fde8ff8",
+    "0x3c979fb790c86e361738ed17588c1e8b4c4cc49a",
+    "0x465a5d8407ea9b84538aad18d25d135978c69eaf",
+    "0x475efc09f3831bc9afbdf04d8d9725740862b1b9",
+    "0x4837b44450625532b3f291e07ef0ddb3e36fa7ab",
+    "0x48f928e9e64772230380e2ad9a04610bcde03594",
+    "0x4988ab107f77014054132963d906da983c45672c",
+    "0x4bf4071622d32422599c478dff9888fe2203cb63",
+    "0x4c058275eab48b182aa8e8f8866d396293bd9dbd",
+    "0x4ce9f39d3a0426d8d1f2ad4fcff0b92e86b9b914",
+    "0x56a5d322ae2e2f5afc6716addaca4e62276ae9b6",
+    "0x56f45dab43742bfcf4e84908b3080ec7f702490e",
+    "0x587d5f512cbeac5777716be8eeb6b4cd1b2a35fc",
+    "0x589127bdefb29bc3f81386410c74637ef74d2242",
+    "0x5c8a9f68eff7df9f291ce8408b797c4e7b9a95cb",
+    "0x69b606c734aca95107e88e8cb966116a1b71794f",
+    "0x6af85a4818400a4de9b5702baa60b172f631506a",
+    "0x6b2980979d29c15c6438fff1cb9c1e4127370969",
+    "0x70c74706f9859d4b3305dba82aa90dfd4841d77c",
+    "0x74956d3ab75af393cd74c8410129d27997f797f9",
+    "0x77fe06ef6a614d292a6342df1bc2cb7aebbbe856",
+    "0x7b8c69a0f660cd43ef67948976daae77bc6a019b",
+    "0x7e690b47c0437be531e81feb8b22ce0d244ac287",
+    "0x7f5cde95e90d223d6474d02066ebc3d8d7431d37",
+    "0x82ab4851dcc3e6f18c9e904e86aefedb13576cfe",
+    "0x83e47d624508581ed771a25d4907a23f55c96e23",
+    "0x86e6df2933f88a00caa11ad19413123c3abef3de",
+    "0x8d328ef333645115937f2bcfd6bcfa73b532630d",
+    "0x8d9cc1d96cc7f98b73fb9c70df1b2f50daec6166",
+    "0x9281035df6f00557c0285d7df21d323c2e2f99ad",
+    "0x99ab46812d1e6d2bfbb7a337418da10b15aa159f",
+    "0x99fe5d6383289cdd56e54fc0baf7f67c957a8888",
+    "0x9f22d57df8f30433ed8235b9af041563887eede2",
+    "0xa91183d7dfcfe39d923071f5527552ab52da6d44",
+    "0xb1cfc86b9f779de02193a8e0cc1b19cf76dd59f3",
+    "0xb4038b4e9e371e392d96d13b5563a9bab815d9a4",
+    "0xb616286e018b7d2a96b90b3ae5237e30d20ea8a3",
+    "0xb86abfb873a0d0049adc86c262c5edb03b79b5c2",
+    "0xb9f775179bcc7fcf4534700a48f09c590e390ead",
+    "0xba5cfbc7c1e08156d9e6e0d91a66ad3bcff7956a",
+    "0xc4bac80fca0dc76819c2334566e25350465015d1",
+    "0xc51a57a379785f8fdc6362c56f468c8b031dbc45",
+    "0xc631058451c11a11d3799133c6a469c771ab87d8",
+    "0xc7807e24338b41a34d849492920f2b9d0e4de2cd",
+    "0xc867c3e11973aeef6d9d4cb3ce89c74cd8f2071c",
+    "0xc9610be2843f1618edfedd0860dc43551c727061",
+    "0xca6575cbaa915c3871094db06571b9de0556b043",
+    "0xcc555bd1d5359f2fc4fcc3302018386aec2c4171",
+    "0xcd6ed22b0f55726aa241886084f0c08c55ff052b",
+    "0xcf35a0de7fe1671c997e32be36bd2307baa3dd72",
+    "0xd19141a9b74f7a02cc2b4919039f2961e988732f",
+    "0xd4c0bc1e04425d40b0677ec35f89e0413c188c48",
+    "0xd66d4b89e779539eeb3dbb579bc4e00859a933eb",
+    "0xd6cb6744b7f2da784c5afd6b023d957188522198",
+    "0xd7b7e542e1f3645eaad0898b4dda57a2a40ac8ab",
+    "0xd897fe50cc3f57ddea02c8c21d5ff3eb03387310",
+    "0xdce03ab52cfb0deb5256504598fb399a4f899642",
+    "0xde7286bd7e0b25fb9f425b01a013ac85cf473408",
+    "0xe0b7a39fef902c21bad124b144c62e7f85f5f5fa",
+    "0xe21bc8d4f47dbd9e4dd29229333d1999c33d0e87",
+    "0xe3c274d2e2180afd89eda4d25320cff08aadb680",
+    "0xe8a65f174145c0bd9dcedabc4578212ec09430d3",
+    "0xeb574cd5a407fefa5610fcde6aec13d983ba527c",
+    "0xeba290cf248cb14442a071fbcb58a9cc5dcde28e",
+    "0xf21d605ef17207bcef8b64aa3ff96c2529ab50f4",
+    "0xf4f53fc3bfd374e61e3980c17271154f8ec4b1c5",
+    "0xf5613e4da78cee6a1bffdf9c235d56bbf6d01d8d",
+    "0xf726dc178d1a4d9292a8d63f01e0fa0a1235e65c",
+    "0xfcfc0f101c1535729de84bef5be415cea4fd707f",
+]
+
+[[group]]
+entity = "Huobi (HTX)"
+role = "tagged \"HTX: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x11e4184c68c3d673c96acc85a03510073d6eb2c8",
+    "0x3634b91e54c4dcd7919772f225fc5532f91d8f92",
+    "0x36d86971bebacd424aeb0bb164c629d61f4557a2",
+    "0x3c5eefdf009cdce3b5cb2fc959866750e6eba66a",
+    "0x3cb013f6704eb8e22923f02bb8e7c8d4bd7541cf",
+    "0x508ab7c228951bec9c33eb5613fc9aab726fc74c",
+    "0x53cfd2c9eb387cce8f5d111a4352ab7aa4333b18",
+    "0x5bd5edcca85c0c035c9b2f5b4e22683fe37f6677",
+    "0x5e9db2797c2f2775247881d3535271b212bd79d6",
+    "0x6496be0eaef40cd4497a6e9dca28fe5441b4acd1",
+    "0x76b66147709f45edb1a95c469f8f076b2abb8f2d",
+    "0x80e63d2735789fa1f676b7644236d501133986dd",
+    "0x9a31cfbddd97276e43442f34e971decf6dc2d211",
+    "0xac6a692d2ce44fec287084ffa65244baf2f578df",
+    "0xb48931a3673b6351d45f0d01a296f4db7148f485",
+    "0xd4f7c1047e43016434b177222e0706ce71084514",
+    "0xdfccd61e2e919489062224989a54ac6e59f832aa",
+    "0xf0458aaaf6d49192d3b4711960635d5fa2114e71",
+]
+
+[[group]]
+entity = "Indodax"
+role = "tagged \"Indodax\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x8a02ca5a49bf432452b5b5772f57ffc136dcca12",
+    "0x91dca37856240e5e1906222ec79278b16420dc92",
+    "0xf077b0289016cdc8a9ae8196705a37f1aefa5091",
 ]
 
 [[group]]
@@ -25275,6 +26998,36 @@ ethereum = [
 
 [[group]]
 entity = "Korbit"
+role = "tagged \"Korbit\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x373f269ec33f53865ffca45e127151527d0f7060",
+    "0x3a70c2528265f0624e7ac8495b212a367b5b61b2",
+    "0x455ae9f6d25fd49ed7be9f3d8dd1cf58a79a5958",
+    "0x466294fed9060355b295b419cb86000fe1406e07",
+    "0x5bd811987ee931ac85ed0eda8871282f9c5c88a4",
+    "0x7580ba923c01783115d79975d6a41b3d38eff8d5",
+    "0x75fddbf107ce88ba66ed7fd8182ee6c3a39e9420",
+    "0x79a5262eda15995a2ea624277b243070fb945be5",
+    "0x8477c637bab24782b5cc9d42fadc194dc128d4fa",
+    "0x8b15eb5ea0a405da4d82f26d9197fad62ef7405a",
+    "0x8fc6c3805d0bc6bdaff265f091ab52b48a8dd874",
+    "0xb7580490a51d3f48d451ba5f2dd79a835d266015",
+    "0xb99324f3b1c5b1df9079da475c2b815b64ca2050",
+    "0xd6e383b231d2534c7606512b3f7495557fc607e2",
+]
+
+[[group]]
+entity = "Korbit"
+role = "tagged \"Korbit: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0xd17e26529e5fca53901f65f1a914317877cab08a",
+    "0xd77f7f8868f20835fdfc8c7e851f6f23ce9f651d",
+]
+
+[[group]]
+entity = "Korbit"
 role = "tagged \"Korbit\" by Etherscan"
 ethereum = [
     "0x0c01089aedc45ab0f43467cceca6b4d3e4170bea",
@@ -25287,6 +27040,181 @@ ethereum = [
     "0xe83a48cae4d7120e8ba1c2e0409568ffba532e87",
     "0xf0bc8fddb1f358cef470d63f96ae65b1d7914953",
     "0xf6230e7e98d2bbebf96d14888020e9c3e8c27d69",
+]
+
+[[group]]
+entity = "Kraken"
+role = "tagged \"Kraken\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x00d3c53b1ec47932c25595ba2e53e9db20fc7364",
+    "0x01b8629d722d451ba9dd0a539c2ba11b6dbe68b8",
+    "0x07fdda8fc50f7df742b850a51e5871135f45b557",
+    "0x0873a4edd6e46108a69d82d85df396692903540e",
+    "0x0a332d03367366dd5fd3a554ef8f8b47ed36e591",
+    "0x0eefaf34f9ccf41366ab547330c8978be8fd3ff9",
+    "0x108a745ce1faea55ebc09aa217b554a7a7e865b2",
+    "0x10eff6869391417bf83770e6245d298ed58ded02",
+    "0x1275af46d41651a21de2f4ddc16587e9584fd65c",
+    "0x12fd1ac6c2237776ab04bdcb3dbadf6dfbf7f1b6",
+    "0x14af4dc16c65fd0c43937d7c6fc8f443da29d0bb",
+    "0x16e48112198b49a14991ae8a9d5eae9e18d4714a",
+    "0x17a749f7fa0055618aa5f958d5aa13f5f5d19ea1",
+    "0x17c358503e8f0a0322b304ffc0390b08a0de0fa3",
+    "0x181020fb8481217fa5c843f0c4e62a4ea236c4d9",
+    "0x1a6fc5abd6d15fa3673784da167db7f80b90e472",
+    "0x1d0065d367da1919cd597d25f91a97b6039428c5",
+    "0x1d0e8445694a22f34334ad1ade6271ecde76db63",
+    "0x1e22cd8cfa52e950e1f1e78d7e9d59b20df63909",
+    "0x1e4bf013652c59ae6acda550bf49074268b7efa2",
+    "0x1ed8b3e4278184675fefa6981dea36f4535df417",
+    "0x205188a68430e94f80a512038329030c556b50ff",
+    "0x210b3cb99fa1de0a64085fa80e18c22fe4722a1b",
+    "0x21ba9d82ac862daace296bc6467efce8e3190f1c",
+    "0x226e5888f43b251a5ef1a55b01761f452e8002a5",
+    "0x229eee9e5b241e52e4d13aae128fe44b5873f740",
+    "0x23d4df4631aa3ca30653d3c29c0eeef607b1d9fd",
+    "0x24b4eae904632c53ee231e3bd6c4444745ce22c0",
+    "0x24c65132cded9e5b356a62d4cea59a8b3f0bd7f4",
+    "0x26c1df84f7917c5d90f1d8d744b0caaf1ae3fa11",
+    "0x2989be98cd0d84d492e4b2410301b4b4be4f7a70",
+    "0x2995eb883fd4b4111116f1fdedbbc47a122a5c75",
+    "0x2b8efcb849316b060a1c86498470f967d3184a2c",
+    "0x2bb41971b9c23d612ebecc10a8037e0322de5c37",
+    "0x2c04af9362797bdc4b182e29e0c58440411a4481",
+    "0x2d582746709928a6f66f5be9bec195c5b49bc7c1",
+    "0x30e84f627ebc336eee72cd720a837e6f75d865d5",
+    "0x310e035d176ccb589511ed16af7ae7bac4fc7f83",
+    "0x317128b5cd8ea4e0fb8665b36aa399ea18b7118b",
+    "0x34e8ed33d8c1953b33de603b014079c578e01716",
+    "0x35639fa8e29159e51425d050a7ec9ffcd0b545a8",
+    "0x3b3d891d9e4e150330b527306c70e3efa5620539",
+    "0x3bef9fb8df3d641f5f8578a8b84ef9f6d94a59b6",
+    "0x3c246f5f8f705318250c0bc32724a7f75bde54b1",
+    "0x3d447db5366c5ec22079597ff9dec7bf4429a3e4",
+    "0x3d8a489052fd169349f95222e657088b00d24787",
+    "0x3dce541d185e6893e53b2f817cf435cc28291713",
+    "0x3f04aad87cf879410a0f27c53c9d9049214a6ad6",
+    "0x4541502fdd6a8f232ad53a1ccb8ccb98042bbef1",
+    "0x45783790b282e8df4900d43febad284f3958d453",
+    "0x47445762435054e4b67dfd5a3fc3956a97958af4",
+    "0x479011b0cb148fd7cd0c3cca0c32f9c6777e577a",
+    "0x4be139343989eb8ca3cb98b284accc2eaca5c16b",
+    "0x4c6007e38ce164ed80ff8ff94192225fcdac68cd",
+    "0x501b86ac0de6958da2f9250194d15d8aae985861",
+    "0x501d09d60a7431fa524f80b55ef7572e037fac2c",
+    "0x517061e21a3aaa14219d895d29e66e02a3a50e75",
+    "0x52cf9132b4847591881c09fcdc79c0e90f4c753d",
+    "0x5360c1e24d2367ddbe9e2c6af0f93535e824ada8",
+    "0x555e179d64335945fc6b155b7235a31b0a595542",
+    "0x561f469012f0ee6f0ea2e851cc02723a82dc331c",
+    "0x584ce70ecfeceea309675726875e8e0fdbc08b20",
+    "0x5d60892e8582a6b46e795364d2de010ebfd22bec",
+    "0x5e4b4fd3ae1507febe0ac1c77f43641a71efba56",
+    "0x5eda7655e58bdcf149c1545b8fc710b796d79cf7",
+    "0x618a9141045db7b2e28b3edda56bfbeee0e65ec1",
+    "0x6491d7752a332d7b0587b6164f39bdc0d62a9a9f",
+    "0x6675038e71627be276d6347ec330c0c5fdcace61",
+    "0x675938d86a6a4651b6dbba7529117fb0b557ccf2",
+    "0x68ee447f886fa729f2e8723296572a93932affca",
+    "0x69fd3ef67adcb9fd76396e2e4330629c9a8df59f",
+    "0x6a68d4acff1a1dacc80e4ae653543e0d2402803e",
+    "0x6b6fade7dd698f4bc30048b3c53cb4a6a9d808ed",
+    "0x6beb80178a63aee95620f4d30f2e992385ad2207",
+    "0x6c4e92471e8a8d8068894570502000e41fdbbd08",
+    "0x6c8a8cadfe0539ebc1532600c415e775c78bf625",
+    "0x6c92e0e6a9984c0f44677f678e8fc10bebe3de64",
+    "0x6eebda76e452f2f95867d56b70f1224148bf6bfc",
+    "0x7217f8a697713f6f7de06cfcd80b76a2cba375f0",
+    "0x72812e21f33de611e674ec18d60554ac895b1eee",
+    "0x72beaf2b92a96aa4b7b12698e31c7e5dd062c3e4",
+    "0x7322367325b4769400a1eafb1e2b41d6e966153a",
+    "0x735b1c7fde46d12e16952f650ba05211d37b0e17",
+    "0x736f94dc0c5616063f01e3f5b822d152f38feb96",
+    "0x7982a7efbff0cc2da4092d401aa72c6a0a030231",
+    "0x7a2e4aa4f2f6ab66594fff84dcabac67fb9773c8",
+    "0x7c628430e0702847cf4ec7211c80314e46db4c87",
+    "0x7fdd9c6be666561e088607bda6047feb283fb4a5",
+    "0x83005a942be58a41e3f5a4cdf2384e3a887d3678",
+    "0x839787cb401d53d0ba6794ecb78c5199eeac34d7",
+    "0x86631784b0d170c6562f34ca3c7d84388b246d54",
+    "0x8af3827a41c26c7f32c81e93bb66e837e0210d5c",
+    "0x8b8cd3560e9e7ad464740cbfe031bf941747b76e",
+    "0x8b973a304138eca1936d77ac07980840c5775258",
+    "0x8e82c551f4f1bbc8802800d5ed8de03c0be845de",
+    "0x90e8f9cd751f66029a203f865c01baec1ca86c73",
+    "0x97065f80ba0675383589809de3f0f00ff4de80eb",
+    "0x99fa9468170a622c8abfde7b19bb84b64a203fbd",
+    "0x9b2c49f34aa754f299f3ff0161041ebf31140f4c",
+    "0x9b6276e01de77a4d6fc99acbf62cb8684c92e6ec",
+    "0x9c2bd617b77961ee2c5e3038dfb0c822cb75d82a",
+    "0xa0dfe02e17b6f82c10bc04fdfc0dec8e8e53b309",
+    "0xa215c2d7e0d6e3479ca730d318e1dfd22fea357b",
+    "0xa39fed0345d617370b740d63e0a019a202b04f2e",
+    "0xa7872e5841a9bc7dc2341693c37172015fc63042",
+    "0xac972a4c5d82e8c42fa13ee338708c9a3f5d5a93",
+    "0xaddb27092681351a19ceb737214cad46a30176e3",
+    "0xae4a9e227d5093995594fa0bd99e250686ac5ddc",
+    "0xaee7cb232f11e652751696aa1d2cf14594fb2983",
+    "0xb05b5d96e61df493548e85ec8f2d46482dcb16a3",
+    "0xb23c002bc65c6bb539aad4c11d606ef4f5502c93",
+    "0xb3be595ab898568567d08b3f179443a19e034d50",
+    "0xb604f2d512eaa32e06f1ac40362bc9157ce5da96",
+    "0xb61bb0c3f4afc30b1d8dbcb8767c0e38c4829322",
+    "0xb930776e755d470b023df39006e8eb13336f47b8",
+    "0xc0fce7361f72227972562b3c87812e1dea1c9cac",
+    "0xc27c52de4e294eafbfede1521088f4e073c42fd2",
+    "0xc494468cd4826380365aebbfbb1d6bf8bffe73ef",
+    "0xc538f3351e0b8d3ed53402ea8f316898c160ca29",
+    "0xcb6441777734e4455224802277f94de6ac8c52bf",
+    "0xd120b8321826cc942fab7c57417545f2333ed6b7",
+    "0xd23629a6622bbd1f2a3e7d65c715d79e68273876",
+    "0xd8f8a53945bcfbbc19da162aa405e662ef71c40d",
+    "0xdbad7f38cac7ff6521d3acf242349dfbb5fa965d",
+    "0xdcfbeeebab1c418891b5ace6a022efa3d4a659fa",
+    "0xdfb321988b6a7e0c7f427d3b237591212d8b1005",
+    "0xe05ad2490a469c7cad9b517bb4245733ef497c7f",
+    "0xe0bb449bb115dbc335aa1ed348b30fffa666c37a",
+    "0xe1688074bf6eff74f77466159bd5506f6ea3635d",
+    "0xe2d6ae60244376c311cd4f54a8455ed18977134a",
+    "0xe62e39a62672b54928ec3bce10fd0368a628afbc",
+    "0xe63fd0717aac814a3f7f5ed90bfa18c0abaf0d85",
+    "0xe6f5b8d420a8427e1718aa53bda05fc741a76fb6",
+    "0xe80e404cfc2ce9ffc0a30b368b0f963dfc708eb5",
+    "0xe84f75fc9caa49876d0ba18d309da4231d44e94d",
+    "0xea578aae84b156010b5df7759a08cf6e6d6fc288",
+    "0xec6a3cec61159701a017174d2c0236706f91c94f",
+    "0xec7e38643787f4e971226ce7dad720d12b803b00",
+    "0xed20e72c966da53c6ac5bbcb0ad16ac9f25b8ab0",
+    "0xed9b8f05224b881a222ece2e20bd2f4bdb71d0f8",
+    "0xf050257f16a466f7d3926a38e830589ab539ee88",
+    "0xf103ddb6005736f3bb0d959f1419656792f9807d",
+    "0xf47b5defcd9642accf321f38c4ed319e4efeb47c",
+    "0xf4dd9bc7ae7ae04502ec85fb9f4ee0463e905b20",
+    "0xf510dde022a655e7e3189cdf67687e7ffcd80d91",
+    "0xf72d20ff0972a36b01412cddda0bb1ba1a9d3d93",
+    "0xf7cd385cb9a442358b892b14301f6310e57cc5c9",
+    "0xfa820671257a3bf42379c7c4deeaf2f05500a3e4",
+    "0xfbfc7a458017c1566ecf87cb746c7ca915a79f7f",
+    "0xfd387b7ddea5880beeee5664d547cd2da614df8d",
+    "0xfe2fff5c0b676a873d05e2066bc685375ea4b038",
+]
+
+[[group]]
+entity = "Kraken"
+role = "tagged \"Kraken: Cold Wallet\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0xc06f25517e906b7f9b4dec3c7889503bb00b3370",
+]
+
+[[group]]
+entity = "Kraken"
+role = "tagged \"Kraken: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x2c7c03cf85ec621bf997e425f550a6683d6d60f3",
+    "0xa1cdbc1a4178c17116bdb56c946e8b0757c8dcec",
 ]
 
 [[group]]
@@ -25370,6 +27298,59 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Kryptono"
+role = "tagged \"Kryptono\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x1ffcbf069d2d1a4d52e05d372014e672dee14819",
+]
+
+[[group]]
+entity = "Kryptono"
+role = "tagged \"Kryptono: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x41c00d79005a78c23d8cf73075f739f12f03bbaa",
+]
+
+[[group]]
+entity = "KuCoin"
+role = "tagged \"KuCoin\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x77f59b595cac829575e262b4c8bbcb17abadb33a",
+    "0xa649ffc455ac7c5acc1bc35726fce54e25eb59f9",
+    "0xe66845fd840fc7e489bcb61241fff5b7fc5f1f0e",
+    "0xf8da05c625a6e601281110cba52b156e714e1dc2",
+]
+
+[[group]]
+entity = "KuCoin"
+role = "tagged \"KuCoin: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x0c32131b67a9306a42e5b66f869bc213d40e43f0",
+    "0xce0d2213a0eaff4176d90b39879b7b4f870fa428",
+    "0xdd07813c45ca55731dd12f6e5de59ce9fe5304ad",
+]
+
+[[group]]
+entity = "KuCoin"
+role = "tagged \"Kucoin: Hot Wallet\" on its page for Avalanche and BNB Smart Chain and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and BNB Smart Chain and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x53f78a071d04224b8e254e243fffc6d9f2f3fa23",
+]
+
+[[group]]
+entity = "KuCoin"
+role = "tagged \"KuCoin: Wallet\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x2933782b5a8d72f2754103d1489614f29bfa4625",
+]
+
+[[group]]
 entity = "KuCoin"
 role = "tagged \"KuCoin\" by Etherscan"
 ethereum = [
@@ -25387,6 +27368,18 @@ entity = "KuCoin"
 role = "tagged \"KuCoin: Deposit Funder\" by Etherscan"
 ethereum = [
     "0x061f7937b7b2bc7596539959804f86538b6368dc",
+]
+
+[[group]]
+entity = "LAToken"
+role = "tagged \"LAToken\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x4e667ed19fbf4cd37696d90f5de3f4aeada9599b",
+    "0x6e4f21142cceb4ac5681379ab4f422903c90bf21",
+    "0x7d1b193701b390893736b557fbf7c2851344f64c",
+    "0x97fc7eb57534191f1800073c5c31c0d7d7493e67",
+    "0xbc34887050d143f7d3a4ceac5fc1b7ca6645ed21",
 ]
 
 [[group]]
@@ -25411,11 +27404,84 @@ ethereum = [
 
 [[group]]
 entity = "LCX"
+role = "tagged \"LCX\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0xbc4e4069b1cb2fc1256a2bf454ae3affb4e05a4d",
+]
+
+[[group]]
+entity = "LCX"
 role = "tagged \"LCX\" by Etherscan"
 ethereum = [
     "0x2957ea6d4f06bc2badfb2958c65fc7d1be5461b1",
     "0x4631018f63d5e31680fb53c11c9e1b11f1503e6f",
     "0xc0c704bfc375b3fc657bc378b1cfee009194e2b3",
+]
+
+[[group]]
+entity = "Liquid"
+role = "tagged \"Liquid\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x07445065963c2d563cd70ddf2aa49fc771e59a98",
+    "0x41d5233f434d98b73f22ce664d48be06f4eb073f",
+    "0x618053cf06c1af3ee1cc1545b2f344135ac0e98e",
+    "0x8e01ef6a4d864698ff80b419fe9ec2e3c85e9e9e",
+    "0x9f571bb918e98b8deb462f14c54a3e36ad43627a",
+    "0xccdfdc87341605200a3582ab52350fb4fb261ab0",
+]
+
+[[group]]
+entity = "Liquid"
+role = "tagged \"Liquid: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0xa80ee1d4e41dc43ee5bcc54bd2867b44a8e6a385",
+    "0xdb2e63058a01a3f304c9e337003f425889ba135f",
+    "0xe11eda4f7ee51bf6eff7cb3ca0f1dc10809e01b1",
+    "0xee0fb34631f0e6503c5ffb4a30f6fa345cf1ba99",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "tagged \"MaskEX\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x09b1806df13062b5f653beda6998972cabcf7009",
+    "0x0b3c7bce764e6f1b52443e30fcb4f34997a0674c",
+    "0x0c78fd926a8fc9cfc682bdc6b411942d9c7edb7a",
+    "0x0ce7eefb9f862aa0374ee7bbc4d8a0fc2c651517",
+    "0x0ce92d3a15908b53371ff1afcae800f28142250c",
+    "0x0feabb61f67e859811aafce83a5ab780f8c53c0a",
+    "0x32fffc894503eba55af4c371fd50198e7356d780",
+    "0x33fe5557e90a872a065f2acfd973847e33fc4532",
+    "0x6f531cf07f2d659dcfb371b1a7f4c0157a168332",
+    "0x71467da4c0b0db4e889da703e6ff1cd740f1f74a",
+    "0x7ac724cac6e4ddc24c102b1006f41bc8a6a5c1c5",
+    "0x7e0616656934a09373b1e1114de2c20a77513d16",
+    "0x80b62f0ea7a89bbc4df4c95e2ad363e5c153b80e",
+    "0x823c8e533657b0004b5ab8553d84502ba2e571f7",
+    "0x833f3b6faa717079fb3a1030f6207c57b1c591bd",
+    "0x95ad8841376058a000f489196f05ecf176beb8ac",
+    "0x98b4be9c7a32a5d3befb08bb98d65e6d204f7e98",
+    "0x9f1bb5349d481065561a84cbd7f84982fd533359",
+    "0xbe921ea3bd0c879a8688b7fabe6b3c8a471df90d",
+    "0xc3edbb9c181016cef5d76491f835930e9c8c4d2c",
+    "0xc7570e308464c7838a3eea1e5788d0d901cc6a80",
+    "0xdca6951b82e82af6aab4bb9e90ca00f5760370e1",
+    "0xdd9c649edb7ff80c6c9d238344260184a4f94b88",
+    "0xfb65377800a7282cf81baf0f335fbc6f8ff36776",
+]
+
+[[group]]
+entity = "MaskEX"
+role = "tagged \"MaskEX\" on its page for Avalanche and BNB Smart Chain and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and BNB Smart Chain and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x3dd878a95dcaef2800cd57bb065b5e8f2f438131",
+    "0xa310b3eeca53b9c115af529faf92bb5ca4b41494",
+    "0xa4e71851a8c8eaefeb20a994159f4a443e46059b",
 ]
 
 [[group]]
@@ -25428,6 +27494,16 @@ ethereum = [
     "0xe361bd8c8ee598c653abe9b1af08b8c8100d981e",
     "0xf967159d15374b567ec866d56f02cf723404af8c",
     "0xfdb5ff44f28016180ecc26f8c1728ca87244829c",
+]
+
+[[group]]
+entity = "MEXC"
+role = "tagged \"MEXC\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x9642b23ed1e01df1092b92641051881a322f5d4e",
+    "0x9bb6a22da110c6c9bab745bcaf0ee142ee83af37",
+    "0xe8832a868c091263ed190a9f4be304a03895dd91",
 ]
 
 [[group]]
@@ -25457,6 +27533,26 @@ entity = "MEXC"
 role = "tagged \"MEXC: Deposit Funder\" by Etherscan"
 ethereum = [
     "0xfdd26cadf65a3b2efdbb9357670b9b4861b39bdd",
+]
+
+[[group]]
+entity = "Nexo"
+category = "wallet_service"
+role = "tagged \"Nexo\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x4b2cf5c94a88934870b523983b22e6d2dd1b6577",
+    "0x4bb7f4c3d47c4b431cb0658f44287d52006fb506",
+    "0x55e4d16f9c3041eff17ca32850662f3e9dddbce7",
+    "0x57793e249825492212de2aa4306379017301e1da",
+    "0x6914fc70fac4cab20a8922e900c4ba57feecf8e1",
+    "0x7ab6c736baf1dac266aab43884d82974a9adcccf",
+    "0x8fd589aa8bfa402156a6d1ad323fec0ecee50d9d",
+    "0xa75ede99f376dd47f3993bc77037f61b5737c6ea",
+    "0xb60c61dbb7456f024f9338c739b02be68e3f545c",
+    "0xba90b5bc12daab8d06582967a22c86ae7eed0469",
+    "0xe498e7a77a2ffbd33e4a14253c3d11f97aeba18b",
+    "0xf36a47300f002c0c9f8c131962f077c3543b2fc6",
 ]
 
 [[group]]
@@ -25524,6 +27620,99 @@ ethereum = [
 
 [[group]]
 entity = "OKX"
+role = "tagged \"OKX\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x03ae1a796dfe0400439211133d065bda774b9d3e",
+    "0x06959153b974d0d5fdfd87d561db6d8d4fa0bb0b",
+    "0x0799ddbf6f14db566ca4df4ff0575c4cc1e7749c",
+    "0x11817afb29279703c5679959417015328ca6a0d1",
+    "0x16b5016803bcb4915701efc0a3b471bd4c168d93",
+    "0x17e91b98988937cb59dc163b0b11781f9785591a",
+    "0x267b51c97632225da2b2e49aebe59eef1af32653",
+    "0x297611b7accb7f24032c27b3a496465624c7ef50",
+    "0x30c1dcde81e5dbf3121d0408abc7908980e83ae2",
+    "0x3c5883c650d600bd543a9b5c8d9a3a6f5d16b8f4",
+    "0x3f83fd98d5fa84f3cbf8b275d6a10dfc5605cda2",
+    "0x4106a4be14867c70e52c51b9805514ae2e16de64",
+    "0x41205307b6618f03be2d95747a07311456bdb143",
+    "0x42cf18596ee08e877d532df1b7cf763059a7ea57",
+    "0x47eb32dea1ab1436187939fa72d6d5ff884a87da",
+    "0x48480aad203e8b030f82754b3c75869c9895c6bf",
+    "0x48c4c83be7e3884ee5043a3abe5115eb020b5f4a",
+    "0x4a11078a99b118bbfee78a5c187d98d264360433",
+    "0x4bcbaf34862e6480329477917cf5cd7b9537a98d",
+    "0x52738a51882f35d6b25a3fd0c86089ddbd206821",
+    "0x52b311c52436789f3754bd199bf3886b8ccbab4c",
+    "0x539c92186f7c6cc4cbf443f26ef84c595babbca1",
+    "0x5a150733cb59bbdd5c7398a8fe7da7f97c8a213a",
+    "0x5b27e98516fd2bd5001d4dfe3f5a2263f702f634",
+    "0x5f8215ee653cb7225c741c7aa8591468d1f158b8",
+    "0x64fa910048403c5d2243f471d63fca013ecb4d2b",
+    "0x68b5e9e083bfc28c33cfbf3f19d33e629015e907",
+    "0x68e2ea1622aa67fb3a01a66d132daed8a48d1662",
+    "0x6b7ba57e1d43c2c975ba25139a04d193e64a11d0",
+    "0x6d8c32fcf2d95ff410ba492f6694f18cbee55ce1",
+    "0x6dc1a070425f437ac08bb108f7093b177d7af3a6",
+    "0x6df7e0f084d46683e811998847da3832c9dc3b35",
+    "0x730df969955c0a2fa9e8f2484e9741a363afdbb3",
+    "0x7e4aa755550152a522d9578621ea22edab204308",
+    "0x868dab0b8e21ec0a48b726a1ccf25826c78c6d7f",
+    "0x8734bca44102bf8a663e1ba112308504606e1b08",
+    "0x88c94d8e7d4203b185b3beb0a7b15a6b4f36b2a2",
+    "0x8c3cb9665833fd9f79eb14cba16d82bbab6f22d8",
+    "0x8d0abeb725fa260521ed54985a5f793141329ae9",
+    "0x9b645675e8d64759e5c36e30dcb766d8cec3d34f",
+    "0x9e13bae2256f968d02fe0129a0f51788f4e2472f",
+    "0x9e64afc7bca5f2c6607a5b8c378bcf1ec3531c97",
+    "0xa2684f75740cfff46c29bae79a4ecc43043c003d",
+    "0xafee421482faea92292ed3ffe29371742542ad72",
+    "0xb072b7dc9521d97a3f12b04beb1e497f8875ec52",
+    "0xb4ec508adeb174610b4295e233a458b3475964f7",
+    "0xb640e1e5a5f726a054cd518c968dfdac8c421ee5",
+    "0xb99cc7e10fe0acc68c50c7829f473d81e23249cc",
+    "0xba0a39d37151fa4f938bec51cdae4675105760f4",
+    "0xba96a3f3d5e9f13a5f93c37001f946d42eb2e165",
+    "0xbfbbfaccd1126a11b8f84c60b09859f80f3bd10f",
+    "0xbfef5c888bb7a0a6b14b4c3ccc4364ea81aa573f",
+    "0xc3ae71fe59f5133ba180cbbd76536a70dec23d40",
+    "0xc68c17e6eec0fde3605c595c9b98de5c1a4cc3e4",
+    "0xcb0963264231bb08b2f680ab3ed89a49c9641bb3",
+    "0xcbc767b519394a9e4682cc9a15dcd18c46a6045b",
+    "0xcbffcb2c38ecd19468d366d392ac0c1dc7f04bb6",
+    "0xd30b438df65f4f788563b2b3611bd6059bff4ad9",
+    "0xd9a3c9ba5aa4415a53b9190bcb00f14472790a70",
+    "0xde01974fb4a98bafd7cbf8a06ecf6dcc94d7283f",
+    "0xdeb6ad2a7820839464da79bac953ae6189215443",
+    "0xe6eea9812ccc5981ccf0ab333610c42c2d92d146",
+    "0xe7aafaad7eb2bb10771d14cdc4f62d3c7d4a3ba8",
+    "0xe95f6604a591f6ba33accb43a8a885c9c272108c",
+    "0xee1c6537e589a15a15f80961f5594c57bed936fb",
+    "0xf51cd688b8744b1bfd2fba70d050de85ec4fb9fb",
+    "0xf81233a61c0d6d13c6fe504ddbba3e2630ea0c5c",
+    "0xfcb21730ac0cd487d8701dfed1170e023b57cf7a",
+]
+
+[[group]]
+entity = "OKX"
+role = "tagged \"OKX: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x6e5d525fa1b207b0e42fc3ffdfb9bed507708904",
+    "0xe7f344e7b95c8a19d7d77ea27b86ee2fd6d776cf",
+]
+
+[[group]]
+entity = "OKX"
+role = "tagged \"OKX: Hot Wallet\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x4b4e14a3773ee558b6597070797fd51eb48606e5",
+    "0x4e7b110335511f662fdbb01bf958a7844118c0d4",
+]
+
+[[group]]
+entity = "OKX"
 role = "tagged \"OKX\" by Etherscan"
 ethereum = [
     "0xd7efcbb86efdd9e8de014dafa5944aae36e817e4",
@@ -25537,6 +27726,47 @@ ethereum = [
     "0x4a8f1f5b2a3652131eac54a6f183a4a2cf44a9a6",
     "0x89fd00b8d2dcee0f40d8699970115bb861241a54",
     "0xaad8ad7dfa05bc354e011890dd61636842c2cb96",
+]
+
+[[group]]
+entity = "Paribu"
+role = "tagged \"Paribu\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x595063172c85b1e8ac2fe74fcb6b7dc26844cc2d",
+    "0x64440d8a6e6f949536646c363a4b734819eedbfd",
+    "0xa23cbcdfafd09de2ce793d0a08f51865885be3f5",
+    "0xc3681709ee476308b45812eabe0eb22f3b816880",
+    "0xd1680a710a9f51d1ba2aa78534685b7e7d08570a",
+]
+
+[[group]]
+entity = "Paribu"
+role = "tagged \"Paribu: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x04d9199d397ed9b0c497ad9bbc10f0e0047dd3b7",
+    "0x9bc5a1d65cb56288c0d110ce2da3d0afb3f573cd",
+]
+
+[[group]]
+entity = "Paxos"
+category = "wallet_service"
+role = "tagged \"Paxos\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x7bbfaa2f8b2d2a613b4439be3428dfbf0f405390",
+    "0xc5a8859c44ac8aa2169afacf45b87c08593bec10",
+    "0xf845a0a05cbd91ac15c3e59d126de5dfbc2aabb7",
+]
+
+[[group]]
+entity = "Paxos"
+category = "wallet_service"
+role = "tagged \"Paxos: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x6fa67393be5d9a5b6b3570646ef238bb52795350",
 ]
 
 [[group]]
@@ -25568,6 +27798,53 @@ ethereum = [
 ]
 
 [[group]]
+entity = "Phemex"
+role = "tagged \"Phemex\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x35d2d03607b9155b42cf673102fe58251ac4f644",
+    "0x50be13b54f3eebbe415d20250598d81280e56772",
+    "0xf7d13c7dbec85ff86ee815f6dcbb3dedac78ca49",
+]
+
+[[group]]
+entity = "Phemex"
+role = "tagged \"Phemex: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x2710eb8b7f29def9fc856c87aeb64d05d068da3a",
+    "0x576318ab7a36a40ebae463a1604396167ec04b35",
+    "0xc7ec1a730f718fb6931d10caebd85742184ee359",
+    "0xfe065653cff3154f44ed30ee876570e49051a6e8",
+]
+
+[[group]]
+entity = "Poloniex"
+role = "tagged \"Poloniex\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x03f35f53a2598f9a1c8a452398d08429be70b7fc",
+    "0x59cb48d7a44c3eb402f259afa697f830377cbfa4",
+    "0x6b77702fcb3aae49174b8d1d6064a7cb2a1b3e59",
+    "0x92384e84213fad1105e6da1df403aee7ffedfc84",
+    "0xae80f9fa64e2330f5de5bd64061285c71c041ed0",
+    "0xb1ea6eef811d8fa08650045b8ed8c11aca8f5996",
+    "0xb7e698183c6735484bcef276ea26125b57846d2c",
+    "0xced1bc4b58b19f6f4b90557b0bda0ad328f7e4bb",
+    "0xcff8b7f3ce9542b27e8b938a05179a7f18dbd74e",
+    "0xde30e7c5855ed92ace9160deaa331b50f2e6fdbf",
+    "0xfa4c4df1a902a70bbd1593c13cac9e8e6c26c566",
+]
+
+[[group]]
+entity = "Poloniex"
+role = "tagged \"Poloniex: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0xb42b20ddbeabdc2a288be7ff847ff94fb48d2579",
+]
+
+[[group]]
 entity = "Poloniex"
 role = "tagged \"Poloniex\" by Etherscan"
 ethereum = [
@@ -25579,10 +27856,59 @@ ethereum = [
 ]
 
 [[group]]
+entity = "QuadrigaCX"
+role = "tagged \"QuadrigaCX\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x5b5b69f4e0add2df5d2176d7dbd20b4897bc7ec4",
+]
+
+[[group]]
+entity = "Remitano"
+role = "tagged \"Remitano\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x6aa36553f97d5965566697bafcfda5d69a5bc6d7",
+    "0x7ae17a0f6f8f02b5b6e76b327db15f91306194e6",
+    "0x87ad3f8573e96308eaef597dde8d9dcfb19202d2",
+    "0xaa28552dedd0223d0ff59eaa389c2547f34081a0",
+    "0xb7cabd1e6598209ec21a5a7ad72cc76b4ce4fc85",
+    "0xb89dd647788c54a03ba290a6320ba53566afb57d",
+    "0xcc83dc5a37d49de4562019560307ce724a975d5c",
+    "0xe13467e36561606a821fb7ecd72bfce8f70648f9",
+    "0xef10a5d898c21aa95865b447be6491380859a307",
+]
+
+[[group]]
+entity = "Remitano"
+role = "tagged \"Remitano: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0xac180b9be764fb542cac26d6a2d227fa8e7792ea",
+]
+
+[[group]]
+entity = "Remitano"
+role = "tagged \"Remitano: Hot Wallet\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0xb8356a14e2610315f4d6604c71738c7f2ef7aa2a",
+]
+
+[[group]]
 entity = "Remitano"
 role = "tagged \"Remitano: Deposit Funder\" by Etherscan"
 ethereum = [
     "0x8365efb25d0822aaf15ee1d314147b6a7831c403",
+]
+
+[[group]]
+entity = "Revolut"
+category = "wallet_service"
+role = "tagged \"Revolut: Hot Wallet\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0xf7c8da79da4cb294c4f55dfebb1b404e3e38d921",
 ]
 
 [[group]]
@@ -25606,12 +27932,52 @@ ethereum = [
 
 [[group]]
 entity = "Shakepay"
+role = "tagged \"Shakepay\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x000f422887ea7d370ff31173fd3b46c8f66a5b1c",
+    "0x3b794929566e3ba0f25e4263e1987828b5c87161",
+    "0x4d846da8257bb0ebd164eff513dff0f0c2c3c0ba",
+    "0x912fd21d7a69678227fe6d08c64222db41477ba0",
+]
+
+[[group]]
+entity = "Shakepay"
 role = "tagged \"Shakepay\" by Etherscan"
 ethereum = [
     "0x389044f3ac7472060a0618116e3624a5f0f20f28",
     "0x7dbb4bdcfe614398d1a68ecc219f15280d0959e0",
     "0x88dcdd4a0a58b7e2208805d547043c37dca2b6dc",
     "0xbbd0d4d067d5af2065b1b6fd936d93237ae1c56c",
+]
+
+[[group]]
+entity = "Tidex"
+role = "tagged \"Tidex\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x292522e1901e09ad2a0039632b63ea79466f21f4",
+    "0x783eece75e85b81d551b4b7b6c168b35851fa759",
+    "0x9acafc3fe25e7da2b8bf49c836619d40e395a859",
+    "0xeeb76868efe833ac24e03cc1395176d1d470a925",
+]
+
+[[group]]
+entity = "Transak"
+category = "payment_processor"
+role = "tagged \"Transak\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x3247f6b66f24f672eacf52080e0381fa45deb307",
+]
+
+[[group]]
+entity = "Transak"
+category = "payment_processor"
+role = "tagged \"Transak: Wallet\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x27899fface558bde9f284ba5c8c91ec79ee60fd6",
 ]
 
 [[group]]
@@ -25645,6 +28011,32 @@ ethereum = [
 
 [[group]]
 entity = "Upbit"
+role = "tagged \"Upbit\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x00d7f2709c7b305a64b8e49a476fead84d159366",
+    "0x03747f06215b44e498831da019b27f53e483599f",
+    "0x0bd71dc11edef3207a6f74b7cfbae5b8713f3f43",
+    "0x1938a448d105d26c40a52a1bfe99b8ca7a745ad0",
+    "0x1c1a7ce2b24db65c0b6747d616fdffbacffc3132",
+    "0x1d791f12bb6808dc08ab365e2ec8913273c00193",
+    "0x33966c7445cbb26999b73a2427d97f8d06f6b3e4",
+    "0x377b8ce04761754e8ac153b47805a9cf6b190873",
+    "0x39275f5ccaf27bdbf40059926d42c6a09a03f40a",
+    "0x52c6e1ddbbc132c7d10eec5d0d8bf5c4d0617f6e",
+    "0x54014ce170a7f1ba3d937b4e1b1638ba82be41f1",
+    "0x5c3f261290e02ba328af0dcfe2586dba61a358ec",
+    "0x5fbe6f686cccbf2a978926d135448ede0b71bb41",
+    "0x8c266cf2e163443b1d6b183321e7f166f92579ba",
+    "0x8dbcab4f83643f324e09769ff93f733f0af074b9",
+    "0x9653785c2d902d4837e82387fc5b1a22b953d429",
+    "0xab2109ad7f82bffe7c3cab3fda25e4799c28ea5b",
+    "0xade85038d52eedebd46af89df6d606012ce3ec69",
+    "0xbdf51daa5529b40f9b5c37b66f61275e58f04532",
+]
+
+[[group]]
+entity = "Upbit"
 role = "tagged \"Upbit\" by Etherscan"
 ethereum = [
     "0x00028f59e485a665cb4263c231eb4b7e8a2021a7",
@@ -25668,10 +28060,43 @@ ethereum = [
 
 [[group]]
 entity = "Uphold"
+role = "tagged \"Uphold\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0xa95350d70b18fa29f6b5eb8d627ceeeee499340d",
+]
+
+[[group]]
+entity = "Uphold"
 role = "tagged \"Uphold\" by Etherscan"
 ethereum = [
     "0x1c727a55ea3c11b0ab7d3a361fe0f3c47ce6de5d",
     "0x3d8fc1cffaa110f7a7f9f8bc237b73d54c4abf61",
+]
+
+[[group]]
+entity = "ZB.com"
+role = "tagged \"ZB.com\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x0e394d3facf0ce3bd5fcce584e16e0cbac164346",
+    "0x3a9e6cf4e3157670a3b991c25d6f4fcbd9419c03",
+    "0x43c3382a5514d798e658f4019ba4d8e47f51ab65",
+    "0xc97a4ed29f03fd549c4ae79086673523122d2bc5",
+    "0xf98e7af638b015d15e1820852bf24900f074b38b",
+    "0xfd6724b4b3e8eca764f0dd07ccd903ad348d70f8",
+    "0xfe5854255eb1eb921525fa856a3947ed2412a1d7",
+]
+
+[[group]]
+entity = "ZB.com"
+role = "tagged \"ZB.com: Deposit Funder\" on its page for Avalanche and World Chain by Etherscan's sister explorers; the same key holds it on Ethereum"
+caution = "A sister explorer of Etherscan showed this name tag on the address's page for another chain (Avalanche and World Chain) by 2026-09-25; Etherscan's own page for Ethereum carried no tag in the copy. On Ethereum the address is an ordinary account that has signed transactions, so one key holds it on both chains. Whose key it is, is the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+ethereum = [
+    "0x5e91e8ccae2dd2c6db87f677e161ed1e07d6ccc8",
+    "0xb793fe6745fd79a42d7491b0861ef438c45e8a0f",
+    "0xd371fba58ab4c209f35001b30b39539f05091148",
+    "0xdb7248d26ea60170a4fdc2ea44dc839c9e8c9ee4",
 ]
 
 [[group]]

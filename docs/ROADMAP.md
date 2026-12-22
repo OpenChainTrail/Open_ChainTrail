@@ -221,6 +221,11 @@ Dates are not committed; quality is.
       wallets of 85 services on Ethereum and the rollups (Coinbase, Kraken, Gemini, MEXC, Upbit, OKX, KuCoin and
       others; 79 of 79 agree with exchanges' own lists) and 24,037 customers' deposit addresses at Binance, Bitget
       and Gate, Medium, third party, with a caution
+- [x] The same copy's tags on other chains' pages taken for Ethereum (ADR-0103): 1,607 wallets of 85 services
+      (Bithumb, Coinbase Prime, Kraken, Coinbase, Huobi, HitBTC, OKX and others) that are accounts which have
+      signed on Ethereum, so held by the same key; 165 of 165 agree with exchanges' own lists; of the sampled
+      Ethereum payments that reach a service, 6 of 12 named (5 before)
+- [ ] The same step toward the rollups, and for every pack's labels of accounts (ADR-0103, "Not decided here")
 - [ ] Rule 15 on ether: a sweep that leaves a fixed fee reserve fails the 1% test (36 of 37 tagged Binance deposit
       addresses missed); a change needs its own measurement and decision record (ADR-0101 point 7)
 - [ ] Still to find a route for: the full wbtc.network list, ProBit's wallets (no list of its own,
