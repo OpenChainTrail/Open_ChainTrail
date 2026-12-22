@@ -566,7 +566,7 @@ mod tests {
         })
     }
 
-    /// The README's count of the labelled addresses that ship with the app, and the three
+    /// The README's count of the labelled addresses that ship with the app, and the four
     /// largest sets it names, are what the built-in index holds, to within 2% (the README says
     /// "about"): the count was a refresh behind the 38 million addresses added at once.
     #[test]
@@ -593,6 +593,10 @@ mod tests {
         let actual = [
             ("all built-in packs", index.len() as f64),
             ("walletexplorer-wallets", pack("walletexplorer-wallets")),
+            (
+                "walletexplorer-published-groups",
+                pack("walletexplorer-published-groups"),
+            ),
             ("okx-deposits", pack("okx-deposits")),
             ("bitmex-reserves", pack("bitmex-reserves")),
         ];

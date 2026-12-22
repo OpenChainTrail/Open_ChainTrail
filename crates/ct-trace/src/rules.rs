@@ -758,11 +758,13 @@ fn amounts_and_accounts() -> Vec<Rule> {
                 ),
                 "A wallet counts as the exchange's own by a label of an exchange at Medium or above (the \
                  exchange's own published list, or a source of that standing), all such labels naming one \
-                 exchange; an address a label calls a customer's deposit address does not count."
+                 exchange (a wallet number after the name, as in \"Binance 14\", is not part of the name); \
+                 an address a label calls a customer's deposit address does not count."
                     .into(),
                 format!(
-                    "Looked for on a forward Tron trace only (the chain it was measured on), at the {PAYS_INTO_MAX_READS} largest \
-                     busy ends that hold at least {PAYS_INTO_MIN_SHARE_PERCENT}% of the traced amount."
+                    "Looked for on a forward Tron or Ethereum trace only (the chains it was measured on), at the {PAYS_INTO_MAX_READS} largest \
+                     busy ends that hold at least {PAYS_INTO_MIN_SHARE_PERCENT}% of the traced amount. On Ethereum only where a token \
+                     reached the end: a busy wallet's ether history takes minutes to read."
                 ),
                 "That the address is held at the exchange is an inference and always Low: shown as \"possibly\", \
                  it stops no trace, changes no amount or end, and the end keeps its own name."

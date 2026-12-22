@@ -28,6 +28,16 @@ Sets written:
                  address kept as its first 8 bytes (ADR-0063 addenda of 2026-12-19). To refresh,
                  run it with --fetch into an empty DIR: the site updates its exports as blocks come.
 
+  walletexplorer-published-groups
+                 wallets WalletExplorer.com groups WITHOUT a name, named from the addresses an
+                 exchange publishes itself (ADR-0107): --walletexplorer-groups DIR [--fetch]. The
+                 site's address lookup says which wallet each published Bitcoin address is in (one
+                 request an address, 6 s apart; an address inside an export already saved is not
+                 asked); a wallet is taken when it holds WG_MIN_PUBLISHED addresses of one exchange,
+                 none another exchange publishes, none a built-in pack gives to another service,
+                 and WG_MIN_SIZE addresses. The project's match, Medium, with a caution; every run
+                 writes what it counted into the pack's description.
+
 An address is never removed: OKX's file lists an address only while it holds funds, and a
 deposit address that was swept is still OKX's. Each run adds the newest file's addresses to
 the set. An address any other built-in pack labels is left out (that pack says more about it);
@@ -38,6 +48,7 @@ Usage (one request for the page, one for the file, a pause between; about 110 MB
   python3 -B tools/import_address_sets.py data/labels [--from DIR | --save DIR]
   python3 -B tools/import_address_sets.py data/labels --graphsense <clone of graphsense/graphsense-tagpacks>
   python3 -B tools/import_address_sets.py data/labels --walletexplorer DIR [--fetch]   # ~380 requests, ~2 GB, ~4 h, resumable
+  python3 -B tools/import_address_sets.py data/labels --walletexplorer-groups DIR [--fetch]   # ~1,300 requests the first time, ~2.5 h, resumable
   python3 -B tools/import_address_sets.py data/labels --prune   # after a pack lists an address a set holds
   python3 -B tools/test_import_address_sets.py
 --from DIR reads DIR/okx.csv (and DIR/okx.url, the address it came from) instead of the network.
@@ -48,6 +59,7 @@ import csv
 import hashlib
 import http.client
 import io
+import json
 import os
 import re
 import sys
@@ -153,11 +165,17 @@ def parse_okx(text):
     return out, bad
 
 
+# Packs that themselves leave out every address another pack or set labels (a Low name from a
+# source that cannot be checked, ADR-0063 addendum of 2026-12-22). They yield to a set, so no set
+# yields to them: run their tool again after a set gains addresses.
+YIELDING_PACKS = ("codatta-sample.toml",)
+
+
 def labelled_elsewhere(out_dir, own_pack):
     """{chain: set of records} of the addresses other built-in packs label on Tron and Ethereum."""
     seen = {"tron": set(), "ethereum": set()}
     for name in sorted(os.listdir(out_dir)):
-        if not name.endswith(".toml") or name == own_pack:
+        if not name.endswith(".toml") or name == own_pack or name in YIELDING_PACKS:
             continue
         with open(os.path.join(out_dir, name), "rb") as f:
             d = tomllib.load(f)
@@ -302,7 +320,7 @@ def read_bitmex(checkout):
 def bitcoin_elsewhere(out_dir, own_pack):
     seen = set()
     for name in sorted(os.listdir(out_dir)):
-        if not name.endswith(".toml") or name == own_pack:
+        if not name.endswith(".toml") or name == own_pack or name in YIELDING_PACKS:
             continue
         with open(os.path.join(out_dir, name), encoding="utf-8") as f:
             seen.update(BITCOIN_IN_PACK.findall(f.read()))
@@ -780,6 +798,287 @@ def write_walletexplorer(out_dir, directory, sections=WE_SECTIONS):
     return f"{pack_id}: {total} addresses of {len(by_entity)} services: " + ", ".join(summary)
 
 
+# Wallets WalletExplorer.com groups but does not name, named here from addresses an exchange publishes
+# itself (ADR-0107). The site's address lookup says which wallet an address is in; a wallet without a
+# name that holds several addresses one exchange publishes, and no address any built-in pack gives to
+# another service, is taken as that exchange's, every address of it.
+WG_PACK = "walletexplorer-published-groups"
+WG_LOOKUP = WE_SITE + "/api/1/address-lookup?address={}&caller=ChainTrail-label-import"
+WG_LOOKUP_PAUSE_SECONDS = 6
+# A wallet is taken only with at least this many addresses the exchange publishes in it, and only
+# when it holds at least WG_MIN_SIZE addresses (a smaller one adds nothing a pack does not list).
+WG_MIN_PUBLISHED = 3
+WG_MIN_SIZE = 100
+WG_HEAD = re.compile(r'^"?#Wallet ([0-9a-f]{16})\. Updated to block (\d+) '
+                     r'\((\d{4}-\d{2}-\d{2}) [0-9:]+ UTC\)\. Source: WalletExplorer\.com"?$')
+# A label of one of these kinds for another name inside a wallet means the wallet is not one
+# service's alone (or the site's rule joined two): the wallet is left out. A mining pool's or a
+# sanctions list's label does not: pools pay miners at their exchange addresses, and lists name
+# persons' addresses at exchanges.
+WG_SERVICE_KINDS = {"exchange", "swap_service", "gambling", "mixer", "darknet", "payment_processor",
+                    "wallet_service", "unknown_service", "bridge", "defi"}
+WG_CAUTION = ("ChainTrail's own match, not the exchange's statement and not WalletExplorer.com's name: the "
+              "site groups this address into one wallet with addresses the exchange publishes as its own "
+              "(spent together with one of them, directly or through other addresses, at any time), and "
+              "gives that wallet no name. Most addresses of such a wallet are deposit addresses the exchange "
+              "gave its customers: the exchange holds the coins, the customer is whoever was given the "
+              "address. A grouping rule can join another owner's addresses to a wallet.")
+
+
+def wg_published(out_dir):
+    """{address: entity} of the Bitcoin addresses exchanges publish themselves, and
+    {address: (entity, category, pack)} of every other Bitcoin address a pack lists."""
+    published, others = {}, {}
+    for name in sorted(os.listdir(out_dir)):
+        if not name.endswith(".toml") or name == WG_PACK + ".toml":
+            continue
+        with open(os.path.join(out_dir, name), "rb") as f:
+            d = tomllib.load(f)
+        pack = d["pack"]
+        for g in d.get("group", []):
+            basis = g.get("basis", pack.get("basis", ""))
+            category = g.get("category", pack.get("category", ""))
+            for a in g.get("bitcoin", []):
+                a = a if isinstance(a, str) else a["address"]
+                if basis == "entity_published" and category == "exchange":
+                    published[a] = g["entity"]
+                else:
+                    others.setdefault(a, (g["entity"], category, pack["id"]))
+    return published, others
+
+
+def wg_read_lookups(directory):
+    """{address: wallet id or None, named or not} from DIR/lookups.jsonl."""
+    found = {}
+    path = os.path.join(directory, "lookups.jsonl")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                j = json.loads(line)
+                found[j["address"]] = (j.get("wallet_id"), j.get("label"))
+    return found
+
+
+def wg_saved(directory):
+    """{wallet id: path} of the exports already in DIR."""
+    return {n[:-4]: os.path.join(directory, n) for n in sorted(os.listdir(directory))
+            if re.fullmatch(r"[0-9a-f]{16}\.csv", n)}
+
+
+def parse_wg(text, wallet_id):
+    """(addresses, block, date) of the export of a wallet the site does not name."""
+    lines = text.splitlines()
+    m = WG_HEAD.match(lines[0].strip()) if lines else None
+    if not m or m.group(1) != wallet_id:
+        raise ValueError(f"{wallet_id}: the export does not start with its wallet line")
+    if len(lines) < 2 or lines[1].strip() != WE_COLUMNS:
+        raise ValueError(f"{wallet_id}: unexpected columns {lines[1:2]}")
+    return [row[0] for row in csv.reader(lines[2:]) if row], int(m.group(2)), m.group(3)
+
+
+def wg_candidates(published, lookups):
+    """{wallet id: {entity: [addresses]}} of the wallets without a name that looked-up addresses are in."""
+    by = {}
+    for a, (wallet_id, label) in lookups.items():
+        if wallet_id and not label and a in published:
+            by.setdefault(wallet_id, {}).setdefault(published[a], []).append(a)
+    return by
+
+
+def fetch_wg(out_dir, directory, get=we_http_get, pause=time.sleep):
+    """Asks the site which wallet each published address is in (one request an address, a pause
+    between; an address in an export already saved is not asked), and saves the export of each
+    wallet without a name that holds WG_MIN_PUBLISHED addresses of one exchange. Resumable."""
+    os.makedirs(directory, exist_ok=True)
+    published, _ = wg_published(out_dir)
+    lookups = wg_read_lookups(directory)
+    inside = set()
+
+    def note_export(path, wallet_id):
+        with open(path, encoding="utf-8") as f:
+            addresses, _, _ = parse_wg(f.read(), wallet_id)
+        inside.update(a for a in addresses if a in published)
+
+    def save_due():
+        """Saves the export of every wallet the answers so far make due."""
+        for wallet_id, entities in sorted(wg_candidates(published, lookups).items()):
+            if wallet_id in wg_saved(directory) or len(entities) != 1:
+                continue
+            if len(next(iter(entities.values()))) < WG_MIN_PUBLISHED:
+                continue
+            path = os.path.join(directory, wallet_id + ".csv")
+            write_bytes(path, get(f"{WE_SITE}/wallet/{wallet_id}/addresses?format=csv&page=all", "text/csv"))
+            note_export(path, wallet_id)
+            print(f"{wallet_id}: saved", file=sys.stderr)
+            pause(WE_PAUSE_SECONDS)
+
+    for wallet_id, path in wg_saved(directory).items():
+        note_export(path, wallet_id)
+    save_due()
+    with open(os.path.join(directory, "lookups.jsonl"), "a", encoding="utf-8") as log:
+        for a in sorted(published, key=lambda x: hashlib.sha256(x.encode()).hexdigest()):
+            if a in lookups or a in inside:
+                continue
+            j = json.loads(get(WG_LOOKUP.format(a), "application/json"))
+            if "found" not in j:
+                raise ValueError(f"WalletExplorer: unexpected answer for {a}: {str(j)[:200]}")
+            lookups[a] = (j.get("wallet_id"), j.get("label"))
+            log.write(json.dumps({"address": a, "wallet_id": j.get("wallet_id"), "label": j.get("label")}) + "\n")
+            log.flush()
+            pause(WG_LOOKUP_PAUSE_SECONDS)
+            if j.get("wallet_id") and not j.get("label"):
+                save_due()
+
+
+def select_wg(directory, published, others):
+    """The wallets taken, [(entity, wallet id, addresses, block, date, facts)], and why each other
+    saved wallet was left out, [(wallet id, reason)]. A wallet is taken when the addresses exchanges
+    publish in it are all one exchange's and at least WG_MIN_PUBLISHED, it holds WG_MIN_SIZE
+    addresses or more, and no address in it is one a pack gives to another service."""
+    taken, left = [], []
+    for wallet_id, path in wg_saved(directory).items():
+        with open(path, encoding="utf-8") as f:
+            addresses, block, date = parse_wg(f.read(), wallet_id)
+        own = {}
+        for a in addresses:
+            if a in published:
+                own.setdefault(published[a], []).append(a)
+        if len(own) != 1:
+            left.append((wallet_id, "addresses of " + (", ".join(sorted(own)) or "no exchange") + " in it"))
+            continue
+        entity, anchors = next(iter(own.items()))
+        if len(anchors) < WG_MIN_PUBLISHED:
+            left.append((wallet_id, f"only {len(anchors)} addresses {entity} publishes"))
+            continue
+        if len(addresses) < WG_MIN_SIZE:
+            left.append((wallet_id, f"only {len(addresses)} addresses"))
+            continue
+        same, foreign, beside = 0, [], {}
+        for a in addresses:
+            if a not in others:
+                continue
+            name, category, pack = others[a]
+            if name == entity:
+                same += 1
+            elif category in WG_SERVICE_KINDS:
+                foreign.append((a, name, pack))
+            else:
+                beside[category] = beside.get(category, 0) + 1
+        if foreign:
+            left.append((wallet_id, f"{len(foreign)} addresses of another service, e.g. "
+                         f"{foreign[0][1]} ({foreign[0][2]})"))
+            continue
+        facts = {"published": len(anchors), "of": sum(1 for e in published.values() if e == entity),
+                 "same": same, "beside": beside}
+        taken.append((entity, wallet_id, addresses, block, date, facts))
+    return sorted(taken), left
+
+
+def write_wg(out_dir, directory):
+    """Writes the walletexplorer-published-groups pack and its sets from DIR's saved exports: one
+    set per exchange and address form. Returns a summary."""
+    published, others = wg_published(out_dir)
+    taken, left = select_wg(directory, published, others)
+    elsewhere = bitcoin_elsewhere(out_dir, WG_PACK + ".toml")
+    in_sets = bitcoin_set_records(out_dir, WG_PACK + ".toml")
+    sets_dir = os.path.join(out_dir, "sets")
+    os.makedirs(sets_dir, exist_ok=True)
+    for name in os.listdir(sets_dir):
+        if name.startswith(WG_PACK + "."):
+            os.remove(os.path.join(sets_dir, name))
+    if not taken:
+        raise ValueError("no wallet is taken: " + "; ".join(f"{w}: {why}" for w, why in left))
+    by_entity = {}
+    for row in taken:
+        by_entity.setdefault(row[0], []).append(row)
+    blocks, summary, total, measured = [], [], 0, []
+    for entity, rows in by_entity.items():
+        by_form, read = {}, []
+        for _, wallet_id, addresses, block, date, facts in rows:
+            read.append(wallet_id)
+            beside = ", ".join(f"{n} {k.replace('_', ' ')}" for k, n in sorted(facts["beside"].items()))
+            measured.append(
+                f"wallet {wallet_id}: {len(addresses):,} addresses, {facts['published']:,} of the {facts['of']:,} "
+                f"{entity} publishes itself, {facts['same']:,} more that another pack gives to {entity}, none "
+                "that a pack gives to another service" + (f" ({beside} labels beside)" if beside else ""))
+            bad = []
+            for a in addresses:
+                got = bitcoin_program(a)
+                if got is None:
+                    bad.append(a)
+                elif a not in elsewhere and got not in in_sets:
+                    by_form.setdefault(got[0], {}).setdefault(got[1][:WE_KEY_BYTES], a)
+            if bad:
+                raise ValueError(f"{wallet_id}: {len(bad)} addresses fail their checks, e.g. {bad[:3]}")
+        stem = re.sub(r"[^a-z0-9]+", "-", entity.lower()).strip("-")
+        where = (f"in a wallet WalletExplorer.com groups without naming it ({read[0]})" if len(read) == 1 else
+                 f"in one of {len(read)} wallets WalletExplorer.com groups without naming them ({', '.join(read)})")
+        note = f"{where}, together with addresses {entity} publishes itself, to block {max(r[3] for r in rows)}"
+        page = f"{WE_SITE}/wallet/{read[0]}/addresses"
+        for form in ("p2pkh", "p2sh", "p2wpkh", "p2wsh", "p2tr"):
+            records = by_form.get(form)
+            if not records:
+                continue
+            every = sorted(records)
+            summary.append(f"{entity} {form} {len(every)}")
+            total += len(every)
+            parts = -(-len(every) // WE_SET_MAX)
+            size = -(-len(every) // parts)
+            for part in range(parts):
+                keys = every[part * size:(part + 1) * size]
+                file = f"{WG_PACK}.{stem}.{form}" + (f".{part + 1}" if parts > 1 else "") + ".bin"
+                data = b"".join(keys)
+                write_bytes(os.path.join(sets_dir, file), data)
+                sample = [records[keys[i]] for i in sorted({0, len(keys) // 2, len(keys) - 1})][:WE_SAMPLE]
+                blocks += [
+                    "",
+                    "[[set]]",
+                    f"entity = {toml_str(entity)}",
+                    'category = "exchange"',
+                    f"note = {toml_str(note)}",
+                    f"source = {toml_str(page)}",
+                    'chain = "bitcoin"',
+                    f'form = "{form}"',
+                    f'file = "{file}"',
+                    f"count = {len(keys)}",
+                    f'sha3_256 = "{hashlib.sha3_256(data).hexdigest()}"',
+                    f"key_bytes = {WE_KEY_BYTES}",
+                    "sample = [" + ", ".join(toml_str(a) for a in sample) + "]",
+                ]
+    as_of = max(r[4] for r in taken)
+    lines = [
+        f"# Generated by {TOOL} from WalletExplorer.com's address lookup and CSV exports; do not edit.",
+        "[pack]",
+        f'id = "{WG_PACK}"',
+        'title = "Wallets WalletExplorer.com groups without a name, named from addresses an exchange publishes"',
+        f"source = {toml_str(WE_SITE + '/info')}",
+        'publisher = "ChainTrail (the grouping is WalletExplorer.com\'s, the name is from the exchange\'s own list)"',
+        'licence = "Addresses only, read from the site\'s own CSV export (facts, attributed to the site); the '
+        'name is ChainTrail\'s own match (ADR-0107)"',
+        f'as_of = "{as_of}"',
+        "description = " + toml_str(
+            "WalletExplorer.com joins Bitcoin addresses into one wallet when they are spent together, and "
+            "leaves most wallets without a name. A wallet is named here when it holds at least "
+            f"{WG_MIN_PUBLISHED} addresses one exchange publishes itself, none that another exchange publishes, "
+            f"none that any built-in pack gives to another service, and at least {WG_MIN_SIZE} addresses: "
+            f"{total:,} addresses of {len(by_entity)} "
+            f"{'exchange' if len(by_entity) == 1 else 'exchanges'}, as the site's export gave them on {as_of}. "
+            "Counted in this run: " + "; ".join(measured) + ". An address another built-in pack labels is "
+            f"left to that pack. Each address is kept as its first {WE_KEY_BYTES} bytes (ADR-0062), one set "
+            "per exchange and address form (ADR-0107)."),
+        'category = "exchange"',
+        'confidence = "medium"',
+        'basis = "derived"',
+        f"caution = {toml_str(WG_CAUTION)}",
+    ] + blocks
+    la.write_text(os.path.join(out_dir, WG_PACK + ".toml"), "\n".join(lines) + "\n")
+    word = "exchange" if len(by_entity) == 1 else "exchanges"
+    out = f"{WG_PACK}: {total} addresses of {len(by_entity)} {word}: " + ", ".join(summary)
+    out += "".join(f"\n  {m}" for m in measured)
+    out += "".join(f"\n  left out {w}: {why}" for w, why in left)
+    return out
+
+
 def replace_section(path, body):
     begin = f"<!-- BEGIN generated by {TOOL}; edit the tool, not this section -->"
     end = f"<!-- END generated by {TOOL} -->"
@@ -823,7 +1122,7 @@ def listed_programs(out_dir):
     off Bitcoin): what no set may hold as well (ADR-0062: an address is in a list or a set)."""
     found = set()
     for name in sorted(os.listdir(out_dir)):
-        if not name.endswith(".toml"):
+        if not name.endswith(".toml") or name in YIELDING_PACKS:
             continue
         with open(os.path.join(out_dir, name), "rb") as f:
             d = tomllib.load(f)
@@ -918,14 +1217,24 @@ def main():
                          "sextortion spam, Samourai CoinJoin users), and nothing else")
     ap.add_argument("--walletexplorer", metavar="DIR",
                     help="write the walletexplorer-wallets sets from DIR/<wallet>.csv, and nothing else")
+    ap.add_argument("--walletexplorer-groups", metavar="DIR", dest="groups",
+                    help="write the walletexplorer-published-groups sets from DIR's saved exports "
+                         "(ADR-0107), and nothing else")
     ap.add_argument("--fetch", action="store_true",
-                    help="with --walletexplorer: first download each wallet's CSV export into DIR")
+                    help="with --walletexplorer: first download each wallet's CSV export into DIR; with "
+                         "--walletexplorer-groups: first ask which wallet each published address is in")
     ap.add_argument("--prune", action="store_true",
                     help="drop from every set the addresses a pack now lists itself (after a pack "
                          "grew), and nothing else")
     args = ap.parse_args()
     if args.prune:
         print("\n".join(prune_sets(args.out_dir)) or "no set holds an address a pack lists")
+        write_sources(args.out_dir)
+        return
+    if args.groups:
+        if args.fetch:
+            fetch_wg(args.out_dir, args.groups)
+        print(write_wg(args.out_dir, args.groups))
         write_sources(args.out_dir)
         return
     if args.walletexplorer:
