@@ -3,7 +3,7 @@ import type { AccountTraceView, TraceView } from "../api/types";
 import { toTrace } from "../lib/model";
 import { smallBranchKeys } from "./LeadsPanel";
 
-describe("small branches (audit UI-11)", () => {
+describe("small branches", () => {
   const fixtures = import.meta.glob("../../fixtures/*trace*.json", { import: "default", eager: true }) as Record<string, TraceView | AccountTraceView>;
   it.each(Object.entries(fixtures))("%s: every listed small branch has its own key", (_, v) => {
     const t = toTrace(v);

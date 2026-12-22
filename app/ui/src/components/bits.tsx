@@ -29,7 +29,7 @@ export function Btc({ sats, unit = true, signed = false }: { sats: number; unit?
       {p.sign}
       {p.whole}.{p.decimals}
       <span className="zeros">{p.zeros}</span>
-      {unit && <span className="unit">BTC</span>}
+      {unit && <> <span className="unit">BTC</span></>}
     </span>
   );
 }
@@ -77,7 +77,7 @@ export function Amount({
         </>
       )}
       {asset.decimals <= 8 && <span className="zeros">{p.zeros}</span>}
-      {unit && <span className="unit">{asset.symbol}</span>}
+      {unit && <> <span className="unit">{asset.symbol}</span></>}
     </span>
   );
 }
@@ -128,7 +128,7 @@ export function CategoryTag({ category }: { category: EntityCategory }) {
 }
 
 /** The warning a label carries (what it does not establish): a "Caution" tag that opens in place to the warning
- * (ADR-0055 fold; never in a tooltip alone: tooltips fail on touch and with the keyboard; audit A11Y-10). Its
+ * (ADR-0055 fold; never in a tooltip alone: tooltips fail on touch and with the keyboard). Its
  * parent must take block content (a `div`, not a `span` or `p`). */
 export function CautionTag({ label }: { label: Pick<LabelView, "caution"> }) {
   const caution = labelCaution(label);

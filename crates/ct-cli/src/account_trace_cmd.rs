@@ -345,7 +345,6 @@ fn render_lead(out: &mut String, n: usize, l: &AccountLead, r: &AccountTraceRepo
     Ok(())
 }
 
-/// What the bridge recorded for a transfer into it (ADR-0025).
 /// What a Wormhole record states in Wormhole's own terms and how it was paired (ADR-0033).
 fn wormhole_lines(
     out: &mut String,
@@ -481,6 +480,7 @@ fn wormhole_lines(
     Ok(())
 }
 
+/// What the bridge recorded for a transfer into it (ADR-0025).
 fn render_bridge_exit(out: &mut String, x: &BridgeExit) -> Result<()> {
     let part = if x.amount < x.transfer_amount {
         format!(
@@ -503,214 +503,14 @@ fn render_bridge_exit(out: &mut String, x: &BridgeExit) -> Result<()> {
             deposit,
             identical,
             wrap,
-        } => {
-            let source = match destination_claim {
-                Claim::Attribution { source, .. } => format!("label from {source}"),
-                _ => "label".into(),
-            };
-            let wormhole = matches!(
-                deposit.protocol,
-                ct_core::BridgeProtocol::Wormhole | ct_core::BridgeProtocol::WormholeWithPayload
-            );
-            match &deposit.withdrawal {
-                None if wormhole => writeln!(
-                    out,
-                    "              deposit recorded on Ethereum for recipient {} (on-chain fact: the {} message of the token bridge {}, published by Wormhole's core contract {}: LogMessagePublished, log {}, sequence {}; Wormhole names a message by its chain, 2, its emitter, the token bridge, and its sequence, per its whitepaper)",
-                    deposit.recipient,
-                    deposit.protocol.as_str(),
-                    deposit.contract,
-                    deposit
-                        .relay
-                        .as_ref()
-                        .map(|r| r.as_str())
-                        .unwrap_or_default(),
-                    deposit.index,
-                    deposit
-                        .wormhole
-                        .as_ref()
-                        .map(|w| w.sequence)
-                        .unwrap_or_default()
-                )?,
-                None => writeln!(
-                    out,
-                    "              deposit recorded on Ethereum for recipient {} (on-chain fact: {} event, log {}, contract {})",
-                    deposit.recipient,
-                    deposit.protocol.as_str(),
-                    deposit.index,
-                    deposit.contract
-                )?,
-                Some(w) => writeln!(
-                    out,
-                    "              withdrawal to {} recorded on {} for recipient {} (on-chain fact: {} event, log {}, contract {}; known there to {} as {})",
-                    w.chain.display_name(),
-                    deposit.contract.chain().display_name(),
-                    deposit.recipient,
-                    deposit.protocol.as_str(),
-                    deposit.index,
-                    deposit.contract,
-                    w.contract,
-                    w.id
-                )?,
-            }
-            let way = if deposit.withdrawal.is_some() {
-                "through"
-            } else {
-                "to"
-            };
-            writeln!(
-                out,
-                "              {way} {destination} ({source}, {} confidence)",
-                destination_claim.confidence()
-            )?;
-            if wormhole {
-                wormhole_lines(out, x, deposit, wrap.as_deref(), *identical, destination)?;
-            } else if deposit.depositor.is_none() {
-                // ADR-0031, ADR-0032: paired by amount, the rule for records without a
-                // depositor; ether through the bridge's wrap into WETH.
-                let sym = &x.asset.symbol;
-                let n = identical + 1;
-                let paired = match (wrap, *identical) {
-                    (None, 0) => format!(
-                        "it is this transfer's as the transaction's only transfer of this amount of {sym} into {destination} from outside it and {destination}'s only record of that amount"
-                    ),
-                    (None, _) => format!(
-                        "the transaction made {n} transfers of this amount of {sym} into {destination} from outside it and {destination} recorded {n} identical deposits of it, so each of those transfers paid one of them"
-                    ),
-                    (Some(_), 0) => format!(
-                        "it is this transfer's as the transaction's only transfer of this amount of {sym} into {destination} from outside it, wrapped in the only wrap of that amount crediting {destination}, and {destination}'s only record of that amount of WETH"
-                    ),
-                    (Some(w), _) => format!(
-                        "the transaction made {} transfers of this amount of {sym} into {destination} from outside it, wrapped in as many wraps crediting {destination}, and {destination} recorded {n} identical deposits of that amount of WETH, so each of those transfers paid one of them",
-                        w.others + 1
-                    ),
-                };
-                writeln!(
-                    out,
-                    "              the record does not name the depositor: {paired}; {destination}'s contracts passed on what they took (on-chain facts; the bridge takes each record's amount from its caller in one transfer, per its contracts)"
-                )?;
-            }
-            if let Some(w) = wrap.as_ref().filter(|_| !wormhole) {
-                let one_of = if w.others > 0 {
-                    format!(
-                        "; one of {} wraps of this amount in the transaction: which one wrapped this transfer's ether is not known",
-                        w.others + 1
-                    )
-                } else {
-                    String::new()
-                };
-                writeln!(
-                    out,
-                    "              the record is of WETH: {}, a contract of {destination}, wrapped the ether first (on-chain fact: WETH's Deposit event, log {}, contract {}){one_of}",
-                    w.credited, w.index, w.weth
-                )?;
-            }
-            if let Some(c) = &deposit.to_chain {
-                // The chain id is the record's (a fact); its name is the protocol's own list
-                // (an attribution, ADR-0030, ADR-0031).
-                let name = ct_core::to_chain_name(deposit.protocol, c.id)
-                    .map(|(n, list)| format!(" ({n} per {list}, an attribution)"))
-                    .unwrap_or_default();
-                if c.numbering == ct_core::ChainNumbering::Wormhole {
-                    writeln!(
-                        out,
-                        "              into Wormhole chain {}{name}: the chain id the record names (on-chain fact), in Wormhole's own numbering, not an EIP-155 chain id",
-                        c.id
-                    )?;
-                } else {
-                    writeln!(
-                        out,
-                        "              into chain {}{name}: the chain id the record names (on-chain fact)",
-                        c.id
-                    )?;
-                }
-                if let Some(contract) = &c.contract {
-                    writeln!(
-                        out,
-                        "              recipient and amount from the request of {contract}, the contract Ethereum's Bridgehub names for chain {} at that block (on-chain fact)",
-                        c.id
-                    )?;
-                }
-            }
-            if let Some(t) = &deposit.remote_token {
-                writeln!(out, "              token there {t}")?;
-            }
-            if let Some(f) = deposit.fee.stated {
-                let refund = deposit
-                    .fee
-                    .refund_to
-                    .as_ref()
-                    .map(|r| format!("; what it does not use is refunded to {r}"))
-                    .unwrap_or_default();
-                // The fee is in the deposited asset (ADR-0028, ADR-0031).
-                let to = match deposit.protocol {
-                    ct_core::BridgeProtocol::Hop => ", the relayer's on the other chain",
-                    ct_core::BridgeProtocol::HopCctp => ", to Hop's fee collector on Ethereum",
-                    _ if wormhole => {
-                        ", for whoever redeems it on the other chain, none if the recipient redeems it itself (Wormhole's EVM token bridge code; other chains' code not read)"
-                    }
-                    _ => "",
-                };
-                writeln!(
-                    out,
-                    "              fee {} recorded with the deposit (paid in the same transfer{to}{refund})",
-                    units(&x.asset, f)
-                )?;
-            }
-            if deposit.fee.unstated {
-                writeln!(
-                    out,
-                    "              the transfer also paid a fee the record does not state"
-                )?;
-            }
-            if *identical > 0 {
-                writeln!(
-                    out,
-                    "              {identical} other identical deposit(s) in the transaction (recipient, chain, token, amount, fee, swap asked): the record shown (its log, and any withdrawal id) is one of them, which one is this transfer's is not known"
-                )?;
-            }
-            if deposit.protocol == ct_core::BridgeProtocol::HopCctp {
-                writeln!(
-                    out,
-                    "              the rest is burned through Circle's CCTP for the recipient there (Circle's DepositForBurn in the same transaction, an on-chain fact)"
-                )?;
-            }
-            if deposit.protocol == ct_core::BridgeProtocol::Hop {
-                writeln!(
-                    out,
-                    "              there Hop mints its own token for the recipient, swapped in Hop's pool for the chain's token when the deposit asks for a swap: what arrives can differ (Hop's contracts)"
-                )?;
-            }
-            // ADR-0032: Synapse's nodes are to pay on the other chain; nothing on Ethereum
-            // makes them.
-            match deposit.protocol {
-                ct_core::BridgeProtocol::Synapse => writeln!(
-                    out,
-                    "              Synapse's design (its contracts' notes): its nodes, run off-chain, are to pay the recipient there in Synapse's token for the asset, less a fee they choose: what arrives can differ, and nothing on Ethereum makes them pay"
-                )?,
-                ct_core::BridgeProtocol::SynapseAndSwap => writeln!(
-                    out,
-                    "              Synapse's design (its contracts' notes): its nodes, run off-chain, are to pay the recipient there in Synapse's token for the asset, less a fee they choose, and to try the swap the record asks for: what arrives can differ, and nothing on Ethereum makes them pay"
-                )?,
-                _ => {}
-            }
-            if wormhole {
-                writeln!(
-                    out,
-                    "              Wormhole's design (its whitepaper): its guardians, run off-chain, are to sign the message, and someone must then redeem it with Wormhole's token bridge on the other chain: nothing on Ethereum makes them, and this app does not look for it"
-                )?;
-            }
-            if let Some(s) = &deposit.swap {
-                let pool = s
-                    .indexes
-                    .map(|[a, b]| format!(", from token {a} to token {b} of Synapse's pool there"))
-                    .unwrap_or_default();
-                writeln!(
-                    out,
-                    "              the record asks for a swap there: at least {} in base units of the token there, by {} (its deadline as recorded){pool} (on-chain fact: what the record states, not what happens there)",
-                    s.min_out, s.deadline
-                )?;
-            }
-        }
+        } => recorded_lines(
+            out,
+            x,
+            (destination, destination_claim),
+            deposit,
+            *identical,
+            wrap.as_deref(),
+        )?,
         BridgeOutcome::Ambiguous { recipients } => writeln!(
             out,
             "              not known which deposit: the records that match it differ (recipients {})",
@@ -720,6 +520,272 @@ fn render_bridge_exit(out: &mut String, x: &BridgeExit) -> Result<()> {
             writeln!(out, "              no deposit record read: {reason}")?
         }
     }
+    arrival_lines(out, x)
+}
+
+fn is_wormhole(deposit: &ct_core::BridgeDeposit) -> bool {
+    matches!(
+        deposit.protocol,
+        ct_core::BridgeProtocol::Wormhole | ct_core::BridgeProtocol::WormholeWithPayload
+    )
+}
+
+/// The deposit a bridge recorded for a transfer into it.
+fn recorded_lines(
+    out: &mut String,
+    x: &BridgeExit,
+    (destination, destination_claim): (&str, &Claim),
+    deposit: &ct_core::BridgeDeposit,
+    identical: u32,
+    wrap: Option<&ct_trace::account::Wrap>,
+) -> Result<()> {
+    let source = match destination_claim {
+        Claim::Attribution { source, .. } => format!("label from {source}"),
+        _ => "label".into(),
+    };
+    record_line(out, deposit)?;
+    let way = if deposit.withdrawal.is_some() {
+        "through"
+    } else {
+        "to"
+    };
+    writeln!(
+        out,
+        "              {way} {destination} ({source}, {} confidence)",
+        destination_claim.confidence()
+    )?;
+    paired_lines(out, x, destination, deposit, identical, wrap)?;
+    chain_lines(out, deposit)?;
+    fee_lines(out, x, deposit)?;
+    if identical > 0 {
+        writeln!(
+            out,
+            "              {identical} other identical deposit(s) in the transaction (recipient, chain, token, amount, fee, swap asked): the record shown (its log, and any withdrawal id) is one of them, which one is this transfer's is not known"
+        )?;
+    }
+    afterwards_lines(out, deposit)
+}
+
+/// The record itself: on which chain, for whom, by which event.
+fn record_line(out: &mut String, deposit: &ct_core::BridgeDeposit) -> Result<()> {
+    let wormhole = is_wormhole(deposit);
+    match &deposit.withdrawal {
+        None if wormhole => writeln!(
+            out,
+            "              deposit recorded on Ethereum for recipient {} (on-chain fact: the {} message of the token bridge {}, published by Wormhole's core contract {}: LogMessagePublished, log {}, sequence {}; Wormhole names a message by its chain, 2, its emitter, the token bridge, and its sequence, per its whitepaper)",
+            deposit.recipient,
+            deposit.protocol.as_str(),
+            deposit.contract,
+            deposit
+                .relay
+                .as_ref()
+                .map(|r| r.as_str())
+                .unwrap_or_default(),
+            deposit.index,
+            deposit
+                .wormhole
+                .as_ref()
+                .map(|w| w.sequence)
+                .unwrap_or_default()
+        )?,
+        None => writeln!(
+            out,
+            "              deposit recorded on Ethereum for recipient {} (on-chain fact: {} event, log {}, contract {})",
+            deposit.recipient,
+            deposit.protocol.as_str(),
+            deposit.index,
+            deposit.contract
+        )?,
+        Some(w) => writeln!(
+            out,
+            "              withdrawal to {} recorded on {} for recipient {} (on-chain fact: {} event, log {}, contract {}; known there to {} as {})",
+            w.chain.display_name(),
+            deposit.contract.chain().display_name(),
+            deposit.recipient,
+            deposit.protocol.as_str(),
+            deposit.index,
+            deposit.contract,
+            w.contract,
+            w.id
+        )?,
+    }
+    Ok(())
+}
+
+/// Why the record is this transfer's, where it does not name the depositor or is of WETH.
+fn paired_lines(
+    out: &mut String,
+    x: &BridgeExit,
+    destination: &str,
+    deposit: &ct_core::BridgeDeposit,
+    identical: u32,
+    wrap: Option<&ct_trace::account::Wrap>,
+) -> Result<()> {
+    let wormhole = is_wormhole(deposit);
+    if wormhole {
+        wormhole_lines(out, x, deposit, wrap, identical, destination)?;
+    } else if deposit.depositor.is_none() {
+        // ADR-0031, ADR-0032: paired by amount, the rule for records without a
+        // depositor; ether through the bridge's wrap into WETH.
+        let sym = &x.asset.symbol;
+        let n = identical + 1;
+        let paired = match (wrap, identical) {
+            (None, 0) => format!(
+                "it is this transfer's as the transaction's only transfer of this amount of {sym} into {destination} from outside it and {destination}'s only record of that amount"
+            ),
+            (None, _) => format!(
+                "the transaction made {n} transfers of this amount of {sym} into {destination} from outside it and {destination} recorded {n} identical deposits of it, so each of those transfers paid one of them"
+            ),
+            (Some(_), 0) => format!(
+                "it is this transfer's as the transaction's only transfer of this amount of {sym} into {destination} from outside it, wrapped in the only wrap of that amount crediting {destination}, and {destination}'s only record of that amount of WETH"
+            ),
+            (Some(w), _) => format!(
+                "the transaction made {} transfers of this amount of {sym} into {destination} from outside it, wrapped in as many wraps crediting {destination}, and {destination} recorded {n} identical deposits of that amount of WETH, so each of those transfers paid one of them",
+                w.others + 1
+            ),
+        };
+        writeln!(
+            out,
+            "              the record does not name the depositor: {paired}; {destination}'s contracts passed on what they took (on-chain facts; the bridge takes each record's amount from its caller in one transfer, per its contracts)"
+        )?;
+    }
+    if let Some(w) = wrap.filter(|_| !wormhole) {
+        let one_of = if w.others > 0 {
+            format!(
+                "; one of {} wraps of this amount in the transaction: which one wrapped this transfer's ether is not known",
+                w.others + 1
+            )
+        } else {
+            String::new()
+        };
+        writeln!(
+            out,
+            "              the record is of WETH: {}, a contract of {destination}, wrapped the ether first (on-chain fact: WETH's Deposit event, log {}, contract {}){one_of}",
+            w.credited, w.index, w.weth
+        )?;
+    }
+    Ok(())
+}
+
+/// The chain the record names and the token there.
+fn chain_lines(out: &mut String, deposit: &ct_core::BridgeDeposit) -> Result<()> {
+    if let Some(c) = &deposit.to_chain {
+        // The chain id is the record's (a fact); its name is the protocol's own list
+        // (an attribution, ADR-0030, ADR-0031).
+        let name = ct_core::to_chain_name(deposit.protocol, c.id)
+            .map(|(n, list)| format!(" ({n} per {list}, an attribution)"))
+            .unwrap_or_default();
+        if c.numbering == ct_core::ChainNumbering::Wormhole {
+            writeln!(
+                out,
+                "              into Wormhole chain {}{name}: the chain id the record names (on-chain fact), in Wormhole's own numbering, not an EIP-155 chain id",
+                c.id
+            )?;
+        } else {
+            writeln!(
+                out,
+                "              into chain {}{name}: the chain id the record names (on-chain fact)",
+                c.id
+            )?;
+        }
+        if let Some(contract) = &c.contract {
+            writeln!(
+                out,
+                "              recipient and amount from the request of {contract}, the contract Ethereum's Bridgehub names for chain {} at that block (on-chain fact)",
+                c.id
+            )?;
+        }
+    }
+    if let Some(t) = &deposit.remote_token {
+        writeln!(out, "              token there {t}")?;
+    }
+    Ok(())
+}
+
+/// The fee the record states, or that it states none.
+fn fee_lines(out: &mut String, x: &BridgeExit, deposit: &ct_core::BridgeDeposit) -> Result<()> {
+    let wormhole = is_wormhole(deposit);
+    if let Some(f) = deposit.fee.stated {
+        let refund = deposit
+            .fee
+            .refund_to
+            .as_ref()
+            .map(|r| format!("; what it does not use is refunded to {r}"))
+            .unwrap_or_default();
+        // The fee is in the deposited asset (ADR-0028, ADR-0031).
+        let to = match deposit.protocol {
+            ct_core::BridgeProtocol::Hop => ", the relayer's on the other chain",
+            ct_core::BridgeProtocol::HopCctp => ", to Hop's fee collector on Ethereum",
+            _ if wormhole => {
+                ", for whoever redeems it on the other chain, none if the recipient redeems it itself (Wormhole's EVM token bridge code; other chains' code not read)"
+            }
+            _ => "",
+        };
+        writeln!(
+            out,
+            "              fee {} recorded with the deposit (paid in the same transfer{to}{refund})",
+            units(&x.asset, f)
+        )?;
+    }
+    if deposit.fee.unstated {
+        writeln!(
+            out,
+            "              the transfer also paid a fee the record does not state"
+        )?;
+    }
+    Ok(())
+}
+
+/// What is to happen on the other chain by each bridge's design, which nothing here shows.
+fn afterwards_lines(out: &mut String, deposit: &ct_core::BridgeDeposit) -> Result<()> {
+    let wormhole = is_wormhole(deposit);
+    if deposit.protocol == ct_core::BridgeProtocol::HopCctp {
+        writeln!(
+            out,
+            "              the rest is burned through Circle's CCTP for the recipient there (Circle's DepositForBurn in the same transaction, an on-chain fact)"
+        )?;
+    }
+    if deposit.protocol == ct_core::BridgeProtocol::Hop {
+        writeln!(
+            out,
+            "              there Hop mints its own token for the recipient, swapped in Hop's pool for the chain's token when the deposit asks for a swap: what arrives can differ (Hop's contracts)"
+        )?;
+    }
+    // ADR-0032: Synapse's nodes are to pay on the other chain; nothing on Ethereum
+    // makes them.
+    match deposit.protocol {
+        ct_core::BridgeProtocol::Synapse => writeln!(
+            out,
+            "              Synapse's design (its contracts' notes): its nodes, run off-chain, are to pay the recipient there in Synapse's token for the asset, less a fee they choose: what arrives can differ, and nothing on Ethereum makes them pay"
+        )?,
+        ct_core::BridgeProtocol::SynapseAndSwap => writeln!(
+            out,
+            "              Synapse's design (its contracts' notes): its nodes, run off-chain, are to pay the recipient there in Synapse's token for the asset, less a fee they choose, and to try the swap the record asks for: what arrives can differ, and nothing on Ethereum makes them pay"
+        )?,
+        _ => {}
+    }
+    if wormhole {
+        writeln!(
+            out,
+            "              Wormhole's design (its whitepaper): its guardians, run off-chain, are to sign the message, and someone must then redeem it with Wormhole's token bridge on the other chain: nothing on Ethereum makes them, and this app does not look for it"
+        )?;
+    }
+    if let Some(s) = &deposit.swap {
+        let pool = s
+            .indexes
+            .map(|[a, b]| format!(", from token {a} to token {b} of Synapse's pool there"))
+            .unwrap_or_default();
+        writeln!(
+            out,
+            "              the record asks for a swap there: at least {} in base units of the token there, by {} (its deadline as recorded){pool} (on-chain fact: what the record states, not what happens there)",
+            s.min_out, s.deadline
+        )?;
+    }
+    Ok(())
+}
+
+/// What the other chain showed of the deposit.
+fn arrival_lines(out: &mut String, x: &BridgeExit) -> Result<()> {
     match &x.arrival {
         Some(ArrivalOutcome::Arrived(a)) => {
             let found_by = match &x.outcome {
@@ -932,8 +998,19 @@ fn reading_text(r: Option<&ct_trace::Reading>) -> String {
     };
     match r {
         None => String::new(),
-        Some(Reading::History { address, page, .. }) => {
-            format!(" · reading {}'s history, page {page}", short(address))
+        Some(Reading::History {
+            address,
+            page,
+            movements,
+            most,
+            ..
+        }) => {
+            let of = if *movements > 0 {
+                format!(" ({movements} of at most {most} movements)")
+            } else {
+                String::new()
+            };
+            format!(" · reading {}'s history, page {page}{of}", short(address))
         }
         Some(Reading::Transaction { hash }) => format!(" · reading transaction {}", short(hash)),
         Some(Reading::Address { address }) => format!(" · checking {}", short(address)),
@@ -956,8 +1033,10 @@ mod tests {
                 address: "THQKidZhq1FTFPHTXEBKCt1gFYdKbaCb7u".into(),
                 asset: "USDT".into(),
                 page: 3,
+                movements: 400,
+                most: 2_000,
             })),
-            " · reading THQKidZh…Cb7u's history, page 3"
+            " · reading THQKidZh…Cb7u's history, page 3 (400 of at most 2000 movements)"
         );
         assert_eq!(
             reading_text(Some(&Reading::Address {

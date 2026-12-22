@@ -4,7 +4,7 @@
 //! Each case is a folder in the cases folder (`<app data>/cases/<case id>/`):
 //!
 //! - `case.json`: title, notes, a summary of every saved trace and the notes on addresses and
-//!   transactions. Rewritten atomically; the previous version is kept as `case.json.bak`.
+//!   transactions. Rewritten atomically, with no copy of the previous version left behind.
 //! - `traces/<trace id>.json`: one saved trace exactly as the engine produced it (the request,
 //!   the result with its data record, and what was on screen). Written once.
 //! - `traces/<trace id>.evidence.json`: the facts that trace read, for "Verify facts"
@@ -130,7 +130,7 @@ pub struct CaseFile {
     pub next_bookmark: u32,
     #[serde(default)]
     pub bookmarks: Vec<Bookmark>,
-    /// The details the person making a report gives for its first page (review 5, m7): kept
+    /// The details the person making a report gives for its first page: kept
     /// here only, never sent anywhere; printed as their own words, never as a finding.
     #[serde(default, skip_serializing_if = "CaseAbout::is_empty")]
     pub about: CaseAbout,
@@ -276,12 +276,12 @@ pub struct CaseTraceEntry {
     /// The request that made it (as in the trace file), to run it again from the list.
     pub request: Value,
     /// Came in with an imported case file and has not passed "Verify facts" on this computer
-    /// since: what it shows is what the file said (independent review 2026-12-13, m4).
+    /// since: what it shows is what the file said.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub imported: bool,
     /// Came in with an imported case file and its facts have since passed "Verify facts" on
     /// this computer: the facts were checked here, but the result shown (leads, amounts, ends)
-    /// is still the file's, never re-made here (audit LA-6).
+    /// is still the file's, never re-made here.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub imported_checked: bool,
     /// What the person making a report said about this payment, for its first page.
@@ -507,7 +507,7 @@ struct ImportHead<'a> {
 
 /// An exported case read into its typed parts: each saved trace's request and result stay the
 /// file's own text until they are checked one by one, so a large file is never held as a
-/// generic tree at once (an outside review measured 9 to 19 times the file's size).
+/// generic tree at once (which took 9 to 19 times the file's size).
 #[derive(Deserialize)]
 struct ImportBody<'a> {
     exported_at: u64,
@@ -1014,7 +1014,10 @@ impl CaseStore {
         }
         let json =
             serde_json::to_vec_pretty(case).map_err(|e| ServiceError::internal(e.to_string()))?;
-        write_atomic(&path, json)?;
+        write_atomic_no_backup(&path, json)?;
+        // A copy an earlier version of the program kept: the notes in it are ones the person
+        // has since changed or removed.
+        let _ = std::fs::remove_file(path.with_extension("json.bak"));
         Ok(())
     }
 
@@ -1350,7 +1353,7 @@ impl CaseStore {
 
     /// A saved trace as its file holds it. A file that cannot be read as one, or whose result
     /// does not hang together ([`integrity::damage`]), is refused in plain words with what to
-    /// do, never handed to the page to fail there (review 5, security m4).
+    /// do, never handed to the page to fail there.
     fn read_trace(&self, id: &str, trace: &str) -> Result<SavedTrace> {
         let path = self
             .case_dir(id)?
@@ -1458,7 +1461,7 @@ impl CaseStore {
     }
 
     /// A saved trace's facts passed "Verify facts" on this computer: an imported one is no
-    /// longer marked as unchecked, but as checked here with the file's result (audit LA-6).
+    /// longer marked as unchecked, but as checked here with the file's result.
     /// Nothing changes for any other trace.
     pub(crate) fn mark_checked(&self, id: &str, trace: &str) -> Result<()> {
         let trace = check_trace_id(trace)?.to_string();
@@ -1745,40 +1748,8 @@ impl CaseStore {
     /// result is read whole only while it is checked.
     pub fn import(&self, bundle: impl Into<ImportText>) -> Result<CaseFile> {
         let text = bundle.into();
-        let text = text.0.as_str();
-        // What it is, and its version, before anything else is read into memory.
-        let head: ImportHead = serde_json::from_str(text).map_err(|e| {
-            ServiceError::invalid(if e.is_syntax() || e.is_eof() {
-                "This file is not a ChainTrail case file (it is not JSON)."
-            } else {
-                "This file is not a ChainTrail case export file"
-            })
-        })?;
-        check_head(
-            head.format.as_deref(),
-            head.version.unwrap_or(0),
-            EXPORT_FORMAT,
-            "This file",
-        )?;
-        let export: ImportBody = serde_json::from_str(text).map_err(|e| {
-            ServiceError::invalid(format!("This case file is damaged: {}", short_reason(e)))
-        })?;
-        let src = export.case;
-        if !counters_in_range(&src) {
-            return Err(ServiceError::invalid(
-                "This case file is damaged: its counters are out of range.",
-            ));
-        }
-        if src.traces.len() > MAX_TRACES
-            || src.annotations.len() > MAX_ANNOTATIONS
-            || src.findings.len() > MAX_FINDINGS
-            || src.bookmarks.len() > MAX_BOOKMARKS
-            || src.pictures.len() > MAX_PICTURES
-        {
-            return Err(ServiceError::invalid(
-                "This case file holds too many traces, notes, findings, bookmarks or pictures.",
-            ));
-        }
+        let export = read_import(text.0.as_str())?;
+        let src = &export.case;
         let mut case = CaseFile {
             format: CASE_FORMAT.into(),
             version: CASE_VERSION,
@@ -1803,76 +1774,7 @@ impl CaseStore {
         // Traces whose record of facts could not be kept (damaged, or a newer version's).
         let mut dropped: Vec<String> = Vec::new();
         for entry in &src.traces {
-            let saved = export
-                .traces
-                .iter()
-                .find(|t| t.id == entry.id)
-                .ok_or_else(|| {
-                    ServiceError::invalid(format!("This case file lacks its trace {}.", entry.id))
-                })?;
-            // Trace ids are kept (findings and bookmarks point to them); numbers are never
-            // reused, so the new case continues after the highest one the old case used.
-            let id = check_trace_id(&entry.id)?.to_string();
-            if case.traces.iter().any(|t| t.id == id) {
-                return Err(ServiceError::invalid(format!(
-                    "This case file lists its trace {id} twice."
-                )));
-            }
-            case.next_trace = case.next_trace.max(src.next_trace).max(id_number(&id) + 1);
-            let damaged = |what: String| {
-                ServiceError::invalid(format!(
-                    "This case file is damaged or was changed after it was exported, so \
-                     nothing was imported: its trace {id}: {what}."
-                ))
-            };
-            let unreadable = |e: serde_json::Error| damaged(short_reason(e));
-            // One trace's request and result read whole at a time, and let go once checked.
-            let request: Value = serde_json::from_str(saved.request.get()).map_err(unreadable)?;
-            let view: Value = serde_json::from_str(saved.view.get()).map_err(unreadable)?;
-            for (part, v) in [("request", &request), ("result", &view)] {
-                if let Some((at, c)) = imported_text::hidden_in_result(v) {
-                    return Err(hidden_text_refused(&id, part, &at, c));
-                }
-            }
-            let mut e = summarize(id.clone(), saved.kind, &request, &view)
-                .map_err(|e| damaged(e.message))?;
-            drop(view);
-            e.title = check_title("trace", &entry.title)?;
-            e.note = check_text("trace note", &entry.note, MAX_TRACE_NOTE, true)?;
-            e.saved_at = entry.saved_at;
-            e.about = entry.about.checked()?;
-            // Shown as the file's, not this computer's, until its facts are checked here.
-            e.imported = true;
-            let view_state = import_view_state(saved.view_state)?;
-            if let Some((at, c)) = view_state
-                .as_ref()
-                .and_then(imported_text::hidden_in_screen)
-            {
-                return Err(hidden_text_refused(&id, "screen state", &at, c));
-            }
-            let file = ImportedTraceFile {
-                format: TRACE_FORMAT,
-                version: FORMAT_VERSION,
-                id: id.clone(),
-                kind: saved.kind,
-                saved_at: entry.saved_at,
-                request: saved.request,
-                view: saved.view,
-                view_state,
-            };
-            case.traces.push(e);
-            // Its evidence comes along when it is a well-formed evidence file.
-            let ev = match export.evidence.get(&entry.id) {
-                None => None,
-                Some(text) => match crate::evidence::Evidence::from_file(text.as_bytes()) {
-                    Ok(_) => Some(text.as_bytes().to_vec()),
-                    Err(_) => {
-                        dropped.push(id.clone());
-                        None
-                    }
-                },
-            };
-            files.push((file, ev));
+            files.push(import_trace(&mut case, &export, entry, &mut dropped)?);
         }
         for a in &src.annotations {
             case.annotations.push(Annotation {
@@ -1883,29 +1785,8 @@ impl CaseStore {
                 updated_at: a.updated_at,
             });
         }
-        memory::import_memory(&mut case, &src)?;
-        // Pictures whose file does not give their fingerprint are not kept (ADR-0075).
-        let mut picture_files = Vec::new();
-        let mut dropped_pictures: Vec<String> = Vec::new();
-        // Pictures whose hidden details were taken out here (ADR-0090).
-        let mut cleaned_pictures: Vec<String> = Vec::new();
-        for p in &src.pictures {
-            let data = export.pictures.get(&p.id).map(|d| d.as_ref());
-            match pictures::import_picture(&case, p, data)? {
-                Some(f) => {
-                    if f.cleaned_here {
-                        cleaned_pictures.push(f.record.id.clone());
-                    }
-                    case.pictures.push(f.record.clone());
-                    picture_files.push(f);
-                }
-                None => dropped_pictures.push(p.id.clone()),
-            }
-            case.next_picture = case
-                .next_picture
-                .max(src.next_picture)
-                .max(id_number(&p.id) + 1);
-        }
+        memory::import_memory(&mut case, src)?;
+        let pictures = import_pictures(&mut case, &export)?;
         case.id = self.new_folder()?;
         let written = (|| -> Result<()> {
             let dir = self.dir.join(&case.id).join("traces");
@@ -1918,7 +1799,7 @@ impl CaseStore {
                     write_atomic(&dir.join(format!("{}.evidence.json", f.id)), ev)?;
                 }
             }
-            self.write_picture_files(&case.id, &picture_files)?;
+            self.write_picture_files(&case.id, &pictures.files)?;
             // Last: the case appears in the list only once all its traces are written.
             self.write(&mut case)
         })();
@@ -1943,13 +1824,171 @@ impl CaseStore {
                         .take(40)
                         .collect::<String>(),
                     dropped_evidence_note(&dropped),
-                    dropped_pictures_note(&dropped_pictures),
-                    cleaned_pictures_note(&cleaned_pictures)
+                    dropped_pictures_note(&pictures.dropped),
+                    cleaned_pictures_note(&pictures.cleaned)
                 ),
             )],
         );
         Ok(case)
     }
+}
+
+/// An exported case read into its typed parts, refused where it is not one, of a newer version,
+/// or larger than a case can be.
+fn read_import(text: &str) -> Result<ImportBody<'_>> {
+    // What it is, and its version, before anything else is read into memory.
+    let head: ImportHead = serde_json::from_str(text).map_err(|e| {
+        ServiceError::invalid(if e.is_syntax() || e.is_eof() {
+            "This file is not a ChainTrail case file (it is not JSON)."
+        } else {
+            "This file is not a ChainTrail case export file"
+        })
+    })?;
+    check_head(
+        head.format.as_deref(),
+        head.version.unwrap_or(0),
+        EXPORT_FORMAT,
+        "This file",
+    )?;
+    let export: ImportBody = serde_json::from_str(text).map_err(|e| {
+        ServiceError::invalid(format!("This case file is damaged: {}", short_reason(e)))
+    })?;
+    let src = &export.case;
+    if !counters_in_range(src) {
+        return Err(ServiceError::invalid(
+            "This case file is damaged: its counters are out of range.",
+        ));
+    }
+    if src.traces.len() > MAX_TRACES
+        || src.annotations.len() > MAX_ANNOTATIONS
+        || src.findings.len() > MAX_FINDINGS
+        || src.bookmarks.len() > MAX_BOOKMARKS
+        || src.pictures.len() > MAX_PICTURES
+    {
+        return Err(ServiceError::invalid(
+            "This case file holds too many traces, notes, findings, bookmarks or pictures.",
+        ));
+    }
+    Ok(export)
+}
+
+/// A trace's file as an import writes it, and its evidence file's bytes, if it has one.
+type ImportedTrace<'a> = (ImportedTraceFile<'a>, Option<Vec<u8>>);
+
+/// One trace of an exported case, checked as if it were saved here and added to `case`. `dropped`
+/// takes its id where its record of facts could not be kept.
+fn import_trace<'a>(
+    case: &mut CaseFile,
+    export: &ImportBody<'a>,
+    entry: &CaseTraceEntry,
+    dropped: &mut Vec<String>,
+) -> Result<ImportedTrace<'a>> {
+    let saved = export
+        .traces
+        .iter()
+        .find(|t| t.id == entry.id)
+        .ok_or_else(|| {
+            ServiceError::invalid(format!("This case file lacks its trace {}.", entry.id))
+        })?;
+    // Trace ids are kept (findings and bookmarks point to them); numbers are never
+    // reused, so the new case continues after the highest one the old case used.
+    let id = check_trace_id(&entry.id)?.to_string();
+    if case.traces.iter().any(|t| t.id == id) {
+        return Err(ServiceError::invalid(format!(
+            "This case file lists its trace {id} twice."
+        )));
+    }
+    case.next_trace = case
+        .next_trace
+        .max(export.case.next_trace)
+        .max(id_number(&id) + 1);
+    let damaged = |what: String| {
+        ServiceError::invalid(format!(
+            "This case file is damaged or was changed after it was exported, so \
+             nothing was imported: its trace {id}: {what}."
+        ))
+    };
+    let unreadable = |e: serde_json::Error| damaged(short_reason(e));
+    // One trace's request and result read whole at a time, and let go once checked.
+    let request: Value = serde_json::from_str(saved.request.get()).map_err(unreadable)?;
+    let view: Value = serde_json::from_str(saved.view.get()).map_err(unreadable)?;
+    for (part, v) in [("request", &request), ("result", &view)] {
+        if let Some((at, c)) = imported_text::hidden_in_result(v) {
+            return Err(hidden_text_refused(&id, part, &at, c));
+        }
+    }
+    let mut e =
+        summarize(id.clone(), saved.kind, &request, &view).map_err(|e| damaged(e.message))?;
+    drop(view);
+    e.title = check_title("trace", &entry.title)?;
+    e.note = check_text("trace note", &entry.note, MAX_TRACE_NOTE, true)?;
+    e.saved_at = entry.saved_at;
+    e.about = entry.about.checked()?;
+    // Shown as the file's, not this computer's, until its facts are checked here.
+    e.imported = true;
+    let view_state = import_view_state(saved.view_state)?;
+    if let Some((at, c)) = view_state
+        .as_ref()
+        .and_then(imported_text::hidden_in_screen)
+    {
+        return Err(hidden_text_refused(&id, "screen state", &at, c));
+    }
+    let file = ImportedTraceFile {
+        format: TRACE_FORMAT,
+        version: FORMAT_VERSION,
+        id: id.clone(),
+        kind: saved.kind,
+        saved_at: entry.saved_at,
+        request: saved.request,
+        view: saved.view,
+        view_state,
+    };
+    case.traces.push(e);
+    // Its evidence comes along when it is a well-formed evidence file.
+    let ev = match export.evidence.get(&entry.id) {
+        None => None,
+        Some(text) => match crate::evidence::Evidence::from_file(text.as_bytes()) {
+            Ok(_) => Some(text.as_bytes().to_vec()),
+            Err(_) => {
+                dropped.push(id.clone());
+                None
+            }
+        },
+    };
+    Ok((file, ev))
+}
+
+/// The pictures an import keeps, with the ids of those it could not and of those whose hidden
+/// details were taken out here (ADR-0090).
+#[derive(Default)]
+struct ImportedPictures {
+    files: Vec<pictures::ImportedPicture>,
+    dropped: Vec<String>,
+    cleaned: Vec<String>,
+}
+
+/// The pictures of an exported case, added to `case`. Those whose file does not give their
+/// fingerprint are not kept (ADR-0075).
+fn import_pictures(case: &mut CaseFile, export: &ImportBody<'_>) -> Result<ImportedPictures> {
+    let mut out = ImportedPictures::default();
+    for p in &export.case.pictures {
+        let data = export.pictures.get(&p.id).map(|d| d.as_ref());
+        match pictures::import_picture(case, p, data)? {
+            Some(f) => {
+                if f.cleaned_here {
+                    out.cleaned.push(f.record.id.clone());
+                }
+                case.pictures.push(f.record.clone());
+                out.files.push(f);
+            }
+            None => out.dropped.push(p.id.clone()),
+        }
+        case.next_picture = case
+            .next_picture
+            .max(export.case.next_picture)
+            .max(id_number(&p.id) + 1);
+    }
+    Ok(out)
 }
 
 /// An import refused for a string with a hidden character (ADR-0090), in plain words.

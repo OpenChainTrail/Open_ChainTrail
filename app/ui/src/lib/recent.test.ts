@@ -37,7 +37,7 @@ describe("recent items", () => {
     expect(list.filter((r) => r.href === "#/tx/5")).toHaveLength(1);
   });
 
-  it("lists the same trace once, however its link was written (review 5)", () => {
+  it("lists the same trace once, however its link was written", () => {
     const a = { href: "#/trace?txid=ab&dir=forward&hops=3", kind: "trace" as const, chain: "bitcoin" as const, label: "Forward from ab:1", at: 1 };
     const b = { ...a, href: "#/trace?txid=ab&hops=3&dir=forward", at: 2 };
     expect(withRecent([a], b)).toEqual([b]);

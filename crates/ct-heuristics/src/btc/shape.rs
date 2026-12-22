@@ -263,4 +263,26 @@ mod tests {
         let tx = fixtures::tx("change_address_reuse");
         assert!(is_peel_step(&tx, detect_change(&tx).as_ref()));
     }
+
+    /// Exactly five times the payment is a peel step, a satoshi less is not (§3.4).
+    #[test]
+    fn a_peel_steps_change_is_at_least_five_times_the_payment() {
+        let mut tx = fixtures::tx("change_address_reuse");
+        let change = detect_change(&tx).expect("a change output");
+        let payment = tx
+            .outputs
+            .iter()
+            .find(|o| o.index != change.output)
+            .expect("a payment")
+            .value;
+        for (value, peel) in [
+            (payment * PEEL_CHANGE_MULTIPLE - 1, false),
+            (payment * PEEL_CHANGE_MULTIPLE, true),
+            (payment * PEEL_CHANGE_MULTIPLE + 1, true),
+        ] {
+            let i = change.output;
+            tx.outputs.iter_mut().find(|o| o.index == i).unwrap().value = value;
+            assert_eq!(is_peel_step(&tx, Some(&change)), peel, "{value}");
+        }
+    }
 }

@@ -18,7 +18,7 @@ pub fn load_index(extra: Option<&Path>) -> Result<LabelIndex> {
 
 /// The addresses a lookup asks about: on the chain named, or, without one, on the chain the
 /// address's form says; a `0x` address then on Ethereum and every rollup, since labels are kept
-/// per chain and one hex address is often another party's on each (audit LA-11).
+/// per chain and one hex address is often another party's on each.
 fn lookup_addresses(input: &str, chain: Option<&str>) -> Result<Vec<Address>> {
     if let Some(c) = chain {
         return Ok(vec![Address::parse(parse_chain(c)?, input.trim())?]);
@@ -90,7 +90,7 @@ fn lookup_text(out: &mut String, index: &LabelIndex, address: &Address) -> Resul
     }
     // Labels that read the same (name, category, confidence, who stands behind it, whether the
     // source still lists it) are one line with their sources counted; each source is listed
-    // under it (review 5: one Binance wallet printed five times, once per pack).
+    // under it (before: one Binance wallet printed five times, once per pack).
     let mut groups: Vec<Vec<&ct_labels::LabelRecord>> = Vec::new();
     for r in &labels {
         let same = |g: &&mut Vec<&ct_labels::LabelRecord>| {

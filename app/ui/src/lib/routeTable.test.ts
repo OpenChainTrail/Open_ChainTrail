@@ -286,7 +286,7 @@ describe("route table: what the rows say", () => {
 });
 
 describe("service transfers", () => {
-  it("list a transfer with no time last, after the dated ones, oldest first (audit LU-13 b)", () => {
+  it("list a transfer with no time last, after the dated ones, oldest first", () => {
     let found = false;
     for (const [, t] of traces) {
       t.leads.forEach((_, i) => {

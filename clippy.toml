@@ -1,0 +1,2 @@
+# A function longer than this (comments and blank lines not counted) is split into named steps.
+too-many-lines-threshold = 200

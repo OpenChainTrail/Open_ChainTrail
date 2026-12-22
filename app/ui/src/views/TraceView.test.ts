@@ -15,7 +15,7 @@ const form = (over = {}) => ({
   ...over,
 });
 
-describe("the Bitcoin trace form's errors name their field (audit A11Y-12)", () => {
+describe("the Bitcoin trace form's errors name their field", () => {
   it.each([
     [{ txid: `0x${T}` }, "txid", /Ethereum transaction hash/],
     [{ txid: "0x57efff6c3ef1891662c04adfd0fb92aeda736456" }, "txid", /Ethereum or Tron address/],

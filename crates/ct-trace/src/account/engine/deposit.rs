@@ -272,6 +272,8 @@ impl AccountTracer<'_> {
             address: address.as_str().to_string(),
             asset: self.native_symbol().to_string(),
             page: 1,
+            movements: 0,
+            most: self.config.max_history,
         }));
         let page = self.provider.history(address, None, None).await.ok()?;
         let as_of = self.config.as_of_height;

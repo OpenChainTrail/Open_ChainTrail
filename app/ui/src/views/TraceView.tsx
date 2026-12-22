@@ -33,7 +33,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
   const view = shown?.view ?? null;
   /** A problem with what was typed: shown under the form, the results stay as they were. */
   const [formError, setFormError] = useState("");
-  // The field the error is about: marked, opened and focused (audit A11Y-12).
+  // The field the error is about: marked, opened and focused.
   const [errorField, setErrorField] = useState<BitcoinField | null>(null);
   const fieldError = formError ? { field: errorField, message: formError } : null;
   const errorId = useId();
@@ -207,11 +207,11 @@ export function TraceView({ params }: { params: TraceParams | null }) {
           />
         </label>
         <label className="field">
-          <span>Output #</span>
+          <span>Output number</span>
           <input className="narrow" data-field="vout" {...invalidProps(fieldError, "vout", errorId)} value={form.vout} onChange={(e) => set("vout", e.target.value)} inputMode="numeric" placeholder="all" />
         </label>
         <label className="field">
-          <span>or paid to address</span>
+          <span>or the address paid</span>
           <input
             data-field="to"
             {...invalidProps(fieldError, "to", errorId)}
@@ -336,7 +336,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
       <TraceBoard
         trace={trace}
         own={form.own === true}
-        save={shown ? { kind: "bitcoin", request: shown.req, view: shown.view } : null}
+        save={shown ? { kind: "bitcoin", request: shown.req, view: shown.view, own: form.own === true } : null}
         running={running}
         error={error}
         restore={page.restore}

@@ -1,4 +1,4 @@
-// The finding form's two ways (review 5, m10: "New finding" asked a victim for an observation, an
+// The finding form's two ways (before: "New finding" asked a victim for an observation, an
 // assessment, a confidence, limitations and open questions, boxes an analyst thinks in). At the
 // Standard level a finding is written as what happened, in the writer's words, with the case's
 // saved traces to attach; "All fields" opens the analyst's form with what was typed kept. The

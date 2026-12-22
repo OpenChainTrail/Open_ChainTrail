@@ -1,4 +1,4 @@
-// "Details for page one" (review 5, m7; ADR-0068): the person making a report gives a name, a
+// "Details for page one" (ADR-0068): the person making a report gives a name, a
 // reference, their own address and what happened, printed on the first page of every report.
 // In a case they are kept in the case file; for a trace outside a case, until ChainTrail
 // closes. They are never sent anywhere, and ChainTrail checks none of them.
@@ -10,9 +10,11 @@ import { ErrorBox } from "./bits";
 import { FormSheet } from "./Sheet";
 
 /** Where the details are kept, said beside the form. */
-export function aboutKeptText(where: "case" | "trace in case" | "window"): string {
+export function aboutKeptText(where: "case" | "trace in case" | "saved copy" | "window"): string {
   if (where === "case")
     return "Kept in this case's file on this computer only, never sent anywhere. The first page of the case report prints them as your words; ChainTrail checks none of them. What belongs to one payment goes in that saved trace's own details (its Export menu) and is printed under its answer.";
+  if (where === "saved copy")
+    return "Kept in the case this trace was saved to, on this computer only, never sent anywhere. Every report you save prints them on its first page as your words; ChainTrail checks none of them.";
   return where === "trace in case"
     ? "Kept in this case's file on this computer only, never sent anywhere. The name and the reference are the whole case's; the address and what happened are printed only in this trace's reports. ChainTrail checks none of them."
     : "Kept only until ChainTrail closes, never sent anywhere (save the trace to a case to keep them with it). Every report you save prints them on its first page as your words; ChainTrail checks none of them.";
@@ -70,6 +72,7 @@ export function AboutFields({ value, onChange, disabled, chain }: { value: CaseA
 export function AboutSheet({
   initial,
   inCase,
+  savedCopy = false,
   save,
   onClose,
   opener,
@@ -78,6 +81,8 @@ export function AboutSheet({
 }: {
   initial: CaseAbout;
   inCase: boolean;
+  /** The trace was saved to a case from this window. */
+  savedCopy?: boolean;
   save: (a: CaseAbout) => Promise<void>;
   onClose: () => void;
   opener: HTMLElement | null;
@@ -113,7 +118,7 @@ export function AboutSheet({
           them. You can add or change them later under Export, “Details for page one”.
         </p>
       )}
-      <p className="muted small">{aboutKeptText(inCase ? "trace in case" : "window")}</p>
+      <p className="muted small">{aboutKeptText(inCase ? "trace in case" : savedCopy ? "saved copy" : "window")}</p>
       <form
         onSubmit={(e) => {
           e.preventDefault();

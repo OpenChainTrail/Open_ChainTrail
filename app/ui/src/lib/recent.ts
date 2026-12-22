@@ -67,7 +67,7 @@ export function recentEntry(route: Route): Omit<RecentItem, "at"> | null {
 
 /** Whether two entries are the same thing to the reader: the same link, or the same kind,
  * chain and words (a trace's link written two ways, from the address bar and from its form,
- * showed twice: review 5). */
+ * showed twice). */
 function same(a: RecentItem, b: RecentItem): boolean {
   return a.href === b.href || (a.kind === b.kind && a.chain === b.chain && a.label === b.label);
 }

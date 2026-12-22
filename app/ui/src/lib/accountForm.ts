@@ -114,7 +114,7 @@ export function filledRows(f: FormState): { row: MoreRow; index: number }[] {
 }
 
 /** Checks what was typed; `decimals` of the traced asset are needed only for a minimum. An error
- * names the field it is about (audit A11Y-12). */
+ * names the field it is about. */
 export function toAccountRequest(chain: AccountChain, f: FormState, decimals: number | null): AccountTraceRequest | FieldError<AccountField> {
   const bad = (field: AccountField, message: string): FieldError<AccountField> => ({ field, message });
   const hash = extractId(f.hash);

@@ -5,7 +5,7 @@ import { AnswerOrder, caseReadFailed } from "./CaseNotes";
 
 const file = { id: "c1", title: "Case" } as unknown as CaseFile;
 
-it("keeps the open case when a read fails, and forgets it only when it is gone (audit UI-4)", () => {
+it("keeps the open case when a read fails, and forgets it only when it is gone", () => {
   const open = { file, error: null, loading: false };
   const offline = caseReadFailed(open, new ApiError({ kind: "unavailable", message: "offline" }));
   expect(offline.file).toBe(file);
@@ -14,7 +14,7 @@ it("keeps the open case when a read fails, and forgets it only when it is gone (
   expect(gone.file).toBeNull();
 });
 
-it("drops a read's answer overtaken by a change saved meanwhile (audit UI-4)", () => {
+it("drops a read's answer overtaken by a change saved meanwhile", () => {
   const order = new AnswerOrder();
   const read = order.ask();
   order.heard();

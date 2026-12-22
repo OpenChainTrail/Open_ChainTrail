@@ -10,7 +10,7 @@ Read these, in this order:
    leads in five files; then [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), the map of all the code.
 2. [docs/TRACING_SUMMARY.md](docs/TRACING_SUMMARY.md): how tracing works, in two pages. The exact
    rules are in [docs/TRACING.md](docs/TRACING.md).
-3. [docs/ROADMAP.md](docs/ROADMAP.md): what is done and what is next.
+3. [docs/ROADMAP.md](docs/ROADMAP.md): what is still open.
 
 The rules that are never bent:
 - **Never present an inference or a label as a fact.** Every inference carries its evidence and a

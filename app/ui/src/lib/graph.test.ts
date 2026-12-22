@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { TraceView } from "../api/types";
+import type { AccountTraceView, TraceView } from "../api/types";
 import forward from "../../fixtures/btc_trace_forward.json";
 import backward from "../../fixtures/btc_trace_backward.json";
 import large from "../../fixtures/btc_trace_large.json";
 import fanin from "../../fixtures/btc_trace_fanin.json";
 import chain from "../../fixtures/btc_trace_chain.json";
 import alloutputs from "../../fixtures/btc_trace_alloutputs.json";
-import { type DisplayOptions, amountQuery, arrowScale, arrowWidth, buildDisplay, defaultMinShareBp, displayPath, findNodes, leadPath, leadSpine, nodeForLead, routeToNode } from "./graph";
+import sdny from "../../fixtures/tron_trace_sdny.json";
+import { type DisplayOptions, amountQuery, arrowScale, arrowWidth, buildDisplay, defaultMinShareBp, displayPath, findNodes, labelWidth, leanEdge, leadPath, leadSpine, nodeForLead, routeToNode } from "./graph";
 import { leadsCsv } from "./export";
 import { formatUnits } from "./format";
 import { toTrace as toTraceForTest } from "./model";
@@ -224,6 +225,27 @@ describe("arrowheads", () => {
       expect(arrowScale(w)).toBeGreaterThan(0);
     }
     expect(arrowScale(10)).toBeLessThan(arrowScale(2));
+  });
+});
+
+describe("a line's words", () => {
+  it("say how many transfers it stands for however few of them are drawn", () => {
+    const d = buildDisplay(sdny as unknown as AccountTraceView, { minShareBp: 0, simplify: true, expanded: new Set(), keep: new Set(), keepEdges: new Set() });
+    const several = d.elements.filter((e) => e.group === "edges" && Number(e.data.count) > 1 && !/bridge/.test(String(e.data.full)));
+    expect(several.length).toBeGreaterThan(4);
+    for (const e of several) for (const lean of [0, 1, 2] as const) expect(leanEdge(e.data, lean).label).toContain(`(${e.data.count} tx)`);
+    // Under the amount, the words stand higher over the line, and are no wider than the amount.
+    const [one, two] = [leanEdge(several[0]!.data, 0), leanEdge(several[0]!.data, 1)];
+    expect(two.label).toBe(one.label.replace(" (", "\n("));
+    expect(two.labelDy).toBeLessThan(one.labelDy);
+    expect(labelWidth(two.label)).toBeLessThan(labelWidth(one.label));
+  });
+  it("mark the points a label names, a warning before the rest, and no plain address", () => {
+    const d = buildDisplay(sdny as unknown as AccountTraceView, { minShareBp: 0, simplify: true, expanded: new Set(), keep: new Set(), keepEdges: new Set() });
+    const named = (re: RegExp) => d.elements.filter((e) => e.group === "nodes" && re.test(String(e.data.label))).map((e) => e.data.named);
+    expect(named(/^Likely service/).every((n) => n === 0)).toBe(true);
+    expect(named(/^T\w+…/).every((n) => n === 0)).toBe(true);
+    expect(named(/^Defendant property/)).toEqual([2]);
   });
 });
 

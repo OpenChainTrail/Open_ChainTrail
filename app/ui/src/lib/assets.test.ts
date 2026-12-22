@@ -14,7 +14,7 @@ describe("token status", () => {
     expect(tokenStatus("ethereum", { symbol: "DAI2", contract: OTHER })).toBe("other");
   });
 
-  it("sees through invisible and direction characters (audit SEC-5)", () => {
+  it("sees through invisible and direction characters", () => {
     expect(tokenStatus("ethereum", { symbol: "USDT\u200B", contract: OTHER })).toBe("lookalike");
     expect(tokenStatus("ethereum", { symbol: "\u202EUSDT", contract: OTHER })).toBe("lookalike");
     expect(tokenStatus("ethereum", { symbol: "US\u0000DT", contract: OTHER })).toBe("lookalike");

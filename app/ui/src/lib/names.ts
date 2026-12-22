@@ -1,5 +1,5 @@
 // How a point of a trace is named where there is little room: the Story's step lines, the
-// graph's captions, the Route table, the river's ends (review 5, designer M1).
+// graph's captions, the Route table, the river's ends.
 //
 // Two rules, both display only (the label itself, its source and its basis are unchanged and
 // shown in full in the details and the reports):
@@ -81,10 +81,38 @@ export function clipName(name: string, max = 32): string {
   if (name.length <= max) return name;
   // A name that ends in the short address telling it from another point of the same name
   // (`distinctNames`) is cut before that address, never through it: three points all reading
-  // "Addresses on the affidavit's tr…" could not be told apart (an outside comparison, 2026-12-22).
+  // "Addresses on the affidavit's tr…" could not be told apart.
   const id = / (\S{4,8}…\S{4,6})$/.exec(name);
   if (id && id[1]!.length + 6 < max) return `${name.slice(0, max - id[1]!.length - 2).trimEnd()}… ${id[1]}`;
   return `${name.slice(0, max - 1).trimEnd()}…`;
+}
+
+/** A name and, at its end, the short address telling it from another of the same name. */
+const NAMED_ID = /^(.*) (\S{4,8}…\S{4,6})$/;
+/** The short address a name ends in to tell it apart, or null. */
+export function idInName(name: string): string | null {
+  return NAMED_ID.exec(name)?.[2] ?? null;
+}
+
+/** A name for one line of `max` characters. A name that ends in the short address telling it from
+ * another of the same name keeps that address: its remark in brackets goes first, then its last
+ * words, and at the least the address stands alone. A name without one is cut at a word. */
+export function lineName(name: string, max: number): string {
+  if (name.length <= max) return name;
+  const m = NAMED_ID.exec(name);
+  if (m) {
+    let words = m[1]!.replace(/ \([^()]*\)$/, "");
+    const id = m[2]!;
+    if (words.length + 1 + id.length <= max) return `${words} ${id}`;
+    while (words.includes(" ")) {
+      words = words.slice(0, words.lastIndexOf(" ")).replace(/[\s,;:—–-]+$/, "");
+      if (words.length + 2 + id.length <= max) return `${words}… ${id}`;
+    }
+    if (id.length <= max) return id;
+  }
+  const cut = name.slice(0, Math.max(max - 1, 1));
+  const word = cut.lastIndexOf(" ");
+  return `${(word > max / 2 ? cut.slice(0, word) : cut).replace(/[\s,;:—–-]+$/, "")}…`;
 }
 
 /** `"a term"` inside a name as `‘a term’`, and a lone straight quote between letters as `’`. */

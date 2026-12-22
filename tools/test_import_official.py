@@ -62,7 +62,7 @@ class Codes(NoSleep):
 
 
 class Main(unittest.TestCase):
-    """A pack the chain check refuses is never written (audit PY-6)."""
+    """A pack the chain check refuses is never written."""
 
     def setUp(self):
         self.out = tempfile.mkdtemp()

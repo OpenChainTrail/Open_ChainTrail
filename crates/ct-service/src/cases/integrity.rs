@@ -1,4 +1,4 @@
-//! Whether a saved trace's result hangs together (review 5, security m4): every link of its
+//! Whether a saved trace's result hangs together: every link of its
 //! graph joins two points the graph holds, no two points share a name, and a point's lead is
 //! one of the trace's leads. The engine never writes a result that breaks one of these; a
 //! damaged file, or one changed by hand, can, and the page would then fail to draw it with a
@@ -6,7 +6,7 @@
 //!
 //! Then whether its amounts add up ([`sums`], ADR-0088 part B): the engine's accounting and
 //! every amount its graph shows, which a file changed by hand can break while it still hangs
-//! together (an outside review raised one lead's amount, and the trace then printed 113% of
+//! together (one lead's amount raised in the file, and the trace once printed 113% of
 //! its seed as "every satoshi accounted for").
 
 use std::collections::HashSet;

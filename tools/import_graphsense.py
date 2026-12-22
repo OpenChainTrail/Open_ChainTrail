@@ -23,7 +23,7 @@ the tool stops on such an address unless it is already in the pack being regener
 packs as written were checked on Ethereum, SOURCES.md "Corrections") or in REVIEWED_TOKEN_TAGS.
 To review one, check on Ethereum that the address is used there by the entity named (code,
 nonce, balance, token transfers), then add it to REVIEWED_TOKEN_TAGS with what was found, or
-to the pack's `drop` with the reason (audit PY-8).
+to the pack's `drop` with the reason.
 """
 
 import fnmatch

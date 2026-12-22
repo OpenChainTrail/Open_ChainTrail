@@ -1,6 +1,6 @@
 // The Story's answer in the person's own money (ADR-0089): "About 1,685 of your 2,000 USDT
-// reached …". An outside review saw a victim read "87.60% reached services: 84.26% at ones no
-// label names …" three times and still ask what happened to their 2,000 USDT.
+// reached …". Before, a victim read "87.60% reached services: 84.26% at ones no
+// label names …" three times and still asked what happened to their 2,000 USDT.
 //
 // It is said only where the trace starts from the person's own payment: a forward trace of a
 // whole payment, not one taken on from another trace (a continuation, a share, a look past a
@@ -99,6 +99,14 @@ function points(t: Trace, o: Outcome, labelled: Map<string, string>): Point[] {
   switch (o.group) {
     case "exchange":
       return [{ equiv: o.equiv, phrase: "reached addresses labelled or detected as exchanges", brief: "reached exchanges (labelled or detected)" }];
+    case "contract":
+      return [
+        {
+          equiv: o.equiv,
+          phrase: "was paid into a contract, a program that pools many people's funds, where it cannot be followed further reliably",
+          brief: "was paid into a contract",
+        },
+      ];
     case "mixer":
       return [{ equiv: o.equiv, phrase: "went into a mixer, where it cannot be followed reliably", brief: "went into a mixer" }];
     case "flagged":

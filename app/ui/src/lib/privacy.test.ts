@@ -69,7 +69,7 @@ describe("who sees your lookups", () => {
   });
 });
 
-describe("the start page's who-sees links (audit A11Y-17)", () => {
+describe("the start page's who-sees links", () => {
   it("each names its chain, so the links are told apart", () => {
     const names = (Object.keys(AREA_NAMES) as (keyof typeof AREA_NAMES)[]).map(whoSeesName);
     expect(new Set(names).size).toBe(names.length);

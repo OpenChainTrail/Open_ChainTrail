@@ -23,6 +23,14 @@ export interface Saveable {
   /** What is on screen, kept with it; absent: the page's (a trace followed on a board has none
    * of its own, ADR-0074). */
   viewState?: null;
+  /** The person marked the payment as their own: the saved trace says "your" as the live one did. */
+  own?: boolean;
+}
+
+/** What is on screen, with the mark "this is my own payment" beside it. */
+export function keptViewState(own: boolean): unknown {
+  const s = savedViewState();
+  return own ? { ...s, own: true } : s;
 }
 
 export const NEW = "__new__";
@@ -92,7 +100,7 @@ export function SaveToCase({ save }: { save: Saveable }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [done, setDone] = useState<{ id: string; title: string; trace: string } | null>(null);
-  // The form opens over the page (review 5: in the results panel its Save button was below the
+  // The form opens over the page (before: in the results panel its Save button was below the
   // edge of the window); the focus comes back to this button.
   const opener = useRef<HTMLButtonElement>(null);
   const caseSelect = useRef<HTMLSelectElement>(null);
@@ -160,7 +168,7 @@ export function SaveToCase({ save }: { save: Saveable }) {
               kind: save.kind,
               request: save.request,
               view: save.view,
-              view_state: save.viewState === null ? null : savedViewState(),
+              view_state: save.viewState === null ? null : keptViewState(save.own === true),
               note: note.trim() || null,
             }),
         },

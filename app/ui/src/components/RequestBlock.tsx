@@ -6,7 +6,8 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { call } from "../api/client";
 import type { GraphNode, LabelView, Lead, TraceView } from "../api/types";
 import { formatBtc, formatShare, formatUtc } from "../lib/format";
-import { categoryName, describeClaim } from "../lib/meaning";
+import { describeClaim } from "../lib/meaning";
+import { leadCategory } from "../lib/leadNames";
 import { suggestedOwner } from "../lib/story";
 import { href } from "../lib/route";
 import { Btc, Id } from "./bits";
@@ -157,7 +158,7 @@ export function RequestBlock({ view, node, lead }: { view: TraceView; node: Grap
     "ChainTrail trace summary. This is a lead, not proof: check it before acting on it.",
     `Generated: ${formatUtc(Date.now() / 1000)}`,
     `Trace: ${forward ? "forward" : "backward"} from ${r.seed} (${formatBtc(r.seed_amount, 8)} BTC)`,
-    `Lead: ${lead.title}${lead.category ? ` (${categoryName(lead.category)})` : ""}`,
+    `Lead: ${lead.title}${lead.category ? ` (${leadCategory(lead)})` : ""}`,
     ...(unknownOwner ? [suggested ?? "Owner: unknown (service detected by behaviour, not named): identify it before sending a request"] : []),
     ...(sanctioned
       ? [

@@ -34,7 +34,7 @@ export interface TransitLine {
   style: NodeStyleKey;
   /** What ended at the line's end point: every lead there together (`leads` of them). */
   equiv: bigint;
-  /** How many leads end at that point and are in `equiv` (review 5: the map said 16.90% for a
+  /** How many leads end at that point and are in `equiv` (before: the map said 16.90% for a
    * point where two leads end, the Route heading 10.00% for the chosen one; both are right and
    * now say so). */
   leads: number;
@@ -158,7 +158,7 @@ export function transitLayout(t: Trace, maxLines = TRANSIT_MAX_LINES): TransitLa
       stations.set(id, { id, name: "", style: nodeStyleKey(n), seed: n.seed, column: column(id), lane });
     }
   });
-  // Unlabelled stations are named by a short id, longer only where two would read the same (audit NUM-7).
+  // Unlabelled stations are named by a short id, longer only where two would read the same.
   const names = traceNames(t);
   const named = [...stations.keys()].map((id) => ({ key: id, ...name(byId.get(id)!, names) }));
   const shortIds = distinctShortIds(named.flatMap((x) => (x.id ? [{ key: x.key, id: x.id }] : [])));

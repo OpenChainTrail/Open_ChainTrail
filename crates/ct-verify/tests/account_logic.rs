@@ -595,7 +595,7 @@ async fn a_history_of_one_block_that_may_go_on_is_not_counted_as_agreed() {
     assert_eq!(v.histories.mismatched + v.histories.unverified, 0);
 }
 
-/// Audit LA-5: a transaction or an address's facts that another source answered (a fallback,
+/// A transaction or an address's facts that another source answered (a fallback,
 /// when the reader's first source failed) is never checked against that same source.
 #[tokio::test]
 async fn a_fact_is_never_checked_against_the_source_that_answered_it() {
@@ -665,7 +665,7 @@ async fn a_fact_is_never_checked_against_the_source_that_answered_it() {
 
 /// A transaction the trace recorded as failed, which the checking source says succeeded (or
 /// the other way round), is a wrong fact: whether a transaction took effect decides whether
-/// its transfers moved anything (review 4: this comparison could be removed with no test
+/// its transfers moved anything (this comparison could be removed with no test
 /// failing).
 #[tokio::test]
 async fn a_transaction_whose_success_differs_from_the_source_is_wrong() {

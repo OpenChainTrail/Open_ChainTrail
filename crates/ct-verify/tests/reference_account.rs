@@ -39,6 +39,11 @@
 //! nothing unless their variable is set; they are not `#[ignore]`d, because an ignored test
 //! here is a live check the accuracy gate runs (its jobs take them by name).
 
+#![allow(
+    clippy::too_many_lines,
+    reason = "the reference follows the order of TRACING.md's rules in one piece, kept as it was written"
+)]
+
 mod short;
 
 #[path = "reference_account/compare.rs"]

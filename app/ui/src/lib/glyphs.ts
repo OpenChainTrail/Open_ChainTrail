@@ -1,5 +1,5 @@
-// Small pictures inside the graph's points, one per kind of point (review rerun 2026-12-13:
-// "every node a pale square"). Display only: the picture repeats the point's colour and shape,
+// Small pictures inside the graph's points, one per kind of point (before:
+// every node a pale square). Display only: the picture repeats the point's colour and shape,
 // and how the kind is known (a label, an inference) stays on the point's outline and in its
 // details, exactly as without it.
 

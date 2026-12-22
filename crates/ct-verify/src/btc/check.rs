@@ -816,7 +816,7 @@ pub async fn verify_recording_with(
         },
     };
     // Said before the first request: how many facts there are to check, so a page can
-    // count up from the start (review 5: a check that took 85 s showed no count at first).
+    // count up from the start (a check that took 85 s showed no count at first).
     v.meter.report();
     let mut out = Verification {
         chain: ct_core::Chain::Bitcoin,
@@ -1594,7 +1594,7 @@ mod tests {
     }
 
     /// What the trace's data says of one output's spend against what every source says now
-    /// (review 5: these outcomes could each be changed with no test failing).
+    /// (these outcomes could each be changed with no test failing).
     #[tokio::test]
     async fn spent_and_unspent_are_compared_both_ways() {
         let spend_in = |height: Option<u64>| OutputSpend {
@@ -2099,7 +2099,7 @@ mod tests {
     }
 
     /// A coinbase in the trace's data must be one on the chain too: no previous output, no
-    /// value in, and no fee (review 5: each of these checks could be removed with no test
+    /// value in, and no fee (each of these checks could be removed with no test
     /// failing, as the recorded test traces hold no coinbase).
     #[tokio::test]
     async fn a_coinbase_is_compared_as_one() {

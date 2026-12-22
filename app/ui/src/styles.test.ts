@@ -51,7 +51,7 @@ function themes(): Record<string, string>[] {
   return [vars(source.slice(0, dark)), vars(source.slice(dark))];
 }
 
-describe("graph contrast (review rerun 2026-12-13)", () => {
+describe("graph contrast", () => {
   it("dimmed labels on the graph read at 4.5:1 or more in both themes", () => {
     for (const v of themes()) {
       for (const bg of [v.surface!, v.paper!]) {
@@ -62,7 +62,7 @@ describe("graph contrast (review rerun 2026-12-13)", () => {
 
 });
 
-// Review 5 (M5, ADR-0067): one type scale of six steps, body text 15 px, nothing under 13 px; a
+// One type scale of six steps, body text 15 px, nothing under 13 px; a
 // rule takes a step, never a size of its own (the start page's heading and the 3D scene's
 // floating names keep theirs).
 describe("one type scale", () => {

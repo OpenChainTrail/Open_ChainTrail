@@ -31,7 +31,7 @@ The owner's standing rule (2026-12-21): ChainTrail stays a Rust program.
   stays for the `tools/` importers and checks, as it is.
 
 ## Lanes while both work
-- **Claude**: the trace engines, heuristics and their thresholds, `ct-verify`, `docs/TRACING.md`,
+- **Claude**: the trace engines, heuristics and their thresholds, `ct-verify`, `docs/TRACING.md`, `docs/tracing/`,
   decision records, anything live (recording fixtures, the short-trace set, error rates).
 - **Copilot**: work that follows a pattern the code already has: tests for missed mutants, UI
   wording and wiring, docs, label importers and their saved fixtures.

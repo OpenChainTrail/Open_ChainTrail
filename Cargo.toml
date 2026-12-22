@@ -14,6 +14,8 @@ unsafe_code = "forbid"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
+# The threshold is in clippy.toml.
+too_many_lines = "warn"
 
 # `cargo run --release -p ct-cli` (README): a smaller, faster binary, as the desktop shell's own
 # profile builds (review 5, engineering F6). Tests and the accuracy gate build without it.

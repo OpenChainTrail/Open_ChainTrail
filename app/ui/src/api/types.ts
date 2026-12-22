@@ -129,7 +129,7 @@ export interface PackView {
 
 export interface AddLabelRequest {
   address: string;
-  /** The chain the label is for; a `0x` address is Ethereum's without it (audit LA-11). */
+  /** The chain the label is for; a `0x` address is Ethereum's without it. */
   chain?: Chain | null;
   entity: string;
   category: EntityCategory;
@@ -551,8 +551,8 @@ export interface PayoutChainView {
   claim: Claim;
 }
 
-/** What the label data a trace used says about its points beyond its record (review 5,
- * investigator findings 6 and 8). Display only: the report is unchanged. */
+/** What the label data a trace used says about its points beyond its record.
+ * Display only: the report is unchanged. */
 export interface LabelNotesView {
   /** The label of an address the trace starts at, where the record has none: a label, never a
    * finding. */
@@ -763,13 +763,13 @@ export interface CheckBand {
 export interface SettingsView {
   /** Alchemy key: where Ethereum is read from (ADR-0023). */
   alchemy_key_set: boolean;
-  /** Its last four characters. */
+  /** Its last two characters. */
   alchemy_key_end: string | null;
   /** After a change: what Alchemy said when the key was tried. */
   alchemy_check?: string;
   /** Infura key: the second source of Ethereum and the rollups in "Verify facts" (ADR-0023, ADR-0026). */
   infura_key_set: boolean;
-  /** Its last four characters. */
+  /** Its last two characters. */
   infura_key_end: string | null;
   /** After a change: what Infura said when the key was tried. */
   infura_check?: string;
@@ -855,7 +855,7 @@ export interface Waiting {
 /** What a running account trace is reading now: the request that has started and not yet
  * answered. A history's pages count from 1. */
 export type Reading =
-  | { kind: "history"; address: string; asset: string; page: number }
+  | { kind: "history"; address: string; asset: string; page: number; /** Movements read on the pages before, and the most read at one address. */ movements: number; most: number }
   | { kind: "transaction"; hash: string }
   | { kind: "address"; address: string }
   | { kind: "balances"; address: string }
@@ -1259,7 +1259,7 @@ export interface CaseTraceEntry {
   /** Came in with an imported case file and has not passed Verify facts on this computer since. */
   imported?: boolean;
   /** Came in with an imported case file and has passed Verify facts here since: its facts were checked here, its
-   * result is the file's (audit LA-6). */
+   * result is the file's. */
   imported_checked?: boolean;
   /** What the person making a report said about this payment, for its first page. */
   about?: TraceAbout;

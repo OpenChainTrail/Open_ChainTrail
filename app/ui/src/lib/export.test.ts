@@ -138,7 +138,7 @@ describe("partial and labelled results are never lost in exports", () => {
     ];
     const csv = leadsCsv(v);
     expect(csv.split("\r\n")[0]).toContain("address_labels");
-    expect(csv).toContain("Example Person (Sanctioned, ofac-sdn)");
+    expect(csv).toContain("Example Person (Sanctioned, high confidence, ofac-sdn)");
   });
 
   it("groups leads with the same outcome at one address", () => {

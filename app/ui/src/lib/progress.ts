@@ -1,4 +1,4 @@
-// What a running account trace is reading now (review 5: a Tron trace whose count stayed at 0
+// What a running account trace is reading now (before: a Tron trace whose count stayed at 0
 // for half a minute looked hung). The engine names each request as it starts (`Reading`, in
 // `TraceProgress.reading`), so the page says what it waits on while a slow source answers,
 // beside the counts: whose history and which page of it, which transaction, which address.
@@ -16,7 +16,7 @@ function assetName(asset: string): string {
 export function readingText(r: Reading): string {
   switch (r.kind) {
     case "history":
-      return `Reading the history of ${shortId(r.address)} (${assetName(r.asset)}), page ${formatInt(r.page)}`;
+      return `Reading the history of ${shortId(r.address)} (${assetName(r.asset)}), page ${formatInt(r.page)}${r.movements > 0 ? `: ${formatInt(r.movements)} of at most ${formatInt(r.most)} movements read` : ""}`;
     case "transaction":
       return `Reading transaction ${shortId(r.hash)}`;
     case "address":
@@ -32,6 +32,34 @@ export function readingText(r: Reading): string {
  * answer, a facts check). */
 export function readingNow(p: TraceProgress | null): string | null {
   return p?.reading ? readingText(p.reading) : null;
+}
+
+/** When a page first saw the history being read now: whose, and at what time (ms). */
+export interface HistorySeen {
+  key: string;
+  since: number;
+  /** The page being read, and when its reading began: the pace is that of the pages before it. */
+  page: number;
+  pageAt: number;
+}
+
+export function historySeen(before: HistorySeen | null, p: TraceProgress | null, now: number): HistorySeen | null {
+  const r = p?.reading;
+  if (r?.kind !== "history") return null;
+  const key = `${r.address} ${r.asset}`;
+  if (before?.key !== key) return { key, since: now, page: r.page, pageAt: now };
+  return before.page === r.page ? before : { ...before, page: r.page, pageAt: now };
+}
+
+/** The most seconds one address's history can still take at the pace of its own pages: a trace
+ * reads no more than `most` movements of it. Null before two pages were read, or where it is
+ * under a few seconds. Told at each page and counted down from there: a page the source is slow
+ * to answer never makes the time longer second by second. */
+export function historyLeft(seen: HistorySeen | null, p: TraceProgress | null, now: number): number | null {
+  const r = p?.reading;
+  if (!seen || r?.kind !== "history" || r.page < 3 || r.movements <= 0) return null;
+  const left = ((seen.pageAt - seen.since) / 1000) * ((r.most - r.movements) / r.movements) - (now - seen.pageAt) / 1000;
+  return left >= 5 ? Math.round(left) : null;
 }
 
 /** The same in the strip of running work, where it follows "Trace … running ·". */

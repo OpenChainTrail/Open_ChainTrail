@@ -71,7 +71,7 @@ fn named(name: &str) -> Value {
 
 #[test]
 fn a_lead_changed_by_hand_is_caught() {
-    // As an outside review did: one lead's amount raised by 10 BTC in the file.
+    // One lead's amount raised by 10 BTC in the file.
     let mut v = named("btc_trace_colonial.json");
     let lead = v["report"]["leads"][0]["amount"].as_u64().unwrap();
     v["report"]["leads"][0]["amount"] = (lead + 1_000_000_000).into();
@@ -171,7 +171,12 @@ fn an_account_result_changed_by_hand_is_caught() {
     );
     let mut v = base.clone();
     raise(&mut v, "/report/seed_amount");
-    assert!(fault(&v).is_some());
+    let said = fault(&v).expect("caught");
+    assert!(
+        said.starts_with("it traced ")
+            && said.contains(", more than the transfer it starts from ("),
+        "{said}"
+    );
     // The listed small branches cannot come to more than the total under the minimum.
     let mut v = base;
     v["report"]["stats"]["below_threshold"] = "0".into();
@@ -188,6 +193,39 @@ fn an_account_result_changed_by_hand_is_caught() {
     } else {
         assert_eq!(said, None);
     }
+}
+
+/// Money taken out of a result by hand is refused as money put in is, down to one base unit, and
+/// said with both totals.
+#[test]
+fn a_result_that_comes_to_less_than_it_traced_is_caught() {
+    let mut v = named("tron_trace_sdny.json");
+    let r = account(&v).0;
+    let one = r.leads[0].seed_equivalent;
+    v["report"]["leads"][0]["seed_equivalent"] = (one - 1).to_string().into();
+    let usdt = |raw: u128| format!("{} USDT", Amount::new(raw, 6).to_decimal_string());
+    assert_eq!(r.stats.over_allocated, 0);
+    assert_eq!(
+        fault(&v).expect("caught"),
+        format!(
+            "its leads, fees and small branches come to {}, while it traced {}",
+            usdt(r.seed_amount - 1),
+            usdt(r.seed_amount)
+        )
+    );
+
+    let mut v = named("btc_trace_colonial.json");
+    let r = bitcoin(&v).0;
+    v["report"]["leads"][0]["amount"] = (r.leads[0].amount - 1).into();
+    let btc = |sats: u64| format!("{} BTC", Amount::new(sats.into(), 8).to_decimal_string());
+    assert_eq!(
+        fault(&v).expect("caught"),
+        format!(
+            "its leads, fees and small branches come to {}, while it traced {}",
+            btc(r.seed_amount - 1),
+            btc(r.seed_amount)
+        )
+    );
 }
 
 #[test]

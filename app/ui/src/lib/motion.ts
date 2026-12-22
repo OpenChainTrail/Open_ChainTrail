@@ -1,4 +1,4 @@
-// Whether the River, the Route map and the 3D view move (review 5, m3): the choice made with their
+// Whether the River, the Route map and the 3D view move: the choice made with their
 // "Stop motion" / "Start motion" buttons is kept in this window's local storage, so the next trace
 // and the other views start the way the investigator left them. With the system's "reduce motion"
 // setting on, every view starts still whatever was chosen; a press of "Start motion" still starts

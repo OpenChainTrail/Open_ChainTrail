@@ -27,6 +27,11 @@
 //! the other documented transfers and the receipt survey): run it again after a stop
 //! (blockstream.info limits long runs) and it carries on; delete the files to start afresh.
 
+#![allow(
+    clippy::too_many_lines,
+    reason = "one corpus built from its source to its file per function"
+)]
+
 #[path = "../tests/error_rates/corpus.rs"]
 mod corpus;
 #[path = "error_rates/court_accounts.rs"]

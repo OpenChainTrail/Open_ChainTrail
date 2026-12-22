@@ -171,7 +171,7 @@ pub struct Traced {
 
 impl Traced {
     /// The text to print. A trace whose verification failed is printed through `emit` first
-    /// and is then an error, so the command exits non-zero as `verify` does (audit LA-12).
+    /// and is then an error, so the command exits non-zero as `verify` does.
     pub fn finish(self, emit: impl FnOnce(&str) -> Result<()>) -> Result<String> {
         if self.verified == Some(false) {
             emit(&self.text)?;

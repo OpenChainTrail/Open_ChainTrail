@@ -48,7 +48,7 @@ function Logo() {
 function SaveIndicator() {
   const s = useSaveStatus();
   if (s.state === "idle") return null;
-  // 24-hour UTC, as every other time in the app (review 5: "Saved 05:58 AM" was local and 12-hour).
+  // 24-hour UTC, as every other time in the app (before: "Saved 05:58 AM" was local and 12-hour).
   const time = (at: number) => formatUtcTime(at / 1000);
   return (
     <span
@@ -147,8 +147,8 @@ function skipToMain(e: MouseEvent<HTMLAnchorElement>) {
 
 export function App() {
   const route = useRoute();
-  // Which box the failed look-up came from: the start page's own box shows it under itself
-  // (review 5, m4); the top bar's shows it at the top of the page, under the bar.
+  // Which box the failed look-up came from: the start page's own box shows it under itself;
+  // the top bar's shows it at the top of the page, under the bar.
   const [searchError, setSearchError] = useState<{ error: unknown; from: "top" | "home" } | null>(null);
   const [status, setStatus] = useState<StatusView | null>(null);
   const current = useCurrentCase();
@@ -158,14 +158,14 @@ export function App() {
   }, []);
 
   useEffect(() => setSearchError(null), [route]);
-  // The window's title names the page (audit A11Y-4).
+  // The window's title names the page.
   const title = pageTitle(route);
   useEffect(() => {
     document.title = title;
   }, [title]);
   // Another page: when the link that was used went with the old page, the focus would fall to
   // the start of the document; it goes to the page's content instead, and the page is named
-  // in the status line (audit A11Y-5). A page that took the focus itself keeps it.
+  // in the status line. A page that took the focus itself keeps it.
   const key = pageKey(route);
   const shownKey = useRef(key);
   const [pageSaid, setPageSaid] = useState("");
@@ -189,8 +189,8 @@ export function App() {
     if (e) addRecent(e);
   }, [route]);
 
-  // Only the latest look-up answers: a slow answer to an earlier one is dropped (review rerun
-  // 2026-12-13: a typo's "no transaction has this id" showed on the next attempt).
+  // Only the latest look-up answers: a slow answer to an earlier one is dropped
+  // (before: a typo's "no transaction has this id" showed on the next attempt).
   const lookups = useRef(0);
   const lookup = async (text: string, from: "top" | "home" = "top", own = false) => {
     // Explorer links are accepted: the transaction id or address is taken from them.
@@ -275,7 +275,7 @@ export function App() {
       <header className="app-header">
         {isMock && (
           <p className="mock-banner" role="note">
-            {/* One line at 1024 px (review 5, m10). */}
+            {/* One line at 1024 px. */}
             Demo, no network: recorded traces and court cases; other Ethereum and Tron answers are made up, and any id
             shows a recorded trace.
           </p>
@@ -294,7 +294,7 @@ export function App() {
             <Logo />
             ChainTrail
           </a>
-          {/* The start page's big box is its search: one box there, not two (review 5). */}
+          {/* The start page's big box is its search: one box there, not two. */}
           {route.page === "home" ? <span className="topbar-fill" aria-hidden="true" /> : <Search onLookup={(q) => void lookup(q)} page={href(route)} />}
           <nav className="nav" aria-label="Main">
             <a
@@ -314,7 +314,7 @@ export function App() {
           </nav>
           <LevelSwitch />
           <Shortcuts />
-          {/* Settings, where the keys and the theme are, one click away (review 5; also under More). */}
+          {/* Settings, where the keys and the theme are, one click away (also under More). */}
           <a
             className="btn subtle settings-open"
             href={href({ page: "settings" })}

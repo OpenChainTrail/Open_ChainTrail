@@ -6,11 +6,11 @@
   --surface: #f9fbfc;
   --surface-2: #e4eaee;
   --rule: #cfd8de;
-  /* A form field's edge: 3:1 against the page and the panels (WCAG 1.4.11; audit A11Y-9).
+  /* A form field's edge: 3:1 against the page and the panels (WCAG 1.4.11).
      --rule stays for dividers. */
   --field-border: #7d8c98;
   /* What dims the page behind a sheet: dark in both themes (ink is light in the dark one). */
-  --scrim: rgb(8 16 24 / 55%);
+  --scrim: rgb(8 16 24 / 72%);
   --ink: #14283a;
   --muted: #5c6b78;
   --trail: #2d6e8e;
@@ -48,7 +48,7 @@
   --mark-blue: #1971c2;
 
   --font: "Atkinson Hyperlegible Next", system-ui, sans-serif;
-  /* One type scale (review 5: 27 text sizes on a trace screen, body text at 13.6 px; ADR-0067).
+  /* One type scale (before: 27 text sizes on a trace screen, body text at 13.6 px; ADR-0067).
      Body text is 15 px (--text-m); nothing is smaller than 13 px, and an address or amount in
      the mono face is drawn at the size of the text around it (no smaller "em" of its own). Text
      in a rule here takes one of these six steps, never a size of its own (styles.test.ts checks
@@ -76,7 +76,7 @@
     --surface-2: #1d2f3f;
     --rule: #2a3e50;
     --field-border: #5f7486;
-    --scrim: rgb(0 0 0 / 62%);
+    --scrim: rgb(0 0 0 / 76%);
     --ink: #dce5ec;
     --muted: #93a3b1;
     --trail: #6fb0d2;
@@ -116,7 +116,7 @@
   --surface-2: #1d2f3f;
   --rule: #2a3e50;
   --field-border: #5f7486;
-  --scrim: rgb(0 0 0 / 62%);
+  --scrim: rgb(0 0 0 / 76%);
   --ink: #dce5ec;
   --muted: #93a3b1;
   --trail: #6fb0d2;
@@ -405,7 +405,7 @@ p {
   }
 }
 
-/* The button that stands for the box in a narrow window (review 5, m9). */
+/* The button that stands for the box in a narrow window. */
 .search-open {
   display: none;
   align-items: center;
@@ -533,7 +533,7 @@ p {
 .nav a[aria-current="page"] {
   color: var(--ink);
   background: var(--surface-2);
-  /* An amber bar under the current page: the shade alone is too faint (audit A11Y-16). */
+  /* An amber bar under the current page: the shade alone is too faint. */
   box-shadow: inset 0 -3px 0 var(--amber);
 }
 
@@ -791,7 +791,6 @@ table.ledger tr.clickable:hover td {
 }
 
 .btc .unit {
-  margin-left: 0.3em;
   font-size: var(--text-xs);
   color: var(--muted);
 }
@@ -862,7 +861,7 @@ table.ledger tr.clickable:hover td {
   padding-left: 8px;
 }
 
-/* A label's caution beside it, opened in place (audit A11Y-10): the tag is the summary; open,
+/* A label's caution beside it, opened in place: the tag is the summary; open,
    the warning takes its own line under the label. */
 details.caution-fold > summary.basis.caution {
   font-size: var(--text-xs);
@@ -929,6 +928,8 @@ details.caution-fold > .label-caution {
 .error {
   padding: 10px 14px;
   border-left: 3px solid var(--danger);
+  /* The one sentence to read: never the grey of what it stands in. */
+  color: var(--ink);
   background: color-mix(in srgb, var(--danger) 10%, transparent);
   border-radius: 0 var(--radius-s) var(--radius-s) 0;
 }
@@ -994,7 +995,7 @@ details.caution-fold > .label-caution {
   width: 7ch;
 }
 
-/* A field in a smaller face is as tall as the fields beside it (review 5: its label stood 2 px
+/* A field in a smaller face is as tall as the fields beside it (before: its label stood 2 px
    off the others'). */
 .trace-form .field input {
   line-height: calc(var(--text-m) * 1.5);
@@ -1108,13 +1109,27 @@ details.caution-fold > .label-caution {
   margin: 0;
 }
 /* The bar is slim: its actions, the check's time and the list's fold share a line where they
-   fit (an outside comparison, 2026-12-22: three lines took the answer's bars off a low window). */
+   fit (before: three lines took the answer's bars off a low window). */
 .board.story-wide:not(.list-beside) .side-scroll {
   padding-top: 8px;
   padding-bottom: 8px;
 }
 .board.story-wide:not(.list-beside) .side-scroll > .check-time {
   flex: 1 1 28ch;
+}
+/* The verdict of a check, its details folded, is one line beside the actions: the answer above
+   keeps its height after a check too. */
+.board.story-wide:not(.list-beside) .side-scroll > .verify-panel:has(> .verify-rest:not([open])) {
+  flex: 1 1 36ch;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+  margin: 0;
+  padding: 6px 12px;
+}
+.board.story-wide:not(.list-beside) .side-scroll > .verify-panel:has(> .verify-rest:not([open])) h3 {
+  font-size: var(--text-m);
 }
 @media (max-width: 1100px) {
   /* A narrow bar: the time's sentence takes a line of its own under the actions and the fold. */
@@ -1738,7 +1753,7 @@ table.ledger a:hover,
   min-width: 4.5em;
   text-align: right;
 }
-/* "· 2 leads" is one piece: it never breaks over lines (review 5, m10). */
+/* "· 2 leads" is one piece: it never breaks over lines. */
 .exposure-name > .muted {
   white-space: nowrap;
 }
@@ -1787,6 +1802,41 @@ table.ledger a:hover,
 }
 .side.details-full:has(.side-details .details) .side-scroll {
   display: none;
+}
+/* The Advanced level's details, in place of the list: one scrolling area, whatever is opened in it. */
+.details-back {
+  position: sticky;
+  top: -14px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  padding: 14px 0 6px;
+  margin-top: -14px;
+  background: var(--surface);
+}
+.details-back .btn {
+  min-height: 32px;
+}
+.details-first.wrong {
+  color: var(--danger);
+}
+.details h2:focus {
+  outline: none;
+}
+.details h2:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+}
+.evidence-box {
+  max-height: 220px;
+  overflow: auto;
+}
+.one-at-a-time .side-details .technical pre,
+.one-at-a-time .side-details .evidence-box {
+  max-height: none;
+  overflow: visible;
 }
 .side-scroll {
   flex: 1 1 0;
@@ -2022,9 +2072,12 @@ table.ledger a:hover,
 }
 .find input {
   width: 18ch;
-  font-family: var(--mono);
   font-size: var(--text-s);
-  padding: 4px 8px;
+  padding: 4px 10px;
+  min-height: 28px;
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-m);
+  background: var(--surface);
 }
 .linklike {
   background: none;
@@ -2174,7 +2227,7 @@ h1.mono {
   white-space: nowrap;
 }
 
-/* In a table row the buttons' words stand on the row's line (review 5): the cell's padding,
+/* In a table row the buttons' words stand on the row's line: the cell's padding,
    less the buttons' own border and padding. */
 td > .row-actions {
   margin-top: -5px;
@@ -2246,6 +2299,24 @@ td > .row-actions {
   max-width: 100%;
 }
 
+/* Many decimals are cut into two lines before a column is pushed out. */
+table.ledger.activity th {
+  white-space: normal;
+}
+@media (max-width: 1100px) {
+  table.ledger.activity td {
+    padding-inline: 7px;
+  }
+  table.ledger.activity .row-actions {
+    white-space: normal;
+  }
+}
+table.ledger.activity td.num {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 9em;
+}
+
 @media (max-width: 900px) {
   table.ledger.transfers .row-actions,
   table.ledger.activity .row-actions {
@@ -2259,7 +2330,7 @@ td > .row-actions {
 }
 
 /* Small screens: transfer and activity tables become stacked cards. */
-@media (max-width: 700px) {
+@media (max-width: 900px) {
   table.ledger.stack,
   table.ledger.stack tbody,
   table.ledger.stack tr,
@@ -2333,7 +2404,7 @@ td > .row-actions {
   font-weight: 600;
 }
 
-/* A failure about the user's case files is shown whole, wrapped, never cut (audit A11Y-17). */
+/* A failure about the user's case files is shown whole, wrapped, never cut. */
 .save-status.save-failed {
   white-space: normal;
   overflow: visible;
@@ -2481,7 +2552,7 @@ div.imported-trace {
   padding: 6px 10px;
 }
 
-/* Its facts have passed here since; the result is still the file's (audit LA-6). */
+/* Its facts have passed here since; the result is still the file's. */
 .imported-trace.checked {
   border-left-color: var(--muted);
   background: transparent;
@@ -2512,7 +2583,7 @@ div.imported-trace {
   gap: 4px;
 }
 
-/* The simple way's saved traces to attach (review 5, m10). */
+/* The simple way's saved traces to attach. */
 .finding-attach {
   display: grid;
   gap: 4px;
@@ -2894,7 +2965,7 @@ div.imported-trace {
 /* ---- Graph or Route (ADR-0036 stage 4c) --------------------------------------------------- */
 
 /* The two views of a trace's main area: tabs above it. */
-/* The tabs and, at their right, the Export menu (review rerun: exports were out of view). */
+/* The tabs and, at their right, the Export menu (before: exports were out of view). */
 .view-bar {
   flex: none;
   display: flex;
@@ -3506,7 +3577,7 @@ table.route-table tr.route-cross td {
 .board-rail {
   display: flex;
   flex-direction: column;
-  /* The hide arrow is a 24 px target (review 5, m6). */
+  /* The hide arrow is a 24 px target. */
   width: 24px;
   min-height: 0;
   background: var(--surface);
@@ -3521,8 +3592,11 @@ table.route-table tr.route-cross td {
   border-bottom: 1px solid var(--rule);
   background: var(--surface-2);
   color: var(--ink);
+  /* 24 px or more each way (WCAG 2.5.8): the bar it stands in is 24 px with its own line. */
+  margin-left: -1px;
   padding: 6px 0;
-  width: 100%;
+  width: calc(100% + 1px);
+  min-height: 28px;
   font: inherit;
   font-size: var(--text-s);
   line-height: 1;
@@ -4055,6 +4129,15 @@ details.fold > :not(summary) {
   padding: 7px 11px;
 }
 
+/* Six lines or more stand closer, so what to do at an unnamed end stays on a small screen. */
+.story-outcomes:has(> :nth-child(6)) {
+  gap: 4px;
+}
+
+.story-outcomes:has(> :nth-child(6)) .story-outcome {
+  padding-block: 4px;
+}
+
 li.story-outcome-rest {
   cursor: default;
   border-style: dashed;
@@ -4142,7 +4225,7 @@ li.story-outcome-rest {
   min-width: 0;
 }
 
-/* The other ways to the same end (review 5): a dashed number, each way its own list. */
+/* The other ways to the same end: a dashed number, each way its own list. */
 .story-others .story-num {
   border-style: dashed;
 }
@@ -4312,7 +4395,7 @@ details.story-step-body[open] > .story-line {
 
 /* The night look (ADR-0054, ADR-0056): the dark theme's version of River, Route and 3D, a sky
    with brighter kind colours for a black ground. In the light theme the same pictures are
-   drawn on the page's own colours (review 4: they were night in both themes). A report's 3D
+   drawn on the page's own colours (before: they were night in both themes). A report's 3D
    picture is always the night one (`.scene-night`), so the file does not depend on the theme.
    `--night` tells the canvases to add light instead of drawing ink; `--bit` is a travelling bit. */
 :root[data-theme="dark"] .night,
@@ -4600,7 +4683,6 @@ details.story-step-body[open] > .story-line {
   stroke: transparent;
 }
 
-.river-choose:hover + .river-tag .river-name,
 .river-tag:hover .river-name {
   fill: var(--ink);
 }
@@ -4615,7 +4697,7 @@ details.story-step-body[open] > .story-line {
 }
 
 /* Focus has its own look, a dashed ring, so it is never taken for the chosen end (solid amber);
-   on the chosen end the ring stays amber, dashed (audit A11Y-14). */
+   on the chosen end the ring stays amber, dashed. */
 .river-choose:focus-visible .river-hit {
   stroke: var(--ink);
   stroke-width: 2;
@@ -4639,6 +4721,37 @@ details.story-step-body[open] > .story-line {
   .river-band {
     transition: none;
   }
+}
+
+/* The River or 3D tab of a trace too small for it: one line and a button, no empty picture. */
+.small-trace {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  max-width: 60ch;
+  padding: 28px 32px;
+}
+.small-trace p {
+  margin: 0;
+}
+/* The same line above the picture, where it is drawn at once (Advanced). */
+.small-trace-line {
+  flex: none;
+  margin: 0;
+  padding: 10px 16px;
+  color: var(--muted);
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+}
+.space-layer:has(> .small-trace-line) {
+  display: flex;
+  flex-direction: column;
+}
+.space-layer:has(> .small-trace-line) > .scene {
+  position: relative;
+  inset: auto;
+  flex: 1;
+  min-height: 0;
 }
 
 /* The transit map on the Route tab (ADR-0056): one line per route to the largest ends. */
@@ -4708,7 +4821,7 @@ details.story-step-body[open] > .story-line {
 }
 
 /* Only the lines of the other leads are dimmed: their ends stay readable buttons, their share and
-   name at full contrast (audit A11Y-11). */
+   name at full contrast. */
 .transit-line.dim {
   opacity: 0.3;
 }
@@ -4742,7 +4855,7 @@ details.story-step-body[open] > .story-line {
   stroke-width: 2;
 }
 
-/* Focus: a dashed ring of its own, never the chosen end's solid amber (audit A11Y-14). */
+/* Focus: a dashed ring of its own, never the chosen end's solid amber. */
 .transit-end:focus-visible .transit-hit {
   stroke: var(--ink);
   stroke-width: 2;
@@ -5288,7 +5401,7 @@ details.story-step-body[open] > .story-line {
   border-left: 2px solid var(--trail);
 }
 
-/* A long name is cut short; the amount after it never is (review 5, m1). */
+/* A long name is cut short; the amount after it never is. */
 .scene-name-who {
   display: inline-block;
   max-width: 170px;
@@ -5784,7 +5897,7 @@ details.story-step-body[open] > .story-line {
   padding-right: 18px;
 }
 
-/* The Alchemy key steps, drawn (review gaps, stage 5): simple panels, not the provider's site. */
+/* The Alchemy key steps, drawn: simple panels, not the provider's site. */
 .key-steps-drawn {
   list-style: none;
   padding: 0;
@@ -5907,6 +6020,9 @@ details.story-step-body[open] > .story-line {
   border-radius: var(--radius-s);
   font-size: var(--text-xs);
   line-height: 16px;
+  /* As the canvas measures it (GraphCanvas): figures of one width would make a name wider than
+     the place worked out for it. */
+  font-variant-numeric: normal;
   text-align: center;
   white-space: nowrap;
 }
@@ -6047,7 +6163,7 @@ table.ledger td.tick-cell input {
   margin: 0;
   vertical-align: middle;
 }
-@media (max-width: 700px) {
+@media (max-width: 900px) {
   table.ledger.stack td.tick-cell {
     width: 100%;
   }
@@ -6275,7 +6391,7 @@ table.ledger td.tick-cell input {
   max-width: 560px;
 }
 
-/* The start page's one search (review 5): the big box, what went wrong said under it. */
+/* The start page's one search: the big box, what went wrong said under it. */
 .topbar-fill {
   flex: 1;
 }
@@ -6298,7 +6414,7 @@ table.ledger td.tick-cell input {
   margin: 0;
 }
 
-/* A transaction page's id: once, in full, its Copy beside it (review 5). */
+/* A transaction page's id: once, in full, its Copy beside it. */
 .page-id {
   display: flex;
   align-items: baseline;
@@ -6334,7 +6450,7 @@ table.ledger td.tick-cell input {
 }
 
 /* ---- click targets ----------------------------------------------------------------------- */
-/* At least 24 px high (review 5, m6; WCAG 2.2 2.5.8): Copy beside an address, a word that opens
+/* At least 24 px high (WCAG 2.2 2.5.8): Copy beside an address, a word that opens
    its meaning, a link-like button, the line that opens a fold. Made by padding, never by bigger
    text. A word inside a sentence keeps the sentence's line: its padding reaches over the gap
    between lines instead of widening it. */
@@ -6419,6 +6535,86 @@ a.mono,
 .point-menu [role="menuitemradio"][aria-checked="true"]::after {
   margin-left: auto;
   content: "✓";
+}
+/* What can be done with a point, on the point (components/PointBar.tsx). */
+.point-bar {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  padding: 2px;
+  background: var(--surface);
+  border: 1px solid var(--field-border);
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow);
+}
+.point-bar > * {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 2px 6px;
+  font: inherit;
+  font-size: var(--text-xs);
+  color: var(--ink);
+  white-space: pre;
+  text-decoration: none;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-s);
+}
+.point-bar > :hover {
+  background: var(--amber-wash);
+}
+.point-bar > :focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: -2px;
+}
+.point-bar > [data-action="follow"] {
+  font-weight: 600;
+}
+/* The + on a point that can be followed further: 18 px drawn, 24 px to press. */
+.follow-mark {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+.follow-mark span {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  font-size: var(--text-m);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--surface);
+  background: var(--trail);
+  border: 1px solid var(--surface);
+  border-radius: 50%;
+}
+.follow-mark:hover span {
+  background: var(--ink);
+}
+/* An end of the same kind that is too busy to follow: a hollow mark with a stroke through it. */
+.follow-mark.busy span {
+  color: transparent;
+  background: linear-gradient(to top right, transparent 44%, var(--muted) 44%, var(--muted) 56%, transparent 56%), var(--surface);
+  border-color: var(--muted);
+}
+.follow-mark.busy:hover span {
+  border-color: var(--ink);
+}
+@media (pointer: coarse) {
+  .point-bar > * {
+    min-height: 40px;
+    padding-inline: 12px;
+  }
 }
 .mark-dot {
   display: inline-block;
@@ -6777,6 +6973,12 @@ td.when {
 td.host {
   white-space: nowrap;
   overflow-wrap: normal;
+}
+@media (max-width: 900px) {
+  td.host {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
 
 /* A word beside the answer that opens its explanation in "More about this answer". */

@@ -24,7 +24,7 @@ one damaged case does not affect the others.
 
 - `case.json`: title, notes, a summary of each saved trace (with the request that made it)
   and the notes on addresses and transactions. Rewritten atomically (temporary file, sync,
-  rename); the previous version is kept as `case.json.bak`.
+  rename); no copy of the previous version is kept (addendum of 2026-12-22).
 - `traces/t<n>.json`: one saved trace, written once: the request, the result exactly as the
   engine returned it (with its data record, below) and what was on screen (selected lead,
   hidden flows, open groups). Trace numbers are never reused in a case.
@@ -89,3 +89,10 @@ it, and the top bar names it.
   it first); there is no recycle bin.
 - Traces recorded before this change (UI fixtures, older exports) have no `data`; they still
   open, and say that the record is missing.
+
+## Addendum (2026-12-22): no copy of the previous version
+`case.json` is written without leaving the version before it as `case.json.bak`, and a copy an earlier
+program left is removed at the next save. The write is atomic, so a power cut leaves the old file or the new
+one, whole; the copy's only other use was mending a file by hand, and against it stood that a note or finding
+a person removed stayed on the disk. Earlier wordings of notes and findings are in the activity log, where the
+person sees them.

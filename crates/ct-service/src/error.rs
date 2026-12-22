@@ -111,7 +111,7 @@ pub fn file_name(path: &std::path::Path) -> String {
 
 impl From<ct_core::AddressError> for ServiceError {
     /// In plain words first; the parser's own reason ("bech32: decoding segwit address
-    /// failed") follows in brackets for whoever can use it (review 4).
+    /// failed") follows in brackets for whoever can use it.
     fn from(e: ct_core::AddressError) -> Self {
         use ct_core::AddressError as A;
         Self::invalid(match &e {

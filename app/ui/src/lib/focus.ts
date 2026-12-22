@@ -1,7 +1,7 @@
 // Focus that would be lost when the control that has it goes away (an editor closes, a row is
 // removed, a button replaces itself): the browser drops it to the start of the page, so a
 // keyboard user starts again from the top. The control that goes away asks for the focus to
-// go somewhere sensible once the page has drawn the change (audit A11Y-8).
+// go somewhere sensible once the page has drawn the change.
 
 import { useCallback, useEffect, useRef } from "react";
 

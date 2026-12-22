@@ -67,7 +67,7 @@ function wasStopped(v: TraceView | AccountTraceView): boolean {
 
 export function useTraceRun<Form, Req, View extends TraceView | AccountTraceView>() {
   const [shown, setShown] = useState<Shown<Form, Req, View> | null>(null);
-  /** A reopened trace whose result is no longer held waits for "Trace again" (review 5, m9). */
+  /** A reopened trace whose result is no longer held waits for "Trace again". */
   const [askAgain, setAskAgain] = useState(false);
   const [error, setError] = useState<unknown>(null);
   // The id of a trace that failed, for "look it up on the other chains" under a not-found (ADR-0089).
@@ -152,7 +152,7 @@ export function useTraceRun<Form, Req, View extends TraceView | AccountTraceView
       if (listed && !heldOnly) addRecent(listed);
       const id = ++runId.current;
       setRunning(true);
-      // Said once; the box with the running counts is not a live region (audit A11Y-6).
+      // Said once; the box with the running counts is not a live region.
       setAnnounce("Trace started.");
       setEditing(false);
       setError(null);
@@ -178,7 +178,8 @@ export function useTraceRun<Form, Req, View extends TraceView | AccountTraceView
         }
         if (!v && !fresh && !tasks.find(key)) {
           // Its link opened again (a reload, a new window): the app still holds the finished
-          // result, so nothing is read a second time. A partial result is traced anew.
+          // result, so nothing is read a second time. A partial result is traced anew; one that met a
+          // wallet too busy to read through is whole (`limitNotes`): a second run gives the same.
           const earlier = await ask.recall().catch(() => null);
           if (id !== runId.current) return;
           if (earlier && partialNotes(earlier).length === 0) {

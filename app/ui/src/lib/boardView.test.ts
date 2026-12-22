@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { STANDARD_VIEWS, levelViews, moreViews, openingView, shownView } from "./boardView";
 
 describe("the tab a new trace opens on (ADR-0068)", () => {
-  it("opens on the story at the Standard level, whatever tab was chosen last (review 5, m4)", () => {
+  it("opens on the story at the Standard level, whatever tab was chosen last", () => {
     expect(openingView("standard", null)).toBe("story");
     expect(openingView("standard", "route")).toBe("story");
     expect(openingView("standard", "graph")).toBe("story");

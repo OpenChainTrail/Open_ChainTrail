@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseMotion, startsStill } from "./motion";
 
-describe("the motion choice is kept (review 5, m3)", () => {
+describe("the motion choice is kept", () => {
   it("reads only the two choices", () => {
     expect(parseMotion("still")).toBe("still");
     expect(parseMotion("moving")).toBe("moving");

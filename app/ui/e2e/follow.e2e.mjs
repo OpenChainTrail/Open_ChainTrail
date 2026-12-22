@@ -90,10 +90,18 @@ try {
   const rows = page.locator(".side-scroll li.lead");
   const count = await rows.count();
   let found = false;
+  // At the Advanced level a lead's details stand in place of the list.
+  const list = async () => {
+    const back = page.getByRole("button", { name: "Back to results" });
+    if (await back.isVisible()) await back.click();
+  };
+  let from = 0;
   for (let i = 0; i < count && !found; i++) {
+    await list();
     await rows.nth(i).click();
     await page.waitForTimeout(150);
     found = await follow.isVisible();
+    from = i;
   }
   check(found, "a lead's card offers “Follow from here”");
   const title = (await page.locator(".details h2").first().textContent()) ?? "";
@@ -118,10 +126,13 @@ try {
   check(/a trace you followed on from a point/.test((await page.locator(".legend").textContent()) ?? ""), "the legend says what the dotted lines are");
   check(await section.getByRole("button", { name: "Verify its facts" }).isVisible(), "it has its own facts check");
   check(await section.getByRole("link", { name: "Open its page" }).isVisible(), "it links its own page");
+  await rows.nth(from).click();
+  await page.locator(".details").first().waitFor();
   check(/Followed on by you: trace 2/.test((await page.locator(".details").first().textContent()) ?? ""), `the card of the point it came from (${title.slice(0, 30)}) says it was followed`);
   check(!(await follow.isVisible()), "the point is not offered to follow twice");
 
   // ---- A lead of the followed trace: its card as that trace has it --------------------------------
+  await list();
   await section.locator("li.lead").first().click();
   await page.waitForTimeout(300);
   check(/In trace 2, followed on by you from /.test((await page.locator(".side-details").textContent()) ?? ""), "a followed lead's card says which trace it is in");

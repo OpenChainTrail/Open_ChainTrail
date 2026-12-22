@@ -1,5 +1,5 @@
 // What a transaction page says of the contract it called and the method, where the source of
-// the contract names neither (Tron has no Sourcify; review 5: "a contract call, not named" for
+// the contract names neither (Tron has no Sourcify; before: "a contract call, not named" for
 // a plain USDT payment).
 
 import type { AccountChain, AccountTxView } from "../api/types";
@@ -9,16 +9,16 @@ import { knownToken } from "./assets";
  * bytes of the hash of the method's signature, so it names the method; that the contract does
  * what the standard says is not read, hence "probably". */
 const STANDARD_METHODS: Record<string, string> = {
-  "0xa9059cbb": "probably a token transfer (read from the call's first bytes)",
-  "0x23b872dd": "probably a token transfer on another's behalf (read from the call's first bytes)",
-  "0x095ea7b3": "probably a permission to spend tokens (read from the call's first bytes)",
+  "0xa9059cbb": "probably a token transfer",
+  "0x23b872dd": "probably a token transfer on another's behalf",
+  "0x095ea7b3": "probably a permission to spend tokens",
 };
 
 export function standardMethod(selector: string): string | null {
   return STANDARD_METHODS[selector.toLowerCase()] ?? null;
 }
 
-/** The "Contract called" card's line: which contract this is where that is known, and the method. A
+/** The "The contract it used" card's line: which contract this is where that is known, and the method. A
  * token's symbol is only what its contract calls itself; an issuer's own deployment is known by
  * its address (`KNOWN_TOKENS`). */
 export function calledText(chain: AccountChain, tx: Pick<AccountTxView, "to" | "method" | "transfers">, named: string | null, advanced: boolean): string {
@@ -29,7 +29,8 @@ export function calledText(chain: AccountChain, tx: Pick<AccountTxView, "to" | "
     : own
       ? `This is the contract of the token that calls itself ${own.asset.symbol} (a name any token can take). `
       : "";
-  const how = named ?? standardMethod(tx.method ?? "") ?? (advanced ? (tx.method ?? "a function") : "a function");
+  const standard = standardMethod(tx.method ?? "");
+  const how = named ?? (standard && advanced ? `${standard} (read from the call's first bytes, ${tx.method})` : standard) ?? (advanced ? (tx.method ?? "a function") : "a function");
   return `${what}What it did: ${how}; the value moved is in the transfers below.`;
 }
 

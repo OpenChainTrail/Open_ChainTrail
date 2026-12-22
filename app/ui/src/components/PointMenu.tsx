@@ -3,13 +3,14 @@
 // click picks, Escape or a click beside it closes it, and the focus goes back where it was.
 
 import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { type Menu, type MenuItem, menuItems } from "../lib/pointMenu";
+import { type Menu, type MenuItem, type PointAction, menuItems } from "../lib/pointMenu";
 import { MARK_WORDS } from "../lib/workspace";
 
 export function PointMenu({
   menu,
   at,
   name,
+  on,
   onPick,
   onClose,
 }: {
@@ -18,6 +19,8 @@ export function PointMenu({
   at: { x: number; y: number };
   /** The point's name, for the menu's own name. */
   name: string;
+  /** The first item of this action has the focus on opening; else the first of all. */
+  on?: PointAction;
   onPick: (item: MenuItem) => void;
   onClose: () => void;
 }) {
@@ -34,8 +37,8 @@ export function PointMenu({
     const left = Math.max(8, Math.min(at.x + 4, window.innerWidth - r.width - 8));
     const top = Math.max(8, Math.min(at.y + 4, window.innerHeight - r.height - 8));
     setPlace({ left, top });
-    el.querySelector<HTMLElement>("[role^=menuitem]")?.focus();
-  }, [at.x, at.y]);
+    (el.querySelector<HTMLElement>(`[data-action="${on}"]`) ?? el.querySelector<HTMLElement>("[role^=menuitem]"))?.focus();
+  }, [at.x, at.y, on]);
 
   const close = () => {
     onClose();
@@ -97,7 +100,7 @@ export function PointMenu({
             );
             if (item.href)
               return (
-                <a key={key} role="menuitem" tabIndex={-1} href={item.href} title={item.title} onClick={() => onClose()}>
+                <a key={key} role="menuitem" data-action={item.action} tabIndex={-1} href={item.href} title={item.title} onClick={() => onClose()}>
                   {body}
                 </a>
               );
@@ -106,6 +109,7 @@ export function PointMenu({
                 key={key}
                 type="button"
                 role={item.colour ? "menuitemradio" : "menuitem"}
+                data-action={item.action}
                 aria-checked={item.colour ? Boolean(item.checked) : undefined}
                 tabIndex={-1}
                 title={item.title ?? (item.colour ? `Your own mark, in ${MARK_WORDS[item.colour].toLowerCase()}: it says only what you mean by it` : undefined)}

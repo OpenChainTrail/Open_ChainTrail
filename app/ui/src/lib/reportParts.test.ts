@@ -138,7 +138,7 @@ describe("the route picture", () => {
   it.each([
     ["Ethereum", ethBack],
     ["Tron", tronBack],
-  ] as const)("joins a backward %s route from its source to the start, with no gap (audit LU-8)", (_, v) => {
+  ] as const)("joins a backward %s route from its source to the start, with no gap", (_, v) => {
     const t = toTrace(v as unknown as AccountTraceView);
     const leads = routeLeads(t);
     expect(leads.length).toBeGreaterThan(0);
@@ -188,7 +188,7 @@ describe("for a records request", () => {
 });
 
 describe("the transfer table", () => {
-  it("calls no transfer allocated whose whole amount is traced funds whatever the rule (audit LU-9)", async () => {
+  it("calls no transfer allocated whose whole amount is traced funds whatever the rule", async () => {
     const sdny = toTrace((await import("../../fixtures/tron_trace_sdny.json")).default as unknown as AccountTraceView);
     const table = transferBlocks(sdny).find((b) => b.kind === "table");
     if (table?.kind !== "table") throw new Error("no table");

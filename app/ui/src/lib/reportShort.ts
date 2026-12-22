@@ -8,10 +8,11 @@ import { paysIntoAt, paysIntoNotes } from "./paysInto";
 import { CHAIN_NAMES } from "./assets";
 import { isDemo } from "./demo";
 import { freezeRouteBlocks } from "./freezeRoute";
-import { exactAmount, partialNotes } from "./export";
+import { exactAmount, otherLimitNotes, partialNotes } from "./export";
 import { formatInt, formatShare, formatUtc } from "./format";
 import type { AnyTrace } from "./graph";
-import { categoryName, describeClaim } from "./meaning";
+import { describeClaim } from "./meaning";
+import { leadCategory } from "./leadNames";
 import { type MLead, type Trace, isAllocated, isAtStart, severalStarts, toTrace } from "./model";
 import { isStartsNote, startsShortRows } from "./starts";
 import {
@@ -25,6 +26,7 @@ import {
   finishReport,
   importedBlocks,
   lookalikeBlocks,
+  lookBlocks,
   pastServiceBlocks,
   traceHeading,
 } from "./report";
@@ -32,7 +34,7 @@ import { aboutBlocks } from "./reportAbout";
 import { answerBlocks, graphBlocks, listingBlocks, routeSteps, statBlocks } from "./reportParts";
 import type { Tone } from "./reportStyle";
 import { paidFrom, serviceTransfers } from "./routeTable";
-import { outcomeGroup } from "./story";
+import { outcomeGroup, canBeAsked } from "./story";
 
 /** The pages the short report is laid out to fit. */
 export const SHORT_PAGES = 2;
@@ -54,10 +56,10 @@ export const SHORT_FITS: ShortFit[] = [
   { steps: 3, services: 3 },
   { steps: 2, services: 2 },
   { steps: 2, services: 1 },
-  { steps: 1, services: 1 },
   // The route's picture before the service table: the table's rows are in the full report and
   // counted here, the route in words alone shows no amount or transaction.
   { steps: 2, services: 0 },
+  { steps: 1, services: 1 },
   { steps: 1, services: 0 },
   // The tightest: the route in one line of words, its picture left to the full report.
   { steps: 0, services: 1 },
@@ -75,8 +77,7 @@ function byEquivDesc(a: MLead, b: MLead): number {
 }
 
 function isService(l: MLead): boolean {
-  const g = outcomeGroup(l);
-  return g === "exchange" || g === "service";
+  return canBeAsked(outcomeGroup(l));
 }
 
 /** The lead whose route the short report pictures: the largest exchange or service, the one a
@@ -138,7 +139,7 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
     const c = describeClaim(l.claim);
     const unknown = l.category === "unknown_service" || l.category === null;
     const possibly = paysIntoAt(paysInto, i);
-    const who = `${l.title}${l.category ? `\n${categoryName(l.category)}` : ""}\n${c.kind}${unknown ? "; owner not named: identify it first" : ""}${possibly ? `\n${possibly.cell}` : ""}`;
+    const who = `${l.title}${l.category ? `\n${leadCategory(l)}` : ""}\n${c.kind}${unknown ? "; owner not named: identify it first" : ""}${possibly ? `\n${possibly.cell}` : ""}`;
     const into = serviceTransfers(t, i);
     const first = into[0];
     // The address before the service's wallet: the deposit address where the service gathered it.
@@ -218,7 +219,9 @@ export function shortReport(
   // Warnings are in no part: what the trace could not finish is said first, as in the full report.
   blocks.push(...importedBlocks(ctx.imported));
   for (const n of partialNotes(t)) blocks.push({ kind: "text", text: n, style: "warn" });
+  for (const n of otherLimitNotes(t)) blocks.push({ kind: "text", text: n });
   blocks.push(...pastServiceBlocks(t, ctx.past ?? null));
+  blocks.push(...lookBlocks(ctx.look));
   blocks.push(...statBlocks(t, factsFigure(ctx)));
   // ADR-0066: a busy wallet at the start is the first thing a reader must know; the basis line
   // is in the full report.
@@ -229,7 +232,7 @@ export function shortReport(
   blocks.push(...payoutChainBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
   // ADR-0100: possibly an address at a named exchange, in its one sentence.
   if (!ctx.past) blocks.push(...paysIntoBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
-  // Sanctions labels' listing dates, as in the full report (review 5, finding 8).
+  // Sanctions labels' listing dates, as in the full report.
   blocks.push(...listingBlocks(t));
   blocks.push(...freezeRouteBlocks(t, ctx.freeze));
   // The traces followed on from it are in the full report only (ADR-0074): said, never left out unsaid.
