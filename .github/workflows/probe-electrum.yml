@@ -20,7 +20,7 @@ jobs:
       - name: Pack
         run: |
           mkdir pack
-          cp target/release/chaintrail tools/probe/start-the-test.sh pack/
+          cp target/release/chaintrail tools/probe/start-the-test.sh tools/probe/READ-ME.txt pack/
           gunzip -c tools/probe/colonial-recording.json.gz > pack/recording.json
           cd pack && ./chaintrail --version && ./chaintrail btc verify --help | head -3
           tar czf ../chaintrail-timing-test-linux.tar.gz .
@@ -28,3 +28,26 @@ jobs:
         with:
           name: chaintrail-timing-test-linux
           path: chaintrail-timing-test-linux.tar.gz
+  # One program file and one data file: only the program needs a signature.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: cargo build --release -p ct-cli
+      - name: Pack
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory pack | Out-Null
+          Copy-Item target/release/chaintrail.exe pack/chaintrail-timing-test.exe
+          Copy-Item tools/probe/READ-ME.txt pack/
+          $in = [IO.File]::OpenRead("tools/probe/colonial-recording.json.gz")
+          $gz = New-Object IO.Compression.GZipStream($in, [IO.Compression.CompressionMode]::Decompress)
+          $o = [IO.File]::Create("pack/recording.json"); $gz.CopyTo($o); $o.Close(); $gz.Close()
+          pack/chaintrail-timing-test.exe --version
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: chaintrail-timing-test-windows
+          path: pack/

@@ -7,6 +7,7 @@ mod account_trace_cmd;
 mod labels_cmd;
 mod lookup;
 mod serve;
+mod timing_test;
 mod trace_cmd;
 mod verify_cmd;
 
@@ -304,6 +305,10 @@ enum AccountCommand {
 
 #[tokio::main]
 async fn main() -> Result<()> {
+    if timing_test::asked() {
+        tokio::task::block_in_place(timing_test::run);
+        return Ok(());
+    }
     // Warnings (a data source falling back, a cache write failing) go to stderr.
     tracing_subscriber::fmt()
         .with_max_level(tracing_subscriber::filter::LevelFilter::WARN)
