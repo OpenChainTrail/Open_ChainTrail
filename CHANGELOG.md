@@ -72,6 +72,7 @@ GitHub also say what the accuracy gate checked on that commit.
   left no longer jumps.
 - On Bitcoin too, you can check only the facts behind the answer, where that is much faster. It is never shown as
   the full check.
+- On Tron without the optional keys, the time said allows for the slower answers.
 - Facts a source did not answer the first time are asked once more at the end, after a short pause.
 - When a check has run for a minute, saving the report without it is offered first.
 

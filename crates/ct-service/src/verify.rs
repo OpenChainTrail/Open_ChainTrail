@@ -298,9 +298,10 @@ impl AppService {
         let answer = answer
             .map(|a| check_work(&evidence, Some(&a)).1)
             .filter(|w| w.saturating_mul(2) <= work);
+        let keyed = self.tron_keyed();
         Ok(CheckPlanView {
-            all: check_time::band(chain, work),
-            answer: answer.map(|w| check_time::band(chain, w)),
+            all: check_time::band(chain, keyed, work),
+            answer: answer.map(|w| check_time::band(chain, keyed, w)),
         })
     }
 
@@ -344,7 +345,12 @@ impl AppService {
             }
         };
         let (chain, _) = check_work(&evidence, answer.as_deref());
-        let clock = std::sync::Mutex::new(Clock::start(chain, log.clone(), progress));
+        let clock = std::sync::Mutex::new(Clock::start(
+            chain,
+            self.tron_keyed(),
+            log.clone(),
+            progress,
+        ));
         let clock = || clock.lock().unwrap_or_else(|e| e.into_inner());
         let mut on_progress = |p: ct_verify::Progress| clock().report(p);
         let verified_at = now_secs();
@@ -553,6 +559,13 @@ impl AppService {
     /// Ethereum read from Alchemy with this key from now on (`None`: no key, so none).
     fn set_alchemy_key(&self, key: Option<String>) {
         *self.alchemy_key.write().unwrap_or_else(|e| e.into_inner()) = key;
+    }
+
+    /// Whether both optional Tron keys are set: the hosts then answer faster (ADR-0020), which
+    /// the time a check says counts on.
+    fn tron_keyed(&self) -> bool {
+        let s = self.settings.load();
+        s.trongrid_key.is_some() && s.tronscan_key.is_some()
     }
 
     /// The settings, without the key itself.

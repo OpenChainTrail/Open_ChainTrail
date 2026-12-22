@@ -173,3 +173,14 @@ and saw a Tron check's estimate multiply when one source stopped answering for a
    longer repeats the progress. Once a check has run for a minute, "Save it now, without the check" is the report
    line's main button. The words "quick check" are gone from the page and the reports: on the trace measured
    above it took 271 s. The texts say "only the facts behind the answer".
+
+## Addendum, 2026-12-22: the time said without Tron's keys
+
+The seconds a unit of work takes on Tron were measured with both optional keys set. Without them the hosts are
+asked once or twice a second and refuse now and then, and the band said before a check was too short: on the
+al-Qassam demo payment's trace (123 units) the app said 49 to 148 seconds and the check took 280 s (the answer's
+facts) and 312 s (every fact). `seconds_a_unit` in `ct-service/src/check_time.rs` now takes whether both keys are
+set: 0.4 to 1.2 seconds a unit with them, 1.0 to 2.8 without, for the band and for the pace a check starts from.
+Not changed: the first half of that check went at about four seconds a unit and the second at well under one, so
+the time left said in the middle was up to twice the real one. A better weight for a transaction checked alone
+needs more than one measured trace.
