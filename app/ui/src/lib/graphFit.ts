@@ -334,6 +334,8 @@ export interface CaptionItem {
   h: number;
   /** The same caption with less in it (the name without its amount): drawn where all of it has no room. */
   less?: { w: number; h: number };
+  /** The start's: it says "Start", so beside another point it is still not that one's name. */
+  start?: boolean;
 }
 
 export interface PlacedCaption {
@@ -413,7 +415,7 @@ export function placeCaptions(
       // Nor closer to another point, middle to edge, than to its own: it would be read as that one's.
       const middle = { x: p.x + w / 2, y: p.y + h / 2 };
       const far = fromBox(middle, own ?? { x1: c.x - c.r, x2: c.x + c.r, y1: c.y - c.r, y2: c.y + c.r });
-      if (points.some((q) => q.id !== c.id && fromBox(middle, q.box) < far)) return [];
+      if (!c.start && points.some((q) => q.id !== c.id && fromBox(middle, q.box) < far)) return [];
       return [{ c, box, away: p.away, less }];
     });
   };

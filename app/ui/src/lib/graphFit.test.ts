@@ -279,9 +279,11 @@ describe("a caption near another point", () => {
     const alone = placeCaptions([own], [{ id: "own", box: box(200, 97) }], { width: 400, height: 200 }, walls);
     expect(alone).toHaveLength(1);
     expect(alone[0]!.x + 80).toBeLessThanOrEqual(190);
-    // Its middle would be 36 px from its own point and about 20 from this one.
-    const other = { id: "other", box: box(90, 97) };
+    // Its middle would be 44 px from its own point and about 23 from this one, right under it.
+    const other = { id: "other", box: box(146, 130) };
     expect(placeCaptions([own], [{ id: "own", box: box(200, 97) }, other], { width: 400, height: 200 }, walls)).toEqual([]);
+    // The start's caption says "Start": it is always named.
+    expect(placeCaptions([{ ...own, start: true }], [{ id: "own", box: box(200, 97) }, other], { width: 400, height: 200 }, walls)).toHaveLength(1);
   });
 
   it("does not cover its own point where that is wider than high", () => {
