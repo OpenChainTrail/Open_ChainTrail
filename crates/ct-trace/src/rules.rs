@@ -531,6 +531,12 @@ fn services() -> Vec<Rule> {
                  Medium)."
                     .into(),
                 "Confidence: the lower of the shape's and the label's.".into(),
+                format!(
+                    "A trace forward from an address ends at that address's own sweep or payout only when at \
+                     least {} of the other addresses spent with it carry one service's label and no label \
+                     there names another; otherwise the start's own transactions are followed.",
+                    crate::btc::START_WALLET_LABELLED_MIN
+                ),
             ],
             limits: "That the named service owns the wallet: inputs spent together usually, not always, share \
                      a wallet, and a label is its source's claim."
@@ -748,14 +754,14 @@ fn possible_patterns() -> Vec<Rule> {
         Rule {
             id: "service.pays_into",
             name: "Possibly an address at a named exchange",
-            chains: ACCOUNT,
+            chains: BOTH,
             section: "4.7",
-            detects: "The trace ended at a busy wallet no label names, and that wallet's own first payments went \
+            detects: "The trace ended at a busy wallet no label names, and that wallet's own payments went \
                       to wallets one exchange lists as its own. A deposit address the exchange gave a customer \
                       forwards what it receives like this, and so does one of the exchange's own wallets."
                 .into(),
             thresholds: vec![
-                "The first page of the wallet's history of the asset that reached it is read, and only its \
+                "The first page of the wallet's history of the asset that reached it is read (on Bitcoin the newest), and only its \
                  payments out are counted. Payments it received say nothing: an exchange pays its customers \
                  from its wallets too."
                     .into(),
@@ -769,8 +775,13 @@ fn possible_patterns() -> Vec<Rule> {
                  exchange (a wallet number after the name, as in \"Binance 14\", is not part of the name); \
                  an address a label calls a customer's deposit address does not count."
                     .into(),
+                "On Bitcoin the newest page of the address's history is read. A payment is an output of a \
+                 confirmed transaction that spends from the address, to an address that transaction does \
+                 not spend from, and only wallets the exchange publishes itself count: the third-party \
+                 wallet sets hold customers' deposit addresses too."
+                    .into(),
                 format!(
-                    "Looked for on a forward Tron or Ethereum trace only (the chains it was measured on), at the {PAYS_INTO_MAX_READS} largest \
+                    "Looked for on a forward Tron, Ethereum or Bitcoin trace only (the chains it was measured on), at the {PAYS_INTO_MAX_READS} largest \
                      busy ends that hold at least {PAYS_INTO_MIN_SHARE_PERCENT}% of the traced amount. On Ethereum only where a token \
                      reached the end: a busy wallet's ether history takes minutes to read."
                 ),

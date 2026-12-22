@@ -49,6 +49,15 @@ order. It is a record: an item is added when it is finished and not changed afte
       with counts per confidence level (`ct-verify --example error_rates -- wbtc`)
 - [x] Deposit addresses on Tron measured (ADR-0096 part B): rule 15 alone, labels off, on 150 addresses drawn
       from OKX's own list (`ct-verify --example error_rates -- okx-tron`); ADR-0053's sample stays held out
+- [x] A payment into an address that a named service sweeps ends at that service (ADR-0105): forward, the start
+      address's own sweep is a service stop when three or more of the other swept addresses carry one service's
+      label. Held-out labels: the same service at 130 of 131 addresses on unrelated sources (the other is the same
+      company's mining pool); named ends on the sampled payments, same-wallet names counted, 30 of 60 to 35 of 62
+      (`--example same_wallet_eval`, `--example named_ends`); with the packs of ADR-0107 on main as well, 37 of 64
+      (30 of 58 without the same-wallet names)
+- [x] "Possibly an address at" on Bitcoin (ADR-0100, addendum of 2026-12-22): a busy end whose latest payments out
+      go to wallets one exchange publishes; 849 addresses read, 70 named as their source says, none otherwise; of
+      the 11 unnamed busy ends of the listed half one gains the note (Binance)
 
 ## Phase 2: Labels
 - [x] Label pack format (TOML) with source, publisher, licence, date and confidence; packs validated in tests

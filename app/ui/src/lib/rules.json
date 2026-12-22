@@ -183,7 +183,8 @@
       "section": "2",
       "thresholds": [
         "The label is on an input of the same transaction (inputs spent together usually belong to one wallet) or, for a consolidation, on the address that received the swept funds (then at most Medium).",
-        "Confidence: the lower of the shape's and the label's."
+        "Confidence: the lower of the shape's and the label's.",
+        "A trace forward from an address ends at that address's own sweep or payout only when at least 3 of the other addresses spent with it carry one service's label and no label there names another; otherwise the start's own transactions are followed."
       ]
     },
     {
@@ -306,18 +307,20 @@
     },
     {
       "chains": [
+        "bitcoin",
         "account"
       ],
-      "detects": "The trace ended at a busy wallet no label names, and that wallet's own first payments went to wallets one exchange lists as its own. A deposit address the exchange gave a customer forwards what it receives like this, and so does one of the exchange's own wallets.",
+      "detects": "The trace ended at a busy wallet no label names, and that wallet's own payments went to wallets one exchange lists as its own. A deposit address the exchange gave a customer forwards what it receives like this, and so does one of the exchange's own wallets.",
       "id": "service.pays_into",
       "limits": "Whose account the address is, and whether it is the exchange's own wallet, a customer's deposit address there, or a person's wallet that forwards everything to their account at the exchange: the ledger shows the same payments for all three, and only the exchange's records say which. The page read is not among the facts \"Verify facts\" checks. A busy wallet without the note was not shown to be anyone else's.",
       "name": "Possibly an address at a named exchange",
       "section": "4.7",
       "thresholds": [
-        "The first page of the wallet's history of the asset that reached it is read, and only its payments out are counted. Payments it received say nothing: an exchange pays its customers from its wallets too.",
+        "The first page of the wallet's history of the asset that reached it is read (on Bitcoin the newest), and only its payments out are counted. Payments it received say nothing: an exchange pays its customers from its wallets too.",
         "At least 3 of those payments went to wallets the exchange lists as its own, and what was paid to anyone else is at most one part in 10 of everything paid out. These are facts read from the ledger and the label data.",
         "A wallet counts as the exchange's own by a label of an exchange at Medium or above (the exchange's own published list, or a source of that standing), all such labels naming one exchange (a wallet number after the name, as in \"Binance 14\", is not part of the name); an address a label calls a customer's deposit address does not count.",
-        "Looked for on a forward Tron or Ethereum trace only (the chains it was measured on), at the 3 largest busy ends that hold at least 5% of the traced amount. On Ethereum only where a token reached the end: a busy wallet's ether history takes minutes to read.",
+        "On Bitcoin the newest page of the address's history is read. A payment is an output of a confirmed transaction that spends from the address, to an address that transaction does not spend from, and only wallets the exchange publishes itself count: the third-party wallet sets hold customers' deposit addresses too.",
+        "Looked for on a forward Tron, Ethereum or Bitcoin trace only (the chains it was measured on), at the 3 largest busy ends that hold at least 5% of the traced amount. On Ethereum only where a token reached the end: a busy wallet's ether history takes minutes to read.",
         "That the address is held at the exchange is an inference and always Low: shown as \"possibly\", it stops no trace, changes no amount or end, and the end keeps its own name."
       ]
     }

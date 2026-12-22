@@ -233,16 +233,21 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service swaps`; `e2e/swaps.e2e.mjs`
 - A busy end that pays into one exchange (ADR-0100): `ct_heuristics::pays_into`, said by `ct-service/src/pays_into.rs`,
   UI `lib/paysInto.ts` and `components/PaysInto.tsx`; "possibly an address at", always Low, never the end's name;
-  forward Tron traces, and Ethereum ones where a token reached the end (addendum: an entity's name is compared without a
-  wallet number, `without_wallet_number`); measured by `ct-verify/examples/name_eval.rs`, pinned by
-  `ct-verify/tests/named_service.rs` on `tests/named_service/{tron,ethereum,bitcoin}.json.gz` (the two Bitcoin rules
-  measured there were not built)
+  forward traces on Tron, on Ethereum where a token reached the end (addendum: an entity's name is compared without a
+  wallet number, `without_wallet_number`) and on Bitcoin (newest page, payments out of the address's spends, published
+  wallets only: the Bitcoin addendum); measured by `ct-verify/examples/name_eval.rs`, pinned by
+  `ct-verify/tests/named_service.rs` on `tests/named_service/{tron,ethereum,bitcoin,bitcoin-pays-into}.json.gz` (the two
+  Bitcoin rules on payments into an address were not built)
 - Words and marks that must agree (an outside comparison, 2026-12-22): a step is a "step" on screen and in reports
   (`stopWords`, `leadTitle` rewrite the engine's "hop limit reached"; "hop" only in the Advanced Route table and the
   glossary); a lead stopped at a labelled address is amber on the graph as in its bar (`node.stop-labelled` in
   `lib/graph.ts`); the folded form's line and "Edit" both take the result's own facts (`factsOfResult`, `formAsTraced`
   in `lib/formFold.ts`); the short report lets its bars break over a page (`flow`) before it drops a route step
   (`shortPdf`); `ownHref` in `lib/route.ts` is the Story's "This is my own payment"
+- The start's own sweep (ADR-0105): forward, a transaction spending a start address is a service stop only when
+  `START_WALLET_LABELLED_MIN` other addresses spent with it carry one service's label (`start_wallet_named` in
+  `ct-trace/src/btc.rs`, tests in `tests/btc_trace.rs`); measured by `ct-verify/examples/same_wallet_eval.rs`
+  (leave one out, no pack on both sides); `named_ends` counts `label.same_wallet` ends as named
 - One result per page: `components/traceRun.ts` (`useTraceRun`) is the one hook behind both trace pages: a result is
   shown only under the request it was made for. The results panel's words are `lib/panelWords.ts` (plain at Standard, the
   trade's at Advanced). A payout chain's ends are counted apart in the answer (`MLead.pastChain`, ADR-0099)

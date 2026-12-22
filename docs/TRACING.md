@@ -50,7 +50,7 @@ stops at the kinds of place listed in [§2](#2-endpoints-where-tracing-stops).
   the bridge's own records ([§4.3](#43-value-through-defi), [§4.4](#44-bridge-deposits-and-withdrawals)).
 - Look-alike addresses (address poisoning): stated as a fact about shared characters, never as a finding about
   anyone ([§4.6](#46-look-alike-addresses-address-poisoning)).
-- Tron, possibly an address at a named exchange: a busy wallet no label names whose own first payments went to
+- Tron, Ethereum and Bitcoin, possibly an address at a named exchange: a busy wallet no label names whose own payments went to
   wallets one exchange lists as its own, said as a possibility beside the result and never a stop
   ([§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop)).
 - Mixed wallets: how the traced part of a mixed balance is shared out, with the rule the trace used
@@ -124,6 +124,7 @@ writes this table from the code and fails when a constant has no row here.
 | Batch payout, Low: output addresses, at least | 20 | `BATCH_MIN_OUTPUTS` | [ct-heuristics/btc/shape.rs](../crates/ct-heuristics/src/btc/shape.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Batch payout, Medium: output addresses, at least | 50 | `BATCH_SERVICE_OUTPUTS` | [ct-heuristics/btc/shape.rs](../crates/ct-heuristics/src/btc/shape.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Batch payout, High: output addresses, at least | 100 | `BATCH_HIGH_OUTPUTS` | [ct-heuristics/btc/shape.rs](../crates/ct-heuristics/src/btc/shape.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Start address in a named service's sweep: other swept addresses with its label, at least | 3 | `START_WALLET_LABELLED_MIN` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
 | Inputs of a transaction sampled, the largest | 5 | `SAMPLE_INPUTS` | [ct-heuristics/btc/dormancy.rs](../crates/ct-heuristics/src/btc/dormancy.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Old coins: unspent for more than | 90 days | `DORMANT_AFTER_DAYS` | [ct-heuristics/btc/dormancy.rs](../crates/ct-heuristics/src/btc/dormancy.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
 | Merged mixed coins: inputs, at least | 5 | `POSTMIX_MIN_INPUTS` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
@@ -272,7 +273,8 @@ confidence and the evidence.
 ### How tracing proceeds (implemented for Bitcoin)
 
 A trace takes the largest amount first, within limits on steps, transactions and branch size. The address it starts
-from is never an endpoint. The order of work, the limits and their defaults, and how parts that meet are joined are in
+from is never an endpoint. One exception, forward: its own sweep together with three or more addresses one service's
+labels name ends there, as "Likely" that service (ADR-0105). The order of work, the limits and their defaults, and how parts that meet are joined are in
 [tracing/EXACT_RULES_BITCOIN.md](tracing/EXACT_RULES_BITCOIN.md#how-tracing-proceeds-implemented-for-bitcoin).
 
 ### Labels during a trace
@@ -1078,7 +1080,7 @@ payments to another exchange's wallets count as paid elsewhere, and at most one 
 be found). Amounts whose sum does not fit 128 bits name nothing.
 
 **When it is said** (`ct_service::pays_into`): on a forward Tron or Ethereum trace (the
-chains it was measured on; no other chain is read), for the leads whose claim is `service.busy_wallet`,
+chains it was measured on; Bitcoin: below; no other chain is read), for the leads whose claim is `service.busy_wallet`,
 taken together per address: the addresses whose leads hold at least
 `PAYS_INTO_MIN_SHARE_PERCENT` (5%) of the traced amount (seed equivalents), the largest
 first, at most `PAYS_INTO_MAX_READS` (3). For each, the first page of its history of the
@@ -1145,10 +1147,38 @@ addresses whose holder a source states independently are not in the sample (the 
 tagged ones are paying wallets), so on Ethereum, as on Tron, what is measured is the rule on
 deposit addresses of every size, and the note is said at the busy ones.
 
-On Bitcoin nothing is said from this rule. Measured on 570 addresses whose holder a label states (ADR-0100,
-"Bitcoin: measured, not built"): who pays an address named 2 of 9 wrongly, after the exchange its holder
-withdrew from; sweeps into it named 19 rightly and none wrongly, 18 of them by the same list that states
-their holder, which measures the list and not the rule.
+**On Bitcoin** (ADR-0100, addendum of 2026-12-22) the note is said by the payments *out* only, with two
+differences. The page is the newest one of the address's history, the page the sources give first. A payment
+out is an output of a confirmed transaction that spends from the address (in a block at or before the as-of
+block), to an address that transaction does not spend from: what returns to the transaction's own inputs is
+change. And an address paid is a listed wallet of exchange *E* only by labels of packs whose basis is
+`entity_published`, the exchange's own list: the third-party wallet sets hold customers' deposit addresses
+without calling them so, and counted, they gave two addresses another exchange's name. It is looked for at the
+leads whose claim is `service.busy_address`, chosen as above by their amounts.
+
+Measured on 849 addresses whose holder a built-in label states, drawn per pack in the order of SHA-256 of the
+address, each with its newest page read once from mempool.space on 2026-12-22, no pack that names the address
+counted among the labels of what it pays (`tests/named_service/bitcoin-pays-into.json.gz`, recomputed by
+`tests/named_service.rs`):
+
+| Addresses | Read | Named as the source says | Named otherwise | Not named |
+|---|---|---|---|---|
+| An exchange's or a service's, by 9 packs | 568 | 70 | 0 | 498 |
+| Other parties' (sanctions lists, ransomware and scam sets, court records of a party's property, mining pools, theft notes) | 281 | n/a | 4, not decided (below) | 277 |
+
+What the table does not show: of the 70, 39 are court-named deposit addresses admitted to their pack by a
+ledger test of this kind and 24 were found by being spent together with a published wallet, so 63 show that
+the lists agree with themselves; 7 come from sources that rest on neither (4 of `court-exchange-wallets`, 3
+of the deposit addresses that were *not* admitted). The 4 named in the second row are three addresses a
+sanctions list gives for a person and one from a forfeiture record, each paying its page into one exchange's
+published wallets (Binance 3, KuCoin 1): the list says whose funds they were and not where the address is
+held, so they are neither right nor wrong, and the note's words fit both. With every exchange label at Medium
+or above counted, as on Tron, 82 were named and 2 of them otherwise, which is why only published wallets
+count. No rate is printed, and the rows are not among the measured error rates below.
+
+Payments *into* a Bitcoin address name nothing (ADR-0100, "Bitcoin: measured, not built"): who pays an address
+named 2 of 9 wrongly, after the exchange its holder withdrew from; sweeps into it named 19 rightly and none
+wrongly, 18 of them by the same list that states their holder, which measures the list and not the rule.
 
 ### 4.8 A payment into THORChain: the network's record, and what the other chain shows (a note, never a step)
 

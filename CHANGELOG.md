@@ -21,8 +21,10 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
 - "Trace onward" and "Trace further back" follow all transfers of a lead together.
 - A run of quick payments at one fee rate is said as possibly a service paying its customers (ADR-0098), and the
   ends after it are counted apart (ADR-0099).
-- On Tron and Ethereum, a busy wallet that pays into one exchange's published wallets is said as "possibly an address
-  at" that exchange, never as its name (ADR-0100).
+- On Tron, Ethereum and Bitcoin, a busy wallet that pays into one exchange's published wallets is said as "possibly
+  an address at" that exchange, never as its name (ADR-0100).
+- A Bitcoin payment into an address that a service gathers up together with addresses already labelled as its own
+  ends there, as "Likely" that service (ADR-0105).
 - A payment into THORChain, a network that swaps coins across chains, is followed to the other chain: what the
   network's record says it paid out, and a next trace there that starts by itself (ADR-0104).
 - When the address you paid is itself a busy wallet, the answer says so first (ADR-0066).

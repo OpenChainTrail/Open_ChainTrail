@@ -311,7 +311,7 @@ export function StoryView({
           </p>
         )}
         {past === null && chains.map((n) => <PayoutChainNotice key={n.found.first} note={n} />)}
-        {past === null && paysInto.map((n) => t.chain !== "bitcoin" && <PaysIntoNotice key={n.found.address} chain={t.chain} note={n} />)}
+        {past === null && paysInto.map((n) => <PaysIntoNotice key={n.found.address} chain={t.chain} note={n} />)}
         {/* ADR-0104: a payment into a swap network, its record and what the other chain shows. */}
         {past === null && swaps.map((n) => <SwapNotice key={n.found.deposit_tx} note={n} />)}
         {past === null && <CarryOnLines trace={t} />}

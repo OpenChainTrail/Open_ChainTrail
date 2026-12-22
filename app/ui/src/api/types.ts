@@ -533,6 +533,8 @@ export interface TraceView {
   /** Where a forward trace went on through what is possibly a service's automated payout
    * chain (views.rs `PayoutChainView`, ADR-0098): beside the report. Missing: none. */
   payout_chains?: PayoutChainView[];
+  /** As `AccountTraceView.pays_into`, on a forward Bitcoin trace (ADR-0100 addendum). */
+  pays_into?: PaysIntoView[];
   /** Payments of a forward trace into THORChain and what the network paid out for each
    * (views.rs `SwapView`, ADR-0104): beside the report. Missing: none. */
   swaps?: SwapView[];
@@ -2004,6 +2006,8 @@ export interface PaysIntoView {
   amount_to: string;
   first_time: number | null;
   last_time: number | null;
+  /** The page read was the newest of the wallet's history (Bitcoin), not the first. Missing: the first. */
+  newest?: boolean;
   more: boolean;
   /** Indexes into the report's leads. */
   leads: number[];

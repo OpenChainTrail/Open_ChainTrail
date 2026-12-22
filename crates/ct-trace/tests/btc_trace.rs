@@ -3333,3 +3333,200 @@ async fn coinjoin_all_change_does_not_take_the_next_leads_bound() {
     assert_eq!(rest.amount, 20_000);
     assert_eq!(rest.certain, 20_000, "never mixed: all of it is sure");
 }
+
+/// The trace starts at deposit address 9 itself (the output of transaction 2), which is
+/// swept with 59 others.
+fn from_the_swept_address() -> Seed {
+    Seed::Output {
+        txid: txid(2),
+        vout: 0,
+    }
+}
+
+fn exchange_labels(addresses: &[(u8, &str)]) -> MemoryLabels {
+    MemoryLabels::new(
+        addresses
+            .iter()
+            .map(|(n, entity)| label(*n, entity, EntityCategory::Exchange, Confidence::High)),
+    )
+}
+
+#[tokio::test]
+async fn the_starts_own_sweep_ends_at_a_service_its_labels_name() {
+    let p = sweep_graph();
+    let n = ct_trace::btc::START_WALLET_LABELLED_MIN as u8;
+    let named: Vec<(u8, &str)> = (0..n).map(|i| (100 + i, "Example Exchange")).collect();
+    let r = run_with_labels(
+        &p,
+        &exchange_labels(&named),
+        from_the_swept_address(),
+        forward(),
+    )
+    .await;
+    assert_eq!(r.leads.len(), 1, "{:?}", r.leads);
+    let lead = &r.leads[0];
+    assert_eq!(lead.kind, LeadKind::Endpoint);
+    assert_eq!(lead.category, Some(EntityCategory::Exchange));
+    assert!(
+        lead.title
+            .starts_with("Likely Example Exchange (exchange): deposit swept"),
+        "{}",
+        lead.title
+    );
+    // The lead is at the start address, with the whole traced amount.
+    assert_eq!(lead.address, Some(addr(9)));
+    assert_eq!(lead.amount, r.seed_amount);
+    match &lead.claim {
+        Claim::Inference {
+            heuristic,
+            evidence,
+            ..
+        } => {
+            assert_eq!(heuristic, "label.same_wallet");
+            assert!(
+                evidence
+                    .iter()
+                    .any(|e| e.contains("the trace starts at this address")),
+                "{evidence:?}"
+            );
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+#[tokio::test]
+async fn the_starts_own_sweep_is_followed_with_fewer_labelled_addresses() {
+    let p = sweep_graph();
+    let n = ct_trace::btc::START_WALLET_LABELLED_MIN as u8 - 1;
+    let named: Vec<(u8, &str)> = (0..n).map(|i| (100 + i, "Example Exchange")).collect();
+    let r = run_with_labels(
+        &p,
+        &exchange_labels(&named),
+        from_the_swept_address(),
+        forward(),
+    )
+    .await;
+    // Followed through the sweep to where the swept funds rest.
+    assert!(
+        r.leads
+            .iter()
+            .all(|l| l.category != Some(EntityCategory::Exchange)),
+        "{:?}",
+        r.leads
+    );
+    assert!(r.leads.iter().any(|l| l.address == Some(addr(250))));
+}
+
+#[tokio::test]
+async fn the_starts_own_sweep_is_followed_when_the_labels_name_two_services() {
+    let p = sweep_graph();
+    let r = run_with_labels(
+        &p,
+        &exchange_labels(&[
+            (100, "Example Exchange"),
+            (101, "Example Exchange"),
+            (102, "Example Exchange"),
+            (103, "Another Exchange"),
+        ]),
+        from_the_swept_address(),
+        forward(),
+    )
+    .await;
+    assert!(
+        r.leads
+            .iter()
+            .all(|l| l.category != Some(EntityCategory::Exchange)),
+        "{:?}",
+        r.leads
+    );
+}
+
+#[tokio::test]
+async fn a_label_on_the_start_address_alone_never_ends_the_trace() {
+    let p = sweep_graph();
+    let r = run_with_labels(
+        &p,
+        &exchange_labels(&[(9, "Example Exchange")]),
+        from_the_swept_address(),
+        forward(),
+    )
+    .await;
+    assert!(
+        r.leads
+            .iter()
+            .all(|l| l.category != Some(EntityCategory::Exchange)),
+        "{:?}",
+        r.leads
+    );
+}
+
+#[tokio::test]
+async fn a_label_on_the_start_address_does_not_count_toward_the_others() {
+    let p = sweep_graph();
+    let n = ct_trace::btc::START_WALLET_LABELLED_MIN as u8 - 1;
+    let mut named: Vec<(u8, &str)> = (0..n).map(|i| (100 + i, "Example Exchange")).collect();
+    named.push((9, "Example Exchange"));
+    let r = run_with_labels(
+        &p,
+        &exchange_labels(&named),
+        from_the_swept_address(),
+        forward(),
+    )
+    .await;
+    assert!(
+        r.leads
+            .iter()
+            .all(|l| l.category != Some(EntityCategory::Exchange)),
+        "{:?}",
+        r.leads
+    );
+}
+
+#[tokio::test]
+async fn weak_labels_do_not_count_toward_the_starts_sweep() {
+    let p = sweep_graph();
+    let labels = MemoryLabels::new((0..10u8).map(|i| {
+        label(
+            100 + i,
+            "Example Exchange",
+            EntityCategory::Exchange,
+            Confidence::Low,
+        )
+    }));
+    let r = run_with_labels(&p, &labels, from_the_swept_address(), forward()).await;
+    // Followed through the sweep, not stopped at it as an unnamed service either.
+    assert!(
+        r.leads.iter().any(|l| l.address == Some(addr(250))),
+        "{:?}",
+        r.leads
+    );
+}
+
+#[tokio::test]
+async fn a_backward_trace_does_not_stop_at_its_starts_sweep_for_labels_on_its_inputs() {
+    let p = sweep_graph();
+    let config = TraceConfig {
+        direction: ct_trace::Direction::Backward,
+        ..forward()
+    };
+    let named: Vec<(u8, &str)> = (0..5).map(|i| (100 + i, "Example Exchange")).collect();
+    let r = run_with_labels(
+        &p,
+        &exchange_labels(&named),
+        Seed::Output {
+            txid: txid(3),
+            vout: 0,
+        },
+        config,
+    )
+    .await;
+    // Backward, a consolidation at the start is never the stop: its inputs are where the
+    // funds came from (TRACING.md §2), labels or none.
+    assert!(
+        r.leads
+            .iter()
+            .all(|l| l.txid.as_deref() != Some(txid(3).as_str()) || l.kind != LeadKind::Endpoint),
+        "{:?}",
+        r.leads.iter().map(|l| &l.title).collect::<Vec<_>>()
+    );
+}

@@ -10,7 +10,7 @@ use crate::label_commands::label_view;
 use crate::requests::{check_as_of, normalize_trail};
 use crate::views::*;
 use crate::{AppService, app_version, now_secs};
-use crate::{evidence, label_notes, payout_chain, recent, remake, swaps, verify};
+use crate::{evidence, label_notes, payout_chain, pays_into, recent, remake, swaps, verify};
 
 impl AppService {
     pub async fn btc_address(&self, req: AddressRequest) -> Result<AddressView> {
@@ -233,6 +233,10 @@ impl AppService {
         recording.start_height = start_height;
         // Possibly a service's payout chain on the way (ADR-0098): beside the report.
         let payout_chains = payout_chain::found(&report, &recording.txs);
+        // Busy ends whose own payments go to one exchange's published wallets (ADR-0100):
+        // one page each, read beside the trace's facts, never among them.
+        let pays_into =
+            pays_into::at_busy_bitcoin_ends(&provider, &labels, &report, req.as_of_height).await;
         // Payments into THORChain and what the network paid out for them (ADR-0104): beside
         // the report. Not for a trace as of an earlier block, nor one the user stopped.
         let swaps = match &self.swap_node {
@@ -286,6 +290,7 @@ impl AppService {
             data: Some(data),
             label_notes,
             payout_chains,
+            pays_into,
             swaps,
         })
     }

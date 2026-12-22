@@ -325,6 +325,11 @@ fn groups() -> Vec<(&'static str, Vec<Row>)> {
                     "3.3a"
                 ),
                 row!(
+                    "Start address in a named service's sweep: other swept addresses with its label, at least",
+                    START_WALLET_LABELLED_MIN,
+                    BITCOIN_STEPS
+                ),
+                row!(
                     "Inputs of a transaction sampled, the largest",
                     SAMPLE_INPUTS,
                     "3.3a"

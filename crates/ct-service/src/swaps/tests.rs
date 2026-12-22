@@ -623,6 +623,7 @@ async fn the_demo_trace_of_a_swap_is_what_the_service_gives() {
         data: None,
         label_notes: None,
         payout_chains: Vec::new(),
+        pays_into: Vec::new(),
         swaps,
     };
     let text = serde_json::to_string_pretty(&view).unwrap() + "\n";

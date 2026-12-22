@@ -260,6 +260,9 @@ pub struct TraceView {
     /// backward trace, or a trace made before.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub payout_chains: Vec<PayoutChainView>,
+    /// As [`AccountTraceView::pays_into`], on a forward Bitcoin trace (ADR-0100 addendum).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pays_into: Vec<PaysIntoView>,
     /// Payments of a forward trace into THORChain and what the network paid out for each
     /// (ADR-0104): beside the report. Empty: none found, or not looked for.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -979,6 +982,9 @@ pub struct PaysIntoView {
     /// Time of the first and the last payment out counted (Unix seconds).
     pub first_time: Option<u64>,
     pub last_time: Option<u64>,
+    /// The page read was the newest of the wallet's history (Bitcoin), not the first (Tron).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub newest: bool,
     /// The wallet's history goes on after the page read.
     pub more: bool,
     /// The trace's leads at this wallet (indexes into the report's leads).

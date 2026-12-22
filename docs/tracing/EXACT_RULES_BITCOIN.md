@@ -21,7 +21,18 @@ Both parts belong to [§2](../TRACING.md#2-endpoints-where-tracing-stops).
   collection addresses often are), and forward no transaction it goes into is a service stop
   either: not its sweep together with many other addresses (a scammer gathering victims'
   payments looks the same; the note on the edge says both readings), nor a batch payout from
-  it. Its label, if any, is listed. Traced from a **whole transaction** (either direction),
+  it. Its label, if any, is listed. One exception, forward and with labels (ADR-0105): where
+  at least three of the *other* addresses spent together with the seed address carry a label
+  the trace stops at, and every such label on the transaction's inputs names one service, the
+  second reading is gone (an owner gathering funds would hold the service's labelled addresses
+  too). The transaction is then judged like any other: where its shape is a service's, the
+  trace ends there with the lead "Likely ‹service›: …" at the seed address (`label.same_wallet`,
+  the lower of the shape's and the label's level). A label on the seed address alone never
+  does this, and one or two labelled addresses do not either (they could be another party's
+  inputs in a transaction two parties build together). Measured on held-out labels: the same
+  service at 130 of 131 addresses where the two sides' labels have unrelated sources (the one
+  other is the same company's mining pool; ADR-0105, recomputed with no request by
+  `cargo run --release -p ct-verify --example same_wallet_eval`). Traced from a **whole transaction** (either direction),
   the start addresses are its inputs' addresses (the sender's: change back to them is
   theirs): never endpoints, and never checked. Backward, a start transaction that is a
   service payout does stop: that is where the funds came from; a consolidation at the start
