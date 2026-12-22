@@ -204,7 +204,14 @@ Dates are not committed; quality is.
       labels, Medium; the chain read from the post's block heights and confirmed by the balances there) and the
       Bitget Protection Fund's three Bitcoin wallets from Bitget's page (`ex-bitget`); the Etherscan-derived packs
       state one date
-- [ ] Still to find a route for: the full wbtc.network list, Tronscan's tags, ProBit's wallets (no list of its own,
+- [x] Tronscan's public name tags on Tron, built in (`tronscan-tags`, `tools/import_tronscan_tags.py`, ADR-0099):
+      445 addresses of 74 services, Medium, third party, with a caution; of the sampled Tron payments that reach a service the
+      largest end has a name in 2 of 8 (0 before); what one confirmed wallet reaches, and the three grouping rules
+      measured and not adopted, are in the decision record
+- [x] Etherscan's exchange wallet tags of 2022 raised to Medium (`gs-etherscan-exchanges`, 333 of its 646
+      addresses; the same exchange as the exchange's own list in 61 of 61; token contracts and other accounts stay
+      Low, ADR-0099 point 6): of the sampled Ethereum payments that reach a service, 5 of 12 named (4 of 11 before)
+- [ ] Still to find a route for: the full wbtc.network list, ProBit's wallets (no list of its own,
       no court record found, 2026-12-20; ProBit closed in February 2026), and anything above Low for the hot
       wallets of Coinbase, Gemini, MEXC and Upbit (Upbit's 2019 theft notice would fit ADR-0091 once it can be
       read: its site answers our client with a browser check), fixed Bitcoin addresses of Changelly or the old

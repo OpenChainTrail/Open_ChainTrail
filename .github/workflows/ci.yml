@@ -120,6 +120,7 @@ jobs:
       - run: python3 -B tools/test_import_thorchain.py
       - run: python3 -B tools/test_import_bridge_apis.py
       - run: python3 -B tools/test_import_justlend.py
+      - run: python3 -B tools/test_import_tronscan_tags.py
       - run: python3 -B tools/test_import_shapeshift.py
       - run: python3 -B tools/test_import_address_sets.py
       - run: python3 -B tools/test_import_oss_directory.py

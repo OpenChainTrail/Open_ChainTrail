@@ -25,6 +25,13 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ### In full
 
+**More exchanges named on Tron and Ethereum**
+- On Tron, a trace now ends at a name at 445 more wallets of 74 exchanges, payment and swap services (Gate, MEXC,
+  Bitget, Kraken, Upbit, WhiteBIT and others) and at the deposit addresses that pay into them. The name is the public
+  tag Tronscan shows on the address, said as Tronscan's, with a caution.
+- On Ethereum, 333 exchange wallets that Etherscan had tagged by 2022 now end a trace. Where an exchange publishes
+  the same wallet itself, the tag named that exchange every time we could check.
+
 **Neutral wording for the report you hand over**
 - The two-page report's button is now "Report to hand over (PDF)", and the advice at the end of a trace says to report
   the theft and that services usually answer only an official request, without naming who should receive the report.
