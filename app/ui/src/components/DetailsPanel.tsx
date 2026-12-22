@@ -11,7 +11,8 @@ import type { AccountChain, Claim, LabelView, LeadKind } from "../api/types";
 import { rawEdge, rawLead, rawNode } from "../lib/advanced";
 import { formatInt, formatShare, formatUnitsShort, formatUtc, shortId, plural } from "../lib/format";
 import { type Display, edgeById, isGroupId, leadPath, nodeById, nodeForLead } from "../lib/graph";
-import { categoryName, describeClaim, historyLimit, hopsBeyond, roleText } from "../lib/meaning";
+import { describeClaim, historyLimit, hopsBeyond, roleText } from "../lib/meaning";
+import { leadCategory } from "../lib/leadNames";
 import {
   type MEdge,
   type MLead,
@@ -1357,7 +1358,7 @@ function NodeDetails({
           </p>
           {lead.category && (
             <p className="small">
-              <Term id="category">Category</Term>: {categoryName(lead.category)}
+              <Term id="category">Category</Term>: {leadCategory(lead)}
             </p>
           )}
           <ClaimExplained claim={lead.claim} record={record} />

@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { Verification } from "../api/types";
 import { ASK_OVER, HandoverReports, SAVE_NOW_AFTER, saveNowFirst, handoverText } from "./handoverReport";
-import { verdict } from "./verification";
+import { sinceReport, verdict } from "./verification";
 
 const zero = { checked: 0, proved: 0, agreed: 0, mismatched: 0, unverified: 0 };
 const checked: Verification = {
@@ -217,5 +217,14 @@ describe("saving without the check", () => {
     expect(saveNowFirst(1_000, 1_000 + SAVE_NOW_AFTER - 1)).toBe(false);
     expect(saveNowFirst(1_000, 1_000 + SAVE_NOW_AFTER)).toBe(true);
     expect(SAVE_NOW_AFTER).toBe(60_000);
+  });
+});
+
+describe("a full check that ended after a report with the quick one", () => {
+  it("is not offered again, and a new copy is suggested only where it passed", () => {
+    expect(sinceReport(null)).toBeNull();
+    expect(sinceReport({ ...checked, scope: "answer" })).toBeNull();
+    expect(sinceReport(checked)).toBe("passed");
+    expect(sinceReport({ ...checked, gaps: ["a source did not answer"] })).toBe("other");
   });
 });

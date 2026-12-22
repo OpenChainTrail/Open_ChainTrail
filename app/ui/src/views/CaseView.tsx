@@ -442,7 +442,7 @@ function SavedTraceItem({ file, entry: t, onError }: { file: CaseFile; entry: Ca
         <span className="mono">{shortSeed(t.seed)}</span>, <Amount units={t.seed_amount} asset={{ symbol: t.symbol, decimals: t.decimals }} />.{" "}
         {advanced
           ? `${plural(t.leads, "lead")}, ${plural(t.endpoints, "endpoint")}.`
-          : `${plural(t.leads, "place")} it ${t.direction === "forward" ? "went" : "came from"}, ${t.endpoints} of them at a service.`}
+          : `${plural(t.leads, "place")} it ${t.direction === "forward" ? "went" : "came from"}, ${t.endpoints} of them at a service or a contract.`}
         {t.partial && <strong> Partial results (stopped, or data errors).</strong>}
       </p>
       {isImported(t) && (

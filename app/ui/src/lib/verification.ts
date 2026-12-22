@@ -356,3 +356,10 @@ export function findingGroups(v: Verification): FindingGroup[] {
   }
   return [...groups.values()].sort((a, b) => b.count - a.count);
 }
+
+/** What the check of every fact said, where one has ended: a report that printed the quick check
+ * was then saved before it. Null while only the answer's facts were checked, or none. */
+export function sinceReport(v: Verification | null): "passed" | "other" | null {
+  if (!v || v.scope === "answer") return null;
+  return verdict(v).kind === "passed" ? "passed" : "other";
+}

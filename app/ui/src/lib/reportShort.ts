@@ -11,7 +11,8 @@ import { freezeRouteBlocks } from "./freezeRoute";
 import { exactAmount, otherLimitNotes, partialNotes } from "./export";
 import { formatInt, formatShare, formatUtc } from "./format";
 import type { AnyTrace } from "./graph";
-import { categoryName, describeClaim } from "./meaning";
+import { describeClaim } from "./meaning";
+import { leadCategory } from "./leadNames";
 import { type MLead, type Trace, isAllocated, isAtStart, severalStarts, toTrace } from "./model";
 import { isStartsNote, startsShortRows } from "./starts";
 import {
@@ -138,7 +139,7 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
     const c = describeClaim(l.claim);
     const unknown = l.category === "unknown_service" || l.category === null;
     const possibly = paysIntoAt(paysInto, i);
-    const who = `${l.title}${l.category ? `\n${categoryName(l.category)}` : ""}\n${c.kind}${unknown ? "; owner not named: identify it first" : ""}${possibly ? `\n${possibly.cell}` : ""}`;
+    const who = `${l.title}${l.category ? `\n${leadCategory(l)}` : ""}\n${c.kind}${unknown ? "; owner not named: identify it first" : ""}${possibly ? `\n${possibly.cell}` : ""}`;
     const into = serviceTransfers(t, i);
     const first = into[0];
     // The address before the service's wallet: the deposit address where the service gathered it.

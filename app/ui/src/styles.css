@@ -4121,6 +4121,15 @@ details.fold > :not(summary) {
   padding: 7px 11px;
 }
 
+/* Six lines or more stand closer, so what to do at an unnamed end stays on a small screen. */
+.story-outcomes:has(> :nth-child(6)) {
+  gap: 4px;
+}
+
+.story-outcomes:has(> :nth-child(6)) .story-outcome {
+  padding-block: 4px;
+}
+
 li.story-outcome-rest {
   cursor: default;
   border-style: dashed;

@@ -360,8 +360,8 @@ export const NODE_STYLES: Record<NodeStyleKey, NodeStyleInfo> = {
   defi: { name: "DeFi, DEX, bridge or swap", description: "Swap or cross-chain service" },
   service: { name: "Other known service", description: "Payment processor, wallet, gambling, token issuer" },
   unidentified: {
-    name: "Unidentified service",
-    description: "Detected by behaviour; owner unknown",
+    name: "Unidentified service or contract",
+    description: "Detected by behaviour, or a contract; owner unknown",
   },
   at_rest: { name: "Funds at rest", description: "Unspent: the funds are still here" },
   unexplored: { name: "Not followed", description: "The trace stopped at a limit" },

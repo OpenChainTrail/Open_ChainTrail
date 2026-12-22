@@ -244,7 +244,7 @@ export function AccountAddressView({ chain, address, own = false }: { chain: Acc
                       <th className="tick-cell">
                         <span className="sr-only">Trace together</span>
                       </th>
-                      <th>Transaction</th>
+                      <th>Transaction and date</th>
                       <th>With</th>
                       <th>What</th>
                       <th className="num">Change for this address</th>

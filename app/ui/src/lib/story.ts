@@ -14,7 +14,7 @@ import { CONFIDENCE_NAMES, CRIME_CATEGORIES, categoryName, describeClaim, histor
 import { type MAsset, type MLead, type Trace, RULE_NAMES, assetKey, isAllocated, isAtStart, leadKind, leadMeaning, leadName, leadShare, severalStarts } from "./model";
 import { plural } from "./format";
 import { type StartsAnswer, startsAnswer } from "./starts";
-import { behaviourWords } from "./leadNames";
+import { behaviourWords, isPlainContract } from "./leadNames";
 import { labelName, quoted, shortLabel } from "./names";
 import { documentSays } from "./documented";
 import { backwardSummary } from "./nextSteps";
@@ -146,14 +146,6 @@ export interface StoryRoute {
 }
 
 const SERVICE_ORIGIN = new Set(["mined", "burned"]);
-
-/** An end at a contract no label names: a program that pools what it is paid (a swap or bridge
- * router, a pool), said as that and never counted as "an exchange or similar", which would send
- * a reader to a company that is not there (ADR-0064 addendum). One a label may name stays with
- * the services, where its label is said. */
-function isPlainContract(l: MLead): boolean {
-  return l.claim.kind === "inference" && l.claim.heuristic === "account.contract" && !l.possiblySays && (l.category === null || l.category === "unknown_service");
-}
 
 /** Which group a lead belongs to. */
 export function outcomeGroup(l: MLead): OutcomeGroup {
@@ -1210,11 +1202,12 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
   const reach = mainRouteHops(rows);
   // Where the lead's count is more than the transfers told, the last step is the transaction
   // that showed what the end is (a deposit's sweep): said, so that "1 transfer" here and "2
-  // steps" in the lists and reports are not read as two answers.
+  // steps" in the lists and reports are not read as two answers. A lead at the step limit says
+  // that limit under the way itself: a count beside it, one past the limit, read as another answer.
   const both =
     reach > lead.hops && lead.hops > 0
       ? ` (${routeLengthText(lead.hops, reach)})`
-      : lead.hops > main.length && main.length > 0
+      : lead.hops > main.length && main.length > 0 && !(lead.kind.kind === "unexplored" && lead.kind.stop.reason === "hop_limit")
         ? lead.claim.kind === "inference" && lead.kind.kind === "endpoint"
           ? ` (counted as ${plural(lead.hops, "step")}: the last is the transaction that shows what this end is)`
           : ` (counted as ${plural(lead.hops, "step")})`

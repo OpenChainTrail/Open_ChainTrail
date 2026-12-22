@@ -75,3 +75,7 @@ TRACING.md, no lead, amount or label changes.
    limit came first and read as a failure. Every other backward trace keeps the order above.
 3. **One count of steps.** Where the leads and the reports count one step more than the transfers the Story tells
    (the transaction that showed what the end is), the Story says so in the same sentence.
+
+The same name is used everywhere a lead is listed (the results panel, its details, the reports, the exports, a
+case's page): `leadCategory` in `lib/leadNames.ts` says "Contract" where the lists said "Unidentified service". A lead
+that stopped at the step limit has no second count of steps in the route's first line: the limit is said under it.
