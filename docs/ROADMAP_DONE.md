@@ -187,6 +187,8 @@ order. It is a record: an item is added when it is finished and not changed afte
       2,216 wallets taken for Ethereum, 201 of 201 agree with exchanges' own lists; and this pack's wallets that
       are accounts which have signed on Ethereum named on Arbitrum One, OP Mainnet and Base too (2,828 wallets,
       ADR-0103 addendum)
+- [x] The label sources read again every Monday by a workflow that opens pull requests, and the ranked
+      list of unnamed wallets, `docs/MOST_WANTED.md` (ADR-0106)
 - [x] Address sets in one data file installed with the program (ADR-0092): `chaintrail-address-sets.bin`, made at
       build time, an installer resource of every kind, its digests compiled in and checked at start, memory-mapped
       and searched in place with the same answers; `chaintrail` 271 MB to 31 MB plus the file, a workspace test

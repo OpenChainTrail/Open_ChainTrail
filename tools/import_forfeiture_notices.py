@@ -52,7 +52,16 @@ MONTHS = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUS
           "NOVEMBER", "DECEMBER"]
 # An agency's own number for a seized asset, as it opens the asset's line.
 ASSET = re.compile(r"\b(\d{2}-[A-Z]{2,5}-\d{6}|\d{3}-\d{4}-\d{3}-\d{4})[:,] ")
-COURT_CASE = re.compile(r"COURT CASE NUMBER: ([0-9A-Za-z:\-]+)")
+# "1:26-CV-04150", and the districts that write the kind first: "CV 26-15037-PGL".
+COURT_CASE = re.compile(r"COURT CASE NUMBER: ((?:[A-Z]{2} (?=\d))?[0-9A-Za-z:\-]+)")
+# The chain a notice states after an EVM address ("0x… on the Base Network"). An address a notice
+# places on a chain the app does not read is not taken; one with no chain stated is tried on Ethereum.
+STATED = re.compile(r"\s*on the ([A-Za-z0-9 ]{2,30}?) ?Network\b")
+NETWORKS = {"Ethereum": "ethereum", "Arbitrum One": "arbitrum", "OP Mainnet": "optimism", "Base": "base"}
+CHAINS = ("bitcoin", "ethereum", "tron", "arbitrum", "optimism", "base")
+# Whose wallets hold many people's money: a notice that names one is about what one customer had there.
+SERVICES = {"exchange", "swap_service", "wallet_service", "payment_processor", "gambling", "mining_pool",
+            "bridge", "dex", "defi", "token_issuer"}
 CAUTION = ("A US government forfeiture notice names this address as where seized funds were held, or as "
            "property it seeks to forfeit. A notice states no crime of the holder and is not a judgment: "
            "anyone with a claim may still contest it, and a person who held or received these funds may "
@@ -92,6 +101,10 @@ def parse(agency, text, passed=None):
             if passed is not None:
                 passed.append(raw)
             continue
+        if chain == "ethereum" and (stated := STATED.match(text, a.end())):
+            chain = NETWORKS.get(stated.group(1).strip())
+            if chain is None:
+                continue
         if agency == "USAO":
             ref = last(COURT_CASE, text, a.start())
             reference = f"court case {ref.group(1)}" if ref else None
@@ -162,20 +175,35 @@ def apply_outcomes(groups, outcomes):
     return removed
 
 
-def merge(groups, notices, sent, ending=()):
+def service_wallets(out_dir):
+    """{(chain, address)} the other built-in packs name as a service's: a notice about money held
+    there says nothing of the wallet, which is not the property (Binance's main wallet stands in a
+    notice of December 2026)."""
+    found = set()
+    for name in sorted(os.listdir(out_dir)):
+        if not name.endswith(".toml") or name == PACK + ".toml":
+            continue
+        with open(os.path.join(out_dir, name), "rb") as f:
+            d = tomllib.load(f)
+        for g in d.get("group", []):
+            if g.get("category", d["pack"].get("category")) in SERVICES:
+                found |= {(c, a) for c in CHAINS for a in g.get(c, [])}
+    return found
+
+
+def merge(groups, notices, sent, ending=(), services=frozenset()):
     """Add what the notifications name to the groups; (addresses added, EVM addresses left out).
     `ending` are the entities an outcome is about to take out: their addresses do not count as
     labelled (another notice naming one still gets it), and a notice of theirs still posted is
     not added again."""
-    labelled = {a for e, g in groups.items() if e not in ending
-                for c in ("bitcoin", "ethereum", "tron") for a in g.get(c, [])}
+    labelled = {(c, a) for e, g in groups.items() if e not in ending for c in CHAINS for a in g.get(c, [])}
     added, left_out = 0, set()
     for agency, (posted, rows) in sorted(notices.items()):
         for chain, address, reference in rows:
             if chain == "ethereum" and address not in sent:
                 left_out.add(address)
                 continue
-            if address in labelled:
+            if (chain, address) in labelled or (chain, address) in services:
                 continue
             entity = f"Property in a US forfeiture notice ({AGENCIES[agency]}, {reference})"
             if entity in ending:
@@ -185,7 +213,7 @@ def merge(groups, notices, sent, ending=()):
                 "note": f"Official notification of the {AGENCIES[agency]} on forfeiture.gov, seen {posted}; "
                         f"{reference}. Names of persons in the notice are not kept."})
             g.setdefault(chain, []).append(address)
-            labelled.add(address)
+            labelled.add((chain, address))
             added += 1
     return added, left_out
 
@@ -211,7 +239,7 @@ def write(groups, as_of, left_out, out_dir, removed=()):
         f"caution = {q(CAUTION)}",
         'basis = "official_act"',
     ]
-    n = {"bitcoin": 0, "ethereum": 0, "tron": 0}
+    n = dict.fromkeys(CHAINS, 0)
     for entity in sorted(groups):
         g = groups[entity]
         lines += ["", "[[group]]", f"entity = {q(entity)}", f"role = {q(g['role'])}", f"note = {q(g['note'])}"]
@@ -220,17 +248,20 @@ def write(groups, as_of, left_out, out_dir, removed=()):
                 n[chain] += len(g[chain])
                 lines.append(f"{chain} = [" + ", ".join(q(a) for a in g[chain]) + "]")
     la.write_text(os.path.join(out_dir, PACK + ".toml"), "\n".join(lines) + "\n")
+    on_rollups = n["arbitrum"] + n["optimism"] + n["base"]
+    rollups = f", {on_rollups} rollups" if on_rollups else ""
     body = "\n".join([
         "## US official forfeiture notices",
         "",
         f"`{PACK}.toml`, written by `{TOOL}` from the agencies' official notifications on forfeiture.gov",
         "(one PDF an agency, the notices now running; US government work). Taken: the address, by its checksum,",
         "with the agency and the asset or court case number. Not taken: persons' names, account numbers, and",
-        "EVM addresses a node does not show to have sent a transaction on Ethereum. Category `forfeiture`,",
+        "EVM addresses a node does not show to have sent a transaction on Ethereum (or that the notice places on",
+        "a chain the app does not read), and wallets another pack names as a service's. Category `forfeiture`,",
         "low confidence, with a caution: a notice states no crime of the holder.",
         "",
         f"As of {as_of}: {sum(n.values())} addresses ({n['bitcoin']} Bitcoin, {n['ethereum']} Ethereum, "
-        f"{n['tron']} Tron) of {len(groups)} notices; {len(left_out)} EVM addresses left out at the last run.",
+        f"{n['tron']} Tron{rollups}) of {len(groups)} notices; {len(left_out)} EVM addresses left out at the last run.",
         "Notices are taken down after some weeks: the pack keeps what it has, and grows only if the tool is run.",
     ] + ([
         "",
@@ -300,7 +331,7 @@ def main():
     groups = read_pack(args.out_dir)
     outcomes = read_outcomes()
     ending = {e for e, r in outcomes.items() if r["outcome"] in REMOVING}
-    added, left_out = merge(groups, notices, sent, ending)
+    added, left_out = merge(groups, notices, sent, ending, service_wallets(args.out_dir))
     removed = apply_outcomes(groups, outcomes)
     as_of = max(posted for posted, _rows in notices.values())
     n = write(groups, as_of, left_out, args.out_dir, removed)

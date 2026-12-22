@@ -42,6 +42,22 @@ class Incidents(unittest.TestCase):
         finally:
             ii.senders = original
 
+    def test_a_node_without_the_old_transaction_takes_no_label_away(self):
+        t = ii.read_tests(CLONE)[0]
+        out = tempfile.mkdtemp()
+        original = ii.senders
+        try:
+            ii.write([(t[0], t[1], t[2], t[3], t[4][0])], [], "c" * 40, "2026-12-12", out)
+            known = ii.read_before(out)
+            self.assertEqual(known, {(t[2], t[4][0]): t[3].lower()})
+            ii.senders = lambda _url, hashes: {h: None for h in hashes}
+            self.assertEqual(len(ii.confirm([t], {c: "" for c in ii.CHAINS}, known)[0]), 1)
+            ii.senders = lambda _url, hashes: {h: "0x" + "1" * 40 for h in hashes}  # the ledger's word wins
+            self.assertEqual(len(ii.confirm([t], {c: "" for c in ii.CHAINS}, known)[0]), 0)
+        finally:
+            ii.senders = original
+            shutil.rmtree(out)
+
     def test_pack_is_low_confidence_and_names_the_transaction(self):
         out = tempfile.mkdtemp()
         try:

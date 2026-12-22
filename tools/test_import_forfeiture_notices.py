@@ -120,6 +120,30 @@ class ForfeitureNotices(unittest.TestCase):
         self.assertIn("court case 1:27-CV-00001", new)
         self.assertEqual(groups[new]["tron"], [address])
 
+    def test_a_services_wallet_and_another_chain_are_not_taken(self):
+        # As in the notice of 2026-12-22: one wallet named on several chains, and an exchange's own
+        # main wallet, where one customer's money was.
+        mine, exchange = "0x5227f603c1ee34ce3c06efe6477003bdfccb2f8c", "0x28c6c06298d514db089934071355e5743bf21d60"
+        text = ("USAO OFFICIAL NOTIFICATION POSTED ON DECEMBER 22, 2026 COURT CASE NUMBER: CV 26-15037-PGL; NOTICE "
+                f"All USDC associated with virtual currency wallet address {mine} on the Ethereum\nNetwork (A) {mine} "
+                f"on the Base Network(B) {mine} on the Polygon PoS Network (C) {exchange} on the Ethereum Network (D)")
+        posted, rows = fn.parse("USAO", text)
+        self.assertEqual(rows, [("ethereum", mine, "court case CV 26-15037-PGL"),
+                                ("base", mine, "court case CV 26-15037-PGL"),
+                                ("ethereum", exchange, "court case CV 26-15037-PGL")])
+        out = tempfile.mkdtemp()
+        try:
+            with open(os.path.join(out, "ex-binance.toml"), "w", encoding="utf-8") as f:
+                f.write('[pack]\nid = "ex-binance"\ncategory = "exchange"\n[[group]]\nentity = "Binance"\n'
+                        f'ethereum = ["{exchange}"]\n')
+            groups = {}
+            added, _ = fn.merge(groups, {"USAO": (posted, rows)}, {mine, exchange}, (), fn.service_wallets(out))
+            self.assertEqual(added, 2)
+            (g,) = groups.values()
+            self.assertEqual((g["ethereum"], g["base"]), ([mine], [mine]))
+        finally:
+            shutil.rmtree(out)
+
     def test_a_wrapped_address_is_joined_and_failures_counted(self):
         text = ("OFFICIAL NOTIFICATION POSTED ON DECEMBER 13, 2026 26-FBI-004588: Tether "
                 "TUqLjko8L29NiaZSd\nw1At1GhYrh715wJHt held; 26-FBI-004590: Tether TEp7KweqqumfTE2pW6qS8xknN9ub2YBfSL")
