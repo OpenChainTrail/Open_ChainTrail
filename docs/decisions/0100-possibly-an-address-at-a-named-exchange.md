@@ -110,7 +110,8 @@ not touched.
 - One exchange's practice fills each row, so no rate is stated (ADR-0035 B.3), and no row is
   added to "Measured error rates": the format there asks for an independent truth per case,
   which 4 of the 27 have.
-- Ethereum, the rollups and Bitcoin were not read for this rule. It is said on Tron only.
+- Ethereum and the rollups were not read for this rule. It is said on Tron only. Bitcoin was measured
+  afterwards and nothing was built there: see "Bitcoin: measured, not built" below.
 
 ## Not decided here
 - Ending a busy wallet as "Likely *E*: deposit address" (rule 15 with rule 21's name) by
@@ -119,6 +120,42 @@ not touched.
   states independently, in numbers.
 - The busy wallets this does not reach: an exchange's hot wallet paying its customers, and
   every service that publishes nothing. They stay "Likely service (busy wallet)".
+
+## Bitcoin: measured, not built
+
+The same question on Bitcoin, where an address is paid by a transaction's inputs: can the labels of the
+addresses that pay an unnamed busy address name its holder?
+
+Sample: 570 addresses a label states the holder of, that label hidden: 311 wallets exchanges list themselves
+and 259 addresses of other parties (sanctions lists, court records, theft notes). Each address's newest page
+of 25 transactions was read once from mempool.space (570 requests); the 10,187 input addresses of the
+transactions that pay them were looked up in the built-in labels (815 labelled). Split by hash into a design
+half (275) and a held-out half (295); thresholds were set on the design half only.
+
+| Rule | Half | Exchange wallets: right / wrong / not named | Other parties: named / not named |
+|---|---|---|---|
+| Who pays it: 10 or more distinct paying addresses one exchange's labels name, 9 in 10 of all named ones | design | 3 / 1 / 141 | 1 / 129 |
+| | held-out | 4 / 0 / 162 | 0 / 129 |
+| Swept into it: 3 or more transactions whose named inputs are all one exchange's and that pay 9/10 or more of their outputs to it, no such transaction from another exchange | design | 10 / 0 / 135 | 0 / 130 |
+| | held-out | 9 / 0 / 157 | 0 / 129 |
+
+- **Who pays it** is rejected for the reason the first Tron rule was: an address paid by many addresses of one
+  exchange is, as often as not, that exchange's customer. Of 9 names 2 were wrong: another custodian's wallet
+  named after the exchange it withdraws from (65 paying addresses), and a sanctioned company's address named
+  after the exchange that paid it (97). Two more other-party addresses missed the threshold narrowly in the
+  held-out half.
+- **Swept into it** named 19 wallets, none wrongly, and none of 259 other parties' addresses. But 18 of the 19
+  were named by the same exchange's own list that states their holder: one listed wallet paying another shows
+  only that the list is consistent. One, in the held-out half, was named by a different source than its own
+  list. That is no measurement of the case the note is for, an address no list names.
+
+Nothing is said on Bitcoin from this. The engine already names a service where a trace's own sweep spends
+into a labelled wallet (TRACING.md rule 21 and the deposit page rule, ADR-0045). A note from sweeps into an
+unnamed busy address needs a sample whose truth does not come from the lists that do the naming (addresses
+court records or the exchanges' own notices name, and that no list holds) before it is built.
+
+The sample is `crates/ct-verify/tests/named_service/bitcoin.json.gz` (payer addresses as numbers, only their
+labels kept); `tests/named_service.rs` recomputes both rules' counts from it.
 
 ## Consequences
 - A Tron trace that ends at a much-used deposit address of an exchange that publishes its
