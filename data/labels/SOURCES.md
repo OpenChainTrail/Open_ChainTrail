@@ -220,14 +220,14 @@ were last listed.
 
 | Pack | Bitcoin | Ethereum | Tron | Rollups | Ended | As of | Published at | Read from |
 |---|---:|---:|---:|---:|---:|---|---|---|
-| `ex-binance` | 108 | 111 | 47 | 84 | 0 | 2026-12-20 | https://www.binance.com/en/proof-of-reserves | https://www.binance.com/bapi/apex/v1/public/apex/market/por/address |
+| `ex-binance` | 108 | 111 | 47 | 84 | 0 | 2026-12-22 | https://www.binance.com/en/proof-of-reserves | https://www.binance.com/bapi/apex/v1/public/apex/market/por/address |
 | `ex-okx` | 6721 | 1440 | 2265 | 792 | 0 | 2026-12-12 | https://www.okx.com/proof-of-reserves/download | the newest snapshot linked from that page (static.okx.com, CSV in a zip) |
-| `ex-bybit` | 26 | 150 | 41 | 63 | 15 | 2026-12-20 | https://www.bybit.com/app/user/proof-of-reserve | https://api2.bybit.com/common-static/por/bybit_por_YYYYMM.csv |
-| `ex-htx` | 18 | 58 | 22 | 0 | 70 | 2026-12-20 | https://github.com/huobiapi/Tool-Node.js-VerifyAddress/blob/main/snapshot/huobi_por.csv | the same file, and every earlier snapshot from the repository's tags `por_YYYYMMDD` (repository licence: MIT) |
-| `ex-swissborg` | 11 | 42 | 2 | 0 | 0 | 2026-12-20 | https://github.com/SwissBorg/pub/blob/main/swissborg-wallets.csv | the same file |
-| `ex-bitstamp` | 576 | 73 | 3 | 1 | 0 | 2026-12-20 | https://www.bitstamp.net/api/v2/wallet_transparency/ | the same API, all pages |
-| `ex-kraken` | 1 | 0 | 0 | 0 | 0 | 2026-12-20 | https://www.kraken.com/kbtc/whitepaper | the same page |
-| `ex-bitget` | 3 | 0 | 0 | 0 | 0 | 2026-12-20 | https://www.bitget.com/protection-fund | the script that page loads |
+| `ex-bybit` | 26 | 150 | 41 | 63 | 15 | 2026-12-22 | https://www.bybit.com/app/user/proof-of-reserve | https://api2.bybit.com/common-static/por/bybit_por_YYYYMM.csv |
+| `ex-htx` | 18 | 58 | 22 | 0 | 70 | 2026-12-22 | https://github.com/huobiapi/Tool-Node.js-VerifyAddress/blob/main/snapshot/huobi_por.csv | the same file, and every earlier snapshot from the repository's tags `por_YYYYMMDD` (repository licence: MIT) |
+| `ex-swissborg` | 11 | 42 | 2 | 0 | 0 | 2026-12-22 | https://github.com/SwissBorg/pub/blob/main/swissborg-wallets.csv | the same file |
+| `ex-bitstamp` | 794 | 73 | 3 | 1 | 187 | 2026-12-22 | https://www.bitstamp.net/api/v2/wallet_transparency/ | the same API, all pages |
+| `ex-kraken` | 1 | 0 | 0 | 0 | 0 | 2026-12-22 | https://www.kraken.com/kbtc/whitepaper | the same page |
+| `ex-bitget` | 3 | 0 | 0 | 0 | 0 | 2026-12-22 | https://www.bitget.com/protection-fund | the script that page loads |
 | `ex-block` | 117 | 0 | 0 | 0 | 0 | 2026-09-23 | https://block.xyz/proof-of-reserves | the proof archive that page links |
 
 ### Exchange publications considered and not used
