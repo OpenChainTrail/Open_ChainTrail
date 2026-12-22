@@ -36,7 +36,7 @@ export function listingLine(f: FreezeView): string | null {
   const where = l.tx_hash ? `in transaction ${shortId(l.tx_hash)} (${block})` : `in ${block}`;
   if (f.listing_checked === false)
     return `When it was put on the list is not given: ${f.source} places the listing ${where}${when}, and ${f.checked_by ?? "the second source"} does not confirm it there.`;
-  // Not asked, or it could not answer: said so, never shown as checked (audit DC-2).
+  // Not asked, or it could not answer: said so, never shown as checked.
   const confirmed =
     f.listing_checked === true && f.checked_by ? `, confirmed by ${f.checked_by}` : " (not checked by a second source)";
   return `Put on the list ${where}${when}${confirmed}. An address can be taken off and put back: this is one listing, not necessarily the latest.`;

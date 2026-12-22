@@ -585,7 +585,7 @@ async fn a_fallback_s_transaction_is_not_kept_under_the_first_source() {
 }
 
 /// An address's facts a fallback answered are named as its and never kept, so a cached summary
-/// is always the first source's (audit LA-5: "Verify facts" excludes the source that answered).
+/// is always the first source's ("Verify facts" excludes the source that answered).
 #[tokio::test]
 async fn a_fallback_s_address_facts_are_named_and_not_kept() {
     let both = |first_down: bool| {

@@ -35,7 +35,7 @@ pub const MIN_TOKEN_CHARS: usize = 8;
 /// The longest one (it travels in a header and in the page's address).
 const MAX_TOKEN_CHARS: usize = 256;
 /// How long a connection may take to send a request's headers. One that sends part of them and
-/// stops is closed (review 5, security p1); an idle connection kept open between requests is
+/// stops is closed; an idle connection kept open between requests is
 /// closed after it too. A request whose headers have arrived may then run as long as it needs.
 const HEADER_READ_TIMEOUT: Duration = Duration::from_secs(15);
 /// Names a running trace so the page can ask for its progress or stop it.
@@ -95,8 +95,7 @@ impl Drop for Registration<'_> {
 impl<'a> Registration<'a> {
     /// A trace (or a facts check) under the short id the page sent with it (letters, digits,
     /// dashes), so the page can ask for its progress or stop it. A Stop that arrived before
-    /// this request is honoured. One place for the three commands that run long (review 5,
-    /// security p6: the same code was written three times).
+    /// this request is honoured. One place for the three commands that run long.
     fn new(state: &'a AppState, headers: &HeaderMap) -> Self {
         let id = headers
             .get(TRACE_ID_HEADER)
@@ -232,7 +231,7 @@ pub fn router(service: AppService, token: String, ui_dir: Option<PathBuf>) -> Ro
         }
         None => api,
     };
-    // The Host is checked first, for the page's own files too (review 5, security p2 and p3):
+    // The Host is checked first, for the page's own files too:
     // a page on another site that rebinds its name to 127.0.0.1 gets nothing, not even an
     // answer that tells a right token from a wrong one.
     app.layer(axum::middleware::from_fn(this_computer_only))
@@ -807,8 +806,8 @@ mod tests {
         out[9..12].parse().unwrap()
     }
 
-    /// The Host is checked before the token and for the page's own files (review 5, security
-    /// p2, p3): a page that rebinds its name to 127.0.0.1 cannot tell a right token from a
+    /// The Host is checked before the token and for the page's own files:
+    /// a page that rebinds its name to 127.0.0.1 cannot tell a right token from a
     /// wrong one, nor fetch the page.
     #[tokio::test]
     async fn a_foreign_host_is_refused_before_the_token_and_for_the_page() {
@@ -928,8 +927,8 @@ mod tests {
         assert!(e.message.len() < 260, "{} bytes", e.message.len());
     }
 
-    /// A connection that sends half a request's headers and stops is closed (review 5,
-    /// security p1: it was held open with no limit); one that sends its request is answered.
+    /// A connection that sends half a request's headers and stops is closed
+    /// (before: it was held open with no limit); one that sends its request is answered.
     #[tokio::test]
     async fn half_sent_headers_are_not_waited_for() {
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -1033,7 +1032,7 @@ mod tests {
     }
 
     /// Without the token no body is read: the refusal comes before a single byte of a large
-    /// body is sent, for every command (review 4, security M1: unauthenticated 200 MB posts
+    /// body is sent, for every command (before: unauthenticated 200 MB posts
     /// were read whole). With it, only the two commands that send a whole result may send
     /// a large one.
     #[tokio::test]

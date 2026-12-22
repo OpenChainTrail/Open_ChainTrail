@@ -6,7 +6,8 @@
 import { paysIntoAt, paysIntoNotes } from "../lib/paysInto";
 import { useState } from "react";
 import type { MLead, MNode, Trace } from "../lib/model";
-import { type BackwardSummary, type Lookup, type NextSteps, type PastService, BEHIND_SERVICE_TEXT, THROUGH_SERVICE_TEXT, lookPastResult, nextSteps, pastServiceOf } from "../lib/nextSteps";
+import { useLookShown } from "./AutoLook";
+import { type BackwardSummary, type Lookup, type NextSteps, type PastService, BEHIND_SERVICE_TEXT, LOOK_STEP, THROUGH_SERVICE_TEXT, lookPastResult, nextSteps, pastServiceOf } from "../lib/nextSteps";
 import { type Route, href, parseRoute } from "../lib/route";
 import { nextTrace } from "./DetailsPanel";
 
@@ -63,7 +64,8 @@ export function NextStepsBlock({
 }) {
   const n = nextSteps(trace, lead, pastService());
   const paysInto = pastService() === null ? paysIntoAt(paysIntoNotes(trace), trace.leads.indexOf(lead)) : null;
-  const look = lookShown ? null : lookPastRoute(trace, node, lead);
+  const lookMade = useLookShown(trace);
+  const look = lookShown || lookMade ? null : lookPastRoute(trace, node, lead);
   return (
     <section className="next-steps" aria-label="What you can do now">
       <h3>What you can do now</h3>
@@ -71,7 +73,7 @@ export function NextStepsBlock({
       {/* ADR-0100: this busy wallet is possibly an address at a named exchange (inferred, Low). */}
       {paysInto && <p className="small pays-into-line">{paysInto.short}</p>}
       <ol>
-        {n.steps.map((s) => (
+        {n.steps.filter((s) => s !== LOOK_STEP || !lookMade).map((s) => (
           <li key={s}>{s}</li>
         ))}
       </ol>

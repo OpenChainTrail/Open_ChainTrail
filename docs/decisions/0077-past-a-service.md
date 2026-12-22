@@ -122,3 +122,7 @@ request to the wrong company.
    about its own deposit, never as the holder of the address before it.
 
 No rule of the engine changed. Tests: `lib/nextSteps.test.ts`, `lib/autoLook.test.ts`.
+
+## Addendum (2026-12-22): the look in the reports
+What the look one step past a sweep found is printed in the short and the full report, under the answer and marked
+as its own short trace. It was on the screen only, so the page handed over said less than the page read.

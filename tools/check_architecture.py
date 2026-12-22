@@ -6,10 +6,13 @@
   app/ui/src/lib/boardView.ts, between <!-- tabs:standard --> and <!-- /tabs --> (and the same
   for standard-more, the Standard level's "More views", and advanced). `--write` rewrites them;
   without it a difference fails.
+- Every relative link and #anchor of the documents leads to a file and a heading that exist.
+- README.md and docs/ROADMAP.md stay short enough to be read.
 """
 import pathlib
 import re
 import sys
+import urllib.parse
 
 root = pathlib.Path(__file__).resolve().parent.parent
 failed = False
@@ -62,4 +65,78 @@ for rel in DOCS:
             failed = True
 if not failed:
     print(f"tab lists match boardView.ts (Standard: {tabs['standard']}; under More views: {tabs['standard-more']})")
+
+# ---- Links and anchors ----
+
+LINKED = sorted(
+    p
+    for pattern in ("*.md", "docs/**/*.md", ".github/*.md")
+    for p in root.glob(pattern)
+)
+
+
+def prose(text: str) -> str:
+    """The document without its code blocks, code spans and comments, whose brackets are no links."""
+    text = re.sub(r"^(```|~~~).*?^\1", "", text, flags=re.S | re.M)
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.S)
+    return re.sub(r"(`+)(?!`).+?(?<!`)\1(?!`)", "code", text)
+
+
+def anchors(path: pathlib.Path) -> set[str]:
+    """The anchors GitHub gives a document's headings: lower case, punctuation dropped, spaces to
+    dashes, a repeated heading numbered."""
+    text = re.sub(r"^(```|~~~).*?^\1", "", path.read_text(encoding="utf-8"), flags=re.S | re.M)
+    found: set[str] = set()
+    counts: dict[str, int] = {}
+    for m in re.finditer(r"^#{1,6} +(.+?) *#*$", text, re.M):
+        title = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", m.group(1))
+        slug = re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-")
+        seen = counts.get(slug, 0)
+        counts[slug] = seen + 1
+        found.add(f"{slug}-{seen}" if seen else slug)
+    found.update(re.findall(r"""<a +(?:id|name)=["']([^"']+)""", text))
+    return found
+
+
+def broken_links(path: pathlib.Path) -> list[str]:
+    out = []
+    text = prose(path.read_text(encoding="utf-8"))
+    targets = re.findall(r"\]\(\s*<?([^)\s>]+)", text) + re.findall(r"^ {0,3}\[[^\]]+\]:\s*<?([^\s>]+)", text, re.M)
+    for target in targets:
+        if re.match(r"[a-z][a-z0-9+.-]*:|//", target, re.I):
+            continue
+        name, _, anchor = urllib.parse.unquote(target).partition("#")
+        file = (path.parent / name).resolve() if name else path
+        # GitHub's own pages (releases, workflow runs) are reached by leaving the repository.
+        if root != file and root not in file.parents:
+            if not re.search(r"(^|/)\.\./(releases|actions)(/|$)", name):
+                out.append(f"{target} (outside the repository)")
+        elif not file.exists():
+            out.append(f"{target} (no such file)")
+        elif anchor and file.suffix == ".md" and anchor not in anchors(file):
+            out.append(f"{target} (no such heading)")
+    return out
+
+
+links_ok = True
+for path in LINKED:
+    for problem in broken_links(path):
+        print(f"{path.relative_to(root).as_posix()}: broken link {problem}")
+        failed = True
+        links_ok = False
+if links_ok:
+    print(f"every relative link of {len(LINKED)} documents leads somewhere")
+
+# ---- Length ----
+
+# The front page and the list of open work are read whole; what no longer fits belongs in
+# docs/INSTALL.md or another page of docs/, and a finished item in docs/ROADMAP_DONE.md.
+MAX_LINES = {"README.md": 150, "docs/ROADMAP.md": 280}
+for rel, most in MAX_LINES.items():
+    lines = len((root / rel).read_text(encoding="utf-8").splitlines())
+    if lines > most:
+        print(f"{rel} has {lines} lines, at most {most} are allowed: move the detail to another page of docs/")
+        failed = True
+    else:
+        print(f"{rel} has {lines} of at most {most} lines")
 sys.exit(1 if failed else 0)

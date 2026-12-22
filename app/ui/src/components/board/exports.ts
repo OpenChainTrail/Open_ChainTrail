@@ -13,6 +13,7 @@ import { freezeReadingFor } from "../../lib/freezeRead";
 import type { Display } from "../../lib/graph";
 import type { Trace } from "../../lib/model";
 import type { PictureSource } from "../../lib/pictureSource";
+import { lookForReport } from "../../lib/autoLook";
 import { aboutPayment, aboutStart, aboutTrimmed, carryAbout, savedAbout, savedAboutStart, savedCopies, sessionAbout, setSessionAbout } from "../../lib/reportAbout";
 import type { FollowedPart, TraceContext } from "../../lib/report";
 import { boardPictures } from "../../lib/reportPictures";
@@ -105,6 +106,7 @@ export function useExports(o: {
     ...report,
     own: o.own,
     past: report?.past ?? pastService(),
+    look: lookForReport(trace.source.view),
     caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
     annotations: caseCtx?.file.annotations ?? [],
     verification: checked ?? undefined,
@@ -130,6 +132,8 @@ export function useExports(o: {
     aboutMissing: aboutCase !== null && !aboutPayment(about),
     /** The details for page one are kept in a case. */
     inCase: !!aboutCase,
+    /** Saved to a case from this window: they are kept there too. */
+    savedCopy: savedCopies(aboutKey).length > 0,
     keepAbout,
     aboutOpen,
     setAboutOpen,
@@ -185,6 +189,7 @@ export function useExports(o: {
             {
               ...report,
               past: report?.past ?? pastService(),
+    look: lookForReport(trace.source.view),
               caseNotes: report?.caseTitle ? caseCtx?.file.notes : undefined,
               annotations: caseCtx?.file.annotations ?? [],
               about,

@@ -371,16 +371,27 @@ fn arrival(l: &Value, d: &BridgeDeposit, all: &[&Value]) -> Option<ArrivalRef> {
     }
 }
 
-fn deposit(l: &Value, all: &[&Value]) -> Option<BridgeDeposit> {
-    let t = topics(l);
-    let sig = t.first()?.to_ascii_lowercase();
-    let contract = Address::parse(Chain::Ethereum, l["address"].as_str()?).ok()?;
-    let index = u32::try_from(hex_u64(&l["logIndex"])?).ok()?;
-    let d = |protocol, depositor, recipient: Address, token, remote_token, amount| {
+/// The log a deposit is read from: its number in the receipt and the contract that emitted it.
+struct Event<'a> {
+    index: u32,
+    contract: &'a Address,
+}
+
+impl Event<'_> {
+    /// A deposit this event records, with nothing beyond what every bridge's event states.
+    fn deposit(
+        &self,
+        protocol: BridgeProtocol,
+        depositor: Address,
+        recipient: Address,
+        token: Option<Address>,
+        remote_token: Option<String>,
+        amount: u128,
+    ) -> Option<BridgeDeposit> {
         Some(BridgeDeposit {
-            index,
+            index: self.index,
             protocol,
-            contract: contract.clone(),
+            contract: self.contract.clone(),
             relay: None,
             depositor: Some(depositor),
             recipient: hex_address(&recipient),
@@ -394,13 +405,62 @@ fn deposit(l: &Value, all: &[&Value]) -> Option<BridgeDeposit> {
             swap: None,
             wormhole: None,
         })
+    }
+}
+
+fn deposit(l: &Value, all: &[&Value]) -> Option<BridgeDeposit> {
+    let t = topics(l);
+    let sig = t.first()?.to_ascii_lowercase();
+    let contract = Address::parse(Chain::Ethereum, l["address"].as_str()?).ok()?;
+    let index = u32::try_from(hex_u64(&l["logIndex"])?).ok()?;
+    let event = Event {
+        index,
+        contract: &contract,
     };
     match sig.as_str() {
+        OP_ETH_DEPOSIT | OP_ERC20_DEPOSIT | OP_TX_DEPOSITED => op_stack(l, &t, &sig, &event),
+        ARB_DEPOSIT if t.len() == 4 => {
+            let w = words(l)?;
+            (w.len() == 2).then_some(())?;
+            event.deposit(
+                BridgeProtocol::Arbitrum,
+                word_address(Chain::Ethereum, t[1])?,
+                word_address(Chain::Ethereum, t[2])?,
+                Some(word_address(Chain::Ethereum, &w[0])?),
+                None,
+                word_u128(&w[1])?,
+            )
+        }
+        ARB_INBOX_MESSAGE if t.len() == 2 => arbitrum_eth(l, &t, &contract, index, all),
+        POLYGON_LOCKED_ETHER | POLYGON_LOCKED_ERC20 => polygon_pos(l, &t, &sig, &event),
+        SCROLL_DEPOSIT_ETH | SCROLL_DEPOSIT_ERC20 => scroll(l, &t, &sig, &event),
+        LINEA_MESSAGE_SENT | LINEA_BRIDGING_V2 | LINEA_BRIDGING_V1 => linea(l, &t, &sig, &event),
+        STARKGATE_DEPOSIT if t.len() == 4 => starkgate(l, &t, &event),
+        RONIN_DEPOSIT if t.len() == 1 => ronin(l, &contract, index, all),
+        zksync::ZK_BASE_DEPOSIT | zksync::ZK_BASE_DEPOSIT_V24 => {
+            zksync::base_deposit(l, &contract, index, all)
+        }
+        zksync::ZK_PRIORITY_REQUEST => zksync::priority_deposit(l, all),
+        zksync::ZK_BRIDGE_BURN => zksync::bridge_burn(l, &contract, index, all),
+        zksync::ZK_DEPOSIT_V24 => zksync::deposit_v24(l, &contract, index),
+        zksync::ZK_LEGACY_DEPOSIT => zksync::legacy_deposit(l, &contract, index, all),
+        hop::HOP_SENT_TO_L2 => hop::sent_to_l2(l, &contract, index),
+        hop::HOP_CCTP_SENT => hop::cctp_sent(l, &contract, index, all),
+        synapse::SYNAPSE_DEPOSIT | synapse::SYNAPSE_DEPOSIT_AND_SWAP => {
+            synapse::token_deposit(l, &contract, index)
+        }
+        _ => None,
+    }
+}
+
+/// Deposits into an OP Stack chain: the standard bridge's ether and tokens, and the portal's own.
+fn op_stack(l: &Value, t: &[&str], sig: &str, event: &Event<'_>) -> Option<BridgeDeposit> {
+    match sig {
         OP_ETH_DEPOSIT if t.len() == 3 => {
             let w = words(l)?;
             // amount, offset of extraData, its length, …
             (w.len() >= 3).then_some(())?;
-            d(
+            event.deposit(
                 BridgeProtocol::OpStack,
                 word_address(Chain::Ethereum, t[1])?,
                 word_address(Chain::Ethereum, t[2])?,
@@ -413,7 +473,7 @@ fn deposit(l: &Value, all: &[&Value]) -> Option<BridgeDeposit> {
             let w = words(l)?;
             // to, amount, offset of extraData, its length, …
             (w.len() >= 4).then_some(())?;
-            d(
+            event.deposit(
                 BridgeProtocol::OpStack,
                 word_address(Chain::Ethereum, t[3])?,
                 word_address(Chain::Ethereum, &w[0])?,
@@ -444,7 +504,7 @@ fn deposit(l: &Value, all: &[&Value]) -> Option<BridgeDeposit> {
             if mint != value || value == 0 || creation {
                 return None;
             }
-            d(
+            event.deposit(
                 BridgeProtocol::OpStack,
                 word_address(Chain::Ethereum, t[1])?,
                 to,
@@ -453,23 +513,17 @@ fn deposit(l: &Value, all: &[&Value]) -> Option<BridgeDeposit> {
                 value,
             )
         }
-        ARB_DEPOSIT if t.len() == 4 => {
-            let w = words(l)?;
-            (w.len() == 2).then_some(())?;
-            d(
-                BridgeProtocol::Arbitrum,
-                word_address(Chain::Ethereum, t[1])?,
-                word_address(Chain::Ethereum, t[2])?,
-                Some(word_address(Chain::Ethereum, &w[0])?),
-                None,
-                word_u128(&w[1])?,
-            )
-        }
-        ARB_INBOX_MESSAGE if t.len() == 2 => arbitrum_eth(l, &t, &contract, index, all),
+        _ => None,
+    }
+}
+
+/// Deposits into Polygon PoS: ether and tokens locked by its predicates.
+fn polygon_pos(l: &Value, t: &[&str], sig: &str, event: &Event<'_>) -> Option<BridgeDeposit> {
+    match sig {
         POLYGON_LOCKED_ETHER if t.len() == 3 => {
             let w = words(l)?;
             (w.len() == 1).then_some(())?;
-            d(
+            event.deposit(
                 BridgeProtocol::PolygonPos,
                 word_address(Chain::Ethereum, t[1])?,
                 word_address(Chain::Ethereum, t[2])?,
@@ -481,7 +535,7 @@ fn deposit(l: &Value, all: &[&Value]) -> Option<BridgeDeposit> {
         POLYGON_LOCKED_ERC20 if t.len() == 4 => {
             let w = words(l)?;
             (w.len() == 1).then_some(())?;
-            d(
+            event.deposit(
                 BridgeProtocol::PolygonPos,
                 word_address(Chain::Ethereum, t[1])?,
                 word_address(Chain::Ethereum, t[2])?,
@@ -490,11 +544,18 @@ fn deposit(l: &Value, all: &[&Value]) -> Option<BridgeDeposit> {
                 word_u128(&w[0])?,
             )
         }
+        _ => None,
+    }
+}
+
+/// Deposits into Scroll by its gateways: ether and tokens.
+fn scroll(l: &Value, t: &[&str], sig: &str, event: &Event<'_>) -> Option<BridgeDeposit> {
+    match sig {
         SCROLL_DEPOSIT_ETH if t.len() == 3 => {
             let w = words(l)?;
             // amount, offset of data, its length, …
             (w.len() >= 3).then_some(())?;
-            let mut x = d(
+            let mut x = event.deposit(
                 BridgeProtocol::Scroll,
                 word_address(Chain::Ethereum, t[1])?,
                 word_address(Chain::Ethereum, t[2])?,
@@ -511,7 +572,7 @@ fn deposit(l: &Value, all: &[&Value]) -> Option<BridgeDeposit> {
             let w = words(l)?;
             // to, amount, offset of data, its length, …
             (w.len() >= 4).then_some(())?;
-            d(
+            event.deposit(
                 BridgeProtocol::Scroll,
                 word_address(Chain::Ethereum, t[3])?,
                 word_address(Chain::Ethereum, &w[0])?,
@@ -520,6 +581,13 @@ fn deposit(l: &Value, all: &[&Value]) -> Option<BridgeDeposit> {
                 word_u128(&w[1])?,
             )
         }
+        _ => None,
+    }
+}
+
+/// Deposits into Linea: ether by a message, tokens by its token bridge's two versions.
+fn linea(l: &Value, t: &[&str], sig: &str, event: &Event<'_>) -> Option<BridgeDeposit> {
+    match sig {
         LINEA_MESSAGE_SENT if t.len() == 4 => {
             // fee, value, nonce, offset of calldata, its length, …: ether for `_to` only when
             // the message carries some and calls nothing (the token bridge's messages carry
@@ -531,7 +599,7 @@ fn deposit(l: &Value, all: &[&Value]) -> Option<BridgeDeposit> {
             if value == 0 || !dynamic_bytes(&data, 3)?.is_empty() {
                 return None;
             }
-            let mut x = d(
+            let mut x = event.deposit(
                 BridgeProtocol::Linea,
                 word_address(Chain::Ethereum, t[1])?,
                 word_address(Chain::Ethereum, t[2])?,
@@ -545,7 +613,7 @@ fn deposit(l: &Value, all: &[&Value]) -> Option<BridgeDeposit> {
         LINEA_BRIDGING_V2 if t.len() == 4 => {
             let w = words(l)?;
             (w.len() == 1).then_some(())?;
-            d(
+            event.deposit(
                 BridgeProtocol::Linea,
                 word_address(Chain::Ethereum, t[1])?,
                 word_address(Chain::Ethereum, t[2])?,
@@ -557,7 +625,7 @@ fn deposit(l: &Value, all: &[&Value]) -> Option<BridgeDeposit> {
         LINEA_BRIDGING_V1 if t.len() == 4 => {
             let w = words(l)?;
             (w.len() == 1).then_some(())?;
-            d(
+            event.deposit(
                 BridgeProtocol::Linea,
                 word_address(Chain::Ethereum, t[1])?,
                 word_address(Chain::Ethereum, &w[0])?,
@@ -566,52 +634,41 @@ fn deposit(l: &Value, all: &[&Value]) -> Option<BridgeDeposit> {
                 word_u128(t[3])?,
             )
         }
-        STARKGATE_DEPOSIT if t.len() == 4 => {
-            // amount, nonce, fee. Ether is named by StarkGate's constant and its fee is paid
-            // with it; a token's fee is paid in ether, apart from the token.
-            let w = words(l)?;
-            (w.len() == 3).then_some(())?;
-            let token = word_address(Chain::Ethereum, t[2])?;
-            let ether = hex_address(&token) == STARKGATE_ETH;
-            let recipient = t[3].to_ascii_lowercase();
-            (recipient.len() == 66 && recipient.starts_with("0x")).then_some(())?;
-            let fee = word_u128(&w[2])?;
-            Some(BridgeDeposit {
-                index,
-                protocol: BridgeProtocol::Starknet,
-                contract: contract.clone(),
-                relay: None,
-                depositor: Some(word_address(Chain::Ethereum, t[1])?),
-                recipient,
-                token: (!ether).then_some(token),
-                remote_token: None,
-                amount: word_u128(&w[0])?,
-                fee: DepositFee {
-                    stated: (ether && fee > 0).then_some(fee),
-                    ..DepositFee::default()
-                },
-                arrival: None,
-                to_chain: None,
-                withdrawal: None,
-                swap: None,
-                wormhole: None,
-            })
-        }
-        RONIN_DEPOSIT if t.len() == 1 => ronin(l, &contract, index, all),
-        zksync::ZK_BASE_DEPOSIT | zksync::ZK_BASE_DEPOSIT_V24 => {
-            zksync::base_deposit(l, &contract, index, all)
-        }
-        zksync::ZK_PRIORITY_REQUEST => zksync::priority_deposit(l, all),
-        zksync::ZK_BRIDGE_BURN => zksync::bridge_burn(l, &contract, index, all),
-        zksync::ZK_DEPOSIT_V24 => zksync::deposit_v24(l, &contract, index),
-        zksync::ZK_LEGACY_DEPOSIT => zksync::legacy_deposit(l, &contract, index, all),
-        hop::HOP_SENT_TO_L2 => hop::sent_to_l2(l, &contract, index),
-        hop::HOP_CCTP_SENT => hop::cctp_sent(l, &contract, index, all),
-        synapse::SYNAPSE_DEPOSIT | synapse::SYNAPSE_DEPOSIT_AND_SWAP => {
-            synapse::token_deposit(l, &contract, index)
-        }
         _ => None,
     }
+}
+
+/// A deposit into Starknet by a StarkGate bridge.
+fn starkgate(l: &Value, t: &[&str], event: &Event<'_>) -> Option<BridgeDeposit> {
+    // amount, nonce, fee. Ether is named by StarkGate's constant and its fee is paid
+    // with it; a token's fee is paid in ether, apart from the token.
+    let w = words(l)?;
+    (w.len() == 3).then_some(())?;
+    let token = word_address(Chain::Ethereum, t[2])?;
+    let ether = hex_address(&token) == STARKGATE_ETH;
+    let recipient = t[3].to_ascii_lowercase();
+    (recipient.len() == 66 && recipient.starts_with("0x")).then_some(())?;
+    let fee = word_u128(&w[2])?;
+    Some(BridgeDeposit {
+        index: event.index,
+        protocol: BridgeProtocol::Starknet,
+        contract: event.contract.clone(),
+        relay: None,
+        depositor: Some(word_address(Chain::Ethereum, t[1])?),
+        recipient,
+        token: (!ether).then_some(token),
+        remote_token: None,
+        amount: word_u128(&w[0])?,
+        fee: DepositFee {
+            stated: (ether && fee > 0).then_some(fee),
+            ..DepositFee::default()
+        },
+        arrival: None,
+        to_chain: None,
+        withdrawal: None,
+        swap: None,
+        wormhole: None,
+    })
 }
 
 /// A Ronin deposit: the receipt (receipt hash, id, kind, mainchain owner, ronin owner, token

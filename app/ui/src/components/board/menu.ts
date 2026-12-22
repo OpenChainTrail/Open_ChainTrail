@@ -9,7 +9,7 @@ import { formatInt } from "../../lib/format";
 import { type Display, isGroupId, nodeForLead } from "../../lib/graph";
 import { annotationOf } from "../../lib/cases";
 import { addressHref, type MNode, type Trace } from "../../lib/model";
-import { type MenuItem, pointMenu } from "../../lib/pointMenu";
+import { type MenuItem, type PointAction, pointMenu } from "../../lib/pointMenu";
 import { href } from "../../lib/route";
 import { MARK_WORDS, type Workspace, type WorkspaceChange, onwardOf, routesThrough } from "../../lib/workspace";
 import type { CaseCtx } from "../CaseNotes";
@@ -18,7 +18,7 @@ import type { Follows } from "../Follows";
 import type { GraphControls, Selection } from "../GraphCanvas";
 
 /** Where a point's menu was asked for: the point, the place in the window, and the view. */
-export type MenuAt = { id: string; at: { x: number; y: number }; in: "graph" | "space" };
+export type MenuAt = { id: string; at: { x: number; y: number }; in: "graph" | "space"; on?: PointAction };
 
 export function usePointMenu({
   trace,
@@ -192,5 +192,27 @@ export function usePointMenu({
         break;
     }
   };
-  return { menu, open, pick, close: () => setMenu(null) };
+  /** The drawn points whose trace can be followed on this board, as their menus have it. */
+  const followable = fl.full
+    ? []
+    : bt.graph.nodes.flatMap((n) => {
+        if (!n.lead || display.nodeOf.get(n.id) !== n.id || fl.at(n.id) !== null) return [];
+        const o = own(n.id);
+        const lead = o?.node?.lead ? o.t.leads[o.node.lead.index] : undefined;
+        const next = o?.node && lead ? nextTrace(o.t, o.node, lead) : null;
+        return next && isFollowRoute(next.route) ? [n.id] : [];
+      });
+  return {
+    menu,
+    open,
+    pick,
+    close: () => setMenu(null),
+    /** What a point of the graph offers now, for its bar and its +. */
+    actions: (id: string) => menuFor({ id, at: { x: 0, y: 0 }, in: "graph" }),
+    act: (id: string, item: MenuItem) => {
+      const m: MenuAt = { id, at: { x: 0, y: 0 }, in: "graph" };
+      pick({ ...m, ...menuFor(m) }, item);
+    },
+    followable,
+  };
 }

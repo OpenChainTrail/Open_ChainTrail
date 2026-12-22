@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Checks that the fact checker stays apart from the reader whose work it checks (ADR-0015).
+
+crates/ct-verify/src may name only the items of `ct_providers` in ALLOWED: how a request is sent and
+what can go wrong with it, never a parser, a decoder or a reader. An item that parses an answer would
+let one mistake pass on both sides.
+
+(How long a function may be is clippy's `too_many_lines`, its threshold in clippy.toml.)
+
+Run from anywhere: python3 -B tools/check_code_shape.py"""
+
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CHECKER = ROOT / "crates" / "ct-verify" / "src"
+
+# Each with its reason. Add one only if it reads nothing out of a source's answer about the chain.
+ALLOWED = {
+    # The shared HTTP client: pacing, retries, the proxy, the list of requests sent.
+    "HttpClient",
+    "Transport",
+    "RequestList",
+    # What can go wrong with a request.
+    "ProviderError",
+    "Result",
+    # The name of the source an answer came from, so a source never checks itself.
+    "TRONGRID_HOST",
+    # Signing in to Blockstream's keyed host (the accuracy gate): the same requests, with a token.
+    "blockstream::BLOCKSTREAM_ENTERPRISE_BASE",
+    "blockstream::BlockstreamKeyed",
+    "blockstream::blockstream_key_from_env",
+}
+
+# A comment or a literal: what they say names nothing. A raw string before a plain one, a
+# character before a lifetime (which stays).
+SKIPPED = re.compile(
+    r"""//[^\n]*|/\*.*?\*/|\bb?r(?P<h>\#*)".*?"(?P=h)|b?"(?:\\.|[^"\\])*"|b?'(?:\\[^\n]+?|[^\\'\n])'""",
+    re.S,
+)
+
+
+def code_only(text):
+    """`text` with comments and literals blanked, its lines kept."""
+    return SKIPPED.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), text)
+
+
+def expand(path):
+    """The items a path names, its braces opened: `a::{b, c::{d, self}}` is a::b, a::c::d, a::c."""
+    head, brace, rest = path.partition("{")
+    if not brace:
+        name = re.sub(r"\s+as\s+\w+$", "", path.strip())
+        return [re.sub(r"(::|^)self$", "", name)] if name else []
+    inner = rest[: rest.rindex("}")]
+    parts, depth, part = [], 0, ""
+    for c in inner:
+        depth += (c == "{") - (c == "}")
+        if c == "," and depth == 0:
+            parts.append(part)
+            part = ""
+        else:
+            part += c
+    return [item for p in parts + [part] if p.strip() for item in expand(head.strip() + p.strip())]
+
+
+def named(text):
+    """(line, item) of everything `text` names in ct_providers; the crate itself is ''."""
+    code = code_only(text)
+    found = []
+    for m in re.finditer(r"\bct_providers\b", code):
+        line = code.count("\n", 0, m.start()) + 1
+        rest = code[m.end():]
+        sep = re.match(r"\s*::\s*", rest)
+        if not sep:
+            found.append((line, ""))
+            continue
+        rest = rest[sep.end():]
+        one = re.match(r"(?:\w+\s*::\s*)*(?:\w+|\*|(?=\{))", rest)
+        path = re.sub(r"\s", "", one.group(0)) if one else ""
+        rest = rest[one.end():] if one else rest
+        if rest.startswith("{"):
+            depth, end = 0, 0
+            for end, c in enumerate(rest):
+                depth += (c == "{") - (c == "}")
+                if depth == 0:
+                    break
+            path += rest[: end + 1]
+        found.extend((line, item) for item in expand(path))
+    return found
+
+
+def refused(text):
+    """What `text` names in ct_providers that the checker may not. A variant or method of an allowed
+    item (`ProviderError::NotHeld`) is that item's."""
+    def ok(item):
+        parts = item.split("::")
+        return any("::".join(parts[:n]) in ALLOWED for n in range(1, len(parts) + 1))
+
+    return [(line, item) for line, item in named(text) if not ok(item)]
+
+
+def main():
+    files = sorted(CHECKER.rglob("*.rs"))
+    if not files:
+        sys.exit(f"no Rust files under {CHECKER}")
+    bad = 0
+    for f in files:
+        for line, item in refused(f.read_text(encoding="utf-8")):
+            what = f"ct_providers::{item}" if item else "the crate ct_providers itself"
+            print(f"{f.relative_to(ROOT)}:{line}: the fact checker names {what}")
+            bad += 1
+    if bad:
+        sys.exit(
+            "The fact checker reads and parses for itself (ADR-0015). Write the reading again in ct-verify, "
+            "or, for an item that parses nothing, add it to ALLOWED in tools/check_code_shape.py with its reason."
+        )
+    print(f"the fact checker names only the {len(ALLOWED)} allowed items of ct_providers ({len(files)} files)")
+
+
+if __name__ == "__main__":
+    main()

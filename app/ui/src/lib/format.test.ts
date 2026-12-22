@@ -243,7 +243,7 @@ describe("distinctShortIds", () => {
   const a = "0x1234aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabcd";
   const b = "0x1234bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbabcd";
   const c = "0x9999cccccccccccccccccccccccccccccccc0000";
-  it("keeps the short form when no two labels would read the same (audit NUM-7)", () => {
+  it("keeps the short form when no two labels would read the same", () => {
     const m = distinctShortIds([
       { key: "x", id: a, group: "Likely service" },
       { key: "y", id: c, group: "Likely service" },

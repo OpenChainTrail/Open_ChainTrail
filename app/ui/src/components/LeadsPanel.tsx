@@ -62,7 +62,7 @@ function LeadRow({
   selected: boolean;
   /** The one row of the list reachable with Tab (arrow keys move within the list). */
   tabbable: boolean;
-  onSelect: (i: number) => void;
+  onSelect: (i: number, moving?: boolean) => void;
   /** Standing for this many leads at one address (the amount is their total). */
   count?: number;
 }) {
@@ -90,14 +90,14 @@ function LeadRow({
       role="option"
       {...dragProps(leadDragged(trace.chain, lead, index, savedTrace))}
       aria-selected={selected}
-      // Named by what it shows (review 5, m5: an aria-label read differently from the row's
+      // Named by what it shows (before: an aria-label read differently from the row's
       // words fails people using voice control): the name, the amount and share, and the marks
       // (kind, confidence, how it is known) all stand in the row as words.
       data-lead={index}
       tabIndex={tabbable ? 0 : -1}
       onClick={() => onSelect(index)}
       onKeyDown={(e) => {
-        // A row holds no control (audit A11Y-2); keys from anything inside are left alone.
+        // A row holds no control; keys from anything inside are left alone.
         if (e.target !== e.currentTarget) return;
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
@@ -193,7 +193,7 @@ function LeadRow({
               </div>
             )}
             {/* "Continue on …" is in the lead's details, not in the row: a link inside an option
-                is not allowed in a listbox (audit A11Y-2). */}
+                is not allowed in a listbox. */}
           </div>
         );
       })}
@@ -250,7 +250,7 @@ function LeadList({
   groups: LeadGroup<MLead, bigint>[];
   label: string;
   selectedLead: number | null;
-  onSelect: (i: number) => void;
+  onSelect: (i: number, moving?: boolean) => void;
   onClear?: () => void;
   style?: CSSProperties;
 }) {
@@ -281,7 +281,7 @@ function LeadList({
         }
         // The group row stands for its largest member; the members open under it while the
         // group's row or one of them is chosen. No button in the list: only options belong in a
-        // listbox (audit A11Y-2).
+        // listbox.
         const head = g.members.reduce((a, b) => (b.lead.equiv > a.lead.equiv ? b : a));
         const equiv = g.members.reduce((s, x) => s + x.lead.equiv, 0n);
         const expanded = g.members.some((x) => x.index === selectedLead);
@@ -350,7 +350,8 @@ function outcomeColour(t: Trace, o: Outcome): string {
     case "origin":
       return t.chain === "bitcoin" ? "var(--n-mining)" : "var(--n-origin)";
     case "flagged":
-    case "service": {
+    case "service":
+    case "contract": {
       const cats = new Set(o.leads.map((i) => t.leads[i]!.category ?? "unknown_service"));
       return cats.size === 1 ? categoryColor([...cats][0]!) : categoryColor(o.group === "flagged" ? "scam" : "unknown_service");
     }
@@ -543,7 +544,7 @@ function SmallBranches({ trace }: { trace: Trace }) {
   const listed = inSeedAsset.reduce((s, b) => s + b.amount, 0n);
   return (
     // The list is drawn once opened: a large trace has hundreds of small branches, each a
-    // link, and none of them is any use folded away (review 5: 356 clickable things).
+    // link, and none of them is any use folded away (356 clickable things).
     <details className="small-branches" onToggle={(e) => setOpened((o) => o || e.currentTarget.open)}>
       <summary className="small">
         {inSeedAsset.length === list.length && listed < trace.belowThreshold
@@ -600,7 +601,7 @@ function SmallBranches({ trace }: { trace: Trace }) {
 const SMALL_BRANCHES_WARN_BP = 500;
 
 /** Arrow keys, Home and End move through a list of leads and select (one Tab stop). */
-function listKeys(onSelect: (i: number) => void, onClear?: () => void) {
+function listKeys(onSelect: (i: number, moving?: boolean) => void, onClear?: () => void) {
   return (e: KeyboardEvent<HTMLUListElement>) => {
     if (e.key === "Escape" && onClear) {
       e.preventDefault();
@@ -615,7 +616,7 @@ function listKeys(onSelect: (i: number) => void, onClear?: () => void) {
     e.preventDefault();
     const next = items[Math.max(0, Math.min(items.length - 1, to))]!;
     next.focus();
-    onSelect(Number(next.dataset.lead));
+    onSelect(Number(next.dataset.lead), true);
   };
 }
 
@@ -700,7 +701,8 @@ export function LeadsPanel({
 }: {
   trace: Trace;
   selectedLead: number | null;
-  onSelectLead: (i: number) => void;
+  /** `moving`: the arrow keys go through the list; else the lead was pressed. */
+  onSelectLead: (i: number, moving?: boolean) => void;
   /** Esc in the list: no lead selected. */
   onClearLead?: () => void;
   /** Show the start of the trace on the graph. */
@@ -765,7 +767,7 @@ export function LeadsPanel({
     : acct
       ? acct.stats.budget_exhausted || acct.stats.shortfalls > 0 || (acct.stats.unlisted_placed ?? 0) > 0
       : false;
-  // Review 5 (M5, ADR-0067): at the Standard level the accounting and the record of what was
+  // At the Standard level the accounting and the record of what was
   // read are one line until opened (the summary above already gives fees and small branches);
   // the Advanced level lists them as before.
   const advanced = useAdvanced();
@@ -940,7 +942,7 @@ export function LeadsPanel({
       {met.length > 0 && (
         <section aria-label="Labelled addresses the trace met">
           <details className="fold">
-          {/* No button inside the line that opens the fold (review 5, m5): the word's meaning is inside. */}
+          {/* No button inside the line that opens the fold: the word's meaning is inside. */}
           <summary>Labelled addresses the trace met ({met.length})</summary>
           <p className="muted small" style={{ marginBottom: 6 }}>
             Each says where the trace met it. <Term id="passed-through">Passed through</Term>: the trace went on past these. Wallets of

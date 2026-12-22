@@ -16,16 +16,30 @@ export function WhoSees() {
       <h2 id="who-sees">Who sees your lookups</h2>
       <p className="small" style={{ maxWidth: "75ch" }}>
         ChainTrail has no server of its own and sends no usage data anywhere. To read a chain it asks the public
-        services below, and each one sees the addresses and transactions it is asked about and your internet address
-        (or your proxy's, below). A service asked with your own free API key can also tie those requests to your
-        account and shows them in its dashboard. Nothing else is sent: not your cases, notes, findings or labels.
-        Two short lookups start by themselves. When a trace ends at a
-        deposit address that a service empties and no label names, ChainTrail reads one step further, listed with
-        the running work, where you can stop it. And when a forward trace of a token its issuer can freeze is on
-        screen, also a saved or imported one opened again, it reads the address the payment went to once: what it
-        holds now and whether it is frozen. The first goes to the services the trace itself asks; the second also asks
-        the freeze list's second source, listed below under an address page's freeze list.
+        services below. Each one sees the addresses and transactions it is asked about and your internet address (or
+        your proxy's, below), and never your cases, notes, findings or labels.
       </p>
+      <details className="fold">
+        <summary>With your own API key, and the lookups that start by themselves</summary>
+        <div className="small" style={{ maxWidth: "75ch", display: "grid", gap: 8 }}>
+          <p>
+            A service asked with your own free API key can also tie those requests to your account, and shows them in its
+            dashboard.
+          </p>
+          <p>Two short lookups start by themselves:</p>
+          <ul>
+            <li>
+              When a trace ends at a deposit address that a service empties and no label names, ChainTrail reads one step
+              further, from the services the trace itself asks. It is listed with the running work, where you can stop it.
+            </li>
+            <li>
+              When a forward trace of a token its issuer can freeze is on screen, also a saved or imported one opened
+              again, it reads the address the payment went to once: what it holds now and whether it is frozen. This also
+              asks the freeze list's second source, listed below under an address page's freeze list.
+            </li>
+          </ul>
+        </div>
+      </details>
       {AREAS.map((area) => (
         <div key={area} id={privacyAnchor(area)} style={{ display: "grid", gap: 4 }}>
           <h3>{AREA_NAMES[area]}</h3>
@@ -104,7 +118,7 @@ export function ProxySection({ settings, onSaved }: { settings: SettingsView | n
               it meanwhile. Close ChainTrail and open it again to go on.
             </strong>
           ) : settings.proxy_unusable ? (
-            // Never "connects directly": a proxy that cannot be used stops every request (audit SEC-2).
+            // Never "connects directly": a proxy that cannot be used stops every request.
             <>Nothing is sent: the proxy in Settings cannot be used.</>
           ) : inUse ? (
             <>

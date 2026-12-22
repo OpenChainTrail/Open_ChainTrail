@@ -7,7 +7,8 @@
 // route" lights its routes from the start; "Show only its routes" keeps only those; a pin stays;
 // the marks and a point put somewhere are kept on reload; Find takes an amount; the 3D view shows
 // the same marks, leaves out what is hidden and opens the same menu on a right-click; a long press
-// opens the menu on a touch screen, in both views. Run after `npm run build`:  npm run e2e
+// opens the menu on a touch screen, in both views, and a tap shows the point's bar there. The bar has
+// the menu's own actions, stands clear of its point, moves with it and is reached by the Tab key. Run after `npm run build`:  npm run e2e
 
 import { spawn } from "node:child_process";
 import { dirname, join } from "node:path";
@@ -120,6 +121,77 @@ try {
   );
   check(await menu.locator("[role^=menuitem]").first().evaluate((e) => e === document.activeElement), "the first item has the focus");
   check(/^What to do with /.test((await menu.getAttribute("aria-label")) ?? ""), "the menu is named for the point");
+
+  // ---- The bar beside a point: its menu's first actions, without a right-click -----------------------
+  const menuActions = await menu.locator("[data-action]").evaluateAll((els) => els.map((e) => [e.dataset.action, (e.textContent ?? "").trim()]));
+  await page.keyboard.press("Escape");
+  const bar = page.getByRole("toolbar", { name: /^What to do with / });
+  const graphTop = await page.locator(".canvas").boundingBox();
+  await page.mouse.move(graphTop.x + 4, graphTop.y + 4);
+  await page.locator(".canvas").focus();
+  await page.keyboard.press("Escape");
+  const still = await at(target.id);
+  await page.waitForTimeout(500);
+  check((await bar.count()) === 0, "with nothing chosen or pointed at there is no bar");
+  await page.mouse.move(still.x, still.y);
+  await bar.waitFor({ timeout: 3000 });
+  await page.waitForTimeout(300);
+  const barActions = await bar.locator("[data-action]").evaluateAll((els) => els.map((e) => [e.dataset.action, e.getAttribute("aria-label") ?? ""]));
+  check(
+    barActions.length >= 4 &&
+      barActions.every(([a, name]) => a === "more" || menuActions.some(([m, words]) => m === a && (a === "mark" || words === name))),
+    `pointing at a point shows its menu's main actions, by the menu's own names (${barActions.map(([a]) => a).join(", ")})`,
+  );
+  const covered = () =>
+    page.evaluate(() => {
+      const el = document.querySelector(".point-bar");
+      const cy = window.__chaintrailCy;
+      const c = cy.container().getBoundingClientRect();
+      const b = el.getBoundingClientRect();
+      const n = cy.getElementById(el.dataset.id);
+      const own = n.renderedBoundingBox({ includeLabels: true, includeOverlays: false });
+      const w = Math.min(b.right - c.left, own.x2) - Math.max(b.left - c.left, own.x1);
+      const h = Math.min(b.bottom - c.top, own.y2) - Math.max(b.top - c.top, own.y1);
+      // How far it is from the point with its name (w and h are negative where they do not meet).
+      return { on: w > 1 && h > 1, away: Math.round(Math.max(-w, -h)), left: b.left, top: b.top, inside: b.left >= c.left && b.right <= c.right && b.top >= c.top && b.bottom <= c.bottom };
+    });
+  const stands = await covered();
+  check(!stands.on && stands.inside, "it stands beside the point, over neither it nor its name, inside the graph");
+  await page.mouse.click(still.x, still.y);
+  await settled();
+  await page.waitForTimeout(300);
+  const beforePan = await covered();
+  await page.evaluate(() => window.__chaintrailCy.panBy({ x: -60, y: 30 }));
+  await page.waitForTimeout(300);
+  const afterPan = await covered();
+  check(
+    !afterPan.on && afterPan.inside && afterPan.away <= 34 && Math.hypot(afterPan.left - beforePan.left, afterPan.top - beforePan.top) > 20,
+    `it goes with its point when the graph is moved (${afterPan.away} pixels from it)`,
+  );
+  // The keyboard: one stop after the graph, arrows between its buttons, Escape back.
+  await page.locator(".canvas").focus();
+  await page.keyboard.press("Tab");
+  check(await bar.evaluate((e) => e.contains(document.activeElement)), "the Tab key goes from the graph to the chosen point's bar");
+  await page.keyboard.press("End");
+  check(await page.evaluate(() => document.activeElement?.dataset.action === "more"), "the arrows, Home and End move through it");
+  await page.keyboard.press("Enter");
+  await menu.waitFor({ timeout: 3000 });
+  check(true, "More opens the point's whole menu");
+  await page.keyboard.press("Escape");
+  await page.locator('.point-bar [data-action="mark"]').focus();
+  await page.keyboard.press("Escape");
+  check(await page.evaluate(() => document.activeElement?.classList.contains("canvas")), "Escape in the bar goes back to the graph");
+  // A small + on every point whose trace can be followed further, and on no other.
+  const plus = await page.evaluate(() => [...document.querySelectorAll(".follow-mark")].map((e) => ({ id: e.dataset.id, w: e.offsetWidth, h: e.offsetHeight })));
+  check(plus.length > 0 && plus.every((p) => p.w >= 24 && p.h >= 24), `points that can be followed carry a + (${plus.length}), a target of 24 pixels`);
+  for (const p of plus.slice(0, 1)) {
+    const where = await at(p.id);
+    await page.waitForTimeout(300);
+    await page.mouse.move(where.x, where.y);
+    await page.waitForTimeout(400);
+    check((await page.locator(`.point-bar[data-id="${p.id}"] [data-action="follow"]`).count()) === 1, "and the bar of such a point has Follow");
+  }
+  await openMenuAt(await at(target.id));
 
   // ---- Hide what follows it, then undo and redo ---------------------------------------------------
   await item("Hide what follows it").click();
@@ -299,6 +371,10 @@ try {
   check((await touchMenu.count()) === 1, "a long press on a point of the graph opens its menu on a touch screen");
   check((await tp.evaluate((id) => window.__chaintrailCy.getElementById(id).selected(), target.id)) === false, "and lifting the finger does not choose the point");
   await tp.keyboard.press("Escape");
+  await press(spot, 60);
+  await tp.locator(".point-bar").waitFor({ timeout: 3000 }).catch(() => {});
+  const tapped = await tp.locator(".point-bar button, .point-bar a").evaluateAll((els) => els.map((e) => e.offsetHeight));
+  check(tapped.length >= 4 && Math.min(...tapped) >= 36, `a tap on a point shows its bar, its buttons large enough for a finger (${Math.min(...tapped)} pixels)`);
   await tp.getByRole("tab", { name: "3D", exact: true }).click();
   await tp.locator(".scene-canvas").waitFor();
   await tp.locator(".scene-name", { hasText: "Start" }).first().waitFor();

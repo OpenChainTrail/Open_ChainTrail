@@ -70,13 +70,13 @@ export const DIM_TEXT_OPACITY = 0.72;
 export const DIM_SHAPE_OPACITY = 0.5;
 
 /** Captions drawn smaller than this on screen are hidden rather than shown as a blur (ADR-0089;
- * it was 9, and 7 before ADR-0082). The canvas hides them itself, by the zoom (`captionsShown`):
+ * 12 px since 2026-12-22, it was 11). The canvas hides them itself, by the zoom (`captionsShown`):
  * Cytoscape's own "min-zoomed-font-size" goes by texture levels in powers of two, so it drew
  * captions down to half their size. The views the app works out keep them at this size or more;
  * a smaller view, such as the whole of a large graph, shows a point's caption where the pointer
  * is, and those of the start, the main route and the ends at a size to read wherever they
  * are clear of each other (lib/graphFit.ts, GraphCanvas). */
-export const MIN_CAPTION_PX = 11;
+export const MIN_CAPTION_PX = 12;
 
 /** Captions and amounts are drawn at this size in the graph's own units. */
 export const CAPTION_UNITS = 13;
@@ -87,14 +87,14 @@ export const CAPTION_UNITS = 13;
 const KIND_AND_ID = 27;
 
 export function captionsShown(zoom: number): boolean {
-  return zoom * CAPTION_UNITS >= MIN_CAPTION_PX - 0.01;
+  return zoom * CAPTION_UNITS >= MIN_CAPTION_PX - 0.05;
 }
 
 /** Graphs with more original nodes than this start with small flows hidden. */
 export const LARGE_GRAPH_NODES = 40;
 /** Default "hide flows under" steps for large graphs (basis points of the traced amount):
  * the smallest one that brings the drawn graph down to READABLE_NODES is used. The small
- * steps first (review rerun 2026-12-13: a fan-in of 355 addresses drew 9 of them at 1%,
+ * steps first (before: a fan-in of 355 addresses drew 9 of them at 1%,
  * while 0.1% draws 34 and still fits). */
 export const DEFAULT_MIN_BP_STEPS = [0, 10, 25, 50, 100, 200, 300, 500, 750, 1000];
 /** About as many nodes as fit on one screen at a readable zoom. */
@@ -116,6 +116,18 @@ const MAX_TURN = 200;
 const STUB_GAP = 8;
 const ARROW_ROOM = 8;
 
+/** How much of a line's words are drawn: all, without the number of transfers, and without an
+ * amount one of its two points already says. */
+const LEAN = [0, 1, 2] as const;
+export type Lean = (typeof LEAN)[number];
+/** The shortest comb of a fan drawn lean. */
+const LEAN_TURN = 48;
+
+/** What a line's data becomes at a leanness (`buildDisplay` writes it for each). */
+export function leanEdge(data: Record<string, unknown>, lean: Lean): { label: string; turn?: number; stubOffset?: number } {
+  return (lean === 0 ? data.fuller : (data.leaner as unknown[] | undefined)?.[lean - 1]) as { label: string; turn?: number; stubOffset?: number };
+}
+
 /** Width of an edge amount label (13px monospace, with its background padding). */
 export function labelWidth(label: string): number {
   return label.length * 8 + 6;
@@ -135,6 +147,12 @@ function basis(t: Trace, n: MNode): "fact" | "inference" | "attribution" | "none
  * graph; the details panel shows them in full. */
 function clip(label: string, max = 32): string {
   return label.length > max ? `${label.slice(0, max - 1).trimEnd()}…` : label;
+}
+
+/** A name without the short address at its end that stands for `id`, however long that is written. */
+export function withoutId(name: string, id: string): string {
+  const m = /^(.+?) (\S+)…(\S+)$/.exec(name);
+  return m && id.startsWith(m[2]!) && id.endsWith(m[3]!) ? m[1]! : name;
 }
 
 /** Share of the traced amount as a fraction, for sizes only (from integers; never shown). */
@@ -176,7 +194,7 @@ export function nodeAmount(n: MNode): bigint {
 }
 
 /** A point's amount for its caption: the start of the trace received the traced amount, so it
- * is captioned with it (review 5: the start read "1,995.64 USDT" where everything else said
+ * is captioned with it (before: the start read "1,995.64 USDT" where everything else said
  * 2,000: what moved on from it is less by the small branches and fees, which the accounting
  * lists). Any other point: `nodeAmount`. */
 export function startAmount(t: Trace, n: MNode): bigint {
@@ -504,7 +522,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
   const onward = new Map<string, { equiv: bigint; amount: bigint; asset: MAsset | null }>();
   let shown = 0;
   // Endpoints often share a name ("Likely service"): a short id tells them apart, longer only
-  // where two drawn under the same name would read the same (audit NUM-7).
+  // where two drawn under the same name would read the same.
   const ids = distinctShortIds(
     [...visible]
       .filter((id) => !nodeOf.has(id) && byId.get(id)!.entity)
@@ -538,7 +556,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     // word, where another point has its short address (one line more would widen every column).
     // A shared name too long to show that address beside it keeps its own words, and the address
     // stands under it as under any labelled point: three points all reading "Addresses on the
-    // affidavit's tr…" could not be told apart (an outside comparison, 2026-12-22). One line
+    // affidavit's tr…" could not be told apart. One line
     // holding both would widen the column, and a report's graph with it.
     const told = traceName.get(n.id);
     const shortIdOf = ids.get(id);
@@ -551,7 +569,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     // A labelled start says it too, its label's name on the line under it.
     // A point named only by what it is ("Likely service (busy wallet)") says which one beside
     // the name, in place of the bracket the details repeat: five points reading the same could
-    // not be told apart (an outside comparison, 2026-12-22).
+    // not be told apart.
     // A name too long for that on one line keeps its address under it, as a labelled point does.
     const bare = (x: string) => x.replace(/\s*\([^)]*\)/, "");
     const beside = toldId ? bare(told!) : `${bare(own)} ${shortIdOf}`;
@@ -563,7 +581,10 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     // with it onto a page of its own.
     const startName = startId ? `Start ${shortId(startId, 4, 4)}` : "Start";
     const name = n.seed ? startName : mark + which;
-    const labelledStart = n.seed && n.entity && startId ? `Start\n${own}\n${shortId(startId, 4, 4)}\n${text}` : null;
+    // Its label's name without the address `traceNames` adds where two points share a name: the
+    // address stands on its own line already, and is said once.
+    const startOwn = told !== undefined && startId ? clip(withoutId(told, startId)) : own;
+    const labelledStart = n.seed && n.entity && startId ? `Start\n${startOwn}\n${shortId(startId, 4, 4)}\n${text}` : null;
     const spokenName = n.followed !== undefined ? `${n.label} (trace ${n.followed}, followed on by you)` : n.label;
     elements.push({
       group: "nodes",
@@ -573,7 +594,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
         // Its name and amount alone, for a view too small for whole captions (lib/graphFit.ts).
         short: `${name}\n${text}`,
         // What the keyboard walk says: the full name, and the marks the drawing shows only as a
-        // border (basis) or a colour (kind, category), in their visible words (audit A11Y-3).
+        // border (basis) or a colour (kind, category), in their visible words.
         said: nodeSpoken(t, n, n.entity ? `${spokenName}\n${ids.get(id)!}\n${text}` : `${spokenName}\n${text}`),
         size: nodeSize(equiv, seedAmount),
         isLead: n.lead ? 1 : 0,
@@ -582,7 +603,7 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
         styleKey,
         n.lead ? "lead" : "",
         // Not followed, at an address a label names: in the amber of its bar, so the end the
-        // answer leads with is not the palest point of its graph (an outside comparison, 2026-12-22).
+        // answer leads with is not the palest point of its graph.
         n.lead && styleKey === "unexplored" && t.leads[n.lead.index]?.stopLabel ? "stop-labelled" : "",
         b,
         n.cross ? `cross-${n.cross.status}` : "",
@@ -673,12 +694,22 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     }
     return statuses.size === 1 ? [...statuses][0]! : "mixed";
   };
-  const labelOf = (m: Merged) => {
+  // What each drawn point's caption says, to know which amounts a line repeats.
+  const captionOf = new Map(elements.map((el) => [String(el.data.id), String(el.data.label).split("\n")]));
+  /** The words on a line. `lean` (lib/graphFit.ts: a graph that needs the room to be read whole):
+   * 1 leaves out how many transfers it stands for, 2 also an amount that one of its two points
+   * already says. Pointing at the line, or choosing it, shows all of it. */
+  const labelOf = (m: Merged, lean = 0) => {
     const cross = crossOf(m);
     if (cross)
       return (cross === "mixed" ? "bridge: several outcomes" : CROSS_SHORT[cross]) + (m.members.length > 1 ? ` (${m.members.length} transfers)` : "");
+    const amounts = amountsLabel(m.amounts, unitNeeded(m));
+    if (lean > 0 && m.source !== m.target) {
+      const said = [m.source, m.target].some((id) => captionOf.get(id)?.some((l) => l === amounts || l.startsWith(`${amounts} `)));
+      return lean > 1 && said ? "" : amounts;
+    }
     return (
-      amountsLabel(m.amounts, unitNeeded(m)) +
+      amounts +
       (m.members.length > 1 ? (m.source === m.target ? `, to itself ${m.members.length} times` : ` (${m.members.length} tx)`) : "")
     );
   };
@@ -686,16 +717,17 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
   // node and the trunk, never over the node or across the trunk.
   const sizeOf = new Map<string, number>();
   for (const el of elements) if (el.group === "nodes") sizeOf.set(String(el.data.id), Number(el.data.size ?? 30));
-  const fanTurn = new Map<string, number>();
-  for (const m of merged.values()) {
+  const fanTurns = LEAN.map(() => new Map<string, number>());
+  for (const m of merged.values()) for (const lean of LEAN) {
     if (m.source === m.target) continue;
+    const fanTurn = fanTurns[lean]!;
     const fanIn = (inDeg.get(m.target) ?? 0) >= FAN && (outDeg.get(m.source) ?? 0) === 1;
     const fanOut = (outDeg.get(m.source) ?? 0) >= FAN && (inDeg.get(m.target) ?? 0) === 1;
     if (!fanIn && !fanOut) continue;
     const end = fanIn ? m.source : m.target;
-    const need = (sizeOf.get(end) ?? 30) / 2 + STUB_GAP + labelWidth(labelOf(m)) + STUB_GAP + (fanOut ? ARROW_ROOM : 0);
+    const need = (sizeOf.get(end) ?? 30) / 2 + STUB_GAP + labelWidth(labelOf(m, lean)) + STUB_GAP + (fanOut ? ARROW_ROOM : 0);
     const key = fanIn ? `in:${m.target}` : `out:${m.source}`;
-    fanTurn.set(key, Math.min(MAX_TURN, Math.max(fanTurn.get(key) ?? MIN_TURN, need)));
+    fanTurn.set(key, Math.min(MAX_TURN, Math.max(fanTurn.get(key) ?? (lean > 0 ? LEAN_TURN : MIN_TURN), need)));
   }
   for (const [key, m] of merged) {
     const first = m.members[0]!;
@@ -714,7 +746,21 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     const fanIn = (inDeg.get(m.target) ?? 0) >= FAN && (outDeg.get(m.source) ?? 0) === 1;
     const fanOut = (outDeg.get(m.source) ?? 0) >= FAN && (inDeg.get(m.target) ?? 0) === 1;
     const width = loop ? Math.min(edgeWidth(m.equiv, seedAmount), 3) : edgeWidth(m.equiv, seedAmount);
-    const label = labelOf(m);
+    // Its words, and for a fan where the comb turns and where the amount sits on the stub.
+    const drawnAs = LEAN.map((lean) => {
+      const label = labelOf(m, lean);
+      const fanTurn = fanTurns[lean]!;
+      return {
+        label,
+        turn: fanIn ? fanTurn.get(`in:${m.target}`) : fanOut ? -(fanTurn.get(`out:${m.source}`) ?? MIN_TURN) : undefined,
+        stubOffset:
+          fanIn || fanOut
+            ? Math.round(
+                (sizeOf.get(fanIn ? m.source : m.target) ?? 30) / 2 + STUB_GAP + (fanOut ? ARROW_ROOM : 0) + labelWidth(label) / 2,
+              )
+            : undefined,
+      };
+    });
     const cross = crossOf(m);
     elements.push({
       group: "edges",
@@ -722,19 +768,12 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
         id,
         source: m.source,
         target: m.target,
-        label,
+        ...drawnAs[0],
+        // All its words, whatever is drawn; and the same line with fewer (`leanEdges`).
+        full: drawnAs[0]!.label,
+        fuller: drawnAs[0],
+        leaner: drawnAs.slice(1),
         width,
-        // Fans: where the comb turns, and where the amount sits on the stub.
-        turn: fanIn ? fanTurn.get(`in:${m.target}`) : fanOut ? -(fanTurn.get(`out:${m.source}`) ?? MIN_TURN) : undefined,
-        stubOffset:
-          fanIn || fanOut
-            ? Math.round(
-                (sizeOf.get(fanIn ? m.source : m.target) ?? 30) / 2 +
-                  STUB_GAP +
-                  (fanOut ? ARROW_ROOM : 0) +
-                  labelWidth(label) / 2,
-              )
-            : undefined,
         // Keep the amount clear of the line and its arrow, however thick the line is.
         labelDy: -Math.round(6 + 1.6 * width),
         arrowScale: arrowScale(width),
@@ -869,7 +908,7 @@ export function graphStyle(p: Palette, still = false, captions = true): Styleshe
         color: p.ink,
         "text-wrap": "wrap",
         // Narrow labels: wide ones reach under neighbouring edges.
-        "text-max-width": "112px",
+        "text-max-width": "120px",
         "text-valign": "bottom",
         "text-margin-y": 6,
         "text-background-color": p.surface,
@@ -1028,6 +1067,10 @@ export function graphStyle(p: Palette, still = false, captions = true): Styleshe
       selector: "edge.minor.fan-out.hover, edge.minor.fan-out.path, edge.minor.fan-out:selected",
       style: { label: "", "target-label": "data(label)", "target-text-offset": "data(stubOffset)" as never, "target-text-rotation": "none" },
     },
+    // Pointed at or chosen, a line says all its words, whatever the room left it (`Lean`).
+    { selector: "edge.hover, edge:selected", style: { label: "data(full)", "z-index": 20 } },
+    { selector: "edge.fan-in.hover, edge.fan-in:selected", style: { label: "", "source-label": "data(full)" } },
+    { selector: "edge.fan-out.hover, edge.fan-out:selected", style: { label: "", "target-label": "data(full)" } },
     // Dimmed: shapes and lines fade, labels stay readable (at least 4.5:1 against the paper
     // in both themes, checked in graph.test.ts).
     // Half strength, not a quarter: a dimmed point still reads as there (ADR-0082).

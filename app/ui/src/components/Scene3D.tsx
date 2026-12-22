@@ -189,7 +189,7 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
   const names = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage | null>(null);
   const [failed, setFailed] = useState(false);
-  // A large trace opens on its main routes (review 5, m2); the motion as it was left (m3).
+  // A large trace opens on its main routes; the motion as it was left.
   const [mainOnly, setMainOnly] = useState(() => opensOnMainRoutes(trace));
   const [paused, setPaused] = useMotion();
   const [playing, setPlaying] = useState(false);
@@ -302,7 +302,7 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
   const theme = useTheme();
 
   // Play over time: the slider runs from the first transfer to the last, going on from where
-  // it was paused (audit UI-10).
+  // it was paused.
   useEffect(() => {
     if (!playing) return;
     const from = momentRef.current;
@@ -447,14 +447,14 @@ export default function Scene3D({ trace, lead, path, selected, onSelect, onChoos
         ref={canvas}
         className="scene-canvas"
         tabIndex={0}
-        // It takes the arrow keys and letters itself, as the graph does (audit A11Y-15).
+        // It takes the arrow keys and letters itself, as the graph does.
         role="application"
         aria-roledescription="3D view of the trace"
         aria-label={canvasLabel}
       />
       <div className="scene-names" ref={names} aria-hidden="true" />
       <div className="scene-top">
-        {/* Closed until opened, as the Graph's legend (review 5, m1): the scene has the room. */}
+        {/* Closed until opened, as the Graph's legend: the scene has the room. */}
         <details className="scene-key" open={keyOpen()} onToggle={(e) => rememberKey((e.currentTarget as HTMLDetailsElement).open)}>
         <summary>Legend</summary>
         <ul className="scene-legend" aria-label="What the shapes mean">

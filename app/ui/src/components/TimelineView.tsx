@@ -7,19 +7,20 @@ import { useMemo } from "react";
 import { formatUnitsShort, formatUtc, formatUtcDate } from "../lib/format";
 import { nodeStyleKey } from "../lib/meaning";
 import type { Trace } from "../lib/model";
+import { lineName } from "../lib/names";
 import { storyAnswer, duration } from "../lib/story";
 import { timelineLayout } from "../lib/timeline";
 import { useWidth } from "./RiverView";
 
 const NAMES = 210;
-/** A name within the column: a long one is cut in the middle, so the short address that tells two
- * alike names apart (at its end) stays. */
 /** A caption cut to the room it has (about 6.5 px a character), so it never runs into a name or past the edge. */
 const fitText = (text: string, room: number) => {
   const chars = Math.max(8, Math.floor(room / 6.5));
   return text.length > chars ? `${text.slice(0, chars - 1)}…` : text;
 };
-const cutName = (name: string) => (name.length > 28 ? `${name.slice(0, 14)}…${name.slice(-13)}` : name);
+/** Characters a name has in the column; a longer one loses words, never the short address that
+ * tells it from another of the same name. */
+const NAME_CHARS = 28;
 const LANE = 40;
 const AXIS = 54;
 const PAD_X = 18;
@@ -83,7 +84,7 @@ export function TimelineView({
               <g key={ln.node} className={i % 2 ? "timeline-lane odd" : "timeline-lane"}>
                 <rect className="timeline-stripe" x={0} y={i * LANE} width={width} height={LANE} />
                 <text x={NAMES - 10} y={laneY(i)} dy="0.35em" textAnchor="end" className="timeline-name">
-                  {cutName(ln.name)}
+                  {lineName(ln.name, NAME_CHARS)}
                   <title>{ln.name}</title>
                 </text>
                 <g transform={`translate(${NAMES + PAD_X} 0)`}>

@@ -69,14 +69,14 @@ describe("story: the short answer", () => {
     expect(a.headline).toContain(lead);
     if (before !== "") {
       // A labelled address it passed through is said first (ADR-0068).
-      expect(before).toMatch(/^([\d.,<>]+% passed through an address labelled “[^”]+” \([^)]+\)\. )?(Most of the funds passed through: .*\. )?$/);
+      expect(before).toMatch(/^(On the way back, [\d.,<>]+% of the traced amount passed through an address labelled “[^”]+” \([^)]+\)\. )?((Most of the funds|The funds also) passed through: .*\. )?$/);
       expect(t.direction === "backward" && main.group === "open").toBe(true);
     }
     // The short form says the same points: its shares are the headline's.
     for (const share of a.short.match(/[<>]?[\d.,]+%/g) ?? []) expect(a.headline).toContain(share);
   });
 
-  it("leads with the largest end, never a smaller one that reads better (ADR-0064, review 4)", () => {
+  it("leads with the largest end, never a smaller one that reads better (ADR-0064)", () => {
     // 88% at services no label names, under 1% at exchanges: the services are the answer.
     const a = storyAnswer(btc(btcAllOutputs));
     expect(a.outcomes[0]!.group).toBe("service");
@@ -97,7 +97,7 @@ describe("story: the short answer", () => {
     expect(small.headline).not.toContain("exchanges");
   });
 
-  it("names a labelled side branch second, or not at all, never first (review 4, WannaCry)", () => {
+  it("names a labelled side branch second, or not at all, never first (WannaCry)", () => {
     const t = btc(btcForward);
     const total = t.seedAmount;
     // Services found by behaviour: one holds 79%, a small one carries a low-confidence label.
@@ -142,18 +142,19 @@ describe("story: the short answer", () => {
     expect(a.outcomes[1]!.named).toBeNull();
   });
 
-  it("says how far back a backward trace got, then what the funds passed through on the way (review 4, M4)", () => {
+  it("says how far back a backward trace got, then what the funds passed through on the way", () => {
     const a = storyAnswer(account(tronSdny));
-    // How far back first, then the labelled defendant address "on the way back": two shares
-    // about two things, and the words say which.
+    // A documented case whose document names an address on the way back: that first, then how far
+    // back it got. Two shares about two things, and the words say which.
     expect(a.short).toBe(
-      "71.71% was traced back as far as TW6g1duf…1Lurfu, and no further. On the way back, 72.00% of the traced amount passed through an address labelled “Defendant property”.",
+      "On the way back, 72.00% of the traced amount passed through an address labelled “Defendant property”. 71.71% was traced back as far as TW6g1duf…1Lurfu, and no further.",
     );
     expect(a.headline).toMatch(
-      /^71\.71% was not traced further back: the trace reached its limit of 3 steps at address TW6g1duf…1Lurfu\. .* On the way back, 72\.00% of the traced amount passed through an address labelled “Defendant property, United States v\. All USD Tether .*” \(TGuqbYqJ…Qkgdyf; terrorist financing; a label, not a finding\)\. The funds also passed through: TGkNWvrC…pLaUui, >99\.99%; TWzSiPtN…KBqchq, 72\.00%\.$/,
+      /^On the way back, 72\.00% of the traced amount passed through an address labelled “Defendant property, United States v\. All USD Tether .*” \(TGuqbYqJ…Qkgdyf; terrorist financing; a label, not a finding\)\. The funds also passed through: TGkNWvrC…pLaUui, >99\.99%; TWzSiPtN…KBqchq, 72\.00%\. 71\.71% was not traced further back: the trace reached its limit of 3 steps at address TW6g1duf…1Lurfu\. /,
     );
     // Without the label, what it passed through most.
-    const bare = storyAnswer({ ...account(tronSdny), labelsSeen: [] });
+    // Of a trace that is no documented case, how far back comes first.
+    const bare = storyAnswer({ ...account(tronSdny), seed: "00", labelsSeen: [] });
     expect(bare.short).toBe("71.71% was traced back as far as TW6g1duf…1Lurfu, and no further. On the way back, >99.99% of the traced amount passed through TGkNWvrC…pLaUui.");
     // Several leads at one address: "the largest part" is the address's whole part.
     const silk = storyAnswer(btc(btcSilkroad));
@@ -173,7 +174,7 @@ describe("story: the short answer", () => {
     expect(f.headline).toMatch(/^[\d.,<>%]+% reached addresses labelled or detected as exchanges\.$/);
   });
 
-  it("says the services group in parts where a label names some of it, in the results panel's terms (review 5, m6)", () => {
+  it("says the services group in parts where a label names some of it, in the results panel's terms", () => {
     const t = btc(btcForward);
     const total = t.seedAmount;
     const leads = t.leads.map((l, i) => ({
@@ -216,7 +217,7 @@ describe("story: the short answer", () => {
     for (const s of route.steps) expect(s.line).toMatch(/→|^Stayed at /);
   });
 
-  it("says a labelled stop with the limit it lies in (review rerun M3, ADR-0064), as a label", () => {
+  it("says a labelled stop with the limit it lies in (ADR-0064), as a label", () => {
     const t = btc(btcForward);
     const at = t.leads[0]!;
     const labelled = { ...t, labelsSeen: [...t.labelsSeen, { address: at.address!, entity: "FBI Subject Address", category: "forfeiture" as const, claim: at.claim }] };
@@ -233,7 +234,7 @@ describe("story: the short answer", () => {
     expect(storyAnswer(t).named).toBeNull();
   });
 
-  it("keeps the first line on the exchanges when they lead, even with a labelled stop (audit LU-6)", () => {
+  it("keeps the first line on the exchanges when they lead, even with a labelled stop", () => {
     const t = account(ethForward);
     const total = t.seedAmount;
     const open = t.leads.findIndex((l) => outcomeGroup(l) === "open" && l.address);
@@ -250,7 +251,7 @@ describe("story: the short answer", () => {
     expect(a.headline.startsWith(ex.text)).toBe(true);
   });
 
-  it("never lets an unnamed service read as an exchange, and says what a label there suggests (review 3)", () => {
+  it("never lets an unnamed service read as an exchange, and says what a label there suggests", () => {
     const t = btc(btcForward);
     // Every lead an end found by behaviour, with no label.
     const services: Trace = {
@@ -279,7 +280,7 @@ describe("story: the short answer", () => {
     expect(storyAnswer(named).named).toBeNull();
   });
 
-  it("says in one plain sentence when amounts become shares, and only then (review 4, M2)", () => {
+  it("says in one plain sentence when amounts become shares, and only then", () => {
     // Nothing mixed: every amount is the chain's own.
     const plain = btc(btcForward);
     expect(sharesNote({ ...plain, leads: plain.leads.map((l) => ({ ...l, mixed_in: null, certain: null })) })).toBeNull();
@@ -322,7 +323,7 @@ describe("story: the route to one end", () => {
       } else {
         expect(s.intro).not.toContain("shortest route");
       }
-      // Every transfer once, in the main way or another one (review 5: one way per list).
+      // Every transfer once, in the main way or another one (one way per list).
       const ways = [s.steps, ...s.others.map((w) => w.steps)];
       expect(ways.flat().flatMap((x) => x.rows.map((r) => r.edge)).sort()).toEqual(table.rows.map((r) => r.edge).sort());
       // Within a way, in the order the transfers were made.
@@ -367,7 +368,7 @@ describe("story: the route to one end", () => {
     expect(branch).toBeGreaterThanOrEqual(0);
   });
 
-  it("tells points with the same label apart, and a court caption by its first words (review 5, designer M1)", () => {
+  it("tells points with the same label apart, and a court caption by its first words", () => {
     const s = storyRoute(account(ethExchange), 0)!;
     // Its two transfers between the same two addresses are one step (ADR-0080).
     // Both are named by a label of low confidence: said so on the line (ADR-0083).
@@ -379,7 +380,7 @@ describe("story: the route to one end", () => {
     );
   });
 
-  it("tells each way to an end as its own list, the main way first (review 5, investigator 4)", () => {
+  it("tells each way to an end as its own list, the main way first", () => {
     const t = btc(btcFanin);
     const i = t.leads.findIndex((_, k) => (storyRoute(t, k)?.others.length ?? 0) > 0);
     expect(i).toBeGreaterThanOrEqual(0);

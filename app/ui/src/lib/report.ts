@@ -31,7 +31,7 @@ import type { GraphPicture } from "./reportGraph";
 import type { BarTone, Tone } from "./reportStyle";
 import { type ImportedMark, importedMark, importedReportText } from "./imported";
 import { type CaseCheck, type CaseVerifications, CHECKED, LEVEL_NAMES, type VerificationRecord, byLevel, checkLine, verificationText } from "./caseChecks";
-import { amountBasis, exactAmount, partialNotes, settingsText } from "./export";
+import { amountBasis, exactAmount, otherLimitNotes, partialNotes, settingsText } from "./export";
 import { formatInt, formatShare, formatUnits, formatUtc, formatUtcDate } from "./format";
 import { AMBER, DANGER, MUTED, OK } from "./reportStyle";
 import type { AnyTrace } from "./graph";
@@ -299,6 +299,9 @@ export interface TraceContext {
   /** The trace is past a service (ADR-0077): said first, and no records request goes to whoever
    * the service paid. */
   past?: PastService;
+  /** The look one step past the deposit address, where one was made (ADR-0077 addendum): what it
+   * found, a lead of its own beside the trace's result. */
+  look?: { text: string; address: string | null } | null;
   /** The details the person making the report gave for its first page (ADR-0068). */
   about?: CaseAbout | null;
   /** What the app read at the address the traced payment went to (ADR-0084, `lib/freezeRead.ts`):
@@ -423,6 +426,16 @@ export function importedBlocks(mark: ImportedMark | undefined): Block[] {
 }
 
 /** ADR-0077: a trace past a service says so before its answer. */
+/** What the look one step past the deposit address found, said on screen under the answer: a lead
+ * for whoever asks the service, with the address it was swept into in full. */
+export function lookBlocks(look: TraceContext["look"]): Block[] {
+  if (!look) return [];
+  return [
+    { kind: "text", text: `One step further, a lead and not part of this trace's amounts or ends: ${look.text}` },
+    ...(look.address ? [{ kind: "fields" as const, rows: [{ label: "Swept into", value: look.address, mono: true }] }] : []),
+  ];
+}
+
 export function pastServiceBlocks(t: Trace, past: PastService): Block[] {
   const n = pastServiceNote(t, past);
   return n ? [{ kind: "callout", tone: "caution", text: `${n.title} ${n.text}` }] : [];
@@ -517,7 +530,9 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   if (!ctx.covered) out.push({ kind: "heading", level: 1, text: ctx.heading ?? traceHeading(t) });
   out.push(...importedBlocks(ctx.imported));
   for (const n of partialNotes(t)) out.push({ kind: "text", text: n, style: "warn" });
+  for (const n of otherLimitNotes(t)) out.push({ kind: "text", text: n });
   out.push(...pastServiceBlocks(t, ctx.past ?? null));
+  out.push(...lookBlocks(ctx.look));
 
   // The key figures, the answer, then the pictures: the route that carries most of the funds,
   // the whole graph and the scene (ADR-0047, ADR-0058).
@@ -551,7 +566,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
       ...(startsNote(t) !== null
         ? [{ label: "Starts", value: `${startsNote(t)} Each is listed in the table below.` }]
         : [{ label: "Start", value: t.seed, mono: true }]),
-      // The start's label where the record has none (a backward trace's start; review 5).
+      // The start's label where the record has none (a backward trace's start).
       ...(startLabelText(t) ? [{ label: "Start address", value: startLabelText(t)! }] : []),
       {
         label: "Traced amount",
@@ -726,7 +741,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   if (has("lead_details") && leads.length > 0) {
     out.push({ kind: "heading", level: 2, text: "Lead details and paths" });
     const notes = has("item_notes") ? (ctx.annotations ?? []) : [];
-    // A report for one trace stays readable (review rerun 2026-12-13: 24 pages, most of them
+    // A report for one trace stays readable (before: 24 pages, most of them
     // paths of small leads): the largest leads in full, and any lead a note is on or that
     // reached an exchange; the rest are in the Leads table above, and in full in the Excel
     // workbook and the JSON export.
@@ -834,9 +849,9 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
     out.push(...traceNotes);
   }
 
-  // The label packs. A one-trace report says them in one line here (review 5, m8: half a page of
+  // The label packs. A one-trace report says them in one line here (before: half a page of
   // digests meant nothing to its reader); each pack's id and the start of its digest are a
-  // table in the report's appendix (`packAppendix`, review 5, m7), the one place a case report
+  // table in the report's appendix (`packAppendix`), the one place a case report
   // lists them. The record above has their combined digest, and only the labels that matched
   // (above) bear on the trace.
   if (has("packs") && d && d.labels.packs.length > 0 && !ctx.inCase) {
@@ -864,7 +879,7 @@ export function usedPacks(view: AnyTrace): Set<string> {
   return out;
 }
 
-/** The label packs the traces were made with, as a table at the report's end (review 5, m7: it
+/** The label packs the traces were made with, as a table at the report's end (before: it
  * was a paragraph of ids and digests after each trace). One row a pack and digest; in a case
  * report, the traces made with it. Only the packs whose labels a trace shows have a row
  * (ADR-0089: over a hundred rows printed pages that bore on nothing); the others are counted,
@@ -1181,7 +1196,7 @@ function accuracyBlocks(traces: { id: string; view: AnyTrace }[]): Block[] {
   out.push({
     kind: "text",
     style: "small",
-    text: 'Every measurement, with its cases and sources, is in docs/TRACING.md of the ChainTrail source ("Measured error rates") and on the app\'s Accuracy page.',
+    text: 'Every measurement, with its cases and sources, is in docs/tracing/ERROR_RATES.md of the ChainTrail source and on the app\'s Accuracy page.',
   });
   return out;
 }

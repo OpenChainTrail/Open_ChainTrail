@@ -13,6 +13,8 @@ pub mod report;
 pub mod rules;
 pub mod sums;
 pub mod testing;
+#[cfg(test)]
+mod thresholds;
 
 pub use btc::{Seed, trace_bitcoin};
 pub use graph::{GraphEdge, GraphNode, GraphView, NodeKind};

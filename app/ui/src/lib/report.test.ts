@@ -126,9 +126,9 @@ describe("a trace report", () => {
     expect(s).toContain("block 926,101 when the trace finished");
     expect(s).toContain("block 926,000: transactions in later blocks were ignored");
     expect(s).toContain("a".repeat(64));
-    // The record keeps the combined digest. A one-trace report says its packs in one line
-    // (review 5, m8), last after the leads and notes, and lists them only in its appendix
-    // (review 5, m7); a case report lists them only in its appendix.
+    // The record keeps the combined digest. A one-trace report says its packs in one line,
+    // last after the leads and notes, and lists them only in its appendix;
+    // a case report lists them only in its appendix.
     expect(s).not.toContain("ofac-sdn");
     // No label of the pack is in this trace: the line says so (ADR-0089).
     expect(s).toContain("Made with 1 label pack; none labels an address this trace shows.");
@@ -749,7 +749,7 @@ describe("bridge deposits (ADR-0025, ADR-0026)", () => {
   });
 });
 
-describe("a long trace's report stays short (review rerun 2026-12-13)", () => {
+describe("a long trace's report stays short", () => {
   it(`gives the ${DETAIL_LEADS} largest leads in full and points to the exports for the rest`, () => {
     const t = toTrace(large as unknown as TraceView);
     expect(t.leads.length).toBeGreaterThan(DETAIL_LEADS);
@@ -768,7 +768,7 @@ describe("a long trace's report stays short (review rerun 2026-12-13)", () => {
     expect(table?.kind === "table" && table.rows.length).toBe(t.leads.length);
   });
 
-  it("counts only the largest leads as the largest, with an exchange beyond them also in full (audit LU-13 f)", () => {
+  it("counts only the largest leads as the largest, with an exchange beyond them also in full", () => {
     const base = toTrace(large as unknown as TraceView);
     const t = { ...base, leads: base.leads.map((l, i) => (i === 14 ? { ...l, category: "exchange" as const } : l)) };
     expect(t.leads.length).toBeGreaterThan(15);

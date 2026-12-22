@@ -510,7 +510,7 @@ fn collapse(s: &str) -> String {
 mod tests {
     use super::*;
 
-    /// The scan before `memchr` (audit PERF-3): every window compared.
+    /// The scan before `memchr`: every window compared.
     fn contains_ascii_ci_windows(hay: &[u8], needle: &[u8]) -> bool {
         !needle.is_empty()
             && hay.len() >= needle.len()

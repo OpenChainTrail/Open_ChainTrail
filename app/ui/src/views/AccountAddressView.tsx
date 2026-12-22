@@ -244,7 +244,6 @@ export function AccountAddressView({ chain, address, own = false }: { chain: Acc
                       <th className="tick-cell">
                         <span className="sr-only">Trace together</span>
                       </th>
-                      <th>Date</th>
                       <th>Transaction</th>
                       <th>With</th>
                       <th>What</th>
@@ -267,8 +266,10 @@ export function AccountAddressView({ chain, address, own = false }: { chain: Acc
                             />
                           )}
                         </td>
-                        <td className="small when">{formatUtc(t.time)}</td>
-                        <td>
+                        {/* The date over the hash: a column each pushed the last one past the card. */}
+                        <td className="small when">
+                          {formatUtc(t.time)}
+                          <br />
                           <a className="mono small nowrap" href={href({ page: "atx", chain, hash: t.tx_hash })} title={t.tx_hash}>
                             {shortId(t.tx_hash, 10, 8)}
                           </a>
@@ -277,8 +278,8 @@ export function AccountAddressView({ chain, address, own = false }: { chain: Acc
                           <span className="small muted">{t.direction === "in" ? "from " : t.direction === "out" ? "to " : "itself "}</span>
                           {t.direction !== "self" && <AccountWho chain={chain} address={t.counterparty} label={t.counterparty_label} short />}
                           {t.direction !== "self" && marks.has(t.counterparty) && (
-                            <span className="tag alike-tag" title={`${marks.get(t.counterparty)}: the two begin and end with the same characters (see above)`}>
-                              look-alike
+                            <span className="tag alike-tag" title={`${marks.get(t.counterparty)!.title}: the two begin and end with the same characters (see above)`}>
+                              {marks.get(t.counterparty)!.tag}
                             </span>
                           )}
                         </td>
@@ -326,7 +327,7 @@ export function AccountAddressView({ chain, address, own = false }: { chain: Acc
   );
 }
 
-/** When an address was active, in words where an end is not known (review 5: "… to ?"). */
+/** When an address was active, in words where an end is not known (before: "… to ?"). */
 export function activeText(first: number | null, last: number | null): string {
   if (first && last) return first === last ? `once, ${formatUtc(first)}` : `${formatUtc(first)} to ${formatUtc(last)}`;
   if (first) return `from ${formatUtc(first)}; its latest activity is not known`;

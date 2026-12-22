@@ -237,8 +237,8 @@ try {
     const again = await warm.waitForSelector(".story-headline", { timeout: 15000 }).then(() => true, () => false);
     check(again && (await warm.locator(".retrace-ask").count()) === 0 && (await warm.getByText("Trace again").count()) > 0, "a recently opened trace shows its held result again, with \"Trace again\"");
     await warm.goto(`${BASE}/?mock=1&ask=1#/tx/${BTC_TX}`);
-    await warm.locator("a", { hasText: "Trace the payment to" }).first().click();
-    await ran("Bitcoin's \"Trace the payment to\"");
+    await warm.locator("a", { hasText: "Follow the payment to" }).first().click();
+    await ran("Bitcoin's \"Follow the payment to\"");
     await warm.close();
   }
 

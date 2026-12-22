@@ -10,7 +10,7 @@ import { type MLead, type MRole, type Trace, changeAlsoEnd, isAllocated, isAtSta
 import { startsNote } from "./starts";
 import { paysIntoAt, paysIntoNotes } from "./paysInto";
 import { type RouteEnd, type RouteRow, paidFrom, routeTable, rowWhat, serviceTransfers } from "./routeTable";
-import { type Outcome, outcomeGroup, routeWays, storyAnswer } from "./story";
+import { type Outcome, outcomeGroup, canBeAsked, routeWays, storyAnswer } from "./story";
 import { moneyAnswer } from "./storyMoney";
 import type { PastService } from "./nextSteps";
 import { isDocumentedCase, sentFromFlagged } from "./documented";
@@ -88,8 +88,8 @@ export function answerBlocks(t: Trace, heading: { level: 2 | 3; text: string } |
   ];
 }
 
-/** The listing dates of the trace's sanctions labels beside the traced transfers' dates there
- * (review 5, investigator finding 8): a statement about two dates, never a legal finding. */
+/** The listing dates of the trace's sanctions labels beside the traced transfers' dates there:
+ * a statement about two dates, never a legal finding. */
 export function listingBlocks(t: Trace): Block[] {
   const notes = listingNotes(t);
   if (notes.length === 0) return [];
@@ -111,7 +111,7 @@ function labelTone(c: MLead["category"]): BarTone {
   if (c === "mixer") return "mixer";
   if (c === "sanctioned" || (c && CRIME_CATEGORIES.has(c))) return "flagged";
   // A label that names no kind of service (a person, an address in a forfeiture case) has its
-  // own colour: the service colour beside "not followed" read as one grey (a walk of 2026-12-22).
+  // own colour: the service colour beside "not followed" read as one grey.
   if (c && categoryStyle(c) === null) return "label";
   return "service";
 }
@@ -123,7 +123,7 @@ export function statBlocks(t: Trace, facts: { value: string; detail: string; acc
   const a = storyAnswer(t);
   const top = [...a.outcomes].sort((x, y) => (y.equiv > x.equiv ? 1 : y.equiv < x.equiv ? -1 : 0))[0];
   const times = t.flows.flatMap((f) => (f.time !== null ? [f.time] : []));
-  // Counted as a lead's hops are (review 5: the cover said "up to 1 hop" of a lead its details
+  // Counted as a lead's hops are (before: the cover said "up to 1 hop" of a lead its details
   // said was 2 hops away, the second the sweep that showed it is a service).
   const hops = traceHops(t);
   // Past the hop limit set: said, so the two numbers do not read as a contradiction.
@@ -190,8 +190,7 @@ export function routeLeads(t: Trace): number[] {
   const picked: number[] = [];
   if (order[0]) picked.push(order[0].i);
   const service = order.find((x) => {
-    const g = outcomeGroup(x.l);
-    return g === "exchange" || g === "service";
+    return canBeAsked(outcomeGroup(x.l));
   });
   if (service && !picked.includes(service.i)) picked.push(service.i);
   return picked.slice(0, ROUTES);
@@ -370,8 +369,7 @@ export function requestBlocks(t: Trace): Block[] {
   const leads = t.leads
     .map((l, i) => ({ l, i }))
     .filter((x) => {
-      const g = outcomeGroup(x.l);
-      return g === "exchange" || g === "service";
+      return canBeAsked(outcomeGroup(x.l));
     })
     .sort((a, b) => byEquivDesc(a.l, b.l));
   const out: Block[] = [{ kind: "heading", level: 2, text: "For a records request" }];

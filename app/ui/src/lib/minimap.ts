@@ -85,13 +85,13 @@ export function partlyOutOfView(graph: Box, extent: Box, slack = 0): boolean {
 /** The overview's box on the canvas, its padding and border included, and its gap to the edges. */
 export const MINIMAP_BOX = { w: MINIMAP_WIDTH + 8, h: MINIMAP_HEIGHT + 8, inset: 12 };
 /** On a canvas smaller than this (a narrow window, 200% zoom) the overview is not drawn: it
- * would cover too much of the graph (review 5, m9). Fit and Start still find everything. */
+ * would cover too much of the graph. Fit and Start still find everything. */
 export const MINIMAP_MIN_CANVAS = { w: 560, h: 340 };
 
 /** Where the overview sits on the canvas. */
 export type OverviewPlace = "bottom-right" | "top-right" | "top-left";
 
-/** Where the overview goes so that it covers no point of the graph (review 5, M4: it sat on
+/** Where the overview goes so that it covers no point of the graph (before: it sat on
  * points): the bottom right corner, else the top right, else the top left (the legend has the
  * bottom left), measured against the points' boxes on screen; null where each of them has a point
  * under it: the overview is then not drawn. `captions`: the points with their captions, kept

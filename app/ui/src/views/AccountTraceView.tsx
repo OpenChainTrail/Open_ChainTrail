@@ -30,7 +30,7 @@ import {
   shortSeed,
 } from "../lib/format";
 import { useAdvanced } from "../lib/level";
-import { readingNow } from "../lib/progress";
+import { type HistorySeen, historyLeft, historySeen, readingNow } from "../lib/progress";
 import { type AccountField, DEFAULT_LIMITS, type FormState, customLimits, filledRows, fromParams, toAccountRequest } from "../lib/accountForm";
 import { MoreAccountPayments } from "../components/MorePayments";
 import { useTraceRun } from "../components/traceRun";
@@ -55,7 +55,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
   const view = shown?.view ?? null;
   /** A problem with what was typed: shown under the form, the results stay as they were. */
   const [formError, setFormError] = useState("");
-  // The field the error is about: marked, opened and focused (audit A11Y-12).
+  // The field the error is about: marked, opened and focused.
   const [errorField, setErrorField] = useState<AccountField | null>(null);
   const fieldError = formError ? { field: errorField, message: formError } : null;
   const errorId = useId();
@@ -246,6 +246,10 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
   const elapsed = (now - started) / 1000;
   const pace = progress && elapsed >= 5 && progress.txs_examined >= 2 ? progress.txs_examined / elapsed : null;
   const left = pace && progress ? Math.max(0, page.budget - progress.txs_examined) / pace : null;
+  // One busy address's history can be the whole wait: its own bound, from its own pages.
+  const historyAt = useRef<HistorySeen | null>(null);
+  historyAt.current = historySeen(historyAt.current, progress, now);
+  const ofHistory = historyLeft(historyAt.current, progress, now);
 
   // Many small branches were not followed: trace again with a tenth of the minimum.
   const lowerMinimum = () => {
@@ -321,7 +325,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
           </label>
         )}
         <label className="field">
-          <span>Paid to address</span>
+          <span>Address paid</span>
           <input
             data-field="to"
             {...invalidProps(fieldError, "to", errorId)}
@@ -334,7 +338,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
           />
         </label>
         <label className="field">
-          <span>Token contract</span>
+          <span>Token (its contract)</span>
           <input
             data-field="token"
             {...invalidProps(fieldError, "token", errorId)}
@@ -498,7 +502,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
       <TraceBoard
         trace={trace}
         own={form.own === true}
-        save={shown ? { kind: "account", request: shown.req, view: shown.view } : null}
+        save={shown ? { kind: "account", request: shown.req, view: shown.view, own: form.own === true } : null}
         running={running}
         error={error}
         restore={page.restore}
@@ -537,6 +541,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
                   {readingNow(progress)}
                 </span>
               )}
+              {ofHistory !== null && <span className="small">At most about {formatElapsed(ofHistory * 1000)} more for this address at this pace.</span>}
               <span className="muted small">
                 {runningText(
                   "account",

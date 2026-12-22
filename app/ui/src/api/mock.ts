@@ -82,17 +82,17 @@ let mockProxy: string | null = null;
 function mockSettings() {
   return {
     alchemy_key_set: mockAlchemyKey !== null,
-    alchemy_key_end: mockAlchemyKey?.slice(-4) ?? null,
+    alchemy_key_end: mockAlchemyKey?.slice(-2) ?? null,
     infura_key_set: mockInfuraKey !== null,
-    infura_key_end: mockInfuraKey?.slice(-4) ?? null,
+    infura_key_end: mockInfuraKey?.slice(-2) ?? null,
     trongrid_key_set: mockTronGridKey !== null,
-    trongrid_key_end: mockTronGridKey?.slice(-4) ?? null,
+    trongrid_key_end: mockTronGridKey?.slice(-2) ?? null,
     tronscan_key_set: mockTronscanKey !== null,
-    tronscan_key_end: mockTronscanKey?.slice(-4) ?? null,
+    tronscan_key_end: mockTronscanKey?.slice(-2) ?? null,
     proxy: mockProxy,
     // The proxy applies when the app starts: this page's run uses none.
     proxy_in_use: null,
-    // `&proxyunusable=1`: as when the saved proxy could not be used at start (audit SEC-2).
+    // `&proxyunusable=1`: as when the saved proxy could not be used at start.
     proxy_unusable: new URLSearchParams(window.location.search).has("proxyunusable"),
     // As the app: a proxy saved while the run connects another way stops the run's lookups.
     proxy_pending: mockProxy !== null,

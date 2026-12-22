@@ -1,3 +1,8 @@
+#![allow(
+    clippy::too_many_lines,
+    reason = "one case followed through its whole life per test"
+)]
+
 use super::*;
 use crate::{AppService, ServiceConfig};
 use ct_trace::testing::{MemoryBitcoin, addr, tx, txid};
@@ -98,8 +103,19 @@ fn create_list_and_edit_notes() {
         .unwrap_err();
     assert_eq!(e.kind, ErrorKind::Conflict);
     assert_eq!(s.get(&c.id).unwrap().notes, c.notes);
-    // The previous version of case.json is kept.
-    assert!(s.dir().join(&c.id).join("case.json.bak").exists());
+    // Nothing of the previous version stays on the disk, a copy an earlier program made included.
+    let bak = s.dir().join(&c.id).join("case.json.bak");
+    assert!(!bak.exists());
+    std::fs::write(&bak, "old notes").unwrap();
+    s.update(CaseUpdateRequest {
+        id: c.id.clone(),
+        title: None,
+        notes: Some(c.notes.clone()),
+        previous_notes: Some(c.notes.clone()),
+        about: None,
+    })
+    .unwrap();
+    assert!(!bak.exists());
 
     // Titles: required, one line, bounded; notes: no control characters.
     for bad in ["", "   ", "two\nlines", &"x".repeat(MAX_TITLE + 1)] {
@@ -240,7 +256,7 @@ async fn saved_traces_are_kept_as_produced() {
     assert_eq!(t.view, view);
     assert_eq!(t.view_state.unwrap()["lead"], 1);
     assert_eq!(t.entry.note, "asked Exchange X");
-    // Only the newest copy of a saved trace is kept: no backup (audit PERF-13), and one an
+    // Only the newest copy of a saved trace is kept: no backup, and one an
     // earlier version left is removed at the next write.
     let bak = s.dir().join(&c.id).join("traces").join("t1.json.bak");
     assert!(!bak.exists());
@@ -403,7 +419,7 @@ async fn export_and_import() {
     );
     other.mark_checked(&imported.id, "t2").unwrap();
     assert!(!other.get(&imported.id).unwrap().traces[0].imported);
-    // Still known as imported: its facts were checked here, its result is the file's (LA-6).
+    // Still known as imported: its facts were checked here, its result is the file's.
     assert!(other.get(&imported.id).unwrap().traces[0].imported_checked);
     assert!(!s.get(&c.id).unwrap().traces[0].imported_checked);
     // Importing twice gives two cases (never replaces one).
@@ -434,8 +450,8 @@ async fn export_and_import() {
 }
 
 /// A trace whose graph does not hang together is never saved, never imported, and, damaged on
-/// disk later, is refused in plain words with what to do instead of reaching the page (review
-/// 5, security m4: a tampered trace drew "Cannot read properties of undefined").
+/// disk later, is refused in plain words with what to do instead of reaching the page
+/// (before: a tampered trace drew "Cannot read properties of undefined").
 #[tokio::test]
 async fn a_damaged_trace_is_refused_in_plain_words() {
     let (_d, s) = store();
@@ -508,8 +524,8 @@ async fn a_damaged_trace_is_refused_in_plain_words() {
 }
 
 /// A trace whose amounts were changed by hand hangs together but does not add up: it is never
-/// saved, never imported and never opened (ADR-0088 part B; an outside review raised one
-/// lead's amount in an exported case, and the trace imported and printed 113% of its seed).
+/// saved, never imported and never opened (ADR-0088 part B; one lead's
+/// amount raised in an exported case, and the trace once imported and printed 113% of its seed).
 #[tokio::test]
 async fn a_trace_whose_amounts_do_not_add_up_is_refused() {
     let (_d, s) = store();
@@ -1154,7 +1170,7 @@ fn notes_keep_their_earlier_versions_and_the_ui_logs_only_reports() {
     assert_eq!(all.entries[0].kind, ActivityKind::ReportMade);
 
     // Entries of one kind about every subject, in one pass: the same entries, newest first, as
-    // asking subject by subject (audit PERF-12), and the same damaged count.
+    // asking subject by subject, and the same damaged count.
     let reports = s
         .activity(CaseActivityRequest {
             id: c.id.clone(),
@@ -1397,7 +1413,7 @@ async fn search_finds_text_and_ids_across_cases_and_says_where() {
 }
 
 /// Counters from a file are never trusted past what an id can carry, and never wrap round
-/// to numbers in use (audit ER-4, ST-1).
+/// to numbers in use.
 #[tokio::test]
 async fn counters_out_of_range_are_refused_and_never_wrap() {
     let (_d, s) = store();
@@ -1448,8 +1464,7 @@ async fn counters_out_of_range_are_refused_and_never_wrap() {
     assert_eq!(c.next_trace, 3);
 }
 
-/// A trace's files go only after the case no longer lists it, and nothing of it stays
-/// (audit ST-5).
+/// A trace's files go only after the case no longer lists it, and nothing of it stays.
 #[tokio::test]
 async fn a_removal_that_cannot_be_written_keeps_the_trace() {
     let (_d, s) = store();
@@ -1469,8 +1484,8 @@ async fn a_removal_that_cannot_be_written_keeps_the_trace() {
     assert_eq!(kinds(&s, &c.id).last(), Some(&ActivityKind::TraceRemoved));
 }
 
-/// A record of facts that an import cannot keep is named in the import's log entry
-/// (audit ER-10); one written by a newer version likewise (ST-11).
+/// A record of facts that an import cannot keep is named in the import's log entry;
+/// one written by a newer version likewise.
 /// A case file with one field of the wrong type, a megabyte long: the parser copies the value
 /// into its message, and the page froze printing a message that size. What the user reads is
 /// short, and still says what the parser found and where.
@@ -1557,7 +1572,7 @@ async fn an_import_says_which_records_of_facts_it_did_not_keep() {
     assert!(!log.entries[0].text.contains("not kept"));
 }
 
-/// An entry appended after a line cut short is a line of its own (audit ST-8).
+/// An entry appended after a line cut short is a line of its own.
 #[test]
 fn an_entry_after_a_cut_line_is_still_read() {
     let (_d, s) = store();
@@ -1587,7 +1602,7 @@ fn an_entry_after_a_cut_line_is_still_read() {
     assert_eq!(log.entries.len(), 2, "{:?}", log.entries);
 }
 
-/// A cases folder that cannot be read is said, never shown as "no cases" (audit ER-9).
+/// A cases folder that cannot be read is said, never shown as "no cases".
 #[cfg(unix)]
 #[test]
 fn a_cases_folder_that_cannot_be_read_is_a_problem_not_an_empty_list() {
@@ -1610,7 +1625,7 @@ fn a_cases_folder_that_cannot_be_read_is_a_problem_not_an_empty_list() {
 }
 
 /// A facts check's log entry that cannot be written is reported to the caller, which then
-/// adds a note to the check (audit ER-8), instead of being lost in the log file alone.
+/// adds a note to the check, instead of being lost in the log file alone.
 #[test]
 fn an_activity_entry_not_written_is_reported() {
     let (_dir, s) = store();
@@ -1630,7 +1645,7 @@ fn an_activity_entry_not_written_is_reported() {
 
 /// Every file and folder the app creates for a case, the user's labels and the cache is
 /// readable by its owner only, so a case folder copied elsewhere is not open to others
-/// (review 4, security M4; PRIVACY.md says so).
+/// (PRIVACY.md says so).
 #[cfg(unix)]
 #[tokio::test]
 async fn everything_created_is_owner_only() {

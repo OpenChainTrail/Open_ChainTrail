@@ -147,7 +147,7 @@ the Transfers API (`external`, `internal`, `erc20`, zero values kept) against Et
 "Verify facts"' second source for Ethereum traces read from Alchemy, with the user's free key
 (Settings, or `CT_INFURA_KEY` in the CLI). Code: `ct_verify::account::eth::EthRpc::infura`
 (`crates/ct-verify/src/account/eth.rs`, `eth/infura.rs`) and the balance checks in
-`account/check.rs`; tests on saved real answers (`crates/ct-verify/tests/infura_verify.rs`,
+`account/check/`; tests on saved real answers (`crates/ct-verify/tests/infura_verify.rs`,
 fixtures `inf_*`, the key replaced by `<key>`). Requests are spaced 520 ms apart (under 500
 credits a second even for log searches).
 

@@ -28,6 +28,7 @@ import { isGroupId, nodeForLead } from "../lib/graph";
 import { SHORT_WINDOW, type UnderView, useLayout, useSideHidden } from "../lib/layout";
 import { useAdvanced } from "../lib/level";
 import type { Trace } from "../lib/model";
+import { smallForPictures } from "../lib/river";
 import type { TraceContext } from "../lib/report";
 import { verdict } from "../lib/verification";
 import type { Pins } from "../lib/workspace";
@@ -193,7 +194,7 @@ function Board({
   const firstLead = selectedLead !== null && selectedLead < trace.leads.length ? selectedLead : null;
   // At the Standard level (ADR-0067) the details of what is selected open only once the
   // investigator chooses something; until then the list of results has the whole panel (the
-  // Story already tells the chosen lead's story). The Advanced level always has them.
+  // Story already tells the chosen lead's story). The Advanced level does the same.
   const [picked, setPicked] = useState(initial.details);
   /** The last choice was made in the list of leads: the list stays in sight, it is where the person is working. */
   const [fromList, setFromList] = useState(false);
@@ -211,13 +212,18 @@ function Board({
   const tabs = useId();
   const underId = useId();
   const advanced = useAdvanced();
-  const detailsShown = advanced || picked;
+  // At the Advanced level the details stand in place of the list ("Back to results" returns to it):
+  // the two never share the panel, which left the list a slit under them.
+  const detailsShown = picked;
   // Details the person opened take the whole panel (the list is folded away) unless they chose otherwise;
   // the lead selected when a trace opens does not fold the list, so the actions stay in sight.
-  const detailsFull = layout.detailsFull && picked && !fromList;
+  const detailsFull = advanced || (layout.detailsFull && picked && !fromList);
   const views = levelViews(advanced ? "advanced" : "standard");
   const more = moreViews(advanced ? "advanced" : "standard");
   const view = shownView(advanced ? "advanced" : "standard", chosenView);
+  // A trace too small for the River or the 3D view says so on their tabs, drawn only when asked for.
+  const [drawSmall, setDrawSmall] = useState(false);
+  const small = drawSmall || (view !== "river" && view !== "space") ? null : smallForPictures(view === "space" ? bt : trace);
   const settings = useGraphSettings(initial, bt.graph.nodes.length);
   const { hideBp, simplify } = settings;
   const steps = useSteps(initial, setSaid);
@@ -245,7 +251,7 @@ function Board({
   const ex = useExports({ trace, own, report, caseCtx, savedTrace, check, verifyTarget, pictures, followed: fl.parts, said: setSaid, graph: { controls, display, hideBp } });
   // "Report to hand over" (ADR-0089): the short report, its facts checked first.
   const handover = useHandoverReport(trace, check, ex, setSaid);
-  const snip = useSnip({ view, tabs, controls, trace, fl, selectedLead, firstLead, out: drawing.out, savedTrace, pictures });
+  const snip = useSnip({ view, notDrawn: small !== null, tabs, controls, trace, fl, selectedLead, firstLead, out: drawing.out, savedTrace, pictures });
 
   const expand = (id: string) => {
     const g = display.groups.get(id);
@@ -273,7 +279,7 @@ function Board({
   };
   // Selecting never toggles off (arrow keys and clicks stay predictable); selecting the
   // chosen lead again brings it back into view. Close or Esc clears it.
-  const selectLead = (i: number) => {
+  const selectLead = (i: number, open = true) => {
     if (i === selectedLead) {
       const n = nodeForLead(bt, i);
       const id = n ? display.nodeOf.get(n.id) : undefined;
@@ -281,9 +287,28 @@ function Board({
     }
     setSelectedLead(i);
     setSelection(null);
-    setPicked(true);
+    if (open) setPicked(true);
     setFromList(true);
     steps.unlight();
+  };
+  // Details opened from the list in its place: the focus goes to their heading, and "Back to
+  // results" gives it back to the row (or, where no lead is chosen, to the list).
+  const focusNext = useRef<"details" | "row" | null>(null);
+  useEffect(() => {
+    const to = focusNext.current;
+    if (!to) return;
+    focusNext.current = null;
+    const side = sideRef.current;
+    if (to === "details") {
+      if (detailsRef.current) detailsRef.current.scrollTop = 0;
+      const h = detailsRef.current?.querySelector<HTMLElement>(".details h2");
+      h?.setAttribute("tabindex", "-1");
+      h?.focus({ preventScroll: true });
+    } else (side?.querySelector<HTMLElement>('li[data-lead][aria-selected="true"]') ?? side?.querySelector<HTMLElement>(".side-scroll"))?.focus();
+  });
+  const backToResults = () => {
+    focusNext.current = "row";
+    setPicked(false);
   };
   const clearLead = () => {
     setSelectedLead(null);
@@ -332,7 +357,11 @@ function Board({
     focusView(view);
   };
   // "Follow from here" (ADR-0074).
-  const follows = useBoardFollows({ trace, fl, display, layout, setLayout, selectedLead, setSelectedLead, selection, setSelection, setWholeRoute: drawing.setWholeRoute, setViewTarget });
+  const showList = () => {
+    if (advanced) setPicked(false);
+    return advanced && picked;
+  };
+  const follows = useBoardFollows({ trace, fl, display, layout, setLayout, selectedLead, setSelectedLead, selection, setSelection, setWholeRoute: drawing.setWholeRoute, setViewTarget, showList });
   const pointMenu = usePointMenu({
     trace,
     fl,
@@ -398,12 +427,22 @@ function Board({
   const waiting = [
     detailsShown && (selection || selectedLead !== null) ? "details of what is selected" : null,
     // In the level's own words, as the Story and the panel count them: "2 places it came from"
-    // at Standard, never "47 leads" beside it (an outside comparison, 2026-12-22).
+    // at Standard, never "47 leads" beside it.
     leadsCountText(trace, advanced),
     check.verifying ? "the facts are being checked" : checked ? "the result of the check of the facts" : null,
   ]
     .filter((x) => x !== null)
     .join("; ");
+  // Read before anything else, said over the details while they stand in place of the list.
+  const readFirst = !advanced
+    ? null
+    : error || check.error || handover.state.kind === "failed"
+      ? "Something went wrong: see the results."
+      : checked?.kind === "wrong" || checked?.kind === "differs"
+        ? "The check of the facts found a difference: read the results before relying on this trace."
+        : check.verifying
+          ? "The facts are being checked: how far it is stands with the results."
+          : null;
   const opener = ex.ref.current?.querySelector("summary") ?? null;
   return (
     <div
@@ -415,11 +454,11 @@ function Board({
       <div className={`canvas-wrap${under ? " has-under" : ""}`} ref={wrapRef}>
         <div className="view-bar">
           <ViewTabs views={views} more={more} view={view} tabs={tabs} onShow={showView} />
-          <SnipButton snip={snip} view={view} />
+          <SnipButton snip={snip} view={view} notDrawn={small !== null} />
           {(view === "graph" || view === "space") && <WorkspaceBar steps={steps} bt={bt} change={change} />}
-          {view === "space" && <div className="space-find">{findForm}</div>}
+          {view === "space" && small === null && <div className="space-find">{findForm}</div>}
           {menu && (
-            <PointMenu menu={menu.menu} at={menu.at} name={menu.name} onPick={(item) => pointMenu.pick(menu, item)} onClose={pointMenu.close} />
+            <PointMenu menu={menu.menu} at={menu.at} on={menu.on} name={menu.name} onPick={(item) => pointMenu.pick(menu, item)} onClose={pointMenu.close} />
           )}
           <ExportMenu ex={ex} handover={handover} pictures={pictures.list.length} />
           {sideHidden && (
@@ -445,10 +484,10 @@ function Board({
             />
           )}
           {handover.asking !== false && (
-            <AboutSheet chain={trace.chain} initial={ex.aboutStart} inCase={ex.inCase} save={handover.keepAndMake} onSkip={handover.skip} onClose={handover.cancel} opener={handover.asking ?? opener} />
+            <AboutSheet chain={trace.chain} initial={ex.aboutStart} inCase={ex.inCase} savedCopy={ex.savedCopy} save={handover.keepAndMake} onSkip={handover.skip} onClose={handover.cancel} opener={handover.asking ?? opener} />
           )}
           {ex.aboutOpen && (
-            <AboutSheet chain={trace.chain} initial={ex.aboutStart} inCase={ex.inCase} save={ex.keepAbout} onClose={() => ex.setAboutOpen(false)} opener={opener} />
+            <AboutSheet chain={trace.chain} initial={ex.aboutStart} inCase={ex.inCase} savedCopy={ex.savedCopy} save={ex.keepAbout} onClose={() => ex.setAboutOpen(false)} opener={opener} />
           )}
         </div>
         {partial.length > 0 && (
@@ -471,6 +510,8 @@ function Board({
         )}
         <ViewPanels
           view={view}
+          small={small}
+          onDrawSmall={() => setDrawSmall(true)}
           tabs={tabs}
           trace={trace}
           own={own}
@@ -501,8 +542,9 @@ function Board({
             onDragNode: caseCtx ? onDragNode : undefined,
             onFit: setOpenFit,
             onCaptions: setCaptions,
-            onMenu: (id, at) => pointMenu.open({ id, at, in: "graph" }),
+            onMenu: (id, at, on) => pointMenu.open({ id, at, in: "graph", on }),
             marks: drawing.drawnMarks,
+            point: { actions: pointMenu.actions, onAct: pointMenu.act, followable: pointMenu.followable, forward: trace.direction === "forward", menuOpen: menu !== null },
           }}
           space={{
             trace: bt,
@@ -568,13 +610,17 @@ function Board({
         />
       )}
 
-      <aside id={sideId} ref={sideRef} className={`side${detailsFull && !actionsOnly ? " details-full" : ""}`} aria-label="Results">
+      <aside id={sideId} ref={sideRef} className={`side${detailsFull && !actionsOnly ? " details-full" : ""}${advanced ? " one-at-a-time" : ""}`} aria-label="Results">
         {/* The selection's details and the list scroll separately: nothing is drawn under
             the details, and the details can take the whole panel. */}
         <SelectionDetails
           sideId={sideId}
           detailsRef={detailsRef}
           full={detailsFull}
+          onBack={advanced ? backToResults : null}
+          first={readFirst}
+          wrong={!check.verifying}
+          saved={ex.saved}
           onFull={() => {
             setLayout({ detailsFull: !detailsFull });
             setFromList(false);
@@ -607,16 +653,17 @@ function Board({
           onList={setListOpen}
           saved={ex.saved}
           error={error}
-          partial={partial}
           check={check}
           verifyRef={verifyRef}
           trace={trace}
           fl={fl}
           selectedLead={selectedLead}
           firstLead={firstLead}
-          onSelectLead={(i) => {
+          onSelectLead={(i, moving) => {
             setInBar(true);
-            selectLead(i);
+            // The arrow keys go through the list with its route on the graph; a press opens the lead.
+            selectLead(i, !advanced || !moving);
+            if (advanced && !moving) focusNext.current = "details";
           }}
           onGoToStart={() => {
             setInBar(true);
@@ -629,8 +676,11 @@ function Board({
             goToPoint(id);
           }}
           onCloseFollow={follows.closeFollow}
-          said={said}
         />
+        {/* The last sentence for screen readers: outside both parts, so it is heard whichever is shown. */}
+        <p className="sr-only sr-fixed" role="status">
+          {said}
+        </p>
       </aside>
     </div>
   );

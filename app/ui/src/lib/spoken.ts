@@ -1,9 +1,9 @@
-// What a screen reader says for a point of a picture (audit A11Y-1, A11Y-3). An aria-label
+// What a screen reader says for a point of a picture. An aria-label
 // replaces what is on screen, so it must carry the same marks a lead's row shows: the kind of
 // end, the category, the confidence, how we know it (the basis badge's own word: "On-chain
 // fact", "Inferred", "Label") and, after mixing or a swap, the allocation tag. The words are the
 // visible ones, so a label or an inference is never read out as a fact. A lead's row in the
-// results has no aria-label: its own words are its name (review 5, m5), marks included.
+// results has no aria-label: its own words are its name, marks included.
 
 import type { Claim } from "../api/types";
 import { formatUnits } from "./format";
@@ -51,7 +51,7 @@ export function nodeSpoken(t: Trace, n: Pick<MNode, "entity" | "lead">, drawn: s
 }
 
 /** An end of a route (River, Transit map) in words. It starts with what the picture shows of
- * the end, its share and then its name (review 5, m5: people using voice control say what they
+ * the end, its share and then its name (people using voice control say what they
  * see, so the spoken name begins with it), then the lead's marks and the amount. */
 export function endSpoken(
   t: Trace,

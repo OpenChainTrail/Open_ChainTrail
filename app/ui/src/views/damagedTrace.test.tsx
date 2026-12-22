@@ -13,7 +13,7 @@ const saved = (request: unknown) =>
     view_state: null,
   }) as unknown as CaseTraceView;
 
-it("offers a damaged saved trace's ways on: run it again, back to the case (review 5, security m4)", () => {
+it("offers a damaged saved trace's ways on: run it again, back to the case", () => {
   expect(DAMAGED_TRACE).toMatch(/^This saved trace cannot be shown: its file is damaged or was changed outside ChainTrail\./);
   const txid = "a".repeat(64);
   const html = renderToStaticMarkup(<DamagedWays id="c1" saved={saved({ txid, direction: "forward" })} />);

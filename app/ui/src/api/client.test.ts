@@ -1,6 +1,6 @@
 // The browser path of client.ts (`chaintrail serve`), with `fetch` stubbed: what reaches the
 // page when the server refuses, fails or cannot be reached, and that a trace's progress polling
-// stops with its result (audit TEST-9). Tests run without a window, so neither the desktop nor
+// stops with its result. Tests run without a window, so neither the desktop nor
 // the mock path is taken.
 
 import { afterEach, describe, expect, it, vi } from "vitest";

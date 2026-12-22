@@ -50,6 +50,48 @@ jobs:
             exit 1
           fi
 
+  oldest-rust:
+    name: builds on the oldest Rust stated
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: The versions the manifests state (rust-version)
+        id: oldest
+        run: |
+          stated() {
+            v=$(sed -n 's/^rust-version = "\([0-9.]*\)"$/\1/p' "$1")
+            [ -n "$v" ] || { echo "::error::$1 states no rust-version" >&2; return 1; }
+            echo "$v"
+          }
+          workspace=$(stated Cargo.toml)
+          shell=$(stated app/src-tauri/Cargo.toml)
+          printf 'workspace=%s\nshell=%s\n' "$workspace" "$shell" | tee -a "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: ${{ steps.oldest.outputs.workspace }}
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: ${{ steps.oldest.outputs.shell }}
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: |
+            .
+            app/src-tauri
+      - name: Workspace
+        run: cargo "+${{ steps.oldest.outputs.workspace }}" check --workspace --all-targets --locked
+      - name: System libraries for Tauri
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      # The shell embeds the built UI: an empty page stands in for it, as nothing is run here.
+      - name: Desktop shell
+        run: |
+          mkdir -p app/ui/dist && echo '<!doctype html>' > app/ui/dist/index.html
+          cargo "+${{ steps.oldest.outputs.shell }}" check --all-targets --locked --manifest-path app/src-tauri/Cargo.toml
+
   audit:
     name: dependency advisories (cargo audit, npm audit)
     runs-on: ubuntu-latest
@@ -95,6 +137,8 @@ jobs:
         run: python3 -B tools/check_lock_agreement.py && python3 -B tools/test_check_lock_agreement.py
       - name: Docs say what the code does (crates in ARCHITECTURE.md, the board's tabs per level)
         run: python3 tools/check_architecture.py
+      - name: The fact checker names none of the trace's own parsers (ADR-0015)
+        run: python3 -B tools/check_code_shape.py
 
   label-tools:
     name: label importers (ADR-0044)
@@ -137,6 +181,7 @@ jobs:
       - run: python3 -B tools/test_import_romiti.py
       - run: python3 -B tools/test_third_party_notices.py
       - run: python3 -B tools/test_check_architecture.py
+      - run: python3 -B tools/test_check_code_shape.py
 
   desktop:
     name: desktop app (UI tests, licences, Linux build)

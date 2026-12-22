@@ -437,7 +437,7 @@ class Layout {
         this.y -= 4;
         return;
       case "route":
-        // A route is kept on one page (review 5, m7), with the key under it when that follows.
+        // A route is kept on one page, with the key under it when that follows.
         this.together(this.routeHeight(b.title, b.steps, b.notes) + this.keyHeight(next));
         this.route(b.title, b.steps, b.notes);
         this.y -= 6;
@@ -585,8 +585,8 @@ class Layout {
     const colour = (r: (typeof rows)[number]) => c(BAR_COLOURS[r.tone ?? "exchange"]);
     const sum = rows.reduce((a, r) => a + Math.max(0, r.permille), 0);
     const swatch = 12;
-    const labelW = 150;
-    const barW = 190;
+    const labelW = 200;
+    const barW = 140;
     const gap = 8;
     const lh = lineHeight(STYLES.bold);
     // A few bars stay on one page: the answer is read as a whole, never two rows here and the
@@ -597,7 +597,7 @@ class Layout {
       5;
     const all = rows.reduce((a, r) => a + rowHeight(r), 0);
     // The strip above the rows belongs to them: it never ends a page with its rows over the
-    // leaf (an outside comparison, 2026-12-22: the short report's strip stood above empty space).
+    // leaf (the short report's strip stood above empty space).
     const strip = rows.length > 1 && sum > 0 ? 22 : 0;
     if (all <= BARS_TOGETHER && !flow) this.ensure(all + strip);
     else if (strip > 0) this.ensure(strip + rowHeight(rows[0]!));

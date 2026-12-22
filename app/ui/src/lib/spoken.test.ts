@@ -6,7 +6,7 @@ import { toTrace } from "./model";
 import { basisWord, endSpoken, nodeSpoken } from "./spoken";
 
 
-describe("what a screen reader says for a point of a picture (audit A11Y-3)", () => {
+describe("what a screen reader says for a point of a picture", () => {
   it("the basis word follows the claim's kind", () => {
     expect(basisWord({ kind: "fact" })).toBe("On-chain fact");
     expect(basisWord({ kind: "inference", heuristic: "coinjoin", confidence: "high", evidence: [] })).toBe("Inferred");
@@ -25,7 +25,7 @@ describe("what a screen reader says for a point of a picture (audit A11Y-3)", ()
     expect(nodeSpoken(t, { entity: "Some service", lead: null }, "Some service\n1 BTC")).toBe("Some service, 1 BTC; Label");
   });
 
-  it("an end of a route starts with what is drawn (share, name), then its lead's marks (review 5, m5)", () => {
+  it("an end of a route starts with what is drawn (share, name), then its lead's marks", () => {
     const t = toTrace(btcBackward as unknown as TraceView);
     const i = t.leads.findIndex((l) => l.claim.kind === "attribution");
     const s = endSpoken(t, "50%", "X", i, false, "1 BTC");

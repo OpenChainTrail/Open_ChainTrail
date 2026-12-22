@@ -19,7 +19,7 @@ describe("imported traces", () => {
     expect(isImported({ imported: false })).toBe(false);
   });
 
-  it("after a pass, says the facts were checked here and the result is the file's (audit LA-6)", () => {
+  it("after a pass, says the facts were checked here and the result is the file's", () => {
     expect(isImportedChecked({ imported_checked: true })).toBe(true);
     expect(isImportedChecked({ imported: true, imported_checked: true })).toBe(false);
     expect(isImportedChecked({})).toBe(false);

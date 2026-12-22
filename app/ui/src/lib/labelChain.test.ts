@@ -3,7 +3,7 @@ import { chainFor, chainsForAddress, needsChainChoice } from "./labelChain";
 
 const HEX = "0x00000000000000000000000000000000000000aa";
 
-describe("the chain of a label on the Labels page (audit LA-11)", () => {
+describe("the chain of a label on the Labels page", () => {
   it("offers Ethereum and each rollup for a 0x address, one chain for the others", () => {
     expect(chainsForAddress(HEX)).toEqual(["ethereum", "arbitrum", "optimism", "base"]);
     expect(chainsForAddress("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t")).toEqual(["tron"]);

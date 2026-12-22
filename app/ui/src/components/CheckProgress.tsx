@@ -42,11 +42,12 @@ export function CheckProgress({ check, chain, ref }: { check: FactCheck; chain: 
     <div className="verify-progress small" ref={ref}>
       <div className="verify-line">
         <span>
-          {v.answerOnly ? "Facts behind the answer" : "Every fact"}: {p ? verifyProgressText(p) : "starting"}
-          {v.left ? `; ${v.left}` : ""}
+          {v.answerOnly ? "Facts behind the answer" : "Every fact"}:{" "}
+          {v.stopping ? "stopping; what was checked so far is kept" : p ? verifyProgressText(p) : "starting"}
+          {!v.stopping && v.left ? `; ${v.left}` : ""}
         </span>
-        <button type="button" className="btn small" onClick={v.stop}>
-          Stop
+        <button type="button" className="btn small" onClick={v.stop} disabled={v.stopping}>
+          {v.stopping ? "Stopping…" : "Stop"}
         </button>
       </div>
       <progress max={100} value={p?.percent ?? undefined} aria-label="How much of the check is done" />

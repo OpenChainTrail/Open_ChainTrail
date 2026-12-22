@@ -22,11 +22,10 @@ const text = (html: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-// Review 5 (m5): a row with an aria-label of its own is read differently from its words, which
+// A row with an aria-label of its own is read differently from its words, which
 // fails people using voice control (they say what they see). A lead's row is named by its words,
-// and those words carry its marks, so a label or an inference is never read out as a fact
-// (audit A11Y-1).
-describe("a lead's row is named by its own words (review 5, m5; audit A11Y-1)", () => {
+// and those words carry its marks, so a label or an inference is never read out as a fact.
+describe("a lead's row is named by its own words", () => {
   it.each(Object.entries(fixtures))("%s", (_, v) => {
     const t = toTrace(v);
     const html = renderToStaticMarkup(<LeadsPanel trace={t} selectedLead={null} onSelectLead={() => {}} />);

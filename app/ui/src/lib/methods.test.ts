@@ -7,18 +7,18 @@ const transfer = (contract: string, symbol: string): TransferView =>
   ({ index: 0, kind: "token", from: "TA", to: "TB", from_label: null, to_label: null, asset: { symbol, decimals: 6, contract }, amount: "1" }) as TransferView;
 const tx = (to: string, transfers: TransferView[], method = "0xa9059cbb") => ({ to, method, transfers }) as Pick<AccountTxView, "to" | "method" | "transfers">;
 
-describe("a called contract and its method without source names (review 5)", () => {
+describe("a called contract and its method without source names", () => {
   it("names the token standard's methods by their id, as probable", () => {
-    expect(standardMethod("0xA9059CBB")).toBe("probably a token transfer (read from the call's first bytes)");
+    expect(standardMethod("0xA9059CBB")).toBe("probably a token transfer");
     expect(standardMethod("0x12345678")).toBeNull();
   });
   it("says an issuer's own token contract by its address, any other only by the name it gives itself", () => {
     expect(calledText("tron", tx(USDT, [transfer(USDT, "USDT")]), null, false)).toBe(
-      "This is Tether's own USDT contract (known by its address). What it did: probably a token transfer (read from the call's first bytes); the value moved is in the transfers below.",
+      "This is Tether's own USDT contract (known by its address). What it did: probably a token transfer; the value moved is in the transfers below.",
     );
     const fake = "TFakeUsdtContract11111111111111111";
     expect(calledText("tron", tx(fake, [transfer(fake, "USDT")]), null, false)).toBe(
-      "This is the contract of the token that calls itself USDT (a name any token can take). What it did: probably a token transfer (read from the call's first bytes); the value moved is in the transfers below.",
+      "This is the contract of the token that calls itself USDT (a name any token can take). What it did: probably a token transfer; the value moved is in the transfers below.",
     );
     expect(calledText("tron", tx(fake, [], "0x12345678"), null, false)).toBe("What it did: a function; the value moved is in the transfers below.");
     expect(calledText("tron", tx(fake, [], "0x12345678"), null, true)).toBe("What it did: 0x12345678; the value moved is in the transfers below.");

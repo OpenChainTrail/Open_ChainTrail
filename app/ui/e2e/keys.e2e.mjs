@@ -79,7 +79,7 @@ try {
   });
   check(inView, "the opened setup is scrolled into view");
 
-  // Review 5, m4: a look-up that fails is said under the start page's box, tied to it.
+  // A look-up that fails is said under the start page's box, tied to it.
   await page.fill("#hero-search", "nonsense");
   await page.locator("#hero-search").press("Enter");
   await page.locator(".search-hero .error").waitFor();

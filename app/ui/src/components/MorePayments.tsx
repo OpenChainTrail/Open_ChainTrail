@@ -82,11 +82,11 @@ export function MoreBitcoinPayments({
             />
           </label>
           <label className="field">
-            <span>Output #</span>
+            <span>Output number</span>
             <input className="narrow" value={r.vout} onChange={(e) => edit(i, { vout: e.target.value })} inputMode="numeric" />
           </label>
           <label className="field">
-            <span>or paid to address</span>
+            <span>or the address paid</span>
             <input value={r.to} onChange={(e) => edit(i, { to: e.target.value })} spellCheck={false} autoComplete="off" style={{ width: "22ch", ...MONO }} />
           </label>
           <button type="button" className="btn subtle" aria-label={`Remove payment ${i + 2}`} onClick={() => onChange(rows.filter((_, k) => k !== i))}>

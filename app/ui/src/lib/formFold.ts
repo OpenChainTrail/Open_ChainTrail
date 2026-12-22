@@ -1,4 +1,4 @@
-// The trace form folds to one line once a trace has run (review gaps, stage 5): the answer and
+// The trace form folds to one line once a trace has run: the answer and
 // the canvas get the screen; the line says what was traced and opens the form again.
 
 import { formatUtc, formatUtcDate, formatUtcTime, shortId } from "./format";
@@ -22,7 +22,7 @@ export interface FoldFacts {
 /** The line's facts as the result shown has them: its direction, and the recipient or output of
  * its own start where the request named one. A result is made for its request, so the two agree;
  * the demo shows a recorded trace for any id, and the line must not say "Forward… output 1" over
- * an answer that was traced back (an outside comparison, 2026-12-22). */
+ * an answer that was traced back. */
 export function factsOfResult(asked: FoldFacts, result: { direction: "forward" | "backward"; start?: { vout: number | null; address: string | null } }): FoldFacts {
   const start = result.start;
   return {
@@ -36,7 +36,7 @@ export function factsOfResult(asked: FoldFacts, result: { direction: "forward" |
 /** The form as the result shown was made: its direction, recipient and output from the line's
  * facts (`factsOfResult`). Opened again with "Edit", the form must not show "Where did it go?,
  * output 1" over an answer that was traced back from output 0, which the demo's recorded trace
- * for any id can be (an outside comparison, 2026-12-22). Nothing else of the form changes. */
+ * for any id can be. Nothing else of the form changes. */
 export function formAsTraced<T extends { direction: "forward" | "backward"; to: string; vout?: string }>(form: T, facts: FoldFacts): T {
   const out = { ...form, direction: facts.direction, to: facts.to ?? form.to };
   if (form.vout !== undefined && facts.vout !== null && facts.vout !== undefined) out.vout = String(facts.vout);
@@ -62,11 +62,11 @@ export function foldSummary(f: FoldFacts): string {
 
 /**
  * Said under the folded form when a trace is shown from memory (its link was opened again):
- * the reader must know that nothing was read again and how old the result is (review 4).
+ * the reader must know that nothing was read again and how old the result is.
  * `tracedAt` is the result's `generated_at`, in seconds.
  */
 export function shownAgainNote(tracedAt: number, now: Date = new Date()): string {
-  // In UTC, as every other time in the app (review 5: "5:56 AM" stood beside UTC times).
+  // In UTC, as every other time in the app (before: "5:56 AM" stood beside UTC times).
   const sameDay = formatUtcDate(tracedAt) === formatUtcDate(now.getTime() / 1000);
   const when = sameDay ? formatUtcTime(tracedAt) : formatUtc(tracedAt);
   return `Shown as traced at ${when}. Nothing was read again; newer movements are not in it.`;
@@ -74,7 +74,7 @@ export function shownAgainNote(tracedAt: number, now: Date = new Date()): string
 
 /**
  * What a running trace says before it can measure its own pace, so that the first minute is
- * not a bare timer (review 4: a three-minute Tron trace gave no idea how long it would take).
+ * not a bare timer (before: a three-minute Tron trace gave no idea how long it would take).
  * No promise: how long depends on how busy the addresses are and on the free data sources.
  */
 /** How long the usual trace of a chain takes at most, as `waitNote` words it. */
@@ -105,7 +105,7 @@ export interface RunningCounts {
 const count = (n: number, one: string, many: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
 /**
- * The line under a running trace's clock (review 5, m1: "0 address histories read (budget 60),
+ * The line under a running trace's clock (before: "0 address histories read (budget 60),
  * 1 branch queued" stood still for 30 seconds and "budget" meant nothing to a first-time user).
  * Before the first count it says what the trace waits on; after, the counts in plain words with
  * the limit named as the form names it.

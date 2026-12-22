@@ -78,7 +78,7 @@ rule and its thresholds.
   re-read live; one wrong fact blocks the release.
 - A second implementation, written from TRACING.md alone, must agree with the engine.
 - How the inferences fare is **measured** on cases where a court or the owner says who controls the
-  addresses, and published in TRACING.md and on the app's Accuracy page, including the misses.
+  addresses, and published in [ERROR_RATES.md](tracing/ERROR_RATES.md) and on the app's Accuracy page, including the misses.
 
 ## What it cannot do
 

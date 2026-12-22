@@ -1,4 +1,4 @@
-// The details the person making a report gives for its first page (review 5, m7; ADR-0068): a
+// The details the person making a report gives for its first page (ADR-0068): a
 // name, a case reference, their own address the funds left from, and what happened.
 // For a trace saved in a case the name and the reference are the case's (`CaseFile.about`), the
 // address and the account of what happened the trace's own (`CaseTraceEntry.about`): they are
@@ -36,8 +36,8 @@ export function sameAbout(a: CaseAbout | null | undefined, b: CaseAbout | null |
 export const ABOUT_FIELDS: { key: keyof CaseAbout; label: string; hint: string }[] = [
   { key: "name", label: "Victim or complainant", hint: "The name of the person this report is for, for example your own" },
   { key: "reference", label: "Reference", hint: "A report number or another case reference" },
-  { key: "own_address", label: "Own address the funds left from", hint: "The victim's own wallet address the funds were sent from" },
-  { key: "what_happened", label: "What happened", hint: "A few sentences: what was sent, when, and to whom it was meant to go" },
+  { key: "own_address", label: "Own address (paid from)", hint: "The victim's own wallet address the funds were sent from" },
+  { key: "what_happened", label: "What happened", hint: "A few sentences: what was sent, when, what it was worth in your money, and to whom it was meant to go" },
 ];
 
 /** Said under the details in every report. */
@@ -174,7 +174,7 @@ export function traceAboutBlocks(a: CaseAbout | TraceAbout | null | undefined): 
   const own = a.own_address.trim();
   const what = a.what_happened.trim();
   return [
-    ...(own ? [{ kind: "fields", rows: [{ label: "Own address the funds left from", value: own, mono: true }] } as Block] : []),
+    ...(own ? [{ kind: "fields", rows: [{ label: "Own address (paid from)", value: own, mono: true }] } as Block] : []),
     ...(what ? [{ kind: "note", title: "What happened with this payment, in the words of the person who made this report", text: what } as Block] : []),
   ];
 }

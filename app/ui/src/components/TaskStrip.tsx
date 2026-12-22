@@ -100,7 +100,7 @@ export function TaskStrip() {
                           title="Drop this result without opening it. Nothing saved is touched."
                           onClick={(e) => {
                             // The row goes: the focus goes to the next row's first control, else
-                            // to the page's content (the strip goes with its last row; audit A11Y-8).
+                            // to the page's content (the strip goes with its last row).
                             const next = neighbourControl(e.currentTarget.closest("li"), "a[href], button:not([disabled])");
                             tasks.dismiss(t.id);
                             (next ?? document.getElementById("main"))?.focus();

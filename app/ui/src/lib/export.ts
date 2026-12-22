@@ -5,6 +5,7 @@
 // seed equivalent and the allocation rule.
 
 import { bridgeExitText } from "./bridge";
+import { busyStartNote } from "./busyStart";
 import { call, isDesktop } from "../api/client";
 import type { StatusView, Verification } from "../api/types";
 import { isDemo } from "./demo";
@@ -27,6 +28,7 @@ import {
   isAtStart,
   leadShare,
   leadKind,
+  traceHops,
 } from "./model";
 import { labelCaution, labelStatement } from "./labelBasis";
 
@@ -58,7 +60,41 @@ export async function download(name: string, data: BlobPart, type: string): Prom
   return `Downloaded ${name} (see your browser's downloads).`;
 }
 
-/** What makes a trace incomplete: stopped early, or branches lost to data errors. */
+/** The leads that stopped at a wallet with more movements than the trace reads. */
+function tooBusyLeads(t: Trace): Trace["leads"] {
+  return t.leads.filter((l) => l.kind.kind === "unexplored" && historyLimit(l.kind.stop) !== null);
+}
+
+/** Where the trace met its own limit at a wallet too busy to read through: a finished answer, not a
+ * missing one (a retry gives the same), so it is said calmly, once, and never keeps a result from
+ * being kept or opened again. */
+export function limitNotes(view: AnyTrace): string[] {
+  const t = toTrace(view);
+  return limitText(t, tooBusyLeads(t));
+}
+
+/** The same where the busy address paid has its own notice (ADR-0066: the Story, the reports), which
+ * says this already: only the other wallets. */
+export function otherLimitNotes(t: Trace): string[] {
+  const start = busyStartNote(t);
+  return limitText(t, start?.stopped ? tooBusyLeads(t).filter((l) => l.address !== start.found.address) : tooBusyLeads(t));
+}
+
+function limitText(t: Trace, busy: Trace["leads"]): string[] {
+  if (busy.length === 0) return [];
+  const places = new Set(busy.map((l) => l.address)).size;
+  const amount = exact(
+    t,
+    busy.reduce((a, l) => a + l.equiv, 0n),
+  );
+  const wallets = places === 1 ? "a wallet" : `${places} wallets`;
+  return [
+    `${amount} was not followed past ${wallets} with more movements than this trace reads. ${places === 1 ? "A wallet that busy is" : "Wallets that busy are"} usually an exchange's or another service's. Tracing again with the same settings gives the same result.`,
+  ];
+}
+
+/** What makes a trace incomplete: stopped early, or branches lost to data errors. Tracing again can
+ * complete it, so such a result is not kept for reopening. */
 export function partialNotes(view: AnyTrace): string[] {
   const t = toTrace(view);
   const leads = t.leads;
@@ -70,12 +106,8 @@ export function partialNotes(view: AnyTrace): string[] {
     notes.push(
       `PARTIAL RESULTS: the trace was stopped early; ${stopped.length} branch${stopped.length === 1 ? "" : "es"} (${exact(t, sum(stopped))}, ${formatShare(sum(stopped), t.shareBase)} of the traced amount) were still open.`,
     );
-  // A history past the trace's limit is a limit, not a failed read: a retry gives the same.
-  const busy = open("error").filter((l) => l.kind.kind === "unexplored" && historyLimit(l.kind.stop) !== null);
-  if (busy.length > 0)
-    notes.push(
-      `INCOMPLETE: ${busy.length} branch${busy.length === 1 ? "" : "es"} (${exact(t, sum(busy))}) stop${busy.length === 1 ? "s" : ""} at an address with more movements than this trace reads, so the funds were not followed through it; tracing again with the same settings gives the same result.`,
-    );
+  // A wallet too busy to read through is a limit, not a failed read (`limitNotes`).
+  const busy = tooBusyLeads(t);
   const errors = open("error").filter((l) => !busy.includes(l));
   if (errors.length > 0)
     notes.push(
@@ -135,6 +167,12 @@ export async function status(): Promise<StatusView | null> {
   }
 }
 
+/** Said with the step limit where the trace shows more steps than it: "at most 8 steps" beside a
+ * lead 14 steps away read as a contradiction. */
+function peelNote(t: Trace): string {
+  return traceHops(t) > t.config.maxHops && t.flows.some((f) => f.peel) ? " (steps along a peel chain are not counted)" : "";
+}
+
 /** The trace's settings in words, e.g. "forward from …, at most 8 steps from the start, …". */
 export function settingsText(view: AnyTrace): string {
   const t = toTrace(view);
@@ -145,7 +183,7 @@ export function settingsText(view: AnyTrace): string {
     parts = [
       `${r.direction} from ${r.seed}`,
       `traced amount ${exact(t, t.seedAmount)}`,
-      `at most ${r.config.max_hops} step${r.config.max_hops === 1 ? "" : "s"} from the start`,
+      `at most ${r.config.max_hops} step${r.config.max_hops === 1 ? "" : "s"}${peelNote(t)} from the start`,
       `max transactions ${r.config.max_txs}`,
       `branches under ${exact(t, t.minAmount)} not followed`,
       `address checks ${r.config.check_addresses ? "on" : "off"}`,
@@ -156,7 +194,7 @@ export function settingsText(view: AnyTrace): string {
     parts = [
       `${r.direction} on ${r.chain} from ${r.seed}`,
       `traced amount ${exact(t, t.seedAmount)}${t.seedAsset.contract ? ` (token contract ${t.seedAsset.contract})` : ""}`,
-      `at most ${r.config.max_hops} step${r.config.max_hops === 1 ? "" : "s"} from the start`,
+      `at most ${r.config.max_hops} step${r.config.max_hops === 1 ? "" : "s"}${peelNote(t)} from the start`,
       `max addresses ${r.config.max_addresses}`,
       `history limit ${r.config.max_history} movements per address`,
       `branches under ${exact(t, t.minAmount)} not followed`,
@@ -202,6 +240,7 @@ export function provenance(view: AnyTrace, s: StatusView | null, generated = new
     settings: settingsText(t),
     notes: [
       ...partialNotes(t),
+      ...limitNotes(t),
       "Leads are leads, not proof: anything inferred or taken from a label is marked as such.",
       t.chain === "bitcoin"
         ? "Where traced funds were mixed with other funds, amounts are pro-rata shares (see mixed_in on each lead)."
@@ -299,10 +338,10 @@ export function leadsTable(view: AnyTrace, meta?: Provenance): { header: string[
     l.address
       ? t.labelsSeen
           .filter((s) => s.address === l.address)
-          .map((s) => `${s.entity} (${categoryName(s.category)}${s.claim.kind === "attribution" ? `, ${s.claim.source}` : ""})`)
+          .map((s) => `${s.entity} (${categoryName(s.category)}${s.claim.kind === "attribution" ? `, ${s.claim.confidence} confidence, ${s.claim.source}` : ""})`)
           .join(" | ")
       : "";
-  const status = partialNotes(t).join(" ") || "complete within its limits";
+  const status = [...partialNotes(t), ...limitNotes(t)].join(" ") || "complete within its limits";
   // Every transfer into an endpoint address (forward) or out of a source (backward), oldest
   // first: the lead's own transaction is on its shortest route, which can be a small test
   // payment before the main deposit.
@@ -460,6 +499,7 @@ export function exportPng(view: AnyTrace, dataUrl: string, drawnNote: string): P
       `ChainTrail trace${account ? ` (${t.chain})` : ""}: ${t.direction} from ${t.seed}`,
       `Traced amount ${exact(t, t.seedAmount)}. ${meta.traced_at ? `Traced ${meta.traced_at}` : `Generated ${meta.generated_at}`}${meta.app_version ? ` with ChainTrail ${meta.app_version}` : ""}${meta.data_source ? ` from ${meta.data_source}` : ""}${meta.chain_tip !== null ? `, chain tip block ${meta.chain_tip}` : ""}${meta.label_data?.digest ? `, label data SHA3 ${meta.label_data.digest.slice(0, 16)}…` : ""}. Settings: ${meta.settings}.`,
       ...partialNotes(t),
+      ...limitNotes(t),
       drawnNote,
       account
         ? `Leads are leads, not proof. Amounts after mixing or a swap are allocations under the ${RULE_NAMES[t.rule]} rule${t.rule === "poison" ? " (upper bounds)" : ""}. Dashed outline: identified by inference. Outer ring: named from a third-party label.`

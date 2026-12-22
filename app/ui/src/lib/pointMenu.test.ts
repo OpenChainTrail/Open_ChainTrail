@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type MenuContext, menuItems, pointMenu } from "./pointMenu";
+import { type MenuContext, menuItems, pointBar, pointMenu } from "./pointMenu";
 import { EMPTY_WORKSPACE, changed } from "./workspace";
 
 const base: MenuContext = {
@@ -87,5 +87,34 @@ describe("the menu of a point", () => {
   it("a trace from the point is a link, as on its card", () => {
     const items = menuItems(pointMenu({ ...base, next: { label: "Trace onward from here", href: "#/trace?x" } }));
     expect(items.find((i) => i.action === "trace")?.href).toBe("#/trace?x");
+  });
+});
+
+describe("the bar of a point", () => {
+  const next = { label: "Trace onward from here", href: "#/trace?x" };
+  const cases: [string, MenuContext][] = [
+    ["a point on the way", base],
+    ["an end that can be followed", { ...base, hasOnward: false, next, follow: { followed: null, full: false } }],
+    ["the board full", { ...base, next, follow: { followed: null, full: true } }],
+    ["what follows it hidden", { ...base, ws: changed(EMPTY_WORKSPACE, { kind: "cut", id: "a", on: true }) }],
+    ["the start", { ...base, start: true }],
+    ["a transaction", { ...base, address: null, txid: "ab".repeat(32), addressHref: null }],
+    ["a group", { ...base, id: "group:x:exchange", group: true }],
+  ];
+  it.each(cases)("%s: offers only its menu's own commands, in a word each", (_, c) => {
+    const menu = pointMenu(c);
+    const bar = pointBar(menu);
+    expect(bar.length).toBeGreaterThan(0);
+    for (const b of bar) {
+      expect(menuItems(menu)).toContainEqual(b.item);
+      expect(b.text).toMatch(/^[A-Z][a-z]+( [a-z]+)?$/);
+    }
+  });
+
+  it("puts Follow first where the point can be followed, then Hide, Mark and Address", () => {
+    const at = (c: MenuContext) => pointBar(pointMenu(c)).map((b) => b.text);
+    expect(at(base)).toEqual(["Hide", "Mark", "Address"]);
+    expect(at({ ...base, hasOnward: false, next, follow: { followed: null, full: false } })).toEqual(["Follow", "Mark", "Address"]);
+    expect(at({ ...base, id: "group:x:exchange", group: true })).toEqual(["Open"]);
   });
 });

@@ -66,6 +66,8 @@ export interface Task<T> {
   result: Promise<T>;
   /** Ends it early with what it has found. */
   stop: () => void;
+  /** It was told to stop and has not ended yet. */
+  stopping: () => boolean;
   /** The page shows this work from now on: it gets the progress, and takes the outcome itself
    * when the work ends. Returns what to call when the page stops showing it. */
   watch: (onProgress?: (p: TraceProgress) => void) => () => void;
@@ -149,6 +151,9 @@ export class Tasks {
     entry.stop = () => {
       if (entry.view.state !== "running") return;
       change({ state: "stopping" });
+      // Its page says so at once, not only when the next report of progress comes.
+      const p = entry.view.progress;
+      if (p) entry.watchers.forEach((w) => w(p));
       run.stop();
     };
     const ended = (state: TaskState, summary: string, outcome: Outcome<unknown>) => {
@@ -186,6 +191,7 @@ export class Tasks {
       progress: () => entry.view.progress,
       result,
       stop: () => entry.stop(),
+      stopping: () => entry.view.state === "stopping",
       watch: (onProgress) => {
         // One holder per call, also where two pages pass the same listener or none.
         const token = (p: TraceProgress) => onProgress?.(p);

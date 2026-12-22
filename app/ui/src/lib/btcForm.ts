@@ -98,7 +98,7 @@ export function filledRows(f: FormState): { row: MoreRow; index: number }[] {
   return (f.more ?? []).map((row, index) => ({ row, index })).filter(({ row }) => row.txid.trim() || row.vout.trim() || row.to.trim());
 }
 
-/** Checks what was typed; an error names the field it is about (audit A11Y-12). */
+/** Checks what was typed; an error names the field it is about. */
 export function toRequest(f: FormState): TraceRequest | FieldError<BitcoinField> {
   const bad = (field: BitcoinField, message: string): FieldError<BitcoinField> => ({ field, message });
   // Explorer links are accepted: the transaction id is taken from them.
@@ -110,7 +110,7 @@ export function toRequest(f: FormState): TraceRequest | FieldError<BitcoinField>
     return bad(
       "txid",
       looksLikeAddress(txid)
-        ? "That is an address, not a transaction id. Look it up with the search at the top to see its transactions, then trace one of them (or put the address in “or paid to address”)."
+        ? "That is an address, not a transaction id. Look it up with the search at the top to see its transactions, then trace one of them (or put the address in “or the address paid”)."
         : "Enter a transaction id: 64 characters, 0–9 and a–f.",
     );
   if (f.vout.trim() && f.to.trim()) return bad("vout", "Fill in either the output number or the recipient address, not both.");

@@ -7,6 +7,7 @@ import {
   type CaptionItem,
   type FitEdge,
   type FitNode,
+  FEW_NODES,
   MIN_READABLE_ZOOM,
   PAD,
   type Positions,
@@ -17,6 +18,8 @@ import {
   fitZoom,
   layoutToFit,
   lineNeeds,
+  maxFitZoom,
+  placeBar,
   placeCaptions,
   pointBox,
 } from "./graphFit";
@@ -51,10 +54,12 @@ function drawn(t: AnyTrace) {
   const nodes: FitNode[] = [];
   const edges: FitEdge[] = [];
   const captions = new Map<string, string>();
+  const labels: string[] = [];
   for (const { data, classes, group } of d.elements) {
     if (group === "nodes") {
       const size = Number(data.size) + 6;
       const c = caption(String(data.label));
+      labels.push(String(data.label));
       captions.set(String(data.id), String(data.short ?? data.label));
       nodes.push({ id: String(data.id), size, w: Math.max(size, c.w), h: size + 6 + c.h });
     } else
@@ -67,7 +72,7 @@ function drawn(t: AnyTrace) {
         ...(typeof data.turn === "number" ? { turn: data.turn } : {}),
       });
   }
-  return { nodes, edges, captions };
+  return { nodes, edges, captions, labels };
 }
 
 const hit = (a: Box, b: Box) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
@@ -115,10 +120,35 @@ describe("the graph's spacing", () => {
       const at = layoutToFit(ids.map(node), ids.slice(1).map((id, i) => line(ids[i]!, id)));
       return at.get("n1")!.x - at.get("n0")!.x;
     };
-    expect(row(3)).toBe(100 + USUAL.rankSep);
+    // A few points move apart to use the canvas, at most 1.6 times (the test below).
+    expect(row(3)).toBeGreaterThan(100 + USUAL.rankSep);
+    expect(row(3)).toBeLessThanOrEqual((100 + USUAL.rankSep) * 1.6);
     expect(row(6)).toBeLessThan(100 + USUAL.rankSep);
     expect(row(6)).toBeGreaterThan(100);
     expect(row(30)).toBe(100 + USUAL.rankSep);
+  });
+
+  it("uses the canvas for a graph of a few points, whole and at a larger zoom than a big one's", () => {
+    expect(maxFitZoom(3)).toBeGreaterThan(maxFitZoom(FEW_NODES + 1));
+    const few = traces.filter(([, t]) => drawn(t).nodes.length <= 4);
+    expect(few.length).toBeGreaterThan(0);
+    for (const [file, t] of few) {
+      const { nodes, edges } = drawn(t);
+      const e = extentOf(nodes, layoutToFit(nodes, edges));
+      const zoom = Math.min(fitZoom(e, REFERENCE_CANVAS), maxFitZoom(nodes.length));
+      expect(zoom * 13, file).toBeGreaterThan(14);
+      expect(e.w * zoom, file).toBeLessThanOrEqual(REFERENCE_CANVAS.width);
+      expect((e.w * zoom) / REFERENCE_CANVAS.width, file).toBeGreaterThan(0.5);
+    }
+  });
+
+  it("says an address once in every point's caption, the start's too", () => {
+    for (const [file, t] of traces)
+      for (const n of t.graph.nodes.length > 80 ? [] : drawn(t).labels) {
+        const ids = n.match(/\S{2,8}…\S{4,6}/g) ?? [];
+        const heads = ids.map((x) => x.slice(0, 4));
+        expect(new Set(heads).size, `${file}: ${n}`).toBe(heads.length);
+      }
   });
 
   it("is the same whatever is asked of it twice", () => {
@@ -215,5 +245,34 @@ describe("two captions one over the other", () => {
     // Over its point it would start at 138, four pixels under the first caption's end at 134.
     if (lower) expect(lower.y >= upper.y + 30 + 12 || lower.x >= upper.x + 80 || lower.x + 80 <= upper.x).toBe(true);
     expect(lower).toBeDefined();
+  });
+});
+
+describe("the bar beside a point", () => {
+  const canvas = { width: 600, height: 400 };
+  const size = { w: 200, h: 34 };
+  const own = { x1: 280, y1: 180, x2: 320, y2: 260 };
+  const boxOf = (p: { x: number; y: number }) => ({ x1: p.x, y1: p.y, x2: p.x + size.w, y2: p.y + size.h });
+
+  it("stands clear of its point, its name and the neighbours, inside the canvas", () => {
+    const over = { x1: 260, y1: 100, x2: 340, y2: 178 };
+    const at = placeBar(size, own, canvas, [over]);
+    for (const b of [own, over]) expect(hit(boxOf(at), b)).toBe(false);
+    for (const corner of [{ x1: 0, y1: 0, x2: 40, y2: 60 }, { x1: 560, y1: 340, x2: 600, y2: 400 }]) {
+      const p = placeBar(size, corner, canvas, []);
+      expect(p.x).toBeGreaterThanOrEqual(0);
+      expect(p.y).toBeGreaterThanOrEqual(0);
+      expect(p.x + size.w).toBeLessThanOrEqual(canvas.width);
+      expect(p.y + size.h).toBeLessThanOrEqual(canvas.height);
+      expect(hit(boxOf(p), corner)).toBe(false);
+    }
+  });
+
+  it("keeps the side it is on while that is clear, and leaves it for a neighbour", () => {
+    expect(placeBar(size, own, canvas, []).side).toBe("above");
+    expect(placeBar(size, own, canvas, [], "below").side).toBe("below");
+    const neighbour = { x1: 180, y1: 130, x2: 250, y2: 175 };
+    const at = placeBar(size, own, canvas, [neighbour], "above");
+    expect(hit(boxOf(at), neighbour)).toBe(false);
   });
 });

@@ -1,4 +1,6 @@
-// The results panel beside the canvas, in two parts that scroll apart: the details of what is
+// The results panel beside the canvas. At the Advanced level it shows one thing at a time, in one
+// scrolling area: the list, or in its place the details of what was chosen, with "Back to results"
+// over them. At the Standard level it is in two parts that scroll apart: the details of what is
 // selected (`SelectionDetails`: a followed trace's point, transfer or lead as that trace has it,
 // ADR-0074) and the list (`ResultsList`: keeping the result, the report to hand over and
 // checking its facts first, then the leads, the traces followed on from its points, the check's
@@ -12,6 +14,7 @@ import type { VerifyRequest } from "../../api/types";
 import { recordedFor } from "../../lib/caseReportData";
 import { type VerificationRecord, verificationText } from "../../lib/caseChecks";
 import type { FactCheck } from "../../lib/factCheck";
+import { limitNotes } from "../../lib/export";
 import type { Display } from "../../lib/graph";
 import type { BoardView } from "../../lib/boardView";
 import type { Trace } from "../../lib/model";
@@ -41,6 +44,10 @@ export function SelectionDetails({
   detailsRef,
   full,
   onFull,
+  onBack,
+  first,
+  wrong,
+  saved,
   trace,
   fl,
   savedCtx,
@@ -62,6 +69,14 @@ export function SelectionDetails({
   /** The details take the whole panel (the list is hidden). */
   full: boolean;
   onFull: () => void;
+  /** The Advanced level: the details stand in place of the list, and this goes back to it. */
+  onBack: (() => void) | null;
+  /** What the list says that has to be read before anything else, while the details cover it. */
+  first: string | null;
+  /** That is an error or a fact found wrong. */
+  wrong: boolean;
+  /** Where the last export went: said in the list, and here while the details cover it. */
+  saved: string;
   trace: Trace;
   fl: Follows;
   /** The saved trace this board shows, for its findings and notes. */
@@ -85,9 +100,23 @@ export function SelectionDetails({
   const followed = of !== null && of.n > 1;
   return (
     <div className="side-details" id={`${sideId}-details`} ref={detailsRef}>
-      <button type="button" className="linklike small details-size" onClick={onFull}>
-        {full ? "Show the list again" : "Details at full height"}
-      </button>
+      {onBack ? (
+        <div className="details-back">
+          <button type="button" className="btn small" data-act="back-to-results" onClick={onBack}>
+            <span aria-hidden="true">‹ </span>Back to results
+          </button>
+          {first && (
+            <p className={`small details-first${wrong ? " wrong" : ""}`} role="status">
+              {first}
+            </p>
+          )}
+          {shown && saved && <p className="small saved-note">{saved}</p>}
+        </div>
+      ) : (
+        <button type="button" className="linklike small details-size" onClick={onFull}>
+          {full ? "Show the list again" : "Details at full height"}
+        </button>
+      )}
       {of && of.n > 1 && (
         <p className="small followed-line">
           In trace {of.n}, followed on by you from {fl.list.find((f) => f.n === of.n)?.from ?? "a point"}: its own result, apart from the first trace's.
@@ -112,7 +141,7 @@ export function SelectionDetails({
 }
 
 /** Keeping the result, the report to hand over and the check of the facts: in the results panel,
- * or in the bar above the view while the panel is hidden (an outside comparison, 2026-12-22: at
+ * or in the bar above the view while the panel is hidden (before: at
  * a window where the panel folds away by itself they were behind its narrow strip). */
 export function KeepActions({ save, handover, check, onVerify, className = "" }: { save?: Saveable | null; handover: Handover; check: FactCheck; onVerify: () => void; className?: string }) {
   const { target, verification, verifying } = check;
@@ -150,7 +179,6 @@ export function ResultsList({
   onList,
   saved,
   error,
-  partial,
   check,
   verifyRef,
   trace,
@@ -163,7 +191,6 @@ export function ResultsList({
   onLowerMinimum,
   onGoToPoint,
   onCloseFollow,
-  said,
 }: {
   /** Shown above the leads (a saved trace's record, say). */
   header?: ReactNode;
@@ -180,8 +207,6 @@ export function ResultsList({
   /** Where the last export went. */
   saved: string;
   error: unknown;
-  /** What the trace could not read in full, said above the leads too. */
-  partial: string[];
   check: FactCheck;
   /** The check's progress, scrolled to when it starts. */
   verifyRef: RefObject<HTMLDivElement | null>;
@@ -190,15 +215,13 @@ export function ResultsList({
   selectedLead: number | null;
   /** The chosen lead as this trace's own views know it. */
   firstLead: number | null;
-  onSelectLead: (i: number) => void;
+  onSelectLead: (i: number, moving?: boolean) => void;
   onGoToStart: () => void;
   onClearLead: () => void;
   onLowerMinimum?: () => void;
   /** A point of the board chosen and brought into view (a followed trace's "Start"). */
   onGoToPoint: (id: string) => void;
   onCloseFollow: (n: number) => void;
-  /** The last sentence for screen readers. */
-  said: string;
 }) {
   const { target, verification, verifying } = check;
   const recorded = useRecordedCheck(target, !verification && !verifying);
@@ -260,13 +283,13 @@ export function ResultsList({
       )}
       {saved && <p className="small saved-note">{saved}</p>}
       {error ? <ErrorBox error={error} /> : null}
-      {partial.length > 0 && (
-        <div className="partial-banner" role="note">
-          {partial.map((t) => (
-            <p key={t}>{t}</p>
-          ))}
-        </div>
-      )}
+      {/* The Story says it itself, under "More about this answer". */}
+      {!actionsOnly &&
+        limitNotes(trace).map((t) => (
+          <p key={t} className="small muted" role="note">
+            {t}
+          </p>
+        ))}
       {actionsOnly ? (
         <>
           {checkBlock}
@@ -291,9 +314,6 @@ export function ResultsList({
           {checkBlock}
         </>
       )}
-      <p className="sr-only sr-fixed" role="status">
-        {said}
-      </p>
       <DataRecord view={trace.source.view} />
     </div>
   );

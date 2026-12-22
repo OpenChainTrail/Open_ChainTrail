@@ -157,8 +157,7 @@ fn held_by_another(e: &std::io::Error) -> bool {
 
 /// Holds a lock file while a file is read, changed and written: an operating-system lock on
 /// the open file, which the system itself releases when the holder ends, however it ends. So
-/// a lock is never "stale" and never taken from a holder that is only slow (audit LA-10, ST-6:
-/// it used to be taken over after 30 seconds by the file's age).
+/// a lock is never "stale" and never taken from a holder that is only slow (it used to be taken over after 30 seconds by the file's age).
 #[derive(Debug)]
 pub(crate) struct FileLock {
     /// Keeps the lock for as long as it is open.
@@ -350,7 +349,7 @@ mod tests {
     }
 
     /// An export replaces a file whole and leaves nothing else behind; one that cannot take
-    /// its place leaves what is there untouched (audit ST-10).
+    /// its place leaves what is there untouched.
     #[test]
     fn an_export_replaces_the_file_whole_or_not_at_all() {
         let dir = tempfile::tempdir().unwrap();

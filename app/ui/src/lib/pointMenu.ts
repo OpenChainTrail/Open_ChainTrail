@@ -131,3 +131,45 @@ export function ownPageLabel(label: string): string {
 
 /** The items in the order the arrow keys go through them. */
 export const menuItems = (m: Menu): MenuItem[] => m.flat();
+
+// ---- the bar on a point --------------------------------------------------------------------
+
+/** One button of the bar on a chosen or pointed-at point: an item of that point's own menu, in a
+ * word. Its full words are the button's name, so they hold the word. */
+export interface BarItem {
+  item: MenuItem;
+  text: string;
+  /** "Mark": the button opens the menu at the marks, where the colour is chosen. */
+  opens?: boolean;
+}
+
+/** What the bar can hold, in its order; of each line the first the menu offers. */
+const BAR: readonly { of: readonly PointAction[]; opens?: boolean }[] = [
+  { of: ["open-group"] },
+  { of: ["follow", "show-follow", "trace"] },
+  { of: ["cut", "uncut"] },
+  { of: ["mark"], opens: true },
+  { of: ["address"] },
+];
+const BAR_TEXT: Partial<Record<PointAction, string>> = {
+  "open-group": "Open",
+  follow: "Follow",
+  "show-follow": "Show trace",
+  trace: "Trace",
+  cut: "Hide",
+  uncut: "Show",
+  mark: "Mark",
+  address: "Address",
+};
+
+/** The bar of a point: only what its menu offers (`pointMenu`), so the two never disagree. */
+export function pointBar(menu: Menu): BarItem[] {
+  const items = menuItems(menu);
+  return BAR.flatMap(({ of, opens }) => {
+    for (const a of of) {
+      const item = items.find((i) => i.action === a);
+      if (item) return [{ item, text: BAR_TEXT[a]!, ...(opens ? { opens } : {}) }];
+    }
+    return [];
+  });
+}

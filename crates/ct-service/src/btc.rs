@@ -1,0 +1,311 @@
+//! The Bitcoin commands: an address, a transaction, a trace and one finished before.
+
+use ct_core::{Address, Chain, ScriptType};
+use ct_heuristics::btc::{TxShape, classify, detect_change, is_peel_step};
+use ct_providers::bitcoin::normalize_txid;
+use ct_trace::{Progress, TraceConfig};
+
+use crate::error::Result;
+use crate::label_commands::label_view;
+use crate::requests::{check_as_of, normalize_trail};
+use crate::views::*;
+use crate::{AppService, app_version, now_secs};
+use crate::{evidence, label_notes, payout_chain, recent, remake, verify};
+
+impl AppService {
+    pub async fn btc_address(&self, req: AddressRequest) -> Result<AddressView> {
+        let address = Address::parse(Chain::Bitcoin, &req.address)?;
+        let summary = self.provider.address_summary(&address).await?;
+        // Older pages go on from the last transaction already shown (the page
+        // showed the 50 newest and nothing else).
+        let from = req.after.as_deref().map(normalize_txid).transpose()?;
+        let mut txs = Vec::new();
+        // The history ended: a page came back empty.
+        let mut ended = false;
+        for _ in 0..req.pages.clamp(1, 20) {
+            let after = txs
+                .last()
+                .map(|t: &ct_core::UtxoTx| t.txid.clone())
+                .or_else(|| from.clone());
+            let page = self
+                .provider
+                .address_txs(&address, after.as_deref())
+                .await?;
+            if page.is_empty() {
+                ended = true;
+                break;
+            }
+            txs.extend(page);
+        }
+        let transactions = txs
+            .iter()
+            .map(|t| {
+                let received: u64 = t
+                    .outputs
+                    .iter()
+                    .filter(|o| o.address.as_ref() == Some(&address))
+                    .map(|o| o.value)
+                    .sum();
+                let sent: u64 = t
+                    .inputs
+                    .iter()
+                    .filter(|i| i.address.as_ref() == Some(&address))
+                    .map(|i| i.value)
+                    .sum();
+                TxBrief {
+                    txid: t.txid.clone(),
+                    height: t.block.as_ref().map(|b| b.height),
+                    time: t.block.as_ref().map(|b| b.time),
+                    net: received as i64 - sent as i64,
+                    fee: t.fee,
+                    inputs: t.inputs.len(),
+                    outputs: t.outputs.len(),
+                }
+            })
+            .collect::<Vec<_>>();
+        let labels = self.labels();
+        Ok(AddressView {
+            address: address.to_string(),
+            chain: Chain::Bitcoin,
+            balance: summary.balance() as u64,
+            // From the newest, the count says whether older ones are left; further back only
+            // an empty page does.
+            more: !ended && (from.is_some() || (transactions.len() as u64) < summary.tx_count),
+            labels: labels
+                .all(&address)
+                .into_iter()
+                .map(|r| label_view(&r))
+                .collect(),
+            summary,
+            transactions,
+        })
+    }
+
+    pub async fn btc_tx(&self, req: TxRequest) -> Result<TxView> {
+        let txid = normalize_txid(&req.txid)?;
+        let tx = self.provider.tx(&txid).await?;
+        let spends = self.provider.outspends(&txid).await?;
+        let labels = self.labels();
+        let label_of = |a: Option<&Address>| {
+            a.and_then(|a| labels.all(a).into_iter().next().map(|r| label_view(&r)))
+        };
+        let shape = classify(&tx);
+        let change = detect_change(&tx);
+        let peel = is_peel_step(&tx, change.as_ref());
+        Ok(TxView {
+            txid: tx.txid.clone(),
+            block: tx.block.clone(),
+            fee: tx.fee,
+            vsize: tx.vsize,
+            total_in: tx.total_in(),
+            total_out: tx.total_out(),
+            shape: shape_view(&shape),
+            change: change.map(|c| ChangeView {
+                output: c.output,
+                confidence: c.confidence,
+                evidence: c.evidence,
+            }),
+            peel,
+            inputs: tx
+                .inputs
+                .iter()
+                .map(|i| InputView {
+                    address: i.address.as_ref().map(ToString::to_string),
+                    value: i.value,
+                    script_type: i.script_type.as_ref().map(script_name),
+                    prev_txid: i.prev_txid.clone(),
+                    prev_vout: i.prev_vout,
+                    coinbase: i.is_coinbase,
+                    label: label_of(i.address.as_ref()),
+                })
+                .collect(),
+            outputs: tx
+                .outputs
+                .iter()
+                .map(|o| {
+                    let s = spends.get(o.index as usize);
+                    OutputView {
+                        index: o.index,
+                        address: o.address.as_ref().map(ToString::to_string),
+                        value: o.value,
+                        script_type: script_name(&o.script_type),
+                        label: label_of(o.address.as_ref()),
+                        spendable: o.script_type.is_spendable(),
+                        spent: s.is_some_and(|s| s.spent),
+                        spent_by: s.and_then(|s| s.spending_txid.clone()),
+                        spent_height: s.and_then(|s| s.block.as_ref().map(|b| b.height)),
+                    }
+                })
+                .collect(),
+        })
+    }
+
+    pub async fn btc_trace(
+        &self,
+        req: TraceRequest,
+        progress: &mut (dyn FnMut(Progress) + Send),
+    ) -> Result<TraceView> {
+        self.btc_trace_stoppable(req, progress, &std::sync::atomic::AtomicBool::new(false))
+            .await
+    }
+
+    /// As [`Self::btc_trace`]; setting `stop` ends the trace early: what was found so far is
+    /// reported and the branches still open are "not followed: trace stopped by you".
+    pub async fn btc_trace_stoppable(
+        &self,
+        req: TraceRequest,
+        progress: &mut (dyn FnMut(Progress) + Send),
+        stop: &std::sync::atomic::AtomicBool,
+    ) -> Result<TraceView> {
+        let key = recent::key("btc", &req);
+        // Every request the trace sends is noted for its evidence bundle (ADR-0060), with the
+        // answers as received, of which those naming the report's transactions are held
+        // (ADR-0072).
+        let log = ct_providers::RequestLog::keeping_answers();
+        let mut view =
+            ct_providers::with_request_log(&log, self.btc_trace_run(req, progress, stop)).await?;
+        if let Some(data) = &mut view.data {
+            data.requests = Some(log.list());
+            self.hold_answers(&log, data.evidence.as_deref(), &view.report);
+        }
+        // A trace the user stopped is not the answer to its request: never shown again as one.
+        if !stop.load(std::sync::atomic::Ordering::Relaxed) {
+            self.recent.put_bitcoin(key, &view, &self.evidence);
+        }
+        Ok(view)
+    }
+
+    /// The result of this request if it was traced since the app started, as it was traced
+    /// then (`generated_at` says when); nothing is read. `None`: trace it.
+    pub fn btc_trace_recall(&self, req: TraceRequest) -> Option<TraceView> {
+        self.recent.bitcoin(recent::key("btc", &req))
+    }
+
+    async fn btc_trace_run(
+        &self,
+        req: TraceRequest,
+        progress: &mut (dyn FnMut(Progress) + Send),
+        stop: &std::sync::atomic::AtomicBool,
+    ) -> Result<TraceView> {
+        let seed = remake::bitcoin_seed(&req)?;
+        let defaults = TraceConfig::default();
+        let config = TraceConfig {
+            direction: req.direction,
+            max_hops: req.max_hops.unwrap_or(defaults.max_hops).clamp(1, 100),
+            max_txs: req.max_txs.unwrap_or(defaults.max_txs).clamp(1, 5_000),
+            min_amount: req.min_sats,
+            check_addresses: req.check_addresses.unwrap_or(true),
+            // A share of 0 is passed on (and refused), never read as "the whole output".
+            seed_share: req.share_sats,
+            mixed_in: req.mixed_in.as_deref().map(normalize_txid).transpose()?,
+            continued_from: req
+                .continued_from
+                .as_deref()
+                .map(normalize_trail)
+                .transpose()?,
+            as_of_height: req.as_of_height,
+            ..defaults
+        };
+        // The tip before the first request (ADR-0088): every answer the trace reads is given
+        // after it, so "Verify facts" judges a spend or a confirmation against it, not against
+        // the tip read as the trace ends.
+        let start_height = match req.as_of_height {
+            Some(h) => {
+                check_as_of(h, self.provider.tip_height().await.ok())?;
+                Some(h)
+            }
+            None => self.provider.tip_height().await.ok(),
+        };
+        let labels = self.labels();
+        let provider = ct_providers::bitcoin::Stoppable::new(self.provider.as_ref(), stop);
+        // Everything the trace reads is kept, so its facts can be verified (ADR-0016).
+        let recorder = ct_trace::testing::Recorder::new(&provider);
+        // Every label looked up is kept with the recording: a replay reads them from it
+        // (ADR-0088 part B), whatever the packs hold by then.
+        let recorded_labels = recorder.labels(labels.as_ref());
+        let report =
+            ct_trace::trace_bitcoin(&recorder, &recorded_labels, seed, config, progress).await?;
+        let graph = ct_trace::graph::build(&report);
+        let generated_at = now_secs();
+        let tip_height = self.provider.tip_height().await.ok();
+        let mut recording = recorder.into_recording();
+        recording.tip_height = req.as_of_height.or(tip_height);
+        recording.start_height = start_height;
+        // Possibly a service's payout chain on the way (ADR-0098): beside the report.
+        let payout_chains = payout_chain::found(&report, &recording.txs);
+        // Who sent a forward trace's payment: the addresses its start transactions spent from.
+        let paid_by: Vec<ct_core::Address> = if report.direction == ct_trace::Direction::Forward {
+            let mut seeds: Vec<&str> = report
+                .seed_outputs
+                .iter()
+                .map(|o| o.txid.as_str())
+                .collect();
+            seeds.dedup();
+            seeds
+                .iter()
+                .filter_map(|t| recording.txs.get(*t))
+                .flat_map(|t| t.inputs.iter().filter_map(|i| i.address.clone()))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        // What a check of its answer only checks (ADR-0093).
+        let answer = verify::bitcoin_answer_facts(&report, &recording);
+        let evidence = self.evidence.put(evidence::Evidence::Bitcoin { recording });
+        self.evidence.set_answer(&evidence, answer);
+        let data = TraceData {
+            app_version: app_version(),
+            chain: Chain::Bitcoin,
+            source: self.provider.name().to_string(),
+            tip_height,
+            cached: self.cache_path.is_some(),
+            labels: self.label_data(&labels),
+            as_of_height: req.as_of_height,
+            evidence: Some(evidence),
+            requests: None,
+        };
+        // What the label data says of the start and of the sanctions labels' dates (review
+        // 5, findings 6 and 8): beside the report, never in it.
+        let label_notes = label_notes::bitcoin(&labels, &report, paid_by.iter());
+        Ok(TraceView {
+            report,
+            graph,
+            generated_at,
+            data: Some(data),
+            label_notes,
+            payout_chains,
+        })
+    }
+}
+
+fn script_name(s: &ScriptType) -> String {
+    match s {
+        ScriptType::P2pk => "p2pk".into(),
+        ScriptType::P2pkh => "p2pkh".into(),
+        ScriptType::P2sh => "p2sh".into(),
+        ScriptType::P2wpkh => "p2wpkh".into(),
+        ScriptType::P2wsh => "p2wsh".into(),
+        ScriptType::P2tr => "p2tr".into(),
+        ScriptType::Multisig => "multisig".into(),
+        ScriptType::OpReturn => "op_return".into(),
+        ScriptType::Other(o) => o.clone(),
+    }
+}
+
+fn shape_view(shape: &TxShape) -> ShapeView {
+    let (kind, coinjoin_confidence, evidence) = match shape {
+        TxShape::Coinbase => ("coinbase", None, vec![]),
+        TxShape::CoinJoin(i) => ("coinjoin", Some(i.confidence), i.evidence.clone()),
+        TxShape::WhirlpoolTx0(i) => ("whirlpool_tx0", Some(i.confidence), i.evidence.clone()),
+        TxShape::Consolidation { .. } => ("consolidation", None, vec![]),
+        TxShape::BatchPayout { .. } => ("batch_payout", None, vec![]),
+        TxShape::Simple => ("simple", None, vec![]),
+    };
+    ShapeView {
+        kind: kind.into(),
+        description: shape.describe(),
+        service_confidence: shape.service_confidence(),
+        coinjoin_confidence,
+        evidence,
+    }
+}

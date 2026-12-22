@@ -53,7 +53,7 @@ export function TxView({ txid, own = false }: { txid: string; own?: boolean }) {
   const { data: tx, error, loading } = useLoad(() => call("btc_tx", { txid }), [txid]);
   const [allIn, setAllIn] = useState(false);
   const [allOut, setAllOut] = useState(false);
-  // "Show all" goes away: the focus goes to the first row it brought (audit A11Y-8).
+  // "Show all" goes away: the focus goes to the first row it brought.
   const focusLater = useFocusLater();
   const inTable = useRef<HTMLTableElement>(null);
   const outTable = useRef<HTMLTableElement>(null);
@@ -66,7 +66,7 @@ export function TxView({ txid, own = false }: { txid: string; own?: boolean }) {
       <div className="page-inner">
         <header style={{ display: "grid", gap: 6 }}>
           <p className="muted small">Bitcoin transaction</p>
-          {/* The id once, in full, with its Copy beside it (review 5: it was printed again below). */}
+          {/* The id once, in full, with its Copy beside it (before: it was printed again below). */}
           <div className="page-id">
             <h1 className="mono" style={{ fontSize: "var(--text-l)" }}>
               {txid}
@@ -96,7 +96,7 @@ export function TxView({ txid, own = false }: { txid: string; own?: boolean }) {
                       href={href({ page: "trace", params: { txid: tx.txid, vout: o.index, direction: "forward", run: true, own } })}
                       title={o.address!}
                     >
-                      Trace the payment to {shortId(o.address!, 8, 6)} (<Btc sats={o.value} />)
+                      Follow the payment to {shortId(o.address!, 8, 6)} (<Btc sats={o.value} />)
                     </a>
                   ))}
                 </div>
@@ -108,17 +108,17 @@ export function TxView({ txid, own = false }: { txid: string; own?: boolean }) {
                     Trace every output, the likely change too
                   </a>
                   <a className="btn subtle" href={href({ page: "trace", params: { txid: tx.txid, direction: "backward", run: true, own } })}>
-                    Trace where it came from
+                    Where it came from
                   </a>
                 </div>
               </section>
             ) : (
               <div className="actions">
                 <a className="btn primary" href={href({ page: "trace", params: { txid: tx.txid, direction: "forward", run: true, own } })}>
-                  Trace where it went
+                  Follow it
                 </a>
                 <a className="btn" href={href({ page: "trace", params: { txid: tx.txid, direction: "backward", run: true, own } })}>
-                  Trace where it came from
+                  Where it came from
                 </a>
               </div>
             )}
@@ -137,7 +137,7 @@ export function TxView({ txid, own = false }: { txid: string; own?: boolean }) {
                 <div className="fact">
                   <dt>Fee</dt>
                   <dd>
-                    <Btc sats={tx.fee} /> <span className="muted small">{tx.vsize} vB</span>
+                    <Btc sats={tx.fee} /> <span className="muted small" title="The transaction's size in virtual bytes: the fee is paid for the size, not for the amount">for {formatInt(tx.vsize)} bytes</span>
                   </dd>
                 </div>
               </dl>

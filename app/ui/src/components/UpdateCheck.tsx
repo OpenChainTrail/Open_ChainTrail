@@ -1,11 +1,11 @@
 // Settings' "Version": which version runs, and a button that asks GitHub whether a newer one is
-// published (review 4: the app could not tell that a security update exists). Asked only on the
+// published (before: the app could not tell that a security update exists). Asked only on the
 // press, never at start or on a timer; nothing is downloaded or installed (`ct-service/src/update.rs`).
 
 import { useId, useState } from "react";
 import { call } from "../api/client";
 import type { UpdateView } from "../api/types";
-import { updateText } from "../lib/updateCheck";
+import { CODE_DATE, ageText, updateText } from "../lib/updateCheck";
 import { ErrorBox } from "./bits";
 
 export function UpdateSection({ version }: { version: string | null }) {
@@ -25,6 +25,7 @@ export function UpdateSection({ version }: { version: string | null }) {
       setBusy(false);
     }
   };
+  const age = ageText(CODE_DATE, new Date());
   return (
     <section className="panel" style={{ display: "grid", gap: 10 }} aria-labelledby={title} id="version">
       <h2 id={title}>Version</h2>
@@ -38,6 +39,7 @@ export function UpdateSection({ version }: { version: string | null }) {
         )}{" "}
         It never looks for updates on its own.
       </p>
+      {age && <p className="small update-newer">{age}</p>}
       <div className="actions">
         <button type="button" className="btn" onClick={() => void check()} disabled={busy}>
           {busy ? "Asking…" : "Check for a newer version"}

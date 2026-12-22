@@ -209,7 +209,7 @@ describe("the 3D tab", () => {
   });
 });
 
-describe("Follow the money (audit UI-10)", () => {
+describe("Follow the money", () => {
   it("ends when its lead is no longer the one chosen", () => {
     expect(tourEnds(2, 2)).toBe(false);
     expect(tourEnds(2, 3)).toBe(true);
@@ -218,7 +218,7 @@ describe("Follow the money (audit UI-10)", () => {
 });
 
 describe("Play over time", () => {
-  it("goes on from where it was paused, from the start only at the end (audit UI-10)", () => {
+  it("goes on from where it was paused, from the start only at the end", () => {
     expect(playMoment(400, 0, 10_000)).toBe(400);
     expect(playMoment(400, 5_000, 10_000)).toBe(900);
     expect(playMoment(400, 9_000, 10_000)).toBe(1000);

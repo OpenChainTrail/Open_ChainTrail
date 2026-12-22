@@ -152,7 +152,7 @@ class Main(unittest.TestCase):
 
     def test_a_new_usdt_tag_on_an_evm_address_stops_the_run(self):
         # USDT and USDC run on many EVM chains: the tag does not say the address is used on
-        # Ethereum, where the pack would file it (audit PY-8).
+        # Ethereum, where the pack would file it.
         ig.PACKS = [dict(file="test.yaml", id="gs-test")]
         for currency in ("USDT", "USDC"):
             self.write_tags(self.token_pack(currency))

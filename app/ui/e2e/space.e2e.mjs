@@ -70,7 +70,7 @@ try {
   check((await colours()) > 40, "the scene is drawn");
   check((await page.locator(".scene-guide", { hasText: /^Step 1$/ }).count()) === 1, "each ring is named by its step from the start");
   check((await page.locator(".scene-legend li").count()) >= 3, "a legend says what the shapes, lines and bits mean");
-  // Review 5, m1: the legend is one line until opened, as the Graph's; a name's amount is never cut.
+  // The legend is one line until opened, as the Graph's; a name's amount is never cut.
   check((await page.locator(".scene-key").evaluate((d) => d.open)) === false, "the legend is closed until opened");
   const nameBoxes = () =>
     page.evaluate(() =>
@@ -120,7 +120,7 @@ try {
   const stopped = await canvasShot();
   await page.waitForTimeout(500);
   check(stopped.equals(await canvasShot()), "Stop motion holds the scene still");
-  // Audit A11Y-15 and A11Y-13: the canvas takes its own keys (an application), and the motion
+  // The canvas takes its own keys (an application), and the motion
   // button says what it does next instead of also being "pressed".
   check((await page.getByRole("application", { name: /3D view of the trace/ }).count()) === 1, "the 3D canvas is an application with its keys in its name");
   check((await page.getByRole("button", { name: "Start motion" }).getAttribute("aria-pressed")) === null, "Start motion is not also marked pressed");

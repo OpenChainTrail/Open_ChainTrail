@@ -29,7 +29,7 @@ describe("account trace form", () => {
     expect(r).toMatchObject({ share_units: share, mixed_in: H, continued_from: `${H} → ${TO} (USDT)` });
   });
 
-  it("says what is wrong instead of guessing, and in which field (audit A11Y-12)", () => {
+  it("says what is wrong instead of guessing, and in which field", () => {
     const cases: [ReturnType<typeof toAccountRequest>, string, RegExp][] = [
       [toAccountRequest("ethereum", form({ hash: "nope" }), 6), "hash", /transaction hash/],
       [toAccountRequest("ethereum", form({ hash: TO }), 6), "hash", /address, not a transaction hash/],

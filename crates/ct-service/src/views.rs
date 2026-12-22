@@ -286,7 +286,7 @@ pub struct PayoutChainView {
 }
 
 /// What the label data a trace used says about its points beyond what the trace's record
-/// carries, read when the trace ended (review 5, investigator findings 6 and 8). Display
+/// carries, read when the trace ended. Display
 /// only: the report, its leads and what they state are unchanged.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct LabelNotesView {
@@ -525,7 +525,7 @@ pub type VerificationView = ct_verify::Verification;
 #[derive(Debug, Clone, Serialize)]
 pub struct SettingsView {
     pub alchemy_key_set: bool,
-    /// Its last four characters, to tell keys apart.
+    /// Its last two characters, to tell keys apart.
     pub alchemy_key_end: Option<String>,
     /// After a change: what Alchemy said when the key was tried.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -653,7 +653,7 @@ pub struct AddLabelRequest {
     pub address: String,
     /// The chain the label is for. A `0x` address is used on Ethereum and each rollup, often by
     /// different parties: the Labels page always sends it; without it a `0x` address is
-    /// Ethereum's, as before (audit LA-11).
+    /// Ethereum's, as before.
     #[serde(default)]
     pub chain: Option<Chain>,
     pub entity: String,

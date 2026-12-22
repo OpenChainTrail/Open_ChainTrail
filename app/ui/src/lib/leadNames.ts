@@ -12,7 +12,7 @@
 //   low-confidence source calls it Coinbase". The end stays an inferred one.
 // - At the Standard level a limit is said in plain words ("the trace stops after 3 steps"); the
 //   short form elsewhere is "step limit reached", at Advanced and in reports too: "hop limit" beside
-//   "steps" on one page read as two things (an outside comparison, 2026-12-22).
+//   "steps" on one page read as two things.
 
 import type { Claim, Direction, EntityCategory, LabelView, LeadKind, StopReason } from "../api/types";
 import { CONFIDENCE_NAMES, historyLimit } from "./meaning";

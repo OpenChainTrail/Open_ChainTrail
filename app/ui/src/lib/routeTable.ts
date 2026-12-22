@@ -58,7 +58,7 @@ export interface RouteEnd {
   /** The point's name on the graph (a label, a lead's title, a short id), in one line. */
   name: string;
   /** The same for a line with little room (`traceNames`): a court caption's first words, and
-   * the short address where another point of the trace has the same name (review 5). */
+   * the short address where another point of the trace has the same name. */
   line: string;
   /** An address of the trace's chain, when the point is one. */
   address: string | null;

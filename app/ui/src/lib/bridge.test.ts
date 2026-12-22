@@ -175,7 +175,7 @@ describe("bridge exits", () => {
     const u = zk({ id: 99 });
     expect(u.headline).toMatch(/into chain 99$/);
     expect(u.details.join("\n")).not.toContain("Bridgehub");
-    // An id past 2^53 was rounded when read here: never printed as the record's number (audit NUM-6).
+    // An id past 2^53 was rounded when read here: never printed as the record's number.
     const big = zk({ id: 9007199254740992, contract: { chain: "ethereum", value: "0x2edc71e9991a962c7fe172212d1aa9e50480fbb9" } } as ToChain);
     expect(big.headline).not.toMatch(/\d{10,}/);
     expect(big.headline).toMatch(/into a chain the record names by an id too large to show exactly here$/);

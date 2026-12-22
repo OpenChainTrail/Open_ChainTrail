@@ -1,0 +1,773 @@
+//! The table "Every threshold in one table" of `docs/TRACING.md`, written from the constants the
+//! engine decides by. The test fails when the document differs from the code, and when a new
+//! numeric constant of the heuristics or the trace engine has no row.
+//! `CT_UPDATE_THRESHOLDS=1 cargo test -p ct-trace thresholds` rewrites the table.
+
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use ct_core::claim::{HIGH_SCORE, MEDIUM_SCORE};
+use ct_heuristics::account::*;
+use ct_heuristics::btc::change::*;
+use ct_heuristics::btc::coinjoin::*;
+use ct_heuristics::btc::deposit::*;
+use ct_heuristics::btc::dormancy::*;
+use ct_heuristics::btc::payout_chain::*;
+use ct_heuristics::btc::service::*;
+use ct_heuristics::btc::shape::*;
+use ct_heuristics::lookalike::*;
+use ct_heuristics::pays_into::*;
+
+use crate::account::MAX_BALANCE_READS;
+use crate::account::engine::{ACCOUNT_CHECKS_PER_ADDRESS, REPLAYS_PER_ADDRESS};
+use crate::account::report::AccountTraceConfig;
+use crate::btc::*;
+use crate::report::{SMALL_BRANCHES_LISTED, TraceConfig};
+use crate::rules::*;
+
+const BEGIN: &str = "<!-- thresholds: written by a test (CT_UPDATE_THRESHOLDS=1 cargo test -p ct-trace thresholds); do not edit by hand -->\n";
+const END: &str = "<!-- /thresholds -->";
+
+/// The page a limit of the Bitcoin trace is described on; "§4.5" for the account trace's.
+const BITCOIN_STEPS: &str = "bitcoin";
+
+struct Row {
+    name: &'static str,
+    value: String,
+    /// The constant's name, or `Type::field` for a trace's default setting.
+    constant: &'static str,
+    /// A section number of TRACING.md ("3.2") or [`BITCOIN_STEPS`].
+    section: &'static str,
+}
+
+/// A row of the table: its value is always made from the constant itself.
+macro_rules! row {
+    ($name:literal, $c:ident, $section:expr) => {
+        row!($name, $c, |v| n(v as u64), $section)
+    };
+    ($name:literal, $c:ident, |$v:ident| $value:expr, $section:expr) => {{
+        let $v = $c;
+        Row {
+            name: $name,
+            value: $value,
+            constant: stringify!($c),
+            section: $section,
+        }
+    }};
+}
+
+#[allow(clippy::too_many_lines, reason = "one table, a row per constant")]
+fn groups() -> Vec<(&'static str, Vec<Row>)> {
+    let btc_default = TraceConfig::default();
+    let account_default = AccountTraceConfig::default();
+    let setting = |name, value, constant, section| Row {
+        name,
+        value,
+        constant,
+        section,
+    };
+    let coin = 100_000_000u64;
+    vec![
+        (
+            "Confidence",
+            vec![
+                row!(
+                    "Lowest score that is High",
+                    HIGH_SCORE,
+                    |v| format!("{v:.2}"),
+                    "3.2"
+                ),
+                row!(
+                    "Lowest score that is Medium",
+                    MEDIUM_SCORE,
+                    |v| format!("{v:.2}"),
+                    "3.2"
+                ),
+            ],
+        ),
+        (
+            "Bitcoin: limits of a trace",
+            vec![
+                setting(
+                    "Steps from the start, unless set",
+                    n(btc_default.max_hops.into()),
+                    "TraceConfig::max_hops",
+                    BITCOIN_STEPS,
+                ),
+                setting(
+                    "Transactions read, unless set",
+                    n(btc_default.max_txs.into()),
+                    "TraceConfig::max_txs",
+                    BITCOIN_STEPS,
+                ),
+                setting(
+                    "Smallest branch followed, unless set",
+                    format!(
+                        "{}% of the traced amount, at least {} sats (under {} sats: {}%)",
+                        pct(default_min_amount(coin) as f64 * 100.0 / coin as f64),
+                        n(default_min_amount(100_000)),
+                        n(100_000),
+                        pct(default_min_amount(50_000) as f64 * 100.0 / 50_000.0)
+                    ),
+                    "btc::default_min_amount",
+                    BITCOIN_STEPS,
+                ),
+                row!(
+                    "Peel-chain steps followed outside the budget",
+                    MAX_CHAIN_TXS,
+                    BITCOIN_STEPS
+                ),
+                row!(
+                    "Address look-ups per transaction of the budget",
+                    ADDRESS_CHECKS_PER_TX,
+                    BITCOIN_STEPS
+                ),
+                row!(
+                    "Branches cut by the budget listed one per coin",
+                    MAX_BUDGET_LEADS,
+                    BITCOIN_STEPS
+                ),
+                row!(
+                    "Small branches a report lists (accounts too)",
+                    SMALL_BRANCHES_LISTED,
+                    BITCOIN_STEPS
+                ),
+                row!(
+                    "Starts one trace takes (accounts too)",
+                    MAX_STARTS,
+                    BITCOIN_STEPS
+                ),
+            ],
+        ),
+        (
+            "Bitcoin: change detection",
+            vec![
+                row!(
+                    "Weight: address reuse",
+                    W_ADDRESS_REUSE,
+                    |v| format!("{v:.2}"),
+                    "3.2"
+                ),
+                row!(
+                    "Weight: script type",
+                    W_SCRIPT_TYPE,
+                    |v| format!("{v:.2}"),
+                    "3.2"
+                ),
+                row!(
+                    "Weight: round payment",
+                    W_ROUND_PAYMENT,
+                    |v| format!("{v:.2}"),
+                    "3.2"
+                ),
+                row!(
+                    "Weight: optimal change",
+                    W_OPTIMAL_CHANGE,
+                    |v| format!("{v:.2}"),
+                    "3.2"
+                ),
+                row!(
+                    "Trailing zeros (in sats) that make an amount round, at least",
+                    ROUND_MIN_ZEROS,
+                    "3.2"
+                ),
+                row!(
+                    "Trailing zeros of an amount that is not round, at most",
+                    NOT_ROUND_MAX_ZEROS,
+                    "3.2"
+                ),
+            ],
+        ),
+        (
+            "Bitcoin: CoinJoins",
+            vec![
+                row!(
+                    "Whirlpool-style: inputs, at least",
+                    WHIRLPOOL_MIN_INPUTS,
+                    "3.3"
+                ),
+                row!(
+                    "Whirlpool-style: inputs, at most",
+                    WHIRLPOOL_MAX_INPUTS,
+                    "3.3"
+                ),
+                row!(
+                    "Whirlpool pool amounts",
+                    WHIRLPOOL_POOLS,
+                    |v| format!("{} sats", list(&v)),
+                    "3.3"
+                ),
+                row!(
+                    "WabiSabi: inputs and outputs, each at least",
+                    WABISABI_MIN_IO,
+                    "3.3"
+                ),
+                row!(
+                    "WabiSabi: outputs of standard amounts, at least",
+                    WABISABI_MIN_STD_SHARE,
+                    |v| format!("{}%", pct(v * 100.0)),
+                    "3.3"
+                ),
+                row!(
+                    "Smallest standard amount",
+                    STANDARD_MIN_SATS,
+                    |v| format!("{} sats", n(v)),
+                    "3.3"
+                ),
+                row!(
+                    "Generic: equal outputs, at least (Medium)",
+                    GENERIC_MIN_EQUAL,
+                    "3.3"
+                ),
+                row!("Generic: equal outputs for High", GENERIC_HIGH_EQUAL, "3.3"),
+                row!(
+                    "Generic: inputs per equal output, at most",
+                    GENERIC_MAX_INPUTS_PER_EQUAL,
+                    "3.3"
+                ),
+                row!("Chip split: equal chips, at least", CHIP_MIN_COUNT, "3.3"),
+                row!(
+                    "Equal outputs at separate addresses, at least",
+                    SEPARATE_OWNERS_PCT,
+                    |v| format!("{v}%"),
+                    "3.3"
+                ),
+                row!(
+                    "Change matched by amount: tolerance, share of the equal amount",
+                    CHANGE_MATCH_TOLERANCE_PCT,
+                    |v| format!("{v}%"),
+                    "3.3"
+                ),
+                row!(
+                    "Change matched by amount: tolerance if that is more",
+                    CHANGE_MATCH_MIN_SATS,
+                    |v| format!("{} sats", n(v)),
+                    "3.3"
+                ),
+                row!(
+                    "Whirlpool Tx0: premix over the pool amount, at most",
+                    TX0_MAX_PREMIX_OVER_POOL_PCT,
+                    |v| format!("{v}%"),
+                    "3.3"
+                ),
+                row!(
+                    "Whirlpool Tx0: other outputs, at most",
+                    TX0_MAX_OTHER_OUTPUTS,
+                    "3.3"
+                ),
+                row!(
+                    "Whirlpool Tx0: coordinator's fee, full or with a discount code",
+                    TX0_FEE_DIVISORS,
+                    |v| v
+                        .map(|d| format!("{}%", pct(100.0 / d as f64)))
+                        .join(" or "),
+                    "3.3"
+                ),
+                row!(
+                    "Whirlpool Tx0: High only before",
+                    TX0_COORDINATOR_END,
+                    |v| ct_core::time::format_utc(v)[..10].to_string(),
+                    "3.3"
+                ),
+            ],
+        ),
+        (
+            "Bitcoin: services by behaviour",
+            vec![
+                row!(
+                    "Busy address, Medium: transactions, at least",
+                    SERVICE_MEDIUM_TXS,
+                    "3.3a"
+                ),
+                row!(
+                    "Busy address, Medium: spent outputs, at least",
+                    SERVICE_MEDIUM_SPENDS,
+                    "3.3a"
+                ),
+                row!(
+                    "Busy address, High: transactions, at least",
+                    SERVICE_HIGH_TXS,
+                    "3.3a"
+                ),
+                row!(
+                    "Busy address, High: spent outputs, at least",
+                    SERVICE_HIGH_SPENDS,
+                    "3.3a"
+                ),
+                row!(
+                    "Consolidation, Low: input addresses, at least",
+                    CONSOLIDATION_MIN_INPUTS,
+                    "3.3a"
+                ),
+                row!(
+                    "Consolidation, Medium: input addresses, at least",
+                    CONSOLIDATION_SERVICE_INPUTS,
+                    "3.3a"
+                ),
+                row!(
+                    "Input addresses per recipient, with more than two recipients",
+                    SPEND_INPUTS_PER_RECIPIENT,
+                    "3.3a"
+                ),
+                row!(
+                    "Batch payout, Low: output addresses, at least",
+                    BATCH_MIN_OUTPUTS,
+                    "3.3a"
+                ),
+                row!(
+                    "Batch payout, Medium: output addresses, at least",
+                    BATCH_SERVICE_OUTPUTS,
+                    "3.3a"
+                ),
+                row!(
+                    "Batch payout, High: output addresses, at least",
+                    BATCH_HIGH_OUTPUTS,
+                    "3.3a"
+                ),
+                row!(
+                    "Inputs of a transaction sampled, the largest",
+                    SAMPLE_INPUTS,
+                    "3.3a"
+                ),
+                row!(
+                    "Old coins: unspent for more than",
+                    DORMANT_AFTER_DAYS,
+                    |v| format!("{v} days"),
+                    "3.3a"
+                ),
+                row!(
+                    "Merged mixed coins: inputs, at least",
+                    POSTMIX_MIN_INPUTS,
+                    "3.3a"
+                ),
+                row!(
+                    "Merged mixed coins: inputs of standard amounts, at least",
+                    POSTMIX_STANDARD_PCT,
+                    |v| format!("{v}%"),
+                    "3.3a"
+                ),
+                row!(
+                    "Merged mixed coins: sampled inputs made by CoinJoins, at least",
+                    POSTMIX_FROM_COINJOIN_PCT,
+                    |v| format!("{v}%"),
+                    "3.3a"
+                ),
+                row!(
+                    "A chosen amount is a multiple of",
+                    CHOSEN_AMOUNT_UNIT,
+                    |v| format!("{} sats", n(v)),
+                    "3.3a"
+                ),
+                row!(
+                    "Regathered coins: sampled inputs funded by one address, at least",
+                    REGATHER_MIN_FUNDED,
+                    "3.3a"
+                ),
+                row!(
+                    "Regathered coins: the same as a share of the sample, at least",
+                    REGATHER_FUNDED_PCT,
+                    |v| format!("{v}%"),
+                    "3.3a"
+                ),
+                row!(
+                    "Newly mined coins: transactions sampled, at least",
+                    MINED_MIN_SAMPLED,
+                    "3.3"
+                ),
+                row!(
+                    "Newly mined coins, High: share of the input value sampled, at least",
+                    MINED_HIGH_COVERAGE_PCT,
+                    |v| format!("{v}%"),
+                    "3.3"
+                ),
+            ],
+        ),
+        (
+            "Bitcoin: deposit addresses",
+            vec![
+                row!(
+                    "Transactions before its history is read, at least",
+                    DEPOSIT_MIN_TXS,
+                    "3.3a"
+                ),
+                row!(
+                    "Transactions that make a history page full",
+                    DEPOSIT_PAGE_FULL,
+                    "3.3a"
+                ),
+                row!("Payments in, at least", DEPOSIT_MIN_RECEIPTS, "3.3a"),
+                row!(
+                    "Different sets of senders, at least",
+                    DEPOSIT_MIN_SENDER_SETS,
+                    "3.3a"
+                ),
+                row!(
+                    "Spends for payments in, at least",
+                    DEPOSIT_SPENDS_PER_RECEIPTS,
+                    |v| format!("{} for {}", v.0, v.1),
+                    "3.3a"
+                ),
+                row!(
+                    "Its coins in one spend, at most",
+                    DEPOSIT_MAX_COINS_PER_SPEND,
+                    "3.3a"
+                ),
+                row!(
+                    "Other addresses in a shared spend, at least",
+                    DEPOSIT_OTHER_INPUTS,
+                    "3.3a"
+                ),
+                row!(
+                    "Shared spends among its spends, at least",
+                    DEPOSIT_CO_SPENT_PERCENT,
+                    |v| format!("{v}%"),
+                    "3.3a"
+                ),
+                row!(
+                    "Swept soon means within",
+                    DEPOSIT_SWEPT_WITHIN_DAYS,
+                    |v| format!("{v} days"),
+                    "3.3a"
+                ),
+                row!(
+                    "Payments swept soon, at least",
+                    DEPOSIT_SWEPT_PERCENT,
+                    |v| format!("{v}%"),
+                    "3.3a"
+                ),
+            ],
+        ),
+        (
+            "Bitcoin: peel and payout chains",
+            vec![
+                row!("Peel step: inputs, at most", PEEL_MAX_INPUTS, "3.4"),
+                row!(
+                    "Peel step: change is at least this many times the payment",
+                    PEEL_CHANGE_MULTIPLE,
+                    "3.4"
+                ),
+                row!(
+                    "Payout chain: transactions in a row, at least",
+                    PAYOUT_CHAIN_MIN_STEPS,
+                    "3.4a"
+                ),
+                row!(
+                    "Payout chain: time between two of them, at most",
+                    PAYOUT_CHAIN_MAX_GAP_SECS,
+                    |v| format!("{} minutes", v / 60),
+                    "3.4a"
+                ),
+                row!(
+                    "Payout chain: fee rates count as one within",
+                    PAYOUT_CHAIN_FEE_RATE_PERCENT,
+                    |v| format!("{v}%"),
+                    "3.4a"
+                ),
+                row!(
+                    "Payout chain: share of the traced amount to be said, at least",
+                    PAYOUT_CHAIN_MIN_SHARE_PERCENT,
+                    |v| format!("{v}%"),
+                    "3.4a"
+                ),
+            ],
+        ),
+        (
+            "Ethereum, its rollups and Tron: limits of a trace",
+            vec![
+                setting(
+                    "Steps from the start, unless set",
+                    n(account_default.max_hops.into()),
+                    "AccountTraceConfig::max_hops",
+                    "4",
+                ),
+                setting(
+                    "Address histories read, unless set",
+                    n(account_default.max_addresses.into()),
+                    "AccountTraceConfig::max_addresses",
+                    "4",
+                ),
+                setting(
+                    "Movements read of one address, unless set",
+                    n(account_default.max_history.into()),
+                    "AccountTraceConfig::max_history",
+                    "4",
+                ),
+                setting(
+                    "Smallest branch followed, unless set",
+                    format!(
+                        "{}% of the traced amount",
+                        pct(
+                            crate::account::engine::default_min_amount(coin.into()) as f64 * 100.0
+                                / coin as f64
+                        )
+                    ),
+                    "account::engine::default_min_amount",
+                    "4",
+                ),
+                row!(
+                    "Address look-ups per address of the budget",
+                    ACCOUNT_CHECKS_PER_ADDRESS,
+                    "4.5"
+                ),
+                row!(
+                    "Replays per address of the budget",
+                    REPLAYS_PER_ADDRESS,
+                    "4.5"
+                ),
+                row!(
+                    "Balance reads to place one address's unlisted ether, at most",
+                    MAX_BALANCE_READS,
+                    "4.5"
+                ),
+            ],
+        ),
+        (
+            "Ethereum, its rollups and Tron: services",
+            vec![
+                row!(
+                    "Busy wallet, Medium: transactions or token transfers, at least",
+                    ACCOUNT_SERVICE_MEDIUM,
+                    "4"
+                ),
+                row!(
+                    "Busy wallet, High: transactions or token transfers, at least",
+                    ACCOUNT_SERVICE_HIGH,
+                    "4"
+                ),
+                row!(
+                    "Deposit address: left behind by a sweep, at most",
+                    SWEEP_LEFTOVER_PER_MILLE,
+                    |v| format!("{}%", pct(v as f64 / 10.0)),
+                    "4.1"
+                ),
+                row!(
+                    "Deposit address, High: sweeps, at least",
+                    DEPOSIT_HIGH_SWEEPS,
+                    "4.1"
+                ),
+                row!(
+                    "Deposit address, High: senders, at least",
+                    DEPOSIT_HIGH_SENDERS,
+                    "4.1"
+                ),
+                row!(
+                    "Deposit address: collecting wallets without a label, at most",
+                    DEPOSIT_MAX_UNLABELLED_COLLECTORS,
+                    "4.1"
+                ),
+                row!(
+                    "Possibly at an exchange: payments to its listed wallets, at least",
+                    PAYS_INTO_MIN_PAYMENTS,
+                    "4.7"
+                ),
+                row!(
+                    "Possibly at an exchange: paid to anyone else, at most",
+                    PAYS_INTO_ELSEWHERE_DIVISOR,
+                    |v| format!("one part in {v}"),
+                    "4.7"
+                ),
+                row!(
+                    "Possibly at an exchange: share of the traced amount, at least",
+                    PAYS_INTO_MIN_SHARE_PERCENT,
+                    |v| format!("{v}%"),
+                    "4.7"
+                ),
+                row!(
+                    "Possibly at an exchange: busy ends looked at, at most",
+                    PAYS_INTO_MAX_READS,
+                    "4.7"
+                ),
+            ],
+        ),
+        (
+            "Look-alike addresses",
+            vec![
+                row!(
+                    "Characters shared at the end, at least",
+                    LOOKALIKE_MIN_END,
+                    "4.6"
+                ),
+                row!(
+                    "Characters shared in all, Ethereum and rollups, at least",
+                    LOOKALIKE_MIN_SHARED_EVM,
+                    "4.6"
+                ),
+                row!(
+                    "Characters shared in all, Tron, at least",
+                    LOOKALIKE_MIN_SHARED_TRON,
+                    "4.6"
+                ),
+                row!(
+                    "Pages of the payer's activity read at a trace's start, at most",
+                    SEED_LOOKALIKE_PAGES,
+                    "4.6"
+                ),
+            ],
+        ),
+    ]
+}
+
+/// 1000 → "1,000".
+fn n(v: u64) -> String {
+    let s = v.to_string();
+    let mut out = String::new();
+    for (i, c) in s.chars().enumerate() {
+        if i > 0 && (s.len() - i).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    out
+}
+
+/// 5.0 → "5", 2.5 → "2.5".
+fn pct(p: f64) -> String {
+    let s = format!("{p:.2}");
+    s.trim_end_matches('0').trim_end_matches('.').to_string()
+}
+
+fn list(v: &[u64]) -> String {
+    v.iter().map(|x| n(*x)).collect::<Vec<_>>().join("; ")
+}
+
+fn repo_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
+    for entry in std::fs::read_dir(dir).expect("a source folder") {
+        let path = entry.expect("an entry").path();
+        if path.is_dir() {
+            rust_files(&path, out);
+        } else if path.extension().is_some_and(|e| e == "rs") {
+            out.push(path);
+        }
+    }
+}
+
+/// Every public numeric constant a trace is decided by (type, name) with the file that holds it.
+fn constants() -> BTreeMap<String, String> {
+    let root = repo_root();
+    let mut files = vec![root.join("crates/ct-core/src/claim.rs")];
+    rust_files(&root.join("crates/ct-heuristics/src"), &mut files);
+    rust_files(&root.join("crates/ct-trace/src"), &mut files);
+    let mut found = BTreeMap::new();
+    for file in files {
+        let rel = file.strip_prefix(&root).expect("under the root");
+        let rel = rel.to_string_lossy().replace('\\', "/");
+        // The in-memory provider the tests use decides nothing.
+        if rel == "crates/ct-trace/src/testing.rs" {
+            continue;
+        }
+        for line in std::fs::read_to_string(&file)
+            .expect("a source file")
+            .lines()
+        {
+            let Some((name, rest)) = line
+                .strip_prefix("pub const ")
+                .and_then(|l| l.split_once(": "))
+            else {
+                continue;
+            };
+            let kind = rest.trim_start_matches(['[', '(']);
+            if ["u32", "u64", "u128", "usize", "f64"]
+                .iter()
+                .any(|t| kind.starts_with(t))
+            {
+                let before = found.insert(name.to_string(), rel.clone());
+                assert!(before.is_none(), "{name} is defined twice");
+            }
+        }
+    }
+    found
+}
+
+/// The link to a section: GitHub's anchor of its heading in TRACING.md.
+fn section_link(doc: &str, section: &str) -> String {
+    match section {
+        BITCOIN_STEPS => "[Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md)".into(),
+        "4.5" => "[§4.5](tracing/EXACT_RULES_ACCOUNTS.md)".into(),
+        _ => {
+            let title = doc
+                .lines()
+                .filter(|l| l.starts_with('#'))
+                .map(|l| l.trim_start_matches('#').trim())
+                .find(|t| {
+                    t.starts_with(&format!("{section} ")) || t.starts_with(&format!("{section}. "))
+                })
+                .unwrap_or_else(|| panic!("TRACING.md has no section {section}"));
+            let anchor: String = title
+                .to_lowercase()
+                .chars()
+                .filter(|c| c.is_alphanumeric() || matches!(c, ' ' | '-' | '_'))
+                .map(|c| if c == ' ' { '-' } else { c })
+                .collect();
+            format!("[§{section}](#{anchor})")
+        }
+    }
+}
+
+fn render(doc: &str) -> String {
+    let files = constants();
+    let mut left: Vec<&String> = files.keys().collect();
+    let mut out =
+        String::from("| Threshold | Value | Constant | File | Rule |\n|---|---|---|---|---|\n");
+    for (group, rows) in groups() {
+        out.push_str(&format!("| **{group}** | | | | |\n"));
+        for r in rows {
+            let file = match r.constant {
+                "TraceConfig::max_hops" | "TraceConfig::max_txs" => "crates/ct-trace/src/report.rs",
+                "btc::default_min_amount" => "crates/ct-trace/src/btc.rs",
+                "account::engine::default_min_amount" => {
+                    "crates/ct-trace/src/account/engine/mod.rs"
+                }
+                c if c.starts_with("AccountTraceConfig::") => {
+                    "crates/ct-trace/src/account/report.rs"
+                }
+                c => {
+                    left.retain(|l| *l != c);
+                    files
+                        .get(c)
+                        .unwrap_or_else(|| panic!("{c} is not found in the sources"))
+                }
+            };
+            let short = file.trim_start_matches("crates/").replace("/src/", "/");
+            out.push_str(&format!(
+                "| {} | {} | `{}` | [{short}](../{file}) | {} |\n",
+                r.name,
+                r.value,
+                r.constant,
+                section_link(doc, r.section)
+            ));
+        }
+    }
+    assert!(
+        left.is_empty(),
+        "constants without a row in thresholds.rs: {left:?}"
+    );
+    out
+}
+
+#[test]
+fn the_document_prints_every_threshold_the_code_holds() {
+    let path = repo_root().join("docs/TRACING.md");
+    // A Windows checkout may turn line ends into CRLF: compare text, not line ends.
+    let doc = std::fs::read_to_string(&path)
+        .expect("docs/TRACING.md")
+        .replace("\r\n", "\n");
+    let start = doc.find(BEGIN).expect("the table's first mark") + BEGIN.len();
+    let end = start + doc[start..].find(END).expect("the table's last mark");
+    let expected = render(&doc);
+    if doc[start..end] == expected {
+        return;
+    }
+    if std::env::var("CT_UPDATE_THRESHOLDS").is_ok_and(|v| v == "1") {
+        std::fs::write(&path, format!("{}{expected}{}", &doc[..start], &doc[end..]))
+            .expect("write docs/TRACING.md");
+        return;
+    }
+    panic!(
+        "the threshold table of docs/TRACING.md is not what the code holds \
+         (CT_UPDATE_THRESHOLDS=1 cargo test -p ct-trace thresholds writes it). Expected:\n{expected}"
+    );
+}

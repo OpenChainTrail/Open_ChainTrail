@@ -73,7 +73,7 @@ Planting small bugs one at a time and running the tests showed two kinds of gap.
 - The release list in the version check's tests is written in the shape of GitHub's documented
   answer, not recorded: the tests make no request. Replace it with a recorded answer when one can
   be made.
-- Case files keep their `case.json.bak` (what a damaged case can be rebuilt from by hand), so a
+- (Changed on 2026-12-22, ADR-0013: no copy is kept.) Case files keep their `case.json.bak` (what a damaged case can be rebuilt from by hand), so a
   deleted note or finding stays in it until the next save; Cross-Origin-Opener-Policy was not
   added. Both are left for a later change.
 - A message the app writes longer than 1,000 characters would be cut on the page; none is today.

@@ -1,3 +1,5 @@
+#![allow(clippy::too_many_lines, reason = "one table of cases per test")]
+
 use std::collections::BTreeMap;
 
 use super::*;
@@ -3115,7 +3117,7 @@ async fn freeze_lists_read_from_the_contract_with_the_listing() {
 
 /// On Circle's USDC list on OP Mainnet (one of OFAC's addresses, read listed at the tip,
 /// recorded 2026-12-18), put on it in block 155,998,452 (2026-08-24) by 0x1e0fd79e….
-/// Audit DC-7: the bisection's first probe, block 80,501,846, falls before Bedrock (block
+/// The bisection's first probe, block 80,501,846, falls before Bedrock (block
 /// 105,235,063); Alchemy answers it from the legacy chain with a word (not listed), not an
 /// error, so the read goes on to the listing.
 const OP_USDC_LISTED: &str = "0x252a8bd2319d8a555b872990601221b3a2053bce";

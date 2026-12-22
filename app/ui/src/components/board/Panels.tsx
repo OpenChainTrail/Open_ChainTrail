@@ -25,8 +25,24 @@ const Scene3D = lazy(() => import("../Scene3D"));
  * shows: the start page and the other pages do not wait for it. */
 const GraphCanvas = lazy(() => import("../GraphCanvas").then((m) => ({ default: m.GraphCanvas })));
 
+/** The River or 3D tab of a trace too small for it: one line, and the picture for whoever wants it. */
+function SmallTrace({ why, what, onDraw }: { why: string; what: string; onDraw: () => void }) {
+  return (
+    <div className="small-trace">
+      <p>
+        {why}: {what} adds nothing to its Story and Graph.
+      </p>
+      <button type="button" className="btn" data-act="draw-anyway" onClick={onDraw}>
+        Draw it anyway
+      </button>
+    </div>
+  );
+}
+
 export function ViewPanels({
   view,
+  small,
+  onDrawSmall,
   tabs,
   trace,
   own,
@@ -40,6 +56,9 @@ export function ViewPanels({
   space,
 }: {
   view: BoardView;
+  /** Why the River or 3D tab in view has nothing to add (`smallForPictures`), until it is asked for. */
+  small: string | null;
+  onDrawSmall: () => void;
   /** The tabs' id: each panel is `${tabs}-${view}-panel`, named by its tab `${tabs}-${view}`. */
   tabs: string;
   trace: Trace;
@@ -56,6 +75,11 @@ export function ViewPanels({
   graph: ComponentProps<typeof GraphCanvasView>;
   space: Scene3DProps;
 }) {
+  // Drawn after all: the button is gone, the focus goes to the panel that holds the picture.
+  const draw = () => {
+    document.getElementById(`${tabs}-${view}-panel`)?.focus();
+    onDrawSmall();
+  };
   return (
     <div className="canvas-stage">
       {/* The graph stays in place behind the route table (hidden, not removed), so its
@@ -83,16 +107,20 @@ export function ViewPanels({
       )}
       {view === "river" && (
         <div className="route-layer river-layer" role="tabpanel" id={`${tabs}-river-panel`} aria-labelledby={`${tabs}-river`} tabIndex={-1}>
-          <RiverView trace={trace} lead={lead} onChooseLead={onChooseLead} />
+          {small ? <SmallTrace why={small} what="the River" onDraw={draw} /> : <RiverView trace={trace} lead={lead} onChooseLead={onChooseLead} />}
         </div>
       )}
       {view === "space" && (
         <div className="route-layer space-layer" role="tabpanel" id={`${tabs}-space-panel`} aria-labelledby={`${tabs}-space`} tabIndex={-1}>
-          <ErrorBoundary>
-            <Suspense fallback={<p className="scene-loading" role="status">Opening the 3D view…</p>}>
-              <Scene3D {...space} />
-            </Suspense>
-          </ErrorBoundary>
+          {small ? (
+            <SmallTrace why={small} what="the 3D view" onDraw={draw} />
+          ) : (
+            <ErrorBoundary>
+              <Suspense fallback={<p className="scene-loading" role="status">Opening the 3D view…</p>}>
+                <Scene3D {...space} />
+              </Suspense>
+            </ErrorBoundary>
+          )}
         </div>
       )}
       {view === "timeline" && (

@@ -120,9 +120,9 @@ export function lookalikeReportLines(l: LookalikeView): { fact: string; addresse
   return {
     fact: lookalikeFact(l, "The address this trace starts at"),
     addresses: [
-      { label: "Starts at (the later address)", value: l.address },
-      { label: l.like_is_wallet ? "Looks like (the paying wallet itself)" : "Looks like (the earlier address)", value: l.like },
-      { label: "Wallet whose movements were compared", value: l.wallet },
+      { label: "Starts at (the later one)", value: l.address },
+      { label: l.like_is_wallet ? "Looks like (the paying wallet itself)" : "Looks like (the earlier)", value: l.like },
+      { label: "Wallet compared", value: l.wallet },
     ],
     reading: `Inferred, low confidence. ${lookalikeReading(l)}`,
     moves: lookalikeMoves(l),
@@ -130,12 +130,13 @@ export function lookalikeReportLines(l: LookalikeView): { fact: string; addresse
   };
 }
 
-/** Counterparties of an address page that are part of a pair: the address and what to say on its row. */
-export function lookalikeMarks(found: LookalikeView[] | null | undefined): Map<string, string> {
-  const marks = new Map<string, string>();
+/** Counterparties of an address page that are part of a pair: the tag of the later address, which
+ * looks like the earlier one, and of that earlier one, which nothing says is false. */
+export function lookalikeMarks(found: LookalikeView[] | null | undefined): Map<string, { tag: string; title: string }> {
+  const marks = new Map<string, { tag: string; title: string }>();
   for (const l of found ?? []) {
-    marks.set(l.address, l.like_is_wallet ? "Looks like this address itself" : `Looks like ${l.like}`);
-    if (!l.like_is_wallet && !marks.has(l.like)) marks.set(l.like, `Looks like ${l.address}`);
+    marks.set(l.address, { tag: "look-alike", title: l.like_is_wallet ? "Looks like this address itself" : `Looks like ${l.like}` });
+    if (!l.like_is_wallet && !marks.has(l.like)) marks.set(l.like, { tag: "came first", title: `The earlier address; ${l.address} looks like it` });
   }
   return marks;
 }

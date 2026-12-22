@@ -231,7 +231,7 @@ mod tests {
     }
 
     /// Encodings Bitcoin refuses are refused here too, each for its own reason (a sweep of
-    /// planted bugs, review 5: each of these checks could be removed with no test failing).
+    /// planted bugs: each of these checks could be removed with no test failing).
     #[test]
     fn non_canonical_encodings_are_refused() {
         let b = hex::decode(TX_170).unwrap();

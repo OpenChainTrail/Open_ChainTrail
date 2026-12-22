@@ -638,7 +638,7 @@ function GroupDetails({
           "These branches are drawn as one point to keep the graph readable. Each is still in the list of places."
         )}
       </p>
-      <ul className="evidence" style={{ maxHeight: 220, overflow: "auto" }}>
+      <ul className="evidence evidence-box">
         {members.slice(0, 50).map((n) => (
           <li key={n.id}>
             <span className="mono">{n.label}</span>{" "}
@@ -751,7 +751,7 @@ function DetailsBody({
               ? "One transfer."
               : `${members.length} transfers drawn as one line; the amount is their total.`}
         </p>
-        <ul className="evidence" style={{ maxHeight: 220, overflow: "auto" }}>
+        <ul className="evidence evidence-box">
           {members.slice(0, 30).map((e) => (
             <li key={e.id}>
               {shortAmounts([{ asset: e.asset, amount: e.amount }])}, {formatUtc(e.time)}{" "}
@@ -1230,7 +1230,7 @@ function NodeDetails({
           )}
         </p>
       )}
-      {/* A sanctions label's listing dates beside the traced transfers' dates here (review 5). */}
+      {/* A sanctions label's listing dates beside the traced transfers' dates here. */}
       {node.address && <ListingNotice trace={t} addresses={[node.address]} />}
       {/* A trace the person followed on from this point (ADR-0074): its own result, apart. */}
       {followedHere !== null && (
@@ -1273,7 +1273,7 @@ function NodeDetails({
           </a>
         )}
         {/* A deposit into a bridge that arrived: the trace goes on there (moved here from the
-            lead's row, audit A11Y-2). */}
+            lead's row). */}
         {lead &&
           t.source.kind === "account" &&
           (lead.bridgeExits ?? []).map((e, k) => {

@@ -1,5 +1,4 @@
-// What the label data says of a trace's start and of its sanctions labels' dates (review 5,
-// investigator findings 6 and 8; `lib/labelNotes.ts`). The short form first, the rest on click
+// What the label data says of a trace's start and of its sanctions labels' dates (`lib/labelNotes.ts`). The short form first, the rest on click
 // (ADR-0055); a label is said as a label, a comparison of dates as one of dates.
 
 import { LISTING_GUIDE, listingNotes, type ListingNote } from "../lib/labelNotes";

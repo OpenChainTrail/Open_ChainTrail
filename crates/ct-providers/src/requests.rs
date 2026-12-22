@@ -18,6 +18,9 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use tokio::sync::watch;
+
+use crate::{ProviderError, Result};
 
 /// Entries kept for one piece of work; later requests are counted, not listed.
 pub const REQUEST_LOG_MAX: usize = 50_000;
@@ -116,9 +119,9 @@ fn holds_any(body: &[u8], secrets: &[&str]) -> bool {
 }
 
 /// The requests of one piece of work, in the order their answers came. Cheap to clone;
-/// clones share the list.
+/// clones share the list. It also carries the word to stop ([`RequestLog::stop`]).
 #[derive(Debug, Clone, Default)]
-pub struct RequestLog(Arc<Mutex<Inner>>);
+pub struct RequestLog(Arc<Mutex<Inner>>, watch::Sender<bool>);
 
 /// What a [`RequestLog`] holds, as it is kept and exported.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -178,6 +181,12 @@ impl RequestLog {
             .map(|(_, name, since)| (name.clone(), since.elapsed()))
     }
 
+    /// Stops the work's requests: the shared HTTP client starts no other for it, and one under
+    /// way, its waits between tries included, ends at once as [`ProviderError::Cancelled`].
+    pub fn stop(&self) {
+        self.1.send_replace(true);
+    }
+
     /// The answers kept so far, taken out of the log (`None`: the log does not keep them).
     pub fn take_answers(&self) -> Option<KeptAnswers> {
         let mut inner = self.0.lock().unwrap_or_else(|e| e.into_inner());
@@ -203,6 +212,54 @@ tokio::task_local! {
 /// task; work it hands to another task is not noted either).
 pub async fn with_request_log<F: Future>(log: &RequestLog, work: F) -> F::Output {
     CURRENT.scope(log.clone(), work).await
+}
+
+/// Runs `request` unless the current work is told to stop first ([`RequestLog::stop`]).
+pub(crate) async fn unless_stopped<T>(request: impl Future<Output = Result<T>>) -> Result<T> {
+    let Ok(mut told) = CURRENT.try_with(|log| log.1.subscribe()) else {
+        return request.await;
+    };
+    let stopped = async {
+        // An error: the log is gone, and nobody is left to stop the work.
+        if told.wait_for(|stop| *stop).await.is_err() {
+            std::future::pending::<()>().await;
+        }
+    };
+    tokio::select! {
+        biased;
+        () = stopped => Err(ProviderError::Cancelled),
+        r = request => r,
+    }
+}
+
+/// A request sent and not answered yet: noted as unanswered when it is dropped before
+/// [`OnTheWire::answered`], so a request given up when the work was stopped is listed too.
+pub(crate) struct OnTheWire<'a> {
+    host: &'a str,
+    post: bool,
+    answered: bool,
+}
+
+impl<'a> OnTheWire<'a> {
+    pub fn new(host: &'a str, post: bool) -> Self {
+        OnTheWire {
+            host,
+            post,
+            answered: false,
+        }
+    }
+
+    pub fn answered(mut self) {
+        self.answered = true;
+    }
+}
+
+impl Drop for OnTheWire<'_> {
+    fn drop(&mut self) {
+        if !self.answered {
+            note(self.host, self.post, 0, None);
+        }
+    }
 }
 
 /// A request under way in a log, until it is dropped (answered, failed or given up).
