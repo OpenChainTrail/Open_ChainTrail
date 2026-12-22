@@ -1,0 +1,94 @@
+// A trace that carries on by itself on the other chain (ADR-0104 addendum): where a forward
+// trace's money went through a bridge that delivered it, or into a swap network whose payment
+// out the other chain shows, the trace "Continue on …" would start is started when the trace
+// finishes, as a trace followed on the same board (ADR-0074). It is the very same request, a
+// listed task that can be stopped, with its own places, amounts and facts check: nothing is added
+// across chains, and the first trace's ends and amounts stay as they are. Pure: which traces, in
+// what order, and the words; the board starts them.
+
+import { CHAIN_NAMES } from "./assets";
+import type { Chain } from "../api/types";
+import { continueRoute } from "./cross";
+import { type FollowRoute, isFollowRoute } from "./follow";
+import { formatShare } from "./format";
+import { type MLead, type Trace, isAtStart } from "./model";
+import { storyAnswer } from "./story";
+import { swapNotes } from "./swaps";
+
+/** At most this many traces are started by themselves for one trace: the largest first. The rest
+ * keep their "Continue on …" button. A trace carried on is not carried on again by itself. */
+export const MAX_CARRY = 2;
+
+export interface CarryOn {
+  /** The lead of the trace it goes on from. */
+  lead: number;
+  /** The chain it goes on on. */
+  chain: Chain;
+  /** How the link across is known: the bridge's deposit and its delivery, both read from the
+   * ledgers, or the swap network's own record with the payment out read from the other chain. */
+  by: "bridge" | "swap";
+  route: FollowRoute;
+  /** The task's and the section's name. */
+  label: string;
+}
+
+function chainOf(r: FollowRoute): Chain {
+  return r.page === "trace" ? "bitcoin" : r.chain;
+}
+
+/** The traces to start by themselves for a trace that has just finished, largest lead first.
+ * `past`: the trace is itself one taken on through a service, or a look past a sweep: none. */
+export function carryOns(t: Trace, past = false): CarryOn[] {
+  if (t.direction !== "forward" || past) return [];
+  const found: (CarryOn & { equiv: bigint })[] = [];
+  const add = (lead: number, by: CarryOn["by"], route: unknown) => {
+    const l: MLead | undefined = t.leads[lead];
+    if (!l || isAtStart(l) || !route || !isFollowRoute(route as FollowRoute)) return;
+    const r = route as FollowRoute;
+    if (found.some((f) => JSON.stringify(f.route) === JSON.stringify(r))) return;
+    const chain = chainOf(r);
+    found.push({ lead, chain, by, route: r, label: `Carried on on ${CHAIN_NAMES[chain]}`, equiv: l.equiv });
+  };
+  t.leads.forEach((l, i) => {
+    for (const e of l.bridgeExits ?? []) if (e.arrival?.status === "arrived") add(i, "bridge", continueRoute(e, l.mixed_in));
+  });
+  for (const n of swapNotes(t)) {
+    const lead = n.leads[0];
+    if (lead === undefined) continue;
+    // A payment the network gave back went to its sender: offered as a button, never started unasked.
+    for (const o of n.outs) if (o.next && !o.out.refund) add(lead, "swap", o.next.route);
+  }
+  return found
+    .sort((a, b) => (a.equiv === b.equiv ? a.lead - b.lead : a.equiv > b.equiv ? -1 : 1))
+    .slice(0, MAX_CARRY)
+    .map(({ equiv: _equiv, ...c }) => c);
+}
+
+/** The line under the Story's headline while it runs. */
+export function carryRunning(c: Pick<CarryOn, "chain" | "by">): string {
+  const how = c.by === "bridge" ? "the bridge delivered it there" : "the swap network's record names the payment out, and that chain shows it";
+  return `Carrying on on ${CHAIN_NAMES[c.chain]}: ${how}…`;
+}
+
+/** What the carried-on trace found, in one line: its own answer in its short form, said as that
+ * trace's. `first`: the trace it was carried on from; `lead`: the lead there. */
+export function carryLine(first: Trace, c: Pick<CarryOn, "chain" | "by" | "lead">, result: Trace): string {
+  const l = first.leads[c.lead];
+  const share = l ? `${formatShare(l.equiv, first.shareBase)} of this` : "A part of this";
+  const how = c.by === "bridge" ? "through a bridge" : "through a swap (the network's own record, not a ledger fact)";
+  return `${share} went on to ${CHAIN_NAMES[c.chain]} ${how}. Traced on there, as a trace of its own: ${storyAnswer(result).short}`;
+}
+
+// Which results have just finished in this window: the board starts a carry-on only for those,
+// once. A trace shown again from memory reads nothing on its own.
+const fresh = new WeakSet<object>();
+
+/** Called by the trace pages when a trace has just finished here, whole. */
+export function markFresh(result: object): void {
+  fresh.add(result);
+}
+
+/** Whether to carry this result on now; true once. */
+export function takeFresh(result: object): boolean {
+  return fresh.delete(result);
+}
