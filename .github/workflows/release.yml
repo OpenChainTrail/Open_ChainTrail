@@ -84,10 +84,19 @@ jobs:
           }
           ci=$(passed ci.yml '&event=push')
           accuracy=$(passed accuracy-gate.yml)
+          # The macOS tests are skipped on pull requests (ADR-0108), so the job itself is asked for:
+          # a run where it was skipped does not count, whatever the run's own result.
+          mac=
+          if [ -n "$ci" ]; then
+            mac=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${ci##*/}/jobs?per_page=100" \
+              --jq '.jobs[] | select(.name == "fmt, clippy, test (macos-latest)" and .conclusion == "success") | .html_url')
+            [ -n "$mac" ] || echo "::error::The macOS tests did not pass in $ci: re-run them before releasing."
+          fi
           [ -n "$ci" ] || echo "::error::CI has not passed on $GITHUB_SHA: wait for it (or re-run it) before releasing."
           [ -n "$accuracy" ] || echo "::error::The Accuracy gate has not passed on $GITHUB_SHA: run it from the Actions tab on this commit (about six hours), then run this workflow again."
-          [ -n "$ci" ] && [ -n "$accuracy" ] || exit 1
+          [ -n "$ci" ] && [ -n "$mac" ] && [ -n "$accuracy" ] || exit 1
           echo "CI: $ci"
+          echo "macOS tests: $mac"
           echo "Accuracy gate: $accuracy"
           echo "ci=$ci" >> "$GITHUB_OUTPUT"
           echo "accuracy=$accuracy" >> "$GITHUB_OUTPUT"

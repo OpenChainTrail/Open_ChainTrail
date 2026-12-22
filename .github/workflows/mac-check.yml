@@ -1,0 +1,34 @@
+name: Mac check on main
+
+# Every hour: are the macOS tests of the newest commits on main done (ADR-0108)? Where GitHub had
+# no Mac free they are started again; where they failed, or stayed unrun for 12 hours, one issue
+# says so and closes by itself once they pass. `tools/watch_mac_check.py` decides.
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-check
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    name: start the macOS tests again if no machine was free
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write
+      issues: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: python3 -B tools/watch_mac_check.py
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
