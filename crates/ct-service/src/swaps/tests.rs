@@ -97,12 +97,17 @@ fn with_payers(real: &UtxoTx) -> Vec<UtxoTx> {
             (0..i.prev_vout).map(|_| (&filler, 1_000)).collect();
         outputs.push((to, i.value));
         let total: u64 = outputs.iter().map(|o| o.1).sum();
-        txs.push(tx(
+        let mut payer = tx(
             prev,
             real.block.as_ref().map_or(900_000, |b| b.height) - 1,
             &[(&txid(1), 0, &addr(201), total + 500)],
             &outputs,
-        ));
+        );
+        // One block before the real payment, by the clock too.
+        if let (Some(b), Some(at)) = (payer.block.as_mut(), real.block.as_ref()) {
+            b.time = at.time - 600;
+        }
+        txs.push(payer);
     }
     txs
 }
@@ -587,4 +592,46 @@ async fn account_payments_into_a_labelled_router_are_found_with_their_traced_par
     let mut back = report.clone();
     back.direction = Direction::Backward;
     assert!(account_deposits(&labels, &back).is_empty());
+}
+
+/// The UI's demo trace of a swap (`app/ui/fixtures/synthetic-btc_trace_swap.json`): the real
+/// payment into the vault with a made-up payment before it, and the note this module gives for
+/// it from the saved answers. `CT_WRITE_UI_FIXTURES=1` writes the file; otherwise it must be
+/// what this code gives, so the screen is tested on the service's own output.
+#[tokio::test]
+async fn the_demo_trace_of_a_swap_is_what_the_service_gives() {
+    let real = btc("btc-2cc9b437");
+    let labels = labels("bitcoin", &[VAULT]);
+    let (report, txs) = traced(&real, &labels).await;
+    let ethereum: Vec<Box<dyn AccountProvider>> =
+        vec![Box::new(MemoryAccount::new([account_tx("eth-220e5041")]))];
+    let bitcoin = MemoryBitcoin::new([]);
+    let node = node();
+    let readers = Readers {
+        node: &node,
+        bitcoin: &bitcoin,
+        accounts: &ethereum,
+    };
+    let swaps = notes(&readers, bitcoin_deposits(&labels, &report, &txs)).await;
+    assert_eq!(swaps.len(), 1);
+    let view = crate::views::TraceView {
+        graph: ct_trace::graph::build(&report),
+        report,
+        generated_at: 1_797_950_000,
+        data: None,
+        label_notes: None,
+        payout_chains: Vec::new(),
+        swaps,
+    };
+    let text = serde_json::to_string_pretty(&view).unwrap() + "\n";
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../app/ui/fixtures/synthetic-btc_trace_swap.json");
+    if std::env::var_os("CT_WRITE_UI_FIXTURES").is_some() {
+        std::fs::write(&path, &text).unwrap();
+    }
+    let kept = std::fs::read_to_string(&path).unwrap_or_default();
+    assert_eq!(
+        kept, text,
+        "run with CT_WRITE_UI_FIXTURES=1 to write the UI's demo trace again"
+    );
 }

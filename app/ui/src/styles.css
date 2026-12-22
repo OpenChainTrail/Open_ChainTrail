@@ -6099,6 +6099,17 @@ table.ledger td.tick-cell input {
 .busy-start-reading {
   font-weight: 600;
 }
+/* A payment into a swap network (ADR-0104): "Continue on …" for each payment out the other chain shows. */
+.swap-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.swap-note .busy-start-basis {
+  font-size: var(--text-s);
+  font-weight: 400;
+  color: var(--muted);
+}
 
 /* The freeze route (ADR-0084): one line per freezable token still at the address, its fold under it. */
 .freeze-route {

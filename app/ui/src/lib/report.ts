@@ -15,6 +15,7 @@
 import { busyStartNote, busyStartReportLines } from "./busyStart";
 import { payoutChainNotes } from "./payoutChain";
 import { paysIntoNotes } from "./paysInto";
+import { swapNotes } from "./swaps";
 import { type FreezeReading, freezeRouteBlocks } from "./freezeRoute";
 import { lookalikeReportLines } from "./lookalike";
 import { FACT_CHECKS, NOT_A_PROMISE, factCheckLine, itemsForRules, rateText } from "./accuracy";
@@ -506,6 +507,29 @@ export function paysIntoBlocks(t: Trace): Block[] {
   });
 }
 
+/** ADR-0104: a payment of the trace into a network that swaps coins across chains, the network's
+ * own record of what it paid out for it, and what the chain paid out on shows. The record is the
+ * network's statement and is said as such; the trace's own ends and amounts are as they were. */
+export function swapBlocks(t: Trace): Block[] {
+  return swapNotes(t).flatMap((n): Block[] => [
+    { kind: "heading", level: 2, text: `Swapped through ${n.found.service}: where its record says the payment went` },
+    { kind: "text", text: n.short, style: "warn" },
+    ...n.outs.map((o): Block => ({ kind: "text", text: o.text })),
+    ...n.means.map((text): Block => ({ kind: "text", text })),
+    {
+      kind: "fields",
+      rows: [
+        { label: "Paid in at", value: n.found.address, mono: true },
+        { label: "Payment in", value: n.found.deposit_tx, mono: true },
+        ...n.outs.flatMap((o) => [
+          { label: `Paid to (${o.out.chain_name})`, value: o.out.recipient, mono: true },
+          ...(o.out.tx ? [{ label: `Payment out (${o.out.chain_name})`, value: o.out.tx, mono: true }] : []),
+        ]),
+      ],
+    },
+  ]);
+}
+
 /** One trace: what was traced, what it was made with, the accounting, every lead and its
  * path, and the investigator's notes. */
 export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
@@ -526,6 +550,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   if (!ctx.answered) out.push(...answerBlocks(t, { level: 2, text: "The answer" }, true, ctx.own === true, ctx.past ?? null));
   out.push(...payoutChainBlocks(t));
   if (!ctx.past) out.push(...paysIntoBlocks(t));
+  out.push(...swapBlocks(t));
   out.push(...listingBlocks(t));
   out.push(...freezeRouteBlocks(t, ctx.freeze));
   // The investigator's pictures, by what they show (ADR-0075): a main route's after it, the 3D

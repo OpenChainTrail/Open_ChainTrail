@@ -230,6 +230,9 @@ as Settings → *Who sees your lookups* lists it:
 - Contract and method names on these chains: sourcify.dev and api.4byte.sourcify.dev (they see
   contract addresses and selectors, not the wallets you trace).
 - Tron: api.trongrid.io and apilist.tronscanapi.com (keys optional).
+- Only when a forward trace pays into THORChain (a network that swaps coins across chains):
+  gateway.liquify.com, a public node of that network, is asked for its record of that payment, and
+  the chain it paid out on is asked for the paying transaction.
 - Issuer freeze lists on an address page, asked again of a second source: the Infura node of the
   chain with your key (ethereum-rpc.publicnode.com without one on Ethereum), tron-rpc.publicnode.com
   on Tron.

@@ -21,6 +21,7 @@ import {
   busyStartBlocks,
   payoutChainBlocks,
   paysIntoBlocks,
+  swapBlocks,
   factsFigure,
   finishReport,
   importedBlocks,
@@ -229,6 +230,8 @@ export function shortReport(
   blocks.push(...payoutChainBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
   // ADR-0100: possibly an address at a named exchange, in its one sentence.
   if (!ctx.past) blocks.push(...paysIntoBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
+  // ADR-0104: a payment into a swap network, in its one sentence.
+  blocks.push(...swapBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
   // Sanctions labels' listing dates, as in the full report (review 5, finding 8).
   blocks.push(...listingBlocks(t));
   blocks.push(...freezeRouteBlocks(t, ctx.freeze));
