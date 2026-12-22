@@ -1336,8 +1336,9 @@ Gap audit of the owner's UX specification: `docs/UX_AUDIT.md`.
 - [x] "Verify facts" is predictable: work counted in requests on every chain, a time band before the start,
       waits named, the answer's check on Bitcoin, one second try (ADR-0093 addendum of 2026-12-21)
 - [ ] Still open from the same reviews: a shortened address can break across two lines in the Story and the
-      lead panels (it is plain text there); the graph at 200% zoom shows part of itself; the PDF reports are
-      not tagged for screen readers
+      lead panels (it is plain text there); the graph at 200% zoom shows part of itself
+- [x] PDF reports carry tags for a screen reader: headings, lists, tables and pictures in reading order,
+      everything else an artifact (`lib/pdfTags.ts`, ADR-0014 addendum of 2026-12-22)
 
 ## Working with more than one AI (ADR-0097)
 - [x] Rules for Claude sessions and GitHub Copilot CLI on one repository: `AGENTS.md`, `.github/copilot-instructions.md`,

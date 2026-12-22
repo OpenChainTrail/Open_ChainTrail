@@ -83,3 +83,24 @@ and its dependencies' by ADR-0007, then compare the reports it makes with today'
 e2e report checks, and the saved PDFs read with pdftotext and pdftoppm) before shipping it, since the
 layout of a report may move. The HTML and Excel reports (ADR-0036 stage 5, ADR-0037) do not use pdf-lib and
 keep working if the PDF has to be switched off meanwhile.
+
+## Addendum, 2026-12-22: the PDF is tagged
+
+The PDF said at its end that it had no tags and pointed to the HTML report. It now carries a structure tree
+(`app/ui/src/lib/pdfTags.ts`), written with pdf-lib's own objects, no new dependency:
+
+1. Each block of a report is a tag: the cover's title or the title `H1`, a part's heading `H2` to `H4`, text
+   and panels `P`, a list `L` with `LI` and `LBody`, a table `Table` with `TR`, `TH` (scope: column) and `TD`,
+   the contents list `TOC` with `TOCI`, a graph or a picture one `Figure` with its title and caption as its
+   words. Key figures, fields, share bars and a route are a `Div` whose tiles, rows and steps are one `P` each,
+   read in the order a person reads them (a bar's outcome, its share, its names).
+2. Everything drawn outside a tag is marked as an artifact: rules, tints, the running head, the footer and page
+   numbers, and a table's header where it is said again on a later page.
+3. Neighbouring pieces of a line in one font are written as one piece with their spaces, so the words are
+   read and found as words. The widths add up: no page of the recorded reports changed.
+4. The file says it is tagged (`MarkInfo`), names its language and shows its title. It does not claim PDF/UA:
+   no validator for it runs in this project, and a graph stays one picture (its points and transfers are in
+   the tables; the HTML report holds them as tables too).
+
+Checked by `pdf.test.ts` (the tree of a small report, a table over several pages, a picture's words, marked
+content balanced on a page) and read back with poppler's `pdfinfo -struct-text`.

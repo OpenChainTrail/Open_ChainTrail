@@ -25,6 +25,9 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ### In full
 
+- PDF reports are tagged for a screen reader: headings, lists, tables and pictures are read in order, and
+  page furniture is passed over. The words of a line are now found as words by a search in the file.
+
 **More exchange addresses named on Bitcoin**
 - About 26,000 more Bitcoin addresses of 11 exchanges (OKX, Bybit, SwissBorg, Deribit, Bitstamp and others) now end
   a trace at the exchange's name. Each was spent in one transaction together with a wallet the exchange publishes

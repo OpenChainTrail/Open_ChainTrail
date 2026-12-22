@@ -289,7 +289,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `components/FoldedForm.tsx`);
   PDF reports (ADR-0014): `lib/report.ts` says what is in them (opening with `lib/reportParts.ts`, ADR-0047: the
   answer and its bars, the main route as a picture, the records request and the transfer table), `lib/pdf.ts` lays them out (pdf-lib, fonts
-  bundled by `lib/fonts.ts`), in the look of ADR-0058: `lib/reportStyle.ts` the colours (the app's light theme; a colour always has its
+  bundled by `lib/fonts.ts`; tagged for a screen reader by `lib/pdfTags.ts`: a new block kind says there what its lines are), in the look of ADR-0058: `lib/reportStyle.ts` the colours (the app's light theme; a colour always has its
   words), a cover and key figures, `lib/reportGraph.ts` the trace's graph as a picture (the Graph tab's own
   `buildDisplay`, laid out with dagre, drawn as vectors; a wide one on a landscape page; its words where they cover
   nothing, `graphText`, ADR-0085), `lib/scenePicture.ts` the 3D
