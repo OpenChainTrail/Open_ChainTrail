@@ -169,7 +169,7 @@ describe("a ride's card", () => {
     for (let i = 1; i < stops.length; i++) {
       const c = rideCard(t, stops, i);
       const r = stops[i]!.row!;
-      expect(c.hop).toBe(`hop ${r.hop}`);
+      expect(c.hop).toBe(`step ${r.hop}`);
       expect(c.share).toMatch(/% of the traced amount$/);
       expect(c.basis).toMatch(/^(On-chain fact|Proportional share)/);
       expect(c.allocated).toBe(r.basis === "allocation");

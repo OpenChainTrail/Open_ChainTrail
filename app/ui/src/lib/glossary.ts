@@ -340,7 +340,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     id: "limits",
     term: "Limits",
     group: "trace",
-    short: "How far a trace goes: the most hops from the start, the most transactions (Bitcoin) or address histories (account chains) it reads, and the smallest branch it follows.",
+    short: "How far a trace goes: the most steps from the start, the most transactions (Bitcoin) or address histories (account chains) it reads, and the smallest branch it follows.",
     long: [
       "On account chains there is also a limit on how much of one address's history is read.",
       "A trace that reaches a limit says so: the branches it left are listed as “Not followed” or “Small branches”, never silently dropped. The trace form shows the limits and lets you change them.",

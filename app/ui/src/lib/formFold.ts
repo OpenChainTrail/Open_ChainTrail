@@ -19,6 +19,30 @@ export interface FoldFacts {
   more?: number;
 }
 
+/** The line's facts as the result shown has them: its direction, and the recipient or output of
+ * its own start where the request named one. A result is made for its request, so the two agree;
+ * the demo shows a recorded trace for any id, and the line must not say "Forward… output 1" over
+ * an answer that was traced back (an outside comparison, 2026-12-22). */
+export function factsOfResult(asked: FoldFacts, result: { direction: "forward" | "backward"; start?: { vout: number | null; address: string | null } }): FoldFacts {
+  const start = result.start;
+  return {
+    ...asked,
+    direction: result.direction,
+    to: asked.to ? (start?.address ?? asked.to) : asked.to,
+    vout: asked.vout !== null && asked.vout !== undefined ? (start?.vout ?? asked.vout) : asked.vout,
+  };
+}
+
+/** The form as the result shown was made: its direction, recipient and output from the line's
+ * facts (`factsOfResult`). Opened again with "Edit", the form must not show "Where did it go?,
+ * output 1" over an answer that was traced back from output 0, which the demo's recorded trace
+ * for any id can be (an outside comparison, 2026-12-22). Nothing else of the form changes. */
+export function formAsTraced<T extends { direction: "forward" | "backward"; to: string; vout?: string }>(form: T, facts: FoldFacts): T {
+  const out = { ...form, direction: facts.direction, to: facts.to ?? form.to };
+  if (form.vout !== undefined && facts.vout !== null && facts.vout !== undefined) out.vout = String(facts.vout);
+  return out;
+}
+
 /** "Forward from 3a1b2c…d4e5 · 2,000 USDT paid to THQKid…AmpaUE · Tron". */
 export function foldSummary(f: FoldFacts): string {
   const head = `${f.direction === "forward" ? "Forward" : "Backward"} from ${shortId(f.id)}`;

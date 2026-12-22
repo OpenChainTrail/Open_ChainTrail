@@ -534,6 +534,7 @@ function PassedThrough({ trace }: { trace: Trace }) {
  * an on-chain fact). */
 function SmallBranches({ trace }: { trace: Trace }) {
   const [opened, setOpened] = useState(false);
+  const advanced = useAdvanced();
   const account = trace.chain !== "bitcoin";
   const list = trace.smallBranches.filter((b) => account || b.vout !== null);
   if (list.length === 0) return null;
@@ -555,7 +556,7 @@ function SmallBranches({ trace }: { trace: Trace }) {
           <li key={keys[i]}>
             <Amount units={b.amount} asset={b.asset} />{" "}
             <span className="muted small">
-              {b.address ? shortId(b.address) : `${shortId(b.txid)}:${b.vout}`} · hop {b.hop}
+              {b.address ? shortId(b.address) : `${shortId(b.txid)}:${b.vout}`} · {advanced ? "hop" : "step"} {b.hop}
               {b.hop > trace.config.maxHops && <span title={hopsBeyond(b.hop, trace.config.maxHops).trim()}> (peel steps not counted)</span>}
             </span>{" "}
             {trace.source.kind === "bitcoin" ? (

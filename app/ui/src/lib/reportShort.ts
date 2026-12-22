@@ -6,6 +6,7 @@
 
 import { paysIntoAt, paysIntoNotes } from "./paysInto";
 import { CHAIN_NAMES } from "./assets";
+import { isDemo } from "./demo";
 import { freezeRouteBlocks } from "./freezeRoute";
 import { exactAmount, partialNotes } from "./export";
 import { formatInt, formatShare, formatUtc } from "./format";
@@ -81,7 +82,7 @@ export function shortRouteLead(t: Trace): number | null {
 }
 
 /** Whether the facts were checked, in plain words, with what to do before handing it over. */
-export function shortFactsBlock(ctx: TraceContext): Block {
+export function shortFactsBlock(ctx: TraceContext, demo = isDemo()): Block {
   const f = factsFigure(ctx);
   const said: Record<string, { tone: Tone; then: string }> = {
     Checked: { tone: "good", then: "" },
@@ -94,6 +95,9 @@ export function shortFactsBlock(ctx: TraceContext): Block {
     },
   };
   const s = said[f.value] ?? { tone: "caution" as Tone, then: " Run “Verify facts” in ChainTrail and save the report again." };
+  // The demo's report is not to be handed over at all (its first page says so): no advice on
+  // what to do before handing it over.
+  if (demo) return { kind: "callout", tone: s.tone, text: `Were the facts checked? ${f.value}. ${f.detail}` };
   return { kind: "callout", tone: s.tone, text: `Were the facts checked? ${f.value}. ${f.detail}${s.then}` };
 }
 
@@ -168,7 +172,15 @@ export const SHORT_GUIDE = [
 ];
 
 /** The short report on one trace. */
-export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt = new Date(), fit: ShortFit = SHORT_FITS[0]!, picture: ShortPicture = "none"): ReportDoc {
+export function shortReport(
+  view: AnyTrace,
+  ctx: TraceContext = {},
+  generatedAt = new Date(),
+  fit: ShortFit = SHORT_FITS[0]!,
+  picture: ShortPicture = "none",
+  /** The answer's bars may end a page between two rows: tried before steps of the route are left out. */
+  flow = false,
+): ReportDoc {
   const t = toTrace(view);
   const title = "Short trace report";
   const blocks: Block[] = [
@@ -264,5 +276,6 @@ export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
   blocks.push({ kind: "heading", level: 2, text: "How to read this" });
   blocks.push(shortFactsBlock(ctx));
   for (const text of SHORT_GUIDE) blocks.push({ kind: "text", style: "small", text });
-  return finishReport(title, generatedAt, t.source.view.data?.app_version ?? null, blocks);
+  const laid = flow ? blocks.map((b): Block => (b.kind === "bars" ? { ...b, flow: true } : b)) : blocks;
+  return finishReport(title, generatedAt, t.source.view.data?.app_version ?? null, laid);
 }

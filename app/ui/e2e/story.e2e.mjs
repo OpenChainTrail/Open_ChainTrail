@@ -88,15 +88,39 @@ try {
   for (const mine of [true, false]) {
     const p = await fresh();
     await p.goto(`${BASE}/?mock=1#/`);
-    const tick = p.locator(".scam-start").getByRole("checkbox", { name: /This is my own payment/ });
+    const tick = p.locator(".home").getByRole("checkbox", { name: /This is my own payment/ });
     check(!(await tick.isChecked()), "the start page does not take a payment as the person's own by itself");
+    // Right above the box, the stop before it; and with an id typed, nothing covers it.
+    await p.locator("#hero-search").focus();
+    await p.keyboard.press("Shift+Tab");
+    check(await tick.evaluate((el) => el === document.activeElement), "the tick box is the stop before the box");
+    await p.locator("#hero-search").fill("26e235cb572f4241f3d6d87970baed8f169cca5b138d1b377441a4831c0ebd13");
+    await p.waitForTimeout(400);
+    check(
+      await tick.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return at === el || el.parentElement.contains(at);
+      }),
+      "with an id typed the tick box is not covered by the suggestions",
+    );
+    await p.locator("#hero-search").fill("");
     if (mine) await tick.check();
-    await p.locator(".home input").first().fill("26e235cb572f4241f3d6d87970baed8f169cca5b138d1b377441a4831c0ebd13");
+    await p.locator("#hero-search").fill("26e235cb572f4241f3d6d87970baed8f169cca5b138d1b377441a4831c0ebd13");
     await p.keyboard.press("Enter");
     await p.locator(".follow-box [data-act=follow]").first().click();
     await p.locator(".story-headline").waitFor({ timeout: 30000 });
     const said = (await p.locator(".story-answer").textContent()) ?? "";
     check(/\byour (payment|[\d,.]+ )/.test(said) === mine && /own=1/.test(await p.evaluate(() => location.hash)) === mine, `the Story ${mine ? "says" : "does not say"} "your" (${said.slice(0, 160)})`);
+    // Passed over on the start page, it is offered beside the answer: pressed, the same result says "your".
+    const offer = p.locator(".story-answer a", { hasText: "This is my own payment" });
+    check((await offer.count()) === (mine ? 0 : 1), `the Story ${mine ? "does not offer" : "offers"} "This is my own payment"`);
+    if (!mine) {
+      await offer.click();
+      await p.waitForFunction(() => /\byour (payment|[\d,.]+ )/.test(document.querySelector(".story-answer")?.textContent ?? ""), null, { timeout: 15000 }).catch(() => {});
+      const then = (await p.locator(".story-answer").textContent()) ?? "";
+      check(/\byour (payment|[\d,.]+ )/.test(then) && /own=1/.test(await p.evaluate(() => location.hash)), `pressed, the Story says "your" (${then.slice(0, 120)})`);
+    }
     await p.close();
   }
 
@@ -121,7 +145,7 @@ try {
   await noDangling(page, "on the Story tab");
   check((await tab("Story").getAttribute("aria-selected")) === "true", "at the Standard level a trace opens on the Story tab");
   check(
-    /% was not followed further: the trace reached its hop limit of \d+ hops? at .+\./.test(await page.locator(".story-more").textContent()),
+    /% was not followed further: the trace reached its limit of \d+ steps? at .+\./.test(await page.locator(".story-more").textContent()),
     "the full answer, a click away, says how much was not followed, where the trail stopped and why",
   );
   check(
@@ -134,13 +158,22 @@ try {
   check(/^About [\d,.]+ of the 75 BTC paid /.test(headline), `the headline says the money in the payment's own asset ("${headline}")`);
   const lede = (await page.locator(".story-answer .story-sub").textContent()) ?? "";
   check(/^That is [\d.]+% of the payment/.test(lede) && lede.split(". ").length === 1, `one sentence under it ("${lede}")`);
-  const shareMark = (await page.locator(".story-answer .story-lede .story-mark").textContent()) ?? "";
-  check(shareMark === "Amounts are split by share", `a mark beside it says the amounts are shares ("${shareMark}")`);
+  const shareWord = page.locator(".story-answer .story-lede button.story-opens");
+  const shareMark = (await shareWord.textContent()) ?? "";
+  check(shareMark === "Amounts are split by share", `a word beside it says the amounts are shares ("${shareMark}")`);
   check(
     (await page.locator(".story-answer details").count()) === 1 && /mixed with other money/.test((await page.locator(".story-more").textContent()) ?? ""),
     "one fold under the answer holds everything it leaves out, that sentence too",
   );
   check(!(await page.locator(".story-answer details.story-more").evaluate((d) => d.open)), "the rest of the answer is in a fold");
+  // Pressed, the word opens that fold at its sentence (it could not be pressed for its explanation).
+  await shareWord.click();
+  check(
+    (await page.locator(".story-answer details.story-more").evaluate((d) => d.open)) &&
+      (await page.evaluate(() => /mixed with other money/.test(document.activeElement?.textContent ?? ""))),
+    "the word opens its explanation and moves there",
+  );
+  await page.locator(".story-answer details.story-more > summary").click();
   // The Story has the board's width; the actions are a slim bar under it, the leads one click away.
   {
     const [board, story, bar] = await Promise.all([".board", ".canvas-wrap", "aside.side"].map((s) => page.locator(s).boundingBox()));
@@ -806,6 +839,51 @@ try {
         check(bad.length === 0, `${what}, ${level}: every control's name holds its visible words, and no fold's line holds a button${bad.length ? `: ${bad.slice(0, 4).join(" | ")}` : ""}`);
       }
     }
+    await p.close();
+  }
+
+  {
+    // Small windows (an outside comparison, 2026-12-22): the answer's bars stay in view, the closed
+    // panel counts what the Story counts, and "Edit" shows the settings of the answer on screen.
+    const p = await fresh();
+    const card = `#/trace?txid=${TXID}&vout=1&dir=forward&hops=3&run=1`;
+    const firstBar = async () => (await p.locator(".story-outcomes li").first().boundingBox()) ?? { y: 1e6, height: 0 };
+    for (const [w, h] of [
+      [1280, 800],
+      [1024, 768],
+    ]) {
+      await p.setViewportSize({ width: w, height: h });
+      await p.goto(`${BASE}/?mock=1${card}`);
+      await p.reload();
+      await p.locator(".story-outcomes li").first().waitFor({ timeout: 20000 });
+      let bar = await firstBar();
+      check(bar.y + bar.height <= h, `${w} x ${h}: the answer's first bar is in view when the trace opens`);
+      await p.getByRole("button", { name: /^Verify facts/ }).first().click();
+      await p.locator(".verify-panel, .verdict").first().waitFor({ timeout: 20000 });
+      await p.waitForTimeout(1500);
+      bar = await firstBar();
+      check(bar.y + bar.height <= h, `${w} x ${h}: and still after "Verify facts" has run (its bottom at ${Math.round(bar.y + bar.height)})`);
+    }
+    // The closed panel's button at Standard says the Story's count, not the trade's "leads".
+    const toggle = p.locator(".rail-toggle");
+    await p.getByRole("tab", { name: "Graph", exact: true }).click();
+    await toggle.waitFor({ timeout: 10000 });
+    if ((await toggle.getAttribute("aria-expanded")) === "true") await toggle.click();
+    const waiting = (await toggle.textContent()) ?? "";
+    check(/place/.test(waiting) && !/\d leads?\b/.test(waiting), `the closed panel names what waits in it in the Story's words: “${waiting.trim()}”`);
+    // Another id typed over this one: the demo shows that id's recorded trace, traced back.
+    await p.setViewportSize({ width: 1440, height: 900 });
+    await p.goto(`${BASE}/?mock=1${card}`);
+    await p.reload();
+    await p.locator(".fold-line").click();
+    await p.locator("form.trace-form input").first().fill("3f036ff88bb851b57a1e28780dbce35a6457a8b57995c095b55b3b0cf48ba9fd");
+    await p.locator('form.trace-form button[type="submit"]').click();
+    await p.locator(".fold-text").waitFor({ timeout: 20000 });
+    const line = (await p.locator(".fold-text").textContent()) ?? "";
+    check(/^Backward from 3f036f/.test(line.trim()), `the line over the new answer says how it was traced: “${line.trim().slice(0, 60)}”`);
+    await p.locator(".fold-line").click();
+    const back = p.locator("form.trace-form").getByRole("button", { name: "Where did it come from?" });
+    check((await back.getAttribute("aria-pressed")) === "true", "and Edit opens the form with that direction, not the one typed before");
     await p.close();
   }
 

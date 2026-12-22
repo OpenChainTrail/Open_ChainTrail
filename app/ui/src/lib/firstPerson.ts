@@ -234,7 +234,7 @@ export function rideStops(t: Trace, lead: number): RideStop[] | null {
 export interface RideCard {
   /** "The start", "Stop 2 of 5", "The end: stop 5 of 5". */
   where: string;
-  /** "hop 3"; null at the start. */
+  /** "step 3"; null at the start. */
   hop: string | null;
   name: string;
   address: string | null;
@@ -278,7 +278,7 @@ export function rideCard(t: Trace, stops: RideStop[], i: number): RideCard {
   const r = s.row;
   return {
     where,
-    hop: i === 0 || !r ? null : `hop ${s.hop}`,
+    hop: i === 0 || !r ? null : `step ${s.hop}`,
     name: s.name,
     address: s.address,
     shortAddress: s.address && s.address !== s.name && !nameIsAddress(s.name, s.address) ? shortId(s.address) : null,

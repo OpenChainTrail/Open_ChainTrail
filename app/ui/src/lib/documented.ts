@@ -103,12 +103,20 @@ export function documentSays(seed: string, reached: Iterable<string>, ends?: Ite
   const at = new Set(reached);
   const claims = doc.claims.filter((c) => at.has(c.address));
   if (claims.length === 0) return null;
-  // A sentence about where the trace stopped is said only of a trace that stopped there: one
-  // taken further goes through the address, and its answer is about other ends.
+  // A sentence about where most of the trace stopped is said only of a trace most of which did
+  // stop there (`mostStoppedAt`): one taken further goes through the address, or leaves a small
+  // part at it, and its answer is about other ends.
   const stopped = ends === undefined ? null : new Set(ends);
   const short = doc.shortAtEnd && stopped !== null && !claims.some((c) => stopped.has(c.address)) ? PASSED_TEXT : doc.short;
   return { ...doc, short, claims };
 }
 
 /** Said in place of a document's sentence about the trace's end, on a trace that goes on past it. */
-export const PASSED_TEXT = "This trace goes through an address the document names, and on past it: what the document says about that address is under “More about this answer”.";
+export const PASSED_TEXT = "Most of this trace goes on past an address the document names: what the document says about that address is under “More about this answer”.";
+
+/** The addresses at which more than half of the traced amount stopped (at most one). */
+export function mostStoppedAt(t: { leads: readonly { address: string | null; equiv: bigint }[]; shareBase: bigint }): string[] {
+  const by = new Map<string, bigint>();
+  for (const l of t.leads) if (l.address) by.set(l.address, (by.get(l.address) ?? 0n) + l.equiv);
+  return [...by].filter(([, v]) => v * 2n > t.shareBase).map(([a]) => a);
+}

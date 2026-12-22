@@ -20,7 +20,7 @@
 import type { ElementDefinition, StylesheetJsonBlock } from "cytoscape";
 import type { AccountTraceView, TraceView } from "../api/types";
 import { CROSS_SHORT, type CrossStatus } from "./cross";
-import { distinctShortIds, formatUnitsShort, parseUnits, shareBasisPoints } from "./format";
+import { distinctShortIds, formatUnitsShort, parseUnits, shareBasisPoints, shortId } from "./format";
 import { glyphUri } from "./glyphs";
 import { NODE_STYLES, type NodeStyleKey, nodeStyleKey } from "./meaning";
 import { type MAsset, type MEdge, type MNode, type Trace, assetKey, groupByAsset, isAtStart, nodeAmountText, seedAmountAt, toTrace } from "./model";
@@ -83,6 +83,9 @@ export const CAPTION_UNITS = 13;
 
 /** Whether captions are drawn at a zoom: at `MIN_CAPTION_PX` on screen or more (a hair's
  * allowance for rounding, so that a view worked out at exactly that size shows them). */
+/** The longest name with its short address beside it that a caption holds on one line. */
+const KIND_AND_ID = 27;
+
 export function captionsShown(zoom: number): boolean {
   return zoom * CAPTION_UNITS >= MIN_CAPTION_PX - 0.01;
 }
@@ -533,16 +536,40 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     // Where two points read the same, the name already ends in the short address that tells them
     // apart: it is not printed a second time under it. The start has its label's name under the
     // word, where another point has its short address (one line more would widen every column).
+    // A shared name too long to show that address beside it keeps its own words, and the address
+    // stands under it as under any labelled point: three points all reading "Addresses on the
+    // affidavit's tr…" could not be told apart (an outside comparison, 2026-12-22). One line
+    // holding both would widen the column, and a report's graph with it.
     const told = traceName.get(n.id);
-    const own = clipName(told ?? clip(shortLabel(n.label)));
-    const name = n.seed ? "Start" : mark + own;
-    const idTold = told !== undefined && told.includes(ids.get(id)!);
+    const shortIdOf = ids.get(id);
+    const toldId = told !== undefined && shortIdOf !== undefined && told.includes(shortIdOf);
+    const idTold = toldId && told === clipName(told);
+    const own = clipName(toldId && !idTold ? clip(shortLabel(n.label)) : (told ?? clip(shortLabel(n.label))));
+    // The start says which address or transaction it is beside the word, in few enough
+    // characters for one line: a line more under it moved the columns of a fitted graph.
+    const startId = n.address ?? n.txid;
+    // A labelled start says it too, its label's name on the line under it.
+    // A point named only by what it is ("Likely service (busy wallet)") says which one beside
+    // the name, in place of the bracket the details repeat: five points reading the same could
+    // not be told apart (an outside comparison, 2026-12-22).
+    // A name too long for that on one line keeps its address under it, as a labelled point does.
+    const bare = (x: string) => x.replace(/\s*\([^)]*\)/, "");
+    const beside = toldId ? bare(told!) : `${bare(own)} ${shortIdOf}`;
+    const kindOnly =
+      !n.seed && n.category === "unknown_service" && n.address !== null && n.address !== undefined && shortIdOf !== undefined && beside.length <= KIND_AND_ID;
+    const which = kindOnly ? beside : own;
+    // In the whole caption a labelled start keeps the word alone on its line, its label under it and
+    // its address under that: beside the word the address widened the column, and a report's graph
+    // with it onto a page of its own.
+    const startName = startId ? `Start ${shortId(startId, 4, 4)}` : "Start";
+    const name = n.seed ? startName : mark + which;
+    const labelledStart = n.seed && n.entity && startId ? `Start\n${own}\n${shortId(startId, 4, 4)}\n${text}` : null;
     const spokenName = n.followed !== undefined ? `${n.label} (trace ${n.followed}, followed on by you)` : n.label;
     elements.push({
       group: "nodes",
       data: {
         id,
-        label: n.entity && !idTold ? `${name}\n${n.seed ? own : ids.get(id)!}\n${text}` : `${name}\n${text}`,
+        label: labelledStart ?? (n.entity && !idTold && !kindOnly ? `${name}\n${n.seed ? own : ids.get(id)!}\n${text}` : `${name}\n${text}`),
         // Its name and amount alone, for a view too small for whole captions (lib/graphFit.ts).
         short: `${name}\n${text}`,
         // What the keyboard walk says: the full name, and the marks the drawing shows only as a
@@ -551,7 +578,17 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
         size: nodeSize(equiv, seedAmount),
         isLead: n.lead ? 1 : 0,
       },
-      classes: [styleKey, n.lead ? "lead" : "", b, n.cross ? `cross-${n.cross.status}` : "", cut.has(id) ? "cut" : "", n.followed !== undefined ? "followed" : ""]
+      classes: [
+        styleKey,
+        n.lead ? "lead" : "",
+        // Not followed, at an address a label names: in the amber of its bar, so the end the
+        // answer leads with is not the palest point of its graph (an outside comparison, 2026-12-22).
+        n.lead && styleKey === "unexplored" && t.leads[n.lead.index]?.stopLabel ? "stop-labelled" : "",
+        b,
+        n.cross ? `cross-${n.cross.status}` : "",
+        cut.has(id) ? "cut" : "",
+        n.followed !== undefined ? "followed" : "",
+      ]
         .filter(Boolean)
         .join(" "),
     });
@@ -866,6 +903,7 @@ export function graphStyle(p: Palette, still = false, captions = true): Styleshe
       style: { "border-style": "double", "border-width": 5, "border-color": p.nodes.at_rest, "background-opacity": 0.35 },
     },
     { selector: "node.unexplored", style: { "border-style": "dotted", "background-opacity": 0.35, "border-color": p.muted } },
+    { selector: "node.stop-labelled", style: { "background-color": p.amber, "background-opacity": 1, "border-color": p.ink } },
     { selector: "node.seed", style: { "border-width": 3, "border-color": p.amber } },
     // Who receives on another chain: its own shape; filled only where that chain shows the
     // funds delivered, hollow where the bridge's record is all there is.

@@ -149,7 +149,7 @@ try {
   await page.waitForTimeout(200);
   const where = (await card.locator(".fp-where").textContent()) ?? "";
   const stops = Number(/of (\d+)/.exec(where)?.[1] ?? 0);
-  check(/^Stop 1 of \d+ · hop 1$/.test(where), "Space goes to the next stop, with its place on the route and its hop");
+  check(/^Stop 1 of \d+ · step 1$/.test(where), "Space goes to the next stop, with its place on the route and its step");
   const stop1 = (await card.locator(".fp-amount").textContent()) ?? "";
   check(/^Still followed: [\d.]+ BTC · [\d.]+% of the traced amount$/.test(stop1), "a stop's card gives the amount still followed and its share");
   check(/^(On-chain fact|Proportional share)/.test((await card.locator(".scene-basis").first().textContent()) ?? ""), "and how that amount is known");
@@ -159,8 +159,8 @@ try {
   check(/^The start/.test((await card.locator(".fp-where").textContent()) ?? ""), "Backspace goes back a stop");
   for (let i = 0; i < stops; i++) await page.keyboard.press("Space");
   await page.waitForTimeout(200);
-  check((await card.locator(".fp-where").textContent()) === `The end: stop ${stops} of ${stops} · hop ${stops}`, "the ride ends at the lead's end");
-  check(/Not followed: hop limit reached\. .*limit of the trace, not an endpoint/.test((await card.textContent()) ?? ""), "the last card says what the end is, as the Story does");
+  check((await card.locator(".fp-where").textContent()) === `The end: stop ${stops} of ${stops} · step ${stops}`, "the ride ends at the lead's end");
+  check(/Not followed: step limit reached\. .*limit of the trace, not an endpoint/.test((await card.textContent()) ?? ""), "the last card says what the end is, as the Story does");
   check((await card.getByRole("button", { name: "Next stop" }).isDisabled()) === true, "there is no stop after the end");
   // The card says what the Route tab says: the amount at the first stop is the route's first row's.
   await page.keyboard.press("Escape");

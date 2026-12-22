@@ -183,3 +183,37 @@ describe("captions in a view too small for all of them", () => {
     expect(on([point("a", 200, 100)], [{ x1: 150, y1: 110, x2: 250, y2: 200 }])).toEqual([{ id: "a", x: 160, y: 56 }]);
   });
 });
+
+describe("a caption away from under its own point", () => {
+  it("never stands right under another point, where it would be read as that point's name", () => {
+    const canvas = { width: 400, height: 400 };
+    const box = (x: number, y: number) => ({ x1: x - 10, y1: y - 10, x2: x + 10, y2: y + 10 });
+    // Two points one above the other; under the lower one the legend takes the room, so its
+    // caption has to go elsewhere: over it would be right under the upper point.
+    const upper = { id: "upper", box: box(200, 150) };
+    const lower = { id: "lower", box: box(200, 210) };
+    const legend = { x1: 100, y1: 240, x2: 300, y2: 400 };
+    const [placed] = placeCaptions([{ id: "lower", x: 200, y: 210, r: 10, w: 80, h: 30 }], [upper, lower], canvas, [legend]);
+    expect(placed).toBeDefined();
+    // Beside its point, not between the two.
+    expect(placed!.x >= 210 || placed!.x + 80 <= 190).toBe(true);
+  });
+});
+
+describe("two captions one over the other", () => {
+  it("keep a clear gap where one of them is not under its own point", () => {
+    // The upper point's caption is under it; the lower point sits at the bottom edge, so its
+    // caption goes over it, into the room right under the first caption.
+    const canvas = { width: 400, height: 204 };
+    const cap = (id: string, x: number, y: number): CaptionItem => ({ id, x, y, r: 10, w: 80, h: 30 });
+    const pts = (c: CaptionItem) => ({ id: c.id, box: { x1: c.x - c.r, x2: c.x + c.r, y1: c.y - c.r, y2: c.y + c.r } });
+    const items = [cap("upper", 200, 90), cap("lower", 230, 182)];
+    const placed = placeCaptions(items, items.map(pts), canvas);
+    const upper = placed.find((p) => p.id === "upper")!;
+    const lower = placed.find((p) => p.id === "lower");
+    expect(upper.y).toBe(104);
+    // Over its point it would start at 138, four pixels under the first caption's end at 134.
+    if (lower) expect(lower.y >= upper.y + 30 + 12 || lower.x >= upper.x + 80 || lower.x + 80 <= upper.x).toBe(true);
+    expect(lower).toBeDefined();
+  });
+});

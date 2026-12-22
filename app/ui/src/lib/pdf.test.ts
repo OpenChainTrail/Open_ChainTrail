@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fontFiles } from "./fonts";
-import { PDFDocument } from "pdf-lib";
+import { PDFArray, PDFDocument, PDFRawStream, decodePDFRawStream } from "pdf-lib";
 import type { AccountTraceView } from "../api/types";
 import sdny from "../../fixtures/tron_trace_sdny.json";
 import { renderPdfCounted } from "./pdf";
@@ -99,4 +99,44 @@ describe("pictures, pages on their side and the contents list (ADR-0058)", () =>
     );
     expect(made.headingPages).toEqual([1, 2, 2]);
   }, 30_000);
+});
+
+describe("share bars", () => {
+  const when = new Date(Date.UTC(2026, 0, 1));
+  /** How many rectangles each page draws. */
+  const rects = async (blocks: Block[]) => {
+    const { bytes } = await renderPdfCounted({ title: "Test", footer: "Test", generatedAt: when, appVersion: null, blocks }, fontFiles());
+    const doc = await PDFDocument.load(bytes);
+    return doc.getPages().map((p) => {
+      const c = p.node.Contents();
+      const streams = c instanceof PDFArray ? c.asArray().map((r) => doc.context.lookup(r)) : [c];
+      const text = streams.map((x) => (x instanceof PDFRawStream ? new TextDecoder("latin1").decode(decodePDFRawStream(x).decode()) : "")).join("\n");
+      // pdf-lib draws a rectangle as a path that is then filled.
+      return (text.match(/^[fB]\*?$/gm) ?? []).length;
+    });
+  };
+  const line: Block = { kind: "text", text: "A line of text that fills the page down to where the bars begin." };
+  const bars: Block = {
+    kind: "bars",
+    rows: [
+      { label: "Stopped at a labelled address", share: "84.92%", permille: 849, detail: "Named in a forfeiture case" },
+      { label: "Not followed to its end", share: "15.00%", permille: 150, detail: "Not followed: hop limit reached" },
+      { label: "Fees and small branches", share: "0.08%", permille: 1, detail: "not followed further" },
+    ],
+  };
+
+  it("never leaves the strip at the foot of a page with its rows over the leaf", async () => {
+    let split = 0;
+    for (let n = 20; n <= 70; n++) {
+      const lines = Array.from({ length: n }, () => line);
+      // The same pages without the bars: what a page draws more than that is the bars' own.
+      const without = await rects([...lines, { kind: "pagebreak" }, line]);
+      const pages = await rects([...lines, bars]);
+      const drawn = pages.filter((r, k) => r > (without[k] ?? without[without.length - 1]!));
+      expect(drawn, `after ${n} lines`).toHaveLength(1);
+      if (pages.length > 1) split++;
+    }
+    // The run does reach the foot of a page, or the check would show nothing.
+    expect(split).toBeGreaterThan(0);
+  }, 120_000);
 });

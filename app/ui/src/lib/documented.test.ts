@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import home from "../views/Home.tsx?raw";
 import btcSilkRoad from "../../fixtures/btc_trace_silkroad.json";
 import type { TraceView } from "../api/types";
-import { DOCUMENTED_SEEDS, PASSED_TEXT, documentSays, isDocumentedCase } from "./documented";
+import { DOCUMENTED_SEEDS, PASSED_TEXT, documentSays, mostStoppedAt, isDocumentedCase } from "./documented";
 import { fromBtc } from "./model";
 
 describe("the documented cases' seeds (ADR-0089)", () => {
@@ -38,5 +38,14 @@ describe("the documented cases' seeds (ADR-0089)", () => {
     const past = documentSays(seed, [a], ["bc1qelsewhere"])!;
     expect(past.short).toBe(PASSED_TEXT);
     expect(past.claims).toHaveLength(1);
+  });
+
+  it("says most of it stopped at the document's address only where most of it did", () => {
+    const a = "bc1qq2euq8pw950klpjcawuy4uj39ym43hs6cfsegq";
+    const lead = (address: string, equiv: bigint) => ({ address, equiv });
+    expect(mostStoppedAt({ leads: [lead(a, 85n), lead("x", 15n)], shareBase: 100n })).toEqual([a]);
+    // A small part left there on a trace taken further: the sentence would contradict the list.
+    expect(mostStoppedAt({ leads: [lead(a, 7n), lead("x", 78n)], shareBase: 100n })).toEqual(["x"]);
+    expect(mostStoppedAt({ leads: [lead(a, 30n), lead(a, 25n), lead("x", 45n)], shareBase: 100n })).toEqual([a]);
   });
 });

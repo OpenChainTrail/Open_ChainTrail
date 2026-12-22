@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { Verification } from "../api/types";
 import { SEVERITY_NAMES, VERIFICATION_GUIDE, findingGroups, keysAskedFor, notRemadeText, tallies, verdict, whenAndWhere } from "../lib/verification";
 import { Term } from "./Term";
@@ -9,7 +9,7 @@ const SHOW = 12;
 
 /** The outcome of "Verify facts" on a trace: the verdict first, then what was checked, the
  * gaps and every finding. */
-export function VerifyPanel({ v }: { v: Verification }) {
+export function VerifyPanel({ v, folded = false }: { v: Verification; folded?: boolean }) {
   const [all, setAll] = useState(false);
   const d = verdict(v);
   // A wrong fact is always shown by itself; the rest is said by reason first.
@@ -18,10 +18,16 @@ export function VerifyPanel({ v }: { v: Verification }) {
   const groups = findingGroups(v);
   const shown = all ? others : others.slice(0, SHOW);
   const keys = keysAskedFor(v);
+  const tucked = folded && d.kind !== "wrong" && d.kind !== "differs";
   return (
     <section className={`verify-panel verify-${d.kind}`} aria-label="Verification of the facts">
       <h3>{d.title}</h3>
-      <p className="small">{d.text}</p>
+      {/* As a bar under the Story the verdict is its title and one line to open: its sentence
+          too is behind that line, or the bar covers the answer's bars (an outside comparison,
+          2026-12-22). A wrong or differing fact is never folded. */}
+      {!tucked && <p className="small">{d.text}</p>}
+      <Rest folded={tucked}>
+      {tucked && <p className="small">{d.text}</p>}
       <dl className="verify-tallies small">
         {tallies(v).map((t) => (
           <div key={t.label}>
@@ -105,6 +111,19 @@ export function VerifyPanel({ v }: { v: Verification }) {
           <Term id="confidence">confidence</Term> of anything inferred or taken from a label.
         </p>
       </details>
+      </Rest>
     </section>
+  );
+}
+
+/** What was checked, the gaps and the findings: in the bar under the Story they open on a press,
+ * so the verdict does not take the Story's room; facts found wrong are never folded. */
+function Rest({ folded, children }: { folded: boolean; children: ReactNode }) {
+  if (!folded) return <>{children}</>;
+  return (
+    <details className="fold verify-rest">
+      <summary>What was checked, and what was not</summary>
+      {children}
+    </details>
   );
 }

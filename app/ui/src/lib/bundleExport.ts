@@ -6,6 +6,7 @@ import { asServiceError, call } from "../api/client";
 import type { CalendarAnswerView, Verification, VerifyRequest } from "../api/types";
 import { type BundleAnswers, type BundleParts, bundleAnswers, bundleFiles, groupedFingerprint, timestampFiles } from "./bundle";
 import { logReport } from "./caseReportData";
+import { isDemo } from "./demo";
 import { download, exportBaseName, jsonExportText, leadsCsvWithProvenance, provenance, status } from "./export";
 import type { AnyTrace } from "./graph";
 import { toTrace } from "./model";
@@ -52,6 +53,7 @@ export async function exportBundle(
   const parts: BundleParts = {
     app: `ChainTrail${meta.app_version ? ` ${meta.app_version}` : ""}`,
     subject: meta.settings,
+    demo: isDemo(),
     made,
     pdf: await traceReportPdf(view, { ...ctx, verification: verification ?? undefined }, log),
     html: await traceReportHtml(view, { ...ctx, verification: verification ?? undefined }, log),

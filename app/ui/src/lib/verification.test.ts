@@ -194,9 +194,15 @@ describe("the progress of a facts check", () => {
   });
   it("offers the check of the answer's facts only before a long check", () => {
     const answer = { low: 10, high: 30 };
-    expect(beforeCheck({ all: { low: 300, high: 700 }, answer })).toEqual({ all: "Checking every fact takes 5 to 15 minutes.", answer: "under a minute" });
-    expect(beforeCheck({ all: { low: 30, high: 70 }, answer }).answer).toBeNull();
-    expect(beforeCheck({ all: { low: 300, high: 700 }, answer: null }).answer).toBeNull();
+    const with_keys = null;
+    expect(beforeCheck({ all: { low: 300, high: 700 }, answer, with_keys })).toEqual({ all: "Checking every fact takes 5 to 15 minutes.", answer: "under a minute", keys: null });
+    expect(beforeCheck({ all: { low: 30, high: 70 }, answer, with_keys }).answer).toBeNull();
+    expect(beforeCheck({ all: { low: 300, high: 700 }, answer: null, with_keys }).answer).toBeNull();
+    // A long Tron check without the two free keys says what they would make of it.
+    expect(beforeCheck({ all: { low: 584, high: 1636 }, answer: null, with_keys: { low: 234, high: 701 } }, "tron").keys).toBe("With Tron's two free keys: 3 to 15 minutes.");
+    // A Tron check says before it starts that a busy wallet can make it long; the others do not.
+    expect(beforeCheck({ all: { low: 60, high: 180 }, answer: null, with_keys }, "tron").all).toBe("Checking every fact takes 1 to 3 minutes. A busy Tron wallet can make it much longer, up to half an hour.");
+    expect(beforeCheck({ all: { low: 60, high: 180 }, answer: null, with_keys }, "bitcoin").all).not.toMatch(/longer/);
   });
   it("explains why a check is slow without a time of its own", () => {
     for (const c of ["bitcoin", "tron", "ethereum"] as const) expect(whyThisLong(c)).not.toMatch(/minute|hour|second try|quick/);
@@ -242,5 +248,12 @@ describe("when and where, for a check that confirmed nothing", () => {
     expect(verdict(none).kind).toBe("nothing");
     expect(whenAndWhere(none)).toMatch(/^Tried .* against mempool\.space, blockstream\.info: no fact could be checked\.$/);
     expect(whenAndWhere(base)).toMatch(/^Checked /);
+  });
+
+  it("advises another run only where one can help: never in the demo", () => {
+    const none: Verification = { ...base, transactions: zero, addresses: zero, gaps: ["the demo reads nothing"] };
+    expect(verdict(none, false).text).toContain("run the check again");
+    expect(verdict(none, true).text).not.toMatch(/check again/);
+    expect(verdict(none, true).text).toContain("This is the demo");
   });
 });

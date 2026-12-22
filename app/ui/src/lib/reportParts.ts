@@ -152,7 +152,7 @@ export function statBlocks(t: Trace, facts: { value: string; detail: string; acc
         {
           label: "Followed",
           value: `${formatInt(t.flows.length)} transfer${t.flows.length === 1 ? "" : "s"}`,
-          detail: `${formatInt(ends)} lead${ends === 1 ? "" : "s"}, up to ${formatInt(hops)} hop${hops === 1 ? "" : "s"} from the start${past}${span}`,
+          detail: `${formatInt(ends)} lead${ends === 1 ? "" : "s"}, up to ${formatInt(hops)} step${hops === 1 ? "" : "s"} from the start${past}${span}`,
           accent: TRAIL,
         },
         { label: "Facts", ...facts },
@@ -447,7 +447,7 @@ export function transferBlocks(t: Trace): Block[] {
   out.push({
     kind: "table",
     columns: [
-      { title: "Hop", width: 0.05, right: true },
+      { title: "Step", width: 0.05, right: true },
       { title: "Transaction and time (UTC)", width: 0.27, mono: true },
       { title: "From", width: 0.2, mono: true },
       { title: "To", width: 0.2, mono: true },
@@ -467,7 +467,7 @@ export function transferBlocks(t: Trace): Block[] {
     out.push({
       kind: "text",
       style: "small",
-      text: `The first ${formatInt(flows.length)} of ${formatInt(t.flows.length)} transfers, by hop. Every one is in the Excel workbook's Transfers sheet and the CSV export.`,
+      text: `The first ${formatInt(flows.length)} of ${formatInt(t.flows.length)} transfers, by step. Every one is in the Excel workbook's Transfers sheet and the CSV export.`,
     });
   return out;
 }

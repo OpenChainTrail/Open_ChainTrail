@@ -116,7 +116,9 @@ export function atStartText(direction: "forward" | "backward"): string {
 export function leadTitle(title: string, kind: LeadKind): string {
   if (kind.kind === "unexplored" && kind.stop.reason === "at_start") return AT_START_NAME;
   const busy = kind.kind === "unexplored" ? historyLimit(kind.stop) : null;
-  return busy ? `Not followed: too busy to follow (more than ${busy.limit} movements of ${busy.symbol})` : title;
+  if (busy) return `Not followed: too busy to follow (more than ${busy.limit} movements of ${busy.symbol})`;
+  // One word for a step, on screen and in reports: the engine's "hop limit" stays in its record.
+  return kind.kind === "unexplored" && kind.stop.reason === "hop_limit" ? title.replace("hop limit reached", "step limit reached") : title;
 }
 
 export function stopReasonText(stop: StopReason): string {
@@ -124,7 +126,7 @@ export function stopReasonText(stop: StopReason): string {
   if (busy) return `too busy to follow: the address has more than ${busy.limit} movements of ${busy.symbol}, more than this trace reads`;
   switch (stop.reason) {
     case "hop_limit":
-      return "hop limit reached";
+      return "step limit reached";
     case "budget":
       return "transaction budget used up";
     case "error":

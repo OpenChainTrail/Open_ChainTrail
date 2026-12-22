@@ -15,7 +15,7 @@ describe("exports carry provenance", () => {
     expect(meta.generated_at).toBe("2026-11-27 03:00 UTC");
     expect(meta.app_version).toBe((status as StatusView).version);
     expect(meta.settings).toContain(view.report.seed);
-    expect(meta.settings).toContain(`max hops ${view.report.config.max_hops}`);
+    expect(meta.settings).toContain(`at most ${view.report.config.max_hops} steps from the start`);
   });
 
   it("has the header on the first row, plain numbers, and provenance on every row", () => {

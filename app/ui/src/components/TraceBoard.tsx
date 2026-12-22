@@ -23,7 +23,7 @@ import { type BoardView, levelViews, moreViews, shownView, storeBoardView } from
 import { type Camera, sameCamera } from "../lib/camera";
 import { partialNotes } from "../lib/export";
 import { useFactCheck } from "../lib/factCheck";
-import { plural } from "../lib/format";
+import { leadsCountText } from "../lib/story";
 import { isGroupId, nodeForLead } from "../lib/graph";
 import { SHORT_WINDOW, type UnderView, useLayout, useSideHidden } from "../lib/layout";
 import { useAdvanced } from "../lib/level";
@@ -50,7 +50,7 @@ import { boardKeys } from "./board/keys";
 import { BoardRail, DetailsSplitter, SideToggle, UnderPane, boardStyle } from "./board/layout";
 import { usePointMenu } from "./board/menu";
 import { ViewPanels, useNodeDrag } from "./board/Panels";
-import { ResultsList, SelectionDetails, focusView } from "./board/Side";
+import { KeepActions, ResultsList, SelectionDetails, focusView } from "./board/Side";
 import { SnipButton, useSnip } from "./board/snip";
 import { useSteps } from "./board/steps";
 import { ViewTabs } from "./board/Tabs";
@@ -199,6 +199,10 @@ function Board({
   const [fromList, setFromList] = useState(false);
   /** The last choice was made in the Story's bar (the leads' fold): its details open there. */
   const [inBar, setInBar] = useState(false);
+  /** The list under the Story is open: the panel then stands beside the Story, not under it. */
+  const [listOpen, setListOpen] = useState(false);
+  /** "Verify facts" was pressed in the bar above the view while the panel was hidden. */
+  const [forCheck, setForCheck] = useState(false);
   // What is selected: a point or a line of the graph. A line chosen in the route table is
   // named by its own id even when the graph draws it combined with others.
   const [selection, setSelection] = useState<Selection>(null);
@@ -386,11 +390,16 @@ function Board({
   // that fold shows its details beside it; one chosen in the Story is told by the Story.
   const actionsOnly = !advanced && view === "story";
   const shownHere = detailsShown && (!actionsOnly || inBar);
-  const sideHidden = folded && !mustShow && !actionsOnly;
+  // A check started from the bar above the view opens the panel for its progress and result,
+  // until the person hides it again.
+  const checkShown = forCheck && Boolean(check.verifying || check.verification || check.error);
+  const sideHidden = folded && !mustShow && !actionsOnly && !checkShown;
   // Hidden, the bar says what is waiting in the panel.
   const waiting = [
     detailsShown && (selection || selectedLead !== null) ? "details of what is selected" : null,
-    plural(trace.leads.length, "lead"),
+    // In the level's own words, as the Story and the panel count them: "2 places it came from"
+    // at Standard, never "47 leads" beside it (an outside comparison, 2026-12-22).
+    leadsCountText(trace, advanced),
     check.verifying ? "the facts are being checked" : checked ? "the result of the check of the facts" : null,
   ]
     .filter((x) => x !== null)
@@ -398,7 +407,7 @@ function Board({
   const opener = ex.ref.current?.querySelector("summary") ?? null;
   return (
     <div
-      className={`board${sideHidden ? " side-hidden" : ""}${actionsOnly ? " story-wide" : ""}`}
+      className={`board${sideHidden ? " side-hidden" : ""}${actionsOnly ? " story-wide" : ""}${actionsOnly && listOpen ? " list-beside" : ""}`}
       style={boardStyle(layout)}
       ref={boardRef}
       onKeyDown={boardKeys({ undo: steps.undo, redo: steps.redo, snip: snip.now })}
@@ -413,6 +422,18 @@ function Board({
             <PointMenu menu={menu.menu} at={menu.at} name={menu.name} onPick={(item) => pointMenu.pick(menu, item)} onClose={pointMenu.close} />
           )}
           <ExportMenu ex={ex} handover={handover} pictures={pictures.list.length} />
+          {sideHidden && (
+            <KeepActions
+              className="bar-actions"
+              save={save}
+              handover={handover}
+              check={check}
+              onVerify={() => {
+                setForCheck(true);
+                check.start();
+              }}
+            />
+          )}
           {snip.draft && <SnipSheet draft={snip.draft} where={pictures.where} onKeep={snip.keep} onClose={snip.discard} opener={snip.button.current} />}
           {ex.picturesOpen && (
             <BoardPictures
@@ -531,7 +552,21 @@ function Board({
         )}
       </div>
 
-      {!actionsOnly && <BoardRail hidden={sideHidden} held={mustShow} waiting={waiting} sideId={sideId} layout={layout} setLayout={setLayout} boardRef={boardRef} sideRef={sideRef} />}
+      {!actionsOnly && (
+        <BoardRail
+          hidden={sideHidden}
+          held={mustShow}
+          waiting={waiting}
+          sideId={sideId}
+          layout={layout}
+          setLayout={(patch) => {
+            if ("sideHidden" in patch) setForCheck(false);
+            setLayout(patch);
+          }}
+          boardRef={boardRef}
+          sideRef={sideRef}
+        />
+      )}
 
       <aside id={sideId} ref={sideRef} className={`side${detailsFull && !actionsOnly ? " details-full" : ""}`} aria-label="Results">
         {/* The selection's details and the list scroll separately: nothing is drawn under
@@ -567,6 +602,9 @@ function Board({
           save={save}
           handover={handover}
           actionsOnly={actionsOnly}
+          actionsAbove={sideHidden}
+          listOpen={listOpen}
+          onList={setListOpen}
           saved={ex.saved}
           error={error}
           partial={partial}

@@ -9,7 +9,7 @@ import { renderHtml } from "./html";
 import { graphInline } from "./pdf";
 import { shortPdf } from "./pdfExport";
 import { factsFigure, finishReport, traceReport } from "./report";
-import { shortReport } from "./reportShort";
+import { shortFactsBlock, shortReport } from "./reportShort";
 import { verdict } from "./verification";
 import { summarySheet } from "./workbook";
 
@@ -20,6 +20,22 @@ const zero = { checked: 0, proved: 0, agreed: 0, mismatched: 0, unverified: 0 };
 const nothing: Verification = { chain: "bitcoin", sources: [], verified_at: 1, trace_tip: null, transactions: zero, spends: zero, addresses: zero, histories: zero, findings: [], gaps: ["nothing was checked"] };
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe("the other files saved in the demo", () => {
+  it("carry the mark in their names (CSV, JSON, PNG, ZIP) and the bundle's README says it first", async () => {
+    const { baseName } = await import("./export");
+    const { bundleReadme } = await import("./bundle");
+    const { toTrace } = await import("./model");
+    const t = toTrace(btc);
+    expect(baseName(t, false)).toMatch(/^chaintrail-forward-/);
+    vi.stubGlobal("window", { location: { search: "?mock=1" } });
+    expect(baseName(t)).toMatch(/^DEMO-chaintrail-forward-/);
+    const parts = { app: "ChainTrail", subject: "x", made: when, pdf: new Uint8Array(), html: "", json: "{}", leads: "", facts: null, traceRequests: null, check: null };
+    const readme = bundleReadme({ ...parts, demo: true } as never);
+    expect(readme.split("\n")[3]).toMatch(/^DEMO, not a real trace\. This bundle was made in ChainTrail's demo/);
+    expect(bundleReadme(parts as never)).not.toContain("DEMO");
+  });
+});
 
 describe("a report made in the demo", () => {
   it("says so on its cover, on every page and in its file name, whatever it is saved as", () => {
@@ -61,6 +77,29 @@ describe("a check that could check nothing", () => {
 });
 
 describe("the short report's two pages", () => {
+  it("keep every step of the main route with all four details filled in, in the demo too", async () => {
+    const about = {
+      name: "Jane Example",
+      reference: "Case 2026-001234",
+      own_address: "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh",
+      what_happened:
+        "On 8 May 2021 a ransom of 75 bitcoin was paid from this address after our systems were locked. We were told the files would be unlocked once the payment arrived. We want to know where the money went.",
+    };
+    for (const demo of [false, true]) {
+      if (demo) vi.stubGlobal("window", { location: { search: "?mock=1" } });
+      const made = await shortPdf(btc, { about }, when);
+      // The route has three steps: a fit of fewer says "2 more steps…: in the full report".
+      expect(made.pages).toBe(2);
+      expect(made.steps).toBeGreaterThanOrEqual(3);
+    }
+  }, 120_000);
+  it("does not tell a demo's reader to check the facts and hand it over", () => {
+    const real = shortFactsBlock({}, false);
+    const demo = shortFactsBlock({}, true);
+    expect(real.kind === "callout" && real.text).toMatch(/Press “Verify facts”/);
+    expect(demo.kind === "callout" && demo.text).toMatch(/^Were the facts checked\? Not checked\./);
+    expect(demo.kind === "callout" && demo.text).not.toMatch(/Verify facts|handing/);
+  });
   it("say who to ask before the route, and take the graph only where it can be read", async () => {
     const heads = shortReport(tron, {}, when).blocks.flatMap((b) => (b.kind === "heading" ? [b.text] : []));
     expect(heads.indexOf("Who to ask for records")).toBeLessThan(heads.indexOf("The main route"));

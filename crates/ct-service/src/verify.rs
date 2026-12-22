@@ -299,9 +299,11 @@ impl AppService {
             .map(|a| check_work(&evidence, Some(&a)).1)
             .filter(|w| w.saturating_mul(2) <= work);
         let keyed = self.tron_keyed();
+        let all = check_time::band(chain, keyed, work);
         Ok(CheckPlanView {
-            all: check_time::band(chain, keyed, work),
+            all,
             answer: answer.map(|w| check_time::band(chain, keyed, w)),
+            with_keys: check_time::with_keys(chain, keyed, work, all),
         })
     }
 

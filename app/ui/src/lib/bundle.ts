@@ -7,6 +7,7 @@
 
 import type { CalendarAnswerView, CasePicture, RequestList, TraceAnswersView } from "../api/types";
 import { csvCell, formatInt } from "./format";
+import { DEMO_TEXT } from "./demo";
 import { attestations, bytesHex, commitment, hexBytes, otsFile, readCalendarAnswer } from "./ots";
 import { sha256Hex } from "./sha256";
 
@@ -49,6 +50,8 @@ export interface BundleParts {
   app: string;
   /** What was traced, in one line. */
   subject: string;
+  /** Made in the demo, from recorded example data: the README says so first. */
+  demo?: boolean;
   made: Date;
   /** `report.pdf`: the report as "Save report (PDF)" makes it. */
   pdf: Uint8Array;
@@ -222,6 +225,7 @@ export function bundleReadme(p: BundleParts): string {
     "ChainTrail evidence bundle",
     "==========================",
     "",
+    ...(p.demo ? [`DEMO, not a real trace. ${DEMO_TEXT.replace("This report was", "This bundle was")}`, ""] : []),
     `Trace:   ${p.subject}`,
     `Made:    ${iso(p.made)} (this computer's clock) with ${p.app}`,
     "",

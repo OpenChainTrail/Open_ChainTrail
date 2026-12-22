@@ -30,6 +30,34 @@ GitHub also say what the accuracy gate checked on that commit.
   a trace at the exchange's name. Each was spent in one transaction together with a wallet the exchange publishes
   itself, so the name is said as our match, with a caution. Where such an address already had a label from another
   source, it named the same exchange 31,604 times out of 31,608.
+**Small windows, plainer words, clearer names**
+- On a low or narrow window the answer's bars stay on the first screen: the bar under the Story is one or two
+  lines, the list of places opens beside the Story and no longer over it, and a check's result there is its
+  verdict, with what was checked one press away. While the results panel is folded away, Save, Report and
+  Verify stand above the view.
+- The Story of a documented case says most of the money stopped at the document's address only where more
+  than half of it did. A backward trace's transfers are said as before the payment. A swap's payment is told
+  before its payout.
+- On the graph, points that share a name keep the short address that tells them apart, the start says its
+  address, and a name never stands right under another point.
+- The Route table and the reports say "steps", as the Story does ("hops" stays at the Advanced level).
+  "Amounts are split by share" opens its explanation again, and the document's claim links to what it says
+  address by address.
+- Before a Tron check the page says that a busy wallet can make it much longer. In the demo a check that
+  confirmed nothing no longer advises running it again, every file saved there carries the demo mark in its
+  name, an id one character short is refused, and the line above a result says that result's own direction.
+- A report's share strip is never left at the foot of a page with its rows over the leaf.
+- The two-page report keeps every step of the main route when all four details for page one are filled in.
+  The answer's bars stand right under the Story's answer, so they stay in view after "Verify facts" and on a
+  small window; the check's result there is one line, with what was checked a press away.
+- "This is my own payment" stands above the look-up box, where the suggestions do not cover it, and the Story
+  offers it again under the answer. The closed results panel counts what the Story counts ("2 places").
+- On the graph an end the trace stopped at a labelled address is amber, as its bar is. A labelled start says
+  its address, and points named only "Likely service" say which address each is. Two names never stand
+  stacked between two points.
+- One word for a step: the trace form asks for "Most steps from the start", and a stop at the limit is "step
+  limit reached" on screen and in reports. "Edit" over an answer opens the form with that answer's settings.
+  A demo report no longer advises a check that the demo cannot make.
 
 **More exchanges named on Tron and Ethereum**
 - On Tron, a trace now ends at a name at 445 more wallets of 74 exchanges, payment and swap services (Gate, MEXC,
@@ -104,7 +132,12 @@ GitHub also say what the accuracy gate checked on that commit.
   left no longer jumps.
 - On Bitcoin too, you can check only the facts behind the answer, where that is much faster. It is never shown as
   the full check.
-- On Tron without the optional keys, the time said allows for the slower answers.
+- On Tron without the optional keys, the time said allows for the slower answers. Before a long check the page
+  also says how long it takes with Tron's two free keys, with a link to Settings: on a busy wallet's payment the
+  check took 20 minutes without a key and under 6 with one.
+- A Tron source that suspends the app for asking too fast is now asked at a steady pace it accepts, so a check
+  without keys moves evenly and no longer stops for five seconds every few requests. It is not shorter for it:
+  without a key the source answers about once in two seconds.
 - Facts a source did not answer the first time are asked once more at the end, after a short pause.
 - When a check has run for a minute, saving the report without it is offered first.
 

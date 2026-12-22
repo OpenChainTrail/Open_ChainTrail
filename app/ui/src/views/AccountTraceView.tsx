@@ -16,7 +16,7 @@ import { ChainSwitch } from "../components/account";
 import { Amount, ErrorBox } from "../components/bits";
 import { isKeyRequired, onKeysChanged } from "../lib/keys";
 import { FoldedForm, RetraceAsk } from "../components/FoldedForm";
-import { runningText, waitNote } from "../lib/formFold";
+import { factsOfResult, formAsTraced, runningText, waitNote } from "../lib/formFold";
 import { TraceBoard } from "../components/TraceBoard";
 import { CHAIN_NAMES, isEvm, knownDecimals, NATIVE, sameAsset } from "../lib/assets";
 import {
@@ -257,6 +257,8 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
     void run({ ...fromParams(current.page === "atrace" ? current.params : null), min }, false, true);
   };
 
+  // What the folded line says, and what "Edit" opens the form with: the result's own facts.
+  const shownFacts = trace && shown ? factsOfResult({ chain: CHAIN_NAMES[chain], direction: shown.form.direction, id: shown.form.hash.trim(), to: shown.form.to.trim() || null, more: filledRows(shown.form).length, amount: `${formatUnitsShort(trace.seedAmount, trace.seedAsset.decimals)} ${trace.seedAsset.symbol}` }, { direction: trace.direction, start: trace.starts[0] }) : null;
   return (
     <div className="workspace">
       <button type="button" className="skip-link" onClick={() => document.querySelector<HTMLElement>(".side-scroll")?.focus()}>
@@ -269,8 +271,9 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
       {askAgain && !running && <RetraceAsk onRun={() => void run(form, true)} />}
       {trace && shown && !running && !editing && !formError ? (
         <FoldedForm
-          facts={{ chain: CHAIN_NAMES[chain], direction: shown.form.direction, id: shown.form.hash.trim(), to: shown.form.to.trim() || null, more: filledRows(shown.form).length, amount: `${formatUnitsShort(trace.seedAmount, trace.seedAsset.decimals)} ${trace.seedAsset.symbol}` }}
+          facts={shownFacts!}
           onEdit={() => {
+            setForm((f) => formAsTraced(f, shownFacts!));
             setEditing(true);
             requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".trace-form input")?.focus());
           }}
@@ -448,7 +451,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
           <summary>Limits and options</summary>
           <div className="more">
             <label className="field">
-              <span>Max hops</span>
+              <span>Most steps from the start</span>
               <input className="narrow" data-field="maxHops" {...invalidProps(fieldError, "maxHops", errorId)} value={form.maxHops} onChange={(e) => set("maxHops", e.target.value)} inputMode="numeric" />
             </label>
             <label className="field">

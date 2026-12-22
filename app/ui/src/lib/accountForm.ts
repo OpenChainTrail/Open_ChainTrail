@@ -90,7 +90,7 @@ export function fromParams(p: AccountTraceParams | null): FormState {
 /** Limits that differ from the defaults, in words. */
 export function customLimits(f: FormState, symbol: string): string[] {
   const out: string[] = [];
-  if (f.maxHops.trim() && f.maxHops.trim() !== String(DEFAULT_MAX_HOPS)) out.push(`max hops ${f.maxHops.trim()}`);
+  if (f.maxHops.trim() && f.maxHops.trim() !== String(DEFAULT_MAX_HOPS)) out.push(`at most ${f.maxHops.trim()} step${f.maxHops.trim() === "1" ? "" : "s"}`);
   if (f.maxAddresses.trim() && f.maxAddresses.trim() !== String(DEFAULT_MAX_ADDRESSES))
     out.push(`max addresses ${f.maxAddresses.trim()}`);
   if (f.maxHistory.trim() && f.maxHistory.trim() !== String(DEFAULT_MAX_HISTORY))
@@ -155,7 +155,7 @@ export function toAccountRequest(chain: AccountChain, f: FormState, decimals: nu
     return n < lo || n > hi ? `${name} must be between ${formatInt(lo)} and ${formatInt(hi)}.` : n;
   };
   // Limits are checked, never changed silently (the same ranges as the service).
-  const hops = limit(f.maxHops, "Max hops", 1, 100, DEFAULT_MAX_HOPS);
+  const hops = limit(f.maxHops, "Most steps", 1, 100, DEFAULT_MAX_HOPS);
   if (typeof hops === "string") return bad("maxHops", hops);
   const addresses = limit(f.maxAddresses, "Max addresses", 1, 2_000, DEFAULT_MAX_ADDRESSES);
   if (typeof addresses === "string") return bad("maxAddresses", addresses);

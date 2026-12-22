@@ -209,13 +209,20 @@ Rough guide (name the current models in chat; no model IDs in the repository):
 - The graph and the board on any window: `lib/graphFit.ts` holds the spacing (`layoutToFit`, from the graph alone) and
   which captions stand over a graph too small for all (`placeCaptions`); a trace of up to `SMALL_GRAPH_NODES` points
   opens whole. `sideIsHidden` in `lib/layout.ts` (`sideHidden: null` is "by window width"); `.board.story-wide` is the
-  Story at Standard with the panel as a bar under it; a short window (`SHORT_WINDOW`) scrolls the page. `recordsFrom`
+  Story at Standard with the panel as a bar under it (`.list-beside` once its list is opened: the panel beside the
+  Story; while the panel is hidden its actions are `KeepActions` in the view bar); a short window (`SHORT_WINDOW`) scrolls the page. `recordsFrom`
   in `lib/nextSteps.ts` says whether the records request is the main button. A mark that opens nothing is flat
-  (`.story-mark`); a new fold under the Story's answer goes into "More about this answer" as a `.story-more-part`
+  (`.story-mark`), a word that opens its part of "More about this answer" is a `.story-opens` button; a new fold under the Story's answer goes into "More about this answer" as a `.story-more-part`
 - A busy end that pays into one exchange (ADR-0100): `ct_heuristics::pays_into`, said by `ct-service/src/pays_into.rs`,
   UI `lib/paysInto.ts` and `components/PaysInto.tsx`; "possibly an address at", always Low, never the end's name;
   Tron forward traces only; measured by `ct-verify/examples/name_eval.rs`, pinned by `ct-verify/tests/named_service.rs` on
   `tests/named_service/{tron,bitcoin}.json.gz` (the two Bitcoin rules measured there were not built)
+- Words and marks that must agree (an outside comparison, 2026-12-22): a step is a "step" on screen and in reports
+  (`stopWords`, `leadTitle` rewrite the engine's "hop limit reached"; "hop" only in the Advanced Route table and the
+  glossary); a lead stopped at a labelled address is amber on the graph as in its bar (`node.stop-labelled` in
+  `lib/graph.ts`); the folded form's line and "Edit" both take the result's own facts (`factsOfResult`, `formAsTraced`
+  in `lib/formFold.ts`); the short report lets its bars break over a page (`flow`) before it drops a route step
+  (`shortPdf`); `ownHref` in `lib/route.ts` is the Story's "This is my own payment"
 - One result per page: `components/traceRun.ts` (`useTraceRun`) is the one hook behind both trace pages: a result is
   shown only under the request it was made for. The results panel's words are `lib/panelWords.ts` (plain at Standard, the
   trade's at Advanced). A payout chain's ends are counted apart in the answer (`MLead.pastChain`, ADR-0099)
@@ -224,7 +231,9 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `ct_providers::requests` `RequestLog::waiting` names the source waited for, `second_try.rs` asks once more at the end what
   a source refused (never `ProviderError::NotHeld`); UI `components/CheckProgress.tsx` is the one place that shows it, words
   in `lib/verification.ts`. The check of the answer's facts only is on Bitcoin too. A check that confirmed no fact is
-  "Not checked" (`verdict` kind `nothing`; the activity log keeps `confirmed`)
+  "Not checked" (`verdict` kind `nothing`; the activity log keeps `confirmed`). A long Tron check without both keys says its
+  time with them (`CheckPlanView::with_keys`); a host that suspends its callers keeps a gap (`HostPace::floor` in
+  `ct-providers/src/http.rs`, ADR-0093 addendum of 2026-12-22)
 - Reports: every one is finished by `finishReport` in `lib/report.ts`, which marks one made in the demo (`lib/demo.ts`); the
   short report's file is laid out by `shortPdf` in `lib/pdfExport.ts` (the graph where it fits). In a case the name and
   reference are the case's, the own address and what happened the saved trace's (`savedAbout` in `lib/reportAbout.ts`,

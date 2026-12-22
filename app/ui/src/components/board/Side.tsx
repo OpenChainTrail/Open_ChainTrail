@@ -30,7 +30,6 @@ import { Glossed } from "../Term";
 import { VerifyPanel } from "../VerifyPanel";
 import { detailsOf, marksOf, toBoard } from "./follows";
 import { type Handover, HandoverButton, HandoverStatus } from "./handover";
-import { Amount, Id } from "../bits";
 
 /** Back to the view in view, for keyboard users, once the details are closed. */
 export function focusView(view: BoardView) {
@@ -112,11 +111,43 @@ export function SelectionDetails({
   );
 }
 
+/** Keeping the result, the report to hand over and the check of the facts: in the results panel,
+ * or in the bar above the view while the panel is hidden (an outside comparison, 2026-12-22: at
+ * a window where the panel folds away by itself they were behind its narrow strip). */
+export function KeepActions({ save, handover, check, onVerify, className = "" }: { save?: Saveable | null; handover: Handover; check: FactCheck; onVerify: () => void; className?: string }) {
+  const { target, verification, verifying } = check;
+  return (
+    <div className={`actions keep-actions${className ? ` ${className}` : ""}`}>
+      {save && <SaveToCase save={save} />}
+      <HandoverButton handover={handover} short={className !== ""} />
+      {/* The check was under every lead, found only by those told it exists. Its progress
+          is under it; its result stays below the list. */}
+      <button
+        type="button"
+        className="btn"
+        onClick={onVerify}
+        data-verify-facts
+        disabled={!target || !!verifying}
+        title={
+          target
+            ? "Check every fact this trace read (transactions, amounts, addresses, blocks, spends) against independent sources, live"
+            : "This trace has no record of the facts it read (saved before ChainTrail kept them): run it again to verify it"
+        }
+      >
+        {verification ? (className ? "Verify again" : "Verify facts again") : "Verify facts"}
+      </button>
+    </div>
+  );
+}
+
 export function ResultsList({
   header,
   save,
   handover,
   actionsOnly,
+  actionsAbove = false,
+  listOpen = false,
+  onList,
   saved,
   error,
   partial,
@@ -141,6 +172,11 @@ export function ResultsList({
   handover: Handover;
   /** The actions only, the leads in a fold (under the Story at the Standard level). */
   actionsOnly: boolean;
+  /** The actions stand in the bar above the view (the panel is hidden). */
+  actionsAbove?: boolean;
+  /** The list under the Story was opened or closed: opened, the panel stands beside the Story. */
+  listOpen?: boolean;
+  onList?: (open: boolean) => void;
   /** Where the last export went. */
   saved: string;
   error: unknown;
@@ -169,7 +205,7 @@ export function ResultsList({
   const checkBlock = (
     <>
       <ErrorBox error={check.error} />
-      {verification && !verifying && <VerifyPanel v={verification} />}
+      {verification && !verifying && <VerifyPanel v={verification} folded={actionsOnly} />}
     </>
   );
   const leads = (
@@ -211,28 +247,10 @@ export function ResultsList({
           header
         ))}
       {/* Keeping the result comes first, above the list ("Save to case" was under every lead),
-          with the one report to hand over (ADR-0089). The other formats are in the Export menu. */}
-      <div className="actions keep-actions">
-        {save && <SaveToCase save={save} />}
-        <HandoverButton handover={handover} />
-        {/* The check was under every lead, found only by those told it exists. Its progress
-            is under it; its result stays below the list. */}
-        <button
-          type="button"
-          className="btn"
-          onClick={check.start}
-          data-verify-facts
-          disabled={!target || !!verifying}
-          title={
-            target
-              ? "Check every fact this trace read (transactions, amounts, addresses, blocks, spends) against independent sources, live"
-              : "This trace has no record of the facts it read (saved before ChainTrail kept them): run it again to verify it"
-          }
-        >
-          {verification ? "Verify facts again" : "Verify facts"}
-        </button>
-      </div>
-      <BeforeCheck check={check} />
+          with the one report to hand over (ADR-0089). The other formats are in the Export menu.
+          While the panel is hidden they stand in the bar above the view instead. */}
+      {!actionsAbove && <KeepActions save={save} handover={handover} check={check} onVerify={check.start} />}
+      <BeforeCheck check={check} chain={trace.chain} />
       <CheckProgress check={check} chain={trace.chain} ref={verifyRef} />
       <HandoverStatus handover={handover} started={verifying?.started ?? null} />
       {recorded && (
@@ -252,16 +270,8 @@ export function ResultsList({
       {actionsOnly ? (
         <>
           {checkBlock}
-          <p className="small side-start">
-            {trace.direction === "forward" ? "Traced forward from" : "Traced back from"}{" "}
-            <strong>
-              <Amount units={trace.seedAmount} asset={trace.seedAsset} />
-            </strong>{" "}
-            <Id value={trace.starts[0]?.txid ?? trace.seed.split(" ")[0]!} short copy={false} />
-            {trace.starts.length > 1 ? ` + ${trace.starts.length - 1} more` : ""}
-          </p>
           {/* The Story tells the breakdown; the list is one click away. */}
-          <details className="fold side-leads">
+          <details className="fold side-leads" open={listOpen} onToggle={(e) => onList?.(e.currentTarget.open)}>
             <summary>
               {/* "The 18 places it went, one by one": the Standard level's words for the leads. */}
               The {leadsCountText(trace, false).replace(/^1 /, "")}, one by one

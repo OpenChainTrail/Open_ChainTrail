@@ -273,7 +273,53 @@ describe("a point's caption", () => {
   it("names a labelled start under the word Start", async () => {
     const { default: colonial } = await import("../../fixtures/btc_trace_colonial.json");
     const d = buildDisplay(colonial as never, { minShareBp: 0, simplify: false, expanded: new Set(), keep: new Set(), keepEdges: new Set() });
-    const start = d.elements.find((x) => x.group === "nodes" && String(x.data?.label).startsWith("Start\n"))!;
-    expect(String(start.data?.label).split("\n")[1]).toContain("DarkSide");
+    const start = d.elements.find((x) => x.group === "nodes" && String(x.data?.label).startsWith("Start"))!;
+    // Its label under the word and its own address under that: a labelled start says which
+    // address it is, as a start no label names does, without a wider column.
+    const lines = String(start.data?.label).split("\n");
+    expect(lines[0]).toBe("Start");
+    expect(lines[1]).toContain("DarkSide");
+    expect(lines[2]).toBe("bc1q…tpsf");
+    // Where only the main names are drawn, the address is beside the word.
+    expect(String(start.data?.short).split("\n")[0]).toBe("Start bc1q…tpsf");
+  });
+
+  it("tells points named only by what they are apart by their address", async () => {
+    const { default: sdny } = await import("../../fixtures/tron_trace_sdny.json");
+    const d = buildDisplay(sdny as never, { minShareBp: 0, simplify: true, expanded: new Set(), keep: new Set(), keepEdges: new Set() });
+    const names = d.elements.filter((x) => x.group === "nodes").map((x) => String(x.data?.short).split("\n")[0]!);
+    const services = names.filter((n) => n.startsWith("Likely service"));
+    expect(services.length).toBeGreaterThan(1);
+    expect(new Set(services).size).toBe(services.length);
+    for (const n of services) expect(n).toMatch(/^Likely service T\w+…\w+$/);
+  });
+
+  it("writes the address under points that share a name, and under a start no label names", async () => {
+    const { default: colonial } = await import("../../fixtures/btc_trace_colonial.json");
+    const { default: silk } = await import("../../fixtures/btc_trace_silkroad.json");
+    const all = { minShareBp: 0, simplify: false, expanded: new Set<string>(), keep: new Set<string>(), keepEdges: new Set<string>() };
+    const captions = (v: unknown) =>
+      buildDisplay(v as never, all).elements.filter((x) => x.group === "nodes").map((x) => String(x.data?.label));
+    // No two points read the same, though three share a court caption's first words.
+    const c = captions(colonial);
+    expect(c.filter((l) => l.startsWith("Addresses on the a")).length).toBeGreaterThan(1);
+    expect(new Set(c.map((l) => l.split("\n").slice(0, -1).join("\n"))).size).toBe(c.length);
+    for (const l of c.filter((x) => x.startsWith("Addresses on the a"))) expect(l.split("\n")[1]).toMatch(/^\w{6}…\w{4}$/);
+    const start = captions(silk).find((l) => l.startsWith("Start "))!;
+    expect(start.split("\n")).toHaveLength(2);
+    expect(start.split("\n")[0]).toMatch(/^Start bc1q…\w{4}$/);
+  });
+});
+
+describe("the end a trace stopped at, at a labelled address", () => {
+  it("is drawn in the amber of its bar, and only that end", async () => {
+    const { toTrace } = await import("./model");
+    const colonial = (await import("../../fixtures/btc_trace_colonial.json")).default as never;
+    const t = toTrace(colonial);
+    const d = buildDisplay(t, { minShareBp: 0, simplify: false, expanded: new Set(), keep: new Set(), keepEdges: new Set() });
+    const marked = d.elements.filter((e) => e.group === "nodes" && String(e.classes).split(" ").includes("stop-labelled"));
+    expect(marked).toHaveLength(1);
+    expect(String(marked[0]!.data.label)).toMatch(/Subject\s+Address/);
+    expect(t.leads.filter((l) => l.stopLabel)).toHaveLength(1);
   });
 });

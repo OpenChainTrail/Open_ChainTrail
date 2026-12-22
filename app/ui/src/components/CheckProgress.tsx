@@ -8,9 +8,9 @@ import type { FactCheck } from "../lib/factCheck";
 import { beforeCheck, verifyProgressText, whyThisLong } from "../lib/verification";
 
 /** Before a check starts: how long it takes, and the check of the answer's facts beside it. */
-export function BeforeCheck({ check }: { check: FactCheck }) {
+export function BeforeCheck({ check, chain }: { check: FactCheck; chain?: Chain }) {
   if (!check.target || !check.plan || check.verification || check.verifying) return null;
-  const { all, answer } = beforeCheck(check.plan);
+  const { all, answer, keys } = beforeCheck(check.plan, chain);
   return (
     <p className="small check-time">
       {all}
@@ -21,6 +21,12 @@ export function BeforeCheck({ check }: { check: FactCheck }) {
             Check only the facts behind the answer
           </button>{" "}
           ({answer}).
+        </>
+      )}
+      {keys && (
+        <>
+          {" "}
+          {keys} <a href="#/settings">Add them in Settings</a>.
         </>
       )}
     </p>
