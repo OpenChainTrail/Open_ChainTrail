@@ -144,7 +144,8 @@ jobs:
           set -euo pipefail
           in="$RUNNER_TEMP/handover"
           run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          [ ! -f "$in/labels.bundle" ] || git fetch --quiet "$in/labels.bundle" own:own others:others
+          # A stage without a change has no branch in the bundle.
+          [ ! -f "$in/labels.bundle" ] || git fetch --quiet "$in/labels.bundle" 'refs/heads/*:refs/heads/*'
           # The build job ran other people's code: nothing but label files may come out of it.
           for ref in own others; do
             git rev-parse --quiet --verify "refs/heads/$ref" > /dev/null || continue
