@@ -200,6 +200,48 @@ impl Verifier<'_> {
         Err(why.join("; "))
     }
 
+    /// Reads several transactions' bytes at once, each source asked for its share one after
+    /// another. A transaction's bytes prove themselves (they hash to its id), so it does not
+    /// matter which source served them: a transaction with hundreds of inputs waits on every
+    /// source's pace together, not on the first source's alone. What a source did not serve, or
+    /// served wrong, is left for [`Verifier::raw`] to ask for in the usual order and report.
+    async fn raw_ahead(&mut self, txids: &[&str]) {
+        let mut wanted: Vec<&str> = Vec::new();
+        for t in txids {
+            if !self.raw.contains_key(*t) && !wanted.contains(t) {
+                wanted.push(t);
+            }
+        }
+        if self.sources.len() < 2 || wanted.len() < 2 {
+            return;
+        }
+        let shares = self.sources.iter().enumerate().map(|(k, s)| {
+            let mine: Vec<&str> = wanted
+                .iter()
+                .skip(k)
+                .step_by(self.sources.len())
+                .copied()
+                .collect();
+            async move {
+                let mut got = Vec::new();
+                for txid in mine {
+                    let parsed = match s.raw_tx(txid).await {
+                        Ok(bytes) => raw::parse(&bytes).ok().filter(|t| t.txid == txid),
+                        Err(_) => None,
+                    };
+                    got.push(parsed);
+                }
+                got
+            }
+        });
+        for got in futures_util::future::join_all(shares).await {
+            for t in got.into_iter().flatten() {
+                self.meter.answered();
+                self.raw.insert(t.txid.clone(), Arc::new(t));
+            }
+        }
+    }
+
     /// A block header that meets its proof-of-work target and hashes to `hash`.
     async fn header(&mut self, hash: &str) -> Result<Header, String> {
         if let Some(h) = self.headers.get(hash) {
@@ -400,6 +442,19 @@ impl Verifier<'_> {
             ));
         }
         let mut total_in: Option<u64> = Some(0);
+        // The previous transactions the loop below reads, asked for from every source at once.
+        let ahead: Vec<&str> = t
+            .inputs
+            .iter()
+            .zip(&r.inputs)
+            .filter(|(i, ri)| {
+                !ri.is_coinbase()
+                    && i.prev_txid.as_deref() == Some(ri.prev_txid.as_str())
+                    && i.prev_vout == ri.prev_vout
+            })
+            .map(|(_, ri)| ri.prev_txid.as_str())
+            .collect();
+        self.raw_ahead(&ahead).await;
         for (k, (i, ri)) in t.inputs.iter().zip(&r.inputs).enumerate() {
             if i.is_coinbase != ri.is_coinbase() {
                 wrong.push(format!(
@@ -1282,6 +1337,137 @@ mod tests {
                 until: 0,
             },
         }
+    }
+
+    /// A source that serves transactions' bytes and keeps what it was asked.
+    struct Bytes {
+        name: &'static str,
+        serve: HashMap<String, Vec<u8>>,
+        asked: std::sync::Mutex<Vec<String>>,
+    }
+
+    impl Bytes {
+        fn of(name: &'static str, txs: &[(String, Vec<u8>)]) -> Self {
+            Bytes {
+                name,
+                serve: txs.iter().cloned().collect(),
+                asked: std::sync::Mutex::default(),
+            }
+        }
+        fn asked(&self) -> Vec<String> {
+            self.asked.lock().unwrap().clone()
+        }
+    }
+
+    #[async_trait::async_trait]
+    impl ProofSource for Bytes {
+        fn name(&self) -> &str {
+            self.name
+        }
+        async fn tip_height(&self) -> ct_providers::Result<u64> {
+            unimplemented!()
+        }
+        async fn raw_tx(&self, txid: &str) -> ct_providers::Result<Vec<u8>> {
+            self.asked.lock().unwrap().push(txid.to_string());
+            // Yield, so that two sources asked at once really take turns.
+            tokio::task::yield_now().await;
+            self.serve
+                .get(txid)
+                .cloned()
+                .ok_or_else(|| ct_providers::ProviderError::NotFound(txid.to_string()))
+        }
+        async fn merkle_proof(
+            &self,
+            _: &str,
+        ) -> ct_providers::Result<super::super::source::MerkleProof> {
+            unimplemented!()
+        }
+        async fn block_hash_at(&self, _: u64) -> ct_providers::Result<String> {
+            unimplemented!()
+        }
+        async fn block_header(&self, _: &str) -> ct_providers::Result<Vec<u8>> {
+            unimplemented!()
+        }
+        async fn tx_block(&self, _: &str) -> ct_providers::Result<Option<(u64, String)>> {
+            unimplemented!()
+        }
+        async fn outspends(&self, _: &str) -> ct_providers::Result<Vec<Spend>> {
+            unimplemented!()
+        }
+        async fn address_counts(
+            &self,
+            _: &str,
+        ) -> ct_providers::Result<super::super::source::Counts> {
+            unimplemented!()
+        }
+    }
+
+    /// A small valid transaction with one output of `value`, with its id.
+    fn made_tx(value: u64) -> (String, Vec<u8>) {
+        let mut b = vec![1, 0, 0, 0, 1];
+        b.extend([0x11; 32]);
+        b.extend([0, 0, 0, 0, 0]);
+        b.extend([0xff; 4]);
+        b.push(1);
+        b.extend(value.to_le_bytes());
+        b.extend([1, 0x51]);
+        b.extend([0; 4]);
+        let t = raw::parse(&b).unwrap();
+        (t.txid, b)
+    }
+
+    #[tokio::test]
+    async fn several_transactions_are_read_from_every_source_at_once_each_once() {
+        let txs: Vec<_> = (1..=5).map(made_tx).collect();
+        let ids: Vec<&str> = txs.iter().map(|t| t.0.as_str()).collect();
+        let (a, b) = (Bytes::of("a", &txs), Bytes::of("b", &txs));
+        let sources: [&dyn ProofSource; 2] = [&a, &b];
+        let mut v = bare(&sources);
+        // One is held already, and one is named twice: neither is asked for again.
+        v.raw(ids[4]).await.unwrap();
+        let mut wanted = ids.clone();
+        wanted.push(ids[0]);
+        v.raw_ahead(&wanted).await;
+        assert_eq!(a.asked(), [ids[4], ids[0], ids[2]]);
+        assert_eq!(b.asked(), [ids[1], ids[3]]);
+        for id in &ids {
+            assert_eq!(v.raw(id).await.unwrap().txid, *id);
+        }
+        // Reading them afterwards asked nobody again.
+        assert_eq!(a.asked().len() + b.asked().len(), 5);
+    }
+
+    #[tokio::test]
+    async fn bytes_a_source_serves_wrong_ahead_are_asked_for_again_in_the_usual_order() {
+        let txs: Vec<_> = (1..=4).map(made_tx).collect();
+        let ids: Vec<&str> = txs.iter().map(|t| t.0.as_str()).collect();
+        let a = Bytes::of("a", &txs);
+        // The second source answers its share with another transaction's bytes, or not at all.
+        let b = Bytes::of("b", &[(txs[1].0.clone(), txs[0].1.clone())]);
+        let sources: [&dyn ProofSource; 2] = [&a, &b];
+        let mut v = bare(&sources);
+        v.raw_ahead(&ids).await;
+        assert_eq!(
+            v.raw.len(),
+            2,
+            "only bytes that hash to the id asked are kept"
+        );
+        for id in &ids {
+            assert_eq!(v.raw(id).await.unwrap().txid, *id);
+        }
+        assert_eq!(a.asked(), [ids[0], ids[2], ids[1], ids[3]]);
+    }
+
+    #[tokio::test]
+    async fn one_source_or_one_transaction_is_read_as_before() {
+        let txs: Vec<_> = (1..=3).map(made_tx).collect();
+        let ids: Vec<&str> = txs.iter().map(|t| t.0.as_str()).collect();
+        let (a, b) = (Bytes::of("a", &txs), Bytes::of("b", &txs));
+        let one: [&dyn ProofSource; 1] = [&a];
+        bare(&one).raw_ahead(&ids).await;
+        let two: [&dyn ProofSource; 2] = [&a, &b];
+        bare(&two).raw_ahead(&ids[..1]).await;
+        assert!(a.asked().is_empty() && b.asked().is_empty());
     }
 
     /// A source that knows one address's history (newest first) and nothing else.
