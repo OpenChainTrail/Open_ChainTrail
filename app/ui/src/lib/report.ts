@@ -169,7 +169,7 @@ export const REPORT_SECTIONS: { id: ReportSection; name: string; what: string }[
     what: "For each exchange or service a trace reached: its address and each transfer into it (transaction, time, amount), and how the service is known",
   },
   { id: "leads", name: "Leads of each trace", what: "The table of every lead: amount, share, confidence and basis" },
-  { id: "transfers", name: "Transfers", what: "Every transfer each trace followed, by hop (the first 150 of a long trace)" },
+  { id: "transfers", name: "Transfers", what: "Every transfer each trace followed, by step (the first 150 of a long trace)" },
   {
     id: "lead_details",
     name: "Lead details and paths",
@@ -761,7 +761,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
           ...(c.evidence.length > 0 ? [{ label: "Evidence", value: c.evidence.map((e) => `- ${e}`).join("\n") }] : []),
           ...(c.url ? [{ label: "Source", value: `${c.url}${c.asOf ? ` (as of ${c.asOf})` : ""}` }] : []),
           ...leadWhen(t, l),
-          { label: "Hops", value: String(l.hops) },
+          { label: "Steps from the start", value: String(l.hops) },
           ...(l.txid ? [{ label: "Transaction", value: l.vout !== null && l.vout !== undefined ? `${l.txid}:${l.vout}` : l.txid, mono: true }] : []),
           ...(l.mixed_in ? [{ label: "Mixed in", value: l.mixed_in, mono: true }] : []),
           ...(l.bridgeExits ?? []).map((e) => {
@@ -1386,7 +1386,7 @@ function leadWhen(t: Trace, l: MLead): { label: string; value: string }[] {
       ...(spend.arrived !== null ? [{ label: "Funds arrived", value: formatUtc(spend.arrived) }] : []),
       {
         label: "Found by",
-        value: `transaction ${spend.txid}${spend.time !== null ? ` (${formatUtc(spend.time)})` : ""}, which moved the funds on from the address and shows it is a service; it is the last of the hops below`,
+        value: `transaction ${spend.txid}${spend.time !== null ? ` (${formatUtc(spend.time)})` : ""}, which moved the funds on from the address and shows it is a service; it is the last of the steps below`,
       },
     ];
   return l.first_time !== null ? [{ label: "First seen", value: formatUtc(l.first_time) }] : [];

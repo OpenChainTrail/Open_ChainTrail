@@ -1188,7 +1188,7 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
   const own = main.filter((r) => r.hop === 0).length;
   const counted =
     own > 0 && own < main.length && !inSteps
-      ? `the payment itself and ${transfersText(main.length - own)} after it`
+      ? `the payment itself and ${transfersText(main.length - own)} ${forward ? "after" : "before"} it`
       : transfersText(main.length);
   const intro =
     main.length === 0

@@ -7,6 +7,7 @@
 import { bridgeExitText } from "./bridge";
 import { call, isDesktop } from "../api/client";
 import type { StatusView, Verification } from "../api/types";
+import { isDemo } from "./demo";
 import { csvCell, formatShare, formatUnits, formatUtc, plainUnits } from "./format";
 import type { AnyTrace } from "./graph";
 import { categoryName, describeClaim, historyLimit } from "./meaning";
@@ -83,10 +84,11 @@ export function partialNotes(view: AnyTrace): string[] {
   return notes;
 }
 
-function baseName(t: Trace): string {
+/** `demo`: a file saved in the demo says so in its name, as the reports do (CSV, JSON, PNG, ZIP). */
+export function baseName(t: Trace, demo: boolean = isDemo()): string {
   const parts = fileSeed(t).split(/[^0-9a-zA-Z]+/).filter(Boolean);
   const seed = [parts[0]?.slice(0, 16), ...parts.slice(1).map((p) => p.slice(0, 12))].filter(Boolean).join("-");
-  return t.chain === "bitcoin" ? `chaintrail-${t.direction}-${seed}` : `chaintrail-${t.chain}-${t.direction}-${seed}`;
+  return `${demo ? "DEMO-" : ""}${t.chain === "bitcoin" ? `chaintrail-${t.direction}-${seed}` : `chaintrail-${t.chain}-${t.direction}-${seed}`}`;
 }
 
 /**

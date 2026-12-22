@@ -7,7 +7,7 @@ import type { TraceRequest, TraceView as View } from "../api/types";
 import { call, startTrace } from "../api/client";
 import { Btc, ErrorBox } from "../components/bits";
 import { FoldedForm, RetraceAsk } from "../components/FoldedForm";
-import { runningText, waitNote } from "../lib/formFold";
+import { factsOfResult, runningText, waitNote } from "../lib/formFold";
 import { TraceBoard } from "../components/TraceBoard";
 import { ChainSwitch } from "../components/account";
 import { toTrace } from "../lib/model";
@@ -178,7 +178,7 @@ export function TraceView({ params }: { params: TraceParams | null }) {
       {askAgain && !running && <RetraceAsk onRun={() => void run(form, true)} />}
       {trace && shown && !running && !editing && !formError ? (
         <FoldedForm
-          facts={{ chain: "Bitcoin", direction: shown.form.direction, id: shown.form.txid.trim(), to: shown.form.to.trim() || null, vout: shown.form.vout.trim() ? Number(shown.form.vout.trim()) : null, more: filledRows(shown.form).length, amount: `${formatUnitsShort(trace.seedAmount, trace.seedAsset.decimals)} ${trace.seedAsset.symbol}` }}
+          facts={factsOfResult({ chain: "Bitcoin", direction: shown.form.direction, id: shown.form.txid.trim(), to: shown.form.to.trim() || null, vout: shown.form.vout.trim() ? Number(shown.form.vout.trim()) : null, more: filledRows(shown.form).length, amount: `${formatUnitsShort(trace.seedAmount, trace.seedAsset.decimals)} ${trace.seedAsset.symbol}` }, { direction: trace.direction, start: trace.starts[0] })}
           onEdit={() => {
             setEditing(true);
             requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".trace-form input")?.focus());

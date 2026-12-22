@@ -3,6 +3,7 @@
 
 import type { Chain, CheckBand, CheckPlanView, CheckStep, Severity, Tally, TraceProgress, Verification } from "../api/types";
 import { isEvm } from "./assets";
+import { isDemo } from "./demo";
 import { formatInt, formatUtc } from "./format";
 
 /** `answer`: the check of the answer only (ADR-0093) found the facts behind the answer right; it is never
@@ -28,7 +29,11 @@ export function confirmed(v: Verification): number {
 /** How the verifier's gap for a check stopped by the person begins (`ct-verify`). */
 export const STOPPED_GAP = "stopped by the user";
 
-export function verdict(v: Verification): Verdict {
+/** The verdict's words where the demo's check confirmed nothing: it never can. */
+export const NOTHING_IN_DEMO =
+  "This is the demo: it shows recorded examples and its check reaches no source, so it can confirm nothing here. Treat these facts as not checked. In the installed app the same button checks every fact against the chain.";
+
+export function verdict(v: Verification, demo: boolean = isDemo()): Verdict {
   const wrong = count(v, "mismatch");
   const unverified = count(v, "unverified");
   const quick = v.scope === "answer";
@@ -49,7 +54,8 @@ export function verdict(v: Verification): Verdict {
     return {
       kind: "nothing",
       title: "Not checked: no fact could be checked",
-      text: "No independent source confirmed any fact of this trace. Treat its facts as not checked, and run the check again.",
+      // In the demo no check can confirm anything: "run it again" would be poor advice there.
+      text: demo ? NOTHING_IN_DEMO : "No independent source confirmed any fact of this trace. Treat its facts as not checked, and run the check again.",
     };
   // A check the person stopped is said as stopped first: what it reached is right, the rest is
   // not checked. (The verifier states the stop as a gap, in these words.)
@@ -255,11 +261,16 @@ export function bandText(b: CheckBand): string {
 /** A check of every fact that may take this long offers the check of the answer's facts first. */
 const LONG_CHECK = 120;
 
+/** Said before every Tron check: its time is the usual one, never a promise. */
+export const TRON_CAN_BE_LONG = "A busy Tron wallet can make it much longer, up to half an hour.";
+
 /** What is said before a check starts: how long it takes, and whether to offer the check of
  * the facts behind the answer beside it (its own time). */
-export function beforeCheck(plan: CheckPlanView): { all: string; answer: string | null } {
+export function beforeCheck(plan: CheckPlanView, chain?: Chain): { all: string; answer: string | null } {
   return {
-    all: `Checking every fact takes ${bandText(plan.all)}.`,
+    // The time is worked out from the trace's facts; on Tron a busy wallet's history can take far
+    // longer than that, and nobody should learn it only while waiting (an outside comparison, 2026-12-22).
+    all: `Checking every fact takes ${bandText(plan.all)}.${chain === "tron" ? ` ${TRON_CAN_BE_LONG}` : ""}`,
     answer: plan.answer && plan.all.high >= LONG_CHECK ? bandText(plan.answer) : null,
   };
 }

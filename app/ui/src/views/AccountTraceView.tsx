@@ -16,7 +16,7 @@ import { ChainSwitch } from "../components/account";
 import { Amount, ErrorBox } from "../components/bits";
 import { isKeyRequired, onKeysChanged } from "../lib/keys";
 import { FoldedForm, RetraceAsk } from "../components/FoldedForm";
-import { runningText, waitNote } from "../lib/formFold";
+import { factsOfResult, runningText, waitNote } from "../lib/formFold";
 import { TraceBoard } from "../components/TraceBoard";
 import { CHAIN_NAMES, isEvm, knownDecimals, NATIVE, sameAsset } from "../lib/assets";
 import {
@@ -269,7 +269,7 @@ export function AccountTraceView({ chain, params }: { chain: AccountChain; param
       {askAgain && !running && <RetraceAsk onRun={() => void run(form, true)} />}
       {trace && shown && !running && !editing && !formError ? (
         <FoldedForm
-          facts={{ chain: CHAIN_NAMES[chain], direction: shown.form.direction, id: shown.form.hash.trim(), to: shown.form.to.trim() || null, more: filledRows(shown.form).length, amount: `${formatUnitsShort(trace.seedAmount, trace.seedAsset.decimals)} ${trace.seedAsset.symbol}` }}
+          facts={factsOfResult({ chain: CHAIN_NAMES[chain], direction: shown.form.direction, id: shown.form.hash.trim(), to: shown.form.to.trim() || null, more: filledRows(shown.form).length, amount: `${formatUnitsShort(trace.seedAmount, trace.seedAsset.decimals)} ${trace.seedAsset.symbol}` }, { direction: trace.direction, start: trace.starts[0] })}
           onEdit={() => {
             setEditing(true);
             requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".trace-form input")?.focus());

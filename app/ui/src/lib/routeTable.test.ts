@@ -182,6 +182,14 @@ describe("route table: what the rows say", () => {
     expect(rowWhat(routeTable(t, 3)!.rows[3]!)).toBe("Payment (a peel step)");
   });
 
+  it("tells the payment into a swap before what the swap paid out, traced forward too", () => {
+    const t = account(ethForward);
+    const at = t.leads.findIndex((_, i) => routeTable(t, i)!.rows.some((r) => rowWhat(r) === "Given in a swap"));
+    expect(at).toBeGreaterThanOrEqual(0);
+    const what = routeTable(t, at)!.rows.map((r) => rowWhat(r));
+    expect(what.indexOf("Given in a swap")).toBeLessThan(what.indexOf("Received from a swap"));
+  });
+
   it("puts the sources first when traced back, and the traced payment last", () => {
     const t = account(ethBackward);
     const table = routeTable(t, 0)!;

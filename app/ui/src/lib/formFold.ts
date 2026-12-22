@@ -19,6 +19,20 @@ export interface FoldFacts {
   more?: number;
 }
 
+/** The line's facts as the result shown has them: its direction, and the recipient or output of
+ * its own start where the request named one. A result is made for its request, so the two agree;
+ * the demo shows a recorded trace for any id, and the line must not say "Forward… output 1" over
+ * an answer that was traced back (an outside comparison, 2026-12-22). */
+export function factsOfResult(asked: FoldFacts, result: { direction: "forward" | "backward"; start?: { vout: number | null; address: string | null } }): FoldFacts {
+  const start = result.start;
+  return {
+    ...asked,
+    direction: result.direction,
+    to: asked.to ? (start?.address ?? asked.to) : asked.to,
+    vout: asked.vout !== null && asked.vout !== undefined ? (start?.vout ?? asked.vout) : asked.vout,
+  };
+}
+
 /** "Forward from 3a1b2c…d4e5 · 2,000 USDT paid to THQKid…AmpaUE · Tron". */
 export function foldSummary(f: FoldFacts): string {
   const head = `${f.direction === "forward" ? "Forward" : "Backward"} from ${shortId(f.id)}`;

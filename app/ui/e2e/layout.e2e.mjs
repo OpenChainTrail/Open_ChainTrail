@@ -610,12 +610,67 @@ try {
             return { name: norm(e.getAttribute("aria-label")), seen: norm(seen), label: e.getAttribute("aria-label").slice(0, 40) };
           })
           .filter((x) => x.seen && x.seen !== "?" && !x.name.startsWith(x.seen) && !x.name.includes(x.seen))
-          .filter((x) => !/^hop \d/.test(x.name))
+          .filter((x) => !/^(hop|step) \d/.test(x.name))
           .map((x) => x.label);
       });
       check(bad.length === 0, `${tab}: the chosen end's name starts with its drawn words${bad.length ? ` (${bad.join(" | ")})` : ""}`);
     }
     await namePage.close();
+  }
+
+  // ---- Low and narrow windows keep the answer and the actions in reach ---------------------------
+  // (an outside comparison, 2026-12-22)
+  {
+    const box = (pg, sel) => pg.locator(sel).first().evaluate((e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, height: r.height }; });
+    for (const [w, h] of [[1280, 800], [1024, 768]]) {
+      const low = watch(await browser.newPage({ viewport: { width: w, height: h } }));
+      await low.goto(`${BASE}/?mock=1#/`);
+      await low.getByRole("link", { name: /USDT seized/ }).first().click();
+      await low.locator(".story-headline").waitFor({ timeout: 30000 });
+      await low.locator(".story-outcome").first().waitFor();
+      // With the check's time in it (a Tron trace: the longest such line).
+      await low.locator("aside.side .check-time").waitFor();
+      const bar = await box(low, "aside.side");
+      const first = await box(low, ".story-outcome");
+      check(bar.height <= 120, `${w}x${h}: the bar under the Story is slim (${Math.round(bar.height)} px)`);
+      check(first.bottom <= bar.top, `${w}x${h}: the answer's first bar is on the first screen, above the bar (${Math.round(first.bottom)} against ${Math.round(bar.top)})`);
+      // The list opened stands beside the Story, which keeps its height.
+      const before = await box(low, ".story-layer");
+      await low.locator("aside.side details.side-leads > summary").click();
+      await low.locator("li[data-lead]").first().waitFor();
+      await low.locator(".board.list-beside").waitFor();
+      const after = await box(low, ".story-layer");
+      check(after.height >= before.height - 40, `${w}x${h}: opening the list leaves the Story its height (${Math.round(before.height)} to ${Math.round(after.height)} px)`);
+      await low.locator("aside.side details.side-leads > summary").click();
+      await low.locator(".board:not(.list-beside)").waitFor();
+      check((await box(low, "aside.side")).height <= 120, `${w}x${h}: closed again, the list is the slim bar`);
+      // A check's result in the bar is its verdict; the tallies open on a press.
+      await low.locator("aside.side [data-verify-facts]").click();
+      await low.locator(".verify-panel").waitFor({ timeout: 30000 });
+      const done = await box(low, "aside.side");
+      check(done.height <= h * 0.3 && !(await low.locator(".verify-panel details.verify-rest").evaluate((d) => d.open)), `${w}x${h}: after a check the bar says the verdict and folds the rest (${Math.round(done.height)} px)`);
+      if (w === 1024) {
+        // On the other tabs the panel is folded away at this width: the actions stand above the view.
+        await low.getByRole("tab", { name: "Graph" }).click();
+        const acts = low.locator(".view-bar .bar-actions");
+        check(
+          !(await low.locator("aside.side").isVisible()) &&
+            (await acts.locator("[data-verify-facts]").isVisible()) &&
+            (await acts.locator("[data-handover-report]").isVisible()) &&
+            (await acts.getByRole("button", { name: /Save to case/ }).isVisible()),
+          "1024 px, Graph: Save, Report and Verify are in the bar above the view while the panel is folded",
+        );
+        check((await low.locator("[data-verify-facts]").count()) === 1, "1024 px, Graph: each action is there once");
+        const tabs = await box(low, ".view-bar");
+        check(tabs.height <= 60, `1024 px, Graph: they share the tabs' row (${Math.round(tabs.height)} px)`);
+        await acts.locator("[data-verify-facts]").click();
+        await low.locator("aside.side .verify-panel").waitFor({ timeout: 30000 });
+        check(await low.locator("aside.side").isVisible(), "1024 px, Graph: a check started there opens the panel for its result");
+        await low.locator(".rail-toggle").click();
+        check(!(await low.locator("aside.side").isVisible()), "1024 px, Graph: and the panel can be hidden again");
+      }
+      await low.close();
+    }
   }
 
   check(errors.length === 0, `no console errors${errors.length ? `: ${errors.slice(0, 2).join(" | ")}` : ""}`);

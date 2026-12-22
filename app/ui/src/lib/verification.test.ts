@@ -197,6 +197,9 @@ describe("the progress of a facts check", () => {
     expect(beforeCheck({ all: { low: 300, high: 700 }, answer })).toEqual({ all: "Checking every fact takes 5 to 15 minutes.", answer: "under a minute" });
     expect(beforeCheck({ all: { low: 30, high: 70 }, answer }).answer).toBeNull();
     expect(beforeCheck({ all: { low: 300, high: 700 }, answer: null }).answer).toBeNull();
+    // A Tron check says before it starts that a busy wallet can make it long; the others do not.
+    expect(beforeCheck({ all: { low: 60, high: 180 }, answer: null }, "tron").all).toBe("Checking every fact takes 1 to 3 minutes. A busy Tron wallet can make it much longer, up to half an hour.");
+    expect(beforeCheck({ all: { low: 60, high: 180 }, answer: null }, "bitcoin").all).not.toMatch(/longer/);
   });
   it("explains why a check is slow without a time of its own", () => {
     for (const c of ["bitcoin", "tron", "ethereum"] as const) expect(whyThisLong(c)).not.toMatch(/minute|hour|second try|quick/);
@@ -242,5 +245,12 @@ describe("when and where, for a check that confirmed nothing", () => {
     expect(verdict(none).kind).toBe("nothing");
     expect(whenAndWhere(none)).toMatch(/^Tried .* against mempool\.space, blockstream\.info: no fact could be checked\.$/);
     expect(whenAndWhere(base)).toMatch(/^Checked /);
+  });
+
+  it("advises another run only where one can help: never in the demo", () => {
+    const none: Verification = { ...base, transactions: zero, addresses: zero, gaps: ["the demo reads nothing"] };
+    expect(verdict(none, false).text).toContain("run the check again");
+    expect(verdict(none, true).text).not.toMatch(/check again/);
+    expect(verdict(none, true).text).toContain("This is the demo");
   });
 });

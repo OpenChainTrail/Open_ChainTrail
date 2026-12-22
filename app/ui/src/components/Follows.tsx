@@ -402,7 +402,7 @@ function FollowedResult({
           Open its page
         </a>
       </div>
-      <BeforeCheck check={check} />
+      <BeforeCheck check={check} chain={trace.chain} />
       <CheckProgress check={check} chain={trace.chain} />
       {partial.map((t) => (
         <p key={t} className="small partial-banner" role="note">

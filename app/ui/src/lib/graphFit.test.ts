@@ -183,3 +183,19 @@ describe("captions in a view too small for all of them", () => {
     expect(on([point("a", 200, 100)], [{ x1: 150, y1: 110, x2: 250, y2: 200 }])).toEqual([{ id: "a", x: 160, y: 56 }]);
   });
 });
+
+describe("a caption away from under its own point", () => {
+  it("never stands right under another point, where it would be read as that point's name", () => {
+    const canvas = { width: 400, height: 400 };
+    const box = (x: number, y: number) => ({ x1: x - 10, y1: y - 10, x2: x + 10, y2: y + 10 });
+    // Two points one above the other; under the lower one the legend takes the room, so its
+    // caption has to go elsewhere: over it would be right under the upper point.
+    const upper = { id: "upper", box: box(200, 150) };
+    const lower = { id: "lower", box: box(200, 210) };
+    const legend = { x1: 100, y1: 240, x2: 300, y2: 400 };
+    const [placed] = placeCaptions([{ id: "lower", x: 200, y: 210, r: 10, w: 80, h: 30 }], [upper, lower], canvas, [legend]);
+    expect(placed).toBeDefined();
+    // Beside its point, not between the two.
+    expect(placed!.x >= 210 || placed!.x + 80 <= 190).toBe(true);
+  });
+});

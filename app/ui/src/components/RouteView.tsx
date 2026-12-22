@@ -125,6 +125,7 @@ export function RouteView({
   const scroll = useRef<HTMLDivElement>(null);
   const moreRight = useMoreRight(scroll, leadIndex);
   const advanced = useAdvanced();
+  const unit = advanced ? "hop" : "step";
   const dragProps = useFindingDrag();
   // Built once per trace and lead, not at every render (a selection or a hover).
   const table = useMemo(() => (leadIndex !== null ? routeTable(t, leadIndex) : null), [t, leadIndex]);
@@ -178,7 +179,7 @@ export function RouteView({
             <>
               {" "}
               after{" "}
-              <Term id="hop">{routeLengthText(lead.hops, mainRouteHops(table.rows))}</Term>
+              <Term id="hop">{routeLengthText(lead.hops, mainRouteHops(table.rows), unit)}</Term>
                 {hopsBeyond(lead.hops, t.config.maxHops)}
               {spend && (
                 <>
@@ -208,7 +209,7 @@ export function RouteView({
               Each row is one transfer on the <Term id="route">route</Term>, in the order the funds moved
               {forward ? "" : " (traced back: the sources first, the payment traced last)"}, with the traced amount it carried. Funds
               split and join on the way, so a row can carry more than {forward ? "reached" : "came from"} this lead.
-              {table.branches && " Rows with the same hop number are side by side: the funds took more than one way."}
+              {table.branches && ` Rows with the same ${unit} number are side by side: the funds took more than one way.`}
               {!crossing && ` Every row is on ${CHAIN_NAMES[t.chain]}.`}
             </p>
           </details>
@@ -228,7 +229,7 @@ export function RouteView({
             <thead>
               <tr>
                 <th scope="col" title="Transfers from the start of the trace, as the trace counts them">
-                  Hop
+                  {advanced ? "Hop" : "Step"}
                 </th>
                 {/* The amount second, so that a board narrower than the table still shows it
                     (ADR-0089: it was the sixth column, cut off beside the results panel). */}
@@ -305,7 +306,7 @@ export function RouteView({
                       <button
                         type="button"
                         className="linklike route-pick"
-                        aria-label={`Hop ${r.hop}: ${what}. Show its details`}
+                        aria-label={`${advanced ? "Hop" : "Step"} ${r.hop}: ${what}. Show its details`}
                         aria-pressed={on}
                         onClick={() => onSelect(r.edge)}
                       >

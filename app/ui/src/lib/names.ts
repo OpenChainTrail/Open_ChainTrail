@@ -78,7 +78,13 @@ export function shortAddressPieces(text: string): { text: string; address: boole
 
 /** A point name's display cap, shared by 2D and 3D so their words stay equally short. */
 export function clipName(name: string, max = 32): string {
-  return name.length > max ? `${name.slice(0, max - 1).trimEnd()}…` : name;
+  if (name.length <= max) return name;
+  // A name that ends in the short address telling it from another point of the same name
+  // (`distinctNames`) is cut before that address, never through it: three points all reading
+  // "Addresses on the affidavit's tr…" could not be told apart (an outside comparison, 2026-12-22).
+  const id = / (\S{4,8}…\S{4,6})$/.exec(name);
+  if (id && id[1]!.length + 6 < max) return `${name.slice(0, max - id[1]!.length - 2).trimEnd()}… ${id[1]}`;
+  return `${name.slice(0, max - 1).trimEnd()}…`;
 }
 
 /** `"a term"` inside a name as `‘a term’`, and a lone straight quote between letters as `’`. */

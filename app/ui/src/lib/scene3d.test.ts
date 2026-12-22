@@ -48,13 +48,19 @@ describe("sceneGraph", () => {
     const graphNames = new Map(
       display.elements
         .filter((e) => e.group === "nodes")
-        .map((e) => [String(e.data?.id), String(e.data?.label).split("\n")[0]!]),
+        .map((e) => [String(e.data?.id), String(e.data?.label).split("\n")]),
     );
     g.points.forEach((p) => {
       const shared = names.get(p.node.id) ?? p.node.label;
       const mark = p.node.followed !== undefined ? `${traceMark(p.node.followed)} ` : "";
       const sceneName = p.node.seed ? "Start" : `${mark}${clipName(shared)}`;
-      expect(graphNames.get(p.id)).toBe(sceneName);
+      // A shared name too long for one line: the scene's ends in the short address, the graph
+      // writes that address under the name's own words.
+      const [first, second] = graphNames.get(p.id)!;
+      // The graph's start also says its address beside the word.
+      if (first === sceneName || (p.node.seed && first!.startsWith("Start "))) return;
+      expect(sceneName.endsWith(` ${second}`)).toBe(true);
+      expect(first!.startsWith(sceneName.split("…")[0]!)).toBe(true);
     });
   });
 
