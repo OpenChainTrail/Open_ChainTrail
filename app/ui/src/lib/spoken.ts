@@ -8,6 +8,7 @@
 import type { Claim } from "../api/types";
 import { formatUnits } from "./format";
 import { CONFIDENCE_NAMES, categoryName, describeClaim } from "./meaning";
+import { leadCategory } from "./leadNames";
 import { type MLead, type MNode, type Trace, allocationTag, certainPart, isAllocated, isCertain, leadKind } from "./model";
 
 /** An exact amount in words: all 8 decimals for BTC (as before), every significant one else. */
@@ -24,7 +25,7 @@ export function basisWord(claim: Claim): string {
  * the allocation tag, "fact whatever the rule" and the certain part. */
 export function leadMarks(t: Trace, lead: MLead): string[] {
   const marks = [leadKind(t, lead)];
-  if (lead.category) marks.push(categoryName(lead.category));
+  if (lead.category) marks.push(leadCategory(lead));
   if (lead.stopLabel) marks.push(`Label: ${categoryName(lead.stopLabel.category)}`);
   marks.push(`${CONFIDENCE_NAMES[lead.confidence]} confidence`);
   marks.push(basisWord(lead.claim));

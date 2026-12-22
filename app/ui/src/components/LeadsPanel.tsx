@@ -10,6 +10,7 @@ import { arrivalShort, bridgeExitText } from "../lib/bridge";
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 import { formatShare, formatUnits, formatUtcDate, shareBasisPoints, shortId } from "../lib/format";
 import { categoryName, categoryStyle, hopsBeyond } from "../lib/meaning";
+import { leadCategory } from "../lib/leadNames";
 import { barCount, kindWords, ruleWords, sameplaceWords, shareTag, stepsText } from "../lib/panelWords";
 import {
   type MLead,
@@ -138,7 +139,7 @@ function LeadRow({
       )}
       <div className="lead-meta">
         <span>{kindWords(trace, lead, advanced)}</span>
-        {lead.category && <span>{categoryName(lead.category)}</span>}
+        {lead.category && <span>{leadCategory(lead)}</span>}
         {lead.stopLabel && <span>Label: {categoryName(lead.stopLabel.category)}</span>}
         <Meter confidence={lead.confidence} />
         <Basis claim={lead.claim} />

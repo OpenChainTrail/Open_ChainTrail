@@ -15,7 +15,7 @@
 //   "steps" on one page read as two things.
 
 import type { Claim, Direction, EntityCategory, LabelView, LeadKind, StopReason } from "../api/types";
-import { CONFIDENCE_NAMES, historyLimit } from "./meaning";
+import { CONFIDENCE_NAMES, categoryName, historyLimit } from "./meaning";
 import { shortLabel } from "./names";
 
 /** A label as a trace's record carries it. */
@@ -107,3 +107,17 @@ export function behaviourWords(claim: { kind: string; heuristic?: string }): str
   return claim.kind === "inference" && claim.heuristic && BUSY_RULES.has(claim.heuristic) ? "a busy wallet" : "a wallet that behaves like a service";
 }
 
+
+/** An end at a contract no label names: a program that pools what it is paid (a swap or bridge
+ * router, a pool), said as that and never counted as "an exchange or similar", which would send
+ * a reader to a company that is not there (ADR-0064 addendum). One a label may name stays with
+ * the services, where its label is said. */
+export function isPlainContract(l: { claim: Claim; category: EntityCategory | null; possiblySays?: unknown }): boolean {
+  return l.claim.kind === "inference" && l.claim.heuristic === "account.contract" && !l.possiblySays && (l.category === null || l.category === "unknown_service");
+}
+
+/** A lead's category in words, the same in lists, details, reports and the request: a contract
+ * no label names is a contract, never "Unidentified service". */
+export function leadCategory(l: { claim: Claim; category: EntityCategory | null; possiblySays?: unknown }): string {
+  return isPlainContract(l) ? "Contract" : categoryName(l.category);
+}

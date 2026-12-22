@@ -32,6 +32,7 @@ import { type Saveable, SaveToCase } from "../SaveToCase";
 import { Glossed } from "../Term";
 import { VerifyPanel } from "../VerifyPanel";
 import { detailsOf, marksOf, toBoard } from "./follows";
+import { sinceReport } from "../../lib/verification";
 import { type Handover, HandoverButton, HandoverStatus } from "./handover";
 
 /** Back to the view in view, for keyboard users, once the details are closed. */
@@ -275,7 +276,7 @@ export function ResultsList({
       {!actionsAbove && <KeepActions save={save} handover={handover} check={check} onVerify={check.start} />}
       <BeforeCheck check={check} chain={trace.chain} />
       <CheckProgress check={check} chain={trace.chain} ref={verifyRef} />
-      <HandoverStatus handover={handover} started={verifying?.started ?? null} />
+      <HandoverStatus handover={handover} started={verifying?.started ?? null} after={sinceReport(check.verification)} />
       {recorded && (
         <p className="small saved-note recorded-check" role="note">
           {verificationText(recorded)} From this case's activity log; “Verify facts” checks it again now.

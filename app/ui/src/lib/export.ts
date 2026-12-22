@@ -12,6 +12,7 @@ import { isDemo } from "./demo";
 import { csvCell, formatShare, formatUnits, formatUtc, plainUnits } from "./format";
 import type { AnyTrace } from "./graph";
 import { categoryName, describeClaim, historyLimit } from "./meaning";
+import { leadCategory } from "./leadNames";
 import {
   type MAsset,
   type MBridgeExit,
@@ -368,7 +369,7 @@ export function leadsTable(view: AnyTrace, meta?: Provenance): { header: string[
     return [
       l.title,
       leadKind(t, l),
-      l.category ? categoryName(l.category) : "",
+      l.category ? leadCategory(l) : "",
       l.address ?? "",
       l.txid ?? "",
       ...(account

@@ -81,8 +81,9 @@ export function HandoverButton({ handover, className = "btn primary", short = fa
   );
 }
 
-/** The report's line under the actions: what it is waiting for, and where it went. */
-export function HandoverStatus({ handover, started }: { handover: Handover; started: number | null }) {
+/** The report's line under the actions: what it is waiting for, and where it went. `after`: a check
+ * of every fact has ended since a report with the quick check was saved, so none is offered again. */
+export function HandoverStatus({ handover, started, after = null }: { handover: Handover; started: number | null; after?: "passed" | "other" | null }) {
   const s = handover.state;
   // A check that has run for a minute: saving without it stops being the small button.
   const [now, setNow] = useState(() => Date.now());
@@ -124,7 +125,8 @@ export function HandoverStatus({ handover, started }: { handover: Handover; star
           </div>
         </>
       )}
-      {s.kind === "saved" && s.all !== null && started === null && (
+      {s.kind === "saved" && s.all !== null && after === "passed" && <p>Every fact has been checked since: make the report again for a copy that says so.</p>}
+      {s.kind === "saved" && s.all !== null && started === null && after === null && (
         <p>
           Not every fact the trace read was checked.{" "}
           <button type="button" className="linklike small" onClick={handover.checkAll}>
