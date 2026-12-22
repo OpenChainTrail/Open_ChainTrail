@@ -38,9 +38,25 @@ pub struct WalletLabel<'a> {
     pub role: Option<&'a str>,
 }
 
+/// A label's entity without the wallet number some sources put after the name ("Binance 14" is
+/// a wallet of Binance): white space around it left out, then every closing group of white
+/// space and digits. A number that is part of a word stays ("Bit2C"), and so does a name that
+/// is only a number.
+pub fn without_wallet_number(entity: &str) -> &str {
+    let mut name = entity.trim();
+    loop {
+        let digits = name.trim_end_matches(|c: char| c.is_ascii_digit());
+        let rest = digits.trim_end();
+        if digits.len() == name.len() || rest.len() == digits.len() || rest.is_empty() {
+            return name;
+        }
+        name = rest;
+    }
+}
+
 /// The exchange that lists an address as its own wallet, by its labels: every label of
-/// category exchange at Medium or above is looked at; they must all name one entity (white
-/// space around it left out, not empty), and none may call the address a deposit address.
+/// category exchange at Medium or above is looked at; they must all name one entity (by
+/// [`without_wallet_number`], not empty), and none may call the address a deposit address.
 /// Labels of other categories and Low labels say nothing here.
 pub fn listed_wallet_of<'a>(labels: &[WalletLabel<'a>]) -> Option<&'a str> {
     let mut entity: Option<&'a str> = None;
@@ -53,7 +69,7 @@ pub fn listed_wallet_of<'a>(labels: &[WalletLabel<'a>]) -> Option<&'a str> {
         {
             return None;
         }
-        let name = l.entity.trim();
+        let name = without_wallet_number(l.entity);
         match entity {
             None if !name.is_empty() => entity = Some(name),
             Some(e) if e == name => {}
@@ -171,6 +187,42 @@ mod tests {
         );
         assert_eq!(listed_wallet_of(&[]), None);
         assert_eq!(listed_wallet_of(&[label("  ", None)]), None);
+    }
+
+    #[test]
+    fn a_wallet_number_after_the_name_is_not_part_of_the_name() {
+        assert_eq!(without_wallet_number(" Binance 14 "), "Binance");
+        assert_eq!(without_wallet_number("FTX US 2"), "FTX US");
+        assert_eq!(without_wallet_number("Kraken 4 2"), "Kraken");
+        assert_eq!(without_wallet_number("Binance\t7"), "Binance");
+        // A number inside a word, or the whole name, stays.
+        assert_eq!(without_wallet_number("Bit2C"), "Bit2C");
+        assert_eq!(without_wallet_number("BTC38"), "BTC38");
+        assert_eq!(without_wallet_number("Exchange 2b"), "Exchange 2b");
+        assert_eq!(without_wallet_number("365"), "365");
+        assert_eq!(without_wallet_number(" 365 "), "365");
+        assert_eq!(without_wallet_number(""), "");
+        // One source's numbered name and another's plain one are one exchange.
+        assert_eq!(
+            listed_wallet_of(&[
+                label("Binance", Some("reserve wallet")),
+                label("Binance 14", None)
+            ]),
+            Some("Binance")
+        );
+        assert_eq!(
+            listed_wallet_of(&[label("Binance 15", None), label("Binance 16", None)]),
+            Some("Binance")
+        );
+        // Another exchange stays another, whatever its number.
+        assert_eq!(
+            listed_wallet_of(&[label("Binance 14", None), label("Binance US 14", None)]),
+            None
+        );
+        assert_eq!(
+            listed_wallet_of(&[label("Binance 14", None), label("OKX 14", None)]),
+            None
+        );
     }
 
     #[test]

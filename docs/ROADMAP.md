@@ -54,8 +54,10 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-2-labels).
 - [ ] Bridge deposit addresses (needed with Ethereum support, Phase 4): bridge **contracts** are labelled
       (canonical L2 bridges, Wormhole, BTTC, Hop, Synapse, Ronin; Phase 4); Celer, Across, Stargate and
       Allbridge lack a permissively licensed official list (`tools/import_official.py` REJECTED)
-- [ ] Exchange wallets on Bitcoin found by shared spends (ADR-0102) from every published address (about 8,000
-      requests; OKX and Bitstamp were sampled), written as an address set (ADR-0062), and older history pages
+- [ ] WalletExplorer's groups (ADR-0107) read for other confirmed addresses (court-named deposit addresses, third
+      parties' tags): a weaker name on the same grouping, to be measured before anything is built
+- [ ] "Possibly an address at a named exchange" (ADR-0100) on the rollups, and for ether on Ethereum once a busy
+      wallet's first payments can be read without a request per transaction
 - [ ] Labels, next stages (ADR-0044 point 6; sources in `docs/LABEL_SOURCES.md`): official acts beyond OFAC and
       an OFAC refresh, the court-record reader, incident packs from open datasets; a label update channel
       (scheduled regeneration, signed set, fetched by the app); an entity register; time-aware endpoint decisions for ended listings

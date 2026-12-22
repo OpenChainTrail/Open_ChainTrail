@@ -1,0 +1,18 @@
+chain,address,label,entity,categories,src
+Bitcoin,3NgkrQZtaazVcoRMwTiYP9ZVDBrSQdcVMK,,Coinbase,Exchange,external
+Bitcoin,bc1qj0w62h7hehw0g2rrf5wzq6hl2x4njpta2f57fm,,Coinbase,Exchange,external
+Bitcoin,37h1sv9UEd31vABPGNSA3J9eQ14is2XwXN,,Coinbase,Exchange,external
+Ethereum,0xc72202d432a70251ca025d2cf43ce162f56d962c,Upbit,Upbit,Exchange,external
+Ethereum,0x09841e083a00c5e6152cd19896a2b856f8799465,Upbit,Upbit,Exchange,external
+Bitcoin,39q4jZB1VqzeeWhPxx834AEXmke6UQBJ7t,,Kraken,FIAT;Exchange,ground_truth
+Bitcoin,3D2gZLpbAgS4k9iugnuEmWzVNp8TcnthW9,,Kraken,Exchange,external
+Bitcoin,3L7Hh1h9JvXeengNVZQM2Mph28dwx9XDnv,,Mixero,Mixer,ground_truth
+Bitcoin,3EEXNjbu6DsPMTUHWX36mR4tPyjiHqkjKV,,Cryptopay,Payments,external
+Bitcoin,3KvJ72eH4rpLCDfrwxmj3P66ZkXzgEAyqF,,Mxc,Exchange,external
+Ethereum,0xea8b0e0e7188c64b9f96c097814a89c3bd487905,Coinbase_Commerce_caller,Coinbase Commerce,Payments,external
+Ethereum,0x5a3adedaac798b65c94c22d4279854cd34d691b0,Coinbase_Commerce_caller,Coinbase Commerce,Payments,external
+Ethereum,0xed49c08451b2828d22a0d0479b258f3ea6f0d4bf,"Charity,Endaoment,Nonprofit",Endaoment,"Charity;""Business or Services, Other""",external
+Bitcoin,12x32b2onnti6x5gMWskpu2YdDXUqywCCW,,,Theft,ground_truth
+Bitcoin,3PGitYxjhPipBX43LWCzwgGFKsVxGPPT9r,,,Exchange,ground_truth
+Ethereum,0x78cd9e992aC79F078D9D6d936a4A24c8F8c8aE6D,SushiSwap,SushiSwap,DEX,external
+Bitcoin,3J9iEQgvbFcbmwhjGaNrTMnNQ26TzJSPUm,,Bitfinex,Exchange;FIAT,ground_truth

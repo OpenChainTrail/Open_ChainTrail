@@ -21,8 +21,8 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
 - "Trace onward" and "Trace further back" follow all transfers of a lead together.
 - A run of quick payments at one fee rate is said as possibly a service paying its customers (ADR-0098), and the
   ends after it are counted apart (ADR-0099).
-- On Tron, a busy wallet that pays into one exchange's published wallets is said as "possibly an address at" that
-  exchange, never as its name (ADR-0100).
+- On Tron and Ethereum, a busy wallet that pays into one exchange's published wallets is said as "possibly an address
+  at" that exchange, never as its name (ADR-0100).
 - A payment into THORChain, a network that swaps coins across chains, is followed to the other chain: what the
   network's record says it paid out, and a next trace there that starts by itself (ADR-0104).
 - When the address you paid is itself a busy wallet, the answer says so first (ADR-0066).
@@ -34,7 +34,7 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
 - A trace that meets a wallet too busy to read is a finished result: it is kept and opens again, its limit said once.
 
 **Labels**
-- About 39.4 million labelled addresses are built in, among them every wallet WalletExplorer.com names, OKX's customer
+- About 42.9 million labelled addresses are built in, among them every wallet WalletExplorer.com names, OKX's customer
   deposit addresses and BitMEX's 2022 reserve file (ADR-0062, ADR-0063).
 - Many more exchange wallets are named on Tron, Ethereum and the rollups, from the public tags of Tronscan and
   Etherscan (ADR-0101, ADR-0103).
@@ -42,6 +42,10 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
   holds the address (ADR-0103).
 - About 26,000 more Bitcoin addresses of 11 exchanges are named because they were spent together with a wallet the
   exchange publishes (ADR-0102).
+- About 3.47 million more Bitcoin addresses of Bybit, OKX, Bitstamp and Binance are named, from wallets that hold
+  addresses the exchange publishes itself (ADR-0107).
+- About 2,500 addresses of 69 services from Codatta's public sample are named at low confidence, beside a trace and
+  never as its end (ADR-0063).
 - Wallets named in exchanges' own theft notices, in Kraken's court filing and in HTX's and Bybit's earlier lists are
   named, with their dates (ADR-0078, ADR-0091).
 - The ShapeShift DAO's treasury, KuCoin's 2022 rollup wallets and Bitget's Protection Fund are named.
