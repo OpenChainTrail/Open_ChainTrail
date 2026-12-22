@@ -41,6 +41,9 @@ export const SHORT_PAGES = 2;
 export interface ShortFit {
   steps: number;
   services: number;
+  /** The closing guide in its short form: the last thing given up, where a trace has every
+   * caution a report can carry (details for page one, a freeze note, a look-alike address). */
+  brief?: boolean;
 }
 
 /** From the roomiest to the tightest: the PDF is laid out with the first that fits
@@ -60,6 +63,7 @@ export const SHORT_FITS: ShortFit[] = [
   { steps: 0, services: 1 },
   // No room for the service table either: how many there are, and that the full report lists them.
   { steps: 0, services: 0 },
+  { steps: 0, services: 0, brief: true },
 ];
 
 /** Where a short report has the trace's graph as a picture: `first`, right after who to ask;
@@ -175,6 +179,11 @@ export const SHORT_GUIDE = [
   "This is the short version. The full report from the same trace (Export, “Save full report (PDF)”) holds every lead and transfer, the graph, the rules behind each inference, the check of the facts and what the trace could not follow. Hand both over where you can.",
 ];
 
+/** The same in fewer lines, for the tightest fit: nothing it says is left unsaid. */
+export const SHORT_GUIDE_BRIEF = [
+  "Leads are leads, not proof: a name on an address is a label or an inference, as stated beside it, and an allocated amount is a share under the trace's rule. This is the short version: the full report (Export, “Save full report (PDF)”) holds every lead, transfer and rule and the check of the facts. Hand both over where you can.",
+];
+
 /** The short report on one trace. */
 export function shortReport(
   view: AnyTrace,
@@ -279,7 +288,7 @@ export function shortReport(
   blocks.push(...lookalikeBlocks(t).filter((b) => b.kind !== "list"));
   blocks.push({ kind: "heading", level: 2, text: "How to read this" });
   blocks.push(shortFactsBlock(ctx));
-  for (const text of SHORT_GUIDE) blocks.push({ kind: "text", style: "small", text });
+  for (const text of fit.brief ? SHORT_GUIDE_BRIEF : SHORT_GUIDE) blocks.push({ kind: "text", style: "small", text });
   const laid = flow ? blocks.map((b): Block => (b.kind === "bars" ? { ...b, flow: true } : b)) : blocks;
   return finishReport(title, generatedAt, t.source.view.data?.app_version ?? null, laid);
 }
