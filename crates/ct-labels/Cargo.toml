@@ -32,6 +32,7 @@ unsafe_code = "deny"
 
 [lints.clippy]
 all = { level = "warn", priority = -1 }
+too_many_lines = "warn"
 
 [dev-dependencies]
 tempfile = "3.27.0"

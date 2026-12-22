@@ -129,7 +129,7 @@ mod tests {
 
     /// A position that does not fit the branch (more bits than the branch has levels) is
     /// refused: the branch would otherwise prove the transaction at a place in the block
-    /// it does not have (review 4: this check could be removed with no test failing).
+    /// it does not have (this check could be removed with no test failing).
     #[test]
     fn a_position_past_the_end_of_the_branch_is_refused() {
         let txid = "4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b";
@@ -164,7 +164,7 @@ mod tests {
 
     /// A header that meets the target it states is still refused when that target is easier
     /// than Bitcoin's minimum difficulty: otherwise anyone could make a "proof of work" for a
-    /// made-up block in a moment (review 5, engineering F3: removing the check failed no test).
+    /// made-up block in a moment (removing the check failed no test).
     #[test]
     fn a_header_easier_than_bitcoin_allows_is_refused() {
         // bits 0x207fffff (the regression-test networks' target: about every second hash

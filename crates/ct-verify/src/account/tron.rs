@@ -427,7 +427,7 @@ fn json_matches_raw(raw: &[u8], contract: &Value) -> std::result::Result<(), Str
 
 /// The name [`TronNode::trongrid`] goes by. Its contract check (`/wallet/getcontract`) and
 /// activity counts (the `/v1` lists) read the same service as the trace's TronGrid reader's
-/// address facts, so they never check an address whose facts TronGrid gave (audit LA-5).
+/// address facts, so they never check an address whose facts TronGrid gave.
 pub const TRONGRID_NODE: &str = "api.trongrid.io (node API)";
 
 /// The TronGrid full node API. The transaction's raw bytes are checked against its id
@@ -991,6 +991,60 @@ struct ScanList {
     key: fn(&Value) -> Option<String>,
 }
 
+/// The TRX a transaction row says it sent, and to whom (`None` where the row names no
+/// receiver); nothing for a transaction that sends no TRX to an address.
+fn trx_sent<'r>(name: &str, hash: &str, r: &'r Value) -> Result<Option<(Option<&'r str>, u128)>> {
+    let data = &r["contractData"];
+    Ok(match r["contractType"].as_u64() {
+        // TransferContract.
+        Some(1) => Some((
+            data["to_address"].as_str().or(r["toAddress"].as_str()),
+            u128_of(&data["amount"]).ok_or_else(|| bad(name, format!("{hash}: no amount")))?,
+        )),
+        // TriggerSmartContract: TRX sent with the call.
+        Some(31) => Some((
+            data["contract_address"].as_str(),
+            u128_of(&data["call_value"]).unwrap_or(0),
+        )),
+        // CreateSmartContract: TRX sent to the new contract.
+        Some(30) => Some((
+            r["toAddress"]
+                .as_str()
+                .filter(|a| !a.is_empty())
+                .or(data["contract_address"].as_str()),
+            u128_of(&data["new_contract"]["call_value"])
+                .or_else(|| u128_of(&data["call_value"]))
+                .unwrap_or(0),
+        )),
+        // ParticipateAssetIssueContract: TRX paid for a TRC-10 token at its sale, to
+        // its issuer (ADR-0039); the row's own `amount` is the tokens bought.
+        Some(9) => Some((
+            data["to_address"].as_str().or(r["toAddress"].as_str()),
+            u128_of(&data["amount"]).ok_or_else(|| bad(name, format!("{hash}: no amount")))?,
+        )),
+        // TRC-10, staking, votes, account changes: no TRX transfer.
+        _ => None,
+    })
+}
+
+/// The values an internal transfer's row states: token (`"_"` for TRX) and amount.
+fn values_of(r: &Value) -> Vec<(Option<&str>, Option<u128>)> {
+    match r["valueInfoList"].as_array() {
+        Some(list) => list
+            .iter()
+            .map(|e| {
+                (
+                    e["tokenInfo"]["tokenId"]
+                        .as_str()
+                        .or(e["token_id"].as_str()),
+                    u128_of(&e["callValue"]).or_else(|| u128_of(&e["call_value"])),
+                )
+            })
+            .collect(),
+        None => vec![(r["token_id"].as_str(), u128_of(&r["call_value"]))],
+    }
+}
+
 impl Tronscan {
     /// Tronscan at `base`, for its transaction view only.
     pub fn new(
@@ -1188,28 +1242,7 @@ impl Tronscan {
                 .ok_or_else(|| bad(name, format!("{hash}: no sender")))?;
             // The fee is the sender's, paid whether or not the transaction succeeded.
             if owner == address {
-                let fee = match u128_of(&r["cost"]["fee"]) {
-                    Some(fee) => fee,
-                    // Older rows (mid-2021 and before) carry the parts of the fee but not
-                    // their total, which also holds fees no part names (a new account's):
-                    // the node's total, which must hold at least the parts Tronscan names.
-                    None => {
-                        let total = node_fee(self.transport.as_ref(), name, node, hash).await?;
-                        let parts: u128 = ["net_fee", "energy_fee", "multi_sign_fee", "memoFee"]
-                            .iter()
-                            .filter_map(|k| u128_of(&r["cost"][*k]))
-                            .sum();
-                        if total < parts {
-                            return Err(bad(
-                                name,
-                                format!(
-                                    "{hash}: a fee of {total} by the node, of {parts} by its parts here"
-                                ),
-                            ));
-                        }
-                        total
-                    }
-                };
+                let fee = self.paid_fee(r, hash, node).await?;
                 if fee > 0 {
                     fees.push(ListedFee {
                         tx_hash: hash.to_string(),
@@ -1223,55 +1256,24 @@ impl Tronscan {
             if !executed(name, hash, r["contractRet"].as_str(), vm)? {
                 continue;
             }
-            let data = &r["contractData"];
-            let top = match r["contractType"].as_u64() {
-                // TransferContract.
-                Some(1) => Some((
-                    data["to_address"].as_str().or(r["toAddress"].as_str()),
-                    u128_of(&data["amount"])
-                        .ok_or_else(|| bad(name, format!("{hash}: no amount")))?,
-                )),
-                // TriggerSmartContract: TRX sent with the call.
-                Some(31) => Some((
-                    data["contract_address"].as_str(),
-                    u128_of(&data["call_value"]).unwrap_or(0),
-                )),
-                // CreateSmartContract: TRX sent to the new contract.
-                Some(30) => Some((
-                    r["toAddress"]
-                        .as_str()
-                        .filter(|a| !a.is_empty())
-                        .or(data["contract_address"].as_str()),
-                    u128_of(&data["new_contract"]["call_value"])
-                        .or_else(|| u128_of(&data["call_value"]))
-                        .unwrap_or(0),
-                )),
-                // ParticipateAssetIssueContract: TRX paid for a TRC-10 token at its sale, to
-                // its issuer (ADR-0039); the row's own `amount` is the tokens bought.
-                Some(9) => Some((
-                    data["to_address"].as_str().or(r["toAddress"].as_str()),
-                    u128_of(&data["amount"])
-                        .ok_or_else(|| bad(name, format!("{hash}: no amount")))?,
-                )),
-                // TRX through a Bancor exchange (ADR-0039): no address on the other side.
-                Some(k) if owner == address && EXCHANGE_TYPES.iter().any(|(_, x)| *x == k) => {
-                    let leg = match scan_exchange_leg(r) {
-                        // TRX named in the row itself (`"_"`); otherwise the node says.
-                        Some(legs)
-                            if legs.iter().all(|l| l.owner == address) && !legs.is_empty() =>
-                        {
-                            legs.into_iter().next()
-                        }
-                        _ => node_exchange_leg(self.transport.as_ref(), name, node, hash).await?,
-                    };
-                    if let Some(l) = leg {
-                        unaddressed.push((hash.to_string(), block, l));
+            // TRX through a Bancor exchange (ADR-0039): no address on the other side.
+            if owner == address
+                && r["contractType"]
+                    .as_u64()
+                    .is_some_and(|k| EXCHANGE_TYPES.iter().any(|(_, x)| *x == k))
+            {
+                let leg = match scan_exchange_leg(r) {
+                    // TRX named in the row itself (`"_"`); otherwise the node says.
+                    Some(legs) if legs.iter().all(|l| l.owner == address) && !legs.is_empty() => {
+                        legs.into_iter().next()
                     }
-                    None
+                    _ => node_exchange_leg(self.transport.as_ref(), name, node, hash).await?,
+                };
+                if let Some(l) = leg {
+                    unaddressed.push((hash.to_string(), block, l));
                 }
-                // TRC-10, staking, votes, account changes: no TRX transfer.
-                _ => None,
-            };
+            }
+            let top = trx_sent(name, hash, r)?;
             if let Some((to, amount)) = top.filter(|(_, a)| *a > 0) {
                 let to =
                     to.ok_or_else(|| bad(name, format!("{hash}: TRX sent, receiver not named")))?;
@@ -1291,6 +1293,58 @@ impl Tronscan {
                 }
             }
         }
+        self.internal_moves(address, span, (lo, hi), &mut moves)
+            .await?;
+        Ok(HistoryFacts {
+            unaddressed,
+            moves,
+            fees,
+            sees: Sees {
+                native: true,
+                internal: true,
+                token: false,
+            },
+            sees_fees: true,
+        })
+    }
+
+    /// The fee of a transaction row, as Tronscan states it or, where it does not, the node.
+    async fn paid_fee(&self, r: &Value, hash: &str, node: &str) -> Result<u128> {
+        let name = self.name.as_str();
+        Ok(match u128_of(&r["cost"]["fee"]) {
+            Some(fee) => fee,
+            // Older rows (mid-2021 and before) carry the parts of the fee but not
+            // their total, which also holds fees no part names (a new account's):
+            // the node's total, which must hold at least the parts Tronscan names.
+            None => {
+                let total = node_fee(self.transport.as_ref(), name, node, hash).await?;
+                let parts: u128 = ["net_fee", "energy_fee", "multi_sign_fee", "memoFee"]
+                    .iter()
+                    .filter_map(|k| u128_of(&r["cost"][*k]))
+                    .sum();
+                if total < parts {
+                    return Err(bad(
+                        name,
+                        format!(
+                            "{hash}: a fee of {total} by the node, of {parts} by its parts here"
+                        ),
+                    ));
+                }
+                total
+            }
+        })
+    }
+
+    /// Internal transfers of TRX (`/api/internal-transaction`) added to `moves`.
+    async fn internal_moves(
+        &self,
+        address: &str,
+        span: Span,
+        (lo, hi): (u64, u64),
+        moves: &mut Vec<Listed>,
+    ) -> Result<()> {
+        let in_span = |b: u64| (span.from_block..=span.to_block).contains(&b);
+        let name = self.name.as_str();
         let internal = self
             .list(
                 &ScanList {
@@ -1329,21 +1383,7 @@ impl Tronscan {
                 continue;
             }
             // TRX only ("_"), as in the trace's history; TRC-10 values are skipped.
-            let values: Vec<(Option<&str>, Option<u128>)> = match r["valueInfoList"].as_array() {
-                Some(list) => list
-                    .iter()
-                    .map(|e| {
-                        (
-                            e["tokenInfo"]["tokenId"]
-                                .as_str()
-                                .or(e["token_id"].as_str()),
-                            u128_of(&e["callValue"]).or_else(|| u128_of(&e["call_value"])),
-                        )
-                    })
-                    .collect(),
-                None => vec![(r["token_id"].as_str(), u128_of(&r["call_value"]))],
-            };
-            for (token, amount) in values {
+            for (token, amount) in values_of(r) {
                 if token == Some("_")
                     && let Some(a) = amount.filter(|a| *a > 0)
                 {
@@ -1362,17 +1402,7 @@ impl Tronscan {
                 }
             }
         }
-        Ok(HistoryFacts {
-            unaddressed,
-            moves,
-            fees,
-            sees: Sees {
-                native: true,
-                internal: true,
-                token: false,
-            },
-            sees_fees: true,
-        })
+        Ok(())
     }
 
     /// TRC-20 transfers of one token (`/api/token_trc20/transfers`).

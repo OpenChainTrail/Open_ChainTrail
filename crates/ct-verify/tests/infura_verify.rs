@@ -352,7 +352,7 @@ async fn activity_bands_names_and_code_checked_by_infura_and_sourcify() {
         .filter(|f| f.severity == Severity::Note)
         .map(|f| f.detail.as_str())
         .collect();
-    // Said as two counts of different things, never as a change (review 5, finding 7).
+    // Said as two counts of different things, never as a change.
     assert!(
         notes
             .iter()

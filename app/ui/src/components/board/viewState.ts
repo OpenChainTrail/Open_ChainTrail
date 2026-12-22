@@ -110,13 +110,17 @@ export interface OnScreen {
 }
 
 /** Keeps what is on screen in this trace's history entry, for Back and Forward, once it has
- * settled; `onViewState` is told it too (a saved trace keeps it as the case's workspace). */
+ * settled, or at once where the page is left or loaded again before that; `onViewState` is told it too (a saved trace keeps it as the case's workspace). */
 export function useKeepViewState(s: OnScreen, onViewState: ((s: ViewState) => void) | undefined) {
   const onViewStateRef = useRef(onViewState);
   onViewStateRef.current = onViewState;
   const { lead, hideBp, simplify, expanded, view, camera, picked, ws, pins, follows } = s;
   useEffect(() => {
-    const t = setTimeout(() => {
+    let t: ReturnType<typeof setTimeout> | undefined;
+    // The entry it is for: a link to another trace pressed just before is an entry of its own.
+    const entry = window.location.href;
+    const keep = () => {
+      clearTimeout(t);
       const ui: ViewState = {
         lead,
         hideBp,
@@ -131,7 +135,16 @@ export function useKeepViewState(s: OnScreen, onViewState: ((s: ViewState) => vo
       };
       history.replaceState({ ...((history.state as object | null) ?? {}), ui }, "", window.location.href);
       onViewStateRef.current?.(ui);
-    }, 300);
-    return () => clearTimeout(t);
+    };
+    t = setTimeout(keep, 300);
+    // Not `pagehide`: a history entry changed then is not kept.
+    const leaving = () => {
+      if (window.location.href === entry) keep();
+    };
+    window.addEventListener("beforeunload", leaving);
+    return () => {
+      clearTimeout(t);
+      window.removeEventListener("beforeunload", leaving);
+    };
   }, [lead, hideBp, simplify, expanded, view, camera, picked, ws, pins, follows]);
 }

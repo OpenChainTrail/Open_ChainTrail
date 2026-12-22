@@ -211,7 +211,7 @@ export function FindingEditor({
 }) {
   const [f, setF] = useState(() => ({ ...EMPTY, ...(finding ?? start ?? {}) }));
   const advanced = useAdvanced();
-  // Review 5, m10: the simple way at the Standard level; "All fields" for the analyst's form.
+  // The simple way at the Standard level; "All fields" for the analyst's form.
   const [simple, setSimple] = useState(() => startsSimple(advanced, f));
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
@@ -411,7 +411,7 @@ function FindingCard({ file, finding: f }: { file: CaseFile; finding: CaseFindin
   const [removing, setRemoving] = useState(false);
   const [history, setHistory] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  // Where the focus goes when the editor or the confirmation closes, or the card goes (A11Y-8).
+  // Where the focus goes when the editor or the confirmation closes, or the card goes.
   const focusLater = useFocusLater();
   const card = useRef<HTMLElement>(null);
   const editButton = useRef<HTMLButtonElement>(null);
@@ -441,7 +441,7 @@ function FindingCard({ file, finding: f }: { file: CaseFile; finding: CaseFindin
       setError(e);
     }
   };
-  // Written the simple way (nothing in the analyst's fields): the writer's account (review 5, m10).
+  // Written the simple way (nothing in the analyst's fields): the writer's account.
   const account = writtenSimply(f);
   return (
     <article className="finding" aria-labelledby={`finding-${f.id}`} ref={card}>
@@ -656,7 +656,7 @@ export function BookmarkButton({ file, target, name }: { file: CaseFile; target:
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(name);
   const [error, setError] = useState<unknown>(null);
-  // Saved: the focus goes to the words that replace the form; cancelled: back to the button (A11Y-8).
+  // Saved: the focus goes to the words that replace the form; cancelled: back to the button.
   const focusLater = useFocusLater();
   const saved = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);

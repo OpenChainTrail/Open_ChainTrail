@@ -1,0 +1,453 @@
+//! The Ethereum, rollup and Tron commands: an address, a transaction, a trace and one finished
+//! before, with the answers a trace's report can carry.
+
+use ct_core::{Address, Chain};
+use ct_providers::AccountProvider;
+use ct_providers::account::normalize_tx_hash;
+use ct_trace::Progress;
+
+use crate::error::{Result, ServiceError};
+use crate::label_commands::label_view;
+use crate::requests::{check_as_of, normalize_account_trail};
+use crate::views::*;
+use crate::{AppService, app_version, now_secs, off_the_async_workers};
+use crate::{
+    answers, busy_start, evidence, label_notes, lookalike, pays_into, recent, remake, verify,
+};
+
+impl AppService {
+    /// Adds (or replaces) the source for an account chain (Ethereum, Tron).
+    pub fn with_account_provider(mut self, provider: Box<dyn AccountProvider>) -> Self {
+        let chain = provider.chain();
+        self.accounts.retain(|p| p.chain() != chain);
+        self.accounts.push(provider);
+        self
+    }
+
+    pub(crate) fn account_provider(&self, chain: Chain) -> Result<&dyn AccountProvider> {
+        self.accounts
+            .iter()
+            .find(|p| p.chain() == chain)
+            .map(|p| p.as_ref())
+            .ok_or_else(|| ServiceError::invalid(format!("{chain} is not available in this build")))
+    }
+
+    /// As [`Self::btc_trace_recall`] for Ethereum, the rollups and Tron.
+    pub fn account_trace_recall(&self, req: AccountTraceRequest) -> Option<AccountTraceView> {
+        self.recent.account(recent::key("account", &req))
+    }
+
+    /// An Ethereum or Tron transaction with every value movement in it.
+    pub async fn account_tx(&self, req: AccountTxRequest) -> Result<AccountTxView> {
+        let p = self.account_provider(req.chain)?;
+        let hash = normalize_tx_hash(req.chain, &req.hash)?;
+        let tx = p.tx(&hash).await?;
+        let method_name = match (&self.method_names, &tx.to, &tx.method) {
+            (Some(n), Some(to), Some(m)) if req.chain.is_evm() => match n.method(to, m).await {
+                Ok(found) => found.map(|m| MethodNameView {
+                    name: m.name().to_string(),
+                    selector: m.selector,
+                    signature: m.signature,
+                    basis: m.basis,
+                }),
+                Err(e) => {
+                    tracing::warn!(
+                        "method name not read: {}",
+                        ct_providers::redact_ids(&e.to_string())
+                    );
+                    None
+                }
+            },
+            _ => None,
+        };
+        let labels = self.labels();
+        let label_of = |a: &Address| labels.all(a).into_iter().next().map(|r| label_view(&r));
+        Ok(AccountTxView {
+            chain: tx.chain,
+            hash: tx.hash.clone(),
+            block: tx.block.clone(),
+            success: tx.success,
+            from: tx.from.to_string(),
+            to: tx.to.as_ref().map(ToString::to_string),
+            from_label: label_of(&tx.from),
+            to_label: tx.to.as_ref().and_then(label_of),
+            fee: tx.fee,
+            fee_asset: AssetView::from(&ct_core::Asset::native(tx.chain)),
+            method: tx.method.clone(),
+            method_name,
+            transfers: tx
+                .transfers
+                .iter()
+                .map(|t| TransferView {
+                    index: t.index,
+                    kind: t.kind,
+                    from: t.from.to_string(),
+                    to: t.to.to_string(),
+                    from_label: label_of(&t.from),
+                    to_label: label_of(&t.to),
+                    asset: AssetView::from(&t.asset),
+                    amount: t.amount.raw,
+                })
+                .collect(),
+            internal_unlisted: tx.internal_unlisted,
+        })
+    }
+
+    /// An account-chain address: facts, labels and one page of its activity, newest first.
+    pub async fn account_address(&self, req: AccountAddressRequest) -> Result<AccountAddressView> {
+        let p = self.account_provider(req.chain)?;
+        let address = Address::parse(req.chain, req.address.trim())?;
+        let cursor = req
+            .cursor
+            .as_deref()
+            .map(str::trim)
+            .filter(|c| !c.is_empty());
+        let summary = p.account(&address).await?;
+        let page = p.recent(&address, cursor).await?;
+        // Current token balances with the first page (a failure is shown, not fatal).
+        let (tokens, tokens_error) = if cursor.is_none() {
+            match p.token_balances(&address).await {
+                Ok(t) => (
+                    Some(
+                        t.iter()
+                            .map(|b| TokenBalanceView {
+                                asset: AssetView::from(&b.asset),
+                                amount: b.amount,
+                            })
+                            .collect(),
+                    ),
+                    None,
+                ),
+                Err(e) => (None, Some(e.to_string())),
+            }
+        } else {
+            (None, None)
+        };
+        let (freezes, freezes_error) = if cursor.is_none() {
+            self.freeze_views(p, &address).await
+        } else {
+            (None, None)
+        };
+        let labels = self.labels();
+        let transfers = page
+            .transfers
+            .iter()
+            .map(|t| {
+                let (direction, counterparty) = if t.from == address && t.to == address {
+                    ("self", &t.to)
+                } else if t.to == address {
+                    ("in", &t.from)
+                } else {
+                    ("out", &t.to)
+                };
+                AddressTransferView {
+                    tx_hash: t.tx_hash.clone(),
+                    block_height: t.block_height,
+                    time: t.time,
+                    direction: direction.to_string(),
+                    counterparty: counterparty.to_string(),
+                    counterparty_label: labels
+                        .all(counterparty)
+                        .into_iter()
+                        .next()
+                        .map(|r| label_view(&r)),
+                    kind: t.kind,
+                    asset: AssetView::from(&t.asset),
+                    amount: t.amount.raw,
+                }
+            })
+            .collect();
+        Ok(AccountAddressView {
+            chain: req.chain,
+            address: address.to_string(),
+            native: AssetView::from(&ct_core::Asset::native(req.chain)),
+            summary: AccountSummaryView {
+                is_contract: summary.is_contract,
+                contract_name: summary.contract_name,
+                contract_name_source: summary.contract_name_source,
+                tx_count: summary.tx_count,
+                token_transfer_count: summary.token_transfer_count,
+                tx_count_at_least: summary.tx_count_at_least,
+                token_transfer_count_at_least: summary.token_transfer_count_at_least,
+                balance: summary.balance,
+                first_seen: summary.first_seen,
+                last_seen: summary.last_seen,
+            },
+            labels: labels
+                .all(&address)
+                .into_iter()
+                .map(|r| label_view(&r))
+                .collect(),
+            transfers,
+            lookalikes: lookalike::on_page(&address, &page.transfers),
+            next: page.next,
+            tokens,
+            tokens_error,
+            freezes,
+            freezes_error,
+        })
+    }
+
+    pub async fn account_trace(
+        &self,
+        req: AccountTraceRequest,
+        progress: &mut (dyn FnMut(Progress) + Send),
+    ) -> Result<AccountTraceView> {
+        let p = self.account_provider(req.chain)?;
+        self.account_trace_with(p, req, progress).await
+    }
+
+    /// As [`Self::account_trace`]; setting `stop` ends the trace early with what was found.
+    pub async fn account_trace_stoppable(
+        &self,
+        req: AccountTraceRequest,
+        progress: &mut (dyn FnMut(Progress) + Send),
+        stop: &std::sync::atomic::AtomicBool,
+    ) -> Result<AccountTraceView> {
+        let p = self.account_provider(req.chain)?;
+        let stoppable = ct_providers::account::Stoppable::new(p, stop);
+        // The chain tip is read from the source itself: the stoppable one refuses every
+        // request once stopped, and a stopped trace's facts need their tip too (without it
+        // "Verify facts" can never pass them).
+        let key = recent::key("account", &req);
+        let view = self.account_trace_on(&stoppable, p, req, progress).await?;
+        if !stop.load(std::sync::atomic::Ordering::Relaxed) {
+            self.recent.put_account(key, &view, &self.evidence);
+        }
+        Ok(view)
+    }
+
+    /// Runs an account trace on a given source (the stoppable wrapper, a replay).
+    pub async fn account_trace_with(
+        &self,
+        provider: &dyn AccountProvider,
+        req: AccountTraceRequest,
+        progress: &mut (dyn FnMut(Progress) + Send),
+    ) -> Result<AccountTraceView> {
+        self.account_trace_on(provider, provider, req, progress)
+            .await
+    }
+
+    /// The trace read from `provider`; the chain tip it is recorded at is asked of `tip`
+    /// (the same source, or the one under a stoppable wrapper). The one tip read goes into
+    /// both the result and the facts kept for it.
+    async fn account_trace_on(
+        &self,
+        provider: &dyn AccountProvider,
+        tip: &dyn AccountProvider,
+        req: AccountTraceRequest,
+        progress: &mut (dyn FnMut(Progress) + Send),
+    ) -> Result<AccountTraceView> {
+        // Every request the trace sends is noted for its evidence bundle (ADR-0060), with the
+        // answers as received, of which those naming the report's transactions are held
+        // (ADR-0072).
+        let log = ct_providers::RequestLog::keeping_answers();
+        let run = self.account_trace_run(provider, tip, req, progress);
+        let mut view = ct_providers::with_request_log(&log, run).await?;
+        if let Some(data) = &mut view.data {
+            data.requests = Some(log.list());
+            self.hold_answers(&log, data.evidence.as_deref(), &view.report);
+        }
+        Ok(view)
+    }
+
+    /// Holds, under the trace's evidence id, the answers its log kept that name a transaction
+    /// of its report (ADR-0072); the rest are let go here.
+    pub(crate) fn hold_answers(
+        &self,
+        log: &ct_providers::RequestLog,
+        evidence: Option<&str>,
+        report: &impl serde::Serialize,
+    ) {
+        let (Some(id), Some(kept)) = (evidence, log.take_answers()) else {
+            return;
+        };
+        let held = off_the_async_workers(|| answers::hold(kept, &answers::report_names(report)));
+        self.evidence.set_answers(id, held);
+    }
+
+    /// The answers as received that name any of `txs`, of a trace of this run (ADR-0072): for
+    /// the evidence bundle, only when its user asks for them. An answer holding a key saved in
+    /// Settings is dropped here as well (counted in `withheld`).
+    pub fn trace_answers(&self, req: TraceAnswersRequest) -> Result<TraceAnswersView> {
+        let Some(held) = self.evidence.answers(req.evidence.trim()) else {
+            return Ok(TraceAnswersView::default());
+        };
+        let wanted: std::collections::BTreeSet<String> =
+            req.txs.iter().map(|t| answers::tx_name(t)).collect();
+        let saved = self.settings.load();
+        let keys: Vec<&str> = [
+            &saved.alchemy_key,
+            &saved.infura_key,
+            &saved.trongrid_key,
+            &saved.tronscan_key,
+        ]
+        .into_iter()
+        .filter_map(|k| k.as_deref())
+        .collect();
+        let mut view = TraceAnswersView {
+            held: true,
+            answers: Vec::new(),
+            not_kept: held.not_kept,
+            withheld: held.withheld,
+        };
+        // Both shells call this off the async workers (it encodes up to a trace's limit).
+        for a in &held.answers {
+            let names: Vec<String> = a
+                .names
+                .iter()
+                .filter(|n| wanted.contains(*n))
+                .cloned()
+                .collect();
+            if names.is_empty() {
+                continue;
+            }
+            if answers::holds_key(&a.body, &keys) {
+                view.withheld += 1;
+                continue;
+            }
+            view.answers.push(AnswerView {
+                sha256: a.sha256.clone(),
+                host: a.host.clone(),
+                base64: answers::base64(&a.body),
+                names,
+            });
+        }
+        Ok(view)
+    }
+
+    async fn account_trace_run(
+        &self,
+        provider: &dyn AccountProvider,
+        tip: &dyn AccountProvider,
+        req: AccountTraceRequest,
+        progress: &mut (dyn FnMut(Progress) + Send),
+    ) -> Result<AccountTraceView> {
+        use ct_trace::account::{AccountTraceConfig, trace_account};
+        let chain = req.chain;
+        let units = |s: &Option<String>, what: &str| -> Result<Option<u128>> {
+            match s.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+                None => Ok(None),
+                Some(v) => v.parse::<u128>().map(Some).map_err(|_| {
+                    ServiceError::invalid(format!("{what} must be a whole number of base units"))
+                }),
+            }
+        };
+        let seed = remake::account_seed(&req)?;
+        // A trace that goes on from an earlier one starts in the middle of a path: the
+        // look-alike check belongs to the first one.
+        let check_lookalike = req.continued_from.is_none().then(|| seed.clone());
+        let defaults = AccountTraceConfig::default();
+        let config = AccountTraceConfig {
+            direction: req.direction,
+            max_hops: req.max_hops.unwrap_or(defaults.max_hops).clamp(1, 100),
+            max_addresses: req
+                .max_addresses
+                .unwrap_or(defaults.max_addresses)
+                .clamp(1, 2_000),
+            max_history: req
+                .max_history
+                .unwrap_or(defaults.max_history)
+                .clamp(10, 100_000),
+            min_amount: units(&req.min_units, "The minimum")?,
+            rule: req.rule.unwrap_or_default(),
+            check_addresses: req.check_addresses.unwrap_or(true),
+            // A share of 0 is passed on (and refused), never read as "the whole transfer".
+            seed_share: units(&req.share_units, "The share to follow")?,
+            mixed_in: req
+                .mixed_in
+                .as_deref()
+                .map(|m| normalize_tx_hash(chain, m))
+                .transpose()?,
+            continued_from: req
+                .continued_from
+                .as_deref()
+                .map(|t| normalize_account_trail(chain, t))
+                .transpose()?,
+            as_of_height: req.as_of_height,
+            ..defaults
+        };
+        if let Some(h) = req.as_of_height {
+            check_as_of(h, provider.tip_height().await.ok())?;
+        }
+        let labels = self.labels();
+        // Everything the trace reads is kept, so its facts can be verified (ADR-0016).
+        // The source it reads (Alchemy for Ethereum): verification checks its facts
+        // against other sources only.
+        let history_source = provider.history_source();
+        let recorder = ct_trace::account::testing::AccountRecorder::new(provider);
+        // Every label looked up is kept with the recording: a replay reads them from it.
+        let recorded_labels = recorder.labels(labels.as_ref());
+        let mut report = trace_account(&recorder, &recorded_labels, seed, config, progress).await?;
+        // The last lookups (bridge arrivals, the look-alike check) are said as such: the page
+        // would otherwise go on showing the trace's last request.
+        progress(Progress {
+            txs_examined: report.stats.histories,
+            pending: 0,
+            leads: report.leads.len(),
+            checking: None,
+            reading: Some(ct_trace::Reading::Finishing),
+            seconds_left: None,
+            percent: None,
+            waiting: None,
+        });
+        // Each deposit a bridge recorded, looked up on the chain it went to (ADR-0026), and each
+        // withdrawal from a rollup on Ethereum (ADR-0027).
+        let arrivals = match &self.arrivals {
+            Some(reader) if !ct_trace::account::arrival_chains(chain).is_empty() => {
+                ct_trace::account::read_arrivals(&mut report, reader.as_ref()).await
+            }
+            _ => Vec::new(),
+        };
+        let graph = ct_trace::account::graph::build(&report);
+        // Whether the address the trace starts at looks like one its payer dealt with before
+        // (ADR-0059); the transactions it names go into the trace's record.
+        let lookalike = match &check_lookalike {
+            Some(seed) => lookalike::at_seed(&recorder, seed, req.as_of_height).await,
+            None => None,
+        };
+        // Whether a busy end no label names paid its own first payments into one exchange's
+        // listed wallets (ADR-0100): one page each, read beside the trace's record.
+        let pays_into = pays_into::at_busy_ends(provider, &labels, &report, req.as_of_height).await;
+        let generated_at = now_secs();
+        let tip_height = tip.tip_height().await.ok();
+        let mut recording = recorder.into_recording();
+        // What the trace read about its start address says whether that address is itself a
+        // busy wallet (ADR-0066); the trace followed it either way.
+        let busy_start =
+            busy_start::at_start(&report, recording.accounts.get(report.seed_to.as_str()));
+        // No history holds a movement after this block; how far each one read to its end is
+        // complete is its last page's `complete_to`, read before the page (ADR-0088): a tip read
+        // now is later than a busy address's history read minutes ago.
+        recording.tip_height = req.as_of_height.or(tip_height);
+        recording.history_source = Some(history_source);
+        recording.tx_source = Some(provider.name().to_string());
+        recording.arrivals = arrivals;
+        let evidence = self.evidence.put(evidence::Evidence::Account { recording });
+        // What a check of its answer only checks (ADR-0093).
+        self.evidence
+            .set_answer(&evidence, verify::answer_facts(&report));
+        let data = TraceData {
+            app_version: app_version(),
+            chain,
+            source: provider.name().to_string(),
+            tip_height,
+            cached: self.cache_path.is_some(),
+            labels: self.label_data(&labels),
+            as_of_height: req.as_of_height,
+            evidence: Some(evidence),
+            requests: None,
+        };
+        let label_notes = label_notes::account(&labels, &report);
+        Ok(AccountTraceView {
+            report,
+            graph,
+            generated_at,
+            data: Some(data),
+            lookalike,
+            busy_start,
+            label_notes,
+            pays_into,
+        })
+    }
+}

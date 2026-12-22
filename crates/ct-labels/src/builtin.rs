@@ -217,7 +217,7 @@ mod tests {
     }
 
     /// A label the project matched itself is never worded as an authority's or the entity's own
-    /// statement (independent review of 2026-12-15): a group whose role says it was inferred or
+    /// statement: a group whose role says it was inferred or
     /// matched, or a sending or paying wallet a filing does not print, states `derived`.
     #[test]
     fn project_matches_are_worded_as_derived() {
@@ -231,8 +231,7 @@ mod tests {
                 let sender = pack.pack.id == "court-exchange-wallets"
                     && role.contains("read from the ledger")
                     && !role.starts_with("deposit address");
-                // The pack of addresses whose documents redact them: every match is ours
-                // (independent review of 2026-12-18).
+                // The pack of addresses whose documents redact them: every match is ours.
                 let redacted = pack.pack.id == "court-redacted-addresses";
                 if inferred || sender || redacted {
                     assert_eq!(
@@ -292,7 +291,7 @@ mod tests {
                         "{name}: crime label without basis"
                     );
                     // The one named in a crime label never published it: an attacker does not
-                    // list its own address (review rerun M2, the Ronin pack).
+                    // list its own address (as the Ronin pack once said).
                     assert_ne!(
                         pack.pack.basis,
                         Some(crate::Basis::EntityPublished),

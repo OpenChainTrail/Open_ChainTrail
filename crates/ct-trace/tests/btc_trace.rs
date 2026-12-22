@@ -477,6 +477,35 @@ async fn whole_tx_seed_outputs_are_checked_as_endpoints() {
     assert!(r.labels_seen.iter().all(|l| l.address != addr(10)));
 }
 
+/// A coin of exactly the minimum is followed; one satoshi under it is a small branch.
+#[tokio::test]
+async fn a_coin_at_the_minimum_is_followed_and_one_under_it_is_not() {
+    let t2 = tx(
+        &txid(2),
+        101,
+        &[(&txid(1), 0, &addr(2), BTC)],
+        &[(&addr(3), BTC - 101_000), (&addr(4), 100_000)],
+    );
+    let p = MemoryBitcoin::new([victim_payment(), t2]);
+    for (min, below) in [(99_999, 0), (100_000, 0), (100_001, 100_000)] {
+        let r = run(
+            &p,
+            Seed::Output {
+                txid: txid(1),
+                vout: 0,
+            },
+            TraceConfig {
+                min_amount: Some(min),
+                ..forward()
+            },
+        )
+        .await;
+        assert_eq!(r.stats.below_threshold, below, "minimum {min}");
+        let led = r.leads.iter().any(|l| l.address == Some(addr(4)));
+        assert_eq!(led, below == 0, "minimum {min}");
+    }
+}
+
 #[tokio::test]
 async fn small_branches_are_listed_with_their_coins() {
     let t2 = tx(
@@ -2696,7 +2725,7 @@ async fn listed_persons_deposit_swept_by_a_service_is_an_endpoint() {
     assert!(r.labels_seen.iter().any(|s| s.address == addr(9)));
 }
 
-/// Three traced coins spent together (found by review): each output's share was rounded per
+/// Three traced coins spent together: each output's share was once rounded per
 /// coin with the remainder on the largest output, so an unspent output could be credited a
 /// few sats more than it holds while its amount stayed a fact. Shares are now taken of the
 /// total traced into the transaction (TRACING.md §5): all of it traced, exactly the outputs.

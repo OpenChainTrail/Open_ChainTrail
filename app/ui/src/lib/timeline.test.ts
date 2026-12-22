@@ -49,7 +49,7 @@ const traces: [string, Trace][] = [
 ];
 
 describe("timeline", () => {
-  it.each(traces.filter(([, t]) => t.direction === "backward"))("%s: the end lane is the lead's own point, never the start (audit LU-7)", (_, t) => {
+  it.each(traces.filter(([, t]) => t.direction === "backward"))("%s: the end lane is the lead's own point, never the start", (_, t) => {
     t.leads.forEach((_, i) => {
       const tl = timelineLayout(t, i, 700)!;
       const lead = nodeForLead(t, i)!;

@@ -6,8 +6,14 @@ One line for each document: read it if the question on the right is yours. The p
 **Using and trusting the app**
 - [TRACING_SUMMARY.md](TRACING_SUMMARY.md): read this if you want to know in plain words what a trace states
   as fact, what it infers and how sure it is.
-- [TRACING.md](TRACING.md): read this if you need the exact rules, thresholds, confidence levels and the
-  measured error rates (it opens with an "In short" map).
+- [INSTALL.md](INSTALL.md): read this if you want to check a download further, use the free keys, run ChainTrail in
+  your browser or on the command line, or build it.
+- [TRACING.md](TRACING.md): read this if you need the rules, the confidence levels and every threshold in one table
+  (it opens with an "In short" map). Three parts have a page of their own:
+  - [tracing/EXACT_RULES_BITCOIN.md](tracing/EXACT_RULES_BITCOIN.md): a Bitcoin trace step by step, exact enough to
+    recompute a report.
+  - [tracing/EXACT_RULES_ACCOUNTS.md](tracing/EXACT_RULES_ACCOUNTS.md): the same for Ethereum, its rollups and Tron.
+  - [tracing/ERROR_RATES.md](tracing/ERROR_RATES.md): how often each measured decision was wrong.
 - [DATA_SOURCES.md](DATA_SOURCES.md): read this if you want to know which free services the app asks and what
   their limits are.
 - [../PRIVACY.md](../PRIVACY.md): read this if you want to know what is sent where.
@@ -22,10 +28,10 @@ One line for each document: read it if the question on the right is yours. The p
   decision, with an index and the status of each.
 
 **Where the project stands**
-- [ROADMAP.md](ROADMAP.md): read this if you want to know what is done and what is next (it opens with a short
-  summary).
-- [../CHANGELOG.md](../CHANGELOG.md): read this if you want to know what changed for users (it opens with a
-  short summary).
+- [ROADMAP.md](ROADMAP.md): read this if you want to know what is still open.
+- [ROADMAP_DONE.md](ROADMAP_DONE.md): read this if you want the record of every finished item, by phase.
+- [../CHANGELOG.md](../CHANGELOG.md): read this if you want to know what changed for users, one line each.
+- [changes/0.6-unreleased-detail.md](changes/0.6-unreleased-detail.md): the same changes since 0.5.0 in full.
 - [LABEL_SOURCES.md](LABEL_SOURCES.md): read this if you want the register of every label source looked at.
 - [LEGAL_REVIEW.md](LEGAL_REVIEW.md): read this if you care about data terms, label licences and wording.
 - [UX_AUDIT.md](UX_AUDIT.md): read this if you want to know which parts of the owner's UX specification were

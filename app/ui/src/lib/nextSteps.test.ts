@@ -14,7 +14,7 @@ import tronSdny from "../../fixtures/tron_trace_sdny.json";
 import { type MLead, type Trace, fromAccount, fromBtc } from "./model";
 import { formatUtc } from "./format";
 import { serviceTransfers } from "./routeTable";
-import { partialNotes } from "./export";
+import { limitNotes, partialNotes } from "./export";
 import { historyLimit, stopReasonText } from "./meaning";
 import {
   THROUGH_SERVICE_TEXT,
@@ -72,7 +72,7 @@ describe("what you can do now", () => {
     }
   });
 
-  it("Bitcoin backward: the service is given its payout, never the coin's own transaction (review rerun M1)", () => {
+  it("Bitcoin backward: the service is given its payout, never the coin's own transaction", () => {
     const t = btc(btcBackward);
     const l = t.leads[0]!;
     const n = nextSteps(t, l);
@@ -126,7 +126,7 @@ describe("what you can do now", () => {
     expect(offersLookPast(t, busy)).toBe(false);
     expect(nextSteps(t, busy).steps.join(" ")).not.toContain("one step past the sweep");
     // Nor on Bitcoin (ADR-0077): a hot wallet's next payment is the service's own, never a sweep
-    // of this deposit (an outside review saw it reported as reaching Bittrex).
+    // of this deposit (it was once reported as reaching Bittrex).
     const b = btc(btcForward);
     const btcBusy: Claim = { kind: "inference", heuristic: "service.busy_address", confidence: "high", evidence: [] };
     expect(offersLookPast(b, lead(b.leads[0]!, { kind: { kind: "endpoint" }, category: null, claim: btcBusy }))).toBe(false);
@@ -153,7 +153,7 @@ describe("what you can do now", () => {
     expect(offersLookPast({ ...t, direction: "backward" }, deposit)).toBe(false);
   });
 
-  it("a wallet with more movements than the trace reads is a limit, never a data error to retry (review 5)", () => {
+  it("a wallet with more movements than the trace reads is a limit, never a data error to retry", () => {
     const t = account(ethExchange);
     const stop = { reason: "error" as const, detail: "the address has more than 2000 movements of USDT; raise the history limit" };
     const l = lead(t.leads[0]!, { kind: { kind: "unexplored", stop } });
@@ -170,9 +170,11 @@ describe("what you can do now", () => {
     expect(r.reached).toBe(false);
     expect(r.text).toContain("too busy");
     expect(r.text).not.toContain("retry");
-    const notes = partialNotes({ ...t.source.view, report: { ...(t.source.view as AccountTraceView).report, leads: (t.source.view as AccountTraceView).report.leads.map((x, i) => (i === 0 ? { ...x, kind: { kind: "unexplored", stop } } : x)) } } as AccountTraceView);
-    expect(notes.join(" ")).toContain("more movements than this trace reads");
-    expect(notes.join(" ")).not.toContain("data errors");
+    const busyView = { ...t.source.view, report: { ...(t.source.view as AccountTraceView).report, leads: (t.source.view as AccountTraceView).report.leads.map((x, i) => (i === 0 ? { ...x, kind: { kind: "unexplored", stop } } : x)) } } as AccountTraceView;
+    // Not a partial result, so it is kept and reopened as any other: tracing again would give the same.
+    expect(partialNotes(busyView)).toEqual([]);
+    expect(limitNotes(busyView).join(" ")).toContain("more movements than this trace reads");
+    expect(limitNotes(busyView).join(" ")).not.toMatch(/INCOMPLETE|PARTIAL|data error/);
   });
 
   it("an end no label names offers an explorer's page and a label from your own withdrawal (ADR-0086)", () => {

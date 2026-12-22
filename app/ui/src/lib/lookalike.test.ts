@@ -75,8 +75,8 @@ describe("look-alike addresses (ADR-0059)", () => {
 
   it("marks both addresses of a pair on an address page", () => {
     const marks = lookalikeMarks([found]);
-    expect(marks.get(COPY)).toBe(`Looks like ${REAL}`);
-    expect(marks.get(REAL)).toBe(`Looks like ${COPY}`);
+    expect(marks.get(COPY)?.title).toBe(`Looks like ${REAL}`);
+    expect(marks.get(REAL)).toEqual({ tag: "came first", title: `The earlier address; ${COPY} looks like it` });
     expect(lookalikeMarks(undefined).size).toBe(0);
     const own = lookalikeMarks([{ ...found, like_is_wallet: true, like: WALLET }]);
     expect([...own.keys()]).toEqual([COPY]);

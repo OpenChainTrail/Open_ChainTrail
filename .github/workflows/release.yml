@@ -55,7 +55,7 @@ jobs:
       # of short real traces, and current error rates. The owner decided (ADR-0034 point 3) that
       # nothing is released without both. Both exist since 2026-12-10 (ADR-0035): the short-trace
       # set runs in the accuracy gate, and the error rates are recomputed by CI. This step refuses
-      # a release if the live short-trace test or the TRACING.md section is removed or moved
+      # a release if the live short-trace test or the ERROR_RATES.md section is removed or moved
       # without changing the check.
       - name: Every part of the ADR-0015 gate exists
         run: |
@@ -64,8 +64,8 @@ jobs:
             echo "::error::The live check of the short-trace set is missing (crates/ct-verify/tests/short_traces_live.rs; ADR-0015 point 4, ADR-0035): no release without it."
             missing=1
           fi
-          if ! grep -q '^## Measured error rates' docs/TRACING.md; then
-            echo "::error::The heuristics' and label data's error rates are missing (ADR-0015 points 2 and 4, ADR-0035; no '## Measured error rates' in docs/TRACING.md): no release without them."
+          if ! grep -q '^## Measured error rates' docs/tracing/ERROR_RATES.md; then
+            echo "::error::The heuristics' and label data's error rates are missing (ADR-0015 points 2 and 4, ADR-0035; no '## Measured error rates' in docs/tracing/ERROR_RATES.md): no release without them."
             missing=1
           fi
           exit "$missing"
@@ -84,10 +84,19 @@ jobs:
           }
           ci=$(passed ci.yml '&event=push')
           accuracy=$(passed accuracy-gate.yml)
+          # The macOS tests are skipped on pull requests (ADR-0108), so the job itself is asked for:
+          # a run where it was skipped does not count, whatever the run's own result.
+          mac=
+          if [ -n "$ci" ]; then
+            mac=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${ci##*/}/jobs?per_page=100" \
+              --jq '.jobs[] | select(.name == "fmt, clippy, test (macos-latest)" and .conclusion == "success") | .html_url')
+            [ -n "$mac" ] || echo "::error::The macOS tests did not pass in $ci: re-run them before releasing."
+          fi
           [ -n "$ci" ] || echo "::error::CI has not passed on $GITHUB_SHA: wait for it (or re-run it) before releasing."
           [ -n "$accuracy" ] || echo "::error::The Accuracy gate has not passed on $GITHUB_SHA: run it from the Actions tab on this commit (about six hours), then run this workflow again."
-          [ -n "$ci" ] && [ -n "$accuracy" ] || exit 1
+          [ -n "$ci" ] && [ -n "$mac" ] && [ -n "$accuracy" ] || exit 1
           echo "CI: $ci"
+          echo "macOS tests: $mac"
           echo "Accuracy gate: $accuracy"
           echo "ci=$ci" >> "$GITHUB_OUTPUT"
           echo "accuracy=$accuracy" >> "$GITHUB_OUTPUT"
@@ -421,7 +430,7 @@ jobs:
             Arbitrum, OP Mainnet, Base and Tron, replayed offline in CI and every fact checked
             live in the same run as above. Facts only: the labels they show are their sources'
             statements, not checked for correctness.
-          - The error rates in TRACING.md ("Measured error rates") computed from their committed
+          - The error rates in docs/tracing/ERROR_RATES.md computed from their committed
             cases with the heuristics shipped; decisions without independent ground truth say
             "not measured".
 

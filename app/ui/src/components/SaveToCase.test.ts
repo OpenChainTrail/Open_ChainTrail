@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import type { CaseFile, CaseSummary } from "../api/types";
 import { NEW, saveTraceInCase } from "./SaveToCase";
 
-it("makes a new case once, even when adding the trace fails and Save is pressed again (audit UI-5)", async () => {
+it("makes a new case once, even when adding the trace fails and Save is pressed again", async () => {
   const file = { id: "c1", title: "Case", created_at: 1, updated_at: 1, traces: [], annotations: [], findings: [] } as unknown as CaseFile;
   let creates = 0;
   let adds = 0;

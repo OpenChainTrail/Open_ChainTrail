@@ -10,13 +10,15 @@ import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 
 import { onThemeChange } from "../lib/theme";
 import { CAMERA_MAX_ZOOM, CAMERA_MIN_ZOOM, type Camera, cameraOf, panFor } from "../lib/camera";
 import cytoscape, { type Core, type EdgeSingular, type Position } from "cytoscape";
-import { CAPTION_UNITS, type Display, type Palette, captionsShown, graphStyle, isGroupId, labelWidth } from "../lib/graph";
-import { MIN_READABLE_ZOOM, PAD, REFERENCE_CANVAS, type PlacedCaption, type Positions, SMALL_GRAPH_NODES, USUAL, layoutToFit, placeCaptions } from "../lib/graphFit";
+import { type Display, type Lean, type Palette, captionsShown, graphStyle, isGroupId, leanEdge } from "../lib/graph";
+import { type FitNode, MIN_READABLE_ZOOM, PAD, NARROW_CANVAS, REFERENCE_CANVAS, type PlacedCaption, type Positions, SMALL_GRAPH_NODES, STEEP_LABEL_RAD, type Tilted, USUAL, amountOn, fitsReadable, layoutToFit, lineNeeds, maxFitZoom, placeCaptions, pointBox, tiltedMeet, untilted } from "../lib/graphFit";
 import { graphKey } from "../lib/shortcuts";
 import type { NodeStyleKey } from "../lib/meaning";
 import { NODE_STYLES } from "../lib/meaning";
 import { MARK_COLOURS, MARK_WORDS, type MarkColour, type Pins } from "../lib/workspace";
+import type { MenuItem, PointAction } from "../lib/pointMenu";
 import { Minimap } from "./Minimap";
+import { FollowMarks, type PointActions, PointBar } from "./PointBar";
 import { type LayoutRequest, type LayoutResult, isLatestLayout, nextLayout, supersedeLayouts } from "./layoutWork";
 
 /** Where a drawn point is in the window (its centre), or null where it is not drawn. */
@@ -47,22 +49,16 @@ export interface GraphControls {
   placeOf: (id: string) => { x: number; y: number } | null;
 }
 
-/** A point's caption and an amount are drawn at this size in the graph's own units (lib/graph.ts). */
-const CAPTION_PX = CAPTION_UNITS;
-/* The views the app works out (opening, a lead chosen, F) keep captions between 11 and 14 px
- * on screen (review 5, M4: they ranged from 9.6 to 20.8 px; ADR-0067). Below the lower bound a
+/* The views the app works out (opening, a lead chosen, F) keep captions between 12 and 14 px on
+ * screen, 16 in a graph of a few points (before: from 9.6 to 20.8 px; ADR-0067). Below the lower bound a
  * view of a larger graph shows less of it instead; a small one (`SMALL_GRAPH_NODES`), and "Fit",
  * show it whole, the captions that matter most drawn over it at a readable size
  * (`placeCaptions` in lib/graphFit.ts) and any other where the pointer is (ADR-0089). */
-/** Small graphs fill the canvas up to this zoom; above it, captions would outgrow the page's text. */
-const MAX_FIT_ZOOM = 14 / CAPTION_PX;
 /** "Fit" shows even the largest graph whole (as an overview: labels are not readable). */
 const MIN_OVERVIEW_ZOOM = CAMERA_MIN_ZOOM;
 /** Above this many nodes the view is not adjusted to avoid cutting nodes (cost). */
 const UNCUT_MAX_NODES = 1500;
 const MOVE_MS = 350;
-/** Edge amounts on lines steeper than this (30°) are drawn level. */
-const STEEP_LABEL_RAD = Math.PI / 6;
 /** `?debug=1`: the graph is exposed for tests and layout decisions are logged. */
 const DEBUG = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("debug");
 
@@ -75,19 +71,83 @@ function layOut(cy: Core) {
     const ring = 2 * (n.numericStyle("outline-width") > 0 ? n.numericStyle("outline-width") + n.numericStyle("outline-offset") : 0);
     return { id: n.id(), size: Math.max(n.outerWidth(), n.outerHeight()) + ring, w: d.w, h: d.h };
   });
-  const edges = cy.edges().map((e) => {
-    const turn: unknown = e.data("turn");
-    return {
-      id: e.id(),
-      source: e.source().id(),
-      target: e.target().id(),
-      // Heavier flows pull straighter, so the main trail reads as a line.
-      weight: Number(e.data("weight") ?? 1),
-      label: e.style("label") || e.style("source-label") || e.style("target-label") ? String(e.data("label") ?? "") : "",
-      ...(typeof turn === "number" ? { turn } : {}),
-    };
+  const edges = () =>
+    cy.edges().map((e) => {
+      const turn: unknown = e.data("turn");
+      return {
+        id: e.id(),
+        source: e.source().id(),
+        target: e.target().id(),
+        // Heavier flows pull straighter, so the main trail reads as a line.
+        weight: Number(e.data("weight") ?? 1),
+        label: e.style("label") || e.style("source-label") || e.style("target-label") ? String(e.data("label") ?? "") : "",
+        labelDy: Number(e.data("labelDy") ?? -8),
+        ...(typeof turn === "number" ? { turn } : {}),
+      };
+    });
+  // Every word on every line where that is read whole, else fewer of them, never smaller ones.
+  // A graph small enough for a narrower window's canvas is laid out for that one.
+  for (const [canvas, lean, over] of [
+    [NARROW_CANVAS, 0, false],
+    [REFERENCE_CANVAS, 0, false],
+    [REFERENCE_CANVAS, 1, false],
+    [REFERENCE_CANVAS, 2, false],
+    [REFERENCE_CANVAS, 2, true],
+  ] as const) {
+    if (canvas === NARROW_CANVAS && nodes.length > SMALL_GRAPH_NODES) continue;
+    wordEdges(cy, lean);
+    const at = layoutToFit(nodes, edges(), canvas, over || nodes.length > SMALL_GRAPH_NODES);
+    if (!(lean === 2 && over) && nodes.length <= SMALL_GRAPH_NODES && !fitsReadable(nodes, at, canvas)) continue;
+    moveTo(cy, at);
+    if (lean === 2) wordEdges(cy, lean, roomy(cy, nodes, at));
+    return;
+  }
+}
+
+/** The lines with room for the amount all the same, where the others had to go without: clear of
+ * every point, every caption and the other amounts; a comb's lines all together, as they share its turn. */
+function roomy(cy: Core, nodes: readonly FitNode[], at: Positions): Set<string> {
+  const of = new Map(nodes.map((n) => [n.id, n]));
+  const taken = nodes.flatMap((n) => {
+    const [p, all] = [at.get(n.id)!, pointBox(n, at.get(n.id)!)];
+    const under = p.y + n.size / 2;
+    return [{ x1: p.x - n.size / 2, x2: p.x + n.size / 2, y1: all.y1, y2: under }, { ...all, y1: under }].map(untilted);
   });
-  moveTo(cy, layoutToFit(nodes, edges));
+  const out = new Set<string>();
+  const combs = new Map<string, EdgeSingular[]>();
+  cy.edges().forEach((e) => {
+    if (e.isLoop() || !at.has(e.source().id()) || !at.has(e.target().id())) return;
+    if (e.data("turn") === undefined) return;
+    const shared = e.hasClass("fan-in") ? `in:${e.target().id()}` : `out:${e.source().id()}`;
+    (combs.get(shared) ?? combs.set(shared, []).get(shared)!).push(e);
+  });
+  const long = (e: EdgeSingular) => {
+    const [s, t] = [e.source().id(), e.target().id()];
+    const { label, turn } = leanEdge(e.data(), 1);
+    return at.get(t)!.x - at.get(s)!.x >= lineNeeds({ id: e.id(), source: s, target: t, weight: 1, label, ...(turn === undefined ? {} : { turn }) }, of.get(s)!, of.get(t)!, false, 0);
+  };
+  for (const lines of combs.values()) if (lines.every(long)) for (const e of lines) out.add(e.id());
+  cy.edges().forEach((e) => {
+    const [a, b] = [at.get(e.source().id()), at.get(e.target().id())];
+    if (e.isLoop() || e.data("turn") !== undefined || !a || !b) return;
+    const { label, labelDy } = leanEdge(e.data(), 1);
+    const amount = amountOn(label, labelDy, a, b);
+    if (taken.some((o) => tiltedMeet(amount, o, 2))) return;
+    taken.push(amount);
+    out.add(e.id());
+  });
+  return out;
+}
+
+/** The lines' words at a leanness (lib/graph.ts), kept for lines drawn later. */
+function wordEdges(cy: Core, lean: Lean, amounts: ReadonlySet<string> = new Set()) {
+  cy.scratch("_lean", { lean, amounts });
+  cy.batch(() => {
+    cy.edges().forEach((e) => {
+      const d = leanEdge(e.data(), amounts.has(e.id()) ? 1 : lean);
+      if (d) e.data(d);
+    });
+  });
 }
 
 function moveTo(cy: Core, at: Positions) {
@@ -97,6 +157,16 @@ function moveTo(cy: Core, at: Positions) {
       if (p) n.position({ x: p.x, y: p.y });
     });
   });
+}
+
+/** Measures the captions of these points again. Cytoscape keeps the size of a caption that got a
+ * line more (a branch hidden: "+… hidden by you") until long after it is drawn, and cuts the new
+ * line at the old size. */
+function measureAgain(cy: Core, points: cytoscape.NodeCollection) {
+  if (points.empty()) return;
+  const r = (cy as unknown as { renderer: () => { recalculateRenderedStyle?: (els: cytoscape.NodeCollection, cached: boolean) => void } }).renderer();
+  r.recalculateRenderedStyle?.(points, false);
+  (points as unknown as { dirtyBoundingBoxCache?: () => void }).dirtyBoundingBoxCache?.();
 }
 
 /** How far past the points and captions of a small graph a curved line may reach: less than the
@@ -153,13 +223,19 @@ const legendBox = (h: number) => ({ x1: 0, y1: h - PAD.bottom, x2: 116, y2: h })
 let measuring: CanvasRenderingContext2D | null = null;
 
 /** The captions of the points that matter most, where they are clear of each other: what is
- * chosen, the start, the main route, then the ends and the other points, the largest first. */
+ * chosen, the start, the points a label names (warnings first), the main route, then the ends and
+ * the other points, the largest first. */
 function namedPoints(cy: Core): Named[] {
   measuring ??= document.createElement("canvas").getContext("2d");
   if (!measuring) return [];
   measuring.font = `${NAMED_PX}px "Atkinson Hyperlegible Next", system-ui, sans-serif`;
   const ctx = measuring;
-  const rank = (n: cytoscape.NodeSingular) => (n.selected() ? 0 : n.hasClass("seed") ? 1 : n.hasClass("path") ? 2 : n.hasClass("lead") ? 3 : 4);
+  const rank = (n: cytoscape.NodeSingular) => {
+    if (n.selected()) return 0;
+    if (n.hasClass("seed")) return 1;
+    const named = Number(n.data("named") ?? 0);
+    return named > 0 ? 4 - named : n.hasClass("path") ? 4 : n.hasClass("lead") ? 5 : 6;
+  };
   const w = cy.width();
   const h = cy.height();
   const visible: cytoscape.NodeSingular[] = [];
@@ -173,18 +249,36 @@ function namedPoints(cy: Core): Named[] {
     const ry = n.renderedOuterHeight() / 2;
     return { id: n.id(), box: { x1: p.x - rx, x2: p.x + rx, y1: p.y - ry, y2: p.y + ry } };
   });
-  const lines = new Map<string, string[]>();
-  const items = [...visible]
+  const ranked = [...visible]
     .sort((a, b) => rank(a) - rank(b) || Number(b.data("size") ?? 0) - Number(a.data("size") ?? 0))
-    .slice(0, NAMED_MOST)
-    .map((n) => {
+    .slice(0, NAMED_MOST);
+  const place = (wrap: boolean): Named[] => {
+    const lines = new Map<string, string[]>();
+    const items = ranked.map((n) => {
       const text = String(n.data("short") ?? n.data("label") ?? "").split("\n");
+      // "Likely service" over its address: narrower, a line more.
+      const id = wrap && !n.hasClass("seed") ? / (\S+…\S+)$/.exec(text[0]!) : null;
+      if (id) text.splice(0, 1, text[0]!.slice(0, id.index), id[1]!);
+      const whole = id ? 2 : 1;
       lines.set(n.id(), text);
       const p = n.renderedPosition();
-      const wide = Math.max(...text.map((l) => ctx.measureText(l).width));
-      return { id: n.id(), x: p.x, y: p.y, r: n.renderedOuterHeight() / 2, w: Math.min(NAMED_WIDEST, Math.ceil(wide)) + 8, h: text.length * NAMED_LINE + 2 };
+      const size = (ls: string[]) => ({ w: Math.min(NAMED_WIDEST, Math.ceil(Math.max(...ls.map((l) => ctx.measureText(l).width)))) + 8, h: ls.length * NAMED_LINE + 2 });
+      return { id: n.id(), x: p.x, y: p.y, r: n.renderedOuterHeight() / 2, ...(n.hasClass("seed") ? { start: true } : rank(n) >= 5 ? { plain: true } : {}), ...size(text), ...(text.length > whole ? { less: size(text.slice(0, whole)) } : {}) };
     });
-  return placeCaptions(items, points, { width: w, height: h }, [legendBox(h)]).map((p) => ({ ...p, lines: lines.get(p.id)! }));
+    return placeCaptions(items, points, { width: w, height: h }, [legendBox(h)]).map((p) => {
+      const text = lines.get(p.id)!;
+      return { ...p, lines: p.less ? text.slice(0, -1) : text };
+    });
+  };
+  const usual = place(false);
+  // A name without its amount counts half.
+  const shown = (v: Named[]) => v.reduce((k, n) => k + (n.less ? 1 : 2), 0);
+  if (shown(usual) === 2 * ranked.length) return usual;
+  // A name or an amount with no place: narrower captions, where they leave more in the picture.
+  const narrow = place(true);
+  // A name more is not worth two amounts less.
+  const more = shown(narrow) - shown(usual);
+  return more > 0 || (more === 0 && narrow.length > usual.length) ? narrow : usual;
 }
 /** Their size on screen (the styles' `--text-xs`), the height of a line and the widest one. */
 const NAMED_PX = 13;
@@ -200,7 +294,7 @@ export type OpeningFit = "whole" | "main" | "end";
 /** A graph small enough to be shown whole on any canvas, its start and its ends never cut off. */
 const isSmall = (cy: Core) => cy.nodes().length <= SMALL_GRAPH_NODES;
 
-/** The opening view (review 5, M4). The whole graph, captions included, with a margin, if it is
+/** The opening view. The whole graph, captions included, with a margin, if it is
  * small or if that keeps them readable; else the start and the main route at a readable size; and if
  * even that is longer than the canvas, the start with as much of the route as fits. */
 function openingView(cy: Core): OpeningFit {
@@ -232,7 +326,7 @@ function openingView(cy: Core): OpeningFit {
   const fromLeft = (sb.x1 + sb.x2) / 2 <= (mb.x1 + mb.x2) / 2;
   cy.stop(true);
   // (ADR-0082 let the whole main route open a little smaller, captions at 10 px; ADR-0089 keeps
-  // every worked-out view at 11 px or more, so a route that long opens from its end.)
+  // every worked-out view at 12 px or more, so a route that long opens from its end.)
   // From the end: the answer sits at the edge the route ends at (the right going forward, the
   // left going back), the route reaching back across the canvas towards the start.
   const zoom = MIN_READABLE_ZOOM;
@@ -270,7 +364,7 @@ function view(cy: Core, eles: Eles, focus: Eles | null, animate: boolean, overvi
     if (fitOf(points) >= MIN_READABLE_ZOOM) bb = points;
   }
   const fitZoom = fitOf(bb);
-  const zoom = Math.max(overview ? MIN_OVERVIEW_ZOOM : MIN_READABLE_ZOOM, Math.min(MAX_FIT_ZOOM, fitZoom));
+  const zoom = Math.max(overview ? MIN_OVERVIEW_ZOOM : MIN_READABLE_ZOOM, Math.min(maxFitZoom(cy.nodes().length), fitZoom));
   let cx = bb.x1 + bb.w / 2;
   let cy_ = bb.y1 + bb.h / 2;
   if (zoom > fitZoom && focus && focus.nonempty()) {
@@ -393,22 +487,22 @@ function routeAroundNodes(cy: Core) {
     bodies.add(grow(n.boundingBox({ includeLabels: true, includeOverlays: false }), 8), n.id());
     labels.set(n.id(), grow(n.boundingBox({ includeNodes: false, includeLabels: true, includeOverlays: false }), 4));
   });
-  const placed = new Grid<null>();
+  const placed = new Grid<Tilted>();
 
   /** Where the edge's amount would be drawn (rotated with the line, lifted above it). */
-  const labelBox = (e: EdgeSingular, ctrl: Position | null): Box | null => {
+  const labelBox = (e: EdgeSingular, ctrl: Position | null): Tilted | null => {
     const label = String(e.data("label") ?? "");
     if (!label || !e.style("label")) return null;
     const s = e.source().position();
     const t = e.target().position();
-    const mid = ctrl ? { x: (s.x + 2 * ctrl.x + t.x) / 4, y: (s.y + 2 * ctrl.y + t.y) / 4 } : { x: (s.x + t.x) / 2, y: (s.y + t.y) / 2 };
-    const a = e.hasClass("flat") ? 0 : Math.atan2(t.y - s.y, t.x - s.x);
-    const w = labelWidth(label);
-    const h = 18;
-    const hw = (w * Math.abs(Math.cos(a)) + h * Math.abs(Math.sin(a))) / 2;
-    const hh = (w * Math.abs(Math.sin(a)) + h * Math.abs(Math.cos(a))) / 2;
-    const cy_ = mid.y + Number(e.data("labelDy") ?? -8);
-    return { x1: mid.x - hw, x2: mid.x + hw, y1: cy_ - hh, y2: cy_ + hh };
+    const mid = ctrl ? { x: (s.x + 2 * ctrl.x + t.x) / 4, y: (s.y + 2 * ctrl.y + t.y) / 4 } : undefined;
+    return amountOn(label, Number(e.data("labelDy") ?? -8), s, t, mid);
+  };
+  /** The upright box round it, for the grid. */
+  const round = (l: Tilted): Box => {
+    const hw = l.hw * Math.abs(Math.cos(l.a)) + l.hh * Math.abs(Math.sin(l.a));
+    const hh = l.hw * Math.abs(Math.sin(l.a)) + l.hh * Math.abs(Math.cos(l.a));
+    return { x1: l.x - hw, x2: l.x + hw, y1: l.y - hh, y2: l.y + hh };
   };
 
   /** How badly a route collides: the amount over a node or another amount counts most, then
@@ -421,10 +515,12 @@ function routeAroundNodes(cy: Core) {
     const lb = labelBox(e, ctrl);
     let c = 0;
     if (lb) {
-      c += 20 * bodies.within(lb).filter((b) => !own.includes(b.item)).length;
-      c += 20 * placed.within(lb).length;
+      // Beside another point's caption is no collision: the room kept around it is for lines.
+      const near = round(lb);
+      c += 20 * bodies.within(near).filter((b) => !own.includes(b.item) && tiltedMeet(lb, untilted(grow(b.box, -6)))).length;
+      c += 20 * placed.within(near).filter((b) => tiltedMeet(lb, b.item)).length;
       // Nor on the labels of its own two nodes (a short line from a labelled start node).
-      c += 20 * ownLabels.filter((b) => overlaps(lb, b)).length;
+      c += 20 * ownLabels.filter((b) => tiltedMeet(lb, untilted(grow(b, -2)))).length;
     }
     for (let k = 3; k <= 57 && c < limit; k++) {
       const u = k / 60;
@@ -437,6 +533,8 @@ function routeAroundNodes(cy: Core) {
       // An edge may touch its own nodes, but not run through their labels.
       if (ownLabels.some((b) => inside(p, b))) c += 1;
       if (bodies.at(p).some((b) => !own.includes(b.item) && inside(p, b.box))) c += 1;
+      // Nor through an amount that has its place.
+      if (placed.at(p).some((b) => tiltedMeet(b.item, { ...p, hw: 0, hh: 0, a: 0 }))) c += 1;
     }
     return c;
   };
@@ -464,7 +562,7 @@ function routeAroundNodes(cy: Core) {
   edges.forEach((e) => {
     if (e.isLoop() || e.hasClass("fan-in") || e.hasClass("fan-out")) {
       const b = e.boundingBox({ includeNodes: false, includeEdges: false, includeLabels: true, includeOverlays: false });
-      if (b.w > 1 && b.h > 1) placed.add(b, null);
+      if (b.w > 1 && b.h > 1) placed.add(b, untilted(b));
     }
   });
   edges.forEach((e) => {
@@ -501,7 +599,7 @@ function routeAroundNodes(cy: Core) {
       if (ctrl) e.style({ "curve-style": "unbundled-bezier", "control-point-distances": bend, "control-point-weights": 0.5 });
     }
     const lb = labelBox(e, ctrl);
-    if (lb) placed.add(lb, null);
+    if (lb) placed.add(round(lb), lb);
   });
 }
 
@@ -789,6 +887,7 @@ function Canvas({
   marks,
   pins,
   onPins,
+  point,
 }: {
   display: Display;
   /** Displayed ids on the selected lead's path. */
@@ -822,7 +921,10 @@ function Canvas({
   onCaptions?: (shown: boolean) => void;
   /** Open the menu of a drawn point (ADR-0073) at a place in the window: a right-click, or the
    * menu key or Shift+F10 on the selected point. */
-  onMenu?: (id: string, at: { x: number; y: number }) => void;
+  onMenu?: (id: string, at: { x: number; y: number }, on?: PointAction) => void;
+  /** What a point offers, for the bar on the one chosen or pointed at and the + on every one that
+   * can be followed further (components/PointBar.tsx): its menu's own actions. */
+  point?: { actions: (id: string) => PointActions; onAct: (id: string, item: MenuItem) => void; followable: readonly string[]; busy: ReadonlyMap<string, string>; forward: boolean; menuOpen: boolean };
   /** The investigator's marks, by drawn point. */
   marks?: Readonly<Record<string, MarkColour>>;
   /** Points kept where the person put them, by drawn point (ADR-0073). Read once. */
@@ -870,6 +972,14 @@ function Canvas({
   const [peek, setPeek] = useState<Peek | null>(null);
   const [named, setNamed] = useState<Named[]>([]);
   const peekFrame = useRef(0);
+  /** The point whose bar is shown because the pointer is on it (or on its bar or its +). */
+  const [pointed, setPointed] = useState<string | null>(null);
+  const pointTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** Shown after a moment on a point, and kept long enough to reach the bar from it. */
+  const pointAt = (id: string | null, now = false) => {
+    clearTimeout(pointTimer.current);
+    pointTimer.current = setTimeout(() => setPointed(id), now ? 0 : id ? 140 : 350);
+  };
   /** Show the caption of what is under the pointer, else of the selection (next frame). */
   const showPeek = (cy: Core) => {
     cancelAnimationFrame(peekFrame.current);
@@ -1012,6 +1122,7 @@ function Canvas({
     cy.on("destroy", () => {
       clearTimeout(settle);
       cancelAnimationFrame(peekFrame.current);
+      clearTimeout(pointTimer.current);
     });
     cy.on("mouseover", "edge", (e) => e.target.addClass("hover"));
     cy.on("mouseout", "edge", (e) => e.target.removeClass("hover"));
@@ -1020,6 +1131,10 @@ function Canvas({
       hovered.current = e.target.id();
       showPeek(cy);
     });
+    cy.on("mouseover", "node", (e) => pointAt(e.target.id()));
+    cy.on("mouseout", "node", () => pointAt(null));
+    cy.on("grab", "node", () => clearTimeout(pointTimer.current));
+    cy.on("drag", "node", () => pointAt(null, true));
     cy.on("mouseout", "node, edge", (e) => {
       if (hovered.current === e.target.id()) hovered.current = null;
       showPeek(cy);
@@ -1226,6 +1341,7 @@ function Canvas({
     const before = new Map(cy.nodes().map((n) => [n.id(), { ...n.position() }]));
     const want = new Map(display.elements.map((e) => [String(e.data.id), e]));
     let structure = false;
+    const reworded = new Set<string>();
     cy.batch(() => {
       cy.elements().forEach((el) => {
         if (!want.has(el.id())) {
@@ -1240,11 +1356,15 @@ function Canvas({
           structure = true;
         } else {
           const { id: _id, source: _s, target: _t, ...rest } = def.data;
+          if (el.isNode() && rest.label !== el.data("label")) reworded.add(id);
           el.data(rest);
           el.classes(def.classes ?? "");
         }
       }
     });
+    measureAgain(cy, cy.nodes().filter((n) => reworded.has(n.id())));
+    const words = cy.scratch("_lean") as { lean: Lean; amounts: ReadonlySet<string> } | undefined;
+    wordEdges(cy, words?.lean ?? 0, words?.amounts);
     const added = cy.nodes().filter((n) => !before.has(n.id()));
     const removed = [...before.keys()].filter((id) => cy.getElementById(id).empty()).length;
     const pins = () =>
@@ -1521,6 +1641,10 @@ function Canvas({
     setSaid(String(next.data("said") ?? next.data("label") ?? next.id()).replace(/\n/g, ", ") + (mark ? `, marked ${MARK_WORDS[mark].toLowerCase()} by you` : ""));
   };
 
+  // The bar's point: the one under the pointer, else the one chosen.
+  const drawnNode = (id: string | null) => (id !== null && display.elements.some((e) => e.group === "nodes" && e.data.id === id) ? id : null);
+  const barId = drawnNode(pointed) ?? drawnNode(selected?.type === "node" ? selected.id : null);
+  const out = point?.forward === false ? -1 : 1;
   return (
     <>
       <div
@@ -1529,9 +1653,13 @@ function Canvas({
         role="application"
         tabIndex={0}
         aria-roledescription="trace graph"
-        aria-label="Trace graph. Arrow keys move between addresses: right follows the funds onward, left goes back towards the start, up and down move within a column. Escape clears the selection. F brings the selection into view, or the whole graph when nothing is selected. R lays the graph out again. The menu key or Shift+F10 opens the selected point's menu."
+        aria-label="Trace graph. Arrow keys move between addresses: right follows the funds onward, left goes back towards the start, up and down move within a column. Escape clears the selection. F brings the selection into view, or the whole graph when nothing is selected. R lays the graph out again. Tab goes to what can be done with the selected point. The menu key or Shift+F10 opens its whole menu."
         onKeyDown={onKeyDown}
       />
+      {point && cyNow && barId !== null && (
+        <PointBar cy={cyNow} id={barId} out={out} actions={point.actions(barId)} onAct={point.onAct} onMenu={(id, at, on) => onMenu?.(id, at, on)} onPoint={(id) => pointAt(id, id !== null)} />
+      )}
+      {point && cyNow && <FollowMarks cy={cyNow} ids={point.followable} busy={point.busy} out={out} actions={point.actions} onAct={point.onAct} onPoint={(id) => pointAt(id)} />}
       <div className="sr-only" aria-live="polite">
         {said}
       </div>

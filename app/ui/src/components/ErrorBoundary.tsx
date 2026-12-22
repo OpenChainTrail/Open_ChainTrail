@@ -1,7 +1,7 @@
 // A part of the page that failed to draw (or whose code failed to load) shows its error in
 // place, instead of blanking the window: the top bar and the running-work strip stay usable.
 // The page says in plain words what failed and what to do; the program's own message, which
-// means nothing to most readers, is folded away for a bug report (review 5, security m4).
+// means nothing to most readers, is folded away for a bug report.
 
 import { Component, type ReactNode } from "react";
 

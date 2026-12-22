@@ -90,19 +90,22 @@ from their sources (Python 3.11 or newer for `tomllib`; PyYAML for `import_graph
 importers); `data/label-candidates` holds packs waiting for a person to read them.
 
 **`ct-service`** is `AppService`, one method per UI command. `views.rs` is the contract with the UI.
+Its commands sit by kind in `btc.rs`, `accounts.rs`, `case_commands.rs` and `label_commands.rs`.
 It also keeps case files (`cases.rs`, `cases/`), what each trace read (`evidence.rs`), "Verify facts"
 (`verify.rs`) and the settings with the users' keys (`settings.rs`, never sent to the UI or logs).
 
 **`ct-verify`** is the independent fact checker (ADR-0015) and the home of the accuracy tests. It
 re-reads every fact a trace used with its own request and parsing code, never the app's cache: Bitcoin
 by raw transaction hash, Merkle proof, header proof of work and both Esplora hosts agreeing (`btc/`);
-Ethereum, the rollups and Tron against a second operator (`account/`). Its tests hold:
+Ethereum, the rollups and Tron against a second operator (`account/`, the comparison in
+`account/check/`, a file per kind of fact). It may name nothing of the trace's readers but the HTTP
+client and its errors (`tools/check_code_shape.py`, run by CI). Its tests hold:
 - the **golden cases** checked live (`golden_live.rs`, `golden_account_live.rs`);
 - the **short-trace set** (`tests/short_traces/`): traces from sampled seeds, replayed offline in CI and
   checked live by the gate (ADR-0035 A);
 - the **blind reference implementations** (`tests/reference_btc*`, `tests/reference_account*`), written
   from TRACING.md alone and compared with the engine, each with a `DISAGREEMENTS.md`;
-- the **measured error rates** (`tests/error_rates/`), recomputed offline into TRACING.md and the app's
+- the **measured error rates** (`tests/error_rates/`), recomputed offline into [ERROR_RATES.md](tracing/ERROR_RATES.md) and the app's
   Accuracy page (ADR-0035 B).
 
 **`ct-cli`** is the `chaintrail` binary: `btc`, `eth`, `tron`, `arb`, `op`, `base` lookups, traces and

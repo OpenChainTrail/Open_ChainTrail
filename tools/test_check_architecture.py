@@ -31,6 +31,8 @@ class CheckArchitecture(unittest.TestCase):
         tabs = "<!-- tabs:standard -->Story, Graph and Route<!-- /tabs -->"
         self.write("docs/ARCHITECTURE.md", "**`ct-core`** **`ct-trace`** **`app/src-tauri`** **`app/ui`** " + tabs)
         self.write("CLAUDE.md", "the Standard level shows " + tabs + ".")
+        self.write("README.md", "# Front page\n")
+        self.write("docs/ROADMAP.md", "# Roadmap\n\n## Open (now)\n\n## Open (now)\n")
 
     def tearDown(self):
         shutil.rmtree(self.root)
@@ -87,6 +89,27 @@ class CheckArchitecture(unittest.TestCase):
         self.assertEqual(self.check("--write").returncode, 0)
         self.assertIn("<!-- tabs:standard-more -->River and 3D<!-- /tabs -->", self.read("CLAUDE.md"))
         self.assertEqual(self.check().returncode, 0)
+
+    def test_links_that_lead_somewhere_pass(self):
+        self.write("README.md", "[a](docs/ROADMAP.md#open-now) [b](docs/ROADMAP.md#open-now-1) [c](../../releases) "
+                   "[d](https://example.org/x.md) [e](docs) `[f](none.md)`\n```\n[g](none.md)\n```\n")
+        r = self.check()
+        self.assertEqual(r.returncode, 0, r.stdout)
+
+    def test_a_link_to_a_missing_file_or_heading_fails(self):
+        self.write("docs/tracing/PART.md", "[a](../ROADMAP.md#closed)\n[b](../GONE.md)\n[c](#nowhere)\n[d](../../../x.md)\n")
+        r = self.check()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("docs/tracing/PART.md: broken link ../ROADMAP.md#closed (no such heading)", r.stdout)
+        self.assertIn("broken link ../GONE.md (no such file)", r.stdout)
+        self.assertIn("broken link #nowhere (no such heading)", r.stdout)
+        self.assertIn("broken link ../../../x.md (outside the repository)", r.stdout)
+
+    def test_a_front_page_past_its_limit_fails(self):
+        self.write("README.md", "line\n" * 151)
+        r = self.check()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("README.md has 151 lines, at most 150", r.stdout)
 
 
 if __name__ == "__main__":

@@ -892,7 +892,7 @@ bitcoin = ["1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"]
     /// added over a copy (one with a built-in id replacing it) leaves the next copy untouched.
     #[test]
     fn a_groups_label_is_kept_once_for_all_its_addresses() {
-        // Memory (engineering review F4): the words of a group are not copied per address.
+        // Memory: the words of a group are not copied per address.
         let index = LabelIndex::parse_builtin().unwrap();
         let shared = index
             .by_address

@@ -10,7 +10,7 @@ import { CHAIN_NAMES } from "./assets";
 import { shortId } from "./format";
 import type { Trace } from "./model";
 import { type Task, tasks } from "./tasks";
-import { verdict, verifyLeftText, verifySpoken } from "./verification";
+import { laterCheck, verdict, verifyLeftText, verifySpoken } from "./verification";
 
 export interface FactCheck {
   /** What is checked: the trace's kept evidence (null: it has none to check). */
@@ -18,7 +18,7 @@ export interface FactCheck {
   verification: Verification | null;
   /** While it runs: when it started, its progress, the time left, whether only the answer's
    * facts are checked, and Stop. */
-  verifying: { started: number; answerOnly: boolean; progress: TraceProgress | null; left: string | null; stop: () => void } | null;
+  verifying: { started: number; answerOnly: boolean; progress: TraceProgress | null; left: string | null; stopping: boolean; stop: () => void } | null;
   /** How long a check takes, before it starts (null: not known). */
   plan: CheckPlanView | null;
   error: unknown;
@@ -88,20 +88,24 @@ export function useFactCheck(
   const follow = (t: Task<Verification>) => {
     const left = (p: TraceProgress | null) => (p ? verifyLeftText(p, Date.now() - t.started) : null);
     const first = t.progress();
-    setVerifying({ started: t.started, answerOnly: t.key === quickKeyOf(trace, target), progress: first, left: left(first), stop: t.stop });
+    const stop = () => {
+      t.stop();
+      setVerifying((v) => (v ? { ...v, stopping: true } : v));
+    };
+    setVerifying({ started: t.started, answerOnly: t.key === quickKeyOf(trace, target), progress: first, left: left(first), stopping: t.stopping(), stop });
     onRef.current.said?.("Checking the facts started.");
     // Held before `watch`, which tells the store's listeners (`join` below among them).
     const hold: { unwatch: () => void } = { unwatch: () => {} };
     const mark = () => hold.unwatch();
     watching.current = mark;
-    hold.unwatch = t.watch((p) => setVerifying((v) => (v ? { ...v, progress: p, left: left(p) } : v)));
+    hold.unwatch = t.watch((p) => setVerifying((v) => (v ? { ...v, progress: p, left: left(p), stopping: t.stopping() } : v)));
     // Only the page still showing this check takes its outcome.
     const mine = () => watching.current === mark;
     t.result.then(
       (v) => {
         if (!mine()) return;
         watching.current = null;
-        setVerification((now) => (v.scope === "answer" && now && now.scope !== "answer" ? now : v));
+        setVerification((now) => laterCheck(now, v));
         setVerifying(null);
         onRef.current.said?.(verifySpoken(v));
         onRef.current.verified?.(v);
@@ -177,8 +181,8 @@ export function useFactCheck(
       if (keptQuick && "value" in keptQuick) setVerification(keptQuick.value);
       live.current.join();
       // A trace of this app run checked on an earlier visit (a reload, its link opened
-      // again): the service keeps that check, so this page and every export say it (an outside
-      // review: a check lost to the PDF after a reload). A saved trace's are in its case's log.
+      // again): the service keeps that check, so this page and every export say it
+      // (before: a check lost to the PDF after a reload). A saved trace's are in its case's log.
       if (!watching.current && !keptQuick && targetRef.current && recallable(targetRef.current))
         void call("verify_recall", targetRef.current).then(
           (v) => {

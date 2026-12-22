@@ -667,7 +667,7 @@ mod tests {
     }
 
     /// The source that answered an address's facts is the one named, not the first provider
-    /// (audit LA-5: "Verify facts" must not check a fallback's answer against itself).
+    /// ("Verify facts" must not check a fallback's answer against itself).
     #[tokio::test]
     async fn account_sourced_names_the_source_that_answered() {
         let a = Address::parse(Chain::Tron, "TXFBqBbqJommqZf7BV8NNYzePh97UmJodJ").unwrap();

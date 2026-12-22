@@ -226,7 +226,7 @@ export function shortId(id: string, head = 8, tail = 6): string {
 
 /**
  * Short forms of ids drawn as labels: `shortId(id, head, tail)`, made longer only where two different ids under the
- * same `group` (the name drawn with them) would otherwise read the same (audit NUM-7). Keyed by `key`.
+ * same `group` (the name drawn with them) would otherwise read the same. Keyed by `key`.
  */
 export function distinctShortIds(items: { key: string; id: string; group?: string }[], head = 6, tail = 4): Map<string, string> {
   const len = new Map<string, number>(items.map((x) => [x.id, 0]));
@@ -295,10 +295,10 @@ export function formatElapsed(ms: number): string {
 export function csvCell(v: string | number | bigint | null | undefined): string {
   if (v === null || v === undefined) return "";
   let s = String(v);
-  // Text starting like a formula (=, +, -, @) would run in a spreadsheet: label data comes
+  // Text starting like a formula (=, +, -, @, also after spaces) would run in a spreadsheet: label data comes
   // from third parties, so it is made plain text.
   // A plain decimal number ("-0.000123") cannot run, so it stays a number.
-  if (typeof v === "string" && /^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = `'${s}`;
+  if (typeof v === "string" && /^[\s\u00a0]*[=+\-@]|^[\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = `'${s}`;
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 

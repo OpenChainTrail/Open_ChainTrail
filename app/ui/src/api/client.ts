@@ -208,7 +208,7 @@ export function startTrace<K extends TraceCommand>(
 }
 
 function mockReading(req: AccountTraceRequest, spent: number): Reading {
-  return { kind: "history", address: req.to, asset: req.token || NATIVE[req.chain].symbol, page: Math.floor(spent / 700) + 1 };
+  return { kind: "history", address: req.to, asset: req.token || NATIVE[req.chain].symbol, page: Math.floor(spent / 700) + 1, movements: Math.floor(spent / 700) * 200, most: 2000 };
 }
 
 /** Demo mode: the recorded answer, at once, or after `&delay=<ms>` in the address so that a

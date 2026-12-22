@@ -77,7 +77,7 @@ describe("a trace's workbook", () => {
       const book = readBack(sheets);
       expect([...book.keys()]).toEqual(["Report", "Leads", "Small branches", "Transfers", "Labels"]);
       // The report sheet says the report's answer and key figures in the report's words and
-      // order (review 5, m8); the prose is the PDF's and the HTML report's.
+      // order; the prose is the PDF's and the HTML report's.
       const shown = cellTexts(book.get("Report")!);
       const summary = summaryBlocks(doc.blocks);
       expect(summary.map((b) => b.kind)).toEqual(expect.arrayContaining(["cover", "stats", "callout", "bars"]));

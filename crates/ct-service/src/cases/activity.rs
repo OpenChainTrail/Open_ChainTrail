@@ -109,7 +109,7 @@ pub struct CaseActivityRequest {
     #[serde(default)]
     pub skip: Option<usize>,
     /// Only entries of this kind, about any subject (or the one given): one pass over the log
-    /// for what a case report needs of every saved trace (audit PERF-12).
+    /// for what a case report needs of every saved trace.
     #[serde(default)]
     pub kind: Option<ActivityKind>,
 }

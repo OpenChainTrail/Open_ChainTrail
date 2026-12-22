@@ -11,6 +11,7 @@ import { graphInline, renderPdf, renderPdfCounted } from "./pdf";
 import { SHORT_FITS, SHORT_PAGES, type ShortPicture, shortReport } from "./reportShort";
 import { scenePicture } from "./scenePicture";
 import { sceneInReports } from "./scenePref";
+import { verdict } from "./verification";
 import { type ReportSection, type TraceContext, traceReport } from "./report";
 
 /** The PDF report on one trace as bytes (the report that is saved, and the evidence bundle's). */
@@ -65,15 +66,36 @@ export async function shortPdf(view: AnyTrace, ctx: TraceContext = {}, when = ne
   return made;
 }
 
+/** What a report's file name says of the check it prints, so two copies in one folder are told
+ * apart without opening them. */
+export function checkInName(ctx: Pick<TraceContext, "verification" | "recorded">): string {
+  const kind = ctx.verification ? verdict(ctx.verification).kind : (ctx.recorded && ctx.recorded !== "unknown" ? ctx.recorded.outcome : "nothing");
+  switch (kind) {
+    case "passed":
+      return "facts-checked";
+    case "answer":
+      return "answer-checked";
+    case "wrong":
+    case "differs":
+      return "wrong-facts-found";
+    case "nothing":
+    case "unclear":
+      return "not-checked";
+    default:
+      return "partly-checked";
+  }
+}
+
 /** Saves the short report on one trace (ADR-0061): the answer, the route, who to ask for records
  * and how to read it, to hand over beside the full report. Laid out with less of the route and
  * fewer services, step by step, until it fits `SHORT_PAGES` pages. `log` as for `exportTracePdf`. */
 export async function exportShortPdf(view: AnyTrace, ctx: TraceContext = {}, log?: { case: string; trace: string }): Promise<string> {
   const t = toTrace(view);
   const recorded = log && !ctx.verification ? await recordedFor(log.case, log.trace) : {};
-  const { bytes: pdf } = await shortPdf(t, { ...ctx, ...recorded });
+  const full = { ...ctx, ...recorded };
+  const { bytes: pdf } = await shortPdf(t, full);
   const seed = fileSeed(t).split(/[^0-9a-zA-Z]+/).filter(Boolean);
-  const name = reportFileName(["chaintrail-short-report", ...(t.chain === "bitcoin" ? [] : [t.chain]), t.direction, seed[0]?.slice(0, 16) ?? "trace"], "pdf");
+  const name = reportFileName(["chaintrail-short-report", ...(t.chain === "bitcoin" ? [] : [t.chain]), t.direction, seed[0]?.slice(0, 16) ?? "trace", checkInName(full)], "pdf");
   const result = await download(name, new Uint8Array(pdf), "application/pdf");
   await logReport(log?.case, `Short report on saved trace ${log?.trace ?? ""} saved (PDF)`, result);
   return result;

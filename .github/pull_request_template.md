@@ -10,4 +10,4 @@
       short-trace reports refreshed; no error-rate row got worse without a decision record
 - [ ] New API parsing has a saved real response as a fixture
 - [ ] No inference or label shown as a fact; no personal data or keys in code, fixtures or commits
-- [ ] ROADMAP box ticked; CHANGELOG has a line if users will notice
+- [ ] ROADMAP item ticked and moved to ROADMAP_DONE; CHANGELOG has one line if users will notice

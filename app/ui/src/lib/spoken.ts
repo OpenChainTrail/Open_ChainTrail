@@ -1,13 +1,14 @@
-// What a screen reader says for a point of a picture (audit A11Y-1, A11Y-3). An aria-label
+// What a screen reader says for a point of a picture. An aria-label
 // replaces what is on screen, so it must carry the same marks a lead's row shows: the kind of
 // end, the category, the confidence, how we know it (the basis badge's own word: "On-chain
 // fact", "Inferred", "Label") and, after mixing or a swap, the allocation tag. The words are the
 // visible ones, so a label or an inference is never read out as a fact. A lead's row in the
-// results has no aria-label: its own words are its name (review 5, m5), marks included.
+// results has no aria-label: its own words are its name, marks included.
 
 import type { Claim } from "../api/types";
 import { formatUnits } from "./format";
 import { CONFIDENCE_NAMES, categoryName, describeClaim } from "./meaning";
+import { leadCategory } from "./leadNames";
 import { type MLead, type MNode, type Trace, allocationTag, certainPart, isAllocated, isCertain, leadKind } from "./model";
 
 /** An exact amount in words: all 8 decimals for BTC (as before), every significant one else. */
@@ -24,7 +25,7 @@ export function basisWord(claim: Claim): string {
  * the allocation tag, "fact whatever the rule" and the certain part. */
 export function leadMarks(t: Trace, lead: MLead): string[] {
   const marks = [leadKind(t, lead)];
-  if (lead.category) marks.push(categoryName(lead.category));
+  if (lead.category) marks.push(leadCategory(lead));
   if (lead.stopLabel) marks.push(`Label: ${categoryName(lead.stopLabel.category)}`);
   marks.push(`${CONFIDENCE_NAMES[lead.confidence]} confidence`);
   marks.push(basisWord(lead.claim));
@@ -51,7 +52,7 @@ export function nodeSpoken(t: Trace, n: Pick<MNode, "entity" | "lead">, drawn: s
 }
 
 /** An end of a route (River, Transit map) in words. It starts with what the picture shows of
- * the end, its share and then its name (review 5, m5: people using voice control say what they
+ * the end, its share and then its name (people using voice control say what they
  * see, so the spoken name begins with it), then the lead's marks and the amount. */
 export function endSpoken(
   t: Trace,

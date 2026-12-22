@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import btcColonial from "../../fixtures/btc_trace_colonial.json";
 import btcSilkRoad from "../../fixtures/btc_trace_silkroad.json";
 import tronSdny from "../../fixtures/tron_trace_sdny.json";
+import tronHamas from "../../fixtures/tron_trace_hamas.json";
 import ethExchange from "../../fixtures/eth_trace_exchange10.json";
 import type { AccountTraceView, Claim, TraceView } from "../api/types";
 import { plural } from "./format";
-import { labelledStopTitle, plainStopTitle, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
+import { labelledStopTitle, leadCategory, plainStopTitle, possiblyTitle, possiblyWords, stopWords } from "./leadNames";
 import { changeAlsoEnd, fromAccount, fromBtc, leadKind, leadMeaning, leadName } from "./model";
 import { nextSteps } from "./nextSteps";
 import { moneyAnswer } from "./storyMoney";
@@ -207,3 +208,23 @@ describe("wording that agreed with itself", () => {
   });
 });
 
+
+describe("a contract no label names", () => {
+  it("is a contract in the lists and reports too, never an unidentified service", () => {
+    const t = fromAccount(tronHamas as unknown as AccountTraceView);
+    const contract = t.leads.find((l) => l.claim.kind === "inference" && l.claim.heuristic === "account.contract")!;
+    expect(contract.category).toBe("unknown_service");
+    expect(leadCategory(contract)).toBe("Contract");
+    const exchange = t.leads.find((l) => l.category === "exchange")!;
+    expect(leadCategory(exchange)).toBe("Exchange");
+    const printed = JSON.stringify(traceBlocks(tronHamas as unknown as AccountTraceView));
+    expect(printed).not.toMatch(/Unidentified service(?! or contract)/);
+  });
+});
+
+describe("a route that ends at the step limit", () => {
+  it("states no second count of steps beside the limit", () => {
+    const t = fromBtc(btcSilkRoad as unknown as TraceView);
+    expect(storyRoute(t, 0)!.intro).not.toContain("counted as");
+  });
+});

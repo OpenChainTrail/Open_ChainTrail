@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Amount } from "./bits";
 
-describe("an amount on screen (review 5)", () => {
+describe("an amount on screen", () => {
   const html = (units: string, decimals: number, symbol: string) => renderToStaticMarkup(<Amount units={units} asset={{ symbol, decimals }} />);
   const text = (h: string) => h.replace(/<[^>]+>/g, "");
 
@@ -12,7 +12,7 @@ describe("an amount on screen (review 5)", () => {
     expect(h).toContain('30.698518<span class="zeros" aria-hidden="true">…</span><span class="sr-only">754452626717</span>');
     // An amount with nothing past the sixth decimal has no mark.
     const round = html("30698518000000000000", 18, "ETH");
-    expect(text(round)).toBe("30.698518ETH");
+    expect(text(round)).toBe("30.698518 ETH");
     expect(round).not.toContain("title=");
   });
 

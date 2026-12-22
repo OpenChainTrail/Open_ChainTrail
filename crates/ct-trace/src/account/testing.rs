@@ -479,7 +479,7 @@ pub struct AccountRecording {
     /// The source that answered each transaction the trace read (keyed by hash), named as
     /// `AccountProvider::tx_sourced` names it: on Tron another source answers when TronGrid
     /// fails, and "Verify facts" never checks a fact against the source that gave it. `None`
-    /// in recordings made before it was kept (audit LA-5): there `tx_source` answered, or a
+    /// in recordings made before it was kept: there `tx_source` answered, or a
     /// fallback.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tx_sources: Option<std::collections::BTreeMap<String, String>>,

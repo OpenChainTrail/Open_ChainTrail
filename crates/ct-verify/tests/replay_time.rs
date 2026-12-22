@@ -1,4 +1,4 @@
-//! A performance guard on every push (review 5, engineering F5): the largest recorded traces
+//! A performance guard on every push: the largest recorded traces
 //! replay offline from their recordings within a generous time bound, so a change that makes
 //! a trace engine many times slower fails CI instead of reaching a user as a trace that never
 //! seems to end. A plain `cargo test`, no benchmark tool.

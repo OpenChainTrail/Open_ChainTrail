@@ -157,7 +157,23 @@ pub(crate) fn deposits(logs: &[Value]) -> Vec<DepositFact> {
     logs.iter().filter_map(|l| one(l, &logs)).collect()
 }
 
+/// The deposit one log records: each bridge's reader takes only its own events.
 fn one(l: &Log, all: &[Log]) -> Option<DepositFact> {
+    op_stack(l)
+        .or_else(|| arbitrum(l, all))
+        .or_else(|| scroll(l))
+        .or_else(|| linea(l))
+        .or_else(|| starkgate(l))
+        .or_else(|| ronin(l, all))
+        .or_else(|| polygon(l))
+        .or_else(|| super::zksync::one(l, all))
+        .or_else(|| super::hop::one(l))
+        .or_else(|| super::hop::cctp(l, all))
+        .or_else(|| super::synapse::one(l))
+}
+
+/// The OP Stack's standard bridge (ether, tokens) and portal.
+fn op_stack(l: &Log) -> Option<DepositFact> {
     let t = &l.topics;
     let d = &l.data;
     let sig = t.first()?;
@@ -198,6 +214,15 @@ fn one(l: &Log, all: &[Log]) -> Option<DepositFact> {
         }
         return Some(fact(l, topic_addr(1)?, to, None, None, value));
     }
+    None
+}
+
+/// Arbitrum's token gateways and inbox.
+fn arbitrum(l: &Log, all: &[Log]) -> Option<DepositFact> {
+    let t = &l.topics;
+    let d = &l.data;
+    let sig = t.first()?;
+    let topic_addr = |i: usize| addr(&t[i]);
     if is(sig, ARB_GATEWAY) && t.len() == 4 && d.len() == 64 {
         return Some(fact(
             l,
@@ -260,6 +285,15 @@ fn one(l: &Log, all: &[Log]) -> Option<DepositFact> {
         f.refund_to = refund;
         return Some(f);
     }
+    None
+}
+
+/// Scroll's gateways (ether, tokens).
+fn scroll(l: &Log) -> Option<DepositFact> {
+    let t = &l.topics;
+    let d = &l.data;
+    let sig = t.first()?;
+    let topic_addr = |i: usize| addr(&t[i]);
     if is(sig, SCROLL_ETH) && t.len() == 3 && d.len() >= 96 {
         let mut f = fact(
             l,
@@ -282,6 +316,15 @@ fn one(l: &Log, all: &[Log]) -> Option<DepositFact> {
             num(word(d, 1)?)?,
         ));
     }
+    None
+}
+
+/// Linea's message service (ether) and token bridge.
+fn linea(l: &Log) -> Option<DepositFact> {
+    let t = &l.topics;
+    let d = &l.data;
+    let sig = t.first()?;
+    let topic_addr = |i: usize| addr(&t[i]);
     if is(sig, LINEA_MSG) && t.len() == 4 && d.len() >= 160 {
         let (fee, value) = (num(word(d, 0)?)?, num(word(d, 1)?)?);
         if value == 0 || !bytes_at(d, 3)?.is_empty() {
@@ -311,6 +354,15 @@ fn one(l: &Log, all: &[Log]) -> Option<DepositFact> {
             num(&t[3])?,
         ));
     }
+    None
+}
+
+/// A StarkGate bridge.
+fn starkgate(l: &Log) -> Option<DepositFact> {
+    let t = &l.topics;
+    let d = &l.data;
+    let sig = t.first()?;
+    let topic_addr = |i: usize| addr(&t[i]);
     if is(sig, STARKGATE) && t.len() == 4 && d.len() == 96 {
         let token = topic_addr(2)?;
         let ether = token == STARKGATE_ETHER;
@@ -328,6 +380,14 @@ fn one(l: &Log, all: &[Log]) -> Option<DepositFact> {
         f.fee = (ether && fee != 0).then_some(fee);
         return Some(f);
     }
+    None
+}
+
+/// Ronin's gateway.
+fn ronin(l: &Log, all: &[Log]) -> Option<DepositFact> {
+    let t = &l.topics;
+    let d = &l.data;
+    let sig = t.first()?;
     if is(sig, RONIN) && t.len() == 1 && d.len() == 384 {
         // receipt hash, id, kind, mainchain (owner, token, chain), ronin (owner, token,
         // chain), info (standard, id, quantity)
@@ -358,6 +418,15 @@ fn one(l: &Log, all: &[Log]) -> Option<DepositFact> {
             quantity,
         ));
     }
+    None
+}
+
+/// Polygon PoS's predicates (ether, tokens).
+fn polygon(l: &Log) -> Option<DepositFact> {
+    let t = &l.topics;
+    let d = &l.data;
+    let sig = t.first()?;
+    let topic_addr = |i: usize| addr(&t[i]);
     if is(sig, POLY_ETH) && t.len() == 3 && d.len() == 32 {
         return Some(fact(l, topic_addr(1)?, topic_addr(2)?, None, None, num(d)?));
     }
@@ -371,10 +440,7 @@ fn one(l: &Log, all: &[Log]) -> Option<DepositFact> {
             num(d)?,
         ));
     }
-    super::zksync::one(l, all)
-        .or_else(|| super::hop::one(l))
-        .or_else(|| super::hop::cctp(l, all))
-        .or_else(|| super::synapse::one(l))
+    None
 }
 
 #[cfg(test)]

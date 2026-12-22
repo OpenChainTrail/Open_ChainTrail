@@ -30,10 +30,12 @@ import {
   bandBoxes,
   bandCentre,
   bandPath,
+  FRAME_OUT,
   fitName,
   mainRouteNodes,
   opensOnMainRoutes,
   placeLabels,
+  smallForPictures,
   riverBitCount,
   riverCrossings,
   riverEnds,
@@ -62,6 +64,16 @@ const traces: [string, Trace][] = [
   ["Tron Hamas", account(tronHamas)],
   ["Tron SDNY", account(tronSdny)],
 ];
+
+describe("a trace too small for the River and the 3D view", () => {
+  it("is one of three points or fewer, or of one step", () => {
+    const why = Object.fromEntries(traces.map(([n, t]) => [n, smallForPictures(t)]));
+    expect(why["Tron Hamas"]).toBe("This trace is one step long");
+    expect(why["Tron SDNY"]).toBeNull();
+    expect(why["Bitcoin forward"]).toBeNull();
+    for (const [n, t] of traces) if (t.graph.nodes.length <= 3) expect(why[n]).toMatch(/^This trace has only \d points?$/);
+  });
+});
 
 describe("money river", () => {
   it.each(traces)("%s: every point and line is drawn once or counted, within the box", (_, t) => {
@@ -135,7 +147,7 @@ describe("board views", () => {
     expect(parseBoardView("sankey")).toBeNull();
   });
 
-  it("orders the tabs Story, Graph, Route, River, 3D (review 5, m2), keeping an Advanced choice for later", () => {
+  it("orders the tabs Story, Graph, Route, River, 3D, keeping an Advanced choice for later", () => {
     expect(levelViews("standard")).toEqual(["story", "graph", "route", "river", "space"]);
     expect(levelViews("advanced")).toEqual(["story", "graph", "route", "river", "space", "timeline"]);
     expect(shownView("standard", "graph")).toBe("graph");
@@ -183,7 +195,7 @@ describe("the Stream (ADR-0056)", () => {
   });
 });
 
-describe("main routes only (review 5, m2)", () => {
+describe("main routes only", () => {
   it("a large trace opens on its main routes, a small one on every point", () => {
     expect(btc(btcLarge).graph.nodes.length).toBeGreaterThan(MAIN_ROUTES_FROM);
     expect(opensOnMainRoutes(btc(btcLarge))).toBe(true);
@@ -264,6 +276,29 @@ describe("a calmer river (ADR-0085)", () => {
       expect(a.box.w).toBe(measure(a.share, a.name));
       for (const b of placed.slice(i + 1)) expect(meet(a.box, b.box)).toBe(false);
       for (const bar of bars) expect(meet(a.box, bar)).toBe(false);
+    }
+  });
+
+  it.each(traces)("%s: a name stays clear of the frame its point gets when it is chosen", (_, t) => {
+    const r = riverLayout(t, { width: 560, height: 480 });
+    const box = (x: number, y: number, w: number, h: number) => ({ x: 190 + x, y: 28 + y, w, h });
+    const bars = r.nodes.map((n) => box(n.x, n.y, 8, Math.max(n.h, 2)));
+    const placed = placeLabels(
+      r.nodes.map((n, i) => ({ node: n.id, share: "12.34%", name: n.name, bar: bars[i]!, spots: ["right", "left", "above", "below", "right-above", "right-below"] })),
+      { width: 950, height: r.height + 56, bars, bands: [], measure, line: 20 },
+    );
+    // The frame and half its line.
+    const out = FRAME_OUT + 1;
+    const barOf = new Map(r.nodes.map((n, i) => [n.id, bars[i]!]));
+    for (const l of placed)
+      for (const b of [barOf.get(l.node)!]) expect(meet(l.box, { x: b.x - out, y: b.y - out, w: b.w + 2 * out, h: b.h + 2 * out })).toBe(false);
+  });
+
+  it("never drops only the address that tells a name from another", () => {
+    const name = "Likely service (busy wallet) TR59yF…2D2S";
+    for (let room = 40; room < 420; room += 7) {
+      const cut = fitName("5%", name, room, measure);
+      if (cut) expect(cut).toContain("TR59yF…2D2S");
     }
   });
 

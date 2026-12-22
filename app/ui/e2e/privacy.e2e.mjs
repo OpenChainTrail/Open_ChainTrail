@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Browser checks of the privacy controls in mock mode (independent review 2026-12-13,
-// suggestion 9): each chain on the start page links to its part of "Who sees your lookups",
+// Browser checks of the privacy controls in mock mode:
+// each chain on the start page links to its part of "Who sees your lookups",
 // which lists the hosts; a proxy of the wrong shape is refused and a saved one applies from the
 // next start; "Forget my data" asks in the page first, then clears the recent list and says
 // the case files are kept. Run after `npm run build`:  npm run e2e
@@ -64,7 +64,7 @@ try {
   // Each chain links to its part of the list.
   const links = page.getByRole("link", { name: "Who sees these lookups" });
   check((await links.count()) === 3, "Bitcoin, Tron and Ethereum each link to who sees their lookups");
-  // Each link names its chain (audit A11Y-17), so the links are told apart by name.
+  // Each link names its chain, so the links are told apart by name.
   await page.getByRole("link", { name: "Who sees these lookups: Tron" }).click();
   await page.waitForSelector("#privacy-tron");
   check(page.url().endsWith("#/settings/privacy-tron"), "the Tron link opens its part of Settings");
@@ -73,6 +73,7 @@ try {
   const hostsIn = (text) => new Set(text.match(/[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi) ?? []);
   const tronHosts = hostsIn(tron);
   check(tronHosts.has("api.trongrid.io") && tronHosts.has("apilist.tronscanapi.com"), "the Tron part names TronGrid and Tronscan");
+  await page.getByText("With your own API key, and the lookups").click();
   const who = await page.innerText('section[aria-labelledby="who-sees"]');
   const whoHosts = hostsIn(who);
   check(
@@ -101,8 +102,7 @@ try {
   await proxy.getByLabel("Proxy address").waitFor({ timeout: 5000 });
   check(!((await proxy.textContent()) ?? "").includes("127.0.0.1:9050 is saved"), "the proxy can be removed");
 
-  // A saved proxy that could not be used at start: nothing is sent, never "connects directly"
-  // (audit SEC-2).
+  // A saved proxy that could not be used at start: nothing is sent, never "connects directly".
   await page.goto(`${BASE}/?mock=1&proxyunusable=1#/settings`);
   const unusable = page.locator('section[aria-labelledby="proxy"]');
   await unusable.getByText("Nothing is sent").waitFor({ timeout: 5000 });

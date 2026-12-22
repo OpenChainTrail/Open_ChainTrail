@@ -131,7 +131,7 @@ describe("terms in running text", () => {
 });
 
 describe("glossText with characters that change length in lower case", () => {
-  it("marks the word itself (audit LU-13 c)", () => {
+  it("marks the word itself", () => {
     const parts = glossText("İİİ exchange is change here", ["change"]);
     const marked = parts.filter((p) => p.id);
     expect(marked.length).toBe(1);

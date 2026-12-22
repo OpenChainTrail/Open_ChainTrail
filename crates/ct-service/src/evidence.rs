@@ -195,6 +195,7 @@ mod tests {
             differs: false,
             quick: false,
             answer_passed: false,
+            stopped: false,
         };
         let checked = put();
         store.set_check(&checked, tally);
@@ -216,8 +217,56 @@ mod tests {
         assert!(store.get(&newest).is_some());
     }
 
+    /// A stopped check that found nothing wrong says less than one that finished: it never takes
+    /// its place. One that found a wrong fact always does.
+    #[test]
+    fn a_stopped_check_does_not_replace_a_finished_one() {
+        let done = CheckTally {
+            passed: false,
+            confirmed: 5,
+            wrong: 0,
+            unverified: 0,
+            gaps: 0,
+            verified_at: 1,
+            differs: false,
+            quick: true,
+            answer_passed: true,
+            stopped: false,
+        };
+        let stopped = CheckTally {
+            quick: false,
+            answer_passed: false,
+            gaps: 1,
+            stopped: true,
+            ..done
+        };
+        let full = CheckTally {
+            passed: true,
+            quick: false,
+            ..done
+        };
+        assert!(!stopped.replaces(&done));
+        assert!(!stopped.replaces(&full));
+        assert!(!done.replaces(&full));
+        assert!(full.replaces(&done));
+        assert!(done.replaces(&stopped));
+        assert!(stopped.replaces(&stopped));
+        assert!(
+            CheckTally {
+                wrong: 1,
+                ..stopped
+            }
+            .replaces(&full)
+        );
+        // An earlier check that confirmed nothing is no result to keep.
+        assert!(stopped.replaces(&CheckTally {
+            confirmed: 0,
+            ..done
+        }));
+    }
+
     /// The borrowing writer writes the same bytes as the owned layout, for both kinds, and
-    /// they read back (audit PERF-7).
+    /// they read back.
     #[test]
     fn written_without_a_copy_byte_for_byte() {
         let a = ct_core::Address::parse(
@@ -279,7 +328,42 @@ pub struct CheckTally {
     /// false, and `answer_passed` says whether those facts were all right.
     pub quick: bool,
     pub answer_passed: bool,
+    /// The person stopped it before it finished.
+    pub stopped: bool,
 }
+
+impl CheckTally {
+    pub fn of(v: &ct_verify::Verification) -> Self {
+        CheckTally {
+            passed: v.passed(),
+            confirmed: v.confirmed(),
+            wrong: v.count(ct_verify::Severity::Mismatch),
+            unverified: v.count(ct_verify::Severity::Unverified),
+            gaps: v.gaps.len(),
+            verified_at: v.verified_at,
+            differs: v.result_differs(),
+            quick: v.scope == ct_verify::CheckScope::Answer,
+            answer_passed: v.answer_passed(),
+            stopped: v.gaps.iter().any(|g| g.starts_with(STOPPED)),
+        }
+    }
+
+    /// Whether this check, the later one, takes the place of `earlier` as what is known of the
+    /// facts. One that found something wrong always does. A check that was stopped, or of the
+    /// answer's facts only, never replaces a finished check of more: it says less (the page and
+    /// the case report decide the same way, `laterCheck` in `app/ui/src/lib/verification.ts` and
+    /// `latestVerification` in `caseChecks.ts`).
+    pub fn replaces(&self, earlier: &CheckTally) -> bool {
+        self.wrong > 0
+            || self.differs
+            || earlier.confirmed == 0
+            || earlier.stopped
+            || !(self.stopped || (self.quick && !earlier.quick))
+    }
+}
+
+/// How the verifier's gap for a check the person stopped begins.
+const STOPPED: &str = "stopped by the user";
 
 /// One trace's evidence, with the latest check of exactly these facts in this run.
 struct Held {
@@ -287,7 +371,7 @@ struct Held {
     evidence: Arc<Evidence>,
     check: Option<CheckTally>,
     /// That latest check in full, so a page opened again (a reload, the link of a trace of this
-    /// run) and every export from it say what it found (an outside review: a check run, then
+    /// run) and every export from it say what it found (before: a check run, then
     /// lost to the PDF and the evidence bundle after a reload).
     verification: Option<Arc<ct_verify::Verification>>,
     /// Where this trace was saved in this run: (case id, saved trace id). A check that runs
@@ -392,20 +476,25 @@ impl EvidenceStore {
             .and_then(|h| h.answer.clone())
     }
 
-    /// Remember the latest check of a held trace's facts, so that saving the trace into a
-    /// case afterwards records it there.
+    /// Remember a check of a held trace's facts, so that saving the trace into a case
+    /// afterwards records it there, and in full for the page opened again
+    /// ([`Self::verification`]); not where an earlier check says more ([`CheckTally::replaces`]).
+    pub fn set_verification(&self, id: &str, v: &ct_verify::Verification) {
+        let tally = CheckTally::of(v);
+        let mut items = self.items.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(held) = items.iter_mut().find(|h| h.id == id)
+            && held.check.is_none_or(|c| tally.replaces(&c))
+        {
+            held.check = Some(tally);
+            held.verification = Some(Arc::new(v.clone()));
+        }
+    }
+
+    #[cfg(test)]
     pub fn set_check(&self, id: &str, check: CheckTally) {
         let mut items = self.items.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(held) = items.iter_mut().find(|h| h.id == id) {
             held.check = Some(check);
-        }
-    }
-
-    /// Remember the latest check of a held trace's facts in full ([`Self::verification`]).
-    pub fn set_verification(&self, id: &str, v: ct_verify::Verification) {
-        let mut items = self.items.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(held) = items.iter_mut().find(|h| h.id == id) {
-            held.verification = Some(Arc::new(v));
         }
     }
 

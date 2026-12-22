@@ -254,7 +254,7 @@ async fn sources_that_disagree_leave_it_unverified() {
     }
 }
 
-/// Owner decision of 2026-12-18 (the audit's open item on the TronGrid node API): the trace
+/// Owner decision of 2026-12-18 (on the TronGrid node API): the trace
 /// read the seed from TronGrid, so the node API, the same service, alone checks only what the
 /// raw bytes prove; with Tronscan unreachable the seed is checked by one source only.
 #[tokio::test]

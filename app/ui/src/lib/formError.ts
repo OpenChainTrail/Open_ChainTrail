@@ -1,4 +1,4 @@
-// A trace form's error tied to its field (audit A11Y-12): the field is marked invalid and
+// A trace form's error tied to its field: the field is marked invalid and
 // described by the message, the folded "Limits and options" opens when the field is in it,
 // and the focus goes to the field. Only the error case changes anything.
 

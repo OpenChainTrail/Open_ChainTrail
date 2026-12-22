@@ -1,4 +1,4 @@
-// Who sees your lookups (independent review, suggestion 9): every host ChainTrail sends a request
+// Who sees your lookups: every host ChainTrail sends a request
 // to, per chain and per action, in one list. Settings prints it, each chain on the home page links
 // to it, and a test checks that PRIVACY.md and the README name the same hosts. A new host in the
 // code needs its line here, in the same change.
@@ -229,7 +229,7 @@ export function privacyAnchor(area: PrivacyArea): string {
   return `privacy-${area}`;
 }
 
-/** The name of an area's "who sees" link: each chain's link names its chain (audit A11Y-17). */
+/** The name of an area's "who sees" link: each chain's link names its chain. */
 export function whoSeesName(area: PrivacyArea): string {
   return `Who sees these lookups: ${AREA_NAMES[area]}`;
 }

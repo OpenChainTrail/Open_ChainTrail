@@ -3,7 +3,7 @@ import { GLYPHS, glyphUri } from "./glyphs";
 import { graphStyle } from "./graph";
 import { NODE_STYLES, type NodeStyleKey } from "./meaning";
 
-describe("graph pictures and contrast (review rerun 2026-12-13)", () => {
+describe("graph pictures and contrast", () => {
   it("every picture is a well-formed SVG for a kind of point the graph has", () => {
     for (const k of Object.keys(GLYPHS) as NodeStyleKey[]) {
       expect(NODE_STYLES[k]).toBeDefined();

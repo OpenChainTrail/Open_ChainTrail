@@ -4,7 +4,7 @@
 // where a lead ends is a button that chooses the lead; the chosen lead's way is drawn in amber.
 // On a narrow pane the river runs from top to bottom.
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { formatShare, formatUnits } from "../lib/format";
 import { GLYPHS } from "../lib/glyphs";
 import { leadPath } from "../lib/graph";
@@ -12,6 +12,7 @@ import { type Trace, isAllocated, leadKind, seedAmountAt, severalStarts } from "
 import { endSpoken } from "../lib/spoken";
 import {
   type Box,
+  FRAME_OUT,
   type LabelWant,
   RIVER_MAX_ENDS,
   RIVER_VERTICAL_BELOW,
@@ -31,14 +32,14 @@ import { useMotion } from "../lib/motion";
 import { type BitTrack, FlowBits } from "./FlowBits";
 
 /** Room for the names beside the points: left of the first column, right of the last. */
-const LEFT_ROOM = 190;
-const RIGHT_ROOM = 200;
+const LEFT_ROOM = 220;
+const RIGHT_ROOM = 220;
 /** Top to bottom: room above the first row and under the last, and at the sides. */
 const ROW_ROOM = 58;
 const SIDE = 12;
 const NODE_WIDTH = 8;
 /** Room above the first point and under the last, so a name placed there is never cut off. */
-const PAD_Y = 28;
+const PAD_Y = 34;
 /** A name's line, and the space between the share and the name. */
 const LINE = 20;
 const NAME_GAP = 6;
@@ -95,7 +96,7 @@ function useMeasure(): (share: string, name: string) => number {
 export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: number | null; onChooseLead: (i: number) => void }) {
   const [box, width] = useWidth(900);
   const [still, setStill] = useMotion();
-  // A large trace opens on its main routes (review 5, m2); the button shows every point.
+  // A large trace opens on its main routes; the button shows every point.
   const [mainOnly, setMainOnly] = useState(() => opensOnMainRoutes(trace));
   const only = useMemo(() => (mainOnly ? mainRouteNodes(trace) : null), [trace, mainOnly]);
   const vertical = width < RIVER_VERTICAL_BELOW;
@@ -198,7 +199,7 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
   };
   // The name a screen reader gives a point that chooses a lead: the lead's marks too (the
   // tooltip above stays as it is).
-  // It starts with the share drawn beside the point (review 5, m5).
+  // It starts with the share drawn beside the point.
   const spoken = (n: RiverNode, share: string, value: bigint) => endSpoken(trace, share, n.name, n.lead, false, amount(value));
 
   // The strip: where the traced amount ended, largest first, then fees and small branches.
@@ -315,7 +316,8 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
               />
             ))}
           </g>
-          {river.nodes.map((n) => {
+          {/* The points first, then the names: a chosen point's frame is never drawn over a name. */}
+          {(["points", "names"] as const).map((pass) => river.nodes.map((n) => {
             const chosen = n.lead !== null && n.lead === lead;
             const cls = ["river-node", n.style === "other" ? "other" : "", nodeOnPath(n) ? "on" : "", chosen ? "chosen" : ""].join(" ").trim();
             const [x, y] = at(n.x, n.y);
@@ -325,7 +327,7 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
             const share = shareOf(n);
             const placed = labels.get(n.id);
             const label = placed ? (
-              <text x={placed.box.x} y={placed.box.y + placed.box.h / 2} dy="0.35em" textAnchor="start" className="river-label">
+              <text x={placed.end ? placed.box.x + placed.box.w : placed.box.x} y={placed.box.y + placed.box.h / 2} dy="0.35em" textAnchor={placed.end ? "end" : "start"} className="river-label">
                 <tspan className="river-share">{placed.share}</tspan>
                 {placed.name && (
                   <tspan className="river-name" dx={NAME_GAP}>
@@ -335,7 +337,7 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
               </text>
             ) : null;
             if (n.lead === null)
-              return (
+              return pass === "names" ? null : (
                 <g key={n.id} className={cls}>
                   <title>{describe(n)}</title>
                   <rect className="river-hit" x={x - 4} y={y - 4} width={w + 8} height={h + 8} />
@@ -344,9 +346,10 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
               );
             const i = n.lead;
             const words = spoken(n, share, ended !== undefined ? ended : n.value);
-            return (
-              <Fragment key={n.id}>
+            if (pass === "points")
+              return (
                 <g
+                  key={n.id}
                   className={`${cls} river-choose`}
                   role="button"
                   tabIndex={0}
@@ -361,16 +364,17 @@ export function RiverView({ trace, lead, onChooseLead }: { trace: Trace; lead: n
                   }}
                 >
                   <title>{words}</title>
-                  <rect className="river-hit" x={x - 6} y={y - 6} width={w + 12} height={h + 12} />
+                  <rect className="river-hit" x={x - FRAME_OUT} y={y - FRAME_OUT} width={w + 2 * FRAME_OUT} height={h + 2 * FRAME_OUT} />
                 </g>
-                {/* The drawn words may be cut to fit; the button's name starts with the share and gives the whole
-                    name, so the drawn text stands beside it and is not read a second time (WCAG 2.5.3). */}
-                <g className={`${cls} river-tag`} aria-hidden="true" onClick={() => onChooseLead(i)}>
-                  {label}
-                </g>
-              </Fragment>
+              );
+            // The drawn words may be cut to fit; the button's name starts with the share and gives the whole
+            // name, so the drawn text stands beside it and is not read a second time (WCAG 2.5.3).
+            return (
+              <g key={n.id} className={`${cls} river-tag`} aria-hidden="true" onClick={() => onChooseLead(i)}>
+                {label}
+              </g>
             );
-          })}
+          }))}
         </svg>
         {/* At rest, no lights: they are decoration, and a still picture is calmer without them (ADR-0085). */}
         {!still && <FlowBits tracks={tracks} width={svgWidth} height={svgHeight} still={false} />}

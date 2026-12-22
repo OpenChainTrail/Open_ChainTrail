@@ -26,6 +26,48 @@ pub const MAX_BALANCE_TOKENS: usize = 100;
 /// Rows a page of recent activity asks for from each side (newest first).
 const RECENT_ROWS: usize = 100;
 
+/// Where a transaction is: what every transfer in it carries.
+struct Place<'h> {
+    chain: Chain,
+    hash: &'h str,
+    height: u64,
+    tx_index: u32,
+    time: u64,
+}
+
+impl Place<'_> {
+    fn transfer(
+        &self,
+        index: u32,
+        from: Address,
+        to: Address,
+        asset: Asset,
+        raw: u128,
+        kind: TransferKind,
+    ) -> Transfer {
+        Transfer {
+            tx_hash: self.hash.to_string(),
+            index,
+            block_height: self.height,
+            tx_index: self.tx_index,
+            time: self.time,
+            from,
+            to,
+            amount: Amount::new(raw, asset.decimals),
+            asset,
+            kind,
+        }
+    }
+}
+
+/// A transaction in a block, as its receipt and that block state it.
+struct Mined<'h> {
+    at: Place<'h>,
+    block_hash: String,
+    success: bool,
+    fee: u128,
+}
+
 impl Alchemy {
     /// A transaction with every movement in it: the node's transaction and receipt (status,
     /// fee, `Transfer` logs, WETH `Deposit` and `Withdrawal` logs as moves from and to the WETH
@@ -78,6 +120,75 @@ impl Alchemy {
                 internal_unlisted,
             });
         };
+        let Mined {
+            at,
+            block_hash,
+            success,
+            fee,
+        } = self.mined(&t, &r, &hash, &from, height).await?;
+        let mut transfers = Vec::new();
+        let mut bridge_deposits = Vec::new();
+        let shift = self.minted(&t, &at, &from, &mut transfers)?;
+        if success {
+            self.ether_moves(&t, &r, &at, (&from, &to), shift, &mut transfers)
+                .await?;
+            let logs = r["logs"]
+                .as_array()
+                .ok_or_else(|| self.bad(format!("{hash}: receipt without logs")))?;
+            if internal_unlisted && shift == 1 {
+                self.bridge_payouts(logs, &at, &mut transfers)?;
+            }
+            if chain == Chain::Ethereum {
+                let read = self
+                    .confirm_zk_chains(crate::bridges::bridge_deposits(logs), height)
+                    .await?;
+                let mut read = self.confirm_synapse(read, height).await?;
+                read.extend(self.wormhole_deposits(logs, height).await?);
+                read.sort_by_key(|d| d.index);
+                bridge_deposits = read;
+            } else if decode_deposits {
+                bridge_deposits = crate::withdrawals::rollup_withdrawals(chain, logs);
+            }
+            self.token_moves(logs, &at, &mut transfers).await?;
+        }
+        // Ether transfers by number (an OP Stack deposit's mint first), then tokens.
+        let rank = |k: TransferKind| match k {
+            TransferKind::Native | TransferKind::Internal => 0u8,
+            TransferKind::Token => 1,
+        };
+        transfers.sort_by_key(|t| (rank(t.kind), t.index));
+        let (tx_index, time) = (at.tx_index, at.time);
+        Ok(AccountTx {
+            chain,
+            block: Some(BlockRef {
+                height,
+                hash: block_hash,
+                time,
+            }),
+            hash,
+            tx_index,
+            from,
+            to,
+            success,
+            fee,
+            method,
+            transfers,
+            bridge_deposits: decode_deposits.then_some(bridge_deposits),
+            internal_unlisted,
+        })
+    }
+
+    /// What the receipt and the block say of a transaction in block `height`: its position,
+    /// time, result and fee, the two answers naming the same block.
+    async fn mined<'h>(
+        &self,
+        t: &Value,
+        r: &Value,
+        hash: &'h str,
+        from: &Address,
+        height: u64,
+    ) -> Result<Mined<'h>> {
+        let chain = self.chain_id();
         let tx_index = hex_u64(&t["transactionIndex"])
             .and_then(|i| u32::try_from(i).ok())
             .ok_or_else(|| self.bad(format!("{hash}: position {}", t["transactionIndex"])))?;
@@ -96,10 +207,10 @@ impl Alchemy {
             Some("0x1") => true,
             Some("0x0") => false,
             // Receipts before the Byzantium upgrade (block 4,370,000) carry no status.
-            None => self.listed_as_sent(&hash, &from, height).await?,
+            None => self.listed_as_sent(hash, from, height).await?,
             Some(s) => return Err(self.bad(format!("{hash}: receipt status {s}"))),
         };
-        let fee = evm::receipt_fee(chain, &r, hex_u128(&t["gasPrice"]))
+        let fee = evm::receipt_fee(chain, r, hex_u128(&t["gasPrice"]))
             .map_err(|e| self.bad(format!("transaction {hash}: {e}")))?;
         let b = self
             .call(
@@ -115,183 +226,187 @@ impl Alchemy {
         }
         let time = hex_u64(&b["timestamp"])
             .ok_or_else(|| self.bad(format!("block {height}: time {}", b["timestamp"])))?;
-        let native = Asset::native(chain);
-        let mut transfers = Vec::new();
-        let mut bridge_deposits = Vec::new();
-        let at = |index: u32, from: Address, to: Address, asset: Asset, raw: u128, kind| Transfer {
-            tx_hash: hash.clone(),
-            index,
-            block_height: height,
-            tx_index,
-            time,
-            from,
-            to,
-            amount: Amount::new(raw, asset.decimals),
-            asset,
-            kind,
-        };
+        Ok(Mined {
+            at: Place {
+                chain,
+                hash,
+                height,
+                tx_index,
+                time,
+            },
+            block_hash,
+            success,
+            fee,
+        })
+    }
+
+    /// The ether an OP Stack deposit's transaction brings, as its first transfer. Returns by how
+    /// much the numbers of the transaction's own transfers shift: 1 for such a deposit.
+    fn minted(
+        &self,
+        t: &Value,
+        at: &Place<'_>,
+        from: &Address,
+        transfers: &mut Vec<Transfer>,
+    ) -> Result<u32> {
+        let (chain, hash) = (at.chain, at.hash);
         // OP Stack deposits credit their sender with the ether they bring, even when their
         // call fails: transfer 0 from the zero address, the transaction's own transfer 1.
-        let mut shift = 0;
-        if chain.is_op_stack() && t["type"].as_str() == Some(evm::OP_DEPOSIT_TYPE) {
-            shift = 1;
-            let mint = match &t["mint"] {
-                Value::Null => 0,
-                v => hex_u128(v).ok_or_else(|| self.bad(format!("{hash}: mint {v}")))?,
-            };
-            if mint > 0 {
-                let zero = Address::parse(chain, super::ZERO_ADDRESS).expect("valid address");
-                transfers.push(at(
-                    0,
-                    zero,
-                    from.clone(),
-                    native.clone(),
-                    mint,
-                    TransferKind::Internal,
-                ));
-            }
+        if !chain.is_op_stack() || t["type"].as_str() != Some(evm::OP_DEPOSIT_TYPE) {
+            return Ok(0);
         }
-        if success {
-            let value = hex_u128(&t["value"])
-                .ok_or_else(|| self.bad(format!("{hash}: value {}", t["value"])))?;
-            let recipient = match &to {
-                Some(a) => Some(a.clone()),
-                None => self.parse_address(&r["contractAddress"], "created contract")?,
+        let mint = match &t["mint"] {
+            Value::Null => 0,
+            v => hex_u128(v).ok_or_else(|| self.bad(format!("{hash}: mint {v}")))?,
+        };
+        if mint > 0 {
+            let zero = Address::parse(chain, super::ZERO_ADDRESS).expect("valid address");
+            transfers.push(at.transfer(
+                0,
+                zero,
+                from.clone(),
+                Asset::native(chain),
+                mint,
+                TransferKind::Internal,
+            ));
+        }
+        Ok(1)
+    }
+
+    /// The ether a successful transaction sent itself and by its contracts' calls (where the
+    /// source lists those).
+    async fn ether_moves(
+        &self,
+        t: &Value,
+        r: &Value,
+        at: &Place<'_>,
+        (from, to): (&Address, &Option<Address>),
+        shift: u32,
+        transfers: &mut Vec<Transfer>,
+    ) -> Result<()> {
+        let hash = at.hash;
+        let native = Asset::native(at.chain);
+        let value = hex_u128(&t["value"])
+            .ok_or_else(|| self.bad(format!("{hash}: value {}", t["value"])))?;
+        let recipient = match to {
+            Some(a) => Some(a.clone()),
+            None => self.parse_address(&r["contractAddress"], "created contract")?,
+        };
+        if let (true, Some(recipient)) = (value > 0, recipient) {
+            transfers.push(at.transfer(
+                shift,
+                from.clone(),
+                recipient,
+                native.clone(),
+                value,
+                TransferKind::Native,
+            ));
+        }
+        let internal = if !self.net.lists_internal {
+            Vec::new()
+        } else {
+            self.internal_moves(hash, at.height, at.time).await?
+        };
+        for (index, sender, recipient, raw) in internal {
+            transfers.push(at.transfer(
+                index + shift,
+                sender,
+                recipient,
+                native.clone(),
+                raw,
+                TransferKind::Internal,
+            ));
+        }
+        Ok(())
+    }
+
+    /// Where internal transfers are not listed, an OP Stack deposit's ether paid out by
+    /// the L2 standard bridge is known from the bridge's own `ETHBridgeFinalized`,
+    /// emitted in the call that pays (ADR-0026): numbered after the transaction's own.
+    fn bridge_payouts(
+        &self,
+        logs: &[Value],
+        at: &Place<'_>,
+        transfers: &mut Vec<Transfer>,
+    ) -> Result<()> {
+        let (chain, hash) = (at.chain, at.hash);
+        for (k, (recipient, raw)) in super::arrivals::eth_bridge_payouts(logs)
+            .into_iter()
+            .enumerate()
+        {
+            let recipient = Address::parse(chain, &recipient)
+                .map_err(|e| self.bad(format!("{hash}: recipient {recipient}: {e}")))?;
+            let bridge = Address::parse(chain, super::arrivals::OP_L2_STANDARD_BRIDGE)
+                .expect("valid address");
+            transfers.push(at.transfer(
+                2 + k as u32,
+                bridge,
+                recipient,
+                Asset::native(chain),
+                raw,
+                TransferKind::Internal,
+            ));
+        }
+        Ok(())
+    }
+
+    /// The tokens a successful transaction moved, by its logs.
+    async fn token_moves(
+        &self,
+        logs: &[Value],
+        at: &Place<'_>,
+        transfers: &mut Vec<Transfer>,
+    ) -> Result<()> {
+        let (chain, hash) = (at.chain, at.hash);
+        let mut skipped = 0usize;
+        for l in logs {
+            let index = || {
+                hex_u64(&l["logIndex"])
+                    .and_then(|i| u32::try_from(i).ok())
+                    .ok_or_else(|| self.bad(format!("{hash}: log index {}", l["logIndex"])))
             };
-            if let (true, Some(recipient)) = (value > 0, recipient) {
-                transfers.push(at(
-                    shift,
-                    from.clone(),
-                    recipient,
-                    native.clone(),
-                    value,
-                    TransferKind::Native,
-                ));
-            }
-            let internal = if internal_unlisted {
-                Vec::new()
-            } else {
-                self.internal_moves(&hash, height, time).await?
-            };
-            for (index, sender, recipient, raw) in internal {
-                transfers.push(at(
-                    index + shift,
-                    sender,
-                    recipient,
-                    native.clone(),
-                    raw,
-                    TransferKind::Internal,
-                ));
-            }
-            let logs = r["logs"]
-                .as_array()
-                .ok_or_else(|| self.bad(format!("{hash}: receipt without logs")))?;
-            // Where internal transfers are not listed, an OP Stack deposit's ether paid out by
-            // the L2 standard bridge is known from the bridge's own `ETHBridgeFinalized`,
-            // emitted in the call that pays (ADR-0026): numbered after the transaction's own.
-            if internal_unlisted && shift == 1 {
-                for (k, (recipient, raw)) in super::arrivals::eth_bridge_payouts(logs)
-                    .into_iter()
-                    .enumerate()
-                {
-                    let recipient = Address::parse(chain, &recipient)
-                        .map_err(|e| self.bad(format!("{hash}: recipient {recipient}: {e}")))?;
-                    let bridge = Address::parse(chain, super::arrivals::OP_L2_STANDARD_BRIDGE)
-                        .expect("valid address");
-                    transfers.push(at(
-                        2 + k as u32,
-                        bridge,
+            // WETH wrapping and unwrapping: moves from and to the WETH contract.
+            if let Some((sender, recipient, raw)) = evm::wrap_move(chain, l) {
+                if raw > 0 {
+                    let weth = evm::weth9(chain).expect("a wrap is of the chain's WETH");
+                    transfers.push(at.transfer(
+                        index()?,
+                        sender,
                         recipient,
-                        native.clone(),
+                        evm::weth_asset(&weth),
                         raw,
-                        TransferKind::Internal,
+                        TransferKind::Token,
                     ));
                 }
+                continue;
             }
-            if chain == Chain::Ethereum {
-                let read = self
-                    .confirm_zk_chains(crate::bridges::bridge_deposits(logs), height)
-                    .await?;
-                let mut read = self.confirm_synapse(read, height).await?;
-                read.extend(self.wormhole_deposits(logs, height).await?);
-                read.sort_by_key(|d| d.index);
-                bridge_deposits = read;
-            } else if decode_deposits {
-                bridge_deposits = crate::withdrawals::rollup_withdrawals(chain, logs);
-            }
-            let mut skipped = 0usize;
-            for l in logs {
-                let index = || {
-                    hex_u64(&l["logIndex"])
-                        .and_then(|i| u32::try_from(i).ok())
-                        .ok_or_else(|| self.bad(format!("{hash}: log index {}", l["logIndex"])))
-                };
-                // WETH wrapping and unwrapping: moves from and to the WETH contract.
-                if let Some((sender, recipient, raw)) = evm::wrap_move(chain, l) {
-                    if raw > 0 {
-                        let weth = evm::weth9(chain).expect("a wrap is of the chain's WETH");
-                        transfers.push(at(
+            match evm::transfer_log(chain, l) {
+                None => {}
+                Some(Err(())) => skipped += 1,
+                // Moves nothing (zero-value transfers are a common address-poisoning trick).
+                Some(Ok((_, _, _, 0))) => {}
+                Some(Ok((contract, sender, recipient, raw))) => {
+                    match self.asset_of(&contract).await? {
+                        Some(asset) => transfers.push(at.transfer(
                             index()?,
                             sender,
                             recipient,
-                            evm::weth_asset(&weth),
+                            asset,
                             raw,
                             TransferKind::Token,
-                        ));
-                    }
-                    continue;
-                }
-                match evm::transfer_log(chain, l) {
-                    None => {}
-                    Some(Err(())) => skipped += 1,
-                    // Moves nothing (zero-value transfers are a common address-poisoning trick).
-                    Some(Ok((_, _, _, 0))) => {}
-                    Some(Ok((contract, sender, recipient, raw))) => {
-                        match self.asset_of(&contract).await? {
-                            Some(asset) => transfers.push(at(
-                                index()?,
-                                sender,
-                                recipient,
-                                asset,
-                                raw,
-                                TransferKind::Token,
-                            )),
-                            None => skipped += 1,
-                        }
+                        )),
+                        None => skipped += 1,
                     }
                 }
-            }
-            if skipped > 0 {
-                tracing::warn!(
-                    skipped,
-                    "token transfers without decimals or with amounts beyond 128 bits (likely spam) skipped"
-                );
             }
         }
-        // Ether transfers by number (an OP Stack deposit's mint first), then tokens.
-        let rank = |k: TransferKind| match k {
-            TransferKind::Native | TransferKind::Internal => 0u8,
-            TransferKind::Token => 1,
-        };
-        transfers.sort_by_key(|t| (rank(t.kind), t.index));
-        Ok(AccountTx {
-            chain,
-            hash,
-            block: Some(BlockRef {
-                height,
-                hash: block_hash,
-                time,
-            }),
-            tx_index,
-            from,
-            to,
-            success,
-            fee,
-            method,
-            transfers,
-            bridge_deposits: decode_deposits.then_some(bridge_deposits),
-            internal_unlisted,
-        })
+        if skipped > 0 {
+            tracing::warn!(
+                skipped,
+                "token transfers without decimals or with amounts beyond 128 bits (likely spam) skipped"
+            );
+        }
+        Ok(())
     }
 
     /// The internal ether transfers of a transaction in block `block` (whose time is `time`):

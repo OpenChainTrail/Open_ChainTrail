@@ -69,7 +69,7 @@ Mercado Bitcoin; 69 of 69 Luno).
   | Labels used | Addresses asked | Same service | Another | A sanctions list's person |
   |---|---|---|---|---|
   | Without the packs this project made from shared spends | 137 | 130 (Huobi 102, AntPool 14, 50BTC 5, Binance 3, BitMinter 3, EclipseMC 3) | 1 | 6 |
-  | Every pack | 285 | 278 (Huobi 103, OKX 87, SwissBorg 17, AntPool 14, Crypto.com 9, Deribit 8, ten more) | 1 | 6 |
+  | Every pack (with those of ADR-0107, on main since) | 286 | 279 (Huobi 103, OKX 87, SwissBorg 17, AntPool 14, Crypto.com 9, Deribit 8, ten more) | 1 | 6 |
 
   The first row is the independent one: an exchange's own list, a court record or a block's
   coinbase on one side, WalletExplorer's wallets on the other. Huobi carries most of it, because

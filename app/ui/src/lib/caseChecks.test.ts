@@ -158,6 +158,19 @@ describe("a check of a saved trace's facts, as the activity log records it", () 
     expect(latestVerification([])).toBeNull();
   });
 
+  it("a stopped check that found nothing wrong does not hide the finished one before it", () => {
+    const base = { wrong: 0, unverified: 0, gaps: 0, confirmed: 8 };
+    const quick = logged(5, { ...base, passed: false, scope: "answer", answer_passed: true, verified_at: 5 });
+    const full = logged(6, { ...base, passed: true, verified_at: 6 });
+    const stopped = logged(9, { ...base, passed: false, gaps: 1, stopped: true, verified_at: 9 });
+    expect(latestVerification([stopped, quick])?.outcome).toBe("answer");
+    expect(latestVerification([stopped, full, quick])?.outcome).toBe("passed");
+    expect(latestVerification([{ ...quick, at: 12, data: { ...(quick.data as object), verified_at: 12 } }, full])?.outcome).toBe("passed");
+    // Alone it is said as stopped; one that found a wrong fact is the latest word.
+    expect(verificationText(latestVerification([stopped]))).toContain("stopped before it finished");
+    expect(latestVerification([logged(9, { ...base, passed: false, wrong: 1, gaps: 1, stopped: true, verified_at: 9 }), full])?.outcome).toBe("wrong");
+  });
+
   it("is said in words that claim no more than the record", () => {
     expect(verificationText(null)).toMatch(/^No check of its facts is recorded in this case's activity log/);
     expect(verificationText(null)).toContain("a case imported from a file starts a new log");

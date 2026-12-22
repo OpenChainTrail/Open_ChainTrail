@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fail if the desktop shell's lockfile builds ChainTrail's own crates with a dependency version
-the workspace's lockfile does not test (audit DEP-2).
+the workspace's lockfile does not test.
 
 The shell is its own Cargo workspace (ADR-0009), so it has its own Cargo.lock: tests and the
 accuracy gate run on the root lock, the installers on the shell's. A package the ct-* crates pull

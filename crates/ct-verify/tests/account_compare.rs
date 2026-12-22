@@ -1,5 +1,5 @@
 //! Each comparison "Verify facts" makes for one Ethereum or Tron transaction, changed alone on
-//! a scripted source (no network). A sweep of planted bugs (review 5) found thirteen of these
+//! a scripted source (no network). A sweep of planted bugs found thirteen of these
 //! comparisons removable, or loosened, with every other test passing: each is pinned here, in
 //! the direction that would hide a wrong fact and in the one that would raise a false one.
 
@@ -225,11 +225,17 @@ async fn a_changed_time_position_sender_or_fee_is_wrong() {
         // Higher or lower: the transaction's fee and the history's record of it.
         (
             |f| f.fee = Some(FEE + 1),
-            vec![format!("fee {FEE} (source: {})", FEE + 1)],
+            vec![
+                format!("fee {FEE} (source: {})", FEE + 1),
+                format!("fee {FEE} in the sender's history (source: {})", FEE + 1),
+            ],
         ),
         (
             |f| f.fee = Some(FEE - 1),
-            vec![format!("fee {FEE} (source: {})", FEE - 1)],
+            vec![
+                format!("fee {FEE} (source: {})", FEE - 1),
+                format!("fee {FEE} in the sender's history (source: {})", FEE - 1),
+            ],
         ),
     ];
     for (change, expected) in cases {
@@ -281,7 +287,10 @@ async fn the_fee_a_history_records_is_compared_by_itself() {
     let v = verify(&rec, facts(&paid)).await;
     let w = wrong(&v).expect("caught");
     assert!(
-        w.contains(&format!("fee {} (source: {FEE})", FEE + 5)),
+        w.contains(&format!(
+            "fee {} in the sender's history (source: {FEE})",
+            FEE + 5
+        )),
         "{w}"
     );
     // A fee the history under-states is as wrong as one it over-states.
@@ -290,7 +299,10 @@ async fn the_fee_a_history_records_is_compared_by_itself() {
     let v = verify(&rec, facts(&paid)).await;
     let w = wrong(&v).expect("an under-stated fee is caught");
     assert!(
-        w.contains(&format!("fee {} (source: {FEE})", FEE - 5)),
+        w.contains(&format!(
+            "fee {} in the sender's history (source: {FEE})",
+            FEE - 5
+        )),
         "{w}"
     );
     // Paid by another address than the sender, in the trace's record.
@@ -302,6 +314,32 @@ async fn the_fee_a_history_records_is_compared_by_itself() {
         w.contains(&format!("fee paid by {C} (source: sent by {A})")),
         "{w}"
     );
+}
+
+/// The fee of the transaction itself, where no history records one: only its own comparison
+/// names it then (the history is told apart, as lacking its fee), and one unit too high is as
+/// wrong as one too low.
+#[tokio::test]
+async fn the_transactions_own_fee_is_compared_without_a_history_that_records_it() {
+    let paid = vec![native(A, B, 500)];
+    for stated in [FEE + 1, FEE - 1] {
+        let mut rec = recording(paid.clone());
+        rec.history.get_mut(&format!("{A}||")).unwrap().fees = Vec::new();
+        rec.txs.get_mut(&hash()).unwrap().fee = stated;
+        let v = verify(&rec, facts(&paid)).await;
+        assert_eq!(
+            wrong(&v).as_deref(),
+            Some(
+                format!(
+                    "given: fee {stated} (source: {FEE}); the native history of {A} read by the \
+                     trace lacks its fee of {FEE}"
+                )
+                .as_str()
+            ),
+            "{:#?}",
+            v.findings
+        );
+    }
 }
 
 #[tokio::test]

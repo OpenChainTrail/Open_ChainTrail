@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { updateText } from "./updateCheck";
+import { OLD_AFTER_DAYS, ageText, updateText } from "./updateCheck";
 
 const page = "https://example.org/releases";
 
@@ -23,5 +23,17 @@ describe("the answer of the version check", () => {
   it("says so when this is the latest, or when nothing is published", () => {
     expect(updateText({ current: "0.5.0", latest: "0.5.0", published: null, prerelease: false, newer: false, page })).toBe("You have the latest published version (0.5.0).");
     expect(updateText({ current: "0.5.0", latest: null, published: null, prerelease: false, newer: false, page })).toMatch(/^No version has been published/);
+  });
+});
+
+describe("how old this version is", () => {
+  const day = (n: number) => new Date(Date.parse("2026-10-01T00:00:00Z") + n * 86_400_000);
+  it("is said from two months on, from the build alone", () => {
+    expect(ageText("2026-10-01", day(OLD_AFTER_DAYS - 1))).toBeNull();
+    expect(ageText("2026-10-01", day(OLD_AFTER_DAYS))).toMatch(/^This version is from 2026-10-01, 60 days ago\./);
+  });
+  it("is not said where the day is not known", () => {
+    expect(ageText("", day(400))).toBeNull();
+    expect(ageText("yesterday", day(400))).toBeNull();
   });
 });

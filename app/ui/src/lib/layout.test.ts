@@ -86,7 +86,7 @@ describe("the board's layout (ADR-0036 stage 6)", () => {
   });
 });
 
-describe("a layout without storage (audit UI-13)", () => {
+describe("a layout without storage", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("keeps every change until the page is closed", () => {

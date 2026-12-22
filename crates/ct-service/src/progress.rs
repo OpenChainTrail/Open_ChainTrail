@@ -5,7 +5,7 @@
 //! one would flood the page when answers come from the cache (thousands a second); sending
 //! one only when the last was long enough ago holds back the one told just before a slow
 //! request, so the page would show what was read before it for as long as that request runs
-//! (review 5: a Tron trace looked frozen). [`ProgressPump`] sends the latest from a thread of
+//! (before: a Tron trace looked frozen). [`ProgressPump`] sends the latest from a thread of
 //! its own, at most every [`PROGRESS_EVERY`], also while the trace waits.
 
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
@@ -118,6 +118,8 @@ mod tests {
                     address: "TXYZ".into(),
                     asset: "USDT".into(),
                     page: n,
+                    movements: 0,
+                    most: 2_000,
                 }),
                 seconds_left: None,
                 percent: None,
@@ -158,7 +160,7 @@ mod tests {
     }
 
     /// What is put just before a slow request is sent while that request runs: the page never
-    /// goes on showing the reading before it (review 5).
+    /// goes on showing the reading before it.
     #[test]
     fn the_last_progress_is_sent_while_the_trace_waits() {
         let (tx, rx) = mpsc::channel();

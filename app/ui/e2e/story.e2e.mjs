@@ -238,11 +238,11 @@ try {
   await page.locator(".river-help summary").click();
   check(/decoration/.test(await page.locator(".river-help").innerText()), "the fold says the lights state nothing");
   check((await page.locator(".river .flow-bits").count()) === 1, "bits ride the river's bands");
-  // Review 5, m2: the River can show its main routes only; a small trace opens on all its points.
+  // The River can show its main routes only; a small trace opens on all its points.
   check((await page.getByRole("button", { name: "Main routes only" }).getAttribute("aria-pressed")) === "false", "a small trace's River opens on every point, with Main routes only to press");
   const stop = page.locator(".river-tools button", { hasText: /motion/ });
   await stop.click();
-  // The button's name says what it does next (no aria-pressed: a pressed "Start motion" contradicts itself, audit A11Y-13).
+  // The button's name says what it does next (no aria-pressed: a pressed "Start motion" contradicts itself).
   check((await stop.getAttribute("aria-pressed")) === null && /Start motion/.test(await stop.innerText()) && /\bpressed\b/.test((await stop.getAttribute("class")) ?? ""), "the motion can be stopped");
   // A calmer river (ADR-0085): at rest the lights are gone, and the names never cover each other,
   // a bar or the picture's edge.
@@ -263,6 +263,12 @@ try {
       };
     });
   const named = await riverNames(page);
+  const framed = await page.evaluate(() => {
+    const frame = document.querySelector(".river-node.chosen .river-hit").getBoundingClientRect();
+    const share = document.querySelector(".river-tag.chosen .river-label").getBoundingClientRect();
+    return share.left < frame.right + 1 && frame.left < share.right + 1 && share.top < frame.bottom + 1 && frame.top < share.bottom + 1;
+  });
+  check(!framed, "the chosen end's frame covers nothing of its share or its name");
   check(named.count >= 2 && named.over === 0 && named.onBars === 0 && named.outside === 0, `the river's names stand clear (${JSON.stringify(named)})`);
   {
     // The made-up Ethereum trace, whose names sat on each other and whose bands crossed.
@@ -282,6 +288,48 @@ try {
     await eth.close();
   }
 
+  // ---- A trace too small for the River and the 3D view says so, and draws them when asked ----------
+  {
+    const small = await fresh();
+    await small.goto(
+      `${BASE}/?mock=1#/trace?chain=tron&hash=06c0bbde913f3e24d5ccdf4698c5ed04d6c2949c62badf0eae45523e7c820e23&to=TL192dbA29m2pyaug7m7gHCurzGbzFnLEx&dir=forward&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&hops=3&addrs=20&run=1`,
+    );
+    for (const name of ["River", "3D"]) {
+      await small.getByRole("tab", { name, exact: true }).click();
+      const line = small.locator(".small-trace p");
+      check(/^This trace is one step long: the (River|3D view) adds nothing/.test((await line.textContent()) ?? "") && (await small.locator(".river-svg, .scene-canvas").count()) === 0, `${name}: a trace of one step says in a line that it adds nothing, and draws no picture`);
+    }
+    await small.getByRole("button", { name: "Draw it anyway" }).click();
+    await small.locator(".scene-canvas").waitFor({ timeout: 15000 });
+    await small.getByRole("tab", { name: "River", exact: true }).click();
+    check(await small.locator(".river-svg").isVisible(), "asked for once, both are drawn");
+    await small.close();
+  }
+
+  // ---- Names on the Route map: ends called the same are told apart by their short address ----------
+  {
+    const alike = await fresh();
+    await alike.goto(
+      `${BASE}/?mock=1#/trace?chain=tron&hash=80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6&to=TVmYFoST9AGCoxryWJCfMSa6wB2fzkqm2d&dir=backward&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t&hops=3&addrs=20&run=1`,
+    );
+    await alike.getByRole("tab", { name: "Route", exact: true }).click();
+    for (const width of [1440, 1024, 700]) {
+      await alike.setViewportSize({ width, height: 800 });
+      await alike.locator(".transit-svg").waitFor();
+      await alike.waitForTimeout(400);
+      const ends = await alike.locator(".transit-tag .transit-name").evaluateAll((els) => {
+        const svg = document.querySelector(".transit-svg").getBoundingClientRect();
+        return els.map((e) => {
+          const r = e.getBoundingClientRect();
+          return { text: (e.textContent ?? "").trim(), inside: r.left >= svg.left - 1 && r.right <= svg.right + 1 };
+        });
+      });
+      const texts = ends.map((e) => e.text);
+      check(ends.length >= 4 && new Set(texts).size === texts.length && ends.every((e) => e.inside), `at ${width} px no two ends of the Route map read the same, and none runs past it (${texts.join(" | ")})`);
+    }
+    await alike.close();
+  }
+
   // ---- The transit map on the Route tab (ADR-0056): a line per route, its end chooses the lead ----
   await tab("Route").click();
   await page.locator(".transit-svg").waitFor();
@@ -292,7 +340,7 @@ try {
   check((await stops.count()) >= 1, "the ends of the other lines can be chosen");
   check(
     await stops.evaluateAll((els) => els.every((e) => getComputedStyle(e).opacity === "1")),
-    "the ends of the other lines are not dimmed, only their lines (audit A11Y-11)",
+    "the ends of the other lines are not dimmed, only their lines",
   );
   const other = await stops.first().getAttribute("aria-label");
   await page.locator(`.transit-end[aria-label="${other}"]`).focus();
@@ -301,7 +349,7 @@ try {
   check((await page.locator(`.transit-end[aria-label="${other}"]`).getAttribute("aria-pressed")) === "true", "Enter on the end of a line chooses its lead");
   check(
     (await page.locator(`.transit-end[aria-label="${other}"] .transit-hit`).evaluate((e) => getComputedStyle(e).strokeDasharray)) !== "none",
-    "the focused end has a dashed ring of its own (audit A11Y-14)",
+    "the focused end has a dashed ring of its own",
   );
   check((await page.locator(".route-table tbody tr").count()) >= 1, "the table under the map has the chosen route's transfers");
   const map = await page.locator(".transit-svg").boundingBox();
@@ -351,7 +399,7 @@ try {
     await small.close();
   }
 
-  // ---- The Standard level: story, graph, route, river and 3D (ADR-0041 point 10, ADR-0043, ADR-0048; review 5, m2) -----
+  // ---- The Standard level: story, graph, route, river and 3D (ADR-0041 point 10, ADR-0043, ADR-0048) -----
   check((await page.getByRole("tab").count()) === 5, "the Standard level shows five tabs: Story, Graph, Route, River and 3D");
   check(
     (await page.getByRole("tab").allTextContents()).join(",") === "Story,Graph,Route,River,3D",
@@ -581,7 +629,7 @@ try {
 
   // "Look one step past the sweep" only where the trace stopped at a sweep of deposits, never at a
   // busy wallet (ADR-0077: a hot wallet's next payment is the service's own). Where offered it is
-  // the Story's main button, shown without opening anything (review 4, ADR-0048), and it starts a
+  // the Story's main button, shown without opening anything (ADR-0048), and it starts a
   // one-step trace; past a service, nothing asks anyone to hold funds.
   {
     const p = await fresh();
@@ -770,9 +818,9 @@ try {
     await p.goto(`${BASE}/?mock=1#/tx/${tx}`);
     await p.waitForSelector(".which-paid", { timeout: 20000 });
     const main = p.locator(".which-paid a.btn.primary");
-    check((await main.count()) === 1 && /^Trace the payment to /.test((await main.textContent()) ?? ""), "the transaction page asks which address was paid, the payment its main button");
+    check((await main.count()) === 1 && /^Follow the payment to /.test((await main.textContent()) ?? ""), "the transaction page asks which address was paid, the payment its main button");
     check(/vout=0(&|$)/.test((await main.getAttribute("href")) ?? ""), "and that button traces the payment output alone, not the likely change");
-    check((await p.locator(".page a.btn.primary", { hasText: "Trace where it went" }).count()) === 0, "every output is no longer the main button");
+    check((await p.locator(".page a.btn.primary", { hasText: "Follow it" }).count()) === 0, "every output is no longer the main button");
     check((await p.locator(".which-paid a", { hasText: "Trace every output, the likely change too" }).count()) === 1, "every output is still there, said as including the change");
     // The trace form warns when every output, the change too, is asked for.
     await p.goto(`${BASE}/?mock=1#/trace?txid=${tx}&dir=forward`);
@@ -783,7 +831,7 @@ try {
     check((await p.locator(".change-warning").count()) === 0, "and says nothing once one output is chosen");
     await p.close();
   }
-  // ---- Names begin with what is shown (review 5, m5; as axe's "label-content-name-mismatch") ----
+  // ---- Names begin with what is shown (as axe's "label-content-name-mismatch") ----
   // Every control named by an aria-label carries its visible words in that name, so a voice
   // control user can say what they see; and no fold's line holds a button.
   {
@@ -843,7 +891,7 @@ try {
   }
 
   {
-    // Small windows (an outside comparison, 2026-12-22): the answer's bars stay in view, the closed
+    // Small windows: the answer's bars stay in view, the closed
     // panel counts what the Story counts, and "Edit" shows the settings of the answer on screen.
     const p = await fresh();
     const card = `#/trace?txid=${TXID}&vout=1&dir=forward&hops=3&run=1`;

@@ -62,7 +62,6 @@ use crate::btc::{
 };
 use crate::report::TraceConfig;
 
-/// Pages of the payer's recent activity the service reads for the look-alike check at a
 /// A payout chain (TRACING.md §3.4a, ADR-0098) is said beside a forward Bitcoin trace only when
 /// the ends reached through it hold at least this share of the traced amount
 /// (`ct_service::payout_chain`, which uses this constant).
@@ -75,6 +74,7 @@ pub const PAYS_INTO_MIN_SHARE_PERCENT: u64 = 5;
 /// Busy ends of one trace it is looked for at, the largest first: one page is read for each.
 pub const PAYS_INTO_MAX_READS: usize = 3;
 
+/// Pages of the payer's recent activity the service reads for the look-alike check at a
 /// trace's start (`ct_service::lookalike`, which uses this constant).
 pub const SEED_LOOKALIKE_PAGES: usize = 2;
 
@@ -147,13 +147,15 @@ fn pct(p: f64) -> String {
 }
 
 /// Every rule, in the order the UI lists them: what every trace rests on, the ways Bitcoin
-/// funds are followed, the services a trace stops at, then amounts and the account chains.
+/// funds are followed, the services a trace stops at, then amounts and the account chains,
+/// then what is only ever "possibly".
 fn build() -> Vec<Rule> {
     let stop = TraceConfig::default().stop_confidence;
     let mut rules = foundations(stop);
     rules.extend(bitcoin_paths());
     rules.extend(services());
     rules.extend(amounts_and_accounts());
+    rules.extend(possible_patterns());
     rules
 }
 
@@ -559,7 +561,7 @@ fn services() -> Vec<Rule> {
 }
 
 /// Allocation after mixing, and what only the account chains have: swaps, deposit
-/// addresses, contracts, unexplained credits and look-alike addresses.
+/// addresses, contracts and unexplained credits.
 fn amounts_and_accounts() -> Vec<Rule> {
     vec![
         Rule {
@@ -677,6 +679,12 @@ fn amounts_and_accounts() -> Vec<Rule> {
             ],
             limits: "Where the credit came from: it is not in the history.".into(),
         },
+    ]
+}
+
+/// What is said as "possibly", always Low: it stops no trace and changes no amount or end.
+fn possible_patterns() -> Vec<Rule> {
+    vec![
         Rule {
             id: "address.lookalike",
             name: "Look-alike address",
