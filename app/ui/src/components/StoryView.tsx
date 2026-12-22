@@ -42,7 +42,7 @@ import {
 import { backwardSummary, nameOffer, nextSteps, recordsFrom } from "../lib/nextSteps";
 import { useAdvanced } from "../lib/level";
 import { moneyAnswer } from "../lib/storyMoney";
-import { documentSays, isDocumentedCase, sentFromFlagged } from "../lib/documented";
+import { documentSays, mostStoppedAt, isDocumentedCase, sentFromFlagged } from "../lib/documented";
 import { listingNotes } from "../lib/labelNotes";
 
 function StepBadge({ basis }: { basis: StepBasis }) {
@@ -227,7 +227,7 @@ export function StoryView({
   const says = useMemo(() => documentSays(
         t.seed,
         [...t.leads.flatMap((l) => (l.address ? [l.address] : [])), ...t.graph.nodes.flatMap((n) => (n.address ? [n.address] : []))],
-        t.leads.flatMap((l) => (l.address ? [l.address] : [])),
+        mostStoppedAt(t),
       ), [t]);
   const money = useMemo(() => moneyAnswer(t, answer, { past, own: ownPayment }), [t, answer, past, ownPayment]);
   const line = money?.line ?? answer.sub;
