@@ -83,6 +83,32 @@ confirmed addresses come from, and how far does one reach.
    them against, and in the 2021 label cloud 2 of 41 checked tags named someone other than the
    exchange that lists the address.
 
+7. **Ethereum and the rollups: a 2026 copy of Etherscan's tags, built in as `etherscan-tags`.**
+   The 2022 copy knows none of the wallets exchanges have opened since. The repository
+   dawsbot/eth-labels (MIT) keeps a newer copy of the label pages of Etherscan and its sister
+   explorers (its file dated 2026-09-25). ADR-0063 built Etherscan's tags in as the owner's
+   decision; this is the same source in a newer copy, so it follows that decision and is flagged
+   to the owner. `tools/import_etherscan_tags.py` reads the copy's one file, no request, and
+   takes only tags that name a wallet of a service holding customers' funds (two tables in the
+   tool: the services, and the words that name a wallet). Token contracts, deployers, funds,
+   traders and protocols are not taken; an address another pack names stays with that pack; an
+   address the copy shows with tags of two services is left out.
+   - **Wallets** (751 of 85 services, on Ethereum, Arbitrum One, OP Mainnet and Base): Medium.
+     Of the wallet tags on addresses an exchange publishes itself, 79 of 79 name the same
+     exchange.
+   - **Customers' deposit addresses** (24,037: Etherscan's "Binance Dep", "Bitget Dep" and
+     "Gate Dep" tags): Medium, with a caution of their own (one customer's address; the exchange
+     alone knows whose). No exchange but OKX publishes deposit addresses, so these were checked
+     on the ledger: of 40 "Binance Dep" addresses drawn with a fixed seed, the 37 that had paid
+     ether out paid only into wallets Binance lists itself; of 40 "Bitget Dep" addresses, all 40
+     paid into the wallet Etherscan tags "Bitget 6" (the same explorer's tag, so a check that the
+     tags hang together, not an independent one; Bitget publishes no list we can read).
+   The same reading showed a gap in rule 15, left for a decision of its own: on ether, 36 of the
+   37 Binance deposit addresses are not found by the sweep test, because Binance's sweep leaves
+   a fixed reserve for fees (0.002 ETH) that is more than 1% of a small deposit. The tags name
+   those addresses now; the rule's change needs its own measurement on addresses that are not
+   deposit addresses.
+
 ## Measurements (2026-12-22)
 - `named_ends`, before and after, same recordings: of the payments that reach a service the
   largest end has a name in 27 of 59, before 24 of 58. Tron 0 of 8, then 2 of 8 (one in the half
@@ -99,6 +125,11 @@ confirmed addresses come from, and how far does one reach.
   the service it had paid and none with another; 20 are not deposit addresses and one history was
   too long. Without the pack 104 are found as a deposit address of a busy wallet, with no name.
   The sample and the results stay in the project files (ADR-0045's reason).
+- Outside the sampled set, Ethereum: the recipients of 751 payments of at least 1,000 USDT or 0.5
+  ETH, read from ten short block windows spread over 30 days (515 addresses), looked up in the
+  built-in labels. Recipients with a name of a custodial service that ends a trace: 14 before
+  (76 payments), 17 with the 2022 wallet tags at Medium (79), 26 with the 2026 copy (95).
+  `named_ends` does not move with the 2026 copy (its Ethereum sample is 20 payments).
 
 ## Consequences
 - Traces on Tron end at a name at more of the large exchanges that publish no list (Gate, MEXC,

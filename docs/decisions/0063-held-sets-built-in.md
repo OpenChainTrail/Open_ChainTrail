@@ -143,4 +143,6 @@ tags entered the repository (`tools/import_graphsense.py`), and the five lists' 
 ADR-0099. Of `gs-etherscan-exchanges`, the 333 tags that name an exchange's wallet are Medium since
 they were checked against the exchanges' own lists (the same exchange in 61 of 61); the pack's other
 tags and every other Etherscan copy stay Low. Tronscan's public name tags are built in as
-`tronscan-tags` (Medium, third party, with a caution).
+`tronscan-tags` (Medium, third party, with a caution). A 2026 copy of Etherscan's tags of exchange
+and service wallets (dawsbot/eth-labels, MIT) is built in as `etherscan-tags` under point 5's decision
+for Etherscan's tags.

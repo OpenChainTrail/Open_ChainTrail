@@ -41,6 +41,7 @@ The app includes the address label packs of data/labels. Each label names its so
 | curve | https://github.com/CurveDocs/curve-docs/blob/dbe555e1baba1cc78645c24d860c16e87d0dab58/docs/deployments/deployment-data.json | Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from CurveDocs/curve-docs (no licence file) |
 | debridge | https://docs.debridge.com/ | Stated by the service so that anyone can pay into it; only the addresses and what the service calls them are taken (facts) |
 | defihacklabs-attackers | https://github.com/SunWeb3Sec/DeFiHackLabs/tree/b1425ac3f288e39240d32ea577fe7bb1e1c48f55/src/test | Apache-2.0 |
+| etherscan-tags | https://etherscan.io/labelcloud | MIT (the copy, dawsbot/eth-labels); the tags are Etherscan's, whose terms of service restrict reuse of its content (built in by the owner's decision, ADR-0063, ADR-0099) |
 | eu-sanctions | https://webgate.ec.europa.eu/fsd/fsf | © European Union; reuse allowed with the source named (CC BY 4.0). Only addresses, names and reference numbers are taken |
 | ex-binance | https://www.binance.com/en/proof-of-reserves | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |
 | ex-bitget | https://www.bitget.com/protection-fund | Published by the exchange so that anyone can verify its reserves; only the addresses and the exchange's own description of them are taken (facts) |

@@ -31,6 +31,9 @@ GitHub also say what the accuracy gate checked on that commit.
   tag Tronscan shows on the address, said as Tronscan's, with a caution.
 - On Ethereum, 333 exchange wallets that Etherscan had tagged by 2022 now end a trace. Where an exchange publishes
   the same wallet itself, the tag named that exchange every time we could check.
+- Also on Ethereum, Arbitrum One, OP Mainnet and Base: 751 newer wallets of 85 exchanges and other services
+  (Coinbase, Kraken, Gemini, MEXC, Upbit and others) and about 24,000 customers' deposit addresses at Binance, Bitget
+  and Gate, from a 2026 copy of Etherscan's name tags, said as Etherscan's, with a caution.
 
 **Neutral wording for the report you hand over**
 - The two-page report's button is now "Report to hand over (PDF)", and the advice at the end of a trace says to report
