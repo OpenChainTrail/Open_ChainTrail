@@ -584,8 +584,24 @@ class Layout {
   private bars(rows: { label: string; share: string; permille: number; detail: string; tone?: BarTone }[]) {
     const colour = (r: (typeof rows)[number]) => c(BAR_COLOURS[r.tone ?? "exchange"]);
     const sum = rows.reduce((a, r) => a + Math.max(0, r.permille), 0);
+    const swatch = 12;
+    const labelW = 150;
+    const barW = 190;
+    const gap = 8;
+    const lh = lineHeight(STYLES.bold);
+    // A few bars stay on one page: the answer is read as a whole, never two rows here and the
+    // third over the page.
+    const rowHeight = (r: { label: string; detail: string }) =>
+      lh * this.type.wrap(r.label, STYLES.bold.face, STYLES.bold.size, labelW - swatch).length +
+      (r.detail ? this.type.wrap(r.detail, STYLES.small.face, STYLES.small.size, this.width - labelW - gap).length * lineHeight(STYLES.small) : 0) +
+      5;
+    const all = rows.reduce((a, r) => a + rowHeight(r), 0);
+    // The strip above the rows belongs to them: it never ends a page with its rows over the
+    // leaf (an outside comparison, 2026-12-22: the short report's strip stood above empty space).
+    const strip = rows.length > 1 && sum > 0 ? 22 : 0;
+    if (all <= BARS_TOGETHER) this.ensure(all + strip);
+    else if (strip > 0) this.ensure(strip + rowHeight(rows[0]!));
     if (rows.length > 1 && sum > 0) {
-      this.ensure(30);
       const h = 13;
       let x = MARGIN.left;
       this.rect(MARGIN.left, this.y - h, this.width, h, BAR_TRACK);
@@ -599,19 +615,6 @@ class Layout {
       }
       this.y -= h + 9;
     }
-    const swatch = 12;
-    const labelW = 150;
-    const barW = 190;
-    const gap = 8;
-    const lh = lineHeight(STYLES.bold);
-    // A few bars stay on one page: the answer is read as a whole, never two rows here and the
-    // third over the page.
-    const rowHeight = (r: { label: string; detail: string }) =>
-      lh * this.type.wrap(r.label, STYLES.bold.face, STYLES.bold.size, labelW - swatch).length +
-      (r.detail ? this.type.wrap(r.detail, STYLES.small.face, STYLES.small.size, this.width - labelW - gap).length * lineHeight(STYLES.small) : 0) +
-      5;
-    const all = rows.reduce((a, r) => a + rowHeight(r), 0);
-    if (all <= BARS_TOGETHER) this.ensure(all);
     for (const r of rows) {
       const labels = this.type.wrap(r.label, STYLES.bold.face, STYLES.bold.size, labelW - swatch);
       const details = r.detail ? this.type.wrap(r.detail, STYLES.small.face, STYLES.small.size, this.width - labelW - gap) : [];

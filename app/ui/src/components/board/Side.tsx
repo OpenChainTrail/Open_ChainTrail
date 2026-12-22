@@ -250,7 +250,7 @@ export function ResultsList({
           with the one report to hand over (ADR-0089). The other formats are in the Export menu.
           While the panel is hidden they stand in the bar above the view instead. */}
       {!actionsAbove && <KeepActions save={save} handover={handover} check={check} onVerify={check.start} />}
-      <BeforeCheck check={check} />
+      <BeforeCheck check={check} chain={trace.chain} />
       <CheckProgress check={check} chain={trace.chain} ref={verifyRef} />
       <HandoverStatus handover={handover} started={verifying?.started ?? null} />
       {recorded && (

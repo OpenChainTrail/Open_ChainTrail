@@ -261,11 +261,16 @@ export function bandText(b: CheckBand): string {
 /** A check of every fact that may take this long offers the check of the answer's facts first. */
 const LONG_CHECK = 120;
 
+/** Said before every Tron check: its time is the usual one, never a promise. */
+export const TRON_CAN_BE_LONG = "Through a busy Tron wallet it can take much longer, up to half an hour.";
+
 /** What is said before a check starts: how long it takes, and whether to offer the check of
  * the facts behind the answer beside it (its own time). */
-export function beforeCheck(plan: CheckPlanView): { all: string; answer: string | null } {
+export function beforeCheck(plan: CheckPlanView, chain?: Chain): { all: string; answer: string | null } {
   return {
-    all: `Checking every fact takes ${bandText(plan.all)}.`,
+    // The time is worked out from the trace's facts; on Tron a busy wallet's history can take far
+    // longer than that, and nobody should learn it only while waiting (an outside comparison, 2026-12-22).
+    all: `Checking every fact takes ${bandText(plan.all)}.${chain === "tron" ? ` ${TRON_CAN_BE_LONG}` : ""}`,
     answer: plan.answer && plan.all.high >= LONG_CHECK ? bandText(plan.answer) : null,
   };
 }
