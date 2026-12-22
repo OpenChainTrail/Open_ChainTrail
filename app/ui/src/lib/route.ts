@@ -336,6 +336,14 @@ export function ownRoute(route: Route, own: boolean): Route {
   return route;
 }
 
+/** The link that says of the trace on the page "this is my own payment" (display only): the same
+ * trace with `own` set. Null where the page is no trace or already says it. */
+export function ownHref(hash: string): string | null {
+  const r = parseRoute(hash);
+  if ((r.page !== "trace" && r.page !== "atrace") || !r.params || r.params.own) return null;
+  return href(ownRoute(r, true));
+}
+
 export function href(route: Route): string {
   switch (route.page) {
     case "home":

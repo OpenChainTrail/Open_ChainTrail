@@ -21,7 +21,7 @@ import { formatShare, formatUnits, formatUnitsShort, formatUtcDate, shortId } fr
 import { nodeForLead } from "../lib/graph";
 import { type Trace, leadName, txHref } from "../lib/model";
 import { STARTS_SHOWN, startText } from "../lib/starts";
-import { href } from "../lib/route";
+import { href, ownHref } from "../lib/route";
 import { type Outcome, type StepBasis, type StoryStep, basisText, endHeading, plainKind, routeChoices, sharesNote, storyAnswer, storyRoute } from "../lib/story";
 import { categoryName } from "../lib/meaning";
 import { shortAddressPieces, shortLabel } from "../lib/names";
@@ -230,6 +230,9 @@ export function StoryView({
         mostStoppedAt(t),
       ), [t]);
   const money = useMemo(() => moneyAnswer(t, answer, { past, own: ownPayment }), [t, answer, past, ownPayment]);
+  // Not said on the start page (its box is easy to pass over once an id is typed): offered here,
+  // beside the answer it changes, wherever the answer is in the money paid.
+  const sayOwn = money && !own && !advanced && !isDocumentedCase(t.seed) && !sentFromFlagged(t) ? ownHref(window.location.hash) : null;
   const line = money?.line ?? answer.sub;
   // Whether "More about this answer" holds anything.
   const lookRead = useLookRead(t);
@@ -300,7 +303,7 @@ export function StoryView({
         )}
         {past === null && chains.map((n) => <PayoutChainNotice key={n.found.first} note={n} />)}
         {past === null && paysInto.map((n) => t.chain !== "bitcoin" && <PaysIntoNotice key={n.found.address} chain={t.chain} note={n} />)}
-        {(line || shares) && (
+        {(line || shares || sayOwn) && (
           <div className="story-lede">
             {line && (
               <p className="story-sub">
@@ -314,6 +317,11 @@ export function StoryView({
               <button type="button" className="linklike story-opens" onClick={() => openMore(sharesPart)}>
                 {t.chain !== "bitcoin" && t.rule === "poison" ? "Amounts are upper bounds" : advanced ? "Amounts are shares" : "Amounts are split by share"}
               </button>
+            )}
+            {sayOwn && (
+              <a className="linklike story-opens" href={sayOwn}>
+                This is my own payment
+              </a>
             )}
           </div>
         )}
@@ -331,6 +339,52 @@ export function StoryView({
             </p>
           </div>
         )}
+        {/* The bars are the answer's picture: right under its words, before any offer or note, so
+            they are on the first screen of a low window (an outside comparison, 2026-12-22). */}
+        <ul className="story-outcomes">
+          {answer.outcomes.map((o) => {
+            const on = leadIndex !== null && o.leads.includes(leadIndex);
+            return (
+              <li key={o.key}>
+                <button
+                  type="button"
+                  className={`story-outcome${on ? " on" : ""}`}
+                  aria-pressed={on}
+                  onClick={() => onChooseLead(o.leads[0]!)}
+                  title={`Tell the route to the largest of these ${o.leads.length === 1 ? "ends" : `${o.leads.length} ends`}`}
+                >
+                  <span className="story-share">{formatShare(o.equiv, answer.total)}</span>
+                  <span className="story-outcome-text">
+                    {o.named?.category && (
+                      // The labelled stop the headline leads with, in its label's colour; the
+                      // words beside it say what the colour stands for (ADR-0068).
+                      <span className="tag story-outcome-tag">
+                        <span className="swatch" style={{ background: categoryColor(o.named.category) }} />
+                        Label: {categoryName(o.named.category)}
+                      </span>
+                    )}
+                    <strong>
+                      <StoryText text={o.label} />
+                    </strong>
+                    {outcomeNames(o, advanced) && (
+                      <span className="muted small story-outcome-names" title={(advanced ? o.names : o.plainNames).join("; ")}>
+                        {" · "}
+                        <StoryText text={outcomeNames(o, advanced)!} />
+                      </span>
+                    )}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+          {answer.rest > 0n && (
+            <li className="story-outcome story-outcome-rest">
+              <span className="story-share">{formatShare(answer.rest, answer.total)}</span>
+              <span className="story-outcome-text muted">Fees and amounts too small to follow.</span>
+            </li>
+          )}
+        </ul>
+        {back && <BackwardSummaryBox summary={back} />}
         {offer && (
           <div className="story-name-offer">
             <p>{offer.line}</p>
@@ -402,51 +456,6 @@ export function StoryView({
         {lookalike && t.chain !== "bitcoin" && (
           <LookalikeNotice chain={t.chain} found={lookalike} />
         )}
-        <ul className="story-outcomes">
-          {answer.outcomes.map((o) => {
-            const on = leadIndex !== null && o.leads.includes(leadIndex);
-            return (
-              <li key={o.key}>
-                <button
-                  type="button"
-                  className={`story-outcome${on ? " on" : ""}`}
-                  aria-pressed={on}
-                  onClick={() => onChooseLead(o.leads[0]!)}
-                  title={`Tell the route to the largest of these ${o.leads.length === 1 ? "ends" : `${o.leads.length} ends`}`}
-                >
-                  <span className="story-share">{formatShare(o.equiv, answer.total)}</span>
-                  <span className="story-outcome-text">
-                    {o.named?.category && (
-                      // The labelled stop the headline leads with, in its label's colour; the
-                      // words beside it say what the colour stands for (ADR-0068).
-                      <span className="tag story-outcome-tag">
-                        <span className="swatch" style={{ background: categoryColor(o.named.category) }} />
-                        Label: {categoryName(o.named.category)}
-                      </span>
-                    )}
-                    <strong>
-                      <StoryText text={o.label} />
-                    </strong>
-                    {outcomeNames(o, advanced) && (
-                      <span className="muted small story-outcome-names" title={(advanced ? o.names : o.plainNames).join("; ")}>
-                        {" · "}
-                        <StoryText text={outcomeNames(o, advanced)!} />
-                      </span>
-                    )}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-          {answer.rest > 0n && (
-            <li className="story-outcome story-outcome-rest">
-              <span className="story-share">{formatShare(answer.rest, answer.total)}</span>
-              <span className="story-outcome-text muted">Fees and amounts too small to follow.</span>
-            </li>
-          )}
-        </ul>
-        {/* Under the bars: they are the answer's picture and stay on the first screen of a low window. */}
-        {back && <BackwardSummaryBox summary={back} />}
       </section>
 
       {story && lead && (

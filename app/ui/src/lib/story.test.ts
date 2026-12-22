@@ -123,7 +123,7 @@ describe("story: the short answer", () => {
     // rest of what was not followed as "another" share, never a total holding the stop too.
     expect(a.short).toBe("84.92% stopped at an address labelled FBI's ‘Subject Address’ and was not followed further. Another 15.00% was not followed further.");
     expect(a.headline).toBe(
-      "84.92% stopped at an address labelled “Colonial Pipeline ransom (2021): the FBI's ‘Subject Address’” (named in a forfeiture case; a label, not a finding), where the trace reached its hop limit of 3 hops. Another 15.00% was not followed further, at address bc1qvya3…nvu7rm. A higher limit, or a new trace from there, can follow it further.",
+      "84.92% stopped at an address labelled “Colonial Pipeline ransom (2021): the FBI's ‘Subject Address’” (named in a forfeiture case; a label, not a finding), where the trace reached its limit of 3 steps. Another 15.00% was not followed further, at address bc1qvya3…nvu7rm. A higher limit, or a new trace from there, can follow it further.",
     );
     // The bars say the same, in the same order: the labelled stop is its own bar, in its
     // label's colour, before the rest of what was not followed.
@@ -135,7 +135,7 @@ describe("story: the short answer", () => {
     expect(a.outcomes[0]!.label).toBe("Stopped at an address labelled FBI's ‘Subject Address’, not followed further");
     // One name for one end: the lead itself is called what the bar and the headline call it.
     const stop = btc(btcColonial).leads[a.outcomes[0]!.leads[0]!]!;
-    expect(stop.title).toBe("Stopped at a labelled address: FBI's ‘Subject Address’ (hop limit reached, not followed further)");
+    expect(stop.title).toBe("Stopped at a labelled address: FBI's ‘Subject Address’ (step limit reached, not followed further)");
     expect(stop.plain).toBe("Stopped at a labelled address: FBI's ‘Subject Address’ (step limit reached, not followed further)");
     expect(stop.category).toBeNull();
     expect(stop.kind.kind).toBe("unexplored");
@@ -150,7 +150,7 @@ describe("story: the short answer", () => {
       "71.71% was traced back as far as TW6g1duf…1Lurfu, and no further. On the way back, 72.00% of the traced amount passed through an address labelled “Defendant property”.",
     );
     expect(a.headline).toMatch(
-      /^71\.71% was not traced further back: the trace reached its hop limit of 3 hops at address TW6g1duf…1Lurfu\. .* On the way back, 72\.00% of the traced amount passed through an address labelled “Defendant property, United States v\. All USD Tether .*” \(TGuqbYqJ…Qkgdyf; terrorist financing; a label, not a finding\)\. The funds also passed through: TGkNWvrC…pLaUui, >99\.99%; TWzSiPtN…KBqchq, 72\.00%\.$/,
+      /^71\.71% was not traced further back: the trace reached its limit of 3 steps at address TW6g1duf…1Lurfu\. .* On the way back, 72\.00% of the traced amount passed through an address labelled “Defendant property, United States v\. All USD Tether .*” \(TGuqbYqJ…Qkgdyf; terrorist financing; a label, not a finding\)\. The funds also passed through: TGkNWvrC…pLaUui, >99\.99%; TWzSiPtN…KBqchq, 72\.00%\.$/,
     );
     // Without the label, what it passed through most.
     const bare = storyAnswer({ ...account(tronSdny), labelsSeen: [] });
@@ -197,7 +197,7 @@ describe("story: the short answer", () => {
     const a = storyAnswer(btc(btcForward));
     expect(a.outcomes.map((o) => o.group)).toEqual(["open"]);
     // Where the trail stopped and why, not only that it did.
-    expect(a.headline).toMatch(/^[\d.,<>]+% was not followed further: the trace reached its hop limit of 4 hops at 4 places \(the largest part, [\d.]+%, at address bc1qpx7v…h77gls\)\. A higher limit, or a new trace from there, can follow it further\.$/);
+    expect(a.headline).toMatch(/^[\d.,<>]+% was not followed further: the trace reached its limit of 4 steps at 4 places \(the largest part, [\d.]+%, at address bc1qpx7v…h77gls\)\. A higher limit, or a new trace from there, can follow it further\.$/);
   });
 
   it("puts a short answer on screen, still calling a label a label (ADR-0055)", () => {
@@ -222,7 +222,7 @@ describe("story: the short answer", () => {
     const labelled = { ...t, labelsSeen: [...t.labelsSeen, { address: at.address!, entity: "FBI Subject Address", category: "forfeiture" as const, claim: at.claim }] };
     const a = storyAnswer(labelled);
     expect(a.named).toMatch(
-      /^[\d.,<>]+% stopped at an address labelled “FBI Subject Address” \(named in a forfeiture case; a label, not a finding\), where the trace reached its hop limit of 4 hops\.$/,
+      /^[\d.,<>]+% stopped at an address labelled “FBI Subject Address” \(named in a forfeiture case; a label, not a finding\), where the trace reached its limit of 4 steps\.$/,
     );
     // Said first, and the rest of what was not followed after it (ADR-0068, ADR-0080).
     expect(a.headline.startsWith(a.named!)).toBe(true);
@@ -302,7 +302,7 @@ describe("story: the short answer", () => {
   });
 
   it("does not say an end's kind twice", () => {
-    expect(endHeading({ kind: "Not followed", title: "Not followed: hop limit reached" })).toBe("Not followed: hop limit reached");
+    expect(endHeading({ kind: "Not followed", title: "Not followed: step limit reached" })).toBe("Not followed: step limit reached");
     expect(endHeading({ kind: "Endpoint", title: "Binance" })).toBe("Endpoint: Binance");
   });
 });

@@ -251,3 +251,17 @@ describe("traces past a service (ADR-0077)", () => {
     expect(plain.page === "trace" && (plain.params?.look ?? plain.params?.through)).toBeFalsy();
   });
 });
+
+describe("saying of the trace on the page that it is one's own payment", () => {
+  it("is the same trace with own set, and nothing where it is said or the page is no trace", async () => {
+    const { ownHref } = await import("./route");
+    const btc = "#/trace?txid=" + "ab".repeat(32) + "&dir=forward&vout=1&run=1";
+    const own = ownHref(btc)!;
+    expect(parseRoute(own)).toEqual({ ...parseRoute(btc), params: { ...(parseRoute(btc) as { params: object }).params, own: true } });
+    expect(ownHref(own)).toBeNull();
+    const eth = "#/trace?chain=ethereum&hash=0x" + "cd".repeat(32) + "&to=0x" + "12".repeat(20) + "&dir=forward&run=1";
+    expect(ownHref(eth)).toMatch(/own=1/);
+    expect(ownHref("#/tx/" + "ab".repeat(32))).toBeNull();
+    expect(ownHref("#/")).toBeNull();
+  });
+});

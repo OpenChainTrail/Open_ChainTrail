@@ -367,8 +367,8 @@ function nameLeads(
         return {
           ...l,
           stopLabel: label,
-          title: labelledStopTitle(direction, label, l.kind.stop, false),
-          plain: labelledStopTitle(direction, label, l.kind.stop, true),
+          title: labelledStopTitle(direction, label, l.kind.stop),
+          plain: labelledStopTitle(direction, label, l.kind.stop),
         };
       const plain = plainStopTitle(direction, l.kind, maxHops);
       return plain ? { ...l, plain } : l;
@@ -405,12 +405,12 @@ export function leadMeaning(t: Pick<Trace, "chain" | "direction">, l: MLead, pla
   // At the Standard level a limit is said without the trade's words (the exact ones at Advanced
   // and in reports).
   if (plain && !l.stopLabel && l.kind.kind === "unexplored" && !isAtStart(l) && (l.kind.stop.reason === "hop_limit" || l.kind.stop.reason === "budget"))
-    return `The trace did not ${t.direction === "backward" ? "trace this money further back" : "follow this money further"} (${stopWords(l.kind.stop, true)}). That is a limit of the trace, not a place the money ${t.direction === "backward" ? "came from" : "ended"}.`;
+    return `The trace did not ${t.direction === "backward" ? "trace this money further back" : "follow this money further"} (${stopWords(l.kind.stop)}). That is a limit of the trace, not a place the money ${t.direction === "backward" ? "came from" : "ended"}.`;
   if (l.stopLabel && l.kind.kind === "unexplored") {
     const s = l.stopLabel;
     const conf = s.claim.kind === "fact" ? "" : `, ${s.claim.confidence} confidence`;
     const back = t.direction === "backward";
-    return `${back ? "These funds came from" : "These funds reached"} an address labelled ${quoted(s.entity)} (${categoryName(s.category).toLowerCase()}${conf}; a label, not a finding), and the trace did not ${back ? "trace them further back" : "follow them further"} (${stopWords(l.kind.stop, plain)}). The trace stopped here; by its rules this is not an end, so the funds may have ${back ? "come from further back" : "moved on"}.`;
+    return `${back ? "These funds came from" : "These funds reached"} an address labelled ${quoted(s.entity)} (${categoryName(s.category).toLowerCase()}${conf}; a label, not a finding), and the trace did not ${back ? "trace them further back" : "follow them further"} (${stopWords(l.kind.stop)}). The trace stopped here; by its rules this is not an end, so the funds may have ${back ? "come from further back" : "moved on"}.`;
   }
   return leadKindExplanation(l.kind, l.category, t.direction, t.chain, l.title);
 }

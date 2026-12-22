@@ -37,22 +37,30 @@ export async function exportTracePdf(view: AnyTrace, ctx: TraceContext = {}, log
 
 /** The short report as a PDF of `SHORT_PAGES` pages: with as much of the route and as many services as
  * fit, and with the trace's graph where there is room for it, on the first page or at the end. */
-export async function shortPdf(view: AnyTrace, ctx: TraceContext = {}, when = new Date()): Promise<{ bytes: Uint8Array; pages: number }> {
+export async function shortPdf(view: AnyTrace, ctx: TraceContext = {}, when = new Date()): Promise<{ bytes: Uint8Array; pages: number; steps: number }> {
   const t = toTrace(view);
-  let made = { bytes: new Uint8Array() as Uint8Array, pages: 0 };
+  let made = { bytes: new Uint8Array() as Uint8Array, pages: 0, steps: 0 };
+  // Per fit: with the picture, without it, and last with the answer's bars free to end a page
+  // between two rows, before the next fit leaves out steps of the route.
+  const tries: [ShortPicture, boolean][] = [
+    ["first", false],
+    ["last", false],
+    ["none", false],
+    ["none", true],
+  ];
   for (const fit of SHORT_FITS)
-    for (const picture of ["first", "last", "none"] as ShortPicture[]) {
-      const doc = shortReport(t, ctx, when, fit, picture);
+    for (const [picture, flow] of tries) {
+      const doc = shortReport(t, ctx, when, fit, picture, flow);
       const at = doc.blocks.findIndex((b) => b.kind === "graph");
       const graph = doc.blocks[at];
       // One too wide for an upright page is in the full report only, on a page of its own.
       if (picture !== "none" && (graph?.kind !== "graph" || !graphInline(graph.picture))) continue;
       const m = await renderPdfCounted(doc, fontFiles());
-      made = m;
+      made = { bytes: m.bytes, pages: m.pages, steps: fit.steps };
       if (m.pages > SHORT_PAGES) continue;
       const ordinal = doc.blocks.slice(0, at).filter((b) => b.kind === "heading" || b.kind === "graph").length;
       if (picture === "first" && m.headingPages[ordinal] !== 1) continue;
-      return m;
+      return made;
     }
   return made;
 }

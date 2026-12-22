@@ -227,6 +227,10 @@ const APART = 3;
 /** A caption stays this far inside the canvas. */
 const EDGE = 4;
 
+/** Room over and under a caption that stands away from under its own point: closer to the next
+ *  caption than this, the two read as one block of four lines between two points. */
+const STACK = 12;
+
 /** How far under a point a caption is read as that point's. */
 const UNDER = 18;
 
@@ -244,6 +248,8 @@ export function placeCaptions(
   avoid: readonly Box[] = [],
 ): PlacedCaption[] {
   const taken: Box[] = [...avoid];
+  // Captions set so far, and whether each stands away from under its own point.
+  const set: { box: Box; away: boolean }[] = [];
   const out: PlacedCaption[] = [];
   for (const c of items) {
     if (c.x < 0 || c.y < 0 || c.x > canvas.width || c.y > canvas.height) continue;
@@ -262,6 +268,10 @@ export function placeCaptions(
       // Away from under its own point, a caption never stands where another point's own would:
       // right under that point it is read as that point's name (an outside comparison, 2026-12-22).
       if (k > 0 && points.some((q) => q.id !== c.id && overlap(b, underOf(q.box)))) continue;
+      // Two captions one over the other, one of them not under its own point, keep a clear gap.
+      const tall = { x1: b.x1, y1: p.y - STACK, x2: b.x2, y2: p.y + c.h + STACK };
+      if (set.some((t) => (k > 0 || t.away) && overlap(tall, t.box))) continue;
+      set.push({ box: { x1: p.x, y1: p.y, x2: p.x + c.w, y2: p.y + c.h }, away: k > 0 });
       taken.push({ x1: p.x, y1: p.y, x2: p.x + c.w, y2: p.y + c.h });
       out.push({ id: c.id, x: p.x, y: p.y });
       break;

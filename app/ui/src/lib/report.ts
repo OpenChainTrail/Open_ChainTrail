@@ -105,7 +105,13 @@ export type Block =
   /** The investigator's own words: boxed, and labelled as theirs. */
   | { kind: "note"; title: string; text: string }
   /** Share bars: one per outcome, its width in thousandths of the traced amount. */
-  | { kind: "bars"; rows: { label: string; share: string; permille: number; detail: string; tone?: BarTone }[] }
+  | {
+      kind: "bars";
+      rows: { label: string; share: string; permille: number; detail: string; tone?: BarTone }[];
+      /** A PDF may end a page between two rows (the strip still with the first): only where the
+       * short report would otherwise leave out steps of its route. */
+      flow?: boolean;
+    }
   /** A route as boxes and arrows, top to bottom (ADR-0047): one path, start to end; `notes`
    * say in a line each what else reached the lead and where that is. */
   | { kind: "route"; title: string; steps: RouteStep[]; notes: string[] }

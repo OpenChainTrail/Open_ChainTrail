@@ -135,7 +135,7 @@ export async function status(): Promise<StatusView | null> {
   }
 }
 
-/** The trace's settings in words, e.g. "forward from …, max hops 8, …". */
+/** The trace's settings in words, e.g. "forward from …, at most 8 steps from the start, …". */
 export function settingsText(view: AnyTrace): string {
   const t = toTrace(view);
   const c = t.config;
@@ -145,7 +145,7 @@ export function settingsText(view: AnyTrace): string {
     parts = [
       `${r.direction} from ${r.seed}`,
       `traced amount ${exact(t, t.seedAmount)}`,
-      `max hops ${r.config.max_hops}`,
+      `at most ${r.config.max_hops} step${r.config.max_hops === 1 ? "" : "s"} from the start`,
       `max transactions ${r.config.max_txs}`,
       `branches under ${exact(t, t.minAmount)} not followed`,
       `address checks ${r.config.check_addresses ? "on" : "off"}`,
@@ -156,7 +156,7 @@ export function settingsText(view: AnyTrace): string {
     parts = [
       `${r.direction} on ${r.chain} from ${r.seed}`,
       `traced amount ${exact(t, t.seedAmount)}${t.seedAsset.contract ? ` (token contract ${t.seedAsset.contract})` : ""}`,
-      `max hops ${r.config.max_hops}`,
+      `at most ${r.config.max_hops} step${r.config.max_hops === 1 ? "" : "s"} from the start`,
       `max addresses ${r.config.max_addresses}`,
       `history limit ${r.config.max_history} movements per address`,
       `branches under ${exact(t, t.minAmount)} not followed`,

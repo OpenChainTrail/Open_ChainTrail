@@ -298,7 +298,7 @@ function stopWhy(t: Trace, l: MLead): string {
   if (busy) return `found the address too busy to follow (more than ${busy.limit} movements of ${busy.symbol}, more than this trace reads)`;
   switch (stop.reason) {
     case "hop_limit":
-      return `reached its hop limit of ${t.config.maxHops} hop${t.config.maxHops === 1 ? "" : "s"}`;
+      return `reached its limit of ${t.config.maxHops} step${t.config.maxHops === 1 ? "" : "s"}`;
     case "budget":
       return "used up its budget of transactions to read";
     case "error":

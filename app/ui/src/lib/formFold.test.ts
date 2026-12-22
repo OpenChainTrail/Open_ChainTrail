@@ -104,3 +104,18 @@ describe("the note under a running trace", () => {
     expect(waitNote("tron", 200_000)).toContain("a few minutes");
   });
 });
+
+describe("the form opened again with Edit", () => {
+  it("shows the settings the answer on screen was made with", async () => {
+    const { factsOfResult, formAsTraced } = await import("./formFold");
+    // The demo shows a recorded trace for any id: asked forward from output 1, shown backward from output 0.
+    const form = { txid: "ab".repeat(32), vout: "1", to: "", direction: "forward" as const, maxHops: "3" };
+    const facts = factsOfResult({ chain: "Bitcoin", direction: "forward", id: form.txid, to: null, vout: 1 }, { direction: "backward", start: { vout: 0, address: null } });
+    expect(formAsTraced(form, facts)).toEqual({ ...form, direction: "backward", vout: "0" });
+    // An account form has no output; its recipient is the result's own.
+    const account = { hash: "cd".repeat(32), to: "TOld", direction: "forward" as const };
+    expect(formAsTraced(account, { chain: "Tron", direction: "forward", id: account.hash, to: "TNew" })).toEqual({ ...account, to: "TNew" });
+    // A result made for its request changes nothing.
+    expect(formAsTraced(form, { chain: "Bitcoin", direction: "forward", id: form.txid, to: null, vout: 1 })).toEqual(form);
+  });
+});
