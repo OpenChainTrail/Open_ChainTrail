@@ -241,13 +241,25 @@ jobs:
             gh run view "$RUN" --json jobs --jq \
               '[.jobs[] | select(.name | startswith("dependency advisories") | not) | .conclusion] | length > 0 and all(. == "success")'
           }
-          gh run watch "$RUN" --interval 60 > /dev/null || true
-          if [ "$(green)" != true ]; then
-            # A runner that never started looks like a failure: one second try.
+          # Jobs that ran and did not pass; a job GitHub had no runner for ends cancelled without a step.
+          broken() {
+            gh run view "$RUN" --json jobs --jq \
+              '[.jobs[] | select(.conclusion != "success" and (.steps | length) > 0) | select(.name | startswith("dependency advisories") | not)] | length'
+          }
+          second_look=no
+          for _ in 1 2 3 4 5 6; do
+            gh run watch "$RUN" --interval 60 > /dev/null || true
+            [ "$(green)" != true ] || break
+            if [ "$(broken)" != 0 ]; then
+              # One second try for a job that ran and failed, never more.
+              [ "$second_look" = no ] || break
+              second_look=yes
+            else
+              sleep 600
+            fi
             gh run rerun "$RUN" --failed || true
             sleep 30
-            gh run watch "$RUN" --interval 60 > /dev/null || true
-          fi
+          done
           if [ "$(green)" != true ]; then
             echo "::error::CI is not green on $SHA: the pull request stays open."
             exit 1
