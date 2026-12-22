@@ -185,7 +185,8 @@ export function layoutToFit(nodes: readonly FitNode[], edges: readonly FitEdge[]
   const fits = (at: Positions) => fitZoom(extentOf(nodes, at), canvas) >= MIN_READABLE_ZOOM;
   if (nodes.length > TIGHTEN_MAX_NODES || fits(usual)) return usual;
   let best = usual;
-  // The amounts of sloping lines between the captions; where that is too wide, over them.
+  // The amounts of sloping lines between the captions; where that is too wide, over them. Then
+  // the same with the least room.
   for (const by of [ROOMY, TIGHT])
     for (const slopes of [true, false])
       for (const nodeSep of ROWS) {

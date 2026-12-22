@@ -99,6 +99,10 @@ function moveTo(cy: Core, at: Positions) {
   });
 }
 
+/** How far past the points and captions of a small graph a curved line may reach: less than the
+ * room the view keeps around the graph (`PAD`) at the smallest readable size. */
+const CURVE_REACH = 14;
+
 const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 function readPalette(): Palette {
@@ -254,10 +258,18 @@ function openingView(cy: Core): OpeningFit {
  */
 function view(cy: Core, eles: Eles, focus: Eles | null, animate: boolean, overview = false) {
   if (eles.empty()) return;
-  const bb = eles.boundingBox();
   const w = Math.max(cy.width() - PAD.left - PAD.right, 100);
   const h = Math.max(cy.height() - PAD.top - PAD.bottom, 100);
-  const fitZoom = Math.min(w / Math.max(bb.w, 1), h / Math.max(bb.h, 1));
+  const fitOf = (b: { w: number; h: number }) => Math.min(w / Math.max(b.w, 1), h / Math.max(b.h, 1));
+  let bb = eles.boundingBox();
+  // A whole graph whose points and captions fit at a readable size is shown at that size: a line
+  // that bows a little past them reaches into the room around the graph (`CURVE_REACH`), and the
+  // captions are not all hidden for it.
+  if (overview && fitOf(bb) < MIN_READABLE_ZOOM) {
+    const points = cy.nodes().boundingBox({ includeLabels: true });
+    if (fitOf(points) >= MIN_READABLE_ZOOM) bb = points;
+  }
+  const fitZoom = fitOf(bb);
   const zoom = Math.max(overview ? MIN_OVERVIEW_ZOOM : MIN_READABLE_ZOOM, Math.min(MAX_FIT_ZOOM, fitZoom));
   let cx = bb.x1 + bb.w / 2;
   let cy_ = bb.y1 + bb.h / 2;
@@ -435,7 +447,9 @@ function routeAroundNodes(cy: Core) {
   const nb = cy.nodes().boundingBox({ includeLabels: true, includeOverlays: false });
   const roomX = Math.max(0, (REFERENCE_CANVAS.width - PAD.left - PAD.right) / MIN_READABLE_ZOOM - nb.w) / 2;
   const roomY = Math.max(0, (REFERENCE_CANVAS.height - PAD.top - PAD.bottom) / MIN_READABLE_ZOOM - nb.h) / 2;
-  const frame = isSmall(cy) ? { x1: nb.x1 - roomX, x2: nb.x2 + roomX, y1: nb.y1 - roomY, y2: nb.y2 + roomY } : { x1: -Infinity, x2: Infinity, y1: -Infinity, y2: Infinity };
+  const frame = isSmall(cy)
+    ? { x1: nb.x1 - roomX - CURVE_REACH, x2: nb.x2 + roomX + CURVE_REACH, y1: nb.y1 - roomY - CURVE_REACH, y2: nb.y2 + roomY + CURVE_REACH }
+    : { x1: -Infinity, x2: Infinity, y1: -Infinity, y2: Infinity };
   const edges = cy.edges().sort((a, b) => Number(b.data("amount") ?? 0) - Number(a.data("amount") ?? 0));
   edges.forEach((e) => {
     e.removeStyle("curve-style control-point-distances control-point-weights");
@@ -472,8 +486,7 @@ function routeAroundNodes(cy: Core) {
         // past them made a small graph too large to be read whole (its furthest point is half
         // way to the control point).
         const far = { x: mid.x + (nx * c) / 2, y: mid.y + (ny * c) / 2 };
-        // With the room the line's width and its arrow take.
-        const half = e.numericStyle("width") / 2 + 18;
+        const half = e.numericStyle("width") / 2 + 2;
         if (far.x - half < frame.x1 || far.x + half > frame.x2 || far.y - half < frame.y1 || far.y + half > frame.y2) continue;
         const k = cost(e, p, best);
         if (k < best) {
