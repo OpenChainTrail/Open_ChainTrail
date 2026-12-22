@@ -117,9 +117,10 @@ export function useKeepViewState(s: OnScreen, onViewState: ((s: ViewState) => vo
   const { lead, hideBp, simplify, expanded, view, camera, picked, ws, pins, follows } = s;
   useEffect(() => {
     let t: ReturnType<typeof setTimeout> | undefined;
+    // The entry it is for: a link to another trace pressed just before is an entry of its own.
+    const entry = window.location.href;
     const keep = () => {
       clearTimeout(t);
-      window.removeEventListener("beforeunload", keep);
       const ui: ViewState = {
         lead,
         hideBp,
@@ -137,10 +138,13 @@ export function useKeepViewState(s: OnScreen, onViewState: ((s: ViewState) => vo
     };
     t = setTimeout(keep, 300);
     // Not `pagehide`: a history entry changed then is not kept.
-    window.addEventListener("beforeunload", keep);
+    const leaving = () => {
+      if (window.location.href === entry) keep();
+    };
+    window.addEventListener("beforeunload", leaving);
     return () => {
       clearTimeout(t);
-      window.removeEventListener("beforeunload", keep);
+      window.removeEventListener("beforeunload", leaving);
     };
   }, [lead, hideBp, simplify, expanded, view, camera, picked, ws, pins, follows]);
 }

@@ -265,6 +265,31 @@ describe("a caption away from under its own point", () => {
   });
 });
 
+describe("a caption near another point", () => {
+  const box = (x: number, y: number, rx = 10) => ({ x1: x - rx, y1: y - 10, x2: x + rx, y2: y + 10 });
+  // No room under, over or right of the point: only the left is free.
+  const walls = [
+    { x1: 0, y1: 112, x2: 400, y2: 200 },
+    { x1: 0, y1: 0, x2: 400, y2: 80 },
+    { x1: 212, y1: 0, x2: 400, y2: 200 },
+  ];
+  const own = { id: "own", x: 200, y: 97, r: 10, w: 80, h: 16 };
+
+  it("stands beside its own point, but never closer to the other one", () => {
+    const alone = placeCaptions([own], [{ id: "own", box: box(200, 97) }], { width: 400, height: 200 }, walls);
+    expect(alone).toHaveLength(1);
+    expect(alone[0]!.x + 80).toBeLessThanOrEqual(190);
+    // Its middle would be 36 px from its own point and about 20 from this one.
+    const other = { id: "other", box: box(90, 97) };
+    expect(placeCaptions([own], [{ id: "own", box: box(200, 97) }, other], { width: 400, height: 200 }, walls)).toEqual([]);
+  });
+
+  it("does not cover its own point where that is wider than high", () => {
+    const [placed] = placeCaptions([own], [{ id: "own", box: box(200, 97, 12) }], { width: 400, height: 200 }, walls.slice(0, 2).concat([{ x1: 214, y1: 0, x2: 400, y2: 200 }]));
+    expect(placed!.x + 80).toBeLessThanOrEqual(188);
+  });
+});
+
 describe("two captions one over the other", () => {
   it("keep a clear gap where one of them is not under its own point", () => {
     // The upper point's caption is under it; the lower point sits at the bottom edge, so its

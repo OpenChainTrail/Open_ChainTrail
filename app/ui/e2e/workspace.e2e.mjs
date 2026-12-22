@@ -88,7 +88,7 @@ try {
   /** Where a point is on screen, brought to the middle of the graph first (a change may move the view). */
   const at = async (id) => {
     await settled();
-    await page.evaluate((id) => window.__chaintrailCy.center(window.__chaintrailCy.getElementById(id)), id);
+    await page.evaluate((id) => void window.__chaintrailCy.center(window.__chaintrailCy.getElementById(id)), id);
     // The bar beside a point goes with it a frame later: until then it may lie under the click.
     await page.waitForTimeout(150);
     return page.evaluate((id) => {
@@ -163,7 +163,7 @@ try {
   await settled();
   await page.waitForTimeout(300);
   const beforePan = await covered();
-  await page.evaluate(() => window.__chaintrailCy.panBy({ x: -60, y: 30 }));
+  await page.evaluate(() => void window.__chaintrailCy.panBy({ x: -60, y: 30 }));
   await page.waitForTimeout(300);
   const afterPan = await covered();
   check(

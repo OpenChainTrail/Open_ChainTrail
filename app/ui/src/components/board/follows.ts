@@ -68,8 +68,10 @@ export function useBoardFollows({
     const n = fl.follow({ at, from: shortLabel(node.label), equiv: lead.equiv.toString(), amount: lead.amount.toString() }, next.route);
     if (n === null) return;
     followedNow.current.add(n);
-    // Its section, with how far it is, stands in the list: shown where the details had its place.
-    if (showList()) setTimeout(() => showFollowed(n), 60);
+    // Its section, with how far it is, stands in the list: shown, whether the details had its place or the list was
+    // open already: what the press started is then in view.
+    showList();
+    setTimeout(() => showFollowed(n), 60);
   };
   /** The section of a followed trace, in view (the results panel shown first). */
   const revealFollowed = (n: number) => {

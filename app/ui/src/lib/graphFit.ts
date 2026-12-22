@@ -389,6 +389,9 @@ export function placeCaptions(
   /** The places of a caption clear of all but the other captions, the best first. */
   const places = (c: CaptionItem, less: boolean): SetCaption[] => {
     const { w, h } = less ? c.less! : c;
+    // Half its point's width: a run of addresses is wider than high.
+    const own = points.find((q) => q.id === c.id)?.box;
+    const rx = own ? Math.max(c.r, (own.x2 - own.x1) / 2) : c.r;
     // Under or over its point, moved in from the canvas's side where it would be cut, or pushed to
     // one side with an end of it still at the point.
     const mid = Math.max(EDGE, Math.min(canvas.width - EDGE - w, c.x - w / 2));
@@ -396,8 +399,8 @@ export function placeCaptions(
     const all = [
       ...sides.map((x) => ({ x, y: c.y + c.r + GAP, away: false })),
       ...sides.map((x) => ({ x, y: c.y - c.r - GAP - h, away: true })),
-      { x: c.x + c.r + GAP, y: c.y - h / 2, away: true },
-      { x: c.x - c.r - GAP - w, y: c.y - h / 2, away: true },
+      { x: c.x + rx + GAP, y: c.y - h / 2, away: true },
+      { x: c.x - rx - GAP - w, y: c.y - h / 2, away: true },
     ];
     return all.flatMap((p) => {
       if (p.x < EDGE || p.y < EDGE || p.x + w > canvas.width - EDGE || p.y + h > canvas.height - EDGE) return [];
@@ -407,6 +410,10 @@ export function placeCaptions(
       // Away from under its own point, a caption never stands where another point's own would:
       // right under that point it is read as that point's name.
       if (p.away && points.some((q) => q.id !== c.id && overlap(b, underOf(q.box)))) return [];
+      // Nor closer to another point, middle to edge, than to its own: it would be read as that one's.
+      const middle = { x: p.x + w / 2, y: p.y + h / 2 };
+      const far = fromBox(middle, own ?? { x1: c.x - c.r, x2: c.x + c.r, y1: c.y - c.r, y2: c.y + c.r });
+      if (points.some((q) => q.id !== c.id && fromBox(middle, q.box) < far)) return [];
       return [{ c, box, away: p.away, less }];
     });
   };
@@ -452,6 +459,9 @@ export function placeCaptions(
     return p ? [{ id: c.id, x: p.box.x1, y: p.box.y1, ...(p.less ? { less: true } : {}) }] : [];
   });
 }
+
+/** How far a place is from a box: 0 inside it. */
+const fromBox = (p: { x: number; y: number }, b: Box) => Math.hypot(Math.max(b.x1 - p.x, 0, p.x - b.x2), Math.max(b.y1 - p.y, 0, p.y - b.y2));
 
 /** A caption's box with the room kept around it. */
 const roomOf = (b: Box): Box => ({ x1: b.x1 - APART_BESIDE, y1: b.y1 - APART, x2: b.x2 + APART_BESIDE, y2: b.y2 + APART });

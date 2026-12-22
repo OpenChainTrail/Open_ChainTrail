@@ -96,7 +96,9 @@ describe("an end too busy to follow", () => {
     const m = pointMenu({ ...base, next: null, follow: null, busy: { why, href: "#/form" } });
     const item = menuItems(m).find((i) => i.action === "busy")!;
     expect(item).toMatchObject({ label: "Most likely too busy to follow: open the trace form", href: "#/form", title: why });
-    expect(pointBar(m)[0]).toMatchObject({ text: "Too busy" });
+    // The bar's button opens the details, never another page.
+    expect(pointBar(m)[0]).toMatchObject({ text: "Too busy", item: { label: "Too busy to follow: open its details", title: why } });
+    expect(pointBar(m)[0]!.item.href).toBeUndefined();
     expect(menuItems(pointMenu({ ...base, busy: { why, href: null } })).find((i) => i.action === "busy")!.label).toBe("Most likely too busy to follow");
   });
   it("“Mark” opens the marks alone", () => {

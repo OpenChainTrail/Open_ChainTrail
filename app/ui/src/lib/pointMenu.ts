@@ -179,6 +179,8 @@ export function pointBar(menu: Menu): BarItem[] {
   return BAR.flatMap(({ of, opens }) => {
     for (const a of of) {
       const item = items.find((i) => i.action === a);
+      // Said on the bar, not followed: its details have the reason and the form.
+      if (item?.action === "busy") return [{ item: { action: "busy", label: `Too busy to follow: open its details`, ...(item.title ? { title: item.title } : {}) }, text: BAR_TEXT.busy! }];
       if (item) return [{ item, text: BAR_TEXT[a]!, ...(opens ? { opens } : {}) }];
     }
     return [];

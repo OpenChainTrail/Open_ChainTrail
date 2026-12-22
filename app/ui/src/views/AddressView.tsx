@@ -260,7 +260,7 @@ export function AddressView({ address, own = false }: { address: string; own?: b
                       <span className="sr-only">Trace together</span>
                     </th>
                     <th>Date</th>
-                    <th>Transaction and date</th>
+                    <th>Transaction</th>
                     <th className="num">Change for this address</th>
                     <th>
                       <span className="sr-only">Actions</span>
