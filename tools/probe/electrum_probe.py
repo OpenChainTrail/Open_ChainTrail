@@ -11,6 +11,7 @@ LIST = "https://raw.githubusercontent.com/spesmilo/electrum/master/electrum/chai
 # The first transaction ever paid to another person (block 170), and its block.
 TXID = "f4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16"
 HEIGHT = 170
+FALLBACK = ["electrum.blockstream.info", "electrum.emzy.de", "bitcoin.aranguren.org", "electrum.bitaroo.net", "fulcrum.sethforprivacy.com", "electrum.acinq.co", "blockstream.info"]
 PAUSE = 0.25
 MAX_SERVERS = 6
 READS = 40
@@ -68,10 +69,14 @@ def inputs_of(raw):
 
 
 def main():
-    try:
-        servers = json.load(urllib.request.urlopen(LIST, timeout=30))
-    except Exception as e:
-        print("server list not read:", e); return 1
+    servers = None
+    for url in (LIST, LIST.replace("/chains/", "/"), LIST.replace("/electrum/chains/", "/lib/")):
+        try:
+            servers = json.load(urllib.request.urlopen(url, timeout=30)); break
+        except Exception as e:
+            print("server list not read:", e)
+    if servers is None:
+        servers = {h: {"s": "50002"} for h in FALLBACK}
     names = sorted(h for h, v in servers.items() if not h.endswith(".onion") and v.get("s"))
     print(len(names), "public servers with TLS in the wallet's list")
     done = 0
