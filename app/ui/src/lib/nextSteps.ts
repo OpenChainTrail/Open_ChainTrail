@@ -54,7 +54,7 @@ export interface NextSteps {
   steps: string[];
   /** Said once, before the steps, when the paid address is a busy collection wallet. */
   busyNote: string | null;
-  /** What to give the exchange, the service or the police. */
+  /** What to give the exchange, the service or whoever takes the report. */
   give: Detail[];
   /** Offer "Look one step past the sweep" (a behaviour-found service, forward). */
   lookPast: boolean;
@@ -213,7 +213,7 @@ function gapWords(t: Trace): string {
 }
 
 /** The first steps at an end past a service (ADR-0077), or null where the usual ones stand. */
-function pastServiceSteps(t: Trace, l: MLead, kind: EndingKind, past: PastService, police: string): string[] | null {
+function pastServiceSteps(t: Trace, l: MLead, kind: EndingKind, past: PastService, reportIt: string): string[] | null {
   if (!past || t.direction !== "forward") return null;
   if (kind === "limit" || kind === "stopped" || kind === "origin" || kind === "at_start") return null;
   const name = l.title;
@@ -226,8 +226,8 @@ function pastServiceSteps(t: Trace, l: MLead, kind: EndingKind, past: PastServic
     const who = kind === "exchange_likely" ? (/^Likely (.+?) \(/.exec(name)?.[1] ?? "the exchange") : name;
     const deposit = startAddress(t);
     return [
-      `The deposit address${deposit ? ` ${deposit}` : ""} was swept${gapWords(t)} into this address, ${labelled ? "labelled" : "found to be"} ${who}: ${who} likely runs that deposit address. Contact ${who}'s compliance or law-enforcement team and ask whose account the payment into it was credited to.`,
-      police + " The police can ask the exchange who holds the account.",
+      `The deposit address${deposit ? ` ${deposit}` : ""} was swept${gapWords(t)} into this address, ${labelled ? "labelled" : "found to be"} ${who}: ${who} likely runs that deposit address. Contact ${who}'s compliance team and ask whose account the payment into it was credited to.`,
+      reportIt + " The exchange knows who holds the account and usually says so only on an official request.",
       `${labelled ? "The name is a label" : "The name is inferred"} and the deposit address is ${who}'s only by its sweep: a lead, not proof.`,
     ];
   }
@@ -237,7 +237,7 @@ function pastServiceSteps(t: Trace, l: MLead, kind: EndingKind, past: PastServic
       : `it shows where the service sent money, not that these funds went to ${kind === "service_likely" || kind === "contract" ? "this address" : name}`;
   return [
     `This trace went on past a service, which pools many customers' funds: the payment here was the service's own, made from that pool, so ${what}.`,
-    "Ask the service first: its own records show what happened to the deposit. " + police,
+    "Ask the service first: its own records show what happened to the deposit. " + reportIt,
     ...(labelled ? [`“${name}” is a label: a lead, not proof.`] : []),
   ];
 }
@@ -295,8 +295,8 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
   const name = l.title;
   const steps: string[] = [];
   // Not every trace is about a theft (a sanction, a ransom, a seizure): said for the reader whose it is (review 5).
-  const police = "If these funds were stolen or taken in a scam, report it to the police and give them a report of this trace (the Export menu above the trace, then PDF) with the details below.";
-  const beyond = pastServiceSteps(t, l, kind, past, police);
+  const reportIt = "If these funds were stolen or taken in a scam, report the theft and include a report of this trace (the Export menu above the trace, then PDF) with the details below.";
+  const beyond = pastServiceSteps(t, l, kind, past, reportIt);
   if (beyond) {
     const give = details(t, l, t.leads.indexOf(l));
     return { kind, steps: beyond, busyNote: null, give, lookPast: false, lookups: [] };
@@ -305,13 +305,13 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
     case "exchange_named":
       if (forward) {
         steps.push(
-          `Contact ${name}'s compliance or law-enforcement team (exchanges list a contact for this on their website) and ask them to look at this deposit and, if they can, hold the funds.`,
-          police + " The police can ask the exchange who holds the account.",
+          `Contact ${name}'s compliance team (exchanges list a contact for this on their website) and ask them to look at this deposit and, if they can, hold the funds.`,
+          reportIt + " The exchange knows who holds the account and usually says so only on an official request.",
           `The name is a label (${l.claim.kind === "attribution" ? l.claim.source : "a label pack"}), a lead and not proof: the exchange can confirm whether the address is theirs.`,
         );
       } else {
         steps.push(
-          `The funds came from an address labelled ${name}. The exchange's records can show whose account sent them; the police can ask for them with this report.`,
+          `The funds came from an address labelled ${name}. The exchange's records can show whose account sent them; it usually gives them only on an official request, which this report can support.`,
           "The name is a label, a lead and not proof.",
         );
       }
@@ -321,9 +321,9 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
       const conf = l.claim.kind === "inference" ? ` (inferred, ${l.claim.confidence} confidence)` : "";
       steps.push(
         forward
-          ? `The address is not labelled itself, but how it moved the funds ties it to an address labelled ${who}${conf}: it is likely ${who}'s deposit address. Contact ${who}'s compliance or law-enforcement team and ask them to look at this deposit.`
+          ? `The address is not labelled itself, but how it moved the funds ties it to an address labelled ${who}${conf}: it is likely ${who}'s deposit address. Contact ${who}'s compliance team and ask them to look at this deposit.`
           : `The funds likely came from ${who}${conf}: the address is tied to one labelled ${who} by how it moved funds. Its records may show who sent them.`,
-        police,
+        reportIt,
         "This is a lead, not proof: the exchange can confirm whether the address is theirs.",
       );
       break;
@@ -331,7 +331,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
     case "contract":
       steps.push(
         "The funds were sent to a contract, which pools what it receives: the trail cannot be followed reliably past it.",
-        police + " Give the contract's address too.",
+        reportIt + " Give the contract's address too.",
       );
       break;
     case "service_named":
@@ -339,7 +339,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
         forward
           ? `Contact ${name}'s support or compliance team and ask them to look at this transfer.`
           : `The funds came from an address labelled ${name}; its records may show who sent them.`,
-        police,
+        reportIt,
         "The name is a label, a lead and not proof.",
       );
       break;
@@ -348,8 +348,8 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
         forward
           ? "The funds reached what looks like a service (an exchange or similar), but no label names it."
           : "The funds came from what looks like a service (an exchange or similar), but no label names it.",
-        police,
-        "The police may be able to find out which service this is: commercial analytics firms they work with hold names that free sources do not, and the service's own records say whose account was credited.",
+        reportIt,
+        "It may still be possible to find out which service this is: commercial analytics firms hold names that free sources do not, and the service's own records say whose account was credited.",
       );
       if (!past && offersLookPast(t, l))
         steps.push("You can also look one step past the sweep: a short new trace of where this deposit address was swept, which may reach an address labelled as an exchange.");
@@ -359,7 +359,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
         forward
           ? "The funds went into a mixer, which pools many people's funds: the trail cannot be followed reliably past it."
           : "The funds came out of a mixer: where they were before cannot be traced reliably.",
-        police + " Investigators sometimes follow mixers by other means.",
+        reportIt + " Specialists sometimes follow mixers by other means.",
       );
       break;
     case "bridge": {
@@ -370,7 +370,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
           : forward
             ? "The funds went into a bridge to another chain. Where they arrived is not read here, so the trail stops for this trace."
             : "The funds came through a bridge from another chain; the trail stops here for this trace.",
-        police + " Give the bridge's name too.",
+        reportIt + " Give the bridge's name too.",
       );
       if (l.claim.kind === "attribution") steps.push(`“${name}” is a label (${l.claim.source}): a lead, not proof.`);
       break;
@@ -380,7 +380,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
         forward
           ? `The funds reached an address that a named source lists (${l.category ? categoryName(l.category).toLowerCase() : "flagged"}): ${name}.`
           : `The funds came from an address that a named source lists (${l.category ? categoryName(l.category).toLowerCase() : "flagged"}): ${name}.`,
-        police + " Say which list or source names it (shown with the label).",
+        reportIt + " Say which list or source names it (shown with the label).",
         "A listing is a lead, not proof of who controls the address.",
       );
       break;
@@ -390,7 +390,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
         l.asset.contract
           ? "If the address belongs to a service, or the token's issuer can freeze tokens, use “For a freeze request” in the details to copy what to send them."
           : "If the address belongs to a service, use “For a freeze request” in the details to copy what to send them.",
-        police,
+        reportIt,
       );
       break;
     case "limit":
@@ -409,9 +409,9 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
       if (l.kind.kind === "unexplored" && historyLimit(l.kind.stop))
         steps.push(
           "This address has more movements than the trace reads, so the funds were not followed through it. Tracing again with the same settings gives the same result.",
-          "It behaves like a service's busy wallet: give this address and the payment into it to the police with the report. Only the service's own records say whose account was credited.",
+          "It behaves like a service's busy wallet: include this address and the payment into it when you report the theft. Only the service's own records say whose account was credited.",
         );
-      else steps.push("The trail could not be followed past here. Give this point to the police with the report; they may have other sources.");
+      else steps.push("The trail could not be followed past here. Include this point when you hand over the report: others may have more sources.");
       break;
     case "at_start":
       steps.push(
@@ -485,14 +485,14 @@ export function lookPastResult(t: Trace): LookPastResult {
         reached: false,
         tooBusy: true,
         leads,
-        text: "This wallet is too busy for a short look past it: it has more movements than the trace reads, so no step was taken and trying again gives the same result. The service stays unnamed here; the police or the service's records may still identify it.",
+        text: "This wallet is too busy for a short look past it: it has more movements than the trace reads, so no step was taken and trying again gives the same result. The service stays unnamed here; the service's own records may still identify it.",
       };
     const into = [...new Set(t.flows.filter((f) => f.hop === 1 && f.to).map((f) => f.to!))];
     const where = into.length === 1 ? ` into ${shortId(into[0]!, 8, 6)}, which no label names` : into.length > 1 ? " into addresses no label names" : "";
     return {
       reached: false,
       leads,
-      text: `${from} was swept${gapWords(t)}${where}. No labelled exchange took the sweep, so the service stays unnamed here; the police or the service's records may still identify it.${past}`,
+      text: `${from} was swept${gapWords(t)}${where}. No labelled exchange took the sweep, so the service stays unnamed here; the service's own records may still identify it.${past}`,
     };
   }
   // What each named exchange took, largest first. A sweep gathers a deposit into the service's
@@ -509,7 +509,7 @@ export function lookPastResult(t: Trace): LookPastResult {
       reached: false,
       split: true,
       leads,
-      text: `${from} was paid on${gapWords(t)} to several places, among them ${named.length === 1 ? "an address" : "addresses"} labelled ${paid}. This says who was paid, not who runs the deposit address: no one party took nearly all of it, as a sweep into a service's own wallet would show, and a service paying its customers looks like this. The service stays unnamed here; the police or the service's records may still identify it.${past}`,
+      text: `${from} was paid on${gapWords(t)} to several places, among them ${named.length === 1 ? "an address" : "addresses"} labelled ${paid}. This says who was paid, not who runs the deposit address: no one party took nearly all of it, as a sweep into a service's own wallet would show, and a service paying its customers looks like this. The service stays unnamed here; the service's own records may still identify it.${past}`,
     };
   }
   return {

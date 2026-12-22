@@ -5,7 +5,7 @@
 
 ## Context
 The Story's headline (`storyAnswer` in `app/ui/src/lib/story.ts`) is the first thing a reader sees,
-and often the only thing: a victim or an officer copies it into a file. It is also the first block
+and often the only thing: a victim or a reader of the report copies it into a file. It is also the first block
 of every report. Until now it was built by two shortcuts:
 
 - the exchanges' group led whenever any exchange was reached, however small its share;

@@ -4,7 +4,7 @@
 research report on other open-source tracing tools).
 
 ## Context
-A trace is handed on: to an exchange's compliance desk, to the police, to a lawyer. ChainTrail
+A trace is handed on: to an exchange's compliance desk or to a lawyer. ChainTrail
 already saved a report (PDF, HTML, Excel), the result (JSON), the leads (CSV), and kept the facts a
 trace read so that "Verify facts" could check them (ADR-0016). What it could not answer was a
 question the receiver may ask months later: are these the files that were made then, and where did

@@ -32,7 +32,7 @@ describe("the freeze route (ADR-0084)", () => {
     expect(h!.state).toBe("not_frozen");
     expect(freezable(h!)).toBe(true);
     expect(freezeRouteLine(h!, "This address")).toBe(
-      "This address holds 21,836.00 USDT now, and it is not on Tether's freeze list. Tether can freeze USDT at an address when the police ask: tell them quickly, with this address. It may be a service's wallet that holds other people's funds too.",
+      "This address holds 21,836.00 USDT now, and it is not on Tether's freeze list. Tether can freeze USDT at an address on an official request: report it quickly, with this address. It may be a service's wallet that holds other people's funds too.",
     );
   });
 
@@ -40,7 +40,7 @@ describe("the freeze route (ADR-0084)", () => {
     const [h] = heldNow("tron", [usdt("5000000")], [freeze(true)]);
     expect(freezable(h!)).toBe(false);
     expect(freezeRouteLine(h!, "This address")).toMatch(/is on Tether's freeze list: it cannot send USDT/);
-    expect(freezeRouteLine(h!, "This address")).not.toMatch(/police/);
+    expect(freezeRouteLine(h!, "This address")).not.toMatch(/official request/);
   });
 
   it("never states a freeze the sources disagree on, nor one not read", () => {
@@ -57,7 +57,7 @@ describe("the freeze route (ADR-0084)", () => {
     expect(heldNow("tron", null, null)).toEqual([]);
   });
 
-  // A reader of the police report: the screen said "holds 22,036.12 USDT now, and it is not on
+  // A reader of the handover report: the screen said "holds 22,036.12 USDT now, and it is not on
   // Tether's freeze list"; the report said only that the address page reads them when opened.
   const tron = toTrace(tronForward as unknown as AccountTraceView);
   const PAID = "TFqKYwMTj38fodaYJ7cYnMcFDF7ds9xyUy";
@@ -68,7 +68,7 @@ describe("the freeze route (ADR-0084)", () => {
     expect(r).toEqual({ address: PAID, symbol: "USDT", decimals: 6, issuer: "Tether", amount: 22036120000n, state: "not_frozen", readAt: 1_766_000_000, source: "TronGrid" });
     const text = freezeReadingText(r);
     expect(text).toBe(
-      `ChainTrail read the address the traced payment went to (${PAID}) on 2025-12-17 19:33 UTC: it held 22,036.12 USDT, and it was not on Tether's freeze list. A reading at that time, from the token's contract as TronGrid answered: a fact then, not now. The balance and the list can change at any time; neither says who holds the address. Tether can freeze USDT at an address when the police ask: tell them quickly, with this address. It may be a service's wallet that holds other people's funds too.`,
+      `ChainTrail read the address the traced payment went to (${PAID}) on 2025-12-17 19:33 UTC: it held 22,036.12 USDT, and it was not on Tether's freeze list. A reading at that time, from the token's contract as TronGrid answered: a fact then, not now. The balance and the list can change at any time; neither says who holds the address. Tether can freeze USDT at an address on an official request: report it quickly, with this address. It may be a service's wallet that holds other people's funds too.`,
     );
     // The short and the full report print it, in place of "may hold USDT now".
     for (const doc of [shortReport(tron, { freeze: r }), traceReport(tron, { freeze: r })]) {

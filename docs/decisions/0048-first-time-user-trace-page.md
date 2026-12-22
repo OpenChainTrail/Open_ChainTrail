@@ -17,7 +17,7 @@ Story and River tabs only (ADR-0043 added 3D); the owner's pick from the review 
 1. **What you can do now.** Every end of a trace, in the Story and in the lead details, gets a
    few plain sentences for a victim and the details to give (address, transaction, time,
    amount, an allocated amount said to be one), in one module, `lib/nextSteps.ts`, by kind of
-   end: an exchange named by a label (its compliance or law-enforcement contact, the police
+   end: an exchange named by a label (its compliance contact, the theft reported
    with the report; the label a lead, not proof), an exchange found by behaviour (named as
    likely, with its confidence), another labelled service, a likely service no label names, a
    mixer, a bridge (where the trail goes on or stops), a contract, a listed (sanctioned or

@@ -10,7 +10,7 @@ What they found, in short:
 - The Story's answer was in shares: "87.60% reached services: 84.26% at ones no label names …". The person
   read it three times and still asked what had happened to their 2,000 USDT.
 - The Story opened with four paragraphs, and the results panel beside it repeated the leads in full.
-- The Export menu had eight save buttons, two of them PDFs, and nothing said which one the police want.
+- The Export menu had eight save buttons, two of them PDFs, and nothing said which one to hand over.
 - A Tron transaction id pasted under the Trace page's default chain, Bitcoin, gave "Not found on the
   blockchain (check for a typo)". The id was right; the chain was wrong.
 - The start page said nothing to a person who had just been scammed about where a transaction id is.
@@ -50,11 +50,11 @@ What they found, in short:
 2. **The Story opens on one headline and one sentence.** The rest is in folds: the full answer, the start's
    label and sanctions listings ("More about this answer"), what a busy start means (`BusyStart`). At an end no
    label names, the end's own buttons offer "Name the exchange from your own withdrawal" beside the next step.
-   Beside the Story, at the Standard level, the results panel shows the actions (Save to case, Report for the
-   police, Verify facts), the check's progress and result, one line with the traced amount, and the leads in a
+   Beside the Story, at the Standard level, the results panel shows the actions (Save to case, Report to
+   hand over, Verify facts), the check's progress and result, one line with the traced amount, and the leads in a
    fold ("The 4 leads, one by one"); the other tabs and the Advanced level show the panel as before.
-3. **"Report for the police (PDF)"** (`lib/policeReport.ts`, `components/board/police.tsx`), first in the
-   results panel, where "Save report (PDF)" was, and first in the Export menu under "For the police", with
+3. **"Report to hand over (PDF)"** (`lib/handoverReport.ts`, `components/board/handover.tsx`), first in the
+   results panel, where "Save report (PDF)" was, and first in the Export menu under "To hand over", with
    "Details for page one". One press runs "Verify facts" through `lib/tasks.ts` (listed at the bottom of every
    page, it goes on when the page is left, and joins a check already running for the trace), and when the
    check ends saves the short report (ADR-0061) with the check's result printed. The line under the actions
@@ -63,9 +63,9 @@ What they found, in short:
    saves at once; where the trace kept no record of its facts it saves at once and says why it is unchecked.
    The check is given to the store as `ReportCheck` (`done`, `start`): a quicker check of the facts the answer
    rests on can take its place without changing the store.
-4. **The Export menu says which one the police want.** Its groups: For the police, Full reports ("Save full
+4. **The Export menu says which one to hand over.** Its groups: To hand over, Full reports ("Save full
    report (PDF)", HTML, Excel, the 3D picture choice), Data, Evidence, Picture. "Save short report (PDF)" is
-   gone: the police report is that report, its facts checked.
+   gone: the handover report is that report, its facts checked.
 5. **"Not found" offers the other chains** (`lib/otherChains.ts`, `components/OtherChains.tsx`). Under a not-found
    on a trace page, where the id's shape fits other chains (64 hex digits: Bitcoin and Tron; 0x and 64: Ethereum
    and its rollups), one button, "Look it up on Tron", asks each in turn and opens the transaction page of the
@@ -73,7 +73,7 @@ What they found, in short:
    `lib/privacy.ts`, with a link to "Who sees your lookups". No new host.
 6. **"Were you scammed? Start here"** on the start page (`components/ScamStart.tsx`): three steps (find the
    transaction id in the wallet's history or the exchange's withdrawals; paste it and press Look it up; press
-   "Report for the police" and give the file with your own records), and a fold with two made-up drawings of
+   "Report to hand over" and give the file with your own records), and a fold with two made-up drawings of
    where the id is and what it looks like.
 7. **Tabs at the Standard level: Story, Graph and Route, then River and 3D under "More views"** on the same row
    (`STANDARD_MORE_VIEWS`, `moreViews` in `lib/boardView.ts`; `components/board/Tabs.tsx`). They stay tabs in the
@@ -129,9 +129,9 @@ What they found, in short:
   "in the full report" in the short report, "in the transfer table" in the full one, the workbook's Transfers
   sheet where the table is cut. Where two pages cannot hold even one step drawn, the short report says the
   route in one sentence. Nothing is stated that the route table does not state.
-- **Page one's details are asked once.** The first press of "Report for the police" on a trace opens "Details
+- **Page one's details are asked once.** The first press of "Report to hand over" on a trace opens "Details
   for page one" before the report is made, with "Skip: make the report without them" beside "Keep these and
-  make the report" (`asksAboutFirst` in `lib/reportAbout.ts`, `components/board/police.tsx`). It is asked once
+  make the report" (`asksAboutFirst` in `lib/reportAbout.ts`, `components/board/handover.tsx`). It is asked once
   for a trace; the Export menu's sheet stays the place to change them. Details given before the trace is saved
   are carried into the case it is saved to, unless that case already has its own (`carryAbout`).
 - **A link asks before it traces.** A trace page opened by a link, a bookmark or the address bar, with nothing

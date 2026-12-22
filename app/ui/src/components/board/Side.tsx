@@ -1,6 +1,6 @@
 // The results panel beside the canvas, in two parts that scroll apart: the details of what is
 // selected (`SelectionDetails`: a followed trace's point, transfer or lead as that trace has it,
-// ADR-0074) and the list (`ResultsList`: keeping the result, the report for the police and
+// ADR-0074) and the list (`ResultsList`: keeping the result, the report to hand over and
 // checking its facts first, then the leads, the traces followed on from its points, the check's
 // progress and result, and the data record). Nothing is drawn under the details, and they can
 // take the whole panel. Beside the Story at the Standard level the panel holds the actions only
@@ -28,7 +28,7 @@ import { type Saveable, SaveToCase } from "../SaveToCase";
 import { Glossed } from "../Term";
 import { VerifyPanel } from "../VerifyPanel";
 import { detailsOf, marksOf, toBoard } from "./follows";
-import { type Police, PoliceButton, PoliceStatus } from "./police";
+import { type Handover, HandoverButton, HandoverStatus } from "./handover";
 import { Amount, Id } from "../bits";
 
 /** Back to the view in view, for keyboard users, once the details are closed. */
@@ -114,7 +114,7 @@ export function SelectionDetails({
 export function ResultsList({
   header,
   save,
-  police,
+  handover,
   actionsOnly,
   saved,
   error,
@@ -136,8 +136,8 @@ export function ResultsList({
   /** Shown above the leads (a saved trace's record, say). */
   header?: ReactNode;
   save?: Saveable | null;
-  /** "Report for the police" (ADR-0089). */
-  police: Police;
+  /** "Report to hand over" (ADR-0089). */
+  handover: Handover;
   /** The actions only, the leads in a fold (beside the Story at the Standard level). */
   actionsOnly: boolean;
   /** Where the last export went. */
@@ -217,7 +217,7 @@ export function ResultsList({
           with the one report to hand over (ADR-0089). The other formats are in the Export menu. */}
       <div className="actions keep-actions">
         {save && <SaveToCase save={save} />}
-        <PoliceButton police={police} />
+        <HandoverButton handover={handover} />
         {/* The check was under every lead, found only by those told it exists. Its progress and
             result stay below the list and are scrolled to when it starts. */}
         <button
@@ -235,7 +235,7 @@ export function ResultsList({
           {verification ? "Verify facts again" : "Verify facts"}
         </button>
       </div>
-      <PoliceStatus police={police} check={check} chain={trace.chain} />
+      <HandoverStatus handover={handover} check={check} chain={trace.chain} />
       {recorded && (
         <p className="small saved-note recorded-check" role="note">
           {verificationText(recorded)} From this case's activity log; “Verify facts” checks it again now.

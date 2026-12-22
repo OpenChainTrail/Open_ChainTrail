@@ -135,7 +135,7 @@ export function AccountRequestBlock({ trace: t, node, lead }: { trace: Trace; no
       {unknownOwner && !contract && !suggested && (
         <p className="callout small">
           Owner unknown: this service was detected by its behaviour, not named. Identify who runs it (labels, its other
-          activity, a commercial or law-enforcement source) before sending a request.
+          activity, a commercial source) before sending a request.
         </p>
       )}
       {sanctioned && (
