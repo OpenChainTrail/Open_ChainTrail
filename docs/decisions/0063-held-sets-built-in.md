@@ -146,3 +146,27 @@ tags and every other Etherscan copy stay Low. Tronscan's public name tags are bu
 `tronscan-tags` (Medium, third party, with a caution). A 2026 copy of Etherscan's tags of exchange
 and service wallets (dawsbot/eth-labels, MIT) is built in as `etherscan-tags` under point 5's decision
 for Etherscan's tags.
+
+## Addendum, 2026-12-22: sources that can be true and cannot be checked
+The owner, 2026-12-22: build in Codatta's sample and "keep confidence real"; and as a standing
+rule, a source we find that can be true but that we have no way of verifying is labelled with a
+confidence that says so, and the weekly refresh adds and removes as we see fit.
+
+1. **Three levels, so the confidence stays true.** A source whose names cannot be checked is built
+   in at Low with its source and a caution that says no source is given: a name beside an address,
+   never the end of a trace. Every import counts how often the source agrees with labels already
+   built in, and writes the count into the pack. A label becomes Medium, where it can end a trace,
+   only when the ledger or a second source confirms it, under a decision record of its own.
+2. **A row the source itself shows to be about someone else is left out**, whatever the level.
+3. **`codatta-sample`** (`tools/import_codatta.py`): the named services of the 10,000-row sample
+   Codatta publishes on Hugging Face (file of 2025-12-08): 2,475 addresses of 69 services, Low,
+   third party. Where a row and another built-in pack both name an exchange, the same one in 47 of
+   47; the 80 addresses another pack or set labels are left to it. Left out: 6,809 rows with a category
+   and no name (a category alone names nobody), 470 whose label is "Coinbase_Commerce_caller" (the
+   addresses that called the service), and 153 of kinds no trace ends at.
+4. **Licence.** The page tags the sample OpenRAIL, a licence family with restrictions on use that
+   Apache-2.0 does not carry; the sample's text gives no licence file of its own. Only addresses,
+   names and categories are taken, attributed to the source. Built in by the owner's decision, as
+   the sets of point 5 above were; LEGAL_REVIEW.md lists it with them.
+5. CryptoLabel, measured the same day, is not built in: it has no file to take, only a lookup of
+   one address at a time (docs/LABEL_SOURCES.md).

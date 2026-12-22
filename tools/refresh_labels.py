@@ -65,6 +65,8 @@ LEFT_OUT = [
     ("WalletExplorer's wallets", "about 380 paced requests and 306 MB added: before a release"),
     ("Tronscan's name tags", "about 600 requests with the owner's key: before a release"),
     ("Bitcoin wallets spent with published addresses", "about 630 paced requests: before a release"),
+    ("WalletExplorer's unnamed wallets named from published addresses", "a read of about three hours, one request an address: before a release"),
+    ("Codatta's public sample", "a fixed file of 2025-12-08: nothing to read again"),
     ("Mining pools read from the chain", "tens of thousands of requests: before a release"),
     ("The EU sanctions list", "the download asks for an EU Login account: by hand"),
     ("Court records, exchanges' theft notices, hand-written packs", "a person reads each document"),

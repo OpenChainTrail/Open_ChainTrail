@@ -6,7 +6,7 @@ Services that ChainTrail's own test traces end at, or come from when traced back
 
 Read from 260 public payments kept in this repository for tests, never from a user's trace. 115 more are left aside to measure naming on (`named_ends`), and 15 could not be replayed with today's labels.
 
-## Bitcoin (56)
+## Bitcoin (55)
 
 The first 25 are shown; 39 more addresses with fewer than 100 transactions are left off, since a name would serve them once.
 
@@ -29,14 +29,14 @@ The first 25 are shown; 39 more addresses with fewer than 100 transactions are l
 | 15 | `bc1qsm5a57t55ll0wnwhw0fej82e2emapl46pqc6x7` | 1 | 47% | 29,613 | 1 | a payment traced backward came from it |
 | 16 | `1CeqdwGuLtFhRPJSJAxTML21pMZpT7kLU7` | 1 | 42% | 8,107 | 1 |  |
 | 17 | `17Facz3wsHhwKNBYT3DCJDGcNf4rdhrPgk` | 1 | 39% | 34,400 | 4 |  |
-| 18 | `35T7tTk2M7TNutpKZKubiVoA2nFwiUarQc` | 1 | 30% | 639 | 17 |  |
-| 19 | `1HpQJikpAKFinDG6y4yNWfTjo1FP43HmwG` | 1 | 20% | 11,571 | 15 |  |
-| 20 | `3N4MLouzSwVkdayNf5UXPQG3tJZDaFHWEf` | 1 | 23% | 158 | 13 |  |
-| 21 | `1Btc2UrZTqcbjLrr8trx66K9TozQmKeDGN` | 1 | 10% | 167,824 | 2 | a payment traced backward came from it |
-| 22 | `bc1qyemk24czaa6a2nr89nrz775ewvptxg7yfe750u` | 1 | 14% | 142,747 | 2 |  |
-| 23 | `1PdBiUNQahmKi3qsfPFoUzPNFBCsxSo4em` | 1 | 18% | 17,870 | 11 |  |
-| 24 | `1Jp3YswRCQKhtxH9EoYustkioSXgHh1AYr` | 1 | 13% | 7,889 | 8 |  |
-| 25 | `3GmBeHvCSF2kaabLNjYXr5eaxidw2Euq8g` | 1 | 10% | 304 | 16 |  |
+| 18 | `1HpQJikpAKFinDG6y4yNWfTjo1FP43HmwG` | 1 | 20% | 11,571 | 15 |  |
+| 19 | `3N4MLouzSwVkdayNf5UXPQG3tJZDaFHWEf` | 1 | 23% | 158 | 13 |  |
+| 20 | `1Btc2UrZTqcbjLrr8trx66K9TozQmKeDGN` | 1 | 10% | 167,824 | 2 | a payment traced backward came from it |
+| 21 | `bc1qyemk24czaa6a2nr89nrz775ewvptxg7yfe750u` | 1 | 14% | 142,747 | 2 |  |
+| 22 | `1PdBiUNQahmKi3qsfPFoUzPNFBCsxSo4em` | 1 | 18% | 17,870 | 11 |  |
+| 23 | `1Jp3YswRCQKhtxH9EoYustkioSXgHh1AYr` | 1 | 13% | 7,889 | 8 |  |
+| 24 | `3GmBeHvCSF2kaabLNjYXr5eaxidw2Euq8g` | 1 | 10% | 304 | 16 |  |
+| 25 | `198N378grF2bE7CLhfe1ZvQRBP5XXy9gxc` | 1 | 15% | 292 | 13 |  |
 
 ## Ethereum (16)
 
