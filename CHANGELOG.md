@@ -67,6 +67,8 @@ GitHub also say what the accuracy gate checked on that commit.
 - A look-alike address is said in one line before the answer's bars, with a press to the two addresses. The
   two-page report draws steps of a long route before its table of services where both do not fit. A check
   that confirmed nothing says why without a press.
+- The two-page report stays on two pages for a trace with every caution at once (details for page one, a
+  freeze note, a look-alike address): its closing guide is then said in fewer lines.
 
 **More exchanges named on Tron and Ethereum**
 - On Tron, a trace now ends at a name at 445 more wallets of 74 exchanges, payment and swap services (Gate, MEXC,

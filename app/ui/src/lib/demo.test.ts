@@ -111,6 +111,20 @@ describe("the short report's two pages", () => {
     expect(made.pages).toBe(2);
     expect(made.steps).toBeGreaterThanOrEqual(2);
   }, 120_000);
+  it("hold a trace with every caution a report can carry: details, a freeze note, a look-alike address", async () => {
+    const { default: eth } = await import("../../fixtures/synthetic-eth_trace_forward.json");
+    const about = {
+      name: "Jane Example",
+      reference: "Case 2026-001234",
+      own_address: "0x57efff6c3ef1891662c04adfd0fb92aeda736456",
+      what_happened:
+        "On 8 May 2021 a ransom of 75 bitcoin was paid from this address after our systems were locked. We were told the files would be unlocked once the payment arrived. We want to know where the money went.",
+    };
+    vi.stubGlobal("window", { location: { search: "?mock=1" } });
+    // The closing guide in its short form is the last thing given up: it made three pages.
+    const made = await shortPdf(eth as never, { about, freeze: "not_read", own: true }, when);
+    expect(made.pages).toBe(2);
+  }, 120_000);
   it("does not tell a demo's reader to check the facts and hand it over", () => {
     const real = shortFactsBlock({}, false);
     const demo = shortFactsBlock({}, true);
