@@ -174,8 +174,8 @@ confidence and the evidence.
   the lower of the shape's and the label's level). A label on the seed address alone never
   does this, and one or two labelled addresses do not either (they could be another party's
   inputs in a transaction two parties build together). Measured on held-out labels: the same
-  service at 36 of 36 addresses where the two sides' labels have unrelated sources, and at 184 of
-  184 with this project's own shared-spend packs counted (ADR-0105, recomputed with no request by
+  service at 130 of 131 addresses where the two sides' labels have unrelated sources (the one
+  other is the same company's mining pool; ADR-0105, recomputed with no request by
   `cargo run --release -p ct-verify --example same_wallet_eval`). Traced from a **whole transaction** (either direction),
   the start addresses are its inputs' addresses (the sender's: change back to them is
   theirs): never endpoints, and never checked. Backward, a start transaction that is a

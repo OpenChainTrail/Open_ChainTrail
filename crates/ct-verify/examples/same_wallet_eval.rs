@@ -33,9 +33,15 @@ fn stops(r: &LabelRecord) -> bool {
         && r.confidence >= Confidence::Medium
 }
 
-/// A service's name without what a pack adds to it: "Huobi (HTX)" and "Huobi" are one.
+/// A service's name without what a pack adds to it: "Huobi (HTX)" and "Huobi" are one, and
+/// so are "AntPool.com" and "AntPool".
 fn name(entity: &str) -> String {
     let e = entity.split(" (").next().unwrap_or(entity).to_lowercase();
+    let e = [".com", ".net", ".org", ".io", ".eu"]
+        .iter()
+        .find_map(|end| e.strip_suffix(end))
+        .unwrap_or(&e)
+        .to_string();
     let e = e.replace("htx", "huobi").replace("okex", "okx");
     e.chars().filter(|c| c.is_alphanumeric()).collect()
 }

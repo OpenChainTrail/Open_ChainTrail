@@ -58,24 +58,31 @@ Mercado Bitcoin; 69 of 69 Luno).
 
 ## Measured
 - **Error on held-out labels** (`cargo run --release -p ct-verify --example same_wallet_eval --
-  --spends <the spends read for ADR-0102>`): leave one out over 3,887 stored transactions that are
-  no CoinJoin (884 from the short-trace recordings, the rest the spends of exchanges' published
-  addresses). An input address's own labels are hidden and the rule is asked of the other inputs;
-  the answer counts only where no pack names both sides, so no list is checked against itself.
+  --spends <file>`): leave one out over 5,560 stored transactions that are no CoinJoin: 884 from
+  the short-trace recordings, the spends of exchanges' published addresses read for ADR-0102, and
+  the spends on the newest page of 164 addresses read from mempool.space on 2026-12-22 for this
+  measurement (addresses that an exchange's own list, a court record, GraphSense or a block's
+  coinbase names, of 13 services WalletExplorer also names). An input address's own labels are
+  hidden and the rule is asked of the other inputs; the answer counts only where no pack names
+  both sides, so no list is checked against itself.
 
-  | Labels used | Addresses asked | Same service | Another service | A sanctions list's person |
+  | Labels used | Addresses asked | Same service | Another | A sanctions list's person |
   |---|---|---|---|---|
-  | Without the packs this project made from shared spends | 42 | 36 (Huobi 33, Binance 3) | 0 | 6 |
-  | Every pack | 190 | 184 (OKX 87, Huobi 34, SwissBorg 17, Crypto.com 9, Deribit 8, Bitstamp 7, six more) | 0 | 6 |
+  | Without the packs this project made from shared spends | 137 | 130 (Huobi 102, AntPool 14, 50BTC 5, Binance 3, BitMinter 3, EclipseMC 3) | 1 | 6 |
+  | Every pack | 285 | 278 (Huobi 103, OKX 87, SwissBorg 17, AntPool 14, Crypto.com 9, Deribit 8, ten more) | 1 | 6 |
 
-  The first row is the independent one: an exchange's own list on one side, WalletExplorer's
-  wallets on the other. It is narrow, two services, because the published lists are recent and
-  WalletExplorer's wallets are old. The second row adds the packs of ADR-0052 and ADR-0102, which
-  were themselves made from shared spends with a published address, so for those 148 addresses a
-  shared spend confirms a shared spend: it shows the packs are consistent, not that the rule is
-  right. The 6 are addresses a sanctions list gives to a person, swept by OKX, Bittrex or Huobi:
-  that person's deposit address at the exchange, which the engine follows and reports as such
-  (ADR-0052 found the same four at OKX). A wider independent sample needs live reads (ROADMAP).
+  The first row is the independent one: an exchange's own list, a court record or a block's
+  coinbase on one side, WalletExplorer's wallets on the other. Huobi carries most of it, because
+  the published lists are recent and WalletExplorer's wallets are old; without Huobi it is 28 of
+  28 over five services. The second row adds the packs of ADR-0052 and ADR-0102, which were
+  themselves made from shared spends with a published address, so for those addresses a shared
+  spend confirms a shared spend: it shows the packs are consistent, not that the rule is right.
+  The one "another" is an address a block's coinbase gives to Huobi's mining pool, spent with
+  addresses WalletExplorer gives to Huobi the exchange: one company, two names. The 6 are
+  addresses a sanctions list gives to a person, swept by OKX, Bittrex or Huobi: that person's
+  deposit address at the exchange, which the engine follows and reports as such (ADR-0052 found
+  the same four at OKX). The two spends files are kept with the project's measurement files, not
+  in the repository; without `--spends` the example runs on the recordings alone.
 - **Named ends** (`--example named_ends`, the sampled forward payments; the largest service end of
   a trace is named in):
 

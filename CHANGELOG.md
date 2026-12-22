@@ -29,7 +29,7 @@ GitHub also say what the accuracy gate checked on that commit.
 - Where the Bitcoin address you paid is gathered up by a service together with three or more addresses a label
   already gives to that service, the trace now ends there and says "Likely" and the service's name. Before, it
   followed the service's sweep into its main wallet and answered "Likely service", with no name. On held-out
-  labels from unrelated sources the name was the same service at 36 of 36 addresses (ADR-0105).
+  labels from unrelated sources the name was the same service at 130 of 131 addresses (ADR-0105).
 
 **More exchange addresses named on Bitcoin**
 - About 26,000 more Bitcoin addresses of 11 exchanges (OKX, Bybit, SwissBorg, Deribit, Bitstamp and others) now end
