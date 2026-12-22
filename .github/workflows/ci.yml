@@ -6,6 +6,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The weekly label refresh starts it on its own branches (label-refresh.yml, ADR-0106): a pull
+  # request opened with a workflow's token starts no checks.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -133,6 +136,7 @@ jobs:
       - run: python3 -B tools/test_import_official.py
       - run: python3 -B tools/test_import_graphsense.py
       - run: python3 -B tools/test_label_addresses.py
+      - run: python3 -B tools/test_refresh_labels.py
       - run: python3 -B tools/test_check_licences.py
       - run: python3 -B tools/test_import_romiti.py
       - run: python3 -B tools/test_third_party_notices.py

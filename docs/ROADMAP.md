@@ -229,6 +229,8 @@ Dates are not committed; quality is.
       2,216 wallets taken for Ethereum, 201 of 201 agree with exchanges' own lists; and this pack's wallets that
       are accounts which have signed on Ethereum named on Arbitrum One, OP Mainnet and Base too (2,828 wallets,
       ADR-0103 addendum)
+- [x] The label sources read again every Monday by a workflow that opens pull requests, and the ranked
+      list of unnamed wallets, `docs/MOST_WANTED.md` (ADR-0106)
 - [ ] The same step for every other pack's labels of accounts (ADR-0103)
 - [ ] Rule 15 on ether: a sweep that leaves a fixed fee reserve fails the 1% test (36 of 37 tagged Binance deposit
       addresses missed); a change needs its own measurement and decision record (ADR-0101 point 7)
