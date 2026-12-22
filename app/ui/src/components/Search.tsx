@@ -1,5 +1,5 @@
 // The search (ADR-0036 stage 3): in the top bar, and on the start page as its one big box in
-// place of the top bar's (review 5: two boxes there did the same thing). Ctrl+K (⌘K) goes to it from anywhere. An address
+// place of the top bar's (before: two boxes there did the same thing). Ctrl+K (⌘K) goes to it from anywhere. An address
 // or transaction id is looked up on its chain, as before; any text of two characters or more
 // is also searched for in the cases on this computer, and each match names its case, where
 // in the case it is, and its chain. Arrow keys move through the matches, Enter opens one,
@@ -42,7 +42,7 @@ export function Search({
   const [query, setQuery] = useState("");
   const [empty, setEmpty] = useState(false);
   const [open, setOpen] = useState(false);
-  // In a narrow window (or at 200 % zoom) the box is a button until pressed (review 5, m9): it
+  // In a narrow window (or at 200 % zoom) the box is a button until pressed: it
   // then takes a line of its own under the bar. In a wide window this changes nothing.
   const [expanded, setExpanded] = useState(false);
   const focusOnOpen = useRef(false);
@@ -76,8 +76,8 @@ export function Search({
   }, [expanded]);
 
   // Another page: the last look-up's text goes, unless the box has the focus (someone is typing,
-  // or the look-up just led here and the page shows what it names). Review 5: the box kept an
-  // address while a different trace was on screen.
+  // or the look-up just led here and the page shows what it names):
+  // an address never stays in the box while a different trace is on screen.
   useEffect(() => {
     if (document.activeElement === input.current) return;
     setQuery("");
@@ -120,7 +120,7 @@ export function Search({
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!q) {
-      // Said beside the box, which keeps the focus (review 5: an empty "Look it up" did nothing).
+      // Said beside the box, which keeps the focus (before: an empty "Look it up" did nothing).
       setEmpty(true);
       input.current?.focus();
       return;
@@ -155,7 +155,7 @@ export function Search({
     onClick: () => choose(options[i]),
   });
 
-  // The big box's messages are tied to it (review 5, m4): nothing typed, or the look-up's error
+  // The big box's messages are tied to it: nothing typed, or the look-up's error
   // under the box (a key it needs is set up there instead, which is no error of the box's).
   const errorId = `${listId}-error`;
   const failed = hero && !!error && !isKeyRequired(error);

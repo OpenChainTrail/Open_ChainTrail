@@ -60,7 +60,7 @@ export function verdict(v: Verification, demo: boolean = isDemo()): Verdict {
     };
   // A check the person stopped is said as stopped first: what it reached is right, the rest is
   // not checked. (The verifier states the stop as a gap, in these words.)
-  if (v.gaps.some((g) => g.startsWith(STOPPED_GAP)))
+  if (wasStoppedCheck(v))
     return {
       kind: "incomplete",
       title: "The check was stopped before it finished",
@@ -93,6 +93,28 @@ export function verdict(v: Verification, demo: boolean = isDemo()): Verdict {
       v.remade?.outcome === "same" ? ` ${REMADE_SAME}` : ""
     }${arrivedAfter(v) ? ` ${ARRIVED_AFTER}` : ""}`,
   };
+}
+
+/** Whether the person stopped this check before it finished (the verifier states it as a gap). */
+export function wasStoppedCheck(v: Verification): boolean {
+  return v.gaps.some((g) => g.startsWith(STOPPED_GAP));
+}
+
+/** Said beside an earlier check that a later, stopped one did not replace. */
+export const STOPPED_AFTER = "A later check was started and stopped before it finished: nothing it had checked by then was wrong. The result shown is the earlier check's.";
+
+/** The check to show and print when another ends. The later one, except that a check that was
+ * stopped, or was of the answer's facts only, and found nothing wrong never takes the place of a
+ * finished check of more: it says less than what is already known (the service keeps the same
+ * one, `CheckTally::replaces` in `ct-service/src/evidence.rs`). */
+export function laterCheck(now: Verification | null, v: Verification): Verification {
+  if (!now || confirmed(now) === 0 || wasStoppedCheck(now)) return v;
+  if (count(v, "mismatch") > 0 || v.remade?.outcome === "differs") return v;
+  if (wasStoppedCheck(v)) {
+    const notes = now.notes ?? [];
+    return notes.includes(STOPPED_AFTER) ? now : { ...now, notes: [...notes, STOPPED_AFTER] };
+  }
+  return v.scope === "answer" && now.scope !== "answer" ? now : v;
 }
 
 /** What the check of the answer only checked (ADR-0093), said beside its verdict. */
@@ -131,7 +153,7 @@ export const SEVERITY_NAMES: Record<Severity, string> = {
   mismatch: "Wrong",
   unverified: "Not verified",
   // Not "Changed since": a note is also a fact two sources count differently, which never
-  // changed (review 5, investigator finding 7).
+  // changed.
   note: "Note",
 };
 
@@ -273,7 +295,7 @@ export function beforeCheck(plan: CheckPlanView, chain?: Chain): { all: string; 
     // ours changes that (measured 2026-12-22): the keys are what shortens a long check.
     keys: plan.with_keys ? `With Tron's two free keys: ${bandText(plan.with_keys)}.` : null,
     // The time is worked out from the trace's facts; on Tron a busy wallet's history can take far
-    // longer than that, and nobody should learn it only while waiting (an outside comparison, 2026-12-22).
+    // longer than that, and nobody should learn it only while waiting.
     all: `Checking every fact takes ${bandText(plan.all)}.${chain === "tron" ? ` ${TRON_CAN_BE_LONG}` : ""}`,
     answer: plan.answer && plan.all.high >= LONG_CHECK ? bandText(plan.answer) : null,
   };
@@ -292,7 +314,7 @@ function aboutTime(s: number): string {
   return "more than 45 minutes";
 }
 
-/** The one sentence a screen reader hears when "Verify facts" ends (audit A11Y-7): the
+/** The one sentence a screen reader hears when "Verify facts" ends: the
  * verdict's title, and for wrong facts its warning; the panel itself is read on request. */
 export function verifySpoken(v: Verification): string {
   const d = verdict(v);
@@ -333,4 +355,11 @@ export function findingGroups(v: Verification): FindingGroup[] {
     else groups.set(key, { severity: f.severity, reason, count: 1 });
   }
   return [...groups.values()].sort((a, b) => b.count - a.count);
+}
+
+/** What the check of every fact said, where one has ended: a report that printed the quick check
+ * was then saved before it. Null while only the answer's facts were checked, or none. */
+export function sinceReport(v: Verification | null): "passed" | "other" | null {
+  if (!v || v.scope === "answer") return null;
+  return verdict(v).kind === "passed" ? "passed" : "other";
 }

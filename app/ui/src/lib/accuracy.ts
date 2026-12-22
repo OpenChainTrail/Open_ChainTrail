@@ -2,7 +2,7 @@
 // words, for the Accuracy page, the "Why am I seeing this?" box and reports.
 //
 // Every number comes from two generated files, never from this one:
-// - errorRates.json: the rows of docs/TRACING.md's "Measured error rates", written by the test
+// - errorRates.json: the rows of docs/tracing/ERROR_RATES.md, written by the test
 //   that measures them (crates/ct-verify/tests/error_rates.rs), which fails when it is stale;
 // - factChecks.json: the size of the short-trace set, from its manifests
 //   (crates/ct-verify/tests/short_traces.rs, which fails when it is stale).

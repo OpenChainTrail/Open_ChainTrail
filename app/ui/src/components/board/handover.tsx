@@ -15,15 +15,16 @@ export function useHandoverReport(trace: Trace, check: FactCheck, ex: Exports, s
   // One report per check: the trace's own facts check, joined wherever it runs.
   const key = checkKeyOf(trace, check.target) ?? `handover:${trace.chain}:${trace.direction}:${trace.seed}`;
   const state = useSyncExternalStore(handoverReports.subscribe, () => handoverReports.state(key));
-  // The checks the report waits for (ADR-0093 point 5): the check of the answer's facts
-  // first, its result said as soon as it is in, then "Verify facts" in full. Both are for the
-  // page the report was asked on, also when the second starts after that page was left.
+  // The check the report waits for (ADR-0093 point 5): of the answer's facts where that is much
+  // less work, else "Verify facts" in full. It is for the page the report was asked on.
   const reportCheck = (): ReportCheck => {
     const href = window.location.hash || "#/";
     return {
-      done: () => (check.verifying ? null : check.verification),
+      done: () => check.verification,
       quick: () => check.runQuick(href),
       start: () => check.run(href),
+      // A check that runs already is waited for as it is: no question before it.
+      time: check.verifying ? undefined : { first: check.plan ? (check.plan.answer ?? check.plan.all) : null, all: check.plan?.all ?? null },
     };
   };
   // Where the report went, said once for screen readers.
@@ -31,12 +32,12 @@ export function useHandoverReport(trace: Trace, check: FactCheck, ex: Exports, s
   useEffect(() => {
     if (last.current === state) return;
     last.current = state;
-    if (state.kind === "saved" || state.kind === "failed" || (state.kind === "checking" && state.early)) said(handoverText(state) ?? "");
+    if (state.kind === "saved" || state.kind === "failed" || state.kind === "asking") said(handoverText(state) ?? "");
   }, [state, said]);
   // The details for page one (ADR-0068) are asked for the first time the report is made for a
   // trace, with a plain "Skip": a report downloaded at once never said they exist.
   const [asking, setAsking] = useState<HTMLElement | null | false>(false);
-  const make = () => handoverReports.run(key, reportCheck(), ex.shortPdfWith);
+  const make = (waits = false) => handoverReports.run(key, reportCheck(), ex.shortPdfWith, waits);
   return {
     state,
     run: () => {
@@ -60,7 +61,11 @@ export function useHandoverReport(trace: Trace, check: FactCheck, ex: Exports, s
     },
     /** Closes the question: no report is made, and it is asked again the next time. */
     cancel: () => setAsking(false),
-    saveNow: () => void handoverReports.saveUnchecked(key, ex.shortPdfWith),
+    /** Waits for a check that may take minutes, then saves the report with its result. */
+    wait: () => make(true),
+    saveNow: () => void handoverReports.saveUnchecked(key, reportCheck(), ex.shortPdfWith),
+    /** Checks every fact, where the report saved printed the check of the answer's facts only. */
+    checkAll: check.start,
     forget: () => handoverReports.forget(key),
   };
 }
@@ -76,8 +81,9 @@ export function HandoverButton({ handover, className = "btn primary", short = fa
   );
 }
 
-/** The report's line under the actions: what it is waiting for, and where it went. */
-export function HandoverStatus({ handover, started }: { handover: Handover; started: number | null }) {
+/** The report's line under the actions: what it is waiting for, and where it went. `after`: a check
+ * of every fact has ended since a report with the quick check was saved, so none is offered again. */
+export function HandoverStatus({ handover, started, after = null }: { handover: Handover; started: number | null; after?: "passed" | "other" | null }) {
   const s = handover.state;
   // A check that has run for a minute: saving without it stops being the small button.
   const [now, setNow] = useState(() => Date.now());
@@ -87,26 +93,47 @@ export function HandoverStatus({ handover, started }: { handover: Handover; star
     const t = setTimeout(() => setNow(Date.now()), Math.max(0, started + SAVE_NOW_AFTER - Date.now()));
     return () => clearTimeout(t);
   }, [started]);
-  const long = s.kind === "checking" && !s.early && saveNowFirst(started, now);
+  const long = s.kind === "checking" && saveNowFirst(started, now);
   const text = handoverText(s);
   if (!text) return null;
   return (
     <div className={`handover-status small${s.kind === "failed" ? " error-text" : ""}`} role="status">
       <p>{text}</p>
+      {s.kind === "asking" && (
+        <div className="actions">
+          <button type="button" className="btn" onClick={handover.wait}>
+            Check first, then save it
+          </button>
+          <button type="button" className="btn" onClick={handover.saveNow}>
+            Save it now, not checked
+          </button>
+          <button type="button" className="linklike small" onClick={handover.forget}>
+            Cancel
+          </button>
+        </div>
+      )}
       {s.kind === "checking" && (
         <>
           {long && <p>You need not wait: the report can be saved now. It then says its facts were not checked.</p>}
           <div className="actions">
-            {!s.early && (
-              <button type="button" className={long ? "btn primary" : "btn small"} onClick={handover.saveNow}>
-                Save it now, without the check
-              </button>
-            )}
+            <button type="button" className={long ? "btn primary" : "btn small"} onClick={handover.saveNow}>
+              Save it now, without the check
+            </button>
             <button type="button" className="linklike small" onClick={handover.forget}>
               Do not save it when the check ends
             </button>
           </div>
         </>
+      )}
+      {s.kind === "saved" && s.all !== null && after === "passed" && <p>Every fact has been checked since: make the report again for a copy that says so.</p>}
+      {s.kind === "saved" && s.all !== null && started === null && after === null && (
+        <p>
+          Not every fact the trace read was checked.{" "}
+          <button type="button" className="linklike small" onClick={handover.checkAll}>
+            Check every fact too
+          </button>
+          {s.all ? ` (${s.all})` : ""}; then make the report again for a copy that says so.
+        </p>
       )}
     </div>
   );

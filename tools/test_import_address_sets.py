@@ -15,6 +15,11 @@ import tomllib
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+# Addresses OKX publishes itself that are rows of the fixture export, and two other rows of it.
+OKX_PUBLISHED = ["bc1quhruqrghgcca950rvhtrg7cpd7u8k6svpzgzmrjy8xyukacl5lkq0r8l2d", "3KbDzhb8B5pUU7Wk1y26J8D4cxYLmxJsca",
+                 "bc1qzy2hg9aup0vnt3cnetlpc8h7eytqveqxk36rjfsd8dy8kfyg29yqg29swh",
+                 "bc1qn2cpj0hrl37wqh5q94kwrlhtj2lx8ahtw7ef5rg35tswxsqtvufqfmmrq2"]
+OKX_INSIDE = ["38GioJVyse8sjJMLMtx5TFhUPVPuqKKHhs", "bc1qlha50c2y64ty5ceeg9hzqnmkpphtg2duralgxwlphnndpkrwntmq7y0ncz"]
 sys.path.insert(0, HERE)
 import import_address_sets as sets  # noqa: E402
 import label_addresses as la  # noqa: E402
@@ -261,6 +266,123 @@ class OkxDeposits(unittest.TestCase):
                 f.write("1ETWkyQUY9nRpVMyGwha4vRhwKgMbomMQf,0,1,1\n")
             with self.assertRaises(ValueError):
                 sets.write_walletexplorer(out, src)
+
+    def _groups(self, tmp, anchors=4, extra=""):
+        """A labels folder with a pack of OKX's published addresses and a folder with the saved export."""
+        fixtures = os.path.join(HERE, "fixtures", "address_sets", "walletexplorer_groups")
+        out, src = os.path.join(tmp, "labels"), os.path.join(tmp, "groups")
+        os.makedirs(out)
+        os.makedirs(src)
+        for name in ("000000392b6db0d3.csv", "lookups.jsonl"):
+            with open(os.path.join(fixtures, name), encoding="utf-8") as f, \
+                    open(os.path.join(src, name), "w", encoding="utf-8") as g:
+                g.write(f.read())
+        listed = ", ".join(f'"{a}"' for a in OKX_PUBLISHED[:anchors])
+        with open(os.path.join(out, "ex-okx.toml"), "w", encoding="utf-8") as f:
+            f.write('[pack]\nid = "ex-okx"\ncategory = "exchange"\nbasis = "entity_published"\n\n'
+                    f'[[group]]\nentity = "OKX"\nbitcoin = [{listed}]\n' + extra)
+        return out, src
+
+    def test_a_wallet_without_a_name_is_named_from_published_addresses(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out, src = self._groups(tmp)
+            line = sets.write_wg(out, src)
+            self.assertEqual(line.splitlines()[0], "walletexplorer-published-groups: 126 addresses of 1 exchange: "
+                                                   "OKX p2sh 56, OKX p2wsh 70")
+            self.assertIn("130 addresses, 4 of the 4 OKX publishes itself, 0 more that another pack gives to OKX, "
+                          "none that a pack gives to another service", line)
+            with open(os.path.join(out, "walletexplorer-published-groups.toml"), "rb") as f:
+                pack = tomllib.load(f)
+            self.assertEqual((pack["pack"]["basis"], pack["pack"]["confidence"], pack["pack"]["category"]),
+                             ("derived", "medium", "exchange"))
+            self.assertIn("not the exchange's statement", pack["pack"]["caution"])
+            self.assertEqual({s["entity"] for s in pack["set"]}, {"OKX"})
+            self.assertTrue(all(s["key_bytes"] == 8 and "000000392b6db0d3" in s["note"] for s in pack["set"]))
+            # The published addresses stay with their own pack: none is in a set.
+            for s in pack["set"]:
+                data = open(os.path.join(out, "sets", s["file"]), "rb").read()
+                self.assertEqual(len(data), 8 * s["count"])
+                self.assertEqual(data, b"".join(sorted(data[i:i + 8] for i in range(0, len(data), 8))))
+                for a in OKX_PUBLISHED:
+                    form, program = sets.bitcoin_program(a)
+                    self.assertFalse(form == s["form"] and program[:8] in
+                                     {data[i:i + 8] for i in range(0, len(data), 8)})
+
+    def test_a_wallet_is_left_out_without_enough_published_addresses_or_with_another_service_inside(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out, src = self._groups(tmp, anchors=2)
+            with self.assertRaisesRegex(ValueError, "only 2 addresses OKX publishes"):
+                sets.write_wg(out, src)
+        # An address of the wallet that another pack gives to another exchange: the wallet is not one
+        # service's alone, or the site's rule joined two.
+        other = ('\n[[group]]\nentity = "Another Exchange"\nbasis = "third_party"\n'
+                 f'bitcoin = ["{OKX_INSIDE[0]}"]\n')
+        with tempfile.TemporaryDirectory() as tmp:
+            out, src = self._groups(tmp, extra=other)
+            with self.assertRaisesRegex(ValueError, "1 addresses of another service, e.g. Another Exchange"):
+                sets.write_wg(out, src)
+        # A second exchange publishing an address of the wallet leaves it out as well.
+        second = f'\n[[group]]\nentity = "Second"\nbitcoin = ["{OKX_INSIDE[0]}"]\n'
+        with tempfile.TemporaryDirectory() as tmp:
+            out, src = self._groups(tmp, extra=second)
+            with self.assertRaisesRegex(ValueError, "addresses of OKX, Second in it"):
+                sets.write_wg(out, src)
+        # A mining pool's or a sanctions list's label inside does not: it is counted beside, and the
+        # address stays with its own pack.
+        pool = ('\n[[group]]\nentity = "A Pool"\ncategory = "mining_pool"\nbasis = "derived"\n'
+                f'bitcoin = ["{OKX_INSIDE[0]}"]\n')
+        with tempfile.TemporaryDirectory() as tmp:
+            out, src = self._groups(tmp, extra=pool)
+            line = sets.write_wg(out, src)
+            self.assertIn("125 addresses of 1 exchange", line)
+            self.assertIn("(1 mining pool labels beside)", line)
+
+    def test_published_addresses_are_looked_up_once_and_a_wallet_saved_at_the_third(self):
+        fixtures = os.path.join(HERE, "fixtures", "address_sets", "walletexplorer_groups")
+        with open(os.path.join(fixtures, "000000392b6db0d3.csv"), "rb") as f:
+            export = f.read()
+        with tempfile.TemporaryDirectory() as tmp:
+            out, src = self._groups(tmp)
+            os.remove(os.path.join(src, "000000392b6db0d3.csv"))
+            os.remove(os.path.join(src, "lookups.jsonl"))
+            asked = []
+
+            def get(url, accept):
+                asked.append(url)
+                if "address-lookup" in url:
+                    return b'{"found":true,"wallet_id":"000000392b6db0d3","updated_to_block":981102}'
+                return export
+
+            sets.fetch_wg(out, src, get=get, pause=lambda s: None)
+            # Three lookups, then the export; the fourth published address is in it and is not asked.
+            self.assertEqual([("address-lookup" in u) for u in asked], [True, True, True, False])
+            self.assertTrue(asked[3].endswith("/wallet/000000392b6db0d3/addresses?format=csv&page=all"))
+            self.assertEqual(len(sets.wg_read_lookups(src)), 3)
+            # A second run asks nothing.
+            sets.fetch_wg(out, src, get=get, pause=lambda s: None)
+            self.assertEqual(len(asked), 4)
+            # An answer of another shape stops the run.
+            os.remove(os.path.join(src, "000000392b6db0d3.csv"))
+            os.remove(os.path.join(src, "lookups.jsonl"))
+            with self.assertRaises(ValueError):
+                sets.fetch_wg(out, src, get=lambda u, a: b'{"error":"busy"}', pause=lambda s: None)
+
+    def test_saved_lookups_and_a_named_wallet(self):
+        fixtures = os.path.join(HERE, "fixtures", "address_sets", "walletexplorer_groups")
+        got = sets.wg_read_lookups(fixtures)
+        self.assertEqual(got["1AQLXAB6aXSVbRMjbhSBudLf1kcsbWSEjg"], ("0000044b60b2c25d", "Huobi.com-2"))
+        self.assertEqual(got["19zShA6yNj4xf6TF3kQLozfNW3dwEbFikY"], (None, None))
+        # Only a wallet the site gives no name is a candidate.
+        published = {a: "X" for a in got}
+        self.assertEqual(list(sets.wg_candidates(published, got)), ["000000392b6db0d3"])
+        with open(os.path.join(fixtures, "000000392b6db0d3.csv"), encoding="utf-8") as f:
+            text = f.read()
+        addresses, block, date = sets.parse_wg(text, "000000392b6db0d3")
+        self.assertEqual((len(addresses), block, date), (130, 981102, "2026-12-21"))
+        with self.assertRaises(ValueError):
+            sets.parse_wg(text, "0000044b60b2c25d")
+        with self.assertRaises(ValueError):
+            sets.parse_wg(text.replace("incoming txs", "txs"), "000000392b6db0d3")
 
     def test_the_newest_link_and_its_date(self):
         self.assertEqual(sets.snapshot_date(URL), "2026-12-03")

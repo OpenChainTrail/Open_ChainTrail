@@ -206,3 +206,10 @@ each with a suspension of 5 seconds. Three things were tried or looked at:
 3. **The key.** With a free TronGrid key saved the same check took 328 s. So before a check that may take two
    minutes or more without Tron's two keys, the page says its time with them, from the same measured seconds a
    unit, and links to Settings (`CheckPlanView::with_keys`, `check_time::with_keys`, `beforeCheck`).
+
+## Addendum (2026-12-22): a check that is stopped
+1. **Stop** answers at once: the page says "Stopping…", and a request on its way is let go rather than waited for
+   (`RequestLog::stop`, `unless_stopped` in `ct-providers`).
+2. A check stopped half-way does not take the place of one that finished: the better of the two stands in the page,
+   the case and the reports (`CheckTally::replaces` in `ct-service/src/evidence.rs`), and the log keeps both. A wrong
+   fact always counts, from whichever check found it.

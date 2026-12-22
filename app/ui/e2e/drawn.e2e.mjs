@@ -1,0 +1,200 @@
+#!/usr/bin/env node
+// Browser checks of what the trace graph prints, on every demo trace, in mock mode (no network):
+// at 1440, 1280 and 1024 px, at Standard and Advanced, at least so many amounts, names and
+// labelled names are drawn, none under 12 px, and "(n tx)" on every line that stands for several
+// transfers. The numbers are fixed: a change of the layout that prints less fails here. Then what
+// stands over the graph: the overview clear of the chosen point, "Mark" with the colours alone, an
+// end too busy to follow, a hidden branch's caption whole; and the River and 3D tabs of a trace of
+// one step at Advanced, and the River's names.
+// Run after `npm run build`:  npm run e2e
+
+import { spawn } from "node:child_process";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const PORT = 4197;
+const BASE = `http://127.0.0.1:${PORT}`;
+const SIZES = { 1440: 900, 1280: 800, 1024: 768 };
+const USDT_TRON = "&token=TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
+const MADE_UP = "chain=ethereum&hash=0xd4fb772dab980fe6d6d59e2f414e7b499cddd8616e6edb272316fc8e57a73635&to=0x57efff6c3ef1891662c04adfd0fb92aeda736456&token=0xdac17f958d2ee523a2206206994597c13d831ec7";
+const MADE_UP_TRON = `chain=tron&hash=26e235cb572f4241f3d6d87970baed8f169cca5b138d1b377441a4831c0ebd13&to=TFqKYwMTj38fodaYJ7cYnMcFDF7ds9xyUy${USDT_TRON}`;
+const QASSAM = `chain=tron&hash=06c0bbde913f3e24d5ccdf4698c5ed04d6c2949c62badf0eae45523e7c820e23&to=TL192dbA29m2pyaug7m7gHCurzGbzFnLEx&dir=forward${USDT_TRON}&hops=3&addrs=20`;
+const SDNY = `chain=tron&hash=80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6&to=TVmYFoST9AGCoxryWJCfMSa6wB2fzkqm2d&dir=backward${USDT_TRON}&hops=3&addrs=20`;
+
+/** The least each trace prints: amounts (on the lines, or under the names where the graph is too
+ * small for its own captions), names, and names a label gives, at 1440, 1280 and 1024 px; a fourth
+ * number is the least size of its captions in px, where that is more than 12. */
+const TRACES = [
+  ["Colonial Pipeline", "txid=fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264&dir=forward&vout=1&hops=3", [6, 7, 5], [6, 7, 5], [6, 7, 5]],
+  ["Silk Road", "txid=3f036ff88bb851b57a1e28780dbce35a6457a8b57995c095b55b3b0cf48ba9fd&dir=backward&vout=0&hops=3&txs=25", [3, 4, 1], [3, 4, 1], [3, 4, 1]],
+  ["Exchange 10", "chain=ethereum&hash=0x8de5a8ae18cc347467ee9729cfdc6d705a39dac10abb05d6c050f01cd3098e1b&to=0x8bb65fb263585d04a139d4213cc6a96637fd1fc5&dir=forward&token=0xdac17f958d2ee523a2206206994597c13d831ec7&hops=3&addrs=20&min=1", [4, 5, 4], [4, 5, 4], [4, 5, 4]],
+  ["al-Qassam", QASSAM, [3, 4, 4], [3, 4, 4], [3, 4, 4]],
+  ["SDNY", SDNY, [13, 14, 7], [13, 13, 6], [13, 13, 6]],
+  ["USDT payment onward", `${MADE_UP}&dir=forward`, [16, 17, 6], [14, 14, 6], [12, 14, 6]],
+  ["the same, Poison rule", `${MADE_UP}&dir=forward&rule=poison`, [16, 17, 6], [14, 14, 6], [12, 14, 6]],
+  ["USDT payment back", `${MADE_UP}&dir=backward`, [9, 10, 5, 14], [9, 10, 5, 12.05], [9, 10, 5, 14]],
+  ["Tron payment onward", `${MADE_UP_TRON}&dir=forward`, [2, 3, 3], [2, 3, 3], [2, 3, 3]],
+  ["Tron payment back", `${MADE_UP_TRON}&dir=backward`, [2, 3, 2], [2, 3, 2], [2, 3, 2]],
+];
+
+const failures = [];
+const check = (ok, what) => {
+  console.log(`${ok ? "ok  " : "FAIL"} ${what}`);
+  if (!ok) failures.push(what);
+};
+
+/** Runs in the page: what the graph prints now. */
+function printed() {
+  const cy = window.__chaintrailCy;
+  const seen = (e) => Number(e.style("text-opacity")) > 0;
+  const lines = cy.edges(":visible").filter((e) => seen(e) && (e.style("label") || e.style("source-label") || e.style("target-label")));
+  const over = [...document.querySelectorAll(".graph-name")].map((e) => ({ id: e.dataset.id, text: e.innerText, px: parseFloat(getComputedStyle(e).fontSize), box: e.getBoundingClientRect() }));
+  const names = new Set([...cy.nodes(":visible").filter((n) => seen(n) && n.data("label")).map((n) => n.id()), ...over.map((o) => o.id)]);
+  const first = (n) => String(n.data("short") ?? n.data("label")).split("\n")[0];
+  const labelled = cy.nodes(":visible").filter((n) => !/^(\S+…\S+|\d+ addresses.*)$/.test(first(n)));
+  const danger = cy.nodes(":visible").filter((n) => n.data("named") === 2);
+  // Two names side by side read as two only with a gap between them.
+  let touching = 0;
+  over.forEach((a, i) => over.slice(i + 1).forEach((b) => {
+    const level = a.box.top < b.box.bottom && b.box.top < a.box.bottom;
+    if (level && Math.max(b.box.left - a.box.right, a.box.left - b.box.right) < 6) touching++;
+  }));
+  return {
+    px: lines.length + names.size - over.length > 0 ? cy.zoom() * 13 : Math.min(...over.map((o) => o.px)),
+    amounts: lines.filter((e) => /\d\.\d/.test(e.data("label"))).length + over.filter((o) => /\d (USDT|ETH|BTC|TRX)/.test(o.text)).length,
+    names: names.size,
+    labelled: labelled.filter((n) => names.has(n.id())).length,
+    unnamedDanger: danger.filter((n) => !names.has(n.id())).length,
+    severalAsOne: lines.filter((e) => Number(e.data("count")) > 1 && !/\(\d+ (tx|transfers)\)/.test(e.data("label"))).map((e) => e.data("label")),
+    touching,
+  };
+}
+
+const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], { cwd: root, stdio: "ignore" });
+try {
+  for (let i = 0; i < 60; i++) {
+    if (await fetch(BASE).then((r) => r.ok).catch(() => false)) break;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  const browser = await chromium.launch();
+  const open = async (query, level, width, tab) => {
+    const page = await browser.newPage({ viewport: { width, height: SIZES[width] }, reducedMotion: "reduce" });
+    await page.addInitScript((l) => localStorage.setItem("chaintrail-level", l), level);
+    await page.goto(`${BASE}/?mock=1&debug=1#/trace?${query}&run=1`);
+    await page.waitForSelector(".view-tabs", { timeout: 30000 });
+    await page.getByRole("tab", { name: tab, exact: true }).click();
+    await page.waitForTimeout(900);
+    return page;
+  };
+  /** Where a drawn point is in the window. */
+  const pointAt = (page, words) =>
+    page.evaluate((w) => {
+      const cy = window.__chaintrailCy;
+      const n = cy.nodes().filter((x) => String(x.data("label")).includes(w))[0];
+      const [p, c] = [n.renderedPosition(), cy.container().getBoundingClientRect()];
+      return { id: n.id(), x: p.x + c.left, y: p.y + c.top };
+    }, words);
+
+  // ---- What is printed ---------------------------------------------------------------------------
+  for (const [name, query, ...least] of TRACES)
+    for (const level of ["standard", "advanced"])
+      for (const [i, width] of [1440, 1280, 1024].entries()) {
+        const page = await open(query, level, width, "Graph");
+        const p = await page.evaluate(printed);
+        const [amounts, names, labelled, size = 11.95] = least[i];
+        check(
+          p.amounts >= amounts && p.names >= names && p.labelled >= labelled && p.px >= size && p.severalAsOne.length === 0 && p.unnamedDanger === 0 && p.touching === 0,
+          `${name}, ${level}, ${width} px: ${p.amounts} amounts (at least ${amounts}), ${p.names} names (${names}), ${p.labelled} labelled (${labelled}), at ${p.px.toFixed(1)} px` +
+            `${p.severalAsOne.length ? `; drawn as one transfer: ${p.severalAsOne.join(", ")}` : ""}${p.unnamedDanger ? "; a warning has no name" : ""}${p.touching ? "; two names touch" : ""}`,
+        );
+        await page.close();
+      }
+
+  // ---- The overview never covers what is chosen ----------------------------------------------------
+  for (const width of [1280, 1024]) {
+    const page = await open(QASSAM, "advanced", width, "Graph");
+    const show = page.getByRole("button", { name: /^Show results/ });
+    if (await show.isVisible()) await show.click();
+    await page.locator(".lead", { hasText: "Likely Binance" }).first().click();
+    await page.waitForTimeout(900);
+    const covers = await page.evaluate(() => {
+      const map = document.querySelector(".minimap:not([hidden])")?.getBoundingClientRect();
+      const cy = window.__chaintrailCy;
+      const c = cy.container().getBoundingClientRect();
+      const n = cy.nodes().filter((x) => String(x.data("label")).startsWith("Likely Binance"))[0];
+      const b = n.renderedBoundingBox({ includeLabels: true, includeOverlays: false });
+      return Boolean(map) && map.left < b.x2 + c.left && map.right > b.x1 + c.left && map.top < b.y2 + c.top && map.bottom > b.y1 + c.top;
+    });
+    check(!covers, `the overview covers neither the chosen end nor its name at ${width} px`);
+    await page.close();
+  }
+
+  // ---- "Mark" opens the colours alone; an end too busy to follow says so ------------------------------
+  {
+    const page = await open(SDNY, "standard", 1440, "Graph");
+    const marks = await page.locator(".follow-mark").evaluateAll((els) => els.map((e) => [e.dataset.id, e.classList.contains("busy"), e.title]));
+    const ends = await page.evaluate(() => window.__chaintrailCy.nodes().filter((n) => String(n.data("label")).startsWith("Likely service")).map((n) => n.id()));
+    check(ends.length > 3 && ends.every((id) => marks.some(([m]) => m === id)), `every end of one kind carries a mark (${ends.length} ends, ${marks.length} marks)`);
+    check(marks.some(([, busy]) => busy) && marks.every(([, busy, title]) => busy === /too busy to follow/i.test(title)), "one that cannot be followed says why on its mark");
+    const at = await pointAt(page, "TAeJim");
+    await page.mouse.click(at.x, at.y);
+    await page.waitForTimeout(500);
+    const said = page.locator('.point-bar [data-action="busy"]');
+    check((await said.textContent())?.trim() === "Too busy" && /history limit/.test((await said.getAttribute("title")) ?? ""), "and in its point's bar");
+    await page.locator('.point-bar [data-action="mark"]').click();
+    const items = () => page.locator(".point-menu [role^=menuitem]").allTextContents();
+    check((await items()).join() === "Mark red,Mark amber,Mark green,Mark blue", `Mark opens the colours alone (${(await items()).join(", ")})`);
+    await page.getByRole("menuitemradio", { name: "Mark red" }).click();
+    await page.locator('.point-bar [data-action="mark"]').click();
+    check((await items()).at(-1) === "Remove the mark" && (await items()).length === 5, "with Remove the mark on a marked point");
+    await page.close();
+  }
+
+  // ---- The caption of a point whose branch is hidden is drawn whole -----------------------------------
+  {
+    const page = await open(`${MADE_UP}&dir=forward`, "standard", 1440, "Graph");
+    const at = await pointAt(page, "Example scam");
+    await page.mouse.click(at.x, at.y);
+    await page.waitForTimeout(400);
+    await page.locator('.point-bar [data-action="cut"]').click();
+    await page.waitForTimeout(700);
+    const room = await page.evaluate((id) => {
+      const n = window.__chaintrailCy.getElementById(id);
+      return { needs: n._private.rscratch.labelHeight, has: n.boundingBox({ includeNodes: false, includeOverlays: false, includeLabels: true }).h, label: n.data("label") };
+    }, at.id);
+    check(/hidden by you$/.test(room.label) && room.has >= room.needs, `after Hide, the caption has the height of all its lines (${Math.round(room.has)} for ${Math.round(room.needs)})`);
+    await page.close();
+  }
+
+  // ---- River and 3D of a trace of one step at Advanced: drawn at once, the line above -------------------
+  for (const [tab, picture] of [["River", ".river-svg"], ["3D", ".scene-canvas"]]) {
+    const page = await open(QASSAM, "advanced", 1440, tab);
+    await page.locator(picture).waitFor({ timeout: 15000 });
+    const line = await page.locator(".small-trace-line").boundingBox();
+    const drawn = await page.locator(picture).boundingBox();
+    check(line !== null && drawn !== null && line.y + line.height <= drawn.y + 1 && (await page.locator('[data-act="draw-anyway"]').count()) === 0, `${tab}: at Advanced a trace of one step is drawn at once, under the line that says it adds nothing`);
+    await page.close();
+  }
+
+  // ---- The River names the end of a band at its bottom edge ----------------------------------------------
+  {
+    const page = await open(SDNY, "standard", 1440, "River");
+    const names = await page.locator(".river-label").allTextContents();
+    check(names.some((n) => /3\.60%.*THxFTR/.test(n)), `the lowest band's end has its name (${names.length} names)`);
+    await page.close();
+  }
+  await browser.close();
+} finally {
+  server.kill();
+  // The preview server holds its port until it has exited: wait for that (at most 10 s).
+  if (server.exitCode === null && server.signalCode === null) {
+    await Promise.race([new Promise((r) => server.once("exit", r)), new Promise((r) => setTimeout(r, 10_000))]);
+  }
+}
+if (failures.length) {
+  console.error(`\n${failures.length} problem(s):\n- ${failures.join("\n- ")}`);
+  process.exit(1);
+}
+console.log("\nChecks of what the graph prints passed.");

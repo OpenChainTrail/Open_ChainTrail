@@ -122,7 +122,7 @@ describe("account-chain links carry the chain", () => {
     expect(paramsForAccountSeed(`${H} → ${TO} (ETH)`, "ethereum", "forward", tokens)?.token).toBeUndefined();
     expect(paramsForAccountSeed(`${H} → ${TO} (USDC)`, "ethereum", "forward", tokens)).toBeNull();
     expect(paramsForAccountSeed("nope", "ethereum", "forward", tokens)).toBeNull();
-    // Two contracts under one symbol (a look-alike): the seed's own is not known, no link (audit LU-5).
+    // Two contracts under one symbol (a look-alike): the seed's own is not known, no link.
     const lookAlike = [...tokens, { symbol: "USDT", contract: "0x" + "1".repeat(40) }];
     expect(paramsForAccountSeed(`${H} → ${TO} (USDT)`, "ethereum", "forward", lookAlike)).toBeNull();
     expect(paramsForAccountSeed(`${H} → ${TO} (USDT)`, "ethereum", "forward", [...tokens, { symbol: "USDT", contract: USDT.toUpperCase().replace("0X", "0x") }])).toMatchObject({ token: USDT });
@@ -198,7 +198,7 @@ describe("malformed links", () => {
   });
 });
 
-describe("page titles and page changes (audit A11Y-4, A11Y-5)", () => {
+describe("page titles and page changes", () => {
   it("name the page, never an address, hash or case", () => {
     expect(pageTitle(parseRoute("#/"))).toBe("ChainTrail");
     expect(pageTitle(parseRoute("#/cases"))).toBe("Cases · ChainTrail");
@@ -220,7 +220,7 @@ describe("page titles and page changes (audit A11Y-4, A11Y-5)", () => {
 });
 
 describe("labels links", () => {
-  it("carry the chain of the address where the link knows it (audit LA-11)", () => {
+  it("carry the chain of the address where the link knows it", () => {
     const a = "0x00000000000000000000000000000000000000aa";
     expect(parseRoute(href({ page: "labels", address: a, chain: "base" }))).toEqual({ page: "labels", address: a, chain: "base" });
     expect(parseRoute(href({ page: "labels", address: a }))).toEqual({ page: "labels", address: a });

@@ -13,7 +13,7 @@ import { reasons, ruleById } from "../lib/rules";
 import { LabelList } from "./AddressView";
 
 /** Which chain an address is on: asked only for a `0x` address (Ethereum or a rollup), since
- * labels are kept per chain and one hex address is often another party's on each (audit LA-11). */
+ * labels are kept per chain and one hex address is often another party's on each. */
 function ChainChoice({ address, chain, onChange, hint }: { address: string; chain: Chain; onChange: (c: Chain) => void; hint: string }) {
   if (!needsChainChoice(address)) return null;
   return (

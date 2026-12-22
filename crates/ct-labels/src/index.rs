@@ -566,7 +566,7 @@ mod tests {
         })
     }
 
-    /// The README's count of the labelled addresses that ship with the app, and the three
+    /// The README's count of the labelled addresses that ship with the app, and the four
     /// largest sets it names, are what the built-in index holds, to within 2% (the README says
     /// "about"): the count was a refresh behind the 38 million addresses added at once.
     #[test]
@@ -593,6 +593,10 @@ mod tests {
         let actual = [
             ("all built-in packs", index.len() as f64),
             ("walletexplorer-wallets", pack("walletexplorer-wallets")),
+            (
+                "walletexplorer-published-groups",
+                pack("walletexplorer-published-groups"),
+            ),
             ("okx-deposits", pack("okx-deposits")),
             ("bitmex-reserves", pack("bitmex-reserves")),
         ];
@@ -888,7 +892,7 @@ bitcoin = ["1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa"]
     /// added over a copy (one with a built-in id replacing it) leaves the next copy untouched.
     #[test]
     fn a_groups_label_is_kept_once_for_all_its_addresses() {
-        // Memory (engineering review F4): the words of a group are not copied per address.
+        // Memory: the words of a group are not copied per address.
         let index = LabelIndex::parse_builtin().unwrap();
         let shared = index
             .by_address

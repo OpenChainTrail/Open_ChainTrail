@@ -147,7 +147,7 @@ the Transfers API (`external`, `internal`, `erc20`, zero values kept) against Et
 "Verify facts"' second source for Ethereum traces read from Alchemy, with the user's free key
 (Settings, or `CT_INFURA_KEY` in the CLI). Code: `ct_verify::account::eth::EthRpc::infura`
 (`crates/ct-verify/src/account/eth.rs`, `eth/infura.rs`) and the balance checks in
-`account/check.rs`; tests on saved real answers (`crates/ct-verify/tests/infura_verify.rs`,
+`account/check/`; tests on saved real answers (`crates/ct-verify/tests/infura_verify.rs`,
 fixtures `inf_*`, the key replaced by `<key>`). Requests are spaced 520 ms apart (under 500
 credits a second even for log searches).
 
@@ -487,6 +487,27 @@ and 4-byte selectors are sent, never a key.
 - Licences: code MIT; the verified-contract database is exported daily (export.sourcify.dev)
   with no stated data licence. We store only a name and a code hash per contract, as facts
   about public code, not a copy of the database.
+
+### THORChain: gateway.liquify.com (since ADR-0104, checked 2026-12-22)
+
+- What: the network's own record of a payment into it, `GET
+  /chain/thorchain_api/thorchain/tx/status/<ID>` (the id in upper-case hex, no `0x`): the payment
+  in, its memo, and each payment out with chain, address, coin, amount and transaction id. A
+  public node gateway the network's documentation names; no key, no account. The label importer
+  `tools/import_thorchain.py` reads vault addresses from the same host.
+- Limits: none stated. The app asks at most 4 records per trace (`MAX_SWAP_READS`), through the
+  shared HTTP client, and only when a forward trace pays into the network.
+- An id the network never saw answers 200 with only `stages.inbound_observed.started: false`:
+  read as "no record", not as an error.
+- Amounts are in hundred-millionths of a coin for every coin; asset names are `CHAIN.SYMBOL` or
+  `CHAIN.SYMBOL-CONTRACT`, the contract in upper case (a Tron contract too: compared without case
+  only for EVM chains, a Tron payout is checked by the token transfer the transaction makes).
+- Not an archive: the node answers for the vaults of today, not of an earlier height. The app
+  needs only the record by transaction id, which is kept.
+- Midgard on the same host (`/chain/thorchain_midgard/v2/actions`) lists the same swaps but timed
+  out on history queries when tried; not used.
+- The record is the network's statement: see ADR-0104 for how it is worded and what is read from
+  the other chain itself.
 
 ### Not supported (yet), and why
 

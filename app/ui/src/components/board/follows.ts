@@ -30,6 +30,7 @@ export function useBoardFollows({
   setSelection,
   setWholeRoute,
   setViewTarget,
+  showList,
 }: {
   trace: Trace;
   fl: Follows;
@@ -42,6 +43,8 @@ export function useBoardFollows({
   setSelection: (s: Selection) => void;
   setWholeRoute: (lead: number | null) => void;
   setViewTarget: (t: { ids: string[] } | null) => void;
+  /** The list of results in place of the details, where the two take turns (Advanced); says whether it changed. */
+  showList: () => boolean;
 }) {
   const board = fl.board;
   const bt = board.trace;
@@ -54,8 +57,9 @@ export function useBoardFollows({
    * from before joins where the graph was left). */
   const followedNow = useRef(new Set<number>());
   /** Follows the next trace from a lead's point of the board. `leadIndex`: the lead, in the
-   * point's own trace, that the next trace was worked out for. */
-  const followAt = (at: string, next: Next, leadIndex: number | null) => {
+   * point's own trace, that the next trace was worked out for; `unasked`: it starts by itself
+   * (components/CarryOn.tsx), so the results panel stays as the person has it. */
+  const followAt = (at: string, next: Next, leadIndex: number | null, unasked = false) => {
     if (!isFollowRoute(next.route)) return;
     const node = bt.graph.nodes.find((x) => x.id === at);
     const o = own(at);
@@ -63,11 +67,18 @@ export function useBoardFollows({
     const lead: MLead | undefined = node?.lead ? bt.leads[leadIndex !== null ? leadIndex + offset : node.lead.index] : undefined;
     if (!node || !lead) return;
     const n = fl.follow({ at, from: shortLabel(node.label), equiv: lead.equiv.toString(), amount: lead.amount.toString() }, next.route);
-    if (n !== null) followedNow.current.add(n);
+    if (n === null) return;
+    followedNow.current.add(n);
+    if (unasked) return;
+    // Its section, with how far it is, stands in the list: shown, whether the details had its place or the list was
+    // open already: what the press started is then in view.
+    showList();
+    setTimeout(() => showFollowed(n), 60);
   };
   /** The section of a followed trace, in view (the results panel shown first). */
   const revealFollowed = (n: number) => {
     if (sideIsHidden(layout, window.innerWidth)) setLayout({ sideHidden: false });
+    showList();
     setTimeout(() => showFollowed(n), 60);
   };
   const followHooks = (n: number): FollowHooks => ({

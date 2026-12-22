@@ -119,7 +119,7 @@ const hex = (colour: string) => (/^#[0-9a-f]{6}$/i.test(colour) ? colour : "#5c6
 
 /** A heading's element and its look. The report's levels sit one under the title (level 1 an
  * h2), and before the first level-1 heading (a report's opening) a level-2 heading is an h2 too,
- * looking as an h3 does: headings never skip a level (review 5: axe "heading-order"). */
+ * looking as an h3 does: headings never skip a level (axe "heading-order"). */
 type Heading = (level: 1 | 2 | 3) => { open: string; close: string };
 
 function headings(): Heading {

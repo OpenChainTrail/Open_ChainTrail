@@ -22,7 +22,7 @@ function noted(): AccountTraceView {
   return v;
 }
 
-describe("a backward trace's start is named by its label (review 5, finding 6)", () => {
+describe("a backward trace's start is named by its label", () => {
   it("names the start in the graph, the route lines, the route picture and the report", () => {
     const t = fromAccount(noted());
     const start = t.graph.nodes.find((n) => n.seed)!;
@@ -52,7 +52,7 @@ describe("a backward trace's start is named by its label (review 5, finding 6)",
   });
 });
 
-describe("a sanctions label's listing dates beside the transfers' (review 5, finding 8)", () => {
+describe("a sanctions label's listing dates beside the transfers'", () => {
   it("says the transfers there were before the listing date, from two dates", () => {
     const t = fromAccount(noted());
     expect(timesAt(t, SOURCE)).toEqual([1732995200, 1732998080]);

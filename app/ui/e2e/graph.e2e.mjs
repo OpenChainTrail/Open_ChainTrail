@@ -20,19 +20,25 @@ const PORT = 4179;
 const BASE = `http://127.0.0.1:${PORT}`;
 
 /** Readable (ADR-0067 point 2): captions are drawn at 13 px, and every view the app works out
- * keeps them between 11 and 14 px on screen (a little allowance for rounding); the main route
+ * keeps them between 12 and 16 px on screen (14 px on a graph of more than a few points) (a little allowance for rounding); the main route
  * too, which ADR-0082 let open at 10 px (ADR-0089). */
-const MIN_ZOOM = 11 / 13 - 0.005;
+const MIN_ZOOM = 12 / 13 - 0.005;
 /** No caption or amount is ever drawn smaller than this on screen; a view too small for them
  * draws none and shows the one under the pointer at the page's text size (ADR-0089). */
-const MIN_CAPTION_PX = 11;
+const MIN_CAPTION_PX = 12;
 /** A graph of up to this many points shows whole with every caption (lib/graphFit.ts). */
 const SMALL_GRAPH = 25;
 const MIN_PEEK_PX = 12;
 /** The first view's share of the canvas, and the zoom a small graph may open at (GraphCanvas). */
 const MIN_FILL = 0.5;
-const MAX_FIT_ZOOM = 14 / 13;
-/** Overlapping labels tolerated per trace (rotated-label boxes are approximate). */
+const FEW_POINTS = 12;
+const maxFitZoom = (points) => (points <= FEW_POINTS ? 16 : 14) / 13;
+/** The details stand in place of the list at the Advanced level: back to the list. */
+async function backToList(page) {
+  const back = page.locator('[data-act="back-to-results"]');
+  if (await back.isVisible()) await back.click();
+}
+/** Overlapping labels tolerated per trace. */
 const MAX_LABEL_OVERLAPS = 1;
 
 const CASES = [
@@ -98,6 +104,18 @@ function measure() {
   const hit = (a, b) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
   const nodes = cy.nodes().map((n) => ({ id: n.id(), b: n.boundingBox({ includeLabels: true, includeOverlays: false }) }));
   const bodies = cy.nodes().map((n) => ({ id: n.id(), b: n.boundingBox({ includeLabels: false, includeOverlays: false }) }));
+  // An amount drawn along a sloping line is measured as it lies: the upright box round it reaches
+  // well past its corners.
+  const turnedBox = (el, b) => {
+    const r = el.isEdge() ? el._private.rscratch : null;
+    const a = r && el.style("label") && el.style("text-rotation") === "autorotate" && Number.isFinite(r.labelAngle) ? r.labelAngle : 0;
+    return { x: (b.x1 + b.x2) / 2, y: (b.y1 + b.y2) / 2, a, hw: a ? r.labelWidth / 2 + 2 : b.w / 2, hh: a ? r.labelHeight / 2 + 2 : b.h / 2 };
+  };
+  const meet = (p, q) =>
+    [p.a, p.a + Math.PI / 2, q.a, q.a + Math.PI / 2].every((a) => {
+      const reach = (r) => r.hw * Math.abs(Math.cos(r.a - a)) + r.hh * Math.abs(Math.sin(r.a - a));
+      return Math.abs((q.x - p.x) * Math.cos(a) + (q.y - p.y) * Math.sin(a)) < reach(p) + reach(q);
+    });
   const labels = [];
   cy.elements().forEach((el) => {
     const shown = ["label", "source-label", "target-label"].some((k) => {
@@ -109,14 +127,14 @@ function measure() {
     });
     if (!shown) return;
     const b = el.boundingBox({ includeNodes: false, includeEdges: false, includeLabels: true, includeOverlays: false });
-    if (b.w > 1 && b.h > 1) labels.push({ id: el.id(), text: String(el.data("label") ?? "").replace(/\n/g, " ").slice(0, 30), b });
+    if (b.w > 1 && b.h > 1) labels.push({ id: el.id(), text: String(el.data("label") ?? "").replace(/\n/g, " ").slice(0, 30), b, turned: turnedBox(el, b) });
   });
   const nodeOverlaps = [];
   for (let i = 0; i < nodes.length; i++)
     for (let j = i + 1; j < nodes.length; j++) if (hit(nodes[i].b, nodes[j].b)) nodeOverlaps.push(`${nodes[i].id} / ${nodes[j].id}`);
   const labelOverlaps = [];
   for (let i = 0; i < labels.length; i++) {
-    for (let j = i + 1; j < labels.length; j++) if (hit(labels[i].b, labels[j].b)) labelOverlaps.push(`"${labels[i].text}" / "${labels[j].text}"`);
+    for (let j = i + 1; j < labels.length; j++) if (meet(labels[i].turned, labels[j].turned)) labelOverlaps.push(`"${labels[i].text}" / "${labels[j].text}"`);
     // A point's box is wider than its shape near its corners (a triangle's top, a ring's round): a
     // touch of a few units at the side is no amount over a point.
     const l = { ...labels[i].b, x1: labels[i].b.x1 + 6, x2: labels[i].b.x2 - 6 };
@@ -128,7 +146,7 @@ function measure() {
   const focus = window.__chaintrailFocus?.();
   const lead = focus && cy.getElementById(focus).nonempty() ? cy.getElementById(focus) : cy.nodes(".path.lead").first();
   const leadInView = lead.empty() ? null : hit(lead.boundingBox({ includeLabels: true }), ext);
-  // The start: the opening view always keeps it on screen (review 5, M4: at 1024 px it was off the edge).
+  // The start: the opening view always keeps it on screen (before: at 1024 px it was off the edge).
   const seed = cy.nodes(".seed");
   const seedInView = seed.empty() ? null : hit(seed.boundingBox({ includeLabels: false }), ext);
   // What the view says it shows when it is not the whole graph (ADR-0067 point 2).
@@ -204,15 +222,20 @@ try {
     const opened = await page.evaluate(captionSizes);
     if (opened.smallest !== null && opened.smallest < MIN_CAPTION_PX - 0.05) fail(`opens with captions drawn at ${opened.smallest.toFixed(1)} px`);
     if (opened.drawn === 0) fail("opens with no caption drawn");
-    if (m.zoom > MAX_FIT_ZOOM + 0.005) fail(`opens at zoom ${m.zoom.toFixed(2)} (captions over 14 px)`);
+    const most = maxFitZoom(m.nodes);
+    if (m.zoom > most + 0.005) fail(`opens at zoom ${m.zoom.toFixed(2)} (captions over ${Math.round(most * 13)} px)`);
+    // The start's caption says its address once, whether a label names it or not.
+    const startCaption = await page.evaluate(() => String(window.__chaintrailCy.nodes(".seed").first().data("label")));
+    const startIds = (startCaption.match(/\S{2,8}…\S{4,6}/g) ?? []).map((x) => x.slice(0, 4));
+    if (new Set(startIds).size !== startIds.length) fail(`the start's caption repeats its address (${startCaption.replaceAll("\n", " / ")})`);
     // The start is on screen, unless the view says it opens on the end of a route too long to
     // show whole (ADR-0082: the answer on screen first).
     if (m.seedInView === false && !fromEnd) fail("the start is off screen");
     // Not the whole graph: one line says so, and says whether the whole main route is shown.
     if (m.note === null && m.fill >= 0.999) fail("the graph is cut at the canvas edge and nothing says so");
-    // The first view uses the canvas (review rerun 2026-12-13: small traces filled a fifth of
+    // The first view uses the canvas (before: small traces filled a fifth of
     // it): at least half of it across or down, unless the graph is already at the largest zoom.
-    if (m.fill < MIN_FILL && m.zoom < MAX_FIT_ZOOM - 0.05) fail(`the graph opens on ${Math.round(m.fill * 100)}% of the canvas at zoom ${m.zoom.toFixed(2)}`);
+    if (m.fill < MIN_FILL && m.zoom < most - 0.05) fail(`the graph opens on ${Math.round(m.fill * 100)}% of the canvas at zoom ${m.zoom.toFixed(2)}`);
     if (m.nodeOverlaps.length) fail(`overlapping nodes: ${m.nodeOverlaps.slice(0, 3).join("; ")}`);
     if (m.labelOverlaps.length > MAX_LABEL_OVERLAPS) fail(`${m.labelOverlaps.length} overlapping labels: ${m.labelOverlaps.slice(0, 3).join("; ")}`);
     // The selected lead, the answer's end, is always on screen (ADR-0082).
@@ -240,13 +263,14 @@ try {
           fail(`the withdrawal for ${o.deposit.recipient} is not called one`);
       // Each arrival read on the other chain (ADR-0026) is shown in its lead's row, and the
       // lead's details have a link that continues the trace there, at the recipient, from the
-      // transaction the deposit created (in the details, not the row: audit A11Y-2).
+      // transaction the deposit created (in the details, not the row).
       for (const a of account.arrivals) {
         const titles = await page.$$eval(".lead-bridge [title]", (els) => els.map((e) => e.getAttribute("title") ?? ""));
         if (!bridges.some((t) => t.includes(`Arrived on`)) || !titles.some((t) => t.includes(a.tx_hash)))
           fail(`the arrival ${a.tx_hash} is not shown`);
         const row = page.locator('[role="option"]').filter({ has: page.locator(`.lead-bridge [title*="${a.tx_hash}"]`) });
         if ((await row.count()) > 0) {
+          await backToList(page);
           await row.first().click();
           await page.waitForTimeout(200);
         }
@@ -266,6 +290,7 @@ try {
     let shifted = 0;
     const reversed0 = await page.evaluate(reversedEdges);
     for (let i = 0; i < Math.min(leads.length, 6); i++) {
+      await backToList(page);
       await (await page.$$(".lead"))[i].click();
       await page.waitForTimeout(700);
       const cur = await page.evaluate(measure);
@@ -340,7 +365,8 @@ try {
       }));
     const ADVANCED = ".rule-id, .technical, .data-record";
     // These checks run at the Advanced level (the graph is an Advanced view, ADR-0041 point 10).
-    await page.waitForSelector(".data-record", { timeout: 2000 }).catch(() => fail("Advanced view shows no data record"));
+    // The record stands with the list, behind the details of the chosen lead.
+    await page.waitForSelector(".data-record", { state: "attached", timeout: 2000 }).catch(() => fail("Advanced view shows no data record"));
     const advancedShown = await shown();
     if (!(await page.$(".details .why .rule-id"))) fail("Advanced view does not show the rule's id");
     if (!/Traced at/.test((await page.$eval(".data-record", (e) => e.textContent).catch(() => "")) ?? ""))
@@ -516,9 +542,9 @@ try {
           fail('a change output\'s "Why am I seeing this?" does not explain change detection');
       }
     }
-    // What a screen reader says (audit A11Y-1, A11Y-3): a lead's name and a point's announcement
+    // What a screen reader says: a lead's name and a point's announcement
     // carry how it is known, in the badge's own words, so a label is never read out as a fact.
-    // A row is named by its own words (review 5, m5): its text as read out, hidden parts left out.
+    // A row is named by its own words: its text as read out, hidden parts left out.
     const options = await page.$$eval('[role="option"]', (els) =>
       els.map((e) => {
         if (e.getAttribute("aria-label")) return e.getAttribute("aria-label");
@@ -563,17 +589,15 @@ try {
       if (!walked.includes(heard)) fail(`the keyboard walk announced "${heard}", not a point's spoken name`);
     }
     // The lead list is a valid listbox: its options hold no link or button, and nothing but
-    // options is focusable in it (audit A11Y-2).
+    // options is focusable in it.
     const inList = await page.$$eval('[role="listbox"] a, [role="listbox"] button', (els) => els.length);
     if (inList > 0) fail(`the lead list holds ${inList} link(s) or button(s)`);
     // "Continue on …" sits in the chosen lead's details; Enter on it continues the trace there.
     if (account && account.arrivals.length > 0) {
       const before = page.url();
       const bridged = page.locator('[role="option"]').filter({ has: page.locator(".lead-bridge") });
-      // The tap above opened the details at full height with the list folded away: bring the list back.
-      const listBack = page.getByRole("button", { name: "Show the list again" });
-      if (await listBack.isVisible()) await listBack.click();
       for (let k = 0; k < (await bridged.count()); k++) {
+        await backToList(page);
         await bridged.nth(k).click();
         await page.waitForTimeout(200);
         if ((await page.locator(".details a.continue-on").count()) > 0) break;
@@ -585,7 +609,7 @@ try {
       if (page.url() === before || !account.arrivals.some((a) => page.url().includes(a.tx_hash)))
         fail("Enter on a lead's Continue link does not continue the trace");
     }
-    // The whole graph ("Fit"): no caption is drawn under 11 px. Where the view is too small for
+    // The whole graph ("Fit"): no caption is drawn under 12 px. Where the view is too small for
     // all of them, the main ones stand over the graph at a readable size, clear of each other,
     // the line above the graph says how to read any other, and pointing at a point shows its
     // caption (ADR-0089 and its addendum of 2026-12-21).
@@ -647,7 +671,7 @@ try {
         const n = cy.nodes(":selected").first();
         if (n.empty()) return null;
         const named = [...document.querySelectorAll(".graph-name")].some((e) => e.dataset.id === n.id());
-        return { label: String(n.data("label") ?? "").replace(/\s+/g, " ").trim(), far: cy.zoom() * 13 < 10.99, named };
+        return { label: String(n.data("label") ?? "").replace(/\s+/g, " ").trim(), far: cy.zoom() * 13 < 11.99, named };
       });
       const peekText = await page.$eval(".graph-peek", (e) => (e.textContent ?? "").replace(/\s+/g, " ").trim()).catch(() => null);
       if (chosen?.far && !chosen.named && peekText !== chosen.label) fail(`a point chosen with the keys shows "${peekText}" over the graph, its caption is "${chosen.label}"`);
@@ -680,7 +704,8 @@ try {
     await page.waitForSelector(".summary-amount", { timeout: 30000 });
     await page.waitForTimeout(900);
     const opened = await page.evaluate(captionSizes);
-    const ok = opened.zoom >= MIN_ZOOM && opened.drawn > 0;
+    // All 17 names, and the 13 amounts that are not on a comb (counted by their own style): a little wider text costs none of them.
+    const ok = opened.zoom >= MIN_ZOOM && opened.drawn >= 30;
     if (!ok) failures.push(`${name}: opens at zoom ${opened.zoom.toFixed(2)} with ${opened.drawn} captions drawn`);
     console.log(`${ok ? "ok  " : "FAIL"} ${name}: zoom ${opened.zoom.toFixed(2)}, ${opened.drawn} captions`);
     await page.close();

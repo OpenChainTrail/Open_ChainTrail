@@ -1,0 +1,76 @@
+{
+  "chain": "ethereum",
+  "hash": "0x220e5041b3dc804d30e004490cc835147da761deec197a4467565b5ec0963ba7",
+  "block": {
+    "height": 26686094,
+    "hash": "0x1982d88b9cec21ece31b4d8cf430a56949dbe3d7b6c2080602ac41c540b1051d",
+    "time": 1797944363
+  },
+  "tx_index": 27,
+  "from": {
+    "chain": "ethereum",
+    "value": "0xfcce0e356a4bdf657c1a62c343bf965b039e517b"
+  },
+  "to": {
+    "chain": "ethereum",
+    "value": "0xd37bbe5744d730a1d98d8dc97c42f0ca46ad7146"
+  },
+  "success": true,
+  "fee": 87993711660240,
+  "method": "0x574da717",
+  "transfers": [
+    {
+      "tx_hash": "0x220e5041b3dc804d30e004490cc835147da761deec197a4467565b5ec0963ba7",
+      "index": 0,
+      "block_height": 26686094,
+      "tx_index": 27,
+      "time": 1797944363,
+      "from": {
+        "chain": "ethereum",
+        "value": "0xfcce0e356a4bdf657c1a62c343bf965b039e517b"
+      },
+      "to": {
+        "chain": "ethereum",
+        "value": "0xd37bbe5744d730a1d98d8dc97c42f0ca46ad7146"
+      },
+      "asset": {
+        "chain": "ethereum",
+        "symbol": "ETH",
+        "decimals": 18,
+        "contract": null
+      },
+      "amount": {
+        "raw": 58936056990000000000,
+        "decimals": 18
+      },
+      "kind": "native"
+    },
+    {
+      "tx_hash": "0x220e5041b3dc804d30e004490cc835147da761deec197a4467565b5ec0963ba7",
+      "index": 1,
+      "block_height": 26686094,
+      "tx_index": 27,
+      "time": 1797944363,
+      "from": {
+        "chain": "ethereum",
+        "value": "0xd37bbe5744d730a1d98d8dc97c42f0ca46ad7146"
+      },
+      "to": {
+        "chain": "ethereum",
+        "value": "0x445eed1ac16c0669c182ff2174e37cea7a069e65"
+      },
+      "asset": {
+        "chain": "ethereum",
+        "symbol": "ETH",
+        "decimals": 18,
+        "contract": null
+      },
+      "amount": {
+        "raw": 58936056990000000000,
+        "decimals": 18
+      },
+      "kind": "internal"
+    }
+  ],
+  "bridge_deposits": []
+}

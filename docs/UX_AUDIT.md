@@ -122,7 +122,7 @@ stage of ROADMAP Phase 6 has since changed say so ("stage N"); the rest describe
 | Requirement | Status | Evidence / note |
 |---|---|---|
 | Task manager | Done (stage 6) | The strip at the bottom of the window: what runs, its progress, Stop; what ended unseen, how, Open or Dismiss (`TaskStrip.tsx`). Not a history: nothing in it outlives the window. |
-| Crash safety of user work | Done | Atomic writes with sync and `case.json.bak` (`fsutil.rs`, `cases.rs`). |
+| Crash safety of user work | Done | Atomic writes with sync, no copy left behind (`fsutil.rs`, `cases.rs`). |
 | Undo for notes and edits | Partial | Conflict check; earlier versions of notes and findings kept in the activity log and restorable (stage 2); a removed finding can be added again. No general undo. |
 | Confirm destructive actions | Done | Case delete asks and suggests export (`CaseView.tsx`). |
 | Clear errors with what to do | Done | `ErrorBox` and service error kinds (`ct-service/src/error.rs`). |

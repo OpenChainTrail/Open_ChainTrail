@@ -52,7 +52,7 @@ impl EthRpc {
             }
             let windows = (span.to_block - from) / LOG_BLOCKS + 1;
             if windows * filters.len() as u64 > MAX_LOG_QUERIES {
-                // Too wide to search: `check.rs` checks it by balance at the window's ends.
+                // Too wide to search: `check/balances.rs` checks it by balance at the window's ends.
                 return Err(ProviderError::Unsupported(format!(
                     "{}: token history of {address} in {token}, blocks {from} to {}, too wide to search ({windows} windows of {LOG_BLOCKS} blocks)",
                     self.name, span.to_block

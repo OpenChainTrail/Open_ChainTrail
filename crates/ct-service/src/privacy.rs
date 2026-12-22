@@ -1,4 +1,4 @@
-//! Privacy settings (independent review 2026-12-13, security m2 and m3): the proxy every
+//! Privacy settings: the proxy every
 //! request goes through, and "Forget my data", which empties the lookup cache and the log.
 
 use crate::error::{Result, ServiceError};
@@ -182,7 +182,7 @@ mod tests {
     }
 
     /// "Forget my data" also deletes the copies of a damaged cache moved aside earlier: they
-    /// hold lookups too (audit ST-12).
+    /// hold lookups too.
     #[test]
     fn forget_deletes_the_copies_of_a_damaged_cache() {
         let dir = tempfile::tempdir().unwrap();

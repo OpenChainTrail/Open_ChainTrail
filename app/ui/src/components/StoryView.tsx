@@ -13,6 +13,9 @@ import { BusyStartNotice } from "./BusyStart";
 import { PayoutChainNotice } from "./PayoutChain";
 import { payoutChainNotes } from "../lib/payoutChain";
 import { PaysIntoNotice } from "./PaysInto";
+import { SwapNotice } from "./Swaps";
+import { CarryOnLines } from "./CarryOn";
+import { swapNotes } from "../lib/swaps";
 import { paysIntoNotes } from "../lib/paysInto";
 import { ListingNotice, StartLabelLine } from "./LabelNotes";
 import { StoryFreezeRoute, storyFreezeAddress } from "./FreezeRoute";
@@ -42,6 +45,7 @@ import {
 } from "./NextSteps";
 import { backwardSummary, nameOffer, nextSteps, recordsFrom } from "../lib/nextSteps";
 import { useAdvanced } from "../lib/level";
+import { otherLimitNotes } from "../lib/export";
 import { moneyAnswer } from "../lib/storyMoney";
 import { documentSays, mostStoppedAt, isDocumentedCase, sentFromFlagged } from "../lib/documented";
 import { listingNotes } from "../lib/labelNotes";
@@ -213,6 +217,7 @@ export function StoryView({
   const chains = useMemo(() => payoutChainNotes(t), [t]);
   // ADR-0100: a busy end that is possibly an address at a named exchange; said under the answer.
   const paysInto = useMemo(() => paysIntoNotes(t), [t]);
+  const swaps = useMemo(() => swapNotes(t), [t]);
   // ADR-0077: a trace past a service says first that its ends are the service's own payments.
   const past = pastService();
   // ADR-0089: the answer in the person's own money where the trace starts from their payment;
@@ -234,11 +239,14 @@ export function StoryView({
   // Not said on the start page (its box is easy to pass over once an id is typed): offered here,
   // beside the answer it changes, wherever the answer is in the money paid.
   const sayOwn = money && !own && !advanced && !isDocumentedCase(t.seed) && !sentFromFlagged(t) ? ownHref(window.location.hash) : null;
+  // A wallet too busy to read through: the bars name it, this says it in a sentence (never above the answer).
+  const limits = useMemo(() => otherLimitNotes(t), [t]);
   const line = money?.line ?? answer.sub;
   // Whether "More about this answer" holds anything.
   const lookRead = useLookRead(t);
   const more =
     shares !== null ||
+    limits.length > 0 ||
     (busy !== null && t.chain !== "bitcoin" && freezeFirst) ||
     Boolean(answer.starts) ||
     says !== null ||
@@ -303,7 +311,10 @@ export function StoryView({
           </p>
         )}
         {past === null && chains.map((n) => <PayoutChainNotice key={n.found.first} note={n} />)}
-        {past === null && paysInto.map((n) => t.chain !== "bitcoin" && <PaysIntoNotice key={n.found.address} chain={t.chain} note={n} />)}
+        {past === null && paysInto.map((n) => <PaysIntoNotice key={n.found.address} chain={t.chain} note={n} />)}
+        {/* ADR-0104: a payment into a swap network, its record and what the other chain shows. */}
+        {past === null && swaps.map((n) => <SwapNotice key={n.found.deposit_tx} note={n} />)}
+        {past === null && <CarryOnLines trace={t} />}
         {(line || shares || sayOwn) && (
           <div className="story-lede">
             {line && (
@@ -312,7 +323,7 @@ export function StoryView({
               </p>
             )}
             {/* What is a share is said beside the answer in a word; pressed, it opens "More about
-                this answer" at its sentence (an outside comparison, 2026-12-22: the word could no
+                this answer" at its sentence (before: the word could no
                 longer be pressed for its explanation). */}
             {shares && (
               <button type="button" className="linklike story-opens" onClick={() => openMore(sharesPart)}>
@@ -342,7 +353,7 @@ export function StoryView({
         )}
         {lookalike && t.chain !== "bitcoin" && (
           // Said before the bars, in one line: the line a person who may have paid a copied address
-          // needs most must be on the first screen (an outside comparison, 2026-12-22). The whole
+          // needs most must be on the first screen. The whole
           // notice, with both addresses, is under the bars.
           <p className="story-note story-alike">
             <span className="basis inference">Inferred</span> {lookalikeReading(lookalike)}{" "}
@@ -360,7 +371,7 @@ export function StoryView({
           </p>
         )}
         {/* The bars are the answer's picture: right under its words, before any offer or note, so
-            they are on the first screen of a low window (an outside comparison, 2026-12-22). */}
+            they are on the first screen of a low window. */}
         <ul className="story-outcomes">
           {answer.outcomes.map((o) => {
             const on = leadIndex !== null && o.leads.includes(leadIndex);
@@ -430,8 +441,11 @@ export function StoryView({
             {/* The whole answer in shares, as reports print it. */}
             {(money || answer.headline !== answer.short) && <p>{answer.headline}</p>}
             {money && answer.sub && <p>{answer.sub}</p>}
+            {limits.map((n) => (
+              <p key={n}>{n}</p>
+            ))}
             {/* The start's label, where the record has none, and sanctions labels' listing dates
-                beside the transfers' (review 5, investigator findings 6 and 8). */}
+                beside the transfers'. */}
             <StartLabelLine trace={t} />
             <ListingNotice trace={t} />
             {busy && t.chain !== "bitcoin" && freezeFirst && <BusyStartNotice chain={t.chain} note={busy} folded />}
@@ -509,7 +523,7 @@ export function StoryView({
                 <Step key={s.rows[0]!.edge} trace={t} step={s} index={i} />
               ))}
               {story.others.length > 0 && (
-                // The other ways to the same end, each its own list, folded (review 5: two
+                // The other ways to the same end, each its own list, folded (before: two
                 // routes told as one list read as dates jumping back and forth).
                 <li className="story-step story-others">
                   <span className="story-num" aria-hidden="true">

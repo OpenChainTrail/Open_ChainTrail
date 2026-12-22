@@ -82,17 +82,17 @@ let mockProxy: string | null = null;
 function mockSettings() {
   return {
     alchemy_key_set: mockAlchemyKey !== null,
-    alchemy_key_end: mockAlchemyKey?.slice(-4) ?? null,
+    alchemy_key_end: mockAlchemyKey?.slice(-2) ?? null,
     infura_key_set: mockInfuraKey !== null,
-    infura_key_end: mockInfuraKey?.slice(-4) ?? null,
+    infura_key_end: mockInfuraKey?.slice(-2) ?? null,
     trongrid_key_set: mockTronGridKey !== null,
-    trongrid_key_end: mockTronGridKey?.slice(-4) ?? null,
+    trongrid_key_end: mockTronGridKey?.slice(-2) ?? null,
     tronscan_key_set: mockTronscanKey !== null,
-    tronscan_key_end: mockTronscanKey?.slice(-4) ?? null,
+    tronscan_key_end: mockTronscanKey?.slice(-2) ?? null,
     proxy: mockProxy,
     // The proxy applies when the app starts: this page's run uses none.
     proxy_in_use: null,
-    // `&proxyunusable=1`: as when the saved proxy could not be used at start (audit SEC-2).
+    // `&proxyunusable=1`: as when the saved proxy could not be used at start.
     proxy_unusable: new URLSearchParams(window.location.search).has("proxyunusable"),
     // As the app: a proxy saved while the run connects another way stops the run's lookups.
     proxy_pending: mockProxy !== null,
@@ -321,6 +321,9 @@ export async function mockCall<K extends keyof Commands>(
         "628fb3f0": () => import("../../fixtures/btc_trace_alloutputs.json"),
         // The WannaCry cash-out of August 2017: a run of quick payments after one address (ADR-0098).
         "409803bb": () => import("../../fixtures/btc_trace_payout_chain.json"),
+        // A real payment into THORChain's vault with a made-up payment before it, and the note
+        // the service gives for it from the network's saved record (ADR-0104).
+        "66383fee": () => import("../../fixtures/synthetic-btc_trace_swap.json"),
       };
       const load = big[r.txid.slice(0, 8)];
       if (load) return withEvidence((await load()).default);

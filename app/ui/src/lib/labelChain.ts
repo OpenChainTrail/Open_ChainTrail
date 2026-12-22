@@ -1,4 +1,4 @@
-// The chain a label on the Labels page is for (audit LA-11). Labels are kept per chain: a `0x`
+// The chain a label on the Labels page is for. Labels are kept per chain: a `0x`
 // address is used on Ethereum and on each rollup, often by different parties, so the page asks
 // which; a Bitcoin or Tron address names its chain by its form.
 

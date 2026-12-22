@@ -197,7 +197,7 @@ function Readiness({ keys }: { keys: SettingsView }) {
   const [open, setOpen] = useState(false);
   const evmReady = keys.alchemy_key_set;
   const setup = useRef<HTMLDivElement>(null);
-  // The steps open below the list, often out of view: bring them in (review rerun, first-time user).
+  // The steps open below the list, often out of view: bring them in.
   useEffect(() => {
     if (open) setup.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
   }, [open]);
@@ -323,8 +323,8 @@ export function Home({ onLookup, lookupError = null }: { onLookup?: (query: stri
           </p>
           {onLookup && (
             // Right above the box, the stop before it by keyboard: under it the list of
-            // suggestions covered it as soon as an id was typed (an outside comparison,
-            // 2026-12-22). The Story offers the same beside its answer.
+            // suggestions covered it as soon as an id was typed.
+            // The Story offers the same beside its answer.
             <label className="check home-own">
               <input type="checkbox" checked={own} onChange={(e) => setOwn(e.target.checked)} />
               <span>This is my own payment (the answer then says “your payment”)</span>

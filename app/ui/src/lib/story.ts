@@ -14,8 +14,9 @@ import { CONFIDENCE_NAMES, CRIME_CATEGORIES, categoryName, describeClaim, histor
 import { type MAsset, type MLead, type Trace, RULE_NAMES, assetKey, isAllocated, isAtStart, leadKind, leadMeaning, leadName, leadShare, severalStarts } from "./model";
 import { plural } from "./format";
 import { type StartsAnswer, startsAnswer } from "./starts";
-import { behaviourWords } from "./leadNames";
+import { behaviourWords, isPlainContract } from "./leadNames";
 import { labelName, quoted, shortLabel } from "./names";
+import { documentSays } from "./documented";
 import { backwardSummary } from "./nextSteps";
 import { type RouteEnd, type RouteRow, LONG_GAP, days, duration, routeTable } from "./routeTable";
 
@@ -28,7 +29,7 @@ export const QUICK_STEP = 3600;
 export const REST_SAID = 86_400;
 
 /** What an end of the trace is, for the short answer. */
-export type OutcomeGroup = "exchange" | "service" | "mixer" | "flagged" | "held" | "open" | "origin" | "past_chain";
+export type OutcomeGroup = "exchange" | "service" | "contract" | "mixer" | "flagged" | "held" | "open" | "origin" | "past_chain";
 
 export interface Outcome {
   group: OutcomeGroup;
@@ -160,8 +161,14 @@ export function outcomeGroup(l: MLead): OutcomeGroup {
       if (l.category === "exchange") return "exchange";
       if (l.category === "mixer") return "mixer";
       if (l.category === "sanctioned" || (l.category && CRIME_CATEGORIES.has(l.category))) return "flagged";
-      return "service";
+      return isPlainContract(l) ? "contract" : "service";
   }
+}
+
+/** Whether who runs an end of this group could be asked for records: a contract's operator too,
+ * where one is known (its code's verified name). */
+export function canBeAsked(g: OutcomeGroup): boolean {
+  return g === "exchange" || g === "service" || g === "contract";
 }
 
 function groupLabel(g: OutcomeGroup, forward: boolean): string {
@@ -173,6 +180,8 @@ function groupLabel(g: OutcomeGroup, forward: boolean): string {
       // label names may well be an exchange ("other than exchanges" over a share no label named
       // reads as "not an exchange, so nobody can help").
       return forward ? "Reached services other than exchanges (named by a label or identified)" : "Came from services other than exchanges (named by a label or identified)";
+    case "contract":
+      return forward ? "Paid into a contract" : "Came out of a contract";
     case "mixer":
       return forward ? "Went into a mixer" : "Came out of a mixer";
     case "flagged":
@@ -198,6 +207,10 @@ function groupText(g: OutcomeGroup, share: string, forward: boolean): string {
       return forward
         ? `${share} reached services other than exchanges, each named by a label or identified by the trace.`
         : `${share} came from services other than exchanges, each named by a label or identified by the trace.`;
+    case "contract":
+      return forward
+        ? `${share} was paid into a contract: a program on the blockchain that pools many people's funds, so it cannot be followed further reliably.`
+        : `${share} came out of a contract: a program on the blockchain that pools many people's funds, so it cannot be traced further back reliably.`;
     case "mixer":
       return forward
         ? `${share} went into a mixer, where it cannot be followed reliably.`
@@ -218,7 +231,7 @@ function groupText(g: OutcomeGroup, share: string, forward: boolean): string {
 }
 
 /** The services group when some of it is named and some found by behaviour alone: each part
- * with its share, in the results panel's own terms (review 5: the headline said 87.60% at
+ * with its share, in the results panel's own terms (before: the headline said 87.60% at
  * services, the panel 84.26% "Unidentified service", and the reader saw two numbers for one
  * thing). "Other than exchanges" is said of the named part only. Null when the
  * group is one kind. */
@@ -263,7 +276,7 @@ function pastChainText(t: Trace, leads: number[], share: string): string {
 }
 
 /** "Still held", with what it counts: only the traced share sits there by the trace's count,
- * while the address may hold more, from other funds (review rerun: a victim saw the scammer's
+ * while the address may hold more, from other funds (before: a victim saw the scammer's
  * address hold 119k USDT and the trace say "<0.01% still held"). For a token its issuer can
  * freeze, that it can. */
 export function heldText(t: Trace, share: string): string {
@@ -276,7 +289,7 @@ export function heldText(t: Trace, share: string): string {
   return parts.join(" ");
 }
 
-/** One plain sentence where the amounts stop being the reader's own coins (review 4: a victim
+/** One plain sentence where the amounts stop being the reader's own coins (a victim
  * saw 2,000 USDT become 520.22 here and 286.28 there, each a "pro-rata share", with no sentence
  * saying why). Null when every lead's amount is an on-chain amount. */
 export function sharesNote(t: Trace): string | null {
@@ -290,7 +303,7 @@ export function sharesNote(t: Trace): string | null {
 }
 
 /** What the trace did where a lead stopped, as the end of "the trace …": the limit with its
- * value where the trace has one (review 5: "the trace reached data error" read as nonsense). */
+ * value where the trace has one (before: "the trace reached data error" read as nonsense). */
 function stopWhy(t: Trace, l: MLead): string {
   if (l.kind.kind !== "unexplored") return "";
   const stop = l.kind.stop;
@@ -327,7 +340,7 @@ function openText(t: Trace, leads: number[], share: string, after: { saidWhy: st
   const ls = leads.map((i) => t.leads[i]!);
   const whys = [...new Set(ls.map((l) => stopWhy(t, l)).filter((w) => w !== ""))];
   // By place: several leads can stop at one address, and "the largest part" is that address's
-  // whole part (review 4: a place that held 68% was printed with one of its leads' 3.6%).
+  // whole part (before: a place that held 68% was printed with one of its leads' 3.6%).
   const byPlace = new Map<string, { lead: MLead; equiv: bigint }>();
   for (const l of ls) {
     const key = l.address ?? l.txid ?? "";
@@ -394,7 +407,7 @@ export function storyAnswer(t: Trace): StoryAnswer {
     const plainNames = [...new Set(leads.map((i) => leadName(t.leads[i]!, false)))].slice(0, 5);
     const share = formatShare(equiv, total);
     // Services no label names: say so, so that "a service" is never read as "an exchange"
-    // (review 3: a victim read "reached other services" as "reached an exchange").
+    // (before: a victim read "reached other services" as "reached an exchange").
     const unnamed =
       group === "service" && leads.every((i) => unnamedService(t.leads[i]!) && !labelled.has(t.leads[i]!.address ?? ""));
     const parts = group === "service" && !unnamed ? serviceParts(t, leads, share, forward) : null;
@@ -630,7 +643,7 @@ export function namedStop(t: Trace): { label: string; share: string } | null {
 
 /** Percent of the traced amount a second point needs before the headline says it: the
  * exchanges, or a labelled stop, where they are not the largest group. Below it they are in
- * the bars and the lists, not in the answer's first lines (review 4: a 2% side branch with a
+ * the bars and the lists, not in the answer's first lines (before: a 2% side branch with a
  * low-confidence label was the headline of a trace whose 79% end stood two lines lower). */
 export const SECOND_SHARE = 10n;
 
@@ -643,7 +656,7 @@ export const SECOND_SHARE = 10n;
  *    group and is at least half of it. Where it is all of a group of services, its sentence
  *    is the group's. Where the group is "not followed", the labelled stop is said first, as
  *    where most of that group stopped, and the rest of the group follows as "Another …"
- *    (ADR-0068: review 5 read "99.92% was not followed further" as a failure, while the trace
+ *    (ADR-0068: "99.92% was not followed further" alone reads as a failure, while the trace
  *    had reached the address the case is about; ADR-0080: the rest, never a total holding the
  *    stop too). `split` is that stop.
  * 3. One second point follows when exchanges, or a labelled stop, hold at least `SECOND_SHARE`
@@ -651,7 +664,7 @@ export const SECOND_SHARE = 10n;
  * 4. A backward trace whose largest group is "not traced further back" says how far back it got
  *    and then, as "on the way back", what the funds passed through, when the trace found that:
  *    it is what the trace does establish. A labelled address among them is said first
- *    (ADR-0068). The two shares answer different questions, and the words say which. */
+ *    (ADR-0068), and before the limit where the document of a documented case names one. The two shares answer different questions, and the words say which. */
 function headlinePoints(
   t: Trace,
   outcomes: Outcome[],
@@ -706,8 +719,12 @@ function headlinePoints(
     }
   }
   if (through) {
-    full.push(through.full);
-    short.push(through.short);
+    // Where a documented case's document names an address on the way back, and none of the ends,
+    // that is what the trace of it shows: said first, and where the trace stopped after it.
+    const ends = t.leads.flatMap((l) => (l.address ? [l.address] : []));
+    const named = documentSays(t.seed, through.addresses) !== null && documentSays(t.seed, ends) === null;
+    full.splice(named ? 0 : full.length, 0, through.full);
+    short.splice(named ? 0 : short.length, 0, through.short);
   }
   // One second point: the exchanges or a labelled stop elsewhere, the larger, when it is a
   // real share of the traced amount.
@@ -727,19 +744,20 @@ function headlinePoints(
 }
 
 /** What a backward trace passed through on its way to the seed, for the headline, said after
- * where the funds were traced back to: an address a label names first (review 5: the SDNY
+ * where the funds were traced back to: an address a label names first (before: the SDNY
  * headline led with an unlabelled address while the labelled defendant address it passed
  * through stood third), then the others. Null when the trace found none. */
-function passedThrough(t: Trace): { full: string; short: string } | null {
+function passedThrough(t: Trace): { full: string; short: string; addresses: string[] } | null {
   const through = backwardSummary(t)?.through ?? [];
   if (through.length === 0) return null;
+  const addresses = through.map((c) => c.address);
   const labels = new Map(t.labelsSeen.map((l) => [l.address, l]));
   const first = through.find((c) => labels.get(c.address)?.entity);
   const of = (c: { equiv: bigint; share: string }) => (c.equiv >= t.shareBase ? "all of it" : `${c.share} of the traced amount`);
   if (!first) {
     const list = through.map((c) => `${c.name}, ${c.share}`).join("; ");
     const top = through[0]!;
-    return { full: `On the way back, the funds passed through: ${list}.`, short: `On the way back, ${of(top)} passed through ${top.name}.` };
+    return { full: `On the way back, the funds passed through: ${list}.`, short: `On the way back, ${of(top)} passed through ${top.name}.`, addresses };
   }
   const label = labels.get(first.address)!;
   const what = label.category ? `${categoryName(label.category).toLowerCase()}; ` : "";
@@ -748,6 +766,7 @@ function passedThrough(t: Trace): { full: string; short: string } | null {
   return {
     full: others.length > 0 ? `${head} The funds also passed through: ${others.map((c) => `${c.name}, ${c.share}`).join("; ")}.` : head,
     short: `On the way back, ${of(first)} passed through an address labelled ${labelName(label.entity)}.`,
+    addresses,
   };
 }
 
@@ -828,8 +847,8 @@ function unnamedServiceText(share: string, forward: boolean): string {
 
 /** Leads at an address a label names, where the label did not make the end: stopped by a limit
  * before the trace could call it an end, or a service found by its behaviour whose address
- * carries a label the trace did not stop on (a low-confidence one: review 3 saw "Owner unknown"
- * with a Gemini label a few lines below). That entity's share in one sentence, as a label with
+ * carries a label the trace did not stop on (a low-confidence one: before, "Owner unknown"
+ * stood with a Gemini label a few lines below). That entity's share in one sentence, as a label with
  * its confidence. `within`: said right after the sentence of the "not followed" group it is
  * part of. */
 function namedEnd(t: Trace, n: Named, within: boolean): string {
@@ -921,7 +940,7 @@ function weaker(a: StepBasis, b: StepBasis): StepBasis {
 }
 
 /** A point's name for a step's one line: its label (a court caption's first words), or its
- * short address; with its short address where another point reads the same (review 5). */
+ * short address; with its short address where another point reads the same. */
 function lineName(e: RouteEnd): string {
   if (!e.address) return e.line;
   const short = shortId(e.address, 8, 6);
@@ -974,7 +993,7 @@ export function mainRouteHops(rows: RouteRow[]): number {
   return main.reduce((m, r) => Math.max(m, r.hop), 0);
 }
 
-/** A lead's route split into ways (review 5, investigator 4: a backward story told a 0.19 BTC
+/** A lead's route split into ways (before: a backward story told a 0.19 BTC
  * side route and the 63.69 BTC main route as one numbered list, its dates going back and
  * forth). A way is a run of points the funds passed in turn. The first is the main way: of the
  * ways from where the funds started to where they ended, the one that carried the most at its
@@ -1178,13 +1197,24 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
       ? ""
       : ` on its main route; ${others.length === 1 ? "another route" : `${others.length} other routes`} (${transfersText(others.reduce((s, w) => s + w.transfers, 0))}) ${others.length === 1 ? "is" : "are"} told below it`;
   // An end at the start itself (nothing could be followed from it) is said as such, never as
-  // "0 transfers to this end" (review 5).
+  // "0 transfers to this end".
   // Where the lead's own count (its shortest route) is less than the main route's, both are said.
   const reach = mainRouteHops(rows);
-  const both = reach > lead.hops && lead.hops > 0 ? ` (${routeLengthText(lead.hops, reach)})` : "";
+  // Where the lead's count is more than the transfers told, the last step is the transaction
+  // that showed what the end is (a deposit's sweep): said, so that "1 transfer" here and "2
+  // steps" in the lists and reports are not read as two answers. A lead at the step limit says
+  // that limit under the way itself: a count beside it, one past the limit, read as another answer.
+  const both =
+    reach > lead.hops && lead.hops > 0
+      ? ` (${routeLengthText(lead.hops, reach)})`
+      : lead.hops > main.length && main.length > 0 && !(lead.kind.kind === "unexplored" && lead.kind.stop.reason === "hop_limit")
+        ? lead.claim.kind === "inference" && lead.kind.kind === "endpoint"
+          ? ` (counted as ${plural(lead.hops, "step")}: the last is the transaction that shows what this end is)`
+          : ` (counted as ${plural(lead.hops, "step")})`
+        : "";
   // Where the trace starts from a whole transaction, the way's first transfer is the payment
   // itself (hop 0): it is said apart, so the count agrees with the steps the panel, the Route
-  // tab and the reports say for this end (an outside recheck, 2026-12-22).
+  // tab and the reports say for this end.
   const own = main.filter((r) => r.hop === 0).length;
   const counted =
     own > 0 && own < main.length && !inSteps
@@ -1260,8 +1290,7 @@ export function basisText(b: StepBasis): string {
 
 /** For the records request at an end the trace found by behaviour: what the labels on its
  * address suggest, in one line, or null when none does (sanctions are said on their own). A
- * label the trace did not stop on is still a lead to the owner, never the owner (review 3:
- * "Owner unknown" stood above a Gemini label). */
+ * label the trace did not stop on is still a lead to the owner, never the owner (before: "Owner unknown" stood above a Gemini label). */
 export function suggestedOwner(labels: LabelView[]): string | null {
   const ls = labels.filter((l) => l.category !== "sanctioned");
   if (ls.length === 0) return null;

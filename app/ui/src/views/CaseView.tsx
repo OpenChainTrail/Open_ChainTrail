@@ -94,7 +94,7 @@ function ResumeCard({ file }: { file: CaseFile }) {
                   type="button"
                   className="linklike"
                   onClick={() => {
-                    // The finding's heading takes the focus, then is scrolled to (audit A11Y-8).
+                    // The finding's heading takes the focus, then is scrolled to.
                     const h = document.getElementById(`finding-${f.id}`);
                     h?.focus({ preventScroll: true });
                     h?.scrollIntoView?.({ block: "start" });
@@ -144,7 +144,7 @@ function CaseBody({ file, reload, readError }: { file: CaseFile; reload: () => P
   const [exportNote, setExportNote] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [reporting, setReporting] = useState(false);
-  // Where the focus goes when a form or a panel closes (audit A11Y-8).
+  // Where the focus goes when a form or a panel closes.
   const focusLater = useFocusLater();
   const renameButton = useRef<HTMLButtonElement>(null);
   const reportButton = useRef<HTMLButtonElement>(null);
@@ -415,7 +415,7 @@ function SavedTraceItem({ file, entry: t, onError }: { file: CaseFile; entry: Ca
   const rerun = rerunRoute(t, t.request);
   const pictures = (file.pictures ?? []).filter((p) => p.trace === t.id).length;
   // The buttons replace each other: the focus goes to the one that takes the place, and to
-  // the next saved trace when this one goes (audit A11Y-8).
+  // the next saved trace when this one goes.
   const focusLater = useFocusLater();
   const item = useRef<HTMLLIElement>(null);
   const removeButton = useRef<HTMLButtonElement>(null);
@@ -442,7 +442,7 @@ function SavedTraceItem({ file, entry: t, onError }: { file: CaseFile; entry: Ca
         <span className="mono">{shortSeed(t.seed)}</span>, <Amount units={t.seed_amount} asset={{ symbol: t.symbol, decimals: t.decimals }} />.{" "}
         {advanced
           ? `${plural(t.leads, "lead")}, ${plural(t.endpoints, "endpoint")}.`
-          : `${plural(t.leads, "place")} it ${t.direction === "forward" ? "went" : "came from"}, ${t.endpoints} of them at a service.`}
+          : `${plural(t.leads, "place")} it ${t.direction === "forward" ? "went" : "came from"}, ${t.endpoints} of them at a service or a contract.`}
         {t.partial && <strong> Partial results (stopped, or data errors).</strong>}
       </p>
       {isImported(t) && (

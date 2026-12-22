@@ -92,7 +92,7 @@ function StepPicture({ step }: { step: 1 | 2 | 3 }) {
 
 /** How to get a free key, in three steps: written once, shown in Settings and wherever a page
  * stops for the key (ADR-0042). The Alchemy steps are drawn, for people who have never made
- * an API key (review gaps, stage 5). */
+ * an API key. */
 export function KeySteps({ which }: { which: NeededKey }) {
   const s = SIGN_UP[which];
   if (which === "alchemy")
@@ -204,7 +204,7 @@ export function KeySetup({
   const [error, setError] = useState<unknown>(null);
   const [check, setCheck] = useState<string | null>(null);
   const name = KEY_NAMES[which];
-  // The form goes when the key is saved: the focus goes to what replaces it (audit A11Y-8).
+  // The form goes when the key is saved: the focus goes to what replaces it.
   const focusLater = useFocusLater();
   const done = useRef<HTMLElement>(null);
 
@@ -228,7 +228,7 @@ export function KeySetup({
     }
   };
 
-  // Said once the key is saved, from a status line that was there before (audit A11Y-7).
+  // Said once the key is saved, from a status line that was there before.
   const next = forCheck || which === "infura" ? "Press Verify facts again to check with it." : "Carrying on with what you asked for.";
   const said = <Announce text={check ? `${name} key saved. ${check} ${next}` : ""} />;
   if (check)

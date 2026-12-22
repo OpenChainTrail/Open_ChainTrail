@@ -1,4 +1,4 @@
-// The short help behind the "?" in the top bar (review 4: a first-time reader pressed "?" and
+// The short help behind the "?" in the top bar (before: a first-time reader pressed "?" and
 // got only keyboard shortcuts). Plain words, no numbers: the glossary and the Accuracy page
 // have those. The sheet (`components/Shortcuts.tsx`) prints these above the shortcuts.
 
@@ -15,7 +15,7 @@ export const HELP_STEPS: HelpStep[] = [
     text: "Paste a transaction id or an address into the search box at the top. ChainTrail reads Bitcoin, Ethereum (with Arbitrum, OP Mainnet and Base) and Tron. Ethereum needs a free key; the app asks for it when it is needed and shows how to get one.",
   },
   {
-    title: "Choose the payment and press Trace",
+    title: "Choose your payment and press Follow (or Trace)",
     text: "ChainTrail follows the money step by step until it reaches a service a label names, such as an exchange, or a point where it cannot honestly say more. A long trace goes on while you look at other pages. Paid in several payments? Add them under the Trace button, or tick them on an address page, to trace them together.",
   },
   {

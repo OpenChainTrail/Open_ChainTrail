@@ -1,6 +1,6 @@
 # Truth sources of the measured error rates
 
-The corpus behind `docs/TRACING.md`'s "Measured error rates" section (ADR-0015 point 2,
+The corpus behind `docs/tracing/ERROR_RATES.md`, TRACING.md's "Measured error rates" section (ADR-0015 point 2,
 ADR-0035 Part B). Each file here is gzip-compressed JSON written by
 `cargo run -p ct-verify --example error_rates -- <wasabi|court|bitfinex|wbtc>` (`wasabi-sources`
 re-checks the pinned Wasabi files without reading the chain again) and read by

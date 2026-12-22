@@ -19,6 +19,11 @@
 //! `CT_REFERENCE_CASES=<n>` raises the number of synthetic cases (default below); one case
 //! from several starts (ADR-0095, `generator::several_case`) is added for every five of them.
 
+#![allow(
+    clippy::too_many_lines,
+    reason = "the reference follows the order of TRACING.md's rules in one piece, kept as it was written"
+)]
+
 mod short;
 
 #[path = "reference_btc/compare.rs"]

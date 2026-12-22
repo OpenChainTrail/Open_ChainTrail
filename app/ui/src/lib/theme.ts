@@ -1,4 +1,4 @@
-// Light, Dark or as the system says (review 4: the theme followed the system only). The
+// Light, Dark or as the system says (before: the theme followed the system only). The
 // choice is kept in this window's local storage and written on <html> as `data-theme`, always
 // the theme in force ("light" or "dark"), so styles.css needs one selector for the dark
 // colours and one for the night look of River, Route and 3D, which is the dark theme's

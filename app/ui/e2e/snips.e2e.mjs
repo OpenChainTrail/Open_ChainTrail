@@ -177,6 +177,8 @@ try {
   check((await page.locator("[data-act=your-pictures]").textContent())?.includes(`(${kept})`), `Export counts the ${kept} pictures`);
 
   // ---- Save to case: the pictures go with the trace ---------------------------------------------
+  const back = page.getByRole("button", { name: "Back to results" });
+  if (await back.isVisible()) await back.click();
   await page.getByRole("button", { name: "Save to case…" }).click();
   await page.getByLabel("Name of the new case").fill("Snips case");
   await page.getByRole("button", { name: "Save", exact: true }).click();

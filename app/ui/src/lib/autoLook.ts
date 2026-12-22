@@ -104,6 +104,16 @@ export function beginLook(of: object, route: FollowRoute, start = true): void {
   });
 }
 
+/** A finished look as the reports print it: what it found, and the wallet the deposit was swept
+ * into where the sweep went to one place. */
+export function lookForReport(of: object): { text: string; address: string | null } | null {
+  const l = lookOf(of);
+  if (l?.state !== "done") return null;
+  const result = toTrace(l.view);
+  const paid = new Set(result.flows.filter((f) => f.hop <= 1).map((f) => f.to));
+  return { text: autoLookLine(result).text, address: paid.size === 1 ? [...paid][0]! : null };
+}
+
 /** A finished look as the line under the headline. */
 export function lookLine(l: Look | null): ReturnType<typeof autoLookLine> | null {
   return l?.state === "done" ? autoLookLine(toTrace(l.view)) : null;

@@ -16,7 +16,7 @@ export function LabelList({ labels, address }: { labels: LabelView[]; address?: 
   if (labels.length === 0) {
     return <p className="muted">No labels for this address. That means unknown, not innocent.</p>;
   }
-  // Labels that read the same are one line with their sources counted (review 5); every source
+  // Labels that read the same are one line with their sources counted; every source
   // is listed under "Who says so".
   return (
     <ul className="leads">
@@ -253,7 +253,7 @@ export function AddressView({ address, own = false }: { address: string; own?: b
                     : `Searched ${formatInt(searchedPages)} older page${searchedPages === 1 ? "" : "s"}; no payment out found.`}
                 </p>
               )}
-              <table className="ledger">
+              <table className="ledger stack">
                 <thead>
                   <tr>
                     <th className="tick-cell">

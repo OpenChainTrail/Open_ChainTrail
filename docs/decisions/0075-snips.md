@@ -118,4 +118,4 @@ says the original was kept by choice ([ADR-0090](0090-hidden-details-and-importe
 ## Addendum (2026-12-21)
 
 On the Story the Snip button is off, and why was only in its hover title. The reason now stands beside the
-button ("Not on the Story: it is words"), with the full sentence for screen readers (`components/board/snip.tsx`).
+button ("The Story has no picture to take"), with the full sentence for screen readers (`components/board/snip.tsx`).

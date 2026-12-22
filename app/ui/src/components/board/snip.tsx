@@ -18,6 +18,7 @@ import { captureView, snipUnavailable } from "../Snips";
 
 export function useSnip({
   view,
+  notDrawn,
   tabs,
   controls,
   trace,
@@ -29,6 +30,8 @@ export function useSnip({
   pictures,
 }: {
   view: BoardView;
+  /** The tab has not drawn its picture (a trace too small for it). */
+  notDrawn: boolean;
   /** The tabs' id: each tab's panel is `${tabs}-${view}-panel`. */
   tabs: string;
   controls: RefObject<GraphControls | null>;
@@ -108,7 +111,7 @@ export function useSnip({
   };
   /** The Snip button and Ctrl+Shift+S: a snip, or why this tab has none. */
   const now = () => {
-    const why = snipUnavailable(view);
+    const why = snipUnavailable(view, notDrawn);
     if (why) setNote(why);
     else void take();
   };
@@ -118,10 +121,10 @@ export function useSnip({
 export type BoardSnip = ReturnType<typeof useSnip>;
 
 /** Said beside the greyed Snip on a tab that has no picture to take. */
-export const SNIP_WHY_SHORT = "Not on the Story: it is words";
+export const SNIP_WHY_SHORT = "Snip takes a picture on the other tabs";
 
-export function SnipButton({ snip, view }: { snip: BoardSnip; view: BoardView }) {
-  const why = snipUnavailable(view);
+export function SnipButton({ snip, view, notDrawn }: { snip: BoardSnip; view: BoardView; notDrawn: boolean }) {
+  const why = snipUnavailable(view, notDrawn);
   const whyId = useId();
   return (
     <>
@@ -141,7 +144,7 @@ export function SnipButton({ snip, view }: { snip: BoardSnip; view: BoardView })
           a keyboard nor a touch screen. A press gives the whole reason in the line after it. */}
       {why && snip.note !== why && (
         <span className="snip-why small" id={whyId} data-snip-why>
-          {SNIP_WHY_SHORT}
+          {notDrawn ? "Nothing drawn yet" : SNIP_WHY_SHORT}
           <span className="sr-only"> {why}</span>
         </span>
       )}

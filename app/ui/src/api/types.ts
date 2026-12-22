@@ -129,7 +129,7 @@ export interface PackView {
 
 export interface AddLabelRequest {
   address: string;
-  /** The chain the label is for; a `0x` address is Ethereum's without it (audit LA-11). */
+  /** The chain the label is for; a `0x` address is Ethereum's without it. */
   chain?: Chain | null;
   entity: string;
   category: EntityCategory;
@@ -533,6 +533,11 @@ export interface TraceView {
   /** Where a forward trace went on through what is possibly a service's automated payout
    * chain (views.rs `PayoutChainView`, ADR-0098): beside the report. Missing: none. */
   payout_chains?: PayoutChainView[];
+  /** As `AccountTraceView.pays_into`, on a forward Bitcoin trace (ADR-0100 addendum). */
+  pays_into?: PaysIntoView[];
+  /** Payments of a forward trace into THORChain and what the network paid out for each
+   * (views.rs `SwapView`, ADR-0104): beside the report. Missing: none. */
+  swaps?: SwapView[];
 }
 
 /** A run of quick single-coin payments at one fee rate, entered by a payment made at another
@@ -551,8 +556,8 @@ export interface PayoutChainView {
   claim: Claim;
 }
 
-/** What the label data a trace used says about its points beyond its record (review 5,
- * investigator findings 6 and 8). Display only: the report is unchanged. */
+/** What the label data a trace used says about its points beyond its record.
+ * Display only: the report is unchanged. */
 export interface LabelNotesView {
   /** The label of an address the trace starts at, where the record has none: a label, never a
    * finding. */
@@ -763,13 +768,13 @@ export interface CheckBand {
 export interface SettingsView {
   /** Alchemy key: where Ethereum is read from (ADR-0023). */
   alchemy_key_set: boolean;
-  /** Its last four characters. */
+  /** Its last two characters. */
   alchemy_key_end: string | null;
   /** After a change: what Alchemy said when the key was tried. */
   alchemy_check?: string;
   /** Infura key: the second source of Ethereum and the rollups in "Verify facts" (ADR-0023, ADR-0026). */
   infura_key_set: boolean;
-  /** Its last four characters. */
+  /** Its last two characters. */
   infura_key_end: string | null;
   /** After a change: what Infura said when the key was tried. */
   infura_check?: string;
@@ -855,7 +860,7 @@ export interface Waiting {
 /** What a running account trace is reading now: the request that has started and not yet
  * answered. A history's pages count from 1. */
 export type Reading =
-  | { kind: "history"; address: string; asset: string; page: number }
+  | { kind: "history"; address: string; asset: string; page: number; /** Movements read on the pages before, and the most read at one address. */ movements: number; most: number }
   | { kind: "transaction"; hash: string }
   | { kind: "address"; address: string }
   | { kind: "balances"; address: string }
@@ -1259,7 +1264,7 @@ export interface CaseTraceEntry {
   /** Came in with an imported case file and has not passed Verify facts on this computer since. */
   imported?: boolean;
   /** Came in with an imported case file and has passed Verify facts here since: its facts were checked here, its
-   * result is the file's (audit LA-6). */
+   * result is the file's. */
   imported_checked?: boolean;
   /** What the person making a report said about this payment, for its first page. */
   about?: TraceAbout;
@@ -1923,7 +1928,68 @@ export interface AccountTraceView {
   /** Busy ends no label names whose own first payments went to wallets one exchange lists as
    * its own (views.rs `PaysIntoView`, ADR-0100): beside the report. Missing: none. */
   pays_into?: PaysIntoView[];
+  /** As `TraceView.swaps`. */
+  swaps?: SwapView[];
 }
+
+/** A payment of a forward trace into THORChain, and what the network paid out for it (ADR-0104).
+ * Three kinds of knowledge: the network's own record (`record`), what this app's reader of the
+ * chain paid out on shows (`shown`, a fact of that chain), and on Bitcoin whether the paying
+ * transaction's own memo names the payment it answers. It changes no lead and no amount. */
+export interface SwapView {
+  /** The network's name. */
+  service: string;
+  /** Indexes into the report's leads: those at the address paid. */
+  leads: number[];
+  /** The address paid on the trace's chain (a vault of the network, or its router). */
+  address: string;
+  deposit_tx: string;
+  /** What was paid in: the whole payment and the traced part of it, base units of `asset`. */
+  asset: AssetView;
+  amount: string;
+  traced: string;
+  record: SwapStatus;
+}
+
+export type SwapStatus =
+  /** `memo`: the instruction the payment carried, as the network read it. */
+  | { status: "recorded"; memo: string; pending: boolean; outs: SwapOutView[] }
+  /** The address is labelled as the network's, and the network has no record of this payment. */
+  | { status: "no_record" }
+  | { status: "not_read"; reason: string };
+
+/** One payment out as the network's record states it, and what the chain it names shows. */
+export interface SwapOutView {
+  /** The chain paid out on, where this app reads it. */
+  chain: Chain | null;
+  chain_name: string;
+  recipient: string;
+  /** The paying transaction there; null for a payment on the network's own ledger. */
+  tx: string | null;
+  /** The network gave the payment back instead of swapping it. */
+  refund: boolean;
+  /** The coin, and the amount in hundred-millionths of a coin, as the record states them. */
+  symbol: string;
+  recorded: string;
+  shown: SwapSeen;
+}
+
+export type SwapSeen =
+  /** The transaction the record names pays the recipient the recorded amount (a fact of that
+   * chain). `amount`, `traced`: that chain's base units of `asset`; `traced` stands for the traced
+   * part of the payment in. `names_deposit`: the paying transaction's own memo names the payment
+   * it answers (null: not read on this chain). */
+  | {
+      seen: "paid";
+      asset: AssetView;
+      amount: string;
+      traced: string;
+      time: number | null;
+      confirmed: boolean;
+      names_deposit: boolean | null;
+    }
+  | { seen: "not_read"; reason: string }
+  | { seen: "differs"; reason: string };
 
 /** A busy wallet a forward trace ended at whose first payments out went to wallets one exchange
  * lists as its own (TRACING.md §4.7). The payments and counts are facts; `claim` is the reading
@@ -1940,6 +2006,8 @@ export interface PaysIntoView {
   amount_to: string;
   first_time: number | null;
   last_time: number | null;
+  /** The page read was the newest of the wallet's history (Bitcoin), not the first. Missing: the first. */
+  newest?: boolean;
   more: boolean;
   /** Indexes into the report's leads. */
   leads: number[];

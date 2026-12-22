@@ -691,7 +691,7 @@ def merge(state, previous_as_of, parsed, date):
         if old and old.get("listed_to"):
             # Listed again after the pack saw it end: a new listing from this run's date, even
             # where the exchange states an earlier creation date (Binance), so the time the
-            # pack recorded it as no longer listed is never hidden (audit PY-5).
+            # pack recorded it as no longer listed is never hidden.
             listed_from = date
         elif old:
             listed_from = old.get("listed_from") or r.since or date

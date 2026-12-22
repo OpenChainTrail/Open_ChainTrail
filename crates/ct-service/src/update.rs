@@ -1,4 +1,4 @@
-//! "Is there a newer version?" (review 4: the app could not tell its user that a newer
+//! "Is there a newer version?" (before: the app could not tell its user that a newer
 //! release, perhaps a security fix, exists).
 //!
 //! Asked only when the user asks: Settings' "Check for a newer version" button. Never at

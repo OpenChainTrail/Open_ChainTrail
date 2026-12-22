@@ -299,10 +299,9 @@ export interface Trace {
   flows: MFlow[];
   labelsSeen: MLabelSeen[];
   /** Labels of the addresses the trace starts at, where its record has none (the view's
-   * `label_notes`; review 5, finding 6): labels, never findings. */
+   * `label_notes`): labels, never findings. */
   startLabels: MLabelSeen[];
-  /** The dates the sources of the trace's sanctions labels list their addresses (review 5,
-   * finding 8). */
+  /** The dates the sources of the trace's sanctions labels list their addresses. */
   listings: ListingView[];
   /** Each label the trace shows as the label data records it (the view's `label_notes`,
    * ADR-0083): who stands behind it and its caution. Absent in traces saved before it. */
@@ -331,7 +330,7 @@ function startLabels(notes: LabelNotesView | null | undefined): MLabelSeen[] {
 }
 
 /** The start's points named by their label where the record names them not at all (a backward
- * trace's start, which the engine never looks up: review 5, finding 6), as the graph names a
+ * trace's start, which the engine never looks up), as the graph names a
  * labelled point it passed: by the label's name, with its category and confidence. */
 function withStartLabels(nodes: MNode[], labels: MLabelSeen[]): MNode[] {
   if (labels.length === 0) return nodes;
@@ -1416,8 +1415,8 @@ export function addressHref(t: Trace, address: string): string {
  * sweep of deposits, a payout): that transaction is the lead's last hop, its `txid` and its
  * `first_time`, but not a transfer of the route; the funds reached the address before it. Then
  * when they arrived (the earliest traced transfer into the address). Null for any other lead.
- * Display only: review 5 saw "reached it after 2 hops, 1 transfer on the way" and "First seen
- * 12:03" for a deposit made at 02:25, and read them as contradictions. */
+ * Display only: without it, "reached it after 2 hops, 1 transfer on the way" and "First seen
+ * 12:03" for a deposit made at 02:25 read as contradictions. */
 export function foundBySpend(t: Trace, l: MLead): { txid: string; time: number | null; arrived: number | null } | null {
   if (t.chain !== "bitcoin" || t.direction !== "forward" || l.kind.kind !== "endpoint" || !l.txid || !l.address) return null;
   const into = t.flows.filter((f) => f.to === l.address);

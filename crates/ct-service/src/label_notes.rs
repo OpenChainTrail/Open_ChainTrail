@@ -1,5 +1,5 @@
-//! What the label data says about a trace's points beyond what the trace's record carries
-//! (review 5, investigator findings 6 and 8), read from the label data the trace used, as it
+//! What the label data says about a trace's points beyond what the trace's record carries,
+//! read from the label data the trace used, as it
 //! ends. Display only: the report, its leads and what any of them states are unchanged.
 //!
 //! - The start address's label: the engine never looks up a backward trace's start (it traces
@@ -115,7 +115,7 @@ pub(crate) fn notes<'a>(
         }) {
             shown_labels.push(TraceLabelView {
                 address,
-                label: crate::label_view(r),
+                label: crate::label_commands::label_view(r),
             });
         }
     }

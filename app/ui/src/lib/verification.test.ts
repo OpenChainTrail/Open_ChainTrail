@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Verification } from "../api/types";
 import {
+  STOPPED_AFTER,
+  STOPPED_GAP,
+  laterCheck,
   REMADE_SAME,
   checkingText,
   keysAskedFor,
@@ -118,6 +121,30 @@ describe("a check the person stopped", () => {
   });
 });
 
+describe("which check stands when another ends", () => {
+  const right = (over: Partial<Verification> = {}): Verification => ({ ...base, addresses: zero, transactions: { checked: 3, proved: 3, agreed: 0, mismatched: 0, unverified: 0 }, findings: [], gaps: [], ...over });
+  const stopped = right({ gaps: [`${STOPPED_GAP} after 3 of 40 transactions`] });
+  const wrong = { severity: "mismatch", subject: "x", detail: "y" } as Verification["findings"][number];
+
+  it("the later one, but never a stopped one that found nothing wrong", () => {
+    const quick = right({ scope: "answer" });
+    const full = right({ verified_at: 2 });
+    expect(laterCheck(null, stopped)).toBe(stopped);
+    expect(laterCheck(quick, full)).toBe(full);
+    expect(laterCheck(full, quick)).toBe(full);
+    const kept = laterCheck(quick, stopped);
+    expect(verdict(kept).kind).toBe("answer");
+    expect(kept.notes).toEqual([STOPPED_AFTER]);
+    expect(laterCheck(kept, stopped)).toBe(kept);
+    expect(laterCheck(stopped, quick)).toBe(quick);
+    // A wrong fact found before the stop is always shown.
+    const found = right({ gaps: stopped.gaps, findings: [wrong] });
+    expect(laterCheck(full, found)).toBe(found);
+    // An earlier check that confirmed nothing is no result to keep.
+    expect(laterCheck(right({ transactions: { ...full.transactions, proved: 0 } }), stopped)).toBe(stopped);
+  });
+});
+
 describe("the keys a verification's gaps ask for", () => {
   const eth: Verification = { ...base, chain: "ethereum", sources: ["ethereum-rpc.publicnode.com"] };
   it("offers Infura when an Ethereum check ran without it (the server's own gap text)", () => {
@@ -149,7 +176,7 @@ describe("the progress of a facts check", () => {
       "1,200 of 1,203 checked; checking whole address histories",
     );
   });
-  it("says how many facts there are before the first is checked (review 5, m2)", () => {
+  it("says how many facts there are before the first is checked", () => {
     expect(verifyProgressText({ txs_examined: 0, pending: 8, leads: 0, checking: "transactions" })).toBe(
       "8 facts to check; checking transactions",
     );
@@ -214,7 +241,7 @@ describe("the progress of a facts check", () => {
   });
 });
 
-describe("what a screen reader hears when Verify facts ends (audit A11Y-7)", () => {
+describe("what a screen reader hears when Verify facts ends", () => {
   it("is the verdict's title in one sentence, with the warning when a fact is wrong", () => {
     expect(verifySpoken(base)).toBe("Verify facts finished: Every fact this trace read was checked: none is wrong.");
     expect(verifySpoken({ ...base, gaps: ["g"] })).toBe("Verify facts finished: No wrong fact found, but not everything could be checked.");

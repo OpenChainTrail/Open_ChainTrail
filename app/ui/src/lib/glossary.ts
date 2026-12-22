@@ -492,7 +492,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     id: "pays-into",
     term: "Possibly an address at an exchange",
     group: "account",
-    short: "A busy wallet no label names whose own first payments went to wallets one exchange lists as its own.",
+    short: "A busy wallet no label names whose own payments went to wallets one exchange lists as its own.",
     long: [
       "A deposit address that exchange gave a customer does this, and so does a person forwarding everything to their account there. So it is only ever a possibility, said beside the end and never as its name: ask that exchange first.",
     ],

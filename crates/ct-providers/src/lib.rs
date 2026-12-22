@@ -18,6 +18,7 @@ pub mod http;
 pub mod network;
 pub mod requests;
 pub mod sourcify;
+pub mod thornode;
 pub mod trongrid;
 pub mod tronscan;
 mod window;
@@ -30,7 +31,7 @@ pub use error::{ProviderError, Result};
 pub use esplora::Esplora;
 /// `text` with every address-like or hash-like word (25 or more letters and digits in a row,
 /// `0x` prefixes included) replaced by `…`, for log lines: the log must not become a record of
-/// which addresses and transactions were looked up (independent review 2026-12-13, m3).
+/// which addresses and transactions were looked up.
 pub fn redact_ids(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut word = String::new();
@@ -64,6 +65,7 @@ pub use requests::{
     RequestRecord, sha256_hex, with_request_log,
 };
 pub use sourcify::{SIGNATURES_HOST, SOURCIFY_HOST, Sourcify};
+pub use thornode::{THORNODE_HOST, ThorNode};
 pub use trongrid::TronGrid;
 pub use tronscan::Tronscan;
 

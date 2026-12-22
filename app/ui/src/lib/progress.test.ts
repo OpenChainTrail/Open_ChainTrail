@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TraceProgress } from "../api/types";
-import { readingNow, readingShort, readingText, traceTaskText } from "./progress";
+import { historyLeft, historySeen, readingNow, readingShort, readingText, traceTaskText } from "./progress";
 
 const TRON = "THQKidZhq1FTFPHTXEBKCt1gFYdKbaCb7u";
 const HASH = "80505904047bb62bcb555ae37dcf70c897661346d36a75c25e1abadcad2d0ec6";
@@ -11,7 +11,7 @@ function progress(p: Partial<TraceProgress>): TraceProgress {
 
 describe("what a running account trace is reading", () => {
   it("names the address, the asset and the page of a history", () => {
-    const t = readingText({ kind: "history", address: TRON, asset: "USDT", page: 3 });
+    const t = readingText({ kind: "history", address: TRON, asset: "USDT", page: 3, movements: 0, most: 2000 });
     expect(t).toBe("Reading the history of THQKidZh…baCb7u (USDT), page 3");
   });
   it("shortens a token known only by its contract", () => {
@@ -19,7 +19,7 @@ describe("what a running account trace is reading", () => {
       kind: "history",
       address: "0x" + "ab".repeat(20),
       asset: "0x" + "cd".repeat(20),
-      page: 1,
+      page: 1, movements: 0, most: 2000
     });
     expect(t).toContain("(token 0xcdcdcd…cdcdcd), page 1");
   });
@@ -33,12 +33,26 @@ describe("what a running account trace is reading", () => {
     expect(readingNow(null)).toBeNull();
     expect(readingNow(progress({ txs_examined: 5 }))).toBeNull();
     expect(readingNow(progress({ checking: "transactions", reading: null }))).toBeNull();
-    expect(readingNow(progress({ reading: { kind: "history", address: TRON, asset: "TRX", page: 12 } }))).toBe(
+    expect(readingNow(progress({ reading: { kind: "history", address: TRON, asset: "TRX", page: 12, movements: 0, most: 2000 } }))).toBe(
       "Reading the history of THQKidZh…baCb7u (TRX), page 12",
     );
   });
+  it("says how much of one address's history is read, and the most time it can still take", () => {
+    const at = (page: number) => progress({ reading: { kind: "history", address: TRON, asset: "USDT", page, movements: (page - 1) * 200, most: 2000 } });
+    expect(readingText(at(3).reading!)).toBe("Reading the history of THQKidZh…baCb7u (USDT), page 3: 400 of at most 2,000 movements read");
+    const seen = historySeen(null, at(1), 1_000);
+    expect(historySeen(seen, at(1), 6_000)).toBe(seen);
+    const third = historySeen(historySeen(seen, at(2), 6_000), at(3), 11_000);
+    expect(historySeen(seen, progress({}), 6_000)).toBeNull();
+    // One page read is no pace yet; two in 10 s leave at most eight, 40 s.
+    expect(historyLeft(seen, at(2), 6_000)).toBeNull();
+    expect(historyLeft(third, at(3), 11_000)).toBe(40);
+    // While the next page is waited for the time counts down, never up.
+    expect(historyLeft(historySeen(third, at(3), 21_000), at(3), 21_000)).toBe(30);
+    expect(historyLeft(historySeen(third, at(11), 60_000), at(11), 60_000)).toBeNull();
+  });
   it("has a short form for the strip of running work", () => {
-    expect(readingShort({ kind: "history", address: TRON, asset: "USDT", page: 12 })).toBe("history of THQKidZh…baCb7u, page 12");
+    expect(readingShort({ kind: "history", address: TRON, asset: "USDT", page: 12, movements: 0, most: 2000 })).toBe("history of THQKidZh…baCb7u, page 12");
     expect(readingShort({ kind: "finishing" })).toBe("last lookups");
   });
 });
@@ -46,7 +60,7 @@ describe("what a running account trace is reading", () => {
 describe("a running trace in the strip", () => {
   it("leads with what is being read when the trace says it", () => {
     const t = traceTaskText(
-      progress({ txs_examined: 3, leads: 1, reading: { kind: "history", address: TRON, asset: "USDT", page: 2 } }),
+      progress({ txs_examined: 3, leads: 1, reading: { kind: "history", address: TRON, asset: "USDT", page: 2, movements: 0, most: 2000 } }),
     );
     expect(t).toBe("history of THQKidZh…baCb7u, page 2 · 3 read, 1 lead so far");
   });

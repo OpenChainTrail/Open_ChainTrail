@@ -10,6 +10,11 @@
 //! cargo run -p ct-service --example synthetic_ui_fixtures -- app/ui/fixtures
 //! ```
 
+#![allow(
+    clippy::too_many_lines,
+    reason = "each fixture is written out in one place"
+)]
+
 use std::path::{Path, PathBuf};
 
 use async_trait::async_trait;

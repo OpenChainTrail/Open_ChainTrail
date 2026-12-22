@@ -184,7 +184,7 @@ export function AccountTxView({ chain, hash, own = false }: { chain: AccountChai
       <div className="page-inner">
         <header style={{ display: "grid", gap: 6 }}>
           <p className="muted small">{CHAIN_NAMES[chain]} transaction</p>
-          {/* The id once, in full, with its Copy beside it (review 5: it was printed three times). */}
+          {/* The id once, in full, with its Copy beside it (before: it was printed three times). */}
           <div className="page-id">
             <h1 className="mono" style={{ fontSize: "var(--text-l)", overflowWrap: "anywhere" }}>
               {hash}
@@ -279,7 +279,7 @@ export function AccountTxView({ chain, hash, own = false }: { chain: AccountChai
               </section>
               <section className="panel">
                 <div className="panel-head">
-                  <h2>{tx.method ? "Contract called" : "To"}</h2>
+                  <h2>{tx.method ? "The contract it used" : "To"}</h2>
                 </div>
                 <AccountWho chain={chain} address={tx.to} label={tx.to_label} />
                 {tx.method && <p className="small muted" style={{ marginTop: 6 }}>{calledText(chain, tx, method?.text ?? null, advanced)}</p>}

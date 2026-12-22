@@ -1,4 +1,4 @@
-// "Were you scammed? Start here" on the start page (ADR-0089): an outside review's victim saw
+// "Were you scammed? Start here" on the start page (ADR-0089): before, a victim saw
 // court cases as the examples and nothing saying where a transaction id is found. A few plain
 // lines, the rest in a fold: where the id is in a wallet's history and in an exchange's
 // withdrawal record (drawn as generic panels, not any product's screens), what it looks like,
@@ -67,7 +67,7 @@ export function ScamStart() {
       <h2 id="scam-head">Were you scammed? Start here</h2>
       <ol className="scam-steps">
         <li>Find the transaction id of your payment: in your wallet's history, or your exchange's list of withdrawals.</li>
-        <li>Paste it in the box above and press Look it up. ChainTrail follows the money from your payment.</li>
+        <li>Paste it in the box above and press Look it up. Then press “Follow” at your payment, and ChainTrail follows the money.</li>
         <li>Press “Report to hand over” and use the file to report the theft, with your own records.</li>
       </ol>
       <details className="fold">

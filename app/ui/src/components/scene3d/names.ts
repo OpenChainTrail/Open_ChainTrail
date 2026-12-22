@@ -15,6 +15,8 @@ import type { Shared } from "./shared";
 
 /** Names shown without being pointed at: the start, and the points that carried the most. */
 const NAMED = 9;
+/** Where a ring's name is tried, in radians round the ring from its nearest side. */
+const GUIDE_TURNS = [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9];
 /** A name's height over the picture (`.scene-name`: a 17 px line, padding and border). */
 export const NAME_H = 21;
 
@@ -177,17 +179,30 @@ export function createNames(names: HTMLElement, s: Shared, camera: THREE.Perspec
           el.style.top = `${at}px`;
         }
       }
-      // A ring's name stands on the side of the ring nearest the viewer, never over a point's name.
+      // A ring's name stands on the side of the ring nearest the viewer, or a little way round it
+      // where a point (named or not), a name or a box is there: never over any of them.
+      for (let k = 0; k < g.points.length && guideNames.length > 0; k++) {
+        if (want.has(k) || !s.shown(k)) continue;
+        const reach = bodyPx(k);
+        s.pointAt(k, v).project(camera);
+        if (v.z < 1) dots.push([k, ((v.x + 1) / 2) * width, ((1 - v.y) / 2) * height, reach]);
+      }
+      const pad = 6; // the ring drawn round a point a lead ends at
       for (const gn of guideNames) {
-        v.set(Math.sin(around) * orbit.ring[gn.step]!, -gn.step * orbit.drop, Math.cos(around) * orbit.ring[gn.step]!).project(camera);
-        const gx = ((v.x + 1) / 2) * width;
-        const gy = ((1 - v.y) / 2) * height + 10;
-        const show = v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && !underCover(gx - 30, gy - 10, gx + 30, gy + 10) && free(-1, gx - 30, gy - 9, gx + 30, gy + 9);
-        gn.el.style.display = show ? "block" : "none";
-        if (show) {
+        let show = false;
+        for (const turn of GUIDE_TURNS) {
+          const a = around + turn;
+          v.set(Math.sin(a) * orbit.ring[gn.step]!, -gn.step * orbit.drop, Math.cos(a) * orbit.ring[gn.step]!).project(camera);
+          const gx = ((v.x + 1) / 2) * width;
+          const gy = ((1 - v.y) / 2) * height + 10;
+          show =
+            v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && !underCover(gx - 30, gy - 10, gx + 30, gy + 10) && free(-1, gx - 30 - pad, gy - 9 - pad, gx + 30 + pad, gy + 9 + pad);
+          if (!show) continue;
           gn.el.style.left = `${gx}px`;
           gn.el.style.top = `${gy}px`;
+          break;
         }
+        gn.el.style.display = show ? "block" : "none";
       }
     },
     dispose() {

@@ -1,5 +1,4 @@
-// What the label data says about a trace's points beyond what its record carries (review 5,
-// investigator findings 6 and 8; the service's `label_notes`, read from the label data the trace
+// What the label data says about a trace's points beyond what its record carries (the service's `label_notes`, read from the label data the trace
 // used as it ended). Display only: no lead, share or verdict changes.
 //
 // - The start's label: a backward trace from a Tornado Cash deposit called the pool "Start:

@@ -88,10 +88,12 @@ try {
   await page.getByRole("button", { name: "Fit", exact: true }).click();
   await settled();
   check(await page.locator(".minimap").isHidden(), "no overview while the whole graph is in view");
-  // Closer in: part of the graph is out of view.
+  // Closer in, at the start: part of the graph is out of view, and a corner has no point under it
+  // (where every corner has one the overview is not drawn; where they lie turns on the font's widths).
   await page.evaluate(() => {
     const cy = window.__chaintrailCy;
-    cy.zoom({ level: 2.5, renderedPosition: { x: cy.width() / 2, y: cy.height() / 2 } });
+    cy.zoom(2.5);
+    cy.center(cy.nodes(".seed"));
   });
   await page.waitForSelector(".minimap:not([hidden])", { timeout: 3000 });
   check(true, "the overview shows once part of the graph is out of view");

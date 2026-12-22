@@ -121,6 +121,51 @@ impl Alchemy {
         let Some(w) = &d.withdrawal else {
             return Err(self.bad("not a withdrawal"));
         };
+        let lookup = self.lookup_of(d, w)?;
+        let tip = self.call("eth_blockNumber", json!([])).await?;
+        let tip = hex_u64(&tip).ok_or_else(|| self.bad(format!("block number {tip}")))?;
+        if !self.finalized_at(&lookup, tip).await? {
+            return Ok(ArrivalOutcome::Unknown {
+                reason: format!(
+                    "not finalized on Ethereum as of block {tip} ({}); read again later",
+                    lookup.wait
+                ),
+            });
+        }
+        let block = self.first_finalized(&lookup, tip).await?;
+        let event = &self.finalization_event(d, w, block).await?;
+        let tx_hash = lower(&event["transactionHash"])
+            .filter(|h| h.len() == 66)
+            .ok_or_else(|| self.bad(format!("block {block}: event without a transaction")))?;
+        let event_index =
+            log_index(event).ok_or_else(|| self.bad(format!("{tx_hash}: log index")))?;
+        let (receipt, time) = self.finalizing_receipt(&tx_hash, block).await?;
+        let logs: Vec<&Value> = receipt["logs"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|l| l["removed"].as_bool() != Some(true))
+            .collect();
+        let recipient = Address::parse(Chain::Ethereum, &d.recipient)
+            .map_err(|e| self.bad(format!("recipient {}: {e}", d.recipient)))?;
+        let found = Finalized {
+            d,
+            w,
+            tx_hash,
+            block,
+            time,
+            event_index,
+            recipient,
+            logs,
+        };
+        match d.protocol {
+            BridgeProtocol::Arbitrum => Ok(found.paid_by_the_outbox()),
+            _ => self.paid_by_the_portal(&found, event),
+        }
+    }
+
+    /// Where a withdrawal's finalization is read: its portal or outbox, one this app knows.
+    fn lookup_of<'w>(&self, d: &BridgeDeposit, w: &'w WithdrawalRef) -> Result<Lookup<'w>> {
         let chain = self.net.chain;
         if w.chain != chain || chain != Chain::Ethereum {
             return Err(self.bad(format!(
@@ -131,7 +176,7 @@ impl Alchemy {
         }
         let id = w.id.strip_prefix("0x").filter(|h| h.len() == 64);
         let id = id.ok_or_else(|| self.bad(format!("withdrawal id {}", w.id)))?;
-        let lookup = match d.protocol {
+        Ok(match d.protocol {
             BridgeProtocol::OpStack if OP_PORTALS.iter().any(|(p, _)| *p == w.contract) => Lookup {
                 w,
                 call: format!("{FINALIZED_WITHDRAWALS}{id}"),
@@ -148,28 +193,30 @@ impl Alchemy {
                     w.contract
                 )));
             }
-        };
-        let tip = self.call("eth_blockNumber", json!([])).await?;
-        let tip = hex_u64(&tip).ok_or_else(|| self.bad(format!("block number {tip}")))?;
-        if !self.finalized_at(&lookup, tip).await? {
-            return Ok(ArrivalOutcome::Unknown {
-                reason: format!(
-                    "not finalized on Ethereum as of block {tip} ({}); read again later",
-                    lookup.wait
-                ),
-            });
-        }
-        // The first block in which it is finalized.
+        })
+    }
+
+    /// The first block in which it is finalized, given that it is at `tip`.
+    async fn first_finalized(&self, lookup: &Lookup<'_>, tip: u64) -> Result<u64> {
         let (mut lo, mut hi) = (0u64, tip);
         while lo < hi {
             let mid = lo + (hi - lo) / 2;
-            if self.finalized_at(&lookup, mid).await? {
+            if self.finalized_at(lookup, mid).await? {
                 hi = mid;
             } else {
                 lo = mid + 1;
             }
         }
-        let block = lo;
+        Ok(lo)
+    }
+
+    /// The one event of `block` that finalizes the withdrawal.
+    async fn finalization_event(
+        &self,
+        d: &BridgeDeposit,
+        w: &WithdrawalRef,
+        block: u64,
+    ) -> Result<Value> {
         let mut filter_topics = vec![json!(match d.protocol {
             BridgeProtocol::Arbitrum => OUTBOX_EXECUTED,
             _ => WITHDRAWAL_FINALIZED,
@@ -212,11 +259,12 @@ impl Alchemy {
                 events.len()
             )));
         };
-        let tx_hash = lower(&event["transactionHash"])
-            .filter(|h| h.len() == 66)
-            .ok_or_else(|| self.bad(format!("block {block}: event without a transaction")))?;
-        let event_index =
-            log_index(event).ok_or_else(|| self.bad(format!("{tx_hash}: log index")))?;
+        Ok((*event).clone())
+    }
+
+    /// The receipt of the transaction that finalized it, successful and of `block`, and the
+    /// block's time.
+    async fn finalizing_receipt(&self, tx_hash: &str, block: u64) -> Result<(Value, u64)> {
         let mut both = self
             .batch(&[
                 ("eth_getTransactionReceipt", json!([tx_hash])),
@@ -238,151 +286,188 @@ impl Alchemy {
         }
         let time = hex_u64(&b["timestamp"])
             .ok_or_else(|| self.bad(format!("block {block}: time {}", b["timestamp"])))?;
-        let logs: Vec<&Value> = receipt["logs"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter(|l| l["removed"].as_bool() != Some(true))
+        Ok((receipt, time))
+    }
+
+    /// What an OP Stack portal's finalization paid: by itself, or by the messenger's message to
+    /// the standard bridge between the portal's previous finalization and this one.
+    fn paid_by_the_portal(&self, found: &Finalized<'_>, event: &Value) -> Result<ArrivalOutcome> {
+        let Finalized {
+            d,
+            w,
+            tx_hash,
+            event_index,
+            logs,
+            ..
+        } = found;
+        let event_index = *event_index;
+        let success = data_word(event, 0)
+            .as_deref()
+            .and_then(hex_str_u128)
+            .ok_or_else(|| self.bad(format!("{tx_hash}: finalization without success")))?;
+        let Some(message) = &w.message else {
+            // Straight from the message passer: the portal paid the target itself.
+            return Ok(if success == 1 {
+                found.arrived(event_index)
+            } else {
+                found.not_delivered(
+                    "the portal's call to the recipient failed: the ether stayed in the portal (a failed withdrawal is not replayed)".into(),
+                )
+            });
+        };
+        let rollup = OP_PORTALS
+            .iter()
+            .find(|(p, _)| *p == w.contract)
+            .map(|(_, c)| *c);
+        let Some((_, messenger, bridge)) = OP_L1.iter().find(|(c, _, _)| Some(*c) == rollup) else {
+            return Err(self.bad(format!("{}: no Ethereum messenger known", w.contract)));
+        };
+        // Between the portal's previous finalization in this transaction and this one.
+        let previous = logs
+            .iter()
+            .filter(|l| {
+                from(l) == w.contract
+                    && topics(l).first().map(String::as_str) == Some(WITHDRAWAL_FINALIZED)
+            })
+            .filter_map(|l| log_index(l))
+            .filter(|i| *i < event_index)
+            .max();
+        let window: Vec<&&Value> = logs
+            .iter()
+            .filter(|l| {
+                let i = log_index(l).unwrap_or(u32::MAX);
+                i < event_index && previous.is_none_or(|p| i > p)
+            })
             .collect();
-        let recipient = Address::parse(Chain::Ethereum, &d.recipient)
-            .map_err(|e| self.bad(format!("recipient {}: {e}", d.recipient)))?;
-        let arrived = |index: u32| {
-            ArrivalOutcome::Arrived(BridgeArrival {
-                chain: Chain::Ethereum,
-                tx_hash: tx_hash.clone(),
-                block_height: block,
-                time,
-                recipient: recipient.clone(),
-                asset: Asset::native(Chain::Ethereum),
-                amount: d.amount,
-                event_index: Some(index),
-                withdrawal: Some(Box::new(w.clone())),
+        let by_messenger = |sig: &str| {
+            window.iter().any(|l| {
+                let t = topics(l);
+                from(l) == *messenger && t.len() == 2 && t[0] == sig && t[1] == *message
             })
         };
-        let not_delivered = |reason: String| ArrivalOutcome::NotDelivered {
+        if by_messenger(FAILED_RELAYED_MESSAGE) {
+            return Ok(found.not_delivered(
+                "Ethereum's messenger could not deliver the bridge's message: the ether waits in it until the message is replayed".into(),
+            ));
+        }
+        if !by_messenger(RELAYED_MESSAGE) {
+            return Ok(found.unknown("does not relay its message"));
+        }
+        let paid: Vec<u32> = window
+            .iter()
+            .filter(|l| {
+                let t = topics(l);
+                from(l) == *bridge
+                    && t.len() == 3
+                    && t[0] == ETH_BRIDGE_FINALIZED
+                    && d.depositor.as_ref().is_some_and(|a| {
+                        word_hex(&t[1]).as_deref() == Some(&a.as_str().to_ascii_lowercase())
+                    })
+                    && word_hex(&t[2]).as_deref() == Some(d.recipient.as_str())
+                    && data_word(l, 0).as_deref().and_then(hex_str_u128) == Some(d.amount)
+            })
+            .filter_map(|l| log_index(l))
+            .collect();
+        Ok(match paid.as_slice() {
+            [i] => found.arrived(*i),
+            _ => found
+                .unknown("Ethereum's standard bridge records no single payment of this withdrawal"),
+        })
+    }
+}
+
+/// The contract that emitted a log, in small letters.
+fn from(l: &Value) -> String {
+    lower(&l["address"]).unwrap_or_default()
+}
+
+/// The transaction that finalized a withdrawal, as read from its receipt and block.
+struct Finalized<'a> {
+    d: &'a BridgeDeposit,
+    w: &'a WithdrawalRef,
+    tx_hash: String,
+    block: u64,
+    time: u64,
+    /// Of the event that finalizes it.
+    event_index: u32,
+    recipient: Address,
+    logs: Vec<&'a Value>,
+}
+
+impl Finalized<'_> {
+    fn arrived(&self, index: u32) -> ArrivalOutcome {
+        ArrivalOutcome::Arrived(BridgeArrival {
             chain: Chain::Ethereum,
-            tx_hash: tx_hash.clone(),
+            tx_hash: self.tx_hash.clone(),
+            block_height: self.block,
+            time: self.time,
+            recipient: self.recipient.clone(),
+            asset: Asset::native(Chain::Ethereum),
+            amount: self.d.amount,
+            event_index: Some(index),
+            withdrawal: Some(Box::new(self.w.clone())),
+        })
+    }
+
+    fn not_delivered(&self, reason: String) -> ArrivalOutcome {
+        ArrivalOutcome::NotDelivered {
+            chain: Chain::Ethereum,
+            tx_hash: self.tx_hash.clone(),
             reason,
-        };
-        let unknown = |what: &str| ArrivalOutcome::Unknown {
+        }
+    }
+
+    fn unknown(&self, what: &str) -> ArrivalOutcome {
+        let tx_hash = &self.tx_hash;
+        ArrivalOutcome::Unknown {
             reason: format!("Ethereum's transaction {tx_hash} finalizes the withdrawal but {what}"),
-        };
-        let from = |l: &Value| lower(&l["address"]).unwrap_or_default();
-        match d.protocol {
-            BridgeProtocol::Arbitrum => {
-                // The bridge's call after this execution, before the outbox's next.
-                let next = logs
-                    .iter()
-                    .filter(|l| {
-                        from(l) == ARB_ONE_OUTBOX
-                            && topics(l).first().map(String::as_str) == Some(OUTBOX_EXECUTED)
-                    })
-                    .filter_map(|l| log_index(l))
-                    .filter(|i| *i > event_index)
-                    .min()
-                    .unwrap_or(u32::MAX);
-                let calls: Vec<u32> = logs
-                    .iter()
-                    .filter(|l| {
-                        let t = topics(l);
-                        let i = log_index(l).unwrap_or(0);
-                        from(l) == ARB_ONE_BRIDGE
-                            && i > event_index
-                            && i < next
-                            && t.len() == 3
-                            && t[0] == BRIDGE_CALL_TRIGGERED
-                            && word_hex(&t[1]).as_deref() == Some(ARB_ONE_OUTBOX)
-                    })
-                    .filter_map(|l| {
-                        let t = topics(l);
-                        let paid = word_hex(&t[2]).as_deref() == Some(d.recipient.as_str())
-                            && data_word(l, 0).as_deref().and_then(hex_str_u128) == Some(d.amount);
-                        if paid { log_index(l) } else { None }
-                    })
-                    .collect();
-                Ok(match calls.as_slice() {
-                    [i] => arrived(*i),
-                    _ => unknown(
-                        "its bridge call does not pay this withdrawal's recipient and amount",
-                    ),
-                })
-            }
+        }
+    }
+
+    /// What Arbitrum's outbox paid: the bridge's one call after this execution that pays the
+    /// withdrawal's recipient and amount.
+    fn paid_by_the_outbox(&self) -> ArrivalOutcome {
+        let Finalized {
+            d,
+            event_index,
+            logs,
+            ..
+        } = self;
+        let event_index = *event_index;
+        // The bridge's call after this execution, before the outbox's next.
+        let next = logs
+            .iter()
+            .filter(|l| {
+                from(l) == ARB_ONE_OUTBOX
+                    && topics(l).first().map(String::as_str) == Some(OUTBOX_EXECUTED)
+            })
+            .filter_map(|l| log_index(l))
+            .filter(|i| *i > event_index)
+            .min()
+            .unwrap_or(u32::MAX);
+        let calls: Vec<u32> = logs
+            .iter()
+            .filter(|l| {
+                let t = topics(l);
+                let i = log_index(l).unwrap_or(0);
+                from(l) == ARB_ONE_BRIDGE
+                    && i > event_index
+                    && i < next
+                    && t.len() == 3
+                    && t[0] == BRIDGE_CALL_TRIGGERED
+                    && word_hex(&t[1]).as_deref() == Some(ARB_ONE_OUTBOX)
+            })
+            .filter_map(|l| {
+                let t = topics(l);
+                let paid = word_hex(&t[2]).as_deref() == Some(d.recipient.as_str())
+                    && data_word(l, 0).as_deref().and_then(hex_str_u128) == Some(d.amount);
+                if paid { log_index(l) } else { None }
+            })
+            .collect();
+        match calls.as_slice() {
+            [i] => self.arrived(*i),
             _ => {
-                let success = data_word(event, 0)
-                    .as_deref()
-                    .and_then(hex_str_u128)
-                    .ok_or_else(|| self.bad(format!("{tx_hash}: finalization without success")))?;
-                let Some(message) = &w.message else {
-                    // Straight from the message passer: the portal paid the target itself.
-                    return Ok(if success == 1 {
-                        arrived(event_index)
-                    } else {
-                        not_delivered(
-                            "the portal's call to the recipient failed: the ether stayed in the portal (a failed withdrawal is not replayed)".into(),
-                        )
-                    });
-                };
-                let rollup = OP_PORTALS
-                    .iter()
-                    .find(|(p, _)| *p == w.contract)
-                    .map(|(_, c)| *c);
-                let Some((_, messenger, bridge)) =
-                    OP_L1.iter().find(|(c, _, _)| Some(*c) == rollup)
-                else {
-                    return Err(self.bad(format!("{}: no Ethereum messenger known", w.contract)));
-                };
-                // Between the portal's previous finalization in this transaction and this one.
-                let previous = logs
-                    .iter()
-                    .filter(|l| {
-                        from(l) == w.contract
-                            && topics(l).first().map(String::as_str) == Some(WITHDRAWAL_FINALIZED)
-                    })
-                    .filter_map(|l| log_index(l))
-                    .filter(|i| *i < event_index)
-                    .max();
-                let window: Vec<&&Value> = logs
-                    .iter()
-                    .filter(|l| {
-                        let i = log_index(l).unwrap_or(u32::MAX);
-                        i < event_index && previous.is_none_or(|p| i > p)
-                    })
-                    .collect();
-                let by_messenger = |sig: &str| {
-                    window.iter().any(|l| {
-                        let t = topics(l);
-                        from(l) == *messenger && t.len() == 2 && t[0] == sig && t[1] == *message
-                    })
-                };
-                if by_messenger(FAILED_RELAYED_MESSAGE) {
-                    return Ok(not_delivered(
-                        "Ethereum's messenger could not deliver the bridge's message: the ether waits in it until the message is replayed".into(),
-                    ));
-                }
-                if !by_messenger(RELAYED_MESSAGE) {
-                    return Ok(unknown("does not relay its message"));
-                }
-                let paid: Vec<u32> = window
-                    .iter()
-                    .filter(|l| {
-                        let t = topics(l);
-                        from(l) == *bridge
-                            && t.len() == 3
-                            && t[0] == ETH_BRIDGE_FINALIZED
-                            && d.depositor.as_ref().is_some_and(|a| {
-                                word_hex(&t[1]).as_deref() == Some(&a.as_str().to_ascii_lowercase())
-                            })
-                            && word_hex(&t[2]).as_deref() == Some(d.recipient.as_str())
-                            && data_word(l, 0).as_deref().and_then(hex_str_u128) == Some(d.amount)
-                    })
-                    .filter_map(|l| log_index(l))
-                    .collect();
-                Ok(match paid.as_slice() {
-                    [i] => arrived(*i),
-                    _ => unknown(
-                        "Ethereum's standard bridge records no single payment of this withdrawal",
-                    ),
-                })
+                self.unknown("its bridge call does not pay this withdrawal's recipient and amount")
             }
         }
     }

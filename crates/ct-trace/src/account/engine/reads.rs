@@ -65,6 +65,8 @@ impl AccountTracer<'_> {
                 address: address.as_str().to_string(),
                 asset: asset.clone(),
                 page: page_no,
+                movements: events.len() as u32,
+                most: self.config.max_history,
             }));
             let page = self
                 .provider

@@ -258,7 +258,7 @@ class History(unittest.TestCase):
     def test_a_binance_address_listed_again_starts_on_the_run_date(self):
         # Binance states a creation date for each wallet (`since`). A wallet the pack saw end and
         # now sees again is listed from the run's date, not from that creation date: the pack
-        # never hides the time it recorded the wallet as no longer listed (audit PY-5).
+        # never hides the time it recorded the wallet as no longer listed.
         r = parse("binance").rows[0]
         self.assertTrue(r.since)
         parsed = ie.Parsed()
@@ -364,7 +364,7 @@ class Replay(unittest.TestCase):
 
 class OkxHistory(unittest.TestCase):
     """An OKX address the pack holds stays listed while OKX lists it, even when its balance falls
-    under the bulk-coin threshold; it ends only when the file no longer lists it (audit PY-2)."""
+    under the bulk-coin threshold; it ends only when the file no longer lists it."""
 
     ADDRESS = "0x11b113383ce08e84001dc614f141ae4c27221e31"  # one USDC row, 41,144.5179
 

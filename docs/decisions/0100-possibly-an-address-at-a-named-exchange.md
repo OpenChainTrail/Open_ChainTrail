@@ -166,3 +166,112 @@ labels kept); `tests/named_service.rs` recomputes both rules' counts from it.
 - The measurement used about 2,630 requests to TronGrid and Tronscan with the owner's keys,
   through the cache; the sample's pages are kept (`tests/named_service/tron.json.gz`, 158 kB)
   with every address no label names replaced by a number.
+
+## Addendum (2026-12-22): Ethereum, and a wallet number after the name
+The coordinator's go-ahead of 2026-12-22, after the owner asked for more names at the ends
+of traces from sources we can build in. "Ethereum and the rollups were not read for this
+rule" is replaced for Ethereum; the rollups are still not read.
+
+**Sample**, drawn by a hash of the address before any was read: up to 40 addresses per
+exchange whose Etherscan name tag has the word "deposit" (`etherscan-tags`: Binance 40,
+Bitget 40, and 9 of seven more services, 8 of which turned out to be paying wallets with a
+tag such as "Deposit Funder"; 89 read), and up to 12 per
+entity of the sanctions packs, the court packs of defendant property and captions, the
+notices and the public theft notes (78 read). Each was read through the app's Ethereum
+reader (`examples/name_eval.rs`, which now takes `"chain": "ethereum"` and a `"token"`):
+the first page of its ether history and the first page of its USDT history, busy or not.
+After those, of 127 more addresses drawn (court-named deposit addresses, more other
+parties, recipients of the short-trace set's sampled payments) only the busy ones were
+read: 6. The rule and its numbers were those fixed on Tron. Labels are those built in on
+2026-12-22, looked up again after the read; the address's own label was never looked at.
+
+**Result** (`tests/named_service.rs` recomputes every number from
+`tests/named_service/ethereum.json.gz`; the table is in TRACING.md §4.7):
+- Tagged deposit addresses with three payments out or more: 62 pages (ether 52, USDT 10).
+  Named as the tag says 30 (Bitget 22, Binance 8), named otherwise 0.
+- Other parties' wallets with three payments out or more: 54 pages. Named 7: four addresses
+  a sanctions list gives, every payment on the page to Binance's listed wallets. Counted
+  neither right nor wrong, as on Tron.
+- Busy recipients of sampled payments that no label names: 2 addresses, 1 named (Binance,
+  every payment on both pages).
+- No busy address whose holder a source states independently is a deposit address in this
+  sample: the 8 busy tagged ones are exchanges' paying wallets, and none is named.
+
+**Decisions.**
+1. **A wallet number after the name is not part of the name**
+   (`ct_heuristics::pays_into::without_wallet_number`). GraphSense's copy of Etherscan's
+   exchange tags names wallets "Binance 14", "Binance 15"; the exchange's own list says
+   "Binance". Compared letter for letter, a wallet with both labels counted as two
+   exchanges' and so as nobody's, and none of the 8 Binance deposit addresses was named.
+   Closing groups of white space and digits are left out before names are compared; a
+   number inside a word stays. "Binance US" and "Binance" stay two. The Tron sample's counts
+   are unchanged by this.
+2. **The note is said on forward Ethereum traces too**, by the same rule, at the same busy
+   ends, Low, never a stop, with the same words.
+3. **On Ethereum only where a token other than WETH reached the end.** The app's reader
+   takes a page of an ether history with every transaction's receipt and a check of the
+   sent count by the nonce (ADR-0023). At a wallet that has sent 10,000 transactions one
+   page took more than 3,500 requests in the measurement, minutes of waiting. A note that
+   changes nothing in the result does not hold it up for that. A token page is two requests.
+4. **No error rate is stated**, for the reason given above for Tron: two exchanges fill the
+   named rows, and the busy ends where the note is said have no independent truth in the
+   sample. What the sample carries is: no deposit address named as another exchange, and no
+   address of another party named except those whose every payment goes to the exchange.
+
+**What it adds.** Little, and that is said plainly: on Ethereum a deposit address is rarely
+busy, and a trace goes on from a quiet one to the exchange's labelled wallet and ends at its
+name anyway. The note speaks where a much-used address forwards tokens to one exchange: a
+service or a person working through an account there.
+
+**Cost of the measurement:** about 13,000 requests to Alchemy with the owner's key, through
+a cache. The second part of the sample was cut to busy addresses, and then stopped, when
+single ether pages turned out to cost thousands of requests each.
+
+## Addendum of 2026-12-22: on Bitcoin, by the payments out
+
+The Bitcoin section above measured the payments *into* an address and built nothing. The payments *out*,
+the rule this record builds on Tron, had not been read on Bitcoin. They were now, because of what the
+unnamed ends of the sampled short traces show: of the 11 busy Bitcoin addresses that payments of the listed
+half end at without a name, one (99.6% of its payment) pays every output of its 11 latest spends, 39.7 of
+39.8 BTC, into one wallet Binance publishes.
+
+**Decision.** The note is said on a forward Bitcoin trace too, at the largest busy ends
+(`service.busy_address`) as on Tron, with these differences (TRACING.md §4.7 has the exact rule):
+
+- the newest page of the address's history is read, the one the sources give first, through the trace's
+  provider; it is not among the trace's facts;
+- a payment out is an output of a confirmed transaction that spends from the address, to an address the
+  transaction does not spend from;
+- only wallets of packs with the basis `entity_published` count as the exchange's listed wallets.
+
+Low, "possibly", never the end's name, no lead or amount changed, both readings printed: as on Tron.
+
+**Measured** on 849 addresses whose holder a built-in label states (568 an exchange's or a service's, from 9
+packs; 281 other parties'), drawn per pack by SHA-256 of the address before any was read; one request each to
+mempool.space, 3 seconds apart; no pack that names the address was counted among the labels of what it pays.
+
+| Which wallets count | Exchange side: as the source says / otherwise / not named | Other parties named |
+|---|---|---|
+| Published by the exchange (built) | 70 / 0 / 498 | 4 of 281 |
+| Every exchange label at Medium or above (not built) | 80 / 2 / 486 | 5 of 281 |
+
+- The two named otherwise under the wider rule: a mining pool's address named after the exchange of the same
+  company, and a court-named customer address at one lender named after another exchange it pays. Both came
+  from third-party wallet sets, which hold customers' deposit addresses without saying so.
+- What the 70 are worth: 39 are deposit addresses admitted to `court-order-deposits` by a ledger test of this
+  kind, and 24 are in `cospend-published-wallets`, found by being spent together with a published wallet.
+  Those 63 show the lists are consistent. Seven rest on neither: 4 of `court-exchange-wallets` and 3 of the
+  court-named deposit addresses that were not admitted. That is a small independent sample, said as it is.
+- The 4 other parties named are three addresses of sanctioned persons and one from a forfeiture record, each
+  paying its page into Binance's or KuCoin's published wallets: accounts those persons held there, as far as
+  the ledger shows. Not counted right or wrong; the note's second reading is theirs.
+
+**What stops a wrong name.** A person cannot make an exchange's published wallet receive a sweep of their own
+address except by paying it; paying the exchange's own collecting wallet directly, three times or more with
+next to nothing going elsewhere, is what its deposit addresses and its own wallets do. The reading that
+remains, a person's wallet forwarding to their account, is printed beside the note, and the thing to do is
+the same: ask that exchange.
+
+**Consequences.** One request more per busy end, three at most per trace, to a host the trace already reads.
+The sample (99 kB) is `crates/ct-verify/tests/named_service/bitcoin-pays-into.json.gz`, paid addresses as
+numbers. Tests: `ct-service/src/pays_into.rs` (`bitcoin_tests`), `ct-verify/tests/named_service.rs`.

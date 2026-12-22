@@ -23,8 +23,8 @@ export function VerifyPanel({ v, folded = false }: { v: Verification; folded?: b
     <section className={`verify-panel verify-${d.kind}`} aria-label="Verification of the facts">
       <h3>{d.title}</h3>
       {/* As a bar under the Story the verdict is its title and one line to open: its sentence
-          too is behind that line, or the bar covers the answer's bars (an outside comparison,
-          2026-12-22). A wrong or differing fact is never folded. */}
+          too is behind that line, or the bar covers the answer's bars.
+          A wrong or differing fact is never folded. */}
       {!tucked && <p className="small">{d.text}</p>}
       <Rest folded={tucked}>
       {tucked && <p className="small">{d.text}</p>}

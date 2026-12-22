@@ -64,3 +64,18 @@ TRACING.md, no lead, amount or label changes.
 - The recorded demo traces read differently; their tests (`story.test.ts`) state the new wording,
   with one test per case of the review.
 - Reports print the same headline (`reportParts.ts`), so they change with it.
+
+## Addendum (2026-12-22): contracts, and documented cases
+1. **An end at a contract no label names is its own group**, "Paid into a contract". It was counted under "services
+   no label names (an exchange or similar)": a swap router read as an exchange, and a reader would have looked for a
+   company to write to. The engine's rule and the lead are unchanged; one a label may name stays among the services,
+   where the label is said. Whoever runs a contract can still be asked, so the records request keeps it.
+2. **A documented case whose document names an address on the way back, and none of the ends, says that address
+   first**, then how far back the trace got. The point of such a trace is the address the document speaks of; its
+   limit came first and read as a failure. Every other backward trace keeps the order above.
+3. **One count of steps.** Where the leads and the reports count one step more than the transfers the Story tells
+   (the transaction that showed what the end is), the Story says so in the same sentence.
+
+The same name is used everywhere a lead is listed (the results panel, its details, the reports, the exports, a
+case's page): `leadCategory` in `lib/leadNames.ts` says "Contract" where the lists said "Unidentified service". A lead
+that stopped at the step limit has no second count of steps in the route's first line: the limit is said under it.

@@ -1,0 +1,237 @@
+//! How active an address is, by the bands the engine's verdicts turn on.
+
+use ct_heuristics::account::contract_wallet;
+
+use crate::account::facts::{Activity, FactSource};
+
+use super::plan::{COUNT_ROWS, COUNT_STEP};
+
+/// The busy-wallet limits as TRACING.md §4 states them, written here again: the checker's own
+/// numbers, so a wrong one in the engine is found and not agreed with. A test holds the two
+/// and the document together.
+const BUSY_MEDIUM: u64 = 1_000;
+
+pub(super) const BUSY_HIGH: u64 = 10_000;
+
+/// The busy-wallet band of a count: 0 below Medium, 1 Medium, 2 High
+/// (`ct_heuristics::account::service_from_account`).
+fn band(activity: u64) -> u8 {
+    if activity >= BUSY_HIGH {
+        2
+    } else if activity >= BUSY_MEDIUM {
+        1
+    } else {
+        0
+    }
+}
+
+fn band_name(b: u8) -> &'static str {
+    match b {
+        0 => "under 1,000 movements (not a busy wallet)",
+        1 => "1,000 to 9,999 movements (busy wallet, Medium)",
+        _ => "10,000 movements or more (busy wallet, High)",
+    }
+}
+
+pub(super) struct Bands {
+    /// At least one source could count.
+    pub(super) counted: bool,
+    /// No inference rests on the counts (a contract that is not a wallet).
+    pub(super) moot: bool,
+    /// Why the band is not confirmed (empty: confirmed by every counting source).
+    pub(super) problems: Vec<String>,
+    /// What a lower bound confirmed only in part (no inference rests on the rest).
+    pub(super) notes: Vec<String>,
+}
+
+/// The band a source puts an address in, up to block `tip`. Each count is asked for a step of
+/// [`COUNT_STEP`] at a time (a counting source goes on from where it stopped), and `tick` told
+/// the work each step took, so a busy address's long count shows its progress (ADR-0093).
+async fn source_band(
+    s: &dyn FactSource,
+    address: &str,
+    tip: u64,
+    tick: &mut (dyn FnMut(u64) + Send),
+) -> ct_providers::Result<u8> {
+    let tx_m = counted_at_least(s, address, Activity::Transactions, BUSY_MEDIUM, tip, tick).await?;
+    let tok_m =
+        counted_at_least(s, address, Activity::TokenTransfers, BUSY_MEDIUM, tip, tick).await?;
+    if !tx_m && !tok_m {
+        return Ok(0);
+    }
+    let tx_h =
+        tx_m && counted_at_least(s, address, Activity::Transactions, BUSY_HIGH, tip, tick).await?;
+    let tok_h = tok_m
+        && counted_at_least(s, address, Activity::TokenTransfers, BUSY_HIGH, tip, tick).await?;
+    Ok(if tx_h || tok_h { 2 } else { 1 })
+}
+
+/// Whether `address` had at least `n` movements of `kind` by block `tip`, asked for a step of
+/// [`COUNT_STEP`] at a time: the same answer as asking for `n` at once.
+async fn counted_at_least(
+    s: &dyn FactSource,
+    address: &str,
+    kind: Activity,
+    n: u64,
+    tip: u64,
+    tick: &mut (dyn FnMut(u64) + Send),
+) -> ct_providers::Result<bool> {
+    let mut k = COUNT_STEP.min(n);
+    loop {
+        if !s.activity_at_least(address, kind, k, tip).await? {
+            return Ok(false);
+        }
+        if k >= n {
+            return Ok(true);
+        }
+        tick(COUNT_STEP / COUNT_ROWS);
+        k = (k + COUNT_STEP).min(n);
+    }
+}
+
+pub(super) async fn activity_bands(
+    address: &str,
+    a: &ct_core::AccountSummary,
+    sources: &[&dyn FactSource],
+    tip: u64,
+    tick: &mut (dyn FnMut(u64) + Send),
+) -> Bands {
+    let recorded = band(a.tx_count.max(a.token_transfer_count));
+    let recorded_text = || {
+        format!(
+            "recorded {}{} transactions and {}{} token transfers ({})",
+            if a.tx_count_at_least { "at least " } else { "" },
+            a.tx_count,
+            if a.token_transfer_count_at_least {
+                "at least "
+            } else {
+                ""
+            },
+            a.token_transfer_count,
+            band_name(recorded),
+        )
+    };
+    let mut out = Bands {
+        counted: false,
+        moot: false,
+        problems: Vec::new(),
+        notes: Vec::new(),
+    };
+    for s in sources {
+        match source_band(*s, address, tip, tick).await {
+            Ok(b) if b == recorded => out.counted = true,
+            Ok(b) => {
+                out.counted = true;
+                out.problems.push(format!(
+                    "activity: {}; {} counts {} up to block {tip}",
+                    recorded_text(),
+                    s.name(),
+                    band_name(b)
+                ));
+            }
+            Err(ct_providers::ProviderError::Unsupported(_)) => {}
+            Err(e) => {
+                out.counted = true;
+                out.problems
+                    .push(format!("activity could not be counted: {e}"));
+            }
+        }
+    }
+    if out.counted {
+        return out;
+    }
+    // No source counts: the transactions it had sent (its nonce) are a lower bound of its
+    // activity (ADR-0024). A contract's nonce counts the contracts it created instead.
+    if a.is_contract {
+        // A contract that is not a contract wallet ends the trace whatever its activity
+        // (TRACING.md §4, "Endpoints"): no inference rests on its counts. Whether it is one
+        // rests on its code hash, read again below (`code_checks`): a contract recorded
+        // without one (before ADR-0024, or on Tron) is a wallet or not by a name nothing
+        // checks, so its counts stay needed.
+        out.moot = a.code_hash.is_some() && !contract_wallet(a);
+        if recorded == 0 {
+            return out;
+        }
+        if out.moot {
+            out.notes.push(format!(
+                "activity: {}; not checked (no source counts a contract's activity), and \
+                 nothing rests on it: a contract that is not a wallet ends the trace whatever \
+                 its activity",
+                recorded_text()
+            ));
+            return out;
+        }
+        // Only where a nonce could have been the lower bound (else the trace's gap on
+        // activity counts as a whole says it already).
+        for s in sources {
+            if !matches!(
+                s.nonce_at(address, tip).await,
+                Err(ct_providers::ProviderError::Unsupported(_))
+            ) {
+                out.problems.push(format!(
+                    "activity: {}; not checked: no source counts a contract's activity (its nonce counts only the contracts it created)",
+                    recorded_text()
+                ));
+                break;
+            }
+        }
+        return out;
+    }
+    for s in sources {
+        let sent = match s.nonce_at(address, tip).await {
+            Ok(n) => n,
+            Err(ct_providers::ProviderError::Unsupported(_)) => continue,
+            Err(e) => {
+                out.problems
+                    .push(format!("activity could not be counted: {e}"));
+                return out;
+            }
+        };
+        out.counted = true;
+        let lower = band(sent);
+        let by = format!("{} counts {sent} sent by block {tip}", s.name());
+        if lower > recorded {
+            out.problems
+                .push(format!("activity: {}; {by}", recorded_text()));
+        } else if lower < recorded {
+            out.problems.push(format!(
+                "activity: {}; {by}, and nothing counts the transactions and token transfers it received",
+                recorded_text()
+            ));
+        } else if recorded < 2 {
+            // The band's lower end is confirmed by what it sent; that it stayed below the
+            // next band is not (received ones are not counted). No inference rests on the
+            // part not confirmed: it could only have missed a stronger one.
+            // Two counts of different things, not a change:
+            // "Changed since" for a count that never changed.
+            out.notes.push(format!(
+                "activity: counted differently, nothing changed: {}, sent and received; \
+                 {} counts only what it sent, {sent} by block {tip}, which agrees with that band; \
+                 no source counts what it received",
+                recorded_text(),
+                s.name()
+            ));
+        }
+        return out;
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The checker's limits are its own numbers (never the engine's constants): equal to the
+    /// engine's and to what TRACING.md prints, and each band starts exactly at its limit.
+    #[test]
+    fn the_busy_wallet_bands_start_exactly_at_their_limits() {
+        use ct_heuristics::account::{ACCOUNT_SERVICE_HIGH, ACCOUNT_SERVICE_MEDIUM};
+        assert_eq!(
+            (BUSY_MEDIUM, BUSY_HIGH),
+            (ACCOUNT_SERVICE_MEDIUM, ACCOUNT_SERVICE_HIGH)
+        );
+        assert_eq!([band(0), band(999), band(1_000), band(1_001)], [0, 0, 1, 1]);
+        assert_eq!([band(9_999), band(10_000), band(10_001)], [1, 2, 2]);
+        assert!(band_name(1).starts_with("1,000 to 9,999") && band_name(2).starts_with("10,000"));
+    }
+}

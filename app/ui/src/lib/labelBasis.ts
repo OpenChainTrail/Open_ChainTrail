@@ -60,7 +60,7 @@ export function labelStatement(label: Stated): string {
 }
 
 /** Labels that read the same on one line: one name, category, confidence and basis tag, with
- * every source that gives it (review 5: "Binance · Exchange · High · Own list" five times, once
+ * every source that gives it (before: "Binance · Exchange · High · Own list" five times, once
  * per pack). Each source stays listed, with its own pack, date, note and caution. */
 export interface LabelGroup {
   /** The first label of the group, whose name, category, confidence and tag the line shows. */

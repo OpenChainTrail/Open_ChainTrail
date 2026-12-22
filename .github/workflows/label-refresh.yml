@@ -1,0 +1,270 @@
+name: Label refresh
+
+# Every Monday: the published address lists behind the built-in labels are read again and what
+# is new is proposed as pull requests (ADR-0106). `tools/refresh_labels.py` decides what is kept:
+# a source that fails or suddenly shrinks leaves its labels as they were and is reported.
+#
+# Two pull requests, each from a branch only this workflow writes:
+#   labels/weekly         what services state about their own addresses, and official acts. Nothing is
+#                         taken away or renamed in it. It merges by itself once CI passes, unless the
+#                         repository variable LABELS_AUTO_MERGE is set to `off`.
+#   labels/weekly-review  other people's lists, and any change that takes a label away. It waits.
+# Sources that gave no answer are listed in one issue, kept current and closed when all is well.
+#
+# No key is used: no source here needs one. The job that reads the outside world and runs the
+# build holds a read-only token; the jobs that can write run nothing of what it fetched.
+on:
+  schedule:
+    - cron: "41 5 * * 1" # Mondays, 05:41 UTC
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Only these sources (ids from `python3 tools/refresh_labels.py --list`, comma-separated)"
+        required: false
+        default: ""
+
+
+permissions:
+  contents: read
+
+concurrency:
+  group: label-refresh
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  BOT_NAME: github-actions[bot]
+  BOT_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+
+jobs:
+  read:
+    name: read the sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    outputs:
+      own: ${{ steps.pack.outputs.own }}
+      others: ${{ steps.pack.outputs.others }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils
+          python3 -m pip install -r tools/requirements.txt
+          (cd app/ui && npm ci --ignore-scripts)
+          cargo fetch --locked --manifest-path app/src-tauri/Cargo.toml
+          cargo build --locked --release -p ct-cli
+          git config user.name "$BOT_NAME"
+          git config user.email "$BOT_EMAIL"
+      # What follows from a pack change: the notice shipped with the app and the most-wanted list.
+      - name: The two stages, a commit each
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/labels"
+          stage() {
+            python3 -B tools/refresh_labels.py data/labels --work "$work" --stage "$1" \
+              --chaintrail target/release/chaintrail ${ONLY:+--only "$ONLY"}
+            cargo metadata --locked --format-version 1 --manifest-path app/src-tauri/Cargo.toml \
+              | python3 tools/third_party_notices.py --npm app/ui > "$RUNNER_TEMP/notices.md"
+            cp "$RUNNER_TEMP/notices.md" app/src-tauri/THIRD_PARTY_NOTICES.md
+            cargo run --locked --release -p ct-verify --example most_wanted -- --write
+            git add data/labels app/src-tauri/THIRD_PARTY_NOTICES.md docs/MOST_WANTED.md
+            git diff --cached --quiet || git commit --quiet -m "$2"
+            git branch -f "$3"
+          }
+          git branch base
+          stage own "Weekly label refresh: services' own lists and official acts" own
+          stage others "Weekly label refresh: other people's lists and changes to read first" others
+      - name: Hand over
+        id: pack
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/labels"
+          out="$RUNNER_TEMP/handover"
+          mkdir -p "$out"
+          for pair in base:own own:others; do
+            from=${pair%%:*} to=${pair##*:}
+            if [ "$(git rev-parse "$from")" = "$(git rev-parse "$to")" ]; then changed=false; else changed=true; fi
+            echo "$to=$changed" >> "$GITHUB_OUTPUT"
+          done
+          if [ "$(git rev-parse base)" != "$(git rev-parse others)" ]; then
+            git bundle create "$out/labels.bundle" base..own base..others
+          fi
+          cp "$work/own.md" "$work/others.md" "$work/problems.md" "$out/"
+          cat "$out/own.md" "$out/others.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: label-refresh
+          path: ${{ runner.temp }}/handover
+          retention-days: 30
+
+  propose:
+    name: open the pull requests
+    needs: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+    outputs:
+      own_sha: ${{ steps.prs.outputs.own_sha }}
+      own_run: ${{ steps.prs.outputs.own_run }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: label-refresh
+          path: ${{ runner.temp }}/handover
+      - name: Branches, pull requests, checks
+        id: prs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWN: ${{ needs.read.outputs.own }}
+          OTHERS: ${{ needs.read.outputs.others }}
+        run: |
+          set -euo pipefail
+          in="$RUNNER_TEMP/handover"
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          # A stage without a change has no branch in the bundle.
+          [ ! -f "$in/labels.bundle" ] || git fetch --quiet "$in/labels.bundle" 'refs/heads/*:refs/heads/*'
+          # The build job ran other people's code: nothing but label files may come out of it.
+          for ref in own others; do
+            git rev-parse --quiet --verify "refs/heads/$ref" > /dev/null || continue
+            if git diff --name-only "HEAD...$ref" \
+                | grep -vE '^(data/labels/[A-Za-z0-9._/-]+|app/src-tauri/THIRD_PARTY_NOTICES\.md|docs/MOST_WANTED\.md)$'; then
+              echo "::error::$ref changes files that are not labels"
+              exit 1
+            fi
+          done
+          touch "$in/problems.md"
+
+          open_pr() { gh pr list --head "$1" --state open --json number --jq '.[0].number // empty'; }
+
+          # propose <branch> <local ref> <changed> <title> <report>: push, open or update, start CI.
+          propose() {
+            local branch=$1 ref=$2 changed=$3 title=$4 report=$5 number
+            number=$(open_pr "$branch")
+            # Somebody's commit on the branch is their work on it: never written over.
+            if git fetch --quiet origin "$branch" 2>/dev/null && [ -n "$number" ] \
+                && [ "$(git log -1 --format=%ae FETCH_HEAD)" != "$BOT_EMAIL" ]; then
+              echo "- Pull request #$number holds somebody's commit, so this week's changes were not put there." >> "$in/problems.md"
+              return 0
+            fi
+            if [ "$changed" != true ]; then
+              [ -z "$number" ] || gh pr close "$number" --comment "Nothing is left of this in this week's read: $run_url"
+              return 0
+            fi
+            git push --quiet --force origin "$ref:refs/heads/$branch"
+            { head -c 60000 "$report"; printf '\n\nRead by [this run](%s) (ADR-0106).\n' "$run_url"; } > body.md
+            if [ -n "$number" ]; then
+              gh pr edit "$number" --title "$title" --body-file body.md
+            elif ! gh pr create --base main --head "$branch" --title "$title" --body-file body.md; then
+              echo "- The branch \`$branch\` is ready but GitHub did not let this job open its pull request: [open it]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch?expand=1), or allow it once under Settings, Actions, General, Workflow permissions." >> "$in/problems.md"
+            fi
+            # A pull request opened with this token starts no checks by itself; a dispatch does.
+            gh workflow run ci.yml --ref "$branch"
+          }
+
+          propose labels/weekly own "$OWN" "Weekly label refresh: services' own lists and official acts" "$in/own.md"
+          propose labels/weekly-review others "$OTHERS" "Weekly label refresh, to read first: other people's lists" "$in/others.md"
+
+          if [ "$OWN" = true ] && [ -n "$(open_pr labels/weekly)" ]; then
+            sha=$(git rev-parse own)
+            for _ in $(seq 20); do
+              run=$(gh run list --workflow ci.yml --commit "$sha" --event workflow_dispatch --json databaseId --jq '.[0].databaseId // empty')
+              [ -z "$run" ] || break
+              sleep 10
+            done
+            { echo "own_sha=$sha"; echo "own_run=$run"; } >> "$GITHUB_OUTPUT"
+          fi
+      - name: One issue for what did not answer
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          title="Weekly label refresh: what needs a look"
+          report="$RUNNER_TEMP/handover/problems.md"
+          number=$(gh issue list --state open --author "app/github-actions" --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+          if [ -s "$report" ]; then
+            {
+              echo "The labels of these sources stay as they were. This text is rewritten every week and the issue closes when all is well."
+              echo
+              cat "$report"
+              printf '\n[Latest run](%s)\n' "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            } > issue.md
+            if [ -n "$number" ]; then gh issue edit "$number" --body-file issue.md
+            else gh issue create --title "$title" --body-file issue.md; fi
+          elif [ -n "$number" ]; then
+            gh issue close "$number" --comment "Every source answered this week."
+          fi
+
+  merge:
+    name: merge on green checks
+    needs: propose
+    if: needs.propose.outputs.own_run != '' && vars.LABELS_AUTO_MERGE != 'off'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - name: Wait for CI on that commit, then merge it
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ needs.propose.outputs.own_sha }}
+          RUN: ${{ needs.propose.outputs.own_run }}
+        run: |
+          set -euo pipefail
+          # Every job but the advisories one, which an outside advisory can fail (as the rule on main).
+          # The macOS tests are skipped here and run on main after the merge (ADR-0108).
+          green() {
+            gh run view "$RUN" --json jobs --jq \
+              '[.jobs[] | select(.name | startswith("dependency advisories") | not) | select((.name | endswith("(macos-latest)")) and .conclusion == "skipped" | not) | .conclusion] | length > 0 and all(. == "success")'
+          }
+          # Jobs that ran and did not pass; a job GitHub had no runner for ends cancelled without a step.
+          broken() {
+            gh run view "$RUN" --json jobs --jq \
+              '[.jobs[] | select(.conclusion != "success" and (.steps | length) > 0) | select(.name | startswith("dependency advisories") | not)] | length'
+          }
+          second_look=no
+          for _ in 1 2 3 4 5 6; do
+            gh run watch "$RUN" --interval 60 > /dev/null || true
+            [ "$(green)" != true ] || break
+            if [ "$(broken)" != 0 ]; then
+              # One second try for a job that ran and failed, never more.
+              [ "$second_look" = no ] || break
+              second_look=yes
+            else
+              sleep 600
+            fi
+            gh run rerun "$RUN" --failed || true
+            sleep 30
+          done
+          if [ "$(green)" != true ]; then
+            echo "::error::CI is not green on $SHA: the pull request stays open."
+            exit 1
+          fi
+          gh pr merge labels/weekly --merge --match-head-commit "$SHA"
+          # A merge made with this token starts nothing on main: CI there is started by hand.
+          gh workflow run ci.yml --ref main

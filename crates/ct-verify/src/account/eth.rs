@@ -1,5 +1,5 @@
 //! Ethereum: a node's view of each transaction, from one of these endpoints. None checks a
-//! fact it gave the trace itself (`check.rs`):
+//! fact it gave the trace itself (`check/`):
 //!
 //! - **Alchemy** with the user's free key: an archive node (every receipt) plus its Transfers
 //!   API for internal transfers, whole address histories and activity counts
@@ -8,7 +8,7 @@
 //! - **Infura** with the user's free key (ADR-0023), the second source for traces read from
 //!   Alchemy: an archive node without traces (`eth/infura.rs`). Transactions from its own
 //!   transaction, receipt and block; internal transfers by balance arithmetic, native
-//!   histories by nonce and balance at the window's ends (both in `check.rs`, from
+//!   histories by nonce and balance at the window's ends (both in `check/`, from
 //!   [`FactSource::balance_at`] and [`FactSource::nonce_at`]); token histories by `eth_getLogs`
 //!   within the trace's block window. The key ends the request URL (the only way Infura takes
 //!   it) and is removed from every error message.
@@ -829,7 +829,7 @@ impl FactSource for EthRpc {
     ) -> Result<HistoryFacts> {
         match &self.endpoint {
             Endpoint::Alchemy { .. } => self.alchemy_history(address, token, span).await,
-            // Token histories from its logs; native ones by balance and nonce (`check.rs`).
+            // Token histories from its logs; native ones by balance and nonce (`check/balances.rs`).
             Endpoint::Infura { .. } if token.is_some() => {
                 self.log_history(address, token.unwrap_or_default(), span)
                     .await
@@ -906,7 +906,7 @@ mod tests {
     }
 
     /// Hand-made from the saved transfer above: its amount set to zero. The log is a transfer
-    /// of nothing, stated as such; the checker asks no history for it (`check.rs` compares
+    /// of nothing, stated as such; the checker asks no history for it (`check/` compares
     /// amounts above zero, as the app's reader keeps them).
     #[test]
     fn a_transfer_log_of_zero_is_a_move_of_zero() {

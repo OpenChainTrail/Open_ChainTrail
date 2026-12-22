@@ -168,14 +168,39 @@ try {
   check((await width("aside.side")) === 760, "the chosen width is back when there is room again");
   await page.keyboard.press("Enter");
 
-  // The bar under the details of what is selected (a trace opens with its largest lead selected).
+  // At the Advanced level the details stand in place of the list, never under or over a slit of
+  // it: one part of the panel scrolls, and "Back to results" gives the list back.
+  const side = page.locator("aside.side");
+  const scrollers = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll("aside.side, aside.side *")]
+        .filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.checkVisibility() && e.scrollHeight > e.clientHeight + 1)
+        .map((e) => e.className || e.tagName),
+    );
+  check((await side.locator(".details").count()) === 0 && (await side.locator(".side-scroll").isVisible()), "at Advanced a trace opens on the list of results");
+  await page.locator("li[data-lead]").first().click();
+  await side.locator(".details").waitFor();
+  check(!(await side.locator(".side-scroll").isVisible()), "a lead chosen there opens its details in place of the list");
+  check(await page.evaluate(() => document.activeElement?.matches(".details h2")), "the focus goes to the details' heading");
+  await page.evaluate(() => document.querySelectorAll("aside.side .details details").forEach((d) => (d.open = true)));
+  const parts = await scrollers();
+  check(parts.length === 1, `with everything in the details open, one part of the panel scrolls (${parts.join(", ")})`);
+  await side.getByRole("button", { name: "Back to results" }).click();
+  check((await side.locator(".details").count()) === 0 && (await side.locator(".side-scroll").isVisible()), "Back to results shows the list again");
+  check(await page.evaluate(() => document.activeElement?.matches('li[data-lead][aria-selected="true"]')), "with the focus on the lead it came from");
+  await page.keyboard.press("ArrowDown");
+  check(
+    (await side.locator(".details").count()) === 0 && (await page.evaluate(() => document.activeElement?.matches('li[data-lead][aria-selected="true"]'))),
+    "the arrow keys move through the leads without leaving the list",
+  );
+
+  // The bar under the details of what is selected: at the Standard level, where they share the panel.
+  await page.locator(".level-switch").click();
   const under = page.getByRole("separator", { name: "How much of the results panel the details take" });
-  await page.waitForSelector(".side-details .details");
-  check(await under.isVisible(), "the details of what is selected have a bar under them");
-  await page.locator(".side-details").getByRole("button", { name: "Close", exact: true }).click();
-  check(!(await under.isVisible()), "with nothing selected there is no bar");
+  check(!(await under.isVisible()), "with no details open there is no bar");
   await page.locator("li[data-lead]").first().click();
   await page.waitForSelector(".side-details .details");
+  check(await under.isVisible(), "the details of what is selected have a bar under them");
   // A lead chosen in the list leaves the list in sight (it is where the person is working); an end
   // chosen on the graph opens its details at the panel's full height, the list folded away, and the
   // control brings the list back, the choice being remembered.
@@ -197,6 +222,7 @@ try {
   check(detailsAfter < detailsBefore && (await stored())?.details === 20, `its keys give the details less of the panel (${Math.round(detailsBefore)} to ${Math.round(detailsAfter)} pixels)`);
   await page.keyboard.press("Enter");
   check((await stored())?.details === 66, "and Enter gives the default share back");
+  await page.locator(".level-switch").click();
 
   // Hidden and shown.
   // Not chosen yet: below 1100 px the panel starts folded, so the graph has the room (ADR-0082).
@@ -217,9 +243,11 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 });
   check(await page.locator("aside.side").isVisible(), "with room for both the panel is beside the graph");
   await settled();
+  const toggle = page.locator(".rail-toggle");
+  const hideBox = await toggle.boundingBox();
+  check(hideBox.width >= 24 && hideBox.height >= 24, `the button that hides the panel is 24 pixels or more each way (${hideBox.width} by ${hideBox.height})`);
   const canvasShown = await width(".canvas-wrap");
   await page.getByRole("button", { name: "Hide the results panel" }).click();
-  const toggle = page.locator(".rail-toggle");
   check(!(await page.locator("aside.side").isVisible()) && (await width(".canvas-wrap")) > canvasShown + 300, "the panel can be hidden: the graph takes the width");
   check((await toggle.getAttribute("aria-expanded")) === "false", "its button says it is hidden");
   check(/Show results \(details of what is selected; 4 leads\)/.test(await toggle.textContent()), "and names what is waiting in it");
@@ -237,6 +265,17 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 });
   await toggle.click();
   check((await page.locator("aside.side").isVisible()) && (await toggle.getAttribute("aria-expanded")) === "true", "and the panel comes back from its button");
+  // Loaded again at once, before the page has settled: what was chosen is kept all the same.
+  const wanted = await page.evaluate(async () => {
+    const row = document.querySelectorAll("li[data-lead]")[1];
+    row.click();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    setTimeout(() => window.location.reload(), 0);
+    return Number(row.dataset.lead);
+  });
+  await page.waitForEvent("load");
+  await page.waitForFunction(() => window.__chaintrailCy?.nodes().length > 0);
+  check((await page.evaluate(() => window.history.state?.ui?.lead)) === wanted, "what was chosen is kept when the page is loaded again at once");
 
   // ---- The shortcut sheet, and the graph's own keys --------------------------------------------
   const sheet = page.getByRole("dialog", { name: "Help", exact: true });
@@ -263,7 +302,7 @@ try {
   await page.mouse.click(4, 4);
   check((await sheet.count()) === 0 && (await page.getByRole("combobox").first().evaluate((e) => e === document.activeElement)), "a click beside it closes it, the focus back in the search box");
 
-  const said = () => page.locator(".canvas + .sr-only").textContent();
+  const said = () => page.locator(".canvas ~ .sr-only[aria-live]").textContent();
   await page.locator(".side-details").getByRole("button", { name: "Close", exact: true }).click();
   await page.locator(".canvas").focus();
   await settled();
@@ -368,7 +407,7 @@ try {
   // First with motion allowed, so that the checks below are known to see it.
   await page.goto(`${BASE}/?mock=1&debug=1&delay=2500${trace()}`);
   await page.waitForSelector(".progress .track", { timeout: 10000 });
-  // Audit A11Y-6: the box with the running counts and the clock is not a live region (it was
+  // The box with the running counts and the clock is not a live region (it was
   // read again every half second); the start is said once.
   check((await page.locator(".progress").getAttribute("role")) === null, "the running trace's box is not a live region");
   const heard = () => page.locator('main .sr-only[role="status"]').first().textContent();
@@ -441,7 +480,7 @@ try {
         .filter((n, i, all) => i > 0 && n > all[i - 1] + 1).length,
     }));
     check(shape.banners === 1 && shape.mains === 1 && shape.h1 === 1 && shape.skips === 0, `${to}: one banner, one main, one h1, no skipped heading level`);
-    // Each tab of the trace board too, the form folded as after a run (audit A11Y-17: the Route
+    // Each tab of the trace board too, the form folded as after a run (before: the Route
     // tab went from the page's h1 to an h3).
     if (to === trace())
       for (const name of await a11y.getByRole("tab").allTextContents()) {
@@ -457,7 +496,7 @@ try {
       }
   }
   // A transaction's tables have column headers for screen readers, and a label's caution is
-  // read with its tag (audit A11Y-17, A11Y-10); neither shows.
+  // read with its tag; neither shows.
   await a11y.goto(`${BASE}/?mock=1#/tx/fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264`);
   await a11y.locator("table.ledger").first().waitFor();
   check((await a11y.getByRole("columnheader").count()) === 4, "the transaction's inputs and outputs tables have column headers");
@@ -465,7 +504,7 @@ try {
     await a11y.locator("table.ledger thead").evaluateAll((els) => els.every((e) => e.getBoundingClientRect().height <= 1)),
     "and the headers take no room",
   );
-  // A failed save is shown whole in the top bar, wrapped, never cut (audit A11Y-17).
+  // A failed save is shown whole in the top bar, wrapped, never cut.
   const cut = await a11y.evaluate(() => {
     const el = document.createElement("span");
     el.className = "save-status save-failed";
@@ -476,7 +515,7 @@ try {
     return r;
   });
   check(!cut, "a failed save's message is shown whole");
-  // The caution opens in place from its tag, for the keyboard and touch too (audit A11Y-10, ADR-0055).
+  // The caution opens in place from its tag, for the keyboard and touch too (ADR-0055).
   const fold = a11y.locator("details.caution-fold").first();
   const caution = fold.locator("summary");
   check(((await caution.textContent()) ?? "").trim() === "Caution", "a label's caution tag shows the word Caution");
@@ -488,7 +527,7 @@ try {
     (await fold.locator(".label-caution").isVisible()) && ((await fold.locator(".label-caution").textContent()) ?? "").startsWith("Reported to Ransomwhere"),
     "Enter on the tag opens the caution in place",
   );
-  // A limit in error (audit A11Y-12): its folded section opens, the field is marked invalid,
+  // A limit in error: its folded section opens, the field is marked invalid,
   // described by the message, and takes the focus; on both trace forms.
   for (const [what, to] of [
     ["Bitcoin", `#/trace?txid=${TXID}&vout=1&dir=forward&hops=0&run=1`],
@@ -509,7 +548,7 @@ try {
   }
   await a11y.goto(`${BASE}/?mock=1#/labels`);
   // A fresh load: after a page change inside the app the focus is already in the page's
-  // content (audit A11Y-5), so the skip link is the first stop only on a page just opened.
+  // content, so the skip link is the first stop only on a page just opened.
   await a11y.reload();
   await a11y.locator("h1").first().waitFor({ state: "attached" });
   await a11y.keyboard.press("Tab");
@@ -619,7 +658,6 @@ try {
   }
 
   // ---- Low and narrow windows keep the answer and the actions in reach ---------------------------
-  // (an outside comparison, 2026-12-22)
   {
     const box = (pg, sel) => pg.locator(sel).first().evaluate((e) => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, height: r.height }; });
     for (const [w, h] of [[1280, 800], [1024, 768]]) {

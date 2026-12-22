@@ -228,7 +228,7 @@ export function AccuracyView({ row }: { row?: string }) {
         </section>
 
         <p className="small muted">
-          The full method and every case are in the ChainTrail source: docs/TRACING.md, "Measured error rates", and the
+          The full method and every case are in the ChainTrail source: docs/tracing/ERROR_RATES.md, and the
           data behind it in crates/ct-verify/tests/error_rates/. The numbers on this page are generated from the same
           tests, so they cannot drift from what was measured.
         </p>

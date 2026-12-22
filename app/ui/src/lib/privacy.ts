@@ -1,4 +1,4 @@
-// Who sees your lookups (independent review, suggestion 9): every host ChainTrail sends a request
+// Who sees your lookups: every host ChainTrail sends a request
 // to, per chain and per action, in one list. Settings prints it, each chain on the home page links
 // to it, and a test checks that PRIVACY.md and the README name the same hosts. A new host in the
 // code needs its line here, in the same change.
@@ -48,6 +48,12 @@ const SOURCIFY: HostUse[] = [
   { host: "api.4byte.sourcify.dev", what: "names of the methods transactions call" },
 ];
 
+/** THORChain's record of a payment into it (`ct_providers::thornode`, ADR-0104). */
+const SWAP_NODE: HostUse = {
+  host: "gateway.liquify.com",
+  what: "only when a forward trace pays into THORChain: the id of that payment, to read the network's own record of what it paid out for it. The transaction that paid it out is then asked of the host of the chain it is on (Bitcoin, Ethereum, Base or Tron, as listed for that chain)",
+};
+
 export const PRIVACY_ROWS: PrivacyRow[] = [
   {
     area: "bitcoin",
@@ -55,6 +61,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
     hosts: [
       { host: "mempool.space", what: "transactions, addresses and their histories" },
       { host: "blockstream.info", what: "the same, when mempool.space does not answer" },
+      SWAP_NODE,
     ],
   },
   {
@@ -87,6 +94,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
       },
       { host: "ethereum-rpc.publicnode.com", what: "the freeze lists asked again, when no Infura key is saved" },
       ...SOURCIFY,
+      SWAP_NODE,
     ],
   },
   {
@@ -125,6 +133,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
         key: "optional",
       },
       ...SOURCIFY,
+      SWAP_NODE,
     ],
   },
   {
@@ -152,6 +161,7 @@ export const PRIVACY_ROWS: PrivacyRow[] = [
       { host: "api.trongrid.io", what: "transactions, addresses and histories", key: "optional" },
       { host: "apilist.tronscanapi.com", what: "address details and block heights", key: "optional" },
       { host: "tron-rpc.publicnode.com", what: "an address page's USDT freeze list, asked again" },
+      SWAP_NODE,
     ],
   },
   {
@@ -229,7 +239,7 @@ export function privacyAnchor(area: PrivacyArea): string {
   return `privacy-${area}`;
 }
 
-/** The name of an area's "who sees" link: each chain's link names its chain (audit A11Y-17). */
+/** The name of an area's "who sees" link: each chain's link names its chain. */
 export function whoSeesName(area: PrivacyArea): string {
   return `Who sees these lookups: ${AREA_NAMES[area]}`;
 }

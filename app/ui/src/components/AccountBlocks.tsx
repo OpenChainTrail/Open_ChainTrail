@@ -12,6 +12,7 @@ import { formatShare, formatUnits, formatUtc } from "../lib/format";
 import { freezeSummaryLines } from "../lib/freezes";
 import { labelLookupRequest } from "../lib/labelLookup";
 import { categoryName, describeClaim } from "../lib/meaning";
+import { leadCategory } from "../lib/leadNames";
 import { suggestedOwner } from "../lib/story";
 import { type MAsset, type MLead, type MNode, type Trace, RULE_NAMES, assetKey, isAllocated, txHref } from "../lib/model";
 import { Amount, Id } from "./bits";
@@ -98,7 +99,7 @@ export function AccountRequestBlock({ trace: t, node, lead }: { trace: Trace; no
     "ChainTrail trace summary. This is a lead, not proof: check it before acting on it.",
     `Generated: ${formatUtc(Date.now() / 1000)}`,
     `Trace: ${forward ? "forward" : "backward"} on ${t.chain} from ${t.seed} (${amountText(t.seedAsset, t.seedAmount)}); allocation rule ${RULE_NAMES[t.rule]}`,
-    `Lead: ${lead.title}${lead.category ? ` (${categoryName(lead.category)})` : ""}`,
+    `Lead: ${lead.title}${lead.category ? ` (${leadCategory(lead)})` : ""}`,
     ...(unknownOwner && !contract ? [suggested ?? "Owner: unknown (service detected by behaviour, not named): identify it before sending a request"] : []),
     ...(sanctioned
       ? [

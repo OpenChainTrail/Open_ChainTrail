@@ -1,4 +1,4 @@
-// "What you can do now" (review gaps, stage 4): for each kind of end a trace can reach, a few
+// "What you can do now": for each kind of end a trace can reach, a few
 // plain sentences for a victim on what to do next, and the details to give. Written from the
 // lead's own claim: a label is called a label, a behaviour-found service "likely", and nothing
 // here says more than the lead does. The Story view and the lead details both show it.
@@ -199,10 +199,13 @@ export function busyWalletNote(l: MLead, forward = true): string | null {
     : "The address the funds came from looks like a busy service wallet: it pays very many people, so whose account sent them is only in the service's own records.";
 }
 
+/** The step that says so; left out once the look has been made (`components/NextSteps.tsx`). */
+export const LOOK_STEP = "You can also look one step past the sweep: a short new trace of where this deposit address was swept, which may reach an address labelled as an exchange.";
+
 /** Whether a lead offers "Look one step past the sweep": a forward trace stopped at an unnamed
  * deposit address or at a sweep of deposits (ADR-0077). Never at a busy wallet: the next payment
  * of a hot wallet is the service's own, so following it would name whoever the service paid
- * (an outside review saw a swap service's later payment to Bittrex reported as these funds
+ * (a swap service's later payment to Bittrex was once reported as these funds
  * reaching Bittrex, with a request to hold them). */
 export function offersLookPast(t: Trace, l: MLead): boolean {
   // Unnamed only: a lead already tied to a labelled exchange has its name.
@@ -322,7 +325,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
   const forward = t.direction === "forward";
   const name = l.title;
   const steps: string[] = [];
-  // Not every trace is about a theft (a sanction, a ransom, a seizure): said for the reader whose it is (review 5).
+  // Not every trace is about a theft (a sanction, a ransom, a seizure): said for the reader whose it is.
   const reportIt = "If these funds were stolen or taken in a scam, report the theft and include a report of this trace (the Export menu above the trace, then PDF) with the details below.";
   const beyond = pastServiceSteps(t, l, kind, past, reportIt);
   if (beyond) {
@@ -380,7 +383,7 @@ export function nextSteps(t: Trace, l: MLead, past: PastService = null): NextSte
         "It may still be possible to find out which service this is: commercial analytics firms hold names that free sources do not, and the service's own records say whose account was credited.",
       );
       if (!past && offersLookPast(t, l))
-        steps.push("You can also look one step past the sweep: a short new trace of where this deposit address was swept, which may reach an address labelled as an exchange.");
+        steps.push(LOOK_STEP);
       break;
     case "mixer":
       steps.push(

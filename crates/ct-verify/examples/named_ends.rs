@@ -11,6 +11,11 @@
 //! measures how often a name is given, not whether it is right: a label's own source says what it
 //! rests on. A measurement for comparing two builds, not an error rate (ADR-0035 B).
 //!
+//! The last three columns also count an end **named from the same wallet**: a service's own
+//! transaction (a sweep, a batch payout) that the engine names from a label on another address
+//! of the wallet that made it (`label.same_wallet`, "Likely <name>: …"). The columns before
+//! them leave such an end out, as they always did (ADR-0105).
+//!
 //! Traces are split in two halves by their number. Only the odd half is listed trace by trace;
 //! the even half prints totals alone, so work guided by the list can be checked on the other.
 //!
@@ -30,6 +35,7 @@ use short::Trace;
 #[derive(Clone, Copy, PartialEq)]
 enum End {
     Named,
+    SameWallet,
     Unnamed,
     Other,
 }
@@ -44,6 +50,10 @@ fn end(kind: &LeadKind, category: Option<EntityCategory>, claim: &Claim, title: 
     match claim {
         Claim::Attribution { .. } => End::Named,
         Claim::Inference { .. } if title.contains("deposit address") => End::Named,
+        // A service found by its transaction's shape and named from a label on the same
+        // wallet (TRACING.md §2, "Likely <name>: …"): counted apart, so the first columns
+        // mean what they always did.
+        Claim::Inference { heuristic, .. } if heuristic == "label.same_wallet" => End::SameWallet,
         // A mixer seen by its transactions' shape: no name, and no service to ask.
         _ => End::Other,
     }
@@ -145,6 +155,10 @@ struct Tally {
     /// Traces with a service end, and those whose largest one is named.
     with_service: u128,
     largest_named: u128,
+    /// The same two with ends named from the same wallet counted, and those ends' shares.
+    with_service_wide: u128,
+    largest_named_wide: u128,
+    same_wallet: u128,
 }
 
 fn percent(sum: u128, traces: u128) -> String {
@@ -158,9 +172,9 @@ async fn main() {
     let labels = LabelIndex::with_builtin().expect("the built-in labels");
     println!("Labels: {}\n", labels.digest());
     println!(
-        "| Set | Half | Traces | Left out | Reached a service | Largest one named | Amount at a named service | At an unnamed one |"
+        "| Set | Half | Traces | Left out | Reached a service | Largest one named | Amount at a named service | At an unnamed one | Reached a service, same-wallet names counted | Largest one named so | Amount named from the same wallet |"
     );
-    println!("|---|---|---|---|---|---|---|---|");
+    println!("|---|---|---|---|---|---|---|---|---|---|---|");
     let mut lines = Vec::new();
     for chain in ["bitcoin", "ethereum", "tron"] {
         let m = short::load_manifest(chain).expect("the set's manifest");
@@ -192,14 +206,24 @@ async fn main() {
             );
             tally.named += named;
             tally.unnamed += unnamed;
+            tally.same_wallet += share(sum(End::SameWallet), r.seed);
             let largest = r
+                .ends
+                .iter()
+                .filter(|x| x.0 != End::Other && x.0 != End::SameWallet)
+                .max_by_key(|x| x.1);
+            if let Some((kind, _, _, _)) = largest {
+                tally.with_service += 1;
+                tally.largest_named += u128::from(*kind == End::Named);
+            }
+            let widest = r
                 .ends
                 .iter()
                 .filter(|x| x.0 != End::Other)
                 .max_by_key(|x| x.1);
-            if let Some((kind, amount, title, at)) = largest {
-                tally.with_service += 1;
-                tally.largest_named += u128::from(*kind == End::Named);
+            if let Some((kind, amount, title, at)) = widest {
+                tally.with_service_wide += 1;
+                tally.largest_named_wide += u128::from(*kind != End::Unnamed);
                 if odd {
                     lines.push(format!(
                         "{chain} {}: {} {title}{at}",
@@ -211,18 +235,23 @@ async fn main() {
         }
         for (name, t) in ["odd", "even"].iter().zip(&halves) {
             println!(
-                "| {chain} | {name} | {} | {} | {} | {} | {} | {} |",
+                "| {chain} | {name} | {} | {} | {} | {} | {} | {} | {} | {} | {} |",
                 t.traces,
                 t.left_out,
                 t.with_service,
                 t.largest_named,
                 percent(t.named, t.traces),
                 percent(t.unnamed, t.traces),
+                t.with_service_wide,
+                t.largest_named_wide,
+                percent(t.same_wallet, t.traces),
             );
         }
     }
     if list {
-        println!("\nLargest service end of each trace of the odd half:");
+        println!(
+            "\nLargest service end of each trace of the odd half (same-wallet names counted):"
+        );
         for l in lines {
             println!("{l}");
         }
