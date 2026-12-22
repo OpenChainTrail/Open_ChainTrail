@@ -18,6 +18,7 @@ pub mod http;
 pub mod network;
 pub mod requests;
 pub mod sourcify;
+pub mod thornode;
 pub mod trongrid;
 pub mod tronscan;
 mod window;
@@ -64,6 +65,7 @@ pub use requests::{
     RequestRecord, sha256_hex, with_request_log,
 };
 pub use sourcify::{SIGNATURES_HOST, SOURCIFY_HOST, Sourcify};
+pub use thornode::{THORNODE_HOST, ThorNode};
 pub use trongrid::TronGrid;
 pub use tronscan::Tronscan;
 
