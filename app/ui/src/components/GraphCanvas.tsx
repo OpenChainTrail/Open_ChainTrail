@@ -263,7 +263,7 @@ function namedPoints(cy: Core): Named[] {
       lines.set(n.id(), text);
       const p = n.renderedPosition();
       const size = (ls: string[]) => ({ w: Math.min(NAMED_WIDEST, Math.ceil(Math.max(...ls.map((l) => ctx.measureText(l).width)))) + 8, h: ls.length * NAMED_LINE + 2 });
-      return { id: n.id(), x: p.x, y: p.y, r: n.renderedOuterHeight() / 2, ...(n.hasClass("seed") ? { start: true } : {}), ...size(text), ...(text.length > whole ? { less: size(text.slice(0, whole)) } : {}) };
+      return { id: n.id(), x: p.x, y: p.y, r: n.renderedOuterHeight() / 2, ...(n.hasClass("seed") ? { start: true } : rank(n) >= 5 ? { plain: true } : {}), ...size(text), ...(text.length > whole ? { less: size(text.slice(0, whole)) } : {}) };
     });
     return placeCaptions(items, points, { width: w, height: h }, [legendBox(h)]).map((p) => {
       const text = lines.get(p.id)!;
@@ -276,7 +276,9 @@ function namedPoints(cy: Core): Named[] {
   if (shown(usual) === 2 * ranked.length) return usual;
   // A name or an amount with no place: narrower captions, where they leave more in the picture.
   const narrow = place(true);
-  return narrow.length > usual.length || (narrow.length === usual.length && shown(narrow) > shown(usual)) ? narrow : usual;
+  // A name more is not worth two amounts less.
+  const more = shown(narrow) - shown(usual);
+  return more > 0 || (more === 0 && narrow.length > usual.length) ? narrow : usual;
 }
 /** Their size on screen (the styles' `--text-xs`), the height of a line and the widest one. */
 const NAMED_PX = 13;
