@@ -1,0 +1,53 @@
+// "Verify facts" on the page of its trace (ADR-0093): how long it takes, said before it starts,
+// and while it runs one line with a bar, a Stop, and why it takes that long behind a fold. The
+// only place on the page that says it; the strip at the bottom keeps its own short entry.
+
+import type { Ref } from "react";
+import type { Chain } from "../api/types";
+import type { FactCheck } from "../lib/factCheck";
+import { beforeCheck, verifyProgressText, whyThisLong } from "../lib/verification";
+
+/** Before a check starts: how long it takes, and the check of the answer's facts beside it. */
+export function BeforeCheck({ check }: { check: FactCheck }) {
+  if (!check.target || !check.plan || check.verification || check.verifying) return null;
+  const { all, answer } = beforeCheck(check.plan);
+  return (
+    <p className="small check-time">
+      {all}
+      {answer && (
+        <>
+          {" "}
+          <button type="button" className="linklike small" onClick={check.startQuick}>
+            Check only the facts behind the answer
+          </button>{" "}
+          ({answer}).
+        </>
+      )}
+    </p>
+  );
+}
+
+/** While a check runs. */
+export function CheckProgress({ check, chain, ref }: { check: FactCheck; chain: Chain; ref?: Ref<HTMLDivElement> }) {
+  const v = check.verifying;
+  if (!v) return null;
+  const p = v.progress;
+  return (
+    <div className="verify-progress small" ref={ref}>
+      <div className="verify-line">
+        <span>
+          {v.answerOnly ? "Facts behind the answer" : "Every fact"}: {p ? verifyProgressText(p) : "starting"}
+          {v.left ? `; ${v.left}` : ""}
+        </span>
+        <button type="button" className="btn small" onClick={v.stop}>
+          Stop
+        </button>
+      </div>
+      <progress max={100} value={p?.percent ?? undefined} aria-label="How much of the check is done" />
+      <details className="fold">
+        <summary>Why does it take this long?</summary>
+        <p>{whyThisLong(chain)}</p>
+      </details>
+    </div>
+  );
+}

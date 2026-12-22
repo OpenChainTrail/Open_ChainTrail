@@ -2,7 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { AccountTraceView, TraceView } from "../api/types";
 import { CONFIDENCE_NAMES, categoryName } from "../lib/meaning";
-import { allocationTag, isAllocated, leadKind, leadName, toTrace } from "../lib/model";
+import { isAllocated, leadName, toTrace } from "../lib/model";
+import { barCount, kindWords, shareTag } from "../lib/panelWords";
 import { basisWord } from "../lib/spoken";
 import { storyAnswer } from "../lib/story";
 import { LeadsPanel } from "./LeadsPanel";
@@ -40,11 +41,11 @@ describe("a lead's row is named by its own words (review 5, m5; audit A11Y-1)", 
       const lead = t.leads[index]!;
       const said = text(row.slice(0, row.indexOf("</li>")));
       expect(said).toContain(leadName(lead, false));
-      expect(said).toContain(leadKind(t, lead));
+      expect(said).toContain(kindWords(t, lead, false));
       expect(said).toContain(`${CONFIDENCE_NAMES[lead.confidence]} confidence`);
       expect(said).toContain(basisWord(lead.claim));
       if (lead.category) expect(said).toContain(categoryName(lead.category));
-      if (isAllocated(t, lead)) expect(said).toContain(allocationTag(t));
+      if (isAllocated(t, lead)) expect(said).toContain(shareTag(t, false));
       expect(said).toMatch(/%/);
     }
   });
@@ -57,7 +58,7 @@ describe("the results panel's summary groups are the Story's bars", () => {
     const t = toTrace(v);
     const said = text(renderToStaticMarkup(<LeadsPanel trace={t} selectedLead={null} onSelectLead={() => {}} />));
     const a = storyAnswer(t);
-    for (const o of a.outcomes) expect(said).toContain(`${o.label} · ${o.leads.length} lead${o.leads.length === 1 ? "" : "s"}`);
+    for (const o of a.outcomes) expect(said).toContain(`${o.label} · ${barCount(t, o.leads, false)}`);
     // Never "No end reached" beside a stop at a labelled address the Story names.
     if (a.outcomes.some((o) => o.named)) expect(said).not.toContain("No end reached");
   });

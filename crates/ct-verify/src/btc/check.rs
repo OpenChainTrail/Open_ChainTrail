@@ -18,10 +18,13 @@ use ct_core::{BlockRef, OutputSpend, ScriptType, UtxoTx};
 use ct_trace::testing::Recording;
 
 use super::header::{self, Header};
+use super::plan::{self, Fact, Planned};
 use super::raw::{self, RawTx};
 use super::script::{self, Kind};
 use super::source::{ProofSource, Spend};
-use crate::report::{Finding, Progress, Severity, Tally, Verification};
+use crate::answer::AnswerFacts;
+use crate::report::{CheckScope, Finding, Progress, Severity, Tally, Verification};
+use crate::second_try::{self, Failures};
 use ct_trace::CheckStep;
 
 /// A spend in a block this close before the tip the trace began at may be in an answer the app
@@ -89,12 +92,74 @@ enum Outcome {
     Unchecked(String),
 }
 
+/// How far a check is, told as each request is answered: a fact's work is known before it is
+/// checked (`plan.rs`), and moves request by request within it, never past it.
+struct Meter<'p> {
+    tell: &'p mut (dyn FnMut(Progress) + Send),
+    done: usize,
+    total: usize,
+    step: CheckStep,
+    work_done: u64,
+    work_total: u64,
+    /// The work done once the fact checked now is done.
+    until: u64,
+}
+
+impl Meter<'_> {
+    fn report(&mut self) {
+        (self.tell)(Progress {
+            done: self.done,
+            total: self.total,
+            step: self.step,
+            work_done: self.work_done,
+            work_total: self.work_total,
+        });
+    }
+
+    fn begin(&mut self, fact: &Planned<'_>) {
+        self.step = fact.fact.step();
+        self.until = self.work_done + fact.work;
+    }
+
+    /// A request was answered. One the plan did not foresee (a second source asked where the
+    /// first failed) moves nothing.
+    fn answered(&mut self) {
+        if self.work_done < self.until {
+            self.work_done += 1;
+            self.report();
+        }
+    }
+
+    /// A page was read of a list whose length only reading it tells: one past the plan is more
+    /// work, done.
+    fn page_read(&mut self) {
+        if self.work_done >= self.until {
+            self.work_total += 1;
+            self.until += 1;
+        }
+        self.answered();
+    }
+
+    /// The fact is done, whatever it took; `counted` where its outcome stands.
+    fn end(&mut self, counted: bool) {
+        self.work_done = self.until;
+        self.done += usize::from(counted);
+        self.report();
+    }
+}
+
+/// The sources' block at a height, or why there is none and whether a source may still name it
+/// later (it refused for the moment, or gave no answer).
+type AtHeight = Result<String, (String, bool)>;
+
 struct Verifier<'a> {
     sources: &'a [&'a dyn ProofSource],
+    failures: &'a Failures,
     raw: HashMap<String, Arc<RawTx>>,
     headers: HashMap<String, Header>,
-    at_height: HashMap<u64, Result<String, String>>,
+    at_height: HashMap<u64, AtHeight>,
     findings: Vec<Finding>,
+    meter: Meter<'a>,
 }
 
 impl Verifier<'_> {
@@ -113,7 +178,9 @@ impl Verifier<'_> {
         }
         let mut why = Vec::new();
         for s in self.sources {
-            match s.raw_tx(txid).await {
+            let answer = s.raw_tx(txid).await;
+            self.meter.answered();
+            match answer {
                 Ok(bytes) => match raw::parse(&bytes) {
                     Ok(t) if t.txid == txid => {
                         let t = Arc::new(t);
@@ -140,7 +207,9 @@ impl Verifier<'_> {
         }
         let mut why = Vec::new();
         for s in self.sources {
-            match s.block_header(hash).await {
+            let answer = s.block_header(hash).await;
+            self.meter.answered();
+            match answer {
                 Ok(bytes) => match header::parse(&bytes) {
                     Ok(h) if h.hash == hash => {
                         self.headers.insert(hash.to_string(), h.clone());
@@ -158,15 +227,22 @@ impl Verifier<'_> {
     /// The block at `height` that every source names.
     async fn block_at(&mut self, height: u64) -> Result<String, String> {
         if let Some(r) = self.at_height.get(&height) {
-            return r.clone();
+            return r.clone().map_err(|(why, passing)| {
+                if passing {
+                    self.failures.add();
+                }
+                why
+            });
         }
         let mut answers: Vec<(String, String)> = Vec::new();
-        let mut result = Ok(String::new());
+        let mut result: AtHeight = Ok(String::new());
         for s in self.sources {
-            match s.block_hash_at(height).await {
+            let answer = s.block_hash_at(height).await;
+            self.meter.answered();
+            match answer {
                 Ok(h) => answers.push((s.name().to_string(), h)),
                 Err(e) => {
-                    result = Err(format!("block at height {height}: {e}"));
+                    result = Err((format!("block at height {height}: {e}"), e.is_transient()));
                     break;
                 }
             }
@@ -175,18 +251,21 @@ impl Verifier<'_> {
             result = if answers.windows(2).all(|w| w[0].1 == w[1].1) && !answers.is_empty() {
                 Ok(answers[0].1.clone())
             } else {
-                Err(format!(
-                    "the sources name different blocks at height {height}: {}",
-                    answers
-                        .iter()
-                        .map(|(n, h)| format!("{n} {h}"))
-                        .collect::<Vec<_>>()
-                        .join(", ")
+                Err((
+                    format!(
+                        "the sources name different blocks at height {height}: {}",
+                        answers
+                            .iter()
+                            .map(|(n, h)| format!("{n} {h}"))
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    ),
+                    false,
                 ))
             };
         }
         self.at_height.insert(height, result.clone());
-        result
+        result.map_err(|(why, _)| why)
     }
 
     /// Prove that `txid` is in block `b` of the best chain.
@@ -204,7 +283,9 @@ impl Verifier<'_> {
         let mut why = Vec::new();
         let mut proved = false;
         for s in self.sources {
-            match s.merkle_proof(txid).await {
+            let answer = s.merkle_proof(txid).await;
+            self.meter.answered();
+            match answer {
                 Ok(p) if p.block_height != b.height => why.push(format!(
                     "{}'s Merkle proof is for height {}",
                     s.name(),
@@ -637,6 +718,24 @@ fn record(tally: &mut Tally, v: &mut Verifier<'_>, subject: String, outcome: Out
     }
 }
 
+/// The tally a fact's outcomes are counted in.
+fn tally_of<'v>(out: &'v mut Verification, fact: &Fact<'_>) -> &'v mut Tally {
+    match fact {
+        Fact::Tx { .. } | Fact::PageTx { .. } => &mut out.transactions,
+        Fact::Spends { .. } => &mut out.spends,
+        Fact::Counts { .. } => &mut out.addresses,
+        Fact::Page { .. } => &mut out.histories,
+    }
+}
+
+/// A fact left unverified while a source refused for the moment, with what the first try found:
+/// that stands where there is no second one.
+struct Held<'r> {
+    planned: Planned<'r>,
+    outcomes: Vec<(String, Outcome)>,
+    notes: Vec<Finding>,
+}
+
 /// Check everything a recorded trace read: its transactions, the spends it followed or saw
 /// unspent, and the address counts its service checks used. `trace_tip` is the chain tip
 /// the trace recorded. Every source is asked where agreement is the check, so give at least
@@ -662,14 +761,26 @@ pub async fn verify_recording_stoppable(
     progress: &mut (dyn FnMut(Progress) + Send),
     stop: &AtomicBool,
 ) -> Verification {
-    let mut v = Verifier {
-        sources,
-        raw: HashMap::new(),
-        headers: HashMap::new(),
-        at_height: HashMap::new(),
-        findings: Vec::new(),
-    };
-    let total = rec.txs.len() + rec.outspends.len() + rec.summaries.len() + rec.histories.len();
+    verify_recording_with(rec, trace_tip, sources, verified_at, progress, stop, None).await
+}
+
+/// [`verify_recording_stoppable`], of every fact (`answer` `None`) or only of those the answer
+/// rests on (ADR-0093: its transactions, where their outputs went, and its addresses' counts,
+/// checked as the full check checks them; no address history, and the result says so).
+pub async fn verify_recording_with(
+    rec: &Recording,
+    trace_tip: Option<u64>,
+    sources: &[&dyn ProofSource],
+    verified_at: u64,
+    progress: &mut (dyn FnMut(Progress) + Send),
+    stop: &AtomicBool,
+    answer: Option<&AnswerFacts>,
+) -> Verification {
+    let failures = Failures::default();
+    let watched = second_try::watch(sources, &failures);
+    let sources: Vec<&dyn ProofSource> = watched.iter().map(|s| s as &dyn ProofSource).collect();
+    let facts = plan::facts(rec, answer, sources.len());
+    let total = facts.iter().filter(|p| p.fact.counts()).count();
     // The highest block the recording read: the trace's tip was at least this.
     let floor = rec
         .txs
@@ -687,17 +798,26 @@ pub async fn verify_recording_stoppable(
         start: rec.start_height,
         floor,
     };
-    let mut done = 0;
+    let mut v = Verifier {
+        sources: &sources,
+        failures: &failures,
+        raw: HashMap::new(),
+        headers: HashMap::new(),
+        at_height: HashMap::new(),
+        findings: Vec::new(),
+        meter: Meter {
+            tell: progress,
+            done: 0,
+            total,
+            step: CheckStep::Transactions,
+            work_done: 0,
+            work_total: facts.iter().map(|p| p.work).sum(),
+            until: 0,
+        },
+    };
     // Said before the first request: how many facts there are to check, so a page can
     // count up from the start (review 5: a check that took 85 s showed no count at first).
-    progress(Progress {
-        done,
-        total,
-        step: CheckStep::Transactions,
-        // Each fact costs about the same here: a proof and a block header.
-        work_done: done as u64,
-        work_total: total as u64,
-    });
+    v.meter.report();
     let mut out = Verification {
         chain: ct_core::Chain::Bitcoin,
         sources: sources.iter().map(|s| s.name().to_string()).collect(),
@@ -712,105 +832,55 @@ pub async fn verify_recording_stoppable(
         notes: Vec::new(),
         requests: None,
         remade: None,
-        scope: Default::default(),
+        scope: if answer.is_some() {
+            CheckScope::Answer
+        } else {
+            CheckScope::All
+        },
     };
+    out.gaps
+        .extend(answer.and_then(|a| a.not_kept(rec.txs.keys())));
 
     // The trace's tip cannot be past the chain's.
     if let Some(tip) = trace_tip {
         v.compare_tip(tip, &mut out.gaps).await;
     }
 
-    let mut stopped = false;
-    for (txid, t) in &rec.txs {
-        if stop.load(Ordering::Relaxed) {
-            stopped = true;
+    let stopped = || stop.load(Ordering::Relaxed);
+    let mut cut = false;
+    let mut held: Vec<Held<'_>> = Vec::new();
+    for planned in facts {
+        if stopped() {
+            cut = true;
             break;
         }
-        let o = if *txid != t.txid {
-            Outcome::Wrong(format!(
-                "recorded under {txid} but its data is for {}",
-                t.txid
-            ))
-        } else {
-            v.check_tx(t, tips).await
-        };
-        record(&mut out.transactions, &mut v, txid.clone(), o);
-        done += 1;
-        progress(Progress {
-            done,
-            total,
-            step: CheckStep::Transactions,
-            // Each fact costs about the same here: a proof and a block header.
-            work_done: done as u64,
-            work_total: total as u64,
-        });
+        let fact = planned.fact;
+        v.meter.begin(&planned);
+        let (failed, noted) = (failures.count(), v.findings.len());
+        let outcomes = v.check(&fact, &rec.txs, tips).await;
+        if passing(&outcomes) && failures.count() > failed {
+            let notes = v.findings.split_off(noted);
+            v.meter.end(false);
+            held.push(Held {
+                planned,
+                outcomes,
+                notes,
+            });
+            continue;
+        }
+        for (subject, o) in outcomes {
+            record(tally_of(&mut out, &fact), &mut v, subject, o);
+        }
+        v.meter.end(fact.counts());
+    }
+    if !held.is_empty() {
+        cut |= v.second_try(held, &rec.txs, tips, &mut out, stop).await;
     }
 
-    for (txid, claimed) in &rec.outspends {
-        if stopped || stop.load(Ordering::Relaxed) {
-            stopped = true;
-            break;
-        }
-        v.check_outspends(&mut out.spends, txid, claimed, &rec.txs, tips)
-            .await;
-        done += 1;
-        progress(Progress {
-            done,
-            total,
-            step: CheckStep::Spends,
-            // Each fact costs about the same here: a proof and a block header.
-            work_done: done as u64,
-            work_total: total as u64,
-        });
-    }
-
-    for (address, s) in &rec.summaries {
-        if stopped || stop.load(Ordering::Relaxed) {
-            stopped = true;
-            break;
-        }
-        let outcome = counts_outcome(sources, address, s).await;
-        record(&mut out.addresses, &mut v, address.clone(), outcome);
-        done += 1;
-        progress(Progress {
-            done,
-            total,
-            step: CheckStep::Addresses,
-            // Each fact costs about the same here: a proof and a block header.
-            work_done: done as u64,
-            work_total: total as u64,
-        });
-    }
-
-    // History pages (the deposit-forwarding rule, TRACING.md §3.3a): each transaction on a
-    // page proved like any other, and the page complete: every source lists the same
-    // transactions of the address between the page's oldest and newest blocks.
-    for (address, page) in &rec.histories {
-        if stopped || stop.load(Ordering::Relaxed) {
-            stopped = true;
-            break;
-        }
-        v.check_page_txs(&mut out.transactions, address, page, &rec.txs, tips)
-            .await;
-        let (outcome, later) = page_complete(sources, address, page, tips).await;
-        if let Some(later) = later {
-            v.note(Severity::Note, address.clone(), later);
-        }
-        record(&mut out.histories, &mut v, address.clone(), outcome);
-        done += 1;
-        progress(Progress {
-            done,
-            total,
-            step: CheckStep::Histories,
-            // Each fact costs about the same here: a proof and a block header.
-            work_done: done as u64,
-            work_total: total as u64,
-        });
-    }
-
+    let done = v.meter.done;
     out.findings = v.findings;
     out.findings.sort_by_key(|f| f.severity);
-    if stopped {
+    if cut {
         out.gaps.push(format!(
             "stopped by the user after {done} of {total} transactions, spend lists and addresses"
         ));
@@ -818,7 +888,102 @@ pub async fn verify_recording_stoppable(
     out
 }
 
+/// Whether nothing was found wrong and something was left unverified: a second try may settle it.
+fn passing(outcomes: &[(String, Outcome)]) -> bool {
+    let any = |f: fn(&Outcome) -> bool| outcomes.iter().any(|(_, o)| f(o));
+    any(|o| matches!(o, Outcome::Unchecked(_))) && !any(|o| matches!(o, Outcome::Wrong(_)))
+}
+
 impl Verifier<'_> {
+    /// One fact's outcomes, by the subject each is about.
+    async fn check(
+        &mut self,
+        fact: &Fact<'_>,
+        recorded: &BTreeMap<String, UtxoTx>,
+        tips: Tips,
+    ) -> Vec<(String, Outcome)> {
+        match *fact {
+            Fact::Tx { under, tx } => {
+                let o = if under != tx.txid {
+                    Outcome::Wrong(format!(
+                        "recorded under {under} but its data is for {}",
+                        tx.txid
+                    ))
+                } else {
+                    self.check_tx(tx, tips).await
+                };
+                vec![(under.to_string(), o)]
+            }
+            Fact::Spends { txid, claimed } => {
+                self.check_outspends(txid, claimed, recorded, tips).await
+            }
+            Fact::Counts { address, summary } => {
+                let o = counts_outcome(self.sources, address, summary).await;
+                vec![(address.to_string(), o)]
+            }
+            // History pages (the deposit-forwarding rule, TRACING.md §3.3a): each transaction
+            // on a page proved like any other, and the page complete: every source lists the
+            // same transactions of the address between the page's oldest and newest blocks.
+            Fact::PageTx { address, tx } => {
+                vec![(tx.txid.clone(), self.check_page_tx(address, tx, tips).await)]
+            }
+            Fact::Page { address, page } => {
+                let meter = &mut self.meter;
+                let (o, later) =
+                    page_complete(self.sources, address, page, tips, &mut || meter.page_read())
+                        .await;
+                if let Some(later) = later {
+                    self.note(Severity::Note, address, later);
+                }
+                vec![(address.to_string(), o)]
+            }
+        }
+    }
+
+    /// The facts held back, asked once more after a pause (ADR-0093): what each finds now is
+    /// its outcome, whatever it is. Those not asked again (stopped, or the source still fails)
+    /// keep what the first try found. Whether the check was stopped.
+    async fn second_try(
+        &mut self,
+        held: Vec<Held<'_>>,
+        recorded: &BTreeMap<String, UtxoTx>,
+        tips: Tips,
+        out: &mut Verification,
+        stop: &AtomicBool,
+    ) -> bool {
+        self.meter.step = CheckStep::SecondTry;
+        self.meter.work_total += held.iter().map(|h| h.planned.work).sum::<u64>();
+        self.meter.report();
+        second_try::pause(stop).await;
+        self.at_height.retain(|_, r| r.is_ok());
+        let mut cut = false;
+        let mut failed_in_a_row = 0;
+        for h in held {
+            let fact = h.planned.fact;
+            cut |= stop.load(Ordering::Relaxed);
+            self.meter.begin(&h.planned);
+            self.meter.step = CheckStep::SecondTry;
+            let outcomes = if cut || failed_in_a_row >= second_try::GIVE_UP_AFTER {
+                self.findings.extend(h.notes);
+                h.outcomes
+            } else {
+                let failed = self.failures.count();
+                let outcomes = self.check(&fact, recorded, tips).await;
+                if passing(&outcomes) && self.failures.count() > failed {
+                    failed_in_a_row += 1;
+                } else {
+                    failed_in_a_row = 0;
+                }
+                outcomes
+            };
+            for (subject, o) in outcomes {
+                record(tally_of(out, &fact), self, subject, o);
+            }
+            self.meter.end(fact.counts());
+        }
+        cut
+    }
+
     /// The trace's tip cannot be past the chain's: wrong only on every source's word (one
     /// host down and the other a block behind contradicts nothing).
     async fn compare_tip(&mut self, tip: u64, gaps: &mut Vec<String>) {
@@ -847,19 +1012,20 @@ impl Verifier<'_> {
     }
 
     /// Where each output of `txid` went, as the trace recorded it, against every source's
-    /// list of its spends: one outcome per output, recorded in `tally`.
+    /// list of its spends: one outcome per output.
     async fn check_outspends(
         &mut self,
-        tally: &mut Tally,
         txid: &str,
         claimed: &[OutputSpend],
         recorded: &BTreeMap<String, UtxoTx>,
         tips: Tips,
-    ) {
+    ) -> Vec<(String, Outcome)> {
         let mut now: Vec<Vec<Spend>> = Vec::new();
         let mut failed = None;
         for s in self.sources {
-            match s.outspends(txid).await {
+            let answer = s.outspends(txid).await;
+            self.meter.answered();
+            match answer {
                 Ok(x) if x.len() == claimed.len() => now.push(x),
                 Ok(x) => {
                     failed = Some(format!(
@@ -872,6 +1038,7 @@ impl Verifier<'_> {
                 Err(e) => failed = Some(e.to_string()),
             }
         }
+        let mut out = Vec::with_capacity(claimed.len());
         for (vout, c) in claimed.iter().enumerate() {
             let subject = format!("{txid}:{vout}");
             let outcome = if let Some(e) = &failed {
@@ -894,36 +1061,26 @@ impl Verifier<'_> {
                     Outcome::Unchecked("spend status: no source to ask".into())
                 }
             };
-            record(tally, self, subject, outcome);
+            out.push((subject, outcome));
         }
+        out
     }
 
-    /// The transactions on an address's history page that the trace did not read otherwise:
-    /// each must involve the address, and is proved like any other.
-    async fn check_page_txs(
-        &mut self,
-        tally: &mut Tally,
-        address: &str,
-        page: &[UtxoTx],
-        recorded: &BTreeMap<String, UtxoTx>,
-        tips: Tips,
-    ) {
-        for t in page.iter().filter(|t| !recorded.contains_key(&t.txid)) {
-            let touches = t
-                .inputs
-                .iter()
-                .map(|i| &i.address)
-                .chain(t.outputs.iter().map(|o| &o.address))
-                .any(|a| a.as_ref().is_some_and(|a| a.as_str() == address));
-            let o = if !touches {
-                Outcome::Wrong(format!(
-                    "on {address}'s history page but does not involve it"
-                ))
-            } else {
-                self.check_tx(t, tips).await
-            };
-            record(tally, self, t.txid.clone(), o);
+    /// A transaction on an address's history page that the trace did not read otherwise: it
+    /// must involve the address, and is proved like any other.
+    async fn check_page_tx(&mut self, address: &str, t: &UtxoTx, tips: Tips) -> Outcome {
+        let touches = t
+            .inputs
+            .iter()
+            .map(|i| &i.address)
+            .chain(t.outputs.iter().map(|o| &o.address))
+            .any(|a| a.as_ref().is_some_and(|a| a.as_str() == address));
+        if !touches {
+            return Outcome::Wrong(format!(
+                "on {address}'s history page but does not involve it"
+            ));
         }
+        self.check_tx(t, tips).await
     }
 }
 
@@ -976,14 +1133,16 @@ pub const MAX_HISTORY_PAGES: usize = 40;
 /// Whether every source lists exactly the recorded page's transactions between its oldest
 /// and newest blocks (at its oldest block, at least those: a page can end inside a block),
 /// and, when the trace's tip is known, none newer up to it (the page was the newest).
+/// `page_read` is told after each page of a source's list.
 async fn page_complete(
     sources: &[&dyn ProofSource],
     address: &str,
     page: &[ct_core::UtxoTx],
     tips: Tips,
+    page_read: &mut (dyn FnMut() + Send),
 ) -> (Outcome, Option<String>) {
     let mut later = None;
-    let outcome = page_outcome(sources, address, page, tips, &mut later).await;
+    let outcome = page_outcome(sources, address, page, tips, &mut later, page_read).await;
     (outcome, later)
 }
 
@@ -994,6 +1153,7 @@ async fn page_outcome(
     page: &[ct_core::UtxoTx],
     tips: Tips,
     later: &mut Option<String>,
+    page_read: &mut (dyn FnMut() + Send),
 ) -> Outcome {
     let trace_tip = tips.exact;
     let recorded: Vec<(&str, u64)> = page
@@ -1023,7 +1183,9 @@ async fn page_outcome(
         let mut after: Option<String> = None;
         let mut reached = false;
         for _ in 0..MAX_HISTORY_PAGES {
-            match s.address_page(address, after.as_deref()).await {
+            let answer = s.address_page(address, after.as_deref()).await;
+            page_read();
+            match answer {
                 Ok(p) if p.is_empty() => {
                     reached = true;
                     break;
@@ -1100,6 +1262,27 @@ async fn page_outcome(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A verifier outside a run: what it reads is told to nobody.
+    fn bare<'a>(sources: &'a [&'a dyn ProofSource]) -> Verifier<'a> {
+        Verifier {
+            sources,
+            failures: Box::leak(Box::default()),
+            raw: HashMap::new(),
+            headers: HashMap::new(),
+            at_height: HashMap::new(),
+            findings: Vec::new(),
+            meter: Meter {
+                tell: Box::leak(Box::new(|_| {})),
+                done: 0,
+                total: 0,
+                step: CheckStep::Transactions,
+                work_done: 0,
+                work_total: 0,
+                until: 0,
+            },
+        }
+    }
 
     /// A source that knows one address's history (newest first) and nothing else.
     struct History(Vec<(String, u64)>);
@@ -1193,18 +1376,24 @@ mod tests {
             floor: None,
         };
         assert!(matches!(
-            page_complete(&s, "A", &full, ended(Some(25))).await.0,
+            page_complete(&s, "A", &full, ended(Some(25)), &mut || {})
+                .await
+                .0,
             Outcome::Agreed
         ));
         // A transaction left out between its blocks.
         let gap = page(&[("a", 20), ("b", 20), ("d", 10)]);
         assert!(matches!(
-            page_complete(&s, "A", &gap, ended(Some(25))).await.0,
+            page_complete(&s, "A", &gap, ended(Some(25)), &mut || {})
+                .await
+                .0,
             Outcome::Wrong(_)
         ));
         // A newer transaction by the trace's tip: not known to be the newest page.
         assert!(matches!(
-            page_complete(&s, "A", &full, ended(Some(30))).await.0,
+            page_complete(&s, "A", &full, ended(Some(30)), &mut || {})
+                .await
+                .0,
             Outcome::Unchecked(_)
         ));
         // One in a block after the tip the trace began at (ADR-0088): it may have arrived
@@ -1214,7 +1403,7 @@ mod tests {
             start: Some(25),
             floor: None,
         };
-        let (outcome, later) = page_complete(&s, "A", &full, began).await;
+        let (outcome, later) = page_complete(&s, "A", &full, began, &mut || {}).await;
         assert!(matches!(outcome, Outcome::Agreed));
         assert!(later.is_some_and(|l| l.contains("after the trace began")));
         // One before it is not.
@@ -1223,13 +1412,15 @@ mod tests {
             ..began
         };
         assert!(matches!(
-            page_complete(&s, "A", &full, began).await.0,
+            page_complete(&s, "A", &full, began, &mut || {}).await.0,
             Outcome::Unchecked(_)
         ));
         // One the source does not list.
         let extra = page(&[("a", 20), ("x", 20), ("b", 20), ("c", 15), ("d", 10)]);
         assert!(matches!(
-            page_complete(&s, "A", &extra, ended(None)).await.0,
+            page_complete(&s, "A", &extra, ended(None), &mut || {})
+                .await
+                .0,
             Outcome::Wrong(_)
         ));
     }
@@ -1304,13 +1495,7 @@ mod tests {
     }
 
     async fn unconfirmed(sources: &[&dyn ProofSource], tips: Tips) -> Outcome {
-        let mut v = Verifier {
-            sources,
-            raw: HashMap::new(),
-            headers: HashMap::new(),
-            at_height: HashMap::new(),
-            findings: Vec::new(),
-        };
+        let mut v = bare(sources);
         v.unconfirmed("t", tips).await
     }
 
@@ -1546,13 +1731,7 @@ mod tests {
             block: None,
         };
         let spend = async |h: u64, tips: Tips| {
-            let mut v = Verifier {
-                sources: &[],
-                raw: HashMap::new(),
-                headers: HashMap::new(),
-                at_height: HashMap::new(),
-                findings: Vec::new(),
-            };
+            let mut v = bare(&[]);
             let now = Spend {
                 spent: true,
                 txid: Some("s".into()),
@@ -1625,13 +1804,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_spend_after_the_trace_began_is_said_as_such() {
-        let mut v = Verifier {
-            sources: &[],
-            raw: HashMap::new(),
-            headers: HashMap::new(),
-            at_height: HashMap::new(),
-            findings: Vec::new(),
-        };
+        let mut v = bare(&[]);
         let unspent = OutputSpend {
             spent: false,
             spending_txid: None,
@@ -1662,7 +1835,7 @@ mod tests {
         );
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn the_count_of_facts_is_said_before_the_first_is_checked() {
         let mut rec = Recording::default();
         let unspent = OutputSpend {
@@ -1677,7 +1850,196 @@ mod tests {
             seen.push((p.done, p.total))
         })
         .await;
+        seen.dedup();
         assert_eq!(seen, [(0, 1), (1, 1)]);
+    }
+
+    /// A source that lists no spend until it has been asked `fails` times, then lists `spend`.
+    struct Tired {
+        fails: usize,
+        asked: std::sync::atomic::AtomicUsize,
+        spend: Spend,
+    }
+
+    #[async_trait::async_trait]
+    impl ProofSource for Tired {
+        fn name(&self) -> &str {
+            "tired"
+        }
+        async fn tip_height(&self) -> ct_providers::Result<u64> {
+            Ok(100)
+        }
+        async fn raw_tx(&self, _: &str) -> ct_providers::Result<Vec<u8>> {
+            unimplemented!()
+        }
+        async fn merkle_proof(
+            &self,
+            _: &str,
+        ) -> ct_providers::Result<super::super::source::MerkleProof> {
+            unimplemented!()
+        }
+        async fn block_hash_at(&self, _: u64) -> ct_providers::Result<String> {
+            unimplemented!()
+        }
+        async fn block_header(&self, _: &str) -> ct_providers::Result<Vec<u8>> {
+            unimplemented!()
+        }
+        async fn tx_block(&self, _: &str) -> ct_providers::Result<Option<(u64, String)>> {
+            unimplemented!()
+        }
+        async fn outspends(&self, _: &str) -> ct_providers::Result<Vec<Spend>> {
+            if self.asked.fetch_add(1, Ordering::Relaxed) < self.fails {
+                return Err(ct_providers::ProviderError::RateLimited("tired".into()));
+            }
+            Ok(vec![self.spend.clone()])
+        }
+        async fn address_counts(
+            &self,
+            _: &str,
+        ) -> ct_providers::Result<super::super::source::Counts> {
+            Err(ct_providers::ProviderError::NotFound("nothing here".into()))
+        }
+    }
+
+    /// `n` unspent outputs as a trace read them, checked against one [`Tired`] source which
+    /// says of each output `spent`; and how often it was asked.
+    async fn tired(n: u64, fails: usize, spent: bool) -> (Verification, usize, Vec<Progress>) {
+        let mut rec = Recording::default();
+        for i in 0..n {
+            rec.outspends.insert(
+                format!("{i:03}"),
+                vec![OutputSpend {
+                    spent: false,
+                    spending_txid: None,
+                    spending_vin: None,
+                    block: None,
+                }],
+            );
+        }
+        let source = Tired {
+            fails,
+            asked: Default::default(),
+            spend: Spend {
+                spent,
+                txid: spent.then(|| "s".into()),
+                vin: spent.then_some(0),
+                block_height: spent.then_some(50),
+            },
+        };
+        let mut seen = Vec::new();
+        let v = verify_recording(&rec, Some(100), &[&source], 0, &mut |p| seen.push(p)).await;
+        (v, source.asked.into_inner(), seen)
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_fact_left_by_a_refusal_is_asked_once_more_at_the_end() {
+        // Refused the first time, answered the second: agreed, as if it had answered at once.
+        let started = tokio::time::Instant::now();
+        let (v, asked, seen) = tired(3, 1, false).await;
+        assert!(v.passed(), "{:#?} {:?}", v.findings, v.gaps);
+        assert_eq!((v.spends.checked, v.spends.agreed, asked), (3, 3, 4));
+        assert!(started.elapsed() >= crate::SECOND_TRY_PAUSE);
+        // Said as what it is, and every fact counted once.
+        assert!(seen.iter().any(|p| p.step == CheckStep::SecondTry));
+        let last = seen.last().unwrap();
+        assert_eq!((last.done, last.total), (3, 3));
+        assert_eq!(last.work_done, last.work_total);
+        // The second try finds it wrong: wrong, as today.
+        let (v, asked, _) = tired(1, 1, true).await;
+        assert_eq!((v.spends.mismatched, v.spends.checked, asked), (1, 1, 2));
+        assert_eq!(v.count(Severity::Mismatch), 1);
+        // Found wrong the first time: never asked again.
+        let (v, asked, _) = tired(1, 0, true).await;
+        assert_eq!((v.spends.mismatched, asked), (1, 1));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn the_second_try_happens_once_and_ends_early_when_the_host_is_still_down() {
+        let (v, asked, _) = tired(1, usize::MAX, false).await;
+        assert_eq!(asked, 2);
+        assert!(!v.passed());
+        assert_eq!((v.spends.checked, v.spends.unverified), (1, 1));
+        assert_eq!(v.count(Severity::Unverified), 1);
+        // Twelve facts, a host that stays down: five more requests, then the rest are left as
+        // the first try left them, each still said.
+        let (v, asked, seen) = tired(12, usize::MAX, false).await;
+        assert_eq!(asked, 12 + second_try::GIVE_UP_AFTER);
+        assert_eq!((v.spends.checked, v.spends.unverified), (12, 12));
+        assert_eq!(v.count(Severity::Unverified), 12);
+        assert!(v.gaps.is_empty());
+        assert_eq!(seen.last().unwrap().done, 12);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn what_a_source_does_not_hold_gets_no_second_try() {
+        let mut rec = Recording::default();
+        let address = ct_core::Address::parse(
+            ct_core::Chain::Bitcoin,
+            "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+        )
+        .unwrap();
+        rec.summaries.insert(
+            address.to_string(),
+            ct_core::AddressSummary {
+                address,
+                tx_count: 1,
+                received_outputs: 1,
+                received: 1,
+                spent_outputs: 0,
+                spent: 0,
+                unconfirmed_tx_count: 0,
+                unconfirmed_delta: 0,
+            },
+        );
+        let source = Tired {
+            fails: 0,
+            asked: Default::default(),
+            spend: Spend {
+                spent: false,
+                txid: None,
+                vin: None,
+                block_height: None,
+            },
+        };
+        let started = tokio::time::Instant::now();
+        let v = verify_recording(&rec, None, &[&source], 0, &mut |_| {}).await;
+        assert_eq!(v.addresses.unverified, 1);
+        assert!(started.elapsed() < crate::SECOND_TRY_PAUSE);
+    }
+
+    #[test]
+    fn a_history_of_n_transactions_weighs_n_and_the_answer_leaves_it_out() {
+        let mut rec = Recording::default();
+        let mut t = page_tx("a", 7);
+        t.block.as_mut().unwrap().hash = "ha".into();
+        rec.txs.insert("a".into(), t);
+        // One transaction: its bytes, proof and header, and each source's block there.
+        assert_eq!(plan::work(&rec, None, 2), 5);
+        for n in [1u64, 50, 2_000] {
+            let page: Vec<UtxoTx> = (0..n)
+                .map(|i| {
+                    let mut t = page_tx(&format!("p{i}"), 100 + i);
+                    t.block.as_mut().unwrap().hash = format!("h{i}");
+                    t
+                })
+                .collect();
+            rec.histories.insert("A".into(), page);
+            let of_page = plan::work(&rec, None, 2) - 5;
+            assert_eq!(of_page, 5 * n + 2 * (n / 25 + 1), "{n}");
+            let counted = plan::facts(&rec, None, 2);
+            assert_eq!(counted.iter().filter(|p| p.fact.counts()).count(), 2);
+        }
+        let answer = AnswerFacts {
+            txs: ["a".to_string()].into(),
+            addresses: ["A".to_string()].into(),
+        };
+        assert_eq!(plan::work(&rec, Some(&answer), 2), 5);
+        // A transaction the trace read is not proved again on the page.
+        let mut page = rec.histories.remove("A").unwrap();
+        page.truncate(1);
+        page[0].txid = "a".into();
+        rec.histories.insert("A".into(), page);
+        assert_eq!(plan::work(&rec, None, 2), 5 + 2);
     }
 
     #[tokio::test]
@@ -1748,13 +2110,7 @@ mod tests {
         );
         assert!(r.is_coinbase());
         let sources: [&dyn ProofSource; 0] = [];
-        let mut v = Verifier {
-            sources: &sources,
-            raw: HashMap::new(),
-            headers: HashMap::new(),
-            at_height: HashMap::new(),
-            findings: Vec::new(),
-        };
+        let mut v = bare(&sources);
         let (wrong, unchecked) = v.compare(&genesis_coinbase(&r), &r).await;
         assert!(
             wrong.is_empty() && unchecked.is_empty(),

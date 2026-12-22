@@ -115,6 +115,14 @@ function points(t: Trace, o: Outcome, labelled: Map<string, string>): Point[] {
       return [{ equiv: o.equiv, phrase: "was not followed further", brief: "was not followed further" }];
     case "origin":
       return [{ equiv: o.equiv, phrase: "was destroyed (burned)", brief: "was destroyed (burned)" }];
+    case "past_chain":
+      return [
+        {
+          equiv: o.equiv,
+          phrase: "went on through what is possibly a service's payout chain (inferred); if it is one, the ends after it are other people's money",
+          brief: "went on through what is possibly a service's payout chain (inferred)",
+        },
+      ];
     case "service":
       return servicePoints(t, o, labelled);
   }

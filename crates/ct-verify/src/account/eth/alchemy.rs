@@ -50,7 +50,7 @@ impl EthRpc {
                 _ => return Ok(rows),
             }
         }
-        Err(ProviderError::Unavailable {
+        Err(ProviderError::NotHeld {
             source_name: self.name.clone(),
             detail: format!(
                 "more than {} transfers to list",

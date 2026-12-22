@@ -14,13 +14,15 @@
 
 import { busyStartNote, busyStartReportLines } from "./busyStart";
 import { payoutChainNotes } from "./payoutChain";
+import { paysIntoNotes } from "./paysInto";
 import { type FreezeReading, freezeRouteBlocks } from "./freezeRoute";
 import { lookalikeReportLines } from "./lookalike";
 import { FACT_CHECKS, NOT_A_PROMISE, factCheckLine, itemsForRules, rateText } from "./accuracy";
 import { bridgeExitText, cap } from "./bridge";
 import type { Annotation, CaseAbout, CaseFile, CasePicture, CaseTraceView, PictureFormat, Verification } from "../api/types";
 import { OWN_GUIDE, OWN_HEADING, SUPPLIED_GUIDE, SUPPLIED_HEADING, inOrder, pictureCaption, pictureTitle, placeInTrace } from "./snips";
-import { aboutBlocks } from "./reportAbout";
+import { DEMO_TEXT, DEMO_TITLE, isDemo } from "./demo";
+import { aboutBlocks, traceAboutBlocks } from "./reportAbout";
 import { CHAIN_NAMES } from "./assets";
 import { ANSWER_GUIDE, answerBlocks, graphBlocks, listingBlocks, requestBlocks, routeBlocks, routeLeads, statBlocks, transferBlocks } from "./reportParts";
 import { startLabelText } from "./labelNotes";
@@ -378,11 +380,11 @@ export function traceHeading(t: Trace): string {
 /** Whether the trace's facts were checked, in a few words for the key figures; the part
  * "Verification of the facts" says it in full. */
 export function factsFigure(ctx: TraceContext): { value: string; detail: string; accent: string } {
-  const figure = (kind: "passed" | "answer" | "wrong" | "differs" | "incomplete" | "unverified" | "unclear" | "none" | "unknown", when: string) => {
+  const figure = (kind: "passed" | "answer" | "wrong" | "differs" | "incomplete" | "unverified" | "nothing" | "unclear" | "none" | "unknown", when: string) => {
     switch (kind) {
-      // The quick check (ADR-0093): never "Checked", which says every fact was.
+      // The check of the answer only (ADR-0093): never "Checked", which says every fact was.
       case "answer":
-        return { value: "Answer's facts checked", detail: `A quick check${when}: the facts the answer rests on (the transactions of its routes and the addresses on them) were checked against independent sources, and none was wrong. Not every fact the trace read was checked.`, accent: OK };
+        return { value: "Answer's facts checked", detail: `The facts the answer rests on (the transactions of its routes and the addresses on them) were checked against independent sources${when}, and none was wrong. Not every fact the trace read was checked.`, accent: OK };
       case "differs":
         return { value: "Result differs", detail: `Made again from its facts${when}, its result is not the one shown: do not rely on this trace.`, accent: DANGER };
       case "passed":
@@ -392,6 +394,8 @@ export function factsFigure(ctx: TraceContext): { value: string; detail: string;
       case "incomplete":
       case "unverified":
         return { value: "Partly checked", detail: `No wrong fact was found${when}, but not everything could be checked.`, accent: AMBER };
+      case "nothing":
+        return { value: "Not checked", detail: `A check was started${when}, but no fact could be checked against an independent source.`, accent: MUTED };
       case "unclear":
         return { value: "Not clear", detail: "A check is recorded, but its outcome cannot be read by this version.", accent: AMBER };
       case "unknown":
@@ -476,6 +480,26 @@ export function payoutChainBlocks(t: Trace): Block[] {
   });
 }
 
+/** ADR-0100: a busy end no label names is possibly an address at a named exchange. The payments
+ * counted are read from the ledger; where the address is held is not, and both readings are
+ * printed. After the answer, whose end it speaks of. */
+export function paysIntoBlocks(t: Trace): Block[] {
+  return paysIntoNotes(t).flatMap((n): Block[] => {
+    const c = n.found.claim;
+    return [
+      { kind: "heading", level: 2, text: `Possibly at ${n.found.entity}: a busy wallet the trace ended at` },
+      { kind: "text", text: n.short, style: "warn" },
+      ...n.means.map((text): Block => ({ kind: "text", text })),
+      { kind: "fields", rows: [{ label: "Busy wallet", value: n.found.address, mono: true }] },
+      {
+        kind: "text",
+        text: c.kind === "inference" ? `Inferred from the wallet's own payments (confidence ${c.confidence}); no label names this address and this is not a finding about who owns it.` : "",
+        style: "small",
+      },
+    ];
+  });
+}
+
 /** One trace: what was traced, what it was made with, the accounting, every lead and its
  * path, and the investigator's notes. */
 export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
@@ -495,6 +519,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   out.push(...busyStartBlocks(t));
   if (!ctx.answered) out.push(...answerBlocks(t, { level: 2, text: "The answer" }, true, ctx.own === true, ctx.past ?? null));
   out.push(...payoutChainBlocks(t));
+  if (!ctx.past) out.push(...paysIntoBlocks(t));
   out.push(...listingBlocks(t));
   out.push(...freezeRouteBlocks(t, ctx.freeze));
   // The investigator's pictures, by what they show (ADR-0075): a main route's after it, the 3D
@@ -907,18 +932,31 @@ export function footerText(title: string, generatedAt: Date): string {
   return `ChainTrail · ${title} · made ${formatUtc(generatedAt.getTime() / 1000)} · Leads are leads, not proof: inferences and labels are marked as such`;
 }
 
+/** Every report is finished here: one made in the demo says so in its title (the cover, every
+ * page, the file's title), its footer and right under its cover, whatever it is saved as. */
+export function finishReport(title: string, generatedAt: Date, appVersion: string | null, blocks: Block[], demo = isDemo()): ReportDoc {
+  if (!demo) return { title, footer: footerText(title, generatedAt), generatedAt, appVersion, blocks };
+  const named = `${DEMO_TITLE}${title}`;
+  return {
+    title: named,
+    footer: footerText(named, generatedAt),
+    generatedAt,
+    appVersion,
+    blocks: blocks.flatMap((b): Block[] => (b.kind === "cover" ? [{ ...b, title: `${DEMO_TITLE}${b.title}` }, { kind: "callout", tone: "bad", text: DEMO_TEXT }] : [b])),
+  };
+}
+
 /** A report on one trace (live, or saved in a case with its notes). */
 export function traceReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt = new Date()): ReportDoc {
   const t = toTrace(view);
   const title = "Trace report";
   const followed = ctx.followed ?? [];
   const all = [{ id: "1", view }, ...followed.map((f) => ({ id: String(f.n), view: f.trace }))];
-  return {
+  return finishReport(
     title,
-    footer: footerText(title, generatedAt),
     generatedAt,
-    appVersion: t.source.view.data?.app_version ?? null,
-    blocks: [
+    t.source.view.data?.app_version ?? null,
+    [
       {
         kind: "cover",
         title: "Trace report",
@@ -951,7 +989,7 @@ export function traceReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
       ...withBreak(accuracyBlocks(all)),
       ...(!ctx.sections || ctx.sections.has("packs") ? withBreak(packAppendix(all, followed.length === 0)) : []),
     ],
-  };
+  );
 }
 
 /** Said before the findings of a case report. */
@@ -1207,7 +1245,7 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
   for (const e of file.traces) {
     const saved = traces.find((x) => x.entry.id === e.id);
     if (!saved) continue;
-    answers.push(...answerBlocks(toTrace(saved.view), { level: 3, text: `Trace ${e.id}: ${e.title}` }, false));
+    answers.push(...answerBlocks(toTrace(saved.view), { level: 3, text: `Trace ${e.id}: ${e.title}` }, false), ...traceAboutBlocks(e.about));
   }
   if (answers.length > 0)
     blocks.push({ kind: "heading", level: 2, text: file.traces.length === 1 ? "The answer" : "The answers, trace by trace" }, ...answers, {
@@ -1307,7 +1345,7 @@ export function caseReport(file: CaseFile, traces: CaseTraceView[], generatedAt 
   }
   if (has("packs"))
     blocks.push(...withBreak(packAppendix(traces.filter((x) => file.traces.some((e) => e.id === x.entry.id)).map((x) => ({ id: x.entry.id, view: x.view })), false)));
-  return { title, footer: footerText(title, generatedAt), generatedAt, appVersion: options.appVersion ?? null, blocks: withContents(blocks) };
+  return finishReport(title, generatedAt, options.appVersion ?? null, withContents(blocks));
 }
 
 /** The blocks with a contents list before "The case" (or at the end of the opening when there

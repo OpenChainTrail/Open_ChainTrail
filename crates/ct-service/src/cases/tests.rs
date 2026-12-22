@@ -220,6 +220,7 @@ async fn saved_traces_are_kept_as_produced() {
             note: Some("asked Exchange X".into()),
             previous_note: Some("first look".into()),
             view_state: Some(json!({ "lead": 1 })),
+            about: None,
         })
         .unwrap();
     assert_eq!(c.traces[0].title, "Main route");
@@ -231,6 +232,7 @@ async fn saved_traces_are_kept_as_produced() {
             note: Some("x".into()),
             previous_note: Some("first look".into()),
             view_state: None,
+            about: None,
         })
         .unwrap_err();
     assert_eq!(e.kind, ErrorKind::Conflict);
@@ -250,6 +252,7 @@ async fn saved_traces_are_kept_as_produced() {
         note: None,
         previous_note: None,
         view_state: Some(json!({ "lead": 1 })),
+        about: None,
     })
     .unwrap();
     assert!(!bak.exists());
@@ -1755,6 +1758,64 @@ fn details_for_a_report_stay_in_the_case_file_and_raise_its_version_only_when_gi
     assert!(cleared.about.is_empty() && cleared.version == 2);
     let file: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
     assert!(file.get("about").is_none());
+}
+
+#[tokio::test]
+async fn what_happened_with_one_payment_stays_with_its_trace() {
+    let (_d, s) = store();
+    let c = create(&s, "Two payments");
+    let (request, view) = btc_trace().await;
+    add(&s, &c.id, &request, &view).unwrap();
+    add(&s, &c.id, &request, &view).unwrap();
+    let set = |trace: &str, address: &str, story: &str| {
+        s.update_trace(CaseUpdateTraceRequest {
+            id: c.id.clone(),
+            trace: trace.into(),
+            title: None,
+            note: None,
+            previous_note: None,
+            view_state: None,
+            about: Some(CaseAbout {
+                name: "A. Person".into(),
+                reference: "REF-1".into(),
+                own_address: address.into(),
+                what_happened: story.into(),
+            }),
+        })
+        .unwrap()
+    };
+    let one = set("t1", " bc1qfirst ", "The first payment.");
+    // The name and reference are the case's; the address and the story only that trace's.
+    assert_eq!(
+        (one.about.name.as_str(), one.about.reference.as_str()),
+        ("A. Person", "REF-1")
+    );
+    assert!(one.about.own_address.is_empty() && one.about.what_happened.is_empty());
+    assert_eq!(one.traces[0].about.own_address, "bc1qfirst");
+    assert!(one.traces[1].about.is_empty());
+    assert_eq!(one.version, 5);
+    let two = set("t2", "bc1qsecond", "The second payment.");
+    assert_eq!(two.traces[0].about.what_happened, "The first payment.");
+    assert_eq!(two.traces[1].about.what_happened, "The second payment.");
+    // They go with an export; the log never says what they are.
+    let bundle = serde_json::to_value(s.export(&c.id).unwrap()).unwrap();
+    let (_d2, other) = store();
+    let back = other.import(bundle).unwrap();
+    assert_eq!(back.traces[1].about, two.traces[1].about);
+    let log = s
+        .activity(CaseActivityRequest {
+            id: c.id.clone(),
+            subject: None,
+            limit: Some(20),
+            skip: None,
+            kind: None,
+        })
+        .unwrap();
+    let logged = serde_json::to_string(&log.entries).unwrap();
+    assert!(!logged.contains("bc1qfirst") && !logged.contains("second payment"));
+    // Cleared, the case is written as an earlier ChainTrail still opens it.
+    set("t1", "", "");
+    assert_eq!(set("t2", "", "").version, 3);
 }
 
 /// A PNG's signature and IHDR chunk, then `fill` bytes (the header check reads only those).

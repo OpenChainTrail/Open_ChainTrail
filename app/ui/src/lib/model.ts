@@ -213,6 +213,9 @@ export interface MLead {
   path: string[];
   /** At a labelled bridge: each transfer into it and the deposit recorded for it. */
   bridgeExits?: MBridgeExit[];
+  /** Reached through what is possibly a service's payout chain (ADR-0098): the answer counts it
+   * apart from the ends reached another way (ADR-0099). The lead itself is unchanged. */
+  pastChain?: boolean;
   /** A lead of a trace the person followed on from a point (ADR-0074): its number on the board. */
   followed?: number;
 }
@@ -407,7 +410,7 @@ export function leadMeaning(t: Pick<Trace, "chain" | "direction">, l: MLead, pla
     const s = l.stopLabel;
     const conf = s.claim.kind === "fact" ? "" : `, ${s.claim.confidence} confidence`;
     const back = t.direction === "backward";
-    return `${back ? "These funds came from" : "These funds reached"} an address labelled ${quoted(s.entity)} (${categoryName(s.category).toLowerCase()}${conf}; a label, not a finding), and the trace did not ${back ? "trace them further back" : "follow them further"} (${stopWords(l.kind.stop, false)}). The trace stopped here; by its rules this is not an end, so the funds may have ${back ? "come from further back" : "moved on"}.`;
+    return `${back ? "These funds came from" : "These funds reached"} an address labelled ${quoted(s.entity)} (${categoryName(s.category).toLowerCase()}${conf}; a label, not a finding), and the trace did not ${back ? "trace them further back" : "follow them further"} (${stopWords(l.kind.stop, plain)}). The trace stopped here; by its rules this is not an end, so the funds may have ${back ? "come from further back" : "moved on"}.`;
   }
   return leadKindExplanation(l.kind, l.category, t.direction, t.chain, l.title);
 }
@@ -548,6 +551,8 @@ export function fromBtc(view: TraceView): Trace {
     path: l.path,
   }));
   const leads = nameLeads(r.direction, r.config.max_hops, unnamed, labelsSeen, view.label_notes?.labels ?? []);
+  if (r.direction === "forward")
+    for (const i of new Set((view.payout_chains ?? []).flatMap((c) => c.leads))) if (leads[i]) leads[i] = { ...leads[i], pastChain: true };
   const node = (n: GraphNode): MNode => ({
     id: n.id,
     chain: "bitcoin",

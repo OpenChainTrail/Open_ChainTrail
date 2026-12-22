@@ -163,6 +163,8 @@ try {
   check((await width(".canvas-wrap")) >= 320 && (await width("aside.side")) < 760, "in a narrower window the panel gives way before the graph gets too small");
   check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "and the page is never wider than its window");
   await page.setViewportSize({ width: 1440, height: 900 });
+  // The panel follows the window on its next frame.
+  await page.waitForFunction(() => document.querySelector("aside.side")?.getBoundingClientRect().width === 760, null, { timeout: 2000 }).catch(() => {});
   check((await width("aside.side")) === 760, "the chosen width is back when there is room again");
   await page.keyboard.press("Enter");
 
@@ -184,7 +186,7 @@ try {
   });
   await page.waitForSelector("aside.side.details-full", { timeout: 5000 });
   check(!(await under.isVisible()) && !(await page.locator(".side-scroll").isVisible()), "an end chosen on the graph opens its details at full height, the list folded away");
-  await page.getByRole("button", { name: "Show the list of leads again" }).click();
+  await page.getByRole("button", { name: "Show the list again" }).click();
   check((await stored())?.detailsFull === false && (await under.isVisible()), "the control brings the list back, and the choice is remembered");
   await page.locator("li[data-lead]").first().click();
   await page.waitForSelector(".side-details .details");
@@ -197,6 +199,24 @@ try {
   check((await stored())?.details === 66, "and Enter gives the default share back");
 
   // Hidden and shown.
+  // Not chosen yet: below 1100 px the panel starts folded, so the graph has the room (ADR-0082).
+  await page.setViewportSize({ width: 1024, height: 768 });
+  // The page lays itself out again a moment after the window changes.
+  await page.waitForFunction(() => !document.querySelector("aside.side")?.checkVisibility?.(), null, { timeout: 2000 }).catch(() => {});
+  check(!(await page.locator("aside.side").isVisible()) && (await width(".canvas-wrap")) > 960, "in a 1024 px window the panel starts folded to its bar");
+  // 200% zoom on a laptop: the picture keeps most of the window, the bars above it scrolled away.
+  await page.setViewportSize({ width: 720, height: 450 });
+  await page.getByRole("tab", { name: "Route", exact: true }).click();
+  await page.getByRole("tab", { name: "Graph", exact: true }).click();
+  await settled();
+  const seen = await page.evaluate(() => {
+    const r = document.querySelector(".canvas").getBoundingClientRect();
+    return (Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0)) / window.innerHeight;
+  });
+  check(seen >= 0.6, `in a 720 x 450 window the graph has ${Math.round(seen * 100)}% of the height`);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  check(await page.locator("aside.side").isVisible(), "with room for both the panel is beside the graph");
+  await settled();
   const canvasShown = await width(".canvas-wrap");
   await page.getByRole("button", { name: "Hide the results panel" }).click();
   const toggle = page.locator(".rail-toggle");
@@ -204,6 +224,8 @@ try {
   check((await toggle.getAttribute("aria-expanded")) === "false", "its button says it is hidden");
   check(/Show results \(details of what is selected; 4 leads\)/.test(await toggle.textContent()), "and names what is waiting in it");
   await settled();
+  // The graph takes its new width when the browser reports the canvas's new size, a moment later.
+  for (let i = 0; i < 30 && !near((await graph()).width, await width(".canvas")); i++) await page.waitForTimeout(100);
   check(near((await graph()).width, await width(".canvas")), "the graph is redrawn across the whole board");
   await page.reload();
   await page.waitForSelector(".board .canvas", { timeout: 15000 });
@@ -224,6 +246,9 @@ try {
   check((await sheet.locator("section h3").allTextContents()).join("|").startsWith("Anywhere|Search box|Trace graph|Trace board|3D view|3D view, flying|3D view, riding|Bars between panels|Case notes"), "the top bar opens the list of shortcuts, by where they act");
   check((await sheet.locator(".help-start li").count()) >= 3 && (await sheet.getByRole("link", { name: "Glossary" }).count()) === 1, "above them, how to trace a payment in a few steps, with the glossary one click away");
   check(await sheet.evaluate((e) => e.contains(document.activeElement)), "the focus goes into it");
+  check(!(await sheet.locator("kbd").first().isVisible()), "the list of shortcuts is folded");
+  await sheet.getByText("Keyboard shortcuts", { exact: true }).click();
+  check(await sheet.locator("kbd").first().isVisible(), "and opens in place");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Shift+Tab");
@@ -310,7 +335,7 @@ try {
   await strip.locator(".task-what a").click();
   await page.waitForSelector(".summary-amount", { timeout: 10000 });
   await page.waitForSelector(".verify-panel", { timeout: 15000 });
-  check((await page.textContent(".verify-panel")).includes("not everything could be checked"), "coming back to its trace finds the check, and then its result");
+  check((await page.textContent(".verify-panel")).includes("no fact could be checked"), "coming back to its trace finds the check, and then its result");
   check((await strip.count()) === 0, "a check that ended on its own page is not left in the strip");
 
   // Stopped from another page; at most three at once; an ended one can be dismissed.

@@ -206,6 +206,30 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   "Trace further back anyway" past a service, `BEHIND_SERVICE_TEXT` in `lib/nextSteps.ts`; the freeze route first in a
   forward Story of a freezable token, its place kept, `storyFreezeAddress` in `components/FreezeRoute.tsx`, the busy
   start folded into a sentence, `busyClause` in `lib/busyStart.ts` (ADR-0084 and ADR-0066 addenda)
+- The graph and the board on any window: `lib/graphFit.ts` holds the spacing (`layoutToFit`, from the graph alone) and
+  which captions stand over a graph too small for all (`placeCaptions`); a trace of up to `SMALL_GRAPH_NODES` points
+  opens whole. `sideIsHidden` in `lib/layout.ts` (`sideHidden: null` is "by window width"); `.board.story-wide` is the
+  Story at Standard with the panel as a bar under it; a short window (`SHORT_WINDOW`) scrolls the page. `recordsFrom`
+  in `lib/nextSteps.ts` says whether the records request is the main button. A mark that opens nothing is flat
+  (`.story-mark`); a new fold under the Story's answer goes into "More about this answer" as a `.story-more-part`
+- A busy end that pays into one exchange (ADR-0100): `ct_heuristics::pays_into`, said by `ct-service/src/pays_into.rs`,
+  UI `lib/paysInto.ts` and `components/PaysInto.tsx`; "possibly an address at", always Low, never the end's name;
+  Tron forward traces only; measured by `ct-verify/examples/name_eval.rs`, pinned by `ct-verify/tests/named_service.rs` on
+  `tests/named_service/{tron,bitcoin}.json.gz` (the two Bitcoin rules measured there were not built)
+- One result per page: `components/traceRun.ts` (`useTraceRun`) is the one hook behind both trace pages: a result is
+  shown only under the request it was made for. The results panel's words are `lib/panelWords.ts` (plain at Standard, the
+  trade's at Advanced). A payout chain's ends are counted apart in the answer (`MLead.pastChain`, ADR-0099)
+- "Verify facts" says its time (ADR-0093 addendum): the plan counts work in requests (`ct-verify/src/answer.rs`,
+  `btc/plan.rs`, `account::work`), `ct-service/src/check_time.rs` turns it into seconds per chain (command `verify_plan`),
+  `ct_providers::requests` `RequestLog::waiting` names the source waited for, `second_try.rs` asks once more at the end what
+  a source refused (never `ProviderError::NotHeld`); UI `components/CheckProgress.tsx` is the one place that shows it, words
+  in `lib/verification.ts`. The check of the answer's facts only is on Bitcoin too. A check that confirmed no fact is
+  "Not checked" (`verdict` kind `nothing`; the activity log keeps `confirmed`)
+- Reports: every one is finished by `finishReport` in `lib/report.ts`, which marks one made in the demo (`lib/demo.ts`); the
+  short report's file is laid out by `shortPdf` in `lib/pdfExport.ts` (the graph where it fits). In a case the name and
+  reference are the case's, the own address and what happened the saved trace's (`savedAbout` in `lib/reportAbout.ts`,
+  `CaseTraceEntry::about`, `case.json` version 5)
+- The desktop shell opens outside pages in the person's browser and refuses any other navigation (`app/src-tauri/src/links.rs`)
 - Privacy in the UI: `lib/privacy.ts` is the one list of hosts per chain and action (Settings' "Who sees your
   lookups", `components/Privacy.tsx`, linked from the start page; a new host in the code needs its line there,
   in PRIVACY.md and in the README: `privacy.test.ts` checks all three); `lib/imported.ts` the imported-trace mark;
@@ -316,6 +340,7 @@ cargo test -p ct-verify --test reference_btc --test reference_account   # stored
 cargo run -p ct-verify --example short_traces -- refresh <set> "<commit>: <why>"   # after an engine fix changes reports: replay offline, store the new reports, recordings kept, listed in the manifest (ADR-0035 A.13)
 cargo run -p ct-verify --example change_eval [read]   # Bitcoin change detection on stored transactions with known change, offline (ADR-0038); `read` refetches the fresh-address corpus tests/change_signals/ live from mempool.space, slowly
 CT_ALCHEMY_KEY=… [CT_TRONGRID_KEY=… CT_TRONSCAN_KEY=…] cargo run -p ct-verify --example deposit_eval -- <sample.jsonl> <results.jsonl> [cache.sqlite]   # rule 15 (account deposit addresses) alone on addresses whose holder is known, labels on and off, through the app's readers and a cache (ADR-0053; the sample lists stay out of the repository)
+cargo test -p ct-verify --test named_service   # ADR-0100's measurement offline: the Tron note's counts and the two Bitcoin rules that were not built
 cargo run --release -p ct-verify --example named_ends [-- --list]   # how much of the sampled short-trace payments ends at a service the built-in labels name, offline: compare two builds with it, no error rate (--list also says where each listed end is, ADR-0101)
 cargo test -p ct-verify --test error_rates    # measured error rates offline: recomputes TRACING.md's section and app/ui/src/lib/errorRates.json from tests/error_rates/ (CT_WRITE_ERROR_RATES=1 writes both); fails if a row's errors rise or its decided cases fall against baseline.json without an accepted ADR naming the row (ADR-0035 B)
 cargo run -p ct-verify --example error_rates -- <wasabi|wasabi-sources|court|bitfinex|wbtc|okx-tron|all>   # rebuild that corpus live (no keys; `wbtc` and `okx-tron` are not part of `all`: the first reads the WBTC contract's requests from two keyless Ethereum nodes, about 40 min, the second the Tron deposit sample through the keyless reader, about 2 h, resumable, ADR-0096; both Esplora hosts must agree; court needs pdftotext, takes an hour or more, resumes after a stop; `court-histories` then adds the history pages the court traces read, ADR-0045)

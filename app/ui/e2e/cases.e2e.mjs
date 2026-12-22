@@ -17,6 +17,8 @@ import { chromium } from "playwright";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 /** The handover report's action (ADR-0089), in the Export menu and the results panel. */
 const HANDOVER = "Report to hand over (PDF)";
+/** In front of every report made in the demo (lib/demo.ts). */
+const DEMO = "DEMO, not a real trace: ";
 /** The first press of the handover report asks for page one's details: `page`'s sheet is skipped,
  * and whether it was asked is returned. */
 const aboutSheets = new Map();
@@ -200,14 +202,14 @@ try {
   const pointedOut = (kind) => report.locator(`li[data-check="${kind}"]`);
   const tracePdf = await pdfOf("Save full report (PDF)");
   check(tracePdf.name.endsWith(".pdf") && tracePdf.bytes.subarray(0, 5).toString() === "%PDF-", "a saved trace saves a PDF report");
-  check(tracePdf.doc.getPageCount() >= 2 && tracePdf.doc.getTitle() === "Trace report", "the trace report has its pages and title");
+  check(tracePdf.doc.getPageCount() >= 2 && tracePdf.doc.getTitle() === `${DEMO}Trace report`, "the trace report has its pages and title");
   // (The handover report, the short one, is saved from a live trace below: it checks the facts
   // first, and the case report's check here is about a saved trace never checked.)
   // The same report as an Excel workbook (ADR-0037): stored, so its XML reads in the bytes.
   const traceXlsx = await saved("Save report (Excel)");
   const traceXml = traceXlsx.bytes.toString("utf8");
   check(
-    traceXlsx.name.endsWith(".xlsx") && traceXlsx.bytes.subarray(0, 2).toString() === "PK" && traceXml.includes("<dc:title>Trace report</dc:title>"),
+    traceXlsx.name.endsWith(".xlsx") && traceXlsx.bytes.subarray(0, 2).toString() === "PK" && traceXml.includes(`<dc:title>${DEMO}Trace report</dc:title>`),
     "a saved trace saves an Excel workbook",
   );
   check(
@@ -243,10 +245,10 @@ try {
   const traceHtml = await saved("Save report (HTML)");
   const traceHtmlText = traceHtml.bytes.toString("utf8");
   check(
-    traceHtml.name.startsWith("chaintrail-report") && traceHtml.name.endsWith(".html") && traceHtmlText.startsWith("<!doctype html>") && traceHtmlText.includes("Content-Security-Policy") && !/<script/i.test(traceHtmlText),
+    traceHtml.name.startsWith("DEMO-chaintrail-report") && traceHtml.name.endsWith(".html") && traceHtmlText.startsWith("<!doctype html>") && traceHtmlText.includes("Content-Security-Policy") && !/<script/i.test(traceHtmlText),
     "a saved trace saves its report as one HTML file that loads nothing",
   );
-  check(traceHtmlText.includes("<title>Trace report</title>") && traceHtmlText.includes("Leads are leads, not proof") && /<h2[^>]*>/.test(traceHtmlText), "the HTML report has the trace report's title, headings and disclaimer");
+  check(traceHtmlText.includes(`<title>${DEMO}Trace report</title>`) && traceHtmlText.includes("Leads are leads, not proof") && /<h2[^>]*>/.test(traceHtmlText), "the HTML report has the trace report's title, headings and disclaimer");
 
   // The case page lists the trace and the note; case notes save.
   await page.locator(".current-case, .breadcrumbs a").filter({ hasText: /Colonial Pipeline ransom/ }).first().click();
@@ -273,8 +275,8 @@ try {
   check((await report.locator(".report-part").getByRole("checkbox").count()) === 12 && (await report.locator(".report-part").getByRole("checkbox", { checked: true }).count()) === 12, "every part of the report is in to begin with");
   check(!(await report.locator(".report-scene").getByRole("checkbox").isChecked()), "the 3D picture is not in a report unless chosen");
   const casePdf = await pdfOf("Save as PDF");
-  check(casePdf.name.startsWith("chaintrail-case-") && casePdf.doc.getPageCount() >= 3, "the case saves a PDF report with every trace");
-  check(casePdf.doc.getTitle() === "Case report: Colonial Pipeline ransom", "the case report is titled with the case");
+  check(casePdf.name.startsWith("DEMO-chaintrail-case-") && casePdf.doc.getPageCount() >= 3, "the case saves a PDF report with every trace");
+  check(casePdf.doc.getTitle() === `${DEMO}Case report: Colonial Pipeline ransom`, "the case report is titled with the case");
 
   // Resume: the case offers the trace left open, and opens it as it was left.
   const resume = (await page.textContent(".resume")) ?? "";
@@ -388,7 +390,7 @@ try {
   check(((await report.locator(".report-kept").textContent()) ?? "").includes("this part was left out: Method"), "leaving a part out is said before the report is made");
   const html = await saved("Save as HTML");
   const htmlText = html.bytes.toString("utf8");
-  check(html.name.startsWith("chaintrail-case-") && html.name.endsWith(".html") && htmlText.startsWith("<!doctype html>"), "the case saves an HTML report");
+  check(html.name.startsWith("DEMO-chaintrail-case-") && html.name.endsWith(".html") && htmlText.startsWith("<!doctype html>"), "the case saves an HTML report");
   // A picture would be in the file itself (the 3D scene as data), and a link goes only to a part of the same page.
   check(
     !/<script|<link|<iframe|\son[a-z]+=|url\(|@import|https?:\/\//i.test(htmlText) &&
@@ -406,7 +408,7 @@ try {
   const sheetText = (await sheet.textContent("body")) ?? "";
   check(asked.length === 1 && asked[0].startsWith("file:"), "opening the HTML report asks the network for nothing");
   check(
-    (await sheet.title()) === "Case report: Colonial Pipeline ransom" &&
+    (await sheet.title()) === `${DEMO}Case report: Colonial Pipeline ransom` &&
       ["Limits of this report", "Findings", "Operator is known", "Leads are leads, not proof"].every((t) => sheetText.includes(t)),
     "the HTML report reads as the case report: its limits, findings and the leads-are-not-proof line",
   );
@@ -436,9 +438,9 @@ try {
   const caseXlsx = await saved("Save as Excel");
   const caseXml = caseXlsx.bytes.toString("utf8");
   check(
-    caseXlsx.name.startsWith("chaintrail-case-") &&
+    caseXlsx.name.startsWith("DEMO-chaintrail-case-") &&
       caseXlsx.name.endsWith(".xlsx") &&
-      caseXml.includes("<dc:title>Case report: Colonial Pipeline ransom</dc:title>") &&
+      caseXml.includes(`<dc:title>${DEMO}Case report: Colonial Pipeline ransom</dc:title>`) &&
       caseXml.includes("Left out of this report by the investigator's choice: Method.") &&
       !caseXml.includes("the rules behind this report's verdicts"),
     "the case saves an Excel workbook that says which part was left out, and leaves only that out",
@@ -478,8 +480,8 @@ try {
   await page.waitForSelector(".case-trace", { timeout: 5000 });
   await openReport();
   check(
-    (await pointedOut("trace_unverified").count()) === 0 && (await pointedOut("trace_part_verified").count()) === 1,
-    "after Verify facts on the saved trace, the check says its facts were checked in part, not that they passed",
+    (await pointedOut("trace_unverified").count()) === 1 && /no fact could be checked/.test((await pointedOut("trace_unverified").textContent()) ?? ""),
+    "after a check that could check nothing (the demo's), the saved trace is still said as not checked",
   );
   await report.getByRole("button", { name: "Close" }).click();
 
@@ -614,12 +616,12 @@ try {
   await page.getByRole("button", { name: "Verify facts" }).click();
   await page.waitForSelector(".verify-panel", { timeout: 10000 });
   const panel = (await page.textContent(".verify-panel")) ?? "";
-  check(panel.includes("not everything could be checked") && panel.includes("demo mode"), "Verify facts shows its result, and demo mode does not pass");
+  check(panel.includes("no fact could be checked") && panel.includes("demo mode"), "Verify facts shows its result, and demo mode does not pass");
   // Audit A11Y-7: the verdict is said in one sentence from a status line that was there before;
   // the panel itself is not a live region (it would be read whole).
   check((await page.locator(".verify-panel").getAttribute("role")) === null, "the result panel is not a live region");
   check(
-    await page.locator('.side .sr-only[role="status"]').evaluateAll((els) => els.some((e) => (e.textContent ?? "").startsWith("Verify facts finished: No wrong fact found"))),
+    await page.locator('.side .sr-only[role="status"]').evaluateAll((els) => els.some((e) => (e.textContent ?? "").startsWith("Verify facts finished: Not checked"))),
     "the verdict is said once, in a sentence",
   );
   // "Report to hand over" (ADR-0089): the short report (ADR-0061), the same trace on two pages
@@ -631,7 +633,7 @@ try {
     check(aboutSheets.get(page) === false && again.name === shortPdf.name, "a second press makes the report at once: the details are asked once for a trace");
   }
   check(
-    shortPdf.name.startsWith("chaintrail-short-report") && shortPdf.doc.getPageCount() <= 2 && shortPdf.doc.getTitle() === "Short trace report",
+    shortPdf.name.startsWith("DEMO-chaintrail-short-report") && shortPdf.doc.getPageCount() <= 2 && shortPdf.doc.getTitle() === `${DEMO}Short trace report`,
     "the handover report is the short report, of two pages at most",
   );
   const handoverSaid = await page
@@ -651,8 +653,14 @@ try {
     await skipAbout(slow);
     const waiting = await slow.locator(".handover-status").filter({ hasText: "Checking the facts first" }).waitFor({ timeout: 5000 }).then(() => true, () => false);
     check(waiting, "the handover report on a trace not checked yet waits for the check, and says so");
+    // One line with a bar, in one place on the page; the reasons are behind a fold.
+    const line = slow.locator("aside.side .verify-progress");
+    await line.waitFor({ timeout: 5000 });
+    check((await line.count()) === 1 && (await line.locator("progress").count()) === 1, "the check's progress is one line with a bar");
+    check((await slow.locator(".handover-status").textContent()).match(/\d+ of \d+ checked/) === null, "and the report's line does not repeat it");
+    check(!(await line.locator("details").evaluate((d) => d.open)) && (await line.locator("summary").textContent()) === "Why does it take this long?", "why it takes this long is behind a fold");
     const [early] = await Promise.all([slow.waitForEvent("download", { timeout: 15000 }), slow.getByRole("button", { name: "Save it now, without the check" }).click()]);
-    check(early.suggestedFilename().startsWith("chaintrail-short-report"), "it can be saved at once, without waiting for the check");
+    check(early.suggestedFilename().startsWith("DEMO-chaintrail-short-report"), "it can be saved at once, without waiting for the check");
     const again = await slow.waitForEvent("download", { timeout: 20000 }).then((d) => d, () => null);
     check(again !== null, "when the check ends, the report is saved again with its result");
     const after = await slow.locator(".handover-status").filter({ hasText: "The report prints the check of its facts: " }).waitFor({ timeout: 5000 }).then(() => true, () => false);
@@ -668,17 +676,21 @@ try {
       `${BASE}/?mock=1&delay=3000#/trace?chain=ethereum&hash=0xd4fb772dab980fe6d6d59e2f414e7b499cddd8616e6edb272316fc8e57a73635&to=0x57efff6c3ef1891662c04adfd0fb92aeda736456&token=0xdac17f958d2ee523a2206206994597c13d831ec7&dir=forward&run=1`,
     );
     await acct.waitForSelector(".story-headline", { timeout: 30000 });
+    const before = acct.locator("aside.side .check-time");
+    await before.waitFor({ timeout: 5000 });
+    check((await before.textContent()) === "Checking every fact takes 1 to 3 minutes. Check only the facts behind the answer (under a minute).", "before a check starts, the panel says how long it takes and offers the check of the answer's facts");
     const status = (text) => acct.locator(".handover-status").filter({ hasText: text }).first().waitFor({ timeout: 8000 }).then(() => true, () => false);
     const first = acct.waitForEvent("download", { timeout: 20000 }).then((d) => d, () => null);
     await acct.locator("aside.side .keep-actions [data-handover-report]").click();
     await skipAbout(acct);
-    check(await status("Checking the facts behind the answer first (a quick check)"), "on an account trace the handover report starts with the quick check of the answer's facts, and says so");
+    check(await status("Checking the facts behind the answer first"), "on an account trace the handover report starts with the check of the answer's facts, and says so");
     const quickCopy = await first;
     const second = acct.waitForEvent("download", { timeout: 20000 }).then((d) => d, () => null);
-    check(quickCopy !== null && quickCopy.suggestedFilename().startsWith("chaintrail-short-report"), "the report is saved as soon as the quick check is in");
+    check(quickCopy !== null && quickCopy.suggestedFilename().startsWith("DEMO-chaintrail-short-report"), "the report is saved as soon as that check is in");
     check(
-      await status("That copy prints a quick check: only the facts behind the answer were checked") && await status("Every fact is being checked now"),
-      "its line says that copy as a quick check, not as the check of every fact, and that the full check runs now",
+      // The demo's check confirms nothing, and the line says so plainly: never "checked (Not checked)".
+      await status("the quick check of the answer's facts could confirm none") && await status("Every fact is being checked now"),
+      "its line says what the quick check of that copy found, and that the full check runs now",
     );
     const fullCopy = await second;
     check(fullCopy !== null, "when the full check ends, the report is saved again");
@@ -702,7 +714,9 @@ try {
     { id: "trongrid-key", label: "TronGrid API key", shape: "20 to 64 letters", good: "0b2c4d6e-1a3b-4c5d-8e9f-0a1b2c3dAAAA", end: "AAAA", name: "TronGrid" },
     { id: "tronscan-key", label: "Tronscan API key", shape: "20 to 64 letters", good: "9f8e7d6c-5b4a-4c3d-8e2f-1a0b9c8dBBBB", end: "BBBB", name: "Tronscan" },
   ]) {
-    const sec = page.locator(`section[aria-labelledby="${k.id}"]`);
+    const sec = page.locator(`details[aria-labelledby="${k.id}"]`);
+    check(!(await sec.getByLabel(k.label).isVisible()), `the ${k.name} key's part is folded to its title`);
+    await sec.locator("> summary").click();
     await sec.getByLabel(k.label).fill("not a key");
     await sec.getByRole("button", { name: "Save", exact: true }).click();
     await sec.locator(".error").waitFor({ timeout: 5000 });
@@ -713,12 +727,12 @@ try {
     const shown = (await page.textContent(".page")) ?? "";
     check(shown.includes(`…${k.end}`) && !shown.includes(k.good.slice(0, 10)), `a saved ${k.name} key shows only its last four characters`);
     await sec.getByRole("button", { name: "Remove key" }).click();
-    await sec.getByText("No key saved").waitFor({ timeout: 5000 });
+    await sec.getByText("No key saved").first().waitFor({ timeout: 5000 });
     check(true, `the ${k.name} key can be removed`);
   }
 
   // The Tron sections say how to get a key, and what each service's terms ask of the user.
-  const tronscanText = (await page.locator('section[aria-labelledby="tronscan-key"]').textContent()) ?? "";
+  const tronscanText = (await page.locator('details[aria-labelledby="tronscan-key"]').textContent()) ?? "";
   check(
     tronscanText.includes("open Developer, then API") && tronscanText.includes("Create API Key"),
     "the Tronscan section gives the Developer → API → Create API Key steps",
@@ -727,8 +741,59 @@ try {
     tronscanText.includes("sanctioned parties") && tronscanText.includes("with or without a key"),
     "the Tronscan section says whom its terms exclude",
   );
-  const trongridText = (await page.locator('section[aria-labelledby="trongrid-key"]').textContent()) ?? "";
+  const trongridText = (await page.locator('details[aria-labelledby="trongrid-key"]').textContent()) ?? "";
   check(trongridText.includes("allowlists and JWT off"), "the TronGrid section says to leave allowlists and JWT off");
+
+  // Two payments in one case (ADR-0068 addendum): the second one's report asks for its own details
+  // and never prints the first one's address and account.
+  {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
+    const two = await ctx.newPage();
+    two.on("pageerror", (e) => errors.push(String(e)));
+    const OWN = "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq";
+    const STORY = "The first payment went to a false exchange.";
+    const save = async (hash) => {
+      await two.goto(`${BASE}/?mock=1#/trace?${hash}&run=1`);
+      await two.getByRole("button", { name: "Save to case…" }).waitFor({ timeout: 30000 });
+      await two.getByRole("button", { name: "Save to case…" }).click();
+      const name = two.getByLabel("Name of the new case");
+      if (await name.isVisible().catch(() => false)) await name.fill("Two payments");
+      await two.getByRole("button", { name: "Save", exact: true }).click();
+      await two.getByRole("link", { name: "Open the saved trace" }).click();
+      await two.waitForSelector(".saved-record", { timeout: 10000 });
+    };
+    const html = async () => {
+      await two.locator(".export-menu summary, summary", { hasText: /^Export/ }).first().click();
+      const [d] = await Promise.all([two.waitForEvent("download"), two.getByRole("button", { name: "Save report (HTML)" }).click()]);
+      return readFile(await d.path(), "utf8");
+    };
+    const sheet = two.locator(".about-sheet");
+    await save(TRACE);
+    await two.locator("summary", { hasText: /^Export/ }).first().click();
+    await two.getByRole("button", { name: /^Details for page one/ }).click();
+    await sheet.getByLabel("Victim or complainant (optional)").fill("A. Person");
+    await sheet.getByLabel("Own address the funds left from (optional)").fill("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t");
+    check(/a Tron address, but the payment traced here was made on Bitcoin/.test((await sheet.textContent()) ?? ""), "an own address of another chain is noticed in the form");
+    await sheet.getByLabel("Own address the funds left from (optional)").fill(OWN);
+    await sheet.getByLabel("What happened (optional)").fill(STORY);
+    await sheet.getByRole("button", { name: "Keep these details" }).click();
+    await sheet.waitFor({ state: "detached" });
+    const first = await html();
+    check(first.includes(OWN) && first.includes(STORY) && first.includes("Do not hand it over"), "the first payment's report prints its own details, and that it is a demo");
+    await save(TRACE.replace("vout=1", "vout=0"));
+    await two.locator("[data-handover-report]:visible").first().click();
+    await sheet.waitFor({ timeout: 5000 });
+    check(
+      (await sheet.getByLabel("Victim or complainant (optional)").inputValue()) === "A. Person" &&
+        (await sheet.getByLabel("Own address the funds left from (optional)").inputValue()) === "" &&
+        (await sheet.getByLabel("What happened (optional)").inputValue()) === "",
+      "the second payment's report asks for its own address and account, the name kept from the case",
+    );
+    await two.keyboard.press("Escape");
+    const second = await html();
+    check(second.includes("A. Person") && !second.includes(OWN) && !second.includes(STORY), "the second payment's report prints none of the first one's");
+    await ctx.close();
+  }
 
   check(errors.length === 0, `no console errors${errors.length ? `: ${errors.slice(0, 2).join(" | ")}` : ""}`);
   await browser.close();

@@ -4,6 +4,7 @@
 // (`reportParts.ts`, `report.ts`): the short report leaves things out and says so, and it
 // states nothing the full report does not. Made of the block kinds the writers already know.
 
+import { paysIntoAt, paysIntoNotes } from "./paysInto";
 import { CHAIN_NAMES } from "./assets";
 import { freezeRouteBlocks } from "./freezeRoute";
 import { exactAmount, partialNotes } from "./export";
@@ -18,15 +19,16 @@ import {
   type TraceContext,
   busyStartBlocks,
   payoutChainBlocks,
+  paysIntoBlocks,
   factsFigure,
-  footerText,
+  finishReport,
   importedBlocks,
   lookalikeBlocks,
   pastServiceBlocks,
   traceHeading,
 } from "./report";
 import { aboutBlocks } from "./reportAbout";
-import { answerBlocks, listingBlocks, routeSteps, statBlocks } from "./reportParts";
+import { answerBlocks, graphBlocks, listingBlocks, routeSteps, statBlocks } from "./reportParts";
 import type { Tone } from "./reportStyle";
 import { paidFrom, serviceTransfers } from "./routeTable";
 import { outcomeGroup } from "./story";
@@ -55,6 +57,10 @@ export const SHORT_FITS: ShortFit[] = [
   { steps: 0, services: 0 },
 ];
 
+/** Where a short report has the trace's graph as a picture: `first`, right after who to ask;
+ * `last`, at the end; `none`. The file's layout decides (`shortPdf`, `pdfExport.ts`). */
+export type ShortPicture = "first" | "last" | "none";
+
 function byEquivDesc(a: MLead, b: MLead): number {
   return b.equiv > a.equiv ? 1 : b.equiv < a.equiv ? -1 : 0;
 }
@@ -81,6 +87,7 @@ export function shortFactsBlock(ctx: TraceContext): Block {
     Checked: { tone: "good", then: "" },
     "Wrong facts": { tone: "bad", then: " Run the trace again in ChainTrail before handing anything over." },
     "Partly checked": { tone: "caution", then: " The full report lists what could not be checked." },
+    // Both ways of it: no check was run, or one that could check nothing.
     "Not checked": {
       tone: "caution",
       then: " Press “Verify facts” in ChainTrail and save the report again before handing this over.",
@@ -114,10 +121,12 @@ export function shortRequestBlocks(t: Trace, services: number): Block[] {
     style: "small",
     text: `An exchange or service can say who holds the account behind an address, usually only on an official request or a court order. How each is known is stated: a label is a third party's statement and an inferred service is a guess from behaviour, so confirm who runs it before a request is sent. “Paid from” is the address one step before a service's wallet: the deposit address, if the service gathered it into that wallet.${t.direction === "backward" ? " In a backward trace these are the services the funds came from." : ""}`,
   });
+  const paysInto = paysIntoNotes(t);
   const rows = leads.slice(0, services).map(({ l, i }) => {
     const c = describeClaim(l.claim);
     const unknown = l.category === "unknown_service" || l.category === null;
-    const who = `${l.title}${l.category ? `\n${categoryName(l.category)}` : ""}\n${c.kind}${unknown ? "; owner not named: identify it first" : ""}`;
+    const possibly = paysIntoAt(paysInto, i);
+    const who = `${l.title}${l.category ? `\n${categoryName(l.category)}` : ""}\n${c.kind}${unknown ? "; owner not named: identify it first" : ""}${possibly ? `\n${possibly.cell}` : ""}`;
     const into = serviceTransfers(t, i);
     const first = into[0];
     // The address before the service's wallet: the deposit address where the service gathered it.
@@ -159,7 +168,7 @@ export const SHORT_GUIDE = [
 ];
 
 /** The short report on one trace. */
-export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt = new Date(), fit: ShortFit = SHORT_FITS[0]!): ReportDoc {
+export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt = new Date(), fit: ShortFit = SHORT_FITS[0]!, picture: ShortPicture = "none"): ReportDoc {
   const t = toTrace(view);
   const title = "Short trace report";
   const blocks: Block[] = [
@@ -193,6 +202,8 @@ export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
   blocks.push(...answerBlocks(t, { level: 2, text: "The answer" }, true, ctx.own === true, ctx.past ?? null).filter((b) => !(b.kind === "text" && isStartsNote(b.text))));
   // ADR-0098: possibly a service on the way, in its one sentence; the full report has the rest.
   blocks.push(...payoutChainBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
+  // ADR-0100: possibly an address at a named exchange, in its one sentence.
+  if (!ctx.past) blocks.push(...paysIntoBlocks(t).filter((b) => b.kind === "heading" || (b.kind === "text" && b.style === "warn")));
   // Sanctions labels' listing dates, as in the full report (review 5, finding 8).
   blocks.push(...listingBlocks(t));
   blocks.push(...freezeRouteBlocks(t, ctx.freeze));
@@ -212,6 +223,11 @@ export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
       style: "small",
       text: `The full report has ${formatInt(pictures)} picture${pictures === 1 ? "" : "s"} of this trace's views taken by the person making this report, each with what it shows and its fingerprint.`,
     });
+  // Who to ask comes before the route: it is what the reader does next, and its table fills the
+  // first page where a route, kept whole, would leave it half empty.
+  if (ctx.past !== "service") blocks.push(...shortRequestBlocks(t, fit.services));
+  const graph = picture === "none" ? [] : graphBlocks(t, null).map((b): Block => (b.kind === "graph" ? { ...b, caption: b.caption.slice(0, 1) } : b));
+  if (picture === "first") blocks.push(...graph);
   const lead = shortRouteLead(t);
   const route = lead !== null ? routeSteps(t, lead, Math.max(1, fit.steps), true) : null;
   if (lead !== null && route && fit.steps === 0) {
@@ -241,12 +257,12 @@ export function shortReport(view: AnyTrace, ctx: TraceContext = {}, generatedAt 
       text: "Solid arrow: the transfer and its amount are on-chain facts. Dashed arrow: something in it is not: an inferred step, a swap or cross-chain link, or an allocated amount.",
     });
   }
-  if (ctx.past !== "service") blocks.push(...shortRequestBlocks(t, fit.services));
+  if (picture === "last") blocks.push(...graph);
   // A look-alike address at the start (ADR-0059) is a caution a reader must not miss: the fact,
   // both addresses, the inferred reading and its limits; the list of movements is in the full report.
   blocks.push(...lookalikeBlocks(t).filter((b) => b.kind !== "list"));
   blocks.push({ kind: "heading", level: 2, text: "How to read this" });
   blocks.push(shortFactsBlock(ctx));
   for (const text of SHORT_GUIDE) blocks.push({ kind: "text", style: "small", text });
-  return { title, footer: footerText(title, generatedAt), generatedAt, appVersion: t.source.view.data?.app_version ?? null, blocks };
+  return finishReport(title, generatedAt, t.source.view.data?.app_version ?? null, blocks);
 }

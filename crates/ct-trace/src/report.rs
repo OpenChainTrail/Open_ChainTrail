@@ -318,8 +318,22 @@ pub struct Progress {
     /// 5: a count that stays at 0 looks like a hang). `None` in Bitcoin traces and checks.
     pub reading: Option<Reading>,
     /// "Verify facts" only: the time left, in seconds, reckoned from the work done so far and
-    /// the work left (ADR-0093). `None` before any work is done, and in traces.
+    /// the work left (ADR-0093). `None` in traces.
     pub seconds_left: Option<u64>,
+    /// "Verify facts" only: how much of the work is done, 0 to 100; it never goes back.
+    pub percent: Option<u8>,
+    /// "Verify facts" only: nothing has moved for a while, because this source has not
+    /// answered. The time left is then the last one reckoned while it did.
+    pub waiting: Option<Waiting>,
+}
+
+/// The source a check waits for.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Waiting {
+    /// Its name ("Tronscan").
+    pub source: String,
+    /// Seconds since it was asked.
+    pub seconds: u64,
 }
 
 /// What a running account trace is reading now: the request that has started and not yet
@@ -357,4 +371,7 @@ pub enum CheckStep {
     Addresses,
     Balances,
     Histories,
+    /// The end of the check: facts a source did not answer for are asked once more, after a
+    /// pause (ADR-0093).
+    SecondTry,
 }

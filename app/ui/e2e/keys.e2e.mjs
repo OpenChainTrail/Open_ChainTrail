@@ -58,9 +58,9 @@ try {
     `Bitcoin and Tron are ready, Ethereum needs a key (${states.join(", ")})`,
   );
   check((await page.locator(".example-note").count()) === 1, "the Ethereum example says it needs the key");
-  const example = await page.locator("a.example", { hasText: "Exchange 10" }).getAttribute("href");
+  const example = await page.locator("a.example-link", { hasText: "Exchange 10" }).getAttribute("href");
   // A card is one link with a short name; its sentences and the key note describe it (ADR-0085).
-  const card = page.getByRole("link", { name: /^Run trace: Exchange 10 hack/ });
+  const card = page.getByRole("link", { name: /^Exchange 10 hack/ });
   const described = await card.evaluate((a) =>
     (a.getAttribute("aria-describedby") ?? "")
       .split(" ")
@@ -107,11 +107,10 @@ try {
   await page.waitForFunction(() => !document.querySelector(".key-setup input"), null, { timeout: 15000 }).catch(() => null);
   const stillAsks = await page.locator(".key-setup input").count();
   check(stillAsks === 0, "a pasted endpoint address is taken and the setup closes");
-  await page.waitForFunction(() => /endpoint|lead/i.test(document.querySelector(".side-scroll")?.textContent ?? ""), null, {
+  await page.waitForFunction(() => document.querySelector(".side-scroll .lead") !== null, null, {
     timeout: 15000,
   }).catch(() => null);
-  const side = (await page.textContent(".side-scroll")) ?? "";
-  check(/lead/i.test(side), "the trace ran by itself once the key was saved");
+  check((await page.locator(".side-scroll .lead").count()) > 0, "the trace ran by itself once the key was saved");
 
   // The start page now says Ethereum is ready (the key is kept for this page in demo mode).
   await page.evaluate(() => (location.hash = "#/"));

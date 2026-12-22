@@ -1,6 +1,7 @@
 // One case: its notes, findings and bookmarks, the traces saved into it, the notes on
 // addresses and transactions, and what was done in it (ADR-0036).
 
+import { useAdvanced } from "../lib/level";
 import { IMPORTED_BADGE, IMPORTED_CHECKED_BADGE, isImported, isImportedChecked } from "../lib/imported";
 import { useEffect, useRef, useState } from "react";
 import { asServiceError, call, isDesktop } from "../api/client";
@@ -409,6 +410,7 @@ function Earlier({
 }
 
 function SavedTraceItem({ file, entry: t, onError }: { file: CaseFile; entry: CaseTraceEntry; onError: (e: unknown) => void }) {
+  const advanced = useAdvanced();
   const [removing, setRemoving] = useState(false);
   const rerun = rerunRoute(t, t.request);
   const pictures = (file.pictures ?? []).filter((p) => p.trace === t.id).length;
@@ -438,7 +440,9 @@ function SavedTraceItem({ file, entry: t, onError }: { file: CaseFile; entry: Ca
       <p className="small">
         {CHAIN_NAMES[t.chain]}, {t.direction === "forward" ? "where the funds went" : "where the funds came from"}:{" "}
         <span className="mono">{shortSeed(t.seed)}</span>, <Amount units={t.seed_amount} asset={{ symbol: t.symbol, decimals: t.decimals }} />.{" "}
-        {plural(t.leads, "lead")}, {plural(t.endpoints, "endpoint")}.
+        {advanced
+          ? `${plural(t.leads, "lead")}, ${plural(t.endpoints, "endpoint")}.`
+          : `${plural(t.leads, "place")} it ${t.direction === "forward" ? "went" : "came from"}, ${t.endpoints} of them at a service.`}
         {t.partial && <strong> Partial results (stopped, or data errors).</strong>}
       </p>
       {isImported(t) && (

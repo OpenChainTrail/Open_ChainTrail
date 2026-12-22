@@ -64,6 +64,8 @@ const MARGIN = { left: 46, right: 46, top: 54, bottom: 60 };
  * (ADR-0089); else the next part follows on the same page, this far below, under a rule. */
 const NEAR_EMPTY = 1 / 3;
 const BREAK_GAP = 36;
+/** Bars up to this height (points) are kept on one page. */
+const BARS_TOGETHER = 220;
 /** A graph that would be drawn smaller than this on an upright page gets a page on its side. */
 const GRAPH_INLINE = 0.62;
 
@@ -247,9 +249,14 @@ const lineHeight = (s: Style) => s.size * 1.36;
 /** What a page number is until the first pass has counted the pages: as wide as a real one. */
 const NO_PAGE = "00";
 
-/** Said under a report's cover: this file has no tags for a screen reader to follow. */
+/** Said at the end of a report: pdf-lib writes no tags for a screen reader to follow. */
 export const PDF_UNTAGGED =
   "For a screen reader: this PDF has no tags for its headings and tables. The same report saved as HTML (a trace's Export menu, Save report (HTML); a case's Report on this case, Save as HTML) has the same content with headings and tables a screen reader can follow.";
+
+const graphScaleOf = (p: GraphPicture): number => Math.min(0.9, (PORTRAIT[0] - MARGIN.left - MARGIN.right - 20) / p.width, 470 / p.height);
+
+/** Whether a graph can be read on an upright page, in the text. */
+export const graphInline = (p: GraphPicture): boolean => graphScaleOf(p) >= GRAPH_INLINE;
 
 /** Places blocks on pages, top to bottom. */
 class Layout {
@@ -261,6 +268,8 @@ class Layout {
   /** A figure on a page of its own is being drawn: nothing moves to another page. */
   private held = false;
   private waiting: (() => void)[] = [];
+  /** A table is being drawn. */
+  private inTable = false;
   /** Headings counted so far (a graph's title is one). */
   private ordinal = 0;
   private page!: PDFPage;
@@ -290,8 +299,9 @@ class Layout {
   }
 
   private newPage(size: [number, number] = PORTRAIT) {
-    // Figures waiting for a page of their own come where the text turns the page.
-    if (size === PORTRAIT && !this.held) this.flush();
+    // Figures waiting for a page of their own come where the text turns the page, but never
+    // between two rows of a table.
+    if (size === PORTRAIT && !this.held && !this.inTable) this.flush();
     this.page = this.pdf.addPage(size);
     this.pages.push(this.page);
     [this.pw, this.ph] = size;
@@ -363,7 +373,9 @@ class Layout {
         const style = b.level === 1 ? STYLES.h1 : b.level === 2 ? STYLES.h2 : STYLES.h3;
         this.space(b.level === 1 ? 16 : b.level === 2 ? 14 : 8);
         // Keep a heading with the start of what follows it, and with a whole route that fits on a page.
-        this.ensure(lineHeight(style) * 2 + 44);
+        // A heading, a few words and then a table: the heading goes where the table starts, never
+        // alone with its words at the foot of the page before.
+        this.ensure(lineHeight(style) * 2 + (next?.kind === "text" && then?.kind === "table" ? 190 : 44));
         if (next?.kind === "route") this.together(lineHeight(style) * 2 + 10 + this.routeHeight(next.title, next.steps, next.notes) + this.keyHeight(then));
         this.headingPages[this.ordinal++] = this.pages.length;
         this.paragraph(b.text, style);
@@ -411,7 +423,9 @@ class Layout {
         this.y -= 4;
         return;
       case "table":
+        this.inTable = true;
         this.table(b.columns, b.rows);
+        this.inTable = false;
         this.y -= 8;
         return;
       case "note":
@@ -513,10 +527,7 @@ class Layout {
       });
       this.y -= h;
     }
-    // pdf-lib writes no structure tags (review 5, m7): say where the same report has them.
-    this.y -= 12;
-    this.paragraph(PDF_UNTAGGED, { ...STYLES.small, color: MUTED });
-    this.y -= 10;
+    this.y -= 14;
   }
 
   /** Key figures side by side: a tile each, its accent on top, the figure large. */
@@ -593,6 +604,14 @@ class Layout {
     const barW = 190;
     const gap = 8;
     const lh = lineHeight(STYLES.bold);
+    // A few bars stay on one page: the answer is read as a whole, never two rows here and the
+    // third over the page.
+    const rowHeight = (r: { label: string; detail: string }) =>
+      lh * this.type.wrap(r.label, STYLES.bold.face, STYLES.bold.size, labelW - swatch).length +
+      (r.detail ? this.type.wrap(r.detail, STYLES.small.face, STYLES.small.size, this.width - labelW - gap).length * lineHeight(STYLES.small) : 0) +
+      5;
+    const all = rows.reduce((a, r) => a + rowHeight(r), 0);
+    if (all <= BARS_TOGETHER) this.ensure(all);
     for (const r of rows) {
       const labels = this.type.wrap(r.label, STYLES.bold.face, STYLES.bold.size, labelW - swatch);
       const details = r.detail ? this.type.wrap(r.detail, STYLES.small.face, STYLES.small.size, this.width - labelW - gap) : [];
@@ -772,7 +791,7 @@ class Layout {
   /** The trace's graph, drawn as vectors. Small enough to read on an upright page, it stays in
    * the text; a wide one gets a page of its own, turned on its side. */
   private graphScale(p: GraphPicture): number {
-    return Math.min(0.9, (PORTRAIT[0] - MARGIN.left - MARGIN.right - 20) / p.width, 470 / p.height);
+    return graphScaleOf(p);
   }
 
   private graph(title: string, p: GraphPicture, caption: string[], ordinal: number, turned: boolean) {
@@ -790,7 +809,7 @@ class Layout {
       // A little smaller where that keeps it on the page it would start on.
       const fixed = titleH + pad * 3 + this.graphKey(p.kinds, 0, 0, this.width - pad * 2, false) + captionH(this.width) + 8;
       const room = (this.y - MARGIN.bottom - fixed) / p.height;
-      if (room < scale && room >= Math.max(GRAPH_INLINE, scale * 0.72)) scale = room;
+      if (room < scale && room >= GRAPH_INLINE) scale = room;
     }
     const amount: Style = { face: "regular", size: Math.max(4, GRAPH_FONT * 0.88 * scale), color: INK };
     const name: Style = { face: "bold", size: Math.max(4.2, GRAPH_FONT * scale), color: INK };
@@ -949,23 +968,34 @@ class Layout {
       );
       this.y -= headerH;
     };
-    this.ensure(headerH + lh * 3 + pad * 2);
+    const rowCells = (row: string[]) => columns.map((col, i) => {
+      const text = row[i] ?? "";
+      const style = col.mono ? STYLES.cellMono : STYLES.cell;
+      if (!col.strong) return { lines: cellLines(text, i, style), right: !!col.right };
+      // The name in bold, what says more about it under it, quieter.
+      const cut = text.indexOf("\n");
+      const head = cut < 0 ? text : text.slice(0, cut);
+      return { lines: [...cellLines(head, i, STYLES.cellStrong), ...(cut < 0 ? [] : cellLines(text.slice(cut + 1), i, STYLES.cellMuted))], right: !!col.right };
+    });
+    // The header stays with the first row, never alone at the foot of a page.
+    const firstRow = rows[0] ? Math.max(1, ...rowCells(rows[0]).map((cell) => cell.lines.length)) : 0;
+    this.ensure(headerH + Math.min(Math.max(3, firstRow), 24) * lh + pad * 2);
     drawHeader();
-    rows.forEach((row, r) => {
-      const cells = columns.map((col, i) => {
-        const text = row[i] ?? "";
-        const style = col.mono ? STYLES.cellMono : STYLES.cell;
-        if (!col.strong) return { lines: cellLines(text, i, style), right: !!col.right };
-        // The name in bold, what says more about it under it, quieter.
-        const cut = text.indexOf("\n");
-        const head = cut < 0 ? text : text.slice(0, cut);
-        return { lines: [...cellLines(head, i, STYLES.cellStrong), ...(cut < 0 ? [] : cellLines(text.slice(cut + 1), i, STYLES.cellMuted))], right: !!col.right };
-      });
-      const height = Math.max(1, ...cells.map((cell) => cell.lines.length));
+    /** What the rows with empty first cells belong to: said again where they go on on a new page. */
+    let belongs: string[] = [];
+    rows.forEach((given, r) => {
+      if (given[0]) belongs = given;
+      let cells = rowCells(given);
+      let height = Math.max(1, ...cells.map((cell) => cell.lines.length));
       // A row that fits on a page is never split; a taller one continues on the next.
       if (this.y - (height * lh + pad * 2) < MARGIN.bottom && height * lh + pad * 2 + headerH < this.ph - MARGIN.top - MARGIN.bottom) {
         this.newPage();
         drawHeader();
+        if (!given[0] && belongs[0]) {
+          const row = given.map((v, i) => v || (i === 0 ? `${belongs[0]!.split("\n")[0]} (continued)` : (belongs[i] ?? "")));
+          cells = rowCells(row);
+          height = Math.max(1, ...cells.map((cell) => cell.lines.length));
+        }
       }
       let done = 0;
       while (done < height) {
@@ -1018,6 +1048,13 @@ class Layout {
       this.drawLine(line, MARGIN.left + bar + pad, base, style);
       this.y = top - h;
     });
+  }
+
+  /** The report's last words, small: on the page it ends on, whichever way that page lies. */
+  closing(text: string) {
+    this.held = this.y - this.textHeight(text, STYLES.small) >= MARGIN.bottom;
+    this.paragraph(text, STYLES.small);
+    this.held = false;
   }
 
   /** On every page: the running head (after the cover page), the footer line and the page number. */
@@ -1084,6 +1121,8 @@ async function pass(doc: ReportDoc, files: FontFiles, known: number[] | null) {
       style: "small",
       text: `${escaped} character${escaped === 1 ? "" : "s"} in this report could not be shown with its fonts and ${escaped === 1 ? "is" : "are"} written as U+ followed by the character's Unicode code point (for example U+4E2D). The app and the case file keep the text exactly as written.`,
     });
+  // Last, not under the cover: few readers need it there.
+  layout.closing(PDF_UNTAGGED);
   layout.furniture(doc.title, doc.footer);
   return { pdf, escaped, headingPages: layout.headingPages };
 }

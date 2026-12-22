@@ -109,3 +109,19 @@ All of it is display only: no rule of TRACING.md, no lead, amount, label or clai
   the new wording, one test per finding of the review.
 - Reports print the same headline and bars (`reportParts.ts`), so they change with them.
 - A labelled stop under half of "not followed" is still said after the group, as ADR-0064 says.
+
+## Addendum (2026-12-22): the address and the account belong to one payment
+Point 9 kept all four details with the case, so in a case of two payments the first one's address and
+account of what happened were printed on page one of the second one's report. The cause: "for the
+trace on screen" was decided outside a case and never inside one. Now:
+- the name and the reference stay the case's (`CaseFile::about`); the own address and what happened
+  are the saved trace's (`CaseTraceEntry::about`, set by `case_update_trace`). `case.json` is version 5
+  only for a case with such a trace;
+- a trace's report prints its own only (`savedAbout`). What an older case holds for all its traces is
+  printed on the case report's first page as before, by no single trace's report, and offered in the
+  form only where the case holds one trace;
+- a case report prints each payment's own under its answer;
+- "Report to hand over" asks before the first report of a saved trace whose payment nothing is said
+  about yet, even where the case has a name;
+- the form says when the own address does not read as one of the traced chain (its shape alone; it
+  can be kept anyway).

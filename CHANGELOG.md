@@ -35,6 +35,77 @@ GitHub also say what the accuracy gate checked on that commit.
   (Coinbase, Kraken, Gemini, MEXC, Upbit and others) and about 24,000 customers' deposit addresses at Binance, Bitget
   and Gate, from a 2026 copy of Etherscan's name tags, said as Etherscan's, with a caution.
 
+**The right result under the right name**
+- A trace link, or "Back" after a new trace, never shows an earlier trace's result under another trace's header.
+- Where a Bitcoin trace goes on past a possible payout chain, the ends after it are counted apart in the answer, and
+  no longer in what "reached exchanges": they may be other people's payments (ADR-0099).
+- The documented cases say what their documents say about the end; the address in the Colonial Pipeline affidavit
+  is shown as named in a forfeiture case, not as ransomware.
+
+- In a case with several payments, each payment keeps its own "Own address" and "What happened": another payment's
+  report never prints them, and the form says when an address looks like one of another chain.
+
+**What to do at an end without a name**
+- Right under the answer: a button to look the address up on a free explorer, and what to do with a name found there.
+
+- Where a Tron trace ends at a busy wallet that pays nearly all it sends into one exchange's published wallets, the
+  trace says "possibly an address at" that exchange and to ask it first. It stays a possibility beside the end,
+  never its name (ADR-0100).
+- Measured and not adopted: naming a busy wallet from everything it moves (it named customers' wallets after their
+  exchange), and naming a Bitcoin address by who pays it.
+
+**Tidier reports**
+- The two-page report says who to ask for records on its first page, and shows the graph where there is room for it.
+- A report made in the demo says so on every page, under its cover and in its file name.
+- A facts check that could not check anything is reported as "Not checked", not as "Partly checked".
+- The graph's page no longer cuts the records table in two, and the note for screen readers is at the end.
+
+**A graph and a board you can read**
+- An ordinary trace's graph opens whole, with its names and amounts readable; in a small window the main ones stay.
+- The Story uses the full width: the answer and the route side by side, and Save, Report and Verify in a bar below.
+- Everything the answer leaves out is in one place, "More about this answer".
+- Where money reached an exchange or a service, the details to send them are the main button.
+- In narrow windows the results panel starts folded; at 200% zoom the picture keeps most of the window.
+- The 3D view is easier to read in the light theme, and Route, River and 3D share the app's buttons.
+- Settings opens on Appearance and who sees your lookups, with each key folded; Help shows the steps first.
+- Voice control: start-page cards and route ends are named by the words they show.
+
+**Plainer words beside the answer**
+- Where a trace starts from a whole transaction, the Story counts the payment itself apart, so its count of transfers
+  is the number of steps the panel, the Route tab and the reports give.
+- A graph is drawn once its fonts are loaded, so a small trace always opens whole with its names.
+- A trace opened from "Recently opened" shows its result again where the app still holds it, with "Trace again";
+  it no longer opens as an empty form. Nothing is read for that.
+- A documented case's sentence about where the money stopped is said only on a trace that stopped there; a trace
+  taken further says that it goes through the address the document names.
+- A check of the facts that was stopped says so first, never "No wrong fact found".
+- A report saved after a quick check that could confirm nothing says that its facts were not checked.
+- The graph names a labelled start under the word "Start", and a short address is printed once per point.
+- On the Route map the chosen end's outline no longer crosses its share; an end whose label names no kind of
+  service has its own colour in lists and report bars.
+- A running trace stops saying how long most traces take once it has taken longer.
+- A report's answer bars stay on one page.
+- A line drawn as a curve stays close to the graph, and a small graph is shown by its points and names, so it opens
+  whole and readable on a system that draws letters a little wider.
+- The results panel speaks as the Story does: places, steps and shares. The trade's words (leads, hops, endpoint,
+  allocation) stay at the Advanced level, and both count the same places.
+- Where the address you paid is a busy wallet, the answer opens with one short instruction and that address, ready
+  to copy.
+
+**A facts check you can plan around**
+- "Verify facts" says how long it will take before it starts, worked out for each trace.
+- Its progress is one line with a bar. When a source stops answering, it says which one it waits for, and the time
+  left no longer jumps.
+- On Bitcoin too, you can check only the facts behind the answer, where that is much faster. It is never shown as
+  the full check.
+- On Tron without the optional keys, the time said allows for the slower answers.
+- Facts a source did not answer the first time are asked once more at the end, after a short pause.
+- When a check has run for a minute, saving the report without it is offered first.
+
+**The desktop app**
+- A link to an outside page opens in your own browser, and the app stays where it was.
+- "Forget my data" also forgets the title of the case last in hand.
+
 **Neutral wording for the report you hand over**
 - The two-page report's button is now "Report to hand over (PDF)", and the advice at the end of a trace says to report
   the theft and that services usually answer only an official request, without naming who should receive the report.

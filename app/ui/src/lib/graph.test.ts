@@ -258,3 +258,22 @@ describe("the workspace on the drawn graph (ADR-0073)", () => {
     expect(ids(d, "nodes")).not.toContain(middle.id);
   });
 });
+
+describe("a point's caption", () => {
+  it("prints the short address once, also where it is part of the name", async () => {
+    const { default: ex10 } = await import("../../fixtures/eth_trace_exchange10.json");
+    const d = buildDisplay(ex10 as never, { minShareBp: 0, simplify: false, expanded: new Set(), keep: new Set(), keepEdges: new Set() });
+    for (const e of d.elements.filter((x) => x.group === "nodes")) {
+      const lines = String(e.data?.label).split("\n");
+      const ids = lines.flatMap((l) => l.match(/0x[0-9a-f]{2,6}…[0-9a-f]{4}/g) ?? []);
+      expect(new Set(ids).size, String(e.data?.label)).toBe(ids.length);
+    }
+  });
+
+  it("names a labelled start under the word Start", async () => {
+    const { default: colonial } = await import("../../fixtures/btc_trace_colonial.json");
+    const d = buildDisplay(colonial as never, { minShareBp: 0, simplify: false, expanded: new Set(), keep: new Set(), keepEdges: new Set() });
+    const start = d.elements.find((x) => x.group === "nodes" && String(x.data?.label).startsWith("Start\n"))!;
+    expect(String(start.data?.label).split("\n")[1]).toContain("DarkSide");
+  });
+});

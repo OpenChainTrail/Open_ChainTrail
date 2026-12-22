@@ -207,8 +207,11 @@ describe("what you can do now", () => {
     expect(offer.chain).toBe("ethereum");
     // The short line says what is missing and whose word a name would be; the rest opens on click.
     expect(offer.line).toMatch(/^No label names this end\./);
-    expect(offer.line).toContain("you can name it yourself");
     expect(offer.line.length).toBeLessThan(120);
+    // Where to look the name up, and what to do with one, right there.
+    expect(offer.explorer?.link).toMatchObject({ name: "Etherscan" });
+    expect(offer.explorer?.link.url).toContain(busy.address);
+    expect(offer.explorer?.then).toMatch(/contact that company .*put both in your report.*a lead, not proof/);
     expect(offer.more).toContain("as your statement");
     // Never backward, never past a service, never without an end.
     expect(nameOffer({ ...t, direction: "backward" }, busy)).toBeNull();

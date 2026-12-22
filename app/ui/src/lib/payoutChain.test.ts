@@ -6,6 +6,7 @@ import { fromBtc } from "./model";
 import { behindPayoutChain, payoutChainNotes } from "./payoutChain";
 import { payoutChainBlocks, traceBlocks } from "./report";
 import { shortReport } from "./reportShort";
+import { storyAnswer } from "./story";
 
 // The WannaCry cash-out of 3 August 2017 as traced on 2026-12-21: 1.8376 BTC paid to one
 // address, then a run of four quick payments at one fee rate.
@@ -37,6 +38,26 @@ describe("possibly a service's payout chain (ADR-0098)", () => {
     const without = fromBtc({ ...(chain as unknown as TraceView), payout_chains: [] });
     expect(payoutChainNotes(without)).toEqual([]);
     expect(without.leads.map((l) => [l.title, l.amount])).toEqual(t.leads.map((l) => [l.title, l.amount]));
+  });
+
+  it("counts the ends past the run apart, so the answer's figure does not rest on them (ADR-0099)", () => {
+    const a = storyAnswer(t);
+    const without = storyAnswer(fromBtc({ ...(chain as unknown as TraceView), payout_chains: [] }));
+    expect(without.short).toMatch(/^85\.43% reached/);
+    expect(a.short).toMatch(/^77\.84% reached addresses labelled or detected as exchanges\./);
+    const past = a.outcomes.find((o) => o.group === "past_chain")!;
+    // The bar is the note's own share, and says how much of it ended at exchanges.
+    expect(past.leads.length).toBe(payoutChainNotes(t)[0]!.leads.length);
+    expect(past.text).toMatch(/^20\.25% went on .*possibly a service's payout chain \(inferred\), 7\.59% of the traced amount to addresses labelled or detected as exchanges\. If it is one/);
+    // Nothing is lost or counted twice.
+    const sum = (x: typeof a) => x.outcomes.reduce((s, o) => s + o.equiv, 0n) + x.rest;
+    expect(sum(a)).toBe(sum(without));
+    expect(new Set(a.outcomes.flatMap((o) => o.leads)).size).toBe(a.outcomes.flatMap((o) => o.leads).length);
+  });
+
+  it("where everything went past the run, the answer still says how much reached exchanges", () => {
+    const all = { ...t, leads: t.leads.map((l) => ({ ...l, pastChain: true })) };
+    expect(storyAnswer(all).headline).toMatch(/^99\.19% went on through what is possibly.* 85\.43% of the traced amount to addresses labelled or detected as exchanges/);
   });
 
   it("says nothing of a trace without one, or backward", () => {

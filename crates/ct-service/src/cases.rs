@@ -68,8 +68,9 @@ pub const FORMAT_VERSION: u32 = 1;
 /// drop them when it rewrote the case, so it refuses the file instead. A case is written with
 /// the lowest version that holds what it has ([`written_version`]): one without those details
 /// stays version 2, which the ChainTrail before them still opens. 4 added pictures
-/// (`CaseFile::pictures`, ADR-0075).
-pub const CASE_VERSION: u32 = 4;
+/// (`CaseFile::pictures`, ADR-0075), 5 each trace's own details (`CaseTraceEntry::about`,
+/// ADR-0068 addendum of 2026-12-22).
+pub const CASE_VERSION: u32 = 5;
 
 /// Longest case or trace title (characters).
 pub const MAX_TITLE: usize = 200;
@@ -189,9 +190,52 @@ impl CaseAbout {
     }
 }
 
+/// The part of those details that is about one payment: kept with the saved trace it belongs to,
+/// so another trace's report never prints it. The name and the reference are the case's.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TraceAbout {
+    /// Their own address the traced funds left from, as they give it.
+    #[serde(default)]
+    pub own_address: String,
+    /// What happened with this payment, in their words.
+    #[serde(default)]
+    pub what_happened: String,
+}
+
+impl TraceAbout {
+    pub fn is_empty(&self) -> bool {
+        self.own_address.trim().is_empty() && self.what_happened.trim().is_empty()
+    }
+
+    fn checked(&self) -> Result<TraceAbout> {
+        let whole = CaseAbout {
+            own_address: self.own_address.clone(),
+            what_happened: self.what_happened.clone(),
+            ..CaseAbout::default()
+        }
+        .checked()?;
+        Ok(whole.split().1)
+    }
+}
+
+impl CaseAbout {
+    /// The case's part (name, reference) and the traced payment's part.
+    fn split(self) -> ((String, String), TraceAbout) {
+        (
+            (self.name, self.reference),
+            TraceAbout {
+                own_address: self.own_address,
+                what_happened: self.what_happened,
+            },
+        )
+    }
+}
+
 /// The version a case is written with: the lowest that holds what it has (see [`CASE_VERSION`]).
 pub fn written_version(case: &CaseFile) -> u32 {
-    if !case.pictures.is_empty() {
+    if case.traces.iter().any(|t| !t.about.is_empty()) {
+        5
+    } else if !case.pictures.is_empty() {
         4
     } else if !case.about.is_empty() {
         3
@@ -240,6 +284,9 @@ pub struct CaseTraceEntry {
     /// is still the file's, never re-made here (audit LA-6).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub imported_checked: bool,
+    /// What the person making a report said about this payment, for its first page.
+    #[serde(default, skip_serializing_if = "TraceAbout::is_empty")]
+    pub about: TraceAbout,
 }
 
 /// What a note is about.
@@ -385,6 +432,10 @@ pub struct CaseUpdateTraceRequest {
     pub previous_note: Option<String>,
     #[serde(default)]
     pub view_state: Option<Value>,
+    /// The details for the first page of this trace's reports, all of them (empty fields clear
+    /// them): the name and the reference are kept for the case, the rest with this trace.
+    #[serde(default)]
+    pub about: Option<CaseAbout>,
 }
 
 /// Write (or, with an empty note, remove) a note on an address or transaction.
@@ -773,6 +824,7 @@ fn summarize(id: String, kind: TraceKind, request: &Value, view: &Value) -> Resu
         request: request.clone(),
         imported: false,
         imported_checked: false,
+        about: TraceAbout::default(),
     };
     use ct_trace::{LeadKind, StopReason};
     let lead = |k: &LeadKind| {
@@ -1448,6 +1500,7 @@ impl CaseStore {
             Some(v) => Some(check_view_state(Some(v))?),
             None => None,
         };
+        let about = req.about.as_ref().map(CaseAbout::checked).transpose()?;
         self.change(&req.id, |c, log| {
             let e = c.traces.iter_mut().find(|t| t.id == trace).ok_or_else(|| {
                 ServiceError::new(ErrorKind::NotFound, format!("no saved trace {trace}"))
@@ -1480,6 +1533,24 @@ impl CaseStore {
                     )
                     .with_previous(old),
                 );
+            }
+            if let Some(a) = about {
+                let ((name, reference), own) = a.split();
+                let changed =
+                    own != e.about || name != c.about.name || reference != c.about.reference;
+                e.about = own;
+                c.about.name = name;
+                c.about.reference = reference;
+                // Said in the log without the details themselves, as for the case's.
+                if changed {
+                    log.push(ActivityEntry::new(
+                        ActivityKind::ReportDetailsChanged,
+                        format!("trace:{trace}"),
+                        format!(
+                            "Details for the first page of saved trace {trace}'s reports changed"
+                        ),
+                    ));
+                }
             }
             if let Some(state) = view_state {
                 let mut saved = self.read_trace(&c.id, &trace)?;
@@ -1769,6 +1840,7 @@ impl CaseStore {
             e.title = check_title("trace", &entry.title)?;
             e.note = check_text("trace note", &entry.note, MAX_TRACE_NOTE, true)?;
             e.saved_at = entry.saved_at;
+            e.about = entry.about.checked()?;
             // Shown as the file's, not this computer's, until its facts are checked here.
             e.imported = true;
             let view_state = import_view_state(saved.view_state)?;

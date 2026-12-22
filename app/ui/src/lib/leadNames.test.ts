@@ -78,7 +78,7 @@ describe("the Colonial trace: one name in every place", () => {
   it("keeps it true: not an end, not an exchange, the label a label", () => {
     expect(stop.kind.kind).toBe("unexplored");
     expect(stop.category).toBeNull();
-    expect(stop.stopLabel?.category).toBe("ransomware");
+    expect(stop.stopLabel?.category).toBe("forfeiture");
     const meaning = leadMeaning(t, stop);
     expect(meaning).toContain("a label, not a finding");
     expect(meaning).toContain("by its rules this is not an end");

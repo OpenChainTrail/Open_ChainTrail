@@ -13,7 +13,7 @@ import { freezeReadingFor } from "../../lib/freezeRead";
 import type { Display } from "../../lib/graph";
 import type { Trace } from "../../lib/model";
 import type { PictureSource } from "../../lib/pictureSource";
-import { EMPTY_ABOUT, aboutStart, aboutTrimmed, carryAbout, savedCases, sessionAbout, setSessionAbout } from "../../lib/reportAbout";
+import { aboutPayment, aboutStart, aboutTrimmed, carryAbout, savedAbout, savedAboutStart, savedCopies, sessionAbout, setSessionAbout } from "../../lib/reportAbout";
 import type { FollowedPart, TraceContext } from "../../lib/report";
 import { boardPictures } from "../../lib/reportPictures";
 import { traceKey } from "../../lib/snips";
@@ -44,13 +44,13 @@ export function useExports(o: {
   const [saved, setSaved] = useState("");
   const ref = useRef<HTMLDetailsElement>(null);
   const id = useId();
-  // The details for a report's first page (ADR-0068): the case's, for a trace saved in the case
-  // on screen; otherwise this window's, kept until ChainTrail closes.
-  const aboutCase = savedTrace && caseCtx ? caseCtx.file : null;
+  // The details for a report's first page (ADR-0068): the saved trace's, with its case's name and
+  // reference; otherwise this window's, kept until ChainTrail closes.
+  const aboutCase = savedTrace && caseCtx ? { file: caseCtx.file, trace: savedTrace } : null;
   // This window's are the trace's own: another trace's report never prints them.
   const aboutKey = traceKey(trace);
   const [, aboutKept] = useState(0);
-  const about: CaseAbout | null = aboutCase ? (aboutCase.about ?? null) : sessionAbout(aboutKey);
+  const about: CaseAbout | null = aboutCase ? savedAbout(aboutCase.file, aboutCase.trace) : sessionAbout(aboutKey);
   // What a report prints is read when it is made: details kept a moment ago (the handover report
   // asks for them and is made at once) are in it before the next render.
   const aboutNow = useRef(about);
@@ -67,7 +67,7 @@ export function useExports(o: {
   const [withStamp, setWithStamp] = useState(false);
   const keepAbout = async (a: CaseAbout) => {
     if (aboutCase) {
-      caseChanged(await call("case_update", { id: aboutCase.id, about: a }));
+      caseChanged(await call("case_update_trace", { id: aboutCase.file.id, trace: aboutCase.trace, about: a }));
       aboutNow.current = aboutTrimmed(a);
     } else {
       setSessionAbout(aboutKey, a);
@@ -75,7 +75,7 @@ export function useExports(o: {
       aboutNow.current = sessionAbout(aboutKey);
       // The trace was saved to a case from this window before the details were typed: they go
       // into that case too, unless it has its own (ADR-0068).
-      for (const file of await carryAbout(a, { get: (id) => call("case_get", { id }), update: (id, about) => call("case_update", { id, about }) }, savedCases(aboutKey))) caseChanged(file);
+      for (const file of await carryAbout(a, { get: (id) => call("case_get", { id }), update: (id, trace, about) => call("case_update_trace", { id, trace, about }) }, savedCopies(aboutKey))) caseChanged(file);
     }
   };
   // The Export menu closes on a click anywhere else, as a menu does.
@@ -124,8 +124,11 @@ export function useExports(o: {
     about,
     /** What the form for them opens with: the case's, the trace's own, or the name and reference
      * last given in this window. */
-    aboutStart: aboutCase ? (aboutCase.about ?? EMPTY_ABOUT) : aboutStart(aboutKey),
-    /** The details for page one are the case's. */
+    aboutStart: aboutCase ? savedAboutStart(aboutCase.file, aboutCase.trace) : aboutStart(aboutKey),
+    /** Whether they still have to be asked for: in a case, the case's name alone does not say what
+     * happened with this payment. */
+    aboutMissing: aboutCase !== null && !aboutPayment(about),
+    /** The details for page one are kept in a case. */
     inCase: !!aboutCase,
     keepAbout,
     aboutOpen,

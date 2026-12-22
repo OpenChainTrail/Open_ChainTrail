@@ -372,11 +372,27 @@ pub struct VerifyRequest {
     pub case: Option<String>,
     #[serde(default)]
     pub trace: Option<String>,
-    /// `answer`: the quick check, of the facts the trace's answer rests on only (ADR-0093;
-    /// Ethereum, its rollups and Tron: a Bitcoin check is always whole, it takes a minute or
-    /// two). Absent: every fact.
+    /// `answer`: only the facts the trace's answer rests on (ADR-0093). Absent: every fact.
     #[serde(default)]
     pub scope: ct_verify::CheckScope,
+}
+
+/// How long a check of a trace's facts takes, said before it starts (ADR-0093): from the work
+/// its facts need, no request sent.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CheckPlanView {
+    /// Every fact the trace read.
+    pub all: CheckBand,
+    /// Only the facts its answer rests on. `None` where that is not much less work, or the
+    /// trace's result is not held.
+    pub answer: Option<CheckBand>,
+}
+
+/// A time in seconds, from a quick to a slow run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct CheckBand {
+    pub low: u64,
+    pub high: u64,
 }
 
 /// Progress of a running trace or facts check, as both shells send it: the desktop app in its
@@ -399,9 +415,15 @@ pub struct TraceProgress {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reading: Option<ct_trace::Reading>,
     /// "Verify facts" only: the time left in seconds, from the work done and the work left
-    /// (ADR-0093); absent before any is done.
+    /// (ADR-0093); the last such time while the check waits for a source.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub seconds_left: Option<u64>,
+    /// "Verify facts" only: how much of the work is done, 0 to 99.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub percent: Option<u8>,
+    /// "Verify facts" only: the source it waits for, when nothing has moved for a while.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub waiting: Option<ct_trace::Waiting>,
 }
 
 impl TraceProgress {
@@ -414,6 +436,8 @@ impl TraceProgress {
             checking: p.checking,
             reading: p.reading.clone(),
             seconds_left: p.seconds_left,
+            percent: p.percent,
+            waiting: p.waiting.clone(),
         }
     }
 }
@@ -835,6 +859,42 @@ pub struct AccountTraceView {
     /// As [`TraceView::label_notes`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label_notes: Option<LabelNotesView>,
+    /// Busy ends no label names whose own first payments went to wallets one exchange lists
+    /// as its own (ADR-0100): said beside the trace, they change no lead. Empty: none found
+    /// among the ends looked at, or not looked for (another chain, a backward trace).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pays_into: Vec<PaysIntoView>,
+}
+
+/// A busy wallet a forward trace ended at whose first payments out went to wallets one
+/// exchange lists as its own (TRACING.md §4.7, ADR-0100). The payments and counts are facts
+/// read from one page of its history and the label data; `claim` is the reading "possibly an
+/// address at that exchange", an inference that is never above Low.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PaysIntoView {
+    /// The busy wallet.
+    pub address: String,
+    /// The exchange whose listed wallets it paid.
+    pub entity: String,
+    pub asset: AssetView,
+    /// Payments out on the page, and how many went to the exchange's listed wallets.
+    pub payments: u32,
+    pub payments_to: u32,
+    /// Distinct listed wallets paid.
+    pub wallets: u32,
+    /// Paid out in all, and to the exchange's listed wallets.
+    #[serde(with = "ct_trace::account::report::units")]
+    pub amount: u128,
+    #[serde(with = "ct_trace::account::report::units")]
+    pub amount_to: u128,
+    /// Time of the first and the last payment out counted (Unix seconds).
+    pub first_time: Option<u64>,
+    pub last_time: Option<u64>,
+    /// The wallet's history goes on after the page read.
+    pub more: bool,
+    /// The trace's leads at this wallet (indexes into the report's leads).
+    pub leads: Vec<u32>,
+    pub claim: ct_core::Claim,
 }
 
 /// The start address of a forward account trace, when its activity counts meet the trace's

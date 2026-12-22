@@ -633,6 +633,7 @@ async fn api(
         "case_add_trace" => blocking(&state, &body, |s, r| s.case_add_trace(r)).await,
         "case_trace" => blocking(&state, &body, |s, r| s.case_trace(r)).await,
         "trace_evidence" => blocking(&state, &body, |s, r| s.trace_evidence(r)).await,
+        "verify_plan" => blocking(&state, &body, |s, r| s.verify_plan(r)).await,
         "case_update_trace" => blocking(&state, &body, |s, r| s.case_update_trace(r)).await,
         "case_workspace" => blocking(&state, &body, |s, r| s.case_workspace(r)).await,
         "case_set_workspace" => blocking(&state, &body, |s, r| s.case_set_workspace(r)).await,

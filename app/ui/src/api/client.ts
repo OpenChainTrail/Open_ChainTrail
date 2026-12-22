@@ -3,6 +3,7 @@
 // - browser (`chaintrail serve`): POST /api/<command> with the per-run token;
 // - mock (`?mock=1`): answers from recorded fixtures, for demos and UI tests.
 
+import { isDemo } from "../lib/demo";
 import { CASE_WRITES, LAYOUT_WRITES, trackSave } from "../lib/saveStatus";
 import type { AccountTraceRequest, Commands, Reading, ServiceError, TraceProgress } from "./types";
 import { NATIVE } from "../lib/assets";
@@ -18,8 +19,7 @@ declare global {
 }
 
 export const isDesktop = typeof window !== "undefined" && !!window.__TAURI_INTERNALS__;
-export const isMock =
-  typeof window !== "undefined" && new URLSearchParams(window.location.search).has("mock");
+export const isMock = isDemo();
 
 /** `?mock=1&ask=1`: the demo asks before tracing an opened link as the app does (the demo's
  * recorded traces otherwise run at once), to try that question without a network. */
@@ -229,7 +229,13 @@ function mockRun<K extends TraceCommand>(name: K, req: Req<K>, onProgress: (p: T
         txs_examined: Math.floor(spent / 100),
         pending: Math.max(1, Math.floor((ms - spent) / 100)),
         leads: Math.floor(spent / 500),
-        ...(name === "verify_trace" ? { checking: spent < ms / 2 ? "transactions" : "addresses" } : {}),
+        ...(name === "verify_trace"
+          ? {
+              checking: spent < ms / 2 ? ("transactions" as const) : ("addresses" as const),
+              percent: Math.floor((spent / ms) * 100),
+              seconds_left: Math.round((ms - spent) / 1000),
+            }
+          : {}),
         // An account trace says what it reads: the start's history, a page every 0.7 s.
         ...(name === "account_trace" ? { reading: mockReading(req as AccountTraceRequest, spent) } : {}),
       });

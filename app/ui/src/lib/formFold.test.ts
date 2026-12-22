@@ -81,3 +81,12 @@ describe("runningText", () => {
     expect(runningText("bitcoin", { read: 1, waiting: 0, leads: 0 }, 2000)).toMatch(/^1 transaction read .* no branch waiting/);
   });
 });
+
+describe("the note under a running trace", () => {
+  it("stops saying how long most traces take once this one has taken longer", () => {
+    expect(waitNote("bitcoin", 5_000)).toContain("under a minute");
+    expect(waitNote("bitcoin", 61_000)).not.toContain("under a minute");
+    expect(waitNote("bitcoin", 61_000)).toContain("longer than most");
+    expect(waitNote("tron", 200_000)).toContain("a few minutes");
+  });
+});

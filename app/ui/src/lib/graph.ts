@@ -74,7 +74,8 @@ export const DIM_SHAPE_OPACITY = 0.5;
  * Cytoscape's own "min-zoomed-font-size" goes by texture levels in powers of two, so it drew
  * captions down to half their size. The views the app works out keep them at this size or more;
  * a smaller view, such as the whole of a large graph, shows a point's caption where the pointer
- * is or on the selected point (GraphCanvas). */
+ * is, and those of the start, the main route and the ends at a size to read wherever they
+ * are clear of each other (lib/graphFit.ts, GraphCanvas). */
 export const MIN_CAPTION_PX = 11;
 
 /** Captions and amounts are drawn at this size in the graph's own units. */
@@ -529,13 +530,21 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     // (ADR-0068); the short id under it tells points with one name apart.
     // A point of a trace the person followed on (ADR-0074) carries that trace's number.
     const mark = n.followed !== undefined ? `${traceMark(n.followed)} ` : "";
-    const name = n.seed ? "Start" : mark + clipName(traceName.get(n.id) ?? clip(shortLabel(n.label)));
+    // Where two points read the same, the name already ends in the short address that tells them
+    // apart: it is not printed a second time under it. The start has its label's name under the
+    // word, where another point has its short address (one line more would widen every column).
+    const told = traceName.get(n.id);
+    const own = clipName(told ?? clip(shortLabel(n.label)));
+    const name = n.seed ? "Start" : mark + own;
+    const idTold = told !== undefined && told.includes(ids.get(id)!);
     const spokenName = n.followed !== undefined ? `${n.label} (trace ${n.followed}, followed on by you)` : n.label;
     elements.push({
       group: "nodes",
       data: {
         id,
-        label: n.entity ? `${name}\n${ids.get(id)!}\n${text}` : `${name}\n${text}`,
+        label: n.entity && !idTold ? `${name}\n${n.seed ? own : ids.get(id)!}\n${text}` : `${name}\n${text}`,
+        // Its name and amount alone, for a view too small for whole captions (lib/graphFit.ts).
+        short: `${name}\n${text}`,
         // What the keyboard walk says: the full name, and the marks the drawing shows only as a
         // border (basis) or a colour (kind, category), in their visible words (audit A11Y-3).
         said: nodeSpoken(t, n, n.entity ? `${spokenName}\n${ids.get(id)!}\n${text}` : `${spokenName}\n${text}`),

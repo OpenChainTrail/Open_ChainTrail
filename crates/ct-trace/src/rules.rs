@@ -51,6 +51,7 @@ use ct_heuristics::btc::shape::{
 use ct_heuristics::lookalike::{
     LOOKALIKE_MIN_END, LOOKALIKE_MIN_SHARED_EVM, LOOKALIKE_MIN_SHARED_TRON,
 };
+use ct_heuristics::pays_into::{PAYS_INTO_ELSEWHERE_DIVISOR, PAYS_INTO_MIN_PAYMENTS};
 use serde::Serialize;
 
 use crate::account::report::AccountTraceConfig;
@@ -66,6 +67,13 @@ use crate::report::TraceConfig;
 /// the ends reached through it hold at least this share of the traced amount
 /// (`ct_service::payout_chain`, which uses this constant).
 pub const PAYOUT_CHAIN_MIN_SHARE_PERCENT: u64 = 5;
+
+/// "Possibly an address at a named exchange" (TRACING.md §4.7, ADR-0100) is looked for only
+/// at a busy end that holds at least this share of the traced amount
+/// (`ct_service::pays_into`, which uses these constants).
+pub const PAYS_INTO_MIN_SHARE_PERCENT: u64 = 5;
+/// Busy ends of one trace it is looked for at, the largest first: one page is read for each.
+pub const PAYS_INTO_MAX_READS: usize = 3;
 
 /// trace's start (`ct_service::lookalike`, which uses this constant).
 pub const SEED_LOOKALIKE_PAGES: usize = 2;
@@ -727,6 +735,44 @@ fn amounts_and_accounts() -> Vec<Rule> {
                      other people and the address paid just before it is the one to ask about; if it is one \
                      holder's, the ends are where that holder sent the funds. The shape cannot tell which: a \
                      documented thief's own chain shows it too."
+                .into(),
+        },
+        Rule {
+            id: "service.pays_into",
+            name: "Possibly an address at a named exchange",
+            chains: ACCOUNT,
+            section: "4.7",
+            detects: "The trace ended at a busy wallet no label names, and that wallet's own first payments went \
+                      to wallets one exchange lists as its own. A deposit address the exchange gave a customer \
+                      forwards what it receives like this, and so does one of the exchange's own wallets."
+                .into(),
+            thresholds: vec![
+                "The first page of the wallet's history of the asset that reached it is read, and only its \
+                 payments out are counted. Payments it received say nothing: an exchange pays its customers \
+                 from its wallets too."
+                    .into(),
+                format!(
+                    "At least {PAYS_INTO_MIN_PAYMENTS} of those payments went to wallets the exchange lists as its own, and \
+                     what was paid to anyone else is at most one part in {PAYS_INTO_ELSEWHERE_DIVISOR} of everything paid out. \
+                     These are facts read from the ledger and the label data."
+                ),
+                "A wallet counts as the exchange's own by a label of an exchange at Medium or above (the \
+                 exchange's own published list, or a source of that standing), all such labels naming one \
+                 exchange; an address a label calls a customer's deposit address does not count."
+                    .into(),
+                format!(
+                    "Looked for on a forward Tron trace only (the chain it was measured on), at the {PAYS_INTO_MAX_READS} largest \
+                     busy ends that hold at least {PAYS_INTO_MIN_SHARE_PERCENT}% of the traced amount."
+                ),
+                "That the address is held at the exchange is an inference and always Low: shown as \"possibly\", \
+                 it stops no trace, changes no amount or end, and the end keeps its own name."
+                    .into(),
+            ],
+            limits: "Whose account the address is, and whether it is the exchange's own wallet, a customer's \
+                     deposit address there, or a person's wallet that forwards everything to their account at \
+                     the exchange: the ledger shows the same payments for all three, and only the exchange's \
+                     records say which. The page read is not among the facts \"Verify facts\" checks. A busy \
+                     wallet without the note was not shown to be anyone else's."
                 .into(),
         },
     ]

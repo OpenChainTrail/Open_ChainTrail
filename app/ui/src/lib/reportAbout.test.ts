@@ -5,7 +5,7 @@ import { fontFiles } from "./fonts";
 import { renderHtml } from "./html";
 import { renderPdfCounted } from "./pdf";
 import { type Block, caseReport, traceReport } from "./report";
-import { ABOUT_GUIDE, EMPTY_ABOUT, aboutBlocks, aboutEmpty, sameAbout, sessionAbout, setSessionAbout, aboutStart, savedCases, aboutAsked, asksAboutFirst, carryAbout, forgetAboutState, noteSavedTo } from "./reportAbout";
+import { ABOUT_GUIDE, EMPTY_ABOUT, aboutBlocks, aboutEmpty, sameAbout, sessionAbout, setSessionAbout, aboutStart, savedCopies, aboutAsked, asksAboutFirst, carryAbout, forgetAboutState, noteSavedTo, aboutPayment, ownAddressNote, savedAbout, savedAboutStart, traceAboutBlocks } from "./reportAbout";
 import { SHORT_FITS, SHORT_PAGES, shortReport } from "./reportShort";
 import { summarySheet } from "./workbook";
 
@@ -122,29 +122,97 @@ describe("asking for the details before the handover report, and carrying them i
     expect(asksAboutFirst("trace-2", null)).toBe(true);
   });
 
-  it("puts details typed outside a case into the cases this window saved to, never over a case's own", async () => {
+  it("puts details typed outside a case into the copies this window saved, never over what a case says", async () => {
     forgetAboutState();
-    const files: Record<string, { id: string; about?: typeof given | null }> = { a: { id: "a" }, b: { id: "b", about: { ...given, name: "The case's own" } }, c: { id: "c", about: EMPTY_ABOUT } };
+    const NEW = { traces: [{ id: "T1" }] };
+    const files: Record<string, CopyFile> = {
+      a: { id: "a", ...NEW },
+      b: { id: "b", about: { ...EMPTY_ABOUT, name: "The case's own" }, traces: [{ id: "T1", about: { own_address: "", what_happened: "Said in the case" } }] },
+      // The case holds another payment too: the name is the case's already, the account is not.
+      c: { id: "c", about: { ...EMPTY_ABOUT, name: "The case's own" }, traces: [{ id: "T1", about: { own_address: "other", what_happened: "Another payment" } }, { id: "T2" }] },
+    };
     const updates: string[] = [];
     const io = {
       get: async (id: string) => {
         if (!files[id]) throw new Error("not found");
         return files[id]!;
       },
-      update: async (id: string, about: typeof given) => {
-        updates.push(id);
-        return (files[id] = { id, about });
+      update: async (id: string, trace: string, a: CaseAbout) => {
+        updates.push(`${id}/${trace}`);
+        const f = files[id]!;
+        return (files[id] = {
+          ...f,
+          about: { ...EMPTY_ABOUT, name: a.name, reference: a.reference },
+          traces: f.traces.map((t) => (t.id === trace ? { ...t, about: { own_address: a.own_address, what_happened: a.what_happened } } : t)),
+        });
       },
     };
-    for (const id of ["a", "b", "c", "gone"]) noteSavedTo(id, "trace-1");
-    // Only the cases that trace was saved to.
-    noteSavedTo("d", "trace-2");
-    expect(savedCases("trace-2")).toEqual(["d"]);
-    const changed = await carryAbout({ ...given, name: "  A. Person " }, io, savedCases("trace-1"));
-    expect(updates).toEqual(["a", "c"]);
-    expect(changed.map((f) => f.about?.name)).toEqual(["A. Person", "A. Person"]);
-    expect(files.b!.about!.name).toBe("The case's own");
+    for (const [id, trace] of [["a", "T1"], ["b", "T1"], ["c", "T2"], ["gone", "T1"]] as const) noteSavedTo(id, "trace-1", trace);
+    // Only the copies of that trace.
+    noteSavedTo("d", "trace-2", "T1");
+    expect(savedCopies("trace-2")).toEqual([{ id: "d", trace: "T1" }]);
+    await carryAbout({ ...given, name: "  A. Person " }, io, savedCopies("trace-1"));
+    expect(savedAbout(files.a!, "T1")).toEqual({ ...given, name: "A. Person" });
+    // What the case and its trace say stays; a reference it lacks is filled in.
+    expect(savedAbout(files.b!, "T1")).toEqual({ name: "The case's own", reference: given.reference, own_address: "", what_happened: "Said in the case" });
+    expect(savedAbout(files.c!, "T2")).toEqual({ ...given, name: "The case's own" });
+    expect(savedAbout(files.c!, "T1")).toMatchObject({ own_address: "other", what_happened: "Another payment" });
     // Empty details change nothing.
-    expect(await carryAbout(EMPTY_ABOUT, io, ["a"])).toEqual([]);
+    updates.length = 0;
+    expect(await carryAbout(EMPTY_ABOUT, io, [{ id: "a", trace: "T1" }])).toEqual([]);
+    expect(updates).toEqual([]);
+  });
+});
+
+type CopyFile = Pick<CaseFile, "about"> & { id: string; traces: Pick<CaseFile["traces"][number], "id" | "about">[] };
+
+describe("two payments in one case", () => {
+  const two: CopyFile = {
+    id: "x",
+    about: { ...about, own_address: "", what_happened: "" },
+    traces: [{ id: "T1", about: { own_address: about.own_address, what_happened: about.what_happened } }, { id: "T2" }],
+  };
+
+  it("never print one payment's address and account in the other's report", () => {
+    expect(savedAbout(two, "T1")).toEqual(about);
+    const other = savedAbout(two, "T2");
+    expect(other).toEqual({ name: about.name, reference: about.reference, own_address: "", what_happened: "" });
+    expect(aboutPayment(other)).toBe(false);
+    for (const blocks of [traceReport(view, { about: other }, when).blocks, shortReport(view, { about: other }, when).blocks]) {
+      expect(JSON.stringify(blocks)).not.toContain(about.own_address);
+      expect(JSON.stringify(blocks)).not.toContain(about.what_happened);
+    }
+    // Nor does the other's form offer them.
+    expect(savedAboutStart(two, "T2")).toEqual(other);
+  });
+
+  it("what a case held for all its traces is offered where it can only be about one, printed by none", () => {
+    const older = { about, traces: [{ id: "T1" }] };
+    expect(aboutPayment(savedAbout(older, "T1"))).toBe(false);
+    expect(savedAboutStart(older, "T1")).toEqual(about);
+    expect(aboutPayment(savedAboutStart({ about, traces: [{ id: "T1" }, { id: "T2" }] }, "T2"))).toBe(false);
+  });
+
+  it("a case report prints each payment's own under its answer", () => {
+    expect(traceAboutBlocks(undefined)).toEqual([]);
+    const blocks = traceAboutBlocks(two.traces[0]!.about);
+    expect(blocks).toEqual([
+      { kind: "fields", rows: [{ label: "Own address the funds left from", value: about.own_address, mono: true }] },
+      expect.objectContaining({ kind: "note", text: about.what_happened }),
+    ]);
+  });
+
+  it("an own address of another chain is noticed, by its shape", () => {
+    const evm = "0x52908400098527886E0F7030069857D2E4169EE7";
+    const tron = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
+    const btc = "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq";
+    expect(ownAddressNote("", "tron")).toBeNull();
+    expect(ownAddressNote(tron, "tron")).toBeNull();
+    expect(ownAddressNote(evm, "arbitrum")).toBeNull();
+    expect(ownAddressNote(btc, "bitcoin")).toBeNull();
+    expect(ownAddressNote(btc, "tron")).toContain("a Bitcoin address, but the payment traced here was made on Tron");
+    expect(ownAddressNote(tron, "ethereum")).toContain("a Tron address");
+    expect(ownAddressNote(evm, "bitcoin")).toContain("an Ethereum address");
+    expect(ownAddressNote("my wallet", "ethereum")).toContain("does not read as");
   });
 });

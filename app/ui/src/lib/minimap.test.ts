@@ -67,8 +67,16 @@ describe("where the overview sits (review 5, M4)", () => {
   it("moves to the top right corner when a point is under the bottom one", () => {
     expect(overviewPlace([at(W - 100, H - 60, W - 40, H - 20)], W, H)).toBe("top-right");
   });
-  it("is drawn faint when both right corners have a point", () => {
-    expect(overviewPlace([at(W - 100, H - 60, W - 40, H - 20), at(W - 80, 20, W - 30, 50)], W, H)).toBe("faint");
+  it("goes to the top left when both right corners have a point, and is not drawn when all three do", () => {
+    const right = [at(W - 100, H - 60, W - 40, H - 20), at(W - 100, 20, W - 40, 60)];
+    expect(overviewPlace(right, W, H)).toBe("top-left");
+    expect(overviewPlace([...right, at(20, 20, 60, 60)], W, H)).toBeNull();
+  });
+  it("covers a caption before a point, and only where no corner is clear of both", () => {
+    const point = [at(400, 300, 420, 320)];
+    const everywhere = [at(0, 0, W, H)];
+    expect(overviewPlace(point, W, H, everywhere)).toBe("bottom-right");
+    expect(overviewPlace(point, W, H, [at(W - 100, H - 60, W - 40, H - 20)])).toBe("top-right");
   });
   it("counts a point just beside the box as clear", () => {
     const left = W - MINIMAP_BOX.inset - MINIMAP_BOX.w;

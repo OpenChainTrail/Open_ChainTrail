@@ -2,6 +2,7 @@
 // (ADR-0098, TRACING.md §3.4a): the words said under the Story's answer and printed in a
 // report. The run's transactions are facts; whose run it is cannot be read from it, so the
 // reading is "possibly", both meanings are said, and nothing here changes a lead or an amount.
+// The Story counts these ends apart from those reached another way (ADR-0099, `lib/story.ts`).
 
 import type { PayoutChainView } from "../api/types";
 import { formatInt, formatShare, formatUnitsShort, shortId } from "./format";
@@ -39,7 +40,7 @@ export function payoutChainNotes(t: Trace): PayoutChainNote[] {
       "A swap service's or an exchange's wallet paying its customers looks like this. One holder paying out in parts by script looks the same, and the transactions cannot tell which.",
       `If it is a service: the ${ends} reached through the run${names.length > 0 ? ` (${names.join(", ")}${leads.length > names.length ? " and others" : ""})` : ""} are where the service paid other people, not where this money went. What to ask about is this address and the payment to it: only the service's records say what the money was exchanged for and for whom.`,
       "If it is one holder: the ends below stand as they are.",
-      "No amount and no end in this result was changed by this note.",
+      "No amount and no end in this result was changed by this note. The answer counts these ends apart, as money that went on through this chain, so its first figure does not rest on them.",
     ];
     return { found, short, means, leads };
   });

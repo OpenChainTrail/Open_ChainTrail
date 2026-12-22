@@ -110,6 +110,8 @@ impl Tracer<'_> {
                     checking: None,
                     reading: None,
                     seconds_left: None,
+                    percent: None,
+                    waiting: None,
                 });
                 self.trace_back(src, min_amount, &mut work).await;
             }

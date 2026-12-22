@@ -7,6 +7,7 @@ import { isMock } from "../api/client";
 import type { TraceProgress, Verification } from "../api/types";
 import { partialNotes } from "../lib/export";
 import { useFactCheck } from "../lib/factCheck";
+import { BeforeCheck, CheckProgress } from "./CheckProgress";
 import { type FollowRoute, type FollowView, followWork, isFollowRoute, recallFollow, startFollow } from "../lib/follow";
 import { formatInt } from "../lib/format";
 import { type Board, type Followed, MAX_FOLLOWS, joinTraces, originOf } from "../lib/join";
@@ -17,7 +18,6 @@ import { href, parseRoute } from "../lib/route";
 import { storyAnswer } from "../lib/story";
 import { type Task, tasks } from "../lib/tasks";
 import { RETRACE_ASK } from "../lib/formFold";
-import { verifyPace, verifyProgressText } from "../lib/verification";
 import { ErrorBox } from "./bits";
 import { SavedTraceContext } from "./CaseMemory";
 import { LeadsPanel } from "./LeadsPanel";
@@ -402,23 +402,14 @@ function FollowedResult({
           Open its page
         </a>
       </div>
+      <BeforeCheck check={check} />
+      <CheckProgress check={check} chain={trace.chain} />
       {partial.map((t) => (
         <p key={t} className="small partial-banner" role="note">
           {t}
         </p>
       ))}
       <LeadsPanel trace={trace} selectedLead={selected} onSelectLead={onSelectLead} onClearLead={onClearLead} onGoToStart={onGoToStart} />
-      {check.verifying && (
-        <div className="verify-progress small">
-          <span>
-            Checking its facts{check.verifying.progress ? `: ${verifyProgressText(check.verifying.progress)}` : "…"}
-            {check.verifying.left ? `; ${check.verifying.left}` : ""} ({verifyPace(trace.chain)})
-          </span>
-          <button type="button" className="btn small" onClick={check.verifying.stop}>
-            Stop
-          </button>
-        </div>
-      )}
       <ErrorBox error={check.error} />
       {check.verification && !check.verifying && <VerifyPanel v={check.verification} />}
     </SavedTraceContext.Provider>

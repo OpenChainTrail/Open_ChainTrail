@@ -311,7 +311,12 @@ mod tests {
                         label.caution.is_some(),
                         "{name}: forfeiture without caution"
                     );
-                    assert!(label.confidence <= ct_core::Confidence::Low, "{name}");
+                    // A case caption alone states nothing about the address: Low. The one
+                    // Medium label rests on an affidavit that says what the address received
+                    // and that it was seized there.
+                    if !name.ends_with("court-redacted-addresses.toml") {
+                        assert!(label.confidence <= ct_core::Confidence::Low, "{name}");
+                    }
                 }
                 if reviewed {
                     assert!(pack.pack.basis.is_some(), "{name} states its basis");

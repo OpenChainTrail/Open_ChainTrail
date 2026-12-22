@@ -25,7 +25,7 @@ import { partialNotes } from "../lib/export";
 import { useFactCheck } from "../lib/factCheck";
 import { plural } from "../lib/format";
 import { isGroupId, nodeForLead } from "../lib/graph";
-import { type UnderView, useLayout } from "../lib/layout";
+import { SHORT_WINDOW, type UnderView, useLayout, useSideHidden } from "../lib/layout";
 import { useAdvanced } from "../lib/level";
 import type { Trace } from "../lib/model";
 import type { TraceContext } from "../lib/report";
@@ -102,17 +102,18 @@ export function TraceBoard(props: {
 }) {
   const { trace, running } = props;
   const [layout, setLayout] = useLayout();
+  const folded = useSideHidden(layout);
   const side = useId();
   // A new trace starts its board afresh (selection, slider, groups), from `restore` if any.
   if (trace && !running) return <Board key={traceKey(trace)} {...props} trace={trace} />;
   return (
-    <div className={`board${layout.sideHidden ? " side-hidden" : ""}`} style={boardStyle(layout)}>
+    <div className={`board${folded ? " side-hidden" : ""}`} style={boardStyle(layout)}>
       <div className="canvas-wrap">
         {!running && props.canvasEmpty}
         {running && props.canvasRunning}
       </div>
       <div className="board-rail">
-        <SideToggle hidden={layout.sideHidden} controls={side} onToggle={() => setLayout({ sideHidden: !layout.sideHidden })} />
+        <SideToggle hidden={folded} controls={side} onToggle={() => setLayout({ sideHidden: !folded })} />
       </div>
       <aside id={side} className="side" aria-label="Results">
         <div className="side-scroll" tabIndex={-1}>
@@ -171,7 +172,7 @@ function Board({
   const bt = fl.board.trace;
   // "Verify facts" (ADR-0016): every fact the trace read, checked against independent sources.
   const check = useFactCheck(trace, verifyTarget, { said: setSaid, verified: (v) => onVerified?.(v) });
-  // The check's progress and result are below the list; its button is above it.
+  // The check's progress is under its button, its result below the list.
   const verifyRef = useRef<HTMLDivElement>(null);
   const checking = !!check.verifying;
   useEffect(() => {
@@ -180,6 +181,7 @@ function Board({
   // Where things are drawn (ADR-0036 stage 6): the results panel's width, whether it is shown,
   // and the share of it the details take. Kept for the next trace and the next visit.
   const [layout, setLayout] = useLayout();
+  const folded = useSideHidden(layout);
   const sideId = useId();
   const boardRef = useRef<HTMLDivElement>(null);
   const sideRef = useRef<HTMLElement>(null);
@@ -195,6 +197,8 @@ function Board({
   const [picked, setPicked] = useState(initial.details);
   /** The last choice was made in the list of leads: the list stays in sight, it is where the person is working. */
   const [fromList, setFromList] = useState(false);
+  /** The last choice was made in the Story's bar (the leads' fold): its details open there. */
+  const [inBar, setInBar] = useState(false);
   // What is selected: a point or a line of the graph. A line chosen in the route table is
   // named by its own id even when the graph draws it combined with others.
   const [selection, setSelection] = useState<Selection>(null);
@@ -368,15 +372,21 @@ function Board({
     setView(v);
     storeBoardView(v);
   };
+  // In a short window a picture is brought into view whole: the bars above it scroll away.
+  useEffect(() => {
+    if (view !== "story" && window.innerHeight <= SHORT_WINDOW) boardRef.current?.scrollIntoView?.({ block: "start" });
+  }, [view]);
   const partial = partialNotes(trace);
   // What only the results panel says and has to be read keeps it open whatever the layout
   // says: an error, or a check that found facts wrong ("do not rely on this trace").
   const checked = check.verification ? verdict(check.verification) : null;
   const mustShow = Boolean(error || check.error || checked?.kind === "wrong" || checked?.kind === "differs" || handover.state.kind === "checking" || handover.state.kind === "failed");
-  // Beside the Story at the Standard level the panel opens on the actions, the leads in a fold
-  // (ADR-0089); a point chosen shows its details as anywhere else.
+  // At the Standard level the Story has the board's width, and the panel is a slim bar under it:
+  // the actions, the leads in a fold (ADR-0089 and its addendum of 2026-12-21). A lead chosen in
+  // that fold shows its details beside it; one chosen in the Story is told by the Story.
   const actionsOnly = !advanced && view === "story";
-  const sideHidden = layout.sideHidden && !mustShow;
+  const shownHere = detailsShown && (!actionsOnly || inBar);
+  const sideHidden = folded && !mustShow && !actionsOnly;
   // Hidden, the bar says what is waiting in the panel.
   const waiting = [
     detailsShown && (selection || selectedLead !== null) ? "details of what is selected" : null,
@@ -388,7 +398,7 @@ function Board({
   const opener = ex.ref.current?.querySelector("summary") ?? null;
   return (
     <div
-      className={`board${sideHidden ? " side-hidden" : ""}`}
+      className={`board${sideHidden ? " side-hidden" : ""}${actionsOnly ? " story-wide" : ""}`}
       style={boardStyle(layout)}
       ref={boardRef}
       onKeyDown={boardKeys({ undo: steps.undo, redo: steps.redo, snip: snip.now })}
@@ -414,10 +424,10 @@ function Board({
             />
           )}
           {handover.asking !== false && (
-            <AboutSheet initial={ex.aboutStart} inCase={ex.inCase} save={handover.keepAndMake} onSkip={handover.skip} onClose={handover.cancel} opener={handover.asking ?? opener} />
+            <AboutSheet chain={trace.chain} initial={ex.aboutStart} inCase={ex.inCase} save={handover.keepAndMake} onSkip={handover.skip} onClose={handover.cancel} opener={handover.asking ?? opener} />
           )}
           {ex.aboutOpen && (
-            <AboutSheet initial={ex.aboutStart} inCase={ex.inCase} save={ex.keepAbout} onClose={() => ex.setAboutOpen(false)} opener={opener} />
+            <AboutSheet chain={trace.chain} initial={ex.aboutStart} inCase={ex.inCase} save={ex.keepAbout} onClose={() => ex.setAboutOpen(false)} opener={opener} />
           )}
         </div>
         {partial.length > 0 && (
@@ -445,7 +455,10 @@ function Board({
           own={own}
           bt={bt}
           lead={firstLead}
-          onChooseLead={selectLead}
+          onChooseLead={(i) => {
+            setInBar(false);
+            selectLead(i);
+          }}
           onShowRoute={() => showView("route")}
           selectedEdges={drawing.selectedEdges}
           onSelectEdge={selectEdge}
@@ -518,9 +531,9 @@ function Board({
         )}
       </div>
 
-      <BoardRail hidden={sideHidden} held={mustShow} waiting={waiting} sideId={sideId} layout={layout} setLayout={setLayout} boardRef={boardRef} sideRef={sideRef} />
+      {!actionsOnly && <BoardRail hidden={sideHidden} held={mustShow} waiting={waiting} sideId={sideId} layout={layout} setLayout={setLayout} boardRef={boardRef} sideRef={sideRef} />}
 
-      <aside id={sideId} ref={sideRef} className={`side${detailsFull ? " details-full" : ""}`} aria-label="Results">
+      <aside id={sideId} ref={sideRef} className={`side${detailsFull && !actionsOnly ? " details-full" : ""}`} aria-label="Results">
         {/* The selection's details and the list scroll separately: nothing is drawn under
             the details, and the details can take the whole panel. */}
         <SelectionDetails
@@ -535,7 +548,7 @@ function Board({
           trace={trace}
           fl={fl}
           savedCtx={savedCtx}
-          shown={detailsShown}
+          shown={shownHere}
           selection={selection}
           selectedLead={selectedLead}
           firstLead={firstLead}
@@ -563,11 +576,20 @@ function Board({
           fl={fl}
           selectedLead={selectedLead}
           firstLead={firstLead}
-          onSelectLead={selectLead}
-          onGoToStart={goToStart}
+          onSelectLead={(i) => {
+            setInBar(true);
+            selectLead(i);
+          }}
+          onGoToStart={() => {
+            setInBar(true);
+            goToStart();
+          }}
           onClearLead={clearLead}
           onLowerMinimum={onLowerMinimum}
-          onGoToPoint={goToPoint}
+          onGoToPoint={(id) => {
+            setInBar(true);
+            goToPoint(id);
+          }}
           onCloseFollow={follows.closeFollow}
           said={said}
         />

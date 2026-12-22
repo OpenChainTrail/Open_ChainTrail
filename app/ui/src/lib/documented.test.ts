@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import home from "../views/Home.tsx?raw";
 import btcSilkRoad from "../../fixtures/btc_trace_silkroad.json";
 import type { TraceView } from "../api/types";
-import { DOCUMENTED_SEEDS, documentSays, isDocumentedCase } from "./documented";
+import { DOCUMENTED_SEEDS, PASSED_TEXT, documentSays, isDocumentedCase } from "./documented";
 import { fromBtc } from "./model";
 
 describe("the documented cases' seeds (ADR-0089)", () => {
@@ -29,5 +29,14 @@ describe("the documented cases' seeds (ADR-0089)", () => {
     // Nothing for a trace that is not a documented case, or that reached none of its addresses.
     expect(documentSays("26e235cb572f4241f3d6d87970baed8f169cca5b138d1b377441a4831c0ebd13:0", ["1BBqjKsYuLEUE9Y5WzdbzCtYzCiQgHqtPN"])).toBeNull();
     expect(documentSays(t.seed, ["bc1qelsewhere"])).toBeNull();
+  });
+
+  it("does not say a trace stopped at the document's address when it went on past it", () => {
+    const seed = "fc78327d4e46dac01dc313067b1ac7f274cdb3a07ea9f28f6f71473145f1b264:1";
+    const a = "bc1qq2euq8pw950klpjcawuy4uj39ym43hs6cfsegq";
+    expect(documentSays(seed, [a], [a])!.short).toContain("stopped at");
+    const past = documentSays(seed, [a], ["bc1qelsewhere"])!;
+    expect(past.short).toBe(PASSED_TEXT);
+    expect(past.claims).toHaveLength(1);
   });
 });

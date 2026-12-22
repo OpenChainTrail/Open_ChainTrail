@@ -20,5 +20,5 @@ pub use labels::{LabelLookup, MemoryLabels, NoLabels};
 pub use report::{
     CheckStep, Direction, Flow, FlowRole, LabelSeen, Lead, LeadKind, Progress, Reading,
     SMALL_BRANCHES_LISTED, SeedOutput, SmallBranch, StopReason, TraceConfig, TraceReport,
-    TraceStats,
+    TraceStats, Waiting,
 };

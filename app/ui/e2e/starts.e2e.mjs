@@ -90,7 +90,7 @@ try {
   );
   check(/87\.5\d?% is still held/.test(story), "shares are of the amount the starts hold once (87.5% still held)");
   check(/\+ 2 more · 3 payments, 65,000\.00 USDT in all/.test(await text(".trace-form-folded .fold-text")), "the folded form names the first start and “+ 2 more”");
-  await page.locator(".story-starts details > summary").click();
+  await page.locator(".story-more > summary").click();
   await shot(page, "story-several-starts.png");
 
   // ---- The money counted at another start: listed apart, no share, no follow-up --------------------
@@ -228,12 +228,50 @@ try {
     await warm.locator('.follow-box [data-act="follow"]').first().click();
     await ran("\"Follow it\" on a transaction page");
     await warm.goto(`${BASE}/?mock=1&ask=1#/`);
-    await warm.locator('a[aria-label^="Run trace"]').first().click();
+    await warm.locator("a.example-link").first().click();
     await ran("the start page's \"Run trace\"");
+    // The start page's "Recently opened" names that trace without running it: its result, still
+    // held, is shown again with "Trace again", never an empty form.
+    await warm.goto(`${BASE}/?mock=1&ask=1#/`);
+    await warm.locator('a[href*="trace?"]:not([href*="run=1"])').first().click();
+    const again = await warm.waitForSelector(".story-headline", { timeout: 15000 }).then(() => true, () => false);
+    check(again && (await warm.locator(".retrace-ask").count()) === 0 && (await warm.getByText("Trace again").count()) > 0, "a recently opened trace shows its held result again, with \"Trace again\"");
     await warm.goto(`${BASE}/?mock=1&ask=1#/tx/${BTC_TX}`);
     await warm.locator("a", { hasText: "Trace the payment to" }).first().click();
     await ran("Bitcoin's \"Trace the payment to\"");
     await warm.close();
+  }
+
+  // A link to another trace that does not run by itself (the start page's recent list, Back to
+  // it) never leaves the earlier trace's result under it, on either trace page.
+  {
+    const p = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const other = "4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b";
+    const line = () => p.locator(".fold-text").innerText();
+    await p.goto(`${BASE}/?mock=1#/trace?txid=${other}&dir=forward`);
+    await p.waitForSelector(".trace-form input[name=txid]");
+    await p.fill(".trace-form input[name=txid]", BTC_TX);
+    await p.click(".trace-form button[type=submit]");
+    await p.waitForSelector(".story-headline");
+    check((await line()).includes(BTC_TX.slice(0, 8)), "the line above a result names its own trace");
+    await p.goBack();
+    await p.waitForSelector(".trace-form input[name=txid]");
+    check((await p.locator(".story-headline").count()) === 0, "Back to a trace that was never run shows no other trace's result");
+    check((await p.inputValue(".trace-form input[name=txid]")) === other, "and its own transaction in the form");
+    await p.goForward();
+    await p.waitForSelector(".story-headline");
+    check((await line()).includes(BTC_TX.slice(0, 8)), "Forward shows the result again under its own name");
+    await p.goto(`${BASE}/?mock=1#/trace?${TRACE}&run=1`);
+    await p.waitForSelector(".story-headline");
+    await p.goto(`${BASE}/?mock=1#/trace?${SDNY}`);
+    await p.waitForSelector(".trace-form input[name=hash]");
+    check((await p.locator(".story-headline").count()) === 0, "the same on the page for Ethereum and Tron");
+    await p.goto(`${BASE}/?mock=1#/trace?${SDNY}&run=1`);
+    await p.waitForSelector(".story-headline");
+    await p.goto(`${BASE}/?mock=1#/trace?${SDNY}`);
+    await p.waitForTimeout(500);
+    check((await p.locator(".story-headline").count()) === 1, "a result stays under its own link");
+    await p.close();
   }
 
   check(errors.length === 0, `no errors in the page${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`);

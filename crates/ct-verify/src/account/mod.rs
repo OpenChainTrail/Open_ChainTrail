@@ -9,10 +9,11 @@ pub mod facts;
 pub mod freeze;
 pub mod tron;
 
+pub use crate::answer::AnswerFacts;
 pub use arrivals::verify_arrivals;
 pub use check::{
-    AnswerFacts, verify_account_recording, verify_account_recording_stoppable,
-    verify_account_recording_with,
+    verify_account_recording, verify_account_recording_stoppable, verify_account_recording_with,
+    work,
 };
 pub use facts::{
     Activity, Delivery, DepositFact, FactSource, HistoryFacts, Listed, ListedFee, Move, Sees, Span,

@@ -145,6 +145,8 @@ impl Tracer<'_> {
                     checking: None,
                     reading: None,
                     seconds_left: None,
+                    percent: None,
+                    waiting: None,
                 });
                 self.follow_coin(coin, min_amount, &mut work).await;
             }

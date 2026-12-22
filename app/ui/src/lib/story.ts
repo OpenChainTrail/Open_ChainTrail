@@ -28,7 +28,7 @@ export const QUICK_STEP = 3600;
 export const REST_SAID = 86_400;
 
 /** What an end of the trace is, for the short answer. */
-export type OutcomeGroup = "exchange" | "service" | "mixer" | "flagged" | "held" | "open" | "origin";
+export type OutcomeGroup = "exchange" | "service" | "mixer" | "flagged" | "held" | "open" | "origin" | "past_chain";
 
 export interface Outcome {
   group: OutcomeGroup;
@@ -183,6 +183,8 @@ function groupLabel(g: OutcomeGroup, forward: boolean): string {
       return forward ? "Not followed to its end" : "Not traced further back";
     case "origin":
       return forward ? "Destroyed (burned)" : "Newly created (mined or issued)";
+    case "past_chain":
+      return "Went on through what is possibly a service's payout chain (inferred)";
   }
 }
 
@@ -210,6 +212,8 @@ function groupText(g: OutcomeGroup, share: string, forward: boolean): string {
       return forward ? `${share} was not followed further.` : `${share} was not traced further back.`;
     case "origin":
       return forward ? `${share} was destroyed (burned).` : `${share} was newly created (mined or issued).`;
+    case "past_chain":
+      return `${share} went on through what is possibly a service's payout chain (inferred).`;
   }
 }
 
@@ -247,6 +251,15 @@ function serviceParts(t: Trace, leads: number[], share: string, forward: boolean
     full: `${share} ${verb} services: ${behave}, and ${formatShare(named, total)} at services other than exchanges that a label names or the trace identified (${cats}).`,
     short: `${share} ${verb} services: ${formatShare(unnamed, total)} at ones ${anyLabel ? "found by behaviour" : "no label names"} (an exchange or similar), ${formatShare(named, total)} at named ones other than exchanges.`,
   };
+}
+
+/** The ends past a possible payout chain (ADR-0099), as one part of the answer: what share went
+ * through it, how much of that ended at exchanges (never lost from the answer), and why it is
+ * counted apart. */
+function pastChainText(t: Trace, leads: number[], share: string): string {
+  const atExchanges = leads.filter((i) => outcomeGroup(t.leads[i]!) === "exchange").reduce((s, i) => s + t.leads[i]!.equiv, 0n);
+  const of = atExchanges > 0n ? `, ${formatShare(atExchanges, t.shareBase)} of the traced amount to addresses labelled or detected as exchanges` : "";
+  return `${groupText("past_chain", share, true).slice(0, -1)}${of}. If it is one, the ends after it are that service's payments to other people, so they are counted apart.`;
 }
 
 /** "Still held", with what it counts: only the traced share sits there by the trace's count,
@@ -368,7 +381,7 @@ export function storyAnswer(t: Trace): StoryAnswer {
   t.leads.forEach((l, i) => {
     // Money counted at another start is no end: it is in the ends that start's money reached.
     if (isAtStart(l)) return;
-    const g = outcomeGroup(l);
+    const g = l.pastChain ? "past_chain" : outcomeGroup(l);
     by.set(g, [...(by.get(g) ?? []), i]);
   });
   const byEquiv = byPlaceThenEquiv(t);
@@ -390,6 +403,8 @@ export function storyAnswer(t: Trace): StoryAnswer {
     const text =
       group === "open"
         ? openText(t, leads, share)
+        : group === "past_chain"
+          ? pastChainText(t, leads, share)
         : group === "held"
           ? heldText(t, share)
           : unnamed
@@ -564,6 +579,11 @@ export function placeCount(t: Trace): number {
   return new Set(t.leads.flatMap((l, i) => (isAtStart(l) ? [] : [placeKey(l, i)]))).size;
 }
 
+/** The places among these leads (by index). */
+export function placesOf(t: Trace, leads: readonly number[]): number {
+  return new Set(leads.map((i) => placeKey(t.leads[i]!, i))).size;
+}
+
 /** A lead so small that its share reads "<0.01%": counted apart from the places, never hidden. */
 export function isDust(t: Trace, l: MLead): boolean {
   return !isAtStart(l) && l.equiv * 10_000n < t.shareBase;
@@ -582,7 +602,7 @@ export function leadsCountText(t: Trace, advanced: boolean): string {
   const small = real === 0 ? 0 : dust;
   const what = t.direction === "forward" ? (places === 1 ? "place it went" : "places it went") : places === 1 ? "place it came from" : "places it came from";
   const counted = leads - small;
-  return `${plural(places, what, what)}${counted > places ? ` (${plural(counted, t.chain === "bitcoin" ? "coin" : "lead")})` : ""}${small > 0 ? `, and ${plural(small, "amount")} under 0.01%` : ""}`;
+  return `${plural(places, what, what)}${counted > places ? ` (${plural(counted, t.chain === "bitcoin" ? "coin" : "payment")})` : ""}${small > 0 ? `, and ${plural(small, "amount")} under 0.01%` : ""}`;
 }
 
 /** The line said aloud when a trace ends (and shown above its result): how many places, and the
@@ -847,7 +867,7 @@ function namedEntity(t: Trace): Named | null {
   const by = new Map<string, { open: bigint; service: bigint; category: MLead["category"]; claim: Claim; openLeads: number[]; serviceLeads: number[] }>();
   t.leads.forEach((l, i) => {
     const service = unnamedService(l);
-    if ((outcomeGroup(l) !== "open" && !service) || !l.address || isAtStart(l)) return;
+    if ((outcomeGroup(l) !== "open" && !service) || !l.address || isAtStart(l) || l.pastChain) return;
     const label = labels.get(l.address);
     if (!label?.entity) return;
     const e = by.get(label.entity) ?? { open: 0n, service: 0n, category: label.category ?? null, claim: label.claim, openLeads: [], serviceLeads: [] };
@@ -942,10 +962,10 @@ function rowText(r: RouteRow): string {
  * count is its shortest route; the route told and tabled (the main one, `routeWays`) can be
  * longer, and then both are said, so "2 hops" beside a table that ends at hop 4 is not read as
  * a mistake. */
-export function routeLengthText(shortest: number, main: number): string {
+export function routeLengthText(shortest: number, main: number, unit: "hop" | "step" = "hop"): string {
   if (shortest === 0 && main === 0) return "at the start";
-  if (main <= shortest) return plural(shortest, "hop");
-  return `shortest route ${plural(shortest, "hop")}, main route ${main}`;
+  if (main <= shortest) return plural(shortest, unit);
+  return `shortest route ${plural(shortest, unit)}, main route ${main}`;
 }
 
 /** The hop the main route to a lead ends at (the Route table's last hop on that way). */
@@ -1162,12 +1182,20 @@ export function storyRoute(t: Trace, leadIndex: number): StoryRoute | null {
   // Where the lead's own count (its shortest route) is less than the main route's, both are said.
   const reach = mainRouteHops(rows);
   const both = reach > lead.hops && lead.hops > 0 ? ` (${routeLengthText(lead.hops, reach)})` : "";
+  // Where the trace starts from a whole transaction, the way's first transfer is the payment
+  // itself (hop 0): it is said apart, so the count agrees with the steps the panel, the Route
+  // tab and the reports say for this end (an outside recheck, 2026-12-22).
+  const own = main.filter((r) => r.hop === 0).length;
+  const counted =
+    own > 0 && own < main.length && !inSteps
+      ? `the payment itself and ${transfersText(main.length - own)} after it`
+      : transfersText(main.length);
   const intro =
     main.length === 0
       ? `The trace starts from ${seedText} ${forward ? "paid" : "received"}${date}; it ended here, at its start, without following a transfer.`
       : forward
-        ? `The trace starts from ${seedText} paid${date} and follows ${it} forward, ${transfersText(main.length)}${inSteps} to this end${both}${more}.`
-        : `The trace starts from ${seedText} received${date} and follows where ${it === "it" ? "it" : "they"} came from, ${transfersText(main.length)}${inSteps} back to this end${both}${more}.`;
+        ? `The trace starts from ${seedText} paid${date} and follows ${it} forward, ${counted}${inSteps} to this end${both}${more}.`
+        : `The trace starts from ${seedText} received${date} and follows where ${it === "it" ? "it" : "they"} came from, ${counted}${inSteps} back to this end${both}${more}.`;
 
   const claim = describeClaim(lead.claim);
   const end: StoryEnd = {
