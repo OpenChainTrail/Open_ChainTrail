@@ -98,6 +98,10 @@ the part this app adds (the payment out exists as recorded) is read from the led
   transaction's data or the router's event).
 - Reading `OUT:` from an Ethereum payout (the router's event) as Bitcoin's is read.
 - A check of the record by "Verify facts" (a second node of the network).
+- Relay, whose depositories and routers are labelled on all six chains: its record of a deposit
+  (`api.relay.link/requests/v3?depositTxHash=`) would fit this pattern, but the request is refused
+  without an API key (checked 2026-12-22: "headers must have required property 'x-api-key'"). A key
+  means an account with the service for every person who uses the app; the owner's decision.
 - Carrying on by itself: starting the other chain's trace on the same board without a press.
 - Old vaults as labels: the records name the vault of every past payment, which could date the
   label pack's earlier vaults.
