@@ -29,7 +29,7 @@ it("covers the case writes and no reads", () => {
   expect(CASE_WRITES.has("case_workspace")).toBe(false);
 });
 
-it("keeps a failure shown when a write started before it succeeds after it (audit LU-10)", async () => {
+it("keeps a failure shown when a write started before it succeeds after it", async () => {
   let finishA!: () => void;
   const a = trackSave(() => new Promise<void>((r) => (finishA = r)));
   await expect(trackSave(() => Promise.reject(new Error("disk full")))).rejects.toThrow();
@@ -42,7 +42,7 @@ it("keeps a failure shown when a write started before it succeeds after it (audi
   expect(saveStatus().state).toBe("saved");
 });
 
-it("shows the failure again when the last to finish is older than it (audit LU-10)", async () => {
+it("shows the failure again when the last to finish is older than it", async () => {
   let finishA!: () => void;
   const a = trackSave(() => new Promise<void>((r) => (finishA = r)));
   await expect(trackSave(() => Promise.reject(new Error("disk full")))).rejects.toThrow();
@@ -56,7 +56,7 @@ it("shows the failure again when the last to finish is older than it (audit LU-1
   expect(saveStatus().state).toBe("saved");
 });
 
-it("keeps a failed note shown when only the layout is saved after it (audit UI-8)", async () => {
+it("keeps a failed note shown when only the layout is saved after it", async () => {
   expect(LAYOUT_WRITES.has("case_set_workspace") && !LAYOUT_WRITES.has("case_annotate")).toBe(true);
   await expect(trackSave(() => Promise.reject(new Error("disk full")))).rejects.toThrow();
   // The graph is touched: its layout is saved.
@@ -67,7 +67,7 @@ it("keeps a failed note shown when only the layout is saved after it (audit UI-8
   expect(saveStatus().state).toBe("saved");
 });
 
-it("clears a failed layout save on any later success (audit UI-8)", async () => {
+it("clears a failed layout save on any later success", async () => {
   await expect(trackSave(() => Promise.reject(new Error("busy")), false)).rejects.toThrow();
   await trackSave(async () => 1, false);
   expect(saveStatus().state).toBe("saved");

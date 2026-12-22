@@ -64,7 +64,7 @@ class Attribute(unittest.TestCase):
 
 
 class Resume(unittest.TestCase):
-    """A row cut by a stop, and a height lost by an earlier run, are read again (audit PY-16)."""
+    """A row cut by a stop, and a height lost by an earlier run, are read again."""
 
     def test_a_cut_row_and_a_gap_are_read_again(self):
         import json

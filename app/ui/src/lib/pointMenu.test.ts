@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type MenuContext, menuItems, pointMenu } from "./pointMenu";
+import { type MenuContext, markMenu, menuItems, pointBar, pointMenu } from "./pointMenu";
 import { EMPTY_WORKSPACE, changed } from "./workspace";
 
 const base: MenuContext = {
@@ -87,5 +87,52 @@ describe("the menu of a point", () => {
   it("a trace from the point is a link, as on its card", () => {
     const items = menuItems(pointMenu({ ...base, next: { label: "Trace onward from here", href: "#/trace?x" } }));
     expect(items.find((i) => i.action === "trace")?.href).toBe("#/trace?x");
+  });
+});
+
+describe("an end too busy to follow", () => {
+  it("says so in the menu and the bar, with the trace form where there is one", () => {
+    const why = "Most likely too busy to follow: the source counts 3,216 token transfers.";
+    const m = pointMenu({ ...base, next: null, follow: null, busy: { why, href: "#/form" } });
+    const item = menuItems(m).find((i) => i.action === "busy")!;
+    expect(item).toMatchObject({ label: "Most likely too busy to follow: open the trace form", href: "#/form", title: why });
+    // The bar's button opens the details, never another page.
+    expect(pointBar(m)[0]).toMatchObject({ text: "Too busy", item: { label: "Too busy to follow: open its details", title: why } });
+    expect(pointBar(m)[0]!.item.href).toBeUndefined();
+    expect(menuItems(pointMenu({ ...base, busy: { why, href: null } })).find((i) => i.action === "busy")!.label).toBe("Most likely too busy to follow");
+  });
+  it("“Mark” opens the marks alone", () => {
+    const marks = (m: ReturnType<typeof pointMenu>) => menuItems(markMenu(m)).map((i) => i.action);
+    expect(marks(pointMenu({ ...base, caseOpen: true }))).toEqual(["mark", "mark", "mark", "mark"]);
+    expect(marks(pointMenu({ ...base, ws: { ...base.ws, marks: { [base.id]: "red" } } }))).toEqual(["mark", "mark", "mark", "mark", "unmark"]);
+  });
+});
+
+describe("the bar of a point", () => {
+  const next = { label: "Trace onward from here", href: "#/trace?x" };
+  const cases: [string, MenuContext][] = [
+    ["a point on the way", base],
+    ["an end that can be followed", { ...base, hasOnward: false, next, follow: { followed: null, full: false } }],
+    ["the board full", { ...base, next, follow: { followed: null, full: true } }],
+    ["what follows it hidden", { ...base, ws: changed(EMPTY_WORKSPACE, { kind: "cut", id: "a", on: true }) }],
+    ["the start", { ...base, start: true }],
+    ["a transaction", { ...base, address: null, txid: "ab".repeat(32), addressHref: null }],
+    ["a group", { ...base, id: "group:x:exchange", group: true }],
+  ];
+  it.each(cases)("%s: offers only its menu's own commands, in a word each", (_, c) => {
+    const menu = pointMenu(c);
+    const bar = pointBar(menu);
+    expect(bar.length).toBeGreaterThan(0);
+    for (const b of bar) {
+      expect(menuItems(menu)).toContainEqual(b.item);
+      expect(b.text).toMatch(/^[A-Z][a-z]+( [a-z]+)?$/);
+    }
+  });
+
+  it("puts Follow first where the point can be followed, then Hide, Mark and Address", () => {
+    const at = (c: MenuContext) => pointBar(pointMenu(c)).map((b) => b.text);
+    expect(at(base)).toEqual(["Hide", "Mark", "Address"]);
+    expect(at({ ...base, hasOnward: false, next, follow: { followed: null, full: false } })).toEqual(["Follow", "Mark", "Address"]);
+    expect(at({ ...base, id: "group:x:exchange", group: true })).toEqual(["Open"]);
   });
 });

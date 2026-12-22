@@ -3,13 +3,13 @@
 // words. The end keeps its own name: this is said beside it.
 
 import type { PaysIntoNote } from "../lib/paysInto";
-import type { AccountChain } from "../api/types";
+import type { Chain } from "../api/types";
 import { href } from "../lib/route";
 import { claimRule, reasons } from "../lib/rules";
 import { Basis, Meter } from "./bits";
 import { Why } from "./Why";
 
-export function PaysIntoNotice({ note, chain }: { note: PaysIntoNote; chain: AccountChain }) {
+export function PaysIntoNotice({ note, chain }: { note: PaysIntoNote; chain: Chain }) {
   const c = note.found.claim;
   const confidence = c.kind === "fact" ? "certain" : c.confidence;
   return (
@@ -22,7 +22,7 @@ export function PaysIntoNotice({ note, chain }: { note: PaysIntoNote; chain: Acc
       </h3>
       <p className="busy-start-reading">
         {note.short}{" "}
-        <a href={href({ page: "aaddress", chain, address: note.found.address })} title={`Open ${note.found.address}`}>
+        <a href={chain === "bitcoin" ? href({ page: "address", address: note.found.address }) : href({ page: "aaddress", chain, address: note.found.address })} title={`Open ${note.found.address}`}>
           Open this address
         </a>
       </p>

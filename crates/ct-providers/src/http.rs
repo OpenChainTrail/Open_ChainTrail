@@ -601,6 +601,18 @@ impl HttpClient {
         body: Option<&str>,
         bearer: Option<&str>,
     ) -> Result<String> {
+        // Boxed: its future is large, and it is held inside every caller's.
+        crate::requests::unless_stopped(Box::pin(self.send_tries(source_name, url, body, bearer)))
+            .await
+    }
+
+    async fn send_tries(
+        &self,
+        source_name: &str,
+        url: &str,
+        body: Option<&str>,
+        bearer: Option<&str>,
+    ) -> Result<String> {
         self.proxy_usable(source_name)?;
         let host = reqwest::Url::parse(url)
             .ok()
@@ -643,7 +655,9 @@ impl HttpClient {
             if let Some(b) = bearer {
                 request = request.bearer_auth(b);
             }
+            let sent = crate::requests::OnTheWire::new(&host, body.is_some());
             let outcome = request.send().await;
+            sent.answered();
             let retry_after = match outcome {
                 Ok(resp) => {
                     answered = true;
@@ -1471,6 +1485,41 @@ mod tests {
         let again = http.get_text("t", &url).await.unwrap_err().to_string();
         assert!(again.to_ascii_lowercase().contains("timed out"), "{again}");
         assert_eq!(seen.load(std::sync::atomic::Ordering::SeqCst), 4);
+        h.abort();
+    }
+
+    /// The person pressed Stop: a request waiting for an answer ends at once, and no other is
+    /// sent for that work; other work goes on.
+    #[tokio::test]
+    async fn stopped_work_waits_for_no_answer() {
+        let (url, seen, h) = silent_host().await;
+        let http = silent_host_client(None);
+        let log = crate::RequestLog::new();
+        let stop = log.clone();
+        let count = seen.clone();
+        tokio::spawn(async move {
+            while count.load(std::sync::atomic::Ordering::SeqCst) == 0 {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+            stop.stop();
+        });
+        let (first, second) = crate::with_request_log(&log, async {
+            (
+                http.get_text("t", &url).await,
+                http.get_text("t", &url).await,
+            )
+        })
+        .await;
+        assert!(matches!(first, Err(ProviderError::Cancelled)), "{first:?}");
+        assert!(matches!(second, Err(ProviderError::Cancelled)));
+        assert_eq!(seen.load(std::sync::atomic::Ordering::SeqCst), 1);
+        // The one that was sent is listed, as one without an answer.
+        let list = log.list().requests;
+        assert_eq!(list.len(), 1);
+        assert_eq!((list[0].status, &list[0].sha256), (0, &None));
+        assert_eq!(log.waiting(), None);
+        let other = http.get_text("t", &url).await.unwrap_err();
+        assert!(!matches!(other, ProviderError::Cancelled));
         h.abort();
     }
 

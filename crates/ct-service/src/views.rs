@@ -260,6 +260,13 @@ pub struct TraceView {
     /// backward trace, or a trace made before.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub payout_chains: Vec<PayoutChainView>,
+    /// As [`AccountTraceView::pays_into`], on a forward Bitcoin trace (ADR-0100 addendum).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pays_into: Vec<PaysIntoView>,
+    /// Payments of a forward trace into THORChain and what the network paid out for each
+    /// (ADR-0104): beside the report. Empty: none found, or not looked for.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub swaps: Vec<SwapView>,
 }
 
 /// A run of quick single-coin payments at one fee rate that a forward Bitcoin trace followed,
@@ -286,7 +293,7 @@ pub struct PayoutChainView {
 }
 
 /// What the label data a trace used says about its points beyond what the trace's record
-/// carries, read when the trace ended (review 5, investigator findings 6 and 8). Display
+/// carries, read when the trace ended. Display
 /// only: the report, its leads and what they state are unchanged.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct LabelNotesView {
@@ -525,7 +532,7 @@ pub type VerificationView = ct_verify::Verification;
 #[derive(Debug, Clone, Serialize)]
 pub struct SettingsView {
     pub alchemy_key_set: bool,
-    /// Its last four characters, to tell keys apart.
+    /// Its last two characters, to tell keys apart.
     pub alchemy_key_end: Option<String>,
     /// After a change: what Alchemy said when the key was tried.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -653,7 +660,7 @@ pub struct AddLabelRequest {
     pub address: String,
     /// The chain the label is for. A `0x` address is used on Ethereum and each rollup, often by
     /// different parties: the Labels page always sends it; without it a `0x` address is
-    /// Ethereum's, as before (audit LA-11).
+    /// Ethereum's, as before.
     #[serde(default)]
     pub chain: Option<Chain>,
     pub entity: String,
@@ -867,6 +874,88 @@ pub struct AccountTraceView {
     /// among the ends looked at, or not looked for (another chain, a backward trace).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pays_into: Vec<PaysIntoView>,
+    /// As [`TraceView::swaps`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub swaps: Vec<SwapView>,
+}
+
+/// A payment of a forward trace into THORChain, and what the network paid out for it
+/// (ADR-0104). Said beside the trace: it changes no lead, no amount and no end.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SwapView {
+    /// The network's name.
+    pub service: String,
+    /// The leads at the address paid.
+    pub leads: Vec<u32>,
+    /// The address paid on the trace's chain (a vault of the network, or its router).
+    pub address: String,
+    pub deposit_tx: String,
+    /// What was paid in: the whole payment and the traced part of it, base units of `asset`.
+    pub asset: AssetView,
+    pub amount: String,
+    pub traced: String,
+    /// What the network's own record says of the payment.
+    pub record: SwapStatus,
+}
+
+/// What the network's own record says of the payment.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum SwapStatus {
+    /// The network recorded the payment. `memo`: the instruction it carried, as the network
+    /// read it. `pending`: the record says something is still to be done.
+    Recorded {
+        memo: String,
+        pending: bool,
+        outs: Vec<SwapOutView>,
+    },
+    /// The address is labelled as the network's, and the network has no record of this
+    /// payment.
+    NoRecord,
+    /// The record could not be read.
+    NotRead { reason: String },
+}
+
+/// One payment out, as the network's record states it, and what the chain it names shows.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SwapOutView {
+    /// The chain paid out on, where this app reads it.
+    pub chain: Option<Chain>,
+    pub chain_name: String,
+    pub recipient: String,
+    /// The paying transaction there; `None` for a payment on the network's own ledger.
+    pub tx: Option<String>,
+    /// The network gave the payment back instead of swapping it.
+    pub refund: bool,
+    /// The coin and amount as the record states them (the amount in hundred-millionths of
+    /// a coin, whatever the coin).
+    pub symbol: String,
+    pub recorded: String,
+    /// What the chain paid out on shows.
+    pub shown: SwapSeen,
+}
+
+/// What this app's own reader of the chain paid out on shows for a payment out.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(tag = "seen", rename_all = "snake_case")]
+pub enum SwapSeen {
+    /// The transaction the record names pays the recipient the recorded amount: a fact of
+    /// that chain. `amount` in that chain's base units of `asset`; `traced`: the part that
+    /// stands for the traced part of the payment in. `names_deposit`: whether the paying
+    /// transaction's own memo names the payment it answers (`None`: not read on this chain).
+    Paid {
+        asset: AssetView,
+        amount: String,
+        traced: String,
+        time: Option<u64>,
+        confirmed: bool,
+        names_deposit: Option<bool>,
+    },
+    /// Not read: a chain this app does not read, a missing key, a failed request, or a
+    /// transaction the chain does not show yet.
+    NotRead { reason: String },
+    /// The transaction is there and does not show what the record says.
+    Differs { reason: String },
 }
 
 /// A busy wallet a forward trace ended at whose first payments out went to wallets one
@@ -893,6 +982,9 @@ pub struct PaysIntoView {
     /// Time of the first and the last payment out counted (Unix seconds).
     pub first_time: Option<u64>,
     pub last_time: Option<u64>,
+    /// The page read was the newest of the wallet's history (Bitcoin), not the first (Tron).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub newest: bool,
     /// The wallet's history goes on after the page read.
     pub more: bool,
     /// The trace's leads at this wallet (indexes into the report's leads).

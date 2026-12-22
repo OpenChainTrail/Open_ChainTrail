@@ -2832,7 +2832,7 @@ async fn backward_routes_do_not_depend_on_map_order() {
 }
 
 /// Backward, a swap contract first reached by a plain payment (the larger traced amount, so
-/// processed first) still traces back a swap that reaches it later (review item 1).
+/// processed first) still traces back a swap that reaches it later.
 #[tokio::test]
 async fn backward_swap_found_whichever_payment_reaches_the_contract_first() {
     let p = MemoryAccount::new([
@@ -2895,7 +2895,7 @@ async fn backward_swap_found_whichever_payment_reaches_the_contract_first() {
 }
 
 /// Backward, a busy plain wallet is an endpoint, never a swap, even when the recipient gave
-/// another asset in the same transaction (review item 2; forward needs a contract too).
+/// another asset in the same transaction (forward needs a contract too).
 #[tokio::test]
 async fn backward_busy_wallet_is_not_a_swap() {
     let p = MemoryAccount::new([atx(
@@ -2918,7 +2918,7 @@ async fn backward_busy_wallet_is_not_a_swap() {
 }
 
 /// The key's own token named differently by another transfer of the same transaction is the
-/// same asset, never "another asset" of a swap (review item 5), forward and backward.
+/// same asset, never "another asset" of a swap, forward and backward.
 #[tokio::test]
 async fn swap_tests_compare_tokens_by_contract() {
     let renamed = ct_core::Asset::token(ct_core::Chain::Ethereum, eth(500), "TOKEN", 18);
@@ -2964,7 +2964,7 @@ async fn swap_tests_compare_tokens_by_contract() {
     assert_eq!(c.seed_equivalent, 100_000_000);
 }
 
-/// Swap sums of spam-token amounts near 2^128 do not overflow (review item 7).
+/// Swap sums of spam-token amounts near 2^128 do not overflow.
 #[tokio::test]
 async fn swap_sums_near_u128_max_do_not_overflow() {
     let half = 1u128 << 127;
@@ -3059,7 +3059,7 @@ async fn backward_labelled_exchange_contract_is_not_a_swap() {
     assert_eq!(r.stats.swaps, 1, "{:#?}", r.flows);
 }
 
-/// Review D5 (reference_account DISAGREEMENTS.md): under Poison two traced holdings of a spam
+/// D5 of reference_account/DISAGREEMENTS.md: under Poison two traced holdings of a spam
 /// token add up past 2^128 − 1 at one address; the replay's sums stop there (TRACING.md §5.1)
 /// instead of overflowing.
 #[tokio::test]
@@ -3145,7 +3145,7 @@ async fn graph_totals_of_a_cycle_near_u128_max_do_not_overflow() {
     assert_eq!((two.equiv_in, two.equiv_out), (big, u128::MAX), "{two:#?}");
 }
 
-// ---- review of TRACING.md §4.5 rules 19-29 (labels, bridges, unlisted ether) ---------------
+// ---- TRACING.md §4.5 rules 19-29 (labels, bridges, unlisted ether) ---------------
 
 /// Facts read only to place unlisted ether never decide an address check: with checks off, a
 /// busy wallet whose ether was placed is still no service wallet for a deposit check (the
@@ -3751,7 +3751,7 @@ async fn a_labelled_fee_payer_is_a_hint_not_a_name() {
 /// A running trace says what it reads as each request starts: the seed transaction first (once
 /// it is read: a trace stopped at its first progress has its seed), then each page of each
 /// history in turn, so a page can show "reading the history of …, page 3"
-/// while a slow request runs instead of a count that stays at 0 (review 5).
+/// while a slow request runs instead of a count that stays at 0.
 #[tokio::test]
 async fn progress_names_each_request_as_it_starts() {
     use ct_trace::{Progress, Reading};
@@ -3795,11 +3795,16 @@ async fn progress_names_each_request_as_it_starts() {
                 address,
                 asset,
                 page,
+                movements,
+                most,
             }) = &p.reading
                 && *address == eth(a).as_str()
                 && out.last() != Some(page)
             {
                 assert_eq!(asset, "TOK");
+                // What was read before this page, against the trace's limit for one address.
+                assert_eq!(*page == 1, *movements == 0);
+                assert!(movements <= most && *most == AccountTraceConfig::default().max_history);
                 out.push(*page);
             }
         }

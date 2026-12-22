@@ -314,8 +314,8 @@ pub struct Progress {
     /// "Verify facts" only: the kind of fact being checked now (`None` in a trace).
     pub checking: Option<CheckStep>,
     /// Account traces: what is being read now, sent as each request starts, so a page can
-    /// show it while a slow request runs (a busy address's history takes many pages; review
-    /// 5: a count that stays at 0 looks like a hang). `None` in Bitcoin traces and checks.
+    /// show it while a slow request runs (a busy address's history takes many pages:
+    /// a count that stays at 0 looks like a hang). `None` in Bitcoin traces and checks.
     pub reading: Option<Reading>,
     /// "Verify facts" only: the time left, in seconds, reckoned from the work done so far and
     /// the work left (ADR-0093). `None` in traces.
@@ -348,6 +348,10 @@ pub enum Reading {
         /// The asset's symbol, as the trace knows it.
         asset: String,
         page: u32,
+        /// Movements read on the pages before this one, and how many are read at most before
+        /// the address counts as too busy to follow: what is left is bounded, and a page says so.
+        movements: u32,
+        most: u32,
     },
     /// One transaction: the seed's, a swap's or a bridge deposit's.
     Transaction { hash: String },

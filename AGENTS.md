@@ -31,7 +31,7 @@ The owner's standing rule (2026-12-21): ChainTrail stays a Rust program.
   stays for the `tools/` importers and checks, as it is.
 
 ## Lanes while both work
-- **Claude**: the trace engines, heuristics and their thresholds, `ct-verify`, `docs/TRACING.md`,
+- **Claude**: the trace engines, heuristics and their thresholds, `ct-verify`, `docs/TRACING.md`, `docs/tracing/`,
   decision records, anything live (recording fixtures, the short-trace set, error rates).
 - **Copilot**: work that follows a pattern the code already has: tests for missed mutants, UI
   wording and wiring, docs, label importers and their saved fixtures.
@@ -83,6 +83,9 @@ The owner moves between the agents with one word, so each agent does the same th
   asked: a note written after the limit is a note not written.
 
 ## Checks and merging
+- The macOS tests are skipped on a pull request and run on `main` after the merge (ADR-0108). A change
+  that is about the Mac runs them first: Actions, CI, "Run workflow" on the branch with the macOS box
+  ticked. If they fail on `main`, an `agents` issue says so: fixing it comes before new work.
 - Before pushing: `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings`,
   `cargo test --workspace`, and for a UI change `npm run lint && npm test && npm run build` in
   `app/ui`. Fill in the pull request template truthfully: a check not run is left unticked.

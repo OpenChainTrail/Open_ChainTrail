@@ -1,4 +1,4 @@
-// "Not found" on one chain, offered on the others (ADR-0089). An outside review saw a victim paste
+// "Not found" on one chain, offered on the others (ADR-0089). A victim may paste
 // a Tron transaction id under the Trace page's default chain, Bitcoin, read "Not found on the
 // blockchain (check for a typo)" and think the id was wrong. Bitcoin and Tron ids look alike
 // (64 hex digits), and so do Ethereum's and its rollups' (0x and 64).

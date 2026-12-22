@@ -665,7 +665,7 @@ pub struct AccountBusyCase {
     /// The reader's name and the chain tip read just before the summary.
     pub read_from: String,
     /// The source that answered (`AccountProvider::account_sourced`): on Tron Tronscan, or
-    /// TronGrid where Tronscan failed. `None` in cases read before it was kept (audit LA-5).
+    /// TronGrid where Tronscan failed. `None` in cases read before it was kept.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub answered_by: Option<String>,
     pub tip: u64,

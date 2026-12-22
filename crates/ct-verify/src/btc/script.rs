@@ -278,7 +278,7 @@ mod tests {
     }
 
     /// Each type told from its bytes, at the edges of each rule (a sweep of planted bugs,
-    /// review 5: eleven of these could be changed with no test failing).
+    /// eleven of these could be changed with no test failing).
     #[test]
     fn each_script_type_at_the_edges_of_its_rule() {
         let key33 = format!("02{}", "11".repeat(32));

@@ -52,7 +52,7 @@ describe("transit map (ADR-0056)", () => {
     for (const line of transitLayout(t).lines) {
       const at = byId.get(line.stations[forward ? line.stations.length - 1 : 0]!)!.lead!;
       const own = t.leads[line.lead]!.equiv;
-      // Review 5: two coins at one address read as "16.90%" on the map and "10.00%" below.
+      // Two coins at one address read as "16.90%" on the map and "10.00%" below.
       expect(line.leads).toBe(at.equiv > own ? at.others.length + 1 : 1);
       expect(line.equiv).toBe(at.equiv > own ? at.equiv : own);
     }

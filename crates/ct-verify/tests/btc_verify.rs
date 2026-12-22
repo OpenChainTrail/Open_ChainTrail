@@ -90,7 +90,7 @@ async fn changed_amounts_addresses_and_fees_are_caught() {
 }
 
 /// A fee one satoshi off is wrong in either direction: a trace that under-states a fee must
-/// fail as surely as one that over-states it (review 5, engineering F3: `==` loosened to `>=`
+/// fail as surely as one that over-states it (`==` loosened to `>=`
 /// survived every test). Only the fee is changed, so nothing else can catch it.
 #[tokio::test]
 async fn a_fee_one_satoshi_off_either_way_is_caught() {
@@ -147,7 +147,7 @@ async fn a_value_one_satoshi_off_either_way_is_caught() {
 }
 
 /// Each field the verifier compares with the chain's bytes, changed alone, is reported wrong
-/// on its own transaction, with what the chain says (review 5: a sweep of planted bugs found
+/// on its own transaction, with what the chain says (a sweep of planted bugs found
 /// each of these comparisons could be removed with no test failing).
 #[tokio::test]
 async fn each_compared_field_changed_alone_is_caught() {
@@ -473,7 +473,7 @@ async fn witness_scripts_are_checked_against_the_chain() {
 
 /// Both sources serve the seed's Merkle proof with `change` applied: the proof no longer leads
 /// to the block's root, so the seed is not proved (and the trace does not pass). Each kind of
-/// bad proof is refused, not only honest ones accepted (review rerun F1).
+/// bad proof is refused, not only honest ones accepted.
 async fn seed_with_bad_proof(change: fn(serde_json::Value) -> serde_json::Value) -> Verification {
     let t: Arc<dyn Transport> = Arc::new(BadProof {
         inner: Fixtures::open("colonial"),

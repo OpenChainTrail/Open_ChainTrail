@@ -668,6 +668,16 @@ impl Tracer<'_> {
         if let (Some(e), Claim::Inference { evidence, .. }) = (holder_evidence, &mut claim) {
             evidence.push(e);
         }
+        if self.exempt(coin)
+            && let Claim::Inference { evidence, .. } = &mut claim
+        {
+            evidence.push(format!(
+                "the trace starts at this address; it ends here because at least {} other \
+                 addresses spent with it carry that service's label, so the address is in \
+                 the service's wallet, not a wallet of its own",
+                super::START_WALLET_LABELLED_MIN
+            ));
+        }
         self.add_lead(
             LeadKind::Endpoint,
             title,

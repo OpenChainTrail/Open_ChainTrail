@@ -11,7 +11,7 @@ import { shortId } from "./format";
 import { leadSpine } from "./graph";
 import { type NodeStyleKey, nodeStyleKey } from "./meaning";
 import { type MNode, type Trace, isAtStart, seedAmountAt } from "./model";
-import { traceNames } from "./names";
+import { idInName, lineName, traceNames } from "./names";
 
 /** Points carrying less than this share of the traced amount (basis points) join their
  * column's "smaller flows" point. */
@@ -26,12 +26,24 @@ export const RIVER_MAX_ENDS = 10;
  * start (as the 3D view's, `MAIN_ROUTES` in lib/scene3d.ts). */
 export const RIVER_MAIN_ROUTES = 8;
 /** A trace with more points than this opens the River and the 3D view on "Main routes only"
- * (review 5, m2: on a 270-address trace both were a tangle that told less than the table). */
+ * (before: on a 270-address trace both were a tangle that told less than the table). */
 export const MAIN_ROUTES_FROM = 60;
 
 /** Whether a trace is large enough to open the River and the 3D view on its main routes. */
 export function opensOnMainRoutes(t: Trace): boolean {
   return t.graph.nodes.length > MAIN_ROUTES_FROM;
+}
+
+/** At this many points or fewer, or one step from the start, a picture of shares or of rings has
+ * nothing to add to the Story and the Graph. */
+export const SMALL_FOR_PICTURES = 3;
+
+/** Why the River and the 3D view have nothing to add for this trace, as the start of a sentence, or null. */
+export function smallForPictures(t: Trace): string | null {
+  const n = t.graph.nodes.length;
+  if (n <= SMALL_FOR_PICTURES) return `This trace has only ${n} ${n === 1 ? "point" : "points"}`;
+  if (t.graph.nodes.every((x) => x.hop <= 1)) return "This trace is one step long";
+  return null;
 }
 
 /** "Main routes only": the points on the main way (each lead's spine, lib/graph.ts) from the
@@ -537,6 +549,8 @@ export interface LabelWant {
 export interface PlacedLabel {
   node: string;
   box: Box;
+  /** It ends at its point's side (to the left of it), so its end is drawn where the box ends. */
+  end: boolean;
   share: string;
   /** The name as drawn, shortened to its room ("" when only the share fits). */
   name: string;
@@ -556,15 +570,22 @@ export interface LabelRoom {
   line: number;
 }
 
-/** Room left between a point and its name. */
-const LABEL_SPACE = 6;
+/** How far the frame round a chosen or focused point reaches past its bar, half its line included
+ * (RiverView draws the frame `FRAME_OUT` out, 2 px wide). */
+export const FRAME_OUT = 6;
+const FRAME_REACH = FRAME_OUT + 1;
+/** Room left between a point and its name, clear of the frame and of the rim round the name. */
+const LABEL_SPACE = FRAME_REACH + 5;
+/** The same above and below the point. */
+const LABEL_SPACE_OVER = FRAME_REACH + 2;
 /** A name shortened to this width is tried before the share is drawn alone. */
-const NAME_SHORT = 120;
+const NAME_SHORT = 150;
 /** What a worse place costs, against the share of the name's box over bands (0 to 1). */
 const SPOT_COST = 0.15;
 const SHORT_NAME_COST = 0.1;
 const NO_NAME_COST = 0.35;
 const BAND_COST = 1;
+const FRAME_COST = 0.3;
 
 /** The box of a name of width `w` at a spot beside `bar`. */
 export function spotBox(spot: Spot, bar: Box, w: number, line: number): Box {
@@ -575,9 +596,9 @@ export function spotBox(spot: Spot, bar: Box, w: number, line: number): Box {
     case "left":
       return { x: bar.x - LABEL_SPACE - w, y: midY, w, h: line };
     case "above":
-      return { x: bar.x, y: bar.y - LABEL_SPACE / 2 - line, w, h: line };
+      return { x: bar.x, y: bar.y - LABEL_SPACE_OVER - line, w, h: line };
     case "below":
-      return { x: bar.x, y: bar.y + bar.h + LABEL_SPACE / 2, w, h: line };
+      return { x: bar.x, y: bar.y + bar.h + LABEL_SPACE_OVER, w, h: line };
     case "right-above":
       return { x: bar.x + bar.w + LABEL_SPACE, y: bar.y - line, w, h: line };
     case "right-below":
@@ -600,12 +621,13 @@ function spotSpace(spot: Spot, bar: Box, width: number): number {
 const meet = (a: Box, b: Box, pad = 0) => a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
 const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
 
-/** The longest start of `name` that fits `room` beside the share, with "…" where it was cut
- * ("" when fewer than four characters would be left). */
+/** `name` as much of it as fits `room` beside the share, cut as `lineName` cuts it ("" when fewer
+ * than four characters would be left, or not even the short address that tells it from others). */
 export function fitName(share: string, name: string, room: number, measure: LabelRoom["measure"]): string {
   if (!name || measure(share, name) <= room) return name;
-  for (let n = name.length - 1; n >= 4; n--) {
-    const cut = `${name.slice(0, n).trimEnd()}…`;
+  const least = Math.max(4, (idInName(name)?.length ?? 0) - 1);
+  for (let n = name.length - 1; n >= least; n--) {
+    const cut = lineName(name, n + 1);
     if (measure(share, cut) <= room) return cut;
   }
   return "";
@@ -629,8 +651,10 @@ export function placeLabels(wants: LabelWant[], o: LabelRoom): PlacedLabel[] {
         if (o.bars.some((b) => meet(b, box))) continue;
         const onBands = Math.min(1, o.bands.reduce((s, b) => s + overlap(b, box), 0) / (box.w * box.h || 1));
         const short = name === want.name ? 0 : name ? SHORT_NAME_COST : NO_NAME_COST;
-        const cost = k * SPOT_COST + short + onBands * BAND_COST;
-        if (!best || cost < best.cost) best = { cost, label: { node: want.node, box, share: want.share, name } };
+        // Off the frame another point would get when it is chosen, where there is room.
+        const framed = o.bars.some((b) => meet(b, box, FRAME_REACH)) ? FRAME_COST : 0;
+        const cost = k * SPOT_COST + short + onBands * BAND_COST + framed;
+        if (!best || cost < best.cost) best = { cost, label: { node: want.node, box, end: spot === "left", share: want.share, name } };
       }
     });
     if (best) placed.push((best as { label: PlacedLabel }).label);

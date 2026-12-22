@@ -38,7 +38,7 @@ describe("the answer in the person's money", () => {
       line: "That is 60.00% of your payment; 19,990 USDT (39.98%) reached unnamed wallets that behave like a service and 10 USDT (0.02%) is still held where it arrived.",
     });
     expect(money(trace(ethForward))?.headline).toBe("About 92,188 of your 250,000 USDT reached addresses labelled or detected as exchanges.");
-    expect(money(trace(tronHamas))?.line).toBe("That is 99.80% of your payment; 89.07 USDT (0.20%) reached unnamed wallets that behave like a service.");
+    expect(money(trace(tronHamas))?.line).toBe("That is 99.80% of your payment; 89.07 USDT (0.20%) was paid into a contract.");
   });
 
   it("keeps a label a label: an address labelled, not followed further", () => {

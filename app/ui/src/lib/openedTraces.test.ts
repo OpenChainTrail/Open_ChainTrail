@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { forgetOpenedTraces, openedTraces } from "./openedTraces";
 
-it("forgets every opened trace (audit UI-12)", () => {
+it("forgets every opened trace", () => {
   const a = openedTraces<number>();
   const b = openedTraces<string>();
   a.set("x", 1);

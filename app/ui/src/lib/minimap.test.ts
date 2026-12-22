@@ -57,7 +57,7 @@ describe("minimap", () => {
 
 import { MINIMAP_BOX, overviewPlace } from "./minimap";
 
-describe("where the overview sits (review 5, M4)", () => {
+describe("where the overview sits", () => {
   const W = 900;
   const H = 600;
   const at = (x1: number, y1: number, x2: number, y2: number) => ({ x1, y1, x2, y2 });

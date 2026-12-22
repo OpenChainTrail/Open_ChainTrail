@@ -12,7 +12,7 @@
 //
 // Display only: neither a place nor a caption left out states anything about the trace.
 
-import { CAPTION_UNITS, MIN_CAPTION_PX, labelWidth } from "./graph";
+import { CAPTION_UNITS, MIN_CAPTION_PX, labelHeight, labelWidth } from "./graph";
 import { layoutAnswer } from "../components/layoutWork";
 
 export interface Box {
@@ -22,11 +22,46 @@ export interface Box {
   y2: number;
 }
 
+/** An amount as it is drawn on its line: turned with it, about its own middle. */
+export interface Tilted {
+  x: number;
+  y: number;
+  /** Half its width and height, before it is turned by `a` (radians). */
+  hw: number;
+  hh: number;
+  a: number;
+}
+
+/** Amounts on lines steeper than this (30°) are drawn level. */
+export const STEEP_LABEL_RAD = Math.PI / 6;
+
+/** Where the amount of a line from `s` to `t` stands, `dy` above its middle (or above `mid`). */
+export function amountOn(label: string, dy: number, s: { x: number; y: number }, t: { x: number; y: number }, mid = { x: (s.x + t.x) / 2, y: (s.y + t.y) / 2 }): Tilted {
+  const slope = Math.atan2(t.y - s.y, Math.abs(t.x - s.x)) * (t.x < s.x ? -1 : 1);
+  return { x: mid.x, y: mid.y + dy, hw: labelWidth(label) / 2, hh: labelHeight(label) / 2, a: Math.abs(slope) > STEEP_LABEL_RAD ? 0 : slope };
+}
+
+/** A box as an amount that is not turned. */
+export function untilted(b: Box): Tilted {
+  return { x: (b.x1 + b.x2) / 2, y: (b.y1 + b.y2) / 2, hw: (b.x2 - b.x1) / 2, hh: (b.y2 - b.y1) / 2, a: 0 };
+}
+
+/** Whether two of them come closer than `apart`: along the sides of either there is no gap. */
+export function tiltedMeet(p: Tilted, q: Tilted, apart = 0): boolean {
+  const reach = (r: Tilted, ux: number, uy: number) =>
+    r.hw * Math.abs(Math.cos(r.a) * ux + Math.sin(r.a) * uy) + r.hh * Math.abs(-Math.sin(r.a) * ux + Math.cos(r.a) * uy);
+  for (const a of [p.a, p.a + Math.PI / 2, q.a, q.a + Math.PI / 2]) {
+    const [ux, uy] = [Math.cos(a), Math.sin(a)];
+    if (Math.abs((q.x - p.x) * ux + (q.y - p.y) * uy) >= reach(p, ux, uy) + reach(q, ux, uy) + apart) return false;
+  }
+  return true;
+}
+
 const overlap = (a: Box, b: Box) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
 
 /** Room around the graph; more at the bottom, where the legend's button is. A view the app works
  * out never puts a caption closer to the canvas's edge than this. */
-export const PAD = { top: 20, bottom: 58, left: 24, right: 24 };
+export const PAD = { top: 20, bottom: 58, left: 16, right: 16 };
 /** Views the app works out never draw a caption smaller than `MIN_CAPTION_PX`. */
 export const MIN_READABLE_ZOOM = MIN_CAPTION_PX / CAPTION_UNITS;
 /** A trace of up to this many drawn points always opens whole. */
@@ -34,6 +69,9 @@ export const SMALL_GRAPH_NODES = 25;
 /** The graph's canvas in a 1440 × 900 window, the results panel at its default width: the lowest it
  * gets there, with the line above the graph and the Advanced level's tools in two rows. */
 export const REFERENCE_CANVAS = { width: 956, height: 590 };
+/** The same in a 1280 × 800 window: a graph whose captions fit it at a readable size is laid out for
+ * it, so it is read whole there too. */
+export const NARROW_CANVAS = { width: 796, height: 488 };
 
 /** The zoom at which a `w` × `h` graph fits a canvas, with the room around it. */
 export function fitZoom(b: { w: number; h: number }, canvas: { width: number; height: number }): number {
@@ -60,6 +98,8 @@ export interface FitEdge {
   weight: number;
   /** The amount written on it. */
   label: string;
+  /** How far above its line the amount stands (`EdgeWords.labelDy`). */
+  labelDy?: number;
   /** A fan's comb: how far from its unshared end it turns (`buildDisplay`). */
   turn?: number;
 }
@@ -67,6 +107,18 @@ export interface FitEdge {
 /** The usual room between two rows, two columns and two lines: between columns there is a place
  * for a fan's trunk, and for an amount between two points when one wears the ring of a label. */
 export const USUAL = { nodeSep: 28, rankSep: 130, edgeSep: 18 };
+/** A graph of up to this many points is drawn larger, and its points further apart, where the
+ * canvas has the room: three points took a third of it. */
+export const FEW_NODES = 12;
+/** How large captions may be drawn by a view the app works out: a little over the page's text for
+ * a graph of a few points, else no larger than it. */
+export function maxFitZoom(nodes: number): number {
+  return (nodes <= FEW_NODES ? 16 : 14) / CAPTION_UNITS;
+}
+/** The most a graph of a few points is stretched, across and down, to use the canvas. */
+const SPREAD = { x: 1.6, y: 1.5 };
+/** The share of the canvas it is stretched to. */
+const SPREAD_TO = 0.94;
 /** The room between two rows, the usual first, then ever closer. */
 const ROWS = [USUAL.nodeSep, 20, 12, 6];
 /** Larger graphs keep the usual spacing: no closer one would show them whole. */
@@ -78,6 +130,8 @@ const AMOUNT_ROOM = 18;
  * (another browser, another font size) and the usual room no longer shows a small graph whole. */
 const TIGHT = { gap: 12, room: 8 };
 const ROOMY = { gap: COLUMN_GAP, room: AMOUNT_ROOM };
+/** A comb's line needs this much beside its turn between its two points. */
+const COMB_ROOM = 8;
 /** A line between two points no further apart up or down than this runs level. */
 const LEVEL = 16;
 
@@ -103,7 +157,8 @@ export function lineNeeds(e: FitEdge, source: FitNode, target: FitNode, slopes =
   if (e.turn !== undefined) {
     // The comb's trunk clears the shared point; the amount, on the stub, clears its caption too.
     const [end, shared] = e.turn < 0 ? [t, source] : [s, target];
-    return Math.max(Math.abs(e.turn) + shared.size / 2 + room, end + labelWidth(e.label) + shared.w / 2 + 2 * room);
+    // Between the two points there is room for the comb's turn, else the line is drawn another way.
+    return Math.max(Math.abs(e.turn) + shared.size / 2 + room, Math.abs(e.turn) + s + t + COMB_ROOM, end + labelWidth(e.label) + shared.w / 2 + 2 * room);
   }
   // Level, its amount is above both captions; at a slope it has to sit between them.
   return (slopes ? (source.w + target.w) / 2 : s + t) + labelWidth(e.label) + room;
@@ -149,6 +204,37 @@ function place(nodes: readonly FitNode[], edges: readonly FitEdge[], nodeSep: nu
   return at;
 }
 
+/** Room kept between an amount and a caption or another amount beside it. */
+const AMOUNT_APART = 2;
+/** How much further apart two columns are tried at a time. */
+const WIDEN = 4;
+
+/** Whether the amounts of the lines from column to column are all clear, the columns `gap` apart:
+ * of the points and captions of both, of each other, and no line runs through a caption. */
+function amountsClear(lines: readonly { e: FitEdge; s: FitNode; t: FitNode; right: boolean }[], left: readonly FitNode[], right: readonly FitNode[], at: Positions, gap: number): boolean {
+  const pos = (n: FitNode, isRight: boolean) => ({ x: isRight ? gap : 0, y: at.get(n.id)!.y });
+  const parts = [...left.map((n) => ({ n, p: pos(n, false) })), ...right.map((n) => ({ n, p: pos(n, true) }))].map(({ n, p }) => {
+    const all = pointBox(n, p);
+    const under = p.y + n.size / 2;
+    return { id: n.id, all, boxes: [{ x1: p.x - n.size / 2, x2: p.x + n.size / 2, y1: all.y1, y2: under }, { ...all, y1: under }].map(untilted) };
+  });
+  const set: Tilted[] = [];
+  for (const { e, s, t, right: forward } of lines) {
+    const [a, b] = [pos(s, forward ? false : true), pos(t, forward)];
+    if (e.label) {
+      const amount = amountOn(e.label, e.labelDy ?? -8, a, b);
+      if (parts.some((q) => q.boxes.some((box) => tiltedMeet(amount, box, AMOUNT_APART)))) return false;
+      if (set.some((o) => tiltedMeet(amount, o, AMOUNT_APART))) return false;
+      set.push(amount);
+    }
+    for (let k = 1; k < 20; k++) {
+      const p = { x: a.x + ((b.x - a.x) * k) / 20, y: a.y + ((b.y - a.y) * k) / 20 };
+      if (parts.some((q) => q.id !== s.id && q.id !== t.id && p.x > q.all.x1 && p.x < q.all.x2 && p.y > q.all.y1 && p.y < q.all.y2)) return false;
+    }
+  }
+  return true;
+}
+
 /** The columns brought closer until the graph is no wider than `width`, or as close as they go. */
 function closeColumns(nodes: readonly FitNode[], edges: readonly FitEdge[], at: Positions, width: number, slopes: boolean, by = ROOMY): Positions {
   const columns = columnsOf(nodes, at);
@@ -156,12 +242,24 @@ function closeColumns(nodes: readonly FitNode[], edges: readonly FitEdge[], at: 
   const halves = columns.map((c) => Math.max(...c.map((n) => n.w)) / 2);
   const of = new Map(columns.flatMap((c, i) => c.map((n) => [n.id, { n, i }] as const)));
   const least = columns.map((_, i) => (i === 0 ? 0 : halves[i - 1]! + halves[i]! + by.gap));
+  // With every amount between two points: as far apart as that takes, tried from the closest on.
+  const furthest = [...least];
+  const lines: { e: FitEdge; s: FitNode; t: FitNode; right: boolean }[][] = columns.map(() => []);
   for (const e of edges) {
     const [s, t] = [of.get(e.source)!, of.get(e.target)!];
     const k = Math.max(s.i, t.i);
     // Between two columns side by side; a longer line has room to spare.
-    if (Math.abs(s.i - t.i) === 1) least[k] = Math.max(least[k]!, lineNeeds(e, s.n, t.n, slopes && Math.abs(at.get(e.source)!.y - at.get(e.target)!.y) > LEVEL, by.room));
+    if (Math.abs(s.i - t.i) !== 1) continue;
+    // A comb's stubs are level: its own length holds its turn and its amount.
+    const slope = e.turn === undefined && Math.abs(at.get(e.source)!.y - at.get(e.target)!.y) > LEVEL;
+    least[k] = Math.max(least[k]!, lineNeeds(e, s.n, t.n, false, by.room) - (slope && slopes ? by.room : 0));
+    furthest[k] = Math.max(furthest[k]!, lineNeeds(e, s.n, t.n, slopes && slope, by.room));
+    if (e.turn === undefined) lines[k]!.push({ e, s: s.n, t: t.n, right: t.i > s.i });
   }
+  if (slopes)
+    for (let k = 1; k < columns.length; k++) {
+      while (least[k]! < furthest[k]! && !amountsClear(lines[k]!, columns[k - 1]!, columns[k]!, at, least[k]!)) least[k] = Math.min(furthest[k]!, least[k]! + WIDEN);
+    }
   // A line too short for its amount at the usual spacing gets the room it needs.
   const usual = x.map((v, i) => (i === 0 ? 0 : Math.max(v - x[i - 1]!, least[i]!)));
   const spare = usual.map((u, i) => u - least[i]!);
@@ -178,23 +276,45 @@ function closeColumns(nodes: readonly FitNode[], edges: readonly FitEdge[], at: 
   return out;
 }
 
+/** A graph of a few points moved apart to use the canvas at its largest zoom, never past it. */
+function spread(nodes: readonly FitNode[], at: Positions, canvas: { width: number; height: number }): Positions {
+  if (nodes.length === 0 || nodes.length > FEW_NODES) return at;
+  const zoom = maxFitZoom(nodes.length);
+  const now = extentOf(nodes, at);
+  const xs = [...at.values()].map((p) => p.x);
+  const ys = [...at.values()].map((p) => p.y);
+  const by = (reach: number, extent: number, room: number, most: number) =>
+    reach < 1 ? 1 : Math.min(most, Math.max(1, ((room * SPREAD_TO) / zoom - (extent - reach)) / reach));
+  const kx = by(Math.max(...xs) - Math.min(...xs), now.w, canvas.width - PAD.left - PAD.right, SPREAD.x);
+  const ky = by(Math.max(...ys) - Math.min(...ys), now.h, canvas.height - PAD.top - PAD.bottom, SPREAD.y);
+  return new Map([...at].map(([id, p]) => [id, { x: p.x * kx, y: p.y * ky }]));
+}
+
+/** Whether a graph laid out so is read whole on the canvas. */
+export function fitsReadable(nodes: readonly FitNode[], at: Positions, canvas = REFERENCE_CANVAS): boolean {
+  const e = extentOf(nodes, at);
+  // A few units over: the paper behind a caption reaches that far past its words.
+  // Columns set to the exact width come out a rounding error over it.
+  return fitZoom({ w: e.w + 4, h: e.h + 4 }, canvas) >= MIN_READABLE_ZOOM - 1e-6;
+}
+
 /** The graph laid out: at the usual spacing where it is read whole on the canvas (or is too large
  * to be), else its rows and columns only as close as that takes. */
-export function layoutToFit(nodes: readonly FitNode[], edges: readonly FitEdge[], canvas = REFERENCE_CANVAS): Positions {
+export function layoutToFit(nodes: readonly FitNode[], edges: readonly FitEdge[], canvas = REFERENCE_CANVAS, over = true): Positions {
   const usual = place(nodes, edges, USUAL.nodeSep);
-  const fits = (at: Positions) => fitZoom(extentOf(nodes, at), canvas) >= MIN_READABLE_ZOOM;
-  if (nodes.length > TIGHTEN_MAX_NODES || fits(usual)) return usual;
+  const fits = (at: Positions) => fitsReadable(nodes, at, canvas);
+  if (nodes.length > TIGHTEN_MAX_NODES || fits(usual)) return spread(nodes, usual, REFERENCE_CANVAS);
   let best = usual;
-  // The amounts of sloping lines between the captions; where that is too wide, over them. Then
-  // the same with the least room.
+  // The amounts of sloping lines between the captions; where that is too wide, over them (only
+  // with `over`). Then the same with the least room.
   for (const by of [ROOMY, TIGHT])
-    for (const slopes of [true, false])
+    for (const slopes of over ? [true, false] : [true])
       for (const nodeSep of ROWS) {
         const rows = nodeSep === USUAL.nodeSep ? usual : place(nodes, edges, nodeSep);
         // Columns no closer than the rows' height makes worth it: the zoom is the smaller of the two.
         const zoom = Math.min(MIN_READABLE_ZOOM, fitZoom({ w: 1, h: extentOf(nodes, rows).h }, canvas));
-        const at = closeColumns(nodes, edges, rows, (canvas.width - PAD.left - PAD.right) / zoom, slopes, by);
-        if (fits(at)) return at;
+        const at = closeColumns(nodes, edges, rows, (canvas.width - PAD.left - PAD.right) / zoom - 4, slopes, by);
+        if (fits(at)) return spread(nodes, at, canvas);
         if (fitZoom(extentOf(nodes, at), canvas) > fitZoom(extentOf(nodes, best), canvas) + 0.02) best = at;
       }
   return nodes.length <= SMALL_GRAPH_NODES ? best : usual;
@@ -212,6 +332,12 @@ export interface CaptionItem {
   /** The caption's size on screen. */
   w: number;
   h: number;
+  /** The same caption with less in it (the name without its amount): drawn where all of it has no room. */
+  less?: { w: number; h: number };
+  /** The start's: it says "Start", so beside another point it is still not that one's name. */
+  start?: boolean;
+  /** A bare address no label names, off the main route: its name may give way to two amounts. */
+  plain?: boolean;
 }
 
 export interface PlacedCaption {
@@ -219,11 +345,17 @@ export interface PlacedCaption {
   /** Its top left corner on the canvas. */
   x: number;
   y: number;
+  /** Drawn with less in it (`CaptionItem.less`). */
+  less?: boolean;
 }
 
 /** Room between a caption and its own point, and around every caption. */
 const GAP = 4;
 const APART = 3;
+/** And over the next point down, which its own caption's paper keeps clear already. */
+const POINT_APART = 1;
+/** The same to its sides, where two captions would read as one line. */
+const APART_BESIDE = 8;
 /** A caption stays this far inside the canvas. */
 const EDGE = 4;
 
@@ -239,43 +371,157 @@ function underOf(box: Box): Box {
   return { x1: box.x1, y1: box.y2, x2: box.x2, y2: box.y2 + UNDER };
 }
 
+/** How far a caption that is not centred on its point stays from any other point, in px. */
+const OFF_OTHERS = 12;
+
+/** A caption set: its box, whether it stands away from under its own point, and with less in it. */
+interface SetCaption {
+  c: CaptionItem;
+  box: Box;
+  away: boolean;
+  less: boolean;
+}
+
 /** Where each caption goes: under its point, else over it, else beside it; left out where it would
- * touch another caption, a point, something in `avoid` (the legend) or the canvas's edge. */
+ * touch another caption, a point, something in `avoid` (the legend) or the canvas's edge. Then a
+ * caption left out, or without its amount, is tried again where one other caption can make room for
+ * it by going to another place of its own: nothing set is ever lost for it. */
 export function placeCaptions(
   items: readonly CaptionItem[],
   points: readonly { id: string; box: Box }[],
   canvas: { width: number; height: number },
   avoid: readonly Box[] = [],
 ): PlacedCaption[] {
-  const taken: Box[] = [...avoid];
-  // Captions set so far, and whether each stands away from under its own point.
-  const set: { box: Box; away: boolean }[] = [];
-  const out: PlacedCaption[] = [];
-  for (const c of items) {
-    if (c.x < 0 || c.y < 0 || c.x > canvas.width || c.y > canvas.height) continue;
-    // Under or over its point, moved in from the canvas's side where it would be cut.
-    const mid = Math.max(EDGE, Math.min(canvas.width - EDGE - c.w, c.x - c.w / 2));
-    const places = [
-      { x: mid, y: c.y + c.r + GAP },
-      { x: mid, y: c.y - c.r - GAP - c.h },
-      { x: c.x + c.r + GAP, y: c.y - c.h / 2 },
-      { x: c.x - c.r - GAP - c.w, y: c.y - c.h / 2 },
+  const set = new Map<string, SetCaption>();
+  /** The places of a caption clear of all but the other captions, the best first. */
+  const places = (c: CaptionItem, less: boolean): SetCaption[] => {
+    const { w, h } = less ? c.less! : c;
+    // Half its point's width: a run of addresses is wider than high.
+    const own = points.find((q) => q.id === c.id)?.box;
+    const rx = own ? Math.max(c.r, (own.x2 - own.x1) / 2) : c.r;
+    // Under or over its point, moved in from the canvas's side where it would be cut, or pushed to
+    // one side with an end of it still at the point.
+    const mid = Math.max(EDGE, Math.min(canvas.width - EDGE - w, c.x - w / 2));
+    const sides = [mid, Math.min(mid, c.x + c.r - w), Math.max(mid, c.x - c.r)];
+    const all = [
+      ...sides.map((x) => ({ x, y: c.y + c.r + GAP, away: false })),
+      ...sides.map((x) => ({ x, y: c.y - c.r - GAP - h, away: true })),
+      { x: c.x + rx + GAP, y: c.y - h / 2, away: true },
+      { x: c.x - rx - GAP - w, y: c.y - h / 2, away: true },
     ];
-    for (const [k, p] of places.entries()) {
-      const b = { x1: p.x - APART, y1: p.y - APART, x2: p.x + c.w + APART, y2: p.y + c.h + APART };
-      if (p.x < EDGE || p.y < EDGE || p.x + c.w > canvas.width - EDGE || p.y + c.h > canvas.height - EDGE) continue;
-      if (taken.some((t) => overlap(b, t)) || points.some((q) => q.id !== c.id && overlap(b, q.box))) continue;
+    return all.flatMap((p) => {
+      if (p.x < EDGE || p.y < EDGE || p.x + w > canvas.width - EDGE || p.y + h > canvas.height - EDGE) return [];
+      const box = { x1: p.x, y1: p.y, x2: p.x + w, y2: p.y + h };
+      const b = roomOf(box);
+      if (avoid.some((t) => overlap(b, t)) || points.some((q) => q.id !== c.id && overlap({ ...b, y1: box.y1 - POINT_APART, y2: box.y2 + POINT_APART }, q.box))) return [];
       // Away from under its own point, a caption never stands where another point's own would:
-      // right under that point it is read as that point's name (an outside comparison, 2026-12-22).
-      if (k > 0 && points.some((q) => q.id !== c.id && overlap(b, underOf(q.box)))) continue;
+      // right under that point it is read as that point's name.
+      if (p.away && points.some((q) => q.id !== c.id && overlap(b, underOf(q.box)))) return [];
+      // Pushed to one side or beside its point, it keeps off every other one: a name that close to
+      // another point is read as that one's.
+      if (!c.start && p.x !== mid && points.some((q) => q.id !== c.id && between(box, q.box) < OFF_OTHERS)) return [];
+      return [{ c, box, away: p.away, less }];
+    });
+  };
+  /** The captions set that one would be too close to. */
+  const inWay = (p: SetCaption) =>
+    [...set.values()].filter((t) => {
+      if (t.c.id === p.c.id) return false;
       // Two captions one over the other, one of them not under its own point, keep a clear gap.
-      const tall = { x1: b.x1, y1: p.y - STACK, x2: b.x2, y2: p.y + c.h + STACK };
-      if (set.some((t) => (k > 0 || t.away) && overlap(tall, t.box))) continue;
-      set.push({ box: { x1: p.x, y1: p.y, x2: p.x + c.w, y2: p.y + c.h }, away: k > 0 });
-      taken.push({ x1: p.x, y1: p.y, x2: p.x + c.w, y2: p.y + c.h });
-      out.push({ id: c.id, x: p.x, y: p.y });
-      break;
-    }
+      return overlap(roomOf(p.box), t.box) || ((p.away || t.away) && overlap({ ...p.box, y1: p.box.y1 - STACK, y2: p.box.y2 + STACK }, t.box));
+    });
+  const clear = (c: CaptionItem, less: boolean) => places(c, less).find((p) => inWay(p).length === 0);
+  const inView = items.filter((c) => c.x >= 0 && c.y >= 0 && c.x <= canvas.width && c.y <= canvas.height);
+  // Names before amounts: what has no room with its amount keeps its name.
+  for (const c of inView) {
+    const p = clear(c, false) ?? (c.less && clear(c, true));
+    if (p) set.set(c.id, p);
   }
-  return out;
+  /** Sets `c` where one caption in its way finds another place; false where none does. */
+  const makeRoom = (c: CaptionItem, less: boolean): boolean => {
+    const before = set.get(c.id);
+    for (const p of places(c, less)) {
+      const [other, more] = inWay(p);
+      if (more) continue;
+      set.set(c.id, p);
+      const to = other && clear(other.c, other.less);
+      if (!other || to) {
+        if (to) set.set(other!.c.id, to);
+        return true;
+      }
+      if (before) set.set(c.id, before);
+      else set.delete(c.id);
+    }
+    return false;
+  };
+  // Twice: what moved may have left room for another.
+  for (const less of [true, false, true, false])
+    for (const c of inView) {
+      const now = set.get(c.id);
+      if (less ? !now : now?.less ?? true) makeRoom(c, less && c.less !== undefined);
+    }
+  // A bare address's name is let go, the last first, where that gives two amounts or more a place.
+  const count = () => [...set.values()].reduce((n, p) => n + (p.less ? 1 : 2), 0);
+  for (const c of [...inView].reverse()) {
+    if (!c.plain || !set.has(c.id)) continue;
+    const before = new Map(set);
+    const had = count();
+    set.delete(c.id);
+    for (const o of inView) if (set.get(o.id)?.less) makeRoom(o, false);
+    if (count() > had) continue;
+    set.clear();
+    for (const [id, p] of before) set.set(id, p);
+  }
+  return inView.flatMap((c) => {
+    const p = set.get(c.id);
+    return p ? [{ id: c.id, x: p.box.x1, y: p.box.y1, ...(p.less ? { less: true } : {}) }] : [];
+  });
+}
+
+/** The gap between two boxes: 0 where they touch. */
+const between = (a: Box, b: Box) => Math.hypot(Math.max(b.x1 - a.x2, 0, a.x1 - b.x2), Math.max(b.y1 - a.y2, 0, a.y1 - b.y2));
+
+/** A caption's box with the room kept around it. */
+const roomOf = (b: Box): Box => ({ x1: b.x1 - APART_BESIDE, y1: b.y1 - APART, x2: b.x2 + APART_BESIDE, y2: b.y2 + APART });
+
+// ---- the bar on a point ---------------------------------------------------------------------
+
+/** How far the bar moves along a side at a time, looking for a clear place. */
+const SLIDE = 12;
+
+export type BarSide = "above" | "below" | "right" | "left";
+const area = (a: Box, b: Box) => Math.max(0, Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1)) * Math.max(0, Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1));
+
+/** Where the bar of a point goes: beside the point with its name (`own`), inside the canvas, on the
+ * first side where it covers nothing in `avoid` (the other points and their names, the legend),
+ * else where it covers least. It never covers the point it is for while a side has the room;
+ * `stay`: the side it is on now, kept while that is as clear. */
+export function placeBar(size: { w: number; h: number }, own: Box, canvas: { width: number; height: number }, avoid: readonly Box[], stay?: BarSide): { x: number; y: number; side: BarSide } {
+  const into = (v: number, most: number) => Math.max(EDGE, Math.min(most - EDGE, v));
+  const cx = (own.x1 + own.x2) / 2 - size.w / 2;
+  const cy = (own.y1 + own.y2) / 2 - size.h / 2;
+  // Beside its point's middle first, then slid along that side, as long as it still touches it.
+  const slides = [0];
+  for (let k = SLIDE; k <= (size.w + own.x2 - own.x1) / 2; k += SLIDE) slides.push(k, -k);
+  const reach = (side: BarSide) => (side === "above" || side === "below" ? (size.w + own.x2 - own.x1) / 2 : (size.h + own.y2 - own.y1) / 2);
+  const at = (side: BarSide, k: number): [number, number] =>
+    side === "above" ? [cx + k, own.y1 - GAP - size.h] : side === "below" ? [cx + k, own.y2 + GAP] : side === "right" ? [own.x2 + GAP, cy + k] : [own.x1 - GAP - size.w, cy + k];
+  const sides: BarSide[] = ["above", "below", "right", "left"];
+  let best: { x: number; y: number; side: BarSide } | null = null;
+  let least = Infinity;
+  for (const k of slides)
+    for (const side of stay ? [stay, ...sides.filter((s) => s !== stay)] : sides) {
+      if (Math.abs(k) > reach(side)) continue;
+      const [ax, ay] = at(side, k);
+      const x = into(ax, canvas.width - size.w);
+      const y = into(ay, canvas.height - size.h);
+      const box = { x1: x, y1: y, x2: x + size.w, y2: y + size.h };
+      const covers = avoid.reduce((sum, a) => sum + area(box, a), 0) + 20 * area(box, own);
+      if (covers < least) {
+        least = covers;
+        best = { x, y, side };
+      }
+      if (covers === 0) return best!;
+    }
+  return best!;
 }

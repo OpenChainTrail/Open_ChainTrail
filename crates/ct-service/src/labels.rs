@@ -81,7 +81,7 @@ pub fn add_user_label(
     // Plain, bounded text: labels are shown and exported to others. Direction-override and
     // invisible (zero-width) characters can make a name read differently from what it is,
     // or two different names look the same. A name and a source are one line; a note may
-    // have several (review 5, security m6: a name with line breaks was accepted).
+    // have several (before: a name with line breaks was accepted).
     for (name, text, max, lines) in [
         ("entity name", Some(entity), 200, false),
         ("note", note.as_deref(), 1_000, true),
@@ -254,7 +254,7 @@ mod tests {
     use ct_core::Chain;
 
     /// An OFAC file with a date and nothing this version reads as an address never replaces
-    /// the list in use (audit ER-5).
+    /// the list in use.
     #[test]
     fn an_ofac_file_without_addresses_keeps_the_list_in_use() {
         let dir = tempfile::tempdir().unwrap();
@@ -323,7 +323,7 @@ mod tests {
             )
             .is_ok()
         );
-        // A name and a source are one line (review 5, security m6).
+        // A name and a source are one line.
         for bad in ["Two\nlines", "Carriage\rreturn", "Ends with a break\n"] {
             let e = add(bad, None).unwrap_err();
             assert!(e.to_string().contains("one line"), "{bad:?}: {e}");

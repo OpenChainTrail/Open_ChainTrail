@@ -482,7 +482,7 @@ export function paramsForAccountSeed(
   let token: string | undefined;
   if (symbol && symbol !== native) {
     // Symbols are not unique (look-alike tokens): with two contracts under one symbol the
-    // seed's own is not known, so no link is given (audit LU-5).
+    // seed's own is not known, so no link is given.
     const contracts = new Set(tokens.filter((t) => t.symbol === symbol && t.contract).map((t) => (/^0x/i.test(t.contract!) ? t.contract!.toLowerCase() : t.contract!)));
     if (contracts.size !== 1) return null;
     token = tokens.find((t) => t.symbol === symbol && t.contract)!.contract!;
@@ -570,8 +570,8 @@ export function useRoute(): Route {
   return route;
 }
 
-/** The page's name for the window title and for the announcement after a page change (audit
- * A11Y-4, A11Y-5). No address, hash or case name: the title is what other programs may see. */
+/** The page's name for the window title and for the announcement after a page change.
+ * No address, hash or case name: the title is what other programs may see. */
 export function pageTitle(r: Route): string {
   const name = (() => {
     switch (r.page) {

@@ -1,4 +1,4 @@
-// "Remove my label" on the Labels page (review 5, security m6): only the user's own labels can
+// "Remove my label" on the Labels page: only the user's own labels can
 // be removed, never a built-in or downloaded one (a wrong one of those is reported instead).
 
 import type { LabelView } from "../api/types";

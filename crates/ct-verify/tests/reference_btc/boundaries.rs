@@ -1,5 +1,4 @@
-//! Synthetic graphs built so that one rule's boundary decides (ADR-0035 A.8, the review after
-//! round 1): each mode puts the deciding value exactly at a boundary, just below it and just
+//! Synthetic graphs built so that one rule's boundary decides (ADR-0035 A.8): each mode puts the deciding value exactly at a boundary, just below it and just
 //! above it, where the trace reaches it with nothing else deciding first. A mutation of the
 //! reference at each boundary (`rules.rs`) must then be caught by a comparison difference, and
 //! the reference counts the cases where the boundary decided (`reference.rs`).

@@ -10,10 +10,14 @@ next session can continue without re-deriving context.
   every branch in progress; `.github/hooks/guard.*` is Copilot's seat belt (`node --test .github/hooks/guard.test.mjs`)
   When usage is running low, or the owner says "hand over": do AGENTS.md's hand-over routine before the limit (notes
   pushed and `released`, the rest assigned as `agents` issues); "pick up" is its other half
-- `docs/ROADMAP.md` – what is done, what is next (tick boxes as you finish items)
+- `docs/ROADMAP.md` – what is still open; a finished item is ticked and moved, unchanged, to the same heading in
+  `docs/ROADMAP_DONE.md` in the same commit
+- `CHANGELOG.md` – "Unreleased" takes one plain line per change, the detail goes in the decision record (the full
+  text of the changes since 0.5.0 is `docs/changes/0.6-unreleased-detail.md`)
 - `docs/ARCHITECTURE.md` – crates and data model (`docs/HOW_A_TRACE_FLOWS.md` is the one-page way in for a
   person: keep its file and function names true when they move)
-- `docs/TRACING.md` – heuristics and confidence rules (code must follow it)
+- `docs/TRACING.md` – heuristics and confidence rules (code must follow it), with every threshold in one table; its
+  long parts are `docs/tracing/EXACT_RULES_BITCOIN.md`, `EXACT_RULES_ACCOUNTS.md` (§4.5) and `ERROR_RATES.md`
 - `docs/DATA_SOURCES.md` – free APIs, limits, what is not allowed (no scraping)
 - `docs/decisions/` – ADRs; add a new one for any significant decision
 - `docs/decisions/0015-accuracy-standard.md` – facts verified independently, release gate; no
@@ -101,15 +105,15 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   proof of work, both Esplora hosts agreeing; Ethereum/Tron cross-checked against second sources
   (`account/`; Ethereum's second source is Infura with the user's free key, `account/eth.rs` +
   `eth/infura.rs`, ADR-0023; the rollups against Infura's node for each, ADR-0026: transactions from its own node, internal transfers and native histories by
-  balance/nonce arithmetic in `check.rs`, token histories by `eth_getLogs` or token balance; activity
+  balance/nonce arithmetic in `check/balances.rs`, token histories by `eth_getLogs` or token balance; activity
   bands by Infura's nonce, Sourcify names by its own request + Infura's code hash, ADR-0024; Alchemy,
   `eth/alchemy.rs`, checks traces read before ADR-0023; bridge deposits by its own decoder, `eth/bridges.rs` (ADR-0025, ADR-0028; ZKsync with its own Bridgehub call, `eth/zksync.rs`, ADR-0030; Hop with each bridge's own token call, `l1CanonicalToken()` or the CCTP bridge's `nativeToken()`, `eth/hop.rs`, ADR-0031; Synapse with its own slot reads, `eth/synapse.rs`, ADR-0032; Wormhole with its own decoder and reads, `eth/wormhole.rs`, ADR-0033); rollup withdrawals and their Ethereum finalization by `eth/withdrawals.rs`, ADR-0027); own request/parsing code, never the cache; tests
   on saved real responses (`tests/fixtures`); a busy Tron trace's history rows confirmed by the lists of its histories, read once before the
   transactions, their blocks dated by `TronNode::block_times` (Tron's 3-second slots), anything else checked alone (`settle_by_lists` in
-  `account/check.rs`, tests `tests/account_lists.rs`, ADR-0093); `tests/error_rates/` is the measured-error-rate corpus (`wasabi`/`court`/
+  `account/check/lists.rs`, tests `tests/account_lists.rs`, ADR-0093); `tests/error_rates/` is the measured-error-rate corpus (`wasabi`/`court`/
   `bitfinex`/`bitfinex-accounts`/`court-accounts`/`wbtc`/`okx-tron` `.json.gz`, `SOURCES.md`, `baseline.json`; format in `corpus.rs`; made by `examples/error_rates.rs`
   (`wbtc`: change detection on the payments the WBTC Factory contract's mint and burn requests state, ADR-0096, builder `examples/error_rates/wbtc.rs`, rows `tests/error_rates/wbtc_rows.rs`; `okx-tron`: the deposit check alone on 150 Tron addresses drawn from OKX's own list, ADR-0096 part B, `examples/error_rates/okx_tron.rs`, `tests/error_rates/okx_tron_rows.rs`),
-  recomputed by `tests/error_rates.rs`, which checks TRACING.md's "Measured error rates" and writes it with
+  recomputed by `tests/error_rates.rs`, which checks `docs/tracing/ERROR_RATES.md` and writes it with
   `CT_WRITE_ERROR_RATES=1`, ADR-0035 B)
 - `crates/ct-cli` – `chaintrail` binary
 - `crates/ct-labels` – label packs (TOML; a pack's `basis` and a group's `role`, `listed_from`, `listed_to`, ADR-0044; a pack's or group's `caution`, what the label does not establish, shown beside it by `CautionTag` in `components/bits.tsx` and first in a trace's label note; UI wording `lib/labelBasis.ts`), index, OFAC importer; `build.rs` embeds `data/labels/*.toml` and writes every address set in a compact form (ADR-0087: Elias-Fano over each record's first 8 bytes, written by `src/compact/encode.rs`, searched in place by `src/compact.rs`; the files in `data/labels/sets` stay as they are; `examples/set_lookup.rs` times lookups, `-- --check` the file's check) into one data file, `chaintrail-address-sets.bin` in the build's output folder (ADR-0092: format `src/compact/file.rs`; `src/sets_file.rs` finds it in the folder the program names, beside the program or where it was built, checks its SHA-256 digests compiled in at start, on other threads while the packs parse, and memory-maps it, the one `unsafe` call; the desktop shell's `build.rs` links it into `app/src-tauri/gen/address-sets/` for `tauri.conf.json`'s resources and `main.rs` names the resource folder; the workflows check the installers carry it)
@@ -156,7 +160,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
 - `tools/import_official.py` – regenerates Ethereum/rollup/Tron packs from official protocol sources
   (DEX, bridge, mixer contracts, the rollups' own bridge contracts; USDT issuer from the ledger); `tools/label_addresses.py` is
   their shared address checks (EIP-55, Base58Check)
-- `crates/ct-service` – `AppService`: every UI command; `views.rs` is the UI contract; `busy_start.rs` says when a forward account trace's start address is itself a busy wallet (ADR-0066: from the summary the trace read, an inference under the trace's own rule, no lead changed; UI `lib/busyStart.ts`, `components/BusyStart.tsx`, first in the Story and the reports; `historyLimit` in `lib/meaning.ts` words a history past the trace's limit as a limit); `label_notes.rs` what the label data says beside a trace (the start's label, which the engine never looks up backward, sanctions labels' listing dates, and every label the trace shows with its own record, basis and caution, ADR-0083: UI `labelRecord` and `traceLabels` in `lib/model.ts`; display only, UI `lib/labelNotes.ts`, `components/LabelNotes.tsx`); `cases.rs` keeps
+- `crates/ct-service` – `AppService`: every UI command (by kind in `btc.rs`, `accounts.rs`, `case_commands.rs`, `label_commands.rs`; tests in `tests/`); `views.rs` is the UI contract; `busy_start.rs` says when a forward account trace's start address is itself a busy wallet (ADR-0066: from the summary the trace read, an inference under the trace's own rule, no lead changed; UI `lib/busyStart.ts`, `components/BusyStart.tsx`, first in the Story and the reports; `historyLimit` in `lib/meaning.ts` words a history past the trace's limit as a limit); `label_notes.rs` what the label data says beside a trace (the start's label, which the engine never looks up backward, sanctions labels' listing dates, and every label the trace shows with its own record, basis and caution, ADR-0083: UI `labelRecord` and `traceLabels` in `lib/model.ts`; display only, UI `lib/labelNotes.ts`, `components/LabelNotes.tsx`); `cases.rs` keeps
   case files (ADR-0013) in `<app data>/cases`, with findings and bookmarks in `cases/memory.rs` (the finding form's simple way at Standard, "What happened, in your words", `lib/findingForm.ts`, ADR-0068), the
   activity log in `cases/activity.rs`, an import read into typed records with each trace kept as received text and every
   string checked by `cases/imported_text.rs` (ADR-0090; its tests in `cases/tests_import.rs`), whether a saved result hangs together in `cases/integrity.rs` (checked
@@ -214,23 +218,37 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   start folded into a sentence, `busyClause` in `lib/busyStart.ts` (ADR-0084 and ADR-0066 addenda)
 - The graph and the board on any window: `lib/graphFit.ts` holds the spacing (`layoutToFit`, from the graph alone) and
   which captions stand over a graph too small for all (`placeCaptions`); a trace of up to `SMALL_GRAPH_NODES` points
-  opens whole. `sideIsHidden` in `lib/layout.ts` (`sideHidden: null` is "by window width"); `.board.story-wide` is the
+  opens whole; captions are at least 12 px, and no demo trace may print fewer amounts or names than `e2e/drawn.e2e.mjs` says. `components/PointBar.tsx` is the bar beside a
+  point (its actions from `lib/pointMenu.ts`, `markMenu`; an end past the trace's limit says why it has none). `sideIsHidden` in `lib/layout.ts` (`sideHidden: null` is "by window width"); `.board.story-wide` is the
   Story at Standard with the panel as a bar under it (`.list-beside` once its list is opened: the panel beside the
   Story; while the panel is hidden its actions are `KeepActions` in the view bar); a short window (`SHORT_WINDOW`) scrolls the page. `recordsFrom`
   in `lib/nextSteps.ts` says whether the records request is the main button. A mark that opens nothing is flat
   (`.story-mark`), a word that opens its part of "More about this answer" is a `.story-opens` button; a new fold under the Story's answer goes into "More about this answer" as a `.story-more-part`
+- A payment into THORChain (ADR-0104): `ct-core/src/swap.rs` (the record's types, memos, asset names),
+  `ct-providers/src/thornode.rs` (the network's own record by transaction id, gateway.liquify.com), said by
+  `ct-service/src/swaps.rs` beside a forward trace (`TraceView::swaps`, `AccountTraceView::swaps`: the record as the
+  network's statement, each payment out read from the chain it is on; a note, never a lead or an amount), UI
+  `lib/swaps.ts`, `components/Swaps.tsx`, `swapBlocks` in `lib/report.ts`; a trace that has just finished carries on
+  by itself on the other chain (delivered bridge deposits too): `lib/carryOn.ts`, `components/CarryOn.tsx`, in the
+  demo only with `&carry=1`; the demo trace `fixtures/synthetic-btc_trace_swap.json` is written by
+  `CT_WRITE_UI_FIXTURES=1 cargo test -p ct-service swaps`; `e2e/swaps.e2e.mjs`
 - A busy end that pays into one exchange (ADR-0100): `ct_heuristics::pays_into`, said by `ct-service/src/pays_into.rs`,
   UI `lib/paysInto.ts` and `components/PaysInto.tsx`; "possibly an address at", always Low, never the end's name;
-  forward Tron traces, and Ethereum ones where a token reached the end (addendum: an entity's name is compared without a
-  wallet number, `without_wallet_number`); measured by `ct-verify/examples/name_eval.rs`, pinned by
-  `ct-verify/tests/named_service.rs` on `tests/named_service/{tron,ethereum,bitcoin}.json.gz` (the two Bitcoin rules
-  measured there were not built)
+  forward traces on Tron, on Ethereum where a token reached the end (addendum: an entity's name is compared without a
+  wallet number, `without_wallet_number`) and on Bitcoin (newest page, payments out of the address's spends, published
+  wallets only: the Bitcoin addendum); measured by `ct-verify/examples/name_eval.rs`, pinned by
+  `ct-verify/tests/named_service.rs` on `tests/named_service/{tron,ethereum,bitcoin,bitcoin-pays-into}.json.gz` (the two
+  Bitcoin rules on payments into an address were not built)
 - Words and marks that must agree (an outside comparison, 2026-12-22): a step is a "step" on screen and in reports
   (`stopWords`, `leadTitle` rewrite the engine's "hop limit reached"; "hop" only in the Advanced Route table and the
   glossary); a lead stopped at a labelled address is amber on the graph as in its bar (`node.stop-labelled` in
   `lib/graph.ts`); the folded form's line and "Edit" both take the result's own facts (`factsOfResult`, `formAsTraced`
   in `lib/formFold.ts`); the short report lets its bars break over a page (`flow`) before it drops a route step
   (`shortPdf`); `ownHref` in `lib/route.ts` is the Story's "This is my own payment"
+- The start's own sweep (ADR-0105): forward, a transaction spending a start address is a service stop only when
+  `START_WALLET_LABELLED_MIN` other addresses spent with it carry one service's label (`start_wallet_named` in
+  `ct-trace/src/btc.rs`, tests in `tests/btc_trace.rs`); measured by `ct-verify/examples/same_wallet_eval.rs`
+  (leave one out, no pack on both sides); `named_ends` counts `label.same_wallet` ends as named
 - One result per page: `components/traceRun.ts` (`useTraceRun`) is the one hook behind both trace pages: a result is
   shown only under the request it was made for. The results panel's words are `lib/panelWords.ts` (plain at Standard, the
   trade's at Advanced). A payout chain's ends are counted apart in the answer (`MLead.pastChain`, ADR-0099)
@@ -297,7 +315,7 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   `components/FoldedForm.tsx`);
   PDF reports (ADR-0014): `lib/report.ts` says what is in them (opening with `lib/reportParts.ts`, ADR-0047: the
   answer and its bars, the main route as a picture, the records request and the transfer table), `lib/pdf.ts` lays them out (pdf-lib, fonts
-  bundled by `lib/fonts.ts`), in the look of ADR-0058: `lib/reportStyle.ts` the colours (the app's light theme; a colour always has its
+  bundled by `lib/fonts.ts`; tagged for a screen reader by `lib/pdfTags.ts`: a new block kind says there what its lines are), in the look of ADR-0058: `lib/reportStyle.ts` the colours (the app's light theme; a colour always has its
   words), a cover and key figures, `lib/reportGraph.ts` the trace's graph as a picture (the Graph tab's own
   `buildDisplay`, laid out with dagre, drawn as vectors; a wide one on a landscape page; its words where they cover
   nothing, `graphText`, ADR-0085), `lib/scenePicture.ts` the 3D
@@ -359,7 +377,7 @@ cargo run -p ct-verify --example change_eval [read]   # Bitcoin change detection
 CT_ALCHEMY_KEY=… [CT_TRONGRID_KEY=… CT_TRONSCAN_KEY=…] cargo run -p ct-verify --example deposit_eval -- <sample.jsonl> <results.jsonl> [cache.sqlite]   # rule 15 (account deposit addresses) alone on addresses whose holder is known, labels on and off, through the app's readers and a cache (ADR-0053; the sample lists stay out of the repository)
 cargo test -p ct-verify --test named_service   # ADR-0100's measurement offline: the Tron note's counts and the two Bitcoin rules that were not built
 cargo run --release -p ct-verify --example named_ends [-- --list]   # how much of the sampled short-trace payments ends at a service the built-in labels name, offline: compare two builds with it, no error rate (--list also says where each listed end is, ADR-0101)
-cargo test -p ct-verify --test error_rates    # measured error rates offline: recomputes TRACING.md's section and app/ui/src/lib/errorRates.json from tests/error_rates/ (CT_WRITE_ERROR_RATES=1 writes both); fails if a row's errors rise or its decided cases fall against baseline.json without an accepted ADR naming the row (ADR-0035 B)
+cargo test -p ct-verify --test error_rates    # measured error rates offline: recomputes docs/tracing/ERROR_RATES.md and app/ui/src/lib/errorRates.json from tests/error_rates/ (CT_WRITE_ERROR_RATES=1 writes both); fails if a row's errors rise or its decided cases fall against baseline.json without an accepted ADR naming the row (ADR-0035 B)
 cargo run -p ct-verify --example error_rates -- <wasabi|wasabi-sources|court|bitfinex|wbtc|okx-tron|all>   # rebuild that corpus live (no keys; `wbtc` and `okx-tron` are not part of `all`: the first reads the WBTC contract's requests from two keyless Ethereum nodes, about 40 min, the second the Tron deposit sample through the keyless reader, about 2 h, resumable, ADR-0096; both Esplora hosts must agree; court needs pdftotext, takes an hour or more, resumes after a stop; `court-histories` then adds the history pages the court traces read, ADR-0045)
 CT_ALCHEMY_KEY=… CT_INFURA_KEY=… cargo run -p ct-verify --example error_rates -- <bitfinex-accounts|court-accounts>   # the Ethereum/Tron rows (ADR-0035 B.7): read through the app's reader, checked by "Verify facts"; court-accounts needs pdftotext; not while the gate's Ethereum job runs (shared Infura credits)
 cargo run -p ct-verify --example short_traces -- <bitcoin|ethereum|tron> <count>   # sample/extend the short-trace set live (ADR-0035; resumable; Ethereum: CT_ALCHEMY_KEY + CT_INFURA_KEY; Tron keys optional; a wrong fact stops it)
@@ -419,6 +437,9 @@ cargo run -p ct-cli -- labels from-withdrawal <chain> <hash> --to ADDR --exchang
 #   --eth-rpc URL and --rpc CHAIN=URL where publicnode is not reachable, and --only ID,ID to check just new packs)
 cargo run -p ct-service --example synthetic_ui_fixtures -- app/ui/fixtures   # synthetic Ethereum/Tron UI fixtures
 CT_UPDATE_RULES=1 cargo test -p ct-trace rules   # regenerate app/ui/src/lib/rules.json from ct_trace::rules
+CT_UPDATE_THRESHOLDS=1 cargo test -p ct-trace thresholds   # rewrite TRACING.md's threshold table from the constants (a new constant needs a row in crates/ct-trace/src/thresholds.rs)
+python3 tools/check_architecture.py   # tab lists, links and anchors in the documents, line limits of README and ROADMAP (CI)
+python3 -B tools/check_code_shape.py   # the fact checker names nothing of the readers that parses an answer (CI); a function is at most 200 lines (clippy.toml)
 cargo run --release -p ct-labels --example set_lookup   # time label lookups against the built-in address sets (ADR-0087), no request
 CT_SERVE_TOKEN=devtoken cargo run -p ct-cli -- serve --port 7979   # API + built UI for browser testing (or --token-file PATH; --token VALUE shows in the process list; 8-256 of A-Z a-z 0-9 - _)
 CT_RECORD_FIXTURES=1 CT_ALCHEMY_KEY=… cargo test -p ct-providers alchemy   # record the reader's fixtures (filed without keys)
@@ -443,12 +464,12 @@ Linux GUI testing: `xvfb-run` + `import -window root` screenshots; Playwright is
 - Rust 2024 edition. Errors via `thiserror` in libraries, `anyhow` in the CLI.
 - Amounts: raw base units `u128` + decimals. Never floats for amounts.
 - New API parsing → save a real response as a fixture and test against it.
-- Small commits; update ROADMAP checkboxes in the same commit as the feature.
+- Small commits; tick and move the ROADMAP item in the same commit as the feature.
 - Trace engine invariant: leads + fees + below-threshold = seed amount (tests assert it).
 - Heuristic thresholds/weights live as named constants next to their tests; change them
   together with `docs/TRACING.md`. `ct_trace::rules` (the UI's "Why am I seeing this?") is written
   from those constants: a new heuristic id needs a rule there (a test fails without one), and after any
-  change to it or to a constant it prints, regenerate `app/ui/src/lib/rules.json`. A new rule also needs a
+  change to it or to a constant it prints, regenerate `app/ui/src/lib/rules.json` and TRACING.md's threshold table. A new rule also needs a
   word in the UI's glossary (`app/ui/src/lib/glossary.ts`, a test fails without one); glossary entries
   state no numbers (the rule under the word has them).
 - Dependency licences: see ADR-0007 (no copyleft without a decision).

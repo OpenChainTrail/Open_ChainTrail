@@ -1,6 +1,6 @@
 // A form over the page (the look of the help sheet, `Shortcuts.tsx`): the focus goes to its first
 // field, Tab stays among its controls, Escape or Cancel closes it, and the focus goes back to the
-// control that opened it. Used where a form would be cramped in a panel (review 5: the "Save to
+// control that opened it. Used where a form would be cramped in a panel (before: the "Save to
 // case" form opened below the fold of the results panel).
 
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef } from "react";

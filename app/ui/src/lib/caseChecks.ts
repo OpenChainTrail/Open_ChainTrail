@@ -71,6 +71,8 @@ export interface VerificationRecord {
   unverified: number;
   /** Kinds of fact that could not be checked yet. */
   gaps: number;
+  /** The person stopped it before it finished. */
+  stopped?: boolean;
 }
 
 /** What is known about the checks of the case's saved traces. */
@@ -97,6 +99,7 @@ export function verificationRecord(e: ActivityView): VerificationRecord | null {
     result_differs?: unknown;
     scope?: unknown;
     answer_passed?: unknown;
+    stopped?: unknown;
   };
   const wrong = count(d.wrong);
   const unverified = count(d.unverified);
@@ -125,17 +128,18 @@ export function verificationRecord(e: ActivityView): VerificationRecord | null {
             : d.passed
               ? "passed"
               : "incomplete";
-  return { at: when, outcome, wrong, unverified, gaps };
+  return { at: when, outcome, wrong, unverified, gaps, ...(d.stopped === true ? { stopped: true } : {}) };
 }
 
-/** The latest check among a saved trace's activity entries (any order); null when none. */
+/** The latest check among a saved trace's activity entries (any order); null when none. One that
+ * was stopped, or of the answer's facts only, and found nothing wrong does not take the place of a
+ * finished check of more (as `laterCheck` in `verification.ts`). */
 export function latestVerification(entries: ActivityView[]): VerificationRecord | null {
-  let best: VerificationRecord | null = null;
-  for (const e of entries) {
-    const r = verificationRecord(e);
-    if (r && (!best || r.at > best.at)) best = r;
-  }
-  return best;
+  const records = entries.map(verificationRecord).filter((r) => r !== null);
+  records.sort((a, b) => a.at - b.at);
+  const lesser = (r: VerificationRecord, best: VerificationRecord) =>
+    r.outcome !== "wrong" && r.outcome !== "differs" && best.outcome !== "nothing" && !best.stopped && (r.stopped || (r.outcome === "answer" && best.outcome !== "answer"));
+  return records.reduce<VerificationRecord | null>((best, r) => (best && lesser(r, best) ? best : r), null);
 }
 
 /** A recorded check in a sentence, as the check before a report and the report itself say it. */
@@ -153,6 +157,7 @@ export function verificationText(r: VerificationRecord | null): string {
     case "answer":
       return `The facts behind its answer were checked ${formatUtc(r.at)} (the transactions of its routes and the addresses on them), and none was wrong. Not every fact it read was checked: "Verify facts" on the saved trace checks them all.`;
     case "incomplete": {
+      if (r.stopped) return `A check of its facts was started ${formatUtc(r.at)} and stopped before it finished: nothing it had checked by then was wrong. This is not a full verification.`;
       const parts = [
         r.unverified > 0 ? `${formatInt(r.unverified)} could not be verified` : "",
         r.gaps > 0 ? `${formatInt(r.gaps)} kind${r.gaps === 1 ? "" : "s"} of fact cannot be checked yet` : "",

@@ -29,7 +29,7 @@ export const SIDE_MIN = 300;
 export const SIDE_MAX = 760;
 export const SIDE_STEP = 24;
 /** The width before any choice, as the styles have it: narrower in a narrower window. */
-/** Wide enough for a 42-character address on one line beside the graph (review 4). */
+/** Wide enough for a 42-character address on one line beside the graph. */
 export const SIDE_DEFAULT = 460;
 export const SIDE_DEFAULT_NARROW = 340;
 export const NARROW_WINDOW = 1180;
@@ -54,7 +54,7 @@ export const RAIL = 14;
 export const DETAILS_MIN = 20;
 export const DETAILS_MAX = 85;
 export const DETAILS_STEP = 5;
-/** The details may take two thirds of the panel before they scroll (review 4: they were cut short). */
+/** The details may take two thirds of the panel before they scroll (before: they were cut short). */
 export const DETAILS_DEFAULT = 66;
 
 export const UNDER_MIN = 25;

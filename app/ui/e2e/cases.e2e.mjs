@@ -82,7 +82,8 @@ try {
   await page.waitForTimeout(600);
   const selected = await page.$eval(".details h2", (h) => h.textContent);
 
-  // Save it into a new case with a note.
+  // Save it into a new case with a note: from the list of results, which the details stood in for.
+  await page.getByRole("button", { name: "Back to results" }).click();
   await page.getByRole("button", { name: "Save to case…" }).click();
   await page.getByLabel("Name of the new case").fill("Colonial Pipeline ransom");
   await page.getByLabel("Note on this trace (optional)").fill("Affidavit trail");
@@ -90,6 +91,7 @@ try {
   await page.waitForSelector("text=Saved in case", { timeout: 5000 });
   check((await page.textContent(".current-case"))?.includes("Colonial Pipeline ransom"), "the new case becomes the current case");
 
+  await (await page.$$(".lead"))[1].click();
   // A note on the selected address goes into the case, marked as the investigator's own.
   await page.getByRole("button", { name: /^Add a note on this/ }).first().click();
   await page.locator(".own-note textarea").fill("FBI Subject Address");
@@ -98,11 +100,13 @@ try {
   check((await page.textContent(".own-note"))?.includes("Your note"), "the note shows as the investigator's own");
 
   // The saved trace reopens as saved: same selection, its record, and no Save button.
+  await page.getByRole("button", { name: "Back to results" }).click();
   await page.getByRole("link", { name: "Open the saved trace" }).click();
   await page.waitForSelector(".saved-record", { timeout: 10000 });
   await page.waitForSelector(".summary-amount", { timeout: 10000 });
   await page.waitForTimeout(600);
   check((await page.textContent(".saved-record"))?.includes("Saved trace, not updated"), "a saved trace says it is not updated");
+  await page.locator('.lead[aria-selected="true"]').click();
   check((await page.$eval(".details h2", (h) => h.textContent)) === selected, "the saved trace opens with the lead that was selected");
   check((await page.$$("text=Save to case…")).length === 0, "a saved trace is not offered for saving again");
   check((await page.inputValue(".side-scroll .note-editor textarea")) === "Affidavit trail", "the trace note is kept");
@@ -110,6 +114,7 @@ try {
 
   // Another lead selected in the saved trace: the case remembers it as where work stopped
   // (ADR-0036), and the top bar says the change reached the case files.
+  await page.getByRole("button", { name: "Back to results" }).click();
   await (await page.$$(".lead"))[2].click();
   await page.waitForTimeout(900);
   const selectedLead = () => page.$eval('.lead[aria-selected="true"]', (l) => l.textContent);
@@ -147,7 +152,7 @@ try {
 
   // The report of the saved trace: a PDF that loads, with its pages numbered.
   const saved = async (button) => {
-    // Exports sit in the trace's Export menu (review rerun 2026-12-13): open it first. The
+    // Exports sit in the trace's Export menu: open it first. The
     // handover report is in the results panel too: the menu's is pressed.
     const target = () => (button === HANDOVER ? page.locator(".export-items [data-handover-report]") : page.getByRole("button", { name: button }));
     if (!(await target().isVisible())) await page.locator(".export-menu > summary").click();
@@ -189,7 +194,7 @@ try {
     check(["README.txt", "report.pdf", "report.html", "trace.json", "leads.csv"].every((n) => lines.some((l) => l.endsWith(`  ${n}`))), "the bundle holds the readme, the report, the result and the leads");
     check(text.includes("That the trace is right. A checksum says a file was not changed"), "the bundle's readme says what a checksum does not show");
     const shown = fingerprint.match(/.{8}/g).join(" ");
-    const said = await page.locator(".saved-note", { hasText: shown }).waitFor({ timeout: 10000 }).then(() => true, () => false);
+    const said = await page.locator(".saved-note:visible", { hasText: shown }).first().waitFor({ timeout: 10000 }).then(() => true, () => false);
     check(said, "the app shows the bundle's fingerprint when it is saved");
   };
   await evidenceBundle();
@@ -293,6 +298,8 @@ try {
 
   // Findings and bookmarks (ADR-0036 stage 2), from the details of the saved trace: the
   // selected address or transaction is bookmarked, then added to a new finding with its lead.
+  // (Resumed as it was left, on the list or on the details: the selected lead's details open.)
+  if (!(await page.locator(".details h2").first().isVisible())) await page.locator('.lead[aria-selected="true"]').click();
   const memory = page.locator(".details .memory-actions");
   await memory.getByRole("button", { name: "Bookmark", exact: true }).first().click();
   await memory.getByRole("button", { name: "Save bookmark" }).click();
@@ -302,7 +309,7 @@ try {
   await memory.getByLabel("Title").fill("Ransom moved to a deposit");
   check(await memory.getByRole("checkbox").isChecked(), "the selected lead is offered with it");
   await memory.getByRole("button", { name: /^Add the / }).click();
-  // `.first()`: the note is also in a status line for screen readers (audit A11Y-7).
+  // `.first()`: the note is also in a status line for screen readers.
   await memory.getByText(/^Added as finding f1/).first().waitFor({ timeout: 5000 });
   check(true, "it is added as a new finding");
 
@@ -318,7 +325,7 @@ try {
   await editor.getByLabel("Your confidence in the assessment").selectOption("moderate");
   await editor.getByRole("button", { name: "Save finding" }).click();
   await finding.getByText("Your confidence: Moderate").waitFor({ timeout: 5000 });
-  // Audit A11Y-8: the editor goes, the focus goes back to its Edit button (never to the page's start).
+  // The editor goes, the focus goes back to its Edit button (never to the page's start).
   check((await page.evaluate(() => document.activeElement?.textContent ?? "")) === "Edit", "after Save finding the focus is back on Edit");
   const findingText = (await finding.textContent()) ?? "";
   check(
@@ -470,7 +477,7 @@ try {
   // reads it: in demo mode nothing is checked, so it says incomplete, never verified.
   await page.locator(".case-trace a").first().click();
   await page.waitForSelector(".saved-record", { timeout: 10000 });
-  // Audit A11Y-4, A11Y-5: the link went with the case page; the focus is in the new page's
+  // The link went with the case page; the focus is in the new page's
   // content (not back at the start of the document), and the window's title names the page.
   check(await page.evaluate(() => !!document.activeElement && document.activeElement !== document.body && !!document.getElementById("main")?.contains(document.activeElement)), "after a link to another page the focus is in the page's content");
   check((await page.title()) === "Saved trace · ChainTrail", "the window's title names the page");
@@ -617,7 +624,7 @@ try {
   await page.waitForSelector(".verify-panel", { timeout: 10000 });
   const panel = (await page.textContent(".verify-panel")) ?? "";
   check(panel.includes("no fact could be checked") && panel.includes("demo mode"), "Verify facts shows its result, and demo mode does not pass");
-  // Audit A11Y-7: the verdict is said in one sentence from a status line that was there before;
+  // The verdict is said in one sentence from a status line that was there before;
   // the panel itself is not a live region (it would be read whole).
   check((await page.locator(".verify-panel").getAttribute("role")) === null, "the result panel is not a live region");
   check(
@@ -638,14 +645,14 @@ try {
   );
   const handoverSaid = await page
     .locator(".handover-status")
-    .filter({ hasText: "The report prints the check of its facts: " })
+    .filter({ hasText: "The report says its facts were not checked: the check could confirm none." })
     .first()
     .waitFor({ timeout: 10000 })
     .then(() => true, () => false);
   check(handoverSaid, "after Verify facts, the handover report is saved with the check's result, and the line says so");
   {
     // Not checked yet: it runs the check first, says so with the check's progress, and can be
-    // saved before the check ends (that copy says its facts were not checked), then again after.
+    // saved before the check ends: that copy says its facts were not checked, and is the only one.
     const slow = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await slow.goto(`${BASE}/?mock=1&delay=3000#/trace?${TRACE}&run=1`);
     await slow.waitForSelector(".story-headline", { timeout: 30000 });
@@ -661,16 +668,19 @@ try {
     check(!(await line.locator("details").evaluate((d) => d.open)) && (await line.locator("summary").textContent()) === "Why does it take this long?", "why it takes this long is behind a fold");
     const [early] = await Promise.all([slow.waitForEvent("download", { timeout: 15000 }), slow.getByRole("button", { name: "Save it now, without the check" }).click()]);
     check(early.suggestedFilename().startsWith("DEMO-chaintrail-short-report"), "it can be saved at once, without waiting for the check");
-    const again = await slow.waitForEvent("download", { timeout: 20000 }).then((d) => d, () => null);
-    check(again !== null, "when the check ends, the report is saved again with its result");
-    const after = await slow.locator(".handover-status").filter({ hasText: "The report prints the check of its facts: " }).waitFor({ timeout: 5000 }).then(() => true, () => false);
-    check(after, "and the line says the second copy prints the check");
+    check(early.suggestedFilename().includes("-not-checked"), "and its name says it is not checked");
+    let second = false;
+    slow.on("download", () => (second = true));
+    await line.waitFor({ state: "detached", timeout: 20000 });
+    await slow.waitForTimeout(1500);
+    check(!second, "one press gives one file: none follows when the check ends");
+    const after = await slow.locator(".handover-status").filter({ hasText: "Its facts were not checked: it was saved without waiting for the check." }).count();
+    check(after === 1, "and the line says that copy's facts were not checked");
     await slow.close();
   }
   {
-    // An account trace (ADR-0093 point 5): the quick check of the answer's facts runs first and
-    // the report is saved with it as soon as it is in, said as a quick check, never as the
-    // full one; then every fact is checked, one check at a time, and the report saved again.
+    // An account trace (ADR-0093 point 5): the check of the answer's facts runs, the report is
+    // saved with it once, and checking every fact is offered, never started.
     const acct = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     await acct.goto(
       `${BASE}/?mock=1&delay=3000#/trace?chain=ethereum&hash=0xd4fb772dab980fe6d6d59e2f414e7b499cddd8616e6edb272316fc8e57a73635&to=0x57efff6c3ef1891662c04adfd0fb92aeda736456&token=0xdac17f958d2ee523a2206206994597c13d831ec7&dir=forward&run=1`,
@@ -683,24 +693,29 @@ try {
     const first = acct.waitForEvent("download", { timeout: 20000 }).then((d) => d, () => null);
     await acct.locator("aside.side .keep-actions [data-handover-report]").click();
     await skipAbout(acct);
-    check(await status("Checking the facts behind the answer first"), "on an account trace the handover report starts with the check of the answer's facts, and says so");
+    check(await status("Checking the facts behind the answer; the report is saved when that ends"), "on an account trace the handover report starts with the check of the answer's facts, and says so");
     const quickCopy = await first;
-    const second = acct.waitForEvent("download", { timeout: 20000 }).then((d) => d, () => null);
     check(quickCopy !== null && quickCopy.suggestedFilename().startsWith("DEMO-chaintrail-short-report"), "the report is saved as soon as that check is in");
-    check(
-      // The demo's check confirms nothing, and the line says so plainly: never "checked (Not checked)".
-      await status("the quick check of the answer's facts could confirm none") && await status("Every fact is being checked now"),
-      "its line says what the quick check of that copy found, and that the full check runs now",
-    );
-    const fullCopy = await second;
-    check(fullCopy !== null, "when the full check ends, the report is saved again");
-    check(await status("The report prints the check of its facts: "), "and only then the line says the report prints the check of its facts");
+    let more = false;
+    acct.on("download", () => (more = true));
+    // The demo's check confirms nothing, and the line says so plainly: never "checked (Not checked)".
+    check(await status("the check could confirm none"), "its line says what the check of the answer's facts found");
+    const all = acct.locator(".handover-status").getByRole("button", { name: "Check every fact too" }).first();
+    check((await all.count()) === 1 && (await acct.locator(".verify-progress").count()) === 0, "checking every fact is offered beside it, not started");
+    await all.click();
+    const running = acct.locator("aside.side .verify-progress");
+    await running.waitFor({ timeout: 5000 });
+    check(((await running.textContent()) ?? "").startsWith("Every fact"), "pressing it starts the check of every fact");
+    await running.getByRole("button", { name: "Stop", exact: true }).click();
+    check(await running.getByRole("button", { name: "Stopping…" }).waitFor({ timeout: 500 }).then(() => true, () => false), "Stop says at once that it is stopping");
+    await running.waitFor({ state: "detached", timeout: 20000 });
+    check(!more, "and no second report is saved by itself");
     await acct.close();
   }
 
   // Settings: for each key, one of the wrong shape is refused; a key is kept, shown only by
   // its end, and removed. Each key has its own section.
-  // Review 5: Settings has its own gear in the top bar too.
+  // Settings has its own gear in the top bar too.
   check(
     (await page.locator(".topbar > a.settings-open").getAttribute("href")) === "#/settings" && (await page.locator(".topbar > a.settings-open").textContent()) === "Settings",
     "a gear in the top bar opens Settings",
@@ -709,10 +724,10 @@ try {
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings", exact: true }).click();
   await page.waitForSelector("text=Alchemy key", { timeout: 10000 });
   for (const k of [
-    { id: "alchemy-key", label: "Alchemy API key", shape: "20 to 64 letters", good: "alch_ABCDEFGHIJKLMNOPQRSTUV9876", end: "9876", name: "Alchemy" },
-    { id: "infura-key", label: "Infura API key", shape: "32 letters a-f", good: "0123456789abcdef0123456789ab5678", end: "5678", name: "Infura" },
-    { id: "trongrid-key", label: "TronGrid API key", shape: "20 to 64 letters", good: "0b2c4d6e-1a3b-4c5d-8e9f-0a1b2c3dAAAA", end: "AAAA", name: "TronGrid" },
-    { id: "tronscan-key", label: "Tronscan API key", shape: "20 to 64 letters", good: "9f8e7d6c-5b4a-4c3d-8e2f-1a0b9c8dBBBB", end: "BBBB", name: "Tronscan" },
+    { id: "alchemy-key", label: "Alchemy API key", shape: "20 to 64 letters", good: "alch_ABCDEFGHIJKLMNOPQRSTUV9876", end: "76", name: "Alchemy" },
+    { id: "infura-key", label: "Infura API key", shape: "32 letters a-f", good: "0123456789abcdef0123456789ab5678", end: "78", name: "Infura" },
+    { id: "trongrid-key", label: "TronGrid API key", shape: "20 to 64 letters", good: "0b2c4d6e-1a3b-4c5d-8e9f-0a1b2c3dAAAA", end: "AA", name: "TronGrid" },
+    { id: "tronscan-key", label: "Tronscan API key", shape: "20 to 64 letters", good: "9f8e7d6c-5b4a-4c3d-8e2f-1a0b9c8dBBBB", end: "BB", name: "Tronscan" },
   ]) {
     const sec = page.locator(`details[aria-labelledby="${k.id}"]`);
     check(!(await sec.getByLabel(k.label).isVisible()), `the ${k.name} key's part is folded to its title`);
@@ -725,7 +740,7 @@ try {
     await sec.getByRole("button", { name: "Save", exact: true }).click();
     await sec.getByText("A key ending in").waitFor({ timeout: 5000 });
     const shown = (await page.textContent(".page")) ?? "";
-    check(shown.includes(`…${k.end}`) && !shown.includes(k.good.slice(0, 10)), `a saved ${k.name} key shows only its last four characters`);
+    check(shown.includes(`…${k.end}`) && !shown.includes(k.good.slice(0, 10)), `a saved ${k.name} key shows only its last two characters`);
     await sec.getByRole("button", { name: "Remove key" }).click();
     await sec.getByText("No key saved").first().waitFor({ timeout: 5000 });
     check(true, `the ${k.name} key can be removed`);
@@ -772,9 +787,9 @@ try {
     await two.locator("summary", { hasText: /^Export/ }).first().click();
     await two.getByRole("button", { name: /^Details for page one/ }).click();
     await sheet.getByLabel("Victim or complainant (optional)").fill("A. Person");
-    await sheet.getByLabel("Own address the funds left from (optional)").fill("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t");
+    await sheet.getByLabel("Own address (paid from) (optional)").fill("TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t");
     check(/a Tron address, but the payment traced here was made on Bitcoin/.test((await sheet.textContent()) ?? ""), "an own address of another chain is noticed in the form");
-    await sheet.getByLabel("Own address the funds left from (optional)").fill(OWN);
+    await sheet.getByLabel("Own address (paid from) (optional)").fill(OWN);
     await sheet.getByLabel("What happened (optional)").fill(STORY);
     await sheet.getByRole("button", { name: "Keep these details" }).click();
     await sheet.waitFor({ state: "detached" });
@@ -785,7 +800,7 @@ try {
     await sheet.waitFor({ timeout: 5000 });
     check(
       (await sheet.getByLabel("Victim or complainant (optional)").inputValue()) === "A. Person" &&
-        (await sheet.getByLabel("Own address the funds left from (optional)").inputValue()) === "" &&
+        (await sheet.getByLabel("Own address (paid from) (optional)").inputValue()) === "" &&
         (await sheet.getByLabel("What happened (optional)").inputValue()) === "",
       "the second payment's report asks for its own address and account, the name kept from the case",
     );

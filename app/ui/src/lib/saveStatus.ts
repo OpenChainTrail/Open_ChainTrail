@@ -22,7 +22,7 @@ export const CASE_WRITES: ReadonlySet<string> = new Set([
 ]);
 
 /** Writes of the board's layout only (which view, where the bars are): their success never
- * clears a failure of the investigator's own content, a note or a finding (audit UI-8). */
+ * clears a failure of the investigator's own content, a note or a finding. */
 export const LAYOUT_WRITES: ReadonlySet<string> = new Set(["case_set_workspace"]);
 
 export type SaveStatus =
@@ -62,7 +62,7 @@ export function saveStatus(): SaveStatus {
 
 /** Runs a case write and reports it. The last write to finish sets the result, except that a
  * failure stays shown until a write started after it succeeds; a failed content write (anything
- * but a layout write) only until a content write does (audit UI-8). */
+ * but a layout write) only until a content write does. */
 export async function trackSave<T>(write: () => Promise<T>, content = true): Promise<T> {
   const seq = ++started;
   pending++;

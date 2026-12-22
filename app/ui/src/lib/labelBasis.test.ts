@@ -31,7 +31,7 @@ describe("label basis wording", () => {
     expect(labelStatement({ ...base, basis: "research", role: null })).toContain("a lead, not proof");
   });
 
-  it("words the app's own match as an inference, never as an official list (review of 2026-12-15)", () => {
+  it("words the app's own match as an inference, never as an official list", () => {
     const ours = { ...base, entity: "Gemini", basis: "derived" as const, role: "sending wallet of a Gemini withdrawal" };
     expect(basisTag(ours)).toBe("Our match");
     expect(labelStatement(ours)).toBe(
@@ -49,7 +49,7 @@ describe("label basis wording", () => {
     expect(labelTooltip({ ...base, source: "s" })).not.toContain("Caution");
   });
 
-  it("calls a sanctions list or a court document an official record, not a list (review of 2026-12-18)", () => {
+  it("calls a sanctions list or a court document an official record, not a list", () => {
     const court = { ...base, basis: "official_act" as const, role: null };
     expect(basisTag(court)).toBe("Official record");
     expect(labelStatement(court)).toContain("An official record (a sanctions list or a court document) names this address as");
@@ -96,7 +96,7 @@ describe("crime labels and corrections", () => {
   });
 });
 
-describe("labels that read the same are one line (review 5)", () => {
+describe("labels that read the same are one line", () => {
   const binance = (pack: string, extra: Partial<LabelView> = {}): LabelView => ({
     entity: "Binance",
     category: "exchange",

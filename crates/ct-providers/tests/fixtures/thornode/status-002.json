@@ -1,0 +1,109 @@
+{
+  "tx": {
+    "id": "2182D8560952D232597AD9E9AFF1582A45AF0264CBED60DBB3F7919562755A73",
+    "chain": "BTC",
+    "from_address": "bc1qg5gdprnczxvucwunffxugp0td4jq7sckt4qx07",
+    "to_address": "bc1q62jdkwdwxhuxrtdz85e2gftc50fshnf3u7ze8w",
+    "coins": [
+      {
+        "asset": "BTC.BTC",
+        "amount": "299990000"
+      }
+    ],
+    "gas": [
+      {
+        "asset": "BTC.BTC",
+        "amount": "690"
+      }
+    ],
+    "memo": "=:TRON.USDT:TEjCXUqZbTugaf94aRwwDRRa7wETfCWzxk:13161279705745/0/227:w1:18"
+  },
+  "planned_out_txs": [
+    {
+      "chain": "TRON",
+      "to_address": "TEjCXUqZbTugaf94aRwwDRRa7wETfCWzxk",
+      "coin": {
+        "asset": "TRON.USDT-TR7NHQJEKQXGTCI8Q8ZY4PL8OTSZGJLJ6T",
+        "amount": "13495707051400"
+      },
+      "refund": false
+    },
+    {
+      "chain": "THOR",
+      "to_address": "thor1dl7un46w7l7f3ewrnrm6nq58nerjtp0dradjtd",
+      "coin": {
+        "asset": "THOR.RUNE",
+        "amount": "54442321700"
+      },
+      "refund": false
+    }
+  ],
+  "out_txs": [
+    {
+      "id": "0000000000000000000000000000000000000000000000000000000000000000",
+      "chain": "THOR",
+      "from_address": "thor1g98cy3n9mmjrpn0sxmn63lztelera37n8n67c0",
+      "to_address": "thor1dl7un46w7l7f3ewrnrm6nq58nerjtp0dradjtd",
+      "coins": [
+        {
+          "asset": "THOR.RUNE",
+          "amount": "54442321700"
+        }
+      ],
+      "gas": [
+        {
+          "asset": "THOR.RUNE",
+          "amount": "2000000"
+        }
+      ],
+      "memo": "OUT:2182D8560952D232597AD9E9AFF1582A45AF0264CBED60DBB3F7919562755A73"
+    },
+    {
+      "id": "1866BA5690569193DA0681F0E8BE26FB46CF4CF042B84C9559EC5E37A2C7FF4B",
+      "chain": "TRON",
+      "from_address": "TZ1v8PS4QQbWnbWT7UeVzJ23A6sX7gjxfr",
+      "to_address": "TEjCXUqZbTugaf94aRwwDRRa7wETfCWzxk",
+      "coins": [
+        {
+          "asset": "TRON.USDT-TR7NHQJEKQXGTCI8Q8ZY4PL8OTSZGJLJ6T",
+          "amount": "13495707051400",
+          "decimals": 6
+        }
+      ],
+      "gas": [
+        {
+          "asset": "TRON.TRX",
+          "amount": "1444350000",
+          "decimals": 6
+        }
+      ],
+      "memo": "OUT:2182D8560952D232597AD9E9AFF1582A45AF0264CBED60DBB3F7919562755A73"
+    }
+  ],
+  "stages": {
+    "inbound_observed": {
+      "pre_confirmation_count": 93,
+      "final_count": 93,
+      "completed": true
+    },
+    "inbound_confirmation_counted": {
+      "remaining_confirmation_seconds": 0,
+      "completed": true
+    },
+    "inbound_finalised": {
+      "completed": true
+    },
+    "swap_status": {
+      "pending": false
+    },
+    "swap_finalised": {
+      "completed": true
+    },
+    "outbound_delay": {
+      "completed": true
+    },
+    "outbound_signed": {
+      "completed": true
+    }
+  }
+}

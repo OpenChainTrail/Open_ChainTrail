@@ -41,7 +41,7 @@ describe("a saved case report's name and log entry (ADR-0036 stage 5)", () => {
   });
 });
 
-describe("each saved trace's latest recorded check, from one pass over the log (audit PERF-12)", () => {
+describe("each saved trace's latest recorded check, from one pass over the log", () => {
   const entry = (subject: string, at: number, data: unknown, kind: ActivityView["kind"] = "facts_verified"): ActivityView => ({
     at,
     kind,

@@ -1,6 +1,6 @@
 // Saving reports as HTML files (ADR-0036 stage 5; one trace's since ADR-0085): the same report as
-// the PDF (`pdfExport.ts`), written by `html.ts`. Needs neither pdf-lib nor the fonts. A PDF is
-// not tagged for a screen reader; the HTML file is the accessible version of the same report.
+// the PDF (`pdfExport.ts`), written by `html.ts`. Needs neither pdf-lib nor the fonts. The PDF
+// is tagged for a screen reader (`pdfTags.ts`); the HTML file is the same report as one web page.
 
 import type { CaseFile } from "../api/types";
 import { type CaseReportData, caseReportDoc, caseScenes, loadCaseReportData, logReport, recordedFor, reportFileName, reportLogText } from "./caseReportData";

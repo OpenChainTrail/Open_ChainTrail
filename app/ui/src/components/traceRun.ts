@@ -21,6 +21,7 @@ import { type Route, href, parseRoute } from "../lib/route";
 import { finishedSummary, leadsCountText } from "../lib/story";
 import { tasks } from "../lib/tasks";
 import { startAutoLook } from "./AutoLook";
+import { markFresh } from "../lib/carryOn";
 import { type ViewState, savedViewState } from "./TraceBoard";
 
 /** What a form asks for: the request, and the link that reproduces it. */
@@ -67,7 +68,7 @@ function wasStopped(v: TraceView | AccountTraceView): boolean {
 
 export function useTraceRun<Form, Req, View extends TraceView | AccountTraceView>() {
   const [shown, setShown] = useState<Shown<Form, Req, View> | null>(null);
-  /** A reopened trace whose result is no longer held waits for "Trace again" (review 5, m9). */
+  /** A reopened trace whose result is no longer held waits for "Trace again". */
   const [askAgain, setAskAgain] = useState(false);
   const [error, setError] = useState<unknown>(null);
   // The id of a trace that failed, for "look it up on the other chains" under a not-found (ADR-0089).
@@ -152,7 +153,7 @@ export function useTraceRun<Form, Req, View extends TraceView | AccountTraceView
       if (listed && !heldOnly) addRecent(listed);
       const id = ++runId.current;
       setRunning(true);
-      // Said once; the box with the running counts is not a live region (audit A11Y-6).
+      // Said once; the box with the running counts is not a live region.
       setAnnounce("Trace started.");
       setEditing(false);
       setError(null);
@@ -178,7 +179,8 @@ export function useTraceRun<Form, Req, View extends TraceView | AccountTraceView
         }
         if (!v && !fresh && !tasks.find(key)) {
           // Its link opened again (a reload, a new window): the app still holds the finished
-          // result, so nothing is read a second time. A partial result is traced anew.
+          // result, so nothing is read a second time. A partial result is traced anew; one that met a
+          // wallet too busy to read through is whole (`limitNotes`): a second run gives the same.
           const earlier = await ask.recall().catch(() => null);
           if (id !== runId.current) return;
           if (earlier && partialNotes(earlier).length === 0) {
@@ -230,6 +232,11 @@ export function useTraceRun<Form, Req, View extends TraceView | AccountTraceView
         // reopening: Back or reload traces it again.
         if (whole) recent.set(key, v);
         if (recent.size > RECENT_MAX) recent.delete(recent.keys().next().value!);
+        // ADR-0104 addendum: a trace that has just finished here, whole, carries on by itself on
+        // the other chain where a bridge delivered it or a swap's payment out is shown.
+        // In the demo any id shows a recorded trace, so the trace carried on would be an unrelated
+        // one: only with `&carry=1` (the swap's demo and its browser check).
+        if (!again && whole && (!isMock || new URLSearchParams(window.location.search).has("carry"))) markFresh(v);
         setRestore(kept);
         setShown({ view: v, req, form, again: again ? (v.generated_at ?? null) : null });
         const trace = toTrace(v);

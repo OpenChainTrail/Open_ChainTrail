@@ -4,7 +4,7 @@ import ethExchange from "../../fixtures/eth_trace_exchange10.json";
 import { fromAccount } from "./model";
 import { LINE_MAX, distinctNames, isShortened, shortAddressPieces, shortLabel, traceNames } from "./names";
 
-describe("names for lines (review 5, designer M1)", () => {
+describe("names for lines", () => {
   it("marks shortened addresses as pieces that must stay together", () => {
     expect(shortAddressPieces("at address bc1qpx7v…h77gls, then 0x8bb6…1fc5")).toEqual([
       { text: "at address ", address: false },
@@ -76,5 +76,20 @@ describe("a name cut to its display length", () => {
     expect(clipName("Likely service (busy wallet) TR59yF…2D2S").length).toBeLessThanOrEqual(32);
     expect(clipName("Addresses on the affidavit's tracing chart, no role stated")).toBe("Addresses on the affidavit's tr…");
     expect(clipName("Binance bc1qxu…wg45")).toBe("Binance bc1qxu…wg45");
+  });
+});
+
+describe("a name on a line of its own", () => {
+  it("loses its remark, then its last words, never the short address that tells it apart", async () => {
+    const { lineName } = await import("./names");
+    const a = "Likely service (busy wallet) TR59yF…2D2S";
+    expect(lineName(a, 60)).toBe(a);
+    expect(lineName(a, 28)).toBe("Likely service TR59yF…2D2S");
+    expect(lineName(a, 20)).toBe("Likely… TR59yF…2D2S");
+    expect(lineName(a, 12)).toBe("TR59yF…2D2S");
+    // The Timeline's row: whole words (it read "Addresses on t…l bc1qxu…wg45").
+    expect(lineName("Addresses on the affidavit's tracing chart bc1qxu…wg45", 28)).toBe("Addresses on… bc1qxu…wg45");
+    expect(lineName("Sent to a contract nobody has named", 28)).toBe("Sent to a contract nobody…");
+    expect(lineName("Aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", 10)).toBe("Aaaaaaaaa…");
   });
 });

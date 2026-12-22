@@ -158,7 +158,7 @@ fn a_file_that_is_not_a_case_export_says_so_first() {
     assert!(s.list().cases.is_empty());
 }
 
-/// An outside review imported a label "Coin" + RLO + "esab" + PDF, shown as "Coinbase": every
+/// A label "Coin" + RLO + "esab" + PDF is shown as "Coinbase": every
 /// string of an imported trace is checked as typed text is, and the import is refused in words.
 #[test]
 fn a_label_that_reads_as_another_name_is_refused_on_import() {
@@ -295,8 +295,8 @@ fn last_log(s: &CaseStore, id: &str) -> String {
         .clone()
 }
 
-/// An outside review added a phone's photo with a GPS position, the camera and a name, and
-/// found them in every report: they are taken out when it is added, the fingerprint is of the
+/// A phone's photo holds a GPS position, the camera and a name, which would be in every
+/// report: they are taken out when it is added, the fingerprint is of the
 /// file as kept, and the file as added keeps its own beside it.
 #[test]
 fn a_phone_s_picture_is_kept_without_its_hidden_details() {

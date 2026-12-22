@@ -111,3 +111,45 @@ describe("possibly an address at a named exchange (ADR-0100)", () => {
     expect(GLOSSARY.some((g) => g.rules?.includes("service.pays_into"))).toBe(true);
   });
 });
+
+// The note on a Bitcoin trace (ADR-0100, addendum): the recorded trace's first busy end, with
+// the note the service gives for an address whose latest payments went to a published wallet.
+import btcLarge from "../../fixtures/btc_trace_large.json";
+import type { TraceView } from "../api/types";
+import { fromBtc } from "./model";
+
+describe("the note on a Bitcoin trace", () => {
+  const b = btcLarge as unknown as TraceView;
+  const at = b.report.leads.findIndex((l) => l.claim.kind === "inference" && l.claim.heuristic === "service.busy_address" && l.address);
+  const address = b.report.leads[at]!.address!.value;
+  const note: PaysIntoView = {
+    ...found,
+    address,
+    asset: { symbol: "BTC", decimals: 8, contract: null },
+    payments: 11,
+    payments_to: 11,
+    wallets: 1,
+    amount: "3970363248",
+    amount_to: "3970363248",
+    newest: true,
+    leads: [at],
+  };
+
+  it("is said with the latest payments and the published wallets, never as the end's name", () => {
+    expect(at).toBeGreaterThanOrEqual(0);
+    const t = fromBtc({ ...b, pays_into: [note] });
+    const [n] = paysIntoNotes(t);
+    expect(n!.short).toContain("possibly an address at Binance (inferred)");
+    expect(n!.short).toContain("all 11 of its latest payments of BTC went to 1 wallet Binance publishes as its own");
+    expect(n!.means[0]).toContain("the newest page");
+    expect(n!.means.some((m) => m.includes("does not spend from"))).toBe(true);
+    expect(t.leads[at]!.title).not.toContain("Binance");
+    expect(paysIntoAt([n!], at)).toBe(n);
+    expect(paysIntoBlocks(t).length).toBeGreaterThan(0);
+  });
+
+  it("is not said without the service's note or without the lead it speaks of", () => {
+    expect(paysIntoNotes(fromBtc(b))).toEqual([]);
+    expect(paysIntoNotes(fromBtc({ ...b, pays_into: [{ ...note, leads: [9999] }] }))).toEqual([]);
+  });
+});

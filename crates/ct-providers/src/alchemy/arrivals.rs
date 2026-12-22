@@ -11,7 +11,9 @@
 //!   payment reverts the event); without it, the messenger's `FailedRelayedMessage` says the
 //!   funds wait in the messenger until the message is replayed.
 
-use ct_core::{Address, ArrivalOutcome, Asset, BridgeArrival, BridgeDeposit, BridgeProtocol};
+use ct_core::{
+    Address, ArrivalOutcome, Asset, BridgeArrival, BridgeDeposit, BridgeProtocol, Chain,
+};
 use serde_json::{Value, json};
 
 use super::Alchemy;
@@ -115,6 +117,61 @@ pub(crate) fn eth_bridge_payouts(logs: &[Value]) -> Vec<(String, u128)> {
         .collect()
 }
 
+/// The type of the transaction a deposit of `protocol` creates on the other chain, where this
+/// app derives it.
+fn derived_type(protocol: BridgeProtocol) -> Option<&'static str> {
+    match protocol {
+        BridgeProtocol::OpStack => Some(evm::OP_DEPOSIT_TYPE),
+        BridgeProtocol::Arbitrum => Some(evm::ARB_DEPOSIT_TYPE),
+        BridgeProtocol::PolygonPos
+        | BridgeProtocol::Scroll
+        | BridgeProtocol::Linea
+        | BridgeProtocol::Starknet
+        | BridgeProtocol::Ronin
+        | BridgeProtocol::Zksync
+        | BridgeProtocol::Hop
+        | BridgeProtocol::HopCctp
+        | BridgeProtocol::Synapse
+        | BridgeProtocol::SynapseAndSwap
+        | BridgeProtocol::Wormhole
+        | BridgeProtocol::WormholeWithPayload => None,
+    }
+}
+
+/// The transaction a deposit created on the other chain, read there.
+struct Created<'a> {
+    d: &'a BridgeDeposit,
+    chain: Chain,
+    tx_hash: &'a str,
+    height: u64,
+    time: u64,
+    recipient: Address,
+}
+
+impl Created<'_> {
+    fn arrived(&self, asset: Asset, event_index: Option<u32>) -> ArrivalOutcome {
+        ArrivalOutcome::Arrived(BridgeArrival {
+            chain: self.chain,
+            tx_hash: self.tx_hash.to_string(),
+            block_height: self.height,
+            time: self.time,
+            recipient: self.recipient.clone(),
+            asset,
+            amount: self.d.amount,
+            event_index,
+            withdrawal: None,
+        })
+    }
+
+    fn not_delivered(&self, reason: String) -> ArrivalOutcome {
+        ArrivalOutcome::NotDelivered {
+            chain: self.chain,
+            tx_hash: self.tx_hash.to_string(),
+            reason,
+        }
+    }
+}
+
 impl Alchemy {
     /// What this reader's chain shows for deposit `d` (ADR-0026). `Ok(Unknown)` when the
     /// deposit has no derived transaction here or the chain does not have it (yet).
@@ -156,25 +213,10 @@ impl Alchemy {
             )));
         }
         let kind = t["type"].as_str().unwrap_or_default();
-        let expected = match d.protocol {
-            BridgeProtocol::OpStack => evm::OP_DEPOSIT_TYPE,
-            BridgeProtocol::Arbitrum => evm::ARB_DEPOSIT_TYPE,
-            BridgeProtocol::PolygonPos
-            | BridgeProtocol::Scroll
-            | BridgeProtocol::Linea
-            | BridgeProtocol::Starknet
-            | BridgeProtocol::Ronin
-            | BridgeProtocol::Zksync
-            | BridgeProtocol::Hop
-            | BridgeProtocol::HopCctp
-            | BridgeProtocol::Synapse
-            | BridgeProtocol::SynapseAndSwap
-            | BridgeProtocol::Wormhole
-            | BridgeProtocol::WormholeWithPayload => {
-                return Ok(ArrivalOutcome::Unknown {
-                    reason: underived_reason(d),
-                });
-            }
+        let Some(expected) = derived_type(d.protocol) else {
+            return Ok(ArrivalOutcome::Unknown {
+                reason: underived_reason(d),
+            });
         };
         if kind != expected {
             return Err(self.bad(format!(
@@ -206,23 +248,13 @@ impl Alchemy {
             .collect();
         let recipient = Address::parse(chain, &d.recipient)
             .map_err(|e| self.bad(format!("recipient {}: {e}", d.recipient)))?;
-        let arrived = |asset: Asset, event_index: Option<u32>| {
-            ArrivalOutcome::Arrived(BridgeArrival {
-                chain,
-                tx_hash: r.tx_hash.clone(),
-                block_height: height,
-                time,
-                recipient: recipient.clone(),
-                asset,
-                amount: d.amount,
-                event_index,
-                withdrawal: None,
-            })
-        };
-        let not_delivered = |reason: String| ArrivalOutcome::NotDelivered {
+        let created = Created {
+            d,
             chain,
-            tx_hash: r.tx_hash.clone(),
-            reason,
+            tx_hash: &r.tx_hash,
+            height,
+            time,
+            recipient,
         };
         let messenger = crate::bridges::OP_L2_MESSENGER;
         // The transaction itself carries the funds: Arbitrum ether deposits, OP Stack
@@ -235,19 +267,71 @@ impl Alchemy {
                 )));
             }
             if !success {
-                return Ok(not_delivered(format!(
+                return Ok(created.not_delivered(format!(
                     "the deposit's call failed on {}: the ether stayed with its sender {} there",
                     chain.display_name(),
                     t["from"].as_str().unwrap_or("?")
                 )));
             }
-            return Ok(arrived(Asset::native(chain), None));
+            return Ok(created.arrived(Asset::native(chain), None));
         }
-        // The standard bridge: its event of the delivery.
+        self.delivered_by_bridge(&created, &logs).await
+    }
+
+    /// What the L2 standard bridge delivered in the transaction the deposit created: its event
+    /// of the delivery.
+    async fn delivered_by_bridge(
+        &self,
+        created: &Created<'_>,
+        logs: &[&Value],
+    ) -> Result<ArrivalOutcome> {
+        let found = self.deliveries(created, logs).await?;
+        let (chain, tx_hash) = (created.chain, created.tx_hash);
+        match found.as_slice() {
+            [(index, asset)] => Ok(created.arrived(asset.clone(), Some(*index))),
+            [] if logs.iter().any(|l| {
+                l["address"]
+                    .as_str()
+                    .map(str::to_ascii_lowercase)
+                    .as_deref()
+                    == Some(crate::bridges::OP_L2_MESSENGER)
+                    && topics(l).first().map(String::as_str) == Some(FAILED_RELAYED_MESSAGE)
+            }) =>
+            {
+                Ok(created.not_delivered(format!(
+                    "the bridge's message failed on {}: the funds wait in its cross-domain messenger until the message is replayed",
+                    chain.display_name()
+                )))
+            }
+            [] => Ok(ArrivalOutcome::Unknown {
+                reason: format!(
+                    "{}'s transaction {} records no delivery matching this deposit",
+                    chain.display_name(),
+                    tx_hash
+                ),
+            }),
+            _ => Ok(ArrivalOutcome::Unknown {
+                reason: format!(
+                    "{}'s transaction {} records several deliveries matching this deposit",
+                    chain.display_name(),
+                    tx_hash
+                ),
+            }),
+        }
+    }
+
+    /// The standard bridge's events in the deposit's transaction that deliver exactly it, with
+    /// their number and the asset delivered.
+    async fn deliveries(
+        &self,
+        created: &Created<'_>,
+        logs: &[&Value],
+    ) -> Result<Vec<(u32, Asset)>> {
+        let (d, chain) = (created.d, created.chain);
         // Standard-bridge records always name the depositor; none matches nothing.
         let from = d.depositor.as_ref().map(lower).unwrap_or_default();
         let mut found: Vec<(u32, Asset)> = Vec::new();
-        for l in &logs {
+        for l in logs {
             if l["address"]
                 .as_str()
                 .map(str::to_ascii_lowercase)
@@ -259,7 +343,7 @@ impl Alchemy {
             let tp = topics(l);
             let index = hex_u64(&l["logIndex"])
                 .and_then(|i| u32::try_from(i).ok())
-                .ok_or_else(|| self.bad(format!("{}: log index", r.tx_hash)))?;
+                .ok_or_else(|| self.bad(format!("{}: log index", created.tx_hash)))?;
             let amount = |i| data_word(l, i).as_deref().and_then(hex_str_u128);
             match (tp.first().map(String::as_str), &d.token) {
                 (Some(ETH_BRIDGE_FINALIZED), None)
@@ -293,37 +377,7 @@ impl Alchemy {
                 _ => {}
             }
         }
-        match found.as_slice() {
-            [(index, asset)] => Ok(arrived(asset.clone(), Some(*index))),
-            [] if logs.iter().any(|l| {
-                l["address"]
-                    .as_str()
-                    .map(str::to_ascii_lowercase)
-                    .as_deref()
-                    == Some(messenger)
-                    && topics(l).first().map(String::as_str) == Some(FAILED_RELAYED_MESSAGE)
-            }) =>
-            {
-                Ok(not_delivered(format!(
-                    "the bridge's message failed on {}: the funds wait in its cross-domain messenger until the message is replayed",
-                    chain.display_name()
-                )))
-            }
-            [] => Ok(ArrivalOutcome::Unknown {
-                reason: format!(
-                    "{}'s transaction {} records no delivery matching this deposit",
-                    chain.display_name(),
-                    r.tx_hash
-                ),
-            }),
-            _ => Ok(ArrivalOutcome::Unknown {
-                reason: format!(
-                    "{}'s transaction {} records several deliveries matching this deposit",
-                    chain.display_name(),
-                    r.tx_hash
-                ),
-            }),
-        }
+        Ok(found)
     }
 }
 

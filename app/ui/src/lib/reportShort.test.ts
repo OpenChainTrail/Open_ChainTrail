@@ -94,7 +94,7 @@ describe("the short report (ADR-0061)", () => {
 
   it("names each service with how it is known, and points to the full report for the rest", () => {
     const t = toTrace(hamas as unknown as AccountTraceView);
-    const services = t.leads.filter((l) => ["exchange", "service"].includes(outcomeGroup(l)));
+    const services = t.leads.filter((l) => ["exchange", "service", "contract"].includes(outcomeGroup(l)));
     expect(services.length).toBeGreaterThan(0);
     const blocks = shortRequestBlocks(t, 1);
     const table = blocks.find((b) => b.kind === "table");
@@ -115,7 +115,7 @@ describe("the short report (ADR-0061)", () => {
   });
 
   it("says a trace without a service has none to ask", () => {
-    const none = traces.map(([, v]) => toTrace(v)).find((t) => !t.leads.some((l) => ["exchange", "service"].includes(outcomeGroup(l))));
+    const none = traces.map(([, v]) => toTrace(v)).find((t) => !t.leads.some((l) => ["exchange", "service", "contract"].includes(outcomeGroup(l))));
     if (!none) return;
     expect(words(shortRequestBlocks(none, 3)[1]!).join(" ")).toContain("no exchange or other service");
   });

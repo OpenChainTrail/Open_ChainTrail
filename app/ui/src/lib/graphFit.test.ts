@@ -7,7 +7,9 @@ import {
   type CaptionItem,
   type FitEdge,
   type FitNode,
+  FEW_NODES,
   MIN_READABLE_ZOOM,
+  NARROW_CANVAS,
   PAD,
   type Positions,
   REFERENCE_CANVAS,
@@ -15,10 +17,16 @@ import {
   USUAL,
   extentOf,
   fitZoom,
+  fitsReadable,
   layoutToFit,
+  amountOn,
   lineNeeds,
+  maxFitZoom,
+  placeBar,
   placeCaptions,
   pointBox,
+  tiltedMeet,
+  untilted,
 } from "./graphFit";
 
 const traces = Object.entries(import.meta.glob("../../fixtures/*_trace_*.json", { import: "default", eager: true }) as Record<string, AnyTrace>).map(
@@ -51,10 +59,12 @@ function drawn(t: AnyTrace) {
   const nodes: FitNode[] = [];
   const edges: FitEdge[] = [];
   const captions = new Map<string, string>();
+  const labels: string[] = [];
   for (const { data, classes, group } of d.elements) {
     if (group === "nodes") {
       const size = Number(data.size) + 6;
       const c = caption(String(data.label));
+      labels.push(String(data.label));
       captions.set(String(data.id), String(data.short ?? data.label));
       nodes.push({ id: String(data.id), size, w: Math.max(size, c.w), h: size + 6 + c.h });
     } else
@@ -64,10 +74,11 @@ function drawn(t: AnyTrace) {
         target: String(data.target),
         weight: Number(data.weight),
         label: /\bminor\b/.test(String(classes)) ? "" : String(data.label),
+        labelDy: Number(data.labelDy),
         ...(typeof data.turn === "number" ? { turn: data.turn } : {}),
       });
   }
-  return { nodes, edges, captions };
+  return { nodes, edges, captions, labels };
 }
 
 const hit = (a: Box, b: Box) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
@@ -81,7 +92,7 @@ function overlaps(nodes: FitNode[], at: Positions): string[] {
 describe("the graph's spacing", () => {
   it("has every demo trace", () => expect(traces.length).toBeGreaterThan(15));
 
-  it.each(traces)("%s: nothing on anything else, every line as long as its amount needs", (_file, t) => {
+  it.each(traces)("%s: nothing on anything else, every amount clear on its line", (_file, t) => {
     const { nodes, edges } = drawn(t);
     const at = layoutToFit(nodes, edges);
     expect(overlaps(nodes, at)).toEqual([]);
@@ -92,7 +103,18 @@ describe("the graph's spacing", () => {
     const tightened = fitZoom(extentOf(nodes, at), REFERENCE_CANVAS) < MIN_READABLE_ZOOM + 0.001 && nodes.length <= SMALL_GRAPH_NODES;
     for (const e of tightened ? edges : []) {
       if (Math.abs(columns.indexOf(x(e.source)) - columns.indexOf(x(e.target))) !== 1) continue;
-      expect(Math.abs(at.get(e.target)!.x - at.get(e.source)!.x)).toBeGreaterThanOrEqual(lineNeeds(e, of.get(e.source)!, of.get(e.target)!) - 0.01);
+      const [s, g] = [at.get(e.source)!, at.get(e.target)!];
+      if (e.turn !== undefined || Math.abs(s.y - g.y) <= 16) expect(Math.abs(g.x - s.x)).toBeGreaterThanOrEqual(lineNeeds(e, of.get(e.source)!, of.get(e.target)!) - 0.01);
+      // At a slope the amount may reach beside a caption, never over one, nor over a point.
+      else if (e.label) {
+        const amount = amountOn(e.label, e.labelDy!, s, g);
+        const over = nodes.filter((n) => {
+          const [p, all] = [at.get(n.id)!, pointBox(n, at.get(n.id)!)];
+          const under = p.y + n.size / 2;
+          return tiltedMeet(amount, untilted({ ...all, y1: under })) || tiltedMeet(amount, untilted({ x1: p.x - n.size / 2, x2: p.x + n.size / 2, y1: all.y1, y2: under }));
+        });
+        expect(over.map((n) => `${e.label} over ${n.id}`)).toEqual([]);
+      }
     }
   });
 
@@ -107,6 +129,19 @@ describe("the graph's spacing", () => {
     expect(placeCaptions(items, points, REFERENCE_CANVAS).length).toBeGreaterThanOrEqual(nodes.length - 2);
   });
 
+  it("sets the amounts of sloping lines beside the captions, not a caption's width further apart", () => {
+    // Four pairs in a row, each point paying two: with every amount past both captions' widths the
+    // graph would be too wide for the canvas at a readable size.
+    const node = (id: string): FitNode => ({ id, size: 30, w: 110, h: 70 });
+    const line = (source: string, target: string): FitEdge => ({ id: `${source}${target}`, source, target, weight: 1, label: "1,092,592.59", labelDy: -10 });
+    const ids = ["s", "a1", "a2", "b1", "b2", "c1", "c2", "d1", "d2"];
+    const edges = [line("s", "a1"), line("s", "a2"), line("a1", "b1"), line("a2", "b2"), line("b1", "c1"), line("b2", "c2"), line("c1", "d1"), line("c1", "d2")];
+    const at = layoutToFit(ids.map(node), edges, NARROW_CANVAS, false);
+    const long = lineNeeds(edges[0]!, node("s"), node("a1"), true);
+    expect(fitZoom(extentOf(ids.map(node), at), NARROW_CANVAS)).toBeGreaterThanOrEqual(MIN_READABLE_ZOOM - 0.005);
+    expect(at.get("a1")!.x - at.get("s")!.x).toBeLessThan(long - 20);
+  });
+
   it("keeps the usual spacing where the graph is read whole with it, and where no spacing would show it whole", () => {
     const node = (id: string): FitNode => ({ id, size: 30, w: 100, h: 70 });
     const line = (source: string, target: string): FitEdge => ({ id: `${source}${target}`, source, target, weight: 1, label: "1.00" });
@@ -115,10 +150,35 @@ describe("the graph's spacing", () => {
       const at = layoutToFit(ids.map(node), ids.slice(1).map((id, i) => line(ids[i]!, id)));
       return at.get("n1")!.x - at.get("n0")!.x;
     };
-    expect(row(3)).toBe(100 + USUAL.rankSep);
+    // A few points move apart to use the canvas, at most 1.6 times (the test below).
+    expect(row(3)).toBeGreaterThan(100 + USUAL.rankSep);
+    expect(row(3)).toBeLessThanOrEqual((100 + USUAL.rankSep) * 1.6);
     expect(row(6)).toBeLessThan(100 + USUAL.rankSep);
     expect(row(6)).toBeGreaterThan(100);
     expect(row(30)).toBe(100 + USUAL.rankSep);
+  });
+
+  it("uses the canvas for a graph of a few points, whole and at a larger zoom than a big one's", () => {
+    expect(maxFitZoom(3)).toBeGreaterThan(maxFitZoom(FEW_NODES + 1));
+    const few = traces.filter(([, t]) => drawn(t).nodes.length <= 4);
+    expect(few.length).toBeGreaterThan(0);
+    for (const [file, t] of few) {
+      const { nodes, edges } = drawn(t);
+      const e = extentOf(nodes, layoutToFit(nodes, edges));
+      const zoom = Math.min(fitZoom(e, REFERENCE_CANVAS), maxFitZoom(nodes.length));
+      expect(zoom * 13, file).toBeGreaterThan(14);
+      expect(e.w * zoom, file).toBeLessThanOrEqual(REFERENCE_CANVAS.width);
+      expect((e.w * zoom) / REFERENCE_CANVAS.width, file).toBeGreaterThan(0.5);
+    }
+  });
+
+  it("says an address once in every point's caption, the start's too", () => {
+    for (const [file, t] of traces)
+      for (const n of t.graph.nodes.length > 80 ? [] : drawn(t).labels) {
+        const ids = n.match(/\S{2,8}…\S{4,6}/g) ?? [];
+        const heads = ids.map((x) => x.slice(0, 4));
+        expect(new Set(heads).size, `${file}: ${n}`).toBe(heads.length);
+      }
   });
 
   it("is the same whatever is asked of it twice", () => {
@@ -172,6 +232,11 @@ describe("captions in a view too small for all of them", () => {
     expect(on([point("a", 200, 180)])).toEqual([{ id: "a", x: 160, y: 136 }]);
     expect(on([point("a", 12, 100)])).toEqual([{ id: "a", x: 4, y: 114 }]);
   });
+  it("keeps a gap beside it, so two captions never read as one line, and moves to one side for it", () => {
+    const [a, b] = on([point("a", 150, 100), point("b", 235, 100)]);
+    expect(b!.x - (a!.x + 80)).toBeGreaterThanOrEqual(8);
+    expect(b).toEqual({ id: "b", x: 225, y: 114 });
+  });
   it("leaves out the later of two that have no room, and one whose point is out of view", () => {
     const crowd = [point("a", 200, 60), point("b", 225, 60), point("c", 175, 60), point("d", 200, 130), point("e", 225, 130)];
     const ids = on(crowd).map((p) => p.id);
@@ -200,6 +265,33 @@ describe("a caption away from under its own point", () => {
   });
 });
 
+describe("a caption near another point", () => {
+  const box = (x: number, y: number, rx = 10) => ({ x1: x - rx, y1: y - 10, x2: x + rx, y2: y + 10 });
+  // No room under, over or right of the point: only the left is free.
+  const walls = [
+    { x1: 0, y1: 112, x2: 400, y2: 200 },
+    { x1: 0, y1: 0, x2: 400, y2: 80 },
+    { x1: 212, y1: 0, x2: 400, y2: 200 },
+  ];
+  const own = { id: "own", x: 200, y: 97, r: 10, w: 80, h: 16 };
+
+  it("stands beside its own point, but never right at another one", () => {
+    const alone = placeCaptions([own], [{ id: "own", box: box(200, 97) }], { width: 400, height: 200 }, walls);
+    expect(alone).toHaveLength(1);
+    expect(alone[0]!.x + 80).toBeLessThanOrEqual(190);
+    // Eight pixels under where it would stand.
+    const other = { id: "other", box: box(146, 123) };
+    expect(placeCaptions([own], [{ id: "own", box: box(200, 97) }, other], { width: 400, height: 200 }, walls)).toEqual([]);
+    // The start's caption says "Start": it is always named.
+    expect(placeCaptions([{ ...own, start: true }], [{ id: "own", box: box(200, 97) }, other], { width: 400, height: 200 }, walls)).toHaveLength(1);
+  });
+
+  it("does not cover its own point where that is wider than high", () => {
+    const [placed] = placeCaptions([own], [{ id: "own", box: box(200, 97, 12) }], { width: 400, height: 200 }, walls.slice(0, 2).concat([{ x1: 214, y1: 0, x2: 400, y2: 200 }]));
+    expect(placed!.x + 80).toBeLessThanOrEqual(188);
+  });
+});
+
 describe("two captions one over the other", () => {
   it("keep a clear gap where one of them is not under its own point", () => {
     // The upper point's caption is under it; the lower point sits at the bottom edge, so its
@@ -215,5 +307,45 @@ describe("two captions one over the other", () => {
     // Over its point it would start at 138, four pixels under the first caption's end at 134.
     if (lower) expect(lower.y >= upper.y + 30 + 12 || lower.x >= upper.x + 80 || lower.x + 80 <= upper.x).toBe(true);
     expect(lower).toBeDefined();
+  });
+});
+
+describe("the bar beside a point", () => {
+  const canvas = { width: 600, height: 400 };
+  const size = { w: 200, h: 34 };
+  const own = { x1: 280, y1: 180, x2: 320, y2: 260 };
+  const boxOf = (p: { x: number; y: number }) => ({ x1: p.x, y1: p.y, x2: p.x + size.w, y2: p.y + size.h });
+
+  it("stands clear of its point, its name and the neighbours, inside the canvas", () => {
+    const over = { x1: 260, y1: 100, x2: 340, y2: 178 };
+    const at = placeBar(size, own, canvas, [over]);
+    for (const b of [own, over]) expect(hit(boxOf(at), b)).toBe(false);
+    for (const corner of [{ x1: 0, y1: 0, x2: 40, y2: 60 }, { x1: 560, y1: 340, x2: 600, y2: 400 }]) {
+      const p = placeBar(size, corner, canvas, []);
+      expect(p.x).toBeGreaterThanOrEqual(0);
+      expect(p.y).toBeGreaterThanOrEqual(0);
+      expect(p.x + size.w).toBeLessThanOrEqual(canvas.width);
+      expect(p.y + size.h).toBeLessThanOrEqual(canvas.height);
+      expect(hit(boxOf(p), corner)).toBe(false);
+    }
+  });
+
+  it("keeps the side it is on while that is clear, and leaves it for a neighbour", () => {
+    expect(placeBar(size, own, canvas, []).side).toBe("above");
+    expect(placeBar(size, own, canvas, [], "below").side).toBe("below");
+    const neighbour = { x1: 180, y1: 130, x2: 250, y2: 175 };
+    const at = placeBar(size, own, canvas, [neighbour], "above");
+    expect(hit(boxOf(at), neighbour)).toBe(false);
+  });
+});
+
+describe("the fit at its very limit", () => {
+  it("takes a graph as wide as the canvas allows, a rounding error over it too", () => {
+    const usable = (NARROW_CANVAS.width - PAD.left - PAD.right) / MIN_READABLE_ZOOM - 4;
+    const node = (id: string): FitNode => ({ id, size: 20, w: 40, h: 40 });
+    const at = (w: number): Positions => new Map([["a", { x: 0, y: 0 }], ["b", { x: w - 40, y: 0 }]]);
+    const fits = (w: number) => fitsReadable([node("a"), node("b")], at(w), NARROW_CANVAS);
+    expect(fits(usable + 1e-9)).toBe(true);
+    expect(fits(usable + 0.5)).toBe(false);
   });
 });

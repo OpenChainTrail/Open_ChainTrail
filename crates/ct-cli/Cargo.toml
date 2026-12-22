@@ -6,7 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
-# The program is `chaintrail`, as its help and the docs call it (review 5, engineering F9);
+# The program is `chaintrail`, as its help and the docs call it;
 # the package keeps its name, so `cargo run -p ct-cli` is unchanged.
 [[bin]]
 name = "chaintrail"

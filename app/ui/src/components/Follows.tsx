@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { isMock } from "../api/client";
 import type { TraceProgress, Verification } from "../api/types";
-import { partialNotes } from "../lib/export";
+import { limitNotes, partialNotes } from "../lib/export";
 import { useFactCheck } from "../lib/factCheck";
 import { BeforeCheck, CheckProgress } from "./CheckProgress";
 import { type FollowRoute, type FollowView, followWork, isFollowRoute, recallFollow, startFollow } from "../lib/follow";
@@ -276,7 +276,7 @@ export function FollowedSection({
   offset: number | undefined;
   /** The board's chosen lead. */
   selectedLead: number | null;
-  onSelectLead: (boardLead: number) => void;
+  onSelectLead: (boardLead: number, moving?: boolean) => void;
   onClearLead: () => void;
   /** Show the point it was followed from. */
   onGoToStart: () => void;
@@ -345,7 +345,7 @@ export function FollowedSection({
           view={s.view}
           trace={s.trace}
           selected={mine}
-          onSelectLead={(i) => onSelectLead(offset + i)}
+          onSelectLead={(i, moving) => onSelectLead(offset + i, moving)}
           onClearLead={onClearLead}
           onGoToStart={onGoToStart}
           onChecked={onChecked}
@@ -369,7 +369,7 @@ function FollowedResult({
   view: FollowView;
   trace: Trace;
   selected: number | null;
-  onSelectLead: (i: number) => void;
+  onSelectLead: (i: number, moving?: boolean) => void;
   onClearLead: () => void;
   onGoToStart: () => void;
   onChecked: (v: Verification) => void;
@@ -406,6 +406,11 @@ function FollowedResult({
       <CheckProgress check={check} chain={trace.chain} />
       {partial.map((t) => (
         <p key={t} className="small partial-banner" role="note">
+          {t}
+        </p>
+      ))}
+      {limitNotes(trace).map((t) => (
+        <p key={t} className="small muted" role="note">
           {t}
         </p>
       ))}

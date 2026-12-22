@@ -97,3 +97,17 @@ run on its commit. What can be done without changing it, from the most common ca
    for the Bitcoin parts) checks the same facts, but `release.yml` cannot see it and refuses the release.
    Accepting such a record would be the owner's decision, in a new ADR saying how its log is kept with
    the release.
+
+## Addendum (2026-12-22): what a scheduled gate would take
+Not set up; the gate stays a run a person starts. Written down so the choice can be made with its costs known.
+- **Time.** About six hours of a runner a run: Bitcoin in parts, one after another; Ethereum and Tron beside it.
+  A public repository's runner time is free.
+- **Shared limits.** A run uses the project's own Alchemy, Infura, TronGrid and Tronscan keys and, for Bitcoin, the
+  keyless hosts. While it runs, no other work of the project may read from the same hosts, or both are slowed or
+  refused. A weekly run at a fixed hour (say Saturday night, UTC) would need every session to know that hour.
+- **What a red run means.** Sources change and hosts fail: most red runs would be a source that did not answer, not
+  a wrong fact. Someone has to read each one; a run nobody reads is worse than none, because its badge says more
+  than it proves.
+- **What is needed to switch it on.** A `schedule:` line in `accuracy-gate.yml`, the job skipped when `main` has not
+  changed since the last pass, and its date, commit and result written where the README can show them.
+A release would still need its own run on its own commit.

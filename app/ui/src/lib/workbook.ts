@@ -1,5 +1,5 @@
-// What an Excel export holds (ADR-0037): the report's answer and key figures (review 5, m8,
-// ADR-0067: the opening of the same blocks as the PDF and the HTML file, `summaryBlocks`; the
+// What an Excel export holds (ADR-0037): the report's answer and key figures (ADR-0067:
+// the opening of the same blocks as the PDF and the HTML file, `summaryBlocks`; the
 // prose stays in those two), then the trace's data as tables to sort, filter and add up: every
 // lead (the CSV's columns), every transfer the trace followed, the small branches it did not
 // follow and the labels it met. A case's workbook has each table once for all its saved traces,
@@ -25,7 +25,7 @@ import type { Cell, CellStyle, Sheet } from "./xlsx";
 /** Said under the title of every workbook. */
 export const WORKBOOK_GUIDE = [
   "This workbook holds the report's answer and key figures (this sheet) and the trace data as tables on the next sheets: Leads, Transfers, Small branches and Labels. The rest of the report (what was traced, the record of what it was made with, the verification of the facts, the accounting, every lead's details and path, the method and the notes) is in the PDF and the HTML report, made from the same trace.",
-  "Every amount is exact decimal text in its asset (spreadsheet numbers keep only 15 significant digits, so an amount is never stored as one). To add amounts up, convert a copy with VALUE() and keep in mind that the result is rounded. Shares and hops are numbers.",
+  "Every amount is exact decimal text in its asset (spreadsheet numbers keep only 15 significant digits, so an amount is never stored as one). To add amounts up, convert a copy with VALUE() and keep in mind that the result is rounded. Shares and counts of steps are numbers.",
 ];
 
 /** Said where the PDF and the HTML report have a picture. */
@@ -46,7 +46,7 @@ const TEXT_STYLE: Record<NonNullable<Extract<Block, { kind: "text" }>["style"]>,
 /** Parts of a trace's opening whose warning the report sheet keeps (ADR-0066's busy start). */
 const OPENING_PARTS = /^The address paid is a busy wallet$/;
 
-/** The blocks of the report sheet (review 5, m8): the cover, what was left out, the details the
+/** The blocks of the report sheet: the cover, what was left out, the details the
  * person making the report gave for its first page (ADR-0068 point 9), and for each trace its
  * warnings, key figures and answer, in the report's own words and order. Everything
  * else is prose for the PDF and the HTML report, or rows on the data sheets. */

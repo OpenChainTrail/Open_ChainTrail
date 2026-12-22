@@ -40,7 +40,7 @@ function file(a?: CaseAbout): CaseFile {
 
 const headingAt = (blocks: Block[]) => blocks.findIndex((b) => b.kind === "heading" && b.text === "About this report");
 
-describe("details for a report's first page (review 5, m7; ADR-0068)", () => {
+describe("details for a report's first page (ADR-0068)", () => {
   it("are said as the person's own words, only the fields given", () => {
     expect(aboutBlocks(null)).toEqual([]);
     expect(aboutBlocks({ ...EMPTY_ABOUT, name: "  " })).toEqual([]);
@@ -50,7 +50,7 @@ describe("details for a report's first page (review 5, m7; ADR-0068)", () => {
       kind: "fields",
       rows: [
         { label: "Victim or complainant", value: "A. Person" },
-        { label: "Own address the funds left from", value: "bc1qexampleownaddress", mono: true },
+        { label: "Own address (paid from)", value: "bc1qexampleownaddress", mono: true },
       ],
     });
     expect(blocks[2]).toMatchObject({ kind: "note", text: about.what_happened });
@@ -197,7 +197,7 @@ describe("two payments in one case", () => {
     expect(traceAboutBlocks(undefined)).toEqual([]);
     const blocks = traceAboutBlocks(two.traces[0]!.about);
     expect(blocks).toEqual([
-      { kind: "fields", rows: [{ label: "Own address the funds left from", value: about.own_address, mono: true }] },
+      { kind: "fields", rows: [{ label: "Own address (paid from)", value: about.own_address, mono: true }] },
       expect.objectContaining({ kind: "note", text: about.what_happened }),
     ]);
   });

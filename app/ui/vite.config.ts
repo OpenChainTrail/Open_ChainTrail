@@ -1,6 +1,8 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
+// @ts-expect-error Node's own module; the UI has no Node types.
+import { execSync } from "node:child_process";
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -8,7 +10,18 @@ declare const process: { env: Record<string, string | undefined> };
 // CONTRIBUTING says (its own default port is 7878), or point CHAINTRAIL_API at another address.
 const API_TARGET = process.env.CHAINTRAIL_API ?? "http://127.0.0.1:7979";
 
+/** The day of the code this build is made from (its last commit, "2026-12-22"); empty where the
+ * code is not a git checkout. Settings says a version's age from it, without a request. */
+function codeDate(): string {
+  try {
+    return String(execSync("git log -1 --format=%cs", { stdio: ["ignore", "pipe", "ignore"] })).trim();
+  } catch {
+    return "";
+  }
+}
+
 export default defineConfig({
+  define: { __CODE_DATE__: JSON.stringify(codeDate()) },
   plugins: [react()],
   // Relative paths so the same build works from `chaintrail serve --ui dist` and Tauri.
   base: "./",

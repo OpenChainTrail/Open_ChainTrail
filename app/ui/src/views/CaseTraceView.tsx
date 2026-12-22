@@ -11,6 +11,7 @@ import { SavedTraceContext } from "../components/CaseMemory";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { CaseProvider, NoteEditor, caseChanged } from "../components/CaseNotes";
 import { TraceBoard, type ViewState, savedViewState } from "../components/TraceBoard";
+import { keptViewState } from "../components/SaveToCase";
 import { parseBoardView } from "../lib/boardView";
 import { CHAIN_NAMES } from "../lib/assets";
 import { rerunRoute, shortDigest } from "../lib/cases";
@@ -171,6 +172,7 @@ function SavedTrace({ saved, workspace, lead }: { saved: Saved; workspace: CaseW
     // Once, when the saved trace opens (the view is keyed by it).
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const own = (saved.view_state as { own?: unknown } | null)?.own === true;
   const [entry, setEntry] = useState(saved.entry);
   const [kept, setKept] = useState("");
   const rerun = rerunRoute(entry, saved.request);
@@ -181,7 +183,7 @@ function SavedTrace({ saved, workspace, lead }: { saved: Saved; workspace: CaseW
   const keepView = async () => {
     setKept("Saving…");
     try {
-      caseChanged(await call("case_update_trace", { id: saved.case_id, trace: entry.id, view_state: savedViewState() }));
+      caseChanged(await call("case_update_trace", { id: saved.case_id, trace: entry.id, view_state: keptViewState(own) }));
       setKept("This view is kept with the trace.");
     } catch (e) {
       setKept(`Not saved: ${e instanceof Error ? e.message : String(e)}`);
@@ -262,6 +264,7 @@ function SavedTrace({ saved, workspace, lead }: { saved: Saved; workspace: CaseW
         </div>
         <TraceBoard
           trace={trace}
+          own={own}
           running={false}
           error={null}
           restore={restore}

@@ -58,7 +58,7 @@ struct Spec {
     rule: Option<AllocationRule>,
     /// Address checks (activity counts), on unless the case says otherwise: the cases are
     /// recorded with the CLI's default, which has them on, so a replay without them reads
-    /// histories of busy wallets the recording never needed (audit TEST-2).
+    /// histories of busy wallets the recording never needed.
     #[serde(default = "yes")]
     check_addresses: bool,
 }

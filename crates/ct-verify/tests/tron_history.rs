@@ -117,7 +117,7 @@ async fn the_recorded_histories_are_whole_and_the_counts_agree() {
         v.notes
     );
     // Only the missing tip is left, and (a recording made before they were kept) that it
-    // does not say which source answered each fact (audit LA-5).
+    // does not say which source answered each fact.
     assert_eq!(v.gaps.len(), 2, "{:?}", v.gaps);
     assert!(v.gaps[0].contains("no chain tip"), "{:?}", v.gaps);
     assert!(

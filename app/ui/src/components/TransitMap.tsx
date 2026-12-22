@@ -9,6 +9,7 @@ import { formatShare, formatUnits } from "../lib/format";
 import { GLYPHS } from "../lib/glyphs";
 import { NODE_STYLES } from "../lib/meaning";
 import { type Trace, seedAmountAt } from "../lib/model";
+import { lineName } from "../lib/names";
 import { endSpoken } from "../lib/spoken";
 import { TRANSIT_VERTICAL_BELOW, transitGeometry, transitLayout } from "../lib/transit";
 import { type BitTrack, FlowBits } from "./FlowBits";
@@ -21,23 +22,23 @@ const END_ROOM = 210;
 const ROW_ROOM = 64;
 const EDGE = 28;
 const CHAR = 7;
-/** Room an end's words take beside the outermost stations, at the type scale's sizes (review 5:
- * with 15 px text the names of the last column ran past the map's edge): the glyph before the
+/** Room an end's words take beside the outermost stations, at the type scale's sizes
+ * (before: with 15 px text the names of the last column ran past the map's edge): the glyph before the
  * words, a character of the share (mono, --text-m) and of the name (--text-s), and a margin. */
 const LABEL_LEAD = 40;
 const SHARE_CHAR = 9.6;
 const NAME_CHAR = 8;
-const NAME_MAX = 18;
-/** The shortest stretch the lines get across the map before the ends' words go on two lines. */
+/** Characters of a name where there is room for them, and where the words stand on two lines at the least. */
+const NAME_MAX = 28;
+const NAME_LEAST = 11;
+/** The stretch the lines keep across the map before the ends' words go on two lines, and before the
+ * names are shortened. */
+const GOOD_MAIN = 320;
 const MIN_MAIN = 200;
-
-function clip(s: string, n: number) {
-  return s.length > n ? `${s.slice(0, Math.max(n - 1, 0))}…` : s;
-}
 
 export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: number | null; onChooseLead: (i: number) => void }) {
   const [box, width] = useWidth(900);
-  // The table under the map is the Route tab's main content: still until motion is asked for (review 5, m3).
+  // The table under the map is the Route tab's main content: still until motion is asked for.
   const [still, setStill] = useMotion(true);
   const layout = useMemo(() => transitLayout(trace), [trace]);
   const vertical = width < TRANSIT_VERTICAL_BELOW;
@@ -49,7 +50,7 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
     const g = trace.graph.nodes.find((n) => n.id === id);
     return g ? seedAmountAt(trace, g) : trace.seedAmount;
   };
-  // An end's share, and when several leads end there, how many it covers (review 5: the route
+  // An end's share, and when several leads end there, how many it covers (before: the route
   // below gives the chosen lead's own share).
   const endShare = (l: (typeof layout.lines)[number]) => {
     const share = formatShare(l.equiv, total);
@@ -67,14 +68,14 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
         const st = layout.stations.get(l.stations[backward ? 0 : l.stations.length - 1]!);
         if (!st || st.column !== outer) return 0;
         const share = endShare(l).shown.length * SHARE_CHAR;
-        const name = Math.min(nameMax, st.name.length) * NAME_CHAR;
+        const name = lineName(st.name, nameMax).length * NAME_CHAR;
         return Math.ceil(LABEL_LEAD + (stacked ? Math.max(share, name) : share + 2 * NAME_CHAR + name) + 8);
       }),
     );
-  const fits = (room: number) => width - START_ROOM - room >= MIN_MAIN;
-  const stacked = !vertical && !fits(Math.max(END_ROOM, roomFor(false, NAME_MAX)));
+  const fits = (room: number, least = MIN_MAIN) => width - START_ROOM - room >= least;
+  const stacked = !vertical && !fits(Math.max(END_ROOM, roomFor(false, NAME_MAX)), GOOD_MAIN);
   let nameMax = NAME_MAX;
-  while (stacked && nameMax > 8 && !fits(roomFor(true, nameMax))) nameMax--;
+  while (stacked && nameMax > NAME_LEAST && !fits(roomFor(true, nameMax))) nameMax--;
   const endRoom = stacked ? roomFor(true, nameMax) : Math.max(END_ROOM, roomFor(false, NAME_MAX));
   // Backward the ends are where the money came from: their names stand before the first station.
   const before = vertical ? ROW_ROOM : backward ? endRoom : START_ROOM;
@@ -245,7 +246,7 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
                     <tspan className="transit-share">{shown}</tspan>
                     {names && (
                       <tspan x={gx} dy={side * 16} className="transit-name">
-                        {clip(st.name, Math.floor((drawn.gap - 6) / CHAR))}
+                        {lineName(st.name, Math.floor((drawn.gap - 6) / CHAR))}
                       </tspan>
                     )}
                   </text>
@@ -254,10 +255,10 @@ export function TransitMap({ trace, lead, onChooseLead }: { trace: Trace; lead: 
                     <tspan className="transit-share">{shown}</tspan>
                     {stacked ? (
                       <tspan x={gx + side * 21} dy="1.25em" className="transit-name">
-                        {clip(st.name, nameMax)}
+                        {lineName(st.name, nameMax)}
                       </tspan>
                     ) : (
-                      <tspan className="transit-name">{`  ${clip(st.name, NAME_MAX)}`}</tspan>
+                      <tspan className="transit-name">{`  ${lineName(st.name, NAME_MAX)}`}</tspan>
                     )}
                   </text>
                 )}

@@ -1,10 +1,19 @@
 # Tracing methodology
 
 > **New here? Read [TRACING_SUMMARY.md](TRACING_SUMMARY.md) first:** two pages in plain words on what a
-> trace states as fact, what it infers, and how sure it is. This document is the full reference (long:
-> look up the section you need).
+> trace states as fact, what it infers, and how sure it is. This document is the full reference: look up
+> the section you need.
 
 What the engine does, how it decides, and how it reports uncertainty.
+
+| Part | What it holds |
+|---|---|
+| This page | Every rule and why it is so, the confidence levels, golden cases and known limits |
+| [Every threshold in one table](#every-threshold-in-one-table) | Each number the engine decides by, with its constant and file; checked against the code |
+| [tracing/EXACT_RULES_BITCOIN.md](tracing/EXACT_RULES_BITCOIN.md) | A Bitcoin trace step by step, exact enough to recompute a report |
+| [tracing/EXACT_RULES_ACCOUNTS.md](tracing/EXACT_RULES_ACCOUNTS.md) | §4.5: the same for Ethereum, its rollups and Tron |
+| [tracing/ERROR_RATES.md](tracing/ERROR_RATES.md) | How often each measured decision was wrong; written by a test |
+
 This document is the reference; code comments link back to the section that justifies them.
 The app's "Why am I seeing this?" shows the same rules from `ct_trace::rules`, which names the
 section of this document for each and prints the thresholds from the code's constants: a rule
@@ -41,7 +50,7 @@ stops at the kinds of place listed in [§2](#2-endpoints-where-tracing-stops).
   the bridge's own records ([§4.3](#43-value-through-defi), [§4.4](#44-bridge-deposits-and-withdrawals)).
 - Look-alike addresses (address poisoning): stated as a fact about shared characters, never as a finding about
   anyone ([§4.6](#46-look-alike-addresses-address-poisoning)).
-- Tron, possibly an address at a named exchange: a busy wallet no label names whose own first payments went to
+- Tron, Ethereum and Bitcoin, possibly an address at a named exchange: a busy wallet no label names whose own payments went to
   wallets one exchange lists as its own, said as a possibility beside the result and never a stop
   ([§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop)).
 - Mixed wallets: how the traced part of a mixed balance is shared out, with the rule the trace used
@@ -58,6 +67,117 @@ not a fact ([§6](#6-confidence)).
 [§8](#8-known-limits). How often a decision was wrong on cases with independent ground truth is in
 [Measured error rates](#measured-error-rates), with the decisions nobody could measure listed under "Not measured".
 These rates are not the chance that a lead in your trace is right.
+
+## Every threshold in one table
+
+The numbers a trace is decided by. The link in the last column leads to the section that has the rule. A test
+writes this table from the code and fails when a constant has no row here.
+
+<!-- thresholds: written by a test (CT_UPDATE_THRESHOLDS=1 cargo test -p ct-trace thresholds); do not edit by hand -->
+| Threshold | Value | Constant | File | Rule |
+|---|---|---|---|---|
+| **Confidence** | | | | |
+| Lowest score that is High | 0.85 | `HIGH_SCORE` | [ct-core/claim.rs](../crates/ct-core/src/claim.rs) | [§3.2](#32-change-detection) |
+| Lowest score that is Medium | 0.60 | `MEDIUM_SCORE` | [ct-core/claim.rs](../crates/ct-core/src/claim.rs) | [§3.2](#32-change-detection) |
+| **Bitcoin: limits of a trace** | | | | |
+| Steps from the start, unless set | 8 | `TraceConfig::max_hops` | [ct-trace/report.rs](../crates/ct-trace/src/report.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
+| Transactions read, unless set | 100 | `TraceConfig::max_txs` | [ct-trace/report.rs](../crates/ct-trace/src/report.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
+| Smallest branch followed, unless set | 0.1% of the traced amount, at least 1,000 sats (under 100,000 sats: 1%) | `btc::default_min_amount` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
+| Peel-chain steps followed outside the budget | 250 | `MAX_CHAIN_TXS` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
+| Address look-ups per transaction of the budget | 3 | `ADDRESS_CHECKS_PER_TX` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
+| Branches cut by the budget listed one per coin | 200 | `MAX_BUDGET_LEADS` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
+| Small branches a report lists (accounts too) | 200 | `SMALL_BRANCHES_LISTED` | [ct-trace/report.rs](../crates/ct-trace/src/report.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
+| Starts one trace takes (accounts too) | 200 | `MAX_STARTS` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
+| **Bitcoin: change detection** | | | | |
+| Weight: address reuse | 0.95 | `W_ADDRESS_REUSE` | [ct-heuristics/btc/change.rs](../crates/ct-heuristics/src/btc/change.rs) | [§3.2](#32-change-detection) |
+| Weight: script type | 0.70 | `W_SCRIPT_TYPE` | [ct-heuristics/btc/change.rs](../crates/ct-heuristics/src/btc/change.rs) | [§3.2](#32-change-detection) |
+| Weight: round payment | 0.65 | `W_ROUND_PAYMENT` | [ct-heuristics/btc/change.rs](../crates/ct-heuristics/src/btc/change.rs) | [§3.2](#32-change-detection) |
+| Weight: optimal change | 0.55 | `W_OPTIMAL_CHANGE` | [ct-heuristics/btc/change.rs](../crates/ct-heuristics/src/btc/change.rs) | [§3.2](#32-change-detection) |
+| Trailing zeros (in sats) that make an amount round, at least | 4 | `ROUND_MIN_ZEROS` | [ct-heuristics/btc/change.rs](../crates/ct-heuristics/src/btc/change.rs) | [§3.2](#32-change-detection) |
+| Trailing zeros of an amount that is not round, at most | 2 | `NOT_ROUND_MAX_ZEROS` | [ct-heuristics/btc/change.rs](../crates/ct-heuristics/src/btc/change.rs) | [§3.2](#32-change-detection) |
+| **Bitcoin: CoinJoins** | | | | |
+| Whirlpool-style: inputs, at least | 5 | `WHIRLPOOL_MIN_INPUTS` | [ct-heuristics/btc/coinjoin.rs](../crates/ct-heuristics/src/btc/coinjoin.rs) | [§3.3](#33-coinjoin-detection) |
+| Whirlpool-style: inputs, at most | 8 | `WHIRLPOOL_MAX_INPUTS` | [ct-heuristics/btc/coinjoin.rs](../crates/ct-heuristics/src/btc/coinjoin.rs) | [§3.3](#33-coinjoin-detection) |
+| Whirlpool pool amounts | 100,000; 1,000,000; 5,000,000; 50,000,000 sats | `WHIRLPOOL_POOLS` | [ct-heuristics/btc/coinjoin.rs](../crates/ct-heuristics/src/btc/coinjoin.rs) | [§3.3](#33-coinjoin-detection) |
+| WabiSabi: inputs and outputs, each at least | 50 | `WABISABI_MIN_IO` | [ct-heuristics/btc/coinjoin.rs](../crates/ct-heuristics/src/btc/coinjoin.rs) | [§3.3](#33-coinjoin-detection) |
+| WabiSabi: outputs of standard amounts, at least | 50% | `WABISABI_MIN_STD_SHARE` | [ct-heuristics/btc/coinjoin.rs](../crates/ct-heuristics/src/btc/coinjoin.rs) | [§3.3](#33-coinjoin-detection) |
+| Smallest standard amount | 5,000 sats | `STANDARD_MIN_SATS` | [ct-heuristics/btc/coinjoin.rs](../crates/ct-heuristics/src/btc/coinjoin.rs) | [§3.3](#33-coinjoin-detection) |
+| Generic: equal outputs, at least (Medium) | 3 | `GENERIC_MIN_EQUAL` | [ct-heuristics/btc/coinjoin.rs](../crates/ct-heuristics/src/btc/coinjoin.rs) | [§3.3](#33-coinjoin-detection) |
+| Generic: equal outputs for High | 5 | `GENERIC_HIGH_EQUAL` | [ct-heuristics/btc/coinjoin.rs](../crates/ct-heuristics/src/btc/coinjoin.rs) | [§3.3](#33-coinjoin-detection) |
+| Generic: inputs per equal output, at most | 6 | `GENERIC_MAX_INPUTS_PER_EQUAL` | [ct-heuristics/btc/coinjoin.rs](../crates/ct-heuristics/src/btc/coinjoin.rs) | [§3.3](#33-coinjoin-detection) |
+| Chip split: equal chips, at least | 5 | `CHIP_MIN_COUNT` | [ct-heuristics/btc/coinjoin.rs](../crates/ct-heuristics/src/btc/coinjoin.rs) | [§3.3](#33-coinjoin-detection) |
+| Equal outputs at separate addresses, at least | 90% | `SEPARATE_OWNERS_PCT` | [ct-heuristics/btc/coinjoin.rs](../crates/ct-heuristics/src/btc/coinjoin.rs) | [§3.3](#33-coinjoin-detection) |
+| Change matched by amount: tolerance, share of the equal amount | 1% | `CHANGE_MATCH_TOLERANCE_PCT` | [ct-heuristics/btc/coinjoin.rs](../crates/ct-heuristics/src/btc/coinjoin.rs) | [§3.3](#33-coinjoin-detection) |
+| Change matched by amount: tolerance if that is more | 10,000 sats | `CHANGE_MATCH_MIN_SATS` | [ct-heuristics/btc/coinjoin.rs](../crates/ct-heuristics/src/btc/coinjoin.rs) | [§3.3](#33-coinjoin-detection) |
+| Whirlpool Tx0: premix over the pool amount, at most | 5% | `TX0_MAX_PREMIX_OVER_POOL_PCT` | [ct-heuristics/btc/coinjoin.rs](../crates/ct-heuristics/src/btc/coinjoin.rs) | [§3.3](#33-coinjoin-detection) |
+| Whirlpool Tx0: other outputs, at most | 3 | `TX0_MAX_OTHER_OUTPUTS` | [ct-heuristics/btc/coinjoin.rs](../crates/ct-heuristics/src/btc/coinjoin.rs) | [§3.3](#33-coinjoin-detection) |
+| Whirlpool Tx0: coordinator's fee, full or with a discount code | 5% or 2.5% | `TX0_FEE_DIVISORS` | [ct-heuristics/btc/coinjoin.rs](../crates/ct-heuristics/src/btc/coinjoin.rs) | [§3.3](#33-coinjoin-detection) |
+| Whirlpool Tx0: High only before | 2024-04-24 | `TX0_COORDINATOR_END` | [ct-heuristics/btc/coinjoin.rs](../crates/ct-heuristics/src/btc/coinjoin.rs) | [§3.3](#33-coinjoin-detection) |
+| **Bitcoin: services by behaviour** | | | | |
+| Busy address, Medium: transactions, at least | 1,000 | `SERVICE_MEDIUM_TXS` | [ct-heuristics/btc/service.rs](../crates/ct-heuristics/src/btc/service.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Busy address, Medium: spent outputs, at least | 100 | `SERVICE_MEDIUM_SPENDS` | [ct-heuristics/btc/service.rs](../crates/ct-heuristics/src/btc/service.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Busy address, High: transactions, at least | 10,000 | `SERVICE_HIGH_TXS` | [ct-heuristics/btc/service.rs](../crates/ct-heuristics/src/btc/service.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Busy address, High: spent outputs, at least | 1,000 | `SERVICE_HIGH_SPENDS` | [ct-heuristics/btc/service.rs](../crates/ct-heuristics/src/btc/service.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Consolidation, Low: input addresses, at least | 20 | `CONSOLIDATION_MIN_INPUTS` | [ct-heuristics/btc/shape.rs](../crates/ct-heuristics/src/btc/shape.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Consolidation, Medium: input addresses, at least | 50 | `CONSOLIDATION_SERVICE_INPUTS` | [ct-heuristics/btc/shape.rs](../crates/ct-heuristics/src/btc/shape.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Input addresses per recipient, with more than two recipients | 5 | `SPEND_INPUTS_PER_RECIPIENT` | [ct-heuristics/btc/shape.rs](../crates/ct-heuristics/src/btc/shape.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Batch payout, Low: output addresses, at least | 20 | `BATCH_MIN_OUTPUTS` | [ct-heuristics/btc/shape.rs](../crates/ct-heuristics/src/btc/shape.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Batch payout, Medium: output addresses, at least | 50 | `BATCH_SERVICE_OUTPUTS` | [ct-heuristics/btc/shape.rs](../crates/ct-heuristics/src/btc/shape.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Batch payout, High: output addresses, at least | 100 | `BATCH_HIGH_OUTPUTS` | [ct-heuristics/btc/shape.rs](../crates/ct-heuristics/src/btc/shape.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Start address in a named service's sweep: other swept addresses with its label, at least | 3 | `START_WALLET_LABELLED_MIN` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [Bitcoin steps](tracing/EXACT_RULES_BITCOIN.md) |
+| Inputs of a transaction sampled, the largest | 5 | `SAMPLE_INPUTS` | [ct-heuristics/btc/dormancy.rs](../crates/ct-heuristics/src/btc/dormancy.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Old coins: unspent for more than | 90 days | `DORMANT_AFTER_DAYS` | [ct-heuristics/btc/dormancy.rs](../crates/ct-heuristics/src/btc/dormancy.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Merged mixed coins: inputs, at least | 5 | `POSTMIX_MIN_INPUTS` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Merged mixed coins: inputs of standard amounts, at least | 80% | `POSTMIX_STANDARD_PCT` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Merged mixed coins: sampled inputs made by CoinJoins, at least | 60% | `POSTMIX_FROM_COINJOIN_PCT` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| A chosen amount is a multiple of | 1,000,000 sats | `CHOSEN_AMOUNT_UNIT` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Regathered coins: sampled inputs funded by one address, at least | 3 | `REGATHER_MIN_FUNDED` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Regathered coins: the same as a share of the sample, at least | 60% | `REGATHER_FUNDED_PCT` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Newly mined coins: transactions sampled, at least | 2 | `MINED_MIN_SAMPLED` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [§3.3](#33-coinjoin-detection) |
+| Newly mined coins, High: share of the input value sampled, at least | 50% | `MINED_HIGH_COVERAGE_PCT` | [ct-trace/btc.rs](../crates/ct-trace/src/btc.rs) | [§3.3](#33-coinjoin-detection) |
+| **Bitcoin: deposit addresses** | | | | |
+| Transactions before its history is read, at least | 6 | `DEPOSIT_MIN_TXS` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Transactions that make a history page full | 25 | `DEPOSIT_PAGE_FULL` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Payments in, at least | 3 | `DEPOSIT_MIN_RECEIPTS` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Different sets of senders, at least | 3 | `DEPOSIT_MIN_SENDER_SETS` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Spends for payments in, at least | 3 for 4 | `DEPOSIT_SPENDS_PER_RECEIPTS` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Its coins in one spend, at most | 3 | `DEPOSIT_MAX_COINS_PER_SPEND` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Other addresses in a shared spend, at least | 2 | `DEPOSIT_OTHER_INPUTS` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Shared spends among its spends, at least | 80% | `DEPOSIT_CO_SPENT_PERCENT` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Swept soon means within | 14 days | `DEPOSIT_SWEPT_WITHIN_DAYS` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| Payments swept soon, at least | 80% | `DEPOSIT_SWEPT_PERCENT` | [ct-heuristics/btc/deposit.rs](../crates/ct-heuristics/src/btc/deposit.rs) | [§3.3a](#33a-service-detection-by-behaviour) |
+| **Bitcoin: peel and payout chains** | | | | |
+| Peel step: inputs, at most | 2 | `PEEL_MAX_INPUTS` | [ct-heuristics/btc/shape.rs](../crates/ct-heuristics/src/btc/shape.rs) | [§3.4](#34-peel-chains) |
+| Peel step: change is at least this many times the payment | 5 | `PEEL_CHANGE_MULTIPLE` | [ct-heuristics/btc/shape.rs](../crates/ct-heuristics/src/btc/shape.rs) | [§3.4](#34-peel-chains) |
+| Payout chain: transactions in a row, at least | 4 | `PAYOUT_CHAIN_MIN_STEPS` | [ct-heuristics/btc/payout_chain.rs](../crates/ct-heuristics/src/btc/payout_chain.rs) | [§3.4a](#34a-possibly-a-services-payout-chain-a-note-never-a-stop) |
+| Payout chain: time between two of them, at most | 60 minutes | `PAYOUT_CHAIN_MAX_GAP_SECS` | [ct-heuristics/btc/payout_chain.rs](../crates/ct-heuristics/src/btc/payout_chain.rs) | [§3.4a](#34a-possibly-a-services-payout-chain-a-note-never-a-stop) |
+| Payout chain: fee rates count as one within | 2% | `PAYOUT_CHAIN_FEE_RATE_PERCENT` | [ct-heuristics/btc/payout_chain.rs](../crates/ct-heuristics/src/btc/payout_chain.rs) | [§3.4a](#34a-possibly-a-services-payout-chain-a-note-never-a-stop) |
+| Payout chain: share of the traced amount to be said, at least | 5% | `PAYOUT_CHAIN_MIN_SHARE_PERCENT` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§3.4a](#34a-possibly-a-services-payout-chain-a-note-never-a-stop) |
+| **Ethereum, its rollups and Tron: limits of a trace** | | | | |
+| Steps from the start, unless set | 8 | `AccountTraceConfig::max_hops` | [ct-trace/account/report.rs](../crates/ct-trace/src/account/report.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
+| Address histories read, unless set | 60 | `AccountTraceConfig::max_addresses` | [ct-trace/account/report.rs](../crates/ct-trace/src/account/report.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
+| Movements read of one address, unless set | 2,000 | `AccountTraceConfig::max_history` | [ct-trace/account/report.rs](../crates/ct-trace/src/account/report.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
+| Smallest branch followed, unless set | 0.1% of the traced amount | `account::engine::default_min_amount` | [ct-trace/account/engine/mod.rs](../crates/ct-trace/src/account/engine/mod.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
+| Address look-ups per address of the budget | 4 | `ACCOUNT_CHECKS_PER_ADDRESS` | [ct-trace/account/engine/mod.rs](../crates/ct-trace/src/account/engine/mod.rs) | [§4.5](tracing/EXACT_RULES_ACCOUNTS.md) |
+| Replays per address of the budget | 8 | `REPLAYS_PER_ADDRESS` | [ct-trace/account/engine/mod.rs](../crates/ct-trace/src/account/engine/mod.rs) | [§4.5](tracing/EXACT_RULES_ACCOUNTS.md) |
+| Balance reads to place one address's unlisted ether, at most | 200 | `MAX_BALANCE_READS` | [ct-trace/account/unlisted.rs](../crates/ct-trace/src/account/unlisted.rs) | [§4.5](tracing/EXACT_RULES_ACCOUNTS.md) |
+| **Ethereum, its rollups and Tron: services** | | | | |
+| Busy wallet, Medium: transactions or token transfers, at least | 1,000 | `ACCOUNT_SERVICE_MEDIUM` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
+| Busy wallet, High: transactions or token transfers, at least | 10,000 | `ACCOUNT_SERVICE_HIGH` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4](#4-ethereum-and-tron-account-heuristics) |
+| Deposit address: left behind by a sweep, at most | 1% | `SWEEP_LEFTOVER_PER_MILLE` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1](#41-deposit-address-detection) |
+| Deposit address, High: sweeps, at least | 3 | `DEPOSIT_HIGH_SWEEPS` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1](#41-deposit-address-detection) |
+| Deposit address, High: senders, at least | 2 | `DEPOSIT_HIGH_SENDERS` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1](#41-deposit-address-detection) |
+| Deposit address: collecting wallets without a label, at most | 1 | `DEPOSIT_MAX_UNLABELLED_COLLECTORS` | [ct-heuristics/account.rs](../crates/ct-heuristics/src/account.rs) | [§4.1](#41-deposit-address-detection) |
+| Possibly at an exchange: payments to its listed wallets, at least | 3 | `PAYS_INTO_MIN_PAYMENTS` | [ct-heuristics/pays_into.rs](../crates/ct-heuristics/src/pays_into.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
+| Possibly at an exchange: paid to anyone else, at most | one part in 10 | `PAYS_INTO_ELSEWHERE_DIVISOR` | [ct-heuristics/pays_into.rs](../crates/ct-heuristics/src/pays_into.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
+| Possibly at an exchange: share of the traced amount, at least | 5% | `PAYS_INTO_MIN_SHARE_PERCENT` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
+| Possibly at an exchange: busy ends looked at, at most | 3 | `PAYS_INTO_MAX_READS` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.7](#47-possibly-an-address-at-a-named-exchange-a-note-never-a-stop) |
+| **Look-alike addresses** | | | | |
+| Characters shared at the end, at least | 4 | `LOOKALIKE_MIN_END` | [ct-heuristics/lookalike.rs](../crates/ct-heuristics/src/lookalike.rs) | [§4.6](#46-look-alike-addresses-address-poisoning) |
+| Characters shared in all, Ethereum and rollups, at least | 7 | `LOOKALIKE_MIN_SHARED_EVM` | [ct-heuristics/lookalike.rs](../crates/ct-heuristics/src/lookalike.rs) | [§4.6](#46-look-alike-addresses-address-poisoning) |
+| Characters shared in all, Tron, at least | 4 | `LOOKALIKE_MIN_SHARED_TRON` | [ct-heuristics/lookalike.rs](../crates/ct-heuristics/src/lookalike.rs) | [§4.6](#46-look-alike-addresses-address-poisoning) |
+| Pages of the payer's activity read at a trace's start, at most | 2 | `SEED_LOOKALIKE_PAGES` | [ct-trace/rules.rs](../crates/ct-trace/src/rules.rs) | [§4.6](#46-look-alike-addresses-address-poisoning) |
+<!-- /thresholds -->
 
 ## 1. What a trace produces
 
@@ -152,122 +272,10 @@ confidence and the evidence.
 
 ### How tracing proceeds (implemented for Bitcoin)
 
-- Branches are followed **largest amount first**, so a limited budget goes to the biggest
-  flows; of equal amounts, the one whose key comes first as text: forward the coin
-  (`txid:vout`, so output 10 of a transaction comes before its output 2), backward the
-  transaction id. Limits: `--max-hops` (default 8), `--max-txs` (default 100), and a minimum
-  branch size (default 0.1% of the traced amount, rounded down, at least 1,000 sats; for
-  traces under 100,000 sats the floor is 1% of the amount, rounded down, and never under
-  1 sat). A minimum larger than the traced amount, or a continuation share larger than the
-  start, is refused rather than clipped.
-- The **seed address is never treated as an endpoint**, also when funds come back to it later
-  (change to itself): you chose to trace from it, even if it is busy or labelled (scam
-  collection addresses often are), and forward no transaction it goes into is a service stop
-  either: not its sweep together with many other addresses (a scammer gathering victims'
-  payments looks the same; the note on the edge says both readings), nor a batch payout from
-  it. Its label, if any, is listed. Traced from a **whole transaction** (either direction),
-  the start addresses are its inputs' addresses (the sender's: change back to them is
-  theirs): never endpoints, and never checked. Backward, a start transaction that is a
-  service payout does stop: that is where the funds came from; a consolidation at the start
-  does not (its inputs are; a service spend, many addresses paying several recipients, counts
-  as a consolidation here). Tracing forward from a **whole transaction**, its outputs are
-  where the funds went: each is checked like any other address (an output to a labelled
-  exchange is an endpoint at hop 0).
-- **Hops** are counted the same way in both directions: a lead is at most `max-hops`
-  transactions away from the seed, not counting steps along a peel chain (§3.4). Each coin
-  (backward: each transaction) keeps the shortest route by which the funds reached it, the
-  one through the fewest transactions (of equally short ones, the first found), and its hop
-  count and path always agree. Branches are followed largest first, so a coin can first
-  arrive by a long route: one stopped at the hop limit is checked again at the end and
-  followed if a shorter route reached it meanwhile. Forward, the change of a peel step adds
-  no hop toward the limit and every other output adds one; backward, going back from a peel
-  step whose traced outputs are all its change to the transactions that funded it adds none,
-  and every other step back adds one.
-- **Backward**, each traced output of a transaction is credited only with what it received,
-  and a whole transaction traced back is drawn as the transaction itself. Funds from a
-  CoinJoin or a service payout are drawn as coming from that transaction (not from one of
-  its input addresses); funds entering a CoinJoin are drawn coin by coin. The traced outputs
-  of one transaction waiting in the queue are one branch: its amount is their sum (it is
-  ordered, and compared with the minimum, by that sum), and where it stops it gives one lead
-  per traced output. An input's address is checked when its share is passed back (never a
-  start address; a share under the minimum only against what is already known); a busy
-  wallet there is the endpoint of that share.
-- Small amounts that reach an address already known as an endpoint count toward it.
-- Transactions fetched only to look at (the age of a consolidation's inputs, whether they
-  came out of CoinJoins, who funded them, whether a payout's inputs are newly mined: the
-  samples of §3.3 and §3.3a) do not use the trace's transaction budget. They have their own
-  allowance: at most `max-txs` distinct transactions are read as samples. One already fetched
-  to follow funds, or already read as a sample, costs nothing; one that could not be read is
-  not counted (it is asked for again when next needed). The reverse does not hold: a
-  transaction only sampled still needs the transaction budget when funds are followed into
-  it, and is then fetched again and counted in `txs_examined`. For a consolidation or service
-  spend (§3.3a), a sample past the allowance stops the branch as "not followed: budget" and
-  one that cannot be read as "not followed: data error" (forward at the coin, backward at
-  each traced output), except at the start (see "Data errors"); when several samples of one
-  transaction fail, the first failure in reading order gives the stop reason. For a mining
-  payout (§3.3) a sample that cannot be read means only that it is not a mining payout.
-- **Accounting always balances:** leads + fees + small branches = the traced amount.
-  Forward, fees go to "fees". In both directions what rounding loses (a few satoshis) is
-  counted with fees too: shares are rounded down (section 5), so no coin is credited with
-  more than it holds.
-- Leads that stop because of limits or data errors are reported as **not followed**,
-  separately from real endpoints. They and funds at rest are one lead per coin
-  (`txid:vout`), so each can be continued, or frozen, exactly.
-- Branches under the minimum are counted as "small branches"; the 200 largest are listed with
-  their coin (`small_branches`), so they can be traced on their own. Each part under the
-  minimum is a small branch of its own: forward one per queue entry (parts of a coin that met
-  in the queue are one), backward one per traced output of the branch.
-- Funds at rest in an **unconfirmed** transaction are an inference (Medium), not a fact: the
-  transaction can still be replaced or dropped. Any lead whose route passes through an
-  unconfirmed transaction is at most Medium and says so (in its evidence, or for a label in
-  its title: "reached through an unconfirmed transaction").
-- **Data errors are never silent.** An address check that fails, a transaction whose
-  outputs exceed its inputs, a coin reported spent without its spending transaction, or
-  any other bad answer stops that branch as "not followed: data error" with the reason; the
-  report counts failed address checks. A check made to decide a transaction's shape (the
-  age or origin of its inputs) that fails also stops the branch as a data error (past the
-  samples' allowance, as "not followed: budget"): the verdict would otherwise rest on missing
-  data. At the start (forward, a transaction whose verdict is at the start: the coin that
-  first reaches it is exempt, or an input of it has a start address, exact rules step 10;
-  backward, the start transaction when it is a consolidation or service spend) nothing is a
-  service stop, so such a check cannot change where the funds go: the branch is followed
-  anyway, but not silently. The report counts the transaction once
-  (`start_input_checks_failed`), and its edges' note says what could not be checked and why
-  (past the allowance, or the data source's error). A stop by you is not counted.
-- **One verdict per transaction.** Whether a transaction is a service (sweep, payout) is
-  decided once, so every traced input of a sweep gets the same answer. If any input comes
-  from the start address, the start-address rules below apply to all of them. (Forward; when
-  a sample fails away from the start, no verdict is kept, so the next part reaching the
-  transaction tries again. Backward the shape's verdict is worked out each time a branch is
-  taken from the queue, from the same samples.)
-- **Limits limit requests too.** Once the transaction budget is used up, a coin is followed
-  only if where it went is already known: its transaction's spends were already read, and it
-  is unspent (as of the block) or the transaction spending it was already fetched to follow
-  funds (one only sampled does not count). Otherwise only labels and earlier checks apply and
-  it is "not followed: budget". This holds for a
-  coin under the hop limit that is not continuing a peel chain with allowance left; a coin
-  at the hop limit is still checked (its address, and where it went), so it is reported as
-  an endpoint, at rest or "not followed: hop limit"; backward, inputs' addresses are checked
-  as their shares are passed back. Of these lookups only address checks have a budget of
-  their own (3 per transaction of the budget, and at least 50); past it only labels and
-  checks already made are used (the address is otherwise followed as a plain one) and the
-  report says how many were skipped. Reading where a coin went has no budget. Past 200
-  branches cut by the budget, they are reported per transaction. Address activity counts
-  are cached for 7 days (they only grow), so repeat traces need no lookups.
-- **Stopping.** A running trace can be stopped: it reports what it found, and the branches
-  still open are "not followed: trace stopped by you".
-- A transaction with several traced inputs is processed once per input, so (forward) a coin
-  can be reached again after it was followed: that later part goes the same way whatever
-  its size (it is never filed as a separate small branch), and the parts of one transfer are
-  reported as one flow when they also share the hop and the mixing (parts arriving by
-  different routes stay separate flows). "The same way" is the coin's route (the shortest,
-  above): a part that comes by a route through fewer transactions brings that route, and the
-  hop limit and the peel-chain allowance apply to the route the part carries. So a later part
-  that came by a shorter route counting more hops (one not along a peel chain) can stop at
-  the hop limit where the first part, along the chain, went on. Backward there is no such
-  exception: a branch reaching a transaction that was already taken from the queue is a new
-  queue entry, compared with the minimum by its own amount (parts that meet while it waits
-  are summed, as above).
+A trace takes the largest amount first, within limits on steps, transactions and branch size. The address it starts
+from is never an endpoint. One exception, forward: its own sweep together with three or more addresses one service's
+labels name ends there, as "Likely" that service (ADR-0105). The order of work, the limits and their defaults, and how parts that meet are joined are in
+[tracing/EXACT_RULES_BITCOIN.md](tracing/EXACT_RULES_BITCOIN.md#how-tracing-proceeds-implemented-for-bitcoin).
 
 ### Labels during a trace
 
@@ -301,323 +309,9 @@ confidence and the evidence.
 
 ### Exact rules for a Bitcoin trace
 
-What follows is precise enough to recompute a Bitcoin report from the data the trace read
-(ADR-0035 A.8). It assumes labels are off, as in the short-trace set; with labels, a label
-that stops makes an endpoint wherever an address is checked below, titled by the label and
-with its claim (see "Labels during a trace"). The heuristics are in §3, the arithmetic in §5,
-facts and mixing in §6. Titles are given exactly because leads are told apart by them;
-evidence texts and edge notes are explanations, not rules.
-
-**The report.** `direction`; `seed` as text (`txid:vout` for one output, `txid → address` for
-a payment, the txid for a whole transaction; for several starts "*N* starts: " and each start's
-text in the order given, joined by "; "); `seed_amount`, the amount traced; `seed_outputs`;
-`allocation` (`pro_rata`); `min_amount`; `config`, the settings as given; `leads`; `flows`;
-`small_branches`; `labels_seen` (empty without labels); `stats`.
-
-**The start.**
-- The seed outputs: the chosen output; for a payment, every output paying the address, in
-  output order; for a whole transaction, every output that is not an OP_RETURN and holds more
-  than 0 sats, in output order. The amount is their sum, except backward from a whole
-  transaction: the sum of all its outputs (an OP_RETURN's value included).
-- As of a block, the seed transaction must be confirmed at or below it.
-- A continuation follows `seed_share` sats (0, or more than the amount, is refused); otherwise
-  the whole amount. Each seed output's traced part is its value × the traced amount ÷ the
-  amount, rounded down, and what that leaves goes to the first. The trace starts mixed (§6)
-  when the settings name the mixing an earlier trace found (`mixed_in`), or else when it
-  follows less than the whole amount (mixed in the seed transaction). `seed_outputs` lists
-  each with its value, its block time and its traced part.
-- A whole transaction none of whose outputs outside OP_RETURN holds more than 0 sats (a burn,
-  say: all its value paid to an OP_RETURN) has no seed outputs, so `seed_outputs` is empty and
-  no listed output carries the amount (what is left has no first output to go to). Forward,
-  its amount is 0. Backward, its amount is still the sum of all its outputs (the OP_RETURNs'
-  values), and the transaction is traced back with that amount like any whole transaction (a
-  burn is traced back to the coins that paid for it). An amount of 0 (forward always, backward
-  when every output holds 0 sats) is refused under the default minimum, which is never under
-  1 sat, and under any minimum above 0 (a minimum larger than the traced amount), as is every
-  continuation share (0, or more than the amount); under a minimum of 0 it is traced: forward
-  nothing is queued, so the report has no leads, flows or small branches and `txs_examined` is
-  1 (the seed transaction); backward the transaction is the one branch, of 0 sats, taken by
-  the rules below like any other.
-- **Several starts** (ADR-0095). A trace can start from several outputs or payments at once,
-  of one transaction or of many: 2 to 200 starts, each one output or the payment to one address
-  (never a whole transaction), forward only, never a continuation (no `seed_share`, no
-  `mixed_in`); anything else is refused. The starts' transactions are read in the order given
-  (each once) and each must be confirmed as of the block, as above. The seed outputs are each
-  start's outputs, in the order of the starts (a payment's in output order); an output named
-  by two starts is refused. The amount is the sum of all seed outputs, and everything else is
-  as from one output or a payment: each seed output is a coin of its own at hop 0 with path
-  [its own transaction] and its own transaction's block time, the start addresses are the
-  addresses of all seed outputs, and the default minimum branch is taken from the whole
-  amount.
-- Start addresses: from one output or a payment, the seed outputs' addresses; from a whole
-  transaction, its input addresses.
-- Forward, every seed output is a coin of its own: hop 0, counted hops 0, path [seed
-  transaction], not on a peel chain, mixed as the start is. Backward, the seed transaction is
-  one branch at hop 0, path [seed transaction], whose traced outputs are the seed outputs with
-  their traced parts, or, from a whole transaction, the transaction itself with the whole
-  amount.
-- A coin is *exempt* (never an endpoint; forward, no shape of a transaction it goes into is a
-  service stop, step 10) when it is a seed output of a trace from one output or a payment, or
-  its address is a start address.
-
-**Order of work.**
-- The queue holds coins (forward) or branches, a transaction with its traced outputs
-  (backward). The entry with the largest amount is taken first (backward: the sum of its
-  traced outputs); of equal amounts, the one whose key (`txid:vout`; backward the txid) comes
-  first as text.
-- A part reaching a coin (a transaction) that is already in the queue joins that entry: the
-  amounts add (backward per traced output; a new traced output comes after those already
-  there); the entry is mixed as the first part that came mixed was (§6); and it takes the
-  new part's route if that is through fewer transactions. The entry's peel-chain flag is that
-  of the part that made the entry; parts joining it do not change it.
-- Routes: for every coin (transaction) the trace remembers the route through the fewest
-  transactions by which any part reached it, with its counted hops and its path (of equally
-  short ones, the first found), also after the coin was followed. A part that reaches it by as
-  many or more transactions takes the remembered route; one with fewer keeps its own, which is
-  remembered from then on.
-- Parts held at the hop limit wait until the queue is empty. Then, in the order they were
-  held, each whose coin (transaction) now has a remembered route through fewer transactions
-  than the part's, with counted hops under the limit, is queued again with that route; each
-  other one is "not followed: hop limit". If any was queued again, work goes on; otherwise the
-  trace is done.
-- Within one step, new parts are queued forward in output order (from a CoinJoin only the
-  matched change), backward in input order (from a CoinJoin, the matched changes in the order
-  of the traced outputs). Flows and leads are recorded in the order they arise.
-- **A part that reaches a seed output** (forward; it can only happen with several starts, when
-  one start's funds are paid into the transaction another start is an output of) is not
-  queued. The seed output is already traced in full from where it starts, so the part is
-  counted there and ends here, never followed twice: its flow is recorded as any part's, and
-  it goes into a lead of kind `unexplored` with stop `at_start`, titled "Not followed twice:
-  this is a start of the trace, followed from there", at the seed output (its address, its
-  transaction and output index; its `via` that same address, as for every lead at a coin), with the part's amount, hops, path, time (the block time of
-  the transaction that paid it) and mixing; one lead per seed output, parts reaching it again
-  adding as for any not-followed coin. So leads + fees + below-threshold still equal the
-  amount, and the sum of the `at_start` leads is exactly what the starts count twice.
-
-**Forward: one coin.** When a coin is taken from the queue, the first of these that applies
-decides:
-1. *Small.* Its amount is under the minimum and no part of this coin got past this step
-   before: if it is not exempt and its address is already known as an endpoint (an earlier
-   address check found a busy wallet), it is that endpoint's lead; otherwise a small branch.
-   A coin at or above the minimum, or a later part of a coin that got past this step before,
-   goes on whatever its size.
-2. *Budget used up* (the transactions fetched to follow funds, the seed included and
-   peel-chain steps not, number at least `max-txs`): if the coin's counted hops are under the
-   limit, it is not on a peel chain with chain steps left, and where it went is not known (as
-   in "Limits limit requests too"): a known endpoint as in step 1, else "not followed: budget".
-3. *Address.* Unless the coin is exempt or has no address, its address is checked (§3.3a, busy
-   address, then the deposit-forwarding rule; the address-check budget applies to each read):
-   an endpoint ends the coin; a failed check is "not followed: data error" (a failed address is
-   not looked up again: it fails the same way).
-   With address checks off (`check_addresses` false in the settings) no address is looked up,
-   counted or skipped, in either direction: only labels apply, here and wherever "what is
-   already known" is used (steps 1 and 2, backward step 8), so without labels no address is
-   ever an endpoint.
-4. *Spend.* The spends of all outputs of the coin's transaction are read at once, the first
-   time one is needed. As of a block, a spend in a later block, or not confirmed, is not made.
-   No answer for this output, or "spent" without the spending transaction: "not followed: data
-   error".
-5. *Unspent:* funds at rest.
-6. *Hop limit.* Counted hops at least `max-hops`: held (above).
-7. *Fetch.* "Fetched" here means fetched to follow funds: a transaction only sampled (§2,
-   "Transactions fetched only to look at") is not, so it is fetched again and counts in
-   `txs_examined`. The spending transaction is a peel-chain step when the coin is on a peel
-   chain, the transaction was not fetched yet and fewer than `max_chain_steps` (default
-   `MAX_CHAIN_TXS`, 250) steps were; otherwise it needs the budget, unless it was fetched
-   already; without it, "not followed: budget". A failed fetch: "not followed: data error".
-   The coin's parts beyond are at hop + 1, with this transaction added to the path.
-8. *Inconsistent:* not newly mined and paying out more than its inputs: "not followed: data
-   error" at the coin.
-9. *CoinJoin* (§3.3, any kind and level): the coin's matched change, if any, is queued as a
-   coin (counted hops + 1, not on a peel chain, mixed in the CoinJoin unless already mixed);
-   the rest, if more than 0, is the CoinJoin's lead.
-10. *Service:* the transaction's verdict (§3.3a) is a service: the whole coin is the
-    service's lead. The verdict is computed once per transaction, by the first part that
-    reaches this step there, and every later part gets the same. It is *at the start* when
-    that part's coin is exempt or any input of the transaction has a start address. At the
-    start no shape is a service stop: a consolidation, a service spend and a batch payout
-    are all followed (step 11), with the shape's note on the edges (or a one-owner rule's,
-    §3.3a). Away from the start, a consolidation, service spend or batch payout at or above
-    the stop level for which no one-owner rule holds is a service. The one-owner rules'
-    samples are read in both cases (§3.3a). A sample that cannot be read stops the coin away
-    from the start ("not followed: budget" or "data error", by the first failure, as in "How
-    tracing proceeds") and keeps no verdict, so the next part reaching the transaction
-    computes it again; at the start the verdict is kept, the transaction is counted once in
-    `start_input_checks_failed` and its edges' note says what could not be checked.
-11. *Ordinary.* The coin's amount is shared over the outputs (§5). Each output whose part is
-    more than 0 is queued as a coin: its address, hop + 1, the path, the transaction's mixing
-    (§6); counted hops + 1, except the change of a peel step (§3.4), which adds none and is on
-    the peel chain. In a High Whirlpool Tx0 (§3.3) the premix outputs are not queued: their
-    parts together are the Tx0's lead. The fee total follows the transaction's rounding loss
-    (§5).
-
-**Backward: one branch.** When a branch is taken from the queue, the first of these that
-applies decides:
-1. *Small:* its amount under the minimum: each traced output is a small branch. (Its
-   addresses were looked at when the shares were passed back.)
-2. *Hop limit:* counted hops at least `max-hops`: held (above), nothing fetched.
-3. *Fetch* as forward step 7 (a peel-chain step when the branch is on a peel chain); without
-   the budget, each traced output is "not followed: budget"; a failed fetch, "not followed:
-   data error" at each.
-4. *Inconsistent:* "not followed: data error" at each traced output.
-5. *Newly mined:* each traced output is newly mined.
-6. *CoinJoin* (§3.3): each traced output matched as a participant's change is traced back
-   through that participant's input with its whole traced amount: the input's address is
-   checked as any input's (step 8), and if it is not an endpoint the input's coin is queued as
-   a branch at its funding transaction (hop + 1, counted hops + 1, not on a peel chain, mixed
-   in the CoinJoin unless already mixed). The other traced outputs, if they hold more than 0,
-   are the CoinJoin's lead.
-7. *Service:* the shape (§3.3a) is a consolidation, service spend or batch payout at or above
-   the stop level for which no one-owner rule holds, and this is not the start transaction
-   (hop 0) as a consolidation or service spend; a batch payout at the start stops: one lead
-   at the transaction for the whole branch, a mining pool payout when §3.3's rule holds (batch
-   payouts only), else a service. Backward nothing is kept per transaction: this is worked out
-   each time a branch is taken from the queue (samples already read cost nothing again). The
-   one-owner rules' samples are read also at the start transaction (§3.3a). A sample that
-   cannot be read makes each traced output "not followed" (budget or data error, by the first
-   failure), except at the start transaction as a consolidation or service spend, which is
-   followed (step 8), counted in `start_input_checks_failed`, with a note on its edges.
-8. *Ordinary.* The traced outputs, in the order they joined the branch, are shared over the
-   inputs (§5); an input's share is the sum of what they raise it by; the fee total follows
-   the transaction's rounding loss. Then for each input in input order whose share is more than
-   0: a start address is passed back unchecked; a share at or above the minimum has its address
-   checked (an endpoint is that share's lead; a failed check is "not followed: data error" at
-   the input's coin); a smaller share is looked up only against what is known. Unless it ended
-   there, the share is queued as a branch at the input's funding transaction (the one that
-   created the input's coin), whose traced output is that coin: hop + 1, path + the funding
-   transaction, the transaction's mixing (§6); counted hops + 1, unless the branch goes back
-   along a peel chain (§3.4), then + 0 and on the chain.
-
-**Leads.** Kinds as in the report: `endpoint`, `at_rest`, `mined`, `unexplored` (not followed)
-with its stop reason (`hop_limit`, `budget`, `error` with the reason, `stopped`, and `at_start`
-for a part that reached a seed output, see "Order of work").
-
-| Lead | Kind | Title | Category | Address | Transaction; output | Hops; path | Claim before mixing |
-|---|---|---|---|---|---|---|---|
-| Busy wallet (forward at a coin, backward at an input) | endpoint | Likely service (busy wallet) | unknown service | the address | forward the coin's transaction, backward the input's funding transaction; none | forward the coin's; backward the branch's + 1, path + funding transaction | inference, Medium or High (§3.3a) |
-| Deposit address (forward at a coin, §3.3a) | endpoint | Likely service: deposit address; with a label every spend on the page paid: Likely ‹label title›: deposit address | unknown service; with that label, its category | the address | the coin's transaction; none | the coin's | inference, Medium (with a label, at most the label's level) |
-| Funds at rest | at_rest | Funds at rest (unspent); as of a block: Funds at rest (unspent as of block N); a coin not confirmed: Funds at rest (unconfirmed) | none | the coin's | the coin | the coin's | fact; not confirmed: Medium inference |
-| Not followed at a coin (forward) or an input (backward) | unexplored | Not followed: hop limit reached / transaction budget used up / data error (reason) / trace stopped by you | none | the coin's | the coin | forward the coin's; at an input as a busy wallet there | fact |
-| Not followed at a branch's traced outputs (backward), one each | unexplored | as above | none | the output's | the transaction; the output (none for a whole transaction) | the branch's | fact |
-| CoinJoin, forward | endpoint | Likely mixed in ‹kind› | mixer | none | the CoinJoin | the coin's + 1, path + CoinJoin | inference, the kind's level |
-| High Whirlpool Tx0, forward | endpoint | Likely entering Whirlpool: ‹N› premix outputs (‹pool› BTC pool) | mixer | none | the Tx0 | the coin's + 1, path + Tx0 | inference, High |
-| Service, forward | endpoint | Likely service: deposit swept together with ‹N − 1› other addresses (a consolidation or service spend of N distinct input addresses); Likely service: wallet paid out in a batch payout to ‹N› addresses | unknown service | the coin's | the service's transaction | the coin's + 1, path + it | inference, the shape's level |
-| Newly mined, backward (one per traced output, merged by place as below) | mined | Newly mined coins (block ‹height›) | none | the output's | the coinbase; the output | the branch's | fact |
-| CoinJoin, backward | endpoint | Likely came out of ‹kind› | mixer | none | the CoinJoin | the branch's | inference, the kind's level |
-| Mining pool payout, backward | endpoint | Likely mining pool payout: newly mined coins | mining pool | none | the payout | the branch's | inference, High or Medium (§3.3) |
-| Service, backward | endpoint | Likely service: funds sent in a ‹shape› | unknown service | none | the transaction | the branch's | inference, the shape's level |
-
-‹kind› is one of "Whirlpool-style CoinJoin", "WabiSabi CoinJoin (Wasabi-style)", "CoinJoin
-(equal-output pattern)", "chip split (ChipMixer-style)". ‹shape› is "consolidation of N
-addresses", "N addresses spent together to M recipients" (a service spend, more than two
-recipients) or "batch payout to N addresses". In the Tx0's title ‹N› is the number of its
-premix outputs, every output at the premix value (§3.3), whatever part each got; ‹pool› is in
-BTC without trailing zeros (0.001, 0.01, 0.05, 0.5).
-- *Data error reasons* (the text in "Not followed: data error (‹reason›)", which is part of
-  the title and so decides which parts merge). Found by the trace itself: "transaction ‹txid›
-  pays out more than its inputs: inconsistent data" (forward step 8, backward step 4) and "the
-  data source reports this coin spent without the spending transaction" (forward step 4).
-  From a failed request, the data source's error message as given (in a replay, as recorded),
-  with "address check failed: " before it for an address check and "could not check this
-  transaction's inputs: " before it for a sample; a failed fetch of a transaction or of a
-  coin's spends has the message alone (a spends answer without this output: "unexpected
-  response from ‹the data source's name›: no spend record for ‹txid›:‹output›"). A stop by
-  you is never a data error.
-- *Claims.* A fact is `Fact`. An inference names its heuristic, fixed per lead: a busy wallet
-  `service.busy_address`; a deposit address `service.deposit_address`; a CoinJoin `coinjoin`; a High Tx0 `coinjoin.whirlpool_tx0`; a service
-  by shape `service.tx_shape`; a mining pool payout `service.mining_payout`; funds at rest in
-  an unconfirmed coin, or a fact made an inference by an unconfirmed route, `unconfirmed`; a
-  fact made an inference by mixing `allocation.pro_rata` (§6). (With labels, a label's own
-  claim, or `label.same_wallet` for a service named from a label.) The level is a rule (the
-  table, §6); the evidence texts are explanations.
-- *Amount:* what the part brings, with its `certain` part (§5, "The lower bound on Bitcoin").
-  A forward CoinJoin's lead gets the coin's amount less its matched change; a service's lead the whole coin (forward) or branch (backward); a Tx0's the
-  premix outputs' parts; a backward CoinJoin's the traced outputs that are not matched
-  change; a lead at an input, the input's share.
-- *Time* (`first_time`): forward, the block time of the coin's transaction for a lead at a
-  coin, of the CoinJoin, Tx0 or service transaction for a lead there; backward, of the
-  transaction taken from the queue (none for "not followed" at its traced outputs). Merged
-  parts keep the earliest; none for a transaction not confirmed.
-- *Path:* the route's transactions from the seed, as in the table; `hops` is the route's
-  number of transactions after the seed, peel steps included.
-- *Via:* forward, the address of the coin being followed (none if it has none), for every
-  lead. Backward: at an input, the input's address; at a traced output, that output's
-  address; at a transaction (CoinJoin, service, mining pool payout), the address of the
-  largest traced output the lead stands for (of equal ones the last in the order they joined
-  the branch; none if it has no address); for a CoinJoin, only the outputs that came out of
-  the mix count.
-- *Mixing* (`mixed_in`, §6): forward, the coin's for a lead at the coin and for a CoinJoin's
-  or a service's lead; a Tx0's lead takes the Tx0's (the coin's, or the Tx0 when it mixes).
-  Backward, the branch's for a lead at the transaction or at its traced outputs; at an input,
-  the transaction's (the branch's, or this transaction when it mixes); at a CoinJoin
-  participant's input, the branch's, else the CoinJoin.
-- *One lead per kind and place.* Parts make one lead when they share the kind (and stop
-  reason), the place (the address, else the transaction), the title and, for funds at rest
-  and branches not followed, the coin. The amounts add. The lead keeps the route (hops, path,
-  transaction, via) of the first part, until a part with strictly fewer hops brings its own;
-  its output stays the first part's (so two traced outputs of one coinbase paying one address
-  make one newly mined lead, at the first one's output). It is mixed as its first part was; a
-  later mixed part makes an unmixed lead mixed (§6). The time is the earliest; the claim
-  otherwise stays the first part's.
-- *Past 200 parts cut by the budget* (every "not followed: budget" counts, also a coin's
-  later parts and a failed sample's), each further one is filed without address and output,
-  so they make one lead per transaction.
-- *Order:* largest amount first, then fewer hops, then the order the leads were first made.
-- *Two passes at the end.* A lead whose path holds a transaction the trace fetched to follow
-  funds (not one only sampled) that is not confirmed (the first such on the path is named): a
-  fact becomes a Medium inference ("unconfirmed"), an inference is at most Medium, a label's
-  title says "(reached through an unconfirmed transaction)"; the lead's confidence is at most
-  Medium. This holds for every lead, funds at rest in an unconfirmed coin included: the coin's
-  own transaction is on its path (last), so when an earlier transaction on the path is not
-  confirmed either, the evidence names that earlier one as well as the coin's own (if the
-  earlier one is dropped or replaced, the coin's transaction goes with it); when the coin's
-  own transaction is the first not confirmed, the evidence already names it, once. Then a
-  mixed lead whose mixing transaction is neither on its path, nor its own transaction, nor
-  the mixing the trace started with, says in its evidence that the mixing happened on another
-  route.
-
-**Flows** (`flows`, the graph's edges). Forward, an ordinary transaction gives one edge per
-output whose part is more than 0 (a High Tx0's premix outputs excepted), in output order:
-from the coin (its address and `txid:vout`) to the output, its part, role "change" with the
-guess's level when it is the change found at Medium or more (§3.2), else "payment"; `peel`
-when the transaction is a peel step; the transaction's mixing. A High Tx0's premix parts, if
-more than 0, then give one "payment" edge to the transaction itself (no address; the coin is
-the txid), also with the transaction's mixing (not `peel`). A CoinJoin gives the matched
-change's edge first (role "change", High, mixed in the CoinJoin unless already mixed; it is
-recorded, and its coin queued, even when its part is 0), then, if the rest is more than 0,
-one "payment" edge into the CoinJoin itself with the coin's mixing. A service gives none.
-Backward, an ordinary transaction gives, for each traced output in the order it joined and
-each input in input order with an increase more than 0, a "source" edge from the input to
-the output (a whole-transaction seed's output is the transaction itself), `peel` when the
-branch goes along a peel chain. A CoinJoin gives each matched change's edge from the
-participant's input (mixed in the CoinJoin unless already mixed), then, if the other traced
-outputs hold more than 0 together, one edge from the transaction to each of them (also one of
-0 sats), with the branch's mixing; a service or mining payout one edge from the transaction to
-each traced output (also one of 0 sats; not to the transaction itself), with the branch's
-mixing; newly mined coins none. Every edge carries its transaction, the hop (forward the new
-coins' hop; backward the branch's), its block time and a note (for an ordinary transaction:
-the channel close, else the verdict's note, else its shape when it has one). Edges that agree
-on transaction, from and to (coin and address), hop and mixing are one edge: their amounts
-add, in the order first made, with the first's role, peel flag, note and time.
-A "change" edge's role also carries `evidence`, what picked the output: the signals of §3.2
-that voted for it or, in a CoinJoin, how the change was matched by amount (§3.3). Like the
-other evidence texts it is an explanation, not a rule (the app's "Why am I seeing this?"
-shows it); a report saved before it was recorded has none.
-
-**Small branches.** Forward, one per coin taken from the queue at step 1: the coin, its
-address, amount, hop and mixing. Backward, one per traced output of a branch at step 1: the
-transaction, the output, its address and amount, the branch's hop and mixing. Listed largest
-first, then by fewer hops, then in the order found; the first 200 are listed, all are counted
-in `below_threshold`.
-
-**Counts** (`stats`). `txs_examined`: distinct transactions fetched to follow funds (the seed
-and peel-chain steps included; samples not). `addresses_checked`: address lookups made,
-failed ones included. `fees` (§5). `below_threshold`. `peel_steps`: forward, each part going
-through a peel step; backward, each branch going back along a peel chain. `budget_exhausted`:
-some lead is "not followed: budget". `address_checks_failed`: lookups that failed (not a stop
-by you). `address_checks_skipped`: each time an address not checked yet was to be checked past
-the address-check budget. `chain_txs`: peel-chain steps fetched. `start_input_checks_failed`
-("Data errors are never silent").
+These rules are precise enough to recompute a Bitcoin report from the data the trace read: the start, the order of
+work, every kind of end, and the two passes at the end. They are in
+[tracing/EXACT_RULES_BITCOIN.md](tracing/EXACT_RULES_BITCOIN.md#exact-rules-for-a-bitcoin-trace).
 
 ## 3. Bitcoin (UTXO) heuristics
 
@@ -1295,1162 +989,9 @@ a wrapped token named by the bridge's `wrappedAsset` and burned).
 
 ### 4.5 Exact rules for reproducing an account trace
 
-These rules give an account trace's report exactly, so that it can be recomputed from the data
-it read without the engine's code (ADR-0035 A.8). They cover Ethereum, Tron, Arbitrum One, OP
-Mainnet and Base traces, with labels off or on, and with address checks off (the sampled
-short-trace sets' settings, ADR-0035 A.3: labels off) or on (the account scenario sets, ADR-0035
-A.14: labels and address checks on, as in the app; arrivals, rule 25, are not in them). With address checks on they also cover what the
-checks decide: contracts, smart-contract wallets, busy addresses by their activity counts,
-deposit addresses with gas funding (§4.1), and swaps, wrapping and unwrapping ether included
-(§4.3), forward and backward (rules 13 to 18; with address checks off no address has facts for
-them, so no swap is recognised and none of rules 13 to 17 ends a key). With labels on they cover
-labelled endpoints,
-addresses followed through and the labels seen (rules 19 to 22), and forward the bridge exits
-with the records matched to them (rules 23 and 24, §4.4); not the arrivals, which are read after
-the trace (rule 25). On the rollups they cover the deposits brought from Ethereum and ether a
-source does not list, placed by the address's balance (rules 26 to 29, ADR-0026, §8). A
-reference implementation should refuse, not guess, a trace outside them: a trace stopped by its
-user; a trace with labels on whose recording was made before labels were kept (it has no
-`labels`, rule 19); and a trace whose recording lacks a read these rules make (a history page, a
-transaction lookup, a bridge exit's transaction, an address's facts, the first page of a native
-history for gas funding, a balance at a block, a label lookup): failed reads are not recorded,
-so with every read present the reference may take it that no read failed; and a trace whose native history states TRX moved through a Tron Bancor exchange (ADR-0039, §8). The allocation rules'
-arithmetic is §5.1; which amounts are facts is §6.
-
-**Terms.**
-- A **key** is an address and an asset (the asset's token contract; none for the native coin).
-  Work, histories, traced inflows and outflows, pending amounts and leads are per key. A trace
-  without swaps has one asset, so a key is then in effect an address; after a swap (rules 16 and
-  17) an address can have a key in each asset it swapped into or gave. A key's **asset** (its
-  symbol and decimals, as the report shows them on its leads, flows and small branches) is set
-  when the key is first reached and never changes: a seed key (forward the seed address's,
-  backward each seed sender's) takes the asset of the first seed transfer as the lookup names it;
-  a key reached by a payment (rule 7) or a source (rule 10) takes the asset of the key that paid
-  it (forward) or was paid by it (backward), not the history row's name, so one token keeps one
-  name along a route; a key reached through a swap takes the asset of the received transfer
-  (forward, rule 16) or of the given transfer (backward, rule 17) as the lookup names it. Two
-  names of one token contract are the same asset (below). An address's facts (rule 13) are per
-  address, read once and used by all its keys.
-- The **seed address** is the address the seed transfers pay; forward its keys (in every asset)
-  are exempt where the rules say so.
-- A movement's **position** is its block, the position of its transaction in the block, and its
-  place in the transaction: a transfer's place is its index plus 1, a fee's place is 0 (so a
-  transaction's fee comes before its transfers).
-- Forward, a **traced inflow** of a key is a transfer into the address that carries traced
-  funds; backward, a **traced outflow** is a transfer out of the address whose funding is traced
-  back. Each has a position, a transaction, the address on its other side (forward its sender,
-  backward its recipient), a time, an amount, a seed equivalent, a `certain` part, a hop count,
-  a path (the transactions from the seed to it, none repeated in a row), a mixing point (a
-  transaction, or none; §6), its transfer's own amount, and whether the transaction lookup
-  numbered it (the seed transfers, forward the transfers a swap paid the address, backward the
-  transfers the recipient of a swap gave: rules 16 and 17) or a history did (all others). Its
-  **route** is its hop count, path, transaction, other side and time; a lead that takes one's
-  route takes all five (except an ended key's lead, whose time is set apart: rule 9).
-  It never carries more than its transfer: when made, its amount is cut to the transfer's
-  amount and its `certain` part to its amount (this changes nothing unless the same funds
-  reached it twice, below).
-- Two sightings are the **same transfer** when their transaction, block, index and other side
-  agree (the transaction's position in the block is not compared), or when one was numbered by
-  the lookup and the other by a history and their transaction, block, other side and transfer
-  amount agree (§4, "Same transfer, two sources").
-- Two transfers are in the **same asset** when their token contracts agree (none for the native
-  coin); symbol and decimals are not compared.
-- The transaction **lookup** of a transaction lists its transfers in a fixed order, the order the
-  rules below take them in ("lookup order"; on Ethereum: ether first, the transaction's own value
-  then internal transfers, then token transfers and WETH moves by log index). A transfer's
-  position from the lookup is its block, the transaction's position in its block as the lookup
-  gives it, and its index plus 1.
-- **Key order:** a key's traced inflows are kept in the order they first reached it.
-  **Target order:** a key's traced outflows are kept ordered by block, then the position of the
-  transaction in the block, then place, then transaction hash (as text), then the recipient's
-  address (as text), each under the position it was first reached with: a seed transfer's and a
-  swap's given transfer's (rule 17) come from the transaction lookup (on Ethereum, with the
-  transaction's real position in its block), any other from the recipient's history (on Ethereum token and WETH histories, transaction
-  position 0). So in the seed's block, on Ethereum tokens, outflows reached from histories come
-  before the seed transfers unless the seed transaction is the first in its block.
-- **Reaching a key again.** Forward, a traced inflow that reaches a key joins the first one the
-  key already has (key order) that is the same transfer by transaction, block, index and other
-  side; failing that, the first that is the same transfer by the lookup-and-history test. Joined,
-  their amounts add up to at most the transfer's amount, their `certain` parts to at most the
-  joined amount, and their seed equivalents in full; it takes the new route (hop and path) only
-  if that has strictly fewer hops (on equal hops the first stays); it takes the new mixing point
-  only if it had none; it keeps its first position, other side, time, transfer amount and
-  numbering. Backward the same holds for traced outflows (first in target order). The amount
-  is cut when the seed transaction pays the same funds to the seed address twice (1 pays 2, 2
-  pays 3 and 3 pays 2 back, all in the seed transaction): the seed counts them twice, and the
-  transfer reached again keeps its own amount with both routes' seed equivalent.
-- **Route order.** A traced inflow's path lists the transactions its funds went through, in
-  order, so they reached the address after all of them. In a forward replay (rule 5) the traced
-  part of an inflow is therefore placed right after the last of the address's own movements
-  (in history order) that belongs to a transaction on its path other than the one it arrived by,
-  when that movement comes later than the inflow's own place; the rest of its transfer, if any,
-  stays where it was, and inflows moved after the same movement keep their order. Backward
-  (rule 10), for each traced outflow, the address's incoming transfers that come before it and
-  belong to a transaction on its path other than its own are moved right after it, keeping
-  their order, for that outflow's replay only. On Ethereum, whose histories are in exact chain
-  order, this never moves anything. On Tron, where a block's incoming transfers come first, it
-  stops traced funds from paying for a transaction they already went through.
-
-**1. The seed.** The seed transaction must be confirmed (in a block; as of a block, at or below
-that block) and must have succeeded. A transaction in no block is refused also without an as-of
-block: it has moved nothing yet and can still be replaced or dropped, and its transfers have no
-position and no block time to trace from (the data sources report such a transaction as not
-succeeded, with nothing moved). The **seed transfers** are the transaction lookup's transfers
-of the asset to the seed address whose sender is another address, in the order the lookup
-lists them; with none the trace is refused. The **traced amount** is their sum, or, continuing an
-earlier trace, the share to follow (more than 0 and at most the sum). The **minimum branch** is
-the one given (at most the traced amount, raised to 1 if 0), else the traced amount ÷ 1,000
-rounded down, at least 1 base unit. Each seed transfer's share is the traced amount apportioned
-over the transfers' amounts (§5.1; with the whole sum traced, each share is its transfer's
-amount). A transfer whose share is 0 is left out. Each other one is traced on its own: forward
-a traced inflow of the seed address (other side: its sender), backward a traced outflow of its
-sender (other side: the seed address), with the lookup's position, time = the seed block's
-time, amount = seed equivalent = its share, `certain` = its share (0 when continuing funds
-already mixed, whose mixing point it then carries), hop 0, path [the seed transaction], its
-transfer's amount, numbered by the lookup. The report's seed sender is the first
-seed transfer's sender; its transfer amount is the sum.
-
-**1a. Several starts** (ADR-0095). A trace can start from what several transactions paid, each to
-an address of its own or to the same one, in one asset: the first start and up to 199 more, each
-a transaction and a recipient; a transaction and recipient named twice are refused. The starts'
-transactions are read in the order given (a transaction named by two starts once), each held to
-rule 1; each start's seed transfers are the lookup's transfers of the asset to its recipient
-from another address, in lookup order, and a start with none is refused. Each start has its own
-**traced part**: the sum of its seed transfers (refused if it cannot be added up), or,
-continuing an earlier trace, its share to follow (more than 0 and at most that sum), and with
-it the mixing point it carries, if any. The first start's share and mixing point are the
-settings' (`seed_share`, `mixed_in`, as in rule 1); each other start names its own. A start's
-traced part is apportioned over its own seed transfers (§5.1), and each transfer with a share
-above 0 is traced on its own as in rule 1, with its own transaction's block time, `certain` =
-its share (0 when its start carries a mixing point, which it then carries too). The seed
-transfers of the trace are those of all starts, in the order of the starts; the traced amount
-is the sum of the starts' traced parts (refused if it cannot be added up), and the default
-minimum branch is taken from it. Forward, every start's recipient is a **seed address** (exempt
-wherever the rules exempt the seed address); backward, as from one start, no address is. The
-keys' asset is the first seed transfer's. The report's `seed` is "*N* starts: " then each start
-as "*transaction* → *recipient*", joined by "; ", then " (*symbol*)"; its seed transaction,
-sender, recipient and time are the first start's, its transfer amount the sum of all starts'
-seed transfers, and `starts` lists every start in order (transaction, the sender of its first
-seed transfer, recipient, block time, the sum of its seed transfers, its traced part). A trace
-from one start has no `starts`.
-
-A traced part that reaches a transfer that is itself a seed transfer (forward a traced inflow,
-backward a traced outflow, that is the same transfer as a seed transfer's by either test of
-"Reaching a key again") is, in a trace from several starts, **counted once**. The seed transfer
-has **room**: its transfer's amount less the amount it already carries (0 when its start traces
-it whole, which is every start that is not a continuation). Of the part, an amount up to the
-room joins the seed transfer as a transfer reached again does ("Reaching a key again"); what is
-beyond the room is funds the start already traces from where it starts, so it ends here and is
-never followed twice. When the part's amount is at most the room, all of it joins. When the
-room is 0, or the part has no amount (whatever the room), all of it ends here. Otherwise the part is split: the
-joining piece has amount = the room, and seed equivalent and `certain` part = the part's ×
-room ÷ the part's amount, rounded down; the piece that ends here has the rest of each. The
-piece that ends here adds nothing to the key's pending amount and goes into a lead of kind
-`unexplored` with stop `at_start`, titled "Not followed twice: this is a start of the trace,
-followed from there", at the key's address and in its asset, one per seed transfer: the first
-piece gives its amount, seed equivalent, `certain` part, route (hops, path, transaction, other
-side), time and mixing point; a later piece adds its amount (the sum at most the transfer's
-amount), its seed equivalent in full and its `certain` part (at most the amount), moves the
-time to the earlier of the two, takes the new route only with strictly fewer hops, and its
-mixing point as a lead that takes more funds does (rule 9). Its claim is a not-followed lead's
-(§6). The flow that paid the part is recorded as any other, whole. So the accounting of rule 12
-holds unchanged, and the sum of the `at_start` leads is exactly what the starts count twice. In
-a trace from one start nothing changes: a transfer reached again joins as above.
-
-**2. Reading a history.** An address's history of the asset lists every transfer in or out of
-it and, for the native coin, every fee it paid. It is read oldest first, page by page. Left out:
-movements after the as-of block, transfers from the address to itself, transfers that do not
-touch it, and fees of 0. A page that holds a movement after the as-of block is the last one
-read; a page cursor given twice is a data error. When, after a page, the movements kept so far
-are more than the history limit, the address is **busy** and nothing more is read (so an
-address is busy exactly when it has more movements up to the as-of block than the limit). Each
-history read, busy or failing ones included, counts toward `max-addresses` and the report's
-histories. Order:
-- **Ethereum:** by block, then the transaction's position in the block, then place, then
-  transaction hash. Native histories give each transaction's position; token and WETH histories
-  give position 0 and number transfers by the block-wide log index, so this is exact chain
-  order. (Synthetic test data that gives position 0 with indexes counted per transaction
-  interleaves the transactions of one block by index, then hash: the rule is applied as stated.)
-- **Tron:** by block; within a block incoming transfers first, then fees, then outgoing
-  transfers; within each kind by transaction hash, then place.
-- A native history's pages can also list unlisted ether (rule 27); it is not a movement and does
-  not count toward the history limit.
-- Movements equal in all of this keep the order the source listed them in (pages in order;
-  within a page transfers before fees).
-
-**3. Order of work and budget.** Each key has a **pending** amount. Every time traced funds
-reach it (a traced inflow forward, a traced outflow backward, the seed transfers and a swap's
-transfers included, each on its own), their seed equivalent, at least 1, is added. Keys are
-kept in the order they were first reached. The next key worked on is the one with the most
-pending; of equal ones, the one first reached latest. Its pending is set to 0 and one **work step** is taken (rule 4 forward, rule 10
-backward). The trace ends when nothing is pending. Budgets: at most `max-addresses` × 8 work
-steps; a key taken after the last of them ends "Not followed: budget used up" (rule 9) without
-a step (one that had already ended keeps its lead, recomputed). A key whose history would be
-read after `max-addresses` histories were read ends the same way. Either sets
-`budget_exhausted`. Every key reads its own history: a swap into another asset reads the
-address's history of that asset, which counts toward `max-addresses` and the report's histories
-like any other.
-
-**4. A work step forward**, in this order:
-1. A key that has ended: its lead is recomputed (rule 9) and the step ends.
-2. At the key's first step only: the zero address (Ethereum `0x000…000`, Tron's
-   `T9yD14Nj9j7xAB4dbGeiX9h8unkKHxuWwb`) ends as "Destroyed: *symbol* sent to the zero address
-   (burned)". It is checked before anything else, also at the hop limit and for the seed
-   address.
-2a. At the key's first step only, also when its traced inflows are all at the hop limit: its
-   label (rule 20, with labels on), then the address checks of rule 14 (the seed address is
-   exempt from the busy test, and from ending at its label unless it is a contract). A key they
-   end does not go on.
-3. If every traced inflow of the key has reached the hop limit (hop ≥ `max-hops`), its hop-limit
-   lead is updated (rule 6) and the step ends: no history is read.
-4. Its history is read (once; later steps use it again). A data error ends the key "Not
-   followed: data error (…)". A busy seed address, or a busy address followed through by its
-   label (rule 20), ends "Not followed: data error (the address has more than N movements of
-   *symbol*; raise the history limit)": it is followed whatever its activity, but cannot be
-   replayed. Any other busy address ends "Likely service (busy wallet)" (rule 9).
-4a. If the key's address is not the seed address: the deposit check (rule 15), at every step that
-   reaches this point (its outcome is the same at each). A deposit address ends there.
-4b. A native-coin key whose history lists unlisted ether: it is placed (rules 27 and 28) at every
-   step that reaches this point; a placement that fails ends the key (rule 28).
-5. The history is replayed (rules 5, 7, 8) and the hop-limit lead updated (rule 6).
-
-**5. Matching traced inflows to the history (forward).** Traced inflows at the hop limit are
-left out of the replay: their transfers count as other funds there. The others, in key order,
-are each matched to the first incoming transfer of the history (in history order), not matched
-yet, with the same transaction, block, index and sender; then each one still unmatched, again in
-key order, to the first incoming transfer (in history order) of the same transaction from the
-same sender, of at least the traced inflow's amount, that no other traced inflow matched. The
-replay then takes the history in order: an incoming transfer is its traced inflow, if one
-matched it, for at most the transfer's amount, followed by the rest of the transfer, if any, as
-other funds; an outgoing transfer or a fee is an outflow. A traced inflow that matched nothing
-(its source should list it) is added for its whole amount at its own position, sorted in as an
-incoming transfer of its own transaction after the movements that order the same. Last, route
-order (Terms) moves the traced part of an inflow right after the last movement of an earlier
-transaction of its route, where that is later. Each piece of other unlisted ether that the step's
-placement gave (rule 28) is an incoming transfer of other funds after every movement of its last
-block (rule 29); and at a key whose history lists unlisted ether, a traced inflow missing from
-the history (rule 27) is a whole transfer that arrived unlisted, so the rest of that transfer
-beyond the traced amount is an incoming transfer of other funds at the inflow's own position,
-right after it (it is not moved by route order). The inflow's whole seed equivalent is shared
-over where it went (rule 7), also when it is more than its amount.
-
-**6. Hop limit (forward).** Traced inflows that reached a key `max-hops` transfers after the seed
-are not followed. A key keeps one lead "Not followed: hop limit reached" holding exactly its
-traced inflows at the limit (the sums of their amounts, seed equivalents and `certain` parts),
-updated at every work step at the key that does not end it; it can drop to nothing when a
-shorter route reached one of them (a lead of nothing is dropped at the end). It is made at the
-first work step at the key that finds any (rule 4 step 3 or 5), after that step's funds-at-rest
-lead. When it is made and at every update, its route (hop count, path, transaction, other side
-and time) is that of the one with the fewest hops among the inflows it holds then (of equal ones
-the first in key order), so that it never names a transfer whose funds were followed: when that
-inflow leaves the hop limit, the lead takes the route of one it still holds, and a lead that
-holds none keeps the route it had. Its mixing point is the first one's among them that has one;
-it keeps the first mixing point it gets, also when the inflow that gave it leaves the lead (the
-amount stays an allocation; later ones: §6).
-
-**7. Following payments.** Each work step replays the whole history afresh with all the traced
-inflows below the hop limit (§5.1). Each traced inflow's seed equivalent is apportioned (§5.1)
-over its parts: the outflows it has a part in, in replay order, then what it still holds at the
-end (possibly 0). Then for each outflow carrying traced funds, in replay order (an outflow
-carrying none this time is passed over, whatever an earlier step sent on it):
-- Its traced amount *A* is the sum of its parts; its seed equivalent *E* is the sum of those
-  traced inflows' equivalent parts at it. An outflow is known across steps by its position,
-  transaction and recipient (none for a fee); what earlier steps sent on it is *SA* (amount),
-  *SE* (equivalent) and *SC* (certain), 0 at first.
-- The **increase** is *dA* = *A* − *SA* and *dE* = *E* − *SE*, each at least 0; if both are 0,
-  nothing more happens. Its sure part is the lower of *A* and the outflow's bound (§5.1), and
-  *dC* = (sure − *SC*, at least 0), at most *dA*. Then *SA* becomes the larger of *SA* and *A*,
-  *SE* the larger of *SE* and *E*, and *SC* grows by *dC*.
-- The traced inflow with the largest part in it (of equal ones the latest in key order) gives
-  it its hop, plus 1, and its path, plus this transaction unless that is already last. Its
-  **mixing point**: §6.
-- A **fee**: *dE* is added to fees, whatever its size. Nothing else.
-- An **outgoing transfer** whose *dE* is below the minimum branch is a small branch (its
-  transaction, this address, the recipient, the key's asset, *dA*, *dE*, hop, mixing point),
-  and *dE* is added
-  to below-threshold. Each step's increase is judged on its own: there is no adding of small
-  amounts to an endpoint. Otherwise, if it is a swap (rule 16; this reads the recipient's
-  facts, rule 13), it is followed as one. Else it is a flow (role payment: the transfer's
-  transaction, time and amount, the key's asset, *dA*, *dE*, *dC*; no note, no swap) and a
-  traced inflow of the
-  recipient's key with *dA*, *dE*, *dC*, that route and mixing point, at the position this
-  history gives the transfer, other side this address, numbered by a history.
-
-After the outflows, the key's part of `over_allocated` is set (it replaces the key's earlier
-part; `over_allocated` is the sum of all keys' parts): over every outflow anything was ever sent
-on, *SE* less the *E* it carries in this replay (0 if it carries no traced funds now), each at
-least 0. A later replay can move traced funds away from a payment already followed (rounding,
-or traced funds that now arrive elsewhere in the replay); what was sent on stays sent, and this
-part says by how much it exceeds what the payments now carry.
-
-**8. Funds at rest.** What the replay leaves held of the traced inflows is, at each key, one
-lead "Funds at rest (still held as of block N)" ("Funds at rest (still held)" without an as-of
-block): amount = what the traced inflows still hold, seed equivalent = their equivalent parts
-at the end, `certain` = the end's bound (§5.1), at most the amount. It is made at the first
-step that leaves something held (an amount or an equivalent above 0); its route is that of the
-held traced inflow with the fewest hops (of equal ones the first in key order), or, if none is
-held, of the first traced inflow below the hop limit (key order). Later steps update only its
-amount, equivalent and `certain` (possibly to nothing: then it is dropped at the end), and its
-mixing point (§6). Its route is kept even when a later step leaves nothing held of the inflow it
-came from, because that inflow's traced funds did reach the address and stay in what every
-replay there pools (an inflow below the hop limit never leaves it), and which inflow's funds are
-the ones still held is only the rule's choice, never a fact (the lower bound, §5.1, pools them
-too), whereas a hop-limit lead holds exactly the transfers that were not followed (rule 6). Its
-kind is `at_rest`; it is a fact unless it is an allocation (§6).
-
-**9. Ending a key.** A key ends when it is busy, out of budget, a data error, the zero address,
-at a label that stops (rule 20), when its address's facts end it (rule 14), forward when it is a
-deposit address (rule 15), when its unlisted ether cannot be placed (rules 27 and 28), or
-(backward) when all its traced outflows are at the hop limit. It gets one lead holding every
-traced amount that reached it (forward its traced inflows, those at the hop limit included;
-backward its traced outflows) less what earlier steps sent on from it (forward, every outflow's
-*SA*, fees and small branches included) or traced back (backward, traced outflows passed
-through a swap included, rule 17), and less what is at rest
-there, at least 0; the seed equivalent likewise; `certain` = the sum of the `certain` parts
-less the same amounts, at least 0 and at most the amount. The key's part of `over_allocated`
-(rule 7) becomes what it sent on or traced back plus what is at rest there, in seed equivalent,
-less the seed equivalent of everything that reached it, if above 0. Its route is that of the
-one with the fewest hops (of equal ones the first in key order forward, in target order
-backward), but its time is the earliest of them all; its mixing point is the first one's that
-has one. Its hop-limit lead, if any, is emptied into it. Traced funds that reach it later are
-added on its next step: the lead is recomputed the same way, its hop count, path, transaction
-and other side unchanged, but its time again the earliest of all the traced amounts that
-reached it, the later ones included (a traced amount that reached it later can be from an
-earlier block, and the lead's time is then that block's); mixing point §6.
-Leads (with the report's kind): "Not followed: budget used up", "Not followed: data error (…)",
-"Not followed: hop limit reached" (`unexplored`, stop `budget`, `error`, `hop_limit`; claims
-§6); "Not followed twice: this is a start of the trace, followed from there" (`unexplored`, stop
-`at_start`, rule 1a, never made by ending a key); "Likely service (busy wallet)" (`endpoint`, category unidentified service, an inference,
-Medium, whatever the mixing); "Destroyed: …" (`burned`, a fact); "Newly issued *symbol*"
-(`mined`, a fact); "Brought from Ethereum: …" (`mined`, a fact, rule 26); "Not followed: *text*…"
-for unlisted ether (`unexplored`, stop `unlisted`, claims §6; rules 27 to 29). With labels on, a
-label that stops ends a key at the label (rule 20): `endpoint`, the label's title and category,
-its attribution as claim and confidence whatever the mixing; and a deposit address of a labelled
-wallet takes the label's title, category and confidence (rule 21). With address checks on, the
-leads of rules 14 and 15 also end keys: "Sent to
-a contract …" (`account.contract`), "Likely service (busy wallet)" by activity counts
-(`service.busy_wallet`) and "Likely service: deposit address" (`account.deposit_address`), all
-`endpoint`, category unidentified service, inferences whose confidence is their own whatever the
-mixing (they are never made facts, rule 12). A busy history (rule 2) is judged only where the
-checks did not end the key; its lead is "Likely service (busy wallet)" at Medium with the
-evidence "the address has more than N movements of *symbol* (busy wallet)", whatever the stop
-confidence. The seed address forward is never a busy wallet (rule 4). Where its activity counts
-meet rule 14's busy-wallet thresholds, the app says so beside the trace (`AccountTraceView::busy_start`,
-ADR-0066): an inference under `service.busy_wallet`, no lead, and no change to any amount or end.
-
-**10. Tracing back.** A work step backward:
-0. A swap key (rule 17): the swap test of rule 17 on its traced outflows.
-1. A key that has ended: its lead is recomputed (rule 9).
-2. At its first step only: the zero address ends as "Newly issued *symbol*" (on OP Mainnet and
-   Base, at a native-coin key, "Brought from Ethereum: …", rule 26).
-2a. At its first step only, also when its traced outflows are all at the hop limit: its label
-   (rule 20, with labels on), then the address checks of rule 14 (no address is exempt). A key
-   that ends as "Sent to a contract", or at a label that stops as a DEX or DeFi protocol with
-   facts that say it is a contract that is not a smart-contract wallet (rule 17), becomes a swap
-   key and gets the swap test of rule 17 before its lead is made.
-3. If every traced outflow of the key is at the hop limit, the key ends "Not followed: hop limit
-   reached" (rule 9; traced funds reaching it later join that lead).
-4. Its history is read as forward; no address is exempt, so a busy seed sender is a "Likely
-   service (busy wallet)" (unless its label is followed through, rule 20).
-4b. A native-coin key whose history lists unlisted ether: it is placed (rules 27 and 28); a
-   placement that fails ends the key (rule 28).
-5. The replay (§5.1): every incoming transfer is a source of its own, in history order, and so
-   is each piece of other unlisted ether the placement gave (rule 29); every outgoing transfer
-   and fee is an outflow. Other funds are only credits the history lacks.
-   Then each traced outflow below the hop limit, in target order:
-   - Its **outflow** is the first outgoing transfer of the history (history order) with the
-     same transaction, block, index and recipient, else the first outgoing transfer of the same
-     transaction to the same recipient, whatever its amount; there may be none.
-   - Its increase: *dA* is the lower of its amount and the outflow's amount, less the lower of
-     what earlier steps traced back of its amount and the outflow's amount, at least 0 (with no
-     outflow: its amount less what was traced back, at least 0); *dE* is its seed equivalent
-     less what was traced back of it, at least 0 (in full: a traced outflow reached twice can
-     have more seed equivalent than amount). Both 0: skip. *dC* is the lower of its `certain`
-     and the outflow's amount (with no outflow: its `certain`), less what was traced back as
-     certain, at least 0, at most *dA*. Its whole amount and equivalent are then recorded as
-     traced back, and *dC* is added to what was traced back as certain.
-   - With no outflow: a lead "Credited without a transfer" for *dA* and *dE*, made as the
-     credit part's lead below but with the evidence "the transfer is not in the sender's
-     history" (no shortfall counted). Nothing else.
-   - The outflow's sources: route order (Terms) first; if it moves no incoming transfer, the
-     shared replay is used, else this outflow's own replay with those transfers moved right
-     after it (§5.1, for this outflow only). Weights: what each source put into the outflow
-     under the rule, in source order, then the **credit part**: the outflow's amount less all
-     the sources' parts. *dA* is split (§5.1, Split) and *dE* apportioned (§5.1, Apportion)
-     over these weights, so no part is more than its source put in.
-   - Each source part with an amount or equivalent above 0 gets `certain` = *dC* + least − the
-     outflow's amount, at least 0 and at most its amount, where *least* is the outflow's bound
-     with only that source's inflow counted as sure (§5.1), in the same replay as the weights.
-     Hop + 1; path plus the source's transaction unless it is already last; mixing point: §6.
-     If its equivalent is below the minimum branch it is a small branch (the source's
-     transaction, from its sender to this address, the key's asset), counted in
-     below-threshold; else a flow (role source: the source's transaction and time, its sender
-     to this address, the key's asset, the part, the
-     transfer's amount, its equivalent and `certain`) and a traced outflow of the sender's key,
-     at the position this history gives the transfer, other side this address, numbered by a
-     history.
-   - A credit part above 0 (amount or equivalent) is its own lead "Credited without a
-     transfer" (`mined`) at this address, with the traced outflow's route (hops, path,
-     transaction, other side, time) and mixing point, `certain` 0, an inference (Medium,
-     `account.unexplained_credit`, evidence "credited without a transfer the history shows
-     (rewards, withdrawals or other credits)"), and counts one shortfall: one lead per traced
-     outflow per step.
-At the end, keys in the order they were first reached: each that did not end and has traced
-outflows at the hop limit gets one lead "Not followed: hop limit reached" holding them all
-(sums; the route of the one with the fewest hops, of equal ones the first in target order; the
-first mixing point among them). A key that ended at the hop limit is final: traced outflows
-with fewer hops that reach it later join its lead instead of being traced back (this cannot
-happen with 2 hops and one seed transfer; it can with several seed transfers).
-
-**11. Credits the history lacks.** An outflow larger than what the address held under the
-rule needs a credit the history does not show (staking, rewards, other credits; §5.1 says how
-each rule adds it). Forward, each work step whose replay needed one counts one shortfall,
-whether or not traced funds were involved; the credit is other funds. Backward, rule 10.
-
-**12. The report.** Leads holding no amount and no seed equivalent are dropped; every lead's
-`certain` is cut to its amount; funds at rest and not-followed leads whose claim is an
-allocation and whose `certain` equals their amount (above 0) become facts (§6). Leads are listed
-by seed equivalent, largest first, then by fewer hops, else in the order they were made; flows
-and small branches in the order they were made. The statistics a reference reproduces:
-histories, fees, below-threshold, shortfalls, `over_allocated`, `budget_exhausted`, `swaps`
-(rules 16 and 17), `addresses_checked` (rule 13) and `unlisted_placed` (rule 28) (requests count
-lookups and depend on what was already read); and the labels seen (rule 22). Then, forward, the
-leads at bridges get their exits (rule 23). Accounting: leads + fees + small branches
-= the traced amount + `over_allocated`, exactly, under every rule but Poison (rules 7 and 9;
-backward `over_allocated` is always 0).
-
-**13. Address checks.** With address checks on, the trace reads an address's **facts**: whether
-it holds contract code (on Tron: is a contract account), its verified contract name and where
-that name came from (when the source says), the hash of its code (Ethereum, when read), its
-counts of transactions and of token transfers over its whole history to date (not as of the
-trace's block), and whether each count is only a lower bound. Facts are per address and read at
-most once in a trace: the first read's answer is kept and used at every later check of that
-address, by every key. A read is made only while fewer reads than the **check budget** have been
-made: `max-addresses` × 4, at least 20 (`ACCOUNT_CHECKS_PER_ADDRESS`). Each read adds 1 to the
-report's `addresses_checked`. Once the budget is spent, an address not read yet has no facts and
-is not read later either; with address checks off no address has facts. Every check that needs
-facts passes when there are none: the address is not a contract, not busy by its counts, not a
-service wallet (rule 15), and a payment to it is not a swap. Facts are read at five moments, in
-the order the trace comes to them:
-- (a) at a key's first work step, its address, after the zero-address test (rule 4 step 2, rule
-  10 step 2: the zero address is never read there) and the label (rule 20: not read when the
-  key ends at its label), before anything else of the step;
-- (b) forward, in the deposit check of a key whose address is not the seed address (rule 15
-  step 2): the one address all the key's outgoing transfers went to, when there is one, before
-  the sweep test (not read when its label stops, rule 21);
-- (c) forward, for each outgoing transfer that rule 7 follows (its *dE* at least the minimum
-  branch), its recipient, in replay order, before the swap test (rule 16). These include
-  recipients that never become keys (a swap's contract), the zero address and plain wallets.
-  Fees and small branches read nothing. Not read when the recipient's label stops and is
-  neither a DEX nor a DeFi protocol (rule 21).
-- (d) backward, at a key's first step that ends it at a label that stops as a DEX or DeFi
-  protocol (rule 20), its address, for the swap-key test (rule 17).
-- (e) at a placement of unlisted ether (rule 27), the key's address, for placing only: it uses
-  the facts (a) to (d) read, if they did; else it reads the address once for placing, whether
-  address checks are on or off and whatever the budget, without counting in
-  `addresses_checked`. What (e) reads is kept apart: no check at (a) to (d) ever uses it (with
-  address checks off, nothing it reads ends a key or names a swap), and a later check of the
-  address reads it as if (e) had not.
-Backward only (a), (d) and (e) read. An address already read (at any moment, for any key) is not read again
-and does not count again. A failed read (which a reference never meets, see the first paragraph)
-counts and is kept like any other: at (b) the candidate is then not a service wallet; at (c) the
-payment is not a swap and reaches the recipient's key; at (d) the key is not a swap key; at (e)
-the pieces are not placed (rule 27); at (a), whenever the address is a key's, the key ends as a
-data error (rule 14 step 1).
-
-**14. An address's facts at a key's first step** (rule 4 step 2a, rule 10 step 2a), after its
-label (rule 20, which changes steps 2 and 3 with labels on), in this order:
-1. A failed read ends the key "Not followed: data error (could not check *address*: *error*)"
-   (rule 9; the seed address too). A reference never meets it (see the first paragraph).
-2. A contract that is not a smart-contract wallet ends "Sent to a contract: *name* (not
-   identified)", or "Sent to a contract (not identified)" without a verified name (rule 9): kind
-   `endpoint`, category unidentified service, an inference (`account.contract`, High) with the
-   evidence, in this order: "the address holds contract code: funds sent to it are pooled by
-   the contract"; then, only with a name, "name in its verified source code: *name* (*source*)"
-   when the facts say where the name came from (*source*, as the facts give it), else "verified
-   contract name: *name*" (*name* exactly as the facts give it). This holds for the seed address
-   forward and the seed sender backward too. A **smart-contract wallet** is a contract whose
-   code hash, in lower case, is one of `SAFE_PROXY_CODE_HASHES` (the code of Safe proxies,
-   ADR-0024: `0xf8fffcb9b9c73fbc4ffb6dc52f0001fa998951e0d4177894b1b899f7732b6eaf` v1.0.0,
-   `0xaea7d4252f6245f301e540cfbee27d3a88de543af8e49c5c62405d5499fab7e5` v1.1.1,
-   `0xb89c1b3bdf2cf8827818646bce9a8f6e372885f8c55e5c07acbd307cb133b000` v1.3.0,
-   `0xd7d408ebcd99b2b70be43e20253d6d92a8ea8fab29bd3be7f55b10032331fb4c` v1.4.1), or whose name
-   comes from no
-   stated source (older recordings) and is, with white space around it removed, one of
-   `CONTRACT_WALLET_NAMES` (`GnosisSafeProxy`, `SafeProxy`); a name from a stated source is
-   never enough. A smart-contract wallet goes on to step 3 like a plain address.
-3. Busy by its counts, except the seed address forward (backward no address is exempt) and an
-   address followed through by its label (rule 20): the
-   activity is the larger of the two counts; at least `ACCOUNT_SERVICE_HIGH` (10,000) is High,
-   at least `ACCOUNT_SERVICE_MEDIUM` (1,000) Medium, else nothing. The key ends only if that
-   level is at least the trace's stop confidence (Medium by default; the order is Low, Medium,
-   High, Certain): "Likely service (busy wallet)", kind `endpoint`, category unidentified
-   service, an inference (`service.busy_wallet`) at that level, with the evidence "address has
-   *T* transactions and *K* token transfers (busy wallet)" and "counted over the address's whole
-   history to date, not only up to this transfer", where *T* and *K* are the counts in decimal
-   digits without separators, each preceded by "at least " when it is a lower bound.
-4. Otherwise, or without facts, the step goes on.
-Each such lead is made by rule 9: it holds everything that reached the key, those at the hop
-limit included (a hop-limit lead of the key, if any, is emptied into it), with rule 9's route,
-time and mixing point; its claim and confidence are the ones above whatever the mixing. With
-several keys at one address, each key is checked at its own first step with the same facts, so
-all end alike (except where rule 15 or a busy history is per key).
-
-**15. Deposit addresses (forward).** At each forward work step of a key whose address is not the
-seed address, after its history is read (rule 4 step 4) and before it is replayed:
-1. The history's outgoing transfers (rule 2: up to the as-of block, transfers to itself left out;
-   fees are not transfers) are looked at. With none, the key is not a deposit address and the
-   check ends. With two or more different recipients, step 1b decides instead of steps 2 to 6.
-2. Their one recipient *D* is the candidate collecting wallet. With labels on, its label decides
-   first (rule 21). Else its facts are read (rule 13 b).
-   *D* is a **service wallet** when it has facts, holds no contract code (a smart-contract wallet
-   is not one either) and its activity (rule 14 step 3) is at least `ACCOUNT_SERVICE_MEDIUM`
-   (1,000), whatever the stop confidence.
-3. The sweep test, on the whole history in order (traced or not; fees left out): a balance starts
-   at 0. An incoming transfer adds its amount (if the balance would pass 2¹²⁸ − 1, the key is not
-   a deposit address), and its sender is noted if not noted yet. An outgoing transfer of *P*:
-   what is left is the balance less *P*, at least 0; if what is left × 1,000 is more than *P* ×
-   `SWEEP_LEFTOVER_PER_MILLE` (10) (products exact), the key is not a deposit address; else the
-   balance becomes what is left and it is one **sweep**. The **outside senders** are the noted
-   senders other than *D*. The key is a deposit address when there is at least one sweep, at
-   least one outside sender, and *D* is a service wallet.
-4. Confidence: High with at least `DEPOSIT_HIGH_SWEEPS` (3) sweeps and at least
-   `DEPOSIT_HIGH_SENDERS` (2) outside senders, else Medium. Evidence, in this order: "every
-   payment from this address (*s*) forwarded its whole balance to *D*", "it received from *n*
-   other address(es)", "*D* is a busy or labelled service wallet" (*s* the sweeps, *n* the
-   outside senders, in decimal digits; *D* as the report writes addresses).
-5. **Gas funding**, for a token key only (never the native coin): the first page of the address's
-   native-coin history is read (the page a native history read starts with, as the source pages
-   it; only that page). Of its transfers into the address from another address, of more than 0,
-   in a block at or before the as-of block, the one with the lowest position (block, then the
-   transaction's position in it, then index; of equal ones the first the page lists) names the
-   **funder**. If the funder is *D*, the evidence "its first *native* (for fees) came from *D*
-   too" is added and the confidence becomes High; if another address *F*, "its first *native*
-   (for fees) came from *F*" is added and the confidence stays (*native* is ETH on Ethereum, TRX
-   on Tron). With no such transfer nothing is added. This page is not a history read: it counts
-   neither toward `max-addresses` nor in the report's histories, and it is read again at every
-   step that reaches this point (requests only).
-6. The key ends "Likely service: deposit address" (rule 9): kind `endpoint`, category
-   unidentified service, an inference (`account.deposit_address`) at that confidence with that
-   evidence (with labels on, when *D*'s label stops: rule 21's title, category, confidence and
-   evidence).
-1b. **Several recipients** (ADR-0053). Their list *R* is in order of first payment.
-   1. Every recipient is looked at, however many there are.
-   2. Each recipient's label (rule 21; with labels off none stops): one that stops in a category
-      that does not collect deposits ends the check (not a deposit address); one that stops in a
-      category that does is a **labelled collector**; any other is **unlabelled**. With no
-      labelled collector, with the first one's entity empty (white space around it removed), with
-      any labelled collector whose entity (so trimmed) differs from the first one's, or with more
-      than `DEPOSIT_MAX_UNLABELLED_COLLECTORS` (1) unlabelled, the key is not a deposit address.
-   3. The sweep test (step 3) with every recipient in *R* as a collector: an outgoing transfer
-      to any of them can be a sweep; the outside senders are the noted senders in none of *R*.
-      Without a sweep or an outside sender, the key is not a deposit address.
-   4. For a token key, the funder is read as in step 5 (the same page, the same choice). The
-      funder is **the service's** when it is one of the labelled collectors, or its own label
-      stops in a category that collects deposits with the same entity (trimmed) as the first
-      labelled collector's.
-   5. With an unlabelled recipient *U*: each outgoing transfer's position (block, then the
-      transaction's position, then index) is compared. The key is not a deposit address unless
-      the lowest position of a transfer to *U* is above the highest of a transfer to the labelled
-      collectors (*U* paid **after**), or the highest to *U* below the lowest to them (**before**);
-      nor unless the funder is the service's (a native key has no funder: never); nor unless *U*
-      is a service wallet (step 2; its facts are read last, only when everything else holds).
-   6. Confidence: High with at least `DEPOSIT_HIGH_SWEEPS` sweeps and `DEPOSIT_HIGH_SENDERS`
-      outside senders, else Medium; High when the funder is one of the labelled collectors; then
-      the lowest of it and every labelled collector's label confidence; with *U*, at most Medium.
-      Evidence, in this order: "every payment from this address (*s*) forwarded its whole balance
-      to one of *k* wallets: *R*" (*k* the recipients, *R* as the report writes addresses, joined
-      by ", "); "it received from *n* other address(es)"; for a funder that is a labelled
-      collector *F*, "its first *native* (for fees) came from *F* too", for another funder step
-      5's sentence with its label (below); for each labelled collector in *R*'s order,
-      "*address*: " and its label evidence (rule 21); with *U*, "*U* has no label: a busy service
-      wallet, paid only after (before) every payment to *E*'s labelled wallets, by an address
-      whose fees *E* paid; likely *E*'s newer (earlier) collecting wallet" (*E* the entity).
-   7. The key ends with the first labelled collector's label: title "Likely *label title*:
-      deposit address", its category, an inference (`account.deposit_address`) at that
-      confidence with that evidence; every labelled collector's label is seen (rule 21).
-5b. **The fee payer's label** (ADR-0053). In step 5, when the funder *F* is not *D* and *D* has
-   no stopping label, *F*'s label is looked up (rule 21; with labels off none stops); in step 1b.4
-   it always is. When it stops, step 5's sentence reads "its first *native* (for fees) came from
-   *F*, labelled *label title*". In step 5, when that label's category also collects deposits,
-   the evidence then adds "possibly a deposit address of *label title*: not named, since a
-   customer's own withdrawal from *entity* pays a new wallet's first fee the same way" (*entity*
-   trimmed; "that service" when empty). The title, category and confidence do not change, and
-   *F*'s label is not seen.
-The history and the facts read do not change during a trace, so the outcome is the same at every
-step: it decides at the first step that reaches it. Keys of the seed address are never checked.
-
-**16. Swaps forward.** An outgoing transfer from the key's address *A* to *C*, followed by rule 7
-(*dE* at least the minimum branch), is a **swap** when *C*'s label does not stop, or stops as a
-DEX or DeFi protocol (labels on, rule 21; else *C*'s facts are not read and it is not a swap),
-*C*'s facts (rule 13 c) say it is a contract that is not a smart-contract wallet, and the lookup
-of the transfer's transaction lists at least one transfer to *A* (from any sender, not only *C*)
-of more than 0 in an asset other than the key's (Terms, "same asset"). Those are the **received** transfers, in lookup order. A
-small branch is never tested (it stays a small branch to *C*). Otherwise rule 7's plain flow and
-traced inflow of *C*'s key follow (a payment to a contract that paid nothing back reaches *C*'s
-key, which then ends by rule 14). A swap, with this transfer's increase *dA*, *dE*, *dC* (rule
-7), hop *h* (the hop of the traced inflow with the largest part in it, as rule 7 chooses it,
-plus 1) and path *p* (that inflow's path, plus this transaction unless it is already last):
-1. **Sent** is the sum of the lookup's transfers from *A* in the key's asset in this transaction
-   (to anyone; the sum stops at 2¹²⁸ − 1, §5.1), or the transfer's own amount (as its history
-   gives it) if that is larger.
-2. It is counted in the report's `swaps` once per transaction, address *A* and contract *C*, however
-   many replays or outflows pass through it.
-3. **Via** is, with labels off, *C*'s verified contract name, else "contract *C*". The swap marker
-   (`swap` on flows) is *C* with the verified name (none without one). With labels on, *C*'s label
-   title comes first in both (rule 21).
-4. Its **mixing point** *m* is the payment's own (§6, "A payment") or, if that is none, this
-   transaction.
-5. A flow (role payment): this transaction, hop *h*, the transfer's time (from the history), from
-   *A* to *C*, the key's asset, amount *dA*, transfer amount the transfer's, seed equivalent *dE*,
-   `certain` *dC*, note "swapped via *via*", mixing point *m*, the swap marker. No traced inflow
-   of *C*'s key is made: the contract is not reached.
-6. *dE* is apportioned (§5.1) over the received transfers with equal weights: each gets *dE* ÷ *n*
-   rounded down, and the remainder goes to the first. The transfers' amounts and values do not
-   weigh.
-7. For each received transfer *r*, in lookup order: its **amount** is *r*'s amount × *dA* ÷ sent,
-   rounded down. A flow (role swap): this transaction, hop *h*, the same time as the payment flow,
-   from *r*'s sender to *A*, *r*'s asset, that amount, transfer amount *r*'s, seed equivalent its
-   share, `certain` 0, note "*S* funds swapped for *R* via *via*: the traced share of what was
-   sent, applied to what came back" (*S* the symbol of the key's asset, *R* of *r*'s), mixing
-   point *m*, the swap marker. Then a traced inflow of *A*'s key in *r*'s asset (a key not yet
-   reached takes *r*'s asset and is placed last in the order of keys, rule 3): position from the lookup, other side *r*'s sender, time
-   *r*'s, that amount, its share, `certain` 0, hop *h*, path *p*, mixing point *m*, transfer amount
-   *r*'s, numbered by the lookup. It joins a traced inflow the key already has as in "Reaching a
-   key again" (Terms) and adds its share, at least 1, to the key's pending amount (rule 3).
-The payment flow comes first, then for each received transfer its flow and its traced inflow. The
-new key is worked on like any other: rule 14 at its first step (its address is *A*, already
-read, so nothing is read and it ends only if *A*'s other keys would), its own history, rule 15
-unless *A* is the seed address, and the replay, where rule 5 matches its traced inflow (by the
-first pass where the history numbers the transfer as the lookup does, as Ethereum token and WETH
-histories do; else by the second). A later replay that raises the same outflow's increase makes
-it a swap again with the new increase: new flows and shares, whose traced inflows join those made
-before (their amounts add up to at most each received transfer, their seed equivalents in full);
-`swaps` does not grow.
-
-**17. Swaps backward.** A key that rule 14 ends as "Sent to a contract" (a contract that is not a
-smart-contract wallet) is a **swap key**; with labels on, so is a key that rule 20 ends at a
-label that stops as a DEX or DeFi protocol when its facts (rule 13 d, or read before) say it is a
-contract that is not a smart-contract wallet. A key ended at any other label that stops never
-is. Its swap test is made at its first step before its lead is made (rule 10 step 2a), and
-again at every later step of the key, before its lead is recomputed (rule 10 step 0). A busy wallet, a data error or the zero address is never a swap key,
-nor is an address without facts (checks off, or the check budget spent before its first step):
-it is followed as a plain address (its history traced back) and never becomes a swap key later.
-A swap key's later tests use the facts read at its first step: the budget never changes them.
-The test takes the key's traced outflows in target order; for each:
-1. It is passed over if its amount and its seed equivalent are both at most what was already
-   traced back of it (by an earlier test).
-2. Its recipient *R* is its other side. The **given** transfers are the lookup's transfers of its
-   transaction from *R* (to anyone, not only to this contract) of more than 0 in an asset other
-   than the key's, in lookup order. With none, it is not a swap: it stays in the key's lead.
-3. A swap is counted in `swaps` once per transaction, *R* and this key's address. The traced
-   outflow's whole amount and seed equivalent are recorded as traced back (what was traced back
-   as certain does not change). Its increase is *a* = its amount less what was traced back of its
-   amount before, at least 0, and *e* likewise for its seed equivalent. **Received** is the sum of
-   the lookup's transfers to *R* in the key's asset in this transaction (from anyone; the sum
-   stops at 2¹²⁸ − 1, §5.1), or *a* if that is larger. *e* is apportioned over the given transfers with equal weights (the remainder
-   to the first).
-4. For each given transfer *g*, in lookup order: its amount is *g*'s amount × *a* ÷ received,
-   rounded down (0 when received is 0, which happens only when *a* is 0). A flow (role swap): this
-   transaction, hop the traced outflow's (not plus 1), *g*'s time, from *R* to *g*'s recipient,
-   *g*'s asset, that amount, transfer amount *g*'s, seed equivalent its share, `certain` 0, note
-   "*S* came out of a swap: traced back through the *G* given for it" (*S* the symbol of the
-   key's asset, *G* of *g*'s), mixing point the traced outflow's or, if it has none, this
-   transaction, swap marker *g*'s recipient (named by its label's title when it has a label,
-   rule 19, with labels on; else from its facts if a check read them before, at (a) to (d),
-   never (e); else unnamed). Then a traced outflow of *R*'s key in *g*'s asset (a key not yet reached takes
-   *g*'s asset and is placed last in the order of keys, rule 3):
-   position from the lookup, other side *g*'s recipient, time *g*'s, that amount, its share,
-   `certain` 0, the traced outflow's hop and path unchanged, that mixing point, transfer amount
-   *g*'s, numbered by the lookup; it joins as in "Reaching a key again" and adds its share, at
-   least 1, to *R*'s key's pending amount.
-No minimum-branch test and no hop-limit test is made here: a share below the minimum branch is
-still a flow and a traced outflow (rule 10 may make it a small branch one step back, at *R*), and
-a traced outflow at the hop limit passes through and ends at *R*'s key, whose traced outflows are
-then at the hop limit. The key's lead (rule 9) holds what reached it less what was traced back,
-so swapped traced outflows leave it; its route, time and mixing point are still taken from all
-of them. If every traced outflow was a swap, it holds nothing and is dropped (rule 12).
-
-**18. Wrapping and unwrapping ether (Ethereum).** No rule of its own: wraps and unwraps are swaps
-at the WETH contract under rules 16 and 17, because of how the data shows them. In the lookup,
-WETH's `Deposit(dst, wad)` is a WETH transfer of *wad* from the WETH contract to *dst* and
-`Withdrawal(src, wad)` a WETH transfer of *wad* from *src* to the contract, numbered by log index
-like token transfers (asset WETH, 18 decimals), and the ether is listed as ether transfers (the
-value sent to the contract, the ether it pays back as an internal transfer). In an address's WETH
-history the same moves are WETH transfers from and to the contract, never a mint or a burn; its
-ether history lists the ether it sent to the contract and the ether the contract paid back. So
-forward, ether paid to the WETH contract in a transaction that pays the address WETH is a swap
-into its WETH key, and WETH paid to the contract in a transaction that pays it ether back is a
-swap into its ether key; backward, ether or WETH that the WETH contract paid is traced back
-through the WETH or ether its recipient gave. A wrap or unwrap made by a router credits or debits
-the router, not its caller. Tron has no such events: a payment there is a swap only as rule 16
-reads the lookup.
-
-**19. Labels (data).** With labels on, the trace looks addresses up in a label index. A lookup
-returns at most one label: the address, an **entity** (a name; may be empty), a **category**, a
-**note** (or none) and a claim, which is an attribution: a **source** (the id of the pack it came
-from), a confidence, an **as of** date (the pack's, or none) and a **url** (where it can be
-checked). These rules take the answers as data: the recording keeps every address the trace
-looked up and its answer, a label or none (`labels`, keyed by address), and a reference reads
-them from there, never from the packs. An address looked up that the recording has no answer for
-is a missing read. A recording made before labels were kept has no `labels`: the reference
-refuses it with labels on (the app's replay then asks the label index it is given). How the
-app's index answers, below, says where the recorded answers came from.
-- The built-in index is every pack in `data/labels/*.toml`, loaded in file-name order (byte
-  order). A pack has a `[pack]` table (`id`, `source`, `category`, `confidence`, optional `as_of`)
-  and `[[group]]` tables (`entity`, optional `category`, `confidence`, `source` and `note`, and
-  address lists per chain: `bitcoin`, `ethereum`, `tron`, `arbitrum`, `optimism`, `base`). Each
-  address of a group is one label of that chain only (an Ethereum-form address is kept in lower
-  case; the same hex address on Ethereum and on a rollup is two addresses): entity, the group's
-  category, confidence and source where it states them, else the pack's; note the group's; url
-  that source; as of the pack's. A label equal in every field to one the address already has from
-  the same pack is not added again. A pack whose id was already loaded replaces it: the old
-  pack's labels are removed and the new ones added after all others. The app loads the user's
-  own packs (pack id `user`) and an updated OFAC list (pack id `ofac-sdn`, replacing the built-in
-  snapshot) after the built-in packs; a recording made with them needs them too.
-- Of an address's labels the lookup returns the first by: higher confidence (Certain, High,
-  Medium, Low); then category sanctioned before any other; then pack `user` before any other;
-  then the order they were added.
-- Category names, as titles show them: exchange, token issuer, mixer, bridge, DEX, DeFi protocol,
-  swap service, payment processor, wallet service, mining pool, gambling, darknet market, scam,
-  ransomware, hack / theft, terrorist financing, sanctioned, individual, named in a forfeiture
-  case, unidentified service (in pack files `exchange`, `token_issuer`, … `forfeiture`,
-  `unknown_service`, snake case).
-- A category is an **endpoint** unless it is individual, named in a forfeiture case, ransomware,
-  hack / theft, scam or terrorist financing. A label is a **sanctioned person's** when its category is sanctioned and
-  its note, split at `;`, has a part that is `Individual` once white space around it is removed.
-  A label **stops** when its category is an endpoint, it is not a sanctioned person's, and its
-  confidence is at least the trace's stop confidence. It is **followed through** when its
-  category is not an endpoint or it is a sanctioned person's, and its confidence is at least the
-  stop confidence. A label below the stop confidence does neither.
-- A label's **title** is "*entity* (*category*)", or "*category*" when the entity is empty. Its
-  **evidence** is "labelled *entity* by *source*" ("labelled by *source*" when the entity is
-  empty), then " (as of *as of*)" when it has a date, then ": *url*" when it has a url.
-
-**20. Labels at a key's first step** (rule 4 step 2a, rule 10 step 2a), after the zero-address
-test and before the facts of rule 14. Forward the seed address is **exempt**; backward no
-address is.
-1. The key's address is looked up (rule 19).
-2. A label that stops, at an address that is not exempt: the label is added to the labels seen
-   (rule 22) and the key ends at it (rule 9): kind `endpoint`, title the label's title, category
-   the label's, claim the label's attribution and confidence the label's, whatever the mixing.
-   No facts are read (rule 13 a). Backward, rule 17's swap-key test follows (a key ended at a
-   label that stops as a DEX or DeFi protocol can be a swap key).
-3. Otherwise a label that stops (at the exempt seed address) is kept as the **start label**; the
-   address is **followed through** when its label is; any label found is added to the labels
-   seen; and rule 14 follows, changed in two places: at its step 2 a contract that is not a
-   smart-contract wallet ends at the start label, made as in step 2 of this rule, where there is
-   one (a trace started at a bridge contract ends at the bridge, rule 23), else as "Sent to a
-   contract"; its step 3 (busy by counts) is skipped also at an address followed through.
-   Without facts (address checks off, or the check budget spent) the start label is never used:
-   the seed address is then followed like a plain address whatever its label (kept as it is: a
-   trace started at a labelled bridge or other stopping contract with checks off follows the
-   contract, and usually ends at the history limit, rule 4 step 4).
-An address followed through is followed whatever its activity: a busy history (rule 4 step 4,
-rule 10 step 4) ends its key "Not followed: data error (the address has more than N movements of
-*symbol*; raise the history limit)" as at the seed address forward, never as a busy wallet. Its
-deposit check (rule 15) is made as at any address other than the seed address.
-
-**21. Labels elsewhere in the trace.**
-- **Deposit check** (rule 15 step 2): the candidate *D* is looked up. If its label stops and its
-  category is not one that collects deposits (exchange, token issuer, swap service, payment
-  processor, wallet service, gambling, darknet market, sanctioned, unidentified service), the key
-  is not a deposit address and the check ends; *D*'s facts are not read. If its label stops and
-  its category collects deposits, *D* is a service wallet and its facts are not read. Otherwise
-  (no label, or one that does not stop) rule 15 step 2 decides. A key that then ends as a
-  deposit address of a *D* whose label stops gets the title "Likely *title*: deposit address"
-  (*title* the label's title), the label's category, and the confidence of rule 15 (after gas
-  funding) or the label's, whichever is lower; its evidence is rule 15's (gas funding included)
-  followed by the label's evidence; heuristic `account.deposit_address`. Only then is *D*'s label
-  added to the labels seen.
-- **Swaps forward** (rule 16): when the recipient *C*'s label stops and its category is neither
-  DEX nor DeFi protocol, the payment is not tested for a swap: *C*'s facts are not read (rule 13
-  c) and the payment is rule 7's plain flow and traced inflow of *C*'s key (which then ends at
-  the label, rule 20, unless *C* is the seed address). Otherwise the test is rule 16's, and its
-  *via* and swap marker are named by *C*'s label (any category, any confidence): *via* is the
-  label's title, else the verified contract name, else "contract *C*"; the marker's name is the
-  label's title, else the verified name, else none.
-- **Swaps backward** (rule 17): see that rule; the swap marker of a given transfer is named by
-  its recipient's label title first.
-- **Bridges**: rules 23 and 24 read the labels of the bridge and of the contracts in its
-  records.
-Labels are read nowhere else. A label found at a swap contract, at a bridge record's contract, or
-at a deposit check that does not end its key is not added to the labels seen.
-
-**22. Labels seen.** The report lists the labels added (rule 20 steps 2 and 3, rule 21's deposit
-address), one per address (the first added; a later one at the same address is not listed), in
-the order first added: address, entity, category, claim.
-
-**23. Bridge exits (forward).** After the leads are put in order (rule 12), each lead of kind
-`endpoint` and category bridge (a key ended at a bridge label that stops, rule 20; a deposit
-address is never of category bridge, rule 21), in lead order, gets its **exits**. Let *B* be the
-lead's address and *X* its asset (token contract).
-1. Its transfers into the bridge, in order. First, if *B* is a seed address and *X* is the seed
-   asset (same token contract): each seed transfer to *B* whose share is above 0 (rule 1), in seed
-   order, as (seed transaction, its sender, its transfer amount, its share). Then each flow of
-   the report, in report order, whose recipient is *B*, whose asset is *X* and whose amount is
-   above 0. Each entry is one transfer: a seed transfer is numbered by the lookup, a flow's
-   transfer as rule 7 (or rule 16) numbered it (a payment by the sender's history, a swap's by
-   the lookup). A flow joins the entry already listed that is the same transfer: same
-   transaction and sender, and the same index when both are numbered alike, or the same
-   transfer amount when one is numbered by the lookup and the other by a history (§4, "Same
-   transfer, two sources"). Its traced part then grows by the flow's amount (the sum stops at
-   2¹²⁸ − 1). Else it is listed last as (its transaction, its sender, its transfer amount, its
-   amount). Two transfers are never one entry, whatever their amounts.
-2. Each entry is one exit: its transaction, sender, *B* as bridge, the lead's asset, its traced
-   part, its transfer amount, the outcome of rule 24 for it (from that transaction's lookup), and
-   no arrival (rule 25).
-The lead (its amounts, claim and route) does not change: the exits only say what the bridge
-recorded. A lookup read here that the trace had not read is not a history read. Backward traces
-have no exits; leads of any other kind or category have none.
-
-**24. A bridge's record of a transfer** (§4.4). The data are the transaction's lookup: its chain;
-its transfers in lookup order, each with its asset (token contract; none for the native coin),
-sender, recipient, amount and **index** (log index for tokens and WETH; for ether, the order its
-source gives); whether its source lists ether moved by contracts there (`internal_unlisted`,
-Arbitrum One and OP Mainnet); and its **records** (`bridge_deposits`): the deposit and
-withdrawal records its source decoded from the receipt, in its order, each with its log index,
-protocol, recording **contract**, **relay** contract (or none), **depositor** (or none),
-recipient, token (none for ether), the token there, amount, **fee** (a stated amount or none, and
-whether the bridge took a fee the record does not state, its **unstated** fee), arrival
-reference, withdrawal reference, chain, the swap it asks for, and Wormhole's message (its
-sequence and message fee among the rest) — or no records (read without them). Decoding records
-from a receipt is data reading, not tracing (§4.4; "Verify facts" checks it with its own
-decoder); these rules take the records as given. One exit is matched: sender *F*, bridge *B*,
-asset *X*, transfer amount *k*. All numbers in texts are in decimal digits.
-
-Terms of this rule:
-- An address's **bridge label** is its label (rule 19) when the category is bridge, the entity
-  is not empty, and its confidence is at least the trace's stop confidence (as the lead's label
-  must be to stop). *N* is the entity of *B*'s bridge label; an address is **of the bridge**
-  when its bridge label's entity is *N* (a weaker label of the same entity, or one without an
-  entity, never makes an address of the bridge).
-- *R* is the records whose contract is of the bridge and whose relay is none or of the bridge,
-  in record order.
-- A record **covers** an amount *a* when its amount plus its stated fee (0 if none) is *a* (a sum
-  past 2¹²⁸ − 1 covers nothing), or, with an unstated fee, when *a* is at least its amount.
-- A record **names** *F* when it has no depositor, when its depositor is *F*, or, for a record
-  that is neither a withdrawal nor Wormhole's, when its depositor is *F*'s alias: *F* plus
-  `0x1111000000000000000000000000000000001111` modulo 2¹⁶⁰, written `0x` and 40 lower-case hex
-  digits.
-- **Wormhole's** records are those of protocol Wormhole or Wormhole transfer-with-payload.
-- **into**(*Y*, *a*): the lookup's transfers in asset *Y* of amount *a* whose recipient is of the
-  bridge and whose sender is not, in lookup order.
-- *W* is the chain's WETH9 when *X* is the native coin: Ethereum
-  `0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2`, OP Mainnet and Base
-  `0x4200000000000000000000000000000000000006`; none on Arbitrum One and Tron, and none when *X*
-  is a token.
-The first step that gives an outcome ends the rule; "not recorded: …" gives that reason.
-1. The chain is not Ethereum, Arbitrum One, OP Mainnet or Base: not recorded: "bridge records are
-   not read on *chain*" (*chain* "Tron").
-2. *B* has no bridge label: not recorded: when *B*'s label is of category bridge with an empty
-   entity, "*B*'s bridge label names no bridge (its entity is empty): which contracts are the
-   same bridge, and so which records are its, is not known"; else "*B* is not a labelled
-   bridge".
-3. The lookup has no records: not recorded: "the transaction was read without its deposit
-   records (read again to see them)".
-4. *M* is the records of *R* in asset *X* that cover *k* and name *F*, in record order.
-5. If a record of *M* has no depositor, *M* becomes the result of pairing by amount (24a) in *X*
-   for *k*. Else, if a record of *M* is Wormhole's (it then has a depositor), *M* becomes the
-   result of 24b.
-6. If *W* exists and *M* is empty: if *R* has a record of Wormhole's, *M* and the **wrap** come
-   from 24d; else, if *R* has a record of token *W* without a depositor that covers *k*, from 24c.
-7. If a record of *M* has an unstated fee: let *c* be the number of the lookup's transfers in *X*
-   from *F* to an address of the bridge (any amount). If *c* is more than 1 or *M* has more than
-   one record: not recorded: "*N* recorded *m* deposit(s) by this sender without stating its fee,
-   and the sender made *c* transfer(s) of the asset into it in the transaction: which record is
-   this transfer's is not shown" (*m* the records in *M*).
-8. *M* is empty: not recorded, with the first that applies: the lookup's list of records is
-   empty: "the transaction has no deposit record this app reads (a bridge, a version of one or a
-   method it does not decode, or not a deposit)"; *R* is empty: "the transaction's *n* deposit record(s)
-   are not by contracts of *N*" (*n* all the lookup's records); no record of *R* is in *X* nor,
-   where *W* exists, in *W*: "*N*'s *n* deposit record(s) in the transaction that this app read
-   are all of another asset than this transfer's: a deposit of funds converted first (a swap) is
-   not paired with the transfer" (*n* the records of *R*); else: "none of *N*'s *n* deposit
-   record(s) in the transaction is for this transfer (asset, amount and depositor)" (*n* the
-   records of *R*).
-9. Two records **say the same** when they agree in every field but their log index, arrival
-   reference, withdrawal reference and Wormhole sequence. If a record of *M* does not say the
-   same as the first: **ambiguous**, with the recipients of *M*, sorted as text, each once.
-10. Else **recorded**: destination the entity of the bridge label of the first record's contract,
-    destination claim that label's claim (an attribution), the record the first of *M*,
-    `identical` the number of other records in *M*, and the wrap of step 6 if any.
-The report holds the outcome (`recorded`, `ambiguous` or `not_recorded`, as above); "recorded for
-0x… through *bridge*" is how the app shows a recorded one, not a text of the report. A recorded
-outcome states what the bridge's contract recorded (its recipient and amount are facts of the
-record); its destination is the label's attribution.
-
-**24a. Pairing by amount** (in asset *Y* for amount *a*; ADR-0031):
-1. *U* is the records of *R* in *Y* that cover *a* (whatever they name). If one has no depositor
-   and an unstated fee: not recorded: "a record of *N* names neither the depositor nor the fee:
-   which transfer paid it is not shown". Else, if one has a depositor: not recorded: "*N*
-   recorded deposits of this amount of the asset in the transaction that name the depositor and
-   others that do not: which is this transfer's is not shown".
-2. *Y* is the native coin and the lookup is `internal_unlisted`: not recorded: "*N*'s record does
-   not name the depositor, and the source lists no ether moved by contracts on *chain*: how many
-   transfers of the amount went into it is not known".
-3. *I* = into(*Y*, *a*). No transfer of *I* is from *F* to *B*: not recorded: "*N*'s record does
-   not name the depositor, and this transfer is not among the transaction's transfers of the
-   asset into it from outside it".
-4. *I* and *U* differ in number: not recorded: "*N* recorded *u* deposit(s) of this amount of the
-   asset in the transaction, not naming the depositor, and the transaction made *i* transfer(s)
-   of that amount into it from outside it: a record that does not name the depositor is paired
-   with a transfer only when there are as many of each".
-5. The bridge must pass on *Y* (24e). The result is *U*.
-
-**24b. Wormhole's records that name their caller** (ADR-0033), in *X* for *k*:
-1. *V* is the records of *R* in *X* that cover *k*. If one has no depositor: not recorded: "*N*
-   recorded deposits of this amount of the asset in the transaction that name the depositor and
-   others that do not: which is this transfer's is not shown". *Mine* is those whose depositor is
-   *F* itself (never its alias).
-2. *I* = into(*X*, *k*). No transfer of *I* is from *F* to *B*: not recorded: "this transfer is
-   not among the transaction's transfers of the asset into *N* from outside it".
-3. *o*, the transfers of *I* from *F*, differs from the number of *Mine*: not recorded: "*N*
-   recorded *m* deposit(s) of this amount of the asset naming this sender as its depositor, and
-   the sender made *o* transfer(s) of that amount into it in the transaction: a record is paired
-   with a transfer only when there are as many of each".
-4. *I* and *V* differ in number: not recorded: "*N* recorded *v* deposit(s) of this amount of the
-   asset in the transaction, and the transaction made *i* transfer(s) of that amount into it from
-   outside it: a record is paired with a transfer only when there are as many of each".
-5. The bridge must pass on *X* (24e). The result is *Mine*.
-
-**24c. Ether paid for records of WETH** (ADR-0032 point 3), for *k*:
-1. *U* as 24a step 1 in *W* for *k* (with its two reasons).
-2. The lookup is `internal_unlisted`: not recorded: "*N*'s record is of WETH and does not name the
-   depositor, and the source lists no ether moved by contracts on *chain*: whether its contracts
-   wrapped this ether is not known".
-3. *W* is of the bridge: not recorded: "*N*'s record is of WETH, and the WETH contract is labelled
-   as one of its contracts: not paired".
-4. *E* = into(native, *k*). No transfer of *E* is from *F* to *B*: not recorded: "*N*'s record is
-   of WETH and does not name the depositor, and this transfer is not among the transaction's
-   transfers of ether into it from outside it".
-5. The **wraps** are the lookup's transfers of token *W* from *W*, of amount *k*, to an address of
-   the bridge, in lookup order. Their number differs from *E*'s: not recorded: "*N*'s record is of
-   WETH, and its contracts were credited *w* wrap(s) of this amount of ether in the transaction,
-   which made *e* transfer(s) of that amount of ether into it from outside it: ether is paired
-   with a wrap only when there are as many of each".
-6. For each contract the wraps credit, in text order: if *R* has a record of ether (any amount)
-   made by it: not recorded: "*N*'s contract *c* was credited a wrap of this amount and also
-   recorded a deposit of ether in the transaction: whether the ether it wrapped is this transfer's
-   is not shown"; if its ether transfers to *W* of amount *k* are fewer than its wraps: not
-   recorded: "*N*'s contract *c* was credited *w* wrap(s) of this amount and paid the WETH contract
-   *p* transfer(s) of that amount of ether in the transaction: what it wrapped is not shown".
-7. The bridge must pass on ether (24e).
-8. *I* = into(*W*, *k*); its number differs from *U*'s: not recorded: "*N* recorded *u* deposit(s)
-   of this amount of WETH in the transaction, not naming the depositor, and the transaction made
-   *i* transfer(s) of that amount of WETH into it from outside it (its wraps among them): a record
-   that does not name the depositor is paired only when there are as many of each".
-9. The bridge must pass on *W* (24e). The result is *U*, and the wrap: WETH *W*, the first wrap's
-   index and recipient (`credited`), `others` the number of wraps less 1, nothing returned, no
-   message fee.
-
-**24d. Ether into Wormhole's token bridge** (ADR-0033), for *k*:
-1. *H* is Wormhole's records of *R*, in record order; *T* the first's contract (the token bridge).
-   One made by another contract: not recorded: "*N*'s records in the transaction were made by more
-   than one contract: not paired".
-2. *B* is not *T*: not recorded: "*N*'s records are its token bridge's (*T*), which wraps the ether
-   paid into it; this ether went to *B*, another of its contracts: not paired".
-3. The lookup is `internal_unlisted`: not recorded: "the source lists no ether moved by contracts
-   on *chain*: whether *N*'s token bridge wrapped this ether is not known".
-4. *W* is of the bridge: not recorded: "*N*'s records are of WETH, and the WETH contract is
-   labelled as one of its contracts: not paired".
-5. The **core** is the first record's relay, and *f* the message fee: unless the core exists and
-   every record of *H* has the same message fee, stated (a record without Wormhole's message, or
-   whose fee is not stated, counts as one without), not recorded: "the message fee of *N*'s core
-   contract at the block was not read the same before the block and after it: how much of the
-   ether the token bridge passed on to it is not known".
-6. The **split** of *a* wei: with *n* = *a* − *f* (none if *a* < *f*) and *r* = *n* mod 10¹⁰, it
-   is (*r* sent back, *n* − *r* wrapped) when *n* > *r*, else none.
-7. The **moves** are the lookup's ether transfers to or from *T* whose sender is not their
-   recipient, in lookup order. For each move to *T*, in order: its sender is of the bridge: not
-   recorded: "*N*'s contract *s* sent ether to its token bridge in the transaction: how the token
-   bridge's ether was used is not shown"; its amount is *f* and *f* > 0: (core, *f*) is
-   **expected**; else its split is none: not recorded: "*N*'s token bridge was paid *a* wei by *s*
-   in the transaction, which it does not wrap (not more than one of Wormhole's units, 10^10 wei,
-   beyond the core's message fee of *f* wei): how its ether was used is not shown"; else with its
-   split (*r*, *w*): (its sender, *r*) is expected when *r* > 0, (*W*, *w*) is expected, (core,
-   *f*) is expected when *f* > 0, and *w* is a **wrap amount**.
-8. The moves from *T*, as (recipient, amount), differ from the expected ones as multisets: not
-   recorded: "*N*'s token bridge's moves of ether in the transaction are not those its code makes
-   for the ether paid into it (to each caller the part below Wormhole's units of 10^10 wei, the
-   core's message fee of *f* wei to the core, the rest to WETH): how its ether was used is not
-   shown".
-9. The **credits** are the lookup's transfers of token *W* from *W* to an address of the bridge.
-   Their amounts differ from the wrap amounts as multisets, or one credits another address than
-   *T*: not recorded: "*N*'s contracts were credited *c* wrap(s) by WETH in the transaction, not
-   the *w* its token bridge's code makes of the ether paid into it, of the same amounts: what it
-   wrapped is not shown".
-10. No move is from *F* to *T* of amount *k*: not recorded: "this transfer is not among the
-    transaction's transfers of ether into *N*'s token bridge: not paired".
-11. *f* > 0 and *k* = *f*: not recorded: "this ether is the message fee of *N*'s core contract at
-    the block (*f* wei, read from it), which the token bridge passed on to the core, as it does
-    with a message it publishes: not a deposit".
-12. (*r*, *w*) is *k*'s split. *Wrapped* is "*N*'s token bridge sent *r* wei of this ether back and
-    wrapped *w* wei" when *r* > 0, else "*N*'s token bridge wrapped *w* wei of this ether". *V* is
-    the records of *H* of token *W* that cover *w*. None: not recorded: "*wrapped* as WETH, and none
-    of its records in the transaction is of that amount of WETH (with its fee)".
-13. *I* = into(*W*, *w*). If a record of *V* has a depositor: if another has none, not recorded:
-    "*wrapped* as WETH, and *N* recorded deposits of that amount of WETH that name the depositor
-    and others that do not: which is this transfer's is not shown"; *Mine* is those whose
-    depositor is *F*; *o* is the transfers of *I* from *F* plus *F*'s ether transfers to *T* whose
-    split wraps *w*; *o* differs from the number of *Mine*: not recorded: "*wrapped* as WETH, and
-    *N* recorded *m* deposit(s) of that amount of WETH naming this sender as its depositor, which
-    paid it *o* such amount(s) of ether or WETH in the transaction: a record is paired only when
-    there are as many of each"; the paired records are *Mine*. Else they are *V*.
-14. *I* and *V* differ in number: not recorded: "*wrapped* as WETH, and *N* recorded *v*
-    deposit(s) of that amount of WETH in the transaction, which made *i* transfer(s) of that
-    amount of WETH into it from outside it (its wraps among them): a record is paired only when
-    there are as many of each".
-15. The bridge must pass on *W* (24e). The result is the paired records and the wrap: WETH *W*,
-    of the credits of *w* the one with the lowest index (of equal ones the first in lookup order)
-    for its index, `credited` *T*, `others` the credits of *w* less 1, `returned` *r* when *r* > 0,
-    `message_fee` *f* when *f* > 0.
-
-**24e. The bridge passes on asset *Y*** (ADR-0032 point 2), or not recorded with the first reason:
-1. The **moves** are the lookup's transfers in *Y* whose sender is not their recipient and whose
-   sender or recipient is of the bridge, ordered by index (equal indexes in lookup order). The
-   **recording contracts** are the contracts of *R*'s records in *Y*.
-2. The first move from a recording contract to an address of the bridge: "*N*'s contract *s*,
-   which made a record of the asset, sent some of it to its contract *t* in the transaction: what
-   paid the records is not shown".
-3. For each recording contract *c*, in text order: for each of its records in *Y*, in record
-   order, what it took is its amount plus its stated fee; a record with an unstated fee (or whose
-   sum passes 2¹²⁸ − 1): "*N*'s contract *c* made a record of the asset that does not state what
-   it took: what paid its records is not shown". Then if what its records took and the amounts of
-   the moves to *c* differ as multisets: "*N*'s contract *c* made *r* record(s) of the asset and
-   received *p* transfer(s) of it in the transaction, not one of each record's amount: what paid
-   its records is not shown".
-4. Every other contract of the bridge keeps a list of amounts, empty at first. Through the moves
-   in order: a move from such a contract removes one entry equal to its amount from the sender's
-   list, and with none: "*N*'s contract *s*, which made no record of the asset, did not pass on
-   what it received of it: it sent an amount it had not received before in the transaction (from
-   a balance it held): what paid the records is not shown"; then a move to such a contract adds
-   its amount to the recipient's list.
-5. The first contract, in text order, whose list is not empty: "*N*'s contract *c*, which made no
-   record of the asset, did not pass on all it received of it in the transaction: what paid the
-   records is not shown".
-
-**25. Arrivals.** Reading where a recorded deposit or withdrawal arrived (§4.4, ADR-0026,
-ADR-0027) is not part of the trace: the app does it after the trace, on the other chain, from the
-record's own references (`read_arrivals`), and it sets each exit's arrival. These rules give the
-report as the trace makes it, every exit without an arrival. A reference may add one case: an
-exit recorded with `identical` above 0 whose record has a withdrawal reference or an arrival
-reference gets the arrival "not known": "the transaction has *n* identical *withdrawals* (with a
-withdrawal reference) or *deposits* (else), each with its own transaction on *chain*: which of
-them is this transfer's is not known" (*n* = `identical` + 1; *chain* the withdrawal's chain, else
-the arrival reference's). Every other outcome (arrived, not delivered, not known with another
-reason) is a fact of the other chain that the recording does not hold in full (it keeps only the
-arrivals found, `arrivals`, without what was read to find them or the other outcomes): it is
-outside these rules and is checked by "Verify facts" there.
-
-**26. Arbitrum One, OP Mainnet and Base.** Traced as Ethereum by rules 1 to 25 (Ethereum's
-history order, the zero address `0x0000000000000000000000000000000000000000`, native coin ETH;
-with labels, only the labels listed for that chain, rule 19; bridge records there are
-withdrawals to Ethereum, matched by rule 24 like deposits, never by alias), except:
-- Backward, on OP Mainnet and Base, the zero address at a native-coin key ends "Brought from
-  Ethereum: ETH credited by a deposit through the *chain* portal" (*chain* "OP Mainnet" or
-  "Base"), kind `mined`, a fact, instead of "Newly issued ETH" (on Arbitrum One, and for tokens,
-  "Newly issued *symbol*").
-- A native history may list unlisted ether (rules 27 to 29). Their sources list it on Arbitrum
-  One and OP Mainnet, where they do not list ether moved by contracts; the rules apply wherever a
-  page lists some, on any chain.
-
-**27. Unlisted ether.** A page of a native-coin history may list **pieces** of unlisted ether:
-a run of blocks (first and last), whether more ether reached the address than the page lists
-(in) or more left (out), and how much. A history keeps the pieces of every page read, in page
-order and within a page in its order, less those whose first block is after the as-of block (a
-later last block is cut by rule 28). A traced inflow is **missing** from the history when the
-history has no incoming transfer of its transaction from its sender (its other side) of its
-transfer's amount; placing then counts that transfer's whole amount, whatever share of it is
-traced. Placing counts the same traced inflows as the replay: those below the hop limit (an
-inflow at the limit is other funds in the replay, rule 5, so its ether is placed like any other
-untraced inflow). A native-coin key whose
-history has pieces is **placed** at every work step that reaches rule 4 step 4b or rule 10 step
-4b; a token key, or one without pieces, never is.
-1. The address's facts are read first (rule 13 e). If they say it holds contract code (a
-   smart-contract wallet too), or the read failed, its pieces are not placed, since its ether can
-   also leave unlisted. Each piece, in the key's order, is **explained** when it is in and its
-   amount equals the sum (stopping at 2¹²⁸ − 1) of the transfer amounts of the key's traced
-   inflows below the hop limit that are missing from the history and in a block from its first
-   to its last (backward a key has no traced inflows: the sum is 0); the first piece not explained ends
-   the key "Not followed: *text*, so when it moved is unknown" (rule 29, the piece as the key
-   holds it, its last block not cut to the as-of block); with every piece explained the step
-   goes on with no placed pieces.
-2. Otherwise the pieces are placed by balance (rule 28).
-
-**28. Placing by balance.** The data are the address's native balance after a block, as the
-source gave it (recorded in `balances`). The balance before block 0 is 0 and is not read. Each
-balance is read once per address and kept for the whole trace; at most `MAX_BALANCE_READS` (200)
-are read per address over the whole trace, and a balance needed after that, not read before,
-makes the placement fail as **too many**.
-- The **listed movements** are the history's movements (rule 2) with their block: an incoming
-  transfer adds its amount, an outgoing transfer or a fee takes its amount. The **markers** are
-  the blocks of the outgoing transfers and fees; backward, unless the rule is pro rata or poison,
-  also of the incoming transfers; forward, also of every traced inflow of the key below the hop
-  limit, each of which counts its transfer's amount as **missing** when it is missing from the
-  history (rule 27), else 0. Markers are sorted, each block once.
-- The unlisted amount of blocks *a* to *b* is the balance after *b*, less the balance after
-  *a* − 1, less the sum of the listed movements in *a* to *b* (the balance after *a* − 1 is read
-  before the one after *b*). This arithmetic is signed; amounts and balances past 2¹²⁷ − 1 count
-  as 2¹²⁷ − 1, and the sums and differences stop at ±(2¹²⁷ − 1), never wrap.
-- A work list holds runs (*a*, *b*, *P*), started with the key's pieces in order, each its own
-  *P*, the **piece being placed**; the first is taken first. Taking (*a*, *b*, *P*): *b* is cut
-  to the as-of block, and if *a* > *b* the run is dropped. *d* is the unlisted amount of *a* to *b*
-  (a read that fails or is too many makes the placement fail, naming *P*, whose amount is known,
-  and the run *a* to *b* being read, whose amount is not). *d* = 0: the run is dropped. Else *p* is the
-  piece (*a*, *b*, in when *d* > 0 else out, |*d*|). An out piece makes the placement fail as
-  **left**, naming *p*. When the missing amounts of the traced inflows in blocks *a* to *b* add up
-  to *p*'s amount, *p* is **kept** (it is those inflows, already added where they arrived, rule
-  5). Else, with no marker in *a* to *b*, *p* is kept and is **other** ether (an untraced
-  inflow). Else if *a* = *b*, the placement fails as **same block**, naming *p*. Else, with *m*
-  the marker at 0-based position ⌊*n* ÷ 2⌋ of the *n* markers in *a* to *b*, the runs (*a*,
-  *m* − 1, *p*) if *m* > *a*, (*m*, *m*, *p*) and (*m* + 1, *b*, *p*) if *m* < *b* are taken next,
-  in that order, before the rest of the list.
-- A placement that succeeds: the kept pieces, in the order kept, become the key's pieces (the
-  next placement starts from them), and the other ones are what the replay uses (rule 29). The
-  first placement of an address that gives at least one other piece adds 1 to the report's
-  `unlisted_placed` (once per address). A placement that fails ends the key "Not followed:
-  *text*" (rule 29) followed by: same block ", in a block where the address also moved ether or
-  traced funds reached it: their order within the block is unknown"; left ", so when it moved is
-  unknown" (both with *p* as the piece); too many ", and placing it in *run* would take more than
-  200 balance reads"; a failed read ", and its balance could not be read to place it in *run*
-  (*error*)" (both with *P* as the piece; *run* "block *a*" or "blocks *a* to *b*", the run being
-  read; a reference never meets a failed read: the recording lacks the balance). The key's pieces
-  are then unchanged; the balances read stay read.
-
-**29. Placed ether in the replay, and its texts.** The *text* of a piece is "*amount* *symbol*
-more reached this address" (in) or "*amount* *symbol* more left this address" (out), then " in
-block *a*" when its first and last block are one, else " in blocks *a* to *b*", then " than its
-listed transfers show (its balance says so); *source* does not list ether moved by contracts".
-*amount* is in the key's asset's decimals, with a decimal point only when needed and no trailing
-zeros (1500000000000000000 wei of ETH is "1.5"); *source* is the name of the trace's data source
-(`AccountProvider::name`: in a recording its `tx_source`, so a replay names the source the live
-trace named; a recording without `tx_source` names "replay"). A lead whose title is "Not followed: …"
-from rules 27 to 29 has kind `unexplored` with stop `unlisted` and, as its detail, the title
-after "Not followed: "; it is made by rule 9 (ending a key) or below, and its claims are §6's for
-leads not followed.
-- **Forward** (rule 5): each other piece is an incoming transfer of other funds, after every
-  movement of its last block (and after the traced inflows rule 5 sorts in or moves there). Its
-  funds are other funds under every rule and in the lower bound (§5.1).
-- **Backward** (rule 10 step 5): each other piece is a source. Sources are numbered: the
-  history's incoming transfers in history order, then the other pieces in order of their last
-  block (of equal ones, the order kept); this numbering is "source order" and "first"/"latest" in
-  §5.1 (this numbering, not the replay's order, decides pro rata's remainder and those ties; it
-  is kept as it is). In the replay a piece comes after every movement of the history in a block up to its last
-  block and before the movements of later blocks; pieces between the same two movements come in
-  numbering order. Route order (Terms) moves only the history's incoming transfers. A piece's part
-  of a traced outflow is computed as any source's (weights, `certain`, mixing point). If its seed
-  equivalent is below the minimum branch it is added to below-threshold, and no small branch is
-  listed. Otherwise it is a lead at this key: "Not followed: *text*, so who paid it is unknown",
-  with the part's amount, seed equivalent, `certain` and mixing point; a source one hop back, as a
-  source flow is: hop count the traced outflow's plus 1, its path (no transaction added: who paid
-  is not listed), transaction, other side and time the traced outflow's. A key has one such lead
-  per title: a later part with the same title (the same piece, of any traced outflow, at any
-  step) joins it: amounts, seed equivalents and `certain` parts add up (each sum stops at
-  2¹²⁸ − 1); when the part's hop count is lower, the lead takes the part's hop count, path,
-  transaction and other side (of equal ones the first stays); its time becomes the earlier; it
-  takes the part's mixing point if it had none (its claim then becomes the allocation inference
-  of §6).
+These rules give the report of an Ethereum, rollup or Tron trace exactly, without the engine's code. Rules cited as
+"§4.5 rule *N*" are the numbered rules of
+[tracing/EXACT_RULES_ACCOUNTS.md](tracing/EXACT_RULES_ACCOUNTS.md#45-exact-rules-for-reproducing-an-account-trace).
 
 ### 4.6 Look-alike addresses (address poisoning)
 
@@ -2539,7 +1080,7 @@ payments to another exchange's wallets count as paid elsewhere, and at most one 
 be found). Amounts whose sum does not fit 128 bits name nothing.
 
 **When it is said** (`ct_service::pays_into`): on a forward Tron or Ethereum trace (the
-chains it was measured on; no other chain is read), for the leads whose claim is `service.busy_wallet`,
+chains it was measured on; Bitcoin: below; no other chain is read), for the leads whose claim is `service.busy_wallet`,
 taken together per address: the addresses whose leads hold at least
 `PAYS_INTO_MIN_SHARE_PERCENT` (5%) of the traced amount (seed equivalents), the largest
 first, at most `PAYS_INTO_MAX_READS` (3). For each, the first page of its history of the
@@ -2606,10 +1147,65 @@ addresses whose holder a source states independently are not in the sample (the 
 tagged ones are paying wallets), so on Ethereum, as on Tron, what is measured is the rule on
 deposit addresses of every size, and the note is said at the busy ones.
 
-On Bitcoin nothing is said from this rule. Measured on 570 addresses whose holder a label states (ADR-0100,
-"Bitcoin: measured, not built"): who pays an address named 2 of 9 wrongly, after the exchange its holder
-withdrew from; sweeps into it named 19 rightly and none wrongly, 18 of them by the same list that states
-their holder, which measures the list and not the rule.
+**On Bitcoin** (ADR-0100, addendum of 2026-12-22) the note is said by the payments *out* only, with two
+differences. The page is the newest one of the address's history, the page the sources give first. A payment
+out is an output of a confirmed transaction that spends from the address (in a block at or before the as-of
+block), to an address that transaction does not spend from: what returns to the transaction's own inputs is
+change. And an address paid is a listed wallet of exchange *E* only by labels of packs whose basis is
+`entity_published`, the exchange's own list: the third-party wallet sets hold customers' deposit addresses
+without calling them so, and counted, they gave two addresses another exchange's name. It is looked for at the
+leads whose claim is `service.busy_address`, chosen as above by their amounts.
+
+Measured on 849 addresses whose holder a built-in label states, drawn per pack in the order of SHA-256 of the
+address, each with its newest page read once from mempool.space on 2026-12-22, no pack that names the address
+counted among the labels of what it pays (`tests/named_service/bitcoin-pays-into.json.gz`, recomputed by
+`tests/named_service.rs`):
+
+| Addresses | Read | Named as the source says | Named otherwise | Not named |
+|---|---|---|---|---|
+| An exchange's or a service's, by 9 packs | 568 | 70 | 0 | 498 |
+| Other parties' (sanctions lists, ransomware and scam sets, court records of a party's property, mining pools, theft notes) | 281 | n/a | 4, not decided (below) | 277 |
+
+What the table does not show: of the 70, 39 are court-named deposit addresses admitted to their pack by a
+ledger test of this kind and 24 were found by being spent together with a published wallet, so 63 show that
+the lists agree with themselves; 7 come from sources that rest on neither (4 of `court-exchange-wallets`, 3
+of the deposit addresses that were *not* admitted). The 4 named in the second row are three addresses a
+sanctions list gives for a person and one from a forfeiture record, each paying its page into one exchange's
+published wallets (Binance 3, KuCoin 1): the list says whose funds they were and not where the address is
+held, so they are neither right nor wrong, and the note's words fit both. With every exchange label at Medium
+or above counted, as on Tron, 82 were named and 2 of them otherwise, which is why only published wallets
+count. No rate is printed, and the rows are not among the measured error rates below.
+
+Payments *into* a Bitcoin address name nothing (ADR-0100, "Bitcoin: measured, not built"): who pays an address
+named 2 of 9 wrongly, after the exchange its holder withdrew from; sweeps into it named 19 rightly and none
+wrongly, 18 of them by the same list that states their holder, which measures the list and not the rule.
+
+### 4.8 A payment into THORChain: the network's record, and what the other chain shows (a note, never a step)
+
+Bitcoin, Ethereum, Base and Tron, forward traces (ADR-0104). The trace ends at the network as
+before. After it, for at most 4 payments of the trace into an address at which one of its leads
+ends, largest traced part first, where the label data names the address as THORChain's or (on
+Bitcoin) the paying transaction's `OP_RETURN` holds a swap instruction:
+
+1. The network's own record of the payment is read from one of its nodes by the payment's
+   transaction id. It is kept only if it is of that id, of the trace's coin, of the whole
+   payment's amount (the network counts every coin in hundred-millionths) and, on Bitcoin, of
+   the address paid. Found by its memo alone and unknown to the network: nothing is said.
+2. Each payment out the record names on a chain this app reads is read from that chain: the
+   transaction must have succeeded and pay the recorded address the recorded amount of the
+   recorded coin. Then "the chain shows that payment" is a fact of that chain; on Bitcoin,
+   whether its memo names the payment in is said too. Otherwise the note says the record alone,
+   and why the chain was not read or how it differs.
+3. What the record states is always worded as the network's statement. A payment out is what
+   the network paid for the payment in, from pooled funds and in another coin: never the same
+   coins, and no amount is added across chains.
+4. "Continue on <chain>" starts a new forward trace at a payment out the chain shows, with the
+   traced part of the payment in as the same part of the payment out, rounded down. A trace that
+   has just finished starts up to two such traces by itself (and those of delivered bridge
+   deposits, §4.4), largest lead first, each a trace of its own with its own accounting and facts
+   check; a trace started this way starts none by itself.
+
+The note is not in the trace's record and is not checked by "Verify facts".
 
 ## 5. Allocation in mixed wallets
 
@@ -3010,169 +1606,6 @@ Each case file quotes the document and states exactly what is and is not verifie
 
 ## Measured error rates
 
-<!-- Written by `cargo test -p ct-verify --test error_rates` (CT_WRITE_ERROR_RATES=1) from crates/ct-verify/tests/error_rates/; do not edit by hand. -->
-
-Each row shows how one decision of the engine came out on the cases listed, judged against the source named, on the date given. It is not the chance that a lead in your trace is right. The cases were chosen because a source says who controls the addresses or which output is a payment, and such wallets (an exchange's own wallets, wallets that courts listed, a CoinJoin coordinator's rounds, institutions that mint and redeem WBTC) do not behave like most wallets. Confidence levels (§6) are an order, not probabilities: counts are given per level, and they are not the level's accuracy. A percentage and its 95% Wilson interval are given only when at least 35 cases from at least 5 independent entities were measured and no entity supplies more than a quarter of them, entities counted as a lower bound (what may be one entity counts as one; the Entities column gives the lower and upper bounds); otherwise the row gives the counts and says why there is no rate. "Not measured" means nothing is known about that error beyond §3–4. Labels are off in every measurement: the engine decides with its heuristics alone.
-
-How the rows are made (ADR-0035 Part B): every chain fact a Bitcoin case uses was read from mempool.space and blockstream.info, which had to agree; an Ethereum or Tron case's facts were read through the app's own reader and checked by "Verify facts" against another operator (B.7); the WBTC contract's requests were read from two Ethereum nodes of different operators, which had to agree (ADR-0096). All of it is committed in `crates/ct-verify/tests/error_rates/` with each truth source's whole population, the cases drawn from it and the reason for each member left out (sources in its `SOURCES.md`; rebuilt with `cargo run -p ct-verify --example error_rates`). An offline test recomputes every row with the heuristics and engine being shipped and fails unless this section is exactly what it computes, or if a row's errors rise above, or its decided cases fall below, those in `baseline.json`, beyond what an accepted ADR cited for the row allows (it must state "`<row>`: k of n"). Compared against `baseline.json` (as of release 0.5.0: the counts measured on its commit; since release 0.4.0 only `service-stop-court-accounts` changed (27 to 7 of 37, the deposit-forwarding rule, ADR-0045, tuned on that row); the court rows were redefined after the audits of 2026-12-10 (ADR-0035 B.2); the Ethereum and Tron rows as first measured, 2026-12-11 (B.7); the change-detection rows and the Tron deposit row as first measured, 2026-12-20 (ADR-0096)): `coinjoin-wasabi-1x` 0 of 400; `service-stop-court-accounts` 7 of 37; `service-stop-court-own` 0 of 44; `deposit-court-accounts-eth` 3 of 16; `busy-bitfinex-hot` 0 of 3; `busy-bitfinex-cold` 2 of 3; `busy-bitfinex-accounts-hot` 0 of 3; `busy-bitfinex-accounts-cold` 0 of 3; `change-wbtc-mints` 7 of 484; `change-wbtc-burns` 17 of 405; `deposit-okx-tron` 10 of 110.
-
-| Row | Errors | Rate | Entities |
-|---|---|---|---|
-| CoinJoin detection: Wasabi 1.x coordinator rounds (the family the rule was tuned on) | 0 of 400 | none (see the row) | 1 |
-| Service stop at exchange accounts named in forfeiture complaints | 7 of 37 | none (see the row) | 7 |
-| No service stop at addresses the complaints call the defendants' own (none came near a stop rule: the row cannot show an error) | 0 of 44 | none (see the row) | 1–2 |
-| Service stop at Ethereum exchange accounts named in forfeiture complaints | 3 of 16 | none (see the row) | 6–9 |
-| Busy-wallet detection: Bitfinex's hot wallets | 0 of 3 | none (see the row) | 1 |
-| Busy-wallet detection: Bitfinex's cold wallets | 2 of 3 | none (see the row) | 1 |
-| Busy-wallet detection on Ethereum and Tron: Bitfinex's hot wallets | 0 of 3 | none (see the row) | 1 |
-| Busy-wallet detection on Ethereum and Tron: Bitfinex's cold wallets | 0 of 3 | none (see the row) | 1 |
-| Change detection: payments to the WBTC custodian that mint requests name | 7 of 484 | 1.4% errors (95% Wilson interval 0.7–3.0%) | 33–34 |
-| Change detection: the WBTC custodian's payments that burn requests name | 17 of 405 | none (see the row) | 1 |
-| Deposit-address detection on Tron: addresses OKX lists as its own | 10 of 110 | none (see the row) | 1 |
-
-### CoinJoin detection: Wasabi 1.x coordinator rounds (the family the rule was tuned on)
-
-- **Decision, and what an error does:** Whether a transaction is a CoinJoin (§3.3; `classify`, which the engine applies to every transaction it reaches). Forward, a CoinJoin of any level ends the branch at a mixer lead ("Likely mixed in …"). An error leaves a round to its other readings (§3.3a): a batch payout or a sweep becomes a "Likely service" lead, anything else is followed as one owner's payment, into other participants' coins.
-- **Level:** Any: a CoinJoin of any level ends a forward branch (§3.3 gives Generic Medium, High with 5 or more equal outputs); the counts per kind and level are under Result.
-- **Question:** Is a transaction that pays the Wasabi 1.x coordinator's fee address classified as a CoinJoin? Anything else is an error (a Whirlpool Tx0 too).
-- **Cases:** One case is one transaction. Population: every confirmed transaction with an output to one of the coordinator's two fee addresses, 8,563 in all: 5,354 to `bc1qs604c7jv6amk4cxqlnvuxv26hv3e48cds4m0ew` (blocks 532,660–593,826; named in releases v0.7.0 (2018-07-09) to v1.1.6 (2019-07-07)); 3,209 to `bc1qa24tsgchvuxsaccp8vrnkfd85hrcpafg20kmjw` (blocks 591,419–615,415; named in releases v1.1.7 (2019-09-11) to v1.1.10.3 (2020-03-03)); read 2026-12-10. Drawn in the order of SHA-256("chaintrail/error-rates/v1/wasabi/" + txid) until 400 were admitted; none was left out. The admitted transactions were confirmed from 2018-11-05 to 2020-01-31. The population starts before the v1.0 tag (2018-10-31): the first address was paid from block 532,660 on, and release v0.7.0 (2018-07-09), the earliest read, already names it. The address `bc1qa24tsgchvuxsaccp8vrnkfd85hrcpafg20kmjw` was paid from block 591,419 on: 4 of the admitted transactions paying it (from 2019-09-08) are dated before v1.1.7 (2019-09-11), the earliest release read that names it, and no file read names it for those dates. The addresses' histories hold 49 more transactions, which spend from a fee address without paying one: not rounds by this source, and not in the population.
-- **Truth source and its limits:** Wasabi's own source code (zkSNACKs/WalletWasabi, MIT, pinned files in `SOURCES.md`): `Constants.cs` names the coordinator's address (`GetCoordinatorAddress`), and the round code (`CcjRound.cs` at v0.7.0, v1.0, v1.1.6 and v1.1.9) pays the coordinator's fee to it in every round whose fee is above 0.0003 BTC, together with any denomination output a participant failed to claim. Limits: the source says rounds pay that address, not that only rounds do (anyone can pay it; a miss below may be such a payment and is listed so it can be checked); rounds with a smaller fee and nothing unclaimed pay nothing there and are not in the population. Independent of the rule's inputs: the CoinJoin rule reads output values and counts and input addresses, never this address, and labels are off. Not held out: the generic rule's Wasabi 1.x clause (several groups of equal outputs count as mixed outputs, §3.3) was added (commit 62e3626, 2026-11-27) after a Wasabi 1.x round paying the first address was read as a batch payout, so this row checks the rule on the family it was tuned on: it is a regression check, not a held-out error rate (ADR-0035 B.6). With that clause reverted (`n_out <= 2 * equal_count + 1`), 187 of these 400 are missed, each read as a batch payout (measured 2026-12-10).
-- **Result:** 0 of 400 not classified as a CoinJoin. Classified: CoinJoin (equal-output pattern), high: 400. Missed: none.
-- **Rate:** None printed: 1 independent entity, fewer than 5.
-- **Entities:** 1: the Wasabi 1.x coordinator (400); one coordinator and one implementation, so the cases are not independent of each other.
-- **Not covered:** Wasabi 2.x (WabiSabi), Whirlpool, JoinMarket and any other implementation; Wasabi 1.x rounds of release v1.1.11 (April 2020) and later, which pay a new address each round derived from an extended public key (v1.1.11's and v1.1.13.1's constants and round code pinned); rounds that paid no fee to the address; how other families fare under a rule tuned on this one; and false positives, ordinary transactions taken for CoinJoins (see Not measured).
-
-### Service stop at exchange accounts named in forfeiture complaints
-
-- **Decision, and what an error does:** Whether a forward trace stops at a service where coins reach an exchange account: by the address's activity (busy wallet) or by the shape of the transaction that spent the coin (sweep, service spend, batch payout, with the dormancy, post-mix and regathering rules), §3.3a. An error means the trace follows the exchange's own sweep as if it were the depositor's next move: the lead is the exchange's next wallet, a "Likely service" one transaction later when that wallet is busy (counted under Result), otherwise a wallet that looks like the depositor's.
-- **Level:** Medium or High (the engine's stop level; Low is noted and followed). Stops per rule and level are under Result.
-- **Question:** Traced forward with the app's default settings (`TraceConfig::default()`: a budget of 100 transactions, branches under 0.1% of the amount not followed, stops at Medium or above, address checks on, up to 250 peel-chain steps outside the budget) except at most 2 transactions from the start instead of 8, so that the transaction S that spent the coin is decided; labels off, does the trace stop at a service at the address: by the address's activity, or by the shape of S? Anything else is an error (followed on, or taken for a CoinJoin).
-- **Cases:** One case is one Bitcoin address in a complaint's Attachment A that the complaint describes as an account or deposit address at an exchange. Population: 38 such addresses (1:20-cv-00606: 37; 1:20-cv-02396: 1); 1 left out (1: the deposits the complaint describes were Tether (¶34: "These two deposits were in a different cryptocurrency, Tether ("USDT")."; ¶36: Deposit Number 4 "in the form of USDT"), which at a Bitcoin address moves on the Omni Layer; the bitcoin the address ever received, 40,126 sats in 5 outputs (both hosts, 2026-12-10), are small payments such as fee top-ups, not a deposit the complaint describes). Each is reached one transaction in, as a trace of the funds would reach it, never as the trace's start: the trace starts at the coin a receipt R of the address spends as its largest input, so R is the trace's first transaction and the coin R paid to the address is followed into the transaction S that spent it. R is the first transfer the complaint documents into the address (its time and amount) for 4 cases (1:20-cv-00606 DP57, 58, 59, 68), and the fixed rule's for 33, 1 of them because the documented transfer is not among the address's receipts (1:20-cv-00606 DP65; the corpus says why). The fixed rule takes the oldest of the address's first 40 receipts that pays it without spending from it and whose coin there was spent, preferring one where that coin is R's largest output (the engine follows the largest first). Chain read 2026-12-10.
-- **Truth source and its limits:** US v. 113 Virtual Currency Accounts (1:20-cv-00606, D.D.C., filed 2 March 2020) and US v. 280 Virtual Currency Accounts (1:20-cv-02396, D.D.C., filed 27 August 2020), forfeiture complaints that say which Defendant Properties are accounts at (pseudonymous) exchanges; the corpus quotes the paragraph for each address. Limits: allegations, not findings; for the account at VCE3 (¶40), as for those at VCE1 (¶¶38–39, not Bitcoin addresses), they cite know-your-customer submissions, which only the exchanges hold; they say the address was an exchange's when the laundered funds arrived, not when a receipt chosen by the fixed rule did; the exchanges are pseudonyms per document. Independent of the rules' inputs: the complaints rest on the investigation (account information, the funds' path), the rules read only activity and transaction shape. Not held out: rules were added to the engine from 1:20-cv-00606 (commit e302ee1, 2026-11-28): the service-spend clause (a spend of many addresses to a few recipients is a sweep, §3.3a; its test transaction `dd35bce5…` is the one that spent the 2nd transfer ¶44 documents into DP68), the regathering rule (§3.3a, made for the subjects' own 79-address transfer to Address B), the listed-holder rule (labels, off here) and peel-chain steps outside the hop limit and the budget (§3.4); the golden cases `lazarus-2018-peel-chain` and `lazarus-2018-regather` (§7) hold transactions paying DP57–61, 68 and 69; and the deposit-forwarding rule (§3.3a, ADR-0045, 2026-12-13), whose thresholds were chosen on the history pages of this row's addresses. So this row is not a held-out error rate for those rules (ADR-0035 B.6). Turned off one at a time (measured 2026-12-10, the corpus replayed): the regathering rule and the peel-chain exemption change no case, no documented transfer and no receipt count below. Without the service-spend clause, the 33 cases that can still be replayed decide as here (10 stops, 23 errors); 4 (DP57, 58, 72, 104), errors here, and the 7 other documented transfers paid to DP68's address cannot be replayed (the engine then reads more than the corpus holds); DP59's other transfer decides as here. The clause only adds sweeps, so removing it cannot add a stop, and none of the row's 30 stops rests on it alone, so without it the row would still count 7 errors of 37. 4 of the 5 stops among the other documented transfers rest on it alone (S is a sweep only by the clause; marked below): without it, S has no service shape there, and the trace would not stop at S. Those three were measured before the deposit-forwarding rule was added. Without the deposit-forwarding rule (measured 2026-12-13, the corpus replayed) the row counts 27 errors of 37, as before it was added: it decides 22 of the row's stops, and the errors it removes are those of the addresses its thresholds were chosen on.
-- **Result:** 7 errors of 37. Stopped at a service: by the address's history (deposit address), medium: 22; by the spending transaction's shape, medium: 8. Not stopped: followed on, no stop in the next transaction: 5; followed on, then stopped at a busy wallet the next transaction paid: 2. Errors: 1:20-cv-00606 DP50, 66, 68, 72, 73, 101, 111. The spending transaction of each error: a batch payout to 20–49 addresses (Low: noted, followed): 1; a sweep of 20–49 input addresses (Low: noted, followed): 1; no service shape (not a sweep: fewer than 20 input addresses, or more than one recipient per 5 of them; not a batch payout: fewer than 20 output addresses, or no fewer inputs than output addresses): 5. Not decided, and not in n: none. The 37 decided coins were spent in 37 distinct transactions (addresses of one wallet are often swept together, so cases are not independent). Other documented transfers: a case is traced from the first transfer the complaint documents into its address; the others, traced the same way from each (not in n), show how much the result depends on the transfer traced: 1:20-cv-00606 DP59: the first, the case (`7afaa711…`, 20 BTC, block of 2018-07-12 01:00 UTC): stopped (deposit address: its payments swept with other deposits, medium); the 2nd of 2 documented into DP59 (`de30a78c…`, 30 BTC, block of 2018-07-12 02:02 UTC): stopped (deposit address: its payments swept with other deposits, medium). 1:20-cv-00606 DP68: the first, the case (`b996b0f5…`, 30 BTC, block of 2018-07-12 01:00 UTC): followed on, then stopped at a busy wallet S paid; the 2nd of 6 documented into DP68 (`aa3fec69…`, 20 BTC, block of 2018-07-12 02:02 UTC): stopped (by the shape of S, medium; a sweep only by the service-spend clause: 155 input addresses to 17 recipients); the 3rd of 6 documented into DP68 (`abc14ff8…`, 10 BTC, block of 2018-07-14 00:59 UTC): stopped (by the shape of S, medium; a sweep only by the service-spend clause: 240 input addresses to 11 recipients); the 4th of 6 documented into DP68 (`58864813…`, 39 BTC, block of 2018-07-14 02:21 UTC): followed on; the 5th of 6 documented into DP68 (`48cbcd26…`, 30 BTC, block of 2018-07-15 02:12 UTC): followed on; the 6th of 6 documented into DP68 (`bf9b20fb…`, 20 BTC, block of 2018-07-15 02:25 UTC): stopped (by the shape of S, medium; a sweep only by the service-spend clause: 146 input addresses to 15 recipients); the one documented into DP65 (also at VCE5), which the chain shows paid to DP68's address (`c317a9b7…`, 25 BTC, block of 2018-07-14 01:40 UTC): stopped (by the shape of S, medium; a sweep only by the service-spend clause: 178 input addresses to 13 recipients). Of these 9 documented transfers, 6 stop, 4 of them only by the service-spend clause. Receipts: every receipt among the first 40 of each of the 37 addresses that pays it without spending from it (the ones the fixed rule looks at) was read with what spent its coins there, 661 in all. Of the 661 whose coins there were all spent, by the shape of the transaction that spent them alone (`classify`, §3.3a): 126 (19%) a sweep or batch payout of Medium or above, which stops; 535 no stop shape. That is an upper bound on the engine's stops from those receipts: the dormancy, post-mix and regathering rules, not replayed for them, can only follow a sweep on. 22 of the 37 addresses have receipts of both kinds; by the majority of its receipts at most 8 would stop (3 ties); the receipts traced here stop at 30 (81%). So a case's result is that of the receipt traced, not of the address; the count over the row is what this section measures. Closest to a threshold (§3.3a): among the errors, the largest sweeps read as Low had 48 (DP72) input addresses (a sweep stops from 50); the largest batch payouts read as Low paid 22 (DP68) addresses (one stops from 50); the busiest address had 722 transactions and 369 spent outputs (DP66; a busy wallet needs 1,000 and 100). Among the stops, the smallest sweep had 24 input addresses (DP105); the smallest batch payout paid 36 addresses (DP84). A change of a threshold that makes the engine read more than these traces did cannot be replayed from the corpus: the test then asks for a rebuild. Labels: 20 of the 37 decided addresses are in the built-in sanction packs (`ofac-sdn`: 20), as a sanctioned person's or the Lazarus Group's: with labels on, such an address is followed through, not stopped by label. With labels on (the app's default), by the rules of §2 ("Labels during a trace") and §3.3a ("Listed holders of deposits"), not replayed (the corpus holds what the traces read with labels off): DP50 would stop at the address by its label (exchange); S of DP58 (3 of its 6 input addresses listed) would be followed as that wallet's own; S of DP59 (2 of its 3 input addresses listed) would be followed as that wallet's own; S of DP61 (1 of its 2 input addresses listed) would be followed as that wallet's own; DP66 would stop at the address by its label (exchange); S of DP72 (a sweep of 48 input addresses, 1 listed as a sanctioned person's) would be raised to Medium, so the trace would stop there as that person's deposit unless the dormancy, post-mix or regathering rule follows it.
-- **Rate:** None printed: VCE4 in 1:20-cv-00606: 14 of the 37 cases, more than a quarter from one entity.
-- **Entities:** 7: VCE2 in 1:20-cv-00606 (1), VCE3 in 1:20-cv-00606 (1), VCE4 in 1:20-cv-00606 (14), VCE5 in 1:20-cv-00606 (4), VCE6 in 1:20-cv-00606 (6), VCE7 in 1:20-cv-00606 (1), VCE8 in 1:20-cv-00606 (10); the exchange whose wallet spends the deposit (S is its transaction), as each complaint names it (VCE1–VCE12; Exchange 1–13): the upper bound counts each document's pseudonyms apart; the lower bound, which the printing rule uses, counts another document's pseudonyms with the largest group, as they may be the same exchanges. A holder is not an entity here (it decides which coins reach an address, not how the exchange spends them), but the cases cluster by holder too (¶98: two individuals the complaint names "maintained" DP55–62, 65–80 and 83–84, at VCE5–8: 21 of these 37; ¶41: the account at VCE2 (DP112) "was linked to the account at VCE4" (DP98–111): 15 of these 37), and within one exchange: VCE4's addresses are one account's (¶36), VCE8's one person's (¶71).
-- **Not covered:** Deposit addresses of other exchanges and other users (these are accounts launderers for one North Korean group used in 2018–2019); the complaints' accounts that are not Bitcoin addresses (exchange account numbers, Ethereum addresses); stops by labels (off; see Result); whether the stop names the right exchange (it names none: "unknown service"); traces that reach the address after more than one transaction.
-
-### No service stop at addresses the complaints call the defendants' own (none came near a stop rule: the row cannot show an error)
-
-- **Decision, and what an error does:** The same decision at addresses that are not a service. An error (a stop, or a CoinJoin reading, which ends the branch too) ends the forward trace early, at a "Likely service" or mixer lead, while the funds are still in the launderers' hands.
-- **Level:** Medium or High (the engine's stop level); a CoinJoin of any level. Stops per rule and level are under Result.
-- **Question:** Traced forward with the app's default settings (`TraceConfig::default()`: a budget of 100 transactions, branches under 0.1% of the amount not followed, stops at Medium or above, address checks on, up to 250 peel-chain steps outside the budget) except at most 2 transactions from the start instead of 8, so that the transaction S that spent the coin is decided; labels off, does the trace stop at a service at the address: by the address's activity, or by the shape of S? A stop is an error, and so is a CoinJoin reading; followed on is not.
-- **Cases:** One case is one Bitcoin address in a complaint's Attachment A that the complaint describes as the defendants' own, in words of ownership or control (1:20-cv-00606 ¶¶ 88–89: "illustrate the common ownership", "From these 18 clusters, the subjects began to layer"; 1:20-cv-02396 ¶ 44: "further illustrating common ownership"). Population: 51 such addresses (1:20-cv-00606: 35; 1:20-cv-02396: 16); none left out. Not in the population: 155 addresses the complaints only connect to the laundering ("withdrawn to four BTC clusters", "connected via cluster 1LEvp", "has transacted with", "maintained a balance of BTC traceable to the theft"), without saying whose they are: there is no truth for whether a trace should stop there, so they are left out with that reason. Each is reached one transaction in, as a trace of the funds would reach it, never as the trace's start: the trace starts at the coin a receipt R of the address spends as its largest input, so R is the trace's first transaction and the coin R paid to the address is followed into the transaction S that spent it. R is the fixed rule's for all 51 cases: the complaints give the time of day and amount of bitcoin transfers only into exchange accounts (1:20-cv-00606 ¶44); 1:20-cv-02396 ¶42 gives the date and total of three withdrawals into cluster 1BHnp ("On or about July 1, 2019", "approximately 0.46306721 BTC"), not the time or which address received each. The fixed rule takes the oldest of the address's first 40 receipts that pays it without spending from it and whose coin there was spent, preferring one where that coin is R's largest output (the engine follows the largest first). Chain read 2026-12-10.
-- **Truth source and its limits:** The same complaints, which describe these addresses in words of ownership or control (quoted per address in the corpus). Limits: allegations, not findings; the clusters were partly found by common-input ownership (§3.1), which the service rules do not use, but a cluster can hold an address that was not the launderers' when the receipt traced here arrived. Not held out: rules were added to the engine from 1:20-cv-00606 (commit e302ee1, 2026-11-28): the service-spend clause (a spend of many addresses to a few recipients is a sweep, §3.3a; its test transaction `dd35bce5…` is the one that spent the 2nd transfer ¶44 documents into DP68), the regathering rule (§3.3a, made for the subjects' own 79-address transfer to Address B), the listed-holder rule (labels, off here) and peel-chain steps outside the hop limit and the budget (§3.4); the golden cases `lazarus-2018-peel-chain` and `lazarus-2018-regather` (§7) hold transactions paying DP57–61, 68 and 69; and the deposit-forwarding rule (§3.3a, ADR-0045, 2026-12-13), whose thresholds were chosen on the history pages of this row's addresses. Turned off one at a time (measured 2026-12-10, the corpus replayed), none of the three that act with labels off changes a case here.
-- **Result:** 0 errors of 44. Stopped at a service: none. Not stopped (correct): followed on, no stop in the next transaction: 44. Not decided, and not in n: below the trace's minimum amount: 2 (1:20-cv-00606 DP23; 1:20-cv-02396 DP11); the spending transaction also spends from the address the trace starts at, where no shape is a service stop (§2): 5 (1:20-cv-02396 DP9, 12, 14, 19, 22). The 44 decided coins were spent in 23 distinct transactions (addresses of one wallet are often swept together, so cases are not independent). Closest to a stop rule: the spending transactions had at most 11 distinct input addresses (a sweep is noted from 20 and stops from 50), at most 2 distinct output addresses (a batch payout is noted from 20 and stops from 50) and no two outputs of one value (a CoinJoin needs 3 or more); the busiest address had 429 transactions and 400 spent outputs (a busy wallet needs 1,000 and 100). No case came within half of a stop rule's thresholds (for a busy wallet, of both counts) or had two outputs of one value, so this row cannot show a wrong stop or a wrong CoinJoin reading: it shows only that these wallets, traced as here, did not look like services, not that the rules would not stop at a launderer's larger or busier wallet. Labels: none of the 44 decided addresses is in the built-in sanction packs (`ofac-sdn`). With labels on (the app's default), by the rules of §2 ("Labels during a trace") and §3.3a ("Listed holders of deposits"), not replayed (the corpus holds what the traces read with labels off): no decision here would change (no address or S here carries a label that stops a trace or a listed address).
-- **Rate:** None printed: at least 1 independent entity (counting as one what may be one), fewer than 5.
-- **Entities:** At least 1, at most 2: the defendants in 1:20-cv-00606 (34), the defendants in 1:20-cv-02396 (10) (counted as one: the defendants of the complaints (44)); the defendants of each complaint (upper bound); both complaints describe laundering for North Korean actors and 1:20-cv-02396 ¶62 connects its clusters to addresses named in 1:20-cv-00606, so the lower bound, which the printing rule uses, counts them as one.
-- **Not covered:** Ordinary users' wallets and other launderers' wallets; wallets busy or sweeping enough to come near a stop rule (see Result); addresses reached after more than one transaction; stops by labels (off).
-
-### Service stop at Ethereum exchange accounts named in forfeiture complaints
-
-- **Decision, and what an error does:** Whether a trace that reaches an address stops there as a service: by the deposit-address rule (§4.1: every payment of the asset to one busy or custodial wallet, at most 1% left behind, received from another address; Medium, High with 3 sweeps from 2 senders or gas funded by the collecting wallet) or by the address's own activity (§4, busy). An error lets the trace go on through the exchange's wallets as if the account holder still held the funds.
-- **Level:** Medium or above (the engine's stop level); each case's level is under Result.
-- **Question:** Does a forward trace with the app's defaults (hop limit 2, labels off), started at the sender of a receipt R of the address from the last transfer of the asset it received before R, stop at the address? Followed on is an error; a trace that ends before deciding there (the start not followed, the funds still held, too small) is listed and not counted.
-- **Cases:** One case is one Ethereum address a complaint describes as an account (or a deposit address) at an exchange. The documents print 31 Ethereum addresses in full: 20 accounts, 11 connected only (left out: no truth either way). Of the accounts, 20 were traced; none left out. R is the transfer the complaint documents where it gives the amount and date and exactly one receipt matches (3 cases, 0 of them errors), else the oldest receipt of the asset the complaint names, in the period it gives. Read 2026-12-11 through the app's own reader (Alchemy) and checked by "Verify facts" against Infura's and publicnode's nodes; every trace replays from its recording to the same report.
-- **Truth source and its limits:** Three US forfeiture complaints: 1:20-cv-00606 and 1:20-cv-02396 (D.D.C., 2020, the 2018–2019 exchange hacks) and 1:25-cv-01907 (D.D.C., 2025, confidence scams, deposit addresses of OKX accounts). Limits: allegations, not findings; the exchanges are pseudonyms in the 2020 complaints (VCE1–12, Exchange 1–13), so one exchange can count twice; the addresses are those of laundering accounts, not typical deposits. Independent of the rule: the complaints rest on the exchanges' records; the rule reads only the address's payments and its destination's counts.
-- **Result:** 3 errors of 16 (busy, high 1, busy, medium 1, contract 5, deposit address, high 2, deposit address, medium 4, followed 3). 1:20-cv-00606 DP48 (`0x8bdd991a7b8e2fe1bfcb6b19ac3cf3e146cba415`), from R `0xda6210…` (the oldest receipt of ether): stopped: deposit address, medium; 1:20-cv-00606 DP51 (`0xc4f9ee31626c8dee0ec02744732051e8b416e63e`), from R `0xda9425…` (the oldest receipt of ether): stopped: a contract ("sent to a contract", not a service); 1:20-cv-00606 DP82 (`0x01facd1477e6df9e27fe9f0a459aaa0769c9af82`), from R `0x4835fa…` (the oldest receipt of ether): stopped: deposit address, high; 1:20-cv-00606 DP85 (`0x7175d1fa4461676ab8831483770ff84483f26501`), from R `0x3da203…` (the oldest receipt of ether): stopped: a contract ("sent to a contract", not a service); 1:20-cv-00606 DP87 (`0x93d8edbc42e547c571ce5af95f70c291d706925c`), from R `0xd93ca0…` (the oldest receipt of ether): stopped: a contract ("sent to a contract", not a service); 1:20-cv-00606 DP89 (`0xb35dff36ff3d686a63353fa01327f3ff4874cf21`), from R `0xf6f69f…` (the oldest receipt of ether): stopped: a contract ("sent to a contract", not a service); 1:20-cv-00606 DP92 (`0x81b34f7a426b31e77e875b8d00d830f8a5b044cb`), from R `0x65978d…` (the oldest receipt of ether): stopped: deposit address, medium; 1:20-cv-00606 DP94 (`0xfc3d6aee062c45b31e946ba49a7aa5addf1b53c6`), from R `0xece54e…` (the oldest receipt of ether): stopped: deposit address, high; 1:20-cv-00606 DP113 (`0xc137c3135eb8e94aa303d52c607296ba470e1a57`), from R `0x339afc…` (the documented transfer: the only receipt of 5 ETH on 2019-12-04 or the next day (UTC)): stopped: deposit address, medium; 1:20-cv-02396 DP2 (`0x52cbb6be7ad204904486f89e264029c94525966d`), from R `0x4dbc11…` (the documented transfer: the only receipt of 17829785.00 PXG on 2019-07-01 or the next day (UTC)): stopped: deposit address, medium; 1:20-cv-02396 DP3 (`0xeda8b016efa8b1161208cf041cd86972eee0f31e`), from R `0xe8f424…` (0 receipts match the documented transfer (137793.98 IHT on 2019-07-01 or the next day), so by the fixed rule: the oldest receipt of IHT): stopped: a contract ("sent to a contract", not a service); 1:20-cv-02396 DP6 (`0x46705dfff24256421a05d056c29e81bdc09723b8`), from R `0xd65b41…` (the documented transfer: the only receipt of 4342294.43 YEE on 2019-07-02 or the next day (UTC)): stopped: busy, high; 1:25-cv-01907 ¶178 (`0x7f2de657ab21f269ea8e37eea1a9245af6d2e669`), from R `0xb6198e…` (the oldest receipt in the period the document gives (2023-03-18 to 2023-03-19) of USDT): followed on: an error; 1:25-cv-01907 ¶180 (`0x3d60b144585958fcf0887ec7f3e0fa9eaeacb82a`), from R `0x705a95…` (the oldest receipt in the period the document gives (2023-01-04 to 2023-01-04) of USDT): followed on: an error; 1:25-cv-01907 ¶184 (`0xb7306f55e4832b3e687784784cd163519084c0dc`), from R `0x2b3266…` (the oldest receipt in the period the document gives (2023-05-21 to 2023-05-21) of USDT): followed on: an error; 1:25-cv-01907 ¶186 (`0x029b12327a9b5b1964d3da841a376c9934d5bbf4`), from R `0xa570f5…` (the oldest receipt in the period the document gives (2023-05-13 to 2023-05-14) of USDT): stopped: busy, medium. Not decided, not counted (4): 1:20-cv-00606 DP63 (`0xa4b994f1ba984371ecca18556fe1531412d5c337`): not decided: the trace did not reach it; 1:20-cv-00606 DP96 (`0xbd72f2cfb28ed38b7cea94e26603983ce028c927`): not decided: the trace did not reach it; 1:20-cv-02396 DP169 (`0xeb0e94dcb4a8be477e11ca35b043be4b301f735e`): not decided: the trace did not reach it; 1:25-cv-01907 ¶182 (`0x6f7b333af41dffe89c10820243327a71d1926b0f`): not decided: the trace did not reach it.
-- **Rate:** None printed: 16 cases, fewer than 35; VCE11 in 1:20-cv-00606: 10 of the 16 cases, more than a quarter from one entity.
-- **Entities:** At least 6, at most 9: Exchange 4 in 1:20-cv-02396 (2), Exchange 6 in 1:20-cv-02396 (1), OKX in 1:25-cv-01907 (4), VCE10 in 1:20-cv-00606 (1), VCE11 in 1:20-cv-00606 (3), VCE3 in 1:20-cv-00606 (1), VCE4 in 1:20-cv-00606 (2), VCE9 in 1:20-cv-00606 (1), another exchange (¶83) in 1:20-cv-00606 (1) (counted as one: VCE10 in 1:20-cv-00606 (1), VCE11 in 1:20-cv-00606 (10), VCE3 in 1:20-cv-00606 (1), VCE4 in 1:20-cv-00606 (2), VCE9 in 1:20-cv-00606 (1), another exchange (¶83) in 1:20-cv-00606 (1)); the exchange whose wallets collect the account's deposits; pseudonyms in the 2020 complaints (VCE in one, Exchange in the other) and OKX in the 2025 one may name the same exchange, so the lower bound counts another document's with the largest group.
-- **Not covered:** Tron (no complaint read prints a Tron exchange account in full); Arbitrum, OP Mainnet and Base; exchanges that credit deposits to a shared address with a memo; whether the rule wrongly stops at a wallet that is its owner's own (no complaint read describes an Ethereum address in words of ownership).
-
-### Busy-wallet detection: Bitfinex's hot wallets
-
-- **Decision, and what an error does:** Whether an address's activity marks it as a service (§3.3a busy address: 1,000 transactions and 100 spent outputs for Medium, 10,000 and 1,000 for High). Forward, a busy address ends the branch at an "unknown service" lead; an error lets the trace go on through the exchange's wallet as if it were the sender's.
-- **Level:** Medium or above (the engine's stop level); each case's level is under Result.
-- **Question:** Do the address's counts over its whole history, as both hosts gave them, make it busy at the stop level (`service_from_summary`, as the engine calls it)? Not busy is an error.
-- **Cases:** One case is one address that Bitfinex's list marks as a hot wallet on the Bitcoin chain (bitcoin or Omni Layer tokens). The list has 135 lines: 129 are other chains (Bitcoin Cash, Bitcoin SV, Liquid and others, some with addresses that look like Bitcoin's); the rest are the 3 hot and 3 cold cases. Counts read 2026-12-10.
-- **Truth source and its limits:** Bitfinex's own list of its wallets (`wallets.txt` in its public `pub` repository, commit of 12 December 2022), each line an address and a label with "hot" or "cold". Limits: the exchange's own statement, not audited; as of its date (an address can have been retired since, and the counts run to the date read); one exchange's practice. Independent of the rule: the rule reads only the address's counts.
-- **Result:** 0 errors of 3. `1Kr6QSydW9bFQG1mXiPNNu6WpJGmUa9i1g` (bitcoin): 494,735 transactions, 480,829 spent outputs: busy, high; `1BzjoD8rMvCjTDHhc7mUzG3ZB7idTjfW6U` (Omni Layer tokens): 1,159 transactions, 1,272 spent outputs: busy, medium; `1KYiKJEfdJtap9QX2v9BXJMpz2SfU4pgZw` (Omni Layer tokens): 145,850 transactions, 137,353 spent outputs: busy, high. Closest to the threshold (1,000 transactions and 100 spent outputs for Medium): the least active busy wallet had 1,159 transactions and 1,272 spent outputs (`1BzjoD8rMvCjTDHhc7mUzG3ZB7idTjfW6U`).
-- **Rate:** None printed: 3 cases, fewer than 35; 1 independent entity, fewer than 5.
-- **Entities:** 1: Bitfinex (3); one exchange.
-- **Not covered:** Other exchanges' wallets; deposit addresses (the list names none); a wallet's counts at the time of a traced transfer (the rule uses the whole history to date, §3.3a).
-
-### Busy-wallet detection: Bitfinex's cold wallets
-
-- **Decision, and what an error does:** Whether an address's activity marks it as a service (§3.3a busy address: 1,000 transactions and 100 spent outputs for Medium, 10,000 and 1,000 for High). Forward, a busy address ends the branch at an "unknown service" lead; an error lets the trace go on through the exchange's wallet as if it were the sender's.
-- **Level:** Medium or above (the engine's stop level); each case's level is under Result.
-- **Question:** Do the address's counts over its whole history, as both hosts gave them, make it busy at the stop level (`service_from_summary`, as the engine calls it)? Not busy is an error.
-- **Cases:** One case is one address that Bitfinex's list marks as a cold wallet on the Bitcoin chain (bitcoin or Omni Layer tokens). The list has 135 lines: 129 are other chains (Bitcoin Cash, Bitcoin SV, Liquid and others, some with addresses that look like Bitcoin's); the rest are the 3 hot and 3 cold cases. Counts read 2026-12-10.
-- **Truth source and its limits:** Bitfinex's own list of its wallets (`wallets.txt` in its public `pub` repository, commit of 12 December 2022), each line an address and a label with "hot" or "cold". Limits: the exchange's own statement, not audited; as of its date (an address can have been retired since, and the counts run to the date read); one exchange's practice. Independent of the rule: the rule reads only the address's counts.
-- **Result:** 2 errors of 3. `3JZq4atUahhuA9rLhXLMhhTo133J9rF97j` (bitcoin): 6,145 transactions, 5,992 spent outputs: busy, medium; `bc1qgdjqv0av3q56jvd82tkdjpy7gdp9ut8tlqmgrpmv24sq90ecnvqqjwvw97` (bitcoin): 357 transactions, 296 spent outputs: not busy; `191GkfPrxGuwdt5xsx3YXrVYVB8BT2FUx2` (Omni Layer tokens): 16 transactions, 0 spent outputs: not busy. Closest to the threshold (1,000 transactions and 100 spent outputs for Medium): the least active busy wallet had 6,145 transactions and 5,992 spent outputs (`3JZq4atUahhuA9rLhXLMhhTo133J9rF97j`); the most active wallet not busy had 357 transactions and 296 spent outputs (`bc1qgdjqv0av3q56jvd82tkdjpy7gdp9ut8tlqmgrpmv24sq90ecnvqqjwvw97`).
-- **Rate:** None printed: 3 cases, fewer than 35; 1 independent entity, fewer than 5.
-- **Entities:** 1: Bitfinex (3); one exchange.
-- **Not covered:** Other exchanges' wallets. A cold wallet moves rarely by design, so the rule is not expected to catch a little-used one: the row shows how often it does.
-
-### Busy-wallet detection on Ethereum and Tron: Bitfinex's hot wallets
-
-- **Decision, and what an error does:** Whether an address's activity marks it as a service (§4, busy address: 1,000 transactions or token transfers, whichever is larger, for Medium, 10,000 for High). A trace that reaches a busy address ends there at an "unknown service" lead; an error lets it go on through the exchange's wallet as if it were the sender's. The same counts decide whether a wallet that always pays one address is a deposit address (§4.1: the destination busy and not a contract), which this row does not measure.
-- **Level:** Medium or above (the engine's stop level); each case's level is under Result.
-- **Question:** Do the address's counts over its whole history, as the app's reader gave them, make it busy at the stop level (`service_from_account`, as the engine calls it, after its contract check)? Not busy is an error.
-- **Cases:** One case is one address that Bitfinex's list marks as a hot wallet on Ethereum ("ETH/ERC20": ether and its tokens) or Tron ("Tron TRX/TRC10/TRC20"). The list has 135 lines: 6 are on the Bitcoin chain (measured in the Bitcoin rows above), 123 are other chains (Ethereum Classic, Polygon and others, some with addresses that look like Ethereum's); the rest are the 3 hot and 3 cold cases. Counts read 2026-12-10 through the app's own reader (Alchemy on Ethereum, Tronscan and TronGrid on Tron) and checked by "Verify facts" against another source, never the one that gave them (Ethereum: Infura's and publicnode's nodes, whose nonce counts only the transactions an address sent; Tron: TronGrid's lists, another operator than Tronscan; Tronscan checks no address facts, and counts TronGrid gave are checked by no source): a case is admitted only when nothing contradicts the reader, and what could not be confirmed is listed with it.
-- **Truth source and its limits:** Bitfinex's own list of its wallets (`wallets.txt` in its public `pub` repository, commit of 12 December 2022), each line an address and a label with "hot" or "cold". Limits: the exchange's own statement, not audited; as of its date (an address can have been retired since, and the counts run to the date read); one exchange's practice. Independent of the rule: the rule reads only the address's counts.
-- **Result:** 0 errors of 3 (high 3). `0x77134cbc06cb00b66f4c7e623d5fdbf6777635ec` (Ethereum, "ETH/ERC20 hot wallet"): at least 10,000 transactions, at least 10,000 token transfers (read from eth-mainnet.g.alchemy.com at block 26,603,188; confirmed by mainnet.infura.io and ethereum-rpc.publicnode.com): busy, high; `0x876eabf441b2ee5b5b0554fd502a8e0600950cfa` (Ethereum, "ETH/ERC20 (old) hot wallet"): at least 10,000 transactions, at least 10,000 token transfers (read from eth-mainnet.g.alchemy.com at block 26,603,190; confirmed by mainnet.infura.io and ethereum-rpc.publicnode.com): busy, high; `TXFBqBbqJommqZf7BV8NNYzePh97UmJodJ` (Tron, "Tron TRX/TRC10/TRC20 hot wallet"): 2,540,356 transactions, 1,887,079 token transfers (read from Tronscan, or TronGrid where it fails at block 88,757,298; checked against api.trongrid.io (node API), counting TronGrid's lists (Tronscan checks no address facts), which agreed; which source answered was not recorded: had TronGrid answered (Tronscan failing), that check would have repeated its own lists): busy, high.
-- **Rate:** None printed: 3 cases, fewer than 35; 1 independent entity, fewer than 5.
-- **Entities:** 1: Bitfinex (3); one exchange.
-- **Not covered:** Other exchanges' wallets; Arbitrum, OP Mainnet and Base (the list names none); deposit addresses (the list names none); a wallet's counts at the time of a traced transfer (the rule uses the whole history to date, §4).
-
-### Busy-wallet detection on Ethereum and Tron: Bitfinex's cold wallets
-
-- **Decision, and what an error does:** Whether an address's activity marks it as a service (§4, busy address: 1,000 transactions or token transfers, whichever is larger, for Medium, 10,000 for High). A trace that reaches a busy address ends there at an "unknown service" lead; an error lets it go on through the exchange's wallet as if it were the sender's. The same counts decide whether a wallet that always pays one address is a deposit address (§4.1: the destination busy and not a contract), which this row does not measure.
-- **Level:** Medium or above (the engine's stop level); each case's level is under Result.
-- **Question:** Do the address's counts over its whole history, as the app's reader gave them, make it busy at the stop level (`service_from_account`, as the engine calls it, after its contract check)? Not busy is an error.
-- **Cases:** One case is one address that Bitfinex's list marks as a cold wallet on Ethereum ("ETH/ERC20": ether and its tokens) or Tron ("Tron TRX/TRC10/TRC20"). The list has 135 lines: 6 are on the Bitcoin chain (measured in the Bitcoin rows above), 123 are other chains (Ethereum Classic, Polygon and others, some with addresses that look like Ethereum's); the rest are the 3 hot and 3 cold cases. Counts read 2026-12-10 through the app's own reader (Alchemy on Ethereum, Tronscan and TronGrid on Tron) and checked by "Verify facts" against another source, never the one that gave them (Ethereum: Infura's and publicnode's nodes, whose nonce counts only the transactions an address sent; Tron: TronGrid's lists, another operator than Tronscan; Tronscan checks no address facts, and counts TronGrid gave are checked by no source): a case is admitted only when nothing contradicts the reader, and what could not be confirmed is listed with it.
-- **Truth source and its limits:** Bitfinex's own list of its wallets (`wallets.txt` in its public `pub` repository, commit of 12 December 2022), each line an address and a label with "hot" or "cold". Limits: the exchange's own statement, not audited; as of its date (an address can have been retired since, and the counts run to the date read); one exchange's practice. Independent of the rule: the rule reads only the address's counts.
-- **Result:** 0 errors of 3 (high 2, medium 1). `0x742d35cc6634c0532925a3b844bc454e4438f44e` (Ethereum, "ETH/ERC20 cold wallet"): at least 10,000 transactions, at least 10,000 token transfers (read from eth-mainnet.g.alchemy.com at block 26,603,189; checked against mainnet.infura.io and ethereum-rpc.publicnode.com, which noted: Unverified: activity: recorded at least 10000 transactions and at least 10000 token transfers (10,000 movements or more (busy wallet, High)); mainnet.infura.io counts 3111 sent by block 26603189, and nothing counts the transactions and token transfers it received): busy, high; `0xc61b9bb3a7a0767e3179713f3a5c7a9aedce193c` (Ethereum, "ETH/ERC20 cold wallet"): 87 transactions, at least 1,000 token transfers (read from eth-mainnet.g.alchemy.com at block 26,603,190; checked against mainnet.infura.io and ethereum-rpc.publicnode.com, which noted: Unverified: activity: recorded 87 transactions and at least 1000 token transfers (1,000 to 9,999 movements (busy wallet, Medium)); not checked: no source counts a contract's activity (its nonce counts only the contracts it created); contract name Proxy not checked: no source looks names up; gap: activity counts (the busy-wallet check): not checked (no source other than the one the trace read could list or count them)): busy, medium; `TMhJviFWiaxvqKLdng9dmsi1H5H5yTGEeu` (Tron, "Tron TRX/TRC10/TRC20 cold wallet"): 10,791 transactions, 7,209 token transfers (read from Tronscan, or TronGrid where it fails at block 88,757,375; checked against api.trongrid.io (node API), counting TronGrid's lists (Tronscan checks no address facts), which agreed; which source answered was not recorded: had TronGrid answered (Tronscan failing), that check would have repeated its own lists): busy, high.
-- **Rate:** None printed: 3 cases, fewer than 35; 1 independent entity, fewer than 5.
-- **Entities:** 1: Bitfinex (3); one exchange.
-- **Not covered:** Other exchanges' wallets; Arbitrum, OP Mainnet and Base. A cold wallet moves rarely by design, so the rule is not expected to catch a little-used one: the row shows how often it does.
-
-### Change detection: payments to the WBTC custodian that mint requests name
-
-- **Decision, and what an error does:** Which output of a payment returns to the sender (§3.2; `detect_change`, which the engine applies to every transaction it follows). A guess of Medium or High names the "change" edge and can make a peel step (§3.4). An error names the payment as the change: the payee's coin is drawn as the sender's own, and where the transaction is a peel step the trace follows the payee along the chain as if it were the sender. No guess, or a Low one, states nothing: both outputs are drawn as payments.
-- **Level:** Medium or High: the levels the engine uses. Low guesses and transactions with no guess are counted under Result, per level, and are not in n.
-- **Question:** Where the engine names a change output at Medium or High, is it the output the sender kept, and not the payment the mint request names? Naming the payment is an error.
-- **Cases:** One case is one Bitcoin transaction of exactly two outputs (OP_RETURN not counted) that an approved mint request names and that pays the request's address in one of them, without spending from that address: the payment is that output, the other is what the sender kept. Population: all 829 mint requests of the WBTC Factory contract (`0xe5a5f138005e19a3e6d0fe68b039397eeef2322b`), read with `getMintRequest` at Ethereum block 26,672,991 from ethereum-rpc.publicnode.com and cloudflare-eth.com, which gave the same bytes for every call: 759 approved, 59 canceled, 11 rejected. Of the 759 approved, 507 are cases, confirmed from 2018-11-27 to 2026-12-16; left out: 87: more than two outputs: the ledger does not say which of the others the sender kept; 162: one output only: the sender kept nothing; 1: the transaction an earlier request names; 2: the transaction pays the request's address in more than one output. Nobody chose among them: every request is a case or left out by the rule above, fixed before any result was looked at (ADR-0096). Each transaction was read from mempool.space and blockstream.info, which agreed; read 2026-12-20.
-- **Truth source and its limits:** The WBTC Factory contract on Ethereum (source pinned in `SOURCES.md`): a request holds a bitcoin address and a Bitcoin transaction id, and here a merchant (or whoever pays for it) pays the custodian's deposit address for that merchant; the merchant files the request with the transaction's id, the contract accepts it only with the deposit address the custodian set for that merchant (`addMintRequest`), and the custodian approves it after seeing the bitcoin (`confirmMintRequest`). So the ledger states which output is the payment. That the other output is the sender's is not stated: it is taken so because a transaction of two outputs that pays one party returns the rest. Limits: where the sender paid two parties and kept nothing, a guess for the other output is counted right though it is not change, so the errors here are certain and the right ones rest on that reading; the request's amount is WBTC and need not be the bitcoin paid (in 25 of the 507 cases the payment output is exactly that amount, in 482 more within 1% of it), so what ties a transaction to its request is the address and the id; the senders are institutions moving large amounts, not people paying from a phone wallet. Independent of the rule: the signals read only the transaction's addresses, script types and values, never the contract; labels are off. No signal or weight was tuned on these transactions.
-- **Result:** 7 errors of 484: of the 484 guesses the engine uses, 7 name the payment. All 507 cases, by the level of the guess: High: 207 right, 0 wrong; Medium: 270 right, 7 wrong; Low (noted, not used): 8 right, 10 wrong; no guess: 5. A guess was used in 484 of the 507 cases. Each signal's votes (§3.2): address reuse 97 for the kept output, 0 for the payment; script type 183 for the kept output, 18 for the payment; round payment 464 for the kept output, 0 for the payment; optimal change 271 for the kept output, 3 for the payment. Wrong at Medium or High: `586162dc…` (mint request 368, 2021-01-27; Medium: only output with the inputs' script type (P2sh)); `3ff072b7…` (mint request 410, 2021-03-16; Medium: only output with the inputs' script type (P2sh)); `48301702…` (mint request 472, 2021-05-26; Medium: only output with the inputs' script type (P2sh)); `830fac48…` (mint request 539, 2021-10-29; Medium: only output with the inputs' script type (P2sh)); `7734c1ec…` (mint request 586, 2022-02-14; Medium: only output with the inputs' script type (P2sh)); `9d682b64…` (mint request 601, 2022-03-18; Medium: only output with the inputs' script type (P2sh)); `195e1de9…` (mint request 657, 2022-08-19; Medium: only output with the inputs' script type (P2sh)).
-- **Rate:** 1.4% errors (95% Wilson interval 0.7–3.0%).
-- **Entities:** At least 33, at most 34: merchant `0x03dc…766f` (1), merchant `0x07f2…f6ca` (1), merchant `0x0967…8171` (57), merchant `0x1520…acbc` (1), merchant `0x1619…0bf3` (3), merchant `0x18c5…8d6a` (19), merchant `0x1fad…acc9` (3), merchant `0x2081…e778` (6), merchant `0x22aa…9246` (3), merchant `0x572f…fc20` (7), merchant `0x58fc…3a41` (9), merchant `0x6585…261d` (5), merchant `0x6dc8…8570` (1), merchant `0x6fde…8b03` (13), merchant `0x808e…0643` (116), merchant `0x9ba1…2810` (22), merchant `0x9da7…20dc` (12), merchant `0x9f4d…da4f` (2), merchant `0xa2b1…5cfa` (16), merchant `0xa726…7f31` (74), merchant `0xaac1…5c92` (7), merchant `0xacf9…b097` (3), merchant `0xb43d…9a6a` (10), merchant `0xb906…18ae` (1), merchant `0xbc93…e5bf` (21), merchant `0xbec8…a381` (1), merchant `0xc308…df95` (1), merchant `0xcbd1…4f96` (33), merchant `0xcbeb…ed96` (2), merchant `0xd5c0…d882` (2), merchant `0xda52…9799` (2), merchant `0xe1f3…046f` (4), merchant `0xfaf0…10ea` (14), merchant `0xfdf2…4c20` (12) (counted as one: merchant `0x03dc…766f` (1), merchant `0x07f2…f6ca` (1), merchant `0x0967…8171` (78), merchant `0x1520…acbc` (1), merchant `0x1619…0bf3` (3), merchant `0x18c5…8d6a` (19), merchant `0x1fad…acc9` (3), merchant `0x2081…e778` (6), merchant `0x22aa…9246` (3), merchant `0x572f…fc20` (7), merchant `0x58fc…3a41` (9), merchant `0x6585…261d` (5), merchant `0x6dc8…8570` (1), merchant `0x6fde…8b03` (13), merchant `0x808e…0643` (116), merchant `0x9ba1…2810` (22), merchant `0x9da7…20dc` (12), merchant `0x9f4d…da4f` (2), merchant `0xa2b1…5cfa` (16), merchant `0xa726…7f31` (74), merchant `0xaac1…5c92` (7), merchant `0xacf9…b097` (3), merchant `0xb43d…9a6a` (10), merchant `0xb906…18ae` (1), merchant `0xbec8…a381` (1), merchant `0xc308…df95` (1), merchant `0xcbd1…4f96` (33), merchant `0xcbeb…ed96` (2), merchant `0xd5c0…d882` (2), merchant `0xda52…9799` (2), merchant `0xe1f3…046f` (4), merchant `0xfaf0…10ea` (14), merchant `0xfdf2…4c20` (12)); the wallet that made the transaction, taken as the merchant's whose request names it (the contract's members, by their Ethereum addresses, shortened; it gives no names). The lower bound, which the printing rule uses, counts as one the merchants whose cases spend from a common address. Merchants can still share a wallet provider or pay from an exchange account, which this cannot see.
-- **Not covered:** Ordinary users' wallets (a wallet's own statement of its change, such as a published descriptor, was looked for and not found in useful numbers: see Not measured); transactions with more than two outputs; whether change is found at all on other kinds of payment (the share of cases with no usable guess is under Result); peel steps (§3.4).
-
-### Change detection: the WBTC custodian's payments that burn requests name
-
-- **Decision, and what an error does:** Which output of a payment returns to the sender (§3.2; `detect_change`, which the engine applies to every transaction it follows). A guess of Medium or High names the "change" edge and can make a peel step (§3.4). An error names the payment as the change: the payee's coin is drawn as the sender's own, and where the transaction is a peel step the trace follows the payee along the chain as if it were the sender. No guess, or a Low one, states nothing: both outputs are drawn as payments.
-- **Level:** Medium or High: the levels the engine uses. Low guesses and transactions with no guess are counted under Result, per level, and are not in n.
-- **Question:** Where the engine names a change output at Medium or High, is it the output the sender kept, and not the payment the burn request names? Naming the payment is an error.
-- **Cases:** One case is one Bitcoin transaction of exactly two outputs (OP_RETURN not counted) that an approved burn request names and that pays the request's address in one of them, without spending from that address: the payment is that output, the other is what the sender kept. Population: all 512 burn requests of the WBTC Factory contract (`0xe5a5f138005e19a3e6d0fe68b039397eeef2322b`), read with `getBurnRequest` at Ethereum block 26,672,991 from ethereum-rpc.publicnode.com and cloudflare-eth.com, which gave the same bytes for every call: 508 approved, 4 pending. Of the 508 approved, 503 are cases, confirmed from 2018-11-27 to 2026-11-16; left out: 2: one output only: the sender kept nothing; 1: the request's text is not a transaction id; 1: the transaction an earlier request names; 1: the transaction does not pay the request's address. Nobody chose among them: every request is a case or left out by the rule above, fixed before any result was looked at (ADR-0096). Each transaction was read from mempool.space and blockstream.info, which agreed; read 2026-12-20.
-- **Truth source and its limits:** The WBTC Factory contract on Ethereum (source pinned in `SOURCES.md`): a request holds a bitcoin address and a Bitcoin transaction id, and here the custodian pays the bitcoin address the merchant set on the contract; only the custodian can write the transaction's id (`confirmBurnRequest`), and the address is the one the merchant itself set (`burn`). So the ledger states which output is the payment. That the other output is the sender's is not stated: it is taken so because a transaction of two outputs that pays one party returns the rest. Limits: where the sender paid two parties and kept nothing, a guess for the other output is counted right though it is not change, so the errors here are certain and the right ones rest on that reading; the request's amount is WBTC and need not be the bitcoin paid (in 2 of the 503 cases the payment output is exactly that amount, in 501 more within 1% of it), so what ties a transaction to its request is the address and the id; the senders are institutions moving large amounts, not people paying from a phone wallet. Independent of the rule: the signals read only the transaction's addresses, script types and values, never the contract; labels are off. No signal or weight was tuned on these transactions.
-- **Result:** 17 errors of 405: of the 405 guesses the engine uses, 17 name the payment. All 503 cases, by the level of the guess: High: 243 right, 2 wrong; Medium: 145 right, 15 wrong; Low (noted, not used): 17 right, 52 wrong; no guess: 29. A guess was used in 405 of the 503 cases. Each signal's votes (§3.2): address reuse 143 for the kept output, 0 for the payment; script type 249 for the kept output, 74 for the payment; round payment 309 for the kept output, 0 for the payment; optimal change 107 for the kept output, 4 for the payment. Wrong at Medium or High: `e686df51…` (burn request 94, 2021-12-15; Medium: only output with the inputs' script type (P2sh)); `10d58bd9…` (burn request 102, 2022-02-04; Medium: only output with the inputs' script type (P2sh)); `13b900dc…` (burn request 193, 2022-10-19; Medium: only output with the inputs' script type (P2sh)); `49056344…` (burn request 209, 2022-11-22; Medium: only output with the inputs' script type (P2sh)); `5c210a1d…` (burn request 233, 2022-11-25; Medium: only output with the inputs' script type (P2sh)); `ad80e424…` (burn request 242, 2022-11-26; Medium: only output with the inputs' script type (P2sh)); `ca3b4f8e…` (burn request 248, 2022-11-27; Medium: only output with the inputs' script type (P2sh)); `5e1723ab…` (burn request 272, 2023-01-02; Medium: only output with the inputs' script type (P2sh)); `42875b6a…` (burn request 306, 2023-07-05; Medium: only output with the inputs' script type (P2sh)); `9230d656…` (burn request 307, 2023-07-11; High: only output with the inputs' script type (P2sh); only output smaller than every input); `ac87c241…` (burn request 312, 2023-07-31; High: only output with the inputs' script type (P2sh); only output smaller than every input); `40ce0dd8…` (burn request 313, 2023-08-17; Medium: only output with the inputs' script type (P2sh)); `b58cbe8d…` (burn request 314, 2023-08-17; Medium: only output with the inputs' script type (P2sh)); `0b503a4e…` (burn request 315, 2023-08-30; Medium: only output with the inputs' script type (P2sh)); `ea21ddf8…` (burn request 317, 2023-09-28; Medium: only output with the inputs' script type (P2sh)); `1f2b56c3…` (burn request 320, 2023-11-17; Medium: only output with the inputs' script type (P2sh)); `7f9c03b5…` (burn request 323, 2023-11-20; Medium: only output with the inputs' script type (P2sh)).
-- **Rate:** None printed: 1 independent entity, fewer than 5.
-- **Entities:** 1: the WBTC custodian (405); every case is a payment from the custodian's own wallets, so the cases are one wallet operator's practice.
-- **Not covered:** Ordinary users' wallets (a wallet's own statement of its change, such as a published descriptor, was looked for and not found in useful numbers: see Not measured); transactions with more than two outputs; whether change is found at all on other kinds of payment (the share of cases with no usable guess is under Result); peel steps (§3.4).
-
-### Deposit-address detection on Tron: addresses OKX lists as its own
-
-- **Decision, and what an error does:** Whether a trace that reaches an address stops there by the deposit-address rule (§4.1, §4.5 rule 15: every payment of the asset to one busy or custodial wallet, at most 1% left behind, received from another address). An error lets the trace go on into the exchange's collecting wallets as if the customer still held the funds.
-- **Level:** Medium or above (the engine's stop level); the stops per level are under Result.
-- **Question:** Does the deposit check, run alone on the address's USDT history as a forward trace that reached it would run it (`deposit_probe`, the app's default settings, labels off), call it a deposit address at the stop level? Not a deposit address is an error; an address that never paid USDT out cannot be judged by a forwarding rule and is listed, not counted.
-- **Cases:** One case is one Tron address of the built-in set `okx-deposits` (ADR-0062): the rows of OKX's reserve files, each signed "I am an OKX address", that held under 10,000 USDT when listed. Population: the set's 528,090 addresses (the file's SHA-256 is in the corpus). Drawn: the first 150 in the order of SHA-256("chaintrail/error-rates/v1/okx-tron/" + the address's 20 bytes in hex); none left out. Read 2026-12-20 through the app's own keyless reader up to blocks 89,037,519, 89,038,180, 89,043,660 (one block a run of the builder), and checked by "Verify facts" against api.trongrid.io (node API) and apilist.tronscanapi.com (39 of the 150 read were not checked: their recordings hold more transactions than the builder checks on a keyless source); every case replays from its recording to the same answer. This sample is not the one ADR-0053 measured the rule on, which stays out of the repository as a held-out set.
-- **Truth source and its limits:** OKX's own monthly reserve files (`tools/import_address_sets.py`, `docs/LABEL_SOURCES.md`): the exchange states each address is its own. Limits: the files do not say what an address is for; a row with a small balance is a customer's deposit address as a rule, but OKX's operating wallets with a small USDT balance are in the set too (ADR-0053 found such rows among the ether ones); one exchange's practice on one chain and one token. Independent of the rule: the rule reads only the address's payments and its destination's counts; labels are off, so OKX's listed collecting wallets count only by their activity. Not held out for the rule as it stands: ADR-0053 changed the rule after measuring it on another sample of this list (with labels on).
-- **Result:** 10 errors of 110. Stopped as a deposit address: high 70, medium 30. Not stopped: `TT6mfcUsT2nXMRSG98aFtGMCmXyBRmQEVu` (paid 6 addresses); `TYo8HQ3eijXaP4QVfufkX5rShkh4ZqTSmL` (paid 6 addresses); `TELQCMtn1J2b3sTDsTJr2bwfsmbTPAWZTS` (paid 4 addresses); `TAmQnn6Yyx6a9F4XHkEq85E1t5M4w3irPS` (paid 1 address); `TLEyR1Micrj2j8Sh8Sjw8mar34etPJsCDA` (paid 1 address); `TETNF1oDrfH1zgLyjF6aX3LPm7RxNh4HDY` (paid 5 addresses); `TWaB4UAXaGHNayuM4boZHimV9ahgCKGzNp` (paid 2 addresses); `TQj9vM1AkStrpqU2KEdrGaB6EnrrY3DTL4` (paid 2 addresses); `TMdHMTeJWX2pZMKf5pt3o2Aucydm82xb1A` (paid 4 addresses); `TUqqb4qCvBMq4hZgnKA7FqtHgmPiKwszjy` (paid 2 addresses) (by the number of addresses paid: 1: 2; 2: 3; 4: 2; 5: 1; 6: 2). Not decided, and not in n: 40: never paid USDT out.
-- **Rate:** None printed: 1 independent entity, fewer than 5.
-- **Entities:** 1: OKX (110); one exchange, whose wallets collect every deposit here.
-- **Not covered:** Other exchanges; Ethereum (OKX's Ethereum deposit addresses were not read: it needs the user's keys); other tokens and TRX; the rule with labels on, where sweeps to several listed wallets of one exchange count (ADR-0053); whether the rule wrongly stops at a person's own wallet (see Not measured); a trace that reaches the address with other checks before the deposit rule (a contract, a busy wallet).
-
-### Not measured
-
-| Decision | Why it is not measured |
-|---|---|
-| Change detection at ordinary wallets (§3.2) | The rows above judge it on institutions' payments the WBTC contract states. For an ordinary wallet the truth would be the wallet's own statement of its change addresses (a published descriptor or seed). The wallets of published test seeds were looked at (ADR-0096: the change addresses of the four 12-word BIP-39 test vectors' wallets under BIP-44, 49, 84 and 86, asked of mempool.space on 2026-12-20, hold 24 receipts on 18 addresses): coins sent to a published seed are swept by whoever sees them first, so its wallets rarely make a payment with change. Change paid back to an address the sender is known to control is the address-reuse signal itself, so that would be circular. |
-| CoinJoin false positives (§3.3) | It needs single-owner transactions that meet the rule's preconditions (3 or more equal outputs to distinct addresses, inputs from 2 or more addresses) with an independent statement of the owner; no allowed source found lists them in useful numbers. |
-| Peel steps (§3.4) | No allowed source says which transfers in a chain are one owner's, except court narratives of a few chains, which the golden cases (§7) replay. |
-| Whirlpool and WabiSabi rounds (§3.3) | No coordinator's own list of rounds or fee addresses was found in useful numbers: Samourai's coordinator was shut down in April 2024, and Wasabi's source names a fixed fee address only up to release v1.1.10.3: v1.1.11 and the last 1.x release, v1.1.13.1 (both pinned), name an extended public key, from which the round code derives a new address each round; the source of Wasabi 2.x (WabiSabi) was not read. |
-| JoinMarket rounds (§3.3) | It has no coordinator and no fee address, and no allowed source found lists its rounds. |
-| Lightning channel closes (§3.3) | Not in the first set (ADR-0035 B.2). The independent truth would be the channels announced in Lightning gossip, which leaves out private channels; the corpus builder reads no gossip source yet. |
-| Mining pool payouts (§3.3) | It needs a pool's own statement of its payout transactions or addresses, and none was found in an allowed source; the coinbase transactions are facts, but which batch payout is a pool's is the question. |
-| Wrong service stops on Ethereum and Tron (§4, §4.1) | It needs addresses a document describes in words of their owner's own control (as the Bitcoin own-address row has); no complaint read describes an Ethereum or Tron address so, and an issuer's freeze list says nothing of who holds a wallet. |
-| Arbitrum, OP Mainnet and Base (§4) | No truth source read names exchange wallets or deposit addresses on them. |
-| Label accuracy (§2) | Whether a label names the real owner: no source independent of the label sources exists. Labels are off in every row above. |
+How each measured decision came out on cases whose truth a named source states, and which decisions nobody could
+measure. A test recomputes every row from committed data. The rows are in
+[tracing/ERROR_RATES.md](tracing/ERROR_RATES.md#measured-error-rates).

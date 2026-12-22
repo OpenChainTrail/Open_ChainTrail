@@ -1,5 +1,5 @@
-// "Remove my label" under a looked-up address on the Labels page: the user's own labels only
-// (review 5, security m6). Asks once in place, then says what is left at the address.
+// "Remove my label" under a looked-up address on the Labels page: the user's own labels only.
+// Asks once in place, then says what is left at the address.
 
 import { useRef, useState } from "react";
 import { call } from "../api/client";
