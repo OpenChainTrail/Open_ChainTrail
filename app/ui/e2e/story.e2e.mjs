@@ -864,6 +864,25 @@ try {
       bar = await firstBar();
       check(bar.y + bar.height <= h, `${w} x ${h}: and still after "Verify facts" has run (its bottom at ${Math.round(bar.y + bar.height)})`);
     }
+    // A look-alike address is said before the bars, in one line, and both are on the first screen.
+    for (const [w, h] of [
+      [1280, 800],
+      [1024, 768],
+    ]) {
+      await p.setViewportSize({ width: w, height: h });
+      await p.goto(`${BASE}/?mock=1`);
+      await p.getByText("Ethereum: a USDT payment", { exact: false }).first().click();
+      await p.locator(".story-outcomes li").first().waitFor({ timeout: 20000 });
+      const alike = (await p.locator(".story-alike").boundingBox()) ?? { y: 1e6, height: 0 };
+      const bar = await firstBar();
+      check(/address poisoning/.test((await p.locator(".story-alike").textContent().catch(() => "")) ?? "") && alike.y + alike.height <= bar.y, `${w} x ${h}: a look-alike address is said before the answer's bars`);
+      check(bar.y + bar.height <= h, `${w} x ${h}: and the first bar is still in view under it`);
+      await p.locator(".story-alike button").click();
+      check(await p.locator("#story-lookalike").evaluate((e) => e.contains(document.activeElement) || e === document.activeElement), "its button goes to the two addresses");
+      await p.getByRole("button", { name: /^Verify facts/ }).first().click();
+      await p.locator(".verify-panel").first().waitFor({ timeout: 20000 });
+      check(/demo/i.test((await p.locator(".verify-panel > h3").first().textContent().catch(() => "")) ?? ""), `${w} x ${h}: a check that confirmed nothing says why without a press`);
+    }
     // The closed panel's button at Standard says the Story's count, not the trade's "leads".
     const toggle = p.locator(".rail-toggle");
     await p.getByRole("tab", { name: "Graph", exact: true }).click();

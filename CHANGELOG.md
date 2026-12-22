@@ -53,6 +53,9 @@ GitHub also say what the accuracy gate checked on that commit.
 - One word for a step: the trace form asks for "Most steps from the start", and a stop at the limit is "step
   limit reached" on screen and in reports. "Edit" over an answer opens the form with that answer's settings.
   A demo report no longer advises a check that the demo cannot make.
+- A look-alike address is said in one line before the answer's bars, with a press to the two addresses. The
+  two-page report draws steps of a long route before its table of services where both do not fit. A check
+  that confirmed nothing says why without a press.
 
 **More exchanges named on Tron and Ethereum**
 - On Tron, a trace now ends at a name at 445 more wallets of 74 exchanges, payment and swap services (Gate, MEXC,

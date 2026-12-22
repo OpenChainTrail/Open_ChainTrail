@@ -28,6 +28,7 @@ import { shortAddressPieces, shortLabel } from "../lib/names";
 import { Amount, Basis, Id, Meter, categoryColor } from "./bits";
 import { OtherTransfers, TooBusy, busyForm, nextTrace, tooBusyToFollow } from "./DetailsPanel";
 import { LookalikeNotice } from "./Lookalike";
+import { lookalikeReading } from "../lib/lookalike";
 import {
   BackwardSummaryBox,
   LOOK_PAST_HINT,
@@ -339,6 +340,25 @@ export function StoryView({
             </p>
           </div>
         )}
+        {lookalike && t.chain !== "bitcoin" && (
+          // Said before the bars, in one line: the line a person who may have paid a copied address
+          // needs most must be on the first screen (an outside comparison, 2026-12-22). The whole
+          // notice, with both addresses, is under the bars.
+          <p className="story-note story-alike">
+            <span className="basis inference">Inferred</span> {lookalikeReading(lookalike)}{" "}
+            <button
+              type="button"
+              className="linklike story-opens"
+              onClick={() => {
+                const el = document.getElementById("story-lookalike");
+                el?.scrollIntoView({ block: "start" });
+                el?.focus();
+              }}
+            >
+              Compare the two addresses
+            </button>
+          </p>
+        )}
         {/* The bars are the answer's picture: right under its words, before any offer or note, so
             they are on the first screen of a low window (an outside comparison, 2026-12-22). */}
         <ul className="story-outcomes">
@@ -454,7 +474,9 @@ export function StoryView({
           </details>
         )}
         {lookalike && t.chain !== "bitcoin" && (
-          <LookalikeNotice chain={t.chain} found={lookalike} />
+          <div id="story-lookalike" tabIndex={-1}>
+            <LookalikeNotice chain={t.chain} found={lookalike} />
+          </div>
         )}
       </section>
 

@@ -52,6 +52,10 @@ export const SHORT_FITS: ShortFit[] = [
   { steps: 2, services: 2 },
   { steps: 2, services: 1 },
   { steps: 1, services: 1 },
+  // The route's picture before the service table: the table's rows are in the full report and
+  // counted here, the route in words alone shows no amount or transaction.
+  { steps: 2, services: 0 },
+  { steps: 1, services: 0 },
   // The tightest: the route in one line of words, its picture left to the full report.
   { steps: 0, services: 1 },
   // No room for the service table either: how many there are, and that the full report lists them.

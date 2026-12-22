@@ -63,6 +63,9 @@ describe("a report made in the demo", () => {
 describe("a check that could check nothing", () => {
   it("is said as not checked, never as partly checked with nothing wrong", () => {
     expect(verdict(nothing).kind).toBe("nothing");
+    // In the demo the title itself says why: under the Story its sentence is a press away.
+    expect(verdict(nothing, true).title).toBe("Not checked: no fact could be checked in the demo");
+    expect(verdict(nothing, false).title).toBe("Not checked: no fact could be checked");
     expect(verdict({ ...nothing, gaps: [], findings: [{ severity: "unverified", subject: "a", detail: "no answer" }] } as Verification).kind).toBe("nothing");
     expect(verdict({ ...nothing, transactions: { ...zero, checked: 1, agreed: 1 } }).kind).toBe("incomplete");
     expect(factsFigure({ verification: nothing }).value).toBe("Not checked");
@@ -92,6 +95,21 @@ describe("the short report's two pages", () => {
       expect(made.pages).toBe(2);
       expect(made.steps).toBeGreaterThanOrEqual(3);
     }
+  }, 120_000);
+  it("draw steps of a long route before the table of services, where both do not fit", async () => {
+    const { default: sdny } = await import("../../fixtures/tron_trace_sdny.json");
+    const about = {
+      name: "Jane Example",
+      reference: "Case 2026-001234",
+      own_address: "TVmYFoST9AGCoxryWJCfMSa6wB2fzkqm2d",
+      what_happened:
+        "On 8 May 2021 a ransom of 75 bitcoin was paid from this address after our systems were locked. We were told the files would be unlocked once the payment arrived. We want to know where the money went.",
+    };
+    vi.stubGlobal("window", { location: { search: "?mock=1" } });
+    const made = await shortPdf(sdny as never, { about }, when);
+    // The route in words alone ("in 4 steps. The full report pictures each step") shows no amount.
+    expect(made.pages).toBe(2);
+    expect(made.steps).toBeGreaterThanOrEqual(2);
   }, 120_000);
   it("does not tell a demo's reader to check the facts and hand it over", () => {
     const real = shortFactsBlock({}, false);
