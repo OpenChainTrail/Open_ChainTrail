@@ -3,16 +3,18 @@
 //! reader gives it, and every label of each counterparty on that page.
 //!
 //! ```sh
-//! [CT_TRONGRID_KEY=… CT_TRONSCAN_KEY=…] cargo run -p ct-verify --example name_eval -- \
+//! [CT_TRONGRID_KEY=… CT_TRONSCAN_KEY=…] [CT_ALCHEMY_KEY=…] cargo run -p ct-verify --example name_eval -- \
 //!     <sample.jsonl> <results.jsonl> [cache.sqlite] [most requests] [all]
 //! ```
 //!
-//! Each sample line is `{"set": …, "truth": …, "kind": …, "half": …, "chain": "tron", "address": …}`.
+//! Each sample line is `{"set": …, "truth": …, "kind": …, "half": …, "chain": "tron", "address": …}`;
+//! `"chain": "ethereum"` lines are read with the Alchemy key, and `"token"` names another token's
+//! contract (without it USDT on Tron, ether on Ethereum).
 //! Each result line adds the address's facts (`contract`, `activity`) and, for a busy address
-//! that is no contract, `first` (the oldest page of its USDT history) and `recent` (its
-//! newest page, USDT rows only): each row `[incoming, other address, amount, time]`, and
-//! `labels`, every label of every other address named. Reads go through the app's own Tron
-//! reader and a cache, one address at a time at the reader's own pace; the run stops once it
+//! that is no contract, `first` (the oldest page of its history of that asset) and `recent` (its
+//! newest page, that asset's rows only): each row `[incoming, other address, amount, time]`, and
+//! `labels`, every label of every other address named. Reads go through the app's own
+//! readers and a cache, one address at a time at the reader's own pace; the run stops once it
 //! has sent `most requests` (2,500 unless given) and carries on where it stopped when run again.
 //! With `all` every address that is no contract is read, busy or not, the first page only
 //! (`recent` stays empty).
@@ -34,10 +36,10 @@ fn env_key(var: &str) -> Option<String> {
         .filter(|k| k.len() >= 8)
 }
 
-fn rows(page: &HistoryPage, wallet: &Address, token: &Address) -> Vec<Value> {
+fn rows(page: &HistoryPage, wallet: &Address, token: Option<&Address>) -> Vec<Value> {
     page.transfers
         .iter()
-        .filter(|t| t.asset.contract.as_ref() == Some(token))
+        .filter(|t| t.asset.contract.as_ref() == token)
         .filter(|t| t.from != t.to && (&t.from == wallet || &t.to == wallet))
         .map(|t| {
             let incoming = &t.to == wallet;
@@ -87,14 +89,35 @@ async fn main() -> Result<(), String> {
             activity_ttl: month,
         },
     );
+    // Ethereum through the app's reader too, where its key is set (ADR-0100, addendum).
+    let eth = match env_key("CT_ALCHEMY_KEY") {
+        Some(k) => Some(CachedAccount::new(
+            ct_providers::evm_provider(
+                Chain::Ethereum,
+                ct_providers::default_http_client().map_err(|e| e.to_string())?,
+                std::sync::Arc::new(move || Some(k.clone())),
+            )
+            .ok_or("no Ethereum reader")?,
+            Store::open(std::path::Path::new(&cache)).map_err(|e| e.to_string())?,
+            CachePolicy {
+                volatile_ttl: month,
+                activity_ttl: month,
+            },
+        )),
+        None => None,
+    };
     let labels = ct_labels::LabelIndex::with_builtin().map_err(|e| e.to_string())?;
-    let token = Address::parse(Chain::Tron, TRON_USDT).map_err(|e| e.to_string())?;
+    let tron_usdt = Address::parse(Chain::Tron, TRON_USDT).map_err(|e| e.to_string())?;
 
     let done: std::collections::HashSet<String> = std::fs::read_to_string(out)
         .unwrap_or_default()
         .lines()
         .filter_map(|l| serde_json::from_str::<Value>(l).ok())
-        .filter_map(|v| v["address"].as_str().map(str::to_string))
+        .filter_map(|v| {
+            v["address"]
+                .as_str()
+                .map(|a| format!("{a}{}", v["token"].as_str().unwrap_or_default()))
+        })
         .collect();
     let mut file = std::fs::OpenOptions::new()
         .create(true)
@@ -106,7 +129,9 @@ async fn main() -> Result<(), String> {
     for (n, line) in text.lines().enumerate() {
         let s: Value = serde_json::from_str(line).map_err(|e| e.to_string())?;
         let text = s["address"].as_str().unwrap_or_default();
-        if done.contains(text) {
+        // One line per address and asset: a second asset of the same address is its own line.
+        let key = format!("{text}{}", s["token"].as_str().unwrap_or_default());
+        if done.contains(&key) {
             continue;
         }
         let sent = log.list().requests.len();
@@ -114,26 +139,39 @@ async fn main() -> Result<(), String> {
             eprintln!("stopped at {sent} requests; run again to carry on");
             break;
         }
-        if s["chain"].as_str() != Some("tron") {
-            return Err(format!("line {n}: only Tron is read"));
-        }
-        let address = Address::parse(Chain::Tron, text).map_err(|e| e.to_string())?;
+        let (chain, reader): (Chain, &dyn AccountProvider) = match s["chain"].as_str() {
+            Some("tron") => (Chain::Tron, &tron),
+            Some("ethereum") => match &eth {
+                Some(e) => (Chain::Ethereum, e),
+                None => return Err("set CT_ALCHEMY_KEY for Ethereum lines".into()),
+            },
+            _ => return Err(format!("line {n}: only Tron and Ethereum are read")),
+        };
+        let address = Address::parse(chain, text).map_err(|e| e.to_string())?;
+        // The asset whose history is read: the line's `token`, else USDT on Tron and ether
+        // on Ethereum.
+        let token = match s["token"].as_str() {
+            Some(t) => Some(Address::parse(chain, t).map_err(|e| e.to_string())?),
+            None if chain == Chain::Tron => Some(tron_usdt.clone()),
+            None => None,
+        };
+        let token = token.as_ref();
         let mut r = s.clone();
         let read = with_request_log(&log, async {
-            let summary = tron.account(&address).await?;
+            let summary = reader.account(&address).await?;
             let activity = summary.tx_count.max(summary.token_transfer_count);
             let pages = if summary.is_contract {
                 None
             } else if every {
                 // The first page alone, whatever the activity: what the rule reads.
                 Some((
-                    tron.history(&address, Some(&token), None).await?,
+                    reader.history(&address, token, None).await?,
                     HistoryPage::default(),
                 ))
             } else if activity >= BUSY {
                 Some((
-                    tron.history(&address, Some(&token), None).await?,
-                    tron.recent(&address, None).await?,
+                    reader.history(&address, token, None).await?,
+                    reader.recent(&address, None).await?,
                 ))
             } else {
                 None
@@ -146,15 +184,15 @@ async fn main() -> Result<(), String> {
                 r["contract"] = json!(contract);
                 r["activity"] = json!(activity);
                 if let Some((first, recent)) = pages {
-                    let first = rows(&first, &address, &token);
-                    let recent = rows(&recent, &address, &token);
+                    let first = rows(&first, &address, token);
+                    let recent = rows(&recent, &address, token);
                     let mut named = serde_json::Map::new();
                     for row in first.iter().chain(&recent) {
                         let other = row[1].as_str().unwrap_or_default();
                         if named.contains_key(other) {
                             continue;
                         }
-                        let Ok(a) = Address::parse(Chain::Tron, other) else {
+                        let Ok(a) = Address::parse(chain, other) else {
                             continue;
                         };
                         let all: Vec<Value> = labels

@@ -32,6 +32,12 @@ struct Wallet {
     set: String,
     truth: String,
     kind: String,
+    /// The asset whose history the rows are (the Ethereum sample: `ETH` or `USDT`).
+    #[serde(default)]
+    asset: String,
+    /// 1,000 transactions sent or more (the Ethereum sample).
+    #[serde(default)]
+    busy: bool,
     /// `[1 received | 0 paid out, other address, amount]`, oldest first.
     rows: Vec<(u8, String, String)>,
     labels: BTreeMap<String, Vec<Label>>,
@@ -43,8 +49,12 @@ struct Corpus {
 }
 
 fn corpus() -> Corpus {
+    corpus_of("tron")
+}
+
+fn corpus_of(chain: &str) -> Corpus {
     let path = format!(
-        "{}/tests/named_service/tron.json.gz",
+        "{}/tests/named_service/{chain}.json.gz",
         env!("CARGO_MANIFEST_DIR")
     );
     let mut text = String::new();
@@ -219,6 +229,137 @@ fn counting_everything_a_wallet_moves_names_other_parties_wallets() {
         count(half("held-out").filter(|w| !at_exchange(w)), rule),
         (0, 4, 25)
     );
+}
+
+// ---- Ethereum (ADR-0100, addendum of 2026-12-22) ----------------------------------------
+//
+// `tests/named_service/ethereum.json.gz`: addresses drawn by a hash before any was read, each
+// with the first page of its ether history and of its USDT history through the app's reader
+// on 2026-12-22, labels as built in that day. Sample `whole`: 89 addresses whose Etherscan
+// name tag has the word "deposit" (Binance 40, Bitget 40, seven more services 9), and 78 addresses a sanctions list, a
+// court record, a notice or public theft notes give to another party, every one read. Sample
+// `busy`: of the addresses drawn after those, only the busy ones.
+
+fn paid_out(w: &Wallet) -> usize {
+    w.rows.iter().filter(|r| r.0 == 0 && r.2 != "0").count()
+}
+
+#[test]
+fn on_ethereum_tagged_deposit_addresses_are_named_rightly_or_not_at_all() {
+    let c = corpus_of("ethereum");
+    let deposits = |asset: &'static str| {
+        c.wallets.iter().filter(move |w| {
+            w.sample == "whole" && w.asset == asset && w.kind == "deposit address at the exchange"
+        })
+    };
+    assert_eq!(deposits("ETH").count(), 89);
+    assert_eq!(deposits("USDT").count(), 89);
+    // With three payments out or more: ether 52, USDT 10.
+    assert_eq!(deposits("ETH").filter(|w| paid_out(w) >= 3).count(), 52);
+    assert_eq!(deposits("USDT").filter(|w| paid_out(w) >= 3).count(), 10);
+    // (named as the tag says, named otherwise, not named).
+    assert_eq!(count(deposits("ETH"), Wallet::named), (20, 0, 69));
+    assert_eq!(count(deposits("USDT"), Wallet::named), (10, 0, 79));
+    // The eight busy ones are exchanges' paying wallets that carry a deposit tag: they pay
+    // customers no label names, and none is named.
+    assert_eq!(
+        count(deposits("ETH").filter(|w| w.busy), Wallet::named),
+        (0, 0, 8)
+    );
+    // Two exchanges fill the named rows.
+    let mut by: BTreeMap<&str, usize> = BTreeMap::new();
+    for w in deposits("ETH").chain(deposits("USDT")) {
+        if w.named().is_some() {
+            *by.entry(w.truth.as_str()).or_default() += 1;
+        }
+    }
+    assert_eq!(by, BTreeMap::from([("Binance", 8), ("Bitget", 22)]));
+}
+
+#[test]
+fn on_ethereum_a_wallet_number_after_the_name_is_what_kept_binance_unnamed() {
+    // "Binance" in the exchange's own list and "Binance 14" in a third party's tags of the
+    // same wallet are one exchange (`without_wallet_number`). Compared letter for letter, as
+    // the rule was first built, the wallet counted as two exchanges' and so as nobody's.
+    let c = corpus_of("ethereum");
+    let exact = |w: &Wallet| -> Option<String> {
+        let listed = |other: &str| -> Option<String> {
+            let mut entity: Option<&str> = None;
+            for l in w.labels.get(other)? {
+                if l.category != EntityCategory::Exchange || l.confidence < Confidence::Medium {
+                    continue;
+                }
+                if l.role
+                    .as_deref()
+                    .is_some_and(|r| r.to_ascii_lowercase().contains("deposit address"))
+                {
+                    return None;
+                }
+                match entity {
+                    None => entity = Some(l.entity.trim()),
+                    Some(e) if e == l.entity.trim() => {}
+                    _ => return None,
+                }
+            }
+            entity.map(str::to_string)
+        };
+        let names: Vec<Option<String>> = w.rows.iter().map(|r| listed(&r.1)).collect();
+        let out: Vec<PaymentOut<'_>> = w
+            .rows
+            .iter()
+            .zip(&names)
+            .filter(|(r, _)| r.0 == 0)
+            .map(|(r, n)| PaymentOut {
+                amount: r.2.parse().unwrap(),
+                to: &r.1,
+                listed: n.as_deref(),
+            })
+            .collect();
+        pays_into(&out).map(|f| f.entity)
+    };
+    let deposits = || {
+        c.wallets
+            .iter()
+            .filter(|w| w.sample == "whole" && w.kind == "deposit address at the exchange")
+    };
+    assert_eq!(count(deposits(), exact), (22, 0, 156));
+    assert_eq!(count(deposits(), Wallet::named), (30, 0, 148));
+}
+
+#[test]
+fn on_ethereum_other_parties_wallets_named_are_sanctioned_addresses_that_pay_one_exchange() {
+    let c = corpus_of("ethereum");
+    let others = |sample: &'static str| {
+        c.wallets
+            .iter()
+            .filter(move |w| w.sample == sample && w.kind == "other party")
+    };
+    // 78 addresses, both assets; three pages were not read (an error of the reader's).
+    assert_eq!(others("whole").count(), 151);
+    assert_eq!(others("whole").filter(|w| paid_out(w) >= 3).count(), 54);
+    let named: Vec<(&str, &str, String)> = others("whole")
+        .chain(others("busy"))
+        .filter_map(|w| w.named().map(|e| (w.set.as_str(), w.asset.as_str(), e)))
+        .collect();
+    // Four addresses of a sanctions list (three of them on both assets), each with every
+    // payment on the page going to Binance's listed wallets. The list says whose funds they
+    // are, not where the address is held: neither right nor wrong, as on Tron.
+    assert_eq!(named.len(), 7, "{named:?}");
+    assert!(
+        named
+            .iter()
+            .all(|(set, _, e)| *set == "ofac-sdn" && e == "Binance")
+    );
+    // Addresses of sampled payments' recipients that are busy and that no label names: one
+    // of two is named on both assets.
+    let ends: Vec<Option<String>> = c
+        .wallets
+        .iter()
+        .filter(|w| w.sample == "busy" && w.kind == "not stated")
+        .map(Wallet::named)
+        .collect();
+    assert_eq!(ends.len(), 4);
+    assert_eq!(ends.iter().flatten().count(), 2);
 }
 
 // ---- Bitcoin (ADR-0100, "Bitcoin: measured, not built") --------------------------------
