@@ -46,6 +46,7 @@ import { ExportMenu } from "./board/ExportMenu";
 import { useExports } from "./board/exports";
 import { useHandoverReport } from "./board/handover";
 import { useBoardFollows } from "./board/follows";
+import { useCarryOn } from "./CarryOn";
 import { boardKeys } from "./board/keys";
 import { BoardRail, DetailsSplitter, SideToggle, UnderPane, boardStyle } from "./board/layout";
 import { usePointMenu } from "./board/menu";
@@ -333,6 +334,7 @@ function Board({
   };
   // "Follow from here" (ADR-0074).
   const follows = useBoardFollows({ trace, fl, display, layout, setLayout, selectedLead, setSelectedLead, selection, setSelection, setWholeRoute: drawing.setWholeRoute, setViewTarget });
+  useCarryOn(trace, fl, follows.followAt);
   const pointMenu = usePointMenu({
     trace,
     fl,

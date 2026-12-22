@@ -54,7 +54,7 @@
         "confidence": "high",
         "claim": {
           "kind": "attribution",
-          "source": "t",
+          "source": "thorchain",
           "confidence": "high",
           "as_of": null,
           "url": "https://example.org"

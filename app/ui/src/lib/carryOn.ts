@@ -92,3 +92,36 @@ export function markFresh(result: object): void {
 export function takeFresh(result: object): boolean {
   return fresh.delete(result);
 }
+
+// What the board carried on for a result, as the Story says it: published by the board, which
+// holds the followed traces, and read under the Story's headline.
+export type CarryState =
+  | { kind: "running"; stop: () => void }
+  | { kind: "done"; trace: Trace }
+  | { kind: "failed" };
+
+export interface Carried {
+  carry: CarryOn;
+  state: CarryState;
+}
+
+const carried = new WeakMap<object, readonly Carried[]>();
+const listeners = new Set<() => void>();
+
+export function publishCarried(result: object, list: readonly Carried[]): void {
+  const before = carried.get(result) ?? [];
+  if (before.length === list.length && before.every((b, i) => b.carry === list[i]!.carry && b.state.kind === list[i]!.state.kind)) return;
+  carried.set(result, list);
+  for (const f of listeners) f();
+}
+
+const NONE: readonly Carried[] = [];
+
+export function carriedOf(result: object): readonly Carried[] {
+  return carried.get(result) ?? NONE;
+}
+
+export function watchCarried(f: () => void): () => void {
+  listeners.add(f);
+  return () => listeners.delete(f);
+}

@@ -232,7 +232,9 @@ as Settings → *Who sees your lookups* lists it:
 - Tron: api.trongrid.io and apilist.tronscanapi.com (keys optional).
 - Only when a forward trace pays into THORChain (a network that swaps coins across chains):
   gateway.liquify.com, a public node of that network, is asked for its record of that payment, and
-  the chain it paid out on is asked for the paying transaction.
+  the chain it paid out on is asked for the paying transaction. A trace that a bridge or such a swap
+  took to another chain this app reads carries on there by itself (up to two traces, each with a Stop
+  button), asking that chain's hosts above.
 - Issuer freeze lists on an address page, asked again of a second source: the Infura node of the
   chain with your key (ethereum-rpc.publicnode.com without one on Ethereum), tron-rpc.publicnode.com
   on Tron.

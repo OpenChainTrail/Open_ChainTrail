@@ -106,6 +106,33 @@ the part this app adds (the payment out exists as recorded) is read from the led
 - Old vaults as labels: the records name the vault of every past payment, which could date the
   label pack's earlier vaults.
 
+## Addendum (2026-12-22): the trace carries on by itself on the other chain
+Asked for as "follow money across bridges and swaps": a person should not have to find a button to
+see where the money went next.
+
+1. When a forward trace has just finished in this window, whole, the board starts the trace
+   "Continue on <chain>" would start, as a trace followed from the lead's point ("Follow from
+   here", ADR-0074), for
+   - each bridge deposit of a lead whose delivery on the other chain was read (`arrived`,
+     ADR-0026), and
+   - each swap payment out the other chain shows (point 5), never one given back.
+2. **Limits.** At most `MAX_CARRY` (2) per trace, the largest lead first; the rest keep their
+   button. A trace carried on is not carried on again by itself (depth 1): its own "Continue"
+   and "Follow from here" stay. Never for a backward trace, a trace taken on past a service or a
+   look past a sweep, a trace shown again from memory, or a stopped or partial one. The board's
+   own limit of followed traces holds.
+3. **Shown and stoppable.** Each is a listed task (the strip on every page) and a section under
+   the leads; the Story says "Carrying on on <chain>: …" with Stop, then one line with the other
+   trace's own short answer, worded as a trace of its own and with how the link is known (a
+   bridge's delivery read from the ledgers, or the swap network's record).
+4. **Amounts.** Nothing is added across chains. The first trace's accounting, ends and report
+   are unchanged; the followed trace has its own accounting and facts check, and the joined
+   graph draws it in the first trace's shares as every followed trace is drawn (ADR-0074).
+5. **Privacy.** The other chain's hosts are asked without a press, as the lists now say.
+
+`lib/carryOn.ts` (which traces, the words), `components/CarryOn.tsx` (the board's start, the
+Story's lines), `markFresh` in `components/traceRun.ts`; checked by `e2e/swaps.e2e.mjs`.
+
 ## Consequences
 - `ct-core/src/swap.rs` (types, memos, asset names), `ct-providers/src/thornode.rs`,
   `ct-service/src/swaps.rs`, `views.rs` (`SwapView`, `SwapStatus`, `SwapOutView`, `SwapSeen`),

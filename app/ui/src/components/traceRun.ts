@@ -21,6 +21,7 @@ import { type Route, href, parseRoute } from "../lib/route";
 import { finishedSummary, leadsCountText } from "../lib/story";
 import { tasks } from "../lib/tasks";
 import { startAutoLook } from "./AutoLook";
+import { markFresh } from "../lib/carryOn";
 import { type ViewState, savedViewState } from "./TraceBoard";
 
 /** What a form asks for: the request, and the link that reproduces it. */
@@ -230,6 +231,11 @@ export function useTraceRun<Form, Req, View extends TraceView | AccountTraceView
         // reopening: Back or reload traces it again.
         if (whole) recent.set(key, v);
         if (recent.size > RECENT_MAX) recent.delete(recent.keys().next().value!);
+        // ADR-0104 addendum: a trace that has just finished here, whole, carries on by itself on
+        // the other chain where a bridge delivered it or a swap's payment out is shown.
+        // In the demo any id shows a recorded trace, so the trace carried on would be an unrelated
+        // one: only with `&carry=1` (the swap's demo and its browser check).
+        if (!again && whole && (!isMock || new URLSearchParams(window.location.search).has("carry"))) markFresh(v);
         setRestore(kept);
         setShown({ view: v, req, form, again: again ? (v.generated_at ?? null) : null });
         const trace = toTrace(v);

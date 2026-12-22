@@ -9,7 +9,7 @@
 
 import type { Chain, SwapOutView, SwapView } from "../api/types";
 import { CHAIN_NAMES } from "./assets";
-import { formatUnitsShort, formatUtcDate, shortId } from "./format";
+import { formatUnits, formatUnitsShort, formatUtcDate, shortId } from "./format";
 import type { Trace } from "./model";
 import type { Route } from "./route";
 
@@ -141,7 +141,7 @@ export function swapNotes(t: Trace): SwapNote[] {
         : []),
       "A swap pays out from the network's pooled funds: the payment out is what the network paid for this payment, in another coin, not the same coins. The address paid is the one the sender of the payment in asked for; the ledgers do not say who holds it.",
       ...(BigInt(found.traced) < BigInt(found.amount)
-        ? [`This trace followed ${formatUnitsShort(found.traced, found.asset.decimals)} of the ${paidIn(found)} paid in; "Continue" follows the same part of the payment out.`]
+        ? [`This trace followed ${formatUnits(found.traced, found.asset.decimals)} of the ${formatUnits(found.amount, found.asset.decimals)} ${found.asset.symbol} paid in; "Continue" follows the same part of the payment out.`]
         : []),
       `The network's record is not among the facts "Verify facts" checks. No amount and no end in this result was changed by this note.`,
     ];

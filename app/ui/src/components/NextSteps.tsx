@@ -4,6 +4,7 @@
 // sources and pass-throughs.
 
 import { paysIntoAt, paysIntoNotes } from "../lib/paysInto";
+import { swapAt, swapNotes } from "../lib/swaps";
 import { useState } from "react";
 import type { MLead, MNode, Trace } from "../lib/model";
 import { type BackwardSummary, type Lookup, type NextSteps, type PastService, BEHIND_SERVICE_TEXT, THROUGH_SERVICE_TEXT, lookPastResult, nextSteps, pastServiceOf } from "../lib/nextSteps";
@@ -63,6 +64,7 @@ export function NextStepsBlock({
 }) {
   const n = nextSteps(trace, lead, pastService());
   const paysInto = pastService() === null ? paysIntoAt(paysIntoNotes(trace), trace.leads.indexOf(lead)) : null;
+  const swap = swapAt(swapNotes(trace), trace.leads.indexOf(lead));
   const look = lookShown ? null : lookPastRoute(trace, node, lead);
   return (
     <section className="next-steps" aria-label="What you can do now">
@@ -70,10 +72,27 @@ export function NextStepsBlock({
       {n.busyNote && <p className="small">{n.busyNote}</p>}
       {/* ADR-0100: this busy wallet is possibly an address at a named exchange (inferred, Low). */}
       {paysInto && <p className="small pays-into-line">{paysInto.short}</p>}
+      {/* ADR-0104: where the swap network's own record says this payment went on. */}
+      {swap && (
+        <p className="small swap-line">
+          {swap.short}{" "}
+          {swap.outs.map(
+            (o) =>
+              o.next && (
+                <a key={href(o.next.route)} className="btn continue-on" href={href(o.next.route)}>
+                  {o.next.label}
+                </a>
+              ),
+          )}
+        </p>
+      )}
       <ol>
-        {n.steps.map((s) => (
-          <li key={s}>{s}</li>
-        ))}
+        {/* Where the swap network's record says where it went, the trail does not stop here unread. */}
+        {n.steps
+          .filter((s) => !(swap?.outs.some((o) => o.state === "shown") && s.startsWith("The funds went into a bridge to another chain.")))
+          .map((s) => (
+            <li key={s}>{s}</li>
+          ))}
       </ol>
       {n.lookups.length > 0 && <Lookups lookups={n.lookups} />}
       {n.give.length > 0 && (

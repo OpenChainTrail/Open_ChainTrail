@@ -59,6 +59,11 @@ app (kept in `app/ui/src/lib/privacy.ts`; a test checks that this file names eve
 | ChainTrail itself | only when you press "Check for a newer version" in Settings | api.github.com | the number of the latest published version; nothing about you or your lookups is sent |
 | ChainTrail itself | only when you tick "add a timestamp" and save an evidence bundle | a.pool.opentimestamps.org, b.pool.opentimestamps.org | one hash of 32 bytes: the bundle's fingerprint hashed with 16 random bytes, so neither the fingerprint nor anything about the trace is sent |
 
+A forward trace whose money a bridge delivered on another chain, or went through a THORChain swap whose
+payment out that chain shows, carries on there by itself: up to two traces on the other chain start
+when the first one finishes, each listed as running work with a Stop button. They ask the hosts listed
+above for that chain, as the same trace started by hand would.
+
 An Ethereum, rollup or Tron trace also asks its chain's host above for the recent activity of the
 address that made the payment the trace starts at (the look-alike address check): that address is
 then among those the host sees.
