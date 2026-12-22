@@ -9,36 +9,41 @@ as_of = "2022-09-06"
 via = "GraphSense TagPacks (MIT licence), https://github.com/graphsense/graphsense-tagpacks"
 description = "Cryptocurrency addresses associated with exchange"
 category = "exchange"
-confidence = "low"
+confidence = "medium"
 basis = "third_party"
 caution = "Etherscan, a block explorer, showed this name tag by September 2022, when GraphSense copied it; Etherscan does not say how it knows, and the name may be out of date."
 
 [[group]]
 entity = "2GT_token (2GT)"
+confidence = "low"
 ethereum = [
     "0xc96c1609a1a45ccc667b2b7fa6508e29617f7b69",
 ]
 
 [[group]]
 entity = "808TA (808TA)"
+confidence = "low"
 ethereum = [
     "0x5b535edfa75d7cb706044da0171204e1c48d00e8",
 ]
 
 [[group]]
 entity = "A2A Token (A2A)"
+confidence = "low"
 ethereum = [
     "0x11c039f368606d91664bfd10137b00eee13cde77",
 ]
 
 [[group]]
 entity = "AAX Token (AAB)"
+confidence = "low"
 ethereum = [
     "0x686c650dbcfeaa75d09b883621ad810f5952bd5d",
 ]
 
 [[group]]
 entity = "AbacasXchange [Abacas] Token (ABCS)"
+confidence = "low"
 ethereum = [
     "0x63259007121e26afad53ec8ba889e0f1a8f56c0d",
 ]
@@ -51,48 +56,56 @@ ethereum = [
 
 [[group]]
 entity = "ABCC Token (AT)"
+confidence = "low"
 ethereum = [
     "0xbf8fb919a8bbf28e590852aef2d284494ebc0657",
 ]
 
 [[group]]
 entity = "AC eXchange Token (ACXT)"
+confidence = "low"
 ethereum = [
     "0x7be00ed6796b21656732e8f739fc1b8f1c53da0d",
 ]
 
 [[group]]
 entity = "ACEX (ACEX)"
+confidence = "low"
 ethereum = [
     "0x0be7c99ff48fccb4aa8096d174cacf079c3d1717",
 ]
 
 [[group]]
 entity = "ADONX (ADONX)"
+confidence = "low"
 ethereum = [
     "0x1aa11f0feafb5db797764916f0d67a4fe8132985",
 ]
 
 [[group]]
 entity = "Africahead Ipparts (AFA)"
+confidence = "low"
 ethereum = [
     "0xfb48e0dea837f9438309a7e9f0cfe7ee3353a84e",
 ]
 
 [[group]]
 entity = "AI Coin (AIC)"
+confidence = "low"
 ethereum = [
     "0x648fc7187f7b07ec6f3198c2d579ee4c1994beec",
 ]
 
 [[group]]
 entity = "AiTrades Coin (ATC)"
+confidence = "low"
 ethereum = [
     "0x30e822af375e47d6dfe572efd3bd9a8c5c0e7698",
 ]
 
 [[group]]
 entity = "ALADIN (ALA)"
+confidence = "low"
 ethereum = [
     "0x564f45b6bb68aded8b660a0d8a0a948dd6d6e4e8",
 ]
@@ -105,12 +118,14 @@ ethereum = [
 
 [[group]]
 entity = "Allcoin (ALC)"
+confidence = "low"
 ethereum = [
     "0xa958e706fc1934e26a3d0c32f471b54f733d0009",
 ]
 
 [[group]]
 entity = "Antimatter.Finance Governance Token (MATTER)"
+confidence = "low"
 ethereum = [
     "0x9b99cca871be05119b2012fd4474731dd653febe",
 ]
@@ -123,6 +138,7 @@ ethereum = [
 
 [[group]]
 entity = "arbiswap (aswap)"
+confidence = "low"
 ethereum = [
     "0xad0887734461af8c6033068bde4047dbe84074cc",
 ]
@@ -141,6 +157,7 @@ ethereum = [
 
 [[group]]
 entity = "ArtisTurba (ARTIS)"
+confidence = "low"
 ethereum = [
     "0x082e13494f12ebb7206fbf67e22a6e1975a1a669",
 ]
@@ -177,18 +194,21 @@ ethereum = [
 
 [[group]]
 entity = "ATTLAS (ATS)"
+confidence = "low"
 ethereum = [
     "0xb9a6644bef37286fc08e703ecd15e9dedf78d3eb",
 ]
 
 [[group]]
 entity = "AXAFUNDS (AXAF)"
+confidence = "low"
 ethereum = [
     "0xb1900bfed9b535daea61ffecf63bf77d353b7ab6",
 ]
 
 [[group]]
 entity = "AXNET (AXN)"
+confidence = "low"
 ethereum = [
     "0x304281f3d1023a2039ea930c65f8f721d7c746c8",
 ]
@@ -201,18 +221,21 @@ ethereum = [
 
 [[group]]
 entity = "B2U Coin (B2U)"
+confidence = "low"
 ethereum = [
     "0x350758e4a1256561fd0ee142dc7e0545f561fadc",
 ]
 
 [[group]]
 entity = "BazT (BAZT)"
+confidence = "low"
 ethereum = [
     "0x7618306d90e702913170b407adf94f72dd48ca23",
 ]
 
 [[group]]
 entity = "BDK (BDK)"
+confidence = "low"
 ethereum = [
     "0xbfc1502ebc37475b940ced8f036b91018a73c8f6",
 ]
@@ -225,12 +248,14 @@ ethereum = [
 
 [[group]]
 entity = "Beaxy Token (BXY)"
+confidence = "low"
 ethereum = [
     "0x827d53c8170af52625f414bde00326fc8a085e86",
 ]
 
 [[group]]
 entity = "BEE Coin (BEE)"
+confidence = "low"
 ethereum = [
     "0x1763ad73694d4d64fb71732b068e32ac72a345b1",
 ]
@@ -243,12 +268,14 @@ ethereum = [
 
 [[group]]
 entity = "BGBP (BGBP)"
+confidence = "low"
 ethereum = [
     "0xc9a2c4868f0f96faaa739b59934dc9cb304112ec",
 ]
 
 [[group]]
 entity = "BGGToken (BGG)"
+confidence = "low"
 ethereum = [
     "0xea54c81fe0f72de8e86b6dc78a9271aa3925e3b5",
 ]
@@ -273,12 +300,14 @@ ethereum = [
 
 [[group]]
 entity = "Biconomy token (BIT)"
+confidence = "low"
 ethereum = [
     "0xf5c67033cef7c409ab565909597781468546a454",
 ]
 
 [[group]]
 entity = "BidaCoin (BIDA)"
+confidence = "low"
 ethereum = [
     "0xfbcfcf87f2659ad2e18c4b907198b4a20e78babb",
 ]
@@ -303,6 +332,7 @@ ethereum = [
 
 [[group]]
 entity = "BigONE Token (ONE)"
+confidence = "low"
 ethereum = [
     "0x946551dd05c5abd7cc808927480225ce36d8c475",
 ]
@@ -315,6 +345,7 @@ ethereum = [
 
 [[group]]
 entity = "BIKICOIN TOKEN (BIKI)"
+confidence = "low"
 ethereum = [
     "0x70debcdab2ef20be3d1dbff6a845e9ccb6e46930",
 ]
@@ -333,6 +364,7 @@ ethereum = [
 
 [[group]]
 entity = "Bilaxy Token (BIA)"
+confidence = "low"
 ethereum = [
     "0x40d52577830e01aaefa80659aa90ee8b34685f4e",
 ]
@@ -531,12 +563,14 @@ ethereum = [
 
 [[group]]
 entity = "Binance Beacon ETH (BETH)"
+confidence = "low"
 ethereum = [
     "0xc3501eaaf5e29aa0529342f409443120fd545ea7",
 ]
 
 [[group]]
 entity = "Binance Charity"
+confidence = "low"
 ethereum = [
     "0x8b99f3660622e21f2910ecca7fbe51d654a1517d",
 ]
@@ -549,6 +583,7 @@ ethereum = [
 
 [[group]]
 entity = "Binance Pool"
+confidence = "low"
 ethereum = [
     "0xc365c3315cf926351ccaf13fa7d19c8c4058c8e1",
 ]
@@ -561,90 +596,105 @@ ethereum = [
 
 [[group]]
 entity = "Binance USD"
+confidence = "low"
 ethereum = [
     "0x4fabb145d64652a948d72533023f6e7a623c7c53",
 ]
 
 [[group]]
 entity = "Binance USD (BUSD)"
+confidence = "low"
 ethereum = [
     "0x4fabb145d64652a948d72533023f6e7a623c7c53",
 ]
 
 [[group]]
 entity = "Binance Wrapped BCH (BBCH)"
+confidence = "low"
 ethereum = [
     "0x85c4edc43724e954e5849caaab61a26a9cb65f1b",
 ]
 
 [[group]]
 entity = "Binance Wrapped BTC (BBTC)"
+confidence = "low"
 ethereum = [
     "0x9be89d2a4cd102d8fecc6bf9da793be995c22541",
 ]
 
 [[group]]
 entity = "Binance Wrapped DOT (BDOT)"
+confidence = "low"
 ethereum = [
     "0x7884f51dc1410387371ce61747cb6264e1daee0b",
 ]
 
 [[group]]
 entity = "Binance Wrapped FIL (BFIL)"
+confidence = "low"
 ethereum = [
     "0x8e16bf47065fe843a82f4399baf5abac4e0822b7",
 ]
 
 [[group]]
 entity = "Binance Wrapped WRX (BWRX)"
+confidence = "low"
 ethereum = [
     "0xff0a024b66739357c4ed231fb3dbc0c8c22749f5",
 ]
 
 [[group]]
 entity = "Binance: BGBP Token"
+confidence = "low"
 ethereum = [
     "0xc9a2c4868f0f96faaa739b59934dc9cb304112ec",
 ]
 
 [[group]]
 entity = "Binance: Binance-Peg Tokens"
+confidence = "low"
 ethereum = [
     "0x47ac0fb4f2d84898e4d9e7b4dab3c24507a6d503",
 ]
 
 [[group]]
 entity = "Binance: BNB Token"
+confidence = "low"
 ethereum = [
     "0xb8c77482e45f1f44de1745f52c74426c631bdd52",
 ]
 
 [[group]]
 entity = "Binance: Contract"
+confidence = "low"
 ethereum = [
     "0x0b95993a39a363d99280ac950f5e4536ab5c5566",
 ]
 
 [[group]]
 entity = "Binance: Eth2 Depositor"
+confidence = "low"
 ethereum = [
     "0x2f47a1c2db4a3b78cda44eade915c3b19107ddcc",
 ]
 
 [[group]]
 entity = "Binary Assets EXchange (BAEX)"
+confidence = "low"
 ethereum = [
     "0x889a3a814181536822e83373b4017e1122b01932",
 ]
 
 [[group]]
 entity = "Bintex Futures (BNTX)"
+confidence = "low"
 ethereum = [
     "0x86d1d12523b65203851c571fcc029bf90903fb6d",
 ]
 
 [[group]]
 entity = "Bistox Exchange Token (BSX)"
+confidence = "low"
 ethereum = [
     "0x435b67f0dcae34c046720de42fcdc135b8f90e55",
 ]
@@ -663,6 +713,7 @@ ethereum = [
 
 [[group]]
 entity = "Bit2Me (B2M)"
+confidence = "low"
 ethereum = [
     "0xd7c302fc3ac829c7e896a32c4bd126f3e8bd0a1f",
 ]
@@ -699,6 +750,7 @@ ethereum = [
 
 [[group]]
 entity = "BITCOIVA (BCA)"
+confidence = "low"
 ethereum = [
     "0xc222e5b89309fab5faf55a3b3bd9082be834916c",
 ]
@@ -711,18 +763,21 @@ ethereum = [
 
 [[group]]
 entity = "Bitenium Token (BT)"
+confidence = "low"
 ethereum = [
     "0x997507cc49fbf0cd6ce5e1ee543218556fafdebc",
 ]
 
 [[group]]
 entity = "Bitex Coin (BTX)"
+confidence = "low"
 ethereum = [
     "0x207335749ac86b2dae43b36e259efa252b90779f",
 ]
 
 [[group]]
 entity = "Bitex Global XBX Coin (XBX)"
+confidence = "low"
 ethereum = [
     "0x57c09a8de0b0f471f8567609777addffb5c46a08",
 ]
@@ -741,6 +796,7 @@ ethereum = [
 
 [[group]]
 entity = "Bitfex (BFX)"
+confidence = "low"
 ethereum = [
     "0x25901f2a5a4bb0aaabe2cdb24e0e15a0d49b015d",
 ]
@@ -825,24 +881,28 @@ ethereum = [
 
 [[group]]
 entity = "Bitfinex LEO Token (LEO)"
+confidence = "low"
 ethereum = [
     "0x2af5d2ad76741191d15dfe7bf6ac92d4bd912ca3",
 ]
 
 [[group]]
 entity = "Bitfinex: MultiSig 1"
+confidence = "low"
 ethereum = [
     "0xab7c74abc0c4d48d1bdad5dcb26153fc8780f83e",
 ]
 
 [[group]]
 entity = "Bitfinex: MultiSig 2"
+confidence = "low"
 ethereum = [
     "0xc6cde7c39eb2f0f0095f41570af89efc2c1ea828",
 ]
 
 [[group]]
 entity = "Bitfinex: MultiSig 3"
+confidence = "low"
 ethereum = [
     "0xc61b9bb3a7a0767e3179713f3a5c7a9aedce193c",
 ]
@@ -861,18 +921,21 @@ ethereum = [
 
 [[group]]
 entity = "BitgetDeFiToken (BFT)"
+confidence = "low"
 ethereum = [
     "0x3779d960261f882750b39c622527822c88c98e13",
 ]
 
 [[group]]
 entity = "BitgetToken (BGB)"
+confidence = "low"
 ethereum = [
     "0x19de6b897ed14a376dda0fe53a5420d2ac828a28",
 ]
 
 [[group]]
 entity = "Bithemoth (BHM)"
+confidence = "low"
 ethereum = [
     "0x9a03c4d95a8e31e1e11a4319066475cd12b22dee",
 ]
@@ -951,24 +1014,28 @@ ethereum = [
 
 [[group]]
 entity = "Bithumb: Contract 1"
+confidence = "low"
 ethereum = [
     "0x3fbe1f8fc5ddb27d428aa60f661eaaab0d2000ce",
 ]
 
 [[group]]
 entity = "Bitibu (BTB)"
+confidence = "low"
 ethereum = [
     "0xc429e7b63dc30b51f5a7e4be23fd5eb4baf8a1c3",
 ]
 
 [[group]]
 entity = "BitKAM (KAM)"
+confidence = "low"
 ethereum = [
     "0xbdbb0ee6144544ec814d417b0ad41f16fc8b858e",
 ]
 
 [[group]]
 entity = "BitKeep: NFT Exchange"
+confidence = "low"
 ethereum = [
     "0x603d022611bfe6a101dcdab207d96c527f1d4d8e",
 ]
@@ -981,12 +1048,14 @@ ethereum = [
 
 [[group]]
 entity = "Bitlim Token (BMT)"
+confidence = "low"
 ethereum = [
     "0x0a4d2fb8189bb7dbcc2e566e8e1fbbff637cb390",
 ]
 
 [[group]]
 entity = "Bitlocus Token (BTL)"
+confidence = "low"
 ethereum = [
     "0x7df4bf9de0be6bf307d96c43503ea71e46aed292",
 ]
@@ -1005,12 +1074,14 @@ ethereum = [
 
 [[group]]
 entity = "BitMartToken (BMC)"
+confidence = "low"
 ethereum = [
     "0x986ee2b944c42d017f52af21c4c69b84dbea35d8",
 ]
 
 [[group]]
 entity = "BitMax token (BTMX)"
+confidence = "low"
 ethereum = [
     "0xcca0c9c383076649604ee31b20248bc04fdf61ca",
 ]
@@ -1029,24 +1100,28 @@ ethereum = [
 
 [[group]]
 entity = "Bitnordex (BNX)"
+confidence = "low"
 ethereum = [
     "0x60ce1dd8f8bffd69994170ae66bc50be8bd6b839",
 ]
 
 [[group]]
 entity = "Bitpanda Ecosystem Token (BEST)"
+confidence = "low"
 ethereum = [
     "0x1b073382e63411e3bcffe90ac1b9a43fefa1ec6f",
 ]
 
 [[group]]
 entity = "Bitquant Token (BQT)"
+confidence = "low"
 ethereum = [
     "0xecb0dfdee97fdf1b0fa68e5a65314c58b5a748b2",
 ]
 
 [[group]]
 entity = "Bitroom Token (BMT)"
+confidence = "low"
 ethereum = [
     "0xee89f20cb132e134c9ffccf623f6d01f73591bce",
 ]
@@ -1059,12 +1134,14 @@ ethereum = [
 
 [[group]]
 entity = "Bitrue Coin (BTR)"
+confidence = "low"
 ethereum = [
     "0xd433138d12beb9929ff6fd583dc83663eea6aaa5",
 ]
 
 [[group]]
 entity = "BITSDAQ TOKEN (BQQQ)"
+confidence = "low"
 ethereum = [
     "0x1b80eeeadcc590f305945bcc258cfa770bbe1890",
 ]
@@ -1107,6 +1184,7 @@ ethereum = [
 
 [[group]]
 entity = "Bitstamp: Contract 1"
+confidence = "low"
 ethereum = [
     "0x964771f6df31eea2d927fa71d7bd78e81bcdce05",
 ]
@@ -1119,18 +1197,21 @@ ethereum = [
 
 [[group]]
 entity = "Bitstorm (BSB)"
+confidence = "low"
 ethereum = [
     "0x771cdbdedf2bcb03a8812742bba00c63c26adacc",
 ]
 
 [[group]]
 entity = "BitTank Token (TANK)"
+confidence = "low"
 ethereum = [
     "0xa3b93c2c4579654de50dd2ea227a5d6b98ed44c5",
 ]
 
 [[group]]
 entity = "BITTO (BITTO)"
+confidence = "low"
 ethereum = [
     "0x55a290f08bb4cae8dcf1ea5635a3fcfd4da60456",
 ]
@@ -1167,6 +1248,7 @@ ethereum = [
 
 [[group]]
 entity = "BitValve (BTV)"
+confidence = "low"
 ethereum = [
     "0xb837b6467b4878fb5b3b81664042852593f15126",
 ]
@@ -1185,48 +1267,56 @@ ethereum = [
 
 [[group]]
 entity = "BIXToken (BIX)"
+confidence = "low"
 ethereum = [
     "0x009c43b42aefac590c719e971020575974122803",
 ]
 
 [[group]]
 entity = "BKEX CHAIN (BKK)"
+confidence = "low"
 ethereum = [
     "0x1df7aa5551e801e280007dc0fc0454e2d06c1a89",
 ]
 
 [[group]]
 entity = "BKEX Token (BK)"
+confidence = "low"
 ethereum = [
     "0xd0bd12a8d5ebca1e2fa46da59f1993ec51c3d75c",
 ]
 
 [[group]]
 entity = "BLINK STOCK Token (BSTK)"
+confidence = "low"
 ethereum = [
     "0x2da35901659e6bc37045d4ea0a7eba88cb3d6b0a",
 ]
 
 [[group]]
 entity = "Bliss Exchange Token (BLISS)"
+confidence = "low"
 ethereum = [
     "0x54bfd2c33b252f6c959688bb1ef2169a96dcee8f",
 ]
 
 [[group]]
 entity = "Blockchain Explorer (BCE)"
+confidence = "low"
 ethereum = [
     "0xb5d6002ff567d3daa06b7a4d60888e97b279d64d",
 ]
 
 [[group]]
 entity = "Blockfolio"
+confidence = "low"
 ethereum = [
     "0x25eaff5b179f209cf186b1cdcbfa463a69df4c45",
 ]
 
 [[group]]
 entity = "Blocktanium (BKT)"
+confidence = "low"
 ethereum = [
     "0x9d62526f5ce701950c30f2caca70edf70f9fbf0f",
 ]
@@ -1239,12 +1329,14 @@ ethereum = [
 
 [[group]]
 entity = "BLUEKEY (BKY)"
+confidence = "low"
 ethereum = [
     "0x646b41183bb0d18c01f75f630688d613a5774dc7",
 ]
 
 [[group]]
 entity = "BNB (BNB)"
+confidence = "low"
 ethereum = [
     "0xb8c77482e45f1f44de1745f52c74426c631bdd52",
 ]
@@ -1263,36 +1355,42 @@ ethereum = [
 
 [[group]]
 entity = "BTCCToken (BTCC)"
+confidence = "low"
 ethereum = [
     "0xed61627b7af399ea7a11f55a03c557cd745c35ba",
 ]
 
 [[group]]
 entity = "BtcEX Coin (BXC)"
+confidence = "low"
 ethereum = [
     "0x1bbe0d2d0a284ef9118ee69d356fcdd5948bacf4",
 ]
 
 [[group]]
 entity = "BTSE Token (BTSE)"
+confidence = "low"
 ethereum = [
     "0x666d875c600aa06ac1cf15641361dec3b00432ef",
 ]
 
 [[group]]
 entity = "bttmall (BT)"
+confidence = "low"
 ethereum = [
     "0xb9f185f370f8cc2a247f16c055381e95bf9ee146",
 ]
 
 [[group]]
 entity = "Burency (BUY)"
+confidence = "low"
 ethereum = [
     "0x31fdd1c6607f47c14a2821f599211c67ac20fa96",
 ]
 
 [[group]]
 entity = "Buytex (BUX)"
+confidence = "low"
 ethereum = [
     "0x12d79c345cac7b050a5ff0797b5a607e254c73f5",
 ]
@@ -1305,12 +1403,14 @@ ethereum = [
 
 [[group]]
 entity = "BZ (BZ)"
+confidence = "low"
 ethereum = [
     "0x4375e7ad8a01b8ec3ed041399f62d9cd120e0063",
 ]
 
 [[group]]
 entity = "C2CX: Hot Wallet"
+confidence = "low"
 ethereum = [
     "0xd7c866d0d536937bf9123e02f7c052446588189f",
 ]
@@ -1323,6 +1423,7 @@ ethereum = [
 
 [[group]]
 entity = "CapdaxToken (XCD)"
+confidence = "low"
 ethereum = [
     "0xca00bc15f67ebea4b20dfaaa847cace113cc5501",
 ]
@@ -1341,18 +1442,21 @@ ethereum = [
 
 [[group]]
 entity = "CDEX Token (CDEX)"
+confidence = "low"
 ethereum = [
     "0x6b6bcb3a53597075474183e344448e06bc0d5fdc",
 ]
 
 [[group]]
 entity = "Centralex Token (CenX)"
+confidence = "low"
 ethereum = [
     "0x504cde95dbc5d90d09b802f43b371971adbecf79",
 ]
 
 [[group]]
 entity = "CGCX Exchange Token (CGCX)"
+confidence = "low"
 ethereum = [
     "0x8b35368ccbadbfbf2d19e8d3d8e58e3ddb63853a",
 ]
@@ -1371,18 +1475,21 @@ ethereum = [
 
 [[group]]
 entity = "CircleEx (CX)"
+confidence = "low"
 ethereum = [
     "0x3f4e02741b155f5ce8d6190d294d4f916125b896",
 ]
 
 [[group]]
 entity = "ClassyCoin (ClassyCoin)"
+confidence = "low"
 ethereum = [
     "0x30cc0e266cf33b8eac6a99cbd98e39b890cfd69b",
 ]
 
 [[group]]
 entity = "Cobinhood (COB)"
+confidence = "low"
 ethereum = [
     "0xb2f7eb1f2c37645be61d73953035360e768d81e6",
 ]
@@ -1437,18 +1544,21 @@ ethereum = [
 
 [[group]]
 entity = "Coinbase: Coinbase Commerce"
+confidence = "low"
 ethereum = [
     "0xf6874c88757721a02f47592140905c4336dfbc61",
 ]
 
 [[group]]
 entity = "Coinbase: Commerce"
+confidence = "low"
 ethereum = [
     "0x881d4032abe4188e2237efcd27ab435e81fc6bb1",
 ]
 
 [[group]]
 entity = "Coinbase: Miscellaneous"
+confidence = "low"
 ethereum = [
     "0xa090e606e30bd747d4e6245a1517ebe430f0057e",
 ]
@@ -1461,12 +1571,14 @@ ethereum = [
 
 [[group]]
 entity = "Coinbene: Cold Wallet"
+confidence = "low"
 ethereum = [
     "0x33683b94334eebc9bd3ea85ddbda4a86fb461405",
 ]
 
 [[group]]
 entity = "CoinDeal Token (CDL)"
+confidence = "low"
 ethereum = [
     "0xcb17cd357c7acd594717d899ecb9df540f633f27",
 ]
@@ -1485,6 +1597,7 @@ ethereum = [
 
 [[group]]
 entity = "Coineal Token (NEAL)"
+confidence = "low"
 ethereum = [
     "0xacce88f5a63a5e65db9aa7303720be16b556e751",
 ]
@@ -1515,6 +1628,7 @@ ethereum = [
 
 [[group]]
 entity = "Coinhako: Warm Wallet"
+confidence = "low"
 ethereum = [
     "0xf2d4766ad705e3a5c9ba5b0436b473085f82f82f",
 ]
@@ -1527,6 +1641,7 @@ ethereum = [
 
 [[group]]
 entity = "Coinolix token (CLX)"
+confidence = "low"
 ethereum = [
     "0x67fe7b4958a00f263ebd16d246a9a3b2ea3050d7",
 ]
@@ -1545,6 +1660,7 @@ ethereum = [
 
 [[group]]
 entity = "Coinsbit Token (CNB)"
+confidence = "low"
 ethereum = [
     "0xc538143202f3b11382d8606aae90a96b042a19db",
 ]
@@ -1557,12 +1673,14 @@ ethereum = [
 
 [[group]]
 entity = "CoinSWOP (cSWOP)"
+confidence = "low"
 ethereum = [
     "0x191bafe4e3888ec289753c7d592634e3abe1ee14",
 ]
 
 [[group]]
 entity = "Coinverter.info (COIN)"
+confidence = "low"
 ethereum = [
     "0x69b9e58dcc2680cf07c66399b7e50670f7452459",
 ]
@@ -1593,6 +1711,7 @@ ethereum = [
 
 [[group]]
 entity = "COS (COS)"
+confidence = "low"
 ethereum = [
     "0x7d3cb11f8c13730c24d01826d8f2005f0e1b348f",
 ]
@@ -1605,18 +1724,21 @@ ethereum = [
 
 [[group]]
 entity = "COSS.io: Old Warm Wallet"
+confidence = "low"
 ethereum = [
     "0xd1560b3984b7481cd9a8f40435a53c860187174d",
 ]
 
 [[group]]
 entity = "COSS.io: Warm Wallet"
+confidence = "low"
 ethereum = [
     "0x43f07efe28e092a0fe4ec5b5662022b461ffac80",
 ]
 
 [[group]]
 entity = "Cresio (CRES)"
+confidence = "low"
 ethereum = [
     "0xdb2b3db44820526e7472dea06506b2e40506b3b9",
 ]
@@ -1629,6 +1751,7 @@ ethereum = [
 
 [[group]]
 entity = "CryptalDash (CRD)"
+confidence = "low"
 ethereum = [
     "0xcaaa93712bdac37f736c323c93d4d5fdefcc31cc",
 ]
@@ -1647,18 +1770,21 @@ ethereum = [
 
 [[group]]
 entity = "CryptoClimateExchange (CCX)"
+confidence = "low"
 ethereum = [
     "0x84ce597b08651fbf551cee3240a3e86365449d51",
 ]
 
 [[group]]
 entity = "Cryptonex (CNX)"
+confidence = "low"
 ethereum = [
     "0x94d6b4fb35fb08cb34aa716ab40049ec88002079",
 ]
 
 [[group]]
 entity = "Cryptonex (CNX) (CNX)"
+confidence = "low"
 ethereum = [
     "0x416935c684686877e3931fe8d766cafc5b398ebf",
 ]
@@ -1677,72 +1803,84 @@ ethereum = [
 
 [[group]]
 entity = "Crypxie (CPX)"
+confidence = "low"
 ethereum = [
     "0x79ddbbcc9d7fbdc77b02a960dabd2577144fdd6e",
 ]
 
 [[group]]
 entity = "CyberBank Coin (CBBC)"
+confidence = "low"
 ethereum = [
     "0x2ff1bf647c2b5280558765543f823b2c8cca9315",
 ]
 
 [[group]]
 entity = "Cyberbank Coin Warrant (CBBCW)"
+confidence = "low"
 ethereum = [
     "0x3b67728b1137ccdc08f78d1139704973b8799783",
 ]
 
 [[group]]
 entity = "DAC (DAC)"
+confidence = "low"
 ethereum = [
     "0xcb0ac19e629a237e2a865b9e2c8b2c534f129006",
 ]
 
 [[group]]
 entity = "DACX Token (DACX)"
+confidence = "low"
 ethereum = [
     "0xf6ba659b419392b722ed63d4f5232822eceff262",
 ]
 
 [[group]]
 entity = "dDEXX Token (dDEXX)"
+confidence = "low"
 ethereum = [
     "0x20566d84d979841849478e3d17fc81445152b84b",
 ]
 
 [[group]]
 entity = "DeFinity (DEFX)"
+confidence = "low"
 ethereum = [
     "0x5f474906637bdcda05f29c74653f6962bb0f8eda",
 ]
 
 [[group]]
 entity = "Delta Exchange Token (DETO)"
+confidence = "low"
 ethereum = [
     "0xab93df617f51e1e415b5b4f8111f122d6b48e55c",
 ]
 
 [[group]]
 entity = "DEX (DEX)"
+confidence = "low"
 ethereum = [
     "0x497baef294c11a5f0f5bea3f2adb3073db448b56",
 ]
 
 [[group]]
 entity = "DEXTER (DXR)"
+confidence = "low"
 ethereum = [
     "0xfff3ada5a2555a2b59bff4f44dfad90146cce8cb",
 ]
 
 [[group]]
 entity = "Digi Exchange (DIGIX)"
+confidence = "low"
 ethereum = [
     "0x0bc1e9770d4445fb49e3e474555cc15c667a5dd5",
 ]
 
 [[group]]
 entity = "DigiDinar Token (DDRT)"
+confidence = "low"
 ethereum = [
     "0x94501b6a153c8973fd1f321fcc8188d40dc5d72d",
 ]
@@ -1755,18 +1893,21 @@ ethereum = [
 
 [[group]]
 entity = "DIGIFINEXTOKEN (DFT)"
+confidence = "low"
 ethereum = [
     "0x4ac363455468c22f7f656e994b67f2275fb3badd",
 ]
 
 [[group]]
 entity = "Digital Asset Exchange Token (DAXT)"
+confidence = "low"
 ethereum = [
     "0x61725f3db4004afe014745b21dab1e1677cc328b",
 ]
 
 [[group]]
 entity = "Digital Coin (DCB)"
+confidence = "low"
 ethereum = [
     "0x2d8e1dd483008c6843b9cf644bad7fb25bf52b84",
 ]
@@ -1779,24 +1920,28 @@ ethereum = [
 
 [[group]]
 entity = "Dollero (DLLR)"
+confidence = "low"
 ethereum = [
     "0x7b14041aed27de13fb1a022ea4e196657d770d2c",
 ]
 
 [[group]]
 entity = "DXCASH (DXCASH)"
+confidence = "low"
 ethereum = [
     "0xab014858716f1010de51401c5e149bfac25f91b6",
 ]
 
 [[group]]
 entity = "Dynamic Trading Rights (DTR)"
+confidence = "low"
 ethereum = [
     "0xd234bf2410a0009df9c3c63b610c09738f18ccd7",
 ]
 
 [[group]]
 entity = "EBX Coin (EBX)"
+confidence = "low"
 ethereum = [
     "0x5a936f5e9db7b8510bd59325420427923c1ee9fb",
 ]
@@ -1821,12 +1966,14 @@ ethereum = [
 
 [[group]]
 entity = "EO Coin (EO)"
+confidence = "low"
 ethereum = [
     "0xd366908c2f249537f905bdae5a77272a9fbda127",
 ]
 
 [[group]]
 entity = "EQUOS Origin (EQO)"
+confidence = "low"
 ethereum = [
     "0x46e9fe43470fafd690100c86037f9e566e24d480",
 ]
@@ -1839,30 +1986,35 @@ ethereum = [
 
 [[group]]
 entity = "Eterbase Coin (XBASE)"
+confidence = "low"
 ethereum = [
     "0x4d13d624a87baa278733c068a174412afa9ca6c8",
 ]
 
 [[group]]
 entity = "Eterna (EHX)"
+confidence = "low"
 ethereum = [
     "0xe1747a23c44f445062078e3c528c9f4c28c50a51",
 ]
 
 [[group]]
 entity = "EthBits ETBS Token (ETBS)"
+confidence = "low"
 ethereum = [
     "0x1b9743f556d65e757c4c650b4555baf354cb8bd3",
 ]
 
 [[group]]
 entity = "EVE Exchange (EVE)"
+confidence = "low"
 ethereum = [
     "0x0f628641d0ea1ecab9341e58d4982c0018a51c6b",
 ]
 
 [[group]]
 entity = "evic (EVIC)"
+confidence = "low"
 ethereum = [
     "0x3aec6473744ea75dc3b2206fad1e057d52ca46dd",
 ]
@@ -1887,18 +2039,21 @@ ethereum = [
 
 [[group]]
 entity = "EXMOCoin (EXM)"
+confidence = "low"
 ethereum = [
     "0x83869de76b9ad8125e22b857f519f001588c0f62",
 ]
 
 [[group]]
 entity = "EXOX exchange (EX)"
+confidence = "low"
 ethereum = [
     "0xa4fcd9a9c7547313eefa22625d997273f3df6257",
 ]
 
 [[group]]
 entity = "ExtStock Token (XT)"
+confidence = "low"
 ethereum = [
     "0xef65887a05415bf6316204b5ffb350d4d1a19bba",
 ]
@@ -1911,6 +2066,7 @@ ethereum = [
 
 [[group]]
 entity = "Fatcoin (FAT)"
+confidence = "low"
 ethereum = [
     "0x2ec95b8eda549b79a1248335a39d299d00ed314c",
 ]
@@ -1935,18 +2091,21 @@ ethereum = [
 
 [[group]]
 entity = "flexBTC (flexBTC)"
+confidence = "low"
 ethereum = [
     "0x2b93824ad1c8c2dd79351facae9473eaef062366",
 ]
 
 [[group]]
 entity = "flexETH (flexETH)"
+confidence = "low"
 ethereum = [
     "0x40fb4096e0acbf97d0087c3b7e4c6794aa24a32f",
 ]
 
 [[group]]
 entity = "flexUSD (flexUSD)"
+confidence = "low"
 ethereum = [
     "0xa774ffb4af6b0a91331c084e1aebae6ad535e6f3",
 ]
@@ -1959,6 +2118,7 @@ ethereum = [
 
 [[group]]
 entity = "Folgory Coin (FLG)"
+confidence = "low"
 ethereum = [
     "0x5e040ac72140f0617bc24ab7134c0c6ecae0e965",
 ]
@@ -1971,24 +2131,28 @@ ethereum = [
 
 [[group]]
 entity = "FolgoryUSD (USDF)"
+confidence = "low"
 ethereum = [
     "0x34aa2f0ac4407a978704bff8bf1f5266b5915ad6",
 ]
 
 [[group]]
 entity = "fonetones (FON)"
+confidence = "low"
 ethereum = [
     "0x5666bdc5c4f54f6ef65956e315e1a674932b68d5",
 ]
 
 [[group]]
 entity = "FOX (FOX)"
+confidence = "low"
 ethereum = [
     "0xc770eefad204b5180df6a14ee197d99d808ee52d",
 ]
 
 [[group]]
 entity = "FTT (FTX Token)"
+confidence = "low"
 ethereum = [
     "0x50d1c9771902476076ecfc8b2a83ad6b9355a4c9",
 ]
@@ -2007,6 +2171,7 @@ ethereum = [
 
 [[group]]
 entity = "FUTURAX (FTXT)"
+confidence = "low"
 ethereum = [
     "0x41875c2332b0877cdfaa699b641402b7d4642c32",
 ]
@@ -2031,6 +2196,7 @@ ethereum = [
 
 [[group]]
 entity = "Gate.io: Contract"
+confidence = "low"
 ethereum = [
     "0xd793281182a0e3e023116004778f45c29fc14f19",
 ]
@@ -2043,18 +2209,21 @@ ethereum = [
 
 [[group]]
 entity = "GDAC Exchange Token (GT)"
+confidence = "low"
 ethereum = [
     "0x6a0b8f1e9a0ad411a8819edc6e1a29bd14e0f0a0",
 ]
 
 [[group]]
 entity = "GDT (GDT)"
+confidence = "low"
 ethereum = [
     "0xc67b12049c2d0cf6e476bc64c7f82fc6c63cffc5",
 ]
 
 [[group]]
 entity = "GECOIN (GEC)"
+confidence = "low"
 ethereum = [
     "0xe304283c3e60cefaf7ea514007cf4e8fdc3d869d",
 ]
@@ -2103,6 +2272,7 @@ ethereum = [
 
 [[group]]
 entity = "Gemini: Contract 1"
+confidence = "low"
 ethereum = [
     "0x07ee55aa48bb72dcc6e9d78256648910de513eca",
 ]
@@ -2115,36 +2285,42 @@ ethereum = [
 
 [[group]]
 entity = "GLOBEX (GEX)"
+confidence = "low"
 ethereum = [
     "0x66142b81db17d7c0bd91f502d00382e326a24c2a",
 ]
 
 [[group]]
 entity = "Globitex Token (GBX)"
+confidence = "low"
 ethereum = [
     "0x12fcd6463e66974cf7bbc24ffc4d40d6be458283",
 ]
 
 [[group]]
 entity = "Golix Token (GLX)"
+confidence = "low"
 ethereum = [
     "0xe430dce57cb6e3afc6216c710870bed0680d018a",
 ]
 
 [[group]]
 entity = "Green Swap (GRNS)"
+confidence = "low"
 ethereum = [
     "0x96c9fcd45bea05b848e6e8551ad33d4d08194e4b",
 ]
 
 [[group]]
 entity = "Griffex Token (GFX)"
+confidence = "low"
 ethereum = [
     "0x68f20e703934852fc368a263f55251ed9c53404d",
 ]
 
 [[group]]
 entity = "GXToken (GXT)"
+confidence = "low"
 ethereum = [
     "0x60c87297a1feadc3c25993ffcadc54e99971e307",
 ]
@@ -2169,12 +2345,14 @@ ethereum = [
 
 [[group]]
 entity = "HitBTC Token (HIT)"
+confidence = "low"
 ethereum = [
     "0x74b1af114274335598da72f5c6ed7b954a016eed",
 ]
 
 [[group]]
 entity = "HnBToken (HBT)"
+confidence = "low"
 ethereum = [
     "0x0caf893648ba5f2f1d1190d951bbd4ecda7ef965",
 ]
@@ -2217,6 +2395,7 @@ ethereum = [
 
 [[group]]
 entity = "HooToken (HOO)"
+confidence = "low"
 ethereum = [
     "0xd241d7b5cb0ef9fc79d9e4eb9e21f5e209f52f7d",
 ]
@@ -2241,12 +2420,14 @@ ethereum = [
 
 [[group]]
 entity = "Hotbit Token (HTB)"
+confidence = "low"
 ethereum = [
     "0x6be61833fc4381990e82d7d4a9f4c9b3f67ea941",
 ]
 
 [[group]]
 entity = "HUB Coin (HUB)"
+confidence = "low"
 ethereum = [
     "0xba5160ba66b286f1b9b6f3a57a6abcfa440e7aa2",
 ]
@@ -2487,6 +2668,7 @@ ethereum = [
 
 [[group]]
 entity = "HuobiToken (HT)"
+confidence = "low"
 ethereum = [
     "0x6f259637dcd74c767781e37bc6133cd6a68aa161",
 ]
@@ -2499,6 +2681,7 @@ ethereum = [
 
 [[group]]
 entity = "INCX Coin (INCX)"
+confidence = "low"
 ethereum = [
     "0xa984a92731c088f1ea4d53b71a2565a399f7d8d5",
 ]
@@ -2523,30 +2706,35 @@ ethereum = [
 
 [[group]]
 entity = "International Exchange (IEX)"
+confidence = "low"
 ethereum = [
     "0xa581b8dac454842ff92ca92ff4e2544e1b36e6ab",
 ]
 
 [[group]]
 entity = "Jarvis Reward Token (JRT)"
+confidence = "low"
 ethereum = [
     "0x8a9c67fee641579deba04928c4bc45f66e26343a",
 ]
 
 [[group]]
 entity = "Javvy (JVY)"
+confidence = "low"
 ethereum = [
     "0x0d3d475f035705a662f5ab34e374e3c44bb52187",
 ]
 
 [[group]]
 entity = "JEX Token (JEX)"
+confidence = "low"
 ethereum = [
     "0xff98a08c143311719ca492e4b8c950c940f26872",
 ]
 
 [[group]]
 entity = "Kaeuoi (KAE)"
+confidence = "low"
 ethereum = [
     "0x4fe671f75febe114dbea88bb8266c177cb5e466a",
 ]
@@ -2559,18 +2747,21 @@ ethereum = [
 
 [[group]]
 entity = "KickToken (KICK)"
+confidence = "low"
 ethereum = [
     "0x824a50df33ac1b41afc52f4194e2e8356c17c3ac",
 ]
 
 [[group]]
 entity = "KNOW (KNOW)"
+confidence = "low"
 ethereum = [
     "0xb41f09a973a85c7f497c10b00a939de667b55a78",
 ]
 
 [[group]]
 entity = "Kodobit (KODO)"
+confidence = "low"
 ethereum = [
     "0x2b78aeffb8f3b92f693cfb4f5ee86c99f9a1bcbb",
 ]
@@ -2667,6 +2858,7 @@ ethereum = [
 
 [[group]]
 entity = "KubitCoin (KBX)"
+confidence = "low"
 ethereum = [
     "0xa140537594b908ab5bb621cff714d8a483341ce9",
 ]
@@ -2733,36 +2925,42 @@ ethereum = [
 
 [[group]]
 entity = "KuCoin Contract"
+confidence = "low"
 ethereum = [
     "0x2602669a92fccf44e5319ff51b0f453aab9db021",
 ]
 
 [[group]]
 entity = "Kucoin Shares (KCS)"
+confidence = "low"
 ethereum = [
     "0x039b5649a59967e3e936d7471f9c3700100ee1ab",
 ]
 
 [[group]]
 entity = "KuCoin Token (KCS)"
+confidence = "low"
 ethereum = [
     "0xf34960d9d60be18cc1d5afc1a6f012a723a28811",
 ]
 
 [[group]]
 entity = "KuCoin: Deployer"
+confidence = "low"
 ethereum = [
     "0xf2b16510270a214130c6b17ff0e9bf87585126bd",
 ]
 
 [[group]]
 entity = "KuCoin: KCS Token"
+confidence = "low"
 ethereum = [
     "0xf34960d9d60be18cc1d5afc1a6f012a723a28811",
 ]
 
 [[group]]
 entity = "KuCoin: Old KCS Token"
+confidence = "low"
 ethereum = [
     "0x039b5649a59967e3e936d7471f9c3700100ee1ab",
 ]
@@ -2787,6 +2985,7 @@ ethereum = [
 
 [[group]]
 entity = "LAtoken (LA)"
+confidence = "low"
 ethereum = [
     "0xe50365f5d679cb98a1dd62d6f6e58e59321bcddf",
 ]
@@ -2805,30 +3004,35 @@ ethereum = [
 
 [[group]]
 entity = "LBK (LBK)"
+confidence = "low"
 ethereum = [
     "0x9cb1aeafcc8a9406632c5b084246ea72f62d37b6",
 ]
 
 [[group]]
 entity = "LCX (LCX)"
+confidence = "low"
 ethereum = [
     "0x037a54aab062628c9bbae1fdb1583c195585fe41",
 ]
 
 [[group]]
 entity = "Leverj Gluon (L2)"
+confidence = "low"
 ethereum = [
     "0xbbff34e47e559ef680067a6b1c980639eeb64d24",
 ]
 
 [[group]]
 entity = "LEXToken (LEX)"
+confidence = "low"
 ethereum = [
     "0x088e46650e0a9051dba1c37c500f602d2ac4fbbf",
 ]
 
 [[group]]
 entity = "LGO Token (LGO)"
+confidence = "low"
 ethereum = [
     "0x0a50c93c762fdd6e56d86215c24aaad43ab629aa",
 ]
@@ -2871,12 +3075,14 @@ ethereum = [
 
 [[group]]
 entity = "Litbinex Coin (LTB)"
+confidence = "low"
 ethereum = [
     "0xa105c740bc012a43a342ab4a0ef40143452c8e89",
 ]
 
 [[group]]
 entity = "Littrade (LTE)"
+confidence = "low"
 ethereum = [
     "0x8f1459743df07b81ae11a58c5ac6f2fb5fc8f095",
 ]
@@ -2889,24 +3095,28 @@ ethereum = [
 
 [[group]]
 entity = "LocalCoinSwap Cryptoshare (LCS)"
+confidence = "low"
 ethereum = [
     "0xaa19961b6b858d9f18a115f25aa1d98abc1fdba8",
 ]
 
 [[group]]
 entity = "LoopringCoin V2 (LRC)"
+confidence = "low"
 ethereum = [
     "0xbbbbca6a901c926f240b89eacb641d8aec7aeafd",
 ]
 
 [[group]]
 entity = "Lucky Finance (LUCKY)"
+confidence = "low"
 ethereum = [
     "0x59ab4584cf661f921c3b25a433f3d8a08b416b7b",
 ]
 
 [[group]]
 entity = "Lukki Operating Token (LOT)"
+confidence = "low"
 ethereum = [
     "0x6556d2ec4d96da39cf75cbe50d58fae90079800a",
 ]
@@ -2931,18 +3141,21 @@ ethereum = [
 
 [[group]]
 entity = "Marsan Exchange Token (MRS)"
+confidence = "low"
 ethereum = [
     "0x9af5a20aac8d83230ba68542ba29d132d50cbe08",
 ]
 
 [[group]]
 entity = "Maxxer (MXXR)"
+confidence = "low"
 ethereum = [
     "0x9af096c0c46e413fe46889255017e6f1f8bc18e2",
 ]
 
 [[group]]
 entity = "MBCash (MBCASH)"
+confidence = "low"
 ethereum = [
     "0xefbb3f1058fd8e0c9d7204f532e17d7572affc3e",
 ]
@@ -2955,6 +3168,7 @@ ethereum = [
 
 [[group]]
 entity = "MetaMorph (METM)"
+confidence = "low"
 ethereum = [
     "0xfef3884b603c33ef8ed4183346e093a173c94da6",
 ]
@@ -2967,12 +3181,14 @@ ethereum = [
 
 [[group]]
 entity = "MEXC: Mexc.com"
+confidence = "low"
 ethereum = [
     "0x75e89d5979e4f6fba9f97c104c2f0afb3f1dcb88",
 ]
 
 [[group]]
 entity = "MEXC: Mexc.com 2"
+confidence = "low"
 ethereum = [
     "0x0211f3cedbef3143223d3acf0e589747933e8527",
 ]
@@ -2985,30 +3201,35 @@ ethereum = [
 
 [[group]]
 entity = "MixTrust (MXT)"
+confidence = "low"
 ethereum = [
     "0x6251e725cd45fb1af99354035a414a2c0890b929",
 ]
 
 [[group]]
 entity = "Mothership (MSP)"
+confidence = "low"
 ethereum = [
     "0x68aa3f232da9bdc2343465545794ef3eea5209bd",
 ]
 
 [[group]]
 entity = "Moyom (MYM)"
+confidence = "low"
 ethereum = [
     "0xb9892f9a892f3e251fc58b9076c56add528eb8a6",
 ]
 
 [[group]]
 entity = "MUDRA Token (MUDRA)"
+confidence = "low"
 ethereum = [
     "0x28e4972c2f2ab76af9303586dc5dfcbca06948fd",
 ]
 
 [[group]]
 entity = "MX Token (MX)"
+confidence = "low"
 ethereum = [
     "0x11eef04c884e24d9b7b4760e7476d06ddf797f36",
 ]
@@ -3021,24 +3242,28 @@ ethereum = [
 
 [[group]]
 entity = "NEXT (NET)"
+confidence = "low"
 ethereum = [
     "0xf29226914595052a04f5afbe6410d0c3ed707548",
 ]
 
 [[group]]
 entity = "NEXT (NEXT)"
+confidence = "low"
 ethereum = [
     "0x377d552914e7a104bc22b4f3b6268ddc69615be7",
 ]
 
 [[group]]
 entity = "NFXCoin (NFXC)"
+confidence = "low"
 ethereum = [
     "0x2d39ec4da54329d28d230b4973f5aa27886c3aee",
 ]
 
 [[group]]
 entity = "OKB (OKB)"
+confidence = "low"
 ethereum = [
     "0x75231f58b43240c9718dd58b4967c5114342a86c",
 ]
@@ -3087,6 +3312,7 @@ ethereum = [
 
 [[group]]
 entity = "OKEx: OKB Token"
+confidence = "low"
 ethereum = [
     "0x75231f58b43240c9718dd58b4967c5114342a86c",
 ]
@@ -3099,12 +3325,14 @@ ethereum = [
 
 [[group]]
 entity = "OpenOcean (OOE)"
+confidence = "low"
 ethereum = [
     "0x7778360f035c589fce2f4ea5786cbd8b36e5396b",
 ]
 
 [[group]]
 entity = "Oratium (ORT)"
+confidence = "low"
 ethereum = [
     "0x5dba63c221d7a584795431ce01ecd641a1798416",
 ]
@@ -3117,12 +3345,14 @@ ethereum = [
 
 [[group]]
 entity = "Panda.Exchange 1: Hot Wallet"
+confidence = "low"
 ethereum = [
     "0xcacc694840ecebadd9b4c419e5b7f1d73fedf999",
 ]
 
 [[group]]
 entity = "Panda.Exchange 2: Hot Wallet"
+confidence = "low"
 ethereum = [
     "0xb709d82f0706476457ae6bad7c3534fbf424382c",
 ]
@@ -3159,36 +3389,42 @@ ethereum = [
 
 [[group]]
 entity = "PayFair Token (PFR)"
+confidence = "low"
 ethereum = [
     "0xb41422d5a1d5d5c73c229686935b40f881502785",
 ]
 
 [[group]]
 entity = "Peatio"
+confidence = "low"
 ethereum = [
     "0xd4dcd2459bb78d7a645aa7e196857d421b10d93f",
 ]
 
 [[group]]
 entity = "PicoToken (Pico)"
+confidence = "low"
 ethereum = [
     "0x9b108a2377ba4022da63669e941057153bc006b2",
 ]
 
 [[group]]
 entity = "PIEXGO (PXG)"
+confidence = "low"
 ethereum = [
     "0x91bb6965bace45bae7e78ae638152af467f9b004",
 ]
 
 [[group]]
 entity = "PointPay Token (PXP)"
+confidence = "low"
 ethereum = [
     "0x8f179114235842978d8917e08721541072c46584",
 ]
 
 [[group]]
 entity = "Polkadex (PDEX)"
+confidence = "low"
 ethereum = [
     "0xf59ae934f6fe444afc309586cc60a84a0f89aaea",
 ]
@@ -3219,138 +3455,161 @@ ethereum = [
 
 [[group]]
 entity = "Poloniex: BAT"
+confidence = "low"
 ethereum = [
     "0xaa9fa73dfe17ecaa2c89b39f0bb2779613c5fc3b",
 ]
 
 [[group]]
 entity = "Poloniex: BNT"
+confidence = "low"
 ethereum = [
     "0x2fa2bc2ce6a4f92952921a4caa46b3727d24a1ec",
 ]
 
 [[group]]
 entity = "Poloniex: CVC"
+confidence = "low"
 ethereum = [
     "0x31a2feb9b5d3b5f4e76c71d6c92fc46ebb3cb1c1",
 ]
 
 [[group]]
 entity = "Poloniex: FOAM"
+confidence = "low"
 ethereum = [
     "0x6b71834d65c5c4d8ed158d54b47e6ea4ff4e5437",
 ]
 
 [[group]]
 entity = "Poloniex: GNO"
+confidence = "low"
 ethereum = [
     "0x48d466b7c0d32b61e8a82cd2bcf060f7c3f966df",
 ]
 
 [[group]]
 entity = "Poloniex: GNT"
+confidence = "low"
 ethereum = [
     "0x0536806df512d6cdde913cf95c9886f65b1d3462",
 ]
 
 [[group]]
 entity = "Poloniex: KNC"
+confidence = "low"
 ethereum = [
     "0x8d451ae5ee8f557a9ce7a9d7be8a8cb40002d5cb",
 ]
 
 [[group]]
 entity = "Poloniex: LOOM"
+confidence = "low"
 ethereum = [
     "0xbd2ec7c608a06fe975dbdca729e84dedb34ecc21",
 ]
 
 [[group]]
 entity = "Poloniex: MANA"
+confidence = "low"
 ethereum = [
     "0xc0e30823e5e628df8bc9bf2636a347e1512f0ecb",
 ]
 
 [[group]]
 entity = "Poloniex: NXC"
+confidence = "low"
 ethereum = [
     "0x65f9b2e4d7aaeb40ffea8c6f5844d5ad7da257e0",
 ]
 
 [[group]]
 entity = "Poloniex: OMG"
+confidence = "low"
 ethereum = [
     "0x36b01066b7fa4a0fdb2968ea0256c848e9135674",
 ]
 
 [[group]]
 entity = "Poloniex: REP"
+confidence = "low"
 ethereum = [
     "0xab11204cfeaccffa63c2d23aef2ea9accdb0a0d5",
 ]
 
 [[group]]
 entity = "Poloniex: SNT"
+confidence = "low"
 ethereum = [
     "0x6795cf8eb25585eadc356ae32ac6641016c550f2",
 ]
 
 [[group]]
 entity = "Poloniex: STORJ"
+confidence = "low"
 ethereum = [
     "0xfbf2173154f7625713be22e0504404ebfe021eae",
 ]
 
 [[group]]
 entity = "Poloniex: USDC"
+confidence = "low"
 ethereum = [
     "0x6f803466bcd17f44fa18975bf7c509ba64bf3825",
 ]
 
 [[group]]
 entity = "Poloniex: ZRX"
+confidence = "low"
 ethereum = [
     "0xead6be34ce315940264519f250d8160f369fa5cd",
 ]
 
 [[group]]
 entity = "Posscoin (POSS)"
+confidence = "low"
 ethereum = [
     "0x6b193e107a773967bd821bcf8218f3548cfa2503",
 ]
 
 [[group]]
 entity = "PSQ (PSQ)"
+confidence = "low"
 ethereum = [
     "0x2bf9671f00643afc813a6623074e0ddf6db4fc2b",
 ]
 
 [[group]]
 entity = "Python (ptn)"
+confidence = "low"
 ethereum = [
     "0xc5bb5ec4d6d69f32b6cb5b7766fd5f4ec946c58a",
 ]
 
 [[group]]
 entity = "QAI Token (QAI)"
+confidence = "low"
 ethereum = [
     "0xf80937687c3f73493ff44acc29cfd0fbd5b139bc",
 ]
 
 [[group]]
 entity = "QASH (QASH)"
+confidence = "low"
 ethereum = [
     "0x618e75ac90b12c6049ba3b27f5d5f8651b0037f6",
 ]
 
 [[group]]
 entity = "Qmall Token (QMALL)"
+confidence = "low"
 ethereum = [
     "0x2217e5921b7edfb4bb193a6228459974010d2198",
 ]
 
 [[group]]
 entity = "QNFT Token (QNFT)"
+confidence = "low"
 ethereum = [
     "0x50884c41e84b69f936d3bb90493504f21c7b881d",
 ]
@@ -3375,12 +3634,14 @@ ethereum = [
 
 [[group]]
 entity = "Quantex Coin (QTX)"
+confidence = "low"
 ethereum = [
     "0x577cc8560636bf585e1bb1bb2e281cedd4cd84ea",
 ]
 
 [[group]]
 entity = "rBitex (rBitx)"
+confidence = "low"
 ethereum = [
     "0xfb3a7bfc0d54e9347e321242d1723809415f8fe4",
 ]
@@ -3399,36 +3660,42 @@ ethereum = [
 
 [[group]]
 entity = "Resfinex (RES)"
+confidence = "low"
 ethereum = [
     "0x0a9f693fce6f00a51a8e0db4351b5a8078b4242e",
 ]
 
 [[group]]
 entity = "Rexus Exchange (RXS)"
+confidence = "low"
 ethereum = [
     "0xf4dc2cdadd6406e2fa5a82e7cb16feaf355869ca",
 ]
 
 [[group]]
 entity = "Rift (RIFT)"
+confidence = "low"
 ethereum = [
     "0x7743db95a17be7455710e338292eeaefd28a66ae",
 ]
 
 [[group]]
 entity = "RiverMount (RM)"
+confidence = "low"
 ethereum = [
     "0x7dab77cba1af8f02858b8f07861d85e677a593a8",
 ]
 
 [[group]]
 entity = "SatoExchange (SATX)"
+confidence = "low"
 ethereum = [
     "0xe96f2c381e267a96c29bbb8ab05ab7d3527b45ab",
 ]
 
 [[group]]
 entity = "Scalpex Token (SXE)"
+confidence = "low"
 ethereum = [
     "0x00c3bedb44d4e3521563de947f6800aa4302c441",
 ]
@@ -3477,18 +3744,21 @@ ethereum = [
 
 [[group]]
 entity = "ShieldEX (SLD)"
+confidence = "low"
 ethereum = [
     "0x1ef6a7e2c966fb7c5403efefde38338b1a95a084",
 ]
 
 [[group]]
 entity = "Skyrus Gold (SKXG)"
+confidence = "low"
 ethereum = [
     "0xb548daa2aebeebe661768a6dfa98c0649c670385",
 ]
 
 [[group]]
 entity = "SOLOXCOIN (SL)"
+confidence = "low"
 ethereum = [
     "0xb1f233835de2440620332267ba729bfe74fa2cfd",
 ]
@@ -3513,24 +3783,28 @@ ethereum = [
 
 [[group]]
 entity = "STABLE Asset (STA)"
+confidence = "low"
 ethereum = [
     "0xd7d05bda4bf5876ba1254b3eaaf8b47d2f5676eb",
 ]
 
 [[group]]
 entity = "STK Coin (STK)"
+confidence = "low"
 ethereum = [
     "0x5c5887e55bbe41472acdba5fae989788c6f7ab59",
 ]
 
 [[group]]
 entity = "Streamity: StreamDesk"
+confidence = "low"
 ethereum = [
     "0x9bf25700727d10a857099d1033ce2cc493c3b61a",
 ]
 
 [[group]]
 entity = "Switch (ESH)"
+confidence = "low"
 ethereum = [
     "0xd6a55c63865affd67e2fb9f284f87b7a9e5ff3bd",
 ]
@@ -3543,12 +3817,14 @@ ethereum = [
 
 [[group]]
 entity = "Symbiosis (SIS)"
+confidence = "low"
 ethereum = [
     "0xd38bb40815d2b0c2d2c866e0c72c5728ffc76dd9",
 ]
 
 [[group]]
 entity = "SynchroBitcoin (SNB)"
+confidence = "low"
 ethereum = [
     "0x179e31fb25e433441a2839389a7b8ec9c4654b7b",
 ]
@@ -3567,36 +3843,42 @@ ethereum = [
 
 [[group]]
 entity = "TAOCOIN (TAO)"
+confidence = "low"
 ethereum = [
     "0xea4a1fc739d8b70d16185950332158edfa85d3e8",
 ]
 
 [[group]]
 entity = "Tcash (TCASH)"
+confidence = "low"
 ethereum = [
     "0x7051620d11042c4335069aaa4f10cd3b4290c681",
 ]
 
 [[group]]
 entity = "TCH Token (TCH)"
+confidence = "low"
 ethereum = [
     "0x5ecc4b299e23f526980c33fe35eff531a54aedb1",
 ]
 
 [[group]]
 entity = "TeraBlock Token (TBC)"
+confidence = "low"
 ethereum = [
     "0x9798df2f5d213a872c787bd03b2b91f54d0d04a1",
 ]
 
 [[group]]
 entity = "Terareum (TERA)"
+confidence = "low"
 ethereum = [
     "0x009668a9691e456972c8ec4cc84e99486308b84d",
 ]
 
 [[group]]
 entity = "TICOEX Token (TICO)"
+confidence = "low"
 ethereum = [
     "0x36b60a425b82483004487abc7adcb0002918fc56",
 ]
@@ -3615,24 +3897,28 @@ ethereum = [
 
 [[group]]
 entity = "Tidex Token (TDX)"
+confidence = "low"
 ethereum = [
     "0x317eb4ad9cfac6232f0046831322e895507bcbeb",
 ]
 
 [[group]]
 entity = "Timechain Swap Token (TCS)"
+confidence = "low"
 ethereum = [
     "0x511d35c52a3c244e7b8bd92c0c297755fbd89212",
 ]
 
 [[group]]
 entity = "Token Offering Platform (TOP)"
+confidence = "low"
 ethereum = [
     "0xed6aad9650815d1647480caa1133043800d31533",
 ]
 
 [[group]]
 entity = "Tokenize Emblem (TKX)"
+confidence = "low"
 ethereum = [
     "0x667102bd3413bfeaa3dffb48fa8288819e480a88",
 ]
@@ -3645,6 +3931,7 @@ ethereum = [
 
 [[group]]
 entity = "TOKPIE (TKP)"
+confidence = "low"
 ethereum = [
     "0xd31695a1d35e489252ce57b129fd4b1b05e6acac",
 ]
@@ -3657,12 +3944,14 @@ ethereum = [
 
 [[group]]
 entity = "TOPBTC TOKEN (TOPB)"
+confidence = "low"
 ethereum = [
     "0xf6317dd9b04097a9e7b016cd23dcaa7cfe19d9c6",
 ]
 
 [[group]]
 entity = "Trade Token X (TIOx)"
+confidence = "low"
 ethereum = [
     "0xd947b0ceab2a8885866b9a04a06ae99de852a3d4",
 ]
@@ -3675,12 +3964,14 @@ ethereum = [
 
 [[group]]
 entity = "Tulipex.io Utility Token (TLP)"
+confidence = "low"
 ethereum = [
     "0x937f3d2536bb4796b7040252ae4332370551f633",
 ]
 
 [[group]]
 entity = "UBU (UBU)"
+confidence = "low"
 ethereum = [
     "0x6b74dd5d01f8320081247f5cf1f7a48324700db6",
 ]
@@ -3693,12 +3984,14 @@ ethereum = [
 
 [[group]]
 entity = "unibot.cash (UNDB)"
+confidence = "low"
 ethereum = [
     "0xd03b6ae96cae26b743a6207dcee7cbe60a425c70",
 ]
 
 [[group]]
 entity = "UniDex (UNIDX)"
+confidence = "low"
 ethereum = [
     "0x95b3497bbcccc46a8f45f5cf54b0878b39f8d96c",
 ]
@@ -3723,18 +4016,21 @@ ethereum = [
 
 [[group]]
 entity = "ValorToken (VALOR)"
+confidence = "low"
 ethereum = [
     "0x297e4e5e59ad72b1b0a2fd446929e76117be0e0a",
 ]
 
 [[group]]
 entity = "VEL (VEL)"
+confidence = "low"
 ethereum = [
     "0x1518cf262d4273d0e987402a97345c3dca1cf731",
 ]
 
 [[group]]
 entity = "Venice Coin (VENICE)"
+confidence = "low"
 ethereum = [
     "0xf6d4fbc3b86811df25d829a14dae0269a3ee5462",
 ]
@@ -3747,18 +4043,21 @@ ethereum = [
 
 [[group]]
 entity = "VNX Exchange (VNXLU)"
+confidence = "low"
 ethereum = [
     "0x00fc270c9cc13e878ab5363d00354bebf6f05c15",
 ]
 
 [[group]]
 entity = "Wallstreetbets (WSB)"
+confidence = "low"
 ethereum = [
     "0x8df586aa346c3d9d1c99a21316a2735d71355ec8",
 ]
 
 [[group]]
 entity = "Wand Token (WAND)"
+confidence = "low"
 ethereum = [
     "0x27f610bf36eca0939093343ac28b1534a721dbb4",
 ]
@@ -3771,24 +4070,28 @@ ethereum = [
 
 [[group]]
 entity = "Wintermute"
+confidence = "low"
 ethereum = [
     "0x0e5069514a3dd613350bab01b58fd850058e5ca4",
 ]
 
 [[group]]
 entity = "Wintermute: Binance Deposit"
+confidence = "low"
 ethereum = [
     "0xb3f923eabaf178fc1bd8e13902fc5c61d3ddef5b",
 ]
 
 [[group]]
 entity = "xCrypt Token (XCT)"
+confidence = "low"
 ethereum = [
     "0xd2bb16cf38ca086cab5128d5c25de9477ebd596b",
 ]
 
 [[group]]
 entity = "XT Token (XT)"
+confidence = "low"
 ethereum = [
     "0x4be10da47a07716af28ad199fbe020501bddd7af",
 ]
@@ -3801,6 +4104,7 @@ ethereum = [
 
 [[group]]
 entity = "Yo Token (YOT)"
+confidence = "low"
 ethereum = [
     "0xebf4ca5319f406602eeff68da16261f1216011b5",
 ]
@@ -3813,6 +4117,7 @@ ethereum = [
 
 [[group]]
 entity = "ysv.finance (YSV)"
+confidence = "low"
 ethereum = [
     "0x0be46bfd9ac3e4ad4908a6b49f3ba82d9a2abbc8",
 ]
@@ -3843,6 +4148,7 @@ ethereum = [
 
 [[group]]
 entity = "ZBToken (ZB)"
+confidence = "low"
 ethereum = [
     "0x182a603541a4483c308475147d621bbb4e2587c6",
     "0xbd0793332e9fb844a52a205a233ef27a5b34b927",
@@ -3850,36 +4156,42 @@ ethereum = [
 
 [[group]]
 entity = "ZBX Token (ZBX)"
+confidence = "low"
 ethereum = [
     "0xd6e91857090c901f3b96d6df7cfb3b41f8673942",
 ]
 
 [[group]]
 entity = "Zedxion (ZEDXION)"
+confidence = "low"
 ethereum = [
     "0xfbc4f3f645c4003a2e4f4e9b51077d2daa9a9341",
 ]
 
 [[group]]
 entity = "ZeroFeeXchange (ZFX)"
+confidence = "low"
 ethereum = [
     "0xec6ce30daf8195a65c83a29025bd334bc9481ca0",
 ]
 
 [[group]]
 entity = "Zeus Token (ZST)"
+confidence = "low"
 ethereum = [
     "0xe386b139ed3715ca4b18fd52671bdcea1cdfe4b1",
 ]
 
 [[group]]
 entity = "Ziggurat Token (ZIG)"
+confidence = "low"
 ethereum = [
     "0xe760a89967d8c7fa638eebfc15a77ba107674021",
 ]
 
 [[group]]
 entity = "Zipmex Token (ZMT)"
+confidence = "low"
 ethereum = [
     "0xaa602de53347579f86b996d2add74bb6f79462b2",
 ]

@@ -1,0 +1,32 @@
+{
+ "total": 2,
+ "address": [
+  {
+   "name": "Cryptomus",
+   "address": "TDD97yguPESTpcrJMqU6h2ozZbibv4Vaqm",
+   "date_created": 1655888583,
+   "balance": 953254694,
+   "totalBalance": 18880453254694,
+   "total_transactions": 13961203,
+   "frozen": 18879500000000,
+   "address_tag": "Cryptomus Exchange Hot Wallet",
+   "address_tag_logo": "",
+   "witness_url": "https://cryptomus.com/",
+   "witness_url_level": 0,
+   "activated": true
+  },
+  {
+   "name": "Cryptomusic",
+   "address": "TNuvdp73V3BbAHHTncKpjqGjo9eDgze4EN",
+   "date_created": 1565127039,
+   "balance": 0,
+   "totalBalance": 1000000,
+   "total_transactions": 52794,
+   "frozen": 1,
+   "address_tag": "",
+   "address_tag_logo": "",
+   "witness_url": "",
+   "activated": true
+  }
+ ]
+}

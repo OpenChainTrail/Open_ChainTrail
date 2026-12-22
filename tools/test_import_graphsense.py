@@ -104,6 +104,34 @@ class Main(unittest.TestCase):
         self.assertIn("in 2021", by_id["gs-etherscan-labels"]["caution"])
         self.assertNotIn("as_of", by_id["gs-etherscan-labels"])  # that file's own date, 2021-11-04, is the tags'
 
+    def test_only_an_exchange_wallet_tag_of_etherscan_is_raised(self):
+        # ADR-0101 point 6: a wallet tag ("Binance 14") is Medium; a token's contract, a deployer or
+        # another account that carries an exchange's name stays Low.
+        wallet = ig.ETHERSCAN_EXCHANGE_WALLET
+        for label in ("Binance 14", "Bithumb", "Gate.io 3", "FTX Exchange", "XT.com Hot Wallet", "bitFlyer"):
+            self.assertTrue(wallet.match(label), label)
+        for label in ("Binance: BNB Token", "ZB Token (ZB)", "KuCoin Contract", "KuCoin: Deployer",
+                      "Binance Charity", "Binance Pool", "Binance USD", "Wintermute", "Poloniex: BAT",
+                      "Wintermute: Binance Deposit", "flexUSD (flexUSD)"):
+            self.assertFalse(wallet.match(label), label)
+        tags = PACK.replace("label: Example exchange\n", "").replace(
+            f'  - address: "{KEPT}"', f'  - address: "{KEPT}"\n    label: Example 2').replace(
+            f'  - address: "{DROPPED}"\n  - address: "{DROPPED}"',
+            f'  - address: "{DROPPED}"\n    label: "Example: EXM Token"')
+        self.write_tags(tags)
+        spec = dict(ig.ETHERSCAN_2022, raise_labels=(wallet, "medium"))
+        ig.PACKS = [dict(file="test.yaml", id="gs-test", **spec)]
+        ig.main()
+        import tomllib
+        with open(self.pack(), "rb") as f:
+            d = tomllib.load(f)
+        confidence = {g["entity"]: g.get("confidence", d["pack"]["confidence"]) for g in d["group"]}
+        self.assertEqual(confidence, {"Example 2": "medium", "Example: EXM Token": "low"})
+        by_id = {p["id"]: p for p in self.saved[0]}
+        self.assertIn("raise_labels", by_id["gs-etherscan-exchanges"])
+        for other in ("gs-etherscan-labels", "gs-etherscan-gambling", "gs-etherscan-mixers"):
+            self.assertNotIn("raise_labels", by_id[other])
+
     def test_an_emptied_tag_pack_never_leaves_its_old_pack_unlisted(self):
         ig.PACKS = [dict(file="test.yaml", id="gs-test")]
         ig.main()
