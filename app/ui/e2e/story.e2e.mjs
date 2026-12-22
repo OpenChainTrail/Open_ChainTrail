@@ -444,13 +444,18 @@ try {
   const offer = unnamed.locator(".story-answer .story-name-offer");
   await offer.waitFor({ timeout: 30000 });
   const offerAt = await offer.evaluate((el) => {
-    const link = el.querySelector("a.btn");
+    const link = el.querySelector("a.btn[href*='withdrawal=']");
     const box = link.getBoundingClientRect();
     return { text: el.querySelector("p").textContent, link: link.textContent.trim(), href: link.getAttribute("href"), bottom: box.bottom, win: innerHeight, fold: !!link.closest("details"), buttons: document.querySelectorAll(".story-view a.btn[href*='withdrawal=']").length };
   });
   check(
     /^No label names this end\./.test(offerAt.text) && offerAt.link === "Name the exchange from your own withdrawal" && offerAt.href === "#/labels?withdrawal=ethereum",
     `the unnamed answer says in one line what the person can do, with its button (${JSON.stringify(offerAt)})`,
+  );
+  check(
+    (await offer.locator("a", { hasText: "Look it up on Etherscan" }).getAttribute("href")) === "https://etherscan.io/address/0xf71afe21cd32959113fc47ae2ef886b43a9413d5" &&
+      /contact that company/.test(await offer.textContent()),
+    "beside the unnamed answer: where to look the name up, and what to do with one",
   );
   check(offerAt.bottom < offerAt.win && !offerAt.fold, "the button is in the first screen and in no fold");
   check(offerAt.buttons === 1, `the Story shows the button once for the answer's end (${offerAt.buttons})`);

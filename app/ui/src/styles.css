@@ -3735,6 +3735,11 @@ kbd {
   font-size: var(--text-m);
 }
 
+.story-name-offer > p.story-name-then {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
 .story-name-offer > details.fold {
   flex: 1 1 100%;
 }
@@ -5994,6 +5999,10 @@ table.ledger td.tick-cell input {
 }
 
 /* ---- details for a report's first page (ADR-0068) ------------------------------------------ */
+.about-odd {
+  color: var(--amber-text);
+}
+
 .about-fields {
   display: grid;
   gap: 10px;

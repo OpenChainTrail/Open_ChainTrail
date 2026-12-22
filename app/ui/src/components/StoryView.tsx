@@ -330,6 +330,14 @@ export function StoryView({
         {offer && (
           <div className="story-name-offer">
             <p>{offer.line}</p>
+            {offer.explorer && (
+              <>
+                <a className="btn" href={offer.explorer.link.url} target="_blank" rel="noreferrer noopener">
+                  Look it up on {offer.explorer.link.name}
+                </a>
+                <p className="story-name-then">{offer.explorer.then}</p>
+              </>
+            )}
             <a className="btn" href={href({ page: "labels", withdrawal: offer.chain })}>
               Name the exchange from your own withdrawal
             </a>

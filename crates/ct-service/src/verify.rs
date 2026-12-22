@@ -89,6 +89,9 @@ pub(crate) fn facts_checked_text(
         format!(
             "{what}: all verified, none wrong; the full check of every fact the trace read was not run"
         )
+    } else if t.confirmed == 0 {
+        // Never "none wrong" of facts nobody could check.
+        format!("{what}: no fact could be checked, so its facts are not checked")
     } else {
         format!(
             "{what}: none wrong, but not everything could be checked ({} not verified, {} kinds of fact not checked yet)",
@@ -110,6 +113,7 @@ pub(crate) fn facts_checked_entry(
     )
     .with_data(serde_json::json!({
         "passed": t.passed,
+        "confirmed": t.confirmed,
         "wrong": t.wrong,
         "unverified": t.unverified,
         "gaps": t.gaps,
@@ -465,6 +469,7 @@ impl AppService {
         }
         let tally = crate::evidence::CheckTally {
             passed: v.passed(),
+            confirmed: v.confirmed(),
             wrong: v.count(ct_verify::Severity::Mismatch),
             unverified: v.count(ct_verify::Severity::Unverified),
             gaps: v.gaps.len(),
@@ -1046,6 +1051,7 @@ mod tests {
         assert!(!v.passed() && v.result_differs());
         let tally = crate::evidence::CheckTally {
             passed: v.passed(),
+            confirmed: v.confirmed(),
             wrong: 0,
             unverified: 0,
             gaps: 0,
@@ -1054,6 +1060,20 @@ mod tests {
             quick: false,
             answer_passed: false,
         };
+        assert_eq!(
+            facts_checked_text(
+                "t2",
+                &crate::evidence::CheckTally {
+                    passed: false,
+                    confirmed: 0,
+                    unverified: 3,
+                    differs: false,
+                    ..tally
+                },
+                false
+            ),
+            "Facts of saved trace t2 checked: no fact could be checked, so its facts are not checked"
+        );
         assert_eq!(
             facts_checked_text("t2", &tally, false),
             "Facts of saved trace t2 checked: its result is not the one its facts give, made again from them (do not rely on it)"
@@ -1266,6 +1286,7 @@ mod tests {
         let id = t.data.as_ref().unwrap().evidence.clone().unwrap();
         let tally = crate::evidence::CheckTally {
             passed: true,
+            confirmed: 1,
             wrong: 0,
             unverified: 0,
             gaps: 0,
@@ -1422,6 +1443,7 @@ mod tests {
         );
         let tally = crate::evidence::CheckTally {
             passed: true,
+            confirmed: 1,
             wrong: 0,
             unverified: 0,
             gaps: 0,

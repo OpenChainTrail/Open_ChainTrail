@@ -2170,6 +2170,7 @@ mod tests {
             &id,
             evidence::CheckTally {
                 passed: true,
+                confirmed: 1,
                 wrong: 0,
                 unverified: 0,
                 gaps: 0,

@@ -1,10 +1,14 @@
 // The details the person making a report gives for its first page (review 5, m7; ADR-0068): a
 // name, a case reference, their own address the funds left from, and what happened.
-// Kept in the case file (`CaseFile.about`) for a trace saved in a case, otherwise only in this
-// window's memory until ChainTrail closes; never sent anywhere. Every report prints them as the
+// For a trace saved in a case the name and the reference are the case's (`CaseFile.about`), the
+// address and the account of what happened the trace's own (`CaseTraceEntry.about`): they are
+// about one payment, and another trace's report never prints them. Outside a case they are only in
+// this window's memory until ChainTrail closes; never sent anywhere. Every report prints them as the
 // person's own words, which ChainTrail did not check.
 
-import type { CaseAbout } from "../api/types";
+import type { CaseAbout, CaseFile, Chain, TraceAbout } from "../api/types";
+import { CHAIN_NAMES } from "./assets";
+import { looksLikeAccountAddress, looksLikeAddress } from "./format";
 import type { Block } from "./report";
 
 export const EMPTY_ABOUT: CaseAbout = { name: "", reference: "", own_address: "", what_happened: "" };
@@ -42,6 +46,42 @@ export const ABOUT_HEADING = "About this report";
 
 export const ABOUT_GUIDE =
   "Given by the person who made this report, in their own words. ChainTrail did not check any of it; the trace below does not rest on it.";
+
+type AboutFile = Pick<CaseFile, "about"> & { traces: Pick<CaseFile["traces"][number], "id" | "about">[] };
+
+/** What the reports of a saved trace print: the case's name and reference, the trace's own
+ * address and account. Details a case held for all its traces (typed before each had its own) are
+ * printed by no single trace's report. */
+export function savedAbout(file: AboutFile, trace: string): CaseAbout {
+  const own = file.traces.find((t) => t.id === trace)?.about;
+  return { name: file.about?.name ?? "", reference: file.about?.reference ?? "", own_address: own?.own_address ?? "", what_happened: own?.what_happened ?? "" };
+}
+
+/** What the form for them opens with: the same, and in a case of one trace what the case itself
+ * holds (it can only be about that trace); the person keeps or changes it. */
+export function savedAboutStart(file: AboutFile, trace: string): CaseAbout {
+  const a = savedAbout(file, trace);
+  if (a.own_address || a.what_happened || file.traces.length !== 1) return a;
+  return { ...a, own_address: file.about?.own_address ?? "", what_happened: file.about?.what_happened ?? "" };
+}
+
+/** Whether the details say anything about the payment itself. */
+export function aboutPayment(a: CaseAbout | null | undefined): boolean {
+  return !!a && !!(a.own_address.trim() || a.what_happened.trim());
+}
+
+/** A warning beside "Own address" that is not an address of the trace's chain; null when it reads
+ * as one. By its shape alone. */
+export function ownAddressNote(address: string, chain: Chain): string | null {
+  const a = address.trim();
+  if (!a) return null;
+  const is = looksLikeAccountAddress(a) ? (a.startsWith("T") ? "tron" : "evm") : looksLikeAddress(a) ? "bitcoin" : null;
+  const wanted = chain === "bitcoin" || chain === "tron" ? chain : "evm";
+  if (is === wanted) return null;
+  const name = CHAIN_NAMES[chain];
+  if (is === null) return `This does not read as a ${name} address. The payment traced here was made on ${name}.`;
+  return `This reads as ${is === "evm" ? "an Ethereum" : `a ${CHAIN_NAMES[is]}`} address, but the payment traced here was made on ${name}. Is it from another payment?`;
+}
 
 /** Not for a trace in a case: the details typed for a trace, by the trace (`traceKey`), kept
  * until ChainTrail closes. They are that trace's: another trace's report never prints them (the
@@ -82,33 +122,37 @@ export function aboutAsked(key: string): void {
   asked.add(key);
 }
 
-/** The cases that took a trace from this window, by the trace: details typed for that trace
- * afterwards, outside the case, belong in them too. */
-const savedTo = new Map<string, Set<string>>();
+/** The saved copies of a trace made from this window, by the trace: case id, then the trace's id
+ * there. Details typed for that trace afterwards, outside the case, belong in them too. */
+const savedTo = new Map<string, Map<string, string>>();
 
-export function noteSavedTo(caseId: string, key: string): void {
-  savedTo.set(key, (savedTo.get(key) ?? new Set()).add(caseId));
+export function noteSavedTo(caseId: string, key: string, trace: string): void {
+  savedTo.set(key, (savedTo.get(key) ?? new Map()).set(caseId, trace));
 }
 
-/** The cases this window saved the trace `key` to. */
-export function savedCases(key: string): string[] {
-  return [...(savedTo.get(key) ?? [])];
+/** The saved copies this window made of the trace `key`. */
+export function savedCopies(key: string): { id: string; trace: string }[] {
+  return [...(savedTo.get(key) ?? [])].map(([id, trace]) => ({ id, trace }));
 }
 
-/** Carries details typed outside a case into every case this window saved that trace to that has
- * none of its own; a case's own details are never replaced. Gives the files it changed. A case
- * that cannot be read (deleted since) is left alone. */
-export async function carryAbout<F extends { about?: CaseAbout | null }>(
+/** Carries details typed outside a case into every saved copy of that trace that has none of its
+ * own; what a case or a saved trace already says is never replaced. Gives the files it changed. A
+ * case that cannot be read (deleted since) is left alone. */
+export async function carryAbout<F extends AboutFile>(
   a: CaseAbout,
-  io: { get: (id: string) => Promise<F>; update: (id: string, about: CaseAbout) => Promise<F> },
-  ids: Iterable<string>,
+  io: { get: (id: string) => Promise<F>; update: (id: string, trace: string, about: CaseAbout) => Promise<F> },
+  copies: Iterable<{ id: string; trace: string }>,
 ): Promise<F[]> {
   const out: F[] = [];
   if (aboutEmpty(a)) return out;
-  for (const id of [...ids]) {
+  const t = aboutTrimmed(a);
+  for (const { id, trace } of [...copies]) {
     try {
       const file = await io.get(id);
-      if (aboutEmpty(file.about)) out.push(await io.update(id, aboutTrimmed(a)));
+      const has = savedAbout(file, trace);
+      const own = aboutPayment(has) ? has : t;
+      const next = { name: has.name || t.name, reference: has.reference || t.reference, own_address: own.own_address, what_happened: own.what_happened };
+      if (!sameAbout(has, next)) out.push(await io.update(id, trace, next));
     } catch {
       // Not there any more, or not writable: the details stay with this window.
     }
@@ -122,6 +166,17 @@ export function forgetAboutState(): void {
   savedTo.clear();
   session.clear();
   person = { name: "", reference: "" };
+}
+
+/** What was said about one saved trace's payment, under its answer in a case report. */
+export function traceAboutBlocks(a: CaseAbout | TraceAbout | null | undefined): Block[] {
+  if (!a) return [];
+  const own = a.own_address.trim();
+  const what = a.what_happened.trim();
+  return [
+    ...(own ? [{ kind: "fields", rows: [{ label: "Own address the funds left from", value: own, mono: true }] } as Block] : []),
+    ...(what ? [{ kind: "note", title: "What happened with this payment, in the words of the person who made this report", text: what } as Block] : []),
+  ];
 }
 
 /** The details as the first blocks after a report's cover; nothing when none was given. */

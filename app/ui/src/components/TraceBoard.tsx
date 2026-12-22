@@ -414,10 +414,10 @@ function Board({
             />
           )}
           {handover.asking !== false && (
-            <AboutSheet initial={ex.aboutStart} inCase={ex.inCase} save={handover.keepAndMake} onSkip={handover.skip} onClose={handover.cancel} opener={handover.asking ?? opener} />
+            <AboutSheet chain={trace.chain} initial={ex.aboutStart} inCase={ex.inCase} save={handover.keepAndMake} onSkip={handover.skip} onClose={handover.cancel} opener={handover.asking ?? opener} />
           )}
           {ex.aboutOpen && (
-            <AboutSheet initial={ex.aboutStart} inCase={ex.inCase} save={ex.keepAbout} onClose={() => ex.setAboutOpen(false)} opener={opener} />
+            <AboutSheet chain={trace.chain} initial={ex.aboutStart} inCase={ex.inCase} save={ex.keepAbout} onClose={() => ex.setAboutOpen(false)} opener={opener} />
           )}
         </div>
         {partial.length > 0 && (

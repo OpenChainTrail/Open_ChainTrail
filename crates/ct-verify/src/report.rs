@@ -150,6 +150,19 @@ impl Verification {
         self.scope == CheckScope::Answer && self.clean()
     }
 
+    /// Facts an independent source confirmed. None: nothing was checked, whatever was asked.
+    pub fn confirmed(&self) -> usize {
+        [
+            &self.transactions,
+            &self.spends,
+            &self.addresses,
+            &self.histories,
+        ]
+        .iter()
+        .map(|t| (t.proved + t.agreed) as usize)
+        .sum()
+    }
+
     /// Nothing wrong, nothing unverified, no gap, and no other result from the facts.
     fn clean(&self) -> bool {
         self.count(Severity::Mismatch) == 0

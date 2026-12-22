@@ -64,8 +64,9 @@ export interface VerificationRecord {
   /** When the check ran. */
   at: number;
   /** `unclear`: an entry this version cannot read the outcome of. `answer`: a check of the answer only
-   * found the facts behind the answer right (ADR-0093), not every fact. */
-  outcome: "passed" | "answer" | "wrong" | "differs" | "incomplete" | "unclear";
+   * found the facts behind the answer right (ADR-0093), not every fact. `nothing`: a check ran and
+   * no fact could be checked. */
+  outcome: "passed" | "answer" | "wrong" | "differs" | "incomplete" | "nothing" | "unclear";
   wrong: number;
   unverified: number;
   /** Kinds of fact that could not be checked yet. */
@@ -88,6 +89,7 @@ export function verificationRecord(e: ActivityView): VerificationRecord | null {
   if (e.kind !== "facts_verified") return null;
   const d = (e.data ?? {}) as {
     passed?: unknown;
+    confirmed?: unknown;
     wrong?: unknown;
     unverified?: unknown;
     gaps?: unknown;
@@ -112,7 +114,9 @@ export function verificationRecord(e: ActivityView): VerificationRecord | null {
       ? "wrong"
       : d.result_differs === true
         ? "differs"
-        : unverified > 0 || gaps > 0
+        : (unverified > 0 || gaps > 0) && d.confirmed === 0
+          ? "nothing"
+          : unverified > 0 || gaps > 0
           ? "incomplete"
           : quick
             ? d.answer_passed === true
@@ -155,6 +159,8 @@ export function verificationText(r: VerificationRecord | null): string {
       ].filter(Boolean);
       return `${when}: none was wrong, but not everything could be checked${parts.length ? ` (${parts.join("; ")})` : ""}. This is not a full verification.`;
     }
+    case "nothing":
+      return `A check of its facts was started ${formatUtc(r.at)}, but no fact could be checked against an independent source: its facts are not checked.`;
     case "unclear":
       return `A check of its facts is recorded ${formatUtc(r.at)}, but this version of ChainTrail cannot read how it came out. Treat its facts as not verified.`;
   }
@@ -216,7 +222,9 @@ export function caseChecks(file: CaseFile, traces: CaseTraceView[], verification
         ? "trace_unverified"
         : v.outcome === "wrong" || v.outcome === "differs"
           ? "trace_wrong"
-          : v.outcome === "unclear"
+          : v.outcome === "nothing"
+            ? "trace_unverified"
+            : v.outcome === "unclear"
             ? "trace_check_unclear"
             : "trace_part_verified",
       level: v?.outcome === "wrong" || v?.outcome === "differs" ? "stop" : "attention",

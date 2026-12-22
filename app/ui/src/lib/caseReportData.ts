@@ -2,6 +2,7 @@
 // report and for the report itself: the saved traces that can be read, and what the case's
 // activity log records of the checks of their facts.
 
+import { isDemo } from "./demo";
 import { sceneInReports } from "./scenePref";
 import { call } from "../api/client";
 import type { ActivityView, CaseFile, CaseTraceView } from "../api/types";
@@ -134,7 +135,7 @@ export async function caseScenes(data: CaseReportData): Promise<Map<string, Scen
 
 /** A file name from words: "chaintrail-case-exchange-hack-2026-….pdf". */
 export function reportFileName(parts: string[], extension: "pdf" | "html" | "xlsx"): string {
-  return `${parts
+  return `${(isDemo() ? ["DEMO", ...parts] : parts)
     .join("-")
     .replace(/[^0-9A-Za-z._-]+/g, "-")
     .replace(/-+/g, "-")

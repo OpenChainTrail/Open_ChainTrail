@@ -102,13 +102,32 @@ export function lookups(t: Trace, l: MLead, kind: EndingKind): Lookup[] {
  * as amended 2026-12-20): one short line and the way to the withdrawal form, with why it helps on
  * click. The same condition as the line under "What you can do now", so it is never shown where a
  * label names the end, backward, or past a service. */
-export type NameOffer = { chain: Chain; line: string; more: string };
+export type NameOffer = {
+  chain: Chain;
+  line: string;
+  /** The free explorer whose page may show a name tag, and what to do with a name found there. */
+  explorer: { link: ExplorerLink; then: string } | null;
+  more: string;
+};
 
 export function nameOffer(t: Trace, l: MLead | undefined, past: PastService = null): NameOffer | null {
   if (!l || past !== null) return null;
-  const w = nextSteps(t, l, past).lookups.find((k) => k.kind === "withdrawal");
+  const found = nextSteps(t, l, past).lookups;
+  const w = found.find((k) => k.kind === "withdrawal");
   if (!w || w.kind !== "withdrawal") return null;
-  return { chain: w.chain, line: "No label names this end. If you have an account at the exchange you think it is, you can name it yourself.", more: w.text };
+  const x = found.find((k) => k.kind === "explorer");
+  return {
+    chain: w.chain,
+    line: `No label names this end.${x ? "" : " If you have an account at the exchange you think it is, you can name it yourself."}`,
+    explorer:
+      x?.kind === "explorer"
+        ? {
+            link: x.link,
+            then: `If ${x.link.name} shows a name there, contact that company with this address and the transaction, and put both in your report. A tag there is ${x.link.name}'s own: a lead, not proof. Opening it tells ${x.link.name} this address.`,
+          }
+        : null,
+    more: w.text,
+  };
 }
 
 /** Of those, the ones whose address collects from many people. */

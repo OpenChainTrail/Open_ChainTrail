@@ -32,6 +32,18 @@ GitHub also say what the accuracy gate checked on that commit.
 - The documented cases say what their documents say about the end; the address in the Colonial Pipeline affidavit
   is shown as named in a forfeiture case, not as ransomware.
 
+- In a case with several payments, each payment keeps its own "Own address" and "What happened": another payment's
+  report never prints them, and the form says when an address looks like one of another chain.
+
+**What to do at an end without a name**
+- Right under the answer: a button to look the address up on a free explorer, and what to do with a name found there.
+
+**Tidier reports**
+- The two-page report says who to ask for records on its first page, and shows the graph where there is room for it.
+- A report made in the demo says so on every page, under its cover and in its file name.
+- A facts check that could not check anything is reported as "Not checked", not as "Partly checked".
+- The graph's page no longer cuts the records table in two, and the note for screen readers is at the end.
+
 **Plainer words beside the answer**
 - The results panel speaks as the Story does: places, steps and shares. The trade's words (leads, hops, endpoint,
   allocation) stay at the Advanced level, and both count the same places.

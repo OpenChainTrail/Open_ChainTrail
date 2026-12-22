@@ -40,7 +40,7 @@ export function useHandoverReport(trace: Trace, check: FactCheck, ex: Exports, s
   return {
     state,
     run: () => {
-      if (!asksAboutFirst(key, ex.about)) return make();
+      if (!asksAboutFirst(key, ex.aboutMissing ? null : ex.about)) return make();
       setAsking(document.activeElement instanceof HTMLElement ? document.activeElement : null);
     },
     /** The details are being asked for before the report: the control to give the focus back to. */

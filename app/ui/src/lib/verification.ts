@@ -6,8 +6,9 @@ import { isEvm } from "./assets";
 import { formatInt, formatUtc } from "./format";
 
 /** `answer`: the check of the answer only (ADR-0093) found the facts behind the answer right; it is never
- * `passed`, which says every fact the trace read was checked. */
-export type VerdictKind = "passed" | "answer" | "wrong" | "differs" | "unverified" | "incomplete";
+ * `passed`, which says every fact the trace read was checked. `nothing`: a check that confirmed no fact
+ * at all (no source answered, or the demo); it is never said as a partial check. */
+export type VerdictKind = "passed" | "answer" | "wrong" | "differs" | "unverified" | "incomplete" | "nothing";
 
 export interface Verdict {
   kind: VerdictKind;
@@ -17,6 +18,11 @@ export interface Verdict {
 
 export function count(v: Verification, s: Severity): number {
   return v.findings.filter((f) => f.severity === s).length;
+}
+
+/** How many facts an independent source confirmed. */
+export function confirmed(v: Verification): number {
+  return [v.transactions, v.spends, v.addresses, v.histories].reduce((a, t) => a + (t ? t.proved + t.agreed : 0), 0);
 }
 
 export function verdict(v: Verification): Verdict {
@@ -35,6 +41,12 @@ export function verdict(v: Verification): Verdict {
       kind: "differs",
       title: "Its result is not the one its facts give",
       text: `Made again from the facts kept with it by this version of ChainTrail, the result differs (first in ${v.remade.at}). The result shown was changed after the trace was made, or made otherwise: do not rely on it. Run the trace again and verify the new one.`,
+    };
+  if (confirmed(v) === 0 && (unverified > 0 || v.gaps.length > 0))
+    return {
+      kind: "nothing",
+      title: "Not checked: no fact could be checked",
+      text: "No independent source confirmed any fact of this trace. Treat its facts as not checked, and run the check again.",
     };
   if (unverified > 0)
     return {

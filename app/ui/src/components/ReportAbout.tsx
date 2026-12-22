@@ -4,21 +4,25 @@
 // closes. They are never sent anywhere, and ChainTrail checks none of them.
 
 import { useId, useState } from "react";
-import type { CaseAbout } from "../api/types";
-import { ABOUT_FIELDS, ABOUT_LINE_MAX, ABOUT_TEXT_MAX } from "../lib/reportAbout";
+import type { CaseAbout, Chain } from "../api/types";
+import { ABOUT_FIELDS, ABOUT_LINE_MAX, ABOUT_TEXT_MAX, ownAddressNote } from "../lib/reportAbout";
 import { ErrorBox } from "./bits";
 import { FormSheet } from "./Sheet";
 
 /** Where the details are kept, said beside the form. */
-export function aboutKeptText(inCase: boolean): string {
-  return inCase
-    ? "Kept in this case's file on this computer only, never sent anywhere. Every report on the case prints them on its first page as your words; ChainTrail checks none of them."
+export function aboutKeptText(where: "case" | "trace in case" | "window"): string {
+  if (where === "case")
+    return "Kept in this case's file on this computer only, never sent anywhere. The first page of the case report prints them as your words; ChainTrail checks none of them. What belongs to one payment goes in that saved trace's own details (its Export menu) and is printed under its answer.";
+  return where === "trace in case"
+    ? "Kept in this case's file on this computer only, never sent anywhere. The name and the reference are the whole case's; the address and what happened are printed only in this trace's reports. ChainTrail checks none of them."
     : "Kept only until ChainTrail closes, never sent anywhere (save the trace to a case to keep them with it). Every report you save prints them on its first page as your words; ChainTrail checks none of them.";
 }
 
-/** The four fields, every one optional. */
-export function AboutFields({ value, onChange, disabled }: { value: CaseAbout; onChange: (a: CaseAbout) => void; disabled?: boolean }) {
+/** The four fields, every one optional. `chain`: the traced payment's, to notice an address of
+ * another one. */
+export function AboutFields({ value, onChange, disabled, chain }: { value: CaseAbout; onChange: (a: CaseAbout) => void; disabled?: boolean; chain?: Chain }) {
   const id = useId();
+  const odd = chain ? ownAddressNote(value.own_address, chain) : null;
   return (
     <div className="about-fields">
       {ABOUT_FIELDS.map((f) => (
@@ -46,8 +50,14 @@ export function AboutFields({ value, onChange, disabled }: { value: CaseAbout; o
               spellCheck={f.key !== "own_address"}
               className={f.key === "own_address" ? "mono" : undefined}
               disabled={disabled}
+              aria-describedby={f.key === "own_address" && odd ? `${id}-odd` : undefined}
               onChange={(e) => onChange({ ...value, [f.key]: e.target.value.replace(/[\r\n]+/g, " ") })}
             />
+          )}
+          {f.key === "own_address" && odd && (
+            <span id={`${id}-odd`} className="small about-odd" role="status">
+              {odd}
+            </span>
           )}
         </label>
       ))}
@@ -64,6 +74,7 @@ export function AboutSheet({
   onClose,
   opener,
   onSkip,
+  chain,
 }: {
   initial: CaseAbout;
   inCase: boolean;
@@ -73,6 +84,7 @@ export function AboutSheet({
   /** Asked before "Report to hand over" is made: the report follows either way, and "Skip"
    * makes it without them. `save` then keeps the details and makes the report. */
   onSkip?: () => void;
+  chain: Chain;
 }) {
   const [value, setValue] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -101,14 +113,14 @@ export function AboutSheet({
           them. You can add or change them later under Export, “Details for page one”.
         </p>
       )}
-      <p className="muted small">{aboutKeptText(inCase)}</p>
+      <p className="muted small">{aboutKeptText(inCase ? "trace in case" : "window")}</p>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
         }}
       >
-        <AboutFields value={value} onChange={setValue} disabled={busy} />
+        <AboutFields value={value} onChange={setValue} disabled={busy} chain={chain} />
         <div className="actions">
           <button type="submit" className="btn primary" disabled={busy}>
             {busy ? "Saving…" : onSkip ? "Keep these and make the report" : "Keep these details"}

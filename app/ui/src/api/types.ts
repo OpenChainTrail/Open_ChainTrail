@@ -1078,6 +1078,13 @@ export interface CaseAbout {
   what_happened: string;
 }
 
+/** The part of those details that is about one payment (mirrors `cases::TraceAbout`): kept with
+ * the saved trace it belongs to. */
+export interface TraceAbout {
+  own_address: string;
+  what_happened: string;
+}
+
 /** What a finding or bookmark points to (mirrors `cases::RecordRef`). */
 export type RecordRef =
   | { kind: "address"; chain: Chain; address: string }
@@ -1251,6 +1258,8 @@ export interface CaseTraceEntry {
   /** Came in with an imported case file and has passed Verify facts here since: its facts were checked here, its
    * result is the file's (audit LA-6). */
   imported_checked?: boolean;
+  /** What the person making a report said about this payment, for its first page. */
+  about?: TraceAbout;
 }
 
 export type AnnotationTarget = "address" | "transaction";
@@ -1310,6 +1319,8 @@ export interface CaseUpdateTraceRequest {
   note?: string | null;
   previous_note?: string | null;
   view_state?: unknown;
+  /** The first page's details: name and reference go to the case, the rest to this trace. */
+  about?: CaseAbout | null;
 }
 
 export interface CaseAnnotateRequest {

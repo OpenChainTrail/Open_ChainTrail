@@ -187,6 +187,7 @@ mod tests {
         };
         let tally = CheckTally {
             passed: true,
+            confirmed: 1,
             wrong: 0,
             unverified: 0,
             gaps: 0,
@@ -264,6 +265,8 @@ mod tests {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CheckTally {
     pub passed: bool,
+    /// Facts an independent source confirmed: with none, nothing was checked, whatever ran.
+    pub confirmed: usize,
     pub wrong: usize,
     pub unverified: usize,
     pub gaps: usize,
