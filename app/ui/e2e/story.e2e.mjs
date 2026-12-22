@@ -88,8 +88,13 @@ try {
   for (const mine of [true, false]) {
     const p = await fresh();
     await p.goto(`${BASE}/?mock=1#/`);
-    const tick = p.locator(".scam-start").getByRole("checkbox", { name: /This is my own payment/ });
+    const tick = p.locator(".home").getByRole("checkbox", { name: /This is my own payment/ });
     check(!(await tick.isChecked()), "the start page does not take a payment as the person's own by itself");
+    // Right under the box: two Tabs from it (the button, then the tick box), never past the steps.
+    await p.locator("#hero-search").focus();
+    await p.keyboard.press("Tab");
+    await p.keyboard.press("Tab");
+    check(await tick.evaluate((el) => el === document.activeElement), "the tick box is the stop after the box and its button");
     if (mine) await tick.check();
     await p.locator(".home input").first().fill("26e235cb572f4241f3d6d87970baed8f169cca5b138d1b377441a4831c0ebd13");
     await p.keyboard.press("Enter");

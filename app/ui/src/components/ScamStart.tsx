@@ -61,7 +61,7 @@ function WherePicture({ kind }: { kind: "wallet" | "exchange" }) {
   );
 }
 
-export function ScamStart({ own, onOwn }: { own: boolean; onOwn: (own: boolean) => void }) {
+export function ScamStart() {
   return (
     <section className="scam-start" aria-labelledby="scam-head">
       <h2 id="scam-head">Were you scammed? Start here</h2>
@@ -70,10 +70,6 @@ export function ScamStart({ own, onOwn }: { own: boolean; onOwn: (own: boolean) 
         <li>Paste it in the box above and press Look it up. ChainTrail follows the money from your payment.</li>
         <li>Press “Report to hand over” and use the file to report the theft, with your own records.</li>
       </ol>
-      <label className="check">
-        <input type="checkbox" checked={own} onChange={(e) => onOwn(e.target.checked)} />
-        <span>This is my own payment (the answer then says “your payment”)</span>
-      </label>
       <details className="fold">
         <summary>Where the transaction id is, and what it looks like</summary>
         <ul className="key-steps-drawn scam-where">

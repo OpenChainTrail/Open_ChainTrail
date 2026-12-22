@@ -68,3 +68,13 @@ describe("names for lines (review 5, designer M1)", () => {
     expect(names.get("0x742b115424ccda93d9228ca9aa56ec2442b94ca9")).toBe("Defendant property 0x742b…4ca9");
   });
 });
+
+describe("a name cut to its display length", () => {
+  it("is cut before the short address that tells it from another point, never through it", async () => {
+    const { clipName } = await import("./names");
+    expect(clipName("Likely service (busy wallet) TR59yF…2D2S")).toBe("Likely service (bus… TR59yF…2D2S");
+    expect(clipName("Likely service (busy wallet) TR59yF…2D2S").length).toBeLessThanOrEqual(32);
+    expect(clipName("Addresses on the affidavit's tracing chart, no role stated")).toBe("Addresses on the affidavit's tr…");
+    expect(clipName("Binance bc1qxu…wg45")).toBe("Binance bc1qxu…wg45");
+  });
+});

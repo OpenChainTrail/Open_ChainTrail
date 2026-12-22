@@ -542,7 +542,8 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
       group: "nodes",
       data: {
         id,
-        label: n.entity && !idTold ? `${name}\n${n.seed ? own : ids.get(id)!}\n${text}` : `${name}\n${text}`,
+        // The start says which address or transaction it is under the word, as every other point does.
+        label: n.entity && !idTold ? `${name}\n${n.seed ? own : ids.get(id)!}\n${text}` : n.seed && !n.entity ? `${name}\n${own}\n${text}` : `${name}\n${text}`,
         // Its name and amount alone, for a view too small for whole captions (lib/graphFit.ts).
         short: `${name}\n${text}`,
         // What the keyboard walk says: the full name, and the marks the drawing shows only as a

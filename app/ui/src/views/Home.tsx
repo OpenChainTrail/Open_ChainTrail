@@ -322,11 +322,19 @@ export function Home({ onLookup, lookupError = null }: { onLookup?: (query: stri
             is of each step.
           </p>
           {onLookup && <Search hero onLookup={(q) => onLookup(q, own)} error={lookupError} />}
+          {onLookup && (
+            // Right under the box, the next stop after it by keyboard (an outside comparison,
+            // 2026-12-22: under the steps below it was six stops away and easy to miss).
+            <label className="check home-own">
+              <input type="checkbox" checked={own} onChange={(e) => setOwn(e.target.checked)} />
+              <span>This is my own payment (the answer then says “your payment”)</span>
+            </label>
+          )}
         </header>
 
         {keys && <Readiness keys={keys} />}
 
-        <ScamStart own={own} onOwn={setOwn} />
+        <ScamStart />
 
         <RecentSection />
 

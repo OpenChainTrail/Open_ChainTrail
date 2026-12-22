@@ -3,6 +3,7 @@
 
 import type { Chain, CheckBand, CheckPlanView, CheckStep, Severity, Tally, TraceProgress, Verification } from "../api/types";
 import { isEvm } from "./assets";
+import { isDemo } from "./demo";
 import { formatInt, formatUtc } from "./format";
 
 /** `answer`: the check of the answer only (ADR-0093) found the facts behind the answer right; it is never
@@ -28,7 +29,11 @@ export function confirmed(v: Verification): number {
 /** How the verifier's gap for a check stopped by the person begins (`ct-verify`). */
 export const STOPPED_GAP = "stopped by the user";
 
-export function verdict(v: Verification): Verdict {
+/** The verdict's words where the demo's check confirmed nothing: it never can. */
+export const NOTHING_IN_DEMO =
+  "This is the demo: it shows recorded examples and its check reaches no source, so it can confirm nothing here. Treat these facts as not checked. In the installed app the same button checks every fact against the chain.";
+
+export function verdict(v: Verification, demo: boolean = isDemo()): Verdict {
   const wrong = count(v, "mismatch");
   const unverified = count(v, "unverified");
   const quick = v.scope === "answer";
@@ -49,7 +54,8 @@ export function verdict(v: Verification): Verdict {
     return {
       kind: "nothing",
       title: "Not checked: no fact could be checked",
-      text: "No independent source confirmed any fact of this trace. Treat its facts as not checked, and run the check again.",
+      // In the demo no check can confirm anything: "run it again" would be poor advice there.
+      text: demo ? NOTHING_IN_DEMO : "No independent source confirmed any fact of this trace. Treat its facts as not checked, and run the check again.",
     };
   // A check the person stopped is said as stopped first: what it reached is right, the rest is
   // not checked. (The verifier states the stop as a gap, in these words.)

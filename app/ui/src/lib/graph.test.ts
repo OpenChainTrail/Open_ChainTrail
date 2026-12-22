@@ -276,4 +276,20 @@ describe("a point's caption", () => {
     const start = d.elements.find((x) => x.group === "nodes" && String(x.data?.label).startsWith("Start\n"))!;
     expect(String(start.data?.label).split("\n")[1]).toContain("DarkSide");
   });
+
+  it("writes the address under points that share a name, and under a start no label names", async () => {
+    const { default: colonial } = await import("../../fixtures/btc_trace_colonial.json");
+    const { default: silk } = await import("../../fixtures/btc_trace_silkroad.json");
+    const all = { minShareBp: 0, simplify: false, expanded: new Set<string>(), keep: new Set<string>(), keepEdges: new Set<string>() };
+    const captions = (v: unknown) =>
+      buildDisplay(v as never, all).elements.filter((x) => x.group === "nodes").map((x) => String(x.data?.label));
+    // No two points read the same, though three share a court caption's first words.
+    const c = captions(colonial);
+    expect(c.filter((l) => l.startsWith("Addresses on the a")).length).toBeGreaterThan(1);
+    expect(new Set(c.map((l) => l.split("\n").slice(0, -1).join("\n"))).size).toBe(c.length);
+    for (const l of c.filter((x) => x.startsWith("Addresses on the a"))) expect(l.split("\n")[0]).toMatch(/… \w{6}…\w{4}$/);
+    const start = captions(silk).find((l) => l.startsWith("Start\n"))!;
+    expect(start.split("\n")).toHaveLength(3);
+    expect(start.split("\n")[1]).toMatch(/^bc1\w+…\w+$/);
+  });
 });

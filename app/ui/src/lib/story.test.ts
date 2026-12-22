@@ -441,4 +441,11 @@ describe("a trace that starts from a whole transaction", () => {
     expect(t.leads[0]!.hops).toBe(3);
     expect(s.intro).toContain("the payment itself and 3 transfers after it to this end");
   });
+  it("says the transfers of a backward trace came before the payment, never after it", async () => {
+    const { default: silk } = await import("../../fixtures/btc_trace_silkroad.json");
+    const t = fromBtc(silk as unknown as TraceView);
+    const intros = t.leads.map((_, i) => storyRoute(t, i)?.intro ?? "");
+    expect(intros.some((i) => /the payment itself and \d+ transfers? before it back to this end/.test(i))).toBe(true);
+    expect(intros.some((i) => /after it back to/.test(i))).toBe(false);
+  });
 });

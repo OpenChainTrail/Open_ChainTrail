@@ -243,4 +243,11 @@ describe("when and where, for a check that confirmed nothing", () => {
     expect(whenAndWhere(none)).toMatch(/^Tried .* against mempool\.space, blockstream\.info: no fact could be checked\.$/);
     expect(whenAndWhere(base)).toMatch(/^Checked /);
   });
+
+  it("advises another run only where one can help: never in the demo", () => {
+    const none: Verification = { ...base, transactions: zero, addresses: zero, gaps: ["the demo reads nothing"] };
+    expect(verdict(none, false).text).toContain("run the check again");
+    expect(verdict(none, true).text).not.toMatch(/check again/);
+    expect(verdict(none, true).text).toContain("This is the demo");
+  });
 });

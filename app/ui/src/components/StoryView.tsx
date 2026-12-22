@@ -16,7 +16,7 @@ import { PaysIntoNotice } from "./PaysInto";
 import { paysIntoNotes } from "../lib/paysInto";
 import { ListingNotice, StartLabelLine } from "./LabelNotes";
 import { StoryFreezeRoute, storyFreezeAddress } from "./FreezeRoute";
-import { useId, useMemo } from "react";
+import { useId, useMemo, useRef } from "react";
 import { formatShare, formatUnits, formatUnitsShort, formatUtcDate, shortId } from "../lib/format";
 import { nodeForLead } from "../lib/graph";
 import { type Trace, leadName, txHref } from "../lib/model";
@@ -242,6 +242,17 @@ export function StoryView({
     (past === null && lookRead) ||
     money !== null || answer.headline !== answer.short || t.startLabels.length > 0 || listingNotes(t).length > 0;
 
+  // A word beside the answer that opens "More about this answer" at its own part.
+  const moreRef = useRef<HTMLDetailsElement | null>(null);
+  const sharesPart = useId();
+  const saysPart = useId();
+  const openMore = (part: string) => {
+    if (moreRef.current) moreRef.current.open = true;
+    const el = document.getElementById(part);
+    el?.scrollIntoView({ block: "nearest" });
+    el?.focus({ preventScroll: true });
+  };
+
   return (
     <div className="story-view">
       {past === "sweep" ? <LookPastBox trace={t} /> : past === "service" ? <ThroughServiceBox backward={!forward} /> : null}
@@ -296,9 +307,14 @@ export function StoryView({
                 <StoryText text={line} />
               </p>
             )}
-            {/* What is a share is said beside the answer in a word (a mark, nothing to open);
-                its sentence is the first of "More about this answer". */}
-            {shares && <span className="story-mark">{t.chain !== "bitcoin" && t.rule === "poison" ? "Amounts are upper bounds" : advanced ? "Amounts are shares" : "Amounts are split by share"}</span>}
+            {/* What is a share is said beside the answer in a word; pressed, it opens "More about
+                this answer" at its sentence (an outside comparison, 2026-12-22: the word could no
+                longer be pressed for its explanation). */}
+            {shares && (
+              <button type="button" className="linklike story-opens" onClick={() => openMore(sharesPart)}>
+                {t.chain !== "bitcoin" && t.rule === "poison" ? "Amounts are upper bounds" : advanced ? "Amounts are shares" : "Amounts are split by share"}
+              </button>
+            )}
           </div>
         )}
         {/* The look one step past a swept deposit address, made when the trace finished (ADR-0077 addendum). */}
@@ -308,7 +324,10 @@ export function StoryView({
           // addresses the trace reached, as the document's claim, never the trace's finding.
           <div className="story-document">
             <p className="story-note">
-              <span className="basis attribution">The document&apos;s claim</span> {says.short}
+              <span className="basis attribution">The document&apos;s claim</span> {says.short}{" "}
+              <button type="button" className="linklike story-opens" onClick={() => openMore(saysPart)}>
+                Address by address
+              </button>
             </p>
           </div>
         )}
@@ -329,11 +348,11 @@ export function StoryView({
           </div>
         )}
         {more && (
-          <details className="fold story-more">
+          <details className="fold story-more" ref={moreRef}>
             <summary>More about this answer</summary>
             {/* Everything the answer holds back, in this one place (ADR-0089, addendum of
                 2026-12-21): nothing else under the answer opens. */}
-            {shares && <p>{shares}</p>}
+            {shares && <p id={sharesPart} tabIndex={-1}>{shares}</p>}
             {/* The whole answer in shares, as reports print it. */}
             {(money || answer.headline !== answer.short) && <p>{answer.headline}</p>}
             {money && answer.sub && <p>{answer.sub}</p>}
@@ -359,7 +378,7 @@ export function StoryView({
               </section>
             )}
             {says && (
-              <section className="story-more-part">
+              <section className="story-more-part" id={saysPart} tabIndex={-1}>
                 <h3>What the document says, address by address</h3>
                 <p className="small muted">{says.document}. A court filing is an allegation, not a judgment, and not a finding of this trace.</p>
                 <ul className="small">
