@@ -163,8 +163,19 @@ Dates are not committed; quality is.
       `cospend-published-wallets`, `tools/import_cospend_published.py`): 26,360 input addresses of 11 exchanges
       (OKX 17,057, Bybit 7,284, SwissBorg 1,035, Deribit 455, Bitstamp 347 and six more), Medium, the project's
       match with a caution; of the inputs that already carried a label, 31,604 of 31,608 named the same exchange
-- [ ] The same from every published address (about 8,000 requests; OKX and Bitstamp were sampled), written as an
-      address set (ADR-0062), and older history pages
+- [x] Wallets WalletExplorer.com groups without a name, named from the addresses an exchange publishes itself
+      (ADR-0107, `walletexplorer-published-groups`, `import_address_sets.py --walletexplorer-groups`): every one
+      of the 7,899 published Bitcoin addresses placed, 7 wallets taken, 3,469,804 addresses (Bybit 2,012,550,
+      OKX 1,424,864, Bitstamp 32,343, Binance 47), Medium, the project's match with a caution; none of 22
+      candidate wallets held another service's address; court-named deposit addresses agree in 20 of 21;
+      `named_ends` 28 of 59 to 31 of 62. This closes the full co-spend run over every published address
+- [ ] The same grouping read for other confirmed addresses (court-named deposit addresses, third parties' tags):
+      a weaker name on the same grouping, to be measured before anything is built
+- [x] "Possibly an address at a named exchange" on Ethereum too (ADR-0100 addendum of 2026-12-22): the same rule at
+      busy ends a token reached; an exchange's name is compared without a wallet number ("Binance 14" is Binance);
+      measured on 167 addresses read whole: 30 tagged deposit addresses named, all as the tag says
+- [ ] The same note on the rollups, and for ether on Ethereum once a busy wallet's first payments can be read
+      without a request per transaction
 - [x] Coinbase's cbBTC custody wallets (`coinbase-cbbtc-reserves`, 44) and the Bitwise Bitcoin ETF's wallets
       (`bitwise-bitb`, 65), from Internet Archive copies of the companies' own pages (2026-12-18, the owner's decision)
 - [x] Cash App's and Block's reserve wallets (`ex-block`, `tools/import_exchanges.py`): the 117 Bitcoin addresses
@@ -187,6 +198,9 @@ Dates are not committed; quality is.
       2026-12-18): WalletExplorer's names, Etherscan's 2021 tags, scam, hack and sextortion reports, Samourai
       CoinJoin participants, the unconfirmed court-order deposits, Bitwise ETHW, River, Twenty One Capital,
       OSS Directory's project contracts (`tools/import_oss_directory.py`)
+- [x] Sources that can be true and cannot be checked are built in at Low, each import counting its agreement with
+      labels already held (ADR-0063 addendum of 2026-12-22, the owner's standing rule); first: the named services
+      of Codatta's public sample (`codatta-sample`, 2,475 addresses of 69 services, `tools/import_codatta.py`)
 - [x] WalletExplorer's HitBTC wallets with all their addresses (`walletexplorer-wallets`, 194,824, Medium, third
       party; ADR-0063 addendum of 2026-12-19, after the fifth review found WannaCry's largest end unnamed;
       `import_address_sets.py --walletexplorer`)

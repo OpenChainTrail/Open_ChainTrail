@@ -161,8 +161,10 @@ cargo run -p ct-cli -- labels lookup 1Kr6QSydW9bFQG1mXiPNNu6WpJGmUa9i1g
 cargo run -p ct-cli -- labels update-ofac
 ```
 
-About 39.4 million labelled addresses ship with the app (about 38.3 million of them the Bitcoin
-addresses of the wallets WalletExplorer.com names, about 545,000 the customer deposit addresses OKX
+About 42.9 million labelled addresses ship with the app (about 38.3 million of them the Bitcoin
+addresses of the wallets WalletExplorer.com names, about 3.47 million the addresses of wallets that
+site groups without a name and that hold addresses an exchange publishes itself, about 545,000 the
+customer deposit addresses OKX
 publishes as its own, and about 336,000 the addresses of BitMEX's 2022 reserve file), each with a link
 to its source (see [data/labels/SOURCES.md](data/labels/SOURCES.md); a test checks these numbers
 against the built-in data). Add your own from the Labels page or
