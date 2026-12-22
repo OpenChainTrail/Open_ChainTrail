@@ -2570,6 +2570,11 @@ an exchange's own busy wallets: most pay their customers, whom no label names. O
 practice dominates each row, so no rate is printed (ADR-0035 B.3), and the rows are not among
 the measured error rates below.
 
+On Bitcoin nothing is said from this rule. Measured on 570 addresses whose holder a label states (ADR-0100,
+"Bitcoin: measured, not built"): who pays an address named 2 of 9 wrongly, after the exchange its holder
+withdrew from; sweeps into it named 19 rightly and none wrongly, 18 of them by the same list that states
+their holder, which measures the list and not the rule.
+
 ## 5. Allocation in mixed wallets
 
 When traced funds land in a wallet that also holds other money, which outgoing payments

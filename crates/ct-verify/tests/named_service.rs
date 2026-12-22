@@ -220,3 +220,139 @@ fn counting_everything_a_wallet_moves_names_other_parties_wallets() {
         (0, 4, 25)
     );
 }
+
+// ---- Bitcoin (ADR-0100, "Bitcoin: measured, not built") --------------------------------
+
+/// One input of a paying transaction that a label of an exchange names: `[pN, exchanges, packs]`.
+type NamedInput = (String, Vec<String>, Vec<String>);
+
+#[derive(Deserialize)]
+struct BtcWallet {
+    half: String,
+    /// The exchange that lists it (as the labels' names are compared), or the other party.
+    truth: String,
+    exchange: bool,
+    /// `[paid to the address, all outputs, named inputs]` per transaction that pays it.
+    pays: Vec<(u64, u64, Vec<NamedInput>)>,
+}
+
+#[derive(Deserialize)]
+struct BtcCorpus {
+    wallets: Vec<BtcWallet>,
+}
+
+fn btc_corpus() -> BtcCorpus {
+    let path = format!(
+        "{}/tests/named_service/bitcoin.json.gz",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let mut text = String::new();
+    flate2::read::GzDecoder::new(std::fs::File::open(path).unwrap())
+        .read_to_string(&mut text)
+        .unwrap();
+    serde_json::from_str(&text).unwrap()
+}
+
+impl BtcWallet {
+    /// "Who pays it": ten or more distinct input addresses one exchange's labels name, nine
+    /// tenths or more of all the named ones.
+    fn named_by_payers(&self) -> Option<String> {
+        let mut by: BTreeMap<&str, std::collections::BTreeSet<&str>> = BTreeMap::new();
+        let mut all = std::collections::BTreeSet::new();
+        for (_, _, inputs) in &self.pays {
+            for (id, exchanges, _) in inputs {
+                all.insert(id.as_str());
+                for e in exchanges {
+                    by.entry(e).or_default().insert(id);
+                }
+            }
+        }
+        by.into_iter()
+            .find(|(_, v)| v.len() >= 10 && v.len() * 10 >= all.len() * 9)
+            .map(|(e, _)| e.to_string())
+    }
+
+    /// "Swept into it": three or more paying transactions whose named inputs all name one
+    /// exchange and that pay nine tenths or more of their outputs to the address, and none
+    /// such from another exchange. With the packs that named the inputs.
+    fn named_by_sweeps(&self) -> Option<(String, Vec<String>)> {
+        let mut by: BTreeMap<&str, usize> = BTreeMap::new();
+        let mut packs = std::collections::BTreeSet::new();
+        for (to, out, inputs) in &self.pays {
+            let mut exchanges: Vec<&str> = inputs
+                .iter()
+                .flat_map(|i| i.1.iter().map(String::as_str))
+                .collect();
+            exchanges.sort_unstable();
+            exchanges.dedup();
+            if let [one] = exchanges.as_slice()
+                && *out > 0
+                && u128::from(*to) * 10 >= u128::from(*out) * 9
+            {
+                *by.entry(one).or_default() += 1;
+                packs.extend(inputs.iter().flat_map(|i| i.2.iter().cloned()));
+            }
+        }
+        match by.into_iter().collect::<Vec<_>>().as_slice() {
+            [(e, n)] if *n >= 3 => Some((e.to_string(), packs.into_iter().collect())),
+            _ => None,
+        }
+    }
+}
+
+fn btc_count<'a>(
+    wallets: impl Iterator<Item = &'a BtcWallet>,
+    rule: impl Fn(&BtcWallet) -> Option<String>,
+) -> (usize, usize, usize) {
+    let mut c = (0, 0, 0);
+    for w in wallets {
+        match rule(w) {
+            Some(e) if w.exchange && e == w.truth => c.0 += 1,
+            Some(_) => c.1 += 1,
+            None => c.2 += 1,
+        }
+    }
+    c
+}
+
+#[test]
+fn on_bitcoin_who_pays_an_address_names_the_exchange_its_holder_withdrew_from() {
+    let c = btc_corpus();
+    let part = |half: &'static str, exchange: bool| {
+        c.wallets
+            .iter()
+            .filter(move |w| w.half == half && w.exchange == exchange)
+    };
+    let payers = BtcWallet::named_by_payers;
+    // Design half: a wallet SwissBorg lists is named Kraken, and a sanctioned company's
+    // address Bittrex: each was paid by the exchange, as its customers are.
+    assert_eq!(btc_count(part("design", true), payers), (3, 1, 141));
+    assert_eq!(btc_count(part("design", false), payers), (0, 1, 129));
+    assert_eq!(btc_count(part("held-out", true), payers), (4, 0, 162));
+    assert_eq!(btc_count(part("held-out", false), payers), (0, 0, 129));
+}
+
+#[test]
+fn on_bitcoin_sweeps_into_an_address_name_no_other_party_but_rest_on_the_exchanges_own_lists() {
+    let c = btc_corpus();
+    let part = |half: &'static str, exchange: bool| {
+        c.wallets
+            .iter()
+            .filter(move |w| w.half == half && w.exchange == exchange)
+    };
+    let sweeps = |w: &BtcWallet| w.named_by_sweeps().map(|n| n.0);
+    assert_eq!(btc_count(part("design", true), sweeps), (10, 0, 135));
+    assert_eq!(btc_count(part("design", false), sweeps), (0, 0, 130));
+    assert_eq!(btc_count(part("held-out", true), sweeps), (9, 0, 157));
+    assert_eq!(btc_count(part("held-out", false), sweeps), (0, 0, 129));
+    // Of the 19 named, one is named by a source other than the list that states its holder:
+    // the others were swept into by addresses of the same list, which shows only that a
+    // listed wallet is listed.
+    let independent = c
+        .wallets
+        .iter()
+        .filter_map(BtcWallet::named_by_sweeps)
+        .filter(|(_, packs)| packs.iter().all(|p| p == "walletexplorer-wallets"))
+        .count();
+    assert_eq!(independent, 1);
+}
