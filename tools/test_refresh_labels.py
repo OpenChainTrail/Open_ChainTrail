@@ -60,9 +60,9 @@ class Refresh(unittest.TestCase):
     def text(self, id):
         return rl.read(os.path.join(self.out, id + ".toml"))
 
-    def go(self, text=None, stage="own", read=None):
+    def go(self, text=None, stage="own", read=None, keeps=False):
         source = rl.Source("ex-acme", "Acme's list", ["ex-acme"],
-                           read or (lambda c: self.write("ex-acme", text)), True)
+                           read or (lambda c: self.write("ex-acme", text)), True, keeps)
         return rl.refresh(source, None, self.folder, stage, TODAY)
 
     def put_back(self):
@@ -120,6 +120,22 @@ class Refresh(unittest.TestCase):
         row = self.go(pack("ex-acme", named(15, 26)))
         self.assertEqual((row["outcome"], row["why"]), ("changed", ""))
         self.assertEqual(rl.count_words(row["changes"]), "25 left to another pack with the same name")
+
+    def test_what_a_source_dropped_stays_with_its_last_date(self):
+        smaller = pack("ex-acme", named(38), "2026-12-22")
+        row = self.go(smaller, keeps=True)
+        self.assertEqual((row["outcome"], row["why"]), ("changed", ""))
+        self.assertEqual(rl.count_words(row["changes"]), "2 no longer listed (kept, with the last date)")
+        found, _ = rl.labels(self.text("ex-acme"))
+        self.assertEqual(found[("ethereum", address(40), "Acme")], ("exchange", "medium", True))
+        self.assertIn('listed_to = "2026-12-15"', self.text("ex-acme"))
+        # The next week's read, still without them, changes nothing; one listed again is current again.
+        self.assertEqual(self.go(smaller, keeps=True)["outcome"], "unchanged")
+        self.assertEqual(self.go(pack("ex-acme", named(39), "2026-12-29"), "others", keeps=True)["outcome"], "changed")
+        found, _ = rl.labels(self.text("ex-acme"))
+        self.assertEqual([found[("ethereum", address(i), "Acme")][2] for i in (39, 40)], [False, True])
+        # A list cut short is refused all the same.
+        self.assertEqual(self.go(pack("ex-acme", named(10)), keeps=True)["outcome"], "failed")
 
     def test_what_else_waits_for_a_look(self):
         renamed = named(39) + [("Other", address(40), {})]

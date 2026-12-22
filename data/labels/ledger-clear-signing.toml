@@ -2,10 +2,10 @@
 [pack]
 id = "ledger-clear-signing"
 title = "Contracts described in the clear-signing registry (ERC-7730)"
-source = "https://github.com/LedgerHQ/clear-signing-erc7730-registry/tree/39ec54235d61581ada2ce7db92a2b50703e729a4/registry"
+source = "https://github.com/LedgerHQ/clear-signing-erc7730-registry/tree/97e600571eaee44b0cd06ef11ca483967e34143e/registry"
 publisher = "Ledger and the projects that describe their contracts there"
 licence = "CC0-1.0"
-as_of = "2026-12-10"
+as_of = "2026-12-16"
 description = "Contract addresses with the name and owner their registry entry states. Entries are proposed by the projects and reviewed by Ledger; the category is ChainTrail's."
 category = "defi"
 confidence = "medium"
@@ -327,6 +327,13 @@ entity = "Figment"
 role = "Figment ETH Depositor"
 ethereum = [
     "0x8b0d88b8be3c15d746feb0b1f18c883c03b6aa62",
+]
+
+[[group]]
+entity = "Figment"
+role = "Figment Eth2 Depositor"
+ethereum = [
+    "0xf0075b3cf8953d3e23b0ef65960913fd97eb5227",
 ]
 
 [[group]]
@@ -764,6 +771,37 @@ base = [
 
 [[group]]
 entity = "Morpho"
+role = "calldata-PublicAllocator"
+ethereum = [
+    "0xfd32fa2ca22c76dd6e550706ad913fc6ce91c75d",
+]
+base = [
+    "0xa090dd1a701408df1d4d0b85b716c87565f90467",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-alphaping-aUSDC; owner per the registry: AlphaPing"
+ethereum = [
+    "0xb0f05e4de970a1aaf77f8c2f823953a367504ba9",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-alphaping-aWETH; owner per the registry: AlphaPing"
+ethereum = [
+    "0x47fe8ab9ee47dd65c24df52324181790b9f47efc",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-anthias_labs-meUSDC; owner per the registry: Anthias Labs"
+base = [
+    "0xe1ba476304255353aef290e6474a417d06e7b773",
+]
+
+[[group]]
+entity = "Morpho"
 role = "calldata-anthias_labs-mwcbBTC-v2-8453; owner per the registry: Anthias Labs"
 base = [
     "0xdba76bc542bb07538e046b40f2e8a215b409f7a8",
@@ -788,6 +826,13 @@ entity = "Morpho"
 role = "calldata-api3-PurintaUSDC-v2-1; owner per the registry: Api3"
 ethereum = [
     "0xc92a37fd0250f4eecf092960a2f70a1334217528",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-apostro-apVCHF; owner per the registry: Apostro"
+base = [
+    "0x6e6fcac197ee06d0164c0fba218c7bcb878f9b5c",
 ]
 
 [[group]]
@@ -844,6 +889,13 @@ entity = "Morpho"
 role = "calldata-armitage_by_wintermute-pendleUSDC-v2-1; owner per the registry: Armitage by Wintermute"
 ethereum = [
     "0x55c1b6e461a6334b567baf0feb5d728715446f05",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-august_digital-augustUSDC-1; owner per the registry: August Digital"
+ethereum = [
+    "0x711a68a82dd80cb0435b281af76b0b80804efab9",
 ]
 
 [[group]]
@@ -953,6 +1005,13 @@ ethereum = [
 
 [[group]]
 entity = "Morpho"
+role = "calldata-clearstar-CSBORUSDC; owner per the registry: Clearstar"
+base = [
+    "0x43e623ff7d14d5b105f7be9c488f36dbf11d1f46",
+]
+
+[[group]]
+entity = "Morpho"
 role = "calldata-clearstar-CSBUSDC-v2-1; owner per the registry: Clearstar"
 ethereum = [
     "0xf3cc5c9a25508d8d959618fd48f6abc18ca4db49",
@@ -970,6 +1029,13 @@ entity = "Morpho"
 role = "calldata-clearstar-CSETH; owner per the registry: Clearstar"
 base = [
     "0x09832347586e238841f49149c84d121bc2191c53",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-clearstar-CSHYUSDC; owner per the registry: Clearstar"
+arbitrum = [
+    "0x64ca76e2525fc6ab2179300c15e343d73e42f958",
 ]
 
 [[group]]
@@ -1002,6 +1068,13 @@ ethereum = [
 
 [[group]]
 entity = "Morpho"
+role = "calldata-clearstar-CSWETH; owner per the registry: Clearstar"
+ethereum = [
+    "0xa3fc33543beee52bc60babc80af3d29789637b6d",
+]
+
+[[group]]
+entity = "Morpho"
 role = "calldata-clearstar-NOONECOUSDC-v2-8453; owner per the registry: Clearstar"
 base = [
     "0x8b12106a70fe2f8bb255f691f1cf9a9ccfb278af",
@@ -1012,6 +1085,13 @@ entity = "Morpho"
 role = "calldata-clearstar-REECOUSDC-v2-1; owner per the registry: Clearstar"
 ethereum = [
     "0xd1e9242e075db4bdd3f3c721d7d5fd4180a94a7e",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-clearstar-REUSDCVAULT; owner per the registry: Clearstar"
+ethereum = [
+    "0xa1ff9c28ebc160c1dcde4b9aa9551f617880c6fb",
 ]
 
 [[group]]
@@ -1079,6 +1159,13 @@ base = [
 
 [[group]]
 entity = "Morpho"
+role = "calldata-gauntlet-capUSDC; owner per the registry: Gauntlet"
+ethereum = [
+    "0x0b2d98bbf3e38df1d1b7be7343732e32e8b1f818",
+]
+
+[[group]]
+entity = "Morpho"
 role = "calldata-gauntlet-elixirUSDC; owner per the registry: Gauntlet"
 ethereum = [
     "0x0404fd1a77756eb029f06b5cdea88b2b2ddc2fee",
@@ -1110,6 +1197,13 @@ entity = "Morpho"
 role = "calldata-gauntlet-gtEURCc; owner per the registry: Gauntlet"
 base = [
     "0x1c155be6bc51f2c37d472d4c2eba7a637806e122",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-gauntlet-gtLBTCc-1; owner per the registry: Gauntlet"
+ethereum = [
+    "0xdc94785959b73f7a168452b3654e44fec6a750e4",
 ]
 
 [[group]]
@@ -1177,6 +1271,13 @@ ethereum = [
 
 [[group]]
 entity = "Morpho"
+role = "calldata-gauntlet-gtUSDCp-42161; owner per the registry: Gauntlet"
+arbitrum = [
+    "0x7c574174da4b2be3f705c6244b4bfa0815a8b3ed",
+]
+
+[[group]]
+entity = "Morpho"
 role = "calldata-gauntlet-gtUSDCp; owner per the registry: Gauntlet"
 base = [
     "0xee8f4ec5672f09119b96ab6fb59c27e1b7e44b61",
@@ -1187,6 +1288,13 @@ entity = "Morpho"
 role = "calldata-gauntlet-gtUSDT; owner per the registry: Gauntlet"
 ethereum = [
     "0x8cb3649114051ca5119141a34c200d65dc0faa73",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-gauntlet-gtUSDTf; owner per the registry: Gauntlet"
+ethereum = [
+    "0x79fd640000f8563a866322483524a4b48f1ed702",
 ]
 
 [[group]]
@@ -1450,9 +1558,23 @@ ethereum = [
 
 [[group]]
 entity = "Morpho"
+role = "calldata-gauntlet-vbgtUSDT; owner per the registry: Gauntlet"
+ethereum = [
+    "0xc54b4e08c1dcc199fdd35c6b5ab589ffd3428a8d",
+]
+
+[[group]]
+entity = "Morpho"
 role = "calldata-gauntlet-vbgtWBTC; owner per the registry: Gauntlet"
 ethereum = [
     "0x812b2c6ab3f4471c0e43d4bb61098a9211017427",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-gauntlet-vbgtWETH; owner per the registry: Gauntlet"
+ethereum = [
+    "0x31a5684983eee865d943a696aac155363ba024f9",
 ]
 
 [[group]]
@@ -1485,6 +1607,20 @@ ethereum = [
 
 [[group]]
 entity = "Morpho"
+role = "calldata-hyperithm-hyperETHa; owner per the registry: Hyperithm"
+ethereum = [
+    "0x6d6d386c4855d9b604d7e14c70526407f6272394",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-hyperithm-hyperUSDCa-1; owner per the registry: Hyperithm"
+ethereum = [
+    "0x777791c4d6dc2ce140d00d2828a7c93503c67777",
+]
+
+[[group]]
+entity = "Morpho"
 role = "calldata-hyperithm-hyperUSDCa-v2-1; owner per the registry: Hyperithm"
 ethereum = [
     "0x093272c07700d3ca5301c3bf9b3a392624179e2f",
@@ -1499,6 +1635,20 @@ arbitrum = [
 
 [[group]]
 entity = "Morpho"
+role = "calldata-hyperithm-hyperUSDCc; owner per the registry: Hyperithm"
+ethereum = [
+    "0xcdaea3dde6ce5969aa1414a82a3a681ced51ce72",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-hyperithm-hyperUSDTc; owner per the registry: Hyperithm"
+ethereum = [
+    "0x888883f0eddf69ca4bfd00af93714ff97f188888",
+]
+
+[[group]]
+entity = "Morpho"
 role = "calldata-hyperithm-satUSDC-v2-1; owner per the registry: Hyperithm"
 ethereum = [
     "0xabe418cc8c06d265e4eb009c02ea4b265eca7240",
@@ -1509,6 +1659,13 @@ entity = "Morpho"
 role = "calldata-keyrock-kUSDC-v2-1; owner per the registry: Keyrock"
 ethereum = [
     "0x04422053addbc9bb2759b248b574e3fca76bc145",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-keyrock-kUSDC; owner per the registry: Keyrock"
+ethereum = [
+    "0x6c26793c7f1e2785c09b460676e797b716f0bc8e",
 ]
 
 [[group]]
@@ -1597,9 +1754,30 @@ ethereum = [
 
 [[group]]
 entity = "Morpho"
+role = "calldata-mev_capital-MC.USD0; owner per the registry: MEV Capital"
+ethereum = [
+    "0xc0a14627d6a23f70c809777ced873238581c1032",
+]
+
+[[group]]
+entity = "Morpho"
 role = "calldata-mev_capital-MC.eUSDC; owner per the registry: MEV Capital"
 ethereum = [
     "0x1265a81d42d513df40d0031f8f2e1346954d665a",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-mev_capital-MC.wM; owner per the registry: MEV Capital"
+ethereum = [
+    "0xfbdee8670b273e12b019210426e70091464b02ab",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-mev_capital-MC_PTs; owner per the registry: MEV Capital"
+ethereum = [
+    "0xd41830d88dfd08678b0b886e0122193d54b02acc",
 ]
 
 [[group]]
@@ -1632,9 +1810,16 @@ ethereum = [
 
 [[group]]
 entity = "Morpho"
-role = "calldata-mev_capital-USUALUSDC+; owner per the registry: MEV Capital"
+role = "calldata-mev_capital-USUALUSDCplus; owner per the registry: MEV Capital"
 ethereum = [
     "0xd63070114470f685b75b74d60eec7c1113d33a3d",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-mev_capital-USUALUSDT; owner per the registry: MEV Capital"
+ethereum = [
+    "0x225c119ffaf1caddcfcdb493283edf4b816bf773",
 ]
 
 [[group]]
@@ -1681,6 +1866,13 @@ ethereum = [
 
 [[group]]
 entity = "Morpho"
+role = "calldata-re7_labs-Re7USDC-8453; owner per the registry: RE7 Labs"
+base = [
+    "0x12afdefb2237a5963e7bab3e2d46ad0eee70406e",
+]
+
+[[group]]
+entity = "Morpho"
 role = "calldata-re7_labs-Re7USDC-v2-8453; owner per the registry: RE7 Labs"
 base = [
     "0x618495ccc4e751178c4914b1e939c0fe0fb07b9b",
@@ -1695,9 +1887,23 @@ ethereum = [
 
 [[group]]
 entity = "Morpho"
+role = "calldata-re7_labs-Re7USDCp; owner per the registry: RE7 Labs"
+ethereum = [
+    "0x64964e162aa18d32f91ea5b24a09529f811aeb8e",
+]
+
+[[group]]
+entity = "Morpho"
 role = "calldata-re7_labs-Re7USDT; owner per the registry: RE7 Labs"
 ethereum = [
     "0x95eef579155cd2c5510f312c8fa39208c3be01a8",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-re7_labs-Re7USDf; owner per the registry: RE7 Labs"
+ethereum = [
+    "0x4d52545235a3df246a8928c583e47ae7eec4acfe",
 ]
 
 [[group]]
@@ -1740,6 +1946,13 @@ entity = "Morpho"
 role = "calldata-re7_labs-Re7cdxUSD1.1; owner per the registry: RE7 Labs"
 base = [
     "0x74b6ea9bfee07c3756969b0139cfacbba5845969",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-re7_labs-Re7tBTC; owner per the registry: RE7 Labs"
+ethereum = [
+    "0x43fd147d5319b8cf39a6e57143684efca9cf3613",
 ]
 
 [[group]]
@@ -1870,6 +2083,13 @@ ethereum = [
 
 [[group]]
 entity = "Morpho"
+role = "calldata-sentora-senPYUSD; owner per the registry: Sentora"
+ethereum = [
+    "0x19b3cd7032b8c062e8d44eacad661a0970dd8c55",
+]
+
+[[group]]
+entity = "Morpho"
 role = "calldata-sentora-senPYUSDPRIMEv2-v2-1; owner per the registry: Sentora"
 ethereum = [
     "0xc21b08c16458202593d4d9b26b9984ee67b38bbd",
@@ -1884,6 +2104,13 @@ ethereum = [
 
 [[group]]
 entity = "Morpho"
+role = "calldata-sentora-senPYUSDcore; owner per the registry: Sentora"
+ethereum = [
+    "0x2c793f5cb25b35a99648783c01e6cccc200d2096",
+]
+
+[[group]]
+entity = "Morpho"
 role = "calldata-sentora-senPYUSDmWIN-v2-1; owner per the registry: Sentora"
 ethereum = [
     "0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57",
@@ -1894,6 +2121,13 @@ entity = "Morpho"
 role = "calldata-sentora-senPYUSDmain-v2-1; owner per the registry: Sentora"
 ethereum = [
     "0xb576765fb15505433af24fee2c0325895c559fb2",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-sentora-senRLUSD; owner per the registry: Sentora"
+ethereum = [
+    "0x71cb2f8038b2c5d65ddc740b2f3268890cd2a89c",
 ]
 
 [[group]]
@@ -1922,6 +2156,13 @@ entity = "Morpho"
 role = "calldata-singularv-svETH; owner per the registry: SingularV"
 ethereum = [
     "0x739d8a60ed4b14e4cb6dcaeaf79d2ec0ca092237",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-singularv-svUSDT; owner per the registry: SingularV"
+ethereum = [
+    "0xbdd4859050468fbc11dec07113a6e633608a1372",
 ]
 
 [[group]]
@@ -2101,6 +2342,13 @@ arbitrum = [
 
 [[group]]
 entity = "Morpho"
+role = "calldata-steakhouse_financial-cronosUSDC; owner per the registry: Steakhouse Financial"
+ethereum = [
+    "0xbeef96b330ef1fe7ebe41ece0bd4a41a94bc03dc",
+]
+
+[[group]]
+entity = "Morpho"
 role = "calldata-steakhouse_financial-csUSDC; owner per the registry: Steakhouse Financial"
 ethereum = [
     "0x7204b7dbf9412567835633b6f00c3edc3a8d6330",
@@ -2122,6 +2370,13 @@ base = [
 
 [[group]]
 entity = "Morpho"
+role = "calldata-steakhouse_financial-grove-bbqAUSD-1; owner per the registry: Steakhouse Financial"
+ethereum = [
+    "0xbeeffff0629438ad198c47f80d66fa4be5c0caf6",
+]
+
+[[group]]
+entity = "Morpho"
 role = "calldata-steakhouse_financial-grove-bbqAUSD-v2-1; owner per the registry: Steakhouse Financial"
 ethereum = [
     "0xbeeff0d672ab7f5018dfb614c93981045d4aa98a",
@@ -2132,6 +2387,13 @@ entity = "Morpho"
 role = "calldata-steakhouse_financial-grove-bbqUSDC-v2-1; owner per the registry: Steakhouse Financial"
 ethereum = [
     "0xbeeff08df54897e7544ab01d0e86f013da354111",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-steakhouse_financial-sirloinUSDC; owner per the registry: Steakhouse Financial"
+base = [
+    "0xcbeef01994e24a60f7dcb8de98e75ad8bd4ad60d",
 ]
 
 [[group]]
@@ -2171,6 +2433,13 @@ base = [
 
 [[group]]
 entity = "Morpho"
+role = "calldata-steakhouse_financial-steakEURC-1; owner per the registry: Steakhouse Financial"
+ethereum = [
+    "0xbeef087c8430c0f9dcba39ba866eb7c22200599b",
+]
+
+[[group]]
+entity = "Morpho"
 role = "calldata-steakhouse_financial-steakEURC-v2-1; owner per the registry: Steakhouse Financial"
 ethereum = [
     "0xbeef003e31546c7210687f1a7b40d096be83ec58",
@@ -2192,9 +2461,37 @@ base = [
 
 [[group]]
 entity = "Morpho"
+role = "calldata-steakhouse_financial-steakEURCV-2; owner per the registry: Steakhouse Financial"
+ethereum = [
+    "0xbeef07e929f84466a591de130e4154667214f491",
+]
+
+[[group]]
+entity = "Morpho"
 role = "calldata-steakhouse_financial-steakEURCV-v2-1; owner per the registry: Steakhouse Financial"
 ethereum = [
     "0xbeef0c075da5d01112ae5cf34d257074fb5ddb2f",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-steakhouse_financial-steakEURCV; owner per the registry: Steakhouse Financial"
+ethereum = [
+    "0x75741a12b36d181f44f389e0c6b1e0210311e3ff",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-steakhouse_financial-steakM; owner per the registry: Steakhouse Financial"
+ethereum = [
+    "0xbeef0075e03a5ce0d84d4accf3481363e0584f5c",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-steakhouse_financial-steakPAXG-2; owner per the registry: Steakhouse Financial"
+ethereum = [
+    "0xbeef796ae50ba5423857cac27dd36369cfc8241b",
 ]
 
 [[group]]
@@ -2248,6 +2545,13 @@ ethereum = [
 
 [[group]]
 entity = "Morpho"
+role = "calldata-steakhouse_financial-steakUSDC-42161; owner per the registry: Steakhouse Financial"
+arbitrum = [
+    "0x250cf7c82bac7cb6cf899b6052979d4b5ba1f9ca",
+]
+
+[[group]]
+entity = "Morpho"
 role = "calldata-steakhouse_financial-steakUSDC-8453; owner per the registry: Steakhouse Financial"
 base = [
     "0xbeefe94c8ad530842bfe7d8b397938ffc1cb83b2",
@@ -2276,6 +2580,13 @@ base = [
 
 [[group]]
 entity = "Morpho"
+role = "calldata-steakhouse_financial-steakUSDM-1; owner per the registry: Steakhouse Financial"
+ethereum = [
+    "0xbeef033b4520267c5acfcb45414117b633fcb3dd",
+]
+
+[[group]]
+entity = "Morpho"
 role = "calldata-steakhouse_financial-steakUSDM; owner per the registry: Steakhouse Financial"
 base = [
     "0xbeef03f0bf3cb2e348393008a826538aadd7d183",
@@ -2293,6 +2604,13 @@ entity = "Morpho"
 role = "calldata-steakhouse_financial-steakUSDR; owner per the registry: Steakhouse Financial"
 ethereum = [
     "0x30881baa943777f92dc934d53d3bfdf33382cab3",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-steakhouse_financial-steakUSDS; owner per the registry: Steakhouse Financial"
+ethereum = [
+    "0xbeefda19bc6114633fc17e6d074a6a2b472c756f",
 ]
 
 [[group]]
@@ -2339,6 +2657,13 @@ base = [
 
 [[group]]
 entity = "Morpho"
+role = "calldata-steakhouse_financial-steakXSGD; owner per the registry: Steakhouse Financial"
+base = [
+    "0xbeef0c8333b3de8f0450565834db4eb05def7a5f",
+]
+
+[[group]]
+entity = "Morpho"
 role = "calldata-steakhouse_financial-vbshUSDC; owner per the registry: Steakhouse Financial"
 ethereum = [
     "0xbeefb9f61cc44895d8aec381373555a64191a9c4",
@@ -2353,9 +2678,30 @@ ethereum = [
 
 [[group]]
 entity = "Morpho"
+role = "calldata-ultrayield-edgeUSDC-10; owner per the registry: UltraYield"
+optimism = [
+    "0x48921e52f70cec7d3425cf5103caace27fc0b2fe",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-ultrayield-edgeUSDC-42161; owner per the registry: UltraYield"
+arbitrum = [
+    "0x2d91466bcc6946b58869fe2ae521a856737c3f6e",
+]
+
+[[group]]
+entity = "Morpho"
 role = "calldata-ultrayield-edgeUSDC; owner per the registry: UltraYield"
 base = [
     "0x5435bc53f2c61298167cdb11cdf0db2bfa259ca0",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-ultrayield-edgeUSDT; owner per the registry: UltraYield"
+ethereum = [
+    "0x965ec3552427b8258bd0a0c7baa234618fc98d01",
 ]
 
 [[group]]
@@ -2395,6 +2741,20 @@ ethereum = [
 
 [[group]]
 entity = "Morpho"
+role = "calldata-yearn-oevUSDC; owner per the registry: Yearn"
+ethereum = [
+    "0x68aea7b82df6ccdf76235d46445ed83f85f845a3",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-yearn-yDG-USDC; owner per the registry: Yearn"
+arbitrum = [
+    "0x36b69949d60d06eccc14de0ae63f4e00cc2cd8b9",
+]
+
+[[group]]
+entity = "Morpho"
 role = "calldata-yearn-yOG-USDC-V2-v2-1; owner per the registry: Yearn"
 ethereum = [
     "0xb885f6d448da7e2c642ec31190b629e40e87b069",
@@ -2409,9 +2769,23 @@ base = [
 
 [[group]]
 entity = "Morpho"
+role = "calldata-yearn-ymvOG-USDC-1; owner per the registry: Yearn"
+ethereum = [
+    "0xf9bddd4a9b3a45f980e11fdde96e16364ddbec49",
+]
+
+[[group]]
+entity = "Morpho"
 role = "calldata-yearn-ymvOG-USDC; owner per the registry: Yearn"
 base = [
     "0xef417a2512c5a41f69ae4e021648b69a7cde5d03",
+]
+
+[[group]]
+entity = "Morpho"
+role = "calldata-yearn-ymvOG-WETH-8453; owner per the registry: Yearn"
+base = [
+    "0x1d795e29044a62da42d927c4b179269139a28a6b",
 ]
 
 [[group]]
@@ -2576,6 +2950,20 @@ entity = "Rocket Pool"
 role = "RPL"
 ethereum = [
     "0xd33526068d116ce69f19a9ee46f0bd304f21a51f",
+]
+
+[[group]]
+entity = "Rocket Pool"
+role = "Rocket Pool Storage"
+ethereum = [
+    "0x1d8f8f00cfa6758d7be78336684788fb0ee0fa46",
+]
+
+[[group]]
+entity = "Rocket Pool"
+role = "Rocket Pool Swap Router"
+ethereum = [
+    "0x16d5a408e807db8ef7c578279beeee6b228f1c1c",
 ]
 
 [[group]]
@@ -2746,6 +3134,20 @@ category = "dex"
 role = "RedSnwapper"
 ethereum = [
     "0xac4c6e212a361c968f1725b4d055b47e63f80b75",
+]
+
+[[group]]
+entity = "Swell"
+role = "Swell Node Operator Registry"
+ethereum = [
+    "0x46ddc39e780088b1b146aba8cbbe15dc321a1a1d",
+]
+
+[[group]]
+entity = "Swell"
+role = "calldata-swETH"
+ethereum = [
+    "0xf951e335afb289353dc249e82926178eac7ded78",
 ]
 
 [[group]]

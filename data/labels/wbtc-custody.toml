@@ -5,7 +5,7 @@ title = "WBTC custody: bitcoin deposit addresses set on the ledger"
 source = "https://etherscan.io/address/0xe5a5f138005e19a3e6d0fe68b039397eeef2322b#readContract"
 publisher = "the WBTC custodian, on the WBTC Factory contract"
 licence = "Read from the Ethereum ledger (public facts)"
-as_of = "2026-12-13"
+as_of = "2026-12-22"
 description = "The bitcoin address the WBTC custodian has set for each merchant on the WBTC Factory contract (0xe5a5f138005e19a3e6d0fe68b039397eeef2322b, custodianBtcDepositAddress), and the custodian's Ethereum address from the Members contract. Bitcoin sent to such an address is with the custodian, to be issued as WBTC to that merchant; who the merchant is, is not stated on the ledger. The custodian can change an address; the tool re-reads them."
 category = "token_issuer"
 confidence = "high"
@@ -24,13 +24,6 @@ source = "https://etherscan.io/address/0xe5a5f138005e19a3e6d0fe68b039397eeef2322
 role = "deposit address"
 note = "custodianBtcDepositAddress of merchant 0x4e055e5c46845a0c984f5aef5f822ba6b325d2ba"
 bitcoin = ["32SnBQCStSREUfaiGUydsnPq3gAD2UGtiU"]
-
-[[group]]
-entity = "WBTC custody"
-source = "https://etherscan.io/address/0xe5a5f138005e19a3e6d0fe68b039397eeef2322b#readContract"
-role = "deposit address"
-note = "custodianBtcDepositAddress of merchant 0x18c5fb0518c81510e80d4d350bc3a8778c548d6a"
-bitcoin = ["32fN3YjNhtAzUjBHfTVFtiPBFPgy1MkBAC"]
 
 [[group]]
 entity = "WBTC custody"
@@ -267,13 +260,6 @@ bitcoin = ["3PkGNCt85M3aNQkBqiT5Psgmz8FjNujEKK"]
 entity = "WBTC custody"
 source = "https://etherscan.io/address/0xe5a5f138005e19a3e6d0fe68b039397eeef2322b#readContract"
 role = "deposit address"
-note = "custodianBtcDepositAddress of merchant 0x3011774568e7a8585e0c4f25c293164481f398fb"
-bitcoin = ["3Py2iN5SEwSCtT5QHkDU1qhbvmdmMZ8cpK"]
-
-[[group]]
-entity = "WBTC custody"
-source = "https://etherscan.io/address/0xe5a5f138005e19a3e6d0fe68b039397eeef2322b#readContract"
-role = "deposit address"
 note = "custodianBtcDepositAddress of merchant 0x14c436e9a41a3e8cd365621fab43b57bba7a39c8"
 bitcoin = ["3QB2qhnj5Xxwhh3GKcfwQDSkL91BCCn5cp"]
 
@@ -297,3 +283,35 @@ source = "https://etherscan.io/address/0xe5a5f138005e19a3e6d0fe68b039397eeef2322
 role = "deposit address"
 note = "custodianBtcDepositAddress of merchant 0x6056e8e8e5db30ffa9d721e3d73b3d558011fda9"
 bitcoin = ["bc1q6zpx5sh5sndlr539xyvh5nmqazuw88kntz0av5jwxdwz0ychqdfs6fnerd"]
+
+[[group]]
+entity = "WBTC custody"
+source = "https://etherscan.io/address/0xe5a5f138005e19a3e6d0fe68b039397eeef2322b#readContract"
+role = "deposit address"
+note = "custodianBtcDepositAddress of merchant 0x18c5fb0518c81510e80d4d350bc3a8778c548d6a"
+bitcoin = ["bc1qs6y935g6gm5wte0khm9a46uk5kmq9pry30c3unf0t8g47v92td9sdn3u9s"]
+
+[[group]]
+entity = "WBTC custody"
+source = "https://etherscan.io/address/0xe5a5f138005e19a3e6d0fe68b039397eeef2322b#readContract"
+role = "deposit address"
+note = "custodianBtcDepositAddress of merchant 0x3011774568e7a8585e0c4f25c293164481f398fb"
+bitcoin = ["bc1qxmllzd4zt43u9q5ek4ykd58aks8sua0rfmghkyvu3q9pt2wnpk8qqhl0nq"]
+
+[[group]]
+entity = "WBTC custody"
+source = "https://etherscan.io/address/0xe5a5f138005e19a3e6d0fe68b039397eeef2322b#readContract"
+role = "deposit address"
+note = "custodianBtcDepositAddress of merchant 0x18c5fb0518c81510e80d4d350bc3a8778c548d6a"
+listed_to = "2026-12-13"
+confidence = "medium"
+bitcoin = ["32fN3YjNhtAzUjBHfTVFtiPBFPgy1MkBAC"]
+
+[[group]]
+entity = "WBTC custody"
+source = "https://etherscan.io/address/0xe5a5f138005e19a3e6d0fe68b039397eeef2322b#readContract"
+role = "deposit address"
+note = "custodianBtcDepositAddress of merchant 0x3011774568e7a8585e0c4f25c293164481f398fb"
+listed_to = "2026-12-13"
+confidence = "medium"
+bitcoin = ["3Py2iN5SEwSCtT5QHkDU1qhbvmdmMZ8cpK"]

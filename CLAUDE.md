@@ -140,7 +140,8 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   import tools as they are, puts a source back that fails or shrinks, `labels/weekly` merges on green, `labels/weekly-review`
   waits for a reader; a new import tool gets a line in its `SOURCES` or `LEFT_OUT` (tests `tools/test_refresh_labels.py`);
   `docs/MOST_WANTED.md` is written by `ct-verify/examples/most_wanted.rs` (`-- --write`; notes on wallets already looked
-  into in `examples/most_wanted/notes.toml`; half of each sampled set held out so `named_ends` stays an honest measure)
+  into in `examples/most_wanted/notes.toml`; `wbtc-custody`, the official packs, `l2beat-escrows` and `oss-directory` keep what their source
+  dropped, dated, only through this tool: refresh them with `--only ID`, not by the import tool alone; half of each sampled set held out so `named_ends` stays an honest measure)
 - `data/label-candidates` – packs prepared for review, not built in (README there; a test keeps them valid and
   free of conflicts with built-in labels); a pack moves to `data/labels` only after a person has read it (empty since
   2026-12-18: the owner had every held-back set built in, each with its source and a caution, weak ones Low so they never

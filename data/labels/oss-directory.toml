@@ -2,10 +2,10 @@
 [pack]
 id = "oss-directory"
 title = "OSS Directory: addresses open-source projects list as their own"
-source = "https://github.com/opensource-observer/oss-directory/tree/4842aa3ac634b254e5a4b6ae1b7b53f199cc47c0/data/projects"
+source = "https://github.com/opensource-observer/oss-directory/tree/9ea493518f37eab238cf1796525e5e51bcf0b2ce/data/projects"
 publisher = "OSS Directory (Open Source Observer); entries filed by projects and volunteers"
 licence = "Apache-2.0 (opensource-observer/oss-directory); only addresses, networks, tags and project names are taken"
-as_of = "2026-11-24"
+as_of = "2026-12-22"
 description = "Contracts, deployer accounts and wallets that open-source projects' entries in OSS Directory list, on Ethereum, Arbitrum One, OP Mainnet and Base. The register is open: entries are filed by the projects and by volunteers, mostly for grant rounds, and are not checked against the chain. A name beside an address, never the end of a trace."
 category = "unknown_service"
 confidence = "low"
@@ -44045,17 +44045,6 @@ base = [
 ]
 
 [[group]]
-entity = "ShapeShift"
-role = "multisignature wallet (Safe) the project lists as its own"
-ethereum = [
-    "0x90a48d5cf7343b08da12e067680b4c6dbfe551be",
-]
-optimism = [
-    "0x90a48d5cf7343b08da12e067680b4c6dbfe551be",
-    "0x6268d07327f4fb7380732dc6d63d95f88c0e083b",
-]
-
-[[group]]
 entity = "Share"
 role = "wallet the project lists as its own"
 ethereum = [
@@ -54941,3 +54930,9 @@ optimism = [
 base = [
     "0x670466aa5b985c31fd4bddc38f58d3856926320a",
 ]
+
+[[group]]
+entity = "ShapeShift"
+role = "multisignature wallet (Safe) the project lists as its own"
+listed_to = "2026-11-24"
+optimism = ["0x90a48d5cf7343b08da12e067680b4c6dbfe551be"]

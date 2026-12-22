@@ -2,34 +2,34 @@
 [pack]
 id = "chainlink-ccip"
 title = "Chainlink CCIP routers on Ethereum and the rollups"
-source = "https://github.com/smartcontractkit/documentation/blob/df69deccf4947f539c11749b83c39b7bb7f6285d/src/config/data/ccip/v1_2_0/mainnet/chains.json"
+source = "https://github.com/smartcontractkit/documentation/blob/2cc4d91812fb7ce1815be063479092ac7d785aed/src/config/data/ccip/v1_2_0/mainnet/chains.json"
 publisher = "Chainlink (SmartContract Chainlink Limited SEZC)"
 licence = "Contract addresses are public facts, published by the protocol itself; only addresses and names are taken; read from smartcontractkit/documentation (MIT)"
-as_of = "2026-12-11"
+as_of = "2026-12-21"
 description = "The CCIP router on Ethereum, Arbitrum, OP Mainnet and Base, from the data file behind Chainlink's CCIP Directory."
 category = "bridge"
 confidence = "high"
 
 [[group]]
 entity = "Chainlink CCIP (bridge)"
-source = "https://github.com/smartcontractkit/documentation/blob/df69deccf4947f539c11749b83c39b7bb7f6285d/src/config/data/ccip/v1_2_0/mainnet/chains.json"
+source = "https://github.com/smartcontractkit/documentation/blob/2cc4d91812fb7ce1815be063479092ac7d785aed/src/config/data/ccip/v1_2_0/mainnet/chains.json"
 note = "Router (ethereum)"
 ethereum = ["0x80226fc0ee2b096224eeac085bb9a8cba1146f7d"]
 
 [[group]]
 entity = "Chainlink CCIP (bridge)"
-source = "https://github.com/smartcontractkit/documentation/blob/df69deccf4947f539c11749b83c39b7bb7f6285d/src/config/data/ccip/v1_2_0/mainnet/chains.json"
+source = "https://github.com/smartcontractkit/documentation/blob/2cc4d91812fb7ce1815be063479092ac7d785aed/src/config/data/ccip/v1_2_0/mainnet/chains.json"
 note = "Router (arbitrum)"
 arbitrum = ["0x141fa059441e0ca23ce184b6a78bafd2a517dde8"]
 
 [[group]]
 entity = "Chainlink CCIP (bridge)"
-source = "https://github.com/smartcontractkit/documentation/blob/df69deccf4947f539c11749b83c39b7bb7f6285d/src/config/data/ccip/v1_2_0/mainnet/chains.json"
+source = "https://github.com/smartcontractkit/documentation/blob/2cc4d91812fb7ce1815be063479092ac7d785aed/src/config/data/ccip/v1_2_0/mainnet/chains.json"
 note = "Router (optimism)"
 optimism = ["0x3206695cae29952f4b0c22a169725a865bc8ce0f"]
 
 [[group]]
 entity = "Chainlink CCIP (bridge)"
-source = "https://github.com/smartcontractkit/documentation/blob/df69deccf4947f539c11749b83c39b7bb7f6285d/src/config/data/ccip/v1_2_0/mainnet/chains.json"
+source = "https://github.com/smartcontractkit/documentation/blob/2cc4d91812fb7ce1815be063479092ac7d785aed/src/config/data/ccip/v1_2_0/mainnet/chains.json"
 note = "Router (base)"
 base = ["0x881e3a65b4d4a04dd529061dd0071cf975f58bcd"]
