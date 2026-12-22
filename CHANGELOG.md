@@ -25,6 +25,12 @@ GitHub also say what the accuracy gate checked on that commit.
 
 ### In full
 
+**More exchange addresses named on Bitcoin**
+- About 26,000 more Bitcoin addresses of 11 exchanges (OKX, Bybit, SwissBorg, Deribit, Bitstamp and others) now end
+  a trace at the exchange's name. Each was spent in one transaction together with a wallet the exchange publishes
+  itself, so the name is said as our match, with a caution. Where such an address already had a label from another
+  source, it named the same exchange 31,604 times out of 31,608.
+
 **More exchanges named on Tron and Ethereum**
 - On Tron, a trace now ends at a name at 445 more wallets of 74 exchanges, payment and swap services (Gate, MEXC,
   Bitget, Kraken, Upbit, WhiteBIT and others) and at the deposit addresses that pay into them. The name is the public

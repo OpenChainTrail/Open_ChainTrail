@@ -159,6 +159,12 @@ Dates are not committed; quality is.
       addresses (Kraken 6,504, Gemini 102) of 108 transactions that also spend a government filing's address and a
       tracing table's address for the same exchange; Medium, worded as the project's match with a caution
       (built in 2026-12-16 by the owner's approval); the rerunnable tool `tools/import_cospend.py` not yet written
+- [x] Exchange wallets on Bitcoin grown from the addresses each exchange publishes (ADR-0102,
+      `cospend-published-wallets`, `tools/import_cospend_published.py`): 26,360 input addresses of 11 exchanges
+      (OKX 17,057, Bybit 7,284, SwissBorg 1,035, Deribit 455, Bitstamp 347 and six more), Medium, the project's
+      match with a caution; of the inputs that already carried a label, 31,604 of 31,608 named the same exchange
+- [ ] The same from every published address (about 8,000 requests; OKX and Bitstamp were sampled), written as an
+      address set (ADR-0062), and older history pages
 - [x] Coinbase's cbBTC custody wallets (`coinbase-cbbtc-reserves`, 44) and the Bitwise Bitcoin ETF's wallets
       (`bitwise-bitb`, 65), from Internet Archive copies of the companies' own pages (2026-12-18, the owner's decision)
 - [x] Cash App's and Block's reserve wallets (`ex-block`, `tools/import_exchanges.py`): the 117 Bitcoin addresses
