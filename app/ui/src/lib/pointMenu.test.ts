@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type MenuContext, menuItems, pointBar, pointMenu } from "./pointMenu";
+import { type MenuContext, markMenu, menuItems, pointBar, pointMenu } from "./pointMenu";
 import { EMPTY_WORKSPACE, changed } from "./workspace";
 
 const base: MenuContext = {
@@ -87,6 +87,22 @@ describe("the menu of a point", () => {
   it("a trace from the point is a link, as on its card", () => {
     const items = menuItems(pointMenu({ ...base, next: { label: "Trace onward from here", href: "#/trace?x" } }));
     expect(items.find((i) => i.action === "trace")?.href).toBe("#/trace?x");
+  });
+});
+
+describe("an end too busy to follow", () => {
+  it("says so in the menu and the bar, with the trace form where there is one", () => {
+    const why = "Most likely too busy to follow: the source counts 3,216 token transfers.";
+    const m = pointMenu({ ...base, next: null, follow: null, busy: { why, href: "#/form" } });
+    const item = menuItems(m).find((i) => i.action === "busy")!;
+    expect(item).toMatchObject({ label: "Most likely too busy to follow: open the trace form", href: "#/form", title: why });
+    expect(pointBar(m)[0]).toMatchObject({ text: "Too busy" });
+    expect(menuItems(pointMenu({ ...base, busy: { why, href: null } })).find((i) => i.action === "busy")!.label).toBe("Most likely too busy to follow");
+  });
+  it("“Mark” opens the marks alone", () => {
+    const marks = (m: ReturnType<typeof pointMenu>) => menuItems(markMenu(m)).map((i) => i.action);
+    expect(marks(pointMenu({ ...base, caseOpen: true }))).toEqual(["mark", "mark", "mark", "mark"]);
+    expect(marks(pointMenu({ ...base, ws: { ...base.ws, marks: { [base.id]: "red" } } }))).toEqual(["mark", "mark", "mark", "mark", "unmark"]);
   });
 });
 

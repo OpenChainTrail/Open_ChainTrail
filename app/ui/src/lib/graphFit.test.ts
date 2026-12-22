@@ -9,6 +9,7 @@ import {
   type FitNode,
   FEW_NODES,
   MIN_READABLE_ZOOM,
+  NARROW_CANVAS,
   PAD,
   type Positions,
   REFERENCE_CANVAS,
@@ -17,11 +18,14 @@ import {
   extentOf,
   fitZoom,
   layoutToFit,
+  amountOn,
   lineNeeds,
   maxFitZoom,
   placeBar,
   placeCaptions,
   pointBox,
+  tiltedMeet,
+  untilted,
 } from "./graphFit";
 
 const traces = Object.entries(import.meta.glob("../../fixtures/*_trace_*.json", { import: "default", eager: true }) as Record<string, AnyTrace>).map(
@@ -69,6 +73,7 @@ function drawn(t: AnyTrace) {
         target: String(data.target),
         weight: Number(data.weight),
         label: /\bminor\b/.test(String(classes)) ? "" : String(data.label),
+        labelDy: Number(data.labelDy),
         ...(typeof data.turn === "number" ? { turn: data.turn } : {}),
       });
   }
@@ -86,7 +91,7 @@ function overlaps(nodes: FitNode[], at: Positions): string[] {
 describe("the graph's spacing", () => {
   it("has every demo trace", () => expect(traces.length).toBeGreaterThan(15));
 
-  it.each(traces)("%s: nothing on anything else, every line as long as its amount needs", (_file, t) => {
+  it.each(traces)("%s: nothing on anything else, every amount clear on its line", (_file, t) => {
     const { nodes, edges } = drawn(t);
     const at = layoutToFit(nodes, edges);
     expect(overlaps(nodes, at)).toEqual([]);
@@ -97,7 +102,18 @@ describe("the graph's spacing", () => {
     const tightened = fitZoom(extentOf(nodes, at), REFERENCE_CANVAS) < MIN_READABLE_ZOOM + 0.001 && nodes.length <= SMALL_GRAPH_NODES;
     for (const e of tightened ? edges : []) {
       if (Math.abs(columns.indexOf(x(e.source)) - columns.indexOf(x(e.target))) !== 1) continue;
-      expect(Math.abs(at.get(e.target)!.x - at.get(e.source)!.x)).toBeGreaterThanOrEqual(lineNeeds(e, of.get(e.source)!, of.get(e.target)!) - 0.01);
+      const [s, g] = [at.get(e.source)!, at.get(e.target)!];
+      if (Math.abs(s.y - g.y) <= 16) expect(Math.abs(g.x - s.x)).toBeGreaterThanOrEqual(lineNeeds(e, of.get(e.source)!, of.get(e.target)!) - 0.01);
+      // At a slope the amount may reach beside a caption, never over one, nor over a point.
+      else if (e.label && e.turn === undefined) {
+        const amount = amountOn(e.label, e.labelDy!, s, g);
+        const over = nodes.filter((n) => {
+          const [p, all] = [at.get(n.id)!, pointBox(n, at.get(n.id)!)];
+          const under = p.y + n.size / 2;
+          return tiltedMeet(amount, untilted({ ...all, y1: under })) || tiltedMeet(amount, untilted({ x1: p.x - n.size / 2, x2: p.x + n.size / 2, y1: all.y1, y2: under }));
+        });
+        expect(over.map((n) => `${e.label} over ${n.id}`)).toEqual([]);
+      }
     }
   });
 
@@ -110,6 +126,19 @@ describe("the graph's spacing", () => {
     if (zoom >= MIN_READABLE_ZOOM) return;
     const { items, points } = onCanvas(nodes, captions, at, zoom);
     expect(placeCaptions(items, points, REFERENCE_CANVAS).length).toBeGreaterThanOrEqual(nodes.length - 2);
+  });
+
+  it("sets the amounts of sloping lines beside the captions, not a caption's width further apart", () => {
+    // Four pairs in a row, each point paying two: with every amount past both captions' widths the
+    // graph would be too wide for the canvas at a readable size.
+    const node = (id: string): FitNode => ({ id, size: 30, w: 110, h: 70 });
+    const line = (source: string, target: string): FitEdge => ({ id: `${source}${target}`, source, target, weight: 1, label: "1,092,592.59", labelDy: -10 });
+    const ids = ["s", "a1", "a2", "b1", "b2", "c1", "c2", "d1", "d2"];
+    const edges = [line("s", "a1"), line("s", "a2"), line("a1", "b1"), line("a2", "b2"), line("b1", "c1"), line("b2", "c2"), line("c1", "d1"), line("c1", "d2")];
+    const at = layoutToFit(ids.map(node), edges, NARROW_CANVAS, false);
+    const long = lineNeeds(edges[0]!, node("s"), node("a1"), true);
+    expect(fitZoom(extentOf(ids.map(node), at), NARROW_CANVAS)).toBeGreaterThanOrEqual(MIN_READABLE_ZOOM - 0.005);
+    expect(at.get("a1")!.x - at.get("s")!.x).toBeLessThan(long - 20);
   });
 
   it("keeps the usual spacing where the graph is read whole with it, and where no spacing would show it whole", () => {
@@ -201,6 +230,11 @@ describe("captions in a view too small for all of them", () => {
     expect(on([point("a", 200, 100)])).toEqual([{ id: "a", x: 160, y: 114 }]);
     expect(on([point("a", 200, 180)])).toEqual([{ id: "a", x: 160, y: 136 }]);
     expect(on([point("a", 12, 100)])).toEqual([{ id: "a", x: 4, y: 114 }]);
+  });
+  it("keeps a gap beside it, so two captions never read as one line, and moves to one side for it", () => {
+    const [a, b] = on([point("a", 150, 100), point("b", 235, 100)]);
+    expect(b!.x - (a!.x + 80)).toBeGreaterThanOrEqual(8);
+    expect(b).toEqual({ id: "b", x: 225, y: 114 });
   });
   it("leaves out the later of two that have no room, and one whose point is out of view", () => {
     const crowd = [point("a", 200, 60), point("b", 225, 60), point("c", 175, 60), point("d", 200, 130), point("e", 225, 130)];

@@ -26,12 +26,12 @@ const Scene3D = lazy(() => import("../Scene3D"));
 const GraphCanvas = lazy(() => import("../GraphCanvas").then((m) => ({ default: m.GraphCanvas })));
 
 /** The River or 3D tab of a trace too small for it: one line, and the picture for whoever wants it. */
+const smallLine = (why: string, what: string) => `${why}: ${what} adds nothing to its Story and Graph.`;
+
 function SmallTrace({ why, what, onDraw }: { why: string; what: string; onDraw: () => void }) {
   return (
     <div className="small-trace">
-      <p>
-        {why}: {what} adds nothing to its Story and Graph.
-      </p>
+      <p>{smallLine(why, what)}</p>
       <button type="button" className="btn" data-act="draw-anyway" onClick={onDraw}>
         Draw it anyway
       </button>
@@ -42,6 +42,7 @@ function SmallTrace({ why, what, onDraw }: { why: string; what: string; onDraw: 
 export function ViewPanels({
   view,
   small,
+  smallNote,
   onDrawSmall,
   tabs,
   trace,
@@ -58,6 +59,8 @@ export function ViewPanels({
   view: BoardView;
   /** Why the River or 3D tab in view has nothing to add (`smallForPictures`), until it is asked for. */
   small: string | null;
+  /** The same, said above the picture (Advanced: it is drawn at once). */
+  smallNote: string | null;
   onDrawSmall: () => void;
   /** The tabs' id: each panel is `${tabs}-${view}-panel`, named by its tab `${tabs}-${view}`. */
   tabs: string;
@@ -107,11 +110,13 @@ export function ViewPanels({
       )}
       {view === "river" && (
         <div className="route-layer river-layer" role="tabpanel" id={`${tabs}-river-panel`} aria-labelledby={`${tabs}-river`} tabIndex={-1}>
+          {smallNote && <p className="small-trace-line">{smallLine(smallNote, "the River")}</p>}
           {small ? <SmallTrace why={small} what="the River" onDraw={draw} /> : <RiverView trace={trace} lead={lead} onChooseLead={onChooseLead} />}
         </div>
       )}
       {view === "space" && (
         <div className="route-layer space-layer" role="tabpanel" id={`${tabs}-space-panel`} aria-labelledby={`${tabs}-space`} tabIndex={-1}>
+          {smallNote && <p className="small-trace-line">{smallLine(smallNote, "the 3D view")}</p>}
           {small ? (
             <SmallTrace why={small} what="the 3D view" onDraw={draw} />
           ) : (

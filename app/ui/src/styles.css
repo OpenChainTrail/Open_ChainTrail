@@ -4717,6 +4717,25 @@ details.story-step-body[open] > .story-line {
 .small-trace p {
   margin: 0;
 }
+/* The same line above the picture, where it is drawn at once (Advanced). */
+.small-trace-line {
+  flex: none;
+  margin: 0;
+  padding: 10px 16px;
+  color: var(--muted);
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+}
+.space-layer:has(> .small-trace-line) {
+  display: flex;
+  flex-direction: column;
+}
+.space-layer:has(> .small-trace-line) > .scene {
+  position: relative;
+  inset: auto;
+  flex: 1;
+  min-height: 0;
+}
 
 /* The transit map on the Route tab (ADR-0056): one line per route to the largest ends. */
 .transit {
@@ -5984,6 +6003,9 @@ details.story-step-body[open] > .story-line {
   border-radius: var(--radius-s);
   font-size: var(--text-xs);
   line-height: 16px;
+  /* As the canvas measures it (GraphCanvas): figures of one width would make a name wider than
+     the place worked out for it. */
+  font-variant-numeric: normal;
   text-align: center;
   white-space: nowrap;
 }
@@ -6561,6 +6583,15 @@ a.mono,
 }
 .follow-mark:hover span {
   background: var(--ink);
+}
+/* An end of the same kind that is too busy to follow: a hollow mark with a stroke through it. */
+.follow-mark.busy span {
+  color: transparent;
+  background: linear-gradient(to top right, transparent 44%, var(--muted) 44%, var(--muted) 56%, transparent 56%), var(--surface);
+  border-color: var(--muted);
+}
+.follow-mark.busy:hover span {
+  border-color: var(--ink);
 }
 @media (pointer: coarse) {
   .point-bar > * {

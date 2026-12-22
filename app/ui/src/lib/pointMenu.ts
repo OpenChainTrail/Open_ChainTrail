@@ -19,6 +19,7 @@ export type PointAction =
   | "note"
   | "finding"
   | "trace"
+  | "busy"
   | "follow"
   | "show-follow"
   | "address"
@@ -63,6 +64,9 @@ export interface MenuContext {
   noted?: boolean;
   /** A trace from this point, where one can be started (the details' own button). */
   next: { label: string; href: string; title?: string } | null;
+  /** Why no trace on from it is offered where one would stop at once (its history is past the
+   * trace's limit), and the trace form filled in, to raise that limit. */
+  busy?: { why: string; href: string | null } | null;
   /** The page of the address. */
   addressHref: string | null;
   /** "Follow from here" (ADR-0074): at an end or a stopped point whose next trace can be drawn
@@ -115,6 +119,7 @@ export function pointMenu(c: MenuContext): Menu {
   }
   if (c.next) work.push({ action: "trace", label: c.follow ? ownPageLabel(c.next.label) : c.next.label, href: c.next.href, ...(c.next.title ? { title: c.next.title } : {}) });
   if (c.caseOpen && (c.address || c.txid)) work.push({ action: "finding", label: "Add to a finding…" });
+  if (!c.next && c.busy) work.push({ action: "busy", label: `${c.busy.why.split(":")[0]}${c.busy.href ? ": open the trace form" : ""}`, ...(c.busy.href ? { href: c.busy.href } : {}), title: c.busy.why });
   if (c.address && c.addressHref) work.push({ action: "address", label: "Open address", href: c.addressHref });
   if (c.address || c.txid) work.push({ action: "copy", label: c.address ? "Copy the address" : "Copy the transaction id" });
   if (work.length) menu.push(work);
@@ -129,6 +134,11 @@ export function ownPageLabel(label: string): string {
     : `${label} (new page)`;
 }
 
+/** The marks alone: what "Mark" on the bar opens. */
+export function markMenu(menu: Menu): Menu {
+  return menu.map((g) => g.filter((i) => i.action === "mark" || i.action === "unmark")).filter((g) => g.length > 0);
+}
+
 /** The items in the order the arrow keys go through them. */
 export const menuItems = (m: Menu): MenuItem[] => m.flat();
 
@@ -139,14 +149,14 @@ export const menuItems = (m: Menu): MenuItem[] => m.flat();
 export interface BarItem {
   item: MenuItem;
   text: string;
-  /** "Mark": the button opens the menu at the marks, where the colour is chosen. */
+  /** "Mark": the button opens the marks alone (`markMenu`), to choose the colour. */
   opens?: boolean;
 }
 
 /** What the bar can hold, in its order; of each line the first the menu offers. */
 const BAR: readonly { of: readonly PointAction[]; opens?: boolean }[] = [
   { of: ["open-group"] },
-  { of: ["follow", "show-follow", "trace"] },
+  { of: ["follow", "show-follow", "trace", "busy"] },
   { of: ["cut", "uncut"] },
   { of: ["mark"], opens: true },
   { of: ["address"] },
@@ -156,6 +166,7 @@ const BAR_TEXT: Partial<Record<PointAction, string>> = {
   follow: "Follow",
   "show-follow": "Show trace",
   trace: "Trace",
+  busy: "Too busy",
   cut: "Hide",
   uncut: "Show",
   mark: "Mark",

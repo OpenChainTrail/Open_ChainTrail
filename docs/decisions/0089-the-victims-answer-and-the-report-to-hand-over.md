@@ -173,18 +173,26 @@ What they found, in short:
 ## Addendum (2026-12-22): the graph as a place to work, one thing at a time at Advanced
 
 - **No caption under 12 px at "Fit"** (it was 11). Where a small graph has no room, its lines say less, never in
-  smaller letters: first without the number of transfers, then without an amount one of the line's two points already
-  says (`leanEdge` in `lib/graph.ts`, `layOut` in `components/GraphCanvas.tsx`); pointing at a line shows all of it. A
+  smaller letters. First the amounts of sloping lines move in beside the captions, as close as they stay clear of them
+  (`amountsClear` in `lib/graphFit.ts`); then the number of transfers goes under the amount; last an amount that one of
+  the line's two points already says is left out (`leanEdge` in `lib/graph.ts`, `layOut` in
+  `components/GraphCanvas.tsx`). The number of transfers is never left out: seven payments do not read as one. Pointing
+  at a line shows all of it on one line. Where the view is too small for the graph's own captions, the names over it go
+  first to the chosen point and the start, then to the points a label names, a warning before the rest
+  (`namedPoints`), and a name makes room for another where it has a second place (`placeCaptions`). What every demo
+  trace prints at 1440, 1280 and 1024 px has fixed floors in `e2e/drawn.e2e.mjs`. A
   graph of up to 12 points is drawn at up to 16 px and moved apart to use the canvas (`maxFitZoom`, `spread` in
   `lib/graphFit.ts`). The start's caption says its address once.
 - **A point carries its first actions.** The point chosen or pointed at has a small bar beside it (Follow or Trace,
   Hide, Mark, Address, More), made from the point's own menu (`pointBar` in `lib/pointMenu.ts`,
   `components/PointBar.tsx`), so the two never disagree. It stands clear of the point and its name, goes with it, comes
-  with a tap, and is one stop of the Tab key after the graph. A point that can be followed further carries a "+".
+  with a tap, and is one stop of the Tab key after the graph. A point that can be followed further carries a "+"; an
+  end of the same kind whose history is past the trace's limit a hollow mark with a stroke, the reason on it and in the
+  bar ("Too busy"). "Mark" opens the colours alone.
 - **At Advanced the results panel shows one thing at a time, in one scrolling area:** the list, or in its place the
   details of what was chosen, with "Back to results" over them; the raw data opens at its full height. A trace opens on
   the list. The Standard level keeps its two parts.
 - **A trace of three points or fewer, or of one step, says on the River and 3D tabs that they add nothing**, with "Draw
-  it anyway" (`smallForPictures` in `lib/river.ts`).
+  it anyway" (`smallForPictures` in `lib/river.ts`). At Advanced the picture is drawn at once, under that line.
 - **Ends with the same name keep their short address** on the Route map, the River and the Timeline (`lineName` in
   `lib/names.ts`).

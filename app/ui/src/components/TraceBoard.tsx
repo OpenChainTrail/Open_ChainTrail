@@ -221,9 +221,11 @@ function Board({
   const views = levelViews(advanced ? "advanced" : "standard");
   const more = moreViews(advanced ? "advanced" : "standard");
   const view = shownView(advanced ? "advanced" : "standard", chosenView);
-  // A trace too small for the River or the 3D view says so on their tabs, drawn only when asked for.
+  // A trace too small for the River or the 3D view says so on their tabs: at Standard they are drawn only
+  // when asked for, at Advanced at once, under that line.
   const [drawSmall, setDrawSmall] = useState(false);
-  const small = drawSmall || (view !== "river" && view !== "space") ? null : smallForPictures(view === "space" ? bt : trace);
+  const smallWhy = view === "river" || view === "space" ? smallForPictures(view === "space" ? bt : trace) : null;
+  const small = drawSmall || advanced ? null : smallWhy;
   const settings = useGraphSettings(initial, bt.graph.nodes.length);
   const { hideBp, simplify } = settings;
   const steps = useSteps(initial, setSaid);
@@ -511,6 +513,7 @@ function Board({
         <ViewPanels
           view={view}
           small={small}
+          smallNote={advanced ? smallWhy : null}
           onDrawSmall={() => setDrawSmall(true)}
           tabs={tabs}
           trace={trace}
@@ -544,7 +547,7 @@ function Board({
             onCaptions: setCaptions,
             onMenu: (id, at, on) => pointMenu.open({ id, at, in: "graph", on }),
             marks: drawing.drawnMarks,
-            point: { actions: pointMenu.actions, onAct: pointMenu.act, followable: pointMenu.followable, forward: trace.direction === "forward", menuOpen: menu !== null },
+            point: { actions: pointMenu.actions, onAct: pointMenu.act, followable: pointMenu.followable, busy: pointMenu.busy, forward: trace.direction === "forward", menuOpen: menu !== null },
           }}
           space={{
             trace: bt,

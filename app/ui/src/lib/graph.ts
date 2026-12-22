@@ -105,6 +105,8 @@ const GROUP_OVER = 4;
 const GROUP_KEEP = 2;
 /** Shortest run of pass-through addresses that is collapsed. */
 const CHAIN_MIN = 3;
+/** What a label can say of a point that has to be seen first. */
+const DANGER: ReadonlySet<NodeStyleKey> = new Set(["sanctioned", "crime", "mixer"]);
 /** Edges below this share get no permanent label in busy graphs (shown on hover). */
 const LABEL_MIN_BP = 100;
 const BUSY_EDGES = 20;
@@ -116,21 +118,34 @@ const MAX_TURN = 200;
 const STUB_GAP = 8;
 const ARROW_ROOM = 8;
 
-/** How much of a line's words are drawn: all, without the number of transfers, and without an
- * amount one of its two points already says. */
+/** How a line's words are drawn: on one line; the number of transfers under the amount; and the
+ * same without an amount one of its two points already says. How many transfers a line stands for
+ * is always written: seven payments are never drawn as one. */
 const LEAN = [0, 1, 2] as const;
 export type Lean = (typeof LEAN)[number];
 /** The shortest comb of a fan drawn lean. */
 const LEAN_TURN = 48;
 
 /** What a line's data becomes at a leanness (`buildDisplay` writes it for each). */
-export function leanEdge(data: Record<string, unknown>, lean: Lean): { label: string; turn?: number; stubOffset?: number } {
-  return (lean === 0 ? data.fuller : (data.leaner as unknown[] | undefined)?.[lean - 1]) as { label: string; turn?: number; stubOffset?: number };
+export function leanEdge(data: Record<string, unknown>, lean: Lean): EdgeWords {
+  return (lean === 0 ? data.fuller : (data.leaner as unknown[] | undefined)?.[lean - 1]) as EdgeWords;
 }
 
-/** Width of an edge amount label (13px monospace, with its background padding). */
+/** A line's words as drawn, how far above the line they stand, and a fan's comb for them. */
+export interface EdgeWords {
+  label: string;
+  labelDy: number;
+  turn?: number;
+  stubOffset?: number;
+}
+
+/** Width of an edge amount label (13px monospace, with its background padding): its widest line's. */
 export function labelWidth(label: string): number {
-  return label.length * 8 + 6;
+  return Math.max(...label.split("\n").map((l) => l.length)) * 8 + 6;
+}
+/** Its height, likewise. */
+export function labelHeight(label: string): number {
+  return CAPTION_UNITS * label.split("\n").length + 5;
 }
 
 const max = (...xs: bigint[]): bigint => xs.reduce((a, b) => (b > a ? b : a));
@@ -597,6 +612,8 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
         // border (basis) or a colour (kind, category), in their visible words.
         said: nodeSpoken(t, n, n.entity ? `${spokenName}\n${ids.get(id)!}\n${text}` : `${spokenName}\n${text}`),
         size: nodeSize(equiv, seedAmount),
+        // Whether a label names it, a warning first: its caption goes before a plain address's.
+        named: DANGER.has(styleKey) ? 2 : n.entity && n.category !== "unknown_service" ? 1 : 0,
         isLead: n.lead ? 1 : 0,
       },
       classes: [
@@ -697,8 +714,8 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
   // What each drawn point's caption says, to know which amounts a line repeats.
   const captionOf = new Map(elements.map((el) => [String(el.data.id), String(el.data.label).split("\n")]));
   /** The words on a line. `lean` (lib/graphFit.ts: a graph that needs the room to be read whole):
-   * 1 leaves out how many transfers it stands for, 2 also an amount that one of its two points
-   * already says. Pointing at the line, or choosing it, shows all of it. */
+   * 1 writes how many transfers it stands for under the amount, 2 also leaves out an amount that
+   * one of its two points already says. Pointing at the line, or choosing it, shows all of it. */
   const labelOf = (m: Merged, lean = 0) => {
     const cross = crossOf(m);
     if (cross)
@@ -706,7 +723,8 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
     const amounts = amountsLabel(m.amounts, unitNeeded(m));
     if (lean > 0 && m.source !== m.target) {
       const said = [m.source, m.target].some((id) => captionOf.get(id)?.some((l) => l === amounts || l.startsWith(`${amounts} `)));
-      return lean > 1 && said ? "" : amounts;
+      const several = m.members.length > 1 ? `(${m.members.length} tx)` : "";
+      return [lean > 1 && said ? "" : amounts, several].filter(Boolean).join("\n");
     }
     return (
       amounts +
@@ -752,6 +770,8 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
       const fanTurn = fanTurns[lean]!;
       return {
         label,
+        // Clear of the line and its arrow, however thick the line is.
+        labelDy: -Math.round(6 + 1.6 * width + (labelHeight(label) - labelHeight("")) / 2),
         turn: fanIn ? fanTurn.get(`in:${m.target}`) : fanOut ? -(fanTurn.get(`out:${m.source}`) ?? MIN_TURN) : undefined,
         stubOffset:
           fanIn || fanOut
@@ -774,8 +794,6 @@ export function buildDisplay(view: AnyTrace, o: DisplayOptions): Display {
         fuller: drawnAs[0],
         leaner: drawnAs.slice(1),
         width,
-        // Keep the amount clear of the line and its arrow, however thick the line is.
-        labelDy: -Math.round(6 + 1.6 * width),
         arrowScale: arrowScale(width),
         weight: 1 + Math.round(bp / 100),
         // For ordering only (largest flows are routed first): never shown.
@@ -988,6 +1006,7 @@ export function graphStyle(p: Palette, still = false, captions = true): Styleshe
         "font-family": "Atkinson Hyperlegible Mono, ui-monospace, monospace",
         "font-size": CAPTION_UNITS,
         color: p.ink,
+        "text-wrap": "wrap",
         "text-rotation": "autorotate",
         "text-margin-y": "data(labelDy)" as never,
         "source-text-rotation": "autorotate",

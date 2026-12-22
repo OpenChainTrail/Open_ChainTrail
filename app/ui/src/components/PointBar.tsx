@@ -62,7 +62,8 @@ function markAt(cy: Core, id: string, out: 1 | -1): { x: number; y: number } | n
   return at.x < 0 || at.y < 0 || at.x > cy.width() || at.y > cy.height() ? null : at;
 }
 
-export function FollowMarks({ cy, ids, out, actions, onAct, onPoint }: { cy: Core; ids: readonly string[]; out: 1 | -1; actions: (id: string) => PointActions; onAct: (id: string, item: MenuItem) => void; onPoint: (id: string | null) => void }) {
+export function FollowMarks({ cy, ids: open, busy, out, actions, onAct, onPoint }: { cy: Core; ids: readonly string[]; /** Ends too busy to follow, and why: a hollow mark with a stroke through it. */ busy: ReadonlyMap<string, string>; out: 1 | -1; actions: (id: string) => PointActions; onAct: (id: string, item: MenuItem) => void; onPoint: (id: string | null) => void }) {
+  const ids = [...open, ...busy.keys()];
   const [at, setAt] = useState<{ id: string; x: number; y: number }[]>([]);
   const place = () => {
     const next: typeof at = [];
@@ -88,20 +89,20 @@ export function FollowMarks({ cy, ids, out, actions, onAct, onPoint }: { cy: Cor
           <button
             key={m.id}
             type="button"
-            className="follow-mark"
+            className={busy.has(m.id) ? "follow-mark busy" : "follow-mark"}
             data-id={m.id}
             tabIndex={-1}
             aria-hidden="true"
-            title="Follow from here, on this board"
+            title={busy.get(m.id) ?? "Follow from here, on this board"}
             style={{ left: m.x - MARK / 2, top: m.y - MARK / 2 }}
             onPointerEnter={(e) => e.pointerType === "mouse" && onPoint(m.id)}
             onPointerLeave={(e) => e.pointerType === "mouse" && onPoint(null)}
             onClick={() => {
-              const item = menuItems(actions(m.id).menu).find((i) => i.action === "follow");
+              const item = menuItems(actions(m.id).menu).find((i) => i.action === "follow" || i.action === "busy");
               if (item) onAct(m.id, item);
             }}
           >
-            <span>+</span>
+            <span>{busy.has(m.id) ? "" : "+"}</span>
           </button>
         ))}
     </div>
@@ -124,7 +125,7 @@ export function PointBar({
   out: 1 | -1;
   actions: PointActions;
   onAct: (id: string, item: MenuItem) => void;
-  /** Opens the point's whole menu at a place in the window, its focus on the first `on`. */
+  /** Opens the point's whole menu at a place in the window, or with `on` "mark" only its marks. */
   onMenu: (id: string, at: { x: number; y: number }, on?: PointAction) => void;
   /** The pointer is on the bar (it then stays), or has left it. */
   onPoint: (id: string | null) => void;

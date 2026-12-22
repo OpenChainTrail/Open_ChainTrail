@@ -12,7 +12,7 @@
 //
 // Display only: neither a place nor a caption left out states anything about the trace.
 
-import { CAPTION_UNITS, MIN_CAPTION_PX, labelWidth } from "./graph";
+import { CAPTION_UNITS, MIN_CAPTION_PX, labelHeight, labelWidth } from "./graph";
 import { layoutAnswer } from "../components/layoutWork";
 
 export interface Box {
@@ -20,6 +20,41 @@ export interface Box {
   y1: number;
   x2: number;
   y2: number;
+}
+
+/** An amount as it is drawn on its line: turned with it, about its own middle. */
+export interface Tilted {
+  x: number;
+  y: number;
+  /** Half its width and height, before it is turned by `a` (radians). */
+  hw: number;
+  hh: number;
+  a: number;
+}
+
+/** Amounts on lines steeper than this (30°) are drawn level. */
+export const STEEP_LABEL_RAD = Math.PI / 6;
+
+/** Where the amount of a line from `s` to `t` stands, `dy` above its middle (or above `mid`). */
+export function amountOn(label: string, dy: number, s: { x: number; y: number }, t: { x: number; y: number }, mid = { x: (s.x + t.x) / 2, y: (s.y + t.y) / 2 }): Tilted {
+  const slope = Math.atan2(t.y - s.y, Math.abs(t.x - s.x)) * (t.x < s.x ? -1 : 1);
+  return { x: mid.x, y: mid.y + dy, hw: labelWidth(label) / 2, hh: labelHeight(label) / 2, a: Math.abs(slope) > STEEP_LABEL_RAD ? 0 : slope };
+}
+
+/** A box as an amount that is not turned. */
+export function untilted(b: Box): Tilted {
+  return { x: (b.x1 + b.x2) / 2, y: (b.y1 + b.y2) / 2, hw: (b.x2 - b.x1) / 2, hh: (b.y2 - b.y1) / 2, a: 0 };
+}
+
+/** Whether two of them come closer than `apart`: along the sides of either there is no gap. */
+export function tiltedMeet(p: Tilted, q: Tilted, apart = 0): boolean {
+  const reach = (r: Tilted, ux: number, uy: number) =>
+    r.hw * Math.abs(Math.cos(r.a) * ux + Math.sin(r.a) * uy) + r.hh * Math.abs(-Math.sin(r.a) * ux + Math.cos(r.a) * uy);
+  for (const a of [p.a, p.a + Math.PI / 2, q.a, q.a + Math.PI / 2]) {
+    const [ux, uy] = [Math.cos(a), Math.sin(a)];
+    if (Math.abs((q.x - p.x) * ux + (q.y - p.y) * uy) >= reach(p, ux, uy) + reach(q, ux, uy) + apart) return false;
+  }
+  return true;
 }
 
 const overlap = (a: Box, b: Box) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
@@ -63,6 +98,8 @@ export interface FitEdge {
   weight: number;
   /** The amount written on it. */
   label: string;
+  /** How far above its line the amount stands (`EdgeWords.labelDy`). */
+  labelDy?: number;
   /** A fan's comb: how far from its unshared end it turns (`buildDisplay`). */
   turn?: number;
 }
@@ -167,6 +204,37 @@ function place(nodes: readonly FitNode[], edges: readonly FitEdge[], nodeSep: nu
   return at;
 }
 
+/** Room kept between an amount and a caption or another amount beside it. */
+const AMOUNT_APART = 3;
+/** How much further apart two columns are tried at a time. */
+const WIDEN = 4;
+
+/** Whether the amounts of the lines from column to column are all clear, the columns `gap` apart:
+ * of the points and captions of both, of each other, and no line runs through a caption. */
+function amountsClear(lines: readonly { e: FitEdge; s: FitNode; t: FitNode; right: boolean }[], left: readonly FitNode[], right: readonly FitNode[], at: Positions, gap: number): boolean {
+  const pos = (n: FitNode, isRight: boolean) => ({ x: isRight ? gap : 0, y: at.get(n.id)!.y });
+  const parts = [...left.map((n) => ({ n, p: pos(n, false) })), ...right.map((n) => ({ n, p: pos(n, true) }))].map(({ n, p }) => {
+    const all = pointBox(n, p);
+    const under = p.y + n.size / 2;
+    return { id: n.id, all, boxes: [{ x1: p.x - n.size / 2, x2: p.x + n.size / 2, y1: all.y1, y2: under }, { ...all, y1: under }].map(untilted) };
+  });
+  const set: Tilted[] = [];
+  for (const { e, s, t, right: forward } of lines) {
+    const [a, b] = [pos(s, forward ? false : true), pos(t, forward)];
+    if (e.label) {
+      const amount = amountOn(e.label, e.labelDy ?? -8, a, b);
+      if (parts.some((q) => q.boxes.some((box) => tiltedMeet(amount, box, AMOUNT_APART)))) return false;
+      if (set.some((o) => tiltedMeet(amount, o, AMOUNT_APART))) return false;
+      set.push(amount);
+    }
+    for (let k = 1; k < 20; k++) {
+      const p = { x: a.x + ((b.x - a.x) * k) / 20, y: a.y + ((b.y - a.y) * k) / 20 };
+      if (parts.some((q) => q.id !== s.id && q.id !== t.id && p.x > q.all.x1 && p.x < q.all.x2 && p.y > q.all.y1 && p.y < q.all.y2)) return false;
+    }
+  }
+  return true;
+}
+
 /** The columns brought closer until the graph is no wider than `width`, or as close as they go. */
 function closeColumns(nodes: readonly FitNode[], edges: readonly FitEdge[], at: Positions, width: number, slopes: boolean, by = ROOMY): Positions {
   const columns = columnsOf(nodes, at);
@@ -174,12 +242,23 @@ function closeColumns(nodes: readonly FitNode[], edges: readonly FitEdge[], at: 
   const halves = columns.map((c) => Math.max(...c.map((n) => n.w)) / 2);
   const of = new Map(columns.flatMap((c, i) => c.map((n) => [n.id, { n, i }] as const)));
   const least = columns.map((_, i) => (i === 0 ? 0 : halves[i - 1]! + halves[i]! + by.gap));
+  // With every amount between two points: as far apart as that takes, tried from the closest on.
+  const furthest = [...least];
+  const lines: { e: FitEdge; s: FitNode; t: FitNode; right: boolean }[][] = columns.map(() => []);
   for (const e of edges) {
     const [s, t] = [of.get(e.source)!, of.get(e.target)!];
     const k = Math.max(s.i, t.i);
     // Between two columns side by side; a longer line has room to spare.
-    if (Math.abs(s.i - t.i) === 1) least[k] = Math.max(least[k]!, lineNeeds(e, s.n, t.n, slopes && Math.abs(at.get(e.source)!.y - at.get(e.target)!.y) > LEVEL, by.room));
+    if (Math.abs(s.i - t.i) !== 1) continue;
+    const slope = Math.abs(at.get(e.source)!.y - at.get(e.target)!.y) > LEVEL;
+    least[k] = Math.max(least[k]!, lineNeeds(e, s.n, t.n, false, by.room) - (slope && slopes ? by.room : 0));
+    furthest[k] = Math.max(furthest[k]!, lineNeeds(e, s.n, t.n, slopes && slope, by.room));
+    if (e.turn === undefined) lines[k]!.push({ e, s: s.n, t: t.n, right: t.i > s.i });
   }
+  if (slopes)
+    for (let k = 1; k < columns.length; k++) {
+      while (least[k]! < furthest[k]! && !amountsClear(lines[k]!, columns[k - 1]!, columns[k]!, at, least[k]!)) least[k] = Math.min(furthest[k]!, least[k]! + WIDEN);
+    }
   // A line too short for its amount at the usual spacing gets the room it needs.
   const usual = x.map((v, i) => (i === 0 ? 0 : Math.max(v - x[i - 1]!, least[i]!)));
   const spare = usual.map((u, i) => u - least[i]!);
@@ -267,6 +346,10 @@ export interface PlacedCaption {
 /** Room between a caption and its own point, and around every caption. */
 const GAP = 4;
 const APART = 3;
+/** And over the next point down, which its own caption's paper keeps clear already. */
+const POINT_APART = 1;
+/** The same to its sides, where two captions would read as one line. */
+const APART_BESIDE = 8;
 /** A caption stays this far inside the canvas. */
 const EDGE = 4;
 
@@ -282,51 +365,94 @@ function underOf(box: Box): Box {
   return { x1: box.x1, y1: box.y2, x2: box.x2, y2: box.y2 + UNDER };
 }
 
+/** A caption set: its box, whether it stands away from under its own point, and with less in it. */
+interface SetCaption {
+  c: CaptionItem;
+  box: Box;
+  away: boolean;
+  less: boolean;
+}
+
 /** Where each caption goes: under its point, else over it, else beside it; left out where it would
- * touch another caption, a point, something in `avoid` (the legend) or the canvas's edge. */
+ * touch another caption, a point, something in `avoid` (the legend) or the canvas's edge. Then a
+ * caption left out, or without its amount, is tried again where one other caption can make room for
+ * it by going to another place of its own: nothing set is ever lost for it. */
 export function placeCaptions(
   items: readonly CaptionItem[],
   points: readonly { id: string; box: Box }[],
   canvas: { width: number; height: number },
   avoid: readonly Box[] = [],
 ): PlacedCaption[] {
-  const taken: Box[] = [...avoid];
-  // Captions set so far, and whether each stands away from under its own point.
-  const set: { box: Box; away: boolean }[] = [];
-  const out: PlacedCaption[] = [];
-  /** Sets a caption of that size where it is clear; false where it is nowhere. */
-  const setOne = (c: CaptionItem, less: boolean): boolean => {
+  const set = new Map<string, SetCaption>();
+  /** The places of a caption clear of all but the other captions, the best first. */
+  const places = (c: CaptionItem, less: boolean): SetCaption[] => {
     const { w, h } = less ? c.less! : c;
-    // Under or over its point, moved in from the canvas's side where it would be cut.
+    // Under or over its point, moved in from the canvas's side where it would be cut, or pushed to
+    // one side with an end of it still at the point.
     const mid = Math.max(EDGE, Math.min(canvas.width - EDGE - w, c.x - w / 2));
-    const places = [
-      { x: mid, y: c.y + c.r + GAP },
-      { x: mid, y: c.y - c.r - GAP - h },
-      { x: c.x + c.r + GAP, y: c.y - h / 2 },
-      { x: c.x - c.r - GAP - w, y: c.y - h / 2 },
+    const sides = [mid, Math.min(mid, c.x + c.r - w), Math.max(mid, c.x - c.r)];
+    const all = [
+      ...sides.map((x) => ({ x, y: c.y + c.r + GAP, away: false })),
+      ...sides.map((x) => ({ x, y: c.y - c.r - GAP - h, away: true })),
+      { x: c.x + c.r + GAP, y: c.y - h / 2, away: true },
+      { x: c.x - c.r - GAP - w, y: c.y - h / 2, away: true },
     ];
-    for (const [k, p] of places.entries()) {
-      const b = { x1: p.x - APART, y1: p.y - APART, x2: p.x + w + APART, y2: p.y + h + APART };
-      if (p.x < EDGE || p.y < EDGE || p.x + w > canvas.width - EDGE || p.y + h > canvas.height - EDGE) continue;
-      if (taken.some((t) => overlap(b, t)) || points.some((q) => q.id !== c.id && overlap(b, q.box))) continue;
+    return all.flatMap((p) => {
+      if (p.x < EDGE || p.y < EDGE || p.x + w > canvas.width - EDGE || p.y + h > canvas.height - EDGE) return [];
+      const box = { x1: p.x, y1: p.y, x2: p.x + w, y2: p.y + h };
+      const b = roomOf(box);
+      if (avoid.some((t) => overlap(b, t)) || points.some((q) => q.id !== c.id && overlap({ ...b, y1: box.y1 - POINT_APART, y2: box.y2 + POINT_APART }, q.box))) return [];
       // Away from under its own point, a caption never stands where another point's own would:
       // right under that point it is read as that point's name.
-      if (k > 0 && points.some((q) => q.id !== c.id && overlap(b, underOf(q.box)))) continue;
+      if (p.away && points.some((q) => q.id !== c.id && overlap(b, underOf(q.box)))) return [];
+      return [{ c, box, away: p.away, less }];
+    });
+  };
+  /** The captions set that one would be too close to. */
+  const inWay = (p: SetCaption) =>
+    [...set.values()].filter((t) => {
+      if (t.c.id === p.c.id) return false;
       // Two captions one over the other, one of them not under its own point, keep a clear gap.
-      const tall = { x1: b.x1, y1: p.y - STACK, x2: b.x2, y2: p.y + h + STACK };
-      if (set.some((t) => (k > 0 || t.away) && overlap(tall, t.box))) continue;
-      set.push({ box: { x1: p.x, y1: p.y, x2: p.x + w, y2: p.y + h }, away: k > 0 });
-      taken.push({ x1: p.x, y1: p.y, x2: p.x + w, y2: p.y + h });
-      out.push({ id: c.id, x: p.x, y: p.y, ...(less ? { less } : {}) });
-      return true;
+      return overlap(roomOf(p.box), t.box) || ((p.away || t.away) && overlap({ ...p.box, y1: p.box.y1 - STACK, y2: p.box.y2 + STACK }, t.box));
+    });
+  const clear = (c: CaptionItem, less: boolean) => places(c, less).find((p) => inWay(p).length === 0);
+  const inView = items.filter((c) => c.x >= 0 && c.y >= 0 && c.x <= canvas.width && c.y <= canvas.height);
+  // Names before amounts: what has no room with its amount keeps its name.
+  for (const c of inView) {
+    const p = clear(c, false) ?? (c.less && clear(c, true));
+    if (p) set.set(c.id, p);
+  }
+  /** Sets `c` where one caption in its way finds another place; false where none does. */
+  const makeRoom = (c: CaptionItem, less: boolean): boolean => {
+    const before = set.get(c.id);
+    for (const p of places(c, less)) {
+      const [other, more] = inWay(p);
+      if (more) continue;
+      set.set(c.id, p);
+      const to = other && clear(other.c, other.less);
+      if (!other || to) {
+        if (to) set.set(other!.c.id, to);
+        return true;
+      }
+      if (before) set.set(c.id, before);
+      else set.delete(c.id);
     }
     return false;
   };
-  const inView = items.filter((c) => c.x >= 0 && c.y >= 0 && c.x <= canvas.width && c.y <= canvas.height);
-  // Names before amounts: what has no room with its amount keeps its name.
-  for (const c of inView) if (!setOne(c, false) && c.less) setOne(c, true);
-  return out;
+  // Twice: what moved may have left room for another.
+  for (const less of [true, false, true, false])
+    for (const c of inView) {
+      const now = set.get(c.id);
+      if (less ? !now : now?.less ?? true) makeRoom(c, less && c.less !== undefined);
+    }
+  return inView.flatMap((c) => {
+    const p = set.get(c.id);
+    return p ? [{ id: c.id, x: p.box.x1, y: p.box.y1, ...(p.less ? { less: true } : {}) }] : [];
+  });
 }
+
+/** A caption's box with the room kept around it. */
+const roomOf = (b: Box): Box => ({ x1: b.x1 - APART_BESIDE, y1: b.y1 - APART, x2: b.x2 + APART_BESIDE, y2: b.y2 + APART });
 
 // ---- the bar on a point ---------------------------------------------------------------------
 

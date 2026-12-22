@@ -10,8 +10,8 @@ import { type KeyboardEvent, type RefObject, useEffect, useRef, useState } from 
 import { onThemeChange } from "../lib/theme";
 import { CAMERA_MAX_ZOOM, CAMERA_MIN_ZOOM, type Camera, cameraOf, panFor } from "../lib/camera";
 import cytoscape, { type Core, type EdgeSingular, type Position } from "cytoscape";
-import { type Display, type Lean, type Palette, captionsShown, graphStyle, isGroupId, labelWidth, leanEdge } from "../lib/graph";
-import { type FitNode, MIN_READABLE_ZOOM, PAD, NARROW_CANVAS, REFERENCE_CANVAS, type PlacedCaption, type Positions, SMALL_GRAPH_NODES, USUAL, fitsReadable, layoutToFit, lineNeeds, maxFitZoom, placeCaptions } from "../lib/graphFit";
+import { type Display, type Lean, type Palette, captionsShown, graphStyle, isGroupId, leanEdge } from "../lib/graph";
+import { type FitNode, MIN_READABLE_ZOOM, PAD, NARROW_CANVAS, REFERENCE_CANVAS, type PlacedCaption, type Positions, SMALL_GRAPH_NODES, STEEP_LABEL_RAD, type Tilted, USUAL, amountOn, fitsReadable, layoutToFit, lineNeeds, maxFitZoom, placeCaptions, tiltedMeet, untilted } from "../lib/graphFit";
 import { graphKey } from "../lib/shortcuts";
 import type { NodeStyleKey } from "../lib/meaning";
 import { NODE_STYLES } from "../lib/meaning";
@@ -59,8 +59,6 @@ const MIN_OVERVIEW_ZOOM = CAMERA_MIN_ZOOM;
 /** Above this many nodes the view is not adjusted to avoid cutting nodes (cost). */
 const UNCUT_MAX_NODES = 1500;
 const MOVE_MS = 350;
-/** Edge amounts on lines steeper than this (30°) are drawn level. */
-const STEEP_LABEL_RAD = Math.PI / 6;
 /** `?debug=1`: the graph is exposed for tests and layout decisions are logged. */
 const DEBUG = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("debug");
 
@@ -83,6 +81,7 @@ function layOut(cy: Core) {
         // Heavier flows pull straighter, so the main trail reads as a line.
         weight: Number(e.data("weight") ?? 1),
         label: e.style("label") || e.style("source-label") || e.style("target-label") ? String(e.data("label") ?? "") : "",
+        labelDy: Number(e.data("labelDy") ?? -8),
         ...(typeof turn === "number" ? { turn } : {}),
       };
     });
@@ -139,6 +138,16 @@ function moveTo(cy: Core, at: Positions) {
   });
 }
 
+/** Measures the captions of these points again. Cytoscape keeps the size of a caption that got a
+ * line more (a branch hidden: "+… hidden by you") until long after it is drawn, and cuts the new
+ * line at the old size. */
+function measureAgain(cy: Core, points: cytoscape.NodeCollection) {
+  if (points.empty()) return;
+  const r = (cy as unknown as { renderer: () => { recalculateRenderedStyle?: (els: cytoscape.NodeCollection, cached: boolean) => void } }).renderer();
+  r.recalculateRenderedStyle?.(points, false);
+  (points as unknown as { dirtyBoundingBoxCache?: () => void }).dirtyBoundingBoxCache?.();
+}
+
 /** How far past the points and captions of a small graph a curved line may reach: less than the
  * room the view keeps around the graph (`PAD`) at the smallest readable size. */
 const CURVE_REACH = 14;
@@ -193,13 +202,19 @@ const legendBox = (h: number) => ({ x1: 0, y1: h - PAD.bottom, x2: 116, y2: h })
 let measuring: CanvasRenderingContext2D | null = null;
 
 /** The captions of the points that matter most, where they are clear of each other: what is
- * chosen, the start, the main route, then the ends and the other points, the largest first. */
+ * chosen, the start, the points a label names (warnings first), the main route, then the ends and
+ * the other points, the largest first. */
 function namedPoints(cy: Core): Named[] {
   measuring ??= document.createElement("canvas").getContext("2d");
   if (!measuring) return [];
   measuring.font = `${NAMED_PX}px "Atkinson Hyperlegible Next", system-ui, sans-serif`;
   const ctx = measuring;
-  const rank = (n: cytoscape.NodeSingular) => (n.selected() ? 0 : n.hasClass("seed") ? 1 : n.hasClass("path") ? 2 : n.hasClass("lead") ? 3 : 4);
+  const rank = (n: cytoscape.NodeSingular) => {
+    if (n.selected()) return 0;
+    if (n.hasClass("seed")) return 1;
+    const named = Number(n.data("named") ?? 0);
+    return named > 0 ? 4 - named : n.hasClass("path") ? 4 : n.hasClass("lead") ? 5 : 6;
+  };
   const w = cy.width();
   const h = cy.height();
   const visible: cytoscape.NodeSingular[] = [];
@@ -235,10 +250,12 @@ function namedPoints(cy: Core): Named[] {
     });
   };
   const usual = place(false);
-  if (usual.length === ranked.length) return usual;
-  // A name with no place: narrower captions, where they leave more names in the picture.
+  // A name without its amount counts half.
+  const shown = (v: Named[]) => v.reduce((k, n) => k + (n.less ? 1 : 2), 0);
+  if (shown(usual) === 2 * ranked.length) return usual;
+  // A name or an amount with no place: narrower captions, where they leave more in the picture.
   const narrow = place(true);
-  return narrow.length > usual.length ? narrow : usual;
+  return narrow.length > usual.length || (narrow.length === usual.length && shown(narrow) > shown(usual)) ? narrow : usual;
 }
 /** Their size on screen (the styles' `--text-xs`), the height of a line and the widest one. */
 const NAMED_PX = 13;
@@ -447,22 +464,22 @@ function routeAroundNodes(cy: Core) {
     bodies.add(grow(n.boundingBox({ includeLabels: true, includeOverlays: false }), 8), n.id());
     labels.set(n.id(), grow(n.boundingBox({ includeNodes: false, includeLabels: true, includeOverlays: false }), 4));
   });
-  const placed = new Grid<null>();
+  const placed = new Grid<Tilted>();
 
   /** Where the edge's amount would be drawn (rotated with the line, lifted above it). */
-  const labelBox = (e: EdgeSingular, ctrl: Position | null): Box | null => {
+  const labelBox = (e: EdgeSingular, ctrl: Position | null): Tilted | null => {
     const label = String(e.data("label") ?? "");
     if (!label || !e.style("label")) return null;
     const s = e.source().position();
     const t = e.target().position();
-    const mid = ctrl ? { x: (s.x + 2 * ctrl.x + t.x) / 4, y: (s.y + 2 * ctrl.y + t.y) / 4 } : { x: (s.x + t.x) / 2, y: (s.y + t.y) / 2 };
-    const a = e.hasClass("flat") ? 0 : Math.atan2(t.y - s.y, t.x - s.x);
-    const w = labelWidth(label);
-    const h = 18;
-    const hw = (w * Math.abs(Math.cos(a)) + h * Math.abs(Math.sin(a))) / 2;
-    const hh = (w * Math.abs(Math.sin(a)) + h * Math.abs(Math.cos(a))) / 2;
-    const cy_ = mid.y + Number(e.data("labelDy") ?? -8);
-    return { x1: mid.x - hw, x2: mid.x + hw, y1: cy_ - hh, y2: cy_ + hh };
+    const mid = ctrl ? { x: (s.x + 2 * ctrl.x + t.x) / 4, y: (s.y + 2 * ctrl.y + t.y) / 4 } : undefined;
+    return amountOn(label, Number(e.data("labelDy") ?? -8), s, t, mid);
+  };
+  /** The upright box round it, for the grid. */
+  const round = (l: Tilted): Box => {
+    const hw = l.hw * Math.abs(Math.cos(l.a)) + l.hh * Math.abs(Math.sin(l.a));
+    const hh = l.hw * Math.abs(Math.sin(l.a)) + l.hh * Math.abs(Math.cos(l.a));
+    return { x1: l.x - hw, x2: l.x + hw, y1: l.y - hh, y2: l.y + hh };
   };
 
   /** How badly a route collides: the amount over a node or another amount counts most, then
@@ -476,10 +493,11 @@ function routeAroundNodes(cy: Core) {
     let c = 0;
     if (lb) {
       // Beside another point's caption is no collision: the room kept around it is for lines.
-      c += 20 * bodies.within(grow(lb, -6)).filter((b) => !own.includes(b.item)).length;
-      c += 20 * placed.within(lb).length;
+      const near = round(lb);
+      c += 20 * bodies.within(near).filter((b) => !own.includes(b.item) && tiltedMeet(lb, untilted(grow(b.box, -6)))).length;
+      c += 20 * placed.within(near).filter((b) => tiltedMeet(lb, b.item)).length;
       // Nor on the labels of its own two nodes (a short line from a labelled start node).
-      c += 20 * ownLabels.filter((b) => overlaps(lb, b)).length;
+      c += 20 * ownLabels.filter((b) => tiltedMeet(lb, untilted(grow(b, -2)))).length;
     }
     for (let k = 3; k <= 57 && c < limit; k++) {
       const u = k / 60;
@@ -519,7 +537,7 @@ function routeAroundNodes(cy: Core) {
   edges.forEach((e) => {
     if (e.isLoop() || e.hasClass("fan-in") || e.hasClass("fan-out")) {
       const b = e.boundingBox({ includeNodes: false, includeEdges: false, includeLabels: true, includeOverlays: false });
-      if (b.w > 1 && b.h > 1) placed.add(b, null);
+      if (b.w > 1 && b.h > 1) placed.add(b, untilted(b));
     }
   });
   edges.forEach((e) => {
@@ -556,7 +574,7 @@ function routeAroundNodes(cy: Core) {
       if (ctrl) e.style({ "curve-style": "unbundled-bezier", "control-point-distances": bend, "control-point-weights": 0.5 });
     }
     const lb = labelBox(e, ctrl);
-    if (lb) placed.add(lb, null);
+    if (lb) placed.add(round(lb), lb);
   });
 }
 
@@ -881,7 +899,7 @@ function Canvas({
   onMenu?: (id: string, at: { x: number; y: number }, on?: PointAction) => void;
   /** What a point offers, for the bar on the one chosen or pointed at and the + on every one that
    * can be followed further (components/PointBar.tsx): its menu's own actions. */
-  point?: { actions: (id: string) => PointActions; onAct: (id: string, item: MenuItem) => void; followable: readonly string[]; forward: boolean; menuOpen: boolean };
+  point?: { actions: (id: string) => PointActions; onAct: (id: string, item: MenuItem) => void; followable: readonly string[]; busy: ReadonlyMap<string, string>; forward: boolean; menuOpen: boolean };
   /** The investigator's marks, by drawn point. */
   marks?: Readonly<Record<string, MarkColour>>;
   /** Points kept where the person put them, by drawn point (ADR-0073). Read once. */
@@ -1298,6 +1316,7 @@ function Canvas({
     const before = new Map(cy.nodes().map((n) => [n.id(), { ...n.position() }]));
     const want = new Map(display.elements.map((e) => [String(e.data.id), e]));
     let structure = false;
+    const reworded = new Set<string>();
     cy.batch(() => {
       cy.elements().forEach((el) => {
         if (!want.has(el.id())) {
@@ -1312,11 +1331,13 @@ function Canvas({
           structure = true;
         } else {
           const { id: _id, source: _s, target: _t, ...rest } = def.data;
+          if (el.isNode() && rest.label !== el.data("label")) reworded.add(id);
           el.data(rest);
           el.classes(def.classes ?? "");
         }
       }
     });
+    measureAgain(cy, cy.nodes().filter((n) => reworded.has(n.id())));
     const words = cy.scratch("_lean") as { lean: Lean; amounts: ReadonlySet<string> } | undefined;
     wordEdges(cy, words?.lean ?? 0, words?.amounts);
     const added = cy.nodes().filter((n) => !before.has(n.id()));
@@ -1613,7 +1634,7 @@ function Canvas({
       {point && cyNow && barId !== null && (
         <PointBar cy={cyNow} id={barId} out={out} actions={point.actions(barId)} onAct={point.onAct} onMenu={(id, at, on) => onMenu?.(id, at, on)} onPoint={(id) => pointAt(id, id !== null)} />
       )}
-      {point && cyNow && <FollowMarks cy={cyNow} ids={point.followable} out={out} actions={point.actions} onAct={point.onAct} onPoint={(id) => pointAt(id)} />}
+      {point && cyNow && <FollowMarks cy={cyNow} ids={point.followable} busy={point.busy} out={out} actions={point.actions} onAct={point.onAct} onPoint={(id) => pointAt(id)} />}
       <div className="sr-only" aria-live="polite">
         {said}
       </div>

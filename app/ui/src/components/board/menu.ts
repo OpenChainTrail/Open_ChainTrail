@@ -9,15 +9,16 @@ import { formatInt } from "../../lib/format";
 import { type Display, isGroupId, nodeForLead } from "../../lib/graph";
 import { annotationOf } from "../../lib/cases";
 import { addressHref, type MNode, type Trace } from "../../lib/model";
-import { type MenuItem, type PointAction, pointMenu } from "../../lib/pointMenu";
+import { type MenuItem, type PointAction, markMenu, pointMenu } from "../../lib/pointMenu";
 import { href } from "../../lib/route";
 import { MARK_WORDS, type Workspace, type WorkspaceChange, onwardOf, routesThrough } from "../../lib/workspace";
 import type { CaseCtx } from "../CaseNotes";
-import { type Next, nextTrace } from "../DetailsPanel";
+import { type Next, busyForm, nextTrace, tooBusyToFollow } from "../DetailsPanel";
 import type { Follows } from "../Follows";
 import type { GraphControls, Selection } from "../GraphCanvas";
 
-/** Where a point's menu was asked for: the point, the place in the window, and the view. */
+/** Where a point's menu was asked for: the point, the place in the window, and the view; `on`
+ * "mark": only its marks. */
 export type MenuAt = { id: string; at: { x: number; y: number }; in: "graph" | "space"; on?: PointAction };
 
 export function usePointMenu({
@@ -72,6 +73,8 @@ export function usePointMenu({
     const o = node ? own(m.id) : null;
     const lead = o?.node?.lead ? o.t.leads[o.node.lead.index] : undefined;
     const next = o?.node ? nextTrace(o.t, o.node, lead) : null;
+    const why = o?.node && !next ? tooBusyToFollow(o.t, lead) : null;
+    const form = why && o?.node ? busyForm(o.t, o.node, lead) : null;
     const g = group ? display.groups.get(m.id) : undefined;
     return {
       next,
@@ -95,13 +98,17 @@ export function usePointMenu({
             annotationOf(caseCtx?.file, trace.chain, node.address ? "address" : "transaction", (node.address ?? node.txid)!)?.note,
         ),
         next: next ? { label: next.label, href: href(next.route), ...(next.caution ? { title: next.caution } : {}) } : null,
+        busy: why ? { why, href: form ? href(form) : null } : null,
         addressHref: node?.address ? addressHref(trace, node.address) : null,
         follow: next && lead && isFollowRoute(next.route) ? { followed: fl.at(m.id), full: fl.full } : null,
       }),
     };
   }
   // Worked out once, when it opens: the menu says what was true then.
-  const open = (m: MenuAt) => setMenu({ ...m, ...menuFor(m) });
+  const open = (m: MenuAt) => {
+    const all = menuFor(m);
+    setMenu({ ...m, ...all, menu: m.on === "mark" ? markMenu(all.menu) : all.menu });
+  };
   const pick = (m: MenuAt & { next: Next | null; leadIndex: number | null }, item: MenuItem) => {
     const id = m.id;
     const node = bt.graph.nodes.find((n) => n.id === id);
@@ -186,22 +193,31 @@ export function usePointMenu({
         if (f !== null) revealFollowed(f);
         break;
       }
+      case "busy":
+        // Its details say why, with the form to raise the limit.
+        setSelection({ type: "node", id });
+        setPicked(true);
+        break;
       case "trace":
       case "address":
         // Links: the page opens.
         break;
     }
   };
-  /** The drawn points whose trace can be followed on this board, as their menus have it. */
-  const followable = fl.full
-    ? []
-    : bt.graph.nodes.flatMap((n) => {
-        if (!n.lead || display.nodeOf.get(n.id) !== n.id || fl.at(n.id) !== null) return [];
-        const o = own(n.id);
-        const lead = o?.node?.lead ? o.t.leads[o.node.lead.index] : undefined;
-        const next = o?.node && lead ? nextTrace(o.t, o.node, lead) : null;
-        return next && isFollowRoute(next.route) ? [n.id] : [];
-      });
+  /** The drawn points whose trace can be followed on this board, as their menus have it; and the
+   * ends of the same kind where it cannot, with the reason: too busy for the trace's limit. */
+  const followable: string[] = [];
+  const busy = new Map<string, string>();
+  for (const n of fl.full ? [] : bt.graph.nodes) {
+    if (!n.lead || display.nodeOf.get(n.id) !== n.id || fl.at(n.id) !== null) continue;
+    const o = own(n.id);
+    const lead = o?.node?.lead ? o.t.leads[o.node.lead.index] : undefined;
+    if (!o?.node || !lead) continue;
+    const next = nextTrace(o.t, o.node, lead);
+    if (next && isFollowRoute(next.route)) followable.push(n.id);
+    const why = next ? null : tooBusyToFollow(o.t, lead);
+    if (why) busy.set(n.id, why);
+  }
   return {
     menu,
     open,
@@ -214,5 +230,6 @@ export function usePointMenu({
       pick({ ...m, ...menuFor(m) }, item);
     },
     followable,
+    busy,
   };
 }
