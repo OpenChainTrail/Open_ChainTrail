@@ -28,6 +28,10 @@ def rows():
         return f.read()
 
 
+def _report(groups):
+    return {"agree": 1, "differ": [], "elsewhere": 0, "not_taken": 0, "deposits": 0}
+
+
 class Classify(unittest.TestCase):
     def test_only_a_wallet_of_a_listed_service_is_taken(self):
         self.assertEqual(et.classify("Kraken 55"), ("Kraken", "exchange", "Kraken", "wallet"))
@@ -191,6 +195,36 @@ class Pack(unittest.TestCase):
         self.assertIn("1 of 2", d["pack"]["description"])
         with open(os.path.join(self.out, "SOURCES.md"), encoding="utf-8") as f:
             self.assertIn("1 contracts, 1 that never sent anything", f.read())
+
+    def test_a_wallet_that_signed_on_ethereum_is_carried_to_the_rollups(self):
+        tags, _ = et.parse(rows())
+        known = et.other_packs(self.out)
+        groups, _ = et.select(tags, known)
+        other, _ = et.select_elsewhere(et.parse_elsewhere(rows()), ANSWERS, known)
+        answers = dict(ANSWERS, **{KRAKEN: [False, 7], MEXC: [True, 1]})
+        carried, report = et.select_rollups(groups, other, tags, answers, known)
+        by = {key[0]: chains for key, chains in carried.items()}
+        # Kraken 55 by Etherscan's own tag and ChangeNOW 16 by another chain's page: accounts that signed.
+        self.assertEqual(set(by), {"Kraken", "ChangeNOW"})
+        self.assertEqual(by["Kraken"], {c: [KRAKEN] for c in et.ROLLUPS})
+        self.assertEqual(report["taken"], 2)
+        # A contract (MEXC here), an address without an answer and a deposit address are not carried.
+        self.assertNotIn(MEXC, [a for chains in carried.values() for l in chains.values() for a in l])
+        # A rollup where another pack names the address is left to that pack, and the agreement counted.
+        with open(os.path.join(self.out, "ex-kraken.toml"), "w", encoding="utf-8") as f:
+            f.write(f'[pack]\nid = "ex-kraken"\n\n[[group]]\nentity = "Kraken"\nbase = ["{KRAKEN}"]\n')
+        carried, report = et.select_rollups(groups, other, tags, answers, et.other_packs(self.out))
+        kraken = [chains for key, chains in carried.items() if key[0] == "Kraken"][0]
+        self.assertEqual(sorted(kraken), ["arbitrum", "optimism"])
+        self.assertEqual((report["own_agree"], report["own_differ"]), (1, []))
+        et.write(groups, {**_report(groups), "wallets": 100}, "2026-09-25", self.out, "medium",
+                 (other, {"taken": 1, "contract": 1, "unused": 1, "elsewhere": 0, "unread": 0, "agree": 0,
+                          "differ": []}, 1, [], carried, report))
+        with open(os.path.join(self.out, "etherscan-tags.toml"), "rb") as f:
+            d = tomllib.load(f)
+        g = [g for g in d["group"] if g["entity"] == "Kraken" and "the same key as" in g["role"]][0]
+        self.assertEqual((g["arbitrum"], g.get("base")), ([KRAKEN], None))
+        self.assertIn("has signed transactions on Ethereum", g["caution"])
 
     def test_too_few_wallets_write_nothing(self):
         self.run_tool()

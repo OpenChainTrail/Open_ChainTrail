@@ -36,6 +36,8 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
   deposit addresses and BitMEX's 2022 reserve file (ADR-0062, ADR-0063).
 - Many more exchange wallets are named on Tron, Ethereum and the rollups, from the public tags of Tronscan and
   Etherscan (ADR-0101, ADR-0103).
+- About 2,800 wallets of exchanges and services are named on Arbitrum One, OP Mainnet and Base too, where the same key
+  holds the address (ADR-0103).
 - About 26,000 more Bitcoin addresses of 11 exchanges are named because they were spent together with a wallet the
   exchange publishes (ADR-0102).
 - Wallets named in exchanges' own theft notices, in Kraken's court filing and in HTX's and Bybit's earlier lists are
@@ -67,6 +69,8 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
 - The Story opens with a short answer, and the longer sentences open with a click (ADR-0055, ADR-0064).
 - Every place on screen and in reports gives an end the same name, the same share and the same words.
 - The graph opens at a size you can read, with an overview of the whole while part is out of view.
+- Point at or press a point on the graph and what you can do with it stands beside it. Every amount is printed on its
+  line at a size you can read (ADR-0073).
 - Right-click a point to light its route, hide what follows, mark it or trace on from it, with undo (ADR-0073).
 - "Follow from here" draws the next trace on the same graph (ADR-0074).
 - Snip keeps a picture of any view for the reports (ADR-0075).

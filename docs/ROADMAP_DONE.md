@@ -183,6 +183,10 @@ order. It is a record: an item is added when it is finished and not changed afte
       (Bithumb, Coinbase Prime, Kraken, Coinbase, Huobi, HitBTC, OKX and others) that are accounts which have
       signed on Ethereum, so held by the same key; 165 of 165 agree with exchanges' own lists; of the sampled
       Ethereum payments that reach a service, 6 of 12 named (5 before)
+- [x] More service names in that table (ProBit, Bybit, BingX, ShapeShift and about 90 more):
+      2,216 wallets taken for Ethereum, 201 of 201 agree with exchanges' own lists; and this pack's wallets that
+      are accounts which have signed on Ethereum named on Arbitrum One, OP Mainnet and Base too (2,828 wallets,
+      ADR-0103 addendum)
 - [x] Address sets in one data file installed with the program (ADR-0092): `chaintrail-address-sets.bin`, made at
       build time, an installer resource of every kind, its digests compiled in and checked at start, memory-mapped
       and searched in place with the same answers; `chaintrail` 271 MB to 31 MB plus the file, a workspace test

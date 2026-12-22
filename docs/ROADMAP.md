@@ -59,8 +59,8 @@ Finished items: [ROADMAP_DONE.md](ROADMAP_DONE.md#phase-2-labels).
 - [ ] Labels, next stages (ADR-0044 point 6; sources in `docs/LABEL_SOURCES.md`): official acts beyond OFAC and
       an OFAC refresh, the court-record reader, incident packs from open datasets; a label update channel
       (scheduled regeneration, signed set, fetched by the app); an entity register; time-aware endpoint decisions for ended listings
-- [ ] A tag on another chain's page taken for Ethereum (ADR-0103): the same step toward the rollups, and for every
-      pack's labels of accounts ("Not decided here")
+- [ ] An exchange's wallet on Ethereum named on the rollups where the same key holds it: the same step for every
+      other pack's labels of accounts (ADR-0103)
 - [ ] Rule 15 on ether: a sweep that leaves a fixed fee reserve fails the 1% test (36 of 37 tagged Binance deposit
       addresses missed); a change needs its own measurement and decision record (ADR-0101 point 7)
 - [ ] Still to find a route for: the full wbtc.network list, ProBit's wallets (no list of its own,

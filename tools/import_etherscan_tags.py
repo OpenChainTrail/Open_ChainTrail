@@ -116,6 +116,35 @@ SERVICES = {
     "anchorage digital": ("Anchorage Digital", W), "blockfi": ("BlockFi", W), "celsius": ("Celsius Network", W),
     "celsius network": ("Celsius Network", W), "cobo": ("Cobo", W), "copper": ("Copper", W),
     "nexo": ("Nexo", W), "paxos": ("Paxos", W), "revolut": ("Revolut", W),
+    # Added with the other chains' pages (ADR-0103, 2026-12-22): names that stand there and not on Ethereum's.
+    "aax": ("AAX", E), "btc markets": ("BTC Markets", E), "btc-e": ("BTC-e", E), "btcex": ("BTCEX", E),
+    "beaxy": ("Beaxy", E), "bibox": ("Bibox", E), "bidesk": ("Bidesk", E), "biki": ("BiKi", E),
+    "binance us": ("Binance US", E), "bingx": ("BingX", E), "bit-z": ("Bit-Z", E), "bitforex": ("BitForex", E),
+    "bitci": ("Bitci", E), "bitebtc": ("BiteBTC", E), "bitopro": ("BitoPro", E), "bitpanda": ("Bitpanda", E),
+    "bitrue": ("Bitrue", E), "bitso": ("Bitso", E), "bitzlato": ("Bitzlato", E),
+    "blockchain.com": ("Blockchain.com", E), "bybit": ("Bybit", E), "coss": ("COSS", E),
+    "cashierest": ("Cashierest", E), "coinflex": ("CoinFLEX", E), "coinfield": ("CoinField", E),
+    "cointiger": ("CoinTiger", E), "coins.ph": ("Coins.ph", E), "cryptopia": ("Cryptopia", E),
+    "delta exchange": ("Delta Exchange", E), "dex-trade": ("Dex-Trade", E), "etoro": ("eToro", E),
+    "exmo": ("Exmo", E), "fcoin": ("FCoin", E), "gdac": ("GDAC", E), "gopax": ("GOPAX", E),
+    "hashkey exchange": ("HashKey Exchange", E), "idax": ("IDAX", E), "jpex": ("JPEX", E), "kickex": ("KickEX", E),
+    "kuna": ("Kuna", E), "lbank": ("LBank", E), "lmax digital": ("LMAX Digital", E),
+    "lemon cash": ("Lemon Cash", E), "liqui": ("Liqui", E), "litebit": ("LiteBit", E),
+    "max exchange": ("MAX Exchange", E), "maicoin": ("MaiCoin", E), "mercado bitcoin": ("Mercado Bitcoin", E),
+    "mercatox": ("Mercatox", E), "nbx": ("NBX", E), "netcoins": ("Netcoins", E), "newton": ("Newton", E),
+    "nobitex": ("Nobitex", E), "opnx": ("OPNX", E), "oceanex": ("OceanEx", E), "paxful": ("Paxful", E),
+    "probit": ("ProBit", E), "ripio": ("Ripio", E), "robinhood": ("Robinhood", E),
+    "southxchange": ("SouthXchange", E), "stex": ("Stex", E), "swissborg": ("SwissBorg", E),
+    "thodex": ("Thodex", E), "tokenize xchange": ("Tokenize Xchange", E), "tokocrypto": ("Tokocrypto", E),
+    "trade.io": ("Trade.io", E), "tradeogre": ("TradeOgre", E), "voyager": ("Voyager", E), "wex": ("WEX", E),
+    "wazirx": ("WazirX", E), "wealthsimple": ("Wealthsimple", E), "whitebit": ("WhiteBIT", E),
+    "woo x": ("Woo X", E), "xt.com": ("XT.com", E), "xeggex": ("XeggeX", E), "yobit": ("Yobit", E),
+    "zipmex": ("Zipmex", E), "zonda": ("Zonda", E), "kuna.io": ("Kuna", E), "liqui.io": ("Liqui", E),
+    "shapeshift": ("ShapeShift", S), "simpleswap": ("SimpleSwap", S), "fixedfloat": ("FixedFloat", S),
+    "sideshift": ("Sideshift", S), "coinpayments.net": ("CoinPayments.net", P), "moonpay": ("MoonPay", P),
+    "cryptomus": ("Cryptomus", P), "bitgo": ("BitGo", W), "matrixport": ("Matrixport", W),
+    "zero hash": ("Zero Hash", W), "prime trust": ("Prime Trust", W), "wirex": ("Wirex", W),
+    "freewallet": ("Freewallet", W), "cryptonator": ("Cryptonator", W), "youhodler": ("YouHodler", W),
 }
 # What comes after the name's colon in a tag that names a wallet (its number already taken off).
 WALLET_ROLE = re.compile(
@@ -139,6 +168,14 @@ ELSEWHERE_CAUTION = (
     "the explorer's word: it does not say how it knows, and the service has not confirmed the tag to this "
     "project. A tag can be out of date."
 )
+ROLLUP_CAUTION = (
+    "Etherscan or one of its sister explorers showed this name tag on the address's page for another chain "
+    "(Ethereum, or the chain this pack's row for Ethereum names) by {date}; the explorer's page for this chain "
+    "carried no tag in the copy. The address is an ordinary account that has signed transactions on Ethereum, "
+    "so one key holds it on this chain too. Whose key it is, is the explorer's word: it does not say how it "
+    "knows, and the service has not confirmed the tag to this project. A tag can be out of date."
+)
+ROLLUPS = ("arbitrum", "optimism", "base")
 DEPOSIT_CAUTION = (
     "Etherscan, a block explorer, tags this address as a customer's deposit address at the exchange, by "
     "{date}; it does not say how it knows. The address is one customer's: a payment into it went to that "
@@ -321,6 +358,46 @@ def select_elsewhere(elsewhere, accounts, known):
     return groups, report
 
 
+def select_rollups(groups, other_groups, tags, accounts, known):
+    """The wallets of Ethereum carried to Arbitrum One, OP Mainnet and Base (ADR-0103 addendum).
+
+    Every wallet the pack takes on Ethereum, by Etherscan's own tag or by another chain's page,
+    that a node says is an account that has signed there (no code, a nonce of one or more), on
+    each rollup where the copy holds no tag for the address and no other pack names it. Returns
+    (groups, report): groups with kind "rollup"; report with `taken` (addresses), `agree` and
+    `differ` (wallets the copy tags on Ethereum and on a rollup, by whether both name one service)
+    and `own_agree`, `own_differ` (carried names on addresses an exchange lists itself on that
+    rollup in a pack that does not also list them on Ethereum)."""
+    out, taken, agree, differ, own_agree, own_differ = {}, set(), 0, [], 0, []
+    for key, by_chain in list(groups.items()) + list(other_groups.items()):
+        entity, category, role, kind = key[:4]
+        if kind not in ("wallet", "elsewhere"):
+            continue
+        for address in by_chain.get("ethereum", []):
+            answer = accounts.get(address)
+            if answer is None or answer[0] or answer[1] < 1:
+                continue
+            for chain in ROLLUPS:
+                own = [SAME.get(e, e) for p, e in known.get((chain, address), []) if OWN_LISTS.match(p)]
+                if own and all(e.split(":")[0].split(" (")[0] == entity.split(" (")[0] or e == entity for e in own):
+                    own_agree += 1
+                elif own:
+                    own_differ.append((chain, address, entity, own))
+                if (chain, address) in tags or (chain, address) in known:
+                    continue
+                out.setdefault((entity, category, role, "rollup"), {}).setdefault(chain, []).append(address)
+                taken.add(address)
+    for (chain, address), tag in sorted(tags.items()):
+        here, there = classify(tags.get(("ethereum", address), "")), classify(tag)
+        if chain in ROLLUPS and here and there and here[3] == there[3] == "wallet":
+            if here[0] == there[0]:
+                agree += 1
+            else:
+                differ.append((chain, address, tags[("ethereum", address)], tag))
+    return out, {"taken": len(taken), "agree": agree, "differ": differ,
+                 "own_agree": own_agree, "own_differ": own_differ}
+
+
 def other_packs(out_dir):
     """{(chain, address): [(pack id, entity)]} of every other pack's lists in the folder."""
     known = {}
@@ -373,13 +450,22 @@ def write(groups, report, as_of, out_dir, deposit_confidence="medium", other=Non
     caution = CAUTION.format(date=as_of)
     elsewhere_words, elsewhere_source = "", []
     if other:
-        _, r, same, differing = other
+        _, r, same, differing = other[:4]
+        rollups = other[5] if len(other) > 5 else None
         elsewhere_words = (
             f" On Ethereum, {r['taken']} more wallets carry the tag a sister explorer shows on the address's page "
             "for another chain: ordinary accounts that have signed on Ethereum, so held by the same key. Where "
             f"both pages tag a wallet they name the same service in {same} of {same + len(differing)} cases, and "
             f"where an exchange lists such an address itself, the same exchange in {r['agree']} of "
             f"{r['agree'] + len(r['differ'])}.")
+        if rollups:
+            elsewhere_words += (
+                f" {rollups['taken']} of the wallets taken on Ethereum are accounts that have signed there and are "
+                "named on Arbitrum One, OP Mainnet and Base as well, as the same key's; wallets the copy tags on "
+                f"Ethereum and on a rollup carry the same service in {rollups['agree']} of "
+                f"{rollups['agree'] + len(rollups['differ'])} cases, and where an exchange lists such an address "
+                f"itself on a rollup, the same exchange in {rollups['own_agree']} of "
+                f"{rollups['own_agree'] + len(rollups['own_differ'])}.")
         elsewhere_source = [
             "",
             f"Tags on another chain's page (ADR-0103): {r['taken']} wallets on Ethereum, each an account with no code",
@@ -388,7 +474,12 @@ def write(groups, report, as_of, out_dir, deposit_confidence="medium", other=Non
             f"Ethereum, {r['elsewhere']} another pack names, {r['unread']} without a saved answer. Both pages name the",
             f"same service in {same} of {same + len(differing)} wallets tagged on both; an exchange's own list names the",
             f"same exchange in {r['agree']} of {r['agree'] + len(r['differ'])}.",
-        ]
+        ] + ([
+            f"Carried to the rollups (ADR-0103 addendum): {rollups['taken']} wallets taken on Ethereum that are accounts",
+            "which have signed there, on each of Arbitrum One, OP Mainnet and Base where the copy holds no tag for the",
+            f"address and no other pack names it. Tagged on Ethereum and on a rollup: the same service in {rollups['agree']}",
+            f"of {rollups['agree'] + len(rollups['differ'])}.",
+        ] if rollups else [])
     lines = [
         f"# Generated by {TOOL} from an open copy of Etherscan's name tags; do not edit.",
         "[pack]",
@@ -414,6 +505,7 @@ def write(groups, report, as_of, out_dir, deposit_confidence="medium", other=Non
     ]
     every = dict(groups)
     every.update(other[0] if other else {})
+    every.update(other[4] if other and len(other) > 4 else {})
     for key, by_chain in sorted(every.items(), key=lambda kv: (kv[0][0].lower(), kv[0][3], kv[0][2].lower())):
         entity, category, role, kind = key[:4]
         lines += ["", "[[group]]", f"entity = {q(entity)}"]
@@ -428,6 +520,9 @@ def write(groups, report, as_of, out_dir, deposit_confidence="medium", other=Non
             chains = " and ".join(key[4])
             lines += [f"role = {q('tagged ' + chr(34) + role + chr(34) + ' on its page for ' + chains + ' by Etherscan' + chr(39) + 's sister explorer' + ('s' if len(key[4]) > 1 else '') + '; the same key holds it on Ethereum')}",
                       f"caution = {q(ELSEWHERE_CAUTION.format(chains=chains, date=as_of))}"]
+        elif kind == "rollup":
+            lines += [f"role = {q('the same key as the account tagged ' + chr(34) + role + chr(34) + ' on its page for another chain by Etherscan or a sister explorer')}",
+                      f"caution = {q(ROLLUP_CAUTION.format(date=as_of))}"]
         else:
             lines.append(f"role = {q('tagged ' + chr(34) + role + chr(34) + ' by Etherscan')}")
         for chain, _ in CHAINS.values():
@@ -489,15 +584,23 @@ def main():
     if report["wallets"] < 100:
         sys.exit(f"only {report['wallets']} wallets taken (format changed?): nothing written")
     elsewhere, accounts = parse_elsewhere(text), read_accounts()
+    wallets = [a for key, by in groups.items() if key[3] == "wallet" for a in by.get("ethereum", [])]
     if check:
-        check_chain(elsewhere, accounts, url)
+        check_chain(list(elsewhere) + wallets, accounts, url)
     other_groups, other_report = select_elsewhere(elsewhere, accounts, known)
+    rollup_groups, rollup_report = select_rollups(groups, other_groups, tags, accounts, known)
     same, differing = same_on_both(text)
     if same < 20 * len(differing):
         sys.exit(f"wallets tagged on both pages name the same service in only {same} of "
                  f"{same + len(differing)}: nothing written")
     write(groups, report, as_of or copy_date(clone), out_dir, deposits,
-          (other_groups, other_report, same, differing))
+          (other_groups, other_report, same, differing, rollup_groups, rollup_report))
+    print(f"rollups: {rollup_report['taken']} wallets of Ethereum carried to Arbitrum One, OP Mainnet and Base; tagged on "
+          f"Ethereum and on a rollup: the same service in {rollup_report['agree']} of "
+          f"{rollup_report['agree'] + len(rollup_report['differ'])}; an exchange's own list for the rollup: the same "
+          f"exchange in {rollup_report['own_agree']} of {rollup_report['own_agree'] + len(rollup_report['own_differ'])}")
+    for chain, address, here, there in rollup_report["differ"]:
+        print(f"  differs: {address}: {here!r} on Ethereum, {there!r} on {chain}")
     print(f"other chains' pages: {other_report['taken']} wallets taken for Ethereum; both pages agree in {same} of "
           f"{same + len(differing)}, exchanges' own lists in {other_report['agree']} of "
           f"{other_report['agree'] + len(other_report['differ'])}; not taken: {other_report['contract']} contracts, "
