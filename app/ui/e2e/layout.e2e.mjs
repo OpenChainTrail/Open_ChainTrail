@@ -201,6 +201,8 @@ try {
   // Hidden and shown.
   // Not chosen yet: below 1100 px the panel starts folded, so the graph has the room (ADR-0082).
   await page.setViewportSize({ width: 1024, height: 768 });
+  // The page lays itself out again a moment after the window changes.
+  await page.waitForFunction(() => !document.querySelector("aside.side")?.checkVisibility?.(), null, { timeout: 2000 }).catch(() => {});
   check(!(await page.locator("aside.side").isVisible()) && (await width(".canvas-wrap")) > 960, "in a 1024 px window the panel starts folded to its bar");
   // 200% zoom on a laptop: the picture keeps most of the window, the bars above it scrolled away.
   await page.setViewportSize({ width: 720, height: 450 });

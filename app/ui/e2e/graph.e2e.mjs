@@ -660,6 +660,30 @@ try {
     );
     await page.close();
   }
+  // Letters are not equally wide everywhere (another browser, another system's text drawing): a
+  // small graph still opens whole with its captions where they are a few percent wider.
+  for (const wider of [1.03, 1.05]) {
+    const name = `Ethereum forward, Poison rule, letters ${Math.round((wider - 1) * 100)}% wider`;
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.addInitScript((f) => {
+      localStorage.setItem("chaintrail-level", "advanced");
+      localStorage.setItem("chaintrail-board-view", "graph");
+      const measure = CanvasRenderingContext2D.prototype.measureText;
+      CanvasRenderingContext2D.prototype.measureText = function (t) {
+        const m = measure.call(this, t);
+        return new Proxy(m, { get: (o, k) => (k === "width" ? o.width * f : typeof o[k] === "function" ? o[k].bind(o) : o[k]) });
+      };
+    }, wider);
+    const query = CASES.find(([n]) => n === "Ethereum forward, Poison rule (upper bound)")[1];
+    await page.goto(`${BASE}/?mock=1&debug=1#/trace?${query}&run=1`);
+    await page.waitForSelector(".summary-amount", { timeout: 30000 });
+    await page.waitForTimeout(900);
+    const opened = await page.evaluate(captionSizes);
+    const ok = opened.zoom >= MIN_ZOOM && opened.drawn > 0;
+    if (!ok) failures.push(`${name}: opens at zoom ${opened.zoom.toFixed(2)} with ${opened.drawn} captions drawn`);
+    console.log(`${ok ? "ok  " : "FAIL"} ${name}: zoom ${opened.zoom.toFixed(2)}, ${opened.drawn} captions`);
+    await page.close();
+  }
   await browser.close();
 } finally {
   server.kill();

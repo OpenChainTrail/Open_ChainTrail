@@ -11,7 +11,7 @@ import { onThemeChange } from "../lib/theme";
 import { CAMERA_MAX_ZOOM, CAMERA_MIN_ZOOM, type Camera, cameraOf, panFor } from "../lib/camera";
 import cytoscape, { type Core, type EdgeSingular, type Position } from "cytoscape";
 import { CAPTION_UNITS, type Display, type Palette, captionsShown, graphStyle, isGroupId, labelWidth } from "../lib/graph";
-import { MIN_READABLE_ZOOM, PAD, type PlacedCaption, type Positions, SMALL_GRAPH_NODES, USUAL, layoutToFit, placeCaptions } from "../lib/graphFit";
+import { MIN_READABLE_ZOOM, PAD, REFERENCE_CANVAS, type PlacedCaption, type Positions, SMALL_GRAPH_NODES, USUAL, layoutToFit, placeCaptions } from "../lib/graphFit";
 import { graphKey } from "../lib/shortcuts";
 import type { NodeStyleKey } from "../lib/meaning";
 import { NODE_STYLES } from "../lib/meaning";
@@ -429,6 +429,13 @@ function routeAroundNodes(cy: Core) {
     return c;
   };
 
+  // What a curve may reach: the points and their captions, and around them the room that is left
+  // on the canvas a small graph is laid out for (lib/graphFit.ts), so that the whole drawing still
+  // opens at a readable size. A larger graph is not held to it: it does not open whole anyway.
+  const nb = cy.nodes().boundingBox({ includeLabels: true, includeOverlays: false });
+  const roomX = Math.max(0, (REFERENCE_CANVAS.width - PAD.left - PAD.right) / MIN_READABLE_ZOOM - nb.w) / 2;
+  const roomY = Math.max(0, (REFERENCE_CANVAS.height - PAD.top - PAD.bottom) / MIN_READABLE_ZOOM - nb.h) / 2;
+  const frame = isSmall(cy) ? { x1: nb.x1 - roomX, x2: nb.x2 + roomX, y1: nb.y1 - roomY, y2: nb.y2 + roomY } : { x1: -Infinity, x2: Infinity, y1: -Infinity, y2: Infinity };
   const edges = cy.edges().sort((a, b) => Number(b.data("amount") ?? 0) - Number(a.data("amount") ?? 0));
   edges.forEach((e) => {
     e.removeStyle("curve-style control-point-distances control-point-weights");
@@ -461,6 +468,13 @@ function routeAroundNodes(cy: Core) {
       let bend = 0;
       for (const c of [50, -50, 90, -90, 140, -140, 200, -200, 270, -270]) {
         const p = { x: mid.x + nx * c, y: mid.y + ny * c };
+        // A curve never makes the drawing larger than its points and captions: a line bowed out
+        // past them made a small graph too large to be read whole (its furthest point is half
+        // way to the control point).
+        const far = { x: mid.x + (nx * c) / 2, y: mid.y + (ny * c) / 2 };
+        // With the room the line's width and its arrow take.
+        const half = e.numericStyle("width") / 2 + 18;
+        if (far.x - half < frame.x1 || far.x + half > frame.x2 || far.y - half < frame.y1 || far.y + half > frame.y2) continue;
         const k = cost(e, p, best);
         if (k < best) {
           best = k;

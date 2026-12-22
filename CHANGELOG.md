@@ -75,6 +75,8 @@ GitHub also say what the accuracy gate checked on that commit.
   service has its own colour in lists and report bars.
 - A running trace stops saying how long most traces take once it has taken longer.
 - A report's answer bars stay on one page.
+- A line drawn as a curve stays within the room the graph has, so a small graph opens whole with its names on a
+  system that draws letters a little wider.
 - The results panel speaks as the Story does: places, steps and shares. The trade's words (leads, hops, endpoint,
   allocation) stay at the Advanced level, and both count the same places.
 - Where the address you paid is a busy wallet, the answer opens with one short instruction and that address, ready

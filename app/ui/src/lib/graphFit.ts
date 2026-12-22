@@ -74,6 +74,10 @@ const TIGHTEN_MAX_NODES = 40;
 /** The least room between the captions of two columns, and beside an amount on its line. */
 const COLUMN_GAP = 26;
 const AMOUNT_ROOM = 18;
+/** The same two, as close as they go: tried last, where text is drawn a little wider than usual
+ * (another browser, another font size) and the usual room no longer shows a small graph whole. */
+const TIGHT = { gap: 12, room: 8 };
+const ROOMY = { gap: COLUMN_GAP, room: AMOUNT_ROOM };
 /** A line between two points no further apart up or down than this runs level. */
 const LEVEL = 16;
 
@@ -94,15 +98,15 @@ export function extentOf(nodes: readonly FitNode[], at: Positions): { w: number;
 }
 
 /** How long a line has to be from point to point for its amount, or its comb, to have its place. */
-export function lineNeeds(e: FitEdge, source: FitNode, target: FitNode, slopes = false): number {
+export function lineNeeds(e: FitEdge, source: FitNode, target: FitNode, slopes = false, room = AMOUNT_ROOM): number {
   const [s, t] = [source.size / 2, target.size / 2];
   if (e.turn !== undefined) {
     // The comb's trunk clears the shared point; the amount, on the stub, clears its caption too.
     const [end, shared] = e.turn < 0 ? [t, source] : [s, target];
-    return Math.max(Math.abs(e.turn) + shared.size / 2 + AMOUNT_ROOM, end + labelWidth(e.label) + shared.w / 2 + 2 * AMOUNT_ROOM);
+    return Math.max(Math.abs(e.turn) + shared.size / 2 + room, end + labelWidth(e.label) + shared.w / 2 + 2 * room);
   }
   // Level, its amount is above both captions; at a slope it has to sit between them.
-  return (slopes ? (source.w + target.w) / 2 : s + t) + labelWidth(e.label) + AMOUNT_ROOM;
+  return (slopes ? (source.w + target.w) / 2 : s + t) + labelWidth(e.label) + room;
 }
 
 /** The points by column (dagre gives a column one x), from left to right. */
@@ -146,17 +150,17 @@ function place(nodes: readonly FitNode[], edges: readonly FitEdge[], nodeSep: nu
 }
 
 /** The columns brought closer until the graph is no wider than `width`, or as close as they go. */
-function closeColumns(nodes: readonly FitNode[], edges: readonly FitEdge[], at: Positions, width: number, slopes: boolean): Positions {
+function closeColumns(nodes: readonly FitNode[], edges: readonly FitEdge[], at: Positions, width: number, slopes: boolean, by = ROOMY): Positions {
   const columns = columnsOf(nodes, at);
   const x = columns.map((c) => at.get(c[0]!.id)!.x);
   const halves = columns.map((c) => Math.max(...c.map((n) => n.w)) / 2);
   const of = new Map(columns.flatMap((c, i) => c.map((n) => [n.id, { n, i }] as const)));
-  const least = columns.map((_, i) => (i === 0 ? 0 : halves[i - 1]! + halves[i]! + COLUMN_GAP));
+  const least = columns.map((_, i) => (i === 0 ? 0 : halves[i - 1]! + halves[i]! + by.gap));
   for (const e of edges) {
     const [s, t] = [of.get(e.source)!, of.get(e.target)!];
     const k = Math.max(s.i, t.i);
     // Between two columns side by side; a longer line has room to spare.
-    if (Math.abs(s.i - t.i) === 1) least[k] = Math.max(least[k]!, lineNeeds(e, s.n, t.n, slopes && Math.abs(at.get(e.source)!.y - at.get(e.target)!.y) > LEVEL));
+    if (Math.abs(s.i - t.i) === 1) least[k] = Math.max(least[k]!, lineNeeds(e, s.n, t.n, slopes && Math.abs(at.get(e.source)!.y - at.get(e.target)!.y) > LEVEL, by.room));
   }
   // A line too short for its amount at the usual spacing gets the room it needs.
   const usual = x.map((v, i) => (i === 0 ? 0 : Math.max(v - x[i - 1]!, least[i]!)));
@@ -182,15 +186,16 @@ export function layoutToFit(nodes: readonly FitNode[], edges: readonly FitEdge[]
   if (nodes.length > TIGHTEN_MAX_NODES || fits(usual)) return usual;
   let best = usual;
   // The amounts of sloping lines between the captions; where that is too wide, over them.
-  for (const slopes of [true, false])
-    for (const nodeSep of ROWS) {
-      const rows = nodeSep === USUAL.nodeSep ? usual : place(nodes, edges, nodeSep);
-      // Columns no closer than the rows' height makes worth it: the zoom is the smaller of the two.
-      const zoom = Math.min(MIN_READABLE_ZOOM, fitZoom({ w: 1, h: extentOf(nodes, rows).h }, canvas));
-      const at = closeColumns(nodes, edges, rows, (canvas.width - PAD.left - PAD.right) / zoom, slopes);
-      if (fits(at)) return at;
-      if (fitZoom(extentOf(nodes, at), canvas) > fitZoom(extentOf(nodes, best), canvas) + 0.02) best = at;
-    }
+  for (const by of [ROOMY, TIGHT])
+    for (const slopes of [true, false])
+      for (const nodeSep of ROWS) {
+        const rows = nodeSep === USUAL.nodeSep ? usual : place(nodes, edges, nodeSep);
+        // Columns no closer than the rows' height makes worth it: the zoom is the smaller of the two.
+        const zoom = Math.min(MIN_READABLE_ZOOM, fitZoom({ w: 1, h: extentOf(nodes, rows).h }, canvas));
+        const at = closeColumns(nodes, edges, rows, (canvas.width - PAD.left - PAD.right) / zoom, slopes, by);
+        if (fits(at)) return at;
+        if (fitZoom(extentOf(nodes, at), canvas) > fitZoom(extentOf(nodes, best), canvas) + 0.02) best = at;
+      }
   return nodes.length <= SMALL_GRAPH_NODES ? best : usual;
 }
 
