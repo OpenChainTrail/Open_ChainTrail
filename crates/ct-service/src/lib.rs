@@ -15,6 +15,7 @@ pub mod labels;
 pub mod logfile;
 mod lookalike;
 mod payout_chain;
+mod pays_into;
 mod privacy;
 pub mod progress;
 pub mod recent;
@@ -1063,6 +1064,9 @@ impl AppService {
             Some(seed) => lookalike::at_seed(&recorder, seed, req.as_of_height).await,
             None => None,
         };
+        // Whether a busy end no label names paid its own first payments into one exchange's
+        // listed wallets (ADR-0100): one page each, read beside the trace's record.
+        let pays_into = pays_into::at_busy_ends(provider, &labels, &report, req.as_of_height).await;
         let generated_at = now_secs();
         let tip_height = tip.tip_height().await.ok();
         let mut recording = recorder.into_recording();
@@ -1101,6 +1105,7 @@ impl AppService {
             lookalike,
             busy_start,
             label_notes,
+            pays_into,
         })
     }
 

@@ -489,6 +489,18 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     words: ["deposit address"],
   },
   {
+    id: "pays-into",
+    term: "Possibly an address at an exchange",
+    group: "account",
+    short: "A busy wallet no label names whose own first payments went to wallets one exchange lists as its own.",
+    long: [
+      "A deposit address that exchange gave a customer does this, and so does a person forwarding everything to their account there. So it is only ever a possibility, said beside the end and never as its name: ask that exchange first.",
+    ],
+    rules: ["service.pays_into"],
+    see: ["deposit-address", "busy", "inference", "unidentified-service"],
+    words: ["possibly an address at"],
+  },
+  {
     id: "contract",
     term: "Contract",
     group: "account",

@@ -835,6 +835,42 @@ pub struct AccountTraceView {
     /// As [`TraceView::label_notes`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label_notes: Option<LabelNotesView>,
+    /// Busy ends no label names whose own first payments went to wallets one exchange lists
+    /// as its own (ADR-0100): said beside the trace, they change no lead. Empty: none found
+    /// among the ends looked at, or not looked for (another chain, a backward trace).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pays_into: Vec<PaysIntoView>,
+}
+
+/// A busy wallet a forward trace ended at whose first payments out went to wallets one
+/// exchange lists as its own (TRACING.md §4.7, ADR-0100). The payments and counts are facts
+/// read from one page of its history and the label data; `claim` is the reading "possibly an
+/// address at that exchange", an inference that is never above Low.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PaysIntoView {
+    /// The busy wallet.
+    pub address: String,
+    /// The exchange whose listed wallets it paid.
+    pub entity: String,
+    pub asset: AssetView,
+    /// Payments out on the page, and how many went to the exchange's listed wallets.
+    pub payments: u32,
+    pub payments_to: u32,
+    /// Distinct listed wallets paid.
+    pub wallets: u32,
+    /// Paid out in all, and to the exchange's listed wallets.
+    #[serde(with = "ct_trace::account::report::units")]
+    pub amount: u128,
+    #[serde(with = "ct_trace::account::report::units")]
+    pub amount_to: u128,
+    /// Time of the first and the last payment out counted (Unix seconds).
+    pub first_time: Option<u64>,
+    pub last_time: Option<u64>,
+    /// The wallet's history goes on after the page read.
+    pub more: bool,
+    /// The trace's leads at this wallet (indexes into the report's leads).
+    pub leads: Vec<u32>,
+    pub claim: ct_core::Claim,
 }
 
 /// The start address of a forward account trace, when its activity counts meet the trace's

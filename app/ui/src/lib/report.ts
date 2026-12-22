@@ -14,6 +14,7 @@
 
 import { busyStartNote, busyStartReportLines } from "./busyStart";
 import { payoutChainNotes } from "./payoutChain";
+import { paysIntoNotes } from "./paysInto";
 import { type FreezeReading, freezeRouteBlocks } from "./freezeRoute";
 import { lookalikeReportLines } from "./lookalike";
 import { FACT_CHECKS, NOT_A_PROMISE, factCheckLine, itemsForRules, rateText } from "./accuracy";
@@ -476,6 +477,26 @@ export function payoutChainBlocks(t: Trace): Block[] {
   });
 }
 
+/** ADR-0100: a busy end no label names is possibly an address at a named exchange. The payments
+ * counted are read from the ledger; where the address is held is not, and both readings are
+ * printed. After the answer, whose end it speaks of. */
+export function paysIntoBlocks(t: Trace): Block[] {
+  return paysIntoNotes(t).flatMap((n): Block[] => {
+    const c = n.found.claim;
+    return [
+      { kind: "heading", level: 2, text: `Possibly at ${n.found.entity}: a busy wallet the trace ended at` },
+      { kind: "text", text: n.short, style: "warn" },
+      ...n.means.map((text): Block => ({ kind: "text", text })),
+      { kind: "fields", rows: [{ label: "Busy wallet", value: n.found.address, mono: true }] },
+      {
+        kind: "text",
+        text: c.kind === "inference" ? `Inferred from the wallet's own payments (confidence ${c.confidence}); no label names this address and this is not a finding about who owns it.` : "",
+        style: "small",
+      },
+    ];
+  });
+}
+
 /** One trace: what was traced, what it was made with, the accounting, every lead and its
  * path, and the investigator's notes. */
 export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
@@ -495,6 +516,7 @@ export function traceBlocks(view: AnyTrace, ctx: TraceContext = {}): Block[] {
   out.push(...busyStartBlocks(t));
   if (!ctx.answered) out.push(...answerBlocks(t, { level: 2, text: "The answer" }, true, ctx.own === true, ctx.past ?? null));
   out.push(...payoutChainBlocks(t));
+  if (!ctx.past) out.push(...paysIntoBlocks(t));
   out.push(...listingBlocks(t));
   out.push(...freezeRouteBlocks(t, ctx.freeze));
   // The investigator's pictures, by what they show (ADR-0075): a main route's after it, the 3D
