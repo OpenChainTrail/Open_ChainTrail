@@ -1,18 +1,25 @@
-//! Where a forward Tron trace ended at a busy wallet no label names, and that wallet's own
-//! first payments went to wallets one exchange lists as its own (ADR-0100, TRACING.md §4.7).
+//! Where a forward Tron or Bitcoin trace ended at a busy wallet no label names, and that
+//! wallet's own payments went to wallets one exchange lists as its own (ADR-0100 and its
+//! addendum for Bitcoin, TRACING.md §4.7).
 //!
 //! The rule is `ct_heuristics::pays_into`. One page is read for it, the first page of the
 //! wallet's history of the asset that reached it, through the trace's reader (and its cache):
 //! it is not among the facts the result rests on, so it is not kept in the trace's record and
 //! "Verify facts" does not check it. The note is said beside the trace: no lead, no amount
 //! and no end changes, and the end keeps its name, "Likely service (busy wallet)".
+//!
+//! On Bitcoin the page is the newest one of the address's history (what the source gives
+//! first), a payment is an output of a transaction that spends from the address to an address
+//! that transaction does not spend from, and only wallets an exchange publishes itself count
+//! ([`published`]): the third-party wallet sets hold customers' deposit addresses too.
 
-use ct_core::{Address, Chain, Claim, Transfer};
+use ct_core::{Address, Chain, Claim, Transfer, UtxoTx};
 use ct_heuristics::pays_into::{
     PAYS_INTO_CONFIDENCE, PAYS_INTO_HEURISTIC, PaymentOut, WalletLabel, listed_wallet_of, pays_into,
 };
-use ct_labels::LabelIndex;
-use ct_providers::AccountProvider;
+use ct_labels::{Basis, LabelIndex};
+use ct_providers::{AccountProvider, BitcoinProvider};
+use ct_trace::TraceReport;
 use ct_trace::account::AccountTraceReport;
 use ct_trace::rules::{PAYS_INTO_MAX_READS, PAYS_INTO_MIN_SHARE_PERCENT};
 
@@ -35,6 +42,22 @@ fn listed(labels: &LabelIndex, address: &Address) -> Option<String> {
     let all = labels.all(address);
     let seen: Vec<WalletLabel<'_>> = all
         .iter()
+        .map(|l| WalletLabel {
+            entity: &l.entity,
+            category: l.category,
+            confidence: l.confidence,
+            role: l.role.as_deref(),
+        })
+        .collect();
+    listed_wallet_of(&seen).map(str::to_string)
+}
+
+/// As [`listed`], by the labels of packs the exchange publishes itself only.
+fn published(labels: &LabelIndex, address: &Address) -> Option<String> {
+    let all = labels.all(address);
+    let seen: Vec<WalletLabel<'_>> = all
+        .iter()
+        .filter(|l| l.basis == Some(Basis::EntityPublished))
         .map(|l| WalletLabel {
             entity: &l.entity,
             category: l.category,
@@ -134,6 +157,7 @@ pub(crate) fn on_page(
         amount_to: found.amount_to,
         first_time: times().min(),
         last_time: times().max(),
+        newest: false,
         more,
         leads,
         claim: Claim::Inference {
@@ -180,6 +204,151 @@ pub(crate) async fn at_busy_ends(
             as_of,
             leads,
         ));
+    }
+    out
+}
+
+/// The heuristic of a Bitcoin trace's busy end.
+const BUSY_ADDRESS_HEURISTIC: &str = "service.busy_address";
+
+/// A full page of a Bitcoin address's history from the sources (Esplora's page size): the
+/// history goes on after one.
+const BITCOIN_PAGE: usize = 25;
+
+/// The busy ends of a Bitcoin trace to look at, chosen as [`candidates`] chooses.
+fn bitcoin_candidates(report: &TraceReport) -> Vec<(Address, Vec<u32>)> {
+    let mut by: Vec<(Address, Vec<u32>, u64)> = Vec::new();
+    for (i, l) in report.leads.iter().enumerate() {
+        let Some(a) = &l.address else { continue };
+        if !matches!(&l.claim, Claim::Inference { heuristic, .. } if heuristic == BUSY_ADDRESS_HEURISTIC)
+        {
+            continue;
+        }
+        match by.iter_mut().find(|c| &c.0 == a) {
+            Some(c) => {
+                c.1.push(i as u32);
+                c.2 = c.2.saturating_add(l.amount);
+            }
+            None => by.push((a.clone(), vec![i as u32], l.amount)),
+        }
+    }
+    by.retain(|c| {
+        u128::from(c.2) * 100
+            >= u128::from(PAYS_INTO_MIN_SHARE_PERCENT) * u128::from(report.seed_amount)
+    });
+    by.sort_by(|a, b| b.2.cmp(&a.2).then_with(|| a.1.cmp(&b.1)));
+    by.truncate(PAYS_INTO_MAX_READS);
+    by.into_iter().map(|c| (c.0, c.1)).collect()
+}
+
+/// The note for one Bitcoin address from the newest page of its history. A payment is an
+/// output of a confirmed transaction that spends from the address, to an address the
+/// transaction does not spend from (what returns to its own inputs is change).
+pub(crate) fn on_bitcoin_page(
+    labels: &LabelIndex,
+    wallet: &Address,
+    page: &[UtxoTx],
+    as_of: Option<u64>,
+    leads: Vec<u32>,
+) -> Option<PaysIntoView> {
+    let mut paid: Vec<(u64, u64, String, Option<String>)> = Vec::new();
+    for t in page {
+        let Some(block) = &t.block else { continue };
+        if as_of.is_some_and(|h| block.height > h) {
+            continue;
+        }
+        let spent_from = |a: &Address| t.inputs.iter().any(|i| i.address.as_ref() == Some(a));
+        if !spent_from(wallet) {
+            continue;
+        }
+        for o in &t.outputs {
+            let Some(to) = &o.address else { continue };
+            if spent_from(to) {
+                continue;
+            }
+            paid.push((o.value, block.time, to.to_string(), published(labels, to)));
+        }
+    }
+    let out: Vec<PaymentOut<'_>> = paid
+        .iter()
+        .map(|(amount, _, to, listed)| PaymentOut {
+            amount: u128::from(*amount),
+            to,
+            listed: listed.as_deref(),
+        })
+        .collect();
+    let found = pays_into(&out)?;
+    let times = || paid.iter().filter(|p| p.0 > 0).map(|p| p.1);
+    let evidence = vec![
+        format!(
+            "of the {} latest payments this address made, {} went to {} {} {} publishes as its own",
+            found.payments,
+            found.payments_to,
+            found.wallets,
+            if found.wallets == 1 { "wallet" } else { "wallets" },
+            found.entity
+        ),
+        "a payment here is an output of a transaction that spends from the address, to an address that transaction does not spend from".into(),
+        format!(
+            "a deposit address {0} gave a customer is emptied into {0}'s wallets, and so is a wallet of {0}'s own",
+            found.entity
+        ),
+        format!(
+            "a person who forwards everything to their own account at {} looks the same, and the ledger does not say whose account it is: only {} can",
+            found.entity, found.entity
+        ),
+        "payments the address received say nothing here: an exchange's customers are paid from its wallets too".into(),
+        "this note changes no amount and no end".into(),
+    ];
+    Some(PaysIntoView {
+        address: wallet.to_string(),
+        entity: found.entity,
+        asset: AssetView {
+            symbol: "BTC".into(),
+            decimals: 8,
+            contract: None,
+        },
+        payments: found.payments as u32,
+        payments_to: found.payments_to as u32,
+        wallets: found.wallets as u32,
+        amount: found.amount,
+        amount_to: found.amount_to,
+        first_time: times().min(),
+        last_time: times().max(),
+        newest: true,
+        more: page.iter().filter(|t| t.block.is_some()).count() >= BITCOIN_PAGE,
+        leads,
+        claim: Claim::Inference {
+            heuristic: PAYS_INTO_HEURISTIC.into(),
+            confidence: PAYS_INTO_CONFIDENCE,
+            evidence,
+        },
+    })
+}
+
+/// The notes of a finished forward Bitcoin trace, as [`at_busy_ends`].
+pub(crate) async fn at_busy_bitcoin_ends(
+    provider: &dyn BitcoinProvider,
+    labels: &LabelIndex,
+    report: &TraceReport,
+    as_of: Option<u64>,
+) -> Vec<PaysIntoView> {
+    if report.direction != ct_trace::Direction::Forward {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for (address, leads) in bitcoin_candidates(report) {
+        let page = match provider.address_txs(&address, None).await {
+            Ok(p) => p,
+            Err(e) => {
+                tracing::warn!(
+                    "busy address's latest payments not read: {}",
+                    ct_providers::redact_ids(&e.to_string())
+                );
+                continue;
+            }
+        };
+        out.extend(on_bitcoin_page(labels, &address, &page, as_of, leads));
     }
     out
 }
@@ -364,5 +533,151 @@ mod tests {
         assert_eq!(shown, vec![vec![0], vec![2, 4], vec![5]]);
         assert_eq!(found[1].2, 4, "the larger lead's asset is read");
         assert!(found.len() <= PAYS_INTO_MAX_READS);
+    }
+}
+
+#[cfg(test)]
+mod bitcoin_tests {
+    use super::*;
+    use ct_core::Confidence;
+    use ct_trace::testing::{addr, tx, txid};
+
+    /// A pack of the given basis that names the addresses `own` as Binance's wallets.
+    fn pack(basis: &str, own: &[u8]) -> LabelIndex {
+        let list: Vec<String> = own.iter().map(|n| format!("\"{}\"", addr(*n))).collect();
+        let text = format!(
+            "[pack]\nid = \"t\"\ntitle = \"t\"\nsource = \"https://example.org\"\nlicence = \"test\"\n\
+             category = \"exchange\"\nconfidence = \"high\"\nbasis = \"{basis}\"\n\n\
+             [[group]]\nentity = \"Binance\"\nrole = \"reserve wallet\"\nbitcoin = [{}]\n",
+            list.join(", ")
+        );
+        let mut index = LabelIndex::new();
+        index.add_pack_text(&text, "t.toml", "test").unwrap();
+        index
+    }
+
+    const WALLET: u8 = 1;
+    const HOT: u8 = 9;
+
+    /// Spend `n`: the wallet and two other addresses emptied into `to`, with change back to
+    /// one of the inputs.
+    fn sweep(n: u32, to: u8, value: u64) -> UtxoTx {
+        tx(
+            &txid(n),
+            100 + u64::from(n),
+            &[
+                (&txid(1000 + n), 0, &addr(WALLET), value),
+                (&txid(2000 + n), 0, &addr(50), 500),
+                (&txid(3000 + n), 0, &addr(51), 500),
+            ],
+            &[(&addr(to), value), (&addr(50), 900)],
+        )
+    }
+
+    fn receipt(n: u32) -> UtxoTx {
+        tx(
+            &txid(n),
+            90,
+            &[(&txid(4000 + n), 0, &addr(HOT), 5_000)],
+            &[(&addr(WALLET), 5_000)],
+        )
+    }
+
+    #[test]
+    fn sweeps_into_a_published_wallet_are_said_low_and_change_is_no_payment() {
+        let page = vec![
+            sweep(3, HOT, 3_000),
+            sweep(2, HOT, 2_000),
+            sweep(1, HOT, 1_000),
+            receipt(7),
+        ];
+        let note = on_bitcoin_page(
+            &pack("entity_published", &[HOT]),
+            &addr(WALLET),
+            &page,
+            None,
+            vec![0],
+        )
+        .unwrap();
+        assert_eq!(note.entity, "Binance");
+        assert_eq!((note.payments, note.payments_to, note.wallets), (3, 3, 1));
+        assert_eq!((note.amount, note.amount_to), (6_000, 6_000));
+        assert!(note.newest && !note.more);
+        assert_eq!(note.asset.symbol, "BTC");
+        match &note.claim {
+            Claim::Inference {
+                heuristic,
+                confidence,
+                ..
+            } => {
+                assert_eq!(heuristic, "service.pays_into");
+                assert_eq!(*confidence, Confidence::Low);
+            }
+            other => panic!("not an inference: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_wallet_only_a_third_party_names_does_not_count() {
+        let page = vec![
+            sweep(3, HOT, 3_000),
+            sweep(2, HOT, 2_000),
+            sweep(1, HOT, 1_000),
+        ];
+        assert!(
+            on_bitcoin_page(
+                &pack("third_party", &[HOT]),
+                &addr(WALLET),
+                &page,
+                None,
+                vec![0]
+            )
+            .is_none()
+        );
+    }
+
+    #[test]
+    fn two_payments_are_too_few_and_payments_elsewhere_end_it() {
+        let labels = pack("entity_published", &[HOT]);
+        let two = vec![sweep(2, HOT, 2_000), sweep(1, HOT, 1_000)];
+        assert!(on_bitcoin_page(&labels, &addr(WALLET), &two, None, vec![0]).is_none());
+        // A fourth payment to someone else of more than a tenth of everything paid.
+        let mixed = vec![
+            sweep(4, 77, 1_000),
+            sweep(3, HOT, 3_000),
+            sweep(2, HOT, 2_000),
+            sweep(1, HOT, 1_000),
+        ];
+        assert!(on_bitcoin_page(&labels, &addr(WALLET), &mixed, None, vec![0]).is_none());
+    }
+
+    #[test]
+    fn payments_received_from_the_exchange_say_nothing() {
+        let page = vec![receipt(1), receipt(2), receipt(3), receipt(4)];
+        assert!(
+            on_bitcoin_page(
+                &pack("entity_published", &[HOT]),
+                &addr(WALLET),
+                &page,
+                None,
+                vec![0]
+            )
+            .is_none()
+        );
+    }
+
+    #[test]
+    fn transactions_after_the_traces_height_and_unconfirmed_ones_are_left_out() {
+        let labels = pack("entity_published", &[HOT]);
+        let mut page = vec![
+            sweep(3, HOT, 3_000),
+            sweep(2, HOT, 2_000),
+            sweep(1, HOT, 1_000),
+        ];
+        // Heights 101 to 103: as of 102 only two payments are left.
+        assert!(on_bitcoin_page(&labels, &addr(WALLET), &page, Some(102), vec![0]).is_none());
+        assert!(on_bitcoin_page(&labels, &addr(WALLET), &page, Some(103), vec![0]).is_some());
+        page[0].block = None;
+        assert!(on_bitcoin_page(&labels, &addr(WALLET), &page, None, vec![0]).is_none());
     }
 }

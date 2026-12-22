@@ -31,6 +31,12 @@ GitHub also say what the accuracy gate checked on that commit.
   followed the service's sweep into its main wallet and answered "Likely service", with no name. On held-out
   labels from unrelated sources the name was the same service at 130 of 131 addresses (ADR-0105).
 
+**A busy Bitcoin address that pays into one exchange says so**
+- Where a Bitcoin trace ends at a busy address no label names, the app now reads that address's latest payments.
+  If three or more went to wallets one exchange publishes as its own and next to nothing went elsewhere, the
+  result says "Possibly at" that exchange beside the end (inferred, low confidence) and to ask that exchange
+  first. On 849 addresses whose holder is known, 70 were named, none after another exchange (ADR-0100, addendum).
+
 **More exchange addresses named on Bitcoin**
 - About 26,000 more Bitcoin addresses of 11 exchanges (OKX, Bybit, SwissBorg, Deribit, Bitstamp and others) now end
   a trace at the exchange's name. Each was spent in one transaction together with a wallet the exchange publishes

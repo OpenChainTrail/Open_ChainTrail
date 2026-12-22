@@ -657,6 +657,10 @@ impl AppService {
         recording.start_height = start_height;
         // Possibly a service's payout chain on the way (ADR-0098): beside the report.
         let payout_chains = payout_chain::found(&report, &recording.txs);
+        // Busy ends whose own payments go to one exchange's published wallets (ADR-0100):
+        // one page each, read beside the trace's facts, never among them.
+        let pays_into =
+            pays_into::at_busy_bitcoin_ends(&provider, &labels, &report, req.as_of_height).await;
         // Who sent a forward trace's payment: the addresses its start transactions spent from.
         let paid_by: Vec<ct_core::Address> = if report.direction == ct_trace::Direction::Forward {
             let mut seeds: Vec<&str> = report
@@ -698,6 +702,7 @@ impl AppService {
             data: Some(data),
             label_notes,
             payout_chains,
+            pays_into,
         })
     }
 

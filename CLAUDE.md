@@ -215,8 +215,10 @@ Rough guide (name the current models in chat; no model IDs in the repository):
   (`.story-mark`), a word that opens its part of "More about this answer" is a `.story-opens` button; a new fold under the Story's answer goes into "More about this answer" as a `.story-more-part`
 - A busy end that pays into one exchange (ADR-0100): `ct_heuristics::pays_into`, said by `ct-service/src/pays_into.rs`,
   UI `lib/paysInto.ts` and `components/PaysInto.tsx`; "possibly an address at", always Low, never the end's name;
-  Tron forward traces only; measured by `ct-verify/examples/name_eval.rs`, pinned by `ct-verify/tests/named_service.rs` on
-  `tests/named_service/{tron,bitcoin}.json.gz` (the two Bitcoin rules measured there were not built)
+  forward traces on Tron (first page, any exchange label) and Bitcoin (newest page, payments out of the address's spends,
+  published wallets only: the ADR's addendum); measured by `ct-verify/examples/name_eval.rs`, pinned by
+  `ct-verify/tests/named_service.rs` on `tests/named_service/{tron,bitcoin,bitcoin-pays-into}.json.gz` (the two Bitcoin
+  rules on payments into an address were not built)
 - Words and marks that must agree (an outside comparison, 2026-12-22): a step is a "step" on screen and in reports
   (`stopWords`, `leadTitle` rewrite the engine's "hop limit reached"; "hop" only in the Advanced Route table and the
   glossary); a lead stopped at a labelled address is amber on the graph as in its bar (`node.stop-labelled` in

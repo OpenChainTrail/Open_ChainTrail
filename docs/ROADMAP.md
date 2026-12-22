@@ -168,6 +168,9 @@ Dates are not committed; quality is.
       label. Held-out labels: the same service at 130 of 131 addresses on unrelated sources (the other is the same
       company's mining pool); named ends on the sampled payments, same-wallet names counted, 30 of 60 to 35 of 62
       (`--example same_wallet_eval`, `--example named_ends`)
+- [x] "Possibly an address at" on Bitcoin (ADR-0100, addendum of 2026-12-22): a busy end whose latest payments out
+      go to wallets one exchange publishes; 849 addresses read, 70 named as their source says, none otherwise; of
+      the 11 unnamed busy ends of the listed half one gains the note (Binance)
 - [ ] Name the wallet such a sweep pays (a service's next main wallet) as a label pack: needs live reads of
       labelled addresses' spends and a sample whose truth is not the naming list (ADR-0105, ADR-0100)
 - [ ] Carry account labels between Ethereum and Tron where one key holds both addresses and has signed on the

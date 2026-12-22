@@ -2545,8 +2545,8 @@ them is at most the amount paid out ÷ `PAYS_INTO_ELSEWHERE_DIVISOR` (10), round
 payments to another exchange's wallets count as paid elsewhere, and at most one exchange can
 be found). Amounts whose sum does not fit 128 bits name nothing.
 
-**When it is said** (`ct_service::pays_into`): on a forward Tron trace (the chain it was
-measured on; no other chain is read), for the leads whose claim is `service.busy_wallet`,
+**When it is said** (`ct_service::pays_into`): on a forward Tron trace (Bitcoin: below; no
+other chain is read), for the leads whose claim is `service.busy_wallet`,
 taken together per address: the addresses whose leads hold at least
 `PAYS_INTO_MIN_SHARE_PERCENT` (5%) of the traced amount (seed equivalents), the largest
 first, at most `PAYS_INTO_MAX_READS` (3). For each, the first page of its history of the
@@ -2581,10 +2581,38 @@ an exchange's own busy wallets: most pay their customers, whom no label names. O
 practice dominates each row, so no rate is printed (ADR-0035 B.3), and the rows are not among
 the measured error rates below.
 
-On Bitcoin nothing is said from this rule. Measured on 570 addresses whose holder a label states (ADR-0100,
-"Bitcoin: measured, not built"): who pays an address named 2 of 9 wrongly, after the exchange its holder
-withdrew from; sweeps into it named 19 rightly and none wrongly, 18 of them by the same list that states
-their holder, which measures the list and not the rule.
+**On Bitcoin** (ADR-0100, addendum of 2026-12-22) the note is said by the payments *out* only, with two
+differences. The page is the newest one of the address's history, the page the sources give first. A payment
+out is an output of a confirmed transaction that spends from the address (in a block at or before the as-of
+block), to an address that transaction does not spend from: what returns to the transaction's own inputs is
+change. And an address paid is a listed wallet of exchange *E* only by labels of packs whose basis is
+`entity_published`, the exchange's own list: the third-party wallet sets hold customers' deposit addresses
+without calling them so, and counted, they gave two addresses another exchange's name. It is looked for at the
+leads whose claim is `service.busy_address`, chosen as above by their amounts.
+
+Measured on 849 addresses whose holder a built-in label states, drawn per pack in the order of SHA-256 of the
+address, each with its newest page read once from mempool.space on 2026-12-22, no pack that names the address
+counted among the labels of what it pays (`tests/named_service/bitcoin-pays-into.json.gz`, recomputed by
+`tests/named_service.rs`):
+
+| Addresses | Read | Named as the source says | Named otherwise | Not named |
+|---|---|---|---|---|
+| An exchange's or a service's, by 9 packs | 568 | 70 | 0 | 498 |
+| Other parties' (sanctions lists, ransomware and scam sets, court records of a party's property, mining pools, theft notes) | 281 | n/a | 4, not decided (below) | 277 |
+
+What the table does not show: of the 70, 39 are court-named deposit addresses admitted to their pack by a
+ledger test of this kind and 24 were found by being spent together with a published wallet, so 63 show that
+the lists agree with themselves; 7 come from sources that rest on neither (4 of `court-exchange-wallets`, 3
+of the deposit addresses that were *not* admitted). The 4 named in the second row are three addresses a
+sanctions list gives for a person and one from a forfeiture record, each paying its page into one exchange's
+published wallets (Binance 3, KuCoin 1): the list says whose funds they were and not where the address is
+held, so they are neither right nor wrong, and the note's words fit both. With every exchange label at Medium
+or above counted, as on Tron, 82 were named and 2 of them otherwise, which is why only published wallets
+count. No rate is printed, and the rows are not among the measured error rates below.
+
+Payments *into* a Bitcoin address name nothing (ADR-0100, "Bitcoin: measured, not built"): who pays an address
+named 2 of 9 wrongly, after the exchange its holder withdrew from; sweeps into it named 19 rightly and none
+wrongly, 18 of them by the same list that states their holder, which measures the list and not the rule.
 
 ## 5. Allocation in mixed wallets
 

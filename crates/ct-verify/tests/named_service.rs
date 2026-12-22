@@ -23,6 +23,9 @@ struct Label {
     category: EntityCategory,
     confidence: Confidence,
     role: Option<String>,
+    /// The label is from a list the exchange publishes itself (kept in the Bitcoin sample).
+    #[serde(default)]
+    published: bool,
 }
 
 #[derive(Deserialize)]
@@ -43,8 +46,12 @@ struct Corpus {
 }
 
 fn corpus() -> Corpus {
+    corpus_of("tron")
+}
+
+fn corpus_of(name: &str) -> Corpus {
     let path = format!(
-        "{}/tests/named_service/tron.json.gz",
+        "{}/tests/named_service/{name}.json.gz",
         env!("CARGO_MANIFEST_DIR")
     );
     let mut text = String::new();
@@ -55,12 +62,15 @@ fn corpus() -> Corpus {
 }
 
 impl Wallet {
-    fn listed(&self, other: &str) -> Option<&str> {
+    /// [`listed_wallet_of`] by the labels kept; `published`: by those of the exchanges' own
+    /// lists only, as the Bitcoin note counts them.
+    fn listed_by(&self, other: &str, published: bool) -> Option<&str> {
         let labels: Vec<WalletLabel<'_>> = self
             .labels
             .get(other)
             .map(|l| {
                 l.iter()
+                    .filter(|l| !published || l.published)
                     .map(|l| WalletLabel {
                         entity: &l.entity,
                         category: l.category,
@@ -75,6 +85,10 @@ impl Wallet {
 
     /// The rule as built: the exchange whose listed wallets the payments out go to.
     fn named(&self) -> Option<String> {
+        self.named_by(false)
+    }
+
+    fn named_by(&self, published: bool) -> Option<String> {
         let out: Vec<PaymentOut<'_>> = self
             .rows
             .iter()
@@ -82,7 +96,7 @@ impl Wallet {
             .map(|r| PaymentOut {
                 amount: r.2.parse().unwrap(),
                 to: &r.1,
-                listed: self.listed(&r.1),
+                listed: self.listed_by(&r.1, published),
             })
             .collect();
         pays_into(&out).map(|f| f.entity)
@@ -355,4 +369,65 @@ fn on_bitcoin_sweeps_into_an_address_name_no_other_party_but_rest_on_the_exchang
         .filter(|(_, packs)| packs.iter().all(|p| p == "walletexplorer-wallets"))
         .count();
     assert_eq!(independent, 1);
+}
+
+// ---- Bitcoin, payments out (ADR-0100, addendum of 2026-12-22: built) -------------------
+//
+// `bitcoin-pays-into.json.gz`: 849 addresses a built-in label states the holder of, drawn per
+// pack in the order of SHA-256 of the address, each with the newest page of its history as
+// mempool.space gave it on 2026-12-22. Kept per address: the outputs of confirmed transactions
+// that spend from it, to addresses those transactions do not spend from; the exchange labels
+// (Medium or above) of the addresses paid, without those of any pack that names the address
+// itself; names in lower case without a site ending, OKCoin and OkLink as OKX, Huobi as HTX.
+// Payments to addresses without such a label are one row, `unlabelled`, per address.
+
+#[test]
+fn on_bitcoin_payments_into_published_wallets_name_no_address_after_another_exchange() {
+    let c = corpus_of("bitcoin-pays-into");
+    let side = |kind: &'static str| c.wallets.iter().filter(move |w| w.kind == kind);
+    let published = |w: &Wallet| w.named_by(true);
+    // 568 addresses sources call an exchange's or a service's: 70 are named, each as its
+    // source names it.
+    assert_eq!(count(side("exchange side"), published), (70, 0, 498));
+    // Where the name comes from, by the pack that states the holder. 39 are deposit addresses
+    // admitted to their pack by a ledger test of this very kind, and 24 were found by being
+    // spent together with a published wallet: neither is independent of the lists. The seven
+    // of the other two packs are.
+    let by_set = |set: &'static str| {
+        side("exchange side")
+            .filter(|w| w.set == set && published(w).is_some())
+            .count()
+    };
+    assert_eq!(by_set("court-order-deposits"), 39);
+    assert_eq!(by_set("cospend-published-wallets"), 24);
+    assert_eq!(by_set("court-exchange-wallets"), 4);
+    assert_eq!(by_set("court-order-deposits-unconfirmed"), 3);
+    // 281 addresses of other parties (sanctions lists, ransomware and scam sets, court
+    // records of a party's property, mining pools, theft notes): four are named, three on a
+    // sanctions list and one in a forfeiture record, each paying its whole page into one
+    // exchange's published wallets. The list says whose funds they were, not where the
+    // address is held: neither right nor wrong here, as on Tron.
+    let other: Vec<(&str, String)> = side("other party")
+        .filter_map(|w| published(w).map(|e| (w.set.as_str(), e)))
+        .collect();
+    assert_eq!(side("other party").count(), 281);
+    assert_eq!(other.len(), 4, "{other:?}");
+    assert!(
+        other
+            .iter()
+            .all(|(set, _)| ["ofac-sdn", "gs-alqaeda-forfeiture"].contains(set))
+    );
+}
+
+#[test]
+fn on_bitcoin_counting_third_party_wallet_names_gives_other_exchanges_names() {
+    // Not built: with every exchange label at Medium or above counted, as on Tron. The
+    // third-party wallet sets hold customers' deposit addresses without saying so.
+    let c = corpus_of("bitcoin-pays-into");
+    let side = |kind: &'static str| c.wallets.iter().filter(move |w| w.kind == kind);
+    assert_eq!(count(side("exchange side"), Wallet::named), (80, 2, 486));
+    assert_eq!(
+        side("other party").filter(|w| w.named().is_some()).count(),
+        5
+    );
 }
