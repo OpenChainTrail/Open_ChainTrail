@@ -49,6 +49,7 @@ Everything since 0.5.0 in short. The [full list](docs/changes/0.6-unreleased-det
 - A sanctions label says when the address was listed, and whether each transfer was before or after.
 - At an end without a name, the page offers a free explorer's page and "Name the exchange from your own withdrawal"
   (ADR-0050, ADR-0086).
+- The published lists behind the labels are read again every week, so each new version carries current names (ADR-0106).
 - A label you added yourself can be removed again, and labels that say the same are shown as one line.
 
 **Reports**

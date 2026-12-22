@@ -1,0 +1,62 @@
+# 0106: The label sources are read again every week by themselves, and a list says which names are missing most
+
+**Status:** Accepted (2026-12-22). The owner asked for ideas for the constant development of the labels and
+approved these two.
+
+## Context
+Every pack is made by a tool that reads a published source, and each was run by hand, when somebody thought
+of it. Exchanges change wallets every few weeks, THORChain's vaults every few days, and a sanctions list
+whenever one is published: a label nobody refreshes is slowly wrong. And which name to look for next was
+picked from whatever trace somebody had last looked at.
+
+Reading unattended has its own danger. A source that answers with half a list, an error page or another
+format would, taken as it comes, take away good labels, or give a name to the wrong address, with nobody
+looking.
+
+## Decision
+1. **Weekly, free, as a pull request.** `.github/workflows/label-refresh.yml` runs every Monday on GitHub's
+   free runners. `tools/refresh_labels.py` runs the import tools as they are, one source after another, and
+   judges what each did to the packs before keeping any of it. No key is used: no source in it needs one.
+2. **A source that fails never costs a label.** Where a tool fails, times out, writes a file that does not
+   parse, touches another source's pack, empties a pack, or would take away, end or rename more than a
+   quarter of a pack at once, its packs are put back exactly as they were and it is reported, in the pull
+   request and in one issue that is kept current and closes when every source answers.
+3. **Two pull requests, by who says it.**
+   - *Merges by itself on green checks:* what a service states about its own addresses and official acts, as
+     long as nothing in it is a judgement: only new labels, and listings the exchange itself ended (kept,
+     with their last date).
+   - *Waits for a reader:* everybody else's lists, forfeiture notices, and from the first kind any source
+     that takes a label away, changes whose an address is, names an address another pack gives to somebody
+     else, adds unusually many at once, ends more than a twentieth of a pack or takes an address out of an
+     address set.
+   The first real run showed why. The forfeiture notices of that week named two of Binance's own wallets,
+   through which seized money had passed, and the tool would have labelled them as forfeited property. The
+   tool now leaves out an address an exchange or service lists as its own, and that source always waits.
+4. **The merge is the ordinary one.** The checks that merge a pull request run on it, all of them. The
+   repository variable `LABELS_AUTO_MERGE` set to `off` stops the merging and nothing else. A merge is not a
+   release: new labels reach people with the next version, after the accuracy gate, as always.
+5. **The job that reads cannot write.** The outside world is read, and code is built, with a read-only
+   token; the job that pushes runs nothing of what was read, and stops if anything but label files comes out
+   of it. A branch somebody has added a commit to is never written over.
+6. **What is left out is said every week.** Refreshes that are too heavy for every week or ask for a login
+   or a reader are listed with their reason in the tool (`LEFT_OUT`) and in the pull request:
+   OKX's deposit addresses, WalletExplorer, Tronscan's tags, the wallets spent with published addresses,
+   pools read from the chain, the EU list, and every pack written by hand from a document.
+7. **The most-wanted list.** `docs/MOST_WANTED.md`, written by `cargo run --release -p ct-verify --example
+   most_wanted -- --write`, ranks the busy wallets without a name at which our own stored test traces end:
+   the short-trace sets, the golden cases and the court records' published starts. Never a person's trace:
+   the app sends none. It ranks by how many separate starts end there, a court filing counting as one, and
+   the weekly run writes it again, so a wallet that got its name drops off.
+8. **The list never spoils the measure.** `named_ends` measures how many sampled payments end at a name.
+   Working down a list made from the same payments would raise that number and nothing else, so half of each
+   sampled set (the even starts) is held out: the list does not show their ends, and the measure on that
+   half stays honest.
+
+## Consequences
+- A pack's date says when its list was last read, never more than about five weeks behind for a source
+  that answers.
+- A person reads one pull request a week at most, with what was added, changed and gone, by source.
+- GitHub stops scheduled workflows in a repository without activity for 60 days; a merge every few weeks
+  is activity.
+- If the repository does not let a workflow open a pull request (Settings, Actions, General), the branch
+  is still pushed and the issue says so with the link that opens it.

@@ -1,0 +1,17 @@
+# What is known of an address on the most-wanted list without being a label (ADR-0106): what
+# somebody already looked up, so the next one does not start over. Never shown in the app.
+# `skip = true` takes an address off the list: it is not a wallet a name would help with.
+
+[0x493d054496747e1d463b05238e5352618629a921]
+note = "a contract, not an exchange's wallet (read 2026-12-22)"
+skip = true
+
+[0xdaf8dd69eea95e831b7041fce457f46eb5cf28ce]
+note = "pays one token (ORBS) out to many addresses: a distributor, not an exchange (read 2026-12-22)"
+skip = true
+
+[1KSuWHN6Hc36tJmYtk4RyAbkKDtNjACRX9]
+note = "one lookup site says Cryptopia without a source: a lead to confirm"
+
+[19FAWb2DEuH6tvFs9esKberJzYz7ghY58n]
+note = "WalletExplorer groups it with 9.2 million addresses: that group says nothing"
