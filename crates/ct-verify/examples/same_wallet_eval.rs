@@ -11,7 +11,8 @@
 //!
 //! Transactions: every one the Bitcoin short-trace recordings hold, and with `--spends FILE`
 //! the spends of exchanges' published addresses read for ADR-0102
-//! (`cospend-published-txs-2026-12-22.jsonl`: `{"anchor", "spends": [{"txid", "ins"}]}` a line).
+//! (`cospend-published-txs-2026-12-22.jsonl`: `{"anchor", "spends": [{"txid", "ins", "outs"}]}` a
+//! line; `--spends` may be given a file made by joining several such files).
 //!
 //! `cargo run --release -p ct-verify --example same_wallet_eval [-- --spends FILE]`
 
@@ -82,6 +83,22 @@ fn main() {
         for line in text.lines() {
             let v: serde_json::Value = serde_json::from_str(line).expect("a line of JSON");
             for s in v["spends"].as_array().into_iter().flatten() {
+                // No CoinJoin, by ADR-0102's test on the output values the file keeps: one
+                // value three times or more and across a third of the outputs.
+                let outs: Vec<u64> = s["outs"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(serde_json::Value::as_u64)
+                    .collect();
+                let most = outs
+                    .iter()
+                    .map(|v| outs.iter().filter(|o| *o == v).count())
+                    .max()
+                    .unwrap_or(0);
+                if most >= 3 && most * 3 >= outs.len() {
+                    continue;
+                }
                 let ins = s["ins"].as_array().into_iter().flatten();
                 let ins = ins.filter_map(|a| a.as_str().map(str::to_string)).collect();
                 txs.insert(s["txid"].as_str().unwrap_or_default().to_string(), ins);

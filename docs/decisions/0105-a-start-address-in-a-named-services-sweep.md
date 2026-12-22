@@ -58,7 +58,7 @@ Mercado Bitcoin; 69 of 69 Luno).
 
 ## Measured
 - **Error on held-out labels** (`cargo run --release -p ct-verify --example same_wallet_eval --
-  --spends <the spends read for ADR-0102>`): leave one out over 3,915 stored transactions that are
+  --spends <the spends read for ADR-0102>`): leave one out over 3,887 stored transactions that are
   no CoinJoin (884 from the short-trace recordings, the rest the spends of exchanges' published
   addresses). An input address's own labels are hidden and the rule is asked of the other inputs;
   the answer counts only where no pack names both sides, so no list is checked against itself.

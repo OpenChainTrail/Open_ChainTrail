@@ -3465,11 +3465,39 @@ async fn weak_labels_do_not_count_toward_the_starts_sweep() {
         )
     }));
     let r = run_with_labels(&p, &labels, from_the_swept_address(), forward()).await;
+    // Followed through the sweep, not stopped at it as an unnamed service either.
+    assert!(
+        r.leads.iter().any(|l| l.address == Some(addr(250))),
+        "{:?}",
+        r.leads
+    );
+}
+
+#[tokio::test]
+async fn a_backward_trace_does_not_stop_at_its_starts_sweep_for_labels_on_its_inputs() {
+    let p = sweep_graph();
+    let config = TraceConfig {
+        direction: ct_trace::Direction::Backward,
+        ..forward()
+    };
+    let named: Vec<(u8, &str)> = (0..5).map(|i| (100 + i, "Example Exchange")).collect();
+    let r = run_with_labels(
+        &p,
+        &exchange_labels(&named),
+        Seed::Output {
+            txid: txid(3),
+            vout: 0,
+        },
+        config,
+    )
+    .await;
+    // Backward, a consolidation at the start is never the stop: its inputs are where the
+    // funds came from (TRACING.md §2), labels or none.
     assert!(
         r.leads
             .iter()
-            .all(|l| l.category != Some(EntityCategory::Exchange)),
+            .all(|l| l.txid.as_deref() != Some(txid(3).as_str()) || l.kind != LeadKind::Endpoint),
         "{:?}",
-        r.leads
+        r.leads.iter().map(|l| &l.title).collect::<Vec<_>>()
     );
 }
